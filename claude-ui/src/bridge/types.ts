@@ -109,6 +109,13 @@ export const PROXY_ACTIONS = [
   "r9BenchStop",
   // SQLite-NX database telemetry (fourth mode CAP-1286..1293, 2026-12-08): the Live telemetry tab's "Database" source.
   "dbTelemetryRecent",
+  // ARTEX clean-room agent-security panel (ARX-10, 2026-12-12): opt-in, read-mostly surface over the proxy's
+  // /v1/nexus/artex/* routes (only live when NEXUS_ARTEX=1 on the proxy). The proxy owns the loopback management
+  // gate and never returns secrets; creating an engagement is the one sensitive, outbound action.
+  "artexStatus",
+  "artexHealth",
+  "artexCreateEngagement",
+  "artexFindings",
 ] as const;
 export type ProxyAction = (typeof PROXY_ACTIONS)[number];
 
@@ -298,6 +305,9 @@ export const SENSITIVE_PROXY_ACTIONS: readonly ProxyAction[] = [
   "sessionRootSet",
   // Replaces the 9router routing config (providers, combos, aliases): which models and clouds get prompts.
   "r9ConfigSet",
+  // Creates an engagement on the developer's own ARTEX (an outbound call that drives an offensive-security tool),
+  // so the person confirms it; the proxy and ARTEX still enforce authorization and scope on top.
+  "artexCreateEngagement",
   // Loads/unloads models (GPU through Ollama): the person approves each one.
   "r9PoolApply",
   "r9PoolRelease",

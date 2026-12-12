@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c84e8b41544190c28aba61ed58ff1126cf985d664225c2353ee4d5696d4bea5b",
+   "size": 2842
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "35ba5bdd33fc6553b5ab40ce8fa534c2df405ee1e61fa5dd01528445a78c9d58",
+   "size": 145
+  },
+  "logs/runs.log": {
+   "sha256": "8214c2b5691b8fd392055537a2db4cb10872938e377fa152bcaa0ba4117f2d10",
+   "size": 1103
+  },
+  "results/summary.txt": {
+   "sha256": "cf029c5c3ad5c560f44022cfa3efdc5301ae5ab13fc2b7b147e08ed0ab1b9e45",
+   "size": 270
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3d09f1fff046f72c187bd04a77fad2b2566ae43b44cd93bde5edea8d838e3c85",
+  "run_id": "2026-12-08_104500Z_gpu_8883a36"
+ },
+ "run": {
+  "area": "runtime-nns-elastic-671b",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-08T18:59:10Z",
+  "commit": "8883a36293d00556e877597638d8ade49f95d8cf",
+  "count_unit": "",
+  "date_utc": "2026-12-08T10:52:01Z",
+  "dirty": false,
+  "duration_s": 7294.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_105201Z_runtime-nns-elastic-671b_8883a36",
+  "kind": "eval",
+  "machine": "pc",
+  "passed": 5,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "single PC pass 2026-12 (NNS 7.20 1-3)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NNS 7.20: 671B .nexus sidecar, verify, elastic off / budget 8 / cold start",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

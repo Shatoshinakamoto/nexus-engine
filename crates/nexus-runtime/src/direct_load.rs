@@ -246,47 +246,14 @@ pub fn list_direct_models(models_dir: &Path) -> Vec<DirectModel> {
     if !s.enabled {
         return out;
     }
-    // SECURITY: entries are listed only when they resolve inside the models folder, so a link to a file elsewhere is
-    // neither listed nor loadable (CWE-59, CWE-22).
-    let canon_dir = std::fs::canonicalize(models_dir).ok();
-    if let (Ok(entries), Some(canon_dir)) = (std::fs::read_dir(models_dir), canon_dir) {
-        for e in entries.flatten().take(MAX_LISTED * 4) {
-            let path = e.path();
-            if !std::fs::canonicalize(&path).is_ok_and(|p| p.starts_with(&canon_dir)) {
-                continue;
-            }
-            let Some(fname) = path.file_name().and_then(|n| n.to_str()).map(str::to_string) else { continue };
-            if fname.starts_with('.') || fname.to_ascii_lowercase().starts_with("mmproj") {
-                continue;
-            }
-            match nexus_ollama::sniff_direct_source(&path) {
-                Some(nexus_ollama::DirectSourceKind::Gguf) => {
-                    let mut stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("").to_string();
-                    let mut size = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
-                    // A split set (`<stem>-00001-of-0000N.gguf`) is one model, listed once under its first shard.
-                    if let Some((set_stem, idx, total)) = nexus_ollama::big_model::parse_split_name(&fname) {
-                        if idx != 1 {
-                            continue;
-                        }
-                        match split_set_size(&path, &set_stem, total, &canon_dir) {
-                            Some(n) => size = n,
-                            None => continue,
-                        }
-                        stem = set_stem;
-                    }
-                    if crate::server::validate_model_name(&stem).is_ok() {
-                        out.push(DirectModel { name: stem, source: DirectSource::Gguf, label: fname, size_bytes: size, path, licence_text: None });
-                    }
-                }
-                Some(nexus_ollama::DirectSourceKind::Safetensors)
-                    if path.is_dir() && crate::server::validate_model_name(&fname).is_ok() =>
-                {
-                    let size = dir_size(&path);
-                    out.push(DirectModel { name: fname.clone(), source: DirectSource::Safetensors, label: fname, size_bytes: size, path, licence_text: None });
-                }
-                _ => {}
-            }
-        }
+    scan_root(models_dir, models_dir, None, &mut out);
+    // NFL-5: extra folders (`NEXUS_DIRECT_DIRS`, path-list syntax) and the Hugging Face hub cache
+    // (`NEXUS_DIRECT_HF_CACHE=1`). Both are opt-in; each root has its own containment check.
+    for root in extra_roots() {
+        scan_root(&root, &root, Some("dir"), &mut out);
+    }
+    if let Some(hub) = hf_cache_root() {
+        scan_hf_cache(&hub, &mut out);
     }
     if s.ollama {
         if let Some(dir) = nexus_ollama::discover_models_dir(None) {
@@ -330,6 +297,108 @@ pub fn list_direct_models(models_dir: &Path) -> Vec<DirectModel> {
     out
 }
 
+
+/// Name with an optional source prefix (`dir--<name>`), so extra folders cannot shadow the models folder.
+fn prefixed(prefix: Option<&str>, name: &str) -> String {
+    match prefix {
+        Some(p) => format!("{p}--{name}"),
+        None => name.to_string(),
+    }
+}
+
+/// Lists `.gguf` files and safetensors folders directly inside `dir`, keeping only entries that resolve inside
+/// `containment`. Shared by the models folder, `NEXUS_DIRECT_DIRS` folders and Hugging Face snapshots.
+fn scan_root(dir: &Path, containment: &Path, prefix: Option<&str>, out: &mut Vec<DirectModel>) {
+    // SECURITY: entries are listed only when they resolve inside the models folder, so a link to a file elsewhere is
+    // neither listed nor loadable (CWE-59, CWE-22).
+    let canon_dir = std::fs::canonicalize(containment).ok();
+    if let (Ok(entries), Some(canon_dir)) = (std::fs::read_dir(dir), canon_dir) {
+        for e in entries.flatten().take(MAX_LISTED * 4) {
+            let path = e.path();
+            if !std::fs::canonicalize(&path).is_ok_and(|p| p.starts_with(&canon_dir)) {
+                continue;
+            }
+            let Some(fname) = path.file_name().and_then(|n| n.to_str()).map(str::to_string) else { continue };
+            if fname.starts_with('.') || fname.to_ascii_lowercase().starts_with("mmproj") {
+                continue;
+            }
+            match nexus_ollama::sniff_direct_source(&path) {
+                Some(nexus_ollama::DirectSourceKind::Gguf) => {
+                    let mut stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("").to_string();
+                    let mut size = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
+                    // A split set (`<stem>-00001-of-0000N.gguf`) is one model, listed once under its first shard.
+                    if let Some((set_stem, idx, total)) = nexus_ollama::big_model::parse_split_name(&fname) {
+                        if idx != 1 {
+                            continue;
+                        }
+                        match split_set_size(&path, &set_stem, total, &canon_dir) {
+                            Some(n) => size = n,
+                            None => continue,
+                        }
+                        stem = set_stem;
+                    }
+                    let stem = prefixed(prefix, &stem);
+                    if crate::server::validate_model_name(&stem).is_ok() {
+                        out.push(DirectModel { name: stem, source: DirectSource::Gguf, label: fname, size_bytes: size, path, licence_text: None });
+                    }
+                }
+                Some(nexus_ollama::DirectSourceKind::Safetensors)
+                    if path.is_dir() && crate::server::validate_model_name(&prefixed(prefix, &fname)).is_ok() =>
+                {
+                    let size = dir_size(&path);
+                    out.push(DirectModel { name: prefixed(prefix, &fname), source: DirectSource::Safetensors, label: fname, size_bytes: size, path, licence_text: None });
+                }
+                _ => {}
+            }
+        }
+    }
+}
+
+/// Extra model folders from `NEXUS_DIRECT_DIRS` (platform path-list syntax). At most 8, each an existing directory.
+/// Security: opt-in only; listed entries must resolve inside their own root (CWE-22, CWE-59).
+pub fn extra_roots() -> Vec<PathBuf> {
+    let Some(v) = std::env::var_os("NEXUS_DIRECT_DIRS") else { return Vec::new() };
+    std::env::split_paths(&v).filter(|p| !p.as_os_str().is_empty() && p.is_dir()).take(8).collect()
+}
+
+/// The Hugging Face hub cache (`HF_HUB_CACHE`, else `HF_HOME/hub`, else `~/.cache/huggingface/hub`) when
+/// `NEXUS_DIRECT_HF_CACHE=1`. Security: opt-in; nothing outside this root is ever followed.
+pub fn hf_cache_root() -> Option<PathBuf> {
+    if std::env::var("NEXUS_DIRECT_HF_CACHE").ok().as_deref() != Some("1") {
+        return None;
+    }
+    let dir = std::env::var_os("HF_HUB_CACHE").map(PathBuf::from)
+        .or_else(|| std::env::var_os("HF_HOME").map(|h| PathBuf::from(h).join("hub")))
+        .or_else(|| std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"))
+            .map(|h| PathBuf::from(h).join(".cache").join("huggingface").join("hub")))?;
+    dir.is_dir().then_some(dir)
+}
+
+/// Lists `models--<org>--<name>/snapshots/<rev>` folders of a hub cache. Snapshot files are symlinks into the
+/// cache's `blobs/` folder; they are accepted only when they resolve inside the cache root.
+fn scan_hf_cache(hub: &Path, out: &mut Vec<DirectModel>) {
+    let Ok(canon_hub) = std::fs::canonicalize(hub) else { return };
+    for repo in std::fs::read_dir(hub).into_iter().flatten().flatten().take(MAX_LISTED) {
+        let fname = repo.file_name().to_string_lossy().to_string();
+        let Some(repo_name) = fname.strip_prefix("models--") else { continue };
+        let snaps = repo.path().join("snapshots");
+        for snap in std::fs::read_dir(&snaps).into_iter().flatten().flatten().take(8) {
+            let sp = snap.path();
+            if !std::fs::canonicalize(&sp).is_ok_and(|p| p.starts_with(&canon_hub)) {
+                continue;
+            }
+            let rev: String = snap.file_name().to_string_lossy().chars().take(8).collect();
+            let prefix = slug("hf", &format!("{}/{rev}", repo_name.replace("--", "/")));
+            if nexus_ollama::sniff_direct_source(&sp) == Some(nexus_ollama::DirectSourceKind::Safetensors)
+                && crate::server::validate_model_name(&prefix).is_ok()
+            {
+                out.push(DirectModel { name: prefix.clone(), source: DirectSource::Safetensors, label: prefix.clone(), size_bytes: dir_size(&sp), path: sp.clone(), licence_text: None });
+            }
+            scan_root(&sp, hub, Some(&prefix), out);
+        }
+    }
+}
+
 /// Total size of a split GGUF set whose first shard is `first`, or `None` when a shard is missing, is not a regular
 /// file, or resolves outside the models folder.
 ///
@@ -369,9 +438,12 @@ pub fn resolve_direct_name(models_dir: &Path, name: &str) -> Option<DirectModel>
     let found = list_direct_models(models_dir).into_iter().find(|m| m.name == name)?;
     // SECURITY: a folder entry must stay inside the models folder after resolving links (CWE-22, CWE-59).
     if matches!(found.source, DirectSource::Gguf | DirectSource::Safetensors) {
-        let dir = std::fs::canonicalize(models_dir).ok()?;
         let p = std::fs::canonicalize(&found.path).ok()?;
-        if !p.starts_with(&dir) {
+        // NFL-5: the entry must sit inside the models folder, an opted-in extra folder or the opted-in HF cache.
+        let mut roots = vec![models_dir.to_path_buf()];
+        roots.extend(extra_roots());
+        roots.extend(hf_cache_root());
+        if !roots.iter().filter_map(|r| std::fs::canonicalize(r).ok()).any(|r| p.starts_with(&r)) {
             return None;
         }
     }
@@ -466,6 +538,46 @@ fn report(file: &NexusFile, label: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// NFL-5: a fake hub cache lists its snapshot, resolves blob links inside the cache, and refuses a link that
+    /// leaves it (CWE-59).
+    #[cfg(unix)]
+    #[test]
+    fn hf_cache_lists_snapshots_and_refuses_links_out_of_the_cache() {
+        let base = std::env::temp_dir().join(format!("nfl5-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let hub = base.join("hub");
+        std::fs::create_dir_all(&base).unwrap();
+        let outside = base.join("outside.gguf");
+        std::fs::write(&outside, b"GGUF-outside").unwrap();
+        let repo = hub.join("models--acme--tiny");
+        std::fs::create_dir_all(repo.join("blobs")).unwrap();
+        std::fs::create_dir_all(repo.join("snapshots/abcdef1234567890")).unwrap();
+        std::fs::write(repo.join("blobs/b1"), b"GGUF-inside").unwrap();
+        let snap = repo.join("snapshots/abcdef1234567890");
+        std::os::unix::fs::symlink("../../blobs/b1", snap.join("tiny-q8.gguf")).unwrap();
+        std::os::unix::fs::symlink(&outside, snap.join("evil.gguf")).unwrap();
+        let mut out = Vec::new();
+        scan_hf_cache(&hub, &mut out);
+        let names: Vec<_> = out.iter().map(|m| m.name.clone()).collect();
+        assert_eq!(names, vec!["hf--acme__tiny__abcdef12--tiny-q8".to_string()], "{names:?}");
+        assert!(out.iter().all(|m| crate::server::validate_model_name(&m.name).is_ok()));
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    /// NFL-5: an extra folder is listed under the `dir--` prefix and cannot shadow a models-folder name.
+    #[test]
+    fn extra_folder_models_carry_a_prefix() {
+        let base = std::env::temp_dir().join(format!("nfl5b-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        std::fs::create_dir_all(&base).unwrap();
+        std::fs::write(base.join("m.gguf"), b"GGUF-x").unwrap();
+        let mut out = Vec::new();
+        scan_root(&base, &base, Some("dir"), &mut out);
+        assert_eq!(out.len(), 1);
+        assert_eq!(out[0].name, "dir--m");
+        let _ = std::fs::remove_dir_all(&base);
+    }
 
     #[test]
     fn slug_is_a_valid_server_name() {

@@ -1,0 +1,248 @@
+    Finished `test` profile [unoptimized] target(s) in 0.31s
+     Running unittests src/lib.rs (target/debug/deps/nexus_catdb-098abd0631a9978e)
+
+running 17 tests
+test dbrt_export::tests::token_hash_matches_python_blake2b_64 ... ok
+test extents::tests::mmap_extents_bm25_vector_and_tamper_verification ... ok
+test lessons::tests::normalize_groups_value_variants ... ok
+test lessons::tests::scrub_removes_common_secrets ... ok
+test lessons::tests::ymd_is_correct ... ok
+test archive::tests::seal_chain_tamper_fuzz_and_privacy_controls ... ok
+test partitions::tests::split_partition_preserves_exact_top_k_query_answers_and_survives_stale_tmp ... ok
+test research::tests::hostile_urls_are_refused ... ok
+test research::tests::spellings_of_one_page_share_a_key ... ok
+test routing::tests::calibrate_threshold_finds_target_precision ... ok
+test dbrt_export::tests::lindex_finds_every_key_within_eps ... ok
+test text::tests::fts_query_quotes_every_token ... ok
+test routing::tests::gated_routing_lifts_precision_while_keeping_known_item_recall ... ok
+test text::tests::tokens_are_lowercase_alnum_without_stopwords ... ok
+test text::tests::long_runs_are_dropped_and_count_capped ... ok
+test partitions::tests::routed_query_opens_only_its_partition_and_tiers_demote_and_restore ... ok
+test cnb_tree::tests::rust_executor_parity_over_1200_docs_and_20_categories ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.18s
+
+     Running unittests src/bin/nexus_catdb.rs (target/debug/deps/nexus_catdb-f701a5158a072627)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/catdb_contracts.rs (target/debug/deps/catdb_contracts-4f0805fdd403605d)
+
+running 9 tests
+test foreign_sqlite_files_are_not_adopted ... ok
+test database_file_is_owner_only ... ok
+test hostile_categories_and_sizes_are_refused ... ok
+test context_prefers_the_routed_category_and_fills_from_global ... ok
+test injection_text_is_data ... ok
+test tampered_counts_do_not_drain_other_categories ... ok
+test research_cache_answers_without_a_second_fetch ... ok
+test routes_prompts_to_the_taught_category ... ok
+test teach_then_forget_restores_counts_exactly ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/dbrt_export.rs (target/debug/deps/dbrt_export-1f6bb38c3687f1ea)
+
+running 4 tests
+test token_hash_is_arena_blake2b_64_little_endian ... ok
+test sub_tree_export_reroots_and_f32_halves_the_weights ... ok
+test whole_tree_export_is_equal_depth_with_self_and_pad_leaves ... ok
+test refusals_hold ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/feedback_bundles.rs (target/debug/deps/feedback_bundles-3d2ea39bd776b19f)
+
+running 5 tests
+test bad_vote_without_category_only_removes_earlier_reinforcement ... ok
+test feedback_moves_a_question_and_undo_restores_the_route ... ok
+test lesson_bundles_share_fixes_with_trusted_peers_only ... ok
+test imported_fix_on_a_known_lesson_is_a_candidate_and_secrets_are_scrubbed ... ok
+test measured_feedback_raises_held_out_routing_accuracy ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+     Running tests/fix_ranking.rs (target/debug/deps/fix_ranking-ca7bb96c4d6011d4)
+
+running 5 tests
+test mcp_lookup_returns_ranked_fixes_or_similar_hints ... ok
+test alternative_fix_on_a_verified_lesson_does_not_unverify_it ... ok
+test failed_fix_loses_to_a_new_candidate_and_success_keeps_it ... ok
+test similar_lessons_are_hints_for_new_shapes ... ok
+test candidates_are_bounded_and_the_newest_is_kept ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests/insights.rs (target/debug/deps/insights-d488f036d0c36741)
+
+running 3 tests
+test explain_names_the_deciding_words_and_matches_classify ... ok
+test time_travel_and_read_only_views ... ok
+test families_merge_shapes_with_one_fix_and_aliases_keep_counting ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/key_permissions.rs (target/debug/deps/key_permissions-e05f3a33caa22c6f)
+
+running 1 test
+test signing_key_is_owner_only_and_folder_is_created ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/lessons.rs (target/debug/deps/lessons-98830b93576901ec)
+
+running 6 tests
+test mcp_write_tools_are_off_by_default_and_full_cycle_works_with_the_flag ... ok
+test compaction_settles_old_lessons ... ok
+test history_import_learns_from_failed_and_passing_runs ... ok
+test failure_fix_verify_clears_errors_and_regression_is_caught ... ok
+test secrets_never_reach_the_file_and_labels_are_checked ... ok
+test storm_stays_bounded ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.18s
+
+   Doc-tests nexus_catdb
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+ Downloading crates ...
+  Downloaded bit-set v0.10.0
+  Downloaded ash v0.38.0+1.3.281
+  Downloaded codespan-reporting v0.13.1
+  Downloaded gpu-allocator v0.28.0
+  Downloaded naga-types v30.0.2
+  Downloaded naga v30.0.2
+  Downloaded ordered-float v5.5.1
+  Downloaded presser v0.3.1
+  Downloaded spirv v0.4.0+sdk-1.4.341.0
+  Downloaded wgpu-core-deps-windows-linux-android v30.0.2
+  Downloaded wgpu-naga-bridge v30.0.2
+  Downloaded wgpu-types v30.0.2
+  Downloaded wgpu v30.0.2
+  Downloaded wgpu-core v30.0.2
+  Downloaded wgpu-hal v30.0.2
+   Compiling bytemuck v1.25.2
+   Compiling rustc-hash v1.1.0
+   Compiling naga v30.0.2
+   Compiling arrayvec v0.7.8
+   Compiling naga-types v30.0.2
+   Compiling bit-vec v0.9.1
+   Compiling ash v0.38.0+1.3.281
+   Compiling codespan-reporting v0.13.1
+   Compiling spirv v0.4.0+sdk-1.4.341.0
+   Compiling num-complex v0.4.6
+   Compiling half v2.7.1
+   Compiling dyn-stack v0.13.2
+   Compiling symphonia-core v0.6.1
+   Compiling pulp v0.22.3
+   Compiling bit-set v0.10.0
+   Compiling raw-window-handle v0.6.2
+   Compiling wgpu-types v30.0.2
+   Compiling symphonia-metadata v0.6.1
+   Compiling wgpu-hal v30.0.2
+   Compiling presser v0.3.1
+   Compiling ordered-float v5.5.1
+   Compiling symphonia-common v0.6.1
+   Compiling gemm-common v0.19.0
+   Compiling wgpu-core v30.0.2
+   Compiling wgpu v30.0.2
+   Compiling nexus-store v0.1.0 (/home/user/nexus-engine/crates/nexus-store)
+   Compiling gemm-f32 v0.19.0
+   Compiling gemm-f16 v0.19.0
+   Compiling gemm-f64 v0.19.0
+   Compiling gemm-c64 v0.19.0
+   Compiling wgpu-naga-bridge v30.0.2
+   Compiling gpu-allocator v0.28.0
+   Compiling gemm-c32 v0.19.0
+   Compiling gemm v0.19.0
+   Compiling float8 v0.7.0
+   Compiling nexus-airlock v0.1.0 (/home/user/nexus-engine/crates/nexus-airlock)
+   Compiling candle-core v0.11.1
+   Compiling wgpu-core-deps-windows-linux-android v30.0.2
+   Compiling ciborium-ll v0.2.2
+   Compiling symphonia-format-riff v0.6.1
+   Compiling nexus-catdb v0.1.0 (/home/user/nexus-engine/crates/nexus-catdb)
+   Compiling symphonia-bundle-flac v0.6.1
+   Compiling symphonia-format-ogg v0.6.1
+   Compiling symphonia-codec-aac v0.6.1
+   Compiling symphonia-codec-vorbis v0.6.1
+   Compiling symphonia-format-isomp4 v0.6.1
+   Compiling symphonia-bundle-mp3 v0.6.1
+   Compiling symphonia-codec-pcm v0.6.1
+   Compiling nexus-ternary-kernels v0.1.0 (/home/user/nexus-engine/crates/nexus-ternary-kernels)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+   Compiling nexus-gpu-backends v0.1.0 (/home/user/nexus-engine/crates/nexus-gpu-backends)
+   Compiling nexus-ollama v0.1.0 (/home/user/nexus-engine/crates/nexus-ollama)
+   Compiling symphonia v0.6.1
+   Compiling nexus-sitelearn v0.1.0 (/home/user/nexus-engine/crates/nexus-sitelearn)
+   Compiling nexus-mesh v0.1.0 (/home/user/nexus-engine/crates/nexus-mesh)
+   Compiling candle-nn v0.11.1
+   Compiling nexus-packer v0.1.0 (/home/user/nexus-engine/crates/nexus-packer)
+   Compiling candle-transformers v0.11.1
+   Compiling nexus-swarm v0.1.0 (/home/user/nexus-engine/crates/nexus-swarm)
+   Compiling blake3 v1.8.9
+   Compiling nexus-p2p-core v0.1.0 (/home/user/nexus-engine/crates/nexus-p2p-core)
+   Compiling ciborium v0.2.2
+   Compiling nexus-p2p-profile v0.1.0 (/home/user/nexus-engine/crates/nexus-p2p-profile)
+   Compiling nexus-p2pg v0.1.0 (/home/user/nexus-engine/crates/nexus-p2pg)
+   Compiling nexus-embodb v0.1.0 (/home/user/nexus-engine/crates/nexus-embodb)
+error[E0277]: the `?` operator can only be used in a closure that returns `Result` or `Option` (or another type that implements `FromResidual`)
+   --> crates/nexus-runtime/src/device_inventory.rs:224:63
+    |
+224 | ...                   .map(|kib| kib.parse::<u64>().ok()?)
+    |                            -----                        ^ cannot use the `?` operator in a closure that returns `u64`
+    |                            |
+    |                            this function should return `Result` or `Option` to accept `?`
+
+For more information about this error, try `rustc --explain E0277`.
+error: could not compile `nexus-runtime` (lib) due to 1 previous error
+   Compiling ring v0.17.14
+   Compiling rustls v0.23.46
+   Compiling rusqlite v0.43.0
+   Compiling onig_sys v69.9.3
+   Compiling blake3 v1.8.9
+   Compiling miniz_oxide v0.9.1
+   Compiling nexus-store v0.1.0 (/home/user/nexus-engine/crates/nexus-store)
+   Compiling nexus-detect v0.1.0 (/home/user/nexus-engine/crates/nexus-detect)
+   Compiling rustls-webpki v0.103.17
+   Compiling nexus-airlock v0.1.0 (/home/user/nexus-engine/crates/nexus-airlock)
+   Compiling onig v6.5.3
+   Compiling nexus-catdb v0.1.0 (/home/user/nexus-engine/crates/nexus-catdb)
+   Compiling tokenizers v0.23.2
+   Compiling tokio-rustls v0.26.6
+   Compiling hyper-rustls v0.27.10
+   Compiling quinn-proto v0.11.19
+   Compiling candle-core v0.11.1
+   Compiling reqwest v0.12.28
+   Compiling quinn v0.11.12
+   Compiling ureq v3.5.2
+   Compiling axum v0.7.9
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+   Compiling nexus-mesh v0.1.0 (/home/user/nexus-engine/crates/nexus-mesh)
+   Compiling nexus-p2p-core v0.1.0 (/home/user/nexus-engine/crates/nexus-p2p-core)
+   Compiling candle-nn v0.11.1
+   Compiling nexus-p2p-profile v0.1.0 (/home/user/nexus-engine/crates/nexus-p2p-profile)
+   Compiling candle-transformers v0.11.1
+   Compiling nexus-swarm v0.1.0 (/home/user/nexus-engine/crates/nexus-swarm)
+   Compiling nexus-sitelearn v0.1.0 (/home/user/nexus-engine/crates/nexus-sitelearn)
+   Compiling nexus-ollama v0.1.0 (/home/user/nexus-engine/crates/nexus-ollama)
+   Compiling nexus-packer v0.1.0 (/home/user/nexus-engine/crates/nexus-packer)
+   Compiling nexus-p2pg v0.1.0 (/home/user/nexus-engine/crates/nexus-p2pg)
+   Compiling nexus-embodb v0.1.0 (/home/user/nexus-engine/crates/nexus-embodb)
+   Compiling yasna v0.6.0
+   Compiling pem v4.0.0
+   Compiling rcgen v0.14.12
+error[E0277]: the `?` operator can only be used in a closure that returns `Result` or `Option` (or another type that implements `FromResidual`)
+   --> crates/nexus-runtime/src/device_inventory.rs:224:63
+    |
+224 | ...                   .map(|kib| kib.parse::<u64>().ok()?)
+    |                            -----                        ^ cannot use the `?` operator in a closure that returns `u64`
+    |                            |
+    |                            this function should return `Result` or `Option` to accept `?`
+
+For more information about this error, try `rustc --explain E0277`.
+error: could not compile `nexus-runtime` (lib) due to 1 previous error

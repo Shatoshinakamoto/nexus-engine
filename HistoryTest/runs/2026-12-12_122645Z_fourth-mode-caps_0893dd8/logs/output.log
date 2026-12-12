@@ -1,0 +1,114 @@
+    Finished `test` profile [unoptimized] target(s) in 0.54s
+     Running tests/fourth_mode_pcie_caps.rs (target/debug/deps/fourth_mode_pcie_caps-3de662523c2babb3)
+
+running 4 tests
+test waterfall_cache_tiers_clamp_and_file_store ... ok
+test cap021_numa_hybrid_placement_runs_all_engines_in_parallel ... ok
+test cap022_pcie_congestion_controller_and_cpu_fallback ... ok
+test cap057_parallel_lan_swarm_sweeping ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/fourth_mode_swarm_sweep_caps.rs (target/debug/deps/fourth_mode_swarm_sweep_caps-d7e2e02ae4a39876)
+
+running 97 tests
+test cap008_hot_core_trunk_planner ... ok
+test cap006_nxdelta_copy_on_write_overlay ... ok
+test cap009_horizon_k_lookahead_router ... ok
+test cap019_per_layer_precision_elasticity ... ok
+test cap013_ssm_section_handoff ... ok
+test cap020_cas_micro_cell_dedup_pool ... ok
+test cap025_pre_swizzled_simd_profiles ... ok
+test cap030_sub_layer_streamed_ffn ... ok
+test cap031_active_vocab_head_slicing ... ok
+test cap032_layer_schedule_skip_loop_branch ... ok
+test cap015_carved_delta_reintegration ... ok
+test cap037_in_flight_slice_resize ... ok
+test cap034_deterministic_integer_accumulator ... ok
+test cap039_multi_drive_striping ... ok
+test cap041_persistent_sqlite_sweep_cursor ... ok
+test cap040_signed_hardware_profile_header ... ok
+test cap045_atomic_sweep_checkpoint ... ok
+test cap046_cross_device_sweep_migration ... ok
+test cap047_novelty_first_sweep_ordering ... ok
+test cap052_dedup_and_contradiction_resolution ... ok
+test cap054_adaptive_slice_widening ... ok
+test cap058_weight_and_dataset_co_cycling ... ok
+test cap059_cortical_atlas_tags ... ok
+test cap060_pinned_plus_background_hybrid ... ok
+test cap062_saturation_auto_stop ... ok
+test cap063_mid_sweep_priority_injection ... ok
+test cap066_tournament_bracket_selection ... ok
+test cap068_longitudinal_health_drift ... ok
+test cap069_zero_allocation_arena_recycling ... ok
+test cap051_sqlite_audit_evidence_ledger ... ok
+test cap072_sub_slice_micro_cycling ... ok
+test cap074_slice_preset_book ... ok
+test cap075_dead_slice_detection_and_compression ... ok
+test cap076_retroactive_prompt_re_evaluation ... ok
+test cap024_low_rank_residual_compensation ... ok
+test cap078_failure_resilient_handover ... ok
+test cap080_multi_model_federation_cycling ... ok
+test cap002_018_t2_grouped_dtype_and_packed_dot ... ok
+test cap077_weighted_importance_sampling ... ok
+test grid_581_t2_grouped ... ok
+test grid_561_cell_major_tile ... ok
+test cap521_526_slice_and_sweep_routes_over_http ... ok
+test cap070_speculative_next_slice_prefetch ... ok
+test grid_601_dual_transposed_down ... ok
+test grid_621_horizon_router ... ok
+test grid_641_shared_trunk ... ok
+test grid_661_ssm_handoff ... ok
+test grid_701_nxdelta_overlay ... ok
+test grid_681_merkle_verify ... ok
+test grid_721_matryoshka ... ok
+test grid_741_waterfall_cache ... ok
+test grid_761_swizzle_profiles ... ok
+test grid_801_carving ... ok
+test gridb_861_cursor_stride ... ok
+test gridb_863_heatmap_bits ... ok
+test gridb_862_exhaustive_audit ... ok
+test gridb_865_quorum_coordinator ... ok
+test gridb_866_batch_coalescer ... ok
+test grid_841_cas_pool ... ok
+test grid_821_super_weight_coo ... ok
+test gridb_868_git_diff_resweeper ... ok
+test gridb_864_fast_skip_gate ... ok
+test gridb_867_checkpoint_migrator ... ok
+test gridb_903_heatmap_telemetry ... ok
+test gridb_902_audit_telemetry ... ok
+test gridb_901_cursor_telemetry ... ok
+test gridb_904_fast_skip_telemetry ... ok
+test gridb_905_quorum_telemetry ... ok
+test gridb_908_resweeper_telemetry ... ok
+test gridb_906_coalescer_telemetry ... ok
+test gridb_911_heatmap_tenant ... ok
+test gridb_909_cursor_tenant ... ok
+test gridb_913_quorum_tenant ... ok
+test gridb_914_coalescer_tenant ... ok
+test gridb_915_migrator_tenant ... ok
+test gridb_907_migrator_telemetry ... ok
+test gridb_916_resweeper_tenant ... ok
+test gridb_910_audit_tenant ... ok
+test gridb_912_fast_skip_tenant ... ok
+test gridb_925_cursor_power ... ok
+test gridb_926_audit_power ... ok
+test gridb_927_heatmap_power ... ok
+test gridb_929_quorum_power ... ok
+test gridb_930_coalescer_power ... ok
+test gridb_933_cursor_stride_divergence ... ok
+test gridb_928_fast_skip_power ... ok
+test gridb_935_heatmap_divergence ... ok
+test gridb_936_fast_skip_divergence ... ok
+test gridb_937_quorum_divergence ... ok
+test gridb_934_exhaustive_audit_divergence ... ok
+test gridb_931_migrator_power ... ok
+test gridb_932_resweeper_power ... ok
+test gridb_940_titans_memory ... ok
+test gridb_939_coconut_bfs ... ok
+test gridb_938_blt_patches ... ok
+test gridb_942_ttt_cell ... ok
+test gridb_943_gated_deltanet2 ... ok
+
+test result: ok. 97 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.62s
+

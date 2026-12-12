@@ -368,6 +368,8 @@ fn journal_file_reopens_and_refuses_other_kinds() {
         "wrong_kind"
     );
     assert_eq!(s.undo(99).unwrap_err().0, "unknown_saga");
+    // Close the journal before deleting its folder: Windows refuses to delete an open file (error 32).
+    drop(s);
     std::fs::remove_dir_all(&d).unwrap();
 }
 

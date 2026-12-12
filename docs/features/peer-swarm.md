@@ -117,8 +117,10 @@ signed machine fit card ([fit cards](../files/fit-cards.md)), its measured bandw
 measured median decode speed per listed swarm (milli tok/s). `fit_route::rank(adverts, swarm, Heavy|Light, floor)`
 orders the nodes offering a swarm: heavy jobs to the fastest measured node, light jobs to the node whose speed costs
 the least bandwidth (big nodes stay free); measured nodes below the floor next; nodes without fit facts last, never
-dropped. Older readers refuse unknown keys, so like `work` it is only sent when turned on; `manager.rs` does not
-send it yet (wiring waits for the settings switch and the P2P-AI gateway side). `All` scope lets any authenticated peer use the node for inference or training (owner decision
+dropped. Older readers refuse unknown keys, so like `work` it is only sent when turned on; since 2026-12-12 `manager.rs`
+sends it when the setting `advert_fit` is on: it reads `<swarm state dir>/fit-summary.json` once at start (the same
+JSON shape as the advert key, at most 64 KiB, exact keys and ranges; a bad file only leaves the key out) and drops
+rows for swarms the advert does not list ([run](../../HistoryTest/runs/2026-12-12_123252Z_swarm-fitroute_fee4345/RUN.md)). The P2P-AI gateway side is a separate row. `All` scope lets any authenticated peer use the node for inference or training (owner decision
 2026-12-01, `SWM-D7`); they can see the prompts or data they compute on.
 
 ### Sessions (`SWM-6`)

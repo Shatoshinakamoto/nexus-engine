@@ -11,6 +11,8 @@
 //! | `x-nexus-receipt-request: 1` | column 4 | the answer carries `x-nexus-receipt: nxr1.<hex Ed25519 signature>` and `x-nexus-receipt-key: <hex public key>`; the signature covers method, path, status, SHA-256 of request and response bytes. |
 //! | `x-nexus-budget: <name>` (+ optional `x-nexus-cost: <1..1000>`) | column 11 | token bucket per name (capacity and refill from `NEXUS_XIV_BUDGET_CAP` / `NEXUS_XIV_BUDGET_REFILL_PER_S`); `429 budget_exhausted` + `retry-after`; every answer reports `x-nexus-budget-remaining`. |
 //! | `x-nexus-tenant: <id>` (+ optional `x-nexus-workspace: <id>`) | column 9 | idempotency keys and budget names live in an HMAC-SHA-256 namespace derived from (tenant, workspace) with a per-process secret; one tenant's keys never replay another's answers or spend another's tokens; the namespace id is returned as `x-nexus-namespace`. |
+//! | `x-nexus-delta: 1` (+ `if-none-match`, `x-nexus-delta-base`) | column 20 | the answer body is cut into 4 KiB pages; `etag` / `x-nexus-merkle-root` carry the Merkle root of the page hashes; `if-none-match` equal to the current root gives `304` with no body; `x-nexus-delta-base: <root>` of an answer this server remembers for the same caller + request gives `application/vnd.nexus.delta+json` holding only the pages whose hash changed. |
+//! | `x-nexus-hook: <name>[,<name>]` (+ operator `NEXUS_XIV_HOOKS_ALWAYS`) | column 22 | operator-installed WebAssembly policy hooks run before the handler (`pre`) and on the answer (`post`); a hook has no imports at all (no WASI or host function, so no file, clock, network or env access), a fuel limit and a 1 MiB memory cap; a non-zero verdict refuses the call with `403 hook_denied` (pre: handler never runs) or replaces the answer with `403 hook_denied_post`; time spent in hooks is reported in `x-nexus-hook-micros`. |
 //! | `traceparent` (W3C) or `x-nexus-trace: 1` | column 18 | the answer carries a `traceparent` with the same trace id and a fresh span id; the span is recorded and exported at `GET /v1/nexus/layer/spans` (OTLP-shaped JSON) and `GET /v1/nexus/layer/metrics` (Prometheus text). |
 //!
 //! Without any of these the request passes through byte-for-byte untouched (nothing is buffered).
@@ -113,6 +115,182 @@ pub struct LayerState {
     seen_client_sigs: Mutex<HashMap<String, Instant>>,
     /// Quality 24: audit chain store + HMAC key (opt-in; `NEXUS_XIV_AUDIT_DB` + `NEXUS_XIV_AUDIT_KEY`, or `set_audit`).
     audit: Mutex<Option<(Arc<nexus_store::NexusStore>, ring::hmac::Key)>>,
+    /// Quality 20: page-hash lists of recent answers per (namespace, method, path, request hash), bounded.
+    deltas: Mutex<DeltaMemory>,
+    /// Quality 22: operator-installed policy hooks by name (at most [`MAX_HOOKS`]).
+    hooks: Mutex<HashMap<String, Arc<PolicyHook>>>,
+    /// Hooks that run on every layer call without a request header (`NEXUS_XIV_HOOKS_ALWAYS`).
+    hooks_always: Mutex<Vec<String>>,
+}
+
+/// Most hooks one server holds.
+pub const MAX_HOOKS: usize = 16;
+/// Largest hook module.
+pub const MAX_HOOK_MODULE_BYTES: usize = 256 * 1024;
+/// Instruction fuel per hook call (a runaway hook traps and the call is refused, CWE-400/CWE-835).
+pub const HOOK_FUEL: u64 = 200_000;
+/// Bytes of the request/answer body a hook sees (the rest is summarised by its SHA-256).
+pub const HOOK_BODY_WINDOW: usize = 60 * 1024;
+
+/// A compiled, import-free WebAssembly policy hook (column 22).
+///
+/// ABI: the module exports `memory` (at least one 64 KiB page) and one or both of
+/// `pre(len: i32) -> i32` and `post(status: i32, len: i32) -> i32`. Before each call the host writes
+/// `METHOD \n PATH \n SHA256(body) hex \n body[..60 KiB]` at offset 0 of `memory`; `0` allows, any other value denies.
+///
+/// Security: no imports are accepted (capability-confined: the hook cannot reach files, clocks, sockets or the
+/// environment; NIST CM-7, AC-6); a fresh store per call (no state between requests); fuel and a 1 MiB memory cap
+/// (CWE-400); a trap, missing export or out-of-fuel is a deny (fail closed).
+pub struct PolicyHook {
+    engine: wasmi::Engine,
+    module: wasmi::Module,
+    has_pre: bool,
+    has_post: bool,
+}
+
+struct HookLimits(wasmi::StoreLimits);
+
+impl PolicyHook {
+    /// Validates and compiles a hook. Refuses modules with imports, without `memory`, or without `pre`/`post`.
+    pub fn compile(wasm: &[u8]) -> Result<Self, &'static str> {
+        if wasm.len() > MAX_HOOK_MODULE_BYTES {
+            return Err("hook module above 256 KiB");
+        }
+        let mut cfg = wasmi::Config::default();
+        cfg.consume_fuel(true);
+        let engine = wasmi::Engine::new(&cfg);
+        // SECURITY: wasmi validates the module before it is used (CWE-20).
+        let module = wasmi::Module::new(&engine, wasm).map_err(|_| "hook module failed validation")?;
+        // SECURITY: no imports at all, so no WASI or host capability is reachable (NIST CM-7).
+        if module.imports().next().is_some() {
+            return Err("policy hooks may not import anything");
+        }
+        let names: Vec<String> = module.exports().map(|e| e.name().to_string()).collect();
+        let has = |n: &str| names.iter().any(|x| x == n);
+        if !has("memory") || !(has("pre") || has("post")) {
+            return Err("hook must export memory and pre(len) and/or post(status, len)");
+        }
+        Ok(Self { engine, module, has_pre: has("pre"), has_post: has("post") })
+    }
+
+    /// Runs `pre` (status `None`) or `post` (status `Some`). Returns `Ok(verdict)`; `Err` is a deny reason.
+    pub fn run(&self, status: Option<u16>, input: &[u8]) -> Result<i32, &'static str> {
+        if (status.is_none() && !self.has_pre) || (status.is_some() && !self.has_post) {
+            return Ok(0);
+        }
+        let limits = wasmi::StoreLimitsBuilder::new().memory_size(1 << 20).instances(1).tables(1).table_elements(1024).build();
+        // SECURITY: fresh store per call: one request can never influence the decision on another.
+        let mut store = wasmi::Store::new(&self.engine, HookLimits(limits));
+        store.limiter(|h| &mut h.0);
+        store.set_fuel(HOOK_FUEL).map_err(|_| "hook fuel")?;
+        let linker: wasmi::Linker<HookLimits> = wasmi::Linker::new(&self.engine);
+        let inst = linker.instantiate_and_start(&mut store, &self.module).map_err(|_| "hook instantiation failed")?;
+        let mem = inst.get_memory(&store, "memory").ok_or("hook memory missing")?;
+        // SECURITY: the host write is bounds-checked by wasmi (CWE-787); input never exceeds 60 KiB + header.
+        mem.write(&mut store, 0, input).map_err(|_| "hook memory too small")?;
+        let len = input.len() as i32;
+        let out = match status {
+            None => inst.get_typed_func::<i32, i32>(&store, "pre").map_err(|_| "hook pre has the wrong type")?.call(&mut store, len),
+            Some(s) => inst.get_typed_func::<(i32, i32), i32>(&store, "post").map_err(|_| "hook post has the wrong type")?.call(&mut store, (i32::from(s), len)),
+        };
+        out.map_err(|e| if matches!(e.as_trap_code(), Some(wasmi::TrapCode::OutOfFuel)) { "hook ran out of fuel" } else { "hook trapped" })
+    }
+}
+
+/// The bytes a hook sees: method, path, body hash and the first 60 KiB of the body, newline separated.
+pub fn hook_input(method: &str, path: &str, body: &[u8]) -> Vec<u8> {
+    let mut v = Vec::with_capacity(method.len() + path.len() + 68 + body.len().min(HOOK_BODY_WINDOW));
+    v.extend_from_slice(method.as_bytes());
+    v.push(b'\n');
+    v.extend_from_slice(path.as_bytes());
+    v.push(b'\n');
+    v.extend_from_slice(hex::encode(Sha256::digest(body)).as_bytes());
+    v.push(b'\n');
+    v.extend_from_slice(&body[..body.len().min(HOOK_BODY_WINDOW)]);
+    v
+}
+
+/// Page size of the Merkle ETag / differential response (matches the 4 KiB micro-cell page of the format).
+pub const DELTA_PAGE_BYTES: usize = 4096;
+/// Distinct (caller, request) keys remembered for differential answers.
+pub const MAX_DELTA_KEYS: usize = 256;
+/// Remembered roots per key.
+pub const MAX_DELTA_ROOTS_PER_KEY: usize = 8;
+
+/// Remembered page-hash lists: `key -> [(root, leaf hashes)]`, oldest key evicted first (CWE-400).
+#[derive(Default)]
+struct DeltaMemory {
+    map: HashMap<String, VecDeque<([u8; 32], Vec<[u8; 32]>)>>,
+    order: VecDeque<String>,
+}
+
+/// SHA-256 leaf hash of one page (domain byte 0x00 so a leaf can never equal an inner node, CWE-327).
+pub fn page_leaf(page: &[u8]) -> [u8; 32] {
+    let mut h = Sha256::new();
+    h.update([0u8]);
+    h.update(page);
+    h.finalize().into()
+}
+
+/// Leaf hashes of a body cut into 4 KiB pages (an empty body is one empty page).
+pub fn page_leaves(body: &[u8]) -> Vec<[u8; 32]> {
+    if body.is_empty() {
+        return vec![page_leaf(b"")];
+    }
+    body.chunks(DELTA_PAGE_BYTES).map(page_leaf).collect()
+}
+
+/// Merkle root of leaf hashes (inner node = SHA-256(0x01 || left || right); an odd last node is promoted unchanged).
+pub fn merkle_root(leaves: &[[u8; 32]]) -> [u8; 32] {
+    let mut level: Vec<[u8; 32]> = leaves.to_vec();
+    if level.is_empty() {
+        return page_leaf(b"");
+    }
+    while level.len() > 1 {
+        let mut next = Vec::with_capacity(level.len().div_ceil(2));
+        for pair in level.chunks(2) {
+            if pair.len() == 2 {
+                let mut h = Sha256::new();
+                h.update([1u8]);
+                h.update(pair[0]);
+                h.update(pair[1]);
+                next.push(h.finalize().into());
+            } else {
+                next.push(pair[0]);
+            }
+        }
+        level = next;
+    }
+    level[0]
+}
+
+/// Indices of pages of the new answer that differ from (or do not exist in) the base answer.
+pub fn changed_pages(base: &[[u8; 32]], new: &[[u8; 32]]) -> Vec<usize> {
+    (0..new.len()).filter(|i| base.get(*i) != Some(&new[*i])).collect()
+}
+
+impl DeltaMemory {
+    fn get(&self, key: &str, root: &[u8; 32]) -> Option<Vec<[u8; 32]>> {
+        self.map.get(key)?.iter().find(|(r, _)| r == root).map(|(_, l)| l.clone())
+    }
+    fn put(&mut self, key: String, root: [u8; 32], leaves: Vec<[u8; 32]>) {
+        if !self.map.contains_key(&key) {
+            while self.order.len() >= MAX_DELTA_KEYS {
+                if let Some(old) = self.order.pop_front() {
+                    self.map.remove(&old);
+                }
+            }
+            self.order.push_back(key.clone());
+        }
+        let e = self.map.entry(key).or_default();
+        if e.iter().any(|(r, _)| *r == root) {
+            return;
+        }
+        if e.len() >= MAX_DELTA_ROOTS_PER_KEY {
+            e.pop_front();
+        }
+        e.push_back((root, leaves));
+    }
 }
 
 /// Freshness window of a signed client request (milliseconds either side of the server clock).
@@ -125,6 +303,7 @@ impl LayerState {
         let refill = std::env::var("NEXUS_XIV_BUDGET_REFILL_PER_S").ok().and_then(|v| v.parse::<f64>().ok()).filter(|v| (0.0..=1e6).contains(v)).unwrap_or(10.0);
         let st = Self::new(cap, refill);
         st.audit_from_env();
+        st.hooks_from_env();
         st
     }
 
@@ -150,7 +329,54 @@ impl LayerState {
                 .unwrap_or_default(),
             seen_client_sigs: Mutex::new(HashMap::new()),
             audit: Mutex::new(None),
+            deltas: Mutex::new(DeltaMemory::default()),
+            hooks: Mutex::new(HashMap::new()),
+            hooks_always: Mutex::new(Vec::new()),
         })
+    }
+
+    /// Installs a policy hook under `name` (`[A-Za-z0-9._:-]{1,128}`, at most 16 hooks). Operator-only: never from a request.
+    pub fn add_hook(&self, name: &str, wasm: &[u8]) -> Result<(), &'static str> {
+        if !token_ok(name) {
+            return Err("bad hook name");
+        }
+        let hook = PolicyHook::compile(wasm)?;
+        let mut h = self.hooks.lock().unwrap();
+        if h.len() >= MAX_HOOKS && !h.contains_key(name) {
+            return Err("too many hooks");
+        }
+        h.insert(name.to_string(), Arc::new(hook));
+        Ok(())
+    }
+
+    /// Makes installed hooks run on every layer-covered call (no request header needed). Unknown names are refused.
+    pub fn set_hooks_always(&self, names: &[&str]) -> Result<(), &'static str> {
+        let h = self.hooks.lock().unwrap();
+        if names.iter().any(|n| !h.contains_key(*n)) {
+            return Err("unknown hook");
+        }
+        *self.hooks_always.lock().unwrap() = names.iter().map(|n| n.to_string()).collect();
+        Ok(())
+    }
+
+    /// `NEXUS_XIV_HOOKS=name=/path/a.wasm,...` and `NEXUS_XIV_HOOKS_ALWAYS=name,...`. A bad entry is skipped and logged by name only.
+    pub fn hooks_from_env(&self) {
+        if let Ok(list) = std::env::var("NEXUS_XIV_HOOKS") {
+            for entry in list.split(',').filter(|e| !e.trim().is_empty()).take(MAX_HOOKS) {
+                let Some((name, path)) = entry.split_once('=') else { continue };
+                let ok = std::fs::metadata(path.trim()).map(|m| m.is_file() && m.len() as usize <= MAX_HOOK_MODULE_BYTES).unwrap_or(false);
+                let res = if ok { std::fs::read(path.trim()).map_err(|_| "unreadable").and_then(|b| self.add_hook(name.trim(), &b)) } else { Err("missing or too large") };
+                if let Err(e) = res {
+                    eprintln!("xiv_layer: policy hook {:?} not installed: {e}", name.trim().chars().filter(|c| c.is_ascii_alphanumeric() || "._:-".contains(*c)).take(64).collect::<String>());
+                }
+            }
+        }
+        if let Ok(always) = std::env::var("NEXUS_XIV_HOOKS_ALWAYS") {
+            let names: Vec<&str> = always.split(',').map(str::trim).filter(|n| !n.is_empty()).collect();
+            if self.set_hooks_always(&names).is_err() {
+                eprintln!("xiv_layer: NEXUS_XIV_HOOKS_ALWAYS names a hook that is not installed; none set");
+            }
+        }
     }
 
     /// Turns the audit chain on with a store and a MAC key (at least 16 bytes). Returns false for a short key.
@@ -389,8 +615,11 @@ fn is_dry_run(req: &Request) -> bool {
             || req.uri().query().map_or(false, |q| q.split('&').any(|kv| kv == "dry_run=true")))
 }
 
-fn wants_layer(req: &Request) -> bool {
+fn wants_layer(req: &Request, always_hooks: bool) -> bool {
     let h = req.headers();
+    if always_hooks || h.contains_key("x-nexus-hook") {
+        return true;
+    }
     h.contains_key("idempotency-key")
         || h.contains_key("x-nexus-budget")
         || h.contains_key("x-nexus-tenant")
@@ -402,6 +631,8 @@ fn wants_layer(req: &Request) -> bool {
         || h.contains_key("x-nexus-audit")
         || h.contains_key("x-nexus-verify")
         || h.contains_key("x-nexus-bin")
+        || h.contains_key("x-nexus-delta")
+        || h.contains_key("x-nexus-delta-base")
         || is_dry_run(req)
 }
 
@@ -411,7 +642,7 @@ fn wants_layer(req: &Request) -> bool {
 pub async fn layer_middleware(State(st): State<Arc<LayerState>>, request: Request, next: Next) -> Response {
     let path = request.uri().path().to_string();
     // The layer's own read routes are served by their handlers.
-    if !path.starts_with("/v1/nexus/") || path.starts_with("/v1/nexus/layer/") || !wants_layer(&request) {
+    if !path.starts_with("/v1/nexus/") || path.starts_with("/v1/nexus/layer/") || !wants_layer(&request, !st.hooks_always.lock().unwrap().is_empty()) {
         return next.run(request).await;
     }
     let started = Instant::now();
@@ -460,6 +691,48 @@ pub async fn layer_middleware(State(st): State<Arc<LayerState>>, request: Reques
         Some("1") => return refuse(StatusCode::NOT_IMPLEMENTED, "audit_not_configured", "the audit chain is not enabled on this server"),
         Some(_) => return refuse(StatusCode::BAD_REQUEST, "audit_header_invalid", "x-nexus-audit must be 1"),
     };
+    // Quality 20: `x-nexus-delta: 1` turns on the Merkle ETag; `x-nexus-delta-base` must be a 64-char lower-case hex root.
+    let want_delta = match hdr(request.headers(), "x-nexus-delta") {
+        None => false,
+        Some("1") => true,
+        Some(_) => return refuse(StatusCode::BAD_REQUEST, "delta_header_invalid", "x-nexus-delta must be 1"),
+    };
+    let delta_base: Option<[u8; 32]> = match hdr(request.headers(), "x-nexus-delta-base") {
+        None => None,
+        Some(v) if want_delta && v.len() == 64 && v.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')) => {
+            let mut a = [0u8; 32];
+            match hex::decode_to_slice(v, &mut a) {
+                Ok(()) => Some(a),
+                Err(_) => return refuse(StatusCode::BAD_REQUEST, "delta_base_invalid", "x-nexus-delta-base must be 64 lower-case hex chars"),
+            }
+        }
+        Some(_) => return refuse(StatusCode::BAD_REQUEST, "delta_base_invalid", "x-nexus-delta-base needs x-nexus-delta: 1 and 64 lower-case hex chars"),
+    };
+    // Quality 22: resolve requested + always-on hooks up front; an unknown name is refused (fail closed).
+    let mut hook_names: Vec<String> = st.hooks_always.lock().unwrap().clone();
+    if let Some(v) = hdr(request.headers(), "x-nexus-hook") {
+        for n in v.split(',').map(str::trim) {
+            if !token_ok(n) || hook_names.len() >= MAX_HOOKS {
+                return refuse(StatusCode::BAD_REQUEST, "hook_header_invalid", "x-nexus-hook must list 1..16 hook names of [A-Za-z0-9._:-]");
+            }
+            if !hook_names.iter().any(|x| x == n) {
+                hook_names.push(n.to_string());
+            }
+        }
+    }
+    let hooks: Vec<(String, Arc<PolicyHook>)> = {
+        let reg = st.hooks.lock().unwrap();
+        let mut out = Vec::new();
+        for n in &hook_names {
+            match reg.get(n) {
+                Some(h) => out.push((n.clone(), Arc::clone(h))),
+                None => return refuse(StatusCode::BAD_REQUEST, "hook_unknown", "a requested policy hook is not installed"),
+            }
+        }
+        out
+    };
+    let mut hook_micros: u128 = 0;
+    let if_none_match: Option<String> = hdr(request.headers(), "if-none-match").map(|v| v.trim().trim_start_matches("W/").trim_matches('"').to_string());
     let trace = match hdr(request.headers(), "traceparent") {
         Some(v) => match parse_traceparent(v) {
             Some((t, p)) => Some((t, Some(p))),
@@ -516,6 +789,20 @@ pub async fn layer_middleware(State(st): State<Arc<LayerState>>, request: Reques
     if want_verify {
         if let Err((code, msg)) = verify_request(&method, &bytes) {
             return refuse(StatusCode::UNPROCESSABLE_ENTITY, code, msg);
+        }
+    }
+
+    // --- policy pre-hooks (quality 22): any deny stops the call before the handler ---
+    for (name, hook) in &hooks {
+        let t = Instant::now();
+        let v = hook.run(None, &hook_input(&method, &path, &bytes));
+        hook_micros += t.elapsed().as_micros();
+        if v != Ok(0) {
+            let mut r = refuse(StatusCode::FORBIDDEN, "hook_denied", "a policy hook refused this request");
+            set(&mut r, "x-nexus-hook-denied", name);
+            set(&mut r, "x-nexus-hook-verdict", &match v { Ok(c) => c.to_string(), Err(e) => e.replace(' ', "_") });
+            set(&mut r, "x-nexus-hook-micros", &hook_micros.to_string());
+            return r;
         }
     }
 
@@ -578,7 +865,7 @@ pub async fn layer_middleware(State(st): State<Arc<LayerState>>, request: Reques
     }
 
     // --- idempotent replay ---
-    let cache_key = idem.as_ref().map(|k| hex::encode(Sha256::digest(format!("{namespace}\n{method}\n{path}\n{k}").as_bytes())));
+    let cache_key = idem.as_ref().map(|k| hex::encode(Sha256::digest(format!("{namespace}\n{method}\n{path}\n{k}\n{}", hook_names.join(",")).as_bytes())));
     if let Some(ck) = &cache_key {
         let mut c = st.cache.lock().unwrap();
         match c.get(ck) {
@@ -613,6 +900,10 @@ pub async fn layer_middleware(State(st): State<Arc<LayerState>>, request: Reques
         }
         let mut r = Response::from_parts(rparts, rbody);
         set(&mut r, "x-nexus-layer", "bypass-streaming");
+        if hooks.iter().any(|(_, h)| h.has_post) {
+            // SECURITY-WARNING: a stream cannot be held back for a post-hook without unbounded buffering; it is labelled, not filtered.
+            set(&mut r, "x-nexus-hook-post", "skipped-streaming");
+        }
         let s = r.status().as_u16();
         return finish_no_receipt(r, s, &remaining, &trace, &span_id, &st, &method, &path, start_unix_nanos, started);
     }
@@ -633,6 +924,72 @@ pub async fn layer_middleware(State(st): State<Arc<LayerState>>, request: Reques
         rparts.headers.remove(header::CONTENT_LENGTH);
         rparts.headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
         rparts.headers.insert(HeaderName::from_static("x-nexus-error-envelope"), HeaderValue::from_static("sanitized"));
+    }
+    // --- policy post-hooks (quality 22): a deny replaces the answer (never streamed answers; those returned above) ---
+    if !hooks.is_empty() {
+        let mut denied: Option<(String, String)> = None;
+        for (name, hook) in &hooks {
+            let t = Instant::now();
+            let v = hook.run(Some(rparts.status.as_u16()), &hook_input(&method, &path, &rbytes));
+            hook_micros += t.elapsed().as_micros();
+            if v != Ok(0) {
+                denied = Some((name.clone(), match v { Ok(c) => c.to_string(), Err(e) => e.replace(' ', "_") }));
+                break;
+            }
+        }
+        if let Some((name, verdict)) = denied {
+            let body = serde_json::json!({"error": {"code": "hook_denied_post", "message": "a policy hook refused this answer"}}).to_string();
+            rbytes = body.into();
+            rparts.status = StatusCode::FORBIDDEN;
+            rparts.headers.remove(header::CONTENT_LENGTH);
+            rparts.headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
+            rparts.headers.insert(HeaderName::from_static("x-nexus-hook-denied"), HeaderValue::from_str(&name).unwrap());
+            rparts.headers.insert(HeaderName::from_static("x-nexus-hook-verdict"), HeaderValue::from_str(&verdict).unwrap());
+        }
+        rparts.headers.insert(HeaderName::from_static("x-nexus-hook-micros"), HeaderValue::from_str(&hook_micros.to_string()).unwrap());
+    }
+    let status = rparts.status;
+    // Quality 20: Merkle ETag, conditional 304 and differential page answer (never for 5xx; streams were passed through above).
+    if want_delta && !status.is_server_error() {
+        let leaves = page_leaves(&rbytes);
+        let root = merkle_root(&leaves);
+        let root_hex = hex::encode(root);
+        let dkey = hex::encode(Sha256::digest(format!("{namespace}\n{method}\n{path}\n{}", hex::encode(req_sha)).as_bytes()));
+        let base_leaves = delta_base.and_then(|b| st.deltas.lock().unwrap().get(&dkey, &b));
+        st.deltas.lock().unwrap().put(dkey, root, leaves.clone());
+        rparts.headers.insert(header::ETAG, HeaderValue::from_str(&format!("\"nxm1-{root_hex}\"")).unwrap());
+        rparts.headers.insert(HeaderName::from_static("x-nexus-merkle-root"), HeaderValue::from_str(&root_hex).unwrap());
+        rparts.headers.insert(HeaderName::from_static("x-nexus-pages"), HeaderValue::from_str(&leaves.len().to_string()).unwrap());
+        let delta_note: String;
+        if status.is_success() && if_none_match.as_deref() == Some(format!("nxm1-{root_hex}").as_str()) {
+            rparts.status = StatusCode::NOT_MODIFIED;
+            rparts.headers.remove(header::CONTENT_LENGTH);
+            rparts.headers.remove(header::CONTENT_TYPE);
+            rbytes = Default::default();
+            delta_note = "not-modified".into();
+        } else if let (true, Some(bl), Some(b)) = (status.is_success(), base_leaves, delta_base) {
+            let changed = changed_pages(&bl, &leaves);
+            let pages: Vec<serde_json::Value> = changed
+                .iter()
+                .map(|i| {
+                    let lo = i * DELTA_PAGE_BYTES;
+                    let hi = (lo + DELTA_PAGE_BYTES).min(rbytes.len());
+                    serde_json::json!({"index": i, "data_hex": hex::encode(&rbytes[lo.min(hi)..hi])})
+                })
+                .collect();
+            let n_changed = changed.len();
+            let doc = serde_json::json!({
+                "delta": true, "base": hex::encode(b), "root": root_hex, "page_size": DELTA_PAGE_BYTES,
+                "total_len": rbytes.len(), "total_pages": leaves.len(), "changed": pages,
+            });
+            rbytes = doc.to_string().into();
+            rparts.headers.remove(header::CONTENT_LENGTH);
+            rparts.headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("application/vnd.nexus.delta+json"));
+            delta_note = format!("pages={n_changed}/{}", leaves.len());
+        } else {
+            delta_note = if delta_base.is_some() { "full-base-unknown".into() } else { "full".into() };
+        }
+        rparts.headers.insert(HeaderName::from_static("x-nexus-delta"), HeaderValue::from_str(&delta_note).unwrap());
     }
     let status = rparts.status;
     if let Some(ck) = cache_key {

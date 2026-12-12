@@ -188,7 +188,7 @@ impl WriteGuard {
         } else {
             None
         };
-        let resource = if cfg.resource.enabled {
+        let resource = if cfg.resource.enabled || cfg.resource.gpu {
             Some(crate::resource_monitor::ResourceGuard::new(cfg.resource.clone())?)
         } else {
             None

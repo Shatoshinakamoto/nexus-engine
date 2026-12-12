@@ -551,6 +551,186 @@ async fn xiv_layer_audit_chain_every_endpoint() {
     assert_eq!(r.status, 400);
 }
 
+/// CAP-14880 CAP-14905 CAP-14930 CAP-14980 CAP-15005 CAP-15030 CAP-15055 CAP-15080 CAP-15105 CAP-15130 CAP-15180 CAP-15205 CAP-15230 CAP-15255 CAP-15280 CAP-15305 CAP-15330 CAP-15355 CAP-15380 CAP-15405 CAP-15430 CAP-15455 CAP-15480 CAP-15505 CAP-15530 CAP-15555 CAP-15580 CAP-15605 CAP-15630 CAP-15655 CAP-15680 CAP-15705 CAP-15730 CAP-15755 CAP-15805 CAP-15880 CAP-15830 CAP-15905 CAP-15930 CAP-15955 CAP-15980 CAP-16005 CAP-16030 CAP-16055 CAP-16080 CAP-16105 CAP-16130 CAP-16155 CAP-16180 CAP-16505 CAP-16530 CAP-16555 CAP-16580 CAP-16605 CAP-16655 CAP-16680 CAP-16705 CAP-16730 CAP-16755 CAP-16780 CAP-16805 CAP-16830 CAP-16855: Merkle ETag and differential page answer on every existing non-streaming grid endpoint: with `x-nexus-delta: 1` the answer is cut into 4 KiB
+/// pages and carries `etag: "nxm1-<root>"`, `x-nexus-merkle-root` and `x-nexus-pages`, the root equal to an independently computed Merkle root of the page hashes; a
+/// request whose `if-none-match` is the current root gets `304` with no body, a request with `x-nexus-delta-base: <root>` of a remembered answer gets
+/// `application/vnd.nexus.delta+json` holding only the pages whose hash changed (rebuilding the base from them reproduces the new root, and a changed page in a
+/// five-page answer is the only page returned), an unknown base falls back to the full body, and malformed delta headers are refused with 400.
+#[tokio::test]
+async fn xiv_layer_merkle_etag_every_endpoint() {
+    // Independent reference (not the server's code): leaf = SHA-256(0x00 || page), node = SHA-256(0x01 || l || r), odd node promoted.
+    fn ref_root(body: &[u8]) -> String {
+        let mut level: Vec<Vec<u8>> = if body.is_empty() { vec![Sha256::digest([0u8]).to_vec()] } else { body.chunks(4096).map(|c| { let mut h = Sha256::new(); h.update([0u8]); h.update(c); h.finalize().to_vec() }).collect() };
+        while level.len() > 1 {
+            level = level.chunks(2).map(|p| if p.len() == 2 { let mut h = Sha256::new(); h.update([1u8]); h.update(&p[0]); h.update(&p[1]); h.finalize().to_vec() } else { p[0].clone() }).collect();
+        }
+        hex::encode(&level[0])
+    }
+    let (base, _dir) = server("merkle").await;
+    let mut bad = Vec::new();
+    for (idx, m, p) in ENDPOINTS {
+        if matches!(idx, 11 | 36 | 70) {
+            continue; // SSE answers are never buffered (bypass-streaming)
+        }
+        let body = body_for(m);
+        let a = call(&base, m, p, &body, &[("x-nexus-delta", "1")], "", true).await;
+        let root_a = h(&a, "x-nexus-merkle-root").unwrap_or("").to_string();
+        let pages = a.body.len().div_ceil(4096).max(1).to_string();
+        let mut ok = a.status < 500 && root_a == ref_root(&a.body) && h(&a, "etag") == Some(format!("\"nxm1-{root_a}\"").as_str()) && h(&a, "x-nexus-pages") == Some(pages.as_str());
+        // Conditional request with the first answer's root: 304 only when the root really is unchanged, never otherwise.
+        let inm = format!("\"nxm1-{root_a}\"");
+        let b = call(&base, m, p, &body, &[("x-nexus-delta", "1"), ("if-none-match", &inm)], "", true).await;
+        let root_b = h(&b, "x-nexus-merkle-root").unwrap_or("").to_string();
+        if b.status == 304 {
+            ok &= b.body.is_empty() && root_b == root_a && a.status < 300;
+        } else {
+            ok &= root_b != root_a || a.status >= 300;
+        }
+        // Differential answer against the remembered root: rebuilding from the changed pages must reproduce the new root.
+        let d = call(&base, m, p, &body, &[("x-nexus-delta", "1"), ("x-nexus-delta-base", &root_a)], "", true).await;
+        let root_d = h(&d, "x-nexus-merkle-root").unwrap_or("").to_string();
+        if h(&d, "content-type") == Some("application/vnd.nexus.delta+json") {
+            let v: serde_json::Value = serde_json::from_slice(&d.body).unwrap_or_default();
+            let total = v["total_len"].as_u64().unwrap_or(0) as usize;
+            let mut rebuilt = a.body.clone();
+            rebuilt.resize(total.div_ceil(4096) * 4096, 0);
+            for c in v["changed"].as_array().cloned().unwrap_or_default() {
+                let i = c["index"].as_u64().unwrap_or(0) as usize;
+                let data = hex::decode(c["data_hex"].as_str().unwrap_or("")).unwrap_or_default();
+                rebuilt[i * 4096..i * 4096 + data.len()].copy_from_slice(&data);
+            }
+            rebuilt.truncate(total);
+            ok &= v["delta"] == true && v["base"] == root_a.as_str() && ref_root(&rebuilt) == root_d && v["root"] == root_d.as_str() && h(&d, "x-nexus-delta").map_or(false, |x| x.starts_with("pages="));
+        } else {
+            ok &= root_d == ref_root(&d.body) && a.status >= 300;
+        }
+        // Unknown base: the full answer, labelled.
+        let u = call(&base, m, p, &body, &[("x-nexus-delta", "1"), ("x-nexus-delta-base", &"a".repeat(64))], "", true).await;
+        ok &= h(&u, "x-nexus-delta") == Some("full-base-unknown") && h(&u, "x-nexus-merkle-root").unwrap_or("") == ref_root(&u.body);
+        // Malformed headers are refused before the handler runs.
+        let e1 = call(&base, m, p, &body, &[("x-nexus-delta", "2")], "", true).await;
+        let e2 = call(&base, m, p, &body, &[("x-nexus-delta-base", &"a".repeat(64))], "", true).await;
+        let e3 = call(&base, m, p, &body, &[("x-nexus-delta", "1"), ("x-nexus-delta-base", &"A".repeat(64))], "", true).await;
+        ok &= e1.status == 400 && e2.status == 400 && e3.status == 400;
+        if !ok {
+            bad.push(format!("{idx} {m} {p}: a={} b={} d={} roota={} ref={} etag={:?} pages={:?} dct={:?} dnote={:?} u={:?} e={} {} {}", a.status, b.status, d.status, root_a, ref_root(&a.body), h(&a, "etag"), h(&a, "x-nexus-pages"), h(&d, "content-type"), h(&d, "x-nexus-delta"), h(&u, "x-nexus-delta"), e1.status, e2.status, e3.status));
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
+
+    // Multi-page behaviour of the server's own helpers: one edited page in a five-page answer is the only one reported.
+    use nexus_runtime::xiv_layer::{changed_pages, merkle_root, page_leaves};
+    let old: Vec<u8> = (0..5 * 4096 - 100).map(|i| (i % 251) as u8).collect();
+    let mut new = old.clone();
+    new[2 * 4096 + 5] ^= 0xff;
+    let (lo, ln) = (page_leaves(&old), page_leaves(&new));
+    assert_eq!(lo.len(), 5);
+    assert_eq!(changed_pages(&lo, &ln), vec![2]);
+    assert_eq!(hex::encode(merkle_root(&lo)), ref_root(&old));
+    assert_eq!(hex::encode(merkle_root(&ln)), ref_root(&new));
+    assert_ne!(merkle_root(&lo), merkle_root(&ln));
+    let mut longer = new.clone();
+    longer.extend_from_slice(&[1u8; 5000]);
+    assert_eq!(changed_pages(&ln, &page_leaves(&longer)), vec![4, 5, 6]); // last page grew; pages 5 and 6 are new
+}
+
+/// Router with WebAssembly policy hooks installed by the operator (quality 22 tests).
+async fn server_hooks(tag: &str, always: &[&str]) -> String {
+    use nexus_runtime::server::{build_router, RuntimeAppState};
+    let dir = std::env::temp_dir().join(format!("nexus_fmv_xivhook_{tag}_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut st = RuntimeAppState::new(&dir, Some(512));
+    st.management_token = Some(TOKEN.into());
+    let l = &st.xiv_layer;
+    // allow: both hooks answer 0.
+    l.add_hook("allow", &wat::parse_str(r#"(module (memory (export "memory") 2) (func (export "pre") (param i32) (result i32) i32.const 0) (func (export "post") (param i32 i32) (result i32) i32.const 0))"#).unwrap()).unwrap();
+    // bang: pre denies (verdict 7) when any input byte is '!' (only a caller body can hold one).
+    l.add_hook("bang", &wat::parse_str(r#"(module (memory (export "memory") 2)
+      (func (export "pre") (param $len i32) (result i32) (local $i i32)
+        (block $out (loop $l
+          (br_if $out (i32.ge_u (local.get $i) (local.get $len)))
+          (if (i32.eq (i32.load8_u (local.get $i)) (i32.const 33)) (then (return (i32.const 7))))
+          (local.set $i (i32.add (local.get $i) (i32.const 1)))
+          (br $l)))
+        i32.const 0))"#).unwrap()).unwrap();
+    // echo_status: post answers the status it was shown (non-zero, so it always denies and reveals what it saw).
+    l.add_hook("echo_status", &wat::parse_str(r#"(module (memory (export "memory") 2) (func (export "post") (param i32 i32) (result i32) local.get 0))"#).unwrap()).unwrap();
+    // spin: never returns; must be stopped by fuel.
+    l.add_hook("spin", &wat::parse_str(r#"(module (memory (export "memory") 2) (func (export "pre") (param i32) (result i32) (loop $l (br $l)) i32.const 0))"#).unwrap()).unwrap();
+    if !always.is_empty() {
+        l.set_hooks_always(always).unwrap();
+    }
+    let app = build_router(std::sync::Arc::new(st));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    base
+}
+
+/// CAP-14882 CAP-14907 CAP-14932 CAP-14982 CAP-15007 CAP-15032 CAP-15057 CAP-15082 CAP-15107 CAP-15132 CAP-15182 CAP-15207 CAP-15232 CAP-15257 CAP-15282 CAP-15307 CAP-15332 CAP-15357 CAP-15382 CAP-15407 CAP-15432 CAP-15457 CAP-15482 CAP-15507 CAP-15532 CAP-15557 CAP-15582 CAP-15607 CAP-15632 CAP-15657 CAP-15682 CAP-15707 CAP-15732 CAP-15757 CAP-15807 CAP-15882 CAP-15832 CAP-15907 CAP-15932 CAP-15957 CAP-15982 CAP-16007 CAP-16032 CAP-16057 CAP-16082 CAP-16107 CAP-16132 CAP-16157 CAP-16182 CAP-16507 CAP-16532 CAP-16557 CAP-16582 CAP-16607 CAP-16657 CAP-16682 CAP-16707 CAP-16732 CAP-16757 CAP-16782 CAP-16807 CAP-16832 CAP-16857: WASI-style plugin pre-hook and post-hook policy extension point on every existing non-streaming grid endpoint: operator-installed
+/// WebAssembly hooks with no imports (no WASI or host capability), fuel and a 1 MiB memory cap run before the handler and on the answer; a pre-hook
+/// deny is `403 hook_denied` and the handler never runs, a post-hook sees the real status and its deny replaces the answer with `403 hook_denied_post`,
+/// a runaway hook is stopped by fuel and refused, unknown hooks are 400, always-on hooks apply without a header, modules with imports or without
+/// `memory` are refused at install, and the median allow-hook decision takes under 0.2 ms.
+#[tokio::test]
+async fn xiv_layer_policy_hooks_every_endpoint() {
+    let base = server_hooks("main", &[]).await;
+    let mut bad = Vec::new();
+    for (idx, m, p) in ENDPOINTS {
+        if matches!(idx, 11 | 36 | 70) {
+            continue; // post-hooks cannot filter SSE streams (labelled skipped-streaming)
+        }
+        let body = body_for(m);
+        let plain = call(&base, m, p, &body, &[], "", true).await;
+        let allow = call(&base, m, p, &body, &[("x-nexus-hook", "allow")], "", true).await;
+        let mut ok = allow.status == plain.status && h(&allow, "x-nexus-hook-micros").is_some();
+        // Pre-hook deny with the handler not run (POST: the "!" rides in the body; GET pre-deny is covered by the spin hook below).
+        if *m == "POST" {
+            let before = runs(&base).await;
+            let d = call(&base, m, p, br#"{"x":"!"}"#, &[("x-nexus-hook", "allow,bang")], "", true).await;
+            let after = runs(&base).await;
+            ok &= d.status == 403 && h(&d, "x-nexus-hook-denied") == Some("bang") && h(&d, "x-nexus-hook-verdict") == Some("7") && after == before;
+            let pass = call(&base, m, p, &body, &[("x-nexus-hook", "bang")], "", true).await;
+            ok &= pass.status == plain.status;
+        }
+        // Post-hook sees the real status and its deny replaces the answer.
+        let e = call(&base, m, p, &body, &[("x-nexus-hook", "echo_status")], "", true).await;
+        ok &= e.status == 403 && String::from_utf8_lossy(&e.body).contains("hook_denied_post") && h(&e, "x-nexus-hook-verdict") == Some(plain.status.to_string().as_str());
+        // Runaway hook: stopped by fuel, refused, handler not run.
+        let before = runs(&base).await;
+        let s = call(&base, m, p, &body, &[("x-nexus-hook", "spin")], "", true).await;
+        ok &= s.status == 403 && h(&s, "x-nexus-hook-verdict") == Some("hook_ran_out_of_fuel") && runs(&base).await == before;
+        let u = call(&base, m, p, &body, &[("x-nexus-hook", "nope")], "", true).await;
+        let b = call(&base, m, p, &body, &[("x-nexus-hook", "bad name")], "", true).await;
+        ok &= u.status == 400 && b.status == 400;
+        if !ok {
+            bad.push(format!("{idx} {m} {p}: plain={} allow={} echo={} {:?} spin={} {:?}", plain.status, allow.status, e.status, h(&e, "x-nexus-hook-verdict"), s.status, h(&s, "x-nexus-hook-verdict")));
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
+
+    // Always-on hooks apply with no request header.
+    let always = server_hooks("always", &["echo_status"]).await;
+    let r = call(&always, "GET", "/v1/nexus/mesh/config", b"", &[], "", true).await;
+    assert_eq!(r.status, 403);
+    assert_eq!(h(&r, "x-nexus-hook-denied"), Some("echo_status"));
+
+    // Install-time refusals: imports (a WASI function), no memory, neither pre nor post.
+    use nexus_runtime::xiv_layer::{hook_input, PolicyHook};
+    assert!(PolicyHook::compile(&wat::parse_str(r#"(module (import "wasi_snapshot_preview1" "fd_write" (func (param i32 i32 i32 i32) (result i32))) (memory (export "memory") 1) (func (export "pre") (param i32) (result i32) i32.const 0))"#).unwrap()).is_err());
+    assert!(PolicyHook::compile(&wat::parse_str(r#"(module (func (export "pre") (param i32) (result i32) i32.const 0))"#).unwrap()).is_err());
+    assert!(PolicyHook::compile(&wat::parse_str(r#"(module (memory (export "memory") 1) (func (export "other") (param i32) (result i32) i32.const 0))"#).unwrap()).is_err());
+
+    // Latency: median of 200 allow decisions on a 1 KiB request is under 0.2 ms.
+    let hook = PolicyHook::compile(&wat::parse_str(r#"(module (memory (export "memory") 2) (func (export "pre") (param i32) (result i32) i32.const 0))"#).unwrap()).unwrap();
+    let input = hook_input("POST", "/v1/nexus/slices/configure", &[b'a'; 1024]);
+    let mut t: Vec<u128> = (0..200).map(|_| { let s = std::time::Instant::now(); assert_eq!(hook.run(None, &input), Ok(0)); s.elapsed().as_micros() }).collect();
+    t.sort_unstable();
+    println!("policy hook median {} us, p95 {} us", t[100], t[190]);
+    assert!(t[100] < 200, "median {} us", t[100]);
+}
+
 /// CAP-1793 CAP-1794 CAP-1795 CAP-1796 CAP-1797 CAP-1798 CAP-1799 CAP-1800: Deterministic pre-execution verifier gate (opt-in `x-nexus-verify: 1`) on every runtime grid endpoint: a well-formed request passes to the
 /// real handler and the answer carries `x-nexus-verified: 1`; a GET with a body, a non-JSON body and a 40-level-deep body are refused with 422 and a
 /// stable `verifier_*` code before the handler runs (the handler counter does not move); a malformed header value is refused with 400.

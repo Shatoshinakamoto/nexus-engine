@@ -1,0 +1,11 @@
+id: 2026-12-08_104500Z_gpu_8883a36
+verdict: pass
+verdict_reason: not recorded
+passed: 1
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 8883a36293d00556e877597638d8ade49f95d8cf
+machine: pc

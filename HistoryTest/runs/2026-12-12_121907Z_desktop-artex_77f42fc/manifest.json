@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4fae9c47c2fc0a82d4371e8106a73c087484876e4feddbaf370c759c1c973f33",
+   "size": 1687
+  },
+  "command.txt": {
+   "sha256": "b0bf27ba106d7ba669dc7b21817b2012e50835bfc99dd01b520c97bede4214c3",
+   "size": 118
+  },
+  "environment.md": {
+   "sha256": "4849098cce40bc2031b3f69d6906f978e87076fd3ff73004c0b71f3f1899dab9",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "31e1374d5412090f958466772fb3d61f9a83dc069fbe7870d4d0c831358d0ae3",
+   "size": 708
+  },
+  "results/summary.txt": {
+   "sha256": "7ddfcd8e246af206f52b5057ff29be7b2d06edb02ee7c2d883271132401b6954",
+   "size": 222
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c80f8f1c8e57d77a92b07895bd3c09bfc0bc9d61440c154328a6eaac10658f37",
+  "run_id": "2026-12-08_100121Z_proxy_49fe7b4"
+ },
+ "run": {
+  "area": "desktop-artex",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "77f42fc5",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T12:19:07Z",
+  "dirty": false,
+  "duration_s": 0.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_121907Z_desktop-artex_77f42fc",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 13,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "ARTEX desktop panel (ARX-10): shell parity after adding artex proxy actions",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
