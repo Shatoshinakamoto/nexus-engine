@@ -1,0 +1,80 @@
+    Finished `test` profile [unoptimized] target(s) in 0.38s
+     Running unittests src/lib.rs (target/debug/deps/nexus_sitelearn-710e1435e682d813)
+
+running 34 tests
+test config::tests::category_refresh_uses_longest_prefix ... ok
+test config::tests::ceilings_are_enforced ... ok
+test chunk::tests::splits_on_headings_and_size ... ok
+test config::tests::defaults_are_valid_and_off ... ok
+test config::tests::unknown_keys_are_refused ... ok
+test extract::tests::html_to_text_drops_active_content ... ok
+test extract::tests::main_content_preferred_and_chrome_dropped ... ok
+test extract::tests::robots_meta ... ok
+test bundle::tests::tampered_or_untrusted_bundles_are_refused ... ok
+test github::tests::links_from_embedded_tree ... ok
+test github::tests::no_branch_no_links_and_garbage_is_ignored ... ok
+test intent::tests::finds_links_and_the_learn_verb ... ok
+test intent::tests::refuses_unsafe_links_without_fetching ... ok
+test learner::tests::github_sections ... ok
+test intent::tests::caps_links_and_ignores_duplicates ... ok
+test learner::tests::requester_allow_list ... ok
+test net::tests::internal_ranges_are_not_public ... ok
+test net::tests::one_private_answer_refuses_the_host ... ok
+test robots::tests::empty_disallow_and_ties ... ok
+test robots::tests::hostile_patterns_finish_fast ... ok
+test robots::tests::our_group_beats_star ... ok
+test robots::tests::rfc9309_examples ... ok
+test scope::tests::allow_and_deny_lists ... ok
+test scope::tests::folder_scope ... ok
+test scope::tests::github_repo_scope ... ok
+test scope::tests::hostile_links_are_refused ... ok
+test chunk::tests::short_page_is_one_chunk_and_huge_line_is_cut ... ok
+test mcp::tests::learn_tool_is_off_by_default_and_validates ... ok
+test sitemap::tests::dates ... ok
+test sitemap::tests::text_sitemap_and_hostile_xml ... ok
+test sitemap::tests::urlset_and_index ... ok
+test extract::tests::broken_html_terminates ... ok
+test scrub::tests::ordinary_prose_is_kept ... ok
+test scrub::tests::known_shapes_are_removed ... ok
+
+test result: ok. 34 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+
+     Running unittests src/bin/nexus_sitelearn.rs (target/debug/deps/nexus_sitelearn-5f8b5fff28fd777e)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/key_permissions.rs (target/debug/deps/key_permissions-008511aa5cadb9bc)
+
+running 1 test
+test signing_key_is_owner_only_and_folder_is_created ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/site_learning_batch2.rs (target/debug/deps/site_learning_batch2-848db15f32c5c94c)
+
+running 3 tests
+test per_requester_daily_page_quota ... ok
+test signed_bundle_shares_a_crawl_between_nodes ... ok
+test sitemaps_chunks_changes_and_lastmod_refresh ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.09s
+
+     Running tests/site_learning_e2e.rs (target/debug/deps/site_learning_e2e-6ad280acdbd7f118)
+
+running 5 tests
+test quota_switch_and_validation ... ok
+test ssrf_targets_are_refused_before_any_request ... ok
+test hourly_budget_stops_a_tick ... ok
+test a_crawl_that_learns_nothing_can_be_retried_at_once ... ok
+test learns_a_site_politely_once_per_window ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.14s
+
+   Doc-tests nexus_sitelearn
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

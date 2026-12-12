@@ -325,6 +325,8 @@ No new third-party crate was downloaded; all were already in `Cargo.lock`.
   [`2026-12-08_225308Z_sitelearn_8b539a4`](../../HistoryTest/runs/2026-12-08_225308Z_sitelearn_8b539a4/RUN.md); `.dbrt` parity with arena's Python builder: 0 tensor
   mismatches on two exports (f8 whole tree, f4 sub-tree), arena `Runtime` greedy routing 8/8 on the taught categories
   [`2026-12-08_225352Z_sitelearn_8b539a4`](../../HistoryTest/runs/2026-12-08_225352Z_sitelearn_8b539a4/RUN.md).
+- 2026-12-12 PC-finding fixes (section 2.3): `cargo test -p nexus-sitelearn` 43/43
+  [`2026-12-12_135551Z_sitelearn_5f8904a`](../../HistoryTest/runs/2026-12-12_135551Z_sitelearn_5f8904a/RUN.md). The Windows ACL path is checked on the PC (SL-PC-2b).
 - The cloud proxy answers 403 for github.com, so a live GitHub crawl is a PC check (SL-PC-2). That attempt ended
   `failed` (not `idle`), which is why failed sites are not locked for a window.
 

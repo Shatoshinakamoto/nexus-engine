@@ -2062,3 +2062,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_134408Z_runtime-mirage_7506919,2026-12-12T13:44:08Z,runtime-mirage,7506919,,cloud container,pass,4,0,0,Mirage official adapter: vendor telemetry off in child processes
 2026-12-12_134917Z_proxy_a341b73,2026-12-12T13:49:17Z,proxy,a341b73,,cloud container,pass,19,0,0,nexus-proxy router builds (duplicate layer route fix)
 2026-12-12_135019Z_claude-rust_6a92883,2026-12-12T13:50:19Z,claude-rust,6a92883,,cloud container,pass,373,0,0,NTI-68 refusals stick for the run: claude-rust-core lib suite
+2026-12-12_135551Z_sitelearn_5f8904a,2026-12-12T13:55:51Z,sitelearn,5f8904a,,cloud container,pass,43,0,0,Site learning PC-finding fixes
