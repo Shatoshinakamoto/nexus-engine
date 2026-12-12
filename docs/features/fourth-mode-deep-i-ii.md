@@ -77,3 +77,8 @@ See the evidence run listed in the checklist banner of
   all 244 tests in `fourth_mode_deep_i_ii_caps.rs` pass, including the airlock (12), anchor (13) and
   telemetry (24) columns. The earlier try `2026-12-08_051318Z_fourth-mode-caps_24c9501` failed on a
   Domain VIII 1 ms timing bound and is kept with a note.
+
+## Column 16 (GPU co-execution), added 2026-12-12
+`deep_d{1,2}_t{0..4}_gpu_coexec` in `tests/fourth_mode_deep_i_ii_caps.rs` run every engine copy through the shared
+`fourth_mode_gpu_coexec::check_gpu_coexec` (owner's GPU yes 2026-12-12, gpu_safety-bounded). They are `#[ignore]` in the
+cloud; ids CAP-1877+25n and 2877+25n tick only after the PC pass (FM-PC-33, `NEXUS_GPU_CELLS=1`).
