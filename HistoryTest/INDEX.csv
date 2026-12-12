@@ -2016,3 +2016,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_130201Z_mcp-nx-wasmi_d18d389,2026-12-12T13:02:01Z,mcp-nx-wasmi,d18d389,,cloud container,pass,171,0,5,MCP-NX WASM tests after wasmi 2.0.6 + dev opt-level 1 (Linux debug)
 2026-12-12_130237Z_mcp-nx-wasmi-release_d18d389,2026-12-12T13:02:37Z,mcp-nx-wasmi-release,d18d389,,cloud container,pass,16,0,0,MCP-NX more_caps in release after wasmi 2.0.6 (CAP-1358 1 ms bound unchanged)
 2026-12-12_130410Z_fourth-mode-caps_6c3edaf,2026-12-12T13:04:10Z,fourth-mode-caps,6c3edaf,,cloud container,pass,33,0,0,fourth-mode-caps
+2026-12-12_132127Z_fourth-mode-caps_fc6e9b6,2026-12-12T13:21:27Z,fourth-mode-caps,fc6e9b6,,cloud container,pass,36,0,0,fourth-mode-caps
