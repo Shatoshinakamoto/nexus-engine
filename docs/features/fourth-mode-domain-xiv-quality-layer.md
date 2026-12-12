@@ -82,3 +82,21 @@ Send `x-nexus-audit: 1`. With `NEXUS_XIV_AUDIT_DB` (path) and `NEXUS_XIV_AUDIT_K
 `x-nexus-audit-seq` and `x-nexus-audit-mac`. `GET /v1/nexus/layer/audit/verify` returns `{ok, rows, broken, head_rows, head_mac}`.
 Not configured: 501 `audit_not_configured`. Streaming answers are not audited. Keep `head_mac` outside the database to detect tail truncation.
 Evidence: HistoryTest/runs/2026-12-09_065053Z_fourth-mode-caps_b70368a.
+
+## Quality 20: Merkle ETag and differential page answers (2026-12-12)
+Send `x-nexus-delta: 1`. The layer cuts the answer body into 4 KiB pages, hashes each page (SHA-256 with a 0x00 leaf prefix),
+builds a Merkle root (inner node SHA-256(0x01, left, right), odd node promoted) and returns `etag: "nxm1-<root>"`,
+`x-nexus-merkle-root` and `x-nexus-pages`.
+- `if-none-match: "nxm1-<root>"` equal to the current root on a 2xx answer gives `304 Not Modified` with no body.
+- `x-nexus-delta-base: <64 lower-case hex root>` of an answer this server remembers for the same caller namespace, method, path and
+  request body gives `application/vnd.nexus.delta+json`: `{delta, base, root, page_size, total_len, total_pages, changed:[{index, data_hex}]}`
+  with only the pages whose hash changed. The client rebuilds the new body from its copy of the base and checks the root.
+- Unknown or expired base: the full answer, labelled `x-nexus-delta: full-base-unknown`. 5xx and streaming answers are never transformed.
+- Malformed `x-nexus-delta` or `x-nexus-delta-base` (also a base sent without `x-nexus-delta: 1`) is refused with 400 before the handler runs.
+
+Security: leaf/node domain separation stops a page being passed off as an inner node (second-preimage style confusion, CWE-327 class);
+remembered page lists are bounded (256 keys x 8 roots, CWE-400) and keyed by the tenant namespace, so one tenant cannot fetch a
+delta against another tenant's answer (NIST AC-4). The root is an integrity hint for caching, not an authenticity proof; ask for
+a signed receipt (quality 4) when the answer must be authenticated.
+Limits: the page list is in memory only (restart forgets bases); a body over 16 MiB is refused by the layer as before.
+Evidence: see the 2026-12-12 run linked in the changelog.

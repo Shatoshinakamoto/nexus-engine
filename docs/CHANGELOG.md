@@ -1,3 +1,8 @@
+## 2026-12-12 - Fourth mode XIV quality 20: Merkle ETag and differential page answers
+- **Added** opt-in `x-nexus-delta: 1` in the Domain XIV quality layer (`crates/nexus-runtime/src/xiv_layer.rs`, shared by
+  nexus-proxy): 4 KiB page Merkle root as `etag`, `if-none-match` 304, and `x-nexus-delta-base` differential answers holding only
+  changed pages. Tested on every non-streaming grid endpoint by `xiv_layer_merkle_etag_every_endpoint`
+  ([feature page](features/fourth-mode-domain-xiv-quality-layer.md#quality-20-merkle-etag-and-differential-page-answers-2026-12-12)).
 ## 2026-12-12 - ARTEX "Agent security" desktop panel (ARX-10)
 
 ### Added

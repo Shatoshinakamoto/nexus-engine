@@ -11,6 +11,7 @@
 //! | `x-nexus-receipt-request: 1` | column 4 | the answer carries `x-nexus-receipt: nxr1.<hex Ed25519 signature>` and `x-nexus-receipt-key: <hex public key>`; the signature covers method, path, status, SHA-256 of request and response bytes. |
 //! | `x-nexus-budget: <name>` (+ optional `x-nexus-cost: <1..1000>`) | column 11 | token bucket per name (capacity and refill from `NEXUS_XIV_BUDGET_CAP` / `NEXUS_XIV_BUDGET_REFILL_PER_S`); `429 budget_exhausted` + `retry-after`; every answer reports `x-nexus-budget-remaining`. |
 //! | `x-nexus-tenant: <id>` (+ optional `x-nexus-workspace: <id>`) | column 9 | idempotency keys and budget names live in an HMAC-SHA-256 namespace derived from (tenant, workspace) with a per-process secret; one tenant's keys never replay another's answers or spend another's tokens; the namespace id is returned as `x-nexus-namespace`. |
+//! | `x-nexus-delta: 1` (+ `if-none-match`, `x-nexus-delta-base`) | column 20 | the answer body is cut into 4 KiB pages; `etag` / `x-nexus-merkle-root` carry the Merkle root of the page hashes; `if-none-match` equal to the current root gives `304` with no body; `x-nexus-delta-base: <root>` of an answer this server remembers for the same caller + request gives `application/vnd.nexus.delta+json` holding only the pages whose hash changed. |
 //! | `traceparent` (W3C) or `x-nexus-trace: 1` | column 18 | the answer carries a `traceparent` with the same trace id and a fresh span id; the span is recorded and exported at `GET /v1/nexus/layer/spans` (OTLP-shaped JSON) and `GET /v1/nexus/layer/metrics` (Prometheus text). |
 //!
 //! Without any of these the request passes through byte-for-byte untouched (nothing is buffered).
@@ -113,6 +114,91 @@ pub struct LayerState {
     seen_client_sigs: Mutex<HashMap<String, Instant>>,
     /// Quality 24: audit chain store + HMAC key (opt-in; `NEXUS_XIV_AUDIT_DB` + `NEXUS_XIV_AUDIT_KEY`, or `set_audit`).
     audit: Mutex<Option<(Arc<nexus_store::NexusStore>, ring::hmac::Key)>>,
+    /// Quality 20: page-hash lists of recent answers per (namespace, method, path, request hash), bounded.
+    deltas: Mutex<DeltaMemory>,
+}
+
+/// Page size of the Merkle ETag / differential response (matches the 4 KiB micro-cell page of the format).
+pub const DELTA_PAGE_BYTES: usize = 4096;
+/// Distinct (caller, request) keys remembered for differential answers.
+pub const MAX_DELTA_KEYS: usize = 256;
+/// Remembered roots per key.
+pub const MAX_DELTA_ROOTS_PER_KEY: usize = 8;
+
+/// Remembered page-hash lists: `key -> [(root, leaf hashes)]`, oldest key evicted first (CWE-400).
+#[derive(Default)]
+struct DeltaMemory {
+    map: HashMap<String, VecDeque<([u8; 32], Vec<[u8; 32]>)>>,
+    order: VecDeque<String>,
+}
+
+/// SHA-256 leaf hash of one page (domain byte 0x00 so a leaf can never equal an inner node, CWE-327).
+pub fn page_leaf(page: &[u8]) -> [u8; 32] {
+    let mut h = Sha256::new();
+    h.update([0u8]);
+    h.update(page);
+    h.finalize().into()
+}
+
+/// Leaf hashes of a body cut into 4 KiB pages (an empty body is one empty page).
+pub fn page_leaves(body: &[u8]) -> Vec<[u8; 32]> {
+    if body.is_empty() {
+        return vec![page_leaf(b"")];
+    }
+    body.chunks(DELTA_PAGE_BYTES).map(page_leaf).collect()
+}
+
+/// Merkle root of leaf hashes (inner node = SHA-256(0x01 || left || right); an odd last node is promoted unchanged).
+pub fn merkle_root(leaves: &[[u8; 32]]) -> [u8; 32] {
+    let mut level: Vec<[u8; 32]> = leaves.to_vec();
+    if level.is_empty() {
+        return page_leaf(b"");
+    }
+    while level.len() > 1 {
+        let mut next = Vec::with_capacity(level.len().div_ceil(2));
+        for pair in level.chunks(2) {
+            if pair.len() == 2 {
+                let mut h = Sha256::new();
+                h.update([1u8]);
+                h.update(pair[0]);
+                h.update(pair[1]);
+                next.push(h.finalize().into());
+            } else {
+                next.push(pair[0]);
+            }
+        }
+        level = next;
+    }
+    level[0]
+}
+
+/// Indices of pages of the new answer that differ from (or do not exist in) the base answer.
+pub fn changed_pages(base: &[[u8; 32]], new: &[[u8; 32]]) -> Vec<usize> {
+    (0..new.len()).filter(|i| base.get(*i) != Some(&new[*i])).collect()
+}
+
+impl DeltaMemory {
+    fn get(&self, key: &str, root: &[u8; 32]) -> Option<Vec<[u8; 32]>> {
+        self.map.get(key)?.iter().find(|(r, _)| r == root).map(|(_, l)| l.clone())
+    }
+    fn put(&mut self, key: String, root: [u8; 32], leaves: Vec<[u8; 32]>) {
+        if !self.map.contains_key(&key) {
+            while self.order.len() >= MAX_DELTA_KEYS {
+                if let Some(old) = self.order.pop_front() {
+                    self.map.remove(&old);
+                }
+            }
+            self.order.push_back(key.clone());
+        }
+        let e = self.map.entry(key).or_default();
+        if e.iter().any(|(r, _)| *r == root) {
+            return;
+        }
+        if e.len() >= MAX_DELTA_ROOTS_PER_KEY {
+            e.pop_front();
+        }
+        e.push_back((root, leaves));
+    }
 }
 
 /// Freshness window of a signed client request (milliseconds either side of the server clock).
@@ -150,6 +236,7 @@ impl LayerState {
                 .unwrap_or_default(),
             seen_client_sigs: Mutex::new(HashMap::new()),
             audit: Mutex::new(None),
+            deltas: Mutex::new(DeltaMemory::default()),
         })
     }
 
@@ -400,6 +487,8 @@ fn wants_layer(req: &Request) -> bool {
         || h.contains_key("x-nexus-error-envelope")
         || h.contains_key("x-nexus-client-sig")
         || h.contains_key("x-nexus-audit")
+        || h.contains_key("x-nexus-delta")
+        || h.contains_key("x-nexus-delta-base")
         || is_dry_run(req)
 }
 
@@ -446,6 +535,24 @@ pub async fn layer_middleware(State(st): State<Arc<LayerState>>, request: Reques
         Some("1") => return refuse(StatusCode::NOT_IMPLEMENTED, "audit_not_configured", "the audit chain is not enabled on this server"),
         Some(_) => return refuse(StatusCode::BAD_REQUEST, "audit_header_invalid", "x-nexus-audit must be 1"),
     };
+    // Quality 20: `x-nexus-delta: 1` turns on the Merkle ETag; `x-nexus-delta-base` must be a 64-char lower-case hex root.
+    let want_delta = match hdr(request.headers(), "x-nexus-delta") {
+        None => false,
+        Some("1") => true,
+        Some(_) => return refuse(StatusCode::BAD_REQUEST, "delta_header_invalid", "x-nexus-delta must be 1"),
+    };
+    let delta_base: Option<[u8; 32]> = match hdr(request.headers(), "x-nexus-delta-base") {
+        None => None,
+        Some(v) if want_delta && v.len() == 64 && v.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')) => {
+            let mut a = [0u8; 32];
+            match hex::decode_to_slice(v, &mut a) {
+                Ok(()) => Some(a),
+                Err(_) => return refuse(StatusCode::BAD_REQUEST, "delta_base_invalid", "x-nexus-delta-base must be 64 lower-case hex chars"),
+            }
+        }
+        Some(_) => return refuse(StatusCode::BAD_REQUEST, "delta_base_invalid", "x-nexus-delta-base needs x-nexus-delta: 1 and 64 lower-case hex chars"),
+    };
+    let if_none_match: Option<String> = hdr(request.headers(), "if-none-match").map(|v| v.trim().trim_start_matches("W/").trim_matches('"').to_string());
     let trace = match hdr(request.headers(), "traceparent") {
         Some(v) => match parse_traceparent(v) {
             Some((t, p)) => Some((t, Some(p))),
@@ -606,6 +713,49 @@ pub async fn layer_middleware(State(st): State<Arc<LayerState>>, request: Reques
         rparts.headers.remove(header::CONTENT_LENGTH);
         rparts.headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
         rparts.headers.insert(HeaderName::from_static("x-nexus-error-envelope"), HeaderValue::from_static("sanitized"));
+    }
+    let status = rparts.status;
+    // Quality 20: Merkle ETag, conditional 304 and differential page answer (never for 5xx; streams were passed through above).
+    if want_delta && !status.is_server_error() {
+        let leaves = page_leaves(&rbytes);
+        let root = merkle_root(&leaves);
+        let root_hex = hex::encode(root);
+        let dkey = hex::encode(Sha256::digest(format!("{namespace}\n{method}\n{path}\n{}", hex::encode(req_sha)).as_bytes()));
+        let base_leaves = delta_base.and_then(|b| st.deltas.lock().unwrap().get(&dkey, &b));
+        st.deltas.lock().unwrap().put(dkey, root, leaves.clone());
+        rparts.headers.insert(header::ETAG, HeaderValue::from_str(&format!("\"nxm1-{root_hex}\"")).unwrap());
+        rparts.headers.insert(HeaderName::from_static("x-nexus-merkle-root"), HeaderValue::from_str(&root_hex).unwrap());
+        rparts.headers.insert(HeaderName::from_static("x-nexus-pages"), HeaderValue::from_str(&leaves.len().to_string()).unwrap());
+        let delta_note: String;
+        if status.is_success() && if_none_match.as_deref() == Some(format!("nxm1-{root_hex}").as_str()) {
+            rparts.status = StatusCode::NOT_MODIFIED;
+            rparts.headers.remove(header::CONTENT_LENGTH);
+            rparts.headers.remove(header::CONTENT_TYPE);
+            rbytes = Default::default();
+            delta_note = "not-modified".into();
+        } else if let (true, Some(bl), Some(b)) = (status.is_success(), base_leaves, delta_base) {
+            let changed = changed_pages(&bl, &leaves);
+            let pages: Vec<serde_json::Value> = changed
+                .iter()
+                .map(|i| {
+                    let lo = i * DELTA_PAGE_BYTES;
+                    let hi = (lo + DELTA_PAGE_BYTES).min(rbytes.len());
+                    serde_json::json!({"index": i, "data_hex": hex::encode(&rbytes[lo.min(hi)..hi])})
+                })
+                .collect();
+            let n_changed = changed.len();
+            let doc = serde_json::json!({
+                "delta": true, "base": hex::encode(b), "root": root_hex, "page_size": DELTA_PAGE_BYTES,
+                "total_len": rbytes.len(), "total_pages": leaves.len(), "changed": pages,
+            });
+            rbytes = doc.to_string().into();
+            rparts.headers.remove(header::CONTENT_LENGTH);
+            rparts.headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("application/vnd.nexus.delta+json"));
+            delta_note = format!("pages={n_changed}/{}", leaves.len());
+        } else {
+            delta_note = if delta_base.is_some() { "full-base-unknown".into() } else { "full".into() };
+        }
+        rparts.headers.insert(HeaderName::from_static("x-nexus-delta"), HeaderValue::from_str(&delta_note).unwrap());
     }
     let status = rparts.status;
     if let Some(ck) = cache_key {

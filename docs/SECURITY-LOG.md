@@ -1,3 +1,14 @@
+## 2026-12-12 — XIV quality 20 Merkle ETag / page deltas: bounded, tenant-keyed
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-20, CWE-327 class (hash domain separation)
+- **Severity:** n/a (new opt-in feature, default off per request)
+- **Affected:** crates/nexus-runtime/src/xiv_layer.rs (also compiled into nexus-proxy)
+- **What changed:** `x-nexus-delta` answers carry a Merkle root of 4 KiB page hashes; remembered page lists are capped at 256 keys x 8
+  roots and keyed by HMAC tenant namespace + method + path + request hash; delta headers are validated (exact `1`, 64 lower-case hex)
+  and refused with 400 before the handler runs; leaves and inner nodes use distinct prefix bytes.
+- **Why it is secure now:** bounded memory (NIST SC-5), input validation (SI-10), tenant isolation of cached state (AC-4).
+  The ETag root is not an authenticity proof; signed receipts (quality 4) remain the authenticity control.
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_xiv_layer` (11/11 before the archived run); run linked in the changelog.
 ## 2026-12-12 — ARTEX desktop panel is a thin, gated surface (ARX-10)
 - **Type:** hardening (new opt-in UI; off by default — no live surface unless NEXUS_ARTEX=1 on the proxy)
 - **CVE / CWE / advisory:** none. CWE-862 (sensitive create needs a native approval dialog), CWE-522/CWE-200 (`/status` returns no token; the renderer never holds it), CWE-22/CWE-918 (action→fixed path; no window input in the path), CWE-915 (only name/goal/scope_targets forwarded).
