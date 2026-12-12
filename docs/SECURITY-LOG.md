@@ -1,3 +1,23 @@
+## 2026-12-12 - SDXL fast CPU kernels: one bounds-checked unsafe call, vendored candle blocks (PRC-20 speed)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-119, CWE-787, CWE-190, CWE-400 controls)
+- **Severity:** n/a (performance change; no known vulnerability)
+- **Affected:** `crates/nexus-runtime/src/sd_blocks/{fast.rs,resnet.rs,vae.rs,attention.rs,unet_2d_blocks.rs,mod.rs}`, `unet_deepcache.rs`, `image_diffusion_sdxl.rs`, `crates/nexus-runtime/Cargo.toml`
+- **What changed:** New CPU kernels call the `gemm` crate's raw-pointer `gemm` once, through `gemm_f32`. Before the
+  call, the last index each operand can touch (offset + (rows-1) x row stride + (cols-1) x column stride) is asserted
+  to be inside its slice, and the destination is a distinct `&mut` slice, so it cannot alias the inputs. Tensor
+  sizes use checked multiplication, the im2col buffer is capped at 64 MiB per band, and tensors that are not CPU f32
+  fail closed with an error. SIMD dispatch for the softmax goes through `pulp`'s safe API (no `unsafe` there).
+  candle's ResnetBlock2D and AutoEncoderKL are vendored with provenance headers. `gemm` gets its `x86-v4` feature,
+  which is runtime-detected. `pulp` =0.22.3 becomes a direct dependency; it was already in the lockfile.
+- **Why it is secure now:** Memory safety rests on explicit bounds proofs before the only unsafe call (CWE-119/787),
+  plus overflow-checked sizes (CWE-190) and bounded buffers (CWE-400). No new input reaches the kernels: they only
+  see tensors the U-Net produced from weights that were already size-capped and hashed. No new crate was fetched.
+  OSV.dev lists no advisory for gemm 0.19.0 or pulp 0.22.3 (queried 2026-12-12).
+- **Verification:** `cargo test --release -p nexus-runtime --lib` passed 1,292 tests (fast.rs has its own tests:
+  conv and attention vs candle, the banded conv path, GEGLU bit-identity, exp accuracy, refusals). diffusers parity
+  runs `211513Z` and `211533Z` passed, and timing run `212819Z` was archived.
+
 ## 2026-12-12 - Native SDXL loader, add-embedding and opt-in route (PRC-20)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-502, CWE-119, CWE-190, CWE-20, CWE-59, CWE-400, CWE-754, CWE-532 controls)

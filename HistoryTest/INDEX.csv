@@ -2140,3 +2140,9 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_185934Z_runtime-diffusion_4885b55,2026-12-12T18:59:34Z,runtime-diffusion,4885b55,main,cloud container,fail,8,1,0,PRC-20 fetch_models lock tests after adding sdxl-base
 2026-12-12_190223Z_runtime-diffusion_8113d61,2026-12-12T19:02:23Z,runtime-diffusion,8113d61,main,cloud container,pass,9,0,0,PRC-20 fetch_models lock tests after the licence-note fix
 2026-12-12_190359Z_embodb_74354a9,2026-12-12T19:03:59Z,embodb,74354a9,,cloud container,pass,77,0,0,nexus-embodb full suite after pack v2
+2026-12-12_204503Z_runtime-diffusion_1b1b77f,2026-12-12T20:45:03Z,runtime-diffusion,1b1b77f,,cloud container,pass,,,,PRC-20 speed: tiny SDXL full-pipeline parity with fast kernels
+2026-12-12_204532Z_runtime-diffusion_1b1b77f,2026-12-12T20:45:32Z,runtime-diffusion,1b1b77f,,cloud container,pass,,,,PRC-20 speed: real SDXL 512 full parity + timing with fast kernels
+2026-12-12_211513Z_runtime-diffusion_d71c241,2026-12-12T21:15:13Z,runtime-diffusion,d71c241,,cloud container,pass,,,,"PRC-20 speed: tiny SDXL full-pipeline parity, U-Net + VAE fast kernels"
+2026-12-12_211533Z_runtime-diffusion_d71c241,2026-12-12T21:15:33Z,runtime-diffusion,d71c241,,cloud container,pass,,,,"PRC-20 speed: real SDXL 512 full parity + timing, U-Net + VAE fast kernels"
+2026-12-12_212805Z_runtime-diffusion_d71c241,2026-12-12T21:28:05Z,runtime-diffusion,d71c241,,cloud container,invalid,,,,"INVALID (Harness mistake: SDXL_DIR and BASELINE_BIN were passed only as --env documentation lines, not set in the process environment, so the script stopped before timing anything. Rerun follows.): PR"
+2026-12-12_212819Z_runtime-diffusion_d71c241,2026-12-12T21:28:19Z,runtime-diffusion,d71c241,,cloud container,pass,,,,PRC-20 speed: SDXL U-Net pass + VAE decode timings before/after fast kernels

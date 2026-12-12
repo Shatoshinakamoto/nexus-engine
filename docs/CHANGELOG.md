@@ -1,3 +1,21 @@
+## 2026-12-12 - Native SDXL about 1.8x faster (PRC-20 speed follow-up)
+
+- **Added** `crates/nexus-runtime/src/sd_blocks/fast.rs`: NEXUS CPU kernels for diffusion blocks. 3x3 convolution
+  as banded im2col plus one matrix product, attention on the `[batch, tokens, heads*dim]` layout without head
+  copies and with a vectorised softmax, and a fused parallel exact GEGLU (bit-identical to candle). Only blocks built
+  inside `fast::build_fast` use them; the SDXL U-Net and VAE do, unless `NEXUS_SDXL_FAST_KERNELS=0`.
+- **Added** `sd_blocks/resnet.rs` and `sd_blocks/vae.rs`: candle-transformers 0.11.1's ResnetBlock2D and
+  AutoEncoderKL vendored so their convolutions can use the fast kernel. Built outside `build_fast` they run
+  candle's kernels as before.
+- **Changed** `gemm` is built with its `x86-v4` feature (AVX-512 kernels chosen at run time); `pulp` =0.22.3 is a
+  direct dependency (already in the lockfile).
+- **Added** test tooling: `examples/sdxl_unet_profile.rs` (per-span timing, `vae=1`), `examples/sdxl_kernel_bench.rs`
+  and `tests/real/runtime/sdxl_speed_bench.sh`.
+- **Results (4-core cloud box, 512 x 512):** guided U-Net pass 18.3 -> 9.2 s, VAE decode 35.2 -> 10.7 s, whole
+  20-step run 412 -> 231 s (diffusers about 150 s). Parity with diffusers float32 unchanged: pixels max 1/255, PSNR
+  74 dB. Runs `212819Z` (timings), `211513Z` (reduced-size parity 9/9), `211533Z` (real 512 parity); all
+  1,292 nexus-runtime library tests pass. Run `212805Z` is invalid (harness mistake).
+
 ## 2026-12-12 - Native SDXL text-to-image (PRC-20)
 
 - **Added** `crates/nexus-runtime/src/image_diffusion_sdxl.rs`: SDXL base 1.0 runs natively. It has both CLIP text

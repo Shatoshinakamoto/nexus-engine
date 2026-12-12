@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bc6312a522afd3e1d6f48d004e4f016706ae1ab859301f20966cad742de15435",
+   "size": 1524
+  },
+  "command.txt": {
+   "sha256": "50ee4b00229f76149ea65f6c4b2fea945986182a04daa2db2ec4844f0fafc6e2",
+   "size": 106
+  },
+  "environment.md": {
+   "sha256": "1b0914c77bad50874fea2559b9d5d89fdb0c6c8c74301bfe739115cefbb196e8",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "b1c00ef5a63c09430c39391b1676ac06866d61c9a1152cb672a907f0790243b1",
+   "size": 2031
+  },
+  "results/summary.txt": {
+   "sha256": "85db9fea5cb171f00385d3d85b75f59a33f7db277a22a1b65f880cd0ecb7eda1",
+   "size": 298
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7dbf29d494f997676592f20849ee539807008f008aeded022477ab72138f728e",
+  "run_id": "2026-12-12_190359Z_embodb_74354a9"
+ },
+ "run": {
+  "area": "runtime-diffusion",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "1b1b77f214dc089d532cb4d61b41228a8c90dd05",
+  "count_unit": "",
+  "date_utc": "2026-12-12T20:45:03Z",
+  "dirty": false,
+  "duration_s": 20.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_204503Z_runtime-diffusion_1b1b77f",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PRC-20 speed: tiny SDXL full-pipeline parity with fast kernels",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

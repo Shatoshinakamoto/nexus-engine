@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7073a0ce0d3276d886734f93e5da3b0a5ab6a55399f9fce311799dfff6603df6",
+   "size": 1581
+  },
+  "command.txt": {
+   "sha256": "df0ea97d007d1dd05b6f647e063b36fc502b1e79f8e2da1dd9ee396cb26b6197",
+   "size": 106
+  },
+  "environment.md": {
+   "sha256": "f714b445b7ebc5817345aca0e9f2b415e32b798f147f3b5be1c77bd5822954db",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "f0b6aa128428ab66698571d57490f0c6b4d77ea9615f6406c2f1daa8869c7983",
+   "size": 691
+  },
+  "results/summary.txt": {
+   "sha256": "c895b4a86843ab73242c2cca1a378d1bdf57f9f4aae5ae0f7f797aba7a5274a4",
+   "size": 299
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8487d8ce56baee006859f833733abec5ab2ddc92bc8dc1aa4d07944e39b88841",
+  "run_id": "2026-12-12_204503Z_runtime-diffusion_1b1b77f"
+ },
+ "run": {
+  "area": "runtime-diffusion",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "1b1b77f214dc089d532cb4d61b41228a8c90dd05",
+  "count_unit": "",
+  "date_utc": "2026-12-12T20:45:32Z",
+  "dirty": false,
+  "duration_s": 469.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_204532Z_runtime-diffusion_1b1b77f",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PRC-20 speed: real SDXL 512 full parity + timing with fast kernels",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
