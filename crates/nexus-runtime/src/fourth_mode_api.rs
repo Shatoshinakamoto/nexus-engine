@@ -112,7 +112,11 @@ pub(crate) async fn handle_models_carve(Json(req): Json<CarveRequest>) -> ApiRes
         return Err(bad("budget_cells must be 1..=4096"));
     }
     let parent = compile_ffn_to_cell_major(0, req.d_model, req.d_ff, req.neurons_per_cell, &req.gate, &req.up, &req.down, "carve-route", "unknown")?;
-    let carved = carve_submodel_cells(&parent, &req.domain_query, req.budget_cells);
+    // Profile row 1849: under proprioception backpressure (`x-nexus-backpressure: 1`) the carved model's active cell width
+    // follows the live headroom: floor(budget_cells * width factor), at least one cell. Without the header the factor is 1.
+    let factor = crate::xiv_engine::width_factor().clamp(0.0, 1.0) as f64;
+    let granted = ((req.budget_cells as f64 * factor).floor() as usize).clamp(1, req.budget_cells);
+    let carved = carve_submodel_cells(&parent, &req.domain_query, granted);
     let root = hex::encode(compute_cells_merkle_root(&parent));
     let carve_id = format!("nxcarve_{}", &hex::encode(ring::digest::digest(&ring::digest::SHA256, format!("{root}:{:?}", std::time::SystemTime::now()).as_bytes()))[..24]);
     {
@@ -129,6 +133,8 @@ pub(crate) async fn handle_models_carve(Json(req): Json<CarveRequest>) -> ApiRes
     }
     Ok(Json(serde_json::json!({
         "carve_id": carve_id,
+        "budget_cells_requested": req.budget_cells,
+        "budget_cells_granted": granted,
         "parent_merkle_root": root,
         "parent_cells": parent.len(),
         "carved_cell_ids": carved.iter().map(|c| c.cell_id).collect::<Vec<_>>(),
@@ -179,6 +185,7 @@ pub(crate) async fn handle_sweep_lifecycle(
     State(state): State<Arc<RuntimeAppState>>,
     AxPath((id, action)): AxPath<(String, String)>,
     scope: Option<Extension<crate::xiv_layer::TenantScope>>,
+    ep: Option<Extension<crate::xiv_layer::EpistemicSlot>>,
     body: Option<Json<serde_json::Value>>,
 ) -> ApiResult<Json<serde_json::Value>> {
     validate_sweep_id(&id)?;
@@ -186,8 +193,10 @@ pub(crate) async fn handle_sweep_lifecycle(
     let id = match &scope { Some(Extension(t)) => t.scope(&id), None => id };
     match action.as_str() {
         "pause" | "resume" => {
-            if !state.active_sweeps.read().await.contains_key(&id) {
-                return Err(ApiError(RuntimeError::ModelNotFound(format!("sweep '{id}' not found"))));
+            match state.active_sweeps.read().await.get(&id) {
+                None => return Err(ApiError(RuntimeError::ModelNotFound(format!("sweep '{id}' not found")))),
+                // Profile row 1858: the sweep's finding-rate uncertainty when the caller asked for it (x-nexus-epistemic).
+                Some(c) => record_sweep_hop(ep.as_ref(), c),
             }
             let mut p = paused().lock().map_err(|_| bad("pause registry unavailable"))?;
             if action == "pause" {
@@ -347,6 +356,14 @@ pub struct HeatmapFrame {
 /// Builds a heatmap frame from a sweep and publishes its coverage on the shared telemetry stream
 /// (`sweep.heatmap`, CAP-903) so the desktop and CLI see the same numbers as the per-sweep SSE route.
 /// Only counts and the sanitised sweep id are published, never the bitmap or findings (CWE-200).
+/// Records the sweep group's hop (profile row 1858) when the layer asked for it.
+pub fn record_sweep_hop(ep: Option<&Extension<crate::xiv_layer::EpistemicSlot>>, c: &crate::fourth_mode::ProgressiveModelCycler) {
+    if let Some(Extension(slot)) = ep {
+        let visited = c.visited_bitmap.iter().filter(|b| **b).count();
+        slot.record(crate::xiv_epistemic::sweep_hop(visited, c.visited_bitmap.len(), c.findings.len()));
+    }
+}
+
 pub fn heatmap_frame(c: &crate::fourth_mode::ProgressiveModelCycler) -> HeatmapFrame {
     let visited = c.visited_bitmap.iter().filter(|b| **b).count();
     let total = c.visited_bitmap.len();
@@ -362,14 +379,17 @@ pub(crate) async fn handle_sweep_heatmap(
     AxPath(id): AxPath<String>,
     Query(q): Query<HeatmapQuery>,
     scope: Option<Extension<crate::xiv_layer::TenantScope>>,
+    ep: Option<Extension<crate::xiv_layer::EpistemicSlot>>,
 ) -> ApiResult<Response> {
     validate_sweep_id(&id)?;
     // Profile row 1834: a tenant's path id is scoped to its (tenant, workspace) namespace (set by the quality layer).
     let id = match &scope { Some(Extension(t)) => t.scope(&id), None => id };
     let max_events = q.max_events.unwrap_or(1).clamp(1, 200);
     let interval = std::time::Duration::from_millis(q.interval_ms.unwrap_or(500).clamp(50, 5000));
-    if !state.active_sweeps.read().await.contains_key(&id) {
-        return Err(ApiError(RuntimeError::ModelNotFound(format!("sweep '{id}' not found"))));
+    match state.active_sweeps.read().await.get(&id) {
+        None => return Err(ApiError(RuntimeError::ModelNotFound(format!("sweep '{id}' not found")))),
+        // Profile row 1858: uncertainty as of the first heatmap frame (the stream itself is not buffered).
+        Some(c) => record_sweep_hop(ep.as_ref(), c),
     }
     let (tx, rx) = tokio::sync::mpsc::channel::<std::result::Result<Event, std::convert::Infallible>>(8);
     tokio::spawn(async move {

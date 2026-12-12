@@ -138,6 +138,8 @@ pub struct LayerState {
     history_always: std::sync::atomic::AtomicBool,
     /// Quality 25: background calls in flight (bounded).
     inflight: Mutex<Vec<Arc<InFlight>>>,
+    /// Qualities 6, 8, 14, 16, 17, 19: engine-side columns (`xiv_engine.rs`).
+    pub engine: crate::xiv_engine::EngineState,
 }
 
 /// Most background calls tracked at once (more are refused with 429, CWE-400).
@@ -580,6 +582,7 @@ impl LayerState {
                 std::env::var("NEXUS_XIV_HISTORY").map_or(false, |v| v == "1"),
             ),
             inflight: Mutex::new(Vec::new()),
+            engine: crate::xiv_engine::EngineState::from_env(),
         })
     }
 
@@ -1179,6 +1182,7 @@ fn is_dry_run(req: &Request) -> bool {
 fn wants_layer(req: &Request, always: bool) -> bool {
     let h = req.headers();
     if always
+        || crate::xiv_engine::wants(h)
         || h.contains_key("x-nexus-hook")
         || h.contains_key("x-nexus-scrub")
         || h.contains_key("x-nexus-webhook")
@@ -1224,8 +1228,17 @@ pub async fn layer_middleware(
     layer_dispatch(st, request, next).await
 }
 
-/// Priority classes (quality 25) and then the rest of the layer.
+/// Epistemic propagation (profile rows 1857..1864), then priority classes and the rest of the layer.
 async fn layer_dispatch(st: Arc<LayerState>, request: Request, next: Next) -> Response {
+    let path = request.uri().path();
+    if path.starts_with("/v1/nexus/") && !path.starts_with("/v1/nexus/layer/") && request.headers().contains_key(EPISTEMIC_HEADER) {
+        return epistemic_run(st, request, next).await;
+    }
+    layer_priority(st, request, next).await
+}
+
+/// Priority classes (quality 25) and then the rest of the layer.
+async fn layer_priority(st: Arc<LayerState>, request: Request, next: Next) -> Response {
     let path = request.uri().path().to_string();
     if !path.starts_with("/v1/nexus/") || path.starts_with("/v1/nexus/layer/") || !request.headers().contains_key("x-nexus-priority") {
         return layer_inner(st, request, next).await;
@@ -1326,7 +1339,8 @@ async fn layer_inner(st: Arc<LayerState>, request: Request, next: Next) -> Respo
             &request,
             !st.hooks_always.lock().unwrap().is_empty()
                 || st.scrub_always.load(std::sync::atomic::Ordering::SeqCst)
-                || st.history_always.load(std::sync::atomic::Ordering::SeqCst),
+                || st.history_always.load(std::sync::atomic::Ordering::SeqCst)
+                || st.engine.always(),
         )
     {
         return next.run(request).await;
@@ -1626,6 +1640,16 @@ async fn layer_inner(st: Arc<LayerState>, request: Request, next: Next) -> Respo
         }
     };
 
+    // --- qualities 6/8/14/16/17/19 (xiv_engine.rs): validate, then proprioception admission before any work ---
+    let eopts = match st.engine.parse(request.headers(), &method) {
+        Ok(o) => o,
+        Err(r) => return r,
+    };
+    let (_bp_guard, call_ctx, bp_note) = match st.engine.admit(&eopts, &method) {
+        Ok(v) => v,
+        Err(r) => return r,
+    };
+
     // --- budget (before any work) ---
     let mut remaining: Option<f64> = None;
     if let Some((name, cost)) = &budget {
@@ -1657,6 +1681,14 @@ async fn layer_inner(st: Arc<LayerState>, request: Request, next: Next) -> Respo
             "layer_body_too_large",
             "request body exceeds 16 MiB",
         );
+    };
+    // Quality 6: the request body may arrive as a NEXUS-Wire artifact instead of over the socket.
+    let bytes = match &eopts.wire_in {
+        Some(name) => match st.engine.wire_in(name, bytes.len()) {
+            Ok(b) => axum::body::Bytes::from(b),
+            Err(r) => return r,
+        },
+        None => bytes,
     };
     let req_sha: [u8; 32] = Sha256::digest(&bytes).into();
 
@@ -1885,20 +1917,51 @@ async fn layer_inner(st: Arc<LayerState>, request: Request, next: Next) -> Respo
     }
 
     // --- run the handler ---
-    st.handler_runs
-        .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-    let resp = next
-        .run(Request::from_parts(parts, Body::from(bytes)))
-        .await;
-    let (rparts, rbody) = resp.into_parts();
-    let streaming = rparts
-        .headers
-        .get(header::CONTENT_TYPE)
-        .and_then(|v| v.to_str().ok())
-        .map_or(false, |v| {
-            v.starts_with("text/event-stream") || v.starts_with("application/octet-stream")
-        });
+    // Qualities 8/19: open the savepoint (state captured, other savepoint calls wait) right before the handler.
+    let savepoint = match st.engine.begin(&eopts, &method, &path).await {
+        Ok(sp) => sp,
+        Err(r) => {
+            if let Some(ck) = &cache_key {
+                st.cache.lock().unwrap().remove(ck);
+            }
+            return r;
+        }
+    };
+    st.handler_runs.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    // Qualities 14/16/17: the handler runs inside the per-call scope (attribution collector, seed, width factor).
+    let (resp, attribution) = crate::xiv_engine::scoped(call_ctx, next.run(Request::from_parts(parts, Body::from(bytes)))).await;
+    let (mut rparts, rbody) = resp.into_parts();
+    if let Some(n) = &bp_note {
+        rparts.headers.insert(HeaderName::from_static("x-nexus-proprioception"), HeaderValue::from_str(n).unwrap_or(HeaderValue::from_static("set")));
+    }
+    if let Some(a) = &attribution {
+        crate::xiv_engine::attribution_headers(&mut rparts.headers, a);
+    }
+    let streaming = rparts.headers.get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).map_or(false, |v| v.starts_with("text/event-stream") || v.starts_with("application/octet-stream"));
     if streaming {
+        // Qualities 8/19 on a stream: the outcome is the status line (a canary cannot run before the stream is consumed).
+        if let Some(sp) = savepoint {
+            let fail = if eopts.fault {
+                Some("fault_injected")
+            } else if rparts.status.is_client_error() || rparts.status.is_server_error() {
+                Some("handler_error")
+            } else if eopts.canary {
+                // SECURITY: a stream cannot be held back for the canary gate, so canary + stream is rolled back and refused (fail closed).
+                Some("canary_needs_buffered_answer")
+            } else {
+                None
+            };
+            let v = match st.engine.close(sp, fail).await {
+                Ok(v) => v,
+                Err(r) => return r,
+            };
+            if fail.is_some() && fail != Some("handler_error") {
+                let mut r = refuse(if eopts.fault { StatusCode::INTERNAL_SERVER_ERROR } else { StatusCode::CONFLICT }, fail.unwrap(), "the streamed call was rolled back");
+                set(&mut r, "x-nexus-savepoint", &v);
+                return r;
+            }
+            rparts.headers.insert(HeaderName::from_static("x-nexus-savepoint"), HeaderValue::from_str(&v).unwrap_or(HeaderValue::from_static("closed")));
+        }
         // SECURITY: a stream cannot be hashed or replayed without buffering it forever (CWE-400); label and pass through.
         if let Some(ck) = &cache_key {
             st.cache.lock().unwrap().remove(ck);
@@ -1997,6 +2060,74 @@ async fn layer_inner(st: Arc<LayerState>, request: Request, next: Next) -> Respo
                 }
             }
         }
+    }
+    // --- qualities 8/19: fault injection, canary pre-commit gate, then commit or roll back (cognitive_revert) ---
+    if let Some(sp) = savepoint {
+        let mut failure: Option<&str> = None;
+        if eopts.fault {
+            failure = Some("fault_injected");
+        } else if rparts.status.is_client_error() || rparts.status.is_server_error() {
+            failure = Some("handler_error");
+        }
+        // The canary runs on every call that asked for it (also after a handler error, so the gate is always reported);
+        // the call commits only when the handler succeeded AND the gate passed.
+        let mut canary_note: Option<crate::xiv_engine::CanaryOutcome> = None;
+        let mut canary_failed = false;
+        if eopts.canary && !eopts.fault {
+            match st.engine.run_canary().await {
+                Ok(c) => {
+                    if !c.passed && failure.is_none() {
+                        failure = Some("canary_regression");
+                    }
+                    canary_note = Some(c);
+                }
+                Err(_) => {
+                    canary_failed = true;
+                    if failure.is_none() {
+                        failure = Some("canary_error");
+                    }
+                }
+            }
+        }
+        let outcome = match st.engine.close(sp, failure).await {
+            Ok(v) => v,
+            Err(r) => {
+                if let Some(ck) = &cache_key {
+                    st.cache.lock().unwrap().remove(ck);
+                }
+                return r;
+            }
+        };
+        match failure {
+            Some("fault_injected") => {
+                rparts.status = StatusCode::INTERNAL_SERVER_ERROR;
+                rbytes = serde_json::json!({"error": {"code": "fault_injected", "message": "an injected fault failed the call after the handler; its changes were rolled back"}}).to_string().into();
+                rparts.headers.remove(header::CONTENT_LENGTH);
+                rparts.headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
+            }
+            Some("canary_regression") | Some("canary_error") => {
+                rparts.status = if failure == Some("canary_error") { StatusCode::SERVICE_UNAVAILABLE } else { StatusCode::CONFLICT };
+                rbytes = serde_json::json!({"error": {"code": failure.unwrap(), "message": "the canary suite gate failed after this call; its changes were rolled back"}}).to_string().into();
+                rparts.headers.remove(header::CONTENT_LENGTH);
+                rparts.headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
+            }
+            _ => {}
+        }
+        if let Some(c) = canary_note {
+            let v = format!("{};rate={:.4};baseline={:.4};prompts={};sealed={}", if c.passed { "pass" } else { "regression" }, c.pass_rate, c.baseline, c.prompts, &c.sealed_sha256[..c.sealed_sha256.len().min(16)]);
+            rparts.headers.insert(HeaderName::from_static("x-nexus-canary"), HeaderValue::from_str(&v).unwrap_or(HeaderValue::from_static("ran")));
+        } else if canary_failed {
+            rparts.headers.insert(HeaderName::from_static("x-nexus-canary"), HeaderValue::from_static("error"));
+        } else if eopts.canary {
+            rparts.headers.insert(HeaderName::from_static("x-nexus-canary"), HeaderValue::from_static("skipped-fault-injected"));
+        }
+        rparts.headers.insert(HeaderName::from_static("x-nexus-savepoint"), HeaderValue::from_str(&outcome).unwrap_or(HeaderValue::from_static("closed")));
+    }
+    // --- quality 17: deterministic lock (canonical fixed-point JSON + output digest) ---
+    if let Some(seed) = eopts.deterministic {
+        let mut v = rbytes.to_vec();
+        crate::xiv_engine::lock_answer(&mut rparts.headers, &mut v, seed);
+        rbytes = v.into();
     }
     // Quality 15 (opt-in `x-nexus-error-envelope: 1`): every 4xx/5xx answer leaves as one fixed, sanitised envelope.
     if want_envelope && (rparts.status.is_client_error() || rparts.status.is_server_error()) {
@@ -2214,6 +2345,20 @@ async fn layer_inner(st: Arc<LayerState>, request: Request, next: Next) -> Respo
             HeaderValue::from_str(&tx_ms.to_string()).unwrap(),
         );
     }
+    // --- quality 6: NEXUS-Wire shared-memory answer (written last, so every other column's transform is in the artifact) ---
+    if eopts.wire_out {
+        let ct = rparts.headers.get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).map(str::to_string);
+        match st.engine.wire_write(&rbytes) {
+            Ok(art) => {
+                let d = crate::xiv_engine::wire_descriptor(&art, &rbytes, status.as_u16(), ct.as_deref(), &req_sha);
+                rparts.headers.remove(header::CONTENT_LENGTH);
+                rparts.headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("application/vnd.nexus.wire+json"));
+                rparts.headers.insert(HeaderName::from_static("x-nexus-wire"), HeaderValue::from_str(&art).unwrap_or(HeaderValue::from_static("art")));
+                rbytes = d.into();
+            }
+            Err(_) => return refuse(StatusCode::INSUFFICIENT_STORAGE, "wire_write_failed", "the answer could not be written to the NEXUS-Wire folder"),
+        }
+    }
     let r = Response::from_parts(rparts, Body::from(rbytes.clone()));
     finish(r, status.as_u16(), &rbytes)
 }
@@ -2341,6 +2486,12 @@ pub async fn handle_stats(State(st): State<Arc<LayerState>>) -> Response {
         j.to_string(),
     )
         .into_response()
+}
+
+/// `GET /v1/nexus/layer/savepoints` (management): the newest 256 rows of the quality 8 SQLite undo journal.
+pub async fn handle_savepoints(State(st): State<Arc<LayerState>>) -> Response {
+    let j = serde_json::json!({"savepoints": st.engine.journal_rows(256)});
+    (StatusCode::OK, [(header::CONTENT_TYPE, "application/json")], j.to_string()).into_response()
 }
 
 /// `POST /v1/nexus/layer/cancel` (management): `{"request_id": "..."}` cancels background calls with that id in the caller's namespace.
@@ -2862,4 +3013,105 @@ fn sla_stream(body: Body, c: HeaderSla, deadline: Option<tokio::time::Instant>, 
         }
     });
     Body::from_stream(s)
+}
+
+
+// =====================================================================================================================
+// Profile rows CAP-1857..1864 (epistemic block): cross-slice epistemic uncertainty carried across multi-hop pipelines.
+//
+// `x-nexus-epistemic: 1` asks a route for its own uncertainty split. The layer hands the handler an [`EpistemicSlot`]
+// (request extension); a route that can measure disagreement between its slices / branches / cells records one
+// [`HopUncertainty`] there. A caller chaining calls passes the previous hop's answer back in
+// `x-nexus-uncertainty-in: <mean>,<aleatoric>,<epistemic>`; the layer adds the hop's variances to it (independent hops,
+// unit gain: aleatoric_out = aleatoric_in + aleatoric_hop, epistemic_out = epistemic_in + epistemic_hop; the mean is this
+// hop's own estimate) and answers:
+//   x-nexus-uncertainty:     mean=..;aleatoric=..;epistemic=..;sigma_aleatoric=..;sigma_epistemic=..;hops=N
+//   x-nexus-uncertainty-hop: mean=..;aleatoric=..;epistemic=..;slices=K;model=<name>
+// A route that recorded nothing answers `x-nexus-uncertainty: unavailable` (never a made-up zero).
+// Security: inputs are caller numbers: finite, >= 0 variances, <= 1e12, at most 3 fields and 256 bytes (CWE-20); hop count
+// capped at 64 (`hops` comes from `x-nexus-uncertainty-hops`); headers carry numbers only (CWE-532).
+// =====================================================================================================================
+
+/// Request header that asks for the uncertainty split.
+pub const EPISTEMIC_HEADER: &str = "x-nexus-epistemic";
+/// Largest accepted variance or mean magnitude in `x-nexus-uncertainty-in`.
+pub const EPISTEMIC_MAX_VALUE: f64 = 1e12;
+
+/// One hop's measured uncertainty (variances in the squared unit of `mean`).
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize)]
+pub struct HopUncertainty {
+    /// This hop's estimate.
+    pub mean: f64,
+    /// Noise inside each slice's answer (irreducible by adding slices).
+    pub aleatoric: f64,
+    /// Disagreement between slices (what more slices / more coverage would remove).
+    pub epistemic: f64,
+    /// Slices, branches or cells that took part.
+    pub slices: usize,
+    /// Estimator name (`sweep-poisson-fpc`, `branch-divergence`, `cell-bald`, ...).
+    pub model: &'static str,
+}
+
+/// Slot the layer puts in the request extensions; a handler records its hop here.
+#[derive(Debug, Clone, Default)]
+pub struct EpistemicSlot(pub Arc<Mutex<Option<HopUncertainty>>>);
+
+impl EpistemicSlot {
+    /// Records this hop (non-finite or negative values are refused and nothing is recorded, so the answer says `unavailable`).
+    pub fn record(&self, h: HopUncertainty) {
+        if h.mean.is_finite() && h.aleatoric.is_finite() && h.epistemic.is_finite() && h.aleatoric >= 0.0 && h.epistemic >= 0.0 {
+            if let Ok(mut g) = self.0.lock() {
+                *g = Some(h);
+            }
+        }
+    }
+}
+
+/// Parses `x-nexus-uncertainty-in: <mean>,<aleatoric>,<epistemic>`.
+pub fn parse_uncertainty_in(v: &str) -> Option<(f64, f64, f64)> {
+    if v.len() > 256 {
+        return None;
+    }
+    let parts: Vec<f64> = v.split(',').map(|x| x.trim().parse::<f64>()).collect::<Result<_, _>>().ok()?;
+    let [m, a, e] = parts.as_slice() else { return None };
+    let ok = |x: f64| x.is_finite() && x.abs() <= EPISTEMIC_MAX_VALUE;
+    (ok(*m) && ok(*a) && ok(*e) && *a >= 0.0 && *e >= 0.0).then_some((*m, *a, *e))
+}
+
+fn fmt_unc(mean: f64, a: f64, e: f64) -> String {
+    format!("mean={mean:.12e};aleatoric={a:.12e};epistemic={e:.12e};sigma_aleatoric={:.12e};sigma_epistemic={:.12e}", a.sqrt(), e.sqrt())
+}
+
+async fn epistemic_run(st: Arc<LayerState>, mut request: Request, next: Next) -> Response {
+    if hdr(request.headers(), EPISTEMIC_HEADER) != Some("1") {
+        return refuse(StatusCode::BAD_REQUEST, "epistemic_header_invalid", "x-nexus-epistemic must be 1");
+    }
+    let input = match hdr(request.headers(), "x-nexus-uncertainty-in") {
+        None => None,
+        Some(v) => match parse_uncertainty_in(v) {
+            Some(t) => Some(t),
+            None => return refuse(StatusCode::BAD_REQUEST, "uncertainty_in_invalid", "x-nexus-uncertainty-in must be <mean>,<aleatoric>,<epistemic> (finite, variances >= 0, <= 1e12)"),
+        },
+    };
+    let hops_in: u32 = match hdr(request.headers(), "x-nexus-uncertainty-hops") {
+        None => u32::from(input.is_some()),
+        Some(v) => match v.parse::<u32>() {
+            Ok(n) if (1..=63).contains(&n) && input.is_some() => n,
+            _ => return refuse(StatusCode::BAD_REQUEST, "uncertainty_hops_invalid", "x-nexus-uncertainty-hops must be 1..63 and needs x-nexus-uncertainty-in"),
+        },
+    };
+    let slot = EpistemicSlot::default();
+    request.extensions_mut().insert(slot.clone());
+    let mut resp = layer_priority(st, request, next).await;
+    let hop = slot.0.lock().ok().and_then(|g| *g);
+    match hop {
+        Some(h) => {
+            let (a_in, e_in) = input.map_or((0.0, 0.0), |(_, a, e)| (a, e));
+            let out = fmt_unc(h.mean, a_in + h.aleatoric, e_in + h.epistemic);
+            set(&mut resp, "x-nexus-uncertainty", &format!("{out};hops={}", hops_in + 1));
+            set(&mut resp, "x-nexus-uncertainty-hop", &format!("{};slices={};model={}", fmt_unc(h.mean, h.aleatoric, h.epistemic), h.slices, h.model));
+        }
+        None => set(&mut resp, "x-nexus-uncertainty", "unavailable"),
+    }
+    resp
 }

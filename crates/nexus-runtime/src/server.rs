@@ -1898,6 +1898,8 @@ pub fn build_router(state: Arc<RuntimeAppState>) -> Router {
 pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usize) -> Router {
     // Mesh operations publish to the shared telemetry bus (fourth mode CAP-1209..1216).
     crate::mesh_routes::install_mesh_telemetry();
+    // Domain XIV qualities 8/19: the runtime is the savepoint participant; the canary suite comes from the operator.
+    crate::xiv_engine_host::install(&state);
     let shape = Arc::clone(&state.xiv_api_shape);
     let app = Router::new()
         .route("/health", get(handle_health))
@@ -2771,6 +2773,7 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
                 .route("/v1/nexus/layer/events", get(crate::xiv_layer::handle_events))
                 .route("/v1/nexus/layer/cancel", axum::routing::post(crate::xiv_layer::handle_cancel))
                 .route("/v1/nexus/layer/audit/verify", get(crate::xiv_layer::handle_audit_verify))
+                .route("/v1/nexus/layer/savepoints", get(crate::xiv_layer::handle_savepoints))
                 .with_state(Arc::clone(&state.xiv_layer)),
         )
         // Domain XIV API-shape columns: OpenAPI 3.1 document (column 1), multiplexed WebSocket (column 13), counters.
@@ -9405,6 +9408,7 @@ pub(crate) struct StartSweepRequest {
 
 async fn handle_v1_nexus_sweeps_start(
     State(state): State<Arc<RuntimeAppState>>,
+    ep: Option<axum::Extension<crate::xiv_layer::EpistemicSlot>>,
     Json(req): Json<StartSweepRequest>,
 ) -> std::result::Result<Json<serde_json::Value>, ApiError> {
     // CAP-423: fit the slice plan under the RAM ceiling before the sweep starts.
@@ -9433,6 +9437,8 @@ async fn handle_v1_nexus_sweeps_start(
     let coverage = cycler.coverage_ratio();
     let cert_details = cycler.build_proof_of_coverage_certificate(&root);
     let ckpt = cycler.export_checkpoint();
+    // Profile row 1858: finding-rate uncertainty after the first turn (x-nexus-epistemic).
+    crate::fourth_mode_api::record_sweep_hop(ep.as_ref(), &cycler);
     let mut sweeps = state.active_sweeps.write().await;
     if !sweeps.contains_key(&req.sweep_id) && sweeps.len() >= MAX_ACTIVE_SWEEPS {
         return Err(RuntimeError::InvalidInput(format!(
@@ -9598,10 +9604,28 @@ pub(crate) struct StateForkRequest {
     new_bindings: std::collections::BTreeMap<String, String>,
 }
 
+/// Profile row 1859: records the branch divergence over `ids` (commits that exist) when the layer asked for it.
+async fn record_branch_hop(state: &Arc<RuntimeAppState>, ep: Option<&axum::Extension<crate::xiv_layer::EpistemicSlot>>, ids: &[String]) {
+    let Some(axum::Extension(slot)) = ep else { return };
+    let git = state.cognitive_git.read().await;
+    let mut seen = std::collections::BTreeSet::new();
+    let br: Vec<(&[f32], &[Vec<f32>])> = ids
+        .iter()
+        .filter(|i| seen.insert(i.as_str()))
+        .filter_map(|i| git.commits.get(i))
+        .map(|c| (c.ssm_state_h.as_slice(), c.latent_scratchpad.as_slice()))
+        .collect();
+    if let Some(h) = crate::xiv_epistemic::branch_hop(&br) {
+        slot.record(h);
+    }
+}
+
 async fn handle_v1_nexus_state_fork(
     State(state): State<Arc<RuntimeAppState>>,
+    ep: Option<axum::Extension<crate::xiv_layer::EpistemicSlot>>,
     Json(req): Json<StateForkRequest>,
 ) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    let head_before = state.cognitive_git.read().await.head_commit_id.clone();
     let mut ws = state.cognitive_workspace.lock().await;
     let commit_id = if let Some(ws) = ws.as_mut() {
         let id = ws.fork(&req.branch_name, &req.ssm_delta, req.new_bindings)?;
@@ -9613,6 +9637,7 @@ async fn handle_v1_nexus_state_fork(
     };
     drop(ws);
     let _ = state.persist_fourth_mode_state().await;
+    record_branch_hop(&state, ep.as_ref(), &[head_before, commit_id.clone()]).await;
     Ok(Json(serde_json::json!({
         "commit_id": commit_id,
         "branch_name": req.branch_name,
@@ -9627,10 +9652,14 @@ pub(crate) struct StateRevertRequest {
 
 async fn handle_v1_nexus_state_revert(
     State(state): State<Arc<RuntimeAppState>>,
+    ep: Option<axum::Extension<crate::xiv_layer::EpistemicSlot>>,
     Json(req): Json<StateRevertRequest>,
 ) -> std::result::Result<Json<crate::fourth_mode::CognitiveStateCommit>, ApiError> {
+    let head_before = state.cognitive_git.read().await.head_commit_id.clone();
     let commit = workspace_revert(&state, &req.target_commit_id, req.failure_lesson).await?;
     let _ = state.persist_fourth_mode_state().await;
+    // Profile row 1859: divergence between the abandoned head and the restored state.
+    record_branch_hop(&state, ep.as_ref(), &[head_before, req.target_commit_id.clone()]).await;
     Ok(Json(commit))
 }
 
@@ -9773,8 +9802,11 @@ pub(crate) struct StateDiffRequest {
 
 async fn handle_v1_nexus_state_diff(
     State(state): State<Arc<RuntimeAppState>>,
+    ep: Option<axum::Extension<crate::xiv_layer::EpistemicSlot>>,
     Json(req): Json<StateDiffRequest>,
 ) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    // Profile row 1859: divergence between the two compared branches.
+    record_branch_hop(&state, ep.as_ref(), &[req.commit_a.clone(), req.commit_b.clone()]).await;
     if let Some(ws) = state.cognitive_workspace.lock().await.as_ref() {
         // Workspace on: neural diff plus row-level database diff and shared KV prefix.
         let d = ws.diff(&req.commit_a, &req.commit_b)?;
@@ -9803,8 +9835,11 @@ fn default_fisher_half() -> f32 {
 
 async fn handle_v1_nexus_state_merge(
     State(state): State<Arc<RuntimeAppState>>,
+    ep: Option<axum::Extension<crate::xiv_layer::EpistemicSlot>>,
     Json(req): Json<StateMergeRequest>,
 ) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    // Profile row 1859: divergence between the two merged branches (what the Fisher-weighted merge averages away).
+    record_branch_hop(&state, ep.as_ref(), &[req.commit_a.clone(), req.commit_b.clone()]).await;
     let mut guard = state.cognitive_workspace.lock().await;
     if let Some(w) = guard.as_mut() {
         // Workspace on: three-way database merge as well (CAP-529).
@@ -12429,6 +12464,7 @@ mod tests {
         // 2. Test POST /v1/nexus/sweeps/start (exhaustive 600B sweep)
         let Json(sweep_res) = handle_v1_nexus_sweeps_start(
             State(Arc::clone(&state)),
+            None,
             Json(StartSweepRequest {
                 sweep_id: "sweep_api_1".to_string(),
                 workspace_id: "ws_1".to_string(),
@@ -12449,6 +12485,7 @@ mod tests {
         // 3. Test POST /v1/nexus/state/fork, diff, merge, and revert
         let Json(fork_a) = handle_v1_nexus_state_fork(
             State(Arc::clone(&state)),
+            None,
             Json(StateForkRequest {
                 branch_name: "branch_a".to_string(),
                 ssm_delta: vec![0.25, -0.25],
@@ -12465,6 +12502,7 @@ mod tests {
 
         let Json(fork_b) = handle_v1_nexus_state_fork(
             State(Arc::clone(&state)),
+            None,
             Json(StateForkRequest {
                 branch_name: "branch_b".to_string(),
                 ssm_delta: vec![0.5, 0.5],
@@ -12481,6 +12519,7 @@ mod tests {
 
         let Json(diff) = handle_v1_nexus_state_diff(
             State(Arc::clone(&state)),
+            None,
             Json(StateDiffRequest {
                 commit_a: commit_a.clone(),
                 commit_b: commit_b.clone(),
@@ -12493,6 +12532,7 @@ mod tests {
 
         let Json(merged) = handle_v1_nexus_state_merge(
             State(Arc::clone(&state)),
+            None,
             Json(StateMergeRequest {
                 commit_a: commit_a.clone(),
                 commit_b,
@@ -12509,6 +12549,7 @@ mod tests {
 
         let Json(reverted) = handle_v1_nexus_state_revert(
             State(Arc::clone(&state)),
+            None,
             Json(StateRevertRequest {
                 target_commit_id: commit_a,
                 failure_lesson: Some("Reverted speculative branch".to_string()),
@@ -12617,6 +12658,7 @@ mod tests {
         };
         let Json(inc_start) = handle_v1_nexus_sweeps_start(
             State(Arc::clone(&state)),
+            None,
             Json(StartSweepRequest {
                 sweep_id: "sweep_inc_1".to_string(),
                 workspace_id: "ws_inc".to_string(),
@@ -12901,6 +12943,7 @@ mod tests {
             ));
             let _ = handle_v1_nexus_state_fork(
                 State(Arc::clone(&state)),
+                None,
                 Json(StateForkRequest {
                     branch_name: "persisted_branch".to_string(),
                     ssm_delta: vec![0.1, 0.2],

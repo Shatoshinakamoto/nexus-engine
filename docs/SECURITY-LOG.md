@@ -1,3 +1,55 @@
+## 2026-12-12 — Domain XIV savepoints on nexus-proxy (SQLite-NX + store images)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-312 (images kept in memory only), CWE-400 (256 MiB cap per image, fail closed), CWE-362 (connection lock held
+  for the whole copy), CWE-306 (journal route behind the management token)
+- **Severity:** n/a (new opt-in feature; only with `x-nexus-savepoint: 1`)
+- **Affected:** crates/nexus-proxy/src/xiv_proxy_host.rs, server.rs (db_service, layer routes), crates/nexus-store/src/sqlite_nx/xiv_savepoint.rs
+- **What changed:** a proxy call with `x-nexus-savepoint: 1` captures the SQLite-NX database and the proxy store before the handler and restores
+  both when the call fails (handler error or operator-enabled fault injection); the layer checks the restored digest equals the pre-image.
+- **Why it is secure now:** writes are all-or-nothing per call (NIST SI-7, SC-24); the journal is an audit record (AU-2) readable only with the token (AC-3).
+- **Verification:** `cargo test -p nexus-proxy --test fourth_mode_xiv_proxy_engine` 5/5, router_builds 1/1 (now also checks the journal route refuses
+  callers without the token), proxy layer 22/22, runtime engine 6/6 + layer 25/25; run `HistoryTest/runs/2026-12-12_144122Z_fourth-mode-caps_41fe451` (pass).
+
+
+## 2026-12-12 - P2P-AI Network workspace: allow-listed ids and bounded rows
+
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-79, CWE-400, CWE-915
+- **Severity:** n/a (new UI over owner-local routes that were already guarded); KEV: no
+- **Affected:** `claude-ui/src/p2p/*`, `claude-ui/src/lib/store.ts`, `Shell.tsx`, `App.tsx`, `CommandPalette.tsx`
+- **What changed:** new workspace whose page and role ids are allow-listed, whose rows from other people's nodes are
+  capped and rendered as text, and whose writes reuse the confirmed `SENSITIVE_RUNTIME_ACTIONS`. No new bridge action,
+  route, dependency or secret path.
+- **Why it is secure now:** deny-by-default (a role cannot reach a page it lacks), no secret in the webview, no command
+  run from the UI (NIST AC-3, AU-2, SI-10).
+- **Verification:** `cd claude-ui && npm test` (see the changelog entry for counts); `npx tsc --noEmit`.
+
+## 2026-12-12 — Epistemic uncertainty headers in the dev API layer (rows CAP-1858..1860)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-20, CWE-400, CWE-532, CWE-682 addressed)
+- **Severity:** n/a (new opt-in feature)
+- **Affected:** `crates/nexus-runtime/src/xiv_layer.rs`, `xiv_epistemic.rs`, `xiv_growth.rs`, `fourth_mode_api.rs`, `server.rs`
+- **What changed:** opt-in `x-nexus-epistemic` uncertainty reporting and propagation on the sweep, state and growth routes.
+- **Why it is secure now:** caller numbers in `x-nexus-uncertainty-in` are length-capped (256 bytes), must be finite, variances >= 0 and <= 1e12,
+  hop counts 1..63 (CWE-20); estimators read bounded engine state only (at most 64 voting cells and 256 rows per reading, CWE-400); non-finite
+  results are dropped and the answer says `unavailable` rather than a made-up value (CWE-682); headers carry numbers only (CWE-532).
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_xiv_layer` 23/23, proxy layer 19/19, HistoryTest/runs/2026-12-12_141934Z_fourth-mode-caps_edb3c64; lib tests
+  `test_fourth_mode_developer_api_endpoints_end_to_end` and `test_fourth_mode_snapshot_persistence_roundtrip` pass.
+## 2026-12-12 — Domain XIV engine qualities (wire, savepoint, backpressure, seed lock, canary) added opt-in
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-22/CWE-59 (wire file names are server-chosen hashes in a 0700 directory, files 0600), CWE-400 (size caps
+  16 MiB / 256 artifacts, backpressure sheds writes, concurrency cap), CWE-362 (savepoints serialised by one gate), CWE-209 (fixed error codes)
+- **Severity:** n/a (new opt-in features; off unless a header or operator env switch is set)
+- **Affected:** crates/nexus-runtime/src/xiv_engine.rs, xiv_engine_host.rs, xiv_layer.rs, xiv_growth.rs, ram_ceiling.rs, server.rs; nexus-proxy (shared module only)
+- **What changed:** the layer can carry answers through a local shared-memory file, wrap a write in a savepoint that is rolled back on handler error,
+  injected fault (needs operator switch NEXUS_XIV_FAULT_INJECTION, else 403) or a failed canary gate, attach cell attribution, step down work under
+  measured memory/CPU pressure, and lock output to fixed-point canonical JSON with a SHA-256 digest. Unconfigured features answer 501 (fail closed).
+- **Why it is secure now:** state changes are atomic per call (NIST SI-7, SC-24 fail in known state), resource use is bounded (SC-5), wire files
+  stay owner-only on the host (AC-6), and every savepoint outcome is journaled (AU-2/AU-12).
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_xiv_engine_layer` 6/6 and the layer suite 21/21 (re-run after rebase);
+  run `HistoryTest/runs/2026-12-12_135018Z_fourth-mode-caps_c0ca68d` (pass, 44/44).
+
+
 ## 2026-12-12 — Documents reach catdb and site learning only through the isolated converter (NTI-71)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-400, CWE-426, CWE-427, CWE-434, CWE-209, CWE-117, CWE-532, CWE-611 addressed

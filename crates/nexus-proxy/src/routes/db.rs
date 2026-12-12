@@ -60,7 +60,7 @@ pub const MAX_INGEST_ITEMS: usize = 1_000;
 /// Largest request body for these routes (a twin index call carries source files).
 pub const DB_MAX_BODY_BYTES: usize = 8 * 1024 * 1024;
 
-type Db = Arc<SqliteNx>;
+pub(crate) type Db = Arc<SqliteNx>;
 
 /// True when the operator switched the engine on (`NEXUS_SQLITE_NX=1`).
 pub fn sqlite_nx_enabled() -> bool {

@@ -283,6 +283,8 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Native rerank: cross-encoder rerankers, Jina v2 and ModernBERT encoders (PRC-14)](../features/native-rerank.md)
 - [Decision primitives (`nexus-runtime decide`, NXDB-27)](../features/decision-primitives.md)
 - [Fourth mode Domain XIV: API-shape columns 1, 13 and 23](../features/fourth-mode-xiv-api-shape.md)
+- [Fourth mode Domain XIV: engine quality columns (6, 8, 14, 16, 17, 19)](../features/fourth-mode-xiv-engine-qualities.md)
+- [NEXUS Desktop "P2P-AI Network" workspace (E6, E7; PRC-F-16/17)](../features/p2p-ai-network-workspace.md)
 
 ## Command reference
 

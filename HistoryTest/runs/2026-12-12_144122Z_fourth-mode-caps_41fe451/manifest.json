@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e98c3bdc1750b33ad2d42555bc901a0346473fda8270c448f50a842d87936edf",
+   "size": 1547
+  },
+  "command.txt": {
+   "sha256": "7f51f3ed1d6fd4c9a031bdf4849f29921489c138d31a771fe4cedd0e2e848704",
+   "size": 374
+  },
+  "environment.md": {
+   "sha256": "a0987034649f4707489b3885d9d76dd4b4cb8ce02b5de2a5fd76278372e20464",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "0a69cc2dc7d0e633bd393d7167679f68415f886ad8bc636494f23744eba3a0e1",
+   "size": 7525
+  },
+  "results/summary.txt": {
+   "sha256": "7f5a9df55ca4348b3d5038a7d2ab2438df36f252878294b4112e677247fde9cf",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "49608e2664e003551395dfe345dae4c28e5a60316b3bcd60859105f0bb72284e",
+  "run_id": "2026-12-12_142816Z_docs_8dc80f2"
+ },
+ "run": {
+  "area": "fourth-mode-caps",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "41fe451e4c1ea9712558e59316636a8606db0b70",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T14:41:22Z",
+  "dirty": false,
+  "duration_s": 387.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_144122Z_fourth-mode-caps_41fe451",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 59,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "XIV engine columns on nexus-proxy",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

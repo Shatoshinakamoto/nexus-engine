@@ -43,6 +43,8 @@ pub mod entity;
 pub mod gitidx;
 pub mod hybrid;
 pub mod ledger;
+/// Whole-database savepoint images for the Domain XIV quality column 8 (`x-nexus-savepoint`) on nexus-proxy.
+pub mod xiv_savepoint;
 pub mod maint;
 pub mod media;
 pub mod migrate;
