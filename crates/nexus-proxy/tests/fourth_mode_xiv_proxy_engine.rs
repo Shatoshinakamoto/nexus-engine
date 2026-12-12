@@ -306,3 +306,47 @@ async fn xiv_proxy_engine_deterministic_every_endpoint() {
     }
     assert!(bad.is_empty(), "{bad:?}");
 }
+
+/// CAP-1823: Transactional rollback and crash-recovery savepoint for the co-processor group, proxy half (`POST /v1/nexus/db/twin/index`,
+/// `/db/twin/impact`, `/db/query`; `/latent/exchange` is proved in the runtime profile-rows test): with `x-nexus-savepoint: 1` the
+/// SQLite-NX database is captured with the SQLite online-backup API before the handler; a code-twin sync that faults after it wrote
+/// its rows is rolled back (impact on the synced symbol finds nothing), without the fault the same sync is kept, and recovery is
+/// measured (`restore_us`): the median over every faulted call of the group, real twin writes included, is under 1 ms (debug build).
+#[tokio::test]
+async fn xiv_proxy_profile_rollback_db_group() {
+    use serde_json::json;
+    let base = server(&[("NEXUS_XIV_FAULT_INJECTION", "1".into())]).await;
+    let fault = [("x-nexus-savepoint", "1"), ("x-nexus-fault", "after-handler")];
+    let us = |r: &Reply| -> u128 {
+        h(r, "x-nexus-savepoint").unwrap_or("").split(';').find_map(|kv| kv.strip_prefix("restore_us=")).and_then(|x| x.parse().ok()).expect("restore_us")
+    };
+    let mut times = Vec::new();
+    for p in ["/v1/nexus/db/twin/index", "/v1/nexus/db/twin/impact", "/v1/nexus/db/query"] {
+        for _ in 0..5 {
+            let r = call(&base, "POST", p, b"{}", &fault).await;
+            assert_eq!(r.status, 500, "{p}");
+            assert!(h(&r, "x-nexus-savepoint").unwrap_or("").starts_with("rolled-back;reason=fault_injected"), "{p}");
+            times.push(us(&r));
+        }
+    }
+    // A real code-twin write, faulted: rolled back.
+    let sync = json!({"tenant": "t1", "files": [{"path": "src/lib.rs", "content": "pub fn savepoint_probe() -> u32 { 7 }\n"}]}).to_string();
+    let impact = json!({"tenant": "t1", "name": "savepoint_probe"}).to_string();
+    let before = call(&base, "POST", "/v1/nexus/db/twin/impact", impact.as_bytes(), &[]).await.body;
+    for _ in 0..5 {
+        let r = call(&base, "POST", "/v1/nexus/db/twin/index", sync.as_bytes(), &fault).await;
+        assert_eq!(r.status, 500);
+        assert!(h(&r, "x-nexus-savepoint").unwrap_or("").starts_with("rolled-back;reason=fault_injected"));
+        times.push(us(&r));
+        assert_eq!(call(&base, "POST", "/v1/nexus/db/twin/impact", impact.as_bytes(), &[]).await.body, before, "the faulted sync is rolled back");
+    }
+    // The same sync without the fault is kept.
+    let r = call(&base, "POST", "/v1/nexus/db/twin/index", sync.as_bytes(), &[("x-nexus-savepoint", "1")]).await;
+    assert_eq!(r.status, 200, "{}", String::from_utf8_lossy(&r.body));
+    assert!(h(&r, "x-nexus-savepoint").unwrap_or("").starts_with("committed;"));
+    assert_ne!(call(&base, "POST", "/v1/nexus/db/twin/impact", impact.as_bytes(), &[]).await.body, before, "the committed sync is visible");
+    times.sort_unstable();
+    let med = times[times.len() / 2];
+    eprintln!("proxy db group restore_us: {times:?}");
+    assert!(med < 1000, "median recovery {med} us is not under 1 ms");
+}
