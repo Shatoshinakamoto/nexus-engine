@@ -1,0 +1,25 @@
+{
+  "seed": 0,
+  "sets": {
+    "arc-easy": {
+      "dataset": "allenai/ai2_arc",
+      "config": "ARC-Easy",
+      "split": "test",
+      "revision_seen": "210d026faf9955653af8916fad021475a3f00453",
+      "licence": "CC BY-SA 4.0",
+      "valid_rows": 2376,
+      "sampled": 200,
+      "sha256": "b1bf507bbc4df56bc604ad9c116330d8c2464f0d41da85b8ac96cea8a37c49ba"
+    },
+    "boolq": {
+      "dataset": "google/boolq",
+      "config": "default",
+      "split": "validation",
+      "revision_seen": "35b264d03638db9f4ce671b711558bf7ff0f80d5",
+      "licence": "CC BY-SA 3.0",
+      "valid_rows": 3270,
+      "sampled": 200,
+      "sha256": "016fc168351d5b9456f26f906406f9c200c0c95e49d03b422a00f32a88bea71e"
+    }
+  }
+}

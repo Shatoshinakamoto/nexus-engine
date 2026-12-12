@@ -1,3 +1,15 @@
+## 2026-12-12 - Decision primitives: `nexus-runtime decide` (NXDB-27)
+### Added
+- `crates/nexus-runtime/src/decision.rs` and `nexus-runtime decide`: choice (2..255 options), score (2..11 levels)
+  and yes/no probabilities from one prefill, without generating text. Label mode reads the next-token probability
+  of each option's letter (or yes/no); sequence mode scores each option's text on a copy of the prefill state.
+  `--items` JSONL batches and `--compare-generate N` for measuring against generation. 4 unit tests and 1 ignored
+  real-model test (`NEXUS_DECISION_GGUF`).
+- `scripts/decision/prepare_sets.py`: seeded ARC-Easy and BoolQ samples as decision items (stdlib only).
+- Docs: `docs/commands/decide.md`, `docs/features/decision-primitives.md`.
+- Measurement (Qwen2.5-0.5B Q8_0, 200 items each): same accuracy as generating the answer (ARC-Easy 63.5 %, BoolQ
+  71 %), 1.34x / 1.06x faster, no unparseable answers, held-out calibration error halved by one fitted temperature
+  (scored with nexus-database `nxdb decide-eval`). HistoryTest run `2026-12-12_141805Z_decision-primitives_3d006f9`.
 ## 2026-12-12 - wasmi dev opt-level back to 3 after the Windows PC pass
 ### Changed
 - The wasmi 2.0.6 fix passed on the owner's Windows PC at a07b6304 (HistoryTest run

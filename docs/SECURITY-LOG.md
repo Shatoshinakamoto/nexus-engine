@@ -1,3 +1,19 @@
+## 2026-12-12 — Decision primitives treat question and option text as untrusted (NXDB-27)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-117, CWE-150, CWE-400, CWE-532, CWE-682
+- **Severity:** n/a (new code)
+- **Affected:** `crates/nexus-runtime/src/decision.rs`, `src/main.rs` (`decide`), `scripts/decision/prepare_sets.py`
+- **What changed:** question (64 KiB), options (2..255, score 2..11, one line, 1..1024 bytes, distinct, no control
+  characters except newline/tab) and sequence-mode option tokens (64) are capped before tokenising; the items file is
+  capped at 64 MiB and 100,000 lines with allow-listed ids and unknown fields refused; log-probabilities use
+  log-sum-exp and a non-finite logit fails the decision; the question is not echoed or logged. The set builder
+  contacts only two fixed Hugging Face API hosts, caps every response at 16 MiB, parses JSON only and writes new
+  files only.
+- **Why it is secure now:** input validation at the trust boundary and fail-closed numerics (NIST SI-10, SC-5;
+  OWASP ASVS V5.1); no deserialisation of network data beyond JSON (CWE-502).
+- **Verification:** `cargo test --release -p nexus-runtime --lib decision:: -- --include-ignored` 5/5 pass (HistoryTest
+  run `2026-12-12_141805Z_decision-primitives_3d006f9`); gitleaks on the run: no leaks.
+
 ## 2026-12-12 — Experience memory: wrong-lesson fixes no longer offered across different tests
 - **Type:** patch
 - **CVE / CWE / advisory:** none; OWASP LLM09 (misinformation), CWE-200 (paths now keep only a file name)
