@@ -614,6 +614,63 @@ async fn xiv_proxy_layer_scrub_every_endpoint() {
     assert!(bad.is_empty(), "{bad:?}");
 }
 
+/// CAP-16206 CAP-16231 CAP-16256 CAP-16281 CAP-16306 CAP-16331 CAP-16356 CAP-16381 CAP-16406 CAP-16431 CAP-16456 CAP-16481: Asynchronous webhook and reactive sentinel event trigger on every proxy-served grid endpoint: with `x-nexus-webhook: <sink>` (sink
+/// registered from `NEXUS_XIV_WEBHOOKS`) the completed call is POSTed in the background to the sink with an Ed25519 signature that verifies against the
+/// server's receipt key, carries the real status and the SHA-256 of the exact answer, is listed in `GET /v1/nexus/layer/events`, and unknown sink names
+/// are refused with 400 before the handler runs.
+#[tokio::test]
+async fn xiv_proxy_layer_webhook_every_endpoint() {
+    type Inbox = std::sync::Arc<std::sync::Mutex<Vec<(String, String, String, Vec<u8>)>>>;
+    let inbox: Inbox = Default::default();
+    let ib = inbox.clone();
+    let app = axum::Router::new().route("/hook", axum::routing::post(move |headers: axum::http::HeaderMap, body: axum::body::Bytes| {
+        let ib = ib.clone();
+        async move {
+            let g = |k: &str| headers.get(k).and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+            ib.lock().unwrap().push((g("x-nexus-event-id"), g("x-nexus-event-sig"), g("x-nexus-event-key"), body.to_vec()));
+            axum::http::StatusCode::NO_CONTENT
+        }
+    }));
+    let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}/hook", l.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(l, app).await.unwrap() });
+    // Unique sink name per process: other tests in this binary may build routers with the same env var at the same time.
+    let name = format!("ops{}", std::process::id());
+    std::env::set_var("NEXUS_XIV_WEBHOOKS", format!("{name}={url}"));
+    let (base, _dir) = server("webhook").await;
+    let mut bad = Vec::new();
+    for (idx, m, p) in ENDPOINTS {
+        let body = body_for(m);
+        let a = call(&base, m, p, &body, &[("x-nexus-webhook", &name)], "", true).await;
+        let id = h(&a, "x-nexus-event-id").unwrap_or("").to_string();
+        let mut got = None;
+        for _ in 0..100 {
+            if let Some(e) = inbox.lock().unwrap().iter().find(|e| e.0 == id).cloned() {
+                got = Some(e);
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        }
+        let ok = match got {
+            Some((_, sig, key, ev_body)) => {
+                let v = UnparsedPublicKey::new(&ED25519, &hex::decode(&key).unwrap_or_default()).verify(&ev_body, &hex::decode(sig.trim_start_matches("nxe1.")).unwrap_or_default()).is_ok();
+                let ev: serde_json::Value = serde_json::from_slice(&ev_body).unwrap_or_default();
+                v && ev["status"].as_u64() == Some(a.status as u64) && ev["response_sha256"] == hex::encode(Sha256::digest(&a.body)).as_str()
+            }
+            None => false,
+        };
+        let before = runs(&base).await;
+        let u = call(&base, m, p, &body, &[("x-nexus-webhook", "nobody")], "", true).await;
+        let ok = ok && u.status == 400 && runs(&base).await == before;
+        if !ok {
+            bad.push(format!("{idx} {m} {p}: status {} id {id}", a.status));
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
+    let log: serde_json::Value = serde_json::from_slice(&call(&base, "GET", "/v1/nexus/layer/events", b"", &[], "", true).await.body).unwrap();
+    assert!(log["events"].as_array().unwrap().len() >= ENDPOINTS.len());
+}
+
 /// CAP-1799: Deterministic pre-execution verifier gate (opt-in `x-nexus-verify: 1`) on every proxy-served grid endpoint: a well-formed request passes to the
 /// real handler and the answer carries `x-nexus-verified: 1`; a GET with a body, a non-JSON body and a 40-level-deep body are refused with 422 and a
 /// stable `verifier_*` code before the handler runs (the handler counter does not move); a malformed header value is refused with 400.

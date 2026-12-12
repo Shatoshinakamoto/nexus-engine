@@ -1,0 +1,11 @@
+id: 2026-12-12_123841Z_fourth-mode-caps_6ef8e56
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 89
+failed: 0
+skipped: 18
+count_unit: tests
+exit_code: 0
+duration_s: 390.1
+commit: 6ef8e5690b90c870de481bd85665bfdb50572ca3
+machine: cloud

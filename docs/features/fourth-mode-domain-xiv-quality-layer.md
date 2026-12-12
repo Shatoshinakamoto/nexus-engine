@@ -139,3 +139,19 @@ high-entropy tokens are replaced with `[REDACTED:<kind>]`; the residue check re-
 Limits: high-entropy detection can also redact random-looking ids (hashes, tokens) inside answers; use scrubbing for answers that leave a
 trust boundary, not for machine-to-machine calls that need those ids. Measured: the end-to-end test shows an AWS key id and an e-mail
 stored in a dataset row are shown by the plain ledger and redacted by the scrubbed one (JSON stays valid).
+
+## Quality 21: signed webhooks and the local sentinel event log (2026-12-12)
+- Operator registers sinks: `NEXUS_XIV_WEBHOOKS=ops=https://hooks.example.internal/nexus,...` (or `LayerState::add_webhook`); only
+  `http`/`https` URLs without user info; at most 16. Callers send `x-nexus-webhook: ops` and never a URL.
+- When the call completes the layer records `{event_id, kind: "nexus.api.completed", sink, method, path, status, request_sha256,
+  response_sha256, streamed, namespace, finished_unix_ms}` in the local log (`GET /v1/nexus/layer/events`, management, newest last,
+  1,024 kept, with `delivery` pending/delivered/failed and `attempts`) and POSTs the exact JSON to the sink in the background with
+  `x-nexus-event-sig: nxe1.<Ed25519 hex over the body>`, `x-nexus-event-key` (the receipt key, also at `/v1/nexus/layer/stats`) and
+  `x-nexus-event-id`. The answer carries `x-nexus-event-id` and never waits for delivery.
+- Delivery: 3 attempts (backoff 200/400 ms), 3 s timeout each, redirects never followed; a non-2xx answer counts as a failure.
+- Unknown or malformed sink names: `400` before the handler runs.
+
+Verify an event at the sink: check the signature over the raw body with the published key and pin that key; reject events whose
+`finished_unix_ms` is outside your window and dedupe on `event_id` (replay defence). Security: no caller-supplied URL (CWE-918), no
+redirects, bounded queue/timeouts (CWE-400), events hold hashes and metadata only, never bodies (CWE-532), signatures NIST AU-10.
+Limits: the log and pending deliveries are in memory (a restart drops undelivered events); the key is per process (republish after restart).

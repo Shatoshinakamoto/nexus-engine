@@ -43,6 +43,12 @@ The owner talks to one **coordinator** session in the project chat. The coordina
 
 ## 4. Test runs and evidence
 
+- **LiveCodeBench is the main test method (owner rule 2026-12-12).** Every model test and every score-improvement
+  claim, for every model and every model format, runs the LiveCodeBench method: fixed, dated problem sets, executed
+  hidden tests in a sandbox, pass@1 with a 95% interval, and a paired comparison against the baseline. Format parity
+  (GGUF, `.nexus`, `.nxm`, `.dbrt`, NXDB) must show identical per-problem results. Non-code models use the same
+  method with modality-specific graded sets. Method: `docs/qa/livecodebench-method.md`; harness: `scripts/lcb/`.
+
 - Every test run is archived with `scripts/history_test.py` in `HistoryTest/` (append-only, SHA-256 manifests,
   redacted). Every report of results links its run folder.
 - Long runs (full suites, builds, end-to-end tests over ~10 minutes) run in **both** the cloud and on the owner's

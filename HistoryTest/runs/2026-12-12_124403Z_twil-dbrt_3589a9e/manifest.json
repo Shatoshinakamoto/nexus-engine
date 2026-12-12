@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "90cec94b2ac77534a59e8f95a562da26799add62b02317b13760ab2b03959366",
+   "size": 2483
+  },
+  "command.txt": {
+   "sha256": "fa3c88451bf65d57a5161b644ccc8196b41489fabe02867dcaacef9e0f2d1cb8",
+   "size": 118
+  },
+  "environment.md": {
+   "sha256": "734c63082a5bb894738b4f6dd0c5d268e2ae552533dd0918dc8b7df9221f477f",
+   "size": 119
+  },
+  "logs/dbrt-pack.log": {
+   "sha256": "d7ace0b59c83591283bcef0562afdcf551a9bd189f99457063df5aaccbc09837",
+   "size": 232
+  },
+  "logs/gguf-run.log": {
+   "sha256": "b31c66a47badefc5d5c8a2d2087fe353ad97b56d6fe69ade66dff81f06a89046",
+   "size": 139
+  },
+  "results/gguf-run.json": {
+   "sha256": "7aeeca2997affe066b2d1a149e77162b44603409c068bbcbc13907ddffaf0c8c",
+   "size": 1299
+  },
+  "results/summary.txt": {
+   "sha256": "a318ed00307e6e757bab4147f3b101bd0f3694700dfae932cd8829ac9c02be6d",
+   "size": 232
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1a08eb40a7b97a313cbf6a732e72b7e27d8a5b340d2a471077aa969e81240b47",
+  "run_id": "2026-12-12_124348Z_twil-dbrt_3589a9e"
+ },
+ "run": {
+  "area": "twil-dbrt",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-12T12:44:03Z",
+  "commit": "3589a9e9",
+  "count_unit": "",
+  "date_utc": "2026-12-12T12:44:03Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_124403Z_twil-dbrt_3589a9e",
+  "kind": "manual",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "thread: Design the new database LLM architecture (TWL-1, TWL-2)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TwIL-8B Q4_K_M runs natively on NEXUS (gguf-direct, CPU) and packs to .dbrt",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

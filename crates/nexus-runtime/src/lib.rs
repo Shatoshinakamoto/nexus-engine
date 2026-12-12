@@ -180,6 +180,8 @@ pub mod fourth_mode_world_vision;
 pub mod fourth_mode_world_docs;
 pub mod fourth_mode_world_dwarf;
 pub mod fourth_mode_world_swe_deep;
+/// Domain XII GPU texture-to-tensor + SEG 6 patch projection (opt-in GPU work, NEXUS_GPU_CELLS=1).
+pub mod fourth_mode_gpu_texture;
 pub mod fuse_native;
 pub mod generation_record;
 pub mod generation_schema;

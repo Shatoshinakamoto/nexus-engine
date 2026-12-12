@@ -1,4 +1,4 @@
-## 2026-12-12 - Fourth mode Domain XIV batch 11: verifier gate and binary frames for the API profile rows (CAP ids 1,058 / 2,116 verified after merging quality 10)
+## 2026-12-12 - Fourth mode Domain XIV batch 11: verifier gate and binary frames for the API profile rows (Domain XIV 1,133 / 2,116 verified after merging qualities 10 and 21)
 ### Added
 - Quality layer (runtime and nexus-proxy), opt-in `x-nexus-verify: 1`: deterministic pre-execution verifier gate. A GET carries no body; a POST body is
   empty or one JSON object/array, at most 1 MiB, no NUL byte, depth <= 32, <= 100,000 values. Violations answer 422 `verifier_*` before the handler,
@@ -9,6 +9,66 @@
 ### Fixed
 - `device_inventory.rs` Linux build (`?` inside a non-Option closure).
 Runs `HistoryTest/runs/2026-12-12_122645Z_fourth-mode-caps_8ba8583` and post-merge `2026-12-12_124415Z_fourth-mode-caps_76b1814`.
+## 2026-12-12 - Experience memory LRN-7: local-model lesson summaries (opt-in)
+### Added
+- `nexus-catdb lessons summarize` (`src/model_summary.rs`): a local OpenAI-compatible model rewrites verified lessons'
+  summaries; answers are stored only when grounded in the lesson; MCP `lesson_lookup` shows `model_summary`.
+- PC check LRN-PC-6 is now required.
+### Tests
+- Live on the native runtime with Qwen2.5-Coder-1.5B / 0.5B: [`2026-12-12_124558Z_catdb_5c7a5f0`](../HistoryTest/runs/2026-12-12_124558Z_catdb_5c7a5f0/RUN.md) (56 catdb tests pass; 8/12 and 11/12 stored).
+## 2026-12-12 - Fourth mode XIV quality 21: signed webhooks and sentinel event log
+- **Added** `x-nexus-webhook: <sink>` with operator sinks (`NEXUS_XIV_WEBHOOKS`) and `GET /v1/nexus/layer/events` in the Domain XIV
+  quality layer (runtime + nexus-proxy): Ed25519-signed completion events, background delivery with 3 attempts. See
+  [feature page](features/fourth-mode-domain-xiv-quality-layer.md#quality-21-signed-webhooks-and-the-local-sentinel-event-log-2026-12-12).
+  Run [`2026-12-12_124931Z_fourth-mode-caps_0193bcb`](../HistoryTest/runs/2026-12-12_124931Z_fourth-mode-caps_0193bcb/RUN.md): runtime 14/14 + proxy 13/13, +75 CAP ids.
+
+## 2026-12-12 - Fourth mode Domain XII GPU texture-to-tensor (CAP-470, XII topic 7, deep topic 4)
+
+### Added
+- `crates/nexus-runtime/src/fourth_mode_gpu_texture.rs`: opt-in (`NEXUS_GPU_CELLS=1`) WGPU texture-to-tensor and SEG 6
+  ternary patch projection on one device, through `gpu_safety` (bounded submission and wait, GPU lock, hardware
+  adapters only, cancel/resume), proved bit-exact against a CPU reference.
+- `ProfileTopic::XiiGpuTexture` (XII topic 7, kept in `GPU_TOPICS`) and deep engine `WsDeepTopic::XiiPtyGpuIngestor`
+  (XII deep topic 4: PTY/ELF/DWARF/PCAP + GPU, kept in `WS_DEEP_GPU_TOPICS`).
+- 18 `#[ignore]`d GPU tests for CAP-470, CAP-1638..1702 (step 8) and CAP-13661..13860 minus column 16. They tick only
+  after the owner's PC run (FM-PC-XII-3/4/6). Page `docs/features/fourth-mode-gpu-texture-tensor.md`.
+- Evidence (cloud, CPU side): [`HistoryTest/runs/2026-12-12_123841Z_fourth-mode-caps_6ef8e56`](../HistoryTest/runs/2026-12-12_123841Z_fourth-mode-caps_6ef8e56/RUN.md), 89 passed, 18 ignored.
+## 2026-12-12 - LiveCodeBench becomes the main test method (LCB-0..2); TwIL-8B .dbrt parity (TWL-1..3)
+
+### Added
+- `scripts/lcb/nexus_lcb.py` + `scripts/lcb/lcb_child.py`: LiveCodeBench harness (fetch, select, gen, eval, score,
+  compare) against any OpenAI-compatible endpoint, first of all the native NEXUS runtime. pass@k with the unbiased
+  estimator, Wilson intervals, paired bootstrap for A/B. Sandboxed grading (see SECURITY-LOG). 16 tests in
+  `scripts/lcb/test_nexus_lcb.py`. Docs: [qa/livecodebench-method.md](qa/livecodebench-method.md),
+  [commands/nexus-lcb.md](commands/nexus-lcb.md).
+- Owner standing rule (2026-12-12): LiveCodeBench-style scoring is the main method for all model tests and all model
+  formats; written into [project-memory/STANDING-RULES.md](project-memory/STANDING-RULES.md).
+- `crates/nexus-runtime/tests/twil_dbrt_parity_real.rs` (ignored, needs local weights): GGUF-direct vs `.dbrt`
+  full-vocabulary logits compared bit for bit.
+- Evidence: smoke run Qwen2.5-Coder-1.5B Q4_K_M on the native runtime, v6 easy 20 seed 1, pass@1 25.0 % (5/20,
+  Wilson 11.2-46.9 %) - `HistoryTest/runs/2026-12-12_124334Z_lcb_3589a9e`. TwIL-8B `.dbrt` vs GGUF logits
+  bit-identical (2,408,448 values, 0 differ) - `HistoryTest/runs/2026-12-12_124348Z_twil-dbrt_3589a9e`. TwIL-8B
+  native CPU run and dbrt-pack - `HistoryTest/runs/2026-12-12_124403Z_twil-dbrt_3589a9e`.
+
+### Known gap
+- The NEXUS chat-template renderer does not add TwIL's `<think>\n` generation prefix, so TwIL answers without
+  thinking. Vendor scores were measured with thinking on; fix before any TwIL LiveCodeBench comparison (TWL-4b in
+  the nexus-database NXDB plan).
+## 2026-12-12 - Fourth mode Domain VI: zero-knowledge verifier receipts, novelty meter (33 ids)
+### Added
+- `nexus-mesh` feature `zk`: `zkreceipt.rs`, CAP-225 zero-knowledge proof of verifier execution. A submitter proves
+  with Groth16 (via `nexus-zk-audit`) that an artifact's must-not checks passed on the row bytes with a given SHA-256;
+  a peer holding only the digest verifies in ~3 ms against its own setup. Re-execution stays the other branch.
+- Byte novelty meter on the Noise, Merkle-CRDT sync, `.nxskill` and `.nxbundle` deep engines: a small online-trained
+  state-space next-byte predictor (`DeepMesh::surprise`), so deep-grid column 1 (ternary LUT) applies to them.
+### Changed
+- Deep engine quality for those four engines = peer verdict x meter calibration (healthy meter costs nothing).
+### Open on purpose
+- Column 3 (SSM coupling) for those four engines (32 ids): their per-call framed output cannot be chunk-invariant.
+- PC only: CAP-236 (FM-PC-13), column 16 GPU (FM-PC-VI-15), zk Windows check (FM-PC-VI-14).
+### Tests
+- [`2026-12-12_123749Z_fourth-mode-caps_05559b8`](../HistoryTest/runs/2026-12-12_123749Z_fourth-mode-caps_05559b8/RUN.md): 117/117 deep-grid tests, 1/1 zk test. FM-V 14,937 -> 14,970;
+  Domain VI 1,011 -> 1,044 / 1,117.
 ## 2026-12-12 - Fourth mode XIV quality 10: pre-egress scrubbing of API answers
 - **Added** `x-nexus-scrub: 1` / `NEXUS_XIV_SCRUB_ALWAYS=1` in the Domain XIV quality layer (runtime + nexus-proxy): answers pass the mesh
   airlock scrubber before signing, caching or sending; fail closed on non-text or residue. See
@@ -30,6 +90,11 @@ Runs `HistoryTest/runs/2026-12-12_122645Z_fourth-mode-caps_8ba8583` and post-mer
   `check_gpu_coexec`; all GPU work through `gpu_safety`. 360 `#[ignore]`d cell tests for Domains III-V, VII-XI, XIII (never
   `ok` without a real GPU). Page: [features/fourth-mode-gpu-column.md](features/fourth-mode-gpu-column.md).
 - PC checks FM-PC-GPU-1..3 in [qa/single-pc-pass-2026-12.md](qa/single-pc-pass-2026-12.md).
+
+## 2026-12-12 - RTM-6 measured draft width costs shared per model
+- **Changed** adaptive drafting (`NEXUS_SPEC_ADAPTIVE=1`) keeps one measured pass-time table per loaded model; new
+  sessions start from it ([feature](features/serving-runtime.md)). Output unchanged.
+- **Tests** [`2026-12-12_124743Z_runtime-rtm6_bc2acae`](../HistoryTest/runs/2026-12-12_124743Z_runtime-rtm6_bc2acae/RUN.md).
 
 ## 2026-12-12 - NNS-8 realtime socket wired to the ThalamusMux (opt-in)
 - **Added** `realtime_thalamus.rs`: with `NEXUS_REALTIME_THALAMUS=1` every realtime voice socket opens one mux

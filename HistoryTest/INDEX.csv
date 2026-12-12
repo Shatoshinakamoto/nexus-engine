@@ -1982,7 +1982,18 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_123252Z_swarm-fitroute_fee4345,2026-12-12T12:32:52Z,swarm-fitroute,fee4345,,cloud container,pass,8,0,0,RTM-19 manager sends fit facts behind advert_fit
 2026-12-12_123434Z_fourth-mode-gpu-col_250df00,2026-12-12T12:34:34Z,fourth-mode-gpu-col,250df00,,cloud container,pass,2,0,45,GPU column 16 module unit tests + cell tests compile and stay ignored in the cloud
 2026-12-12_123541Z_fourth-mode-caps_a0a3f10,2026-12-12T12:35:41Z,fourth-mode-caps,a0a3f10,,cloud container,pass,23,0,0,XIV quality 22 policy hooks + proxy quality 20 on every grid endpoint
+2026-12-12_123628Z_catdb_65971a6,2026-12-12T12:36:28Z,catdb,65971a6,,cloud container,fail,,,,LRN-7 live smoke: real lessons summarized by Qwen2.5-Coder-1.5B and Qwen2.5-0.5B (Q8 GGUF) on the native NEXUS runtime
+2026-12-12_123641Z_catdb_65971a6,2026-12-12T12:36:41Z,catdb,65971a6,,cloud container,pass,,,,LRN-7 live smoke (re-run): real lessons summarized by Qwen2.5-Coder-1.5B and Qwen2.5-0.5B (Q8 GGUF) on the native NEXUS
 2026-12-12_123747Z_runtime-nns8_58407e1,2026-12-12T12:37:47Z,runtime-nns8,58407e1,,cloud container,pass,11,0,0,NNS-8 realtime socket mux wiring
+2026-12-12_123749Z_fourth-mode-caps_05559b8,2026-12-12T12:37:49Z,fourth-mode-caps,05559b8,,cloud container,pass,118,0,0,Domain VI: novelty-meter ternary column + CAP-225 zk receipts
+2026-12-12_123841Z_fourth-mode-caps_6ef8e56,2026-12-12T12:38:41Z,fourth-mode-caps,6ef8e56,,cloud container,pass,89,0,18,Domain XII GPU texture-to-tensor: CPU side + XII/XIII profile and deep suites (GPU tests ignored in cloud)
 2026-12-12_123947Z_fourth-mode-caps_4de8d81,2026-12-12T12:39:47Z,fourth-mode-caps,4de8d81,,cloud container,pass,342,0,11,Domains I-II GPU rows in the cloud: topic 11 + deep column 16 (GPU tests ignored)
+2026-12-12_124107Z_catdb_ac40f1c,2026-12-12T12:41:07Z,catdb,ac40f1c,,cloud container,pass,56,0,0,LRN-7 after the copy check: all catdb tests + real lessons summarized by Qwen2.5-Coder-1.5B and Qwen2.5-0.5B on the nati
 2026-12-12_124318Z_fourth-mode-caps_e5daa7c,2026-12-12T12:43:18Z,fourth-mode-caps,e5daa7c,,cloud container,pass,25,0,0,XIV quality 10 answer scrubbing on every grid endpoint (runtime + proxy)
+2026-12-12_124334Z_lcb_3589a9e,2026-12-12T12:43:34Z,lcb,3589a9e,,cloud container,pass,5,15,,"LiveCodeBench smoke (v6 easy 20, seed 1): Qwen2.5-Coder-1.5B Q4_K_M on native NEXUS runtime"
+2026-12-12_124348Z_twil-dbrt_3589a9e,2026-12-12T12:43:48Z,twil-dbrt,3589a9e,,cloud container,pass,1,0,,TwIL-8B: GGUF-direct vs .dbrt full-vocabulary logits are bit-identical (24 positions)
+2026-12-12_124403Z_twil-dbrt_3589a9e,2026-12-12T12:44:03Z,twil-dbrt,3589a9e,,cloud container,pass,2,0,,"TwIL-8B Q4_K_M runs natively on NEXUS (gguf-direct, CPU) and packs to .dbrt"
 2026-12-12_124415Z_fourth-mode-caps_76b1814,2026-12-12T12:44:15Z,fourth-mode-caps,76b1814,,cloud container,pass,27,0,0,fourth-mode-caps
+2026-12-12_124558Z_catdb_5c7a5f0,2026-12-12T12:45:58Z,catdb,5c7a5f0,,cloud container,pass,56,0,0,LRN-7 final: all catdb tests + real lessons summarized by Qwen2.5-Coder-1.5B and Qwen2.5-0.5B on the native NEXUS runtim
+2026-12-12_124743Z_runtime-rtm6_bc2acae,2026-12-12T12:47:43Z,runtime-rtm6,bc2acae,,cloud container,pass,7,0,0,RTM-6 shared width costs across sessions
+2026-12-12_124931Z_fourth-mode-caps_0193bcb,2026-12-12T12:49:31Z,fourth-mode-caps,0193bcb,,cloud container,pass,27,0,0,XIV quality 21 signed webhooks on every grid endpoint (runtime + proxy)

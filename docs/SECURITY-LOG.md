@@ -1,3 +1,77 @@
+## 2026-12-12 — Experience memory LRN-7: model summaries checked before storing
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-918, CWE-601, CWE-400, CWE-312, CWE-117; OWASP LLM01, LLM09
+- **Severity:** n/a (new opt-in feature)
+- **Affected:** crates/nexus-catdb (`model_summary.rs`, `mcp.rs`, CLI `lessons summarize`)
+- **What changed:** the model client accepts only plain-HTTP loopback endpoints (no proxy, no redirects, bounded time and 256 KiB answers); a model answer is stored only if every technical token (versions, flags, paths, commands, URLs) appears in the lesson, has no control characters, and is scrubbed and capped; the extractive summary is never replaced; feature is CLI-only.
+- **Why it is secure now:** NIST SC-7 / CWE-918 (no outbound or internal-service calls), OWASP LLM09 (no invented commands stored), AU-9 (no secrets stored via a model answer).
+- **Verification:** `cargo test -p nexus-catdb --test model_summary` 4/4 + unit tests 2/2 (invented curl command, token-like string, control characters, non-loopback and path/userinfo URLs all refused); live run HistoryTest/runs/2026-12-12_124558Z_catdb_5c7a5f0 (4 real ungrounded answers and 1 copy refused).
+## 2026-12-12 — XIV quality 21 webhooks: operator sinks only, signed, no redirects
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-918 (SSRF), CWE-400, CWE-532, CWE-345
+- **Severity:** n/a (new opt-in feature)
+- **Affected:** crates/nexus-runtime/src/xiv_layer.rs (also nexus-proxy), server.rs route `/v1/nexus/layer/events` (management prefix)
+- **What changed:** callers pick a registered sink by name; URLs are operator-set http(s) without credentials; reqwest client with
+  redirects off and a 3 s timeout; events carry hashes, not bodies; Ed25519 signature over the exact body.
+- **Why it is secure now:** SSRF closed by design (no caller URL), bounded resources (NIST SC-5), non-repudiation (AU-10).
+- **Verification:** runtime `fourth_mode_xiv_layer` 14/14, proxy `fourth_mode_xiv_proxy_layer` 13/13; HistoryTest run `2026-12-12_124931Z_fourth-mode-caps_0193bcb`.
+
+## 2026-12-12 — Domain XII GPU texture-to-tensor is opt-in and bounded (CAP-470)
+- **Type:** hardening (new opt-in GPU code; nothing runs on a GPU without NEXUS_GPU_CELLS=1)
+- **CVE / CWE / advisory:** none. CWE-400, CWE-835 (bounded submission + wait), CWE-20/CWE-131/CWE-190 (job allow-list, exact frame length, checked math), CWE-345 (bit-exact CPU proof), CWE-200 (no adapter name in records)
+- **Severity:** n/a (preventive).
+- **Affected:** `crates/nexus-runtime/src/fourth_mode_gpu_texture.rs` (new), `fourth_mode_world_swe_profiles.rs`, `fourth_mode_world_swe_deep.rs`, `lib.rs`, tests `fourth_mode_xii_xiii_profiles.rs`, `fourth_mode_xii_xiii_deep.rs`.
+- **What changed:** the GPU job uses `nexus_ternary_kernels::gpu_safety` (Vulkan/DX12/Metal only, hardware adapters, process-wide lock, `check_submission` cap, `wait_for_map` 1.5 s with device drop on timeout). Every job field is allow-listed, and `cancel()` refuses before upload and before submit. A GPU result that is not bit-identical to the CPU reference fails closed.
+- **Why it is secure now:** the owner GPU rule (2026-12-01) and docs/security/gpu-safety-rules.md GS-1..GS-6; NIST SI-7, SC-5, CM-7.
+- **Verification:** cloud run [`HistoryTest/runs/2026-12-12_123841Z_fourth-mode-caps_6ef8e56`](../HistoryTest/runs/2026-12-12_123841Z_fourth-mode-caps_6ef8e56/RUN.md): 89 passed, 0 failed, 18 GPU tests ignored. The GPU path still has to run on the owner's PC (FM-PC-XII-6).
+## 2026-12-12 — LiveCodeBench grader runs untrusted model code in a sandbox (LCB-1)
+- **Type:** hardening (new test tooling; development only, not shipped)
+- **CVE / CWE / advisory:** none. CWE-94 / CWE-78 (model-written code is untrusted), CWE-502 (private tests are a
+  pickle), CWE-400 (resource exhaustion), CWE-345 (result forging), CWE-522 (API key handling)
+- **Severity:** n/a (preventive)
+- **Affected:** `scripts/lcb/nexus_lcb.py`, `scripts/lcb/lcb_child.py` (new)
+- **What changed:** generated programs never run inside the harness process. Each test case starts a fresh
+  `python -I` child, under `unshare -rn` where available (no network), in a temporary working directory, with an
+  environment of only `PATH` and `PYTHONHASHSEED`, and with rlimits (CPU seconds, 4 GiB address space, 16 MiB file
+  size, 64 open files, 64 processes), a wall-clock timeout and an 8 MiB output cap. The child is given only the
+  inputs; the grader compares outputs itself, so a solution cannot print a fake "passed". Private tests (base64 +
+  zlib + pickle) are decoded with a size-bounded zlib read, a pickletools opcode allow-list (strings and framing
+  only) and an unpickler that refuses every global, so a hostile dataset file cannot run code. `fn_name` must be a
+  Python identifier. API keys are read only from an environment variable named by `--api-key-env`, never from
+  flags or files, and never logged. Dataset downloads are limited to allow-listed file names, a 2 GiB cap and a
+  recorded SHA-256.
+- **Why it is secure now:** least privilege and isolation for untrusted code (NIST SC-39, AC-6), input validation
+  (CWE-20), safe deserialisation (CWE-502). Without `unshare` the network is not isolated: the harness says so
+  (`SECURITY-WARNING` in code and docs) and is meant for trusted machines only.
+- **Verification:** `python3 -I -m unittest scripts/lcb/test_nexus_lcb.py` 16/16 (hostile pickle refused, forged
+  result marker cannot pass, timeout, network blocked, bad `fn_name` refused); real problem abc387_b: correct solution passes, `print(2025)` fails;
+  smoke run `HistoryTest/runs/2026-12-12_124334Z_lcb_3589a9e`; gitleaks 8.28.0 over the scripts and the run: no leaks.
+
+## 2026-12-12 — TwIL-8B licence: weights never committed (accepted risk, TWL)
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** none
+- **Severity:** n/a
+- **Affected:** TwIL-8B tests and evidence runs
+- **What changed:** TwIL-8B is under the webAI Non-Commercial License 1.0 (research and education only). Its GGUF
+  and the `.dbrt` made from it stay on the test machine; runs record only names, sizes and SHA-256 digests.
+- **Why it is secure now:** licence compliance (NIST SA-4 acquisition terms; SSDF PO.1). LIC routing keeps
+  non-commercial models out of shared pools.
+- **Verification:** `git ls-files | grep -i twil` lists only the test file and evidence runs, no weights.
+## 2026-12-12 — Zero-knowledge verifier receipts for public-mesh rows (CAP-225)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-345, CWE-20, CWE-400)
+- **Severity:** not scored; opt-in feature `zk` of `nexus-mesh`
+- **Affected:** `crates/nexus-mesh/src/zkreceipt.rs` (new), `crates/nexus-mesh/Cargo.toml` (optional dependency
+  `nexus-zk-audit`)
+- **What changed:** a public-mesh submitter can attach a Groth16 (BLS12-381) proof that a verifier artifact's literal
+  must-not checks passed on the exact row bytes with a given SHA-256, so a peer holding only the digest can refuse an
+  unverified row before downloading it. Receipts are Ed25519-signed under a `zk|` body prefix (no replay as a
+  re-execution receipt); proofs are checked only against the verifying peer's own setup; rows over 256 bytes or with
+  NUL are refused; unsupported artifacts stay on the re-execution branch.
+- **Why it is secure now:** NIST SI-7 / SC-13 with vetted zkcrypto libraries (no home-made cryptography); soundness
+  does not depend on parameters from the submitter.
+- **Verification:** `cargo test --release -p nexus-mesh --features zk --test fourth_mode_mesh_zk` (1/1; lying proof,
+  foreign setup, other row, swapped key and artifact all refused); run folder in the CHANGELOG entry.
 ## 2026-12-12 — XIV quality 10: answers can be scrubbed of secrets and PII before egress
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-200, CWE-312, CWE-359, CWE-532, CWE-636

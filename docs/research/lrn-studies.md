@@ -44,6 +44,22 @@ noise word each. Held-out routing accuracy **0.2333 before, 1.0000 after**. This
 votes teach exactly the vocabulary the held-out questions use); the real gain on a person's questions is a PC
 check (LRN-PC-3).
 
+## LRN-7: local-model summaries (live, 2026-12-12)
+
+Native NEXUS runtime on CPU, Q8 GGUFs, 12 real lessons from this repo's HistoryTest per model
+([`2026-12-12_124558Z_catdb_5c7a5f0`](../../HistoryTest/runs/2026-12-12_124558Z_catdb_5c7a5f0/RUN.md)):
+
+| Model | Stored | Refused | Time per lesson |
+|---|---|---|---|
+| Qwen2.5-Coder-1.5B-Instruct Q8 | 8 | 4 `ungrounded` | ~13 s |
+| Qwen2.5-0.5B-Instruct Q8 | 11 | 1 `copy` | ~6 s |
+
+What the live runs showed: the 1.5B rewrites in plain words but sometimes adds a detail not in the lesson (refused by
+the grounding check when the detail is a technical token); the 0.5B often keeps the source's wording and once copied
+it whole, cut short by the token limit, which led to the `copy` check (first 100 characters verbatim in the source).
+Plain-word misstatements without technical tokens are not caught (documented limit). Readability with a person's
+verdict on 50 lessons is LRN-PC-6.
+
 ## Limits
 
 All three are synthetic. Real error logs and real questions are the PC pass checks LRN-PC-1..3.
