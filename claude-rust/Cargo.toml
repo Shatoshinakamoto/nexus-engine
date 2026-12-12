@@ -120,7 +120,11 @@ gtk = { version = "=0.18.2", features = ["v3_24"] }
 # Quick Ask: one global shortcut that shows the window on the Chat view (plan idea 12), used from Rust only.
 tauri-plugin-global-shortcut = "=2.4.1"
 # One running copy per user, so two copies never append to the same activity log (plan section 4.8).
-tauri-plugin-single-instance = "=2.5.5"
+# "deep-link": a second launch started by a clicked nexus:// link hands the link to the running copy (NTI-96).
+tauri-plugin-single-instance = { version = "=2.5.5", features = ["deep-link"] }
+# NTI-96: registers the nexus:// scheme with the OS and delivers clicked "Add to NEXUS" links, used from Rust only
+# (the window's capability grants no deep-link permission). OSV/RustSec: no advisories (checked 2026-12-12).
+tauri-plugin-deep-link = "=2.6.3"
 # In-app updates (plan section 10.4), used from Rust only (no updater permission for the window): fetches the feed
 # over https, checks each package's minisign signature with the public key built into the app, then installs it.
 # Default features off: rustls only (the same reqwest 0.13 and aws-lc-rs provider as the catalog client), no system

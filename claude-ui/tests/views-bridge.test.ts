@@ -396,6 +396,7 @@ test("the typed bridge only sends allow-listed method names and drops malformed 
     bridge.hub.downloads(),
     bridge.hub.control("dl_0123456789abcdef", "pause"),
     bridge.hub.shelf(),
+    bridge.hub.fit("Qwen/Qwen2.5-0.5B-Instruct-GGUF", "main", "gguf:x", 4096),
     bridge.modelPrefs.get(),
     bridge.modelPrefs.set("qwen2.5:0.5b", { ttlSeconds: 600 }),
     bridge.runtimeModels.load("qwen2.5:0.5b"),

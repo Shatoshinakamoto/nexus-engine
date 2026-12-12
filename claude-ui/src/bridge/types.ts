@@ -690,6 +690,8 @@ export type BridgeEvent =
   | { type: "audit"; entry: AuditEntry }
   | { type: "approvals"; pending: PendingApproval[] }
   | { type: "navigate"; view: string }
+  /** NTI-96: the OS opened a nexus://add_mcp link (already shape-checked by the shell; never saved by this). */
+  | { type: "link"; kind: "addMcp"; link: string }
   | { type: "pull"; progress: PullProgress }
   /** Files or folders dropped on the window, already validated by the shell. */
   | { type: "drop"; result: IntakeResult }

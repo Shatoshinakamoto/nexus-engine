@@ -254,6 +254,82 @@ impl Bridge {
         }
     }
 
+    /// `hub.fit {repo, revision?, variant, contextLength?}` (NTI-97): the fit badge from the variant's GGUF header
+    /// on the NEXUS layout (resident bytes + KV cache at the chosen context), like `nexus-fit`. Reads only the
+    /// header and tensor table of each shard (never tensor data); the variant is looked up in a fresh Hub answer.
+    pub(super) async fn hub_fit(&self, p: &Value) -> Result<Value, BridgeError> {
+        if !self.hub_allowed() {
+            return Ok(privacy_off());
+        }
+        let (repo, rev) = match Self::repo_arg(p) {
+            Ok(x) => x,
+            Err(e) => return Ok(e),
+        };
+        let Some(vid) = field(p, "variant").and_then(Value::as_str).filter(|s| s.len() <= 600) else {
+            return Ok(hub_bad("Pick a variant."));
+        };
+        // SECURITY: the same context range as the runtime's fit route (1..=1,048,576, CWE-20).
+        let ctx = match field(p, "contextLength") {
+            None | Some(Value::Null) => crate::hub_shelf::SHELF_CTX,
+            Some(v) => match v.as_u64().filter(|c| (1..=1_048_576).contains(c)) {
+                Some(c) => c,
+                None => return Ok(hub_bad("Context length must be 1 to 1,048,576.")),
+            },
+        };
+        let variants = match self.hub_variants(&repo, &rev).await {
+            Ok(v) => v,
+            Err(e) => return Ok(e),
+        };
+        let Some(v) = variants.into_iter().find(|v| v["id"] == vid) else {
+            return Ok(hub_bad("That variant is not in this repository."));
+        };
+        if v["kind"] != "gguf" {
+            return Ok(hub_bad(
+                "Exact fit reads GGUF headers only; this variant keeps the file-size estimate.",
+            ));
+        }
+        let files: Vec<(String, u64)> = v["files"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|f| Some((f["path"].as_str()?.to_string(), f["size"].as_u64()?)))
+            .filter(|(p, _)| p.to_ascii_lowercase().ends_with(".gguf"))
+            .collect();
+        // SECURITY: a split set reads one header per shard; capped so one click cannot fan out (CWE-400).
+        if files.is_empty() || files.len() > 64 {
+            return Ok(hub_bad("This variant has no GGUF file NEXUS can read."));
+        }
+        let source = self.hub().source();
+        let mut parts = Vec::new();
+        let mut read = 0u64;
+        for (path, size) in &files {
+            match crate::gguf_head::fetch_facts(source.as_ref(), hub::resolve_url(&repo, &rev, path), *size).await {
+                Ok((f, n)) => {
+                    parts.push(f);
+                    read = read.saturating_add(n);
+                }
+                Err(e) => return Ok(json!({ "ok": false, "error": e, "code": "E_UNAVAILABLE" })),
+            }
+        }
+        let Some(f) = crate::gguf_head::sum_facts(&parts) else {
+            return Ok(hub_bad("No header was read."));
+        };
+        let avail = crate::agent_auto::memory().map(|m| m.available);
+        let verdict = avail.map(|a| hub::fit_verdict(f.resident_bytes, f.kv_bytes_per_token, ctx, a));
+        Ok(json!({
+            "ok": true,
+            "fit": verdict.map(|v| json!({ "verdict": v, "badge": hub::fit_badge(v), "basis": "gguf-header", "ctx": ctx })),
+            "facts": {
+                "arch": f.arch,
+                "params": f.params,
+                "residentBytes": f.resident_bytes,
+                "kvBytesPerToken": f.kv_bytes_per_token,
+                "kvBytesAtCtx": f.kv_bytes_per_token.saturating_mul(ctx),
+                "headerBytesRead": read,
+            },
+        }))
+    }
+
     /// `hub.download {repo, revision, variant}` or `{shelf}`: rebuilds the file list here, asks, then queues.
     pub(super) async fn hub_download(&self, p: &Value) -> Result<Value, BridgeError> {
         if !self.hub_allowed() {
