@@ -238,3 +238,11 @@ The sweep estimator is calibrated: in 2,000 simulated repositories (400 slices, 
 two-hop pipeline held the true rate 92-98% of the time. Limitations: the additive rule assumes independent hops; the slicer group (row 1857:
 `slices/configure`, `models/carve`) has no per-slice answers to compare yet and stays open. Rows CAP-1858, 1859, 1860. Evidence: HistoryTest/runs/2026-12-12_141934Z_fourth-mode-caps_edb3c64.
 
+## Profile rows on the engine qualities (2026-12-12)
+`tests/fourth_mode_xiv_profile_rows.rs` proves the canary gate (`x-nexus-canary: 1`, see the engine qualities in `xiv_engine.rs`) on each group's named
+routes: parity commits, a regressed suite rolls every call back to the exact pre-call digest and turns a success into `409 canary_regression`
+(rows CAP-1841, 1843, 1844, 1846, 1848). The sweep (1842) and convert (1845) groups include streamed answers, which cannot be held back for the gate,
+and the db group (1847) lives in nexus-proxy, so those stay open. Rollback (rows 1817..1824) is exact on every group route, but the measured recovery
+(`restore_us` in the `x-nexus-savepoint` answer header; median about 2.2 ms including the durable re-persist) does not meet the promised 1 ms, so those
+rows stay open. Evidence: HistoryTest/runs/2026-12-12_144139Z_fourth-mode-caps_5842af1.
+

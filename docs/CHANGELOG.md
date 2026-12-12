@@ -1,3 +1,11 @@
+## 2026-12-12 - Fourth mode Domain XIV batch 17: canary gate per API group; savepoint recovery time measured (Domain XIV 1,913 / 2,116 verified)
+### Added
+- `tests/fourth_mode_xiv_profile_rows.rs` (in the evidence TEST_FILES): the 128-prompt canary gate of `xiv_engine.rs` proved on the named routes
+  of the slicer, Cognitive Git, evolution, mesh/skills and SLA-governor/workspace groups (rows CAP-1841, 1843, 1844, 1846, 1848).
+- `x-nexus-savepoint: rolled-back;...;restore_us=N` now reports the measured recovery time. Measured over 22 group routes: median about 2.2 ms
+  (debug build, includes the durable re-persist of the restored state), so rollback rows CAP-1817..1824, whose titles promise < 1 ms, stay open.
+- Evidence: `HistoryTest/runs/2026-12-12_144139Z_fourth-mode-caps_5842af1` (profile rows 2/2, engine layer 6/6).
+
 ## 2026-12-12 - NEXUS Desktop "P2P-AI Network" workspace (P2P-AI roadmap E6 and E7)
 
 - **Added** the P2P-AI Network workspace (`claude-ui/src/p2p/`): a NEXUS / P2P-AI Network switch above the sidebar
