@@ -346,6 +346,8 @@ pub mod quant_convert_backend;
 pub mod quantize_native;
 pub mod realtime;
 pub mod realtime_ws;
+/// NNS-8 route wiring: one ThalamusMux session per realtime socket (opt-in `NEXUS_REALTIME_THALAMUS=1`).
+pub mod realtime_thalamus;
 pub mod remote_records;
 pub mod retrieval_settings;
 pub mod reuse_cache;
