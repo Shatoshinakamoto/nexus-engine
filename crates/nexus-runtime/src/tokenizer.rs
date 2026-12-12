@@ -26,6 +26,8 @@ use std::sync::OnceLock;
 const SPIECE_UNDERLINE: char = '\u{2581}';
 // Bound adversarially long vocabulary pieces and associated hashing work.
 const MAX_SPM_MERGE_BYTES: usize = 256;
+/// Gemma 3 picture markers: opening, closing, placeholder (see `encode_gemma_chat_inner`).
+const GEMMA_IMAGE_MARKERS: [&str; 3] = ["<start_of_image>", "<end_of_image>", "<image_soft_token>"];
 
 // Exact Ollama template captured for llama3.2:1b. Other Llama templates may
 // have different dates, system prompts, tool protocols, or whitespace.
@@ -680,8 +682,12 @@ impl RuntimeTokenizer {
             uses_tekken_pretokenizer: uses_gpt2_byte_encoding
                 && matches!(spec.pre_tokenizer.as_deref(), Some("tekken" | "pixtral")),
             uses_codestral_template,
+            // PRC-21b (2026-12-12): SentencePiece GGUFs that store `add_space_prefix = false` (Gemma 3, Gemma 3n) use
+            // the same score-ordered merges as the ones that store `true` (llama.cpp `llm_tokenizer_spm` runs for
+            // every SPM vocabulary); before, they fell back to greedy longest match, which splits some words
+            // differently from SentencePiece ("Transcribe" became "Transc" + "ribe" instead of "Trans" + "cribe").
             uses_scored_spm: spec.kind.eq_ignore_ascii_case("llama")
-                && spec.add_space_prefix == Some(true)
+                && spec.add_space_prefix.is_some()
                 && !spec.vocab.is_empty()
                 && spec.scores.len() == spec.vocab.len()
                 && spec.merges.is_empty(),
@@ -2117,7 +2123,7 @@ impl RuntimeTokenizer {
     }
 
     fn encode_gemma_chat(&self, messages: &[ChatMessageInput]) -> Vec<u32> {
-        self.encode_gemma_chat_inner(messages, None, None).0
+        self.encode_gemma_chat_inner(messages, None, None, GEMMA_IMAGE_MARKERS).0
     }
 
     /// Encodes a chat whose user turns carry pictures (NRT-1, NRT-5). `image_counts[i]` is the number of images of
@@ -2163,7 +2169,7 @@ impl RuntimeTokenizer {
         {
             return None;
         }
-        Some(self.encode_gemma_chat_inner(messages, images, None))
+        Some(self.encode_gemma_chat_inner(messages, images, None, GEMMA_IMAGE_MARKERS))
     }
 
     /// Gemma 3 chat with pan-and-scan crops (PRC-13, `vision_pan_scan.rs`). `image_counts[i]` counts the ORIGINAL
@@ -2197,7 +2203,7 @@ impl RuntimeTokenizer {
         {
             return None;
         }
-        Some(self.encode_gemma_chat_inner(messages, Some((image_counts, image_tokens)), Some(crops)))
+        Some(self.encode_gemma_chat_inner(messages, Some((image_counts, image_tokens)), Some(crops), GEMMA_IMAGE_MARKERS))
     }
 
     /// Encodes a chat whose user turns carry audio clips (NRT-8 Voxtral, PRC-21 Qwen2-Audio). `audio_counts[i]` is the number of clips
@@ -2222,6 +2228,13 @@ impl RuntimeTokenizer {
             && ["<|audio_bos|>", "<|AUDIO|>", "<|audio_eos|>"].iter().all(|t| self.token_to_id.contains_key(*t))
         {
             return Some(self.encode_chatml_chat_audio(messages, audio_counts, audio_tokens));
+        }
+        // PRC-21b Gemma 3n: `\n\n<start_of_audio>` + the clip's run + `\n\n` ahead of the message text, as the
+        // Hugging Face processor writes it. The GGUF vocabulary stops before `<end_of_audio>`, so the run's last
+        // position carries that marker's embedding (the audio tower appends it; the caller's count includes it).
+        if self.uses_gemma_turns && self.token_to_id.contains_key("<start_of_audio>") {
+            let markers = ["<start_of_audio>", "", "<audio_soft_token>"];
+            return Some(self.encode_gemma_chat_inner(messages, Some((audio_counts, audio_tokens)), None, markers));
         }
         if !self.uses_voxtral_turns {
             return None;
@@ -2560,11 +2573,14 @@ impl RuntimeTokenizer {
         (ids, spans)
     }
 
+    /// `markers` names the opening marker, the closing marker (`""` when the run carries its own end, as Gemma 3n
+    /// audio does) and the placeholder token (id 0 when the vocabulary has none).
     fn encode_gemma_chat_inner(
         &self,
         messages: &[ChatMessageInput],
         images: Option<(&[usize], &[usize])>,
         crops: Option<&[usize]>,
+        markers: [&str; 3],
     ) -> (Vec<u32>, Vec<usize>) {
         let mut spans = Vec::new();
         let mut next_image = 0usize;
@@ -2608,9 +2624,9 @@ impl RuntimeTokenizer {
             let count = images.and_then(|(c, _)| c.get(ordinal).copied()).unwrap_or(0);
             ordinal += 1;
             if let (true, Some((_, sizes))) = (count > 0, images) {
-                let soi = self.token_to_id["<start_of_image>"];
-                let eoi = self.token_to_id["<end_of_image>"];
-                let placeholder = self.token_to_id.get("<image_soft_token>").copied().unwrap_or(0);
+                let soi = self.token_to_id[markers[0]];
+                let eoi = self.token_to_id.get(markers[1]).copied();
+                let placeholder = self.token_to_id.get(markers[2]).copied().unwrap_or(0);
                 // A system text merged into this turn stays ahead of the pictures, the message text follows them.
                 let body = m.content.trim();
                 let head = &text[..text.len().saturating_sub(body.len())];
@@ -2629,7 +2645,7 @@ impl RuntimeTokenizer {
                         spans.push(ids.len());
                         ids.extend(std::iter::repeat_n(placeholder, sizes.get(next_image).copied().unwrap_or(0)));
                         next_image += 1;
-                        ids.push(eoi);
+                        ids.extend(eoi);
                         buf.push_str("\n\n");
                     };
                     for _ in 0..count {

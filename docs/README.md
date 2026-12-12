@@ -341,6 +341,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 - [`features/native-gemma4.md`](features/native-gemma4.md) - native Gemma 4 E2B/E4B (per-layer embeddings, KV-shared layers) and 26B-A4B (dense MLP beside 128 routed experts, fused gate/up slabs) (NRT-3).
 - [`features/native-qwen35.md`](features/native-qwen35.md) - native Qwen3.5 / Qwen3.6 (NRT-3): Gated DeltaNet linear attention with recurrent state, gated attention, `qwen35` pre-tokenizer.
 - [`features/native-vision.md`](features/native-vision.md) - native vision (NRT-1): Gemma 3, SmolVLM and Qwen2-VL encoders in-process, pictures in `/v1/chat/completions` and `/api/chat`.
+- [`features/native-gemma3n.md`](features/native-gemma3n.md) - native Gemma 3n E2B/E4B: AltUp text graph from the GGUF and the USM Conformer audio tower read from the Hugging Face checkpoint beside it (PRC-21b).
 - [`features/native-audio-input.md`](features/native-audio-input.md) - native audio input (NRT-8): Voxtral's Whisper-style encoder and projector in-process, `input_audio` WAV parts in `/v1/chat/completions`, `run --audio`.
 - [`features/real-media-production.md`](features/real-media-production.md) - real media production: content gate (locked child-safety rule, fail closed), EU AI Act provenance mark, output registry with consent quarantine, real text production route.
 - [Structured output](features/structured-output.md) - `response_format` and Ollama `format` with constrained JSON decoding (UNX-RUN-05)

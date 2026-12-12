@@ -402,6 +402,7 @@ pub mod speculative;
 pub mod speech;
 pub mod speech_asr_candle;
 pub mod audio_voxtral;
+pub mod audio_gemma3n;
 /// NRT-2b: native BERT-family text encoders (`bert`, `nomic-bert`) for embeddings.
 pub mod encoder_bert;
 pub mod speech_measure;

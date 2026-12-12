@@ -286,6 +286,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Native rerank: cross-encoder rerankers, Jina v2 and ModernBERT encoders (PRC-14)](../features/native-rerank.md)
 - [Decision primitives (`nexus-runtime decide`, NXDB-27)](../features/decision-primitives.md)
 - [Fourth mode Domain XIV: API-shape columns 1, 13 and 23](../features/fourth-mode-xiv-api-shape.md)
+- [Native Gemma 3n text and audio (PRC-21b)](../features/native-gemma3n.md)
 - [Native guard model (`nexus-runtime guard`, NXDB-9c)](../features/native-guard-model.md); command page [`nexus-runtime guard`](../commands/nexus-runtime-guard.md)
 - [Native SDXL text-to-image (PRC-20)](../features/native-sdxl.md)
 - [Prompt-prefix KV kept on disk (NXDB-32)](../features/prefix-disk-cache.md)

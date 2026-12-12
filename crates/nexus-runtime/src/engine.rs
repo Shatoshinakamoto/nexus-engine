@@ -1435,7 +1435,7 @@ pub struct NexusEngine {
     vision: std::sync::OnceLock<std::result::Result<VisionTower, String>>,
     /// Native audio encoder (Voxtral), built on the first clip a request carries; `Err` keeps the load failure
     /// (NRT-8).
-    audio: std::sync::OnceLock<std::result::Result<crate::audio_voxtral::VoxtralAudio, String>>,
+    audio: std::sync::OnceLock<std::result::Result<crate::audio_gemma3n::AudioTower, String>>,
     /// Native BERT-family text encoder (NRT-2b), built on the first text to embed; `Err` keeps the load failure.
     encoder: std::sync::OnceLock<std::result::Result<crate::encoder_bert::BertEncoder, String>>,
     /// LoRA adapter added on top of the frozen base inside every projection (`NRT-9`); `None` runs the base alone.
@@ -4009,6 +4009,26 @@ impl NexusEngine {
                 "InferenceState layer count does not match model manifest".into(),
             ));
         }
+        // PRC-21b Gemma 3n: soft tokens (audio) run causally, one position at a time through the AltUp layer loop.
+        // Their per-layer inputs use row 0 of the per-layer table (Hugging Face maps ids past the table there) and
+        // the soft embedding itself for the projection half.
+        if arch.variant.altup.is_some() {
+            if bidirectional {
+                return Err(RuntimeError::InvalidInput(
+                    "Gemma 3n soft tokens are causal; bidirectional blocks are not supported".into(),
+                ));
+            }
+            let mut out = Vec::with_capacity(n);
+            for (i, e) in embeds.iter().enumerate() {
+                let pos = start_pos + i;
+                let mut h = e.clone();
+                self.prepare_ple(0, pos, &h, state)?;
+                self.forward_token_layers(pos, state, &mut h, 0..manifest.layers.len())?;
+                out.push(h);
+            }
+            state.tokens_processed += n;
+            return Ok(out);
+        }
         if let Some(l) = manifest.layers.iter().find(|l| l.kind != LayerKind::AttentionMlp) {
             return Err(RuntimeError::InvalidInput(format!(
                 "embedding input is implemented for dense attention layers only (layer {} is {:?})",
@@ -4077,6 +4097,12 @@ impl NexusEngine {
         if state.kv_caches.len() != manifest.layers.len() {
             return Err(RuntimeError::InvalidInput(
                 "InferenceState layer count does not match model manifest".into(),
+            ));
+        }
+        // PRC-21b: Gemma 3n soft tokens take the whole-model path in `embeddings_block_hidden` only.
+        if arch.variant.altup.is_some() {
+            return Err(RuntimeError::InvalidInput(
+                "layer slices of an embedding block are not supported for Gemma 3n".into(),
             ));
         }
         // AR-07: free sliding-window pages before the block appends (every query of the block is at start_pos on).
@@ -8120,13 +8146,13 @@ impl NexusEngine {
     }
 
     /// The audio tower, built on first use (NRT-8).
-    fn audio_tower(&self) -> Result<&crate::audio_voxtral::VoxtralAudio> {
+    fn audio_tower(&self) -> Result<&crate::audio_gemma3n::AudioTower> {
         let arch = &self.file.manifest().architecture;
         let spec = arch.variant.audio.as_ref().ok_or_else(|| {
             RuntimeError::InvalidInput("this model has no audio encoder; it cannot listen to audio".into())
         })?;
         let enc = self.audio.get_or_init(|| {
-            crate::audio_voxtral::VoxtralAudio::load(&self.file, spec, arch.hidden_size).map_err(|e| e.to_string())
+            crate::audio_gemma3n::AudioTower::load(&self.file, spec, arch.hidden_size).map_err(|e| e.to_string())
         });
         enc.as_ref().map_err(|e| RuntimeError::Format(e.clone()))
     }

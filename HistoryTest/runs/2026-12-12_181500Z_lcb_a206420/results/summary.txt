@@ -1,0 +1,11 @@
+id: 2026-12-12_181500Z_lcb_a206420
+verdict: pass
+verdict_reason: not recorded
+passed: 12
+failed: 8
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: a2064205088637293de7ac10ff08ef3a96262c33
+machine: cloud

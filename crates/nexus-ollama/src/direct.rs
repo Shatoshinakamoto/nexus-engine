@@ -133,6 +133,14 @@ pub fn direct_source_files(path: &Path) -> Result<Vec<PathBuf>> {
                 vec![path.to_path_buf()]
             };
             files.extend(sibling_mmproj(path));
+            // PRC-21b: the Gemma 3n audio checkpoint shards are part of what the load reads.
+            if let Some((src, _)) = GgufFile::open(path)
+                .ok()
+                .filter(|g| g.architecture() == Some("gemma3n"))
+                .and_then(|_| gemma3n_audio_source(path))
+            {
+                files.extend(SafetensorsModel::resolve_shards(&src.root_path)?);
+            }
             Ok(files)
         }
         Some(DirectSourceKind::Safetensors) => SafetensorsModel::resolve_shards(path),
@@ -274,9 +282,25 @@ fn load_parsed_gguf(
     if let (Some(p), Some(mm)) = (mmproj, projector.as_ref()) {
         maps.push(map_file(p, Some(mm.file_size))?);
     }
+    // PRC-21b: a Gemma 3n GGUF picks up its audio tower from the original safetensors checkpoint beside it (public
+    // GGUF builds hold the text model only). A source that is unreadable or not a Gemma 3n tower leaves the model
+    // text-only with a note, like a projector that does not fit.
+    let audio_source = if gguf.architecture() == Some("gemma3n") { gemma3n_audio_source(path) } else { None };
+    let audio_base = maps.len();
+    if let Some((src, _)) = audio_source.as_ref() {
+        for p in SafetensorsModel::resolve_shards(&src.root_path)? {
+            maps.push(map_file(&p, None)?);
+        }
+    }
     let mut sink = DirectSink::new(maps, opts);
-    let (architecture, layers, tokenizer, tally) =
+    let (mut architecture, layers, tokenizer, tally) =
         emit_gguf(&gguf, projector.as_ref(), meta, &opts.compile_opts(), &mut sink)?;
+    if let Some((src, prefix)) = audio_source.as_ref() {
+        match crate::gemma3n_audio::attach(src, prefix, audio_base, architecture.hidden_size, &mut sink) {
+            Ok(spec) => architecture.variant.audio = Some(spec),
+            Err(e) => eprintln!("note: the Gemma 3n audio tower is not used ({e}); the model runs text-only"),
+        }
+    }
     let (entries, regions) = sink.finish();
     let manifest = build_manifest(entries, source, architecture, layers, tokenizer, &policy_label(opts), tally);
     NexusFile::from_direct_parts(path.to_path_buf(), manifest, regions)
@@ -331,6 +355,19 @@ fn map_file(path: &Path, expected_len: Option<u64>) -> Result<Mmap> {
 /// A file name for messages (no directories, CWE-200).
 fn file_label(path: &Path) -> String {
     path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "model".into())
+}
+
+/// PRC-21b: the Gemma 3n audio tower source next to `model` ([`crate::gemma3n_audio::sibling_source`]), opened, with
+/// its tensor-name prefix; `None` (with a note when a candidate was unreadable) when there is none.
+fn gemma3n_audio_source(model: &Path) -> Option<(SafetensorsModel, &'static str)> {
+    let p = crate::gemma3n_audio::sibling_source(model)?;
+    match crate::gemma3n_audio::open_source(&p) {
+        Ok(found) => found,
+        Err(e) => {
+            eprintln!("note: the safetensors beside the model could not be read ({e}); the model runs text-only");
+            None
+        }
+    }
 }
 
 /// The one `mmproj*.gguf` file next to `model`, if exactly one exists.
