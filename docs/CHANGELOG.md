@@ -1,3 +1,14 @@
+## 2026-12-12 - Fourth mode Domain XIV batch 16: cross-slice epistemic uncertainty on the API (Domain XIV 1,522 / 2,116 verified)
+### Added
+- `x-nexus-epistemic: 1` in the Domain XIV quality layer: routes that can measure disagreement between their slices record a
+  (mean, aleatoric, epistemic) split and the layer answers `x-nexus-uncertainty` (with sigmas and a hop count) and `x-nexus-uncertainty-hop`.
+  Callers chain hops with `x-nexus-uncertainty-in` / `x-nexus-uncertainty-hops`; variances of independent hops add. Routes with nothing to
+  measure answer `unavailable`. New module `crates/nexus-runtime/src/xiv_epistemic.rs`.
+- Sweep group: Poisson finding rate over visited slices with the finite-population correction (0 at full coverage; 95% interval calibrated in
+  2,000 simulated repositories, one and two hops). State group: population variance of the branches' SSM states (fork, revert, diff, merge).
+  Evolution group: BALD split of the activated micro-cells' answer votes (consolidate, unlearn, stacktrace).
+- Test `xiv_layer_epistemic_sweep_state_growth`. Profile rows CAP-1858, CAP-1859, CAP-1860. Evidence: `HistoryTest/runs/2026-12-12_141934Z_fourth-mode-caps_edb3c64` (runtime 23/23, proxy 19/19).
+
 ## 2026-12-12 - Decision primitives: `nexus-runtime decide` (NXDB-27)
 ### Added
 - `crates/nexus-runtime/src/decision.rs` and `nexus-runtime decide`: choice (2..255 options), score (2..11 levels)

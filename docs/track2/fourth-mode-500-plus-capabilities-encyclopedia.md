@@ -5721,13 +5721,13 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 1857. [ ] **`CAP-1857` — `POST /v1/nexus/slices/configure` & `/v1/nexus/models/carve` Elastic Slicer API: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 73]**:
      - *Gap Today*: In current open-source LLM stacks, no framework API exists to resize `#B` slices or carve sub-models live, lacking cross-slice epistemic uncertainty & divergence scoring.
      - *NEXUS Mechanism*: Implements propagates calibrated `(sigma_aleatoric, sigma_epistemic)` bounds across multi-hop pipelines for `post /v1/nexus/slices/configure` & `/v1/nexus/models/carve` elastic slicer api, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1858. [ ] **`CAP-1858` — `POST /v1/nexus/sweeps/{start,pause,resume}` & `GET /heatmap` 600B Sweep API: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 74]**:
+1858. [x] **`CAP-1858` — `POST /v1/nexus/sweeps/{start,pause,resume}` & `GET /heatmap` 600B Sweep API: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 74]**:
      - *Gap Today*: In current open-source LLM stacks, no API exists to cycle a 600B model across a repo inside 1B RAM, lacking cross-slice epistemic uncertainty & divergence scoring.
      - *NEXUS Mechanism*: Implements propagates calibrated `(sigma_aleatoric, sigma_epistemic)` bounds across multi-hop pipelines for `post /v1/nexus/sweeps/{start,pause,resume}` & `get /heatmap` 600b sweep api, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1859. [ ] **`CAP-1859` — `POST /v1/nexus/state/{fork,revert,diff,merge}` Cognitive Git State API: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 75]**:
+1859. [x] **`CAP-1859` — `POST /v1/nexus/state/{fork,revert,diff,merge}` Cognitive Git State API: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 75]**:
      - *Gap Today*: In current open-source LLM stacks, branching conversations requires resending full token histories, lacking cross-slice epistemic uncertainty & divergence scoring.
      - *NEXUS Mechanism*: Implements propagates calibrated `(sigma_aleatoric, sigma_epistemic)` bounds across multi-hop pipelines for `post /v1/nexus/state/{fork,revert,diff,merge}` cognitive git state api, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1860. [ ] **`CAP-1860` — `POST /v1/nexus/growth/{consolidate,unlearn}` & `GET /stacktrace` Evolution API: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 76]**:
+1860. [x] **`CAP-1860` — `POST /v1/nexus/growth/{consolidate,unlearn}` & `GET /stacktrace` Evolution API: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 76]**:
      - *Gap Today*: In current open-source LLM stacks, no API exists for online cell mitosis, neural stack traces, or `<5ms` unlearning, lacking cross-slice epistemic uncertainty & divergence scoring.
      - *NEXUS Mechanism*: Implements propagates calibrated `(sigma_aleatoric, sigma_epistemic)` bounds across multi-hop pipelines for `post /v1/nexus/growth/{consolidate,unlearn}` & `get /stacktrace` evolution api, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 

@@ -221,3 +221,20 @@ Streams get `x-nexus-sla-verdict: trailer` and end with `event: nexus-sla`. Rece
 proxy; where it cannot be measured a RAM clause is refused (`sla_ram_unmeasurable`). Limitation: the deadline cancels async work at its next await
 point; a blocking task already running finishes in the background. Rows CAP-1810, 1812, 1815. Evidence: HistoryTest/runs/2026-12-12_135912Z_fourth-mode-caps_bdc614a.
 
+## Cross-slice epistemic uncertainty (2026-12-12)
+`x-nexus-epistemic: 1` puts an `EpistemicSlot` in the request; a route that can measure disagreement between its slices records one hop.
+Answer headers: `x-nexus-uncertainty: mean=..;aleatoric=..;epistemic=..;sigma_aleatoric=..;sigma_epistemic=..;hops=N` and
+`x-nexus-uncertainty-hop: ...;slices=K;model=<estimator>`, or `x-nexus-uncertainty: unavailable`. A pipeline passes the previous answer back as
+`x-nexus-uncertainty-in: <mean>,<aleatoric>,<epistemic>` (+ `x-nexus-uncertainty-hops`); variances of independent hops add (unit gain), the mean is
+the current hop's own estimate.
+
+| Group | Routes | Estimator (`model`) |
+|---|---|---|
+| Sweeps | start, pause, resume, heatmap | `sweep-poisson-fpc`: rate = findings / visited; aleatoric = max(rate, 0.5/visited); epistemic = aleatoric / visited x (total - visited) / (total - 1) |
+| Cognitive Git | fork, revert, diff, merge | `branch-divergence`: mean per-dimension population variance of the branches' SSM states; aleatoric from each branch's scratchpad rows |
+| Evolution | consolidate, unlearn, stacktrace | `cell-bald`: BALD over the top-5 activated cells' answer votes (nats), averaged over up to 256 training rows after consolidate/unlearn |
+
+The sweep estimator is calibrated: in 2,000 simulated repositories (400 slices, 100 visited, Poisson findings) the 95% interval of one hop and of a
+two-hop pipeline held the true rate 92-98% of the time. Limitations: the additive rule assumes independent hops; the slicer group (row 1857:
+`slices/configure`, `models/carve`) has no per-slice answers to compare yet and stays open. Rows CAP-1858, 1859, 1860. Evidence: HistoryTest/runs/2026-12-12_141934Z_fourth-mode-caps_edb3c64.
+
