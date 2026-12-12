@@ -123,6 +123,21 @@ curl -s -H "Authorization: Bearer $NEXUS_MGMT_TOKEN" -X POST localhost:PORT/v1/n
 
 ### Packs and swarm sharing (EMB-14, EMB-15)
 
+**Pack v2 (2026-12-12, for the embodied network).** `nexus-embodb-pack-v2` keeps the v1 container, signature and
+Merkle rules, and readers accept both versions. The head may add `app_fps`: one signed fingerprint per app, either
+the SHA-256 of the main binary or a package id, next to the version label (ENW-11). Three optional segments are
+added:
+- `recipes`: errand step lists with the kinds of documents they need and checkpoints (EMB-45). Values are refused:
+  no `@`, and no run of 6 or more digits. `{vault:<name>}` handles are allowed.
+- `sounds`: band masks, never audio (ENW-14).
+- `vocal`: gesture programs (ENW-14).
+
+Anything made from a voice must carry the speaker's signed consent that lists the new `share` use (EMB-47). It is
+verified on export and on import. These segments are checked on import and counted, and the network commons serves
+them; they are not stored in the local atlas. The cross-language vector is `crates/nexus-embodb/testdata/pack-v2-vector.json`.
+Regenerate it with `UPDATE_VECTOR=1 cargo test -p nexus-embodb --test pack_v2`, and tell the P2P-AI side when it
+changes.
+
 One machine's agent learns an app once; others reuse it. `nexus-embodb pack-export` writes a signed pack
 (`nexus-embodb-pack-v1`) of the screen atlas and skills of chosen apps: a signed head lists each segment's size and
 SHA-256 and an RFC 6962 Merkle root, so one segment can be checked on its own. `pack-import` on a machine that
@@ -220,6 +235,7 @@ advisories for getrandom 0.2.17.
 
 ## 8. Test evidence
 
+- [`2026-12-12_190359Z_embodb_74354a9`](../../HistoryTest/runs/2026-12-12_190359Z_embodb_74354a9/RUN.md): pack v2 (vector, values guard, consent, format rules).
 - [`2026-12-12_121206Z_embodb_673435f`](../../HistoryTest/runs/2026-12-12_121206Z_embodb_673435f/RUN.md) 73/73 and bench [`2026-12-12_121247Z_embodb-study_673435f`](../../HistoryTest/runs/2026-12-12_121247Z_embodb-study_673435f/RUN.md): EMB-18b file journal + `saga_record` approval fix.
 - [`2026-12-09_205840Z_emb-part2_dd4a5f1`](../../HistoryTest/runs/2026-12-09_205840Z_emb-part2_dd4a5f1/RUN.md) 65/65 (`nexus-embodb` 63/63 + `nexus-runtime --test embodb_http` 2/2) and pre-build study archive [`2026-12-09_204329Z_emb-part2-studies_dd4a5f1`](../../HistoryTest/runs/2026-12-09_204329Z_emb-part2-studies_dd4a5f1/RUN.md) ([report](../research/emb-part2-studies.md)): EMB-18..34 Part 2 faculties, MCP read/write gating, CLI subcommands, and HTTP routes (`codegraph`, `doctwin`, and `vault` kept disabled on HTTP).
 - [`2026-12-09_083712Z_embodb_5821669`](../../HistoryTest/runs/2026-12-09_083712Z_embodb_5821669/RUN.md) 57/57 and study [`2026-12-09_083536Z_embodb-study_5821669`](../../HistoryTest/runs/2026-12-09_083536Z_embodb-study_5821669/RUN.md): EMB-17 fact vault.
