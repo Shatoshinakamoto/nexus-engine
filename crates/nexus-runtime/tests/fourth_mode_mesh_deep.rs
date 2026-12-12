@@ -4,9 +4,9 @@
 //!
 //! Id = 6861 + 200*topic + 25*(copy-1) + column. Topics: 0 Noise transport, 1 Merkle-CRDT sync,
 //! 2 .nxskill packager, 3 OpenDiLoCo, 4 .nxbundle tombstone. Each test runs one column check on
-//! all 8 copies and asserts each copy's evidence id. Columns 1 (ternary LUT) and 3 (SSM coupling)
-//! only exist for the DiLoCo engine (the only one with weights and a recurrent accumulator), so
-//! they stay open for the other four engines. Columns 2 (io_uring prefetch), 12 (Airlock
+//! all 8 copies and asserts each copy's evidence id. Column 1 (ternary LUT) acts on the DiLoCo worker and, for the other four engines, on their byte novelty meter
+//! (`nexus_mesh::deep`, added 2026-12-12: a small online-trained linear state-space next-byte
+//! predictor; advisory only, it never changes a run output). Column 3 (SSM coupling) stays DiLoCo-only: the other four engines frame or version their output per call, so a chunked run cannot equal one pass. Columns 2 (io_uring prefetch), 12 (Airlock
 //! interception) and 13 (512-D anchor) use the generic checks of
 //! `nexus_runtime::fourth_mode_world_swe_deep` (shared with Domains XII-XIII). Column 16 is GPU
 //! (DMA-BUF) and stays a PC check.
@@ -1227,3 +1227,39 @@ fn deep_vi_bundle_telemetry() {
     });
 }
 
+
+/// CAP-6862 CAP-6887 CAP-6912 CAP-6937 CAP-6962 CAP-6987 CAP-7012 CAP-7037: Domain VI Noise_IK transport (ChaCha20-Poly1305 frames, Noise nonces) copies #1..#8 x byte novelty meter weights ternarised (5 trits/byte, 243-entry LUT), LUT dot = dense dot, engine runs on them.
+#[test]
+fn deep_vi_noise_ternary_lut() {
+    each_copy(DeepTopic::NoiseTransport, DeepColumn::TernaryLut, |mut e, x, a, b, inputs, root, roots| {
+        let _ = (&x, &a, &b, &inputs, &root, &roots);
+        check_ternary_lut(&mut e, &x).map_err(|err| format!("{err:?}")).map(|ev| (ev, e))
+    });
+}
+
+/// CAP-7062 CAP-7087 CAP-7112 CAP-7137 CAP-7162 CAP-7187 CAP-7212 CAP-7237: Domain VI Merkle-CRDT sync (real Store buckets + root) copies #1..#8 x byte novelty meter weights ternarised (5 trits/byte, 243-entry LUT), LUT dot = dense dot, engine runs on them.
+#[test]
+fn deep_vi_sync_ternary_lut() {
+    each_copy(DeepTopic::MerkleSync, DeepColumn::TernaryLut, |mut e, x, a, b, inputs, root, roots| {
+        let _ = (&x, &a, &b, &inputs, &root, &roots);
+        check_ternary_lut(&mut e, &x).map_err(|err| format!("{err:?}")).map(|ev| (ev, e))
+    });
+}
+
+/// CAP-7262 CAP-7287 CAP-7312 CAP-7337 CAP-7362 CAP-7387 CAP-7412 CAP-7437: Domain VI signed .nxskill packager + mount copies #1..#8 x byte novelty meter weights ternarised (5 trits/byte, 243-entry LUT), LUT dot = dense dot, engine runs on them.
+#[test]
+fn deep_vi_skill_ternary_lut() {
+    each_copy(DeepTopic::SkillCapsule, DeepColumn::TernaryLut, |mut e, x, a, b, inputs, root, roots| {
+        let _ = (&x, &a, &b, &inputs, &root, &roots);
+        check_ternary_lut(&mut e, &x).map_err(|err| format!("{err:?}")).map(|ev| (ev, e))
+    });
+}
+
+/// CAP-7662 CAP-7687 CAP-7712 CAP-7737 CAP-7762 CAP-7787 CAP-7812 CAP-7837: Domain VI signed .nxbundle import + CA tombstones copies #1..#8 x byte novelty meter weights ternarised (5 trits/byte, 243-entry LUT), LUT dot = dense dot, engine runs on them.
+#[test]
+fn deep_vi_bundle_ternary_lut() {
+    each_copy(DeepTopic::NxBundle, DeepColumn::TernaryLut, |mut e, x, a, b, inputs, root, roots| {
+        let _ = (&x, &a, &b, &inputs, &root, &roots);
+        check_ternary_lut(&mut e, &x).map_err(|err| format!("{err:?}")).map(|ev| (ev, e))
+    });
+}

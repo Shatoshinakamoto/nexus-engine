@@ -1,0 +1,150 @@
+   Compiling nexus-store v0.1.0 (/home/user/nexus-engine/crates/nexus-store)
+   Compiling nexus-ternary-kernels v0.1.0 (/home/user/nexus-engine/crates/nexus-ternary-kernels)
+   Compiling nexus-catdb v0.1.0 (/home/user/nexus-engine/crates/nexus-catdb)
+   Compiling nexus-detect v0.1.0 (/home/user/nexus-engine/crates/nexus-detect)
+   Compiling nexus-airlock v0.1.0 (/home/user/nexus-engine/crates/nexus-airlock)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+   Compiling nexus-sitelearn v0.1.0 (/home/user/nexus-engine/crates/nexus-sitelearn)
+   Compiling nexus-packer v0.1.0 (/home/user/nexus-engine/crates/nexus-packer)
+   Compiling nexus-mesh v0.1.0 (/home/user/nexus-engine/crates/nexus-mesh)
+   Compiling nexus-gpu-backends v0.1.0 (/home/user/nexus-engine/crates/nexus-gpu-backends)
+   Compiling nexus-ollama v0.1.0 (/home/user/nexus-engine/crates/nexus-ollama)
+   Compiling nexus-fm-sys v0.1.0 (/home/user/nexus-engine/crates/nexus-fm-sys)
+   Compiling nexus-swarm v0.1.0 (/home/user/nexus-engine/crates/nexus-swarm)
+   Compiling nexus-p2p-core v0.1.0 (/home/user/nexus-engine/crates/nexus-p2p-core)
+   Compiling nexus-p2p-profile v0.1.0 (/home/user/nexus-engine/crates/nexus-p2p-profile)
+   Compiling nexus-p2pg v0.1.0 (/home/user/nexus-engine/crates/nexus-p2pg)
+   Compiling nexus-embodb v0.1.0 (/home/user/nexus-engine/crates/nexus-embodb)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2m 16s
+     Running tests/fourth_mode_mesh_deep.rs (target/debug/deps/fourth_mode_mesh_deep-8e9e96d67f142580)
+
+running 117 tests
+test deep_vi_bundle_attribution ... ok
+test deep_vi_bundle_airlock ... ok
+test deep_vi_bundle_anchor ... ok
+test deep_vi_bundle_cow_overlay ... ok
+test deep_vi_bundle_merkle ... ok
+test deep_vi_bundle_bitemporal ... ok
+test deep_vi_bundle_outbound_scrub ... ok
+test deep_vi_bundle_canary ... ok
+test deep_vi_bundle_prefetch ... ok
+test deep_vi_bundle_novelty ... ok
+test deep_vi_bundle_divergence ... ok
+test deep_vi_bundle_receipt ... ok
+test deep_vi_bundle_quarantine ... ok
+test deep_vi_bundle_sla ... ok
+test deep_vi_bundle_savepoint ... ok
+test deep_vi_bundle_power ... ok
+test deep_vi_bundle_sqlite_acid ... ok
+test deep_vi_bundle_tenant ... ok
+test deep_vi_bundle_ternary_lut ... ok
+test deep_vi_bundle_verifier_gate ... ok
+test deep_vi_diloco_airlock ... ok
+test deep_vi_diloco_anchor ... ok
+test deep_vi_diloco_attribution ... ok
+test deep_vi_diloco_bitemporal ... ok
+test deep_vi_diloco_canary ... ok
+test deep_vi_diloco_cow_overlay ... ok
+test deep_vi_bundle_telemetry ... ok
+test deep_vi_diloco_merkle ... ok
+test deep_vi_diloco_novelty ... ok
+test deep_vi_diloco_outbound_scrub ... ok
+test deep_vi_diloco_divergence ... ok
+test deep_vi_diloco_prefetch ... ok
+test deep_vi_diloco_quarantine ... ok
+test deep_vi_diloco_power ... ok
+test deep_vi_diloco_receipt ... ok
+test deep_vi_diloco_savepoint ... ok
+test deep_vi_diloco_sla ... ok
+test deep_vi_diloco_sqlite_acid ... ok
+test deep_vi_diloco_ssm_coupling ... ok
+test deep_vi_diloco_tenant ... ok
+test deep_vi_diloco_telemetry ... ok
+test deep_vi_diloco_ternary_lut ... ok
+test deep_vi_diloco_tombstone ... ok
+test deep_vi_diloco_verifier_gate ... ok
+test deep_vi_ids_match_the_encyclopedia_anchors ... ok
+test deep_vi_diloco_zero_copy ... ok
+test deep_vi_noise_anchor ... ok
+test deep_vi_noise_attribution ... ok
+test deep_vi_noise_bitemporal ... ok
+test deep_vi_noise_canary ... ok
+test deep_vi_noise_cow_overlay ... ok
+test deep_vi_noise_divergence ... ok
+test deep_vi_noise_airlock ... ok
+test deep_vi_noise_merkle ... ok
+test deep_vi_noise_novelty ... ok
+test deep_vi_noise_outbound_scrub ... ok
+test deep_vi_noise_power ... ok
+test deep_vi_noise_prefetch ... ok
+test deep_vi_noise_quarantine ... ok
+test deep_vi_noise_receipt ... ok
+test deep_vi_noise_savepoint ... ok
+test deep_vi_noise_sla ... ok
+test deep_vi_noise_telemetry ... ok
+test deep_vi_noise_sqlite_acid ... ok
+test deep_vi_noise_tenant ... ok
+test deep_vi_noise_ternary_lut ... ok
+test deep_vi_noise_tombstone ... ok
+test deep_vi_noise_verifier_gate ... ok
+test deep_vi_noise_zero_copy ... ok
+test deep_vi_bundle_zero_copy ... ok
+test deep_vi_skill_airlock ... ok
+test deep_vi_skill_anchor ... ok
+test deep_vi_skill_attribution ... ok
+test deep_vi_skill_cow_overlay ... ok
+test deep_vi_skill_bitemporal ... ok
+test deep_vi_skill_merkle ... ok
+test deep_vi_skill_canary ... ok
+test deep_vi_skill_outbound_scrub ... ok
+test deep_vi_skill_divergence ... ok
+test deep_vi_bundle_tombstone ... ok
+test deep_vi_skill_novelty ... ok
+test deep_vi_skill_prefetch ... ok
+test deep_vi_skill_receipt ... ok
+test deep_vi_skill_sla ... ok
+test deep_vi_skill_savepoint ... ok
+test deep_vi_skill_quarantine ... ok
+test deep_vi_skill_power ... ok
+test deep_vi_skill_tenant ... ok
+test deep_vi_skill_sqlite_acid ... ok
+test deep_vi_skill_ternary_lut ... ok
+test deep_vi_skill_verifier_gate ... ok
+test deep_vi_skill_telemetry ... ok
+test deep_vi_skill_zero_copy ... ok
+test deep_vi_sync_attribution ... ok
+test deep_vi_skill_tombstone ... ok
+test deep_vi_sync_airlock ... ok
+test deep_vi_sync_anchor ... ok
+test deep_vi_sync_cow_overlay ... ok
+test deep_vi_sync_merkle ... ok
+test deep_vi_sync_bitemporal ... ok
+test deep_vi_sync_outbound_scrub ... ok
+test deep_vi_sync_canary ... ok
+test deep_vi_sync_prefetch ... ok
+test deep_vi_sync_novelty ... ok
+test deep_vi_sync_divergence ... ok
+test deep_vi_sync_receipt ... ok
+test deep_vi_sync_quarantine ... ok
+test deep_vi_sync_sla ... ok
+test deep_vi_sync_savepoint ... ok
+test deep_vi_sync_power ... ok
+test deep_vi_sync_sqlite_acid ... ok
+test deep_vi_sync_tenant ... ok
+test deep_vi_sync_verifier_gate ... ok
+test deep_vi_sync_ternary_lut ... ok
+test deep_vi_sync_telemetry ... ok
+test deep_vi_sync_zero_copy ... ok
+test deep_vi_sync_tombstone ... ok
+
+test result: ok. 117 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 109.65s
+
+    Finished `release` profile [optimized] target(s) in 0.21s
+     Running tests/fourth_mode_mesh_zk.rs (target/release/deps/fourth_mode_mesh_zk-157308f8dd4f7525)
+
+running 1 test
+test cap225_zero_knowledge_proof_of_verifier_execution has been running for over 60 seconds
+test cap225_zero_knowledge_proof_of_verifier_execution ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 74.72s
+

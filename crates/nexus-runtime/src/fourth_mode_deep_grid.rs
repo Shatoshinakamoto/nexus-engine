@@ -13,8 +13,8 @@
 //!   quality mechanism and asserts the observable effect, returning a [`DeepEvidence`] record.
 //!   Generic qualities reuse the shared modules (`tenancy`, `power_budget`, `uncertainty`).
 //!
-//! Column NOT covered (no check function, so nothing can tick it): WebGPU/Vulkan co-execution
-//! (owner's PC only). Its ids stay open. io_uring prefetch, Airlock interception and 512-D anchor
+//! Column covered only on the owner's PC: WebGPU/Vulkan co-execution is `fourth_mode_gpu_coexec::check_gpu_coexec`
+//! (opt-in, `#[ignore]`d tests, needs a hardware adapter; cloud runs never tick it). io_uring prefetch, Airlock interception and 512-D anchor
 //! alignment (columns 2/12/13) are re-exported
 //! from `fourth_mode_world_swe_deep`; telemetry (column 24) publishes to the shared telemetry bus.
 //! A generic framed-record engine any domain can plug a topic into is in `fourth_mode_deep_record`.
@@ -237,7 +237,7 @@ pub struct DeepEvidence {
     pub detail: String,
 }
 
-fn evidence(e: &dyn DeepEngine, col: DeepColumn, detail: String) -> Result<DeepEvidence> {
+pub(crate) fn evidence(e: &dyn DeepEngine, col: DeepColumn, detail: String) -> Result<DeepEvidence> {
     let c = e.config();
     c.validate()?;
     Ok(DeepEvidence {

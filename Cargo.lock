@@ -5079,6 +5079,7 @@ dependencies = [
  "hex",
  "nexus-airlock",
  "nexus-store",
+ "nexus-zk-audit",
  "regex",
  "ring",
  "rusqlite",

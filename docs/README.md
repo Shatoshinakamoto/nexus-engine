@@ -140,6 +140,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/features/mesh-egress.md`](./features/mesh-egress.md) | One wire-side secret check for every outbound peer text path (mesh rows, ledger exports, public diagnostics). |
 | [`docs/features/fourth-mode-ring-ipc.md`](./features/fourth-mode-ring-ipc.md) | CAP-435 memory-mapped ring IPC between proxy, runtime and the Node mcp-gateway (opt-in, POSIX). |
 | [`docs/features/fourth-mode-xi-deep.md`](./features/fourth-mode-xi-deep.md) | Fourth mode Domain XI deep grid CAP-11861..12860 (2026-12-08): five engines, independent verifiers, 960 ids. |
+| [`docs/features/fourth-mode-gpu-column.md`](./features/fourth-mode-gpu-column.md) | Fourth mode deep-grid column 16 (GPU host-visible co-execution, 2026-12-12): shared module, PC-only #[ignore]d cells. |
 | [`docs/features/fourth-mode-typed-output-provenance.md`](./features/fourth-mode-typed-output-provenance.md) | Fourth mode Domains IX–X (2026-12-07): compute traps, COPY_SPAN gate, signed proof receipts, provenance ledgers, custom trap + verification oracle routes (CAP-542/548), binary-frame / gate / lineage / canary profiles. |
 | [`docs/features/zk-audit-disclosure.md`](./features/zk-audit-disclosure.md) | Fourth mode CAP-396 (2026-12-08): Groth16 / BLS12-381 proof that a CWE pattern check passed or failed on a file with a public SHA-256, without the file (`crates/nexus-zk-audit`). |
 | [`docs/features/fourth-mode-gpu-texture-tensor.md`](./features/fourth-mode-gpu-texture-tensor.md) | Fourth mode Domain XII GPU texture-to-tensor + SEG 6 patch projection (2026-12-12): opt-in gpu_safety module, CAP-470, XII topic 7, deep topic 4; ticks after the PC run. |
@@ -288,6 +289,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/features/claude-desktop.md`](./features/claude-desktop.md) | The redesigned NEXUS Desktop: the Tauri 2 app and Rust core (`claude-rust/`) with its React interface (`claude-ui/`), MCP gateway as a single executable, first-run wizard, approvals inbox, installers and signing; the Electron shell was removed on 2026-11-24 (step N5). This is the default desktop app. |
 
 ---
+- [`qa/livecodebench-method.md`](qa/livecodebench-method.md) - LiveCodeBench method: NEXUS's main test method for every model and format (owner rule 2026-12-12), problem sets, grading sandbox, LCB rows.
 - [`qa/pc-pass-desktop-p2p-release.md`](qa/pc-pass-desktop-p2p-release.md) - PC pass list for the desktop, P2P porting, remediation, release and audit rows the cloud cannot close.
 - [`qa/mock-audit-2026-11-29.md`](qa/mock-audit-2026-11-29.md) - Codebase-wide audit of mocks, placeholders, fabricated values and unearned roadmap ticks, with the fix status of each finding.
 - [`qa/real-run/w1-runtime.md`](qa/real-run/w1-runtime.md) - W1 real-run results: runtime with real models, parity with `transformers`, server runs, findings and not-run list.
@@ -382,6 +384,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/commands/nexus-fit.md`](./commands/nexus-fit.md) | `nexus-fit` (experimental): predict model fit and decode speed from a bandwidth probe and GGUF headers. |
 | [`docs/commands/latency-lab.md`](./commands/latency-lab.md) | `latency_lab` (test tooling): tokeniser, prefill, decode, sampler and pool-dispatch latency of one model, as JSON |
 | [`docs/commands/grow.md`](./commands/grow.md) | `nexus-runtime grow` and `grow-scan`: grow a GGUF model (depth, widen, MoE) from a JSON plan, optionally into a `.nxm`; find growable local models. |
+| [`docs/commands/nexus-lcb.md`](./commands/nexus-lcb.md) | `scripts/lcb/nexus_lcb.py`: LiveCodeBench harness (fetch, select, gen, sandboxed eval, score, compare). |
 | [`docs/commands/history-test.md`](./commands/history-test.md) | `scripts/history_test.py`: record, add to, note, invalidate, index and verify test runs in `HistoryTest/`. |
 | [`docs/commands/bench-archive.md`](./commands/bench-archive.md) | `scripts/bench_archive.py`: candidates, add, backfill, index and verify benchmark entries in `HistoryTest/benchmarks/`. |
 | [`docs/commands/unx-fetch-headers.md`](./commands/unx-fetch-headers.md) | `scripts/unx-fetch-headers.py`: header-only download of pinned public model files into the fingerprint fixtures (`UNX-DET-03`). |

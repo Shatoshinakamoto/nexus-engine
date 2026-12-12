@@ -109,6 +109,15 @@ to the runtime (`--runtime-url`).
 
 Settings: [direct-load.json](../configuration/direct-load-json.md) and the `NEXUS_DIRECT_*` environment variables.
 
+**More places models live (`NFL-5`, 2026-12-12, opt-in).** `NEXUS_DIRECT_DIRS` takes up to 8 extra folders in the
+platform's path-list syntax (`:` on Linux/macOS, `;` on Windows); their models are listed as `dir--<name>` so they
+cannot shadow a models-folder name. `NEXUS_DIRECT_HF_CACHE=1` lists the Hugging Face hub cache (`HF_HUB_CACHE`, else
+`HF_HOME/hub`, else `~/.cache/huggingface/hub`): each `models--<org>--<name>/snapshots/<rev>` is listed as
+`hf--<org>__<name>__<rev8>` (safetensors folder) or `hf--<org>__<name>__<rev8>--<file>` (GGUF). Snapshot files are
+symlinks into the cache's `blobs/`; they are followed only when they resolve inside the cache root (CWE-59, CWE-22).
+Example: `NEXUS_DIRECT_LOAD=1 NEXUS_DIRECT_HF_CACHE=1 NEXUS_DIRECT_DIRS=/data/models:/mnt/more nexus-runtime ...`.
+llamafile is not supported yet.
+
 ## 5. Dependencies
 
 No new crates. `memmap2` (already used by every reader in `nexus-ollama`), `serde`, `serde_json`. Live check: see
@@ -152,6 +161,7 @@ the security log entry of 2026-11-30 (`cargo audit` run with the archived eviden
 
 ## 8. Test evidence
 
+- `NFL-5` extra folders and HF hub cache: `direct_load::tests` 4/4, incl. a link out of the cache refused [`2026-12-12_122932Z_runtime-nfl5_94dcd67`](../../HistoryTest/runs/2026-12-12_122932Z_runtime-nfl5_94dcd67/RUN.md).
 - Unit and integration tests: `crates/nexus-runtime/tests/direct_load.rs` (14 tests, 3 for split sets), `direct_load::tests`,
   `ollama_direct_compat.rs` (`/api/show` for a direct model, load / unload through `/api/generate`; 2026-12-06, run [`2026-12-06_202636Z`](../../HistoryTest/runs/2026-12-06_202636Z_runtime-ollama-compat_7cb9901/RUN.md)),
   `claude-ui/tests/direct-load.test.ts`, Rust shell parity fixtures.

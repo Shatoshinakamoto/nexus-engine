@@ -1302,6 +1302,54 @@ fn grid_761_swizzle_profiles() {
     check_pcie_column(GridTopic::SwizzleProfiles);
 }
 
+#[ignore = "GPU: needs NEXUS_GPU_CELLS=1 and a hardware adapter; runs in the PC pass (FM-PC-33)"]
+/// CAP-781 CAP-782 CAP-783 CAP-784 CAP-785 CAP-786 CAP-787 CAP-788 CAP-789 CAP-790 CAP-791 CAP-792 CAP-793 CAP-794 CAP-795 CAP-796 CAP-797 CAP-798 CAP-799 CAP-800: WebGPU / Vulkan storage-buffer zero-copy page mapping topic x 20 techniques: the tile is read back by a GPU kernel through a 4 KiB page table (host-visible upload, lazy paging, LRU slot reuse).
+#[test]
+fn grid_781_webgpu_paging() {
+    use nexus_runtime::fourth_mode_webgpu_paging::*;
+    // The GPU path returns exactly the bytes the CPU wrote.
+    let bytes: Vec<u8> = (0..3 * PAGE_BYTES + 512).map(|i| (i * 31 % 251) as u8).collect();
+    assert_eq!(gpu_paged_bytes(&bytes).unwrap(), bytes);
+    // Slot reuse: 6 logical pages through a 2-slot pool; every window reads back exactly and only missing pages move.
+    let pages = split_pages(&(0..6 * PAGE_BYTES).map(|i| (i % 253) as u8).collect::<Vec<u8>>());
+    let mut pool = GpuPagePool::open(2).unwrap();
+    let src = |p: u32| Ok(pages[p as usize].clone());
+    for w in [[0u32, 1], [1, 2], [4, 5], [1, 2]] {
+        let moved = pool.page_in(&w, &src).unwrap();
+        assert!(moved <= 2);
+        let words = pool.gather(w[0] as usize * PAGE_BYTES / 4, 2 * PAGE_BYTES / 4).unwrap();
+        let got: Vec<u8> = words.iter().flat_map(|x| x.to_le_bytes()).collect();
+        assert_eq!(got, [pages[w[0] as usize].clone(), pages[w[1] as usize].clone()].concat(), "window {w:?}");
+    }
+    assert!(pool.gather(3 * PAGE_BYTES / 4, 4).is_err(), "page 3 is not resident");
+    // Cancel stops before the next submission.
+    pool.cancel_handle().store(true, std::sync::atomic::Ordering::Relaxed);
+    assert!(pool.gather(PAGE_BYTES / 4, 4).is_err());
+    drop(pool);
+    check_all_techniques(GridTopic::WebGpuPaging);
+    check_hw_columns(GridTopic::WebGpuPaging);
+    check_pcie_column(GridTopic::WebGpuPaging);
+}
+
+/// Page table rules for topic 11 without a GPU: lazy uploads, LRU reuse that never evicts a page the same
+/// request needs, refusal of a request bigger than the pool, and GPU work refused without the opt-in.
+#[test]
+fn webgpu_page_table_logic_and_opt_in() {
+    use nexus_runtime::fourth_mode_webgpu_paging::*;
+    let mut t = PageTable::new(2).unwrap();
+    assert_eq!(t.plan(&[0, 1]).unwrap().len(), 2);
+    assert_eq!(t.plan(&[1, 0, 1]).unwrap().len(), 0, "resident pages cost nothing");
+    assert_eq!(t.plan(&[1, 2]).unwrap().len(), 1);
+    assert!(t.slot_of(1).is_some() && t.slot_of(2).is_some());
+    assert!(t.slot_of(0).is_none(), "page 0 was least recently used");
+    assert!(t.plan(&[5, 6, 7]).is_err());
+    assert!(PageTable::new(0).is_err() && PageTable::new(MAX_SLOTS + 1).is_err());
+    if std::env::var("NEXUS_GPU_CELLS").is_err() {
+        assert!(GpuPagePool::open(4).is_err(), "no GPU work without NEXUS_GPU_CELLS=1");
+        assert!(gpu_paged_bytes(&[0u8; 16]).is_err());
+    }
+}
+
 /// CAP-801 CAP-802 CAP-803 CAP-804 CAP-805 CAP-806 CAP-807 CAP-808 CAP-809 CAP-810 CAP-811 CAP-812 CAP-813 CAP-814 CAP-815 CAP-816 CAP-817 CAP-818 CAP-819 CAP-820: sub-model carving topic x 20 techniques (incl. O_DIRECT, userfaultfd, thermal, AES-XTS).
 #[test]
 fn grid_801_carving() {
