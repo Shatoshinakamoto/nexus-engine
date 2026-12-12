@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "375c57789e45e86a40a36e54041fa78ef96abd625b746e0aa13a4d19ea052d34",
+   "size": 6010
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "605eced1752272c950ce88d62a23e325ab8f6739e7417d682f179a2d6b292b4e",
+   "size": 132
+  },
+  "logs/summary-r4.tsv": {
+   "sha256": "de8c09c6a9c77946e7f4539c0bd73a4d6c3cc9083750ad41989411c14d049a36",
+   "size": 888
+  },
+  "results/summary.txt": {
+   "sha256": "eb837b86651c55a030af24da0d7bb82d457f57e7d5b0d7ed5133dbffb36af08a",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "41eec971544e7dbe1af0da23e4f7d24b3b7f444cb6006836a7c692c8fdebb0c1",
+  "run_id": "2026-12-08_095023Z_fourth-mode-caps_0bd1dfa"
+ },
+ "run": {
+  "area": "fourth-mode",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-08T10:30:34Z",
+  "commit": "8883a36293d00556e877597638d8ade49f95d8cf",
+  "count_unit": "",
+  "date_utc": "2026-12-08T10:06:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 16,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_100600Z_fourth-mode_8883a36",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 975,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "single PC pass 2026-12",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Single PC pass batch 1: fourth mode CPU tests on Windows",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

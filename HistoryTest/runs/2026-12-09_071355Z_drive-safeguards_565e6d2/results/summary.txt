@@ -1,0 +1,11 @@
+id: 2026-12-09_071355Z_drive-safeguards_565e6d2
+verdict: fail
+verdict_reason: Neither acceptance target was met; each has a confound noted under failures.
+passed: 1
+failed: 2
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 6218.0
+commit: 565e6d28
+machine: pc
