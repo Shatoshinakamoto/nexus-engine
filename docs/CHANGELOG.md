@@ -1,3 +1,20 @@
+## 2026-12-12 - Other agents' transcripts into catdb, and lessons from them (NTI-84, NTI-46)
+### Added
+- `crates/nexus-catdb/src/transcripts.rs` and `nexus-catdb transcripts status|enable|disable|import|forget`: opt-in,
+  read-only import of Claude Code and Codex session transcripts, redacted, taught under
+  `transcripts/<source>/<project>`; failed tool calls become experience-memory lessons with a session-hash provenance
+  table `lesson_source`.
+- Crate `crates/nexus-redact`: the claude-rust redaction rules (`redact`, and the `nexus pack` `redact_counted`),
+  moved unchanged so nexus-catdb can use them.
+- Gate `scripts/research/nti84_transcripts_gate.py`, probe `crates/nexus-catdb/examples/nti84_redaction_probe.rs`,
+  tests `crates/nexus-catdb/tests/nti84_transcripts.rs`; feature page `docs/features/agent-transcripts.md`.
+### Changed
+- claude-rust `redact.rs` and `pack.rs` re-export the rules from `nexus-redact` (no behaviour change).
+- Plan rows `NTI-84` and `NTI-46` done.
+### Tests
+- `HistoryTest/runs/RUN_GATE`: gate 15/15 (0 of 20 planted secrets stored).
+- `HistoryTest/runs/RUN_TESTS`: regression.
+
 ## 2026-12-12 - Desktop Usage panel and chat "Run in sandbox" (NTI-88, NTI-89)
 ### Added
 - Bridge methods `usage.summary` and `code.run` (`claude-rust/core/src/usage_run_bridge.rs`), allow-listed in

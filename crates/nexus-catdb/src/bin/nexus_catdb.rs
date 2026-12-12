@@ -114,6 +114,9 @@ enum Cmd {
     /// Experience memory: lessons learned from failures (LRN-1).
     #[command(subcommand)]
     Lessons(LessonCmd),
+    /// Other agents' local transcripts (NTI-84 / NTI-46): opt-in per source, read-only, redacted.
+    #[command(subcommand)]
+    Transcripts(TranscriptsCmd),
     /// Agent memories (NTI-58): list, show the history of a key, forget a key (person only).
     #[command(subcommand)]
     Memory(MemoryCmd),
@@ -183,6 +186,29 @@ enum Cmd {
         #[arg(long)]
         clear: bool,
     },
+}
+
+#[derive(Subcommand)]
+enum TranscriptsCmd {
+    /// Each source: on/off, its usual folder, sessions imported.
+    Status,
+    /// Turn a source on (`claude-code`, `codex`). Nothing is imported until you do.
+    Enable { source: String },
+    /// Turn a source off (keeps what was imported; see `forget`).
+    Disable { source: String },
+    /// Import every source that is on (or one with --source), redacted, into `transcripts/<source>/<project>`;
+    /// failed tool calls become lessons unless --no-lessons.
+    Import {
+        #[arg(long)]
+        source: Option<String>,
+        /// Read this folder instead of the source's usual one (needs --source).
+        #[arg(long, requires = "source")]
+        root: Option<PathBuf>,
+        #[arg(long)]
+        no_lessons: bool,
+    },
+    /// Forget everything imported from a source (passages and provenance; lessons stay).
+    Forget { source: String },
 }
 
 #[derive(Subcommand)]
@@ -729,6 +755,47 @@ fn run(cli: Cli) -> Result<serde_json::Value, CatDbError> {
             &out,
             &nexus_catdb::dbrt_export::DbrtExportOptions { category, f32 },
         )?)),
+        Cmd::Transcripts(c) => {
+            use nexus_catdb::transcripts::{Source, SOURCES};
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_secs() as i64)
+                .unwrap_or(0);
+            match c {
+                TranscriptsCmd::Status => enc(serde_json::to_value(db.transcripts_status()?)),
+                TranscriptsCmd::Enable { source } => {
+                    db.transcripts_enable(Source::parse(&source)?, true)?;
+                    Ok(serde_json::json!({"enabled": source}))
+                }
+                TranscriptsCmd::Disable { source } => {
+                    db.transcripts_enable(Source::parse(&source)?, false)?;
+                    Ok(serde_json::json!({"disabled": source}))
+                }
+                TranscriptsCmd::Import {
+                    source,
+                    root,
+                    no_lessons,
+                } => {
+                    let list: Vec<Source> = match &source {
+                        Some(s) => vec![Source::parse(s)?],
+                        None => SOURCES
+                            .into_iter()
+                            .filter(|s| db.transcripts_enabled(*s).unwrap_or(false))
+                            .collect(),
+                    };
+                    let mut out = serde_json::Map::new();
+                    for s in list {
+                        let r = db.transcripts_import(s, root.as_deref(), !no_lessons, now)?;
+                        out.insert(s.name().into(), enc(serde_json::to_value(r))?);
+                    }
+                    Ok(serde_json::Value::Object(out))
+                }
+                TranscriptsCmd::Forget { source } => {
+                    let n = db.transcripts_forget(Source::parse(&source)?)?;
+                    Ok(serde_json::json!({"source": source, "passages_forgotten": n}))
+                }
+            }
+        }
         Cmd::Memory(c) => {
             match c {
                 MemoryCmd::List { query, tags, limit } => enc(serde_json::to_value(

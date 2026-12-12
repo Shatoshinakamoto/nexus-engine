@@ -12,6 +12,7 @@
 //!   (raw errors cleared once learned) (LRN-1).
 //! - [`insights`]: routing explanations, time travel over the operation log, read-only SQL views (LRN-11).
 //! - [`mcp`]: MCP stdio server with lesson and context tools for agents (LRN-2) and the memory contract (NTI-58).
+//! - [`transcripts`]: opt-in read-only import of Claude Code / Codex transcripts, redacted (NTI-84, NTI-46).
 //! - [`memory`]: versioned agent memories with rollback (`remember` / `recall` / `rollback` / `search`, NTI-58).
 //! - [`dbrt_export`]: compiles the tree into an arena `.dbrt` file (kind `dbrt-from-catdb-v1`, SL-9).
 //!
@@ -56,6 +57,8 @@ pub mod skills;
 pub mod research;
 pub mod routing;
 pub mod text;
+// NTI-84 / NTI-46: opt-in, read-only import of other agents' local transcripts (search + lessons).
+pub mod transcripts;
 /// Owner-only file ACLs on Windows for the signing key (the Unix side uses mode 0600).
 #[cfg(windows)]
 mod winacl;
