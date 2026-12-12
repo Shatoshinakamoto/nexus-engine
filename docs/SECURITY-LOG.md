@@ -1,3 +1,17 @@
+## 2026-12-12 — Tool arguments are shown whole before a yes on the `nexus` terminal (NTI-86, terminal part)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-451 (user interface misrepresentation of critical information)
+- **Severity:** n/a
+- **Affected:** `claude-rust/core/src/agent_cli.rs` (`ask_paged`, `approval_lines`, `TerminalApprover`),
+  `claude-rust/core/src/agent_tools.rs` (tool approval detail)
+- **What changed:** a tool call's arguments were cut at 2,000 characters in the approval, so the end of a long
+  argument (for example the tail of a file body) was approved unseen. The detail is now shown whole, up to the
+  existing 16 KiB argument cap, through a pager: 40 lines a page, 160-character wrap. `q`, end of input or a read
+  error declines; the question comes only after the last page.
+- **Why it is secure now:** the person sees the exact action before deciding (CWE-451, NTI-69 audit row 12), and
+  every way out of the pager other than a typed `y` after the last page is a no (NIST AC-3, deny by default). Text
+  is still passed through `terminal_safe` first (CWE-150).
+- **Verification:** `HistoryTest/runs/2026-12-12_222635Z_approval-pager_4efaec8` (claude-rust-core 457 passed, 0 failed).
 ## 2026-12-12 — A single-file `git checkout` no longer passes as a branch switch (NTI-85)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-862 (a model approving its own destructive action), OWASP LLM08

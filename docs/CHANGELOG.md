@@ -1,3 +1,14 @@
+## 2026-12-12 - Long approvals are paged on the `nexus` terminal, never cut (NTI-86, terminal part)
+### Changed
+- `agent_cli::ask_paged`: the `nexus` terminal shows a long approval detail whole, 40 lines a page, lines over 160
+  characters wrapped. Enter shows the next page, `q` or end of input declines, and the yes/no question is asked only
+  after the last page. `TerminalApprover` uses it for every question.
+- `agent_tools`: a tool call's approval shows its arguments whole (up to the 16 KiB argument cap) instead of cutting
+  them at 2,000 characters.
+- Plan row `NTI-86` partly done (desktop Approvals view still open); NTI-69 audit row 12 fixed.
+### Tests
+- `HistoryTest/runs/2026-12-12_222635Z_approval-pager_4efaec8`: claude-rust-core 457 passed, 0 failed (new test
+  `long_approval_details_are_paged_not_cut`).
 ## 2026-12-12 - `git checkout <file>` asks as destructive in the `nexus` agent (NTI-85)
 ### Changed
 - `command_risk::command_risk_in(argv, folder)`: with the project folder known, `git checkout NAME` is destructive
