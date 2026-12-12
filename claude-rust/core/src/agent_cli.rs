@@ -988,6 +988,28 @@ fn do_run(
             approved.push(digest);
         }
     }
+    // SECURITY: NTI-95: a clean-tree verdict ("git checkout . has nothing to throw away") can go stale while the
+    // person reads the question (CWE-367). Judge again right before the process starts: if the command now throws
+    // work away, ask again with the WARNING (that yes is not remembered); if it now falls in the refused tier, stop.
+    if destructive.is_none() {
+        match crate::command_risk::command_risk_in(argv, root) {
+            crate::command_risk::CommandRisk::Normal => {}
+            crate::command_risk::CommandRisk::Catastrophic(family) => {
+                return Err(format!(
+                    "refused: this command {family}, which is never run on a model's request. Run it yourself if you need it."
+                ));
+            }
+            crate::command_risk::CommandRisk::Destructive(family) => {
+                let detail = format!(
+                    "WARNING: this command {family}. It may not be undoable.\nThe project folder changed after the last question.\nCommand (no shell): {}",
+                    serde_json::to_string(argv).unwrap_or_default()
+                );
+                if !approver.ask(&format!("Run this command? It {family}."), &detail) {
+                    return Err(no_text(approver));
+                }
+            }
+        }
+    }
     // Windows: resolve to an absolute .exe; batch files refused, npx/npm run through node.exe (CVE-2024-24576 class).
     #[cfg(windows)]
     let argv: Vec<String> = {
@@ -1844,6 +1866,73 @@ mod tests {
         let hostile = "rm -rf src\u{1b}[1A\u{1b}[2Kls\u{202E}gnp.exe\u{200B}";
         assert_eq!(terminal_safe(hostile), "rm -rf src[1A[2Klsgnp.exe");
         assert_eq!(terminal_safe("a\tb\nc"), "a\tb\nc");
+    }
+
+    /// NTI-95: says yes to the first question and, while it is being asked, edits a tracked file (the person's own
+    /// edit arriving while they read the card); says no to every later question.
+    #[cfg(unix)]
+    struct EditsWhileAsked(PathBuf, Vec<(String, String)>);
+    #[cfg(unix)]
+    impl Approver for EditsWhileAsked {
+        fn ask(&mut self, q: &str, d: &str) -> bool {
+            self.1.push((q.to_string(), d.to_string()));
+            if self.1.len() == 1 {
+                std::fs::write(self.0.join("notes.txt"), "the person's unsaved work\n").unwrap();
+                return true;
+            }
+            false
+        }
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn a_clean_tree_verdict_is_judged_again_before_the_command_starts() {
+        // NTI-95: `git checkout .` on a clean tree is asked without a warning; when the tree changes while the
+        // person reads that question, the command is judged again and asked with the WARNING before it runs.
+        // git runs here only on this test's own scratch folder, with an empty HOME and no system config.
+        let r = tmp();
+        let git = |args: &[&str]| {
+            std::process::Command::new("git")
+                .args(args)
+                .current_dir(&r)
+                .env_clear()
+                .env("PATH", std::env::var_os("PATH").unwrap_or_default())
+                .env("HOME", &r)
+                .env("GIT_CONFIG_NOSYSTEM", "1")
+                .env("GIT_AUTHOR_NAME", "t")
+                .env("GIT_AUTHOR_EMAIL", "t@invalid")
+                .env("GIT_COMMITTER_NAME", "t")
+                .env("GIT_COMMITTER_EMAIL", "t@invalid")
+                .output()
+                .map(|o| o.status.success())
+                .unwrap_or(false)
+        };
+        if !git(&["init", "-q"]) {
+            eprintln!("git not available: skipped");
+            let _ = std::fs::remove_dir_all(&r);
+            return;
+        }
+        std::fs::write(r.join("notes.txt"), "committed\n").unwrap();
+        // An older modification time keeps the entry from being "racy" (changed in the index's own clock tick).
+        let old = std::time::SystemTime::now() - std::time::Duration::from_secs(3600);
+        std::fs::File::options().write(true).open(r.join("notes.txt")).unwrap().set_modified(old).unwrap();
+        assert!(git(&["add", "notes.txt"]) && git(&["commit", "-q", "-m", "init"]));
+        let sp = AgentSpec {
+            max_steps: 4,
+            sandbox: Sandbox::Off,
+            ..spec(&r, Mode::AutoEdit)
+        };
+        let mut m = Script(vec!["RUN: [\"git\", \"checkout\", \".\"]".into(), "DONE: stopped".into()], vec![]);
+        let mut a = EditsWhileAsked(r.clone(), vec![]);
+        let _ = run(&sp, &mut m, &mut a, None, &mut std::io::sink()).unwrap();
+        assert_eq!(a.1.len(), 2, "{:?}", a.1);
+        assert_eq!(a.1[0].0, "Run this command?");
+        assert!(!a.1[0].1.contains("WARNING"), "{}", a.1[0].1);
+        assert!(a.1[1].0.contains("overwrites uncommitted changes"), "{}", a.1[1].0);
+        assert!(a.1[1].1.starts_with("WARNING:") && a.1[1].1.contains("changed after the last question"));
+        let kept = std::fs::read_to_string(r.join("notes.txt")).unwrap();
+        assert_eq!(kept, "the person's unsaved work\n", "the second no kept the edit");
+        let _ = std::fs::remove_dir_all(&r);
     }
 
     /// Records every question and detail; answers with a fixed choice.
