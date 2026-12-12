@@ -1,0 +1,11 @@
+id: 2026-12-12_225608Z_approval-desktop_b1281ff
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 508
+failed: 0
+skipped: 7
+count_unit: tests
+exit_code: 0
+duration_s: 76.7
+commit: b1281ff043fe3547253e704ccac9222112c34d98
+machine: cloud

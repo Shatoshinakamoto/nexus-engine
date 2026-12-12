@@ -2229,3 +2229,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_225054Z_claude-rust-tauri_3dadf63,2026-12-12T22:50:54Z,claude-rust-tauri,3dadf63,,cloud container,pass,15,0,0,NTI-96: src-tauri build + unit tests with tauri-plugin-deep-link
 2026-12-12_225118Z_claude-ui_3dadf63,2026-12-12T22:51:18Z,claude-ui,3dadf63,,cloud container,pass,509,0,2,claude-ui tests after NTI-96/97
 2026-12-12_225339Z_approval-desktop_d059cf3,2026-12-12T22:53:39Z,approval-desktop,d059cf3,,cloud container,pass,,,,NTI-86 held-call reader against the real MCP gateway
+2026-12-12_225608Z_approval-desktop_b1281ff,2026-12-12T22:56:08Z,approval-desktop,b1281ff,,cloud container,pass,508,0,7,NTI-86 desktop after merging main: claude-rust-core full suite
+2026-12-12_225709Z_approval-desktop_b1281ff,2026-12-12T22:57:09Z,approval-desktop,b1281ff,,cloud container,pass,514,0,3,"NTI-86 desktop after merging main: claude-ui suite, typecheck, i18n"

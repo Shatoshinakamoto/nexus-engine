@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-595 reachable local Markdown documents traced recursively from
+596 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -13,7 +13,7 @@ registered non-checkbox action/milestone sections. See PLAN_SECTIONS in the
 generator for exact section boundaries. Source lines are
 navigation hints; the full source supplies context and acceptance criteria.
 
-TOTAL INVENTORY ENTRIES = 18499. This is a source-entry count, NOT a
+TOTAL INVENTORY ENTRIES = 18500. This is a source-entry count, NOT a
 count of unique engineering tasks or a workload estimate. It deliberately
 includes overlapping plans, hierarchical milestones/subtasks, research
 proposals, recurring release work, historical items and templates. CAP mirror
@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 17747.
+      field: only 3 item(s) are marked independently verified, not 17748.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -268,6 +268,7 @@ docs/features/fourth-mode-xiv-pin-linearize.md | checkbox-only | total=0 | sourc
 docs/features/gpu-backends.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/gpu-safety.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/growth-limits.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/held-tool-calls.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/idle-suspension.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/kernel-mount-probe.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/knowledge-mesh.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -570,7 +571,7 @@ docs/roadmap/MID-PROMPT-INJECTION-PLAN.md | checkboxes + feature-plan task rows 
 docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md | checkboxes + feature-plan task rows | total=20 | source-claimed complete=3 | needs review=17 | independently verified=0 | not independently verified=20
 docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md | checkboxes + feature-plan task rows | total=10 | source-claimed complete=6 | needs review=4 | independently verified=0 | not independently verified=10
 docs/roadmap/NATIVE-RUNTIME-PLAN.md | checkboxes + feature-plan task rows | total=11 | source-claimed complete=11 | needs review=0 | independently verified=0 | not independently verified=11
-docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md | checkboxes + feature-plan task rows | total=103 | source-claimed complete=64 | needs review=39 | independently verified=0 | not independently verified=103
+docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md | checkboxes + feature-plan task rows | total=104 | source-claimed complete=65 | needs review=39 | independently verified=0 | not independently verified=104
 docs/roadmap/NETWORK-TRAINING-ROADMAP.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=18 | needs review=0 | independently verified=0 | not independently verified=18
 docs/roadmap/NEURO-SYNAPTIC-PLAN.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=18 | needs review=0 | independently verified=0 | not independently verified=18
 docs/roadmap/NXLLM-ROADMAP.md | checkboxes + registered plan section | total=63 | source-claimed complete=60 | needs review=3 | independently verified=0 | not independently verified=63
@@ -1023,7 +1024,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UNX-RSH-09 | Study: quantisation-aware training or distillation into the Nexus ternary layout, against today's round-to-nearest conversion, on one small public model
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:334 | source-claims-done | independently-verified=no | phase=P7; dependencies=`UNX-RSH-01`; label=Met on 2026-11-26 (Report with a verdict, task-level: [`../../research/qat-ternary-study.md`](../../research/qat-ternary-study.md)):
 
-===== Feature-plan task rows | total=577 | source-claimed complete=464 | needs review=113 | independently verified=0 | not independently verified=577 =====
+===== Feature-plan task rows | total=578 | source-claimed complete=465 | needs review=113 | independently verified=0 | not independently verified=578 =====
 [x] ALR-0 | This plan, index links, changelog (with `MDC-0`).
     source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:129 | source-claims-done | independently-verified=no | status=`[x]` this PR
 [ ] ALR-1 | **Engine protocol v1** spec in `docs/specs/`: OpenAI-compatible `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`; `/v1/nexus/engine/info` (name, language, version, devices, model formats, capabilities such as streaming, mid-prompt injection, images, audio); `/health`; error shape; JSON Schemas.
@@ -1736,8 +1737,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:563 | source-claims-done | independently-verified=no | status=done 2026-12-12 ([feature page](../features/agent-transcripts.md)): `nexus-catdb transcripts status/enable/disable/import/forget`, sources `claude-code` and `co
 [x] NTI-85 | Folder-aware command tiers (follow-up of `NTI-81`): with the project folder known, `git checkout NAME` is destructive when `NAME` exists there (a file checkout that discards edits, GEVA-560 row S27) and normal when it does not (a branch switch); without the folder every named checkout is treated as a file checkout
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:564 | source-claims-done | independently-verified=no | status=done 2026-12-12 (`command_risk_in`, agent RUN uses it; [feature page](../features/command-risk.md)). Changed before the run: the first draft read git state (`re
-[ ] NTI-86 | Desktop **Approvals** view for the MCP gateway's held calls (`/v1/approvals`, approver token kept in the shell) and MCP-NX destructive cards: server, tool and the full arguments first, the same pager as native dialogs, one-click approve/decline that re-sends nothing itself; plus a pager for long tool arguments on the `nexus` terminal (from `NTI-69` rows 12, 14, 15)
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:565 | source-partial | independently-verified=no | status=partly done 2026-12-12: terminal pager built (`agent_cli::ask_paged`: 40 lines a page, 160-character wrap, `q` or end of input declines, question after the last
+[x] NTI-86 | Desktop **Approvals** view for the MCP gateway's held calls (`/v1/approvals`, approver token kept in the shell) and MCP-NX destructive cards: server, tool and the full arguments first, the same pager as native dialogs, one-click approve/decline that re-sends nothing itself; plus a pager for long tool arguments on the `nexus` terminal (from `NTI-69` rows 12, 14, 15)
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:565 | source-claims-done | independently-verified=no | status=done 2026-12-12 for the terminal and the desktop: terminal pager (`agent_cli::ask_paged`: 40 lines a page, 160-character wrap, `q` or end of input declines, que
 [ ] NTI-87 | Browser-agent fixes from the 7B gate (`NTI-10`, 14/20): resolve a relative `navigate` link against the current page and run the same allow-list and scheme checks on the result; after an action that changed nothing on the page, say so in the next observation; after a navigation, require a fresh look before `done`
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:566 | source-unmarked | independently-verified=no | status=built 2026-12-12 (`resolve_relative`, repeat and "page did not change" notes, one send-back of an answer read on another page; 10 held-out tasks on new pages; d
 [x] NTI-88 | Usage panel in the desktop app (Develop tab) over the `nexus usage` summary, with a prices file editor (follow-up of `NTI-20`)
@@ -1770,6 +1771,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:580 | source-unchecked | independently-verified=no | status=not started
 [ ] NTI-102 | Runtime fit route (`fit_facts::model_facts`) sums every shard of a split GGUF set, as the desktop's `hub.fit` does (found by `NTI-97`: Qwen2.5-7B split undercounted 6.93 vs 8.09 GB)
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:581 | source-unchecked | independently-verified=no | status=not started
+[ ] NTI-103 | MCP-NX destructive confirmation cards (CAP-289) in the desktop: a production route that lists pending cards to the shell only, and the same Held tool calls view (raw action and whole arguments first, approve only in the native dialog); today the cards live in library code and the opt-in `mcp_nx_grid` route only (found by `NTI-86`)
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:582 | source-unchecked | independently-verified=no | status=not started
 [x] NT-00 | Design, threat model, this roadmap
     source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:14 | source-claims-done | independently-verified=no | status=`[x]` #334
 [x] NT-01 | `.nxu` format: manifest, canonical JSON, Ed25519 signer, fail-closed verifier, CLI `update sign / verify / inspect`, `POST /v1/nexus/updates/verify`

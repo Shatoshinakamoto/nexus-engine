@@ -281,6 +281,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [`nexus pack`: one project folder packed into one model-ready file, secrets kept out (NTI-5)](../features/nexus-pack.md)
 - [Command risk tiers: a model cannot approve its own `rm -rf` or force-push (NTI-81)](../features/command-risk.md)
 - [Approval-surface audit: raw action first and whole, written text labelled (NTI-69)](../research/nti69-approval-surfaces.md)
+- [Held tool calls: "Ask me first" for MCP gateway tools, approved only in the native dialog (NTI-86)](../features/held-tool-calls.md)
 - [Agent roster: specialist roles imported as data, suggested per task (NTI-12)](../features/agent-roster.md)
 - [Agent memory contract: remember / recall / rollback / search on `nexus-catdb mcp` (NTI-58)](../features/agent-memory.md)
 - [Other agents' transcripts in catdb: opt-in, redacted, search and lessons (NTI-84, NTI-46)](../features/agent-transcripts.md)
