@@ -1,3 +1,15 @@
+## 2026-12-12 — Faster savepoint restore keeps the state file consistent; latent bus covered
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-367 race / torn state considered; CWE-755 failure handling)
+- **Severity:** n/a (opt-in `x-nexus-savepoint` layer, off by default)
+- **Affected:** crates/nexus-runtime/src/{server.rs,xiv_engine_host.rs,latent_bus.rs}
+- **What changed:** restore writes the state-file bytes serialized from the snapshot's own cloned fields (never from request data) with a
+  temp file + rename under the persist lock; a rollback of `/v1/nexus/latent/exchange` now also restores the latent bus mailboxes. A poisoned
+  latent-bus lock fails the savepoint closed and digests as a fixed marker, so a restore is never reported exact over it.
+- **Why it is secure now:** the on-disk state still equals the restored memory after every rollback (no torn persistence, NIST CP-10 / SI-7),
+  and a faulted call can no longer leave a queued packet behind (NIST SI-7).
+- **Verification:** HistoryTest/runs/2026-12-12_152258Z_fourth-mode-caps_4ae03ef (runtime profile rows 4/4, engine layer 6/6, proxy engine 6/6, latent bus lib 3/3).
+
 ## 2026-12-12 — Bounded store-and-forward for SSE answers; DRAM pinning and attention linearisation routes
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-400, CWE-22, CWE-59, CWE-73, CWE-129, CWE-306 addressed by design)

@@ -1,3 +1,13 @@
+## 2026-12-12 - Domain XIV rollback rows (savepoint recovery under 1 ms)
+### Changed
+- Runtime savepoint restore no longer re-serializes the Fourth Mode state: the snapshot carries the state-file bytes for its own fields and
+  restore writes them atomically (`write_fourth_mode_state_bytes`), skipping the write when the file already matches. Median recovery
+  went from ~2.2 ms to ~0.17 ms (debug build).
+- The binary latent bus (`/v1/nexus/latent/exchange`) is part of the runtime savepoint and its digest (`LatentBus` is `Clone`, new `digest()`).
+### Added
+- Tests `xiv_profile_rollback_latent_exchange` and, in nexus-proxy, `xiv_proxy_profile_rollback_db_group`; `xiv_profile_rollback_per_group`
+  now checks the persisted state file and claims the rows. Rows CAP-1817..1824 verified. Run `HistoryTest/runs/2026-12-12_152258Z_fourth-mode-caps_4ae03ef` (19/19).
+
 ## 2026-12-12 - Domain XIV grid endpoints 3 and 39, streamed-answer qualities
 ### Added
 - `POST /v1/nexus/slices/pin` (grid endpoint 3): DRAM pinning (mlock) of 4 KiB Micro-Cell clusters of a model file, with mincore residency,
