@@ -2050,6 +2050,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/models", get(handle_v1_models))
         .route("/v1/chat/completions", post(handle_v1_chat_completions))
         .route("/v1/completions", post(handle_v1_completions))
+        // NTI-73: token counts with the model's own tokenizer (`nexus pack --tokenizer MODEL`).
+        .route(
+            "/v1/nexus/tokens/count",
+            post(crate::token_count::handle_tokens_count),
+        )
         .route("/v1/embeddings", post(handle_v1_embeddings))
         .route("/v1/rerank", post(handle_v1_rerank))
         // Ollama-compatible endpoints

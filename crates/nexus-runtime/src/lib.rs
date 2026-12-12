@@ -80,6 +80,8 @@ pub mod lmstudio_ws;
 pub mod doc_convert;
 // NTI-1: native HTML/JSON -> Markdown (std only, all platforms); docs/features/document-conversion.md
 pub mod html_markdown;
+// NTI-73: POST /v1/nexus/tokens/count (exact token counts with a model's own tokenizer).
+pub mod token_count;
 pub mod documents;
 pub mod embed_rerank;
 pub mod engine;

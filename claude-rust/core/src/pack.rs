@@ -25,6 +25,11 @@
 //! - Resources (CWE-400, CWE-1333): caps on entries walked, depth, per-file bytes, total bytes, patterns and pattern
 //!   length; globs compile to `regex` (linear time, no catastrophic backtracking).
 //!
+//! - NTI-73 exact token counts: with a [`TokenCounter`] (the CLI's `--tokenizer MODEL` asks the local NEXUS runtime,
+//!   `POST /v1/nexus/tokens/count`), every file is counted with that model's own tokenizer and the budget uses those
+//!   counts. Only file text leaves this process, to the counter the caller chose; a counter failure fails the pack
+//!   (no silent fall-back to the estimate, so a budget is never met on wrong numbers).
+//!
 //! Dependencies: regex, serde_json, sha2 (via crate::audit) - all already used by this crate; crate::redact,
 //! crate::agent_cli::is_secret_path. No new crates.
 
@@ -47,6 +52,31 @@ pub const MAX_PATTERNS: usize = 4096;
 const MAX_PATTERN_LEN: usize = 512;
 /// Largest `.gitignore` or `repomix.config.json` read.
 const MAX_RULE_FILE_BYTES: u64 = 256 * 1024;
+
+/// NTI-73: largest piece of text sent to a token counter in one string, and most bytes in one batch. A file bigger
+/// than a piece (only possible with `--max-file-kb` above 1024) is counted in pieces cut after a newline, so its
+/// count can differ from a whole-file count by a few tokens at each cut.
+pub const COUNT_PIECE_BYTES: usize = 1024 * 1024;
+/// Most texts in one counter call (the runtime accepts 4096).
+pub const COUNT_BATCH_TEXTS: usize = 512;
+
+/// NTI-73: counts tokens of several texts with one model's tokenizer (`Err` = a display-safe reason).
+pub type CountFn = std::sync::Arc<dyn Fn(&[&str]) -> Result<Vec<u64>, String> + Send + Sync>;
+
+/// NTI-73: an exact token counter for one model.
+#[derive(Clone)]
+pub struct TokenCounter {
+    /// The model whose tokenizer counts (shown in the pack header).
+    pub model: String,
+    /// The counting call; must return one count per text, in order.
+    pub count: CountFn,
+}
+
+impl std::fmt::Debug for TokenCounter {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("TokenCounter").field("model", &self.model).finish_non_exhaustive()
+    }
+}
 
 /// Output format.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -89,6 +119,8 @@ pub struct PackOptions {
     /// Total bytes read across all files (at most [`MAX_TOTAL_BYTES`]). When reached, the lowest-value files are
     /// left out first (see `tier`).
     pub max_total_bytes: u64,
+    /// NTI-73: exact counts with a model's tokenizer instead of the 4-characters estimate.
+    pub counter: Option<TokenCounter>,
 }
 
 impl PackOptions {
@@ -105,6 +137,7 @@ impl PackOptions {
             max_file_bytes: DEFAULT_MAX_FILE_BYTES,
             skip_abs: None,
             max_total_bytes: MAX_TOTAL_BYTES,
+            counter: None,
         }
     }
 
@@ -179,6 +212,8 @@ pub struct Pack {
     /// SHA-256 over every packed `path NUL content NUL`, in order.
     pub sha256: String,
     pub signatures: bool,
+    /// NTI-73: the model whose tokenizer counted the tokens; `None` = the 4-characters estimate.
+    pub tokenizer: Option<String>,
 }
 
 // =============================================================================
@@ -367,7 +402,7 @@ fn redact_counted(text: &str) -> (String, usize) {
         s.matches("[REDACTED").count() + s.matches("[USER]").count() + s.matches("[PRIVATE_IP]").count()
     };
     let before = markers(text);
-    let mut step = PRIVATE_KEY.replace_all(text, "[REDACTED_PRIVATE_KEY]").into_owned();
+    let step = PRIVATE_KEY.replace_all(text, "[REDACTED_PRIVATE_KEY]").into_owned();
     // SECURITY: secret-named values in code and env-style lines (CWE-798 hard-coded credentials, CWE-200).
     let step = redact_secret_lines(&step);
     let out = crate::redact::redact(&step);
@@ -654,6 +689,14 @@ pub fn collect(opts: &PackOptions) -> Result<Pack, String> {
     // Sort the final lists by path so the order never depends on the walk or the read order.
     files.sort_by(|a, b| a.path.cmp(&b.path));
     left_out.sort_by(|a, b| a.path.cmp(&b.path));
+    // NTI-73: exact counts replace the estimate before the budget step, so the budget is met on real numbers.
+    if let Some(c) = &opts.counter {
+        let texts: Vec<&str> = files.iter().map(|f| f.content.as_str()).collect();
+        let counts = count_exact(&texts, &c.count)?;
+        for (f, n) in files.iter_mut().zip(counts) {
+            f.tokens = n;
+        }
+    }
     let mut total: u64 = files.iter().map(|f| f.tokens).sum();
     if let Some(budget) = opts.max_tokens {
         let mut order: Vec<usize> = (0..files.len()).collect();
@@ -695,7 +738,139 @@ pub fn collect(opts: &PackOptions) -> Result<Pack, String> {
         files,
         left_out,
         signatures: opts.signatures,
+        tokenizer: opts.counter.as_ref().map(|c| strip_controls(&c.model)),
     })
+}
+
+/// Splits `text` into pieces of at most [`COUNT_PIECE_BYTES`], cutting just after a newline where one exists (else at
+/// a character boundary), so a large file can be counted within the counter's request size.
+fn count_pieces(text: &str) -> Vec<&str> {
+    let mut out = Vec::new();
+    let mut rest = text;
+    while rest.len() > COUNT_PIECE_BYTES {
+        let mut cut = COUNT_PIECE_BYTES;
+        while !rest.is_char_boundary(cut) {
+            cut -= 1;
+        }
+        if let Some(nl) = rest[..cut].rfind('\n') {
+            if nl > 0 {
+                cut = nl + 1;
+            }
+        }
+        out.push(&rest[..cut]);
+        rest = &rest[cut..];
+    }
+    out.push(rest);
+    out
+}
+
+/// NTI-73: counts every text exactly with `count`, in batches of at most [`COUNT_BATCH_TEXTS`] texts and about
+/// [`COUNT_PIECE_BYTES`] bytes; large texts are counted in pieces and summed.
+///
+/// # Errors
+/// The counter's own reason, or a fixed message when it answers with the wrong number of counts. A failure is never
+/// replaced by the estimate.
+pub fn count_exact(texts: &[&str], count: &CountFn) -> Result<Vec<u64>, String> {
+    // (index of the text, piece) in order; empty texts cost nothing and are not sent.
+    let mut pieces: Vec<(usize, &str)> = Vec::new();
+    for (i, t) in texts.iter().enumerate() {
+        if !t.is_empty() {
+            pieces.extend(count_pieces(t).into_iter().map(|p| (i, p)));
+        }
+    }
+    let mut totals = vec![0u64; texts.len()];
+    let mut start = 0usize;
+    while start < pieces.len() {
+        let mut end = start;
+        let mut bytes = 0usize;
+        while end < pieces.len()
+            && end - start < COUNT_BATCH_TEXTS
+            && (end == start || bytes + pieces[end].1.len() <= COUNT_PIECE_BYTES)
+        {
+            bytes += pieces[end].1.len();
+            end += 1;
+        }
+        let batch: Vec<&str> = pieces[start..end].iter().map(|(_, p)| *p).collect();
+        let got = count(&batch)?;
+        if got.len() != batch.len() {
+            return Err("the token counter answered with the wrong number of counts".into());
+        }
+        for ((i, _), n) in pieces[start..end].iter().zip(got) {
+            totals[*i] = totals[*i].saturating_add(n);
+        }
+        start = end;
+    }
+    Ok(totals)
+}
+
+/// Largest answer read from the runtime's count route.
+const MAX_COUNT_ANSWER_BYTES: usize = 1024 * 1024;
+
+/// NTI-73: a [`TokenCounter`] that asks a NEXUS runtime (`POST {endpoint}/v1/nexus/tokens/count`) with `model`'s own
+/// tokenizer. `key` is sent as a bearer token when the runtime needs one (the CLI reads `NEXUS_API_KEY`).
+///
+/// # Errors
+/// A display-safe reason when the endpoint is not https and not on this computer, or the model name is not a plain
+/// name.
+///
+/// # Security
+/// Only https, or http to 127.0.0.1/localhost/::1, is accepted (CWE-319); loopback requests bypass any proxy, so the
+/// file text never leaves the computer through one. The model name is an allow-listed plain name (CWE-20, CWE-22).
+/// Answers are size-capped (CWE-400) and their numbers checked; runtime error bodies are not shown (CWE-209).
+pub fn runtime_counter(endpoint: &str, model: &str, key: Option<String>) -> Result<TokenCounter, String> {
+    let url = reqwest::Url::parse(endpoint).map_err(|_| "The endpoint is not a URL.".to_string())?;
+    let loopback = matches!(url.host_str(), Some("127.0.0.1" | "localhost" | "[::1]" | "::1"));
+    // SECURITY: no plain-text http off this computer (CWE-319).
+    if !(url.scheme() == "https" || (url.scheme() == "http" && loopback)) {
+        return Err("The endpoint must be https, or http on this computer (127.0.0.1 / localhost).".into());
+    }
+    // SECURITY: a plain model name only (the runtime checks again; CWE-20, CWE-22).
+    if model.is_empty()
+        || model.len() > 128
+        || model.starts_with('.')
+        || !model.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'))
+    {
+        return Err("--tokenizer takes a model name: letters, digits, '.', '_' and '-', at most 128.".into());
+    }
+    let route = format!("{}/v1/nexus/tokens/count", url.as_str().trim_end_matches('/'));
+    let mut b = reqwest::Client::builder().timeout(std::time::Duration::from_secs(600)).connect_timeout(std::time::Duration::from_secs(20));
+    if loopback {
+        b = b.no_proxy();
+    }
+    let client = b.build().map_err(|_| "The HTTP client could not start.".to_string())?;
+    let model_name = model.to_string();
+    let count: CountFn = std::sync::Arc::new(move |texts: &[&str]| -> Result<Vec<u64>, String> {
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .map_err(|_| "The HTTP client could not start.".to_string())?;
+        let body = serde_json::to_vec(&serde_json::json!({"model": model_name, "texts": texts}))
+            .map_err(|_| "The token count request could not be built.".to_string())?;
+        rt.block_on(async {
+            // The workspace's reqwest has no `json` feature: send the bytes with the header.
+            let mut req = client.post(&route).header(reqwest::header::CONTENT_TYPE, "application/json").body(body);
+            if let Some(k) = &key {
+                req = req.bearer_auth(k);
+            }
+            let r = req.send().await.map_err(|_| "The runtime did not answer the token count.".to_string())?;
+            let status = r.status().as_u16();
+            let bytes = r.bytes().await.map_err(|_| "The runtime's token count was cut off.".to_string())?;
+            if bytes.len() > MAX_COUNT_ANSWER_BYTES {
+                return Err("The runtime's token count answer is too large.".to_string());
+            }
+            if status != 200 {
+                // SECURITY: only the status, never the error body (CWE-209).
+                return Err(format!("The runtime refused the token count (HTTP {status}); is the model name right?"));
+            }
+            let v: serde_json::Value =
+                serde_json::from_slice(&bytes).map_err(|_| "The runtime's token count is not JSON.".to_string())?;
+            v.get("counts")
+                .and_then(serde_json::Value::as_array)
+                .and_then(|a| a.iter().map(serde_json::Value::as_u64).collect::<Option<Vec<u64>>>())
+                .ok_or_else(|| "The runtime's token count has no counts.".to_string())
+        })
+    });
+    Ok(TokenCounter { model: model.to_string(), count })
 }
 
 /// Markdown table-cell text: no pipes, backticks or newlines can break the table.
@@ -743,8 +918,9 @@ fn xml_attr(s: &str) -> String {
     s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;").replace('\'', "&apos;")
 }
 
-fn left_out_line(l: &LeftOut) -> String {
+fn left_out_line(l: &LeftOut, exact: bool) -> String {
     match l.reason {
+        "budget" if exact => format!("over the token budget ({} tokens)", l.tokens),
         "budget" => format!("over the token budget (about {} tokens)", l.tokens),
         "secret-file" => "secret-looking file, never read".into(),
         "too-large" => "larger than the per-file cap".into(),
@@ -764,12 +940,16 @@ pub fn render(pack: &Pack, format: PackFormat) -> String {
     let mode = if pack.signatures { " Code files are shrunk to signatures (declarations and doc comments)." } else { "" };
     match format {
         PackFormat::Markdown => {
+            // NTI-73: exact counts name the tokenizer; otherwise the estimate is labelled as one.
+            let (count_text, column) = match &pack.tokenizer {
+                Some(m) => (format!("{} tokens (exact, tokenizer of `{}`)", pack.total_tokens, cell(m)), "Tokens"),
+                None => (format!("about {} tokens (estimate: 4 characters per token)", pack.total_tokens), "Tokens (est.)"),
+            };
             let mut s = format!(
-                "# Repository pack: {}\n\nMade by `nexus pack` (NEXUS NTI-5). {} files, about {} tokens (estimate: 4 \
-                 characters per token), content SHA-256 `{}`.{mode}\n\n{notice}\n\n## File list\n\n| File | Tokens (est.) | Notes |\n|---|---|---|\n",
+                "# Repository pack: {}\n\nMade by `nexus pack` (NEXUS NTI-5). {} files, {count_text}, content SHA-256 \
+                 `{}`.{mode}\n\n{notice}\n\n## File list\n\n| File | {column} | Notes |\n|---|---|---|\n",
                 cell(&pack.root_name),
                 pack.files.len(),
-                pack.total_tokens,
                 pack.sha256
             );
             for f in &pack.files {
@@ -785,7 +965,7 @@ pub fn render(pack: &Pack, format: PackFormat) -> String {
             if !pack.left_out.is_empty() {
                 s.push_str("\n## Left out\n\n| File | Why |\n|---|---|\n");
                 for l in &pack.left_out {
-                    s.push_str(&format!("| {} | {} |\n", cell(&l.path), left_out_line(l)));
+                    s.push_str(&format!("| {} | {} |\n", cell(&l.path), left_out_line(l, pack.tokenizer.is_some())));
                 }
             }
             s.push_str("\n## Files\n");
@@ -800,12 +980,16 @@ pub fn render(pack: &Pack, format: PackFormat) -> String {
             s
         }
         PackFormat::Xml => {
+            // NTI-73: `tokens` + `tokenizer` for exact counts; `tokens_estimate` (unchanged) for the estimate.
+            let count_attr = match &pack.tokenizer {
+                Some(m) => format!("tokens=\"{}\" tokenizer=\"{}\"", pack.total_tokens, xml_attr(m)),
+                None => format!("tokens_estimate=\"{}\"", pack.total_tokens),
+            };
             let mut s = format!(
                 "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<pack generator=\"nexus pack\" version=\"1\" root=\"{}\" files=\"{}\" \
-                 tokens_estimate=\"{}\" sha256=\"{}\" signatures=\"{}\">\n<notice>{notice}{mode}</notice>\n",
+                 {count_attr} sha256=\"{}\" signatures=\"{}\">\n<notice>{notice}{mode}</notice>\n",
                 xml_attr(&pack.root_name),
                 pack.files.len(),
-                pack.total_tokens,
                 pack.sha256,
                 pack.signatures
             );
@@ -1074,6 +1258,92 @@ mod tests {
         o.max_total_bytes = u64::MAX;
         assert_eq!(collect(&o).unwrap().files.len(), 5);
         let _ = std::fs::remove_dir_all(&r);
+    }
+
+    #[test]
+    fn exact_counts_replace_the_estimate_and_drive_the_budget() {
+        let r = tmp();
+        w(&r, "src/main.rs", "fn main() { println!(\"hi\"); }\n");
+        w(&r, "README.md", "# Title\n\nwords words words\n");
+        w(&r, "empty.txt", "");
+        // Fake tokenizer: one token per byte, so counts are easy to check.
+        let calls = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let c2 = calls.clone();
+        let count: CountFn = std::sync::Arc::new(move |t: &[&str]| {
+            c2.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            assert!(t.iter().all(|s| !s.is_empty()), "empty texts are never sent");
+            Ok(t.iter().map(|s| s.len() as u64).collect())
+        });
+        let mut o = PackOptions::new(r.clone());
+        o.counter = Some(TokenCounter { model: "fake-model".into(), count: count.clone() });
+        let p = collect(&o).unwrap();
+        let byte_total: u64 = p.files.iter().map(|f| f.content.len() as u64).sum();
+        assert_eq!(p.total_tokens, byte_total);
+        assert!(p.files.iter().all(|f| f.tokens == f.content.len() as u64));
+        assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 1, "one batch for a small folder");
+        let md = render(&p, PackFormat::Markdown);
+        assert!(md.contains(&format!("{byte_total} tokens (exact, tokenizer of `fake-model`)")), "{md}");
+        assert!(md.contains("| File | Tokens | Notes |"));
+        let xml = render(&p, PackFormat::Xml);
+        assert!(xml.contains(&format!("tokens=\"{byte_total}\" tokenizer=\"fake-model\"")) && !xml.contains("tokens_estimate"));
+        // The budget uses the exact counts: README (tier 1) goes first.
+        o.max_tokens = Some(byte_total - 1);
+        let p = collect(&o).unwrap();
+        let dropped: Vec<&str> = p.left_out.iter().filter(|l| l.reason == "budget").map(|l| l.path.as_str()).collect();
+        assert_eq!(dropped, vec!["README.md"]);
+        let readme_bytes = "# Title\n\nwords words words\n".len();
+        assert!(render(&p, PackFormat::Markdown).contains(&format!("over the token budget ({readme_bytes} tokens)")));
+        // A failing or lying counter fails the pack: no silent fall-back to the estimate.
+        o.counter = Some(TokenCounter { model: "m".into(), count: std::sync::Arc::new(|_: &[&str]| Err("down".to_string())) });
+        assert_eq!(collect(&o).unwrap_err(), "down");
+        o.counter = Some(TokenCounter { model: "m".into(), count: std::sync::Arc::new(|_: &[&str]| Ok(vec![1])) });
+        o.max_tokens = None;
+        let _ = std::fs::write(r.join("b.txt"), "b");
+        assert!(collect(&o).unwrap_err().contains("wrong number"));
+        // Without a counter the output keeps the estimate wording (byte-identical to before NTI-73).
+        let plain = render(&collect(&PackOptions::new(r.clone())).unwrap(), PackFormat::Markdown);
+        assert!(plain.contains("(estimate: 4 characters per token)") && plain.contains("| File | Tokens (est.) | Notes |"));
+        let _ = std::fs::remove_dir_all(&r);
+    }
+
+    #[test]
+    fn large_texts_are_counted_in_newline_pieces_and_batched() {
+        let line = "x".repeat(99) + "\n";
+        let big = line.repeat(COUNT_PIECE_BYTES / 100 * 3 + 7);
+        let pieces = count_pieces(&big);
+        assert!(pieces.len() >= 3);
+        assert!(pieces.iter().all(|p| p.len() <= COUNT_PIECE_BYTES));
+        assert!(pieces[..pieces.len() - 1].iter().all(|p| p.ends_with('\n')));
+        assert_eq!(pieces.concat(), big);
+        // A text with no newline is cut at a character boundary.
+        let wide = "\u{e9}".repeat(COUNT_PIECE_BYTES);
+        assert!(count_pieces(&wide).iter().all(|p| p.len() <= COUNT_PIECE_BYTES));
+        let batches = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let b2 = batches.clone();
+        let count: CountFn = std::sync::Arc::new(move |t: &[&str]| {
+            b2.lock().unwrap().push((t.len(), t.iter().map(|s| s.len()).sum::<usize>()));
+            Ok(t.iter().map(|s| s.len() as u64).collect())
+        });
+        let many: Vec<String> = (0..1200).map(|i| format!("file {i}")).collect();
+        let mut texts: Vec<&str> = many.iter().map(String::as_str).collect();
+        texts.push(&big);
+        let totals = count_exact(&texts, &count).unwrap();
+        assert_eq!(totals.last().copied(), Some(big.len() as u64));
+        assert_eq!(totals[0], 6);
+        for (n, bytes) in batches.lock().unwrap().iter() {
+            assert!(*n <= COUNT_BATCH_TEXTS && *bytes <= COUNT_PIECE_BYTES, "{n} texts, {bytes} bytes");
+        }
+    }
+
+    #[test]
+    fn runtime_counter_refuses_remote_http_and_odd_model_names() {
+        assert!(runtime_counter("http://example.org:11436", "m", None).is_err());
+        assert!(runtime_counter("http://127.0.0.1:11436", "../m", None).is_err());
+        assert!(runtime_counter("http://127.0.0.1:11436", "a/b", None).is_err());
+        assert!(runtime_counter("not a url", "m", None).is_err());
+        assert!(runtime_counter("https://models.example.org", "qwen2.5-1.5b-instruct-q4_k_m", None).is_ok());
+        let c = runtime_counter("http://127.0.0.1:11436", "qwen2.5-1.5b-instruct-q4_k_m", None).unwrap();
+        assert_eq!(format!("{c:?}"), "TokenCounter { model: \"qwen2.5-1.5b-instruct-q4_k_m\", .. }");
     }
 
     #[test]

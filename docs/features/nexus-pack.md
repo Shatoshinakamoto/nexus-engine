@@ -1,6 +1,6 @@
 # `nexus pack`: one project folder packed into one model-ready file
 
-Plan row: `NTI-5` (done 2026-12-12), follow-ups `NTI-73` and `NTI-74` in
+Plan row: `NTI-5` (done 2026-12-12), follow-ups `NTI-73` (exact token counts, section 9) and `NTI-74` in
 [`roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md`](../roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md) (section 5.2). Command
 reference: [`commands/nexus.md`](../commands/nexus.md#nexus-pack-nti-5). Idea from Repomix (MIT); no Repomix code is
 used.
@@ -10,7 +10,7 @@ used.
 A model answers questions about a code base best when it can read the whole of it at once. `nexus pack` walks one
 project folder and writes a single Markdown (default) or XML file that a model can take in one go:
 
-- a file list with an estimated token count per file and per pack,
+- a file list with a token count per file and per pack: an estimate, or exact for one model with `--tokenizer`,
 - a "left out" list that names every file not packed and why (secret-looking, binary, too large, link, over the
   token budget, an earlier pack),
 - then the text of every packed file, each in its own block.
@@ -51,9 +51,10 @@ Code: `claude-rust/core/src/pack.rs` (`PackOptions`, `collect`, `render`) and `p
 - **Signatures mode** keeps declarations and doc comments of Rust, Python, JavaScript/TypeScript and Go files, and
   cuts a body that starts on the declaration line to `{ ... }`. It is a line heuristic, not a parser (`NTI-74`
   moves it to the EMB-3 code graph). Other files are packed whole.
-- **Token counts** are an estimate: 4 characters per token. Measured with Repomix's tokenizer (o200k): 3.75
-  characters per token on `crates/nexus-runtime` (estimate 6% low) and 3.38 on the whole nexus-engine tree (16% low,
-  many hashes and numbers). `NTI-73` adds exact per-model counts from the runtime tokenizer.
+- **Token counts** are an estimate by default: 4 characters per token. Measured with Repomix's tokenizer (o200k):
+  3.75 characters per token on `crates/nexus-runtime` (estimate 6% low) and 3.38 on the whole nexus-engine tree (16%
+  low, many hashes and numbers). With `--tokenizer MODEL` the counts are exact for that model: the NEXUS runtime
+  counts every packed file with the model's own tokenizer (`NTI-73`, section 9), and the budget uses those counts.
 - **Reproducible.** No time stamps; the walk is sorted; files are listed by path; the header carries the SHA-256 of
   every packed `path NUL content NUL` in order.
 
@@ -76,6 +77,7 @@ the model that reads the pack, huge files, deep folders, links to files outside 
 | `-o` creates a new file only (`create_new`: never overwrites, truncates or follows an existing name), mode 0600 on Unix | CWE-59, CWE-367, CWE-276 |
 | Error messages name no absolute path and carry no OS error text; the pack header shows only the folder's last name | CWE-209, CWE-200 |
 | Numbers are range-checked (`--max-tokens` 1..100,000,000, `--max-file-kb` 1..4096) | CWE-20 |
+| `--tokenizer`: the runtime endpoint must be https, or http on 127.0.0.1/localhost/::1 only (proxy bypassed for loopback); the model name is letters, digits, `.`, `_`, `-` (at most 128); the key comes only from `NEXUS_API_KEY`, never a flag; answers are capped at 1 MiB and only the HTTP status is shown on an error; a failed count fails the pack (no silent estimate) | CWE-319, CWE-918, CWE-20, CWE-214, CWE-209, CWE-400 |
 
 Redaction is best effort: a secret with no recognisable name or shape (a bare random string in a comment) is not
 found. Read the pack before you share it, and keep real secrets out of repositories (gitleaks pre-commit).
@@ -109,7 +111,10 @@ dependency changed, so `Cargo.lock` is unchanged (2026-12-12).
 
 ## 6. Limitations and known risks
 
-- Token counts are estimates (6-16% low in the measurements). Use a margin with `--max-tokens` (`NTI-73`).
+- Without `--tokenizer`, token counts are estimates (6-16% low against o200k). With it they are exact for the named
+  model, but another model's tokenizer can give different numbers: count with the model that will read the pack.
+- `--tokenizer` sends the packed (already redacted) text to the runtime. Keep the runtime on this computer, or use
+  https to one you trust.
 - Signatures mode is a line heuristic: multi-line declarations keep only their first line, and macros or nested
   items can be missed (`NTI-74`).
 - Redaction is pattern based (section 3). Files whose name looks harmless but which hold secrets in an unusual
