@@ -5384,6 +5384,7 @@ dependencies = [
  "nexus-packer",
  "nexus-router9",
  "nexus-runtime",
+ "nexus-sitelearn",
  "nexus-store",
  "nexus-tls",
  "regex",

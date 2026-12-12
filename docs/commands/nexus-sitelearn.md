@@ -18,7 +18,9 @@ usage error. Environment variables: `NEXUS_DOCCONV_BIN` (`NTI-71`): the **absolu
 helper; when unset, the helper must sit in the same folder as `nexus-sitelearn`. A relative value is ignored and
 `PATH` is never searched (CWE-426). With the helper found and `learn_documents` on in the config, links to office
 files, PDFs and e-books are learned too (converted in the helper's isolated child process); without it they are
-skipped. `HTTPS_PROXY` is used only with `use_system_proxy: true`.
+skipped. `NEXUS_RENDER_BIN`, `NEXUS_CHROMIUM` and `NEXUS_RENDER_NO_SANDBOX` (`NTI-11`): the `nexus-render` helper and the
+browser for `--render-javascript` ([nexus-render](nexus-render.md)); same absolute-path rule. `HTTPS_PROXY` is used only
+with `use_system_proxy: true`.
 
 ## Global options
 
@@ -45,6 +47,7 @@ fetched by `learn` itself apart from a DNS lookup (the crawl happens in `run` / 
 | `--max-depth <n>` | int | config | Lower depth cap |
 | `--refresh-days <n>` | 1..=365 | config / category | This site's window |
 | `--no-auto-refresh` | flag | off | No background refresh for this site |
+| `--render-javascript` | flag | off | `NTI-11`: also render each page with JavaScript (sites that build their pages with scripts). Needs `render_javascript: true` in the config (else `render_disabled`), the `nexus-render` helper and `NEXUS_CHROMIUM` (else `render_unavailable`). Kept per site |
 
 Outcomes: `accepted`, `already_learned` (with `next_allowed_at`), `in_progress`, `refresh_started`.
 

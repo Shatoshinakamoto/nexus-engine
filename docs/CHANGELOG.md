@@ -1,3 +1,31 @@
+## 2026-12-12 - Front matter study for converted documents (NTI-60)
+### Added
+- `docs/research/nti60-front-matter-study.md`, `scripts/research/nti60_front_matter_study.py` and held-out fixtures `tests/fixtures/nti60/heldout/`: rules vs a local Qwen2.5-1.5B on the native runtime vs model with grounding. Held-out field accuracy 51% (rules) vs 83% (model, grounded: 0 made-up values). New plan row NTI-105 builds the opt-in grounded version. Run `HistoryTest/runs/2026-12-12_232258Z_front-matter-study_a54c17c`.
+## 2026-12-12 - Site learning can render JavaScript (NTI-11)
+### Added
+- `nexus-render` helper (`crates/nexus-proxy/src/bin/nexus-render.rs`): renders one page in a throw-away headless
+  browser on the CAP-306 broker and returns its address and rendered HTML; JSON request on stdin, JSON answer on
+  stdout, fixed refusal codes. Broker methods `BrowserSession::wait_rendered` and `BrowserSession::rendered`
+  (isolated world).
+- Site learning "render JavaScript": config `render_javascript` (off by default), request field
+  `render_javascript`, CLI `nexus-sitelearn learn --render-javascript`, ledger column `site.render_js`, renderer hook
+  `nexus_sitelearn::render` (`PageRenderer`, `ExternalRenderer`), tick counts `rendered` / `render_failed`; the
+  runtime and the CLI install the hook when `nexus-render` and `NEXUS_CHROMIUM` are present.
+- Gate test `crates/nexus-proxy/tests/nti11_render_javascript.rs` (JS-only fixture site); command page
+  [`commands/nexus-render.md`](commands/nexus-render.md); feature section
+  [`features/site-learning.md`](features/site-learning.md) 2.5; config and environment-variable rows.
+## 2026-12-12 - Runtime fit counts every shard of a split GGUF set (NTI-102)
+### Fixed
+- `nexus_runtime::fit_facts::model_facts` (used by `nexus-fit`, `/v1/nexus/fit` and the desktop's Estimate memory)
+  read only shard 1 of a split GGUF set; it now reads every shard's header and uses shard 1's metadata. Qwen2.5-7B
+  Q4_K_M split: 8.09 GB resident (was 6.93 GB), equal to the desktop's `hub.fit`. Tests in
+  `crates/nexus-runtime/tests/direct_load.rs` (`nti102_*`) and the gate `tests/nti97_header_facts.rs`
+  (`nti102_split_set_equals_sum_of_shards`).
+
+## 2026-12-12 - Scanned-PDF OCR study (NTI-47)
+### Added
+- `docs/research/nti47-ocr-study.md` and `scripts/research/nti47_ocr_study.py`: Tesseract 5.3.4 vs ocrs 0.14.0 on 16 self-made pages (clean and simulated scan). Tesseract median CER 1.5% vs 13.0%; new plan row NTI-104 builds a Tesseract fallback inside the docconv jail. Run `HistoryTest/runs/2026-12-12_225848Z_ocr-study_51fa454`.
+
 ## 2026-12-12 - Held tool calls: "Ask me first" for MCP gateway tools in NEXUS Desktop (NTI-86)
 ### Added
 - `mcp.approvalTools` desktop setting and an **Ask me first** switch per allowed tool in Tools › Gateway (catalog

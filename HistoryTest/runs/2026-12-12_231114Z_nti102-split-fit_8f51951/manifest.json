@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "65b7631bdc314254bf6e56c59a289ac5214a24dee32d0dc08356309b7a625fd1",
+   "size": 1486
+  },
+  "command.txt": {
+   "sha256": "10328f7fdfee4d4ab9b5ff215a1b5bf86a863308bea2a72b78f53d7a33d1d2fb",
+   "size": 171
+  },
+  "environment.md": {
+   "sha256": "5a1d8b99bb1a204050edf0de666214f7bd40d43d7c0a8f9276af75808bf58f5a",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "b691ccd4276c85f3e0fec657518812c3692ea10d41061e68d9212faa9aee6926",
+   "size": 24058
+  },
+  "results/summary.txt": {
+   "sha256": "6e68bf371535e08e7a40ba1727f63b4eec4fac03ca517116e4dd239da6a51fcc",
+   "size": 302
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9f1e2fa14f5fc767a626c71c6c47bca8b602047d1155c34a61046cb837896cee",
+  "run_id": "2026-12-12_225848Z_ocr-study_51fa454"
+ },
+ "run": {
+  "area": "nti102-split-fit",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "8f51951504c7ce2d1ce4dcc6f8031f4656c8095e",
+  "count_unit": "",
+  "date_utc": "2026-12-12T23:11:14Z",
+  "dirty": false,
+  "duration_s": 219.9,
+  "exit_code": 101,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_231114Z_nti102-split-fit_8f51951",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-102 gate: runtime fit of real Qwen2.5-7B split set equals sum of shards (header prefixes as sparse files)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

@@ -1,0 +1,11 @@
+id: 2026-12-12_232258Z_front-matter-study_a54c17c
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 430.8
+commit: a54c17cedb0d87d131365b621086bbfc4749db4f
+machine: cloud

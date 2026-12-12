@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4fb72e1bd007ba3b2cd83f16ac8b9677dbf1f7b4cf8cc68d62bd7f75848135a0",
+   "size": 1430
+  },
+  "command.txt": {
+   "sha256": "10328f7fdfee4d4ab9b5ff215a1b5bf86a863308bea2a72b78f53d7a33d1d2fb",
+   "size": 171
+  },
+  "environment.md": {
+   "sha256": "84f6f0017150ebdaee3ff12df384e48b5f2329f78c27e713e0a462d183e9fd5d",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "98810a0ac1c2e36b6ad2f1a6ed5ee6a94a930d9d28e340368bf8d91e8cd92db6",
+   "size": 254
+  },
+  "results/summary.txt": {
+   "sha256": "783e24f5697cb0eacb2221c0583d1cf895025b83d258355366b92716b370f70f",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a3770851170301c71afa8ae7abf79dc37d798904f1dc41d79b3796da8928ed18",
+  "run_id": "2026-12-12_231502Z_nexus-runtime-fit_8f51951"
+ },
+ "run": {
+  "area": "nti102-split-fit",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "8f51951504c7ce2d1ce4dcc6f8031f4656c8095e",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T23:16:58Z",
+  "dirty": false,
+  "duration_s": 14.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_231658Z_nti102-split-fit_8f51951",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-102 gate: runtime fit of real Qwen2.5-7B split set equals sum of shards (header prefixes as sparse files)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -55,6 +55,7 @@ card: merges only `enabled`, `refresh_days`, `auto_refresh`, `max_pages_per_site
 | `trusted_bundle_keys` | string list | `[]` | ≤256, each 64 hex chars (Ed25519 public key) | no | Publishers whose signed site bundles may be imported (SL-7). Empty = import nothing (this node's own key is always accepted) | Deny by default (NIST SI-7, CWE-345). A listed key is trusted for content: list only nodes you control or trust. Public keys are not secrets |
 | `swarm_import_catdb` | string or null | `null` | catdb name `[a-z0-9_-]{1,48}` | no | Database that site bundles received over the swarm (`share_sites`, SL-7b) are imported into. `null` = received bundles are not imported | Deny by default: only bundles signed by `trusted_bundle_keys` are ever imported, after the same checks as `op: "import"`. A plain name, never a path (CWE-22) |
 | `learn_documents` | bool | `true` | | no | `NTI-71`: follow links to office files, PDFs and e-books and learn them, converted by the isolated `nexus-docconv` helper. Has no effect (documents are never fetched) when the helper is not installed next to the runtime / CLI or named by an absolute `NEXUS_DOCCONV_BIN` | Documents are parsed only inside the imprisoned helper (UNX-SR-07). Set `false` to keep crawls to web pages only |
+| `render_javascript` | bool | `false` | | no | `NTI-11`: lets a learn request ask for "render JavaScript" (`render_javascript: true` in the request, `--render-javascript` on the CLI). Each HTML page of such a site is also rendered by the `nexus-render` helper in a throw-away headless browser and the rendered HTML is learned. Needs the helper and `NEXUS_CHROMIUM` ([environment variables](environment-variables.md)); without them such requests are refused with `render_unavailable` | Off by default: rendering runs the site's own scripts (in Chromium's sandbox, a fresh profile, behind the broker's egress proxy that admits only the site's host and public addresses, writes and downloads refused). The desktop window's settings route cannot change it (owner-only, like the network-trust keys). NIST CM-7, CWE-918 |
 | `max_document_bytes` | int | `16777216` (16 MiB) | 1024..=33554432 (32 MiB) | no | `NTI-71`: raw download cap per document, checked from Content-Length and while streaming | CWE-400. Keep at or below the default unless a site's manuals are bigger |
 
 Built-in deny list (cannot be removed): `localhost`, `*.localhost`, `*.local`, `*.internal`, `*.intranet`, `*.lan`,
@@ -100,6 +101,7 @@ JSON has no comments; each line is explained in the table above.
   "trusted_bundle_keys": ["0000000000000000000000000000000000000000000000000000000000000000"],
   "swarm_import_catdb": null,
   "learn_documents": true,
-  "max_document_bytes": 16777216
+  "max_document_bytes": 16777216,
+  "render_javascript": false
 }
 ```

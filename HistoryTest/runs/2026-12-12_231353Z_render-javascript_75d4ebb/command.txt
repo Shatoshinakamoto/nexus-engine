@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -euo pipefail; cargo test -j 2 -p nexus-proxy --test nti11_render_javascript --bin nexus-render 2>&1; cargo test -j 2 -p nexus-sitelearn 2>&1
