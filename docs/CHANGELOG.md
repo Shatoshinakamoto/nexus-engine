@@ -23,13 +23,81 @@
   `hub.shelf`, `modelPrefs.get`, `modelPrefs.set`, `models.load`, `models.eject`, `models.loaded`,
   `models.estimate`, `system.stats`, `localMcp.fromLink` (TS/Rust parity fixtures regenerated).
 - Docs: `docs/features/lm-studio-model-management.md`, `docs/files/model-shelf.md`,
-  `docs/commands/nti33-shelf-build.md`; plan rows NTI-88 (OS link registration) and NTI-89 (header-based fit badge).
+  `docs/commands/nti33-shelf-build.md`; plan rows NTI-95 (OS link registration) and NTI-96 (header-based fit badge).
 - Tests: `claude-ui/tests/model-hub.test.ts`, `claude-ui/tests/chat-plus.test.ts`,
   `crates/nexus-runtime/tests/nti34_model_ttl.rs`, unit tests in each new shell module.
   Evidence: `HistoryTest/runs/2026-12-12_222033Z_nti32-real-hub_f54a37f` (real Hub gate 2/2), `HistoryTest/runs/2026-12-12_222052Z_claude-rust-core_f54a37f` (474 passed), `HistoryTest/runs/2026-12-12_222135Z_nexus-runtime-ttl_f54a37f` (5 passed), `HistoryTest/runs/2026-12-12_222136Z_claude-ui_f54a37f` (501 passed).
 ### Changed
 - `nexus-runtime` `/api/ps` reports `expires_at` for models loaded with a TTL; a cache hit refreshes the TTL.
 - Layout preferences accept `"power"`; the chat list hides temporary split-view and blind-compare conversations.
+## 2026-12-12 - Agent roster follow-ups: `nexus --agent`, plan files, skill import, runbook teams, Agents library (NTI-57/49/26/55/56/76)
+
+- **Added** `nexus --agent SLUG [--roster FILE]` and `nexus agents [list|show]` (NTI-57,
+  `claude-rust/core/src/roster.rs`): a roster persona is put in front of the system prompt as labelled reference
+  text with an end marker; it cannot change tools, the sandbox or approvals (gate test
+  `persona_cannot_widen_tools_or_skip_approvals`).
+- **Added** `nexus --plan-files` (NTI-49, `plan_files.rs`): `.nexus-plan/{plan,progress,findings}.md` shown at the
+  top of every step, so a run keeps its plan after compaction and `--resume`. Page
+  [plan-files](features/plan-files.md).
+- **Added** `nexus-catdb skills import|pick` (NTI-26, `crates/nexus-catdb/src/skills.rs`): Agent Skills folders
+  (`SKILL.md` + resources) into catdb `skills/<collection>/<name>`, scripts listed with SHA-256 but never run.
+  Gate 213/213 from four public collections (`scripts/research/nti26_skill_import_gate.sh`). Page
+  [skill-import](features/skill-import.md).
+- **Added** `nexus team list|show|deploy` (NTI-55, `runbook.rs`): agency-agents runbooks as `nexus-team-v1`
+  templates and ordered Develop plan items with gate checklists (three tries, then the person). The vendored copy now
+  also holds `strategy/` and `examples/` text (23 files; sync allow-list widened). Page
+  [runbook-team-templates](features/runbook-team-templates.md).
+- **Added** Develop › Agents & swarm › Agents library (NTI-56): bridge method `roster.get` (87 methods), roster grouped
+  by division, persona preview, "Use in Develop plan".
+- **Added** NTI-76 held-out routing set (184 tasks written by an author who had not seen the picker) and
+  `scripts/research/nti76_llm_picker.py`. Result in [nti76-role-routing-study](research/nti76-role-routing-study.md):
+  80% gate not met, picks stay suggestions.
+
+## 2026-12-12 - Verification tools and misc rows: `nexus lean`, `--challenge`, `run-code`, `schedule`, `usage` (NTI-15/16/20/23/24/25/50/51/52/63/64)
+### Added
+- `nexus lean check|mcp` (`claude-rust/core/src/lean_check.rs`, trusted script `lean/NexusLeanCheck.lean`): Lean 4
+  proofs checked by kernel replay against a frozen challenge, solution compiled in the sandbox, receipts stored as
+  evidence; MCP tool `lean_check` (NTI-23).
+- Cogentic checker receipts: `challenge_sha256` / `require_checker` on problems, `proof_sha256` on attempts, a
+  `checker` receipt on verdicts, `CheckedProof` ledger entries with `verified_by` (`cogentic.rs`, NTI-51).
+- `nexus --challenge FILE [--challenge-sha256 HEX]` (`challenge.rs`): frozen files and 1..8 blind checkers that must
+  all pass before DONE, verdicts in the session report (NTI-52).
+- `nexus run-code` (`code_runner.rs`): one chat code block, after a yes, in a fresh sandboxed folder (NTI-64).
+- `nexus schedule` (`schedule.rs`): local scheduled agent tasks with an unattended approver that answers no and
+  lists the questions (NTI-63).
+- `nexus usage` (`usage.rs`): tokens per model and day from saved sessions, optional prices (NTI-20).
+- Docs: feature pages lean-checker, nexus-challenge, nexus-run-code, nexus-schedule, nexus-usage,
+  rea-developer-tool (NTI-16); research pages NTI item 10 Bionic parity map (NTI-15), NTI-24 post-quantum inventory,
+  NTI-25/50 media licences and the diffusers oracle; `docs/commands/nexus.md` sections; plan rows NTI-88..NTI-94.
+- `scripts/research/nti_verification_gate.sh` + `nti_fake_llm.py` (end-to-end gate), `nti67_screenshot_to_code.py`
+  and `tests/fixtures/nti67/pages` (NTI-67 study).
+### Changed
+- `work_loop::run_command` delegates to `run_command_with` (extra environment, output tail cap).
+### Tests
+- `HistoryTest/runs/2026-12-12_215942Z_claude-rust_8967f79` (gate 17/17), `..._215959Z_claude-rust_8967f79`
+  (claude-rust-core lib 432 passed), `..._220051Z_claude-rust_8967f79` (real Lean gate),
+  `..._220105Z_runtime_8967f79` (Cogentic 12 passed).
+
+## 2026-12-12 - Browser agent: relative links, repeat feedback and an answer check (NTI-87)
+### Changed
+- `browser_agent::run_task`: a `navigate` to a relative link is resolved against the current page (same site only,
+  `resolve_relative`); a repeated action and a click that changed nothing are pointed out in the history; an answer
+  given after leaving the extracted page is sent back once.
+### Added
+- 10 held-out gate tasks on new test-site pages (`gate_held_out_ten_tasks_with_a_local_model`, needs 8/10) and the
+  deterministic test `relative_links_repeats_and_early_answers_get_feedback`.
+### Tests
+- `HistoryTest/runs/2026-12-12_220956Z_browser-agent_f32c041` (9/9) and `..._221012Z_browser-agent_f32c041` (12/12).
+  The 7B re-run is pending.
+## 2026-12-12 - "Teach a file" in NEXUS Desktop's Category database (NTI-75)
+### Added
+- Model Workshop › Category database › **Teach a file…**: picks an office file, PDF, e-book, HTML, JSON or Markdown
+  file (up to 2.5 MiB) and teaches it into the chosen category, one passage per section, each citing the file.
+- Bridge method `catdb.teachFile` (`claude-rust/core/src/catdb_bridge.rs`, own 3.5 MiB payload cap) and the
+  matching claude-ui bridge, types and honest browser-preview answer.
+### Changed
+- `catdbOp` allow-lists (`endpoints.rs`, `endpoints.ts`) pass `document`, `name` and `chunk_chars`; parity
+  fixtures regenerated; the endpoint traversal test body carries the new keys.
 
 ## 2026-12-12 - Browser agent quality gate run with a 7B model: 14 of 20, not met (NTI-10); review-panel study script (NTI-80)
 ### Tests

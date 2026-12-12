@@ -2,7 +2,10 @@
 
 Status: **Experimental** (2026-12-12). Import gate passed (283 of 283 files); the routing gate (≥ 80% top-1
 division) was **not** met (64%), so the picker ships as a suggestion list a person chooses from and never assigns a
-role by itself. Plan row: [`NTI-12`](../roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md) (§5.8); follow-up `NTI-76`.
+role by itself. The `NTI-76` held-out study (184 tasks by another author) confirmed it: best picker 69%, a small LLM
+46%; see [the study](../research/nti76-role-routing-study.md). Plan row: [`NTI-12`](../roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md) (§5.8).
+Used by: `nexus --agent SLUG` and `nexus agents` (`NTI-57`), Develop › Agents & swarm › Agents library (`NTI-56`, bridge
+method `roster.get`), [runbook team templates](runbook-team-templates.md) (`NTI-55`).
 
 ## 1. Overview
 
@@ -112,11 +115,13 @@ files and a scan found no hidden or bidi characters (2026-12-12).
   the default picker chooses the expected division 64% of the time (gate: 80%). Many misses are taxonomy overlap in
   the upstream roster: healthcare tasks land on `specialized` healthcare roles, data-privacy tasks on
   `support-legal-compliance-checker`, research has 1 agent. Mitigation: suggestions only, the person chooses;
-  `NTI-76` adds a larger held-out set before any automatic routing.
+  `NTI-76` measured a 184-task held-out set: 66.8% for this picker, 69.0% best variant, so no automatic routing.
 - The secondary measure (a right-division role among the 5 suggestions: 88%) was chosen after the first results
   were seen; treat it as a description of the suggestion list, not as a passed gate.
-- The 50 tasks were written by the same person who built the picker; a held-out set from someone else is better
-  (`NTI-76`).
+- The 50 tasks were written by the same person who built the picker and flatter it (and any picker that sees
+  division names); use the `NTI-76` held-out set (`crates/nexus-catdb/tests/fixtures/nti76/`) to judge a new picker.
+- `nexus --agent` puts the persona before the system prompt as labelled reference text with an end marker (cut at
+  24,000 characters); the gate test shows it cannot change tools, sandbox or approvals.
 - `scan_flags` is a phrase list, not a classifier: it will miss reworded injections. The real control is that
   persona text never changes tools, approvals or the sandbox.
 - The importer reads the Markdown as written; upstream changes to the front matter shape show up as per-file
@@ -150,3 +155,5 @@ files and a scan found no hidden or bidi characters (2026-12-12).
 - A bug found while measuring: the first search picker used the context-block builder, whose 32,000-character
   budget kept only 2 or 3 long personas, so `k=5` meant 2 roles. Fixed to a ranked search with no budget before the
   numbers above were recorded (the buggy version measured 66% top-1, 74% in suggestions).
+- [`HistoryTest/runs/2026-12-12_221749Z_nti76-routing_1dd1e7a`](../../HistoryTest/runs/2026-12-12_221749Z_nti76-routing_1dd1e7a/RUN.md) (fail: gate not met): `NTI-76` held-out routing study.
+- `HistoryTest/runs/2026-12-12_215757Z_roster-followups_1dd1e7a` (pass): `NTI-57` persona gate, `NTI-56` bridge and UI tests.

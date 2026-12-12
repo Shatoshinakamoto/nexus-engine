@@ -1,0 +1,11 @@
+id: 2026-12-12_221749Z_nti76-routing_1dd1e7a
+verdict: fail
+verdict_reason: not recorded
+passed: 0
+failed: 5
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 1dd1e7a6a756ca88563cd277f88385200b806c66
+machine: cloud

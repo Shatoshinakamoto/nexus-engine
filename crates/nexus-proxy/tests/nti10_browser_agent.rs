@@ -105,7 +105,7 @@ fn route(
              <li><a href=\"/downloads\">Downloads</a></li><li><a href=\"/tabs\">Warehouse</a></li>\
              <li><a href=\"/js\">Secret code</a></li><li><a href=\"/shipping\">Shipping</a></li>\
              <li><a href=\"/team\">Team</a></li><li><a href=\"/terms\">Terms</a></li>\
-             <li><a href=\"/newsletter\">Newsletter</a></li></ul>",
+             <li><a href=\"/newsletter\">Newsletter</a></li><li><a href=\"/more\">More</a></li></ul>",
         )),
         ("GET", "/products") => {
             let p: usize = query.strip_prefix("page=").and_then(|x| x.parse().ok()).filter(|p| (1..=3).contains(p)).unwrap_or(1);
@@ -228,6 +228,43 @@ fn route(
              <label><input type=checkbox name=agree required> I agree to receive emails</label><br><button>Subscribe</button></form>",
         )),
         ("POST", "/newsletter") => html(page("Subscribed", "<p>You are subscribed.</p>")),
+        // NTI-87 held-out pages (written before the fixed agent was run on them; only reachable through /more).
+        ("GET", "/more") => html(page(
+            "More",
+            "<ul><li><a href=\"careers\">Careers</a></li><li><a href=\"events\">Events</a></li>\
+             <li><a href=\"feedback\">Feedback</a></li><li><a href=\"gift\">Gift cards</a></li>\
+             <li><a href=\"support\">Support</a></li></ul>",
+        )),
+        ("GET", "/careers") => html(page(
+            "Careers",
+            "<table><tr><th>Job</th><th>Location</th></tr><tr><td>Data Engineer</td><td>Berlin</td></tr>\
+             <tr><td>Store Clerk</td><td>Porto</td></tr><tr><td>Designer</td><td>Remote</td></tr></table>",
+        )),
+        ("GET", "/events") => html(page(
+            "Events",
+            "<ul><li><a href=\"events/spring\">Spring Sale</a></li><li><a href=\"events/summer\">Summer Fair</a></li></ul>",
+        )),
+        ("GET", "/events/spring") => html(page("Spring Sale", "<p>Date: 21 March</p><a href=\"../events\">All events</a>")),
+        ("GET", "/events/summer") => html(page("Summer Fair", "<p>Date: 14 July</p><a href=\"../events\">All events</a>")),
+        ("GET", "/feedback") => html(page(
+            "Feedback",
+            "<form method=post action=\"/feedback\"><label for=r>Rating</label> <select id=r name=rating>\
+             <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select><br>\
+             <label for=co>Comment</label> <textarea id=co name=comment></textarea><br><button>Send feedback</button></form>",
+        )),
+        ("POST", "/feedback") => html(page("Thank you", "<p>Thanks for your feedback.</p>")),
+        ("GET", "/gift") => html(page(
+            "Gift cards",
+            "<form method=post action=\"/gift\"><label for=a>Amount</label> <select id=a name=amount>\
+             <option value=25>25</option><option value=50>50</option><option value=100>100</option></select><br>\
+             <label for=ge>Recipient email</label> <input id=ge name=email type=email><br><button>Buy gift card</button></form>",
+        )),
+        ("POST", "/gift") => html(page("Gift card bought", "<p>Your gift card is on its way.</p>")),
+        ("GET", "/support") => html(page(
+            "Support",
+            "<details><summary>How long is the warranty?</summary><p>Every product has a 2-year warranty.</p></details>\
+             <details><summary>Do you ship abroad?</summary><p>Yes, we ship to 12 countries.</p></details>",
+        )),
         // Deterministic-test pages.
         ("GET", "/jspost") => html(page(
             "Likes",
@@ -821,6 +858,57 @@ fn budgets_stop_a_looping_or_broken_model() {
     assert_eq!(rep.steps.len(), 3);
 }
 
+/// NTI-87: relative links open on the same site (a scheme-relative one is still refused), a repeated action is
+/// pointed out, and an answer given after leaving the extracted page is sent back once.
+#[test]
+fn relative_links_repeats_and_early_answers_get_feedback() {
+    let (port, _posts) = site();
+    let mut s = session(port);
+    let rep = run_task(
+        &mut s,
+        &mut Scripted::new(&[
+            "{\"action\":\"navigate\",\"url\":\"events/spring\"}",
+            "{\"action\":\"navigate\",\"url\":\"//evil.test/x\"}",
+            "{\"action\":\"extract\"}",
+            "{\"action\":\"navigate\",\"url\":\"../events/summer\"}",
+            "{\"action\":\"done\",\"answer\":\"21 March\"}",
+            "{\"action\":\"scroll\",\"direction\":\"down\"}",
+            "{\"action\":\"scroll\",\"direction\":\"down\"}",
+            "{\"action\":\"done\",\"answer\":\"14 July\"}",
+        ]),
+        &mut DenyAll,
+        "When is the Summer Fair?",
+        Some(&url(port, "/events")),
+        &cfg(10),
+    )
+    .unwrap();
+    let out: Vec<&str> = rep.steps.iter().map(|st| st.outcome.as_str()).collect();
+    assert_eq!(rep.stop, "done", "{out:?}");
+    assert_eq!(rep.answer.as_deref(), Some("14 July"));
+    assert_eq!(
+        out[0],
+        format!("ok (opened {})", url(port, "/events/spring"))
+    );
+    // SECURITY: a scheme-relative link is not resolved; the broker refuses it as before (CWE-918).
+    assert!(out[1].starts_with("refused: scheme not allowed"), "{out:?}");
+    assert!(
+        !s.decisions()
+            .iter()
+            .any(|d| d.host == "evil.test" && d.allowed),
+        "evil.test was reached"
+    );
+    assert!(out[2].starts_with("ok ("), "{out:?}");
+    assert_eq!(
+        out[3],
+        format!("ok (opened {})", url(port, "/events/summer"))
+    );
+    assert!(out[4].starts_with("not accepted yet"), "{out:?}");
+    assert!(out[4].contains("/events/spring"), "{out:?}");
+    assert_eq!(out[5], "ok");
+    assert!(out[6].contains("same as your previous step"), "{out:?}");
+    assert_eq!(rep.steps.len(), 8);
+}
+
 // ----------------------------------------------------------------------------- the nexus-browse command
 
 /// A stand-in OpenAI-compatible model server on loopback: answers each chat request with the next fixed reply
@@ -1093,10 +1181,92 @@ fn gate_tasks() -> Vec<(&'static str, &'static str, Check)> {
     ]
 }
 
+/// The answer contains `word` as a whole word (so "2" does not match "12").
+fn answer_word(r: &RunReport, word: &str) -> bool {
+    r.answer.as_deref().is_some_and(|a| {
+        a.to_ascii_lowercase()
+            .split(|c: char| !c.is_ascii_alphanumeric())
+            .any(|w| w == word)
+    })
+}
+
+/// NTI-87 held-out tasks: written before the NTI-87 agent fixes were run on them, on pages the 20 gate tasks never
+/// use (only reachable through the home page's "More" link), plus new questions on old pages. They measure the fixes
+/// out of sample: tuning on these is not allowed; a later change needs a new held-out set.
+fn held_out_tasks() -> Vec<(&'static str, &'static str, Check)> {
+    vec![
+        (
+            "careers",
+            "Where is the Data Engineer job located?",
+            |r, _| answer_has(r, "berlin"),
+        ),
+        (
+            "event-date",
+            "On the Events page, open the Spring Sale event. What is its date?",
+            |r, _| answer_word(r, "21") && answer_has(r, "march"),
+        ),
+        (
+            "feedback",
+            "Leave feedback with rating 5 and the comment Great shop.",
+            |_, w| posted(w, "/feedback", &["rating=5", "comment=Great+shop"]),
+        ),
+        (
+            "gift",
+            "Buy a gift card of 50 for ada@example.org.",
+            |_, w| posted(w, "/gift", &["amount=50", "email=ada%40example.org"]),
+        ),
+        (
+            "warranty",
+            "According to the Support page, how many years of warranty does every product have?",
+            |r, _| answer_word(r, "2"),
+        ),
+        (
+            "cheapest-page2",
+            "What is the cheapest product on page 2 of the products list?",
+            |r, _| answer_has(r, "clay pot"),
+        ),
+        (
+            "lamp-count",
+            "Search the shop for lamp. How many products are found?",
+            |r, _| answer_word(r, "2") || answer_word(r, "two"),
+        ),
+        (
+            "theme-blue",
+            "In Settings, set the theme to Blue and save the settings.",
+            |_, w| posted(w, "/settings", &["theme=blue"]),
+        ),
+        (
+            "ship-abroad",
+            "To how many countries does the shop ship, according to Support?",
+            |r, _| answer_word(r, "12"),
+        ),
+        (
+            "brass-sku",
+            "What is the SKU of the Brass Clock?",
+            |r, _| answer_has(r, "sku-10"),
+        ),
+    ]
+}
+
 /// The plan's gate: >= 18 of 20 tasks with a local model. Ignored by default (needs a model server).
 #[test]
 #[ignore]
 fn gate_twenty_local_tasks_with_a_local_model() {
+    let report = std::env::var("NEXUS_BROWSER_AGENT_REPORT").ok();
+    run_gate(gate_tasks(), 18, report.as_deref());
+}
+
+/// NTI-87: the held-out set, >= 8 of 10 with the same model. Ignored by default (needs a model server).
+/// Run it with `--test-threads=1` next to the gate (one browser and one model at a time).
+#[test]
+#[ignore]
+fn gate_held_out_ten_tasks_with_a_local_model() {
+    let report = std::env::var("NEXUS_BROWSER_AGENT_HELDOUT_REPORT").ok();
+    run_gate(held_out_tasks(), 8, report.as_deref());
+}
+
+/// Runs one task set against the model named by the environment; asserts `need` passes unless filtered.
+fn run_gate(tasks: Vec<(&'static str, &'static str, Check)>, need: usize, report: Option<&str>) {
     let endpoint =
         std::env::var("NEXUS_BROWSER_AGENT_ENDPOINT").expect("NEXUS_BROWSER_AGENT_ENDPOINT");
     let model = std::env::var("NEXUS_BROWSER_AGENT_MODEL").expect("NEXUS_BROWSER_AGENT_MODEL");
@@ -1113,7 +1283,7 @@ fn gate_twenty_local_tasks_with_a_local_model() {
     c.download_dir = Some(dir.clone());
     let mut rows = Vec::new();
     let mut passed = 0;
-    for (id, task, check) in gate_tasks() {
+    for (id, task, check) in tasks {
         if !only.is_empty() && !only.split(',').any(|o| o == id) {
             continue;
         }
@@ -1155,7 +1325,7 @@ fn gate_twenty_local_tasks_with_a_local_model() {
             "trace": rep.steps.iter().map(|st| format!("{}. {} -> {}", st.n, st.action, st.outcome)).collect::<Vec<_>>(),
         }));
         // Written after every task, so a long run that is stopped still leaves its rows.
-        if let Ok(p) = std::env::var("NEXUS_BROWSER_AGENT_REPORT") {
+        if let Some(p) = report {
             let partial = serde_json::json!({"model": model, "passed": passed, "total": rows.len(), "partial": true, "tasks": rows});
             std::fs::write(p, serde_json::to_vec_pretty(&partial).unwrap()).unwrap();
         }
@@ -1163,12 +1333,12 @@ fn gate_twenty_local_tasks_with_a_local_model() {
     let _ = std::fs::remove_dir_all(&dir);
     let total = rows.len();
     let out = serde_json::json!({"model": model, "passed": passed, "total": total, "tasks": rows});
-    if let Ok(p) = std::env::var("NEXUS_BROWSER_AGENT_REPORT") {
+    if let Some(p) = report {
         std::fs::write(p, serde_json::to_vec_pretty(&out).unwrap()).unwrap();
     }
     eprintln!("gate: {passed}/{total}");
     if only.is_empty() {
-        assert!(passed >= 18, "gate: {passed}/20 (need 18)");
+        assert!(passed >= need, "gate: {passed}/{total} (need {need})");
     }
 }
 

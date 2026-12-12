@@ -26,8 +26,10 @@ Privileges: an ordinary user (it writes only inside the checkout and a temporary
 | `verify` | — | — | Re-hashes every vendored file against the manifest; lists mismatches, additions and removals. | Detects hand edits and tampering (NIST SI-7). |
 
 What is copied (allow-list, not deny-list): `LICENSE`, `divisions.json`, and `<division>/**/*.md` (up to 4 folders
-deep) for each division named in upstream's `divisions.json`. Upstream's README, installers, scripts, CI files,
-`integrations/`, `examples/` and `strategy/` are **not** copied: NEXUS never runs upstream code.
+deep) for each division named in upstream's `divisions.json`; since 2026-12-12 (`NTI-55`) also the playbook text:
+`strategy/**/*.md` (at most 2 folders deep), `strategy/runbooks.json` and `examples/*.md`, read by the runbook team
+templates. Upstream's README, installers, scripts, CI files and `integrations/` are **not** copied: NEXUS never runs
+upstream code, and nothing copied is executable.
 
 What is refused (the whole `apply` stops and nothing changes): absolute or `..` paths, links, devices, a missing or
 malformed `divisions.json`, division names that are not `[a-z0-9-]{1,96}`, an archive over 64 MiB or with more than

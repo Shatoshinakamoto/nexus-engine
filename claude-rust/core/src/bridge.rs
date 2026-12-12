@@ -668,6 +668,7 @@ impl Bridge {
             "voice.arm" => self.voice_arm(&p).await,
             "voice.transcribe" => self.voice_transcribe(&p).await,
             "voice.speak" => self.voice_speak(&p).await,
+            "catdb.teachFile" => self.catdb_teach_file(&p).await,
             "localMcp.list" => self.local_mcp_list().await,
             "localMcp.save" => self.local_mcp_save(field(&p, "connector")).await,
             "localMcp.remove" => self.local_mcp_remove(field(&p, "id")).await,
@@ -1862,6 +1863,9 @@ fn local_target(p: &Value) -> bool {
     field(p, "id").and_then(Value::as_str).is_some_and(|i| i.starts_with(crate::mcp_stdio::ID_PREFIX))
 }
 
+// Category database "Teach a file" (NTI-75); remove with its match arm to drop it.
+#[path = "catdb_bridge.rs"]
+pub mod catdb_bridge;
 // Dictation for Develop (plan DEV-29); remove with its two match arms, crate::voice and the window's microphone
 // rule to drop it.
 #[path = "voice_bridge.rs"]
@@ -3955,6 +3959,83 @@ mod tests {
         assert!(r["error"].as_str().unwrap().contains("no speech backend"), "{r}");
         let log: String = s.audit.list(20).await.unwrap().iter().map(|e| e.to_value().to_string()).collect();
         assert!(log.contains("voice.arm") && log.contains("voice.transcribe") && !log.contains("hello from the mic"), "{log}");
+    }
+
+    /// Teach a file (NTI-75): a picked document goes to the runtime's catdb `teach` with `document` + `name`; bad
+    /// names, paths, oversized or non-base64 files and a missing category are refused before any request; the
+    /// runtime's refusal code is shown; Activity keeps the database and file name only, never the content.
+    #[tokio::test]
+    async fn teach_a_file_sends_the_document_to_catdb_teach_and_logs_no_content() {
+        use base64::Engine as _;
+        let s = setup(
+            "bridge-catdb-file",
+            vec![
+                (200, "application/json", "{\"category\":\"garden\",\"source\":\"report.docx\",\"passages\":4,\"new\":true}", vec![]),
+                (422, "application/json", "{\"error\":\"document_needs_ocr\"}", vec![]),
+            ],
+        );
+        let doc = base64::engine::general_purpose::STANDARD
+            .encode(b"PK\x03\x04 secret-ish content QUINCE");
+        for bad in [
+            json!({"db": "notes", "category": "garden", "name": "../report.docx", "document": doc}),
+            json!({"db": "notes", "category": "garden", "name": "report.exe", "document": doc}),
+            json!({"db": "Notes!", "category": "garden", "name": "report.docx", "document": doc}),
+            json!({"db": "notes", "name": "report.docx", "document": doc}),
+            json!({"db": "notes", "category": "garden", "name": "report.docx", "document": "%%%"}),
+            json!({"db": "notes", "category": "garden", "name": "report.docx", "document": doc, "chunk_chars": 10}),
+            json!({"db": "notes", "category": "garden", "name": "report.docx",
+                   "document": "A".repeat(catdb_bridge::MAX_TEACH_FILE_BYTES / 3 * 4 + 8)}),
+        ] {
+            assert_eq!(
+                code(&s.ok("catdb.teachFile", bad.clone()).await),
+                "E_BAD_REQUEST",
+                "{bad}"
+            );
+        }
+        assert!(
+            s.http.sent.lock().unwrap().is_empty(),
+            "refused before any request"
+        );
+        let ok = json!({"db": "notes", "category": "garden", "name": "report.docx", "document": doc, "chunk_chars": 2000});
+        let r = s.ok("catdb.teachFile", ok.clone()).await;
+        assert_eq!(
+            (r["ok"].clone(), r["passages"].clone()),
+            (json!(true), json!(4)),
+            "{r}"
+        );
+        {
+            let sent = s.http.sent.lock().unwrap();
+            assert_eq!(
+                (sent[0].path.as_str(), sent[0].port),
+                ("/v1/nexus/catdb/op", 21436)
+            );
+            let b = sent[0].body.as_ref().unwrap();
+            assert_eq!(b["op"], "teach");
+            assert_eq!(b["name"], "report.docx");
+            assert_eq!(b["document"], json!(doc));
+            assert_eq!(b["chunk_chars"], 2000);
+            assert!(b.get("text").is_none());
+        }
+        let r = s.ok("catdb.teachFile", ok).await;
+        assert!(
+            r["error"].as_str().unwrap().contains("document_needs_ocr"),
+            "{r}"
+        );
+        let log: String = s
+            .audit
+            .list(20)
+            .await
+            .unwrap()
+            .iter()
+            .map(|e| e.to_value().to_string())
+            .collect();
+        assert!(
+            log.contains("catdb.teachFile")
+                && log.contains("report.docx")
+                && !log.contains("QUINCE")
+                && !log.contains(&doc),
+            "{log}"
+        );
     }
 
     /// Read aloud (DEV-29b): cleaned text goes to the runtime's /v1/audio/speech as voice default + WAV; the reply

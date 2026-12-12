@@ -169,11 +169,18 @@ runs.
 | 2026-12-12 22:21:35 | nexus-runtime-ttl | `f54a37f` | pass | [nexus-runtime per-model TTL (NTI-34) and shared fit fixture (NTI-31)](runs/2026-12-12_222135Z_nexus-runtime-ttl_f54a37f/RUN.md) |
 | 2026-12-12 22:20:52 | claude-rust-core | `f54a37f` | pass | [claude-rust-core unit + parity tests after NTI-31..37/66](runs/2026-12-12_222052Z_claude-rust-core_f54a37f/RUN.md) |
 | 2026-12-12 22:20:33 | nti32-real-hub | `f54a37f` | pass | [NTI-32 gate against the real Hugging Face Hub: resume after restart, hash mismatch refused](runs/2026-12-12_222033Z_nti32-real-hub_f54a37f/RUN.md) |
+| 2026-12-12 22:17:49 | nti76-routing | `1dd1e7a` | fail | [NTI-76 role routing on the 184-task held-out set (L1-L3, Phi-4-mini M1/M2)](runs/2026-12-12_221749Z_nti76-routing_1dd1e7a/RUN.md) |
+| 2026-12-12 22:10:12 | browser-agent | `f32c041` | pass | [NTI-87: nexus-proxy --test nti10_browser_agent after the relative-link, repeat and early-answer fixes](runs/2026-12-12_221012Z_browser-agent_f32c041/RUN.md) |
+| 2026-12-12 22:09:56 | browser-agent | `f32c041` | pass | [NTI-87: nexus-proxy --lib browser_agent after the relative-link, repeat and early-answer fixes](runs/2026-12-12_220956Z_browser-agent_f32c041/RUN.md) |
+| 2026-12-12 22:06:59 | claude-rust | `084f47e` | pass | [NTI-75 Teach a file: claude-rust core lib + parity tests, claude-ui tests + typecheck](runs/2026-12-12_220659Z_claude-rust_084f47e/RUN.md) |
+| 2026-12-12 22:05:06 | claude-rust | `ece2f5a` | invalid | [INVALID (Ran on an uncommitted tree (NTI-75 changes not yet committed), so the commit id ece2f5a does not match the code tested; re-run after the commit.): NTI-75 Teach a file: claude-rust core lib +](runs/2026-12-12_220506Z_claude-rust_ece2f5a/RUN.md) |
 | 2026-12-12 22:01:05 | runtime | `8967f79` | pass | [NTI-51 Cogentic kernel tests (checker receipts, ledger CheckedProof)](runs/2026-12-12_220105Z_runtime_8967f79/RUN.md) |
 | 2026-12-12 22:00:51 | claude-rust | `8967f79` | pass | [NTI-23 real Lean gate (good proof, sorry, axiom, weaker statement, evil instance, native_decide, olean overwrite)](runs/2026-12-12_220051Z_claude-rust_8967f79/RUN.md) |
 | 2026-12-12 21:59:59 | claude-rust | `8967f79` | pass | [claude-rust-core lib tests incl. lean_check, challenge, code_runner, schedule, usage](runs/2026-12-12_215959Z_claude-rust_8967f79/RUN.md) |
 | 2026-12-12 21:59:42 | claude-rust | `8967f79` | pass | [NTI-23/51/52/63/64/20 end-to-end gate (real nexus binary, Lean 4.22.0, bubblewrap)](runs/2026-12-12_215942Z_claude-rust_8967f79/RUN.md) |
 | 2026-12-12 21:58:03 | approval-surfaces | `ac3b553` | pass | [NTI-69 after merging main: claude-rust-core tests (write approval diff + plan-file auto-approval from NTI-49 combined)](runs/2026-12-12_215803Z_approval-surfaces_ac3b553/RUN.md) |
+| 2026-12-12 21:57:57 | roster-followups | `1dd1e7a` | pass | [NTI-57/49/55/56/26 unit, gate and UI tests](runs/2026-12-12_215757Z_roster-followups_1dd1e7a/RUN.md) |
+| 2026-12-12 21:57:30 | skills-import | `1dd1e7a` | pass | [NTI-26 skill import gate: 4 real collections at pinned commits](runs/2026-12-12_215730Z_skills-import_1dd1e7a/RUN.md) |
 | 2026-12-12 21:56:12 | security-scan | `db12455` | fail | [NTI-2 close-out: OSV check of the whole Cargo.lock (PDF crates pdf-inspector 1.27.2, lopdf 0.45.0, ttf-parser 0.25.1)](runs/2026-12-12_215612Z_security-scan_db12455/RUN.md) |
 | 2026-12-12 21:56:01 | docconv-recall | `db12455` | pass | [NTI-45 recall compare re-run after NTI-72 (PDF table shape)](runs/2026-12-12_215601Z_docconv-recall_db12455/RUN.md) |
 | 2026-12-12 21:55:52 | docconv | `db12455` | pass | [NTI-72 repair unit tests + NTI-45/NTI-71 docconv integration tests](runs/2026-12-12_215552Z_docconv_db12455/RUN.md) |
