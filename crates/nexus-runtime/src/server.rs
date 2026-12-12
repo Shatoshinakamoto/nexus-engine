@@ -1612,7 +1612,7 @@ pub async fn body_limit_middleware(request: Request, next: Next) -> Response {
 }
 
 /// Constant-time comparison for token checks (`UNX-API-06`).
-fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
+pub(crate) fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
     if a.len() != b.len() {
         return false;
     }
@@ -2054,6 +2054,10 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             get(crate::lmstudio_api::handle_download_status),
         )
         .route("/api/v1/chat", post(crate::lmstudio_api::handle_chat))
+        // NTI-79: the LM Studio SDK / `lms` WebSocket namespaces (same switch; Origin and token checked at the upgrade).
+        .route("/llm", get(crate::lmstudio_ws::handle_llm))
+        .route("/embedding", get(crate::lmstudio_ws::handle_embedding))
+        .route("/system", get(crate::lmstudio_ws::handle_system))
         // Loopback graceful stop for platforms without SIGTERM (Windows); management-guarded.
         .route("/v1/nexus/shutdown", post(shutdown_handler))
         // RCR-4 part 3: add a user turn to a running streamed chat (capability id from the stream's first chunk).
