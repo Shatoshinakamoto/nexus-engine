@@ -1224,8 +1224,17 @@ pub async fn layer_middleware(
     layer_dispatch(st, request, next).await
 }
 
-/// Priority classes (quality 25) and then the rest of the layer.
+/// Epistemic propagation (profile rows 1857..1864), then priority classes and the rest of the layer.
 async fn layer_dispatch(st: Arc<LayerState>, request: Request, next: Next) -> Response {
+    let path = request.uri().path();
+    if path.starts_with("/v1/nexus/") && !path.starts_with("/v1/nexus/layer/") && request.headers().contains_key(EPISTEMIC_HEADER) {
+        return epistemic_run(st, request, next).await;
+    }
+    layer_priority(st, request, next).await
+}
+
+/// Priority classes (quality 25) and then the rest of the layer.
+async fn layer_priority(st: Arc<LayerState>, request: Request, next: Next) -> Response {
     let path = request.uri().path().to_string();
     if !path.starts_with("/v1/nexus/") || path.starts_with("/v1/nexus/layer/") || !request.headers().contains_key("x-nexus-priority") {
         return layer_inner(st, request, next).await;
@@ -2862,4 +2871,105 @@ fn sla_stream(body: Body, c: HeaderSla, deadline: Option<tokio::time::Instant>, 
         }
     });
     Body::from_stream(s)
+}
+
+
+// =====================================================================================================================
+// Profile rows CAP-1857..1864 (epistemic block): cross-slice epistemic uncertainty carried across multi-hop pipelines.
+//
+// `x-nexus-epistemic: 1` asks a route for its own uncertainty split. The layer hands the handler an [`EpistemicSlot`]
+// (request extension); a route that can measure disagreement between its slices / branches / cells records one
+// [`HopUncertainty`] there. A caller chaining calls passes the previous hop's answer back in
+// `x-nexus-uncertainty-in: <mean>,<aleatoric>,<epistemic>`; the layer adds the hop's variances to it (independent hops,
+// unit gain: aleatoric_out = aleatoric_in + aleatoric_hop, epistemic_out = epistemic_in + epistemic_hop; the mean is this
+// hop's own estimate) and answers:
+//   x-nexus-uncertainty:     mean=..;aleatoric=..;epistemic=..;sigma_aleatoric=..;sigma_epistemic=..;hops=N
+//   x-nexus-uncertainty-hop: mean=..;aleatoric=..;epistemic=..;slices=K;model=<name>
+// A route that recorded nothing answers `x-nexus-uncertainty: unavailable` (never a made-up zero).
+// Security: inputs are caller numbers: finite, >= 0 variances, <= 1e12, at most 3 fields and 256 bytes (CWE-20); hop count
+// capped at 64 (`hops` comes from `x-nexus-uncertainty-hops`); headers carry numbers only (CWE-532).
+// =====================================================================================================================
+
+/// Request header that asks for the uncertainty split.
+pub const EPISTEMIC_HEADER: &str = "x-nexus-epistemic";
+/// Largest accepted variance or mean magnitude in `x-nexus-uncertainty-in`.
+pub const EPISTEMIC_MAX_VALUE: f64 = 1e12;
+
+/// One hop's measured uncertainty (variances in the squared unit of `mean`).
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize)]
+pub struct HopUncertainty {
+    /// This hop's estimate.
+    pub mean: f64,
+    /// Noise inside each slice's answer (irreducible by adding slices).
+    pub aleatoric: f64,
+    /// Disagreement between slices (what more slices / more coverage would remove).
+    pub epistemic: f64,
+    /// Slices, branches or cells that took part.
+    pub slices: usize,
+    /// Estimator name (`sweep-poisson-fpc`, `branch-divergence`, `cell-bald`, ...).
+    pub model: &'static str,
+}
+
+/// Slot the layer puts in the request extensions; a handler records its hop here.
+#[derive(Debug, Clone, Default)]
+pub struct EpistemicSlot(pub Arc<Mutex<Option<HopUncertainty>>>);
+
+impl EpistemicSlot {
+    /// Records this hop (non-finite or negative values are refused and nothing is recorded, so the answer says `unavailable`).
+    pub fn record(&self, h: HopUncertainty) {
+        if h.mean.is_finite() && h.aleatoric.is_finite() && h.epistemic.is_finite() && h.aleatoric >= 0.0 && h.epistemic >= 0.0 {
+            if let Ok(mut g) = self.0.lock() {
+                *g = Some(h);
+            }
+        }
+    }
+}
+
+/// Parses `x-nexus-uncertainty-in: <mean>,<aleatoric>,<epistemic>`.
+pub fn parse_uncertainty_in(v: &str) -> Option<(f64, f64, f64)> {
+    if v.len() > 256 {
+        return None;
+    }
+    let parts: Vec<f64> = v.split(',').map(|x| x.trim().parse::<f64>()).collect::<Result<_, _>>().ok()?;
+    let [m, a, e] = parts.as_slice() else { return None };
+    let ok = |x: f64| x.is_finite() && x.abs() <= EPISTEMIC_MAX_VALUE;
+    (ok(*m) && ok(*a) && ok(*e) && *a >= 0.0 && *e >= 0.0).then_some((*m, *a, *e))
+}
+
+fn fmt_unc(mean: f64, a: f64, e: f64) -> String {
+    format!("mean={mean:.12e};aleatoric={a:.12e};epistemic={e:.12e};sigma_aleatoric={:.12e};sigma_epistemic={:.12e}", a.sqrt(), e.sqrt())
+}
+
+async fn epistemic_run(st: Arc<LayerState>, mut request: Request, next: Next) -> Response {
+    if hdr(request.headers(), EPISTEMIC_HEADER) != Some("1") {
+        return refuse(StatusCode::BAD_REQUEST, "epistemic_header_invalid", "x-nexus-epistemic must be 1");
+    }
+    let input = match hdr(request.headers(), "x-nexus-uncertainty-in") {
+        None => None,
+        Some(v) => match parse_uncertainty_in(v) {
+            Some(t) => Some(t),
+            None => return refuse(StatusCode::BAD_REQUEST, "uncertainty_in_invalid", "x-nexus-uncertainty-in must be <mean>,<aleatoric>,<epistemic> (finite, variances >= 0, <= 1e12)"),
+        },
+    };
+    let hops_in: u32 = match hdr(request.headers(), "x-nexus-uncertainty-hops") {
+        None => u32::from(input.is_some()),
+        Some(v) => match v.parse::<u32>() {
+            Ok(n) if (1..=63).contains(&n) && input.is_some() => n,
+            _ => return refuse(StatusCode::BAD_REQUEST, "uncertainty_hops_invalid", "x-nexus-uncertainty-hops must be 1..63 and needs x-nexus-uncertainty-in"),
+        },
+    };
+    let slot = EpistemicSlot::default();
+    request.extensions_mut().insert(slot.clone());
+    let mut resp = layer_priority(st, request, next).await;
+    let hop = slot.0.lock().ok().and_then(|g| *g);
+    match hop {
+        Some(h) => {
+            let (a_in, e_in) = input.map_or((0.0, 0.0), |(_, a, e)| (a, e));
+            let out = fmt_unc(h.mean, a_in + h.aleatoric, e_in + h.epistemic);
+            set(&mut resp, "x-nexus-uncertainty", &format!("{out};hops={}", hops_in + 1));
+            set(&mut resp, "x-nexus-uncertainty-hop", &format!("{};slices={};model={}", fmt_unc(h.mean, h.aleatoric, h.epistemic), h.slices, h.model));
+        }
+        None => set(&mut resp, "x-nexus-uncertainty", "unavailable"),
+    }
+    resp
 }

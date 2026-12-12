@@ -9379,6 +9379,7 @@ struct StartSweepRequest {
 
 async fn handle_v1_nexus_sweeps_start(
     State(state): State<Arc<RuntimeAppState>>,
+    ep: Option<axum::Extension<crate::xiv_layer::EpistemicSlot>>,
     Json(req): Json<StartSweepRequest>,
 ) -> std::result::Result<Json<serde_json::Value>, ApiError> {
     // CAP-423: fit the slice plan under the RAM ceiling before the sweep starts.
@@ -9407,6 +9408,8 @@ async fn handle_v1_nexus_sweeps_start(
     let coverage = cycler.coverage_ratio();
     let cert_details = cycler.build_proof_of_coverage_certificate(&root);
     let ckpt = cycler.export_checkpoint();
+    // Profile row 1858: finding-rate uncertainty after the first turn (x-nexus-epistemic).
+    crate::fourth_mode_api::record_sweep_hop(ep.as_ref(), &cycler);
     let mut sweeps = state.active_sweeps.write().await;
     if !sweeps.contains_key(&req.sweep_id) && sweeps.len() >= MAX_ACTIVE_SWEEPS {
         return Err(RuntimeError::InvalidInput(format!(
@@ -9572,10 +9575,28 @@ struct StateForkRequest {
     new_bindings: std::collections::BTreeMap<String, String>,
 }
 
+/// Profile row 1859: records the branch divergence over `ids` (commits that exist) when the layer asked for it.
+async fn record_branch_hop(state: &Arc<RuntimeAppState>, ep: Option<&axum::Extension<crate::xiv_layer::EpistemicSlot>>, ids: &[String]) {
+    let Some(axum::Extension(slot)) = ep else { return };
+    let git = state.cognitive_git.read().await;
+    let mut seen = std::collections::BTreeSet::new();
+    let br: Vec<(&[f32], &[Vec<f32>])> = ids
+        .iter()
+        .filter(|i| seen.insert(i.as_str()))
+        .filter_map(|i| git.commits.get(i))
+        .map(|c| (c.ssm_state_h.as_slice(), c.latent_scratchpad.as_slice()))
+        .collect();
+    if let Some(h) = crate::xiv_epistemic::branch_hop(&br) {
+        slot.record(h);
+    }
+}
+
 async fn handle_v1_nexus_state_fork(
     State(state): State<Arc<RuntimeAppState>>,
+    ep: Option<axum::Extension<crate::xiv_layer::EpistemicSlot>>,
     Json(req): Json<StateForkRequest>,
 ) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    let head_before = state.cognitive_git.read().await.head_commit_id.clone();
     let mut ws = state.cognitive_workspace.lock().await;
     let commit_id = if let Some(ws) = ws.as_mut() {
         let id = ws.fork(&req.branch_name, &req.ssm_delta, req.new_bindings)?;
@@ -9587,6 +9608,7 @@ async fn handle_v1_nexus_state_fork(
     };
     drop(ws);
     let _ = state.persist_fourth_mode_state().await;
+    record_branch_hop(&state, ep.as_ref(), &[head_before, commit_id.clone()]).await;
     Ok(Json(serde_json::json!({
         "commit_id": commit_id,
         "branch_name": req.branch_name,
@@ -9601,10 +9623,14 @@ struct StateRevertRequest {
 
 async fn handle_v1_nexus_state_revert(
     State(state): State<Arc<RuntimeAppState>>,
+    ep: Option<axum::Extension<crate::xiv_layer::EpistemicSlot>>,
     Json(req): Json<StateRevertRequest>,
 ) -> std::result::Result<Json<crate::fourth_mode::CognitiveStateCommit>, ApiError> {
+    let head_before = state.cognitive_git.read().await.head_commit_id.clone();
     let commit = workspace_revert(&state, &req.target_commit_id, req.failure_lesson).await?;
     let _ = state.persist_fourth_mode_state().await;
+    // Profile row 1859: divergence between the abandoned head and the restored state.
+    record_branch_hop(&state, ep.as_ref(), &[head_before, req.target_commit_id.clone()]).await;
     Ok(Json(commit))
 }
 
@@ -9747,8 +9773,11 @@ struct StateDiffRequest {
 
 async fn handle_v1_nexus_state_diff(
     State(state): State<Arc<RuntimeAppState>>,
+    ep: Option<axum::Extension<crate::xiv_layer::EpistemicSlot>>,
     Json(req): Json<StateDiffRequest>,
 ) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    // Profile row 1859: divergence between the two compared branches.
+    record_branch_hop(&state, ep.as_ref(), &[req.commit_a.clone(), req.commit_b.clone()]).await;
     if let Some(ws) = state.cognitive_workspace.lock().await.as_ref() {
         // Workspace on: neural diff plus row-level database diff and shared KV prefix.
         let d = ws.diff(&req.commit_a, &req.commit_b)?;
@@ -9777,8 +9806,11 @@ fn default_fisher_half() -> f32 {
 
 async fn handle_v1_nexus_state_merge(
     State(state): State<Arc<RuntimeAppState>>,
+    ep: Option<axum::Extension<crate::xiv_layer::EpistemicSlot>>,
     Json(req): Json<StateMergeRequest>,
 ) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    // Profile row 1859: divergence between the two merged branches (what the Fisher-weighted merge averages away).
+    record_branch_hop(&state, ep.as_ref(), &[req.commit_a.clone(), req.commit_b.clone()]).await;
     let mut guard = state.cognitive_workspace.lock().await;
     if let Some(w) = guard.as_mut() {
         // Workspace on: three-way database merge as well (CAP-529).

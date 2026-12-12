@@ -1395,3 +1395,168 @@ async fn xiv_layer_sla_header_bounds_sweep_growth_latent() {
     let d: serde_json::Value = serde_json::from_str(text[at..].trim_start_matches("event: nexus-sla\ndata: ").trim()).unwrap();
     assert_eq!(d["sla_report"]["violations"][0], "max_response_bytes");
 }
+
+
+/// Parses `k=v;k=v` uncertainty headers.
+fn unc_fields(r: &Reply, k: &str) -> std::collections::BTreeMap<String, String> {
+    h(r, k).unwrap_or("").split(';').filter_map(|kv| kv.split_once('=')).map(|(a, b)| (a.to_string(), b.to_string())).collect()
+}
+
+fn unc_f(m: &std::collections::BTreeMap<String, String>, k: &str) -> f64 {
+    m.get(k).and_then(|v| v.parse().ok()).unwrap_or(f64::NAN)
+}
+
+/// Deterministic 64-bit LCG for the calibration simulation (no extra dependency).
+struct Lcg(u64);
+impl Lcg {
+    fn next_f64(&mut self) -> f64 {
+        self.0 = self.0.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        (self.0 >> 11) as f64 / (1u64 << 53) as f64
+    }
+    fn poisson(&mut self, lambda: f64) -> usize {
+        let (l, mut k, mut p) = ((-lambda).exp(), 0usize, 1.0);
+        loop {
+            p *= self.next_f64();
+            if p <= l {
+                return k;
+            }
+            k += 1;
+        }
+    }
+}
+
+/// CAP-1858 CAP-1859 CAP-1860: Cross-slice epistemic uncertainty and divergence scoring for the sweep group (`POST /sweeps/start`, `/sweeps/{id}/pause`, `/resume`,
+/// `GET /sweeps/{id}/heatmap`: visited slices as a sample of the repository, Poisson findings, finite-population correction), the Cognitive Git state group
+/// (`POST /state/fork`, `/revert`, `/diff`, `/merge`: population variance of the branches' SSM states, checked against hand-computed values) and the evolution
+/// group (`POST /growth/consolidate`, `/growth/unlearn`, `GET /growth/stacktrace/{id}`: BALD split of the activated micro-cells' answer votes) with
+/// `x-nexus-epistemic: 1`; the bound is carried across a multi-hop pipeline (`x-nexus-uncertainty-in` + `x-nexus-uncertainty-hops`: variances add, the hop
+/// count grows), malformed inputs are refused, a route without slices answers `unavailable`, and the sweep bound is calibrated: in 2,000 simulated
+/// repositories the 95% interval of one hop and of a two-hop pipeline holds the true rate 92-98% of the time.
+#[tokio::test]
+async fn xiv_layer_epistemic_sweep_state_growth() {
+    use nexus_runtime::xiv_epistemic::sweep_hop;
+    use serde_json::json;
+    let (base, _dir) = server("epist").await;
+    let ep: &[(&str, &str)] = &[("x-nexus-epistemic", "1")];
+    let close = |a: f64, b: f64| (a - b).abs() <= 1e-9 * (1.0 + b.abs());
+
+    // ---- sweep group ----
+    let start = br#"{"sweep_id": "s1", "workspace_id": "ws", "config": {"total_model_b": 20.0, "core_trunk_b": 0.5, "slice_size_b": 1.0, "concurrency_m": 2, "quorum_mode": "parallel_sweep"}, "policy": "incremental_turns"}"#;
+    let st = call(&base, "POST", "/v1/nexus/sweeps/start", start, ep, "", true).await;
+    assert_eq!(st.status, 200, "{}", String::from_utf8_lossy(&st.body));
+    let hm = call(&base, "GET", "/v1/nexus/sweeps/s1/heatmap", b"", ep, "?max_events=1&interval_ms=50", true).await;
+    let text = String::from_utf8(hm.body.clone()).unwrap();
+    let data = text.lines().find_map(|l| l.strip_prefix("data: ")).unwrap();
+    let f: serde_json::Value = serde_json::from_str(data).unwrap();
+    let want = sweep_hop(f["visited"].as_u64().unwrap() as usize, f["total"].as_u64().unwrap() as usize, f["findings"].as_u64().unwrap() as usize);
+    for (name, r) in [("start", &st), ("heatmap", &hm)] {
+        let hop = unc_fields(r, "x-nexus-uncertainty-hop");
+        assert_eq!(hop.get("model").map(String::as_str), Some("sweep-poisson-fpc"), "{name}");
+        assert!(close(unc_f(&hop, "epistemic"), want.epistemic) && close(unc_f(&hop, "aleatoric"), want.aleatoric) && close(unc_f(&hop, "mean"), want.mean), "{name}: {hop:?} vs {want:?}");
+        assert_eq!(unc_fields(r, "x-nexus-uncertainty").get("hops").map(String::as_str), Some("1"));
+    }
+    assert!(want.epistemic > 0.0, "a partly covered sweep must not claim certainty");
+    // Multi-hop: the caller's incoming bound is added.
+    let hs = [("x-nexus-epistemic", "1"), ("x-nexus-uncertainty-in", "0.25,0.01,0.02"), ("x-nexus-uncertainty-hops", "2")];
+    for action in ["pause", "resume"] {
+        let r = call(&base, "POST", &format!("/v1/nexus/sweeps/s1/{action}"), b"{}", &hs, "", true).await;
+        assert_eq!(r.status, 200);
+        let out = unc_fields(&r, "x-nexus-uncertainty");
+        assert!(close(unc_f(&out, "aleatoric"), 0.01 + want.aleatoric) && close(unc_f(&out, "epistemic"), 0.02 + want.epistemic), "{action}: {out:?}");
+        assert!(close(unc_f(&out, "sigma_epistemic"), (0.02 + want.epistemic).sqrt()));
+        assert_eq!(out.get("hops").map(String::as_str), Some("3"), "{action}");
+    }
+    for (k, v) in [("x-nexus-uncertainty-in", "1,-1,0"), ("x-nexus-uncertainty-in", "nan,0,0"), ("x-nexus-uncertainty-in", "1,2"), ("x-nexus-uncertainty-hops", "2")] {
+        let r = call(&base, "POST", "/v1/nexus/sweeps/s1/pause", b"{}", &[("x-nexus-epistemic", "1"), (k, v)], "", true).await;
+        assert_eq!(r.status, 400, "{k}: {v}");
+    }
+    assert_eq!(call(&base, "POST", "/v1/nexus/sweeps/s1/pause", b"{}", &[("x-nexus-epistemic", "2")], "", true).await.status, 400);
+    let none = call(&base, "GET", "/v1/nexus/models/manifest", b"", ep, "", true).await;
+    assert_eq!(h(&none, "x-nexus-uncertainty"), Some("unavailable"));
+
+    // Calibration of the sweep bound (one hop and a two-hop pipeline of independent sweeps).
+    let mut rng = Lcg(0x5eed);
+    let (trials, total, n) = (2000, 400usize, 100usize);
+    let (mut hit1, mut hit2) = (0, 0);
+    let mut sample = |rng: &mut Lcg, lambda: f64| {
+        let pop: Vec<usize> = (0..total).map(|_| rng.poisson(lambda)).collect();
+        let truth = pop.iter().sum::<usize>() as f64 / total as f64;
+        let mut idx: Vec<usize> = (0..total).collect();
+        for i in 0..n {
+            let j = i + (rng.next_f64() * (total - i) as f64) as usize;
+            idx.swap(i, j.min(total - 1));
+        }
+        let found: usize = idx[..n].iter().map(|i| pop[*i]).sum();
+        (truth, sweep_hop(n, total, found))
+    };
+    for _ in 0..trials {
+        let (t1, h1) = sample(&mut rng, 2.0);
+        let (t2, h2) = sample(&mut rng, 0.7);
+        hit1 += ((h1.mean - t1).abs() <= 1.96 * h1.epistemic.sqrt()) as usize;
+        hit2 += ((h1.mean + h2.mean - t1 - t2).abs() <= 1.96 * (h1.epistemic + h2.epistemic).sqrt()) as usize;
+    }
+    let (c1, c2) = (hit1 as f64 / trials as f64, hit2 as f64 / trials as f64);
+    assert!((0.92..=0.98).contains(&c1) && (0.92..=0.98).contains(&c2), "coverage one hop {c1}, two hops {c2}");
+
+    // ---- Cognitive Git state group (64-dim states, genesis = zeros) ----
+    let fa = call(&base, "POST", "/v1/nexus/state/fork", json!({"branch_name": "ep-a", "ssm_delta": [2.0]}).to_string().as_bytes(), ep, "", true).await;
+    assert_eq!(fa.status, 200, "{}", String::from_utf8_lossy(&fa.body));
+    let a_id = serde_json::from_slice::<serde_json::Value>(&fa.body).unwrap()["commit_id"].as_str().unwrap().to_string();
+    let fb = call(&base, "POST", "/v1/nexus/state/fork", json!({"branch_name": "ep-b", "ssm_delta": [0.0, 4.0]}).to_string().as_bytes(), ep, "", true).await;
+    let b_id = serde_json::from_slice::<serde_json::Value>(&fb.body).unwrap()["commit_id"].as_str().unwrap().to_string();
+    // fork a: genesis vs (2,0,..): dim0 variance 1 -> 1/64. fork b: (2,0,..) vs (2,4,..): dim1 variance 4 -> 4/64.
+    let ab = json!({"commit_a": a_id, "commit_b": b_id}).to_string();
+    let cases: Vec<(&str, Reply, f64)> = vec![
+        ("fork-a", fa, 1.0 / 64.0),
+        ("fork-b", fb, 4.0 / 64.0),
+        ("diff", call(&base, "POST", "/v1/nexus/state/diff", ab.as_bytes(), ep, "", true).await, 4.0 / 64.0),
+        ("revert", call(&base, "POST", "/v1/nexus/state/revert", json!({"target_commit_id": a_id}).to_string().as_bytes(), ep, "", true).await, 4.0 / 64.0),
+        ("merge", call(&base, "POST", "/v1/nexus/state/merge", ab.as_bytes(), ep, "", true).await, 4.0 / 64.0),
+    ];
+    for (name, r, e) in &cases {
+        assert_eq!(r.status, 200, "{name}: {}", String::from_utf8_lossy(&r.body));
+        let hop = unc_fields(r, "x-nexus-uncertainty-hop");
+        assert_eq!(hop.get("model").map(String::as_str), Some("branch-divergence"), "{name}");
+        assert_eq!(hop.get("slices").map(String::as_str), Some("2"), "{name}");
+        assert!(close(unc_f(&hop, "epistemic"), *e) && unc_f(&hop, "aleatoric") == 0.0, "{name}: {hop:?}");
+    }
+
+    // ---- evolution group ----
+    const SOL_A: &str = "add an explicit lifetime parameter to parse_header and return a borrowed slice";
+    const SOL_B: &str = "pip install pyyaml inside the project venv then rerun the import";
+    let mut inputs = serde_json::Map::new();
+    for i in 0..12 {
+        let fam_a = i % 2 == 0;
+        let (dom, sol, lin) = if fam_a { ("rust", SOL_A, "linA") } else { ("python", SOL_B, "linB") };
+        let row = json!({"row": {"row_id": "", "domain_tags": [dom], "problem_ast_hash": format!("ep-ast-{i}"), "failed_attempt_dpo_negative": null,
+            "verified_solution_dpo_positive": sol, "verifier_proof_hash": format!("ep-proof-{i}"), "origin_trust": "VERIFIED_SANDBOX_TEST", "surprise_score": 0.5,
+            "spdx_license": "MIT", "merkle_lineage_hash": lin, "origin_peer_pubkey": "peer"}, "verifier_passed": true});
+        let r = call(&base, "POST", "/v1/nexus/datasets/append", row.to_string().as_bytes(), &[], "", true).await;
+        assert_eq!(r.status, 200, "{}", String::from_utf8_lossy(&r.body));
+        let id = serde_json::from_slice::<serde_json::Value>(&r.body).unwrap()["row_id"].as_str().unwrap().to_string();
+        let text = if fam_a { format!("rust error E0106 borrow checker missing lifetime specifier in parse_header case {i}") } else { format!("python ModuleNotFoundError no module named yaml when importing config case {i}") };
+        inputs.insert(id, json!(text));
+    }
+    let canary = json!([{"prompt": "rust borrow checker says missing lifetime specifier in parse_header", "expect": SOL_A}, {"prompt": "python import fails: no module named yaml", "expect": SOL_B}]);
+    let body = json!({"inputs": inputs, "layer": 14, "epochs": 300, "lr": 0.5, "mitosis_loss": 1e-9, "canary": canary, "baseline_pass_rate": 1.0, "tolerance": 0.0});
+    let c = call(&base, "POST", "/v1/nexus/growth/consolidate", body.to_string().as_bytes(), ep, "", true).await;
+    assert_eq!(c.status, 200, "{}", String::from_utf8_lossy(&c.body));
+    let resp = call(&base, "POST", "/v1/nexus/growth/respond", br#"{"prompt": "python no module named yaml on import"}"#, &[], "", true).await;
+    let rid = serde_json::from_slice::<serde_json::Value>(&resp.body).unwrap()["response_id"].as_str().unwrap().to_string();
+    let t = call(&base, "GET", &format!("/v1/nexus/growth/stacktrace/{rid}"), b"", ep, "", true).await;
+    let u = call(&base, "POST", "/v1/nexus/growth/unlearn", br#"{"merkle_lineage_hashes": ["linB"]}"#, ep, "", true).await;
+    assert_eq!((t.status, u.status), (200, 200), "{}", String::from_utf8_lossy(&u.body));
+    for (name, r) in [("consolidate", &c), ("stacktrace", &t), ("unlearn", &u)] {
+        let hop = unc_fields(r, "x-nexus-uncertainty-hop");
+        assert_eq!(hop.get("model").map(String::as_str), Some("cell-bald"), "{name}: {hop:?}");
+        let (m, a, e) = (unc_f(&hop, "mean"), unc_f(&hop, "aleatoric"), unc_f(&hop, "epistemic"));
+        let k: usize = hop["slices"].parse().unwrap();
+        // BALD bounds: 0 <= epistemic <= ln(answers) and the top mean vote is a probability; one voting cell has no disagreement.
+        assert!(m > 0.0 && m <= 1.0 + 1e-9 && a >= 0.0 && e >= 0.0 && a + e <= (2f64).ln() + 1e-9, "{name}: {hop:?}");
+        if k == 1 {
+            assert_eq!(e, 0.0, "{name}");
+        }
+    }
+    // Two specialised children after mitosis disagree on at least some rows.
+    assert!(unc_f(&unc_fields(&c, "x-nexus-uncertainty-hop"), "epistemic") > 0.0);
+}
