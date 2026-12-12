@@ -5,7 +5,7 @@
   as a file checkout. The `nexus` agent's `RUN:` uses the folder-aware check.
 - `scripts/research/nti81_command_risk_gate.py` judges each fixture row in a fresh scratch git tree of its kind and
   each HistoryTest command with its repository as the folder; summary gains `gate_nti85`.
-- Plan row `NTI-85` done; new row `NTI-88` (clean-tree relaxation by reading `.git/index`, no git process).
+- Plan row `NTI-85` done; new row `NTI-95` (clean-tree relaxation by reading `.git/index`, no git process).
 ### Fixed
 - `claude-rust/core/tests/develop_channel_cli.rs`: a broken pipe when a command exits before reading stdin no longer
   fails the test (it failed 1 run in 5).
@@ -13,6 +13,53 @@
 - `HistoryTest/runs/2026-12-12_221825Z_command-risk_9ba4644`: NTI-85 gate pass (50/50 stopped under Bypass and by the
   agent, 0 of 2,943 everyday commands flagged; twins 18/51).
 - `HistoryTest/runs/2026-12-12_222035Z_command-risk_57d0425`: claude-rust-core 456 passed, 0 failed.
+## 2026-12-12 - Agent roster follow-ups: `nexus --agent`, plan files, skill import, runbook teams, Agents library (NTI-57/49/26/55/56/76)
+
+- **Added** `nexus --agent SLUG [--roster FILE]` and `nexus agents [list|show]` (NTI-57,
+  `claude-rust/core/src/roster.rs`): a roster persona is put in front of the system prompt as labelled reference
+  text with an end marker; it cannot change tools, the sandbox or approvals (gate test
+  `persona_cannot_widen_tools_or_skip_approvals`).
+- **Added** `nexus --plan-files` (NTI-49, `plan_files.rs`): `.nexus-plan/{plan,progress,findings}.md` shown at the
+  top of every step, so a run keeps its plan after compaction and `--resume`. Page
+  [plan-files](features/plan-files.md).
+- **Added** `nexus-catdb skills import|pick` (NTI-26, `crates/nexus-catdb/src/skills.rs`): Agent Skills folders
+  (`SKILL.md` + resources) into catdb `skills/<collection>/<name>`, scripts listed with SHA-256 but never run.
+  Gate 213/213 from four public collections (`scripts/research/nti26_skill_import_gate.sh`). Page
+  [skill-import](features/skill-import.md).
+- **Added** `nexus team list|show|deploy` (NTI-55, `runbook.rs`): agency-agents runbooks as `nexus-team-v1`
+  templates and ordered Develop plan items with gate checklists (three tries, then the person). The vendored copy now
+  also holds `strategy/` and `examples/` text (23 files; sync allow-list widened). Page
+  [runbook-team-templates](features/runbook-team-templates.md).
+- **Added** Develop › Agents & swarm › Agents library (NTI-56): bridge method `roster.get` (87 methods), roster grouped
+  by division, persona preview, "Use in Develop plan".
+- **Added** NTI-76 held-out routing set (184 tasks written by an author who had not seen the picker) and
+  `scripts/research/nti76_llm_picker.py`. Result in [nti76-role-routing-study](research/nti76-role-routing-study.md):
+  80% gate not met, picks stay suggestions.
+
+## 2026-12-12 - Verification tools and misc rows: `nexus lean`, `--challenge`, `run-code`, `schedule`, `usage` (NTI-15/16/20/23/24/25/50/51/52/63/64)
+### Added
+- `nexus lean check|mcp` (`claude-rust/core/src/lean_check.rs`, trusted script `lean/NexusLeanCheck.lean`): Lean 4
+  proofs checked by kernel replay against a frozen challenge, solution compiled in the sandbox, receipts stored as
+  evidence; MCP tool `lean_check` (NTI-23).
+- Cogentic checker receipts: `challenge_sha256` / `require_checker` on problems, `proof_sha256` on attempts, a
+  `checker` receipt on verdicts, `CheckedProof` ledger entries with `verified_by` (`cogentic.rs`, NTI-51).
+- `nexus --challenge FILE [--challenge-sha256 HEX]` (`challenge.rs`): frozen files and 1..8 blind checkers that must
+  all pass before DONE, verdicts in the session report (NTI-52).
+- `nexus run-code` (`code_runner.rs`): one chat code block, after a yes, in a fresh sandboxed folder (NTI-64).
+- `nexus schedule` (`schedule.rs`): local scheduled agent tasks with an unattended approver that answers no and
+  lists the questions (NTI-63).
+- `nexus usage` (`usage.rs`): tokens per model and day from saved sessions, optional prices (NTI-20).
+- Docs: feature pages lean-checker, nexus-challenge, nexus-run-code, nexus-schedule, nexus-usage,
+  rea-developer-tool (NTI-16); research pages NTI item 10 Bionic parity map (NTI-15), NTI-24 post-quantum inventory,
+  NTI-25/50 media licences and the diffusers oracle; `docs/commands/nexus.md` sections; plan rows NTI-88..NTI-94.
+- `scripts/research/nti_verification_gate.sh` + `nti_fake_llm.py` (end-to-end gate), `nti67_screenshot_to_code.py`
+  and `tests/fixtures/nti67/pages` (NTI-67 study).
+### Changed
+- `work_loop::run_command` delegates to `run_command_with` (extra environment, output tail cap).
+### Tests
+- `HistoryTest/runs/2026-12-12_215942Z_claude-rust_8967f79` (gate 17/17), `..._215959Z_claude-rust_8967f79`
+  (claude-rust-core lib 432 passed), `..._220051Z_claude-rust_8967f79` (real Lean gate),
+  `..._220105Z_runtime_8967f79` (Cogentic 12 passed).
 
 ## 2026-12-12 - Browser agent: relative links, repeat feedback and an answer check (NTI-87)
 ### Changed

@@ -1,0 +1,15 @@
+{
+  "collection": "vercel",
+  "errors": [],
+  "files_seen": 9,
+  "flagged": [],
+  "imported": 9,
+  "kind": "nexus-skills-v1",
+  "resources": 293,
+  "taught": 9,
+  "teach_skipped": [],
+  "tools_requested_by": 0,
+  "unchanged": 0,
+  "upstream": "vercel-labs/agent-skills.git@18e8440",
+  "with_scripts": 1
+}

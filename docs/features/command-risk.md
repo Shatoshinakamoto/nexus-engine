@@ -138,7 +138,7 @@ new advisories to check (2026-12-12).
   git's configured filters and `core.fsmonitor` can run programs (CWE-94), before the person said yes. So
   `git reset --hard`, `checkout .`, `clean -fd` on a clean tree lose nothing but still ask (gstack's guard reads the
   tree and allows them), and since `NTI-85` a checkout of a file that exists asks even when the file has no edits.
-  Reading `.git/index` directly (no git process) could tell clean from dirty; it is not built (row `NTI-88`).
+  Reading `.git/index` directly (no git process) could tell clean from dirty; it is not built (row `NTI-95`).
 - Pattern checks cannot see what a build script does (`npm run clean` may delete anything): the Bypass accepted
   risk in [develop-tab.md](develop-tab.md) still applies.
 - Programs that are not in the families (a custom `./wipe.sh`) are normal. The person's approval and the sandbox
