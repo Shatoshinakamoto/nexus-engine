@@ -5,6 +5,7 @@
 - PC check LRN-PC-6 is now required.
 ### Tests
 - Live on the native runtime with Qwen2.5-Coder-1.5B / 0.5B: [`2026-12-12_124558Z_catdb_5c7a5f0`](../HistoryTest/runs/2026-12-12_124558Z_catdb_5c7a5f0/RUN.md) (56 catdb tests pass; 8/12 and 11/12 stored).
+
 ## 2026-12-12 - Fourth mode XIV quality 21: signed webhooks and sentinel event log
 - **Added** `x-nexus-webhook: <sink>` with operator sinks (`NEXUS_XIV_WEBHOOKS`) and `GET /v1/nexus/layer/events` in the Domain XIV
   quality layer (runtime + nexus-proxy): Ed25519-signed completion events, background delivery with 3 attempts. See
@@ -22,6 +23,7 @@
 - 18 `#[ignore]`d GPU tests for CAP-470, CAP-1638..1702 (step 8) and CAP-13661..13860 minus column 16. They tick only
   after the owner's PC run (FM-PC-XII-3/4/6). Page `docs/features/fourth-mode-gpu-texture-tensor.md`.
 - Evidence (cloud, CPU side): [`HistoryTest/runs/2026-12-12_123841Z_fourth-mode-caps_6ef8e56`](../HistoryTest/runs/2026-12-12_123841Z_fourth-mode-caps_6ef8e56/RUN.md), 89 passed, 18 ignored.
+
 ## 2026-12-12 - LiveCodeBench becomes the main test method (LCB-0..2); TwIL-8B .dbrt parity (TWL-1..3)
 
 ### Added
@@ -43,6 +45,7 @@
 - The NEXUS chat-template renderer does not add TwIL's `<think>\n` generation prefix, so TwIL answers without
   thinking. Vendor scores were measured with thinking on; fix before any TwIL LiveCodeBench comparison (TWL-4b in
   the nexus-database NXDB plan).
+
 ## 2026-12-12 - Fourth mode Domain VI: zero-knowledge verifier receipts, novelty meter (33 ids)
 ### Added
 - `nexus-mesh` feature `zk`: `zkreceipt.rs`, CAP-225 zero-knowledge proof of verifier execution. A submitter proves
@@ -58,6 +61,7 @@
 ### Tests
 - [`2026-12-12_123749Z_fourth-mode-caps_05559b8`](../HistoryTest/runs/2026-12-12_123749Z_fourth-mode-caps_05559b8/RUN.md): 117/117 deep-grid tests, 1/1 zk test. FM-V 14,937 -> 14,970;
   Domain VI 1,011 -> 1,044 / 1,117.
+
 ## 2026-12-12 - Fourth mode XIV quality 10: pre-egress scrubbing of API answers
 - **Added** `x-nexus-scrub: 1` / `NEXUS_XIV_SCRUB_ALWAYS=1` in the Domain XIV quality layer (runtime + nexus-proxy): answers pass the mesh
   airlock scrubber before signing, caching or sending; fail closed on non-text or residue. See
@@ -69,6 +73,7 @@
   `NEXUS_XIV_HOOKS`, `NEXUS_XIV_HOOKS_ALWAYS`; runtime and nexus-proxy). Proxy layer tests also cover quality 20 (Merkle ETag).
   See [feature page](features/fourth-mode-domain-xiv-quality-layer.md#quality-22-webassembly-policy-pre-hooks-and-post-hooks-2026-12-12).
   Run [`2026-12-12_123541Z_fourth-mode-caps_a0a3f10`](../HistoryTest/runs/2026-12-12_123541Z_fourth-mode-caps_a0a3f10/RUN.md): runtime 12/12 + proxy 11/11, +87 CAP ids, FM-V 14,862 / 16,860.
+
 ## 2026-12-12 - Fourth mode Domains I-II deep-grid column 16 (GPU co-execution, PC pass)
 ### Added
 - 10 `#[ignore]`d tests (80 ids, CAP-1877+25n and 2877+25n) on the shared GPU ingestor; they run on the PC (FM-PC-33).
@@ -120,11 +125,13 @@
 
 ### Evidence
 - `HistoryTest/runs/2026-12-12_122644Z_drive-safeguards_b5926e8` (cloud: nexus-ollama lib 171 pass, runtime compiles).
+
 ## 2026-12-12 - Fourth mode XIV quality 20: Merkle ETag and differential page answers
 - **Added** opt-in `x-nexus-delta: 1` in the Domain XIV quality layer (`crates/nexus-runtime/src/xiv_layer.rs`, shared by
   nexus-proxy): 4 KiB page Merkle root as `etag`, `if-none-match` 304, and `x-nexus-delta-base` differential answers holding only
   changed pages. Tested on every non-streaming grid endpoint by `xiv_layer_merkle_etag_every_endpoint`
   ([feature page](features/fourth-mode-domain-xiv-quality-layer.md#quality-20-merkle-etag-and-differential-page-answers-2026-12-12)). Run [`2026-12-12_122446Z_fourth-mode-caps_e3f10ef`](../HistoryTest/runs/2026-12-12_122446Z_fourth-mode-caps_e3f10ef/RUN.md): runtime 11/11 + proxy 9/9, +63 CAP ids.
+
 ## 2026-12-12 - Fourth mode grid topic 11: WebGPU storage-buffer page mapping (GPU, opt-in)
 ### Added
 - `fourth_mode_webgpu_paging.rs`: GPU page pool with host-visible uploads, a page-table gather kernel, lazy paging and
@@ -169,6 +176,7 @@
   OWNER; the PC items are indexed in the single PC pass page. Census: partial rows 95 -> 21, unchecked boxes +74.
   GPU rows (`MDC-4`..`MDC-19`, `DRV-14`), fourth-mode ids and `UNX-RUN-09` / `UNX-RUN-21` are untouched on purpose.
 - **Fixed** three pages the master link check reported as unlinked (MDC-17, MDC-18, EMB-18b study).
+
 ## 2026-12-12 - EMB-18b file journal with exact undo; saga approval fix
 ### Added
 - `nexus-embodb` `saga_fs.rs`: a journal that performs file, folder, move, delete and JSON-key actions and undoes
@@ -180,6 +188,7 @@
 - MCP `saga_record` refuses `approved_by_person: true` from a model (`approval_not_from_model`).
 ### Tests
 - [`2026-12-12_121206Z_embodb_673435f`](../HistoryTest/runs/2026-12-12_121206Z_embodb_673435f/RUN.md) 73/73; bench [`2026-12-12_121247Z_embodb-study_673435f`](../HistoryTest/runs/2026-12-12_121247Z_embodb-study_673435f/RUN.md).
+
 ## 2026-12-12 - Native tools and integrations plan (NTI-0..NTI-30, docs + link checker)
 
 - **Added** [`roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md`](roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md): build natively /
@@ -490,6 +499,7 @@
 - `slice-run.json` and write reports showed `storage.config.auto_throttle` with `enabled: true` and every level `0`.
   `0` means "use the default", and the throttle always used the defaults (80/50 %, 300 s, 120 s, 30 s); only the echo
   was raw. Reports now show the values in force (`AutoThrottleConfig::resolved`). Evidence: `HistoryTest/runs/2026-12-09_065403Z_drive-safeguards_565e6d2`.
+
 ## 2026-12-09 - Fourth mode Domain XIV batch 10: audit hash-chain in NexusStore, quality 24 (CAP ids 815 / 2,116 verified)
 ### Added
 - `nexus-store` `audit_chain.rs`: append-only `nx_audit_chain` table in NexusStore; each row carries HMAC-SHA256(key, seq, time, tenant, method, path, status,
@@ -732,6 +742,7 @@
   `toolShareStart`, `toolShareStop`, `toolShareDecide`.
 - `scripts/p2p-desktop-gateway-e2e.py` now also starts a share on the real gateway (TLS, pasted CA) and stops it (25 checks).
   PC check 17 (NR-21a). Runs `HistoryTest/runs/2026-12-08_204305Z_tool-share_f4441f6`, `..._204506Z_...`, `..._204620Z_...`.
+
 ## 2026-12-08 — Mirage vision: native Rust engine + official Cactus engine side by side
 
 ### Added
@@ -781,6 +792,7 @@
 - `scripts/sync-p2p-core.py` also copies `deploy/nexus/parity-pass-list.json` and rewrites PEM private-key headers
   in copied tests (T2-F20-03). Synced from P2P-AI 7fe9c038.
 - Runs: `HistoryTest/runs/2026-12-08_193928Z_p2p-gateway-admin_4c6aaac`, `..._194205Z_...`, `..._194225Z_...`, `..._194233Z_...`, `..._194345Z_...`, `..._194350Z_...` (e2e 19/19).
+
 ## 2026-12-08 — RCR / MPI / MPX leftover rows reviewed and measured
 
 ### Added
@@ -804,6 +816,7 @@
   like the valid `job_id`/`task_id`/`action`/`op` it already had, so every route's path is checked again. Test-only
   change; no product code or security control changed (the refusal stays tested in `tests/firing.test.ts`).
   Suite 416 pass / 0 fail / 3 skipped, run `HistoryTest/runs/2026-12-08_190006Z_claude-ui_7d1467a`.
+
 ## 2026-12-08 - Native Q5_K kernel (NFL-2 follow-up)
 
 ### Added
@@ -836,6 +849,7 @@
   the composite writer leaves unused legacy segments as (0, 0). That pair now means "absent"; other bad extents are
   still refused. Existing files need no migration. Test `crates/nexus-ollama/tests/nxm_v21_universal_open.rs`;
   run `HistoryTest/runs/2026-12-08_110000Z_nxm-v21-reader_fa2ceb9`.
+
 ## 2026-12-08 - Fourth mode Domain XIV batch 3: three more grid routes (CAP ids 492 / 2,116 verified)
 ### Added
 - `POST /v1/nexus/slices/resize-inflight` (change `M` of a running sweep at a step boundary, coverage kept),
@@ -844,6 +858,7 @@
   management-gated and bounded. Each joins the quality-layer loop (21 more grid cells verified). Own tests:
   `xiv_grid4_*` in `fourth_mode_cap_contracts.rs`. Run `HistoryTest/runs/2026-12-08_105703Z_fourth-mode-caps_89b36ce`.
 - Still not routes: slices/pin (needs real memory pinning), harvest/multi-teacher, convert/export-legacy, convert/linearize-ssm, mesh consult/tombstone, db and airlock/artifacts/mcp routes.
+
 ## 2026-12-08 - PC pass batch 2b: test isolation and LAN discovery on Windows
 - Fixed: `fit_route_http` picks its fixture by exact name, not the first ambient model containing "tiny" (real PCs list the owner's own models).
 - Fixed: the two arbiter engine-load tests stop with a printed reason when the host's RAM estimate is smaller than the model file (Windows PC: 17,664 B vs 167,168 B), since their ceiling cannot be sized from the estimate there. The pre-load check (file size) and reservation (engine estimate) are unchanged.
@@ -863,6 +878,7 @@
   1 MiB body cap, offline switch honoured, 404 `swarm_off` without a runtime upstream.
 - `tests/real/runtime/swarm_chat_e2e.sh` runs three more checks through the proxy when `nexus-proxy` is built.
   Run `HistoryTest/runs/2026-12-08_112000Z_nxllm-n4-proxy-swarm_85867d8`: 10/10.
+
 ## 2026-12-08 - PC pass batch 2: clean-clone build, stale conformance test, Windows hash/LF
 - Fixed: `crates/nexus-p2p-core/tests/data/test-ca.pem` (public throwaway test CA, no key) was hidden by `*.pem` in .gitignore so clean clones could not compile the tests; a narrow exception now tracks it (hash matches UPSTREAM.json).
 - Fixed: `runtime_integration` conformance test still expected "not implemented" for response_format after UNX-RUN-05 mapped it; it now checks the json_schema text, like the unit test.
@@ -877,6 +893,7 @@
 
 ### Changed
 - `scripts/verify-qa09-mechanism-matrix.py` refuses an M cell whose evidence is "pending" or names no run folder.
+
 ## 2026-12-08 - Windows-safe fourth-mode tests (PC pass batch 1)
 - Fixed: CAP-388 gate test inserted its probe above the wrong entry (no title line in SECURITY-LOG); sentinel event paths now always use "/" (CAP-412/547 on Windows); CAP-026/033/036 tests close mappings, flush with write access and only assert smaps accounting on Linux; CAP-508 runs on a 64 MiB thread; CAP-503 uses a fresh scratch target dir; CAP-308 closes the SQLite ledger before deleting its directory.
 - Changed: CAP-410, CAP-421, CAP-427 and the sleep-cycle grid tests are `cfg(unix)` (seccomp child, madvise page release, RAPL sysfs names with ":"), assertions unchanged.
@@ -915,6 +932,7 @@
 ### Changed
 - Control and upscaler parts are now refused by name on a real render (`part-role-not-served:`) instead of being
   planned and ignored; adapter file refusals answer 400.
+
 ## 2026-12-08 - Windows build fixes
 
 ### Fixed
@@ -981,6 +999,7 @@
 
 ### Changed
 - `nexus-runtime` depends on the workspace crate `nexus-packer`.
+
 ## 2026-12-08 - Federated virtual tables and Arrow/DuckDB analytics (CAP-255, CAP-263)
 
 ### Added
@@ -1036,6 +1055,7 @@
 ### Changed
 - `crates/nexus-proxy/src/server.rs`: mount the opt-in ARTEX service under `/v1/nexus/artex`.
 - Feature page and ARTEX plan (ARX-5 done; ARX-7 moved to the PC pass).
+
 ## 2026-12-08 - Clean-room gated pentest orchestrator + ARTEX installer (ARX-8/9)
 
 ### Added
@@ -1114,6 +1134,7 @@
   0.55 → 0.70; one file per category makes routed SQLite search 12x faster).
 - `docs/reports/20261208-project-overview-remaining.md`: plain-language overview of what remains.
 - PC checks DBA-PC-1..2 in `docs/qa/single-pc-pass-2026-12.md`.
+
 ## 2026-12-08 - Realtime voice channel (UNX-RUN-11)
 
 ### Added
@@ -1156,11 +1177,13 @@
 
 ### Changed
 - `cap527` fork-latency check takes the best of three medians (one noisy cloud sample failed a run).
+
 ## 2026-12-08 - Video input for vision models (UNX-RUN-17)
 
 ### Added
 - `input_video` chat part: animated GIF and Motion-JPEG AVI decoded natively (`crate::video_frames`), frames sampled with the `av.rs` policy and given to the model's native vision encoder with a note of the sample times; report in `nexus_vision.video_parts`. Docs `docs/features/video-input.md`.
 - Dependency `gif =0.14.2` (default features off).
+
 ## 2026-12-08 - Knowledge mesh deep grid columns 2, 12 and 13 (Domain VI)
 
 ### Added
@@ -1207,6 +1230,7 @@
   `firingRecent` / `firingCapture` in claude-ui and claude-rust (parity fixtures regenerated).
 - Tests: `cap114_live_neural_firing_view` (real compiled model) and `claude-ui/tests/firing.test.ts`.
   Page `docs/features/neural-firing-view.md`; PC check FM-PC-III-3.
+
 ## 2026-12-08 - Memory arbiter wired into engine loads (UNX-RUN-25)
 
 ### Added
@@ -1265,6 +1289,7 @@
 - Run `HistoryTest/runs/2026-12-08_050115Z_fourth-mode-caps_723ec82` (verdict pass, 1,515 tests over all 37
   TEST_FILES, real-model and zk files in --release): ticks CAP-358 and CAP-396; with earlier runs every Domain IX-X
   base and extended row is verified (IX 117 / 1,117, X 117 / 1,117). FM-V total 10,664 / 16,860.
+
 ## 2026-12-08 - Native CLIP vision encoder (UNX-RUN-16)
 
 ### Added
@@ -1318,6 +1343,7 @@
 
 ### Changed
 - Twin sync reports "done" only after its commit succeeded.
+
 ## 2026-12-08 - Documents embedded by the native embedder; re-index job (UNX-RUN-14, UNX-RUN-26)
 
 ### Added
@@ -1330,6 +1356,7 @@
 ### Changed
 - Once the runtime's embedder owns the index, `documents/attach` and raw-vector `vector-search` need the index's
   `space_id`; vectors from another space are refused (`embedding-space-mismatch`).
+
 ## 2026-12-08 - Fourth mode III-V profile rows and core closures counted (FM-V 4,090)
 
 ### Added
@@ -1366,6 +1393,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 - **Change 7:** converting a GGUF that has no `general.architecture` key now fails with "architecture unknown"
   instead of treating it as `llama` (`UNX-GAP-17`, `UNX-INV-10`). Detection already reported unknown architectures as
   unknown.
+
 ## 2026-12-08 - Licence registry: MNPL and four ADR-056 flags
 
 ### Added
@@ -1375,6 +1403,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   ([docs/files/unx-license-flag-table.md](files/unx-license-flag-table.md)).
 - `nexus-detect` licence text fingerprint and SPDX row for MNPL, with a detection test case. Evidence:
   [`HistoryTest/runs/2026-12-08_042839Z_licence_c42d48c`](../HistoryTest/runs/2026-12-08_042839Z_licence_c42d48c/RUN.md) (pass).
+
 ## 2026-12-08 - Publish-preview diff inspector in CLI and desktop (CAP-215)
 
 ### Added
@@ -1398,6 +1427,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 ### Changed
 - `scripts/real/sd_reference_compare.py`: `--ref-dtype float64`, `--gelu-tanh none|clip|unet|both` and
   `--also-compare NAME=PNG` for drift studies; the VAE decode runs after freeing the U-Net (float64 fits in 15 GB).
+
 ## 2026-12-08 - Fourth mode Domain VI deep grid (mesh engines) and harness telemetry column
 
 ### Added
@@ -1471,6 +1501,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 - Store write transactions go through `conncell::begin_write` (a nested savepoint inside a transition).
 - The sandbox step budget and an SLA deadline share one composed SQLite progress handler.
 - `docs/features/sqlite-nx.md`: Part 3; the extended-row range is CAP-1246..1322 (was listed as 1286..1362).
+
 ## 2026-12-08 - Idle suspension controller state (fourth mode Domain XI topic 7)
 
 ### Changed
@@ -1512,6 +1543,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   that shrinks the lookahead router horizon/cells and lowers the H_halt exit threshold and ponder budget every
   token (`predict_with_proprio`, `decode_with_proprio`); publishes `proprioception.sample` telemetry. CAP-407 and
   Domain XI topic 4 rows CAP-1558..1630 step 8. Page: `docs/features/proprioception-vector.md`.
+
 ## 2026-12-08 - Fourth mode Domain VI profile rows (mesh x shared qualities) and mesh telemetry
 
 ### Added
@@ -1553,6 +1585,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   emit telemetry when a host installs a sink (no-op otherwise).
 - `nexus-proxy` dev-dependency on `nexus-runtime` (tests only). Root `Cargo.toml` builds wasmi crates at opt-level 3
   in dev profiles.
+
 ## 2026-12-08 - Compressed speech uploads and streaming transcription (UNX-RUN-06, UNX-API-07)
 
 ### Added
@@ -1568,6 +1601,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 ### Evidence
 - `HistoryTest/runs/2026-12-08_033802Z_runtime-audio-formats_0c4433a` (all checks pass).
 - `HistoryTest/runs/2026-12-08_032656Z_runtime-audio-decode-unit_8e2dc83` (unit + route tests pass).
+
 ## 2026-12-08 - Fourth mode shared deep-grid harness and Domains III-V closure engines
 
 ### Added
@@ -1601,6 +1635,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   sample fixtures (c2pa-rs, MIT) and a ReportLab-made PDF fixture.
 - PC checks FM-PC-XII-2 (camera LED / indicator) and FM-PC-XII-3 (CAP-470 not built) in
   `docs/qa/single-pc-pass-2026-12.md`.
+
 ## 2026-12-08 - Fourth mode Domain VI: live private mesh and remaining mesh capabilities
 
 ### Added
@@ -1653,6 +1688,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   - Two new topics: shared trunk and Merkle verification.
 - Grid B: divergence rows CAP-933..937 on the shared `uncertainty.rs`.
 - Page: `docs/features/fourth-mode-hw-primitives.md`. PC checks FM-PC-30..34.
+
 ## 2026-12-08 - Shared live telemetry stream for fourth mode profile rows
 
 ### Added
@@ -1660,6 +1696,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   coverage and epistemic events, 60 Hz per (topic, id) with coalescing, bounded ring and channel. Published by
   cognitive git fork/revert/merge, latent bus exchange and speculative self-draft verify. Domain XI telemetry rows
   CAP-1594..1597, 1599. Page: `docs/features/telemetry-stream.md`.
+
 ## 2026-12-08 - SQLite-NX part 2 (fourth mode Domain VII)
 
 ### Added
@@ -1706,6 +1743,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 ### Evidence
 - `HistoryTest/runs/2026-12-08_030018Z_runtime-json-constraint-unit_a076a90` (16 unit tests pass).
 - `HistoryTest/runs/2026-12-08_031123Z_qa03-conformance_321979b` (15 suites pass).
+
 ## 2026-12-08 - Shared power-budget scaling for fourth mode profile rows
 
 ### Added
@@ -1731,6 +1769,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 - `HistoryTest/runs/2026-12-07_234255Z_qa04-speech-measure_b435a91`: LibriSpeech test-clean WER 8.83% (2,620
   utterances), VITS RTF 0.343; one check fails because 10 transcripts were blocked by the child-safety text filter
   (false positives, see the run notes).
+
 ## 2026-12-08 - Read-only fit route for the IDE
 
 ### Added
@@ -1769,6 +1808,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 ### Evidence
 - `HistoryTest/runs/2026-12-07_234237Z_qa03-conformance_b435a91`: 13 suites pass, 0 fail, 2 declared. Same 19 prompt
   tokens and same greedy output as llama.cpp b13055 on Qwen2.5-Coder-0.5B-Instruct Q8_0.
+
 ## 2026-12-07 - Stagnation escape for tool agents (fourth mode CAP-430)
 
 ### Added
@@ -1791,6 +1831,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   re-deriving pre-execution gate, provenance, SLA, savepoints, canary) for 10 built topics (60 CAP ids).
 - Tests `tests/fourth_mode_xii_xiii_contracts.rs` (56) and `tests/fourth_mode_xii_xiii_profiles.rs` (6), both in the
   FM-V evidence TEST_FILES. FM-V total 907 / 16,860 (run 2026-12-07_233430Z_fourth-mode-caps_77e891f). Page: `docs/features/fourth-mode-world-state-and-software-agents.md`.
+
 ## 2026-12-07 - Matvec shard sweep range raised
 
 ### Changed
@@ -1804,6 +1845,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 - `grid_xi_*` contract tests: six qualities (wire, gate, provenance, SLA, savepoint, canary) on the real state of
   cognitive fork, revert, merge/diff, the latent packet bus and speculative self-drafting (30 rows of
   CAP-1554..1617). Page: `docs/features/fourth-mode-domain-xi-profiles.md`.
+
 ## 2026-12-07 - Fourth mode Domain VIII: MCP-NX tool layer
 
 ### Added
@@ -1852,6 +1894,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   `HistoryTest/runs/2026-12-07_230747Z_catdb_b98b2dd` (14 pass),
   `HistoryTest/runs/2026-12-07_230759Z_runtime-dbrt-catdb_b98b2dd` (18 pass, incl. the 12 existing `dbrt_load` tests),
   `HistoryTest/runs/2026-12-07_230759Z_claude-ui_b98b2dd` (window 375 pass / 1 skipped, shell core + parity pass).
+
 ## 2026-12-07 - Fourth mode CAP-423: RAM ceiling for slice plans
 
 ### Added
@@ -1861,6 +1904,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 ### Changed
 - `POST /v1/nexus/slices/configure` returns the granted plan plus `x-nexus-ram-ceiling`; `POST
   /v1/nexus/sweeps/start` starts the granted plan and returns `ram_ceiling`.
+
 ## 2026-12-07 - Auto settings with reasons (RTM-16)
 
 ### Added
@@ -1892,6 +1936,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 
 ### Evidence
 - [`HistoryTest/runs/2026-12-07_230739Z_runtime_c35dfb5`](../HistoryTest/runs/2026-12-07_230739Z_runtime_c35dfb5/RUN.md) (all trainer tests pass; Qwen3-0.6B and Qwen2.5-0.5B split training equal one node).
+
 ## 2026-12-07 - Fourth mode CAP-421: idle suspension of weight pages
 
 ### Added
@@ -1908,6 +1953,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 ### Changed
 - Chat / completion routes hold the interactive lane (middleware); `/v1/nexus/sweep/run` and `/stream` and
   their parallel shards run in the sweep lane.
+
 ## 2026-12-07 - NNS-10 closed by a decode profile
 
 ### Changed
@@ -1927,6 +1973,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 ### Evidence
 - `HistoryTest/runs/2026-12-07_225346Z_runtime-nns-deepcache-real_50c8359`: on SD 2.1-base, `deep=3` 1.36x at 22.0 dB versus `adaptive=0.1` 1.94x at 25.7 dB; negative,
   `adaptive=0.1` stays the recommendation (plan section 7.23).
+
 ## 2026-12-07 - Develop: note save into new folders (DEV-3), credits on a real repository (DEV-7)
 
 ### Fixed
@@ -1955,6 +2002,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 
 ### Changed
 - All SIMD dispatch sites in `nexus-ternary-kernels` read the trust flag (scalar after a failed probe).
+
 ## 2026-12-07 - 1-bit delta gate lab (RTM-11)
 
 ### Added
@@ -1983,6 +2031,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 ### Evidence
 - `HistoryTest/runs/2026-12-07_224615Z_p2p-node_732daff` (real Go node from P2P-AI 0016d9bb loads the config and runs/stops under the supervisor;
   claude-ui 375/376 with 0 failures, claude-rust-core 356 + parity 13).
+
 ## 2026-12-07 - Fit facts match the engine (RTM-2)
 
 ### Fixed
@@ -1992,6 +2041,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 ### Added
 - `tests/real/runtime/fit_facts_check.py`: compares header-only facts with a real load. 9 of 9 GGUF files exact
   (`HistoryTest/runs/2026-12-07_224417Z_runtime-fitfacts_a53e1e7`).
+
 ## 2026-12-07 - Fourth mode Domains IX-X: compute traps, proof receipts, provenance (94 CAP ids)
 
 ### Added
@@ -2042,6 +2092,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   ranking, and a frozen confirmation plan (hash fixed before runs, fresh paired cards, margin + worst-pair limit;
   any refusal keeps the baseline). Real check `tests/real/runtime/fit_recommend_real.py`: 19 of 21 measurements
   inside the interval on 7 cloud models; all 4 tamper cases kept the baseline (`HistoryTest/runs/2026-12-07_223442Z_runtime-recommend_5eb6b2d`).
+
 ## 2026-12-07 - Fourth mode: multi-agent coordination (CAP-418, CAP-419, CAP-420) and .nxrepro replay (CAP-426)
 
 ### Added
@@ -2052,6 +2103,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   and params, slice ids, checkpoint, Airlock artifacts, output ids) with exact replay; `docs/features/nxrepro-capsule.md`.
 - Contract tests `crates/nexus-store/tests/fourth_mode_coordination_caps.rs` (added to the evidence script's
   TEST_FILES); feature page `docs/features/agent-coordination.md`.
+
 ## 2026-12-07 - P2PG stage worker tests make their TLS keys at run time
 
 ### Changed
@@ -2083,6 +2135,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 
 ### Evidence
 - `HistoryTest/runs/2026-12-07_222806Z_mesh-egress_47c3648`.
+
 ## 2026-12-07 - NEXUS CLI: deb install check (CLI-9) and docs pass (CLI-10)
 
 ### Added
@@ -2127,6 +2180,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 
 ### Evidence
 - [`HistoryTest/runs/2026-12-07_222348Z_swarm_049a478`](../HistoryTest/runs/2026-12-07_222348Z_swarm_049a478/RUN.md) (real Qwen2.5-0.5B split training equals one node; attached suite log 151 passed).
+
 ## 2026-12-07 - Fourth mode: latent thought bus (CAP-543) and per-request SLA contract (CAP-545)
 
 ### Added
@@ -2145,6 +2199,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 ### Fixed
 - `mpx_follow_up` boundary test built its model twice in one folder; the converter now refuses to overwrite, so the
   test failed. It builds once and loads twice.
+
 ## 2026-12-07 - Fourth mode slice swarms, sweeps and grid rows (Domains I-II)
 
 ### Added
@@ -2237,6 +2292,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   `energy_j`, `joules_per_token` (null when not readable) and `matvec_threads`.
 - `NEXUS_ECO=1`: matvec threads at the measured bandwidth knee. `thread_curve.py` accepts `default` and `eco`.
   Evidence: `HistoryTest/runs/2026-12-07_220100Z_runtime-eco_4b9792b`.
+
 ## 2026-12-07 - Fourth mode: cognitive workspace with branchable SQLite and KV anchors (79 CAP ids)
 
 ### Added
@@ -2251,6 +2307,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 
 ### Evidence
 - `HistoryTest/runs/2026-12-07_215434Z_fourth-mode-caps_23d808b` (all passed).
+
 ## 2026-12-07 - Native tool loops per model family (NRT-6) and direct-model identity (NFL-6)
 
 ### Added
@@ -2312,6 +2369,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 ### Added
 - `crates/nexus-runtime/examples/tensor_dedup.rs`: SHA-256 per tensor across GGUF files; cloud catalog 3.0 % identical
   (`HistoryTest/runs/2026-12-07_214541Z_runtime-dedup_a9de22c`), below the 5 % bar, so no loader change. Docs: `commands/tensor-dedup.md`.
+
 ## 2026-12-07 - OGEC-14 quick-preview images in Studio; OGEC PC pass; video tests without ffmpeg
 
 ### Added
@@ -2377,6 +2435,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 
 ### Evidence
 - [`HistoryTest/runs/2026-12-07_213412Z_swarm_84b9f77`](../HistoryTest/runs/2026-12-07_213412Z_swarm_84b9f77/RUN.md) (72 passed).
+
 ## 2026-12-07 - Fourth mode: CAP-441 image dimensions, CAP-323 arithmetic check (76 CAP ids)
 
 ### Added
@@ -2396,6 +2455,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 - `docs/files/fit-cards.md`, `docs/files/fit-card-v1.schema.json`, fixtures `tests/fixtures/fit_cards/`.
 
 ## 2026-12-07 - Block-sparse Q8_0 kernel bit-identical on ARM; NNS-5 trained predictor (opt-in, negative)
+
 ## 2026-12-07 - Fourth mode: CAP-028 segment encryption, CAP-541 artifact slices, cognitive git integrity (74 CAP ids)
 
 ### Added
@@ -2435,6 +2495,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   `HistoryTest/runs/2026-12-07_212151Z_claude-rust_772f8d4`; cloud benchmark `HistoryTest/runs/2026-12-07_220325Z_runtime-sweep-bench_772f8d4` (no extra beat the
   baseline on Qwen2.5 1.5B, so none is a default; two-hop bridge-fact stops recorded as SWP-R10).
   `HistoryTest/runs/2026-12-07_212151Z_claude-rust_772f8d4`; the cloud benchmark run follows in the next commit.
+
 ## 2026-12-07 - JPEG pictures for vision models (NRT-1)
 
 ### Added
@@ -2469,6 +2530,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 
 ### Evidence
 - [`HistoryTest/runs/2026-12-07_212410Z_swarm_de73b27`](../HistoryTest/runs/2026-12-07_212410Z_swarm_de73b27/RUN.md) (23 passed, real Qwen3-0.6B included).
+
 ## 2026-12-07 - Matvec thread cap from detected cores (MDC-2)
 
 ### Changed
@@ -2478,6 +2540,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 ### Added
 - `tests/real/runtime/thread_curve.py`: decode/prefill speed and token equality per thread count.
   Cloud curve: `HistoryTest/runs/2026-12-07_211926Z_runtime-threads_4d154e7`.
+
 ## 2026-12-07 - `nexus` sessions, live typing and auto model pick (CLI-8, CLI-4, CLI-7)
 
 ### Added
@@ -2503,6 +2566,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 
 ### Evidence
 - [`HistoryTest/runs/2026-12-07_211038Z_swarm_d4791e0`](../HistoryTest/runs/2026-12-07_211038Z_swarm_d4791e0/RUN.md) (end to end, 7 of 7 checks), [`HistoryTest/runs/2026-12-07_211204Z_swarm_d4791e0`](../HistoryTest/runs/2026-12-07_211204Z_swarm_d4791e0/RUN.md) (123 passed).
+
 ## 2026-12-07 - Fourth mode capability verification (FM-V): 72 CAP ids verified, defects fixed
 
 ### Added
@@ -2534,6 +2598,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 
 ### Fixed
 - `fast_kernels.rs` tests are gated to x86_64 so `cargo test` builds on aarch64 (reported by the latency thread).
+
 ## 2026-12-07 - Block-sparse Q8_0 kernel bit-identical on ARM; NNS-5 trained predictor (opt-in, being measured)
 
 ### Fixed
@@ -2552,6 +2617,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 - `HistoryTest/runs/2026-12-07_213324Z_runtime-nns-tpred-real_5f10da1`: `tpred` on Qwen2.5 0.5B is negative (recall 0.62-0.65 of the top half, ppl 21.2 at
   keep 0.75 versus 19.2 dense) and every sparse FFN mode (`pred`, `sffn`, `tpred`) is now slower than dense decode
   (23 ms/token). Plan section 7.22.
+
 ## 2026-12-07 - ARM attention twin (LAT-15), two-request server check (LAT-12), LAT-13 closed
 
 ### Added
@@ -2582,6 +2648,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 
 ### Evidence
 - `HistoryTest/runs/2026-12-07_210050Z_drive-safeguards_d4791e0` (cloud, 42 tests pass, archive verify OK).
+
 ## 2026-12-07 - Network training: relay exchange lab, proof-of-work on swarm adverts (NT-08, NT-10)
 
 ### Added
@@ -2596,6 +2663,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 
 ### Evidence
 - `HistoryTest/runs/2026-12-07_205931Z_nt08-nt10-relay-pow_d4791e0` (nexus-swarm 76 unit tests and labs, network-training labs, swarm routes: all passed).
+
 ## 2026-12-07 - Native K-quant and BF16 kernels, opt-in (NFL-2)
 
 ### Added
@@ -2621,6 +2689,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 ### Evidence
 - [`2026-12-07_205418Z_claude-rust_4614edb`](../HistoryTest/runs/2026-12-07_205418Z_claude-rust_4614edb/RUN.md) (core 341, parity 13),
   [`2026-12-07_205522Z_claude-ui_4614edb`](../HistoryTest/runs/2026-12-07_205522Z_claude-ui_4614edb/RUN.md) (UI 357/357).
+
 ## 2026-12-07 - `nexus` command sandbox (CLI-3)
 
 ### Added
@@ -2628,6 +2697,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   on macOS, reusing the local-connector sandbox (`mcp_stdio::spawn_argv`; the project's `.git` is read-only). On
   Windows they run in a capped Job Object (`work_loop::run_command`). Test: `agent_cli` jail test, which checks that
   writes outside the folder, writes into `.git` and network access all fail.
+
 ## 2026-12-07 - Native runtime: Gemma 4 26B layer batches (NRT-4); adapter export closed (NRT-11)
 
 ### Added
@@ -2643,6 +2713,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 - `docs/architecture/network-training-design.md` 17.2: real-adapter compression sizes (bf16 + shuffle best; XOR round
   delta not smaller two steps apart).
 - `docs/roadmap/NATIVE-RUNTIME-PLAN.md`: `NRT-4` part done (what is built), `NRT-11` done, PC check 5 (26B prefill speed).
+
 ## 2026-12-07 - P2P core shared with P2P-AI, dependency advisories, Windows hard-link rule
 
 ### Added
@@ -2719,6 +2790,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 - `work_loop::Model::chat_turns`: real multi-turn chat (HttpModel sends the turns; the default folds them).
   `work_loop::run_check` is now public.
 - `scripts/real/fetch_models.py`: pinned `qwen2.5-coder-7b-instruct-gguf` (Apache-2.0, large) for the real run.
+
 ## 2026-12-07 - Swarm grants: opt-in head-only runs (P2P-AI ADR-039 M6 option B)
 
 ### Added
@@ -2803,6 +2875,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   `HistoryTest/runs/2026-12-07_105216Z_runtime-swarm-grants_1c6b40b` (runtime lib swarm, 8 passed),
   `HistoryTest/runs/2026-12-07_105241Z_runtime-swarm-grants-lab_1c6b40b` (p2p profile routes + two-node lab with a
   grant: the head dialed only the grant's stage member 4 of 4 times with exact tokens; an outsider was refused; 12 passed).
+
 ## 2026-12-07 - Develop work loop: delta repair and receipt replay (DEV-10 arena rows)
 
 ### Added
@@ -2819,6 +2892,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 
 ### Evidence
 - [`2026-12-07_095145Z_work-loop_43bc1e0`](../HistoryTest/runs/2026-12-07_095145Z_work-loop_43bc1e0/RUN.md) (scripted e2e 11/11). Real model: [`2026-12-07_114619Z_dev10-delta-repair_c0f3a95`](../HistoryTest/runs/2026-12-07_114619Z_dev10-delta-repair_c0f3a95/RUN.md) (partial): Qwen2.5-Coder 1.5B wiped the 30 KB module with a 15-byte whole file 2/2, so c0f3a958 refuses whole rewrites of files shown only as outline; with that the file was kept but the model still wrote no EDIT block. Guard e2e: [`2026-12-07_111511Z_work-loop_c0f3a95`](../HistoryTest/runs/2026-12-07_111511Z_work-loop_c0f3a95/RUN.md) (12/12).
+
 ## 2026-12-07 - slice-run re-reads ranges whose sweeps disagree (DRV-16)
 
 ### Added
@@ -2828,6 +2902,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   `determinism_transient`. The run still fails its determinism check.
 - HistoryTest run `2026-12-07_065000Z_drive-safeguards_a87466f`: the owner-PC 4-worker run with per-worker handles
   (4 of 363 wrong reads, file fine).
+
 ## 2026-12-07 - PC pass: desktop on the native runtime and sweep modes on real documents
 
 ### Added
@@ -2879,6 +2954,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 ### Evidence
 - [`2026-12-07_093514Z_dev10-project-map_8884b84`](../HistoryTest/runs/2026-12-07_093514Z_dev10-project-map_8884b84/RUN.md) (partial),
   [`2026-12-07_093520Z_work-loop_8884b84`](../HistoryTest/runs/2026-12-07_093520Z_work-loop_8884b84/RUN.md).
+
 ## 2026-12-07 - Faster ternary matvec, same bits (LC-29)
 
 ### Changed
@@ -2922,6 +2998,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 
 ### Evidence
 - `HistoryTest/runs/2026-12-07_080657Z_nt17-receipt-media_20168fe` (unit + CLI tests).
+
 ## 2026-12-07 - Desktop chat loads its model while you type (LC-43)
 
 ### Added
@@ -2972,6 +3049,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 
 ### Evidence
 - [`HistoryTest/runs/2026-12-07_082451Z_swarm_3c96576`](../HistoryTest/runs/2026-12-07_082451Z_swarm_3c96576/RUN.md) (116 passed, real Qwen3-0.6B included).
+
 ## 2026-12-07 - DIAG-6 design and DIAG-7 rule (docs only)
 
 ### Added
@@ -2990,6 +3068,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   and on the Drive health card with what to do.
 - `nexus-ollama integrity-check --ledger F [--max-age-days N] FILES...`.
 - Evidence: `HistoryTest/runs/2026-12-07_083114Z_drive-safeguards_956790c` (first attempt `2026-12-07_082845Z_drive-safeguards_956790c` failed on a hard-coded count, fixed).
+
 ## 2026-12-07 - Runtime: chat turns reuse the earlier turns' work (LC-40)
 
 ### Changed
@@ -3050,6 +3129,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 
 ### Evidence
 - [`HistoryTest/runs/2026-12-07_080717Z_swarm_0b9d1c2`](../HistoryTest/runs/2026-12-07_080717Z_swarm_0b9d1c2/RUN.md).
+
 ## 2026-12-07 - DRV-11: drive-health card on Runtime › Safeguards
 
 ### Added
@@ -3060,6 +3140,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 - Runtime `GET /v1/nexus/storage/reports` (`crates/nexus-runtime/src/storage_reports.rs`, management read); slice run
   and slice fuse tasks remember their drive reports in memory.
 - Evidence: `HistoryTest/runs/2026-12-07_080503Z_claude-ui_082076f`.
+
 ## 2026-12-07 - Settings sharing extras: QR codes, dictionary v2, home network lookup
 
 ### Added
@@ -3078,6 +3159,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 ### Evidence
 - `HistoryTest/runs/2026-12-07_073600Z_settings-qr-scan_30f9538`, `2026-12-07_074626Z_settings-dict-v2-bench_0a06c74`,
   `2026-12-07_075534Z_settings-lan_c03aaf6` (6/6), `2026-12-07_075539Z_settings-share-e2e_c03aaf6` (24/24).
+
 ## 2026-12-07 - Gemma 4 E2B/E4B prompts read in batches; Q4_0 multi-input kernel
 
 ### Changed
@@ -3102,6 +3184,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   and the OS commit limit; a copy that would page or fail (the 30B `os error 1455` case) is skipped and the plain path
   runs with the same output. `MemSample.commit_avail` (Windows `ullAvailPageFile`, Linux `MemAvailable + SwapFree`).
 - Evidence: `HistoryTest/runs/2026-12-07_075359Z_drive-safeguards_9f0ba74` (1,122 passed).
+
 ## 2026-12-07 - AR-20: prefix flights for cold bursts of the same prompt
 
 ### Added
@@ -3119,6 +3202,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   `HistoryTest/runs/2026-12-07_074000Z_runtime-prefix-instrumentation_bb30674`,
   `HistoryTest/runs/2026-12-07_075000Z_runtime-prefix-flights_e2383b9`,
   `HistoryTest/runs/2026-12-07_075221Z_runtime-prefix-flights_e2383b9` (65 passed, 0 failed).
+
 ## 2026-12-07 - Optional extras: after-commit re-audits, .gitignore for audit reports, quieter docs check (QAH-15..17, DOC-14/15)
 
 ### Added
@@ -3137,6 +3221,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   [`2026-12-07_074008Z_claude-ui_c8e809d`](../HistoryTest/runs/2026-12-07_074008Z_claude-ui_c8e809d/RUN.md),
   [`2026-12-07_074039Z_claude-ui-develop-preview_c8e809d`](../HistoryTest/runs/2026-12-07_074039Z_claude-ui-develop-preview_c8e809d/RUN.md) (10/10),
   [`2026-12-07_075139Z_quality-ai-review-model_c8e809d`](../HistoryTest/runs/2026-12-07_075139Z_quality-ai-review-model_c8e809d/RUN.md) (QAH-17 real model).
+
 ## 2026-12-07 - Coordinator workflows: background thread runner (CWF-14)
 
 ### Added
@@ -3150,6 +3235,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 ### Evidence
 - [`2026-12-07_074446Z_coord-runner_f776a54`](../HistoryTest/runs/2026-12-07_074446Z_coord-runner_f776a54/RUN.md) pass;
   [`2026-12-07_074455Z_coord-runner-real_f776a54`](../HistoryTest/runs/2026-12-07_074455Z_coord-runner-real_f776a54/RUN.md) partial (small models).
+
 ## 2026-12-07 - DIAG-5: Runtime › Diagnostics tab
 
 ### Added
@@ -3158,6 +3244,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   Delete all. New bridge actions `diagnosticsGet`, `diagnosticsExport`, `diagnosticsDelete` (sensitive, native
   confirm) in claude-ui and the desktop core; parity fixtures regenerated; honest browser preview.
 - Evidence: `HistoryTest/runs/2026-12-07_074609Z_claude-ui_bb6e3b9` (343 UI tests, desktop core 333).
+
 ## 2026-12-07 - Passive training: steps-per-round cap
 
 ### Added
@@ -3171,6 +3258,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 
 ### Evidence
 - `HistoryTest/runs/2026-12-07_073931Z_passive-max-steps_5ecfc13`.
+
 ## 2026-12-07 - Swarm: chat messages and seeded sampling on split models (SWM-11 part 4)
 
 ### Added
@@ -3230,6 +3318,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   at a time at or above the limit; the report gains `drive_health` and `drive-hot` events. CLI `slice-run
   --drive-health [--drive-hot-c N]`; new Safeguards switch `storage_drive_health` (off; registry now 22 entries).
 - Evidence: `HistoryTest/runs/2026-12-07_072332Z_drive-safeguards_ed7bb10` (1,099 passed).
+
 ## 2026-12-07 - Swarm: batched compute inside inference stages (SWM-11 part 3)
 
 ### Changed
@@ -3272,6 +3361,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 - `NexusFile::tensor_file_bytes` returns the mapped bytes only; NNS-9 page release and the Q2A sidecar builder use it, so
   RAM copies are never advised away.
 - Evidence: `HistoryTest/runs/2026-12-07_071150Z_drive-safeguards_2c71a1f` (1,105 passed).
+
 ## 2026-12-07 - Model-written project overview (DOC-12) and AI review on a real model (QAH-13)
 
 ### Added
@@ -3287,6 +3377,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   security review [`2026-12-07_070850Z_quality-ai-review-model_01fb43b`](../HistoryTest/runs/2026-12-07_070850Z_quality-ai-review-model_01fb43b/RUN.md).
 - Tests: [`2026-12-07_070215Z_claude-rust-docs-kit_01fb43b`](../HistoryTest/runs/2026-12-07_070215Z_claude-rust-docs-kit_01fb43b/RUN.md),
   [`2026-12-07_070219Z_claude-ui_01fb43b`](../HistoryTest/runs/2026-12-07_070219Z_claude-ui_01fb43b/RUN.md).
+
 ## 2026-12-07 - Swarm: shared `.nxn` profiles (SWM-17 part 1)
 
 ### Added
@@ -3300,6 +3391,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 
 ### Evidence
 - [`HistoryTest/runs/2026-12-07_070607Z_swarm_8827081`](../HistoryTest/runs/2026-12-07_070607Z_swarm_8827081/RUN.md).
+
 ## 2026-12-07 - NT-12 research complete: verifiable training by replay
 
 ### Added
@@ -3317,6 +3409,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   with `NEXUS_ORDERED_READER=1` (`NEXUS_ORDERED_READER_MAX_MIBS=N` caps it) or `NexusEngine::enable_ordered_reader`.
   When on, it replaces the many-thread `NEXUS_EXPERT_PREFETCH`. Counters: `NexusEngine::ordered_reader_stats()`.
 - Evidence: `HistoryTest/runs/2026-12-07_070305Z_drive-safeguards_f0504e3` (15 passed). Speed on a 671B model is checked in the later full PC pass.
+
 ## 2026-12-07 - Coordinator workflows: desktop wake into running answers (CWF-8)
 
 ### Added
@@ -3326,6 +3419,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 - `crates/nexus-runtime/tests/coord_wake_real.rs` (`NEXUS_REAL_WAKE_MODELS`): a counting model gets a "your turn"
   message mid-answer. Qwen2.5 0.5B changed course as a user turn; as an MPX-3 context update it ended empty, so the
   desktop uses the user turn. Evidence `HistoryTest/runs/2026-12-07_065848Z_coord-wake-real_f5e5140`, `HistoryTest/runs/2026-12-07_065924Z_claude-rust-coord-e2e_f5e5140` (unit, e2e 20/20, UI 330 passed).
+
 ## 2026-12-07 - Patch-level reuse inside the vision encoder (NNS-11, opt-in, negative)
 
 ### Added
@@ -3452,6 +3546,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - [`071159Z`](../HistoryTest/runs/2026-12-07_071159Z_runtime-spec_3c8c7fb/RUN.md): SmolLM2 1.28-1.36x, matching or beating the best fixed k; same tokens. [`065857Z`](../HistoryTest/runs/2026-12-07_065857Z_runtime-spec_d6352ea/RUN.md): first version stuck at zero drafts (fixed).
+
 ## 2026-12-07 - Fuzz target for `.nxn` profile files (NNS-6)
 
 ### Added
@@ -3481,6 +3576,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - [`062920Z`](../HistoryTest/runs/2026-12-07_062920Z_runtime-spec_763d3c7/RUN.md), [`063944Z`](../HistoryTest/runs/2026-12-07_063944Z_runtime-spec_7ad7a61/RUN.md): same tokens everywhere; prompt lookup 1.04-1.36x and never slower; early exit 0.19-0.22x (stays off). No default changed.
+
 ## 2026-12-07 - Swarm: inference stages across peers (SWM-11)
 
 ### Added
@@ -3490,6 +3586,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - [`HistoryTest/runs/2026-12-07_064044Z_swarm_f203b5c`](../HistoryTest/runs/2026-12-07_064044Z_swarm_f203b5c/RUN.md): 108 passed, 0 failed; Qwen3-0.6B split 14/28 across two nodes gives the local tokens (0.78 s vs 0.64 s for 12 tokens on loopback).
+
 ## 2026-12-07 - Quality hub round 2: SARIF findings, scheduled re-audits, Develop Work hub (QAH-9, QAH-10, QAH-12)
 
 ### Added
@@ -3502,6 +3599,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - Real scanners: [`2026-12-07_063152Z_audit-kit-real-sarif_5cc6059`](../HistoryTest/runs/2026-12-07_063152Z_audit-kit-real-sarif_5cc6059/RUN.md) (gitleaks 1, bandit 4, semgrep 2 findings; CWE-798/78/502/259). Rust [`2026-12-07_063015Z_claude-rust-audit-kit_ae0614f`](../HistoryTest/runs/2026-12-07_063015Z_claude-rust-audit-kit_ae0614f/RUN.md); UI [`2026-12-07_063041Z_claude-ui_ae0614f`](../HistoryTest/runs/2026-12-07_063041Z_claude-ui_ae0614f/RUN.md); click-through 37/37 [`2026-12-07_063054Z_claude-ui-develop-preview_ae0614f`](../HistoryTest/runs/2026-12-07_063054Z_claude-ui-develop-preview_ae0614f/RUN.md).
+
 ## 2026-12-07 - AR-12 measured (not built); AR-04 marked done
 
 ### Added
@@ -3520,6 +3618,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - `HistoryTest/runs/2026-12-07_062810Z_ar12-dispatch_50a51ca`, `2026-12-07_063209Z_shared-prefix-tiles_4d659af`.
+
 ## 2026-12-07 - Gemma 4 chat prompt follows the model's own template
 
 ### Fixed
@@ -3560,6 +3659,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - Core suite with the folding test: [`2026-12-07_051849Z_claude-rust-docs-kit_514d698`](../HistoryTest/runs/2026-12-07_051849Z_claude-rust-docs-kit_514d698/RUN.md)
+
 ## 2026-12-07 - Settings › Backup: export section switches show their names
 
 ### Fixed
@@ -3606,6 +3706,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Evidence
 - Preview click-through 17/17: [`2026-12-07_051356Z_claude-ui-develop-preview_9f8d6d6`](../HistoryTest/runs/2026-12-07_051356Z_claude-ui-develop-preview_9f8d6d6/RUN.md); UI suite 320 passed:
   [`2026-12-07_051407Z_claude-ui_9f8d6d6`](../HistoryTest/runs/2026-12-07_051407Z_claude-ui_9f8d6d6/RUN.md); core suite 277 passed: [`2026-12-07_051420Z_claude-rust_9f8d6d6`](../HistoryTest/runs/2026-12-07_051420Z_claude-rust_9f8d6d6/RUN.md).
+
 ## 2026-12-07 - Learn from another project's memory (CWF-13)
 
 ### Added
@@ -3643,6 +3744,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `scripts/sync_project_memory.py` (refresh + `check`) and `scripts/test_sync_project_memory.py` (7 security tests);
   the same two files are in all six project repositories. Evidence: [`HistoryTest/runs/2026-12-07_043751Z_project-memory_cc2357f`](../HistoryTest/runs/2026-12-07_043751Z_project-memory_cc2357f/RUN.md).
 - Docs: [`features/project-memory-snapshot.md`](features/project-memory-snapshot.md), [`commands/sync-project-memory.md`](commands/sync-project-memory.md).
+
 ## 2026-12-07 - Coordinator panel in Develop (CWF-9)
 
 ### Added
@@ -3662,6 +3764,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - [`HistoryTest/runs/2026-12-07_033510Z_nt12-diloco_1524579`](../HistoryTest/runs/2026-12-07_033510Z_nt12-diloco_1524579/RUN.md)
+
 ## 2026-12-07 - Coordinator workflows (CWF-0..7)
 
 ### Added
@@ -3694,6 +3797,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Evidence
 - [`2026-12-07_040226Z_runtime-ogec_90d925d`](../HistoryTest/runs/2026-12-07_040226Z_runtime-ogec_90d925d/RUN.md): trail score 14.8 dB (0.5) -> 16.8 (0.3) -> 17.6 (0.2); 384 px boxes 17.2 dB at twice the work.
 - [`2026-12-07_040242Z_runtime-ogec_90d925d`](../HistoryTest/runs/2026-12-07_040242Z_runtime-ogec_90d925d/RUN.md): still unchanged, pan steadier (29.7 -> 33.5 dB).
+
 ## 2026-12-07 - Sweeps read replies after a reasoning marker; HTTP sweep benchmark on real documents
 
 ### Fixed
@@ -3715,6 +3819,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 - `claude-ui/tests/chat-render-bench.mjs` (render cost per streamed reply) and `LAT_ONLY=sampler` in `latency_lab` (cost of one sampling step over a 151,936-entry vocabulary).
+
 ## 2026-12-07 - Per-machine exact kernel pick (RTM-2)
 
 ### Added
@@ -3723,6 +3828,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - [`032857Z`](../HistoryTest/runs/2026-12-07_032857Z_runtime-cpu-kernels_fbda864/RUN.md): cloud picks `rows` 3 of 3, matching real decode; same tokens.
+
 ## 2026-12-07 - Swarm: STUN servers picked in the socket's address family (SWM-13)
 
 ### Fixed
@@ -3746,6 +3852,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Evidence
 - [`2026-12-06_225241Z_runtime-ogec_6c0d66c`](../HistoryTest/runs/2026-12-06_225241Z_runtime-ogec_6c0d66c/RUN.md): proxy, moving object 37.6 -> 52.6 dB, still and pan unchanged, same pixels refined.
 - [`2026-12-06_225301Z_runtime-ogec_6c0d66c`](../HistoryTest/runs/2026-12-06_225301Z_runtime-ogec_6c0d66c/RUN.md): SD-Turbo trail score 13.8 -> 14.8 dB (16 frames); a visible trail remains (plan 9.15).
+
 ## 2026-12-06 - Exact decode reads rows in order (RTM-5)
 
 ### Changed
@@ -3753,6 +3860,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - [`214614Z` cloud A/B](../HistoryTest/runs/2026-12-06_214614Z_runtime-cpu-kernels_1b28e76/RUN.md); `214357Z` invalid (harness crash).
+
 ## 2026-12-06 - NT-14 real 671B adapter measured; `update verify` takes a `.nexus` base
 
 ### Added
@@ -3841,6 +3949,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - [`201938Z` A/B](../HistoryTest/runs/2026-12-06_201938Z_runtime-cpu-kernels_c2d67a3/RUN.md), [`204815Z` suite](../HistoryTest/runs/2026-12-06_204815Z_runtime_c2d67a3/RUN.md) (1328 passed; 2 pre-existing failures).
+
 ## 2026-12-07 - Develop task cards with diffs (DEV-19)
 
 ### Added
@@ -3941,6 +4050,7 @@ Tests: [Rust](../HistoryTest/runs/2026-12-06_204222Z_claude-rust_1288574/RUN.md)
 - [`HistoryTest/runs/2026-12-06_201929Z_swarm_3f2bc9d`](../HistoryTest/runs/2026-12-06_201929Z_swarm_3f2bc9d/RUN.md): 3 passed, 0 failed (cloud, real Tauri window, native runtime).
 - [`HistoryTest/runs/2026-12-06_203325Z_swarm_71bf439`](../HistoryTest/runs/2026-12-06_203325Z_swarm_71bf439/RUN.md): 3 passed, 0 failed (owner's PC, Windows WebView2 window).
 - [`HistoryTest/runs/2026-12-06_203641Z_swarm_0a2c593`](../HistoryTest/runs/2026-12-06_203641Z_swarm_0a2c593/RUN.md): 3 passed, 0 failed (cloud re-run after the wait fix).
+
 ## 2026-12-06 - Local connectors: npx and uvx MCP servers on this computer (DEV-36)
 
 ### Added
@@ -4004,6 +4114,7 @@ Tests: [Rust](../HistoryTest/runs/2026-12-06_204222Z_claude-rust_1288574/RUN.md)
 
 ### Evidence
 - [`HistoryTest/runs/2026-12-06_113055Z_nxu-header-cap_ea9dbd0`](../HistoryTest/runs/2026-12-06_113055Z_nxu-header-cap_ea9dbd0/RUN.md): 20 passed, 0 failed.
+
 ## 2026-12-06 - Global prefill budget per scheduler tick (AR-18, opt-in); AR-03 measured and not built
 
 ### Added
@@ -4244,6 +4355,7 @@ Tests: [Rust](../HistoryTest/runs/2026-12-06_204222Z_claude-rust_1288574/RUN.md)
 
 ### Evidence
 - Test evidence: HistoryTest/runs/2026-12-06_080955Z_router9_b170001 (unit 620 pass), HistoryTest/runs/2026-12-06_080039Z_router9-bench_b170001 (benchmark pass), HistoryTest/runs/2026-12-06_075800Z_router9-swarm_b170001 (live pool/swarm/router model pass), HistoryTest/runs/2026-12-06_073920Z_router9-bench_b170001 (run 1, fail: found the keep_alive and swarm-lead bugs fixed here)
+
 ## 2026-12-06 - Latency round 1 from the source-wide audit, and the PC run (LAT-12, LAT-16)
 
 ### Added
@@ -4553,6 +4665,7 @@ Tests: [Rust](../HistoryTest/runs/2026-12-06_204222Z_claude-rust_1288574/RUN.md)
 
 ### Evidence
 - [`201713Z`](../HistoryTest/runs/2026-12-05_201713Z_runtime-embed_8576f21/RUN.md) (nomic vs float64 reference), [`201728Z`](../HistoryTest/runs/2026-12-05_201728Z_runtime-embed_8576f21/RUN.md) and [`201729Z`](../HistoryTest/runs/2026-12-05_201729Z_runtime-embed_8576f21/RUN.md) (MiniLM F16 / Q8_0 vs the Hugging Face F32 weights), [`201737Z`](../HistoryTest/runs/2026-12-05_201737Z_runtime-embed_8576f21/RUN.md) (server, 4 of 4). Regression [`201752Z`](../HistoryTest/runs/2026-12-05_201752Z_runtime_8576f21/RUN.md): 1047 passed, 1 failed (a stale safeguard count from earlier drive-safeguards work, fixed and rerun in [`202509Z`](../HistoryTest/runs/2026-12-05_202509Z_runtime_8c51869/RUN.md)).
+
 ## 2026-12-05 - Signed efferent profile for generators (OGEC-13)
 
 ### Added
@@ -4645,6 +4758,7 @@ Tests: [Rust](../HistoryTest/runs/2026-12-06_204222Z_claude-rust_1288574/RUN.md)
 - [`2026-12-05_195640Z_drive-safeguards_e8d0c2b`](../HistoryTest/runs/2026-12-05_195640Z_drive-safeguards_e8d0c2b/RUN.md) (32 passed),
   [`2026-12-05_195643Z_drive-safeguards_e8d0c2b`](../HistoryTest/runs/2026-12-05_195643Z_drive-safeguards_e8d0c2b/RUN.md) (9 passed),
   [`2026-12-05_195656Z_desktop-ui_e8d0c2b`](../HistoryTest/runs/2026-12-05_195656Z_desktop-ui_e8d0c2b/RUN.md) (260 passed, 1 skipped).
+
 ## 2026-12-05 - Faster CPU kernels and batched prompts (RTM-5, RTM-6, RTM-7)
 
 ### Added
@@ -4727,6 +4841,7 @@ Tests: [Rust](../HistoryTest/runs/2026-12-06_204222Z_claude-rust_1288574/RUN.md)
 
 ### Changed
 - `scripts/master-roadmap-inventory.py` registers the new plan in `FEATURE_PLANS`.
+
 ## 2026-12-05 - Licence detection across formats, licence inheritance, runtime licence pools (D31, LIC-1..LIC-5)
 
 ### Added
@@ -4750,6 +4865,7 @@ Tests: [Rust](../HistoryTest/runs/2026-12-06_204222Z_claude-rust_1288574/RUN.md)
 - **Production records** (LIC-5, `native_work.rs`): a parent licence the caller did not declare is detected from
   the input file and its folder instead of always `NOASSERTION`.
 - `docs/ROADMAP_STATUS.md` Next priorities #7, `docs/commands/grow.md`, `docs/README.md`, master roadmap links.
+
 ## 2026-12-05 - Runtime methods plan, fit predictor and Q8 kernel lab (experimental)
 
 ### Added
@@ -4952,6 +5068,7 @@ Tests: [Rust](../HistoryTest/runs/2026-12-06_204222Z_claude-rust_1288574/RUN.md)
 
 ### Changed
 - Undo also takes back a waiting follow-up (newest waiting `now` item first, then the newest follow-up).
+
 ## 2026-12-02 - Elastic precision fix for RAM-held experts (NNS-9)
 
 ### Fixed
@@ -4994,6 +5111,7 @@ Tests: [Rust](../HistoryTest/runs/2026-12-06_204222Z_claude-rust_1288574/RUN.md)
 - [`2026-12-02_063138Z_drive-safeguards_5f4d4bd`](../HistoryTest/runs/2026-12-02_063138Z_drive-safeguards_5f4d4bd/RUN.md) (22 passed),
   [`2026-12-02_063211Z_drive-safeguards_5f4d4bd`](../HistoryTest/runs/2026-12-02_063211Z_drive-safeguards_5f4d4bd/RUN.md) (9 passed);
   the `bench-archive` and desktop runs listed in the pull request.
+
 ## 2026-12-02 - Selectable GPU backends crate `nexus-gpu-backends` and `nexus-gpu-bench` (MDC-19)
 
 ### Added
@@ -5070,6 +5188,7 @@ Tests: [Rust](../HistoryTest/runs/2026-12-06_204222Z_claude-rust_1288574/RUN.md)
   paraphrases and broke general answers; LoRA (lr 1e-3) recalled 6/6 and 6/6. Plan section 7.15;
   [`2026-12-02_035940Z_runtime-nns-plasticity-real_a4a154f`](../HistoryTest/runs/2026-12-02_035940Z_runtime-nns-plasticity-real_a4a154f/RUN.md),
   [`2026-12-02_041630Z_runtime-nns-plasticity-real_a4a154f`](../HistoryTest/runs/2026-12-02_041630Z_runtime-nns-plasticity-real_a4a154f/RUN.md).
+
 ## 2026-12-02 - Known peers in the desktop Swarm view (SWM-10)
 
 ### Added
@@ -5109,6 +5228,7 @@ Tests: [Rust](../HistoryTest/runs/2026-12-06_204222Z_claude-rust_1288574/RUN.md)
 - 2 to 6 % fewer ms per token, greedy output identical, on Qwen2.5 0.5B and Phi-4-mini
   [`2026-12-02_010959Z_runtime-nns-pool-real_d71fe0e`](../HistoryTest/runs/2026-12-02_010959Z_runtime-nns-pool-real_d71fe0e/RUN.md); full suite 1,117 passed [`2026-12-02_011000Z_runtime-nns_d71fe0e`](../HistoryTest/runs/2026-12-02_011000Z_runtime-nns_d71fe0e/RUN.md).
   Plan section 7.13.
+
 ## 2026-12-02 - Qwen3.5 35B-A3B runs natively on a PC (NRT-3)
 
 ### Changed
