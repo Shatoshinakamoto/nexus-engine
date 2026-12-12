@@ -1,0 +1,26 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.28s
+     Running tests\vault.rs (A:\nexus-tests\pcpass-e79c9bb\target5\debug\deps\vault-222239396e2f1ad1.exe)
+
+running 4 tests
+test hostile_input_refused ... ok
+test blind_fill_policies_and_log ... ok
+
+thread 'main' (17840) has overflowed its stack
+test mcp_never_returns_values_and_cli_reads_value_from_stdin ... FAILED
+test encrypted_at_rest_tamper_and_key_file ... ok
+
+failures:
+
+---- mcp_never_returns_values_and_cli_reads_value_from_stdin stdout ----
+
+thread 'mcp_never_returns_values_and_cli_reads_value_from_stdin' (27588) panicked at crates\nexus-embodb\tests\vault.rs:322:5:
+assertion failed: child.wait_with_output().unwrap().status.success()
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    mcp_never_returns_values_and_cli_reads_value_from_stdin
+
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+error: test failed, to rerun pass `-p nexus-embodb --test vault`

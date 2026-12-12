@@ -21,6 +21,8 @@ The model can be any OpenAI-compatible `/v1/chat/completions` server:
 nexus --endpoint URL --model NAME [--mode ask|auto-edit|plan] [--root DIR] [--check 'JSON']
       [--project ID] [--max-steps N] [--max-tokens N] [--command-timeout S] [--sandbox auto|on|off] [--allow-net] [--live] [--tools URL] [--auto | --auto-refresh] [--warm] [--show-answers]
       [--nexus-data-dir=PATH] "TASK"
+nexus [options] -                 # NTI-40: read TASK from standard input
+nexus fast ARGS...                # NTI-40: run fast-anything (pinned fork) with ARGS
 ```
 
 Privileges: an ordinary user. Never run it as root or administrator. The model's commands run with your
@@ -70,6 +72,7 @@ is printed when the run starts and is also in the JSON report.
 | `--warm` | flag | off | — | Asks `nexus-runtime` to keep the conversation's KV cache between steps. The answers are the same, with less prefill. | It uses single-use ids issued by the runtime. |
 | `--show-answers` | flag | off | — | Prints each model answer to stderr. | Control characters are removed first (CWE-150). |
 | `--nexus-data-dir=PATH` | path | this user's NEXUS Desktop data folder | absolute | Where the Develop board lives. It is only used with `--project`. | — |
+| `TASK` = `-` | text | — | at most 256 KiB of UTF-8 text, no NUL bytes, not empty | NTI-40: the task is read from standard input instead of the command line. This is how [fast-anything](../features/fast-anything.md) hands its `TASK.md` to any agent. Cannot be combined with `--live`. | Standard input is then not a terminal, so **every command the model asks for is refused** (deny by default); file edits follow `--mode`. The size cap stops a runaway pipe (CWE-400); the text never selects files or approvals. |
 | `--version` | flag | — | — | Prints `nexus <version>` and exits 0. The installer packaging (`package.mjs --cli`) runs it to check the program before bundling it (CLI-9). | — |
 | `-h`, `--help` | flag | — | — | Prints the usage. | — |
 
@@ -79,6 +82,7 @@ is printed when the run starts and is also in the JSON report.
 |---|---|
 | `NEXUS_API_KEY` | A bearer key for the endpoint, if it needs one. It is read only from the environment, never from a flag, so it does not appear in shell history or process lists (CWE-214). It is never printed. |
 | `NEXUS_TOOLS_KEY` | A bearer key for the `--tools` proxy, if it needs one. Same rules as `NEXUS_API_KEY`. |
+| `NEXUS_FAST_ANYTHING_BIN` | `nexus fast` only: absolute path of the fast-anything program. A relative or missing path is an error, never a fallback. Without it, `nexus fast` looks next to the `nexus` program, then in the absolute folders of `PATH` (relative entries such as `.` are skipped, CWE-426). |
 
 ### Exit codes
 
@@ -185,6 +189,29 @@ from `NEXUS_MANAGEMENT_TOKEN` only. Output: one JSON line, for example
 `{"file":"nexus-image-1a2b3c4d.png","bytes":208113,"signature":"valid","madeByThisInstallation":true,"outputId":"out_…","seconds":95.2}`.
 Exit codes: 0 made, 1 the runtime refused or failed, 2 usage error. A signature other than `valid` is shown as a note.
 
+## `nexus fast` (NTI-40)
+
+`nexus fast ARGS...` runs the vendored [fast-anything](../features/fast-anything.md) program with ARGS, unchanged and
+without a shell, and exits with its exit code (1 if it was killed by a signal; 2 if it cannot be found or started).
+Everything after `fast`, including `--help`, goes to fast-anything. Its own commands and flags are documented
+upstream in `third_party/fast-anything/README.md` and `third_party/fast-anything/docs/`.
+
+Using the local NEXUS model as fast-anything's porting agent:
+
+```sh
+# 1. Profile the app and rank what is worth porting (the app runs under a profiler).
+nexus fast scan -- python3 app.py
+# 2. Port the top candidate with NEXUS as the agent; fast-anything verifies the port on recorded calls.
+nexus fast port --agent "nexus --endpoint http://127.0.0.1:11436 --model qwen2.5-coder-7b --mode auto-edit -"
+# 3. Switch the app to the verified port, and back.
+nexus fast enable fuzzy.find_duplicates
+nexus fast disable fuzzy.find_duplicates
+```
+
+fast-anything splits the `--agent` value on spaces (no quoting), so paths and URLs in it must not contain spaces. The
+agent runs inside the port's crate folder (`.fast/ports/<id>`), gets `TASK.md` on standard input, and may edit only
+files there; its commands are refused (see `TASK` = `-` above), and fast-anything builds and verifies the port itself.
+
 ## How it is secured
 
 See [features/nexus-agent-cli.md](../features/nexus-agent-cli.md#how-it-is-secure).
@@ -204,6 +231,7 @@ One run (or more) per CLI piece (CLI-10). Feature-level notes are in
 | CLI-2..8 unit tests | agent_* and work_loop tests | `HistoryTest/runs/2026-12-07_211723Z_nexus-cli-agent_8be56f9` | pass |
 | CLI-6 `--tools` | Unit tests; real read + held write through nexus-proxy and the MCP gateway | `HistoryTest/runs/2026-12-07_214941Z_nexus-cli-agent_8b0f7b1`, `..._8b0f7b1-2` | pass |
 | CLI-5 media | Unit tests; real SD 2.1 image and VITS voice with valid provenance | `HistoryTest/runs/2026-12-07_220622Z_nexus-cli-agent_ce38533`, `..._ce38533-2` | pass |
+| NTI-40 `nexus fast` + task `-` | 8 unit tests (`agent_fast`); fast-anything → `nexus` → MOCK scripted model → port verified 33/33; stdin refusals | `HistoryTest/runs/2026-12-12_123946Z_fast-anything-nexus-e2e_74b5306`, `..._124342Z_fast-anything-vendor_74b5306` | pass (plumbing; mock model) |
 | CLI-9 packaging | deb installs `/usr/bin/nexus` + `/usr/bin/nexus-develop`, `--version` from PATH, removed on uninstall | `HistoryTest/runs/2026-12-07_223020Z_claude-rust-package_6a3c510` | pass |
 
 Still for the PC pass: NSIS/MSI install of the programs, CLI-3 Windows Job and macOS Seatbelt, CLI-5 music (MusicGen

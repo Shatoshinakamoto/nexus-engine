@@ -1,0 +1,10 @@
+/target
+**/.fast/target/
+**/.fast/lib/
+examples/*/.fast/
+examples/swift-host/.build/
+examples/*/bin/
+examples/*/obj/
+src/csharp/bin/
+src/csharp/obj/
+__pycache__/

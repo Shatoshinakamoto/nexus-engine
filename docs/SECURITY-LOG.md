@@ -1,3 +1,11 @@
+## 2026-12-12 — wasmi 2.0.6: fix memory-unsafe crash in Windows debug builds
+- **Type:** patch
+- **CVE / CWE / advisory:** no CVE/GHSA; upstream fix wasmi #2102 (LLVM FastISel miscompile, llvm-project#242844); CWE-119 class symptom (access violation). OSV query 2026-12-12: no advisories for wasmi 2.0.6.
+- **Severity:** not scored; debug/test builds only (release builds never used FastISel and passed)
+- **Affected:** Cargo.toml (dev profile), crates/nexus-proxy and crates/nexus-runtime (wasmi =2.0.5), MCP-NX `wasi_tool` host functions
+- **What changed:** wasmi, wasmi_core, wasmi_ir, wasmi_collections 2.0.5 -> 2.0.6; dev-profile opt-level for those four 3 -> 1. CAP-1358 timing bound is 10 ms in debug, 1 ms in release (unchanged).
+- **Why it is secure now:** the miscompiled inline path is kept out of line upstream, and the opt-level mix that triggered it is removed (NIST SI-2 flaw remediation, SA-11 developer testing).
+- **Verification:** HistoryTest runs `2026-12-12_130201Z_mcp-nx-wasmi_d18d389` (171/0) and `2026-12-12_130237Z_mcp-nx-wasmi-release_d18d389` (16/0) on Linux; Windows debug rerun pending on the PC pass.
 ## 2026-12-12 — Experience memory LRN-7: model summaries checked before storing
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; controls for CWE-918, CWE-601, CWE-400, CWE-312, CWE-117; OWASP LLM01, LLM09
@@ -168,6 +176,36 @@
 - **Why it is secure now:** NIST SC-5, CM-7 and AC-3 (consent), per docs/security/gpu-safety-rules.md.
 - **Verification:** cloud tests passed: `webgpu_page_table_logic_and_opt_in` passes and the GPU test is ignored. The GPU
   run is PC check FM-PC-33 and must pass before the ids tick.
+
+## 2026-12-12 — fast-anything fork: pinned supply chain, serde_json advisories, safe program lookup (NTI-39/40)
+- **Type:** hardening + dependency remediation (new vendored component)
+- **CVE / CWE / advisory:** RUSTSEC-2026-0649 (RawValue from Map skips JSON validation), RUSTSEC-2026-0650 (stack
+  overflow parsing untrusted `Value`, denial of service), RUSTSEC-2026-0659 (non-UTF-8 error message / undefined
+  behaviour with `bool` map keys) in `serde_json` < 1.0.157 (no CVE ids or CVSS scores published in the OSV records as
+  read 2026-12-12; KEV: no CVE to match). CWE-426/427 (program search), CWE-400/20/209 (stdin task), CWE-22/59
+  (archive extraction), CWE-78/88 (no shell), CWE-15 (no `.cargo/config.toml` from the download applies).
+- **Severity:** not scored by the advisories; local developer tool, inputs are the person's own app data and the MCP
+  host. NEXUS's own lockfiles already pin `serde_json` 1.0.157.
+- **Affected:** `third_party/fast-anything/` (new, upstream 1.8.2 pins `serde_json` 1.0.154),
+  `scripts/vendor/fast_anything_sync.py`, `claude-rust/core/src/agent_fast.rs`, `claude-rust/core/src/bin/nexus.rs`.
+- **What changed:** the fork is pinned by commit with a SHA-256 manifest and synced only by the reviewed tool; the
+  tool now applies recorded `Cargo.lock` bumps (only `Cargo.lock` may change, `cargo update` runs from an empty
+  folder) and records upstream and patched hashes. `nexus fast` accepts only absolute program paths and skips
+  relative `PATH` entries; the stdin task is capped, UTF-8, NUL-free, never echoed; with a stdin task every model
+  command is refused.
+- **Why it is secure now:** NIST SP 800-161 / SLSA source integrity (pin + manifest + `verify`), SSDF RV.2 (known
+  advisories fixed in the shipped lock), NIST CM-7 and AC-3 (no untrusted search path, deny by default).
+- **Accepted risk:** an enabled port is native code in the person's app, verified only on recorded and generated
+  calls; recorded calls hold real arguments under `.fast/` (git-ignored by fast-anything). Documented in the feature
+  page; the Develop card (`NTI-41`) and MCP entry (`NTI-42`) will require approval before `enable`.
+- **Observed, not from this change:** the repo's GitHub-advisory scan cannot query `/advisories` from this cloud
+  session (HTTP 403), so it under-reports; an OSV.dev pass over `Cargo.lock` and `claude-rust/Cargo.lock` found only
+  advisories already in this log, plus `rustls-pemfile` 2.2.0 RUSTSEC-2025-0134 (informational: "unmaintained", no
+  vulnerability; not yet triaged here, left to the security-scan owner).
+- **Verification:** `HistoryTest/runs/2026-12-12_124342Z_fast-anything-vendor_74b5306` (verify 162/162, upstream tests
+  302/304 with the 2 failures needing Java 22+, OSV 0 advisories, e2e plumbing pass),
+  `..._124207Z_security-scan_74b5306` (OSV finding before the patch), `..._123946Z_fast-anything-nexus-e2e_74b5306`,
+  `..._124126Z_security-scan_74b5306` (repo scan, 403 noted); `cargo test -p claude-rust-core --lib agent_fast` 8/8.
 
 ## 2026-12-12 — ARTEX desktop panel is a thin, gated surface (ARX-10)
 - **Type:** hardening (new opt-in UI; off by default — no live surface unless NEXUS_ARTEX=1 on the proxy)

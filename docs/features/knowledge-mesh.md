@@ -126,9 +126,14 @@ construction on a fixed public calibration corpus and then trained online on eve
 changes a run output. `DeepMesh::surprise(probe)` reports how unexpected a probe is to the node, and quality is the
 peer verdict times `exp(-max(0, r - 1))`, r = surprise / surprise of a zero-weight meter, so a healthy meter costs
 nothing and a corrupted one lowers quality (canary and quarantine columns). The meter is advisory: no mesh decision
-reads it yet. The SSM coupling column (3) stays DiLoCo-only: the other four engines frame (Noise), version (sync,
-bundle) or package (skill) their output per call, so a chunked run cannot equal one pass; those 32 ids stay open on
-purpose. Columns 2 (io_uring prefetch), 12 (Airlock interception) and 13 (512-D anchor)
+reads it yet. The SSM coupling column (3): DiLoCo uses the plain check. The Noise transport is a true stream
+with O(1) carried state (session key, frame counter, meter accumulator), but it seals each call's bytes into its own
+frames, so it uses the stream form `check_ssm_coupling_stream` (added 2026-12-12): the two-chunk run re-frames
+differently, yet decrypting each call's frames from the state it started with gives exactly the one-pass plaintext,
+and the meter accumulator is bit-identical (8 ids). Sync, skill and bundle stay open (24 ids) because no fair reading
+exists: what they carry between calls is their item set, which grows with the input (not O(1) state), and the skill
+engine replaces its capsule on every call. Column 16 (GPU co-execution) is written (`deep_vi_gpu_*`, `#[ignore]`d,
+shared module `fourth_mode_gpu_coexec`) and runs only on the owner's PC (FM-PC-VI-15). Columns 2 (io_uring prefetch), 12 (Airlock interception) and 13 (512-D anchor)
 use the generic checks in `nexus_runtime::fourth_mode_world_swe_deep` (shared with Domains XII-XIII, added
 2026-12-08). For column 12 the sync and bundle engines (JSON output) use the shared check: a small output passes
 through and a >250-token output is intercepted and archived byte-exact. The Noise, skill and DiLoCo engines emit

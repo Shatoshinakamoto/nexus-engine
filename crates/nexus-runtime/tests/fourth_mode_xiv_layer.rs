@@ -1013,6 +1013,57 @@ async fn xiv_layer_binary_frame_every_endpoint() {
     assert!(bad.is_empty(), "{bad:?}");
 }
 
+/// CAP-14872 CAP-14897 CAP-14922 CAP-14972 CAP-14997 CAP-15022 CAP-15047 CAP-15072 CAP-15097 CAP-15122 CAP-15172 CAP-15197 CAP-15222 CAP-15247 CAP-15272 CAP-15297 CAP-15322 CAP-15347 CAP-15372 CAP-15397 CAP-15422 CAP-15447 CAP-15472 CAP-15497 CAP-15522 CAP-15547 CAP-15572 CAP-15597 CAP-15622 CAP-15647 CAP-15672 CAP-15697 CAP-15722 CAP-15747 CAP-15797 CAP-15872 CAP-15822 CAP-15897 CAP-15922 CAP-15947 CAP-15972 CAP-15997 CAP-16022 CAP-16047 CAP-16072 CAP-16097 CAP-16122 CAP-16147 CAP-16172 CAP-16497 CAP-16522 CAP-16547 CAP-16572 CAP-16597 CAP-16647 CAP-16672 CAP-16697 CAP-16722 CAP-16747 CAP-16772 CAP-16797 CAP-16822 CAP-16847: Bitemporal `as_of_utc` point-in-time historical query support on every existing non-streaming grid endpoint: answers recorded with
+/// `x-nexus-history: 1` carry their transaction time (`x-nexus-history-tx`); a later request with `?as_of_utc=` (unix ms or RFC 3339 UTC) or
+/// `x-nexus-as-of` returns, without running the handler, exactly the answer that was current at that instant (status and bytes), picking the right
+/// version among several; an instant before the first record is `404 no_history_at_as_of`; another tenant never sees the history; malformed
+/// timestamps are 400.
+#[tokio::test]
+async fn xiv_layer_as_of_every_endpoint() {
+    use nexus_runtime::xiv_layer::parse_as_of;
+    // Independent check of the RFC 3339 parser against known instants.
+    assert_eq!(parse_as_of("1970-01-01T00:00:00Z"), Some(0));
+    assert_eq!(parse_as_of("2026-12-12T10:00:00Z"), Some(1_797_069_600_000));
+    assert_eq!(parse_as_of("2000-02-29T23:59:59.250Z"), Some(951_868_799_250));
+    assert_eq!(parse_as_of("1797069600000"), Some(1_797_069_600_000));
+    for badv in ["2026-13-01T00:00:00Z", "2026-12-12 10:00:00Z", "2026-12-12T10:00:00+01:00", "yesterday", ""] {
+        assert_eq!(parse_as_of(badv), None, "{badv}");
+    }
+    let (base, _dir) = server("asof").await;
+    let mut bad = Vec::new();
+    for (idx, m, p) in ENDPOINTS {
+        if matches!(idx, 11 | 36 | 70) {
+            continue;
+        }
+        let body = body_for(m);
+        let t_before = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as u64 - 5;
+        let v1 = call(&base, m, p, &body, &[("x-nexus-history", "1"), ("x-nexus-tenant", "t1")], "", true).await;
+        let tx1: u64 = h(&v1, "x-nexus-history-tx").and_then(|v| v.parse().ok()).unwrap_or(0);
+        tokio::time::sleep(std::time::Duration::from_millis(3)).await;
+        let v2 = call(&base, m, p, &body, &[("x-nexus-history", "1"), ("x-nexus-tenant", "t1")], "", true).await;
+        let tx2: u64 = h(&v2, "x-nexus-history-tx").and_then(|v| v.parse().ok()).unwrap_or(0);
+        let before = runs(&base).await;
+        let q1 = call(&base, m, p, &body, &[("x-nexus-tenant", "t1")], &format!("?as_of_utc={tx1}"), true).await;
+        let q2 = call(&base, m, p, &body, &[("x-nexus-tenant", "t1"), ("x-nexus-as-of", &tx2.to_string())], "", true).await;
+        let qmid = call(&base, m, p, &body, &[("x-nexus-tenant", "t1")], &format!("?as_of_utc={}", tx2 - 1), true).await;
+        let early = call(&base, m, p, &body, &[("x-nexus-tenant", "t1")], &format!("?as_of_utc={t_before}"), true).await;
+        let other = call(&base, m, p, &body, &[("x-nexus-tenant", "t2")], &format!("?as_of_utc={tx2}"), true).await;
+        let malformed = call(&base, m, p, &body, &[("x-nexus-tenant", "t1")], "?as_of_utc=yesterday", true).await;
+        let after = runs(&base).await;
+        let ok = tx1 > 0 && tx2 > tx1
+            && q1.status == v1.status && q1.body == v1.body && h(&q1, "x-nexus-as-of-tx") == Some(tx1.to_string().as_str()) && h(&q1, "x-nexus-history") == Some("hit")
+            && q2.status == v2.status && q2.body == v2.body && h(&q2, "x-nexus-as-of-tx") == Some(tx2.to_string().as_str())
+            && qmid.body == v1.body && h(&qmid, "x-nexus-as-of-tx") == Some(tx1.to_string().as_str())
+            && early.status == 404 && String::from_utf8_lossy(&early.body).contains("no_history_at_as_of")
+            && other.status == 404 && malformed.status == 400 && after == before;
+        if !ok {
+            bad.push(format!("{idx} {m} {p}: tx {tx1}/{tx2} q1={} q2={} mid={:?} early={} other={} bad={} runs {before}->{after}", q1.status, q2.status, h(&qmid, "x-nexus-as-of-tx"), early.status, other.status, malformed.status));
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
+}
+
+
 /// CAP-1825 CAP-1826 CAP-1827 CAP-1828 CAP-1829 CAP-1830 CAP-1831 CAP-1832: Real-time desktop UI and CLI telemetry stream on every runtime grid endpoint: with `x-nexus-telemetry: 1` each call publishes one structured
 /// `progress` event (topic `api.<group>`, id = the call's span id, value = handler latency in ms, done) to the live bus the desktop Live panel and
 /// `telemetry tail` read; the answer names the event (`x-nexus-telemetry-id` / `-topic`) and `GET /v1/nexus/telemetry/recent?topics=<topic>` returns it; a malformed header is 400.

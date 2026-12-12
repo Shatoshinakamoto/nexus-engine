@@ -42,6 +42,17 @@ Copyright (c) 2024-2026 decolua and contributors
   derived from its provider list. The full MIT licence text is in
   third_party/licenses/9router-MIT.txt.
 
+fast-anything (https://github.com/EL4CTEO/fast-anything), MIT License OR
+Apache License 2.0, Copyright (c) 2026 EL4CTEO
+
+  third_party/fast-anything/ is an unmodified copy of upstream commit
+  b72f9e1af7571d3150bc01cde26d8c3db23b021e (v1.8.2), except Cargo.lock, where
+  serde_json is raised to 1.0.157 for security advisories (recorded in
+  third_party/fast-anything.UPSTREAM.json). It is used under the MIT License;
+  both licence texts are kept unchanged in that folder and in
+  third_party/licenses/fast-anything-MIT.txt and fast-anything-Apache-2.0.txt.
+  The `nexus fast` command runs it as a separate program.
+
 candle-transformers 0.11.1 (https://github.com/huggingface/candle),
 MIT License OR Apache License 2.0, by the candle authors
 

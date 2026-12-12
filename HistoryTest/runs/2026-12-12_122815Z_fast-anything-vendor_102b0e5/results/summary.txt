@@ -1,0 +1,11 @@
+id: 2026-12-12_122815Z_fast-anything-vendor_102b0e5
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 301
+failed: 3
+skipped: 0
+count_unit: tests
+exit_code: 1
+duration_s: 79.6
+commit: 102b0e599c2a766d315d03de5f249ddd7cf1637b
+machine: cloud

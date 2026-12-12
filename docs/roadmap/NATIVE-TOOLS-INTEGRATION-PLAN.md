@@ -44,7 +44,7 @@ Labels used below, the same as the other plans:
 | LM Studio + LM Studio Bionic (closed source) | **Native** API compatibility + parity map (`NTI-14`, `NTI-15`) | NEXUS already loads LM Studio's model folder (`NFL-1`); add an LM Studio-compatible API so LM Studio clients work against NEXUS. Built from public docs and the MIT `lms` / `lmstudio-js` sources, not by reverse engineering the app. |
 | Inkling 2 Mini (Thinking Machines, Apache-2.0) | **Native** model support (`NTI-17`) | Looped mixture-of-experts: a new architecture idea (re-running shared layers) the native runtime does not have. |
 | llama.cpp (MIT) | **Support** as reference only (`NTI-18`) | Owner rule 2026-11-30: llama.cpp runs count as a mock; NEXUS is native. Keep it as the correctness oracle and GGUF reference. |
-| fast-anything (MIT/Apache-2.0) | **Skip** for the engine, **Support** in Develop (`NTI-19`) | NEXUS's hot paths are already Rust; the idea (port one hot function, replay real calls to prove it) fits the Develop tab as a recipe. |
+| fast-anything (MIT/Apache-2.0) | **Native** (owner 2026-12-12): pinned upstream fork + `nexus fast` + NEXUS model as its agent (`NTI-19`, `NTI-39`..`NTI-44`) | Ports a user's hot functions to Rust and proves them on real calls; built 2026-12-12 ([feature page](../features/fast-anything.md)). |
 | Model routers: OmniRoute, FreeLLMAPI, LiteLLM, claude-code-proxy, free-claude-code | **Study** vs `router9` (`NTI-21`) | 9router is already ported; check what the others add. Free-key aggregators can break provider terms. |
 | Awesome lists, glama.ai | **Native-import** catalog (`NTI-22`) | Feed a searchable connector/tool catalog with licence detection; no code imported. |
 | Firecrawl, Odysseus, EdgeEver, ChatTTS (AGPL-3.0) | **Support only** (`NTI-27`) | AGPL: talk to a separately run copy, never link or copy (same rule as ARTEX). |
@@ -90,6 +90,9 @@ using [`scripts/research/nti_link_check.py`](../../scripts/research/nti_link_che
   **AGPL-3.0: Firecrawl, Odysseus, EdgeEver, ChatTTS.** Custom: Fish Speech ("Fish Audio Community License",
   Oct 2026) — read before any use. No LICENSE file found at the usual path: karpathy/autoresearch,
   Qwen-Image-2.1, Wan2.1 (Wan2.1 may use another file name) — check before use.
+  **Second pass** (all 145 licence files): 7 more AGPL projects, source-available (n8n, Dify, LobeHub, Remotion),
+  open-core, Commons Clause and non-commercial lists, and 13 repositories with no root LICENSE; full table in
+  [item 06 §3](../research/nti-items/06-video-list.md).
 - Several names in the video list are **not what the label says**: "Grock Build" is `xai-org/grok-build`, "Codeex"
   is `openai/codex`, "Chat Auto Research" is `karpathy/autoresearch`. The repositories exist; the labels were typos.
 
@@ -102,7 +105,7 @@ The text reads as a summary, not a source. What public reporting says, as of 202
 | Claim in the text | What was found | Status |
 |---|---|---|
 | Claude work on the Riemann zeta function | Anthropic research post (Aug 2026): Claude raised the proven share of zeta zeros on the critical line from 41.6% to 67.2%, with a Lean formalization. It says plainly this is **not** a proof of the Riemann Hypothesis. | Verified, narrow result |
-| Levent Alpöge "formally addressed the Riemann Hypothesis" | Alpöge (Anthropic staff) claimed on 2026-11-20 a proof of the **Generalized** Riemann Hypothesis using an unreleased Claude model; the Lean proof is reported to pass a Lean/Mathlib check (about 300,000 lines after reduction). No human-readable proof yet; independent checking and peer review in progress. | **Claimed, not yet accepted** |
+| Levent Alpöge "formally addressed the Riemann Hypothesis" | Second pass (2026-12-12, [item 03](../research/nti-items/03-math-results.md)): on 2026-11-20 Alpöge released a Lean proof, made with Claude, of RH and GRH **for Dirichlet L-functions** (~17.4 M lines; a ~76,000-line shorter proof followed 11-25). Only the three standard axioms; passed several independent kernels (Sutherland, Rubinstein, others); Lean FRO + Mathlib Initiative state full confidence. Human-readable expositions are in progress (arXiv:2612.09198) and still leave key steps to the formal proof; not peer reviewed. | **Machine-verified; not yet understood or peer reviewed** |
 | "Eight additional major problems including abc and effective Roth" | An announcement summarised around 2026-12-07 claims abc inequalities over number fields, Vojta/Bombieri–Lang, effective Roth and Mordell, effective Zilber–Pink. Released material is **41 Lean statement files with `sorry` placeholders — no proofs**. | **Announced only, unverified** |
 | A single "right definition" unifies them | Comes from commentary, not from a released paper. | Unverified |
 | Breakthroughs threaten banking/encryption | No released result breaks RSA, elliptic curves or lattice crypto. A GRH proof would turn some *conditional* results into theorems (for example, deterministic primality testing); it does not give a factoring or discrete-log algorithm. | **Not supported** |
@@ -272,6 +275,11 @@ profiles for the Develop tab and the `nexus` CLI: name, division, system prompt,
 comes from NEXUS's own allow-lists, never from the imported file. Credit in `CREDITS.md`. Pass when 100% of the
 upstream files import, and the picker chooses the expected division on a 50-task labelled set ≥ 80% of the time.
 
+Second pass (2026-12-12, [item 05](../research/nti-items/05-agency-agents.md)): the repository also has its own
+multi-agent playbook (seven phases, gates, handoff forms, runbooks with rosters), an MCP memory contract and a desktop
+app. NEXUS takes all of it: `NTI-55` (runbook team templates), `NTI-56` (Agents library view), `NTI-57`
+(`nexus --agent`), `NTI-58` (memory contract on `nexus-catdb mcp`).
+
 ### 5.9 agentic-flow, oh-my-claudecode and the "productivity" list (`NTI-13`) — Study
 
 agentic-flow (MIT; self-learning routing hooks, background workers, many MCP tools, swarms) and oh-my-claudecode
@@ -286,11 +294,15 @@ LRN feedback loop). No code is copied; ideas are credited.
 Kept as the correctness oracle (logit comparisons in native-runtime tests), the GGUF reference, and the
 `ggml-ternary-bridge` study. Not a runtime dependency (owner 2026-11-30).
 
-### 5.11 fast-anything (`NTI-19`) — Skip for the engine
+### 5.11 fast-anything (`NTI-19`, `NTI-39`..`NTI-44`) — Native (changed 2026-12-12 by the owner)
 
-Its idea (profile, port the one hot function to Rust, replay real recorded calls, keep the port only if it is
-faster) is sound, but NEXUS's hot paths are already Rust. It fits the Develop tab as a recipe for *users'* projects
-(it is driven by a coding agent); list it in the Develop "recipes" catalog via `NTI-22`.
+First pass said Skip for the engine. The owner then asked to include it natively and keep a constant fork of upstream
+main in NEXUS's source. Built the same day: the whole upstream tree pinned in `third_party/fast-anything/` with a
+SHA-256 manifest and a sync tool (with recorded lockfile security bumps), `nexus fast ARGS...`, and `nexus ... -`
+so the local NEXUS model can be its porting agent (the plumbing is proven end to end with a mock model). It is for
+*users'* apps (Python, Node, Go, Java, C/C++, ...); NEXUS's own hot paths are already Rust. Next: a Develop-tab card,
+MCP registration, installer packaging, and a real-model porting eval. Full review:
+[`nti-items/02-fast-anything.md`](../research/nti-items/02-fast-anything.md).
 
 ### 5.12 Inkling 2 Mini (`NTI-17`) — Native model support
 
@@ -429,12 +441,12 @@ A pointer page with these experiments is in `arena-nexus-engine` at
 | NTI-16 | REA as a supported developer MCP tool, with usage rules | Support | not started | docs page |
 | NTI-17 | Inkling 2 Mini: looped-layer schedule, NVFP4/MXFP8 decode, local/global attention (handed to NRT/NFL) | Native | not started | logits match reference; PC check |
 | NTI-18 | Keep llama.cpp as reference oracle only | Support | done (existing) | native-runtime parity tests |
-| NTI-19 | fast-anything as a Develop recipe for users' projects | Support | not started | catalog entry |
+| NTI-19 | fast-anything for users' projects (owner 2026-12-12: native, keep a constant fork) | Native | done (2026-12-12) via `NTI-39`/`NTI-40` | [feature page](../features/fast-anything.md) |
 | NTI-20 | Token/cost usage ledger view | Plan | not started | check telemetry first |
 | NTI-21 | Router feature diff (OmniRoute, FreeLLMAPI, LiteLLM, claude-code-proxy) vs router9 | Study | not started | build only measured gaps |
 | NTI-22 | Tool/MCP/app catalog imported from curated lists, with licence detection | Native-import | not started | catalog entries carry licence + source |
 | NTI-23 | Lean 4 proof checker as a supported MCP tool; verdicts stored as evidence | Support | not started | sample proof checked |
-| NTI-24 | Post-quantum readiness inventory (ML-DSA/ML-KEM) for signatures and transport | Study | not started | list of sites + cost |
+| NTI-24 | Post-quantum readiness inventory (ML-DSA/ML-KEM) for signatures and transport, including hybrid X25519+ML-KEM-768 TLS where offered ([item 03](../research/nti-items/03-math-results.md)) | Study | not started | list of sites + cost |
 | NTI-25 | Media model candidates (Qwen-Image-2.1, Bernini, Wan2.1, WhisperX, Fish Speech, Audio8, Unlimited-OCR) after licence check | Plan | not started | handed to NRT/OGEC |
 | NTI-26 | Skill-file import into the skill library (EMB-5) | Native-import | not started | import test |
 | NTI-27 | AGPL tools (Firecrawl, Odysseus, EdgeEver, ChatTTS) only as separate programs | Support | done (rule) | licence rule in section 1 |
@@ -443,17 +455,46 @@ A pointer page with these experiments is in `arena-nexus-engine` at
 | NTI-30 | Chat/research/automation apps work through the OpenAI-compatible API | Support | not started | smoke test of 3 apps |
 | NTI-31 | Model Discover page: in-app Hugging Face search, variant list with per-variant fit badge, pasted URLs ([item 01](../research/nti-items/01-lmstudio-and-bionic.md)) | Native | not started | search → detail → variant list works offline-safe; fit badge matches `nexus-fit` |
 | NTI-32 | Download manager: resumable downloads, pause/resume/cancel/retry, SHA-256 check vs the Hub, disk checks | Native | not started | interrupted download resumes; hash mismatch refused |
-| NTI-33 | Curated model shelf (signed list in repo) + "recommended for this PC" | Native | not started | shelf renders with no network |
+| NTI-33 | Curated model shelf (signed list in repo) + "recommended for this PC", grouped in memory-sized packs (Strata/Odysseus idea, item 06) | Native | not started | shelf renders with no network |
 | NTI-34 | My Models upgrade: Load/Eject rows, chips, per-model default load settings, estimate before load, per-model TTL | Native | not started | settings persist per model |
 | NTI-35 | Chat upgrades: two-model split view, branch, edit-and-continue, per-message stats, presets | Native | not started | UI tests |
 | NTI-36 | Experience levels (Simple / Power / Developer) + live RAM/CPU/GPU status bar | Native | not started | UI tests |
 | NTI-37 | "Add to NEXUS" MCP install link with a mandatory confirmation card | Native | not started | link without confirmation never saves |
 | NTI-38 | Bionic-style project view: running/unread markers, branch/role/context footer, `@` palette, skill-from-session, file previews | Native | not started | UI tests |
+| NTI-39 | Pinned upstream fork of fast-anything in `third_party/` + `fast_anything_sync.py` (status/apply/verify/test, recorded `Cargo.lock` security bumps) | Native | done (2026-12-12) | verify 162/162; upstream tests 302/304 (2 need Java 22+); OSV 0 after `serde_json` 1.0.157 |
+| NTI-40 | `nexus fast ARGS...` passthrough + `nexus ... -` task on stdin, so the NEXUS model is fast-anything's agent | Native | done (2026-12-12) | 8 unit tests; e2e plumbing (mock model) port verified 33/33 |
+| NTI-41 | Develop tab "Speed up this project" card: scan → ranked list → port with the NEXUS model → verify → enable, with an approval card before `enable` | Native | not started | desktop click-through; enable never runs without the card |
+| NTI-42 | Register `fast-anything mcp` in the MCP gateway catalog (off by default, per-tool side-effect levels: scan/port/verify = write in `.fast/`, enable = write to the app) | Native | not started | gateway policy test: `fast_enable` held for approval |
+| NTI-43 | Ship the fast-anything program next to `nexus` in the installers (deb/NSIS/MSI) built from the pinned fork | Native | not started | `nexus fast --version` from PATH after install |
+| NTI-44 | Real-model porting eval: NEXUS coder models as the agent on upstream's 15 example apps, scored like LiveCodeBench (pass@1 = verified port), vs the reference ports | Study | not started | archived eval; PC run `NTI-PC-4` |
+| NTI-45 | Use the `anydoc` crate (MIT, Rust, crates.io 0.2.5) as the converter behind `NTI-1`/`NTI-2`, wrapped with NEXUS size/ratio caps ([item 00](../research/nti-items/00-inventory.md)) | Native | not started | CVE/OSV check of its tree; fuzz with NEXUS caps; recall vs MarkItDown on fixtures |
+| NTI-46 | Opt-in import of local coding-agent session logs into experience memory (deja-vu pattern), secrets scrubbed | Study | not started | redaction tests; lessons recalled in a later run |
+| NTI-47 | Scanned-PDF OCR study for `NTI-2` (Unlimited-OCR and smaller OCR models; licence check via `NTI-25`), GPU only under the GPU safety rule | Study | not started | owner yes for GPU; CER on a fixture set |
+| NTI-48 | "Learn this site as a skill" on top of site learning (Skill_Seekers pattern) | Study | not started | a generated skill passes the skill-import checks |
+| NTI-49 | `nexus --plan-files`: keep plan/progress/findings Markdown files so a run resumes after a context reset (planning-with-files pattern) | Native-import | not started | resume test after compaction |
+| NTI-50 | diffusers as the correctness oracle for native diffusion (like llama.cpp for text); Audio8 TTS 0.6B noted for the native voice path | Support | not started | oracle comparison in native runtime tests |
+| NTI-51 | Cogentic verifier backend on the `NTI-23` Lean checker: `lake build`, `#print axioms`, comparator in the `nexus` sandbox against a frozen challenge, verdict + hashes into the Cogentic ledger ([item 03](../research/nti-items/03-math-results.md)) | Support | blocked by NTI-23 | a `sorry` or extra axiom is refused; receipt in the ledger |
+| NTI-52 | Challenge + several independent checkers for agent runs (`nexus --challenge`): hashed frozen spec, every checker must pass, each verdict recorded | Native | not started | tampered challenge refused; one failing checker fails the run |
+| NTI-53 | Explain layer for large machine-made artifacts: dependency outline marking checked / assumed / unexplained parts (documenter + code graph) | Study | not started | outline of a real large diff reviewed by the owner |
+| NTI-54 | Merged into `NTI-24` (2026-12-12 second pass): the same inventory, now also checking that hybrid X25519+ML-KEM-768 TLS key exchange is offered wherever the TLS stack supports it | Study | merged | see `NTI-24` |
+| NTI-55 | Agency runbook team templates: phases, gates (3 re-attempts then escalate), handoff and QA-feedback card templates, activation prompts, `runbooks.json` rosters → one-click team on the Develop board / coordinator ([item 05](../research/nti-items/05-agency-agents.md)) | Native-import | blocked by NTI-12 | startup-MVP runbook reproduces the example deliverable outline |
+| NTI-56 | NEXUS Desktop **Agents** library view: 283 agents by 18 divisions (icons/colours from `divisions.json`), preview, "use in chat / `nexus` / Develop", pinned commit + per-file hash, credit | Native | blocked by NTI-12 | UI test; imported text never changes tool permissions |
+| NTI-57 | `nexus --agent SLUG`: run the terminal agent with an imported persona (system-prompt prefix only) | Native | blocked by NTI-12 | persona text cannot widen tools or skip approvals |
+| NTI-58 | MCP memory contract on `nexus-catdb mcp`: `remember`, `recall`, `rollback`, `search` over lessons/research cache, so Agency agents with memory work on NEXUS | Native | not started | the Agency `workflow-with-memory` example runs against NEXUS |
+| NTI-59 | Rule: third-party tools in studies run with telemetry off (TokenSave, Caveman CLI, browser-use send usage data by default) and limited network ([item 04](../research/nti-items/04-headline-tools.md)) | Support | done (rule) | stated in each study run's RUN.md |
+| NTI-60 | Optional structured-field front matter for converted documents (MarkItDown/Azure Content Understanding idea), local model only | Study | blocked by NTI-45 | field accuracy on a fixture set |
+| NTI-61 | `NTI-22` imports Awesome Self-Hosted from its `awesome-selfhosted-data` YAML (licence/platform fields), with CC-BY-SA attribution | Native-import | not started | every entry keeps licence + source |
+| NTI-62 | External coding CLIs (Codex, Gemini CLI, Qwen Code, Aider...) as coordinator workers, oh-my-claudecode team-mode idea, via an agent-spec like fast-anything's | Study | not started | written design + one measured run; respects each tool's terms |
+| NTI-63 | Scheduled agent tasks: run a saved prompt or agent on a schedule (AnythingLLM/Odysseus idea), local only, same approvals and budgets as a manual run ([item 06](../research/nti-items/06-video-list.md)) | Native | not started | a scheduled run is recorded and can be paused; side effects still ask |
+| NTI-64 | Chat code runner: run a code block from chat in the `nexus` CLI sandbox (`jail`, no network by default) after a yes (LibreChat code-interpreter idea) | Native | not started | sandbox escape tests from the CLI-3 suite pass |
+| NTI-65 | Notebook view: pick sources, cited answers, optional podcast-style audio overview on native TTS (Open Notebook / NotebookLM idea) | Study | not started | citations resolve to the source; owner listens to one overview |
+| NTI-66 | Blind model compare: two models answer, names hidden until the person votes; votes feed local scores next to LiveCodeBench-style evals (Odysseus Compare idea; extends `NTI-35`) | Native | not started | vote stored; names revealed only after the vote |
+| NTI-67 | Screenshot-to-UI-code study on native vision models in the Develop tab (screenshot-to-code idea, MIT) | Study | not started | scored against hand-made pages |
 
-A one-item-at-a-time review of every listed tool lives in [`docs/research/nti-items/`](../research/nti-items/README.md) (2026-12-12 onward); it adds rows from `NTI-31`.
+A one-item-at-a-time review of every listed tool lives in [`docs/research/nti-items/`](../research/nti-items/README.md) (2026-12-12 onward); it adds rows from `NTI-31`. The second-pass inventory ([item 00](../research/nti-items/00-inventory.md)) found that `firecrawl/anydoc` (MIT, Rust) already does most of `NTI-1`/`NTI-2`, so those start with `NTI-45`.
 
-**Suggested order** (auto-decided, owner prefers moving on the recommended option): `NTI-1` (biggest capability gap,
-no benchmark needed) → `NTI-5` → `NTI-3` study → `NTI-12` → `NTI-10` → `NTI-14`; studies `NTI-6`/`NTI-9` in
+**Suggested order** (auto-decided, owner prefers moving on the recommended option): `NTI-45` → `NTI-1`/`NTI-2`
+(biggest capability gap, no benchmark needed; built on `anydoc`) → `NTI-5` → `NTI-3` study → `NTI-12` → `NTI-10` → `NTI-14`; studies `NTI-6`/`NTI-9` in
 parallel in the cloud; `NTI-17` handed to the native runtime thread.
 
 ## 11. Security, dependencies and risks
@@ -468,7 +509,7 @@ parallel in the cloud; `NTI-17` handed to the native runtime thread.
 - **Dependencies.** None added by this page. Each Native row lists its crates and runs `cargo audit` / OSV checks
   when it is built (CLAUDE.md §2). The study rows may run upstream Python/Node packages **outside** the product, in a
   throwaway environment, to make baselines.
-- **Legal.** AGPL projects only as separate programs; no reverse engineering of closed apps against their terms;
+- **Legal.** AGPL projects only as separate programs (second pass found 11 AGPL repositories, plus source-available, open-core, Commons Clause and non-commercial ones: [item 06 §3](../research/nti-items/06-video-list.md)); no reverse engineering of closed apps against their terms;
   model weights each need their own licence check; key-pooling routers not shipped.
 - **Claims.** The math results are recorded with their verification state; nothing in NEXUS depends on them.
 
@@ -480,4 +521,7 @@ parallel in the cloud; `NTI-17` handed to the native runtime thread.
   abc/Vojta announcement summary, LM Studio Bionic docs and launch post, the Inkling 2 Mini model card, and each
   repository's README and LICENSE.
 - PC checks for later rows: `NTI-PC-1` Inkling 2 Mini native run on A: (CPU), `NTI-PC-2` coding-agent client matrix
-  (`NTI-28`), `NTI-PC-3` LM Studio wire-compatibility run with a local LM Studio server (`NTI-14`).
+  (`NTI-28`), `NTI-PC-3` LM Studio wire-compatibility run with a local LM Studio server (`NTI-14`), `NTI-PC-4`
+fast-anything porting eval with real local coder models on A: (`NTI-44`; also checks Java 22+, .NET and the Windows
+`cmd /C` agent shim).
+- fast-anything (`NTI-39`/`NTI-40`): runs listed in [`features/fast-anything.md`](../features/fast-anything.md#8-test-evidence).

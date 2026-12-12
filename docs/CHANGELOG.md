@@ -1,3 +1,79 @@
+## 2026-12-12 - Fixed: MCP-NX WASM tools crashed in Windows debug builds
+### Fixed
+- Every WASM tool run in `fourth_mode_mcp_nx_more_caps` / `fourth_mode_mcp_nx_deep_grid` aborted with `0xC0000005` on
+  Windows debug builds (release passed). Root cause: LLVM FastISel miscompiles wasmi's generic `Caller::get_export`
+  (used by the WASI host functions) when it is compiled in an opt-level 0 crate while wasmi itself is at opt-level 2/3
+  (wasmi #2102, llvm-project#242844). wasmi pinned `=2.0.5` -> `=2.0.6` (the upstream fix) in nexus-proxy and
+  nexus-runtime, and the root dev-profile override for wasmi/wasmi_core/wasmi_ir/wasmi_collections lowered 3 -> 1
+  (measured crash-free on the PC pass) as a second guard.
+- CAP-1358 rollback timing: release keeps the < 1 ms median bound; debug builds use 10 ms (unoptimised SQLite wrapper on
+  Windows measured just over 1 ms). Correctness asserts unchanged.
+- Runs [`2026-12-12_130201Z_mcp-nx-wasmi_d18d389`](../HistoryTest/runs/2026-12-12_130201Z_mcp-nx-wasmi_d18d389/RUN.md)
+  (Linux debug 171/0, 5 ignored) and [`2026-12-12_130237Z_mcp-nx-wasmi-release_d18d389`](../HistoryTest/runs/2026-12-12_130237Z_mcp-nx-wasmi-release_d18d389/RUN.md)
+  (release 16/0). Windows rerun pending on the PC pass.
+## 2026-12-12 - NTI second pass: the video list, full-app features and licence check (item 06)
+
+### Added
+- [research/nti-items/06-video-list.md](research/nti-items/06-video-list.md): what the full apps in the video list
+  offer (Jan, AnythingLLM, LibreChat, Open Notebook, Khoj, Odysseus, Strata, LocalAI, workflow builders, web
+  builders) against NEXUS Desktop, and a licence check of all 145 licence files: 11 AGPL projects (first pass found 4),
+  source-available, open-core, Commons Clause and non-commercial repositories, 13 without a root LICENSE.
+  Rows `NTI-63`..`NTI-67` (scheduled agent tasks, chat code runner, notebook view, blind model compare,
+  screenshot-to-code study); `NTI-33` gains memory-sized model packs.
+
+## 2026-12-12 - Fourth mode XIV quality 12: as_of_utc point-in-time reads
+- **Added** `x-nexus-history: 1` / `NEXUS_XIV_HISTORY=1` recording and `?as_of_utc=` / `x-nexus-as-of` point-in-time reads in the Domain XIV
+  quality layer (runtime + nexus-proxy). See
+  [feature page](features/fourth-mode-domain-xiv-quality-layer.md#quality-12-as_of_utc-point-in-time-reads-of-recorded-answers-2026-12-12).
+  Run [`2026-12-12_125859Z_fourth-mode-caps_ca93f2d`](../HistoryTest/runs/2026-12-12_125859Z_fourth-mode-caps_ca93f2d/RUN.md), all layer tests ok on runtime and proxy.
+
+## 2026-12-12 - NTI second pass: headline tools second look and agency-agents in full (items 04, 05)
+
+### Added
+- [research/nti-items/04-headline-tools.md](research/nti-items/04-headline-tools.md): per-tool changes after re-reading
+  every README, licence and privacy section; finds default telemetry in TokenSave, the Caveman CLI and browser-use
+  (`NTI-59` rule: off in studies), Rust crates to depend on (`anydoc`, `tokensave-core`), rows `NTI-59`..`NTI-62`.
+- [research/nti-items/05-agency-agents.md](research/nti-items/05-agency-agents.md): all 283 agents in 18 divisions, the
+  Agency's own seven-phase playbook (named "NEXUS" by them; shown with credit, not as a NEXUS feature), gates,
+  handoffs, runbooks, memory contract and app; rows `NTI-55`..`NTI-58`.
+
+### Changed
+- Duplicate rows merged: `NTI-51` builds on `NTI-23` (Lean checker); `NTI-54` merged into `NTI-24` (post-quantum).
+
+## 2026-12-12 - NTI second pass: the 2026 math results from primary sources (item 03)
+
+### Added
+- [research/nti-items/03-math-results.md](research/nti-items/03-math-results.md): the zeta-zero bound (Aug), the
+  RH/GRH-for-Dirichlet Lean proof (Nov 20; kernel reports, axioms, size, expositions, expert views) and the abc/Vojta
+  statements (Dec 7, `sorry` only), with how NEXUS uses the method today. Rows `NTI-51`..`NTI-54` (Lean checker
+  verifier for Cogentic, challenge + multiple checkers, explain layer, post-quantum TLS check).
+
+### Changed
+- Plan §3.1 RH row updated: machine-verified by several independent kernels, not yet understood or peer reviewed.
+
+## 2026-12-12 - Domain XII DMA-BUF rows stay open (lead's ruling)
+
+### Changed
+- The GPU tests for CAP-470, CAP-1638..1702 (step 8) and CAP-13661..13860 now list those ids as "Related, NOT
+  verified": titles that promise DMA-BUF import do not tick on the WebGPU texture path. Only the 32 Domain XII
+  column-16 cells (CAP-12877+25n, n = 0..31) tick after the PC run. See `docs/features/fourth-mode-gpu-texture-tensor.md`.
+
+## 2026-12-12 - Fourth mode Domain VI: GPU column cells, stream SSM check for the Noise transport
+### Added
+- `check_ssm_coupling_stream` in the shared deep-grid harness (content equality for per-call framed stream engines)
+  and `DeepMesh::open_frames`; Domain VI Noise transport column 3 (8 ids) uses it.
+- `deep_vi_gpu_*`: the 40 Domain VI column-16 GPU cells on `fourth_mode_gpu_coexec`, `#[ignore]`d (PC: FM-PC-VI-15).
+### Open on purpose
+- Column 3 for sync, skill and bundle (24 ids): their carried state is the growing item set, not O(1).
+
+## 2026-12-12 - NTI second pass: inventory of every ask and link (item 00)
+
+### Added
+- [research/nti-items/00-inventory.md](research/nti-items/00-inventory.md): every ask in the owner's `Additionals.txt`
+  mapped to where the plan answers it, and the items the first pass missed after reading all 158 READMEs. Biggest
+  find: `firecrawl/anydoc` (MIT, Rust) converts Office/ODF/RTF/EPUB/CSV/PDF to Markdown, so `NTI-1`/`NTI-2` start
+  from it (`NTI-45`). New rows `NTI-45`..`NTI-50`; suggested order updated.
+
 ## 2026-12-12 - Fourth mode Domain XIV batch 11: verifier gate and binary frames for the API profile rows (Domain XIV 1,133 / 2,116 verified after merging qualities 10 and 21)
 ### Added
 - Quality layer (runtime and nexus-proxy), opt-in `x-nexus-verify: 1`: deterministic pre-execution verifier gate. A GET carries no body; a POST body is
@@ -78,6 +154,11 @@ Runs `HistoryTest/runs/2026-12-12_122645Z_fourth-mode-caps_8ba8583` and post-mer
   airlock scrubber before signing, caching or sending; fail closed on non-text or residue. See
   [feature page](features/fourth-mode-domain-xiv-quality-layer.md#quality-10-pre-egress-airlock-scrubbing-of-answers-2026-12-12).
   Run [`2026-12-12_124318Z_fourth-mode-caps_e5daa7c`](../HistoryTest/runs/2026-12-12_124318Z_fourth-mode-caps_e5daa7c/RUN.md): runtime 13/13 + proxy 12/12, +75 CAP ids.
+## 2026-12-12 - Fourth mode: PC tests for CAP-021, CAP-022 and the VRAM-backed waterfall tier
+### Added
+- `WaterfallCache` gained a `DeviceTier` L1 trait, with `HostTier` for the cloud and `GpuTier`, a GPU page pool, for
+  the PC.
+- `tests/fourth_mode_pcie_pc.rs` holds three PC-only tests. FM-PC-33 now lists the exact commands.
 
 ## 2026-12-12 - Fourth mode XIV quality 22: WebAssembly policy hooks
 - **Added** operator-installed, import-free WebAssembly pre/post policy hooks in the Domain XIV quality layer (`x-nexus-hook`,
@@ -148,6 +229,28 @@ Runs `HistoryTest/runs/2026-12-12_122645Z_fourth-mode-caps_8ba8583` and post-mer
 - `fourth_mode_webgpu_paging.rs`: GPU page pool with host-visible uploads, a page-table gather kernel, lazy paging and
   LRU slot reuse, for CAP-781..800. Off unless `NEXUS_GPU_CELLS=1`; follows the GPU safety rules. Its test is `#[ignore]`
   in the cloud and the ids tick only after the PC pass (FM-PC-33).
+
+## 2026-12-12 - fast-anything included natively as a pinned upstream fork (NTI-19, NTI-39, NTI-40)
+
+### Added
+- `third_party/fast-anything/`: the whole upstream tree of fast-anything 1.8.2 (`EL4CTEO/fast-anything` @ `b72f9e1`,
+  MIT OR Apache-2.0), pinned with a per-file SHA-256 manifest in `third_party/fast-anything.UPSTREAM.json` and
+  excluded from the root Cargo workspace (owner 2026-12-12: include it natively, keep a constant fork).
+- `scripts/vendor/fast_anything_sync.py` (`status`, `apply [--ref]`, `verify`, `test`) with `LOCK_PATCHES`, recorded
+  security bumps of the fork's `Cargo.lock` re-applied after each sync ([command page](commands/fast-anything-sync.md)).
+- `nexus fast ARGS...` runs fast-anything; `nexus ... -` reads the task from standard input (256 KiB cap), so the local
+  NEXUS model can be fast-anything's porting agent (`claude-rust/core/src/agent_fast.rs`, 8 unit tests).
+- `scripts/research/fast_anything_nexus_e2e.sh` + `scripted_reference_model.py` (mock model, plumbing test) and
+  `scripts/research/osv_cargo_lock.py` (OSV.dev check of one `Cargo.lock`).
+- Docs: [features/fast-anything.md](features/fast-anything.md), item review
+  [research/nti-items/02-fast-anything.md](research/nti-items/02-fast-anything.md); plan rows `NTI-39`..`NTI-44`;
+  `NOTICE`, `CREDITS.md`, `third_party/README.md` and `third_party/licenses/fast-anything-*.txt`.
+
+### Changed
+- Plan row `NTI-19` (fast-anything) moved from Skip/Support to Native and done.
+
+### Security
+- Fork's `serde_json` raised 1.0.154 → 1.0.157 (RUSTSEC-2026-0649, -0650, -0659); see SECURITY-LOG.
 
 ## 2026-12-12 - ARTEX "Agent security" desktop panel (ARX-10)
 
