@@ -6,6 +6,37 @@
   `crates/nexus-runtime/tests/direct_load.rs` (`nti102_*`) and the gate `tests/nti97_header_facts.rs`
   (`nti102_split_set_equals_sum_of_shards`).
 
+## 2026-12-12 - Scanned-PDF OCR study (NTI-47)
+### Added
+- `docs/research/nti47-ocr-study.md` and `scripts/research/nti47_ocr_study.py`: Tesseract 5.3.4 vs ocrs 0.14.0 on 16 self-made pages (clean and simulated scan). Tesseract median CER 1.5% vs 13.0%; new plan row NTI-104 builds a Tesseract fallback inside the docconv jail. Run `HistoryTest/runs/2026-12-12_225848Z_ocr-study_51fa454`.
+
+## 2026-12-12 - Held tool calls: "Ask me first" for MCP gateway tools in NEXUS Desktop (NTI-86)
+### Added
+- `mcp.approvalTools` desktop setting and an **Ask me first** switch per allowed tool in Tools › Gateway (catalog
+  tools marked `requires_approval` start with it on). The launch gives the gateway `NEXUS_MCP_APPROVAL_TOOLS` and a
+  separate session approver token, and the proxy `NEXUS_ALLOW_DESTRUCTIVE_TOOLS` for destructive tools on the list
+  (`launch.rs`/`launch.ts`, `supervisor.rs`, `config.rs`/`config.ts`, `config_diff.rs`/`config-diff.ts`).
+- Activity › **Held tool calls** (`Activity.tsx`) and bridge methods `gatewayApprovals.list` and
+  `gatewayApprovals.decide` (`claude-rust/core/src/gateway_approvals_bridge.rs`): whole arguments in the window;
+  Decline from the window; approve only with **Run once** in the native dialog built from the gateway's own record.
+- `scripts/research/nti86_real_gateway_check.mjs` (real gateway, 12 checks) and the ignored Rust test
+  `a_list_from_the_real_gateway_parses`.
+- Feature page [`features/held-tool-calls.md`](features/held-tool-calls.md); config rows in
+  [`configuration/claude-desktop-json.md`](configuration/claude-desktop-json.md); plan row NTI-103 (MCP-NX cards).
+### Changed
+- The TypeScript launch now also emits `NEXUS_ALLOW_WRITE_TOOLS`, as the Rust launch already did (parity).
+- `nexus` terminal approvals page long details instead of cutting them; tool arguments shown up to 16 KiB (NTI-86
+  first half, run `2026-12-12_222635Z_approval-pager_4efaec8`).
+
+## 2026-12-12 - Export a learned site as an Agent Skill (NTI-48)
+### Added
+- `nexus-catdb skills export --category PATH --name NAME [--description TEXT] --out DIR`
+  (`crates/nexus-catdb/src/skill_export.rs`): writes a learned site (or any catdb category) as `DIR/NAME/SKILL.md` +
+  `references/` and runs the skill-import checks on it. Gate `scripts/research/nti48_site_skill_gate.py`, questions
+  `tests/fixtures/nti48/questions.json`; plan row `NTI-48` done.
+### Tests
+- `HistoryTest/runs/2026-12-12_225333Z_site-skill_61b0172`: three Rust doc folders learned live, every export passes the importer; pick top-1 13/15.
+- `HistoryTest/runs/2026-12-12_225513Z_site-skill_61b0172`: nexus-catdb 86 passed, 0 failed.
 ## 2026-12-12 - Exact GGUF fit and clickable "Add to NEXUS" links in NEXUS Desktop (NTI-96, NTI-97)
 ### Added
 - `hub.fit` bridge method and Discover "Check exact fit" with a context picker (`claude-rust/core/src/gguf_head.rs`,

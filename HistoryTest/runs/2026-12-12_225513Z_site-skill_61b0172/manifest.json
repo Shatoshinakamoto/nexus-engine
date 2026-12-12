@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "426d0647d94582585b684d0b751a6e929e2b655fafd82a282444d3100501a811",
+   "size": 1379
+  },
+  "command.txt": {
+   "sha256": "b2654d03c5b179c3b32d24cd2a90d7c8267782165fcd0d3b64e3405b90e7665c",
+   "size": 89
+  },
+  "environment.md": {
+   "sha256": "24172b56f983092edbd26bbf73929e63226bf9917db56e31e6b16247486e9429",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "cb1b28c61f985c8bfb3f307c44cdf5923a6255b40a453ce04cd56a8997eab099",
+   "size": 8375
+  },
+  "results/summary.txt": {
+   "sha256": "29a12186cc841448bf8840a23426031aff3e2c987cdf58ab3ff4972558b39a8d",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ed4cc904b08af1a7a90256db3eb61530fccbb5f8ee2f40164a45bb57ec0f0779",
+  "run_id": "2026-12-12_225333Z_site-skill_61b0172"
+ },
+ "run": {
+  "area": "site-skill",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "61b01725d47afe8cb7bf55d017b980ec11816c6d",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T22:55:13Z",
+  "dirty": false,
+  "duration_s": 20.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_225513Z_site-skill_61b0172",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 86,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-48: nexus-catdb tests incl. skill_export (importer accepts an export, flags stay out of SKILL.md, no overwrite)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

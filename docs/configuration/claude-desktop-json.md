@@ -111,6 +111,7 @@ Reserved flags (the app sets them itself and refuses them in `args`): proxy `--h
 | `servers[].url` | string | | sse: http(s) URL without user name or password | Server address. The gateway accepts loopback addresses only unless it is configured otherwise. |
 | `allowedTools` | string[] | `[]` | at most 512 unique `server:tool` ids of configured servers | Tools the model may call. Nothing is allowed by default. |
 | `toolPolicies` | object | `{}` | `readonly`, `write`, `destructive` per allowed tool; missing means `destructive` | Risk level per tool, passed to the proxy and the gateway (`NEXUS_MCP_TOOL_POLICIES`) for their workflow policy. A tool run started from the app always asks first, and the dialog states the risk level. |
+| `approvalTools` | string[] | omitted (none) | at most 512 entries, 193 characters each; only ids that are in `allowedTools` are kept, in `allowedTools` order; the key is left out when the list is empty | "Ask me first" (NTI-86). The gateway holds each call of these tools (`NEXUS_MCP_APPROVAL_TOOLS`) until you approve it in the native dialog from Activity › Held tool calls. A `destructive` tool on this list is also granted to the proxy (`NEXUS_ALLOW_DESTRUCTIVE_TOOLS`), because each of its calls now waits for you; destructive tools off this list stay refused. Restart the gateway and the proxy to apply. |
 
 ### `tuning` (nexus-proxy live tuning)
 
@@ -147,6 +148,7 @@ Ranges match `crates/nexus-proxy/src/routes/state.rs`. Only keys you set are sto
 | `privacy.allowCatalogSearch` | On: your search text goes to huggingface.co | Off (the default) for offline or private use (CWE-359) | No |
 | `mcp.servers` | Runs programs or connects to servers with access to your data | Only servers you trust; credentials as `${secret:NAME}` (CWE-798, CWE-312) | Yes for an added or changed server; removing one does not ask |
 | `mcp.allowedTools`, `mcp.toolPolicies` | Lets the model call tools; lower risk levels skip per-run questions | Allow few tools; keep `destructive` unless sure | Yes for a newly allowed tool or a lowered risk level |
+| `mcp.approvalTools` | On: each call waits for your yes in the native dialog, and a `destructive` tool becomes callable (one approved call at a time). Removing a `write` tool lets its calls run without asking; a `destructive` one goes back to refused | Switch it on for every tool that changes or deletes things; approve only after reading the whole arguments in the dialog (CWE-862, CWE-451, NIST AC-3) | Yes when a tool stops asking; switching it on does not ask |
 | `tuning.system_instructions_override` | Replaces the engine's safety-relevant instructions | Leave null | Yes for new text |
 | `tuning.failure_loop_guard`, `strict_schema_validation`, `require_fact_provenance` | Off weakens guards | Keep on | Yes when switched off |
 | `chat.keepHistory` | On: conversations are kept (encrypted) | Off on shared computers | No |
@@ -175,8 +177,9 @@ Ranges match `crates/nexus-proxy/src/routes/state.rs`. Only keys you set are sto
     "servers": [
       { "name": "files", "type": "stdio", "command": "/usr/local/bin/mcp-files", "args": ["--root", "/data/shared"], "env": { "FILES_TOKEN": "${secret:files-token}" } }
     ],
-    "allowedTools": ["files:read_file"],
-    "toolPolicies": { "files:read_file": "readonly" }
+    "allowedTools": ["files:read_file", "files:delete_file"],
+    "toolPolicies": { "files:read_file": "readonly", "files:delete_file": "destructive" },
+    "approvalTools": ["files:delete_file"]
   },
   "tuning": { "token_budget": 4096, "failure_loop_guard": true }
 }

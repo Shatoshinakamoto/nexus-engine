@@ -1,0 +1,81 @@
+{
+  "sites": {
+    "sites/cargo-commands": {
+      "rc": 0,
+      "pages": 30,
+      "passages": 133,
+      "page_flags": [],
+      "skill_flags": [],
+      "import_errors": [],
+      "resources": 30
+    },
+    "sites/rustup-book": {
+      "rc": 0,
+      "pages": 14,
+      "passages": 25,
+      "page_flags": [],
+      "skill_flags": [],
+      "import_errors": [],
+      "resources": 14
+    },
+    "sites/rustc-book": {
+      "rc": 0,
+      "pages": 11,
+      "passages": 79,
+      "page_flags": [],
+      "skill_flags": [],
+      "import_errors": [],
+      "resources": 11
+    }
+  },
+  "checks": [
+    {
+      "check": "sites/cargo-commands: export accepted by the skill importer (0 errors, 0 SKILL.md flags, 1 reference per page)",
+      "pass": true
+    },
+    {
+      "check": "sites/rustup-book: export accepted by the skill importer (0 errors, 0 SKILL.md flags, 1 reference per page)",
+      "pass": true
+    },
+    {
+      "check": "sites/rustc-book: export accepted by the skill importer (0 errors, 0 SKILL.md flags, 1 reference per page)",
+      "pass": true
+    },
+    {
+      "check": "skills import of the exported folder: all imported, no errors, no flags, no tools requested, no scripts",
+      "pass": true
+    }
+  ],
+  "import": {
+    "collection": "learned-sites",
+    "errors": [],
+    "files_seen": 3,
+    "flagged": [],
+    "imported": 3,
+    "kind": "nexus-skills-v1",
+    "resources": 55,
+    "taught": 3,
+    "teach_skipped": [],
+    "tools_requested_by": 0,
+    "unchanged": 0,
+    "upstream": "",
+    "with_scripts": 0
+  },
+  "pick": {
+    "top1": 13,
+    "total": 15,
+    "rate": 0.867,
+    "misses": [
+      {
+        "question": "how do I publish a crate to the registry",
+        "want": "cargo-commands",
+        "got": "rustc-book"
+      },
+      {
+        "question": "vendor all dependencies into a local folder",
+        "want": "cargo-commands",
+        "got": null
+      }
+    ]
+  }
+}

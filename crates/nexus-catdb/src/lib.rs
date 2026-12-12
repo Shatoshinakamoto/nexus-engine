@@ -54,6 +54,8 @@ pub mod partitions;
 // NTI-12: agent roster importer (agency-agents shape) and role routing under `roles/<division>/<slug>`.
 pub mod roles;
 pub mod skills;
+// NTI-48: a learned category (site, documents) exported as an Agent Skills folder.
+pub mod skill_export;
 pub mod research;
 pub mod routing;
 pub mod text;

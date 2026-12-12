@@ -194,6 +194,9 @@ pub struct McpConfig {
     pub allowed_tools: Vec<String>,
     /// Risk level of every allowed tool, in `allowed_tools` order.
     pub tool_policies: Vec<(String, ToolRisk)>,
+    /// NTI-86: allowed tools whose every call the gateway holds until the person approves it in NEXUS Desktop
+    /// (Activity › Held tool calls, then the native dialog). A subset of `allowed_tools`, in `allowed_tools` order.
+    pub approval_tools: Vec<String>,
 }
 
 impl McpConfig {
@@ -258,7 +261,7 @@ pub struct DesktopConfig {
 impl DesktopConfig {
     /// The settings as JSON, keys in the same order as the TypeScript object.
     pub fn to_value(&self) -> Value {
-        json!({
+        let mut v = json!({
             "version": CONFIG_VERSION,
             "services": {
                 "proxy": self.services.proxy.to_value(),
@@ -285,7 +288,15 @@ impl DesktopConfig {
                 "toolPolicies": self.mcp.policies_value(),
             },
             "tuning": Value::Object(self.tuning.clone()),
-        })
+        });
+        // NTI-86: the "Ask me first" list is written only when it has a tool, after the other `mcp` keys (as
+        // config.ts does), so settings saved before it keep their exact form and digest.
+        if !self.mcp.approval_tools.is_empty() {
+            if let Some(m) = v.get_mut("mcp").and_then(Value::as_object_mut) {
+                m.insert("approvalTools".into(), json!(self.mcp.approval_tools));
+            }
+        }
+        v
     }
 }
 
@@ -729,10 +740,26 @@ fn mcp_(v: Option<&Value>) -> R<McpConfig> {
             ToolRisk::parse(&r).unwrap_or(ToolRisk::Destructive),
         ));
     }
+    // NTI-86: tools the person wants to approve call by call. Names that are no longer allowed are dropped, not
+    // refused, so removing a server or tool never makes the saved settings invalid; a dropped name could not run
+    // anyway. The list is kept in `allowed_tools` order, so equal settings always serialise the same way.
+    let raw_approval = match o.get("approvalTools") {
+        None => &empty,
+        Some(Value::Array(a)) if a.len() <= 512 => a,
+        Some(_) => return fail("mcp.approvalTools", "must be a list of at most 512 tools"),
+    };
+    let mut wanted = HashSet::with_capacity(raw_approval.len());
+    for (i, t) in raw_approval.iter().enumerate() {
+        let id = str_(Some(t), &format!("mcp.approvalTools[{i}]"), "", 193, None)?;
+        wanted.insert(id);
+    }
+    // SECURITY: exact names only (no case folding or patterns), so one entry can never cover another tool (CWE-20).
+    let approval_tools = allowed_tools.iter().filter(|t| wanted.contains(*t)).cloned().collect();
     Ok(McpConfig {
         servers,
         allowed_tools,
         tool_policies,
+        approval_tools,
     })
 }
 
@@ -1096,5 +1123,28 @@ mod tests {
     fn missing_tool_policy_is_destructive() {
         let c = validate_config(&json!({"mcp": {"servers": [{"name": "fs", "type": "sse", "url": "http://127.0.0.1:1/sse"}], "allowedTools": ["fs:read"]}})).unwrap();
         assert_eq!(c.mcp.policy("fs:read"), Some(ToolRisk::Destructive));
+    }
+
+    #[test]
+    fn ask_me_first_keeps_only_allowed_tools_in_their_order() {
+        // NTI-86: exact names only; names not allowed are dropped, not refused; an empty list is not written.
+        let mcp = json!({"servers": [{"name": "fs", "type": "sse", "url": "http://127.0.0.1:1/sse"}],
+                         "allowedTools": ["fs:read", "fs:rm"]});
+        let with = |list: Value| {
+            let mut m = mcp.clone();
+            m["approvalTools"] = list;
+            validate_config(&json!({ "mcp": m }))
+        };
+        let c = with(json!(["fs:rm", "fs:gone", "FS:READ", "fs:read"])).unwrap();
+        assert_eq!(c.mcp.approval_tools, vec!["fs:read".to_string(), "fs:rm".to_string()]);
+        assert_eq!(c.to_value()["mcp"]["approvalTools"], json!(["fs:read", "fs:rm"]));
+        let none = with(json!([])).unwrap();
+        assert!(
+            none.to_value()["mcp"].get("approvalTools").is_none(),
+            "old settings keep their exact form"
+        );
+        assert!(with(json!("fs:rm")).is_err());
+        assert!(with(json!([5])).is_err());
+        assert!(with(json!(vec!["fs:rm"; 513])).is_err());
     }
 }

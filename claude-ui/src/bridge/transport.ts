@@ -84,6 +84,10 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
       pending: () => c("approvals.pending"),
       decline: (id) => c("approvals.decline", { id }),
     },
+    gatewayApprovals: {
+      list: () => c("gatewayApprovals.list"),
+      decide: (id, decision) => c("gatewayApprovals.decide", { id, decision }),
+    },
     audit: {
       list: (limit) => c("audit.list", { limit: limit ?? 200 }),
       verify: () => c("audit.verify"),

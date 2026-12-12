@@ -1,0 +1,66 @@
+{
+  "passed": 12,
+  "total": 12,
+  "checks": [
+    {
+      "name": "both calls are held (202)",
+      "ok": true,
+      "detail": "202, 202"
+    },
+    {
+      "name": "the gateway token cannot list held calls",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "the approver token lists them (200)",
+      "ok": true,
+      "detail": "200"
+    },
+    {
+      "name": "the saved list holds neither token",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "the desktop parser reads the real list (Rust test)",
+      "ok": true,
+      "detail": "exit 0"
+    },
+    {
+      "name": "approve answers 200",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "the waiting caller runs the approved call once (200)",
+      "ok": true,
+      "detail": "200"
+    },
+    {
+      "name": "the approval is used once (403 again)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "decline answers 200",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "a declined call cannot run (403)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "a call no longer waiting answers 404 (the desktop shows 'no longer waiting')",
+      "ok": true,
+      "detail": "404"
+    },
+    {
+      "name": "nothing is left waiting",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

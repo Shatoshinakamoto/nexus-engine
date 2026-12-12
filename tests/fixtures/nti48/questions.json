@@ -1,0 +1,23 @@
+{
+  "sites/cargo-commands": [
+    "how do I publish a crate to the registry",
+    "vendor all dependencies into a local folder",
+    "run the benchmarks of my package",
+    "build the documentation for my crate and open it",
+    "remove a dependency from Cargo.toml"
+  ],
+  "sites/rustup-book": [
+    "install the nightly toolchain",
+    "override the toolchain for one directory",
+    "add a cross-compilation target to my toolchain",
+    "install components like clippy and rustfmt",
+    "which environment variables does rustup read, such as RUSTUP_HOME"
+  ],
+  "sites/rustc-book": [
+    "rustc command-line flag for the optimization level",
+    "list of lints and how to allow or deny them",
+    "codegen options such as target-cpu",
+    "use profile-guided optimization with the compiler",
+    "which platforms are tier 1 targets"
+  ]
+}

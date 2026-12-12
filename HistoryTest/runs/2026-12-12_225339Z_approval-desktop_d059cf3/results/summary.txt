@@ -1,0 +1,11 @@
+id: 2026-12-12_225339Z_approval-desktop_d059cf3
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 1.4
+commit: d059cf3c9678ef66501b9222db22bb43821db817
+machine: cloud

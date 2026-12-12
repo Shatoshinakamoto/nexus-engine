@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "80152cfa2bb45488d6ab73492561bc5c92424e1e765f0133b0ee2040ff0ba47d",
+   "size": 1758
+  },
+  "command.txt": {
+   "sha256": "0e6f8aab11fc9b2f4fc727620f8ba3ad6b37593a41d8dee0e6393ffe43e68724",
+   "size": 167
+  },
+  "environment.md": {
+   "sha256": "1e55a2922200f6dd10eb23155c10e745b16e48bd5eb69fadb0d49a0818973a98",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "42fa16ebde10c5daaed47abc767c6209fb3448d48a962bad6104acc05a60de4b",
+   "size": 3873
+  },
+  "results/summary.txt": {
+   "sha256": "fb0aa753e75c743d1e58e042ace4abc2bff943541d3e6dc5515ffbe1612e35b6",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bad2eb15a49bb921fcca02339f97fdf23a7414072d58b4646eb4d8ec3789597f",
+  "run_id": "2026-12-12_224834Z_approval-desktop_d61e82d"
+ },
+ "run": {
+  "area": "approval-desktop",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "ed2174ab785984858f0341e71162f71ec1173570",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T22:49:22Z",
+  "dirty": false,
+  "duration_s": 1.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_224922Z_approval-desktop_ed2174a",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 19,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (thread: Plan native tools and integrations for NEXUS)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-86 desktop: re-run of the one failed UI test file after its fix",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -80,3 +80,40 @@ licences stay with them (each `SKILL.md` may name its own `license`).
   anthropics 20/20, vercel 9/9, obsidian 7/7, scientific 177/177; 0 errors; 0 flagged; 134 skills ship scripts.
 - `HistoryTest/runs/2026-12-12_215757Z_roster-followups_1dd1e7a` (pass): `skills` unit tests (nested skills,
   resources, flags, links, duplicate and bad names, teach and pick).
+
+## 9. Export a learned site as a skill (`NTI-48`)
+
+**Overview.** "Learn this site as a skill" (the Skill_Seekers idea, `yusufkaraaslan/Skill_Seekers`, MIT, idea only):
+what catdb learned under one category (a site from [site learning](site-learning.md), taught documents, imported
+transcripts) is written as an Agent Skills folder, so Claude Code, Codex or any skill-aware agent can load it.
+
+**How it works.** `nexus-catdb --db FILE skills export --category sites/<x> --name <name> [--description TEXT] --out DIR`
+(code `crates/nexus-catdb/src/skill_export.rs`) reads the category's passages (≤ 4,000), groups them by page (source
+link without `#part-N`), and writes `DIR/<name>/SKILL.md` (front matter `name` + `description`, "When to use" with the
+pages' frequent words, "How to use", an index of pages with their source links) and one `references/NNN-<slug>.md`
+per page (≤ 500 pages, 256 KiB each) holding the page's passages. The command then runs the importer of section 2 on
+`DIR` and prints its verdict (`import_check`: errors, flags, resources).
+
+**How it is secure.** Page text is untrusted: it goes only into `references/`; `SKILL.md` holds generated text plus
+page titles and links that are cleaned (control and Markdown link/code characters removed, capped; only `http(s)`
+links shown) and says the references are data, not instructions (OWASP LLM01). No `allowed-tools` is written (OWASP
+LLM06). Injection-style phrases in pages are reported (`flags`), never acted on. The skill folder must not exist; it is
+created 0700 with files 0600 via `create_new`, links never followed (CWE-59, CWE-732); names `[a-z0-9-]` (CWE-22).
+
+**How to use.**
+
+```bash
+nexus-sitelearn --dir ~/.nexus/catdb learn https://doc.rust-lang.org/cargo/commands/ --catdb docs --category sites/cargo-commands
+nexus-sitelearn --dir ~/.nexus/catdb run            # until the site is idle
+nexus-catdb --db ~/.nexus/catdb/docs.catdb skills export --category sites/cargo-commands --name cargo-commands --out ~/skills
+# then copy ~/skills/cargo-commands to e.g. ~/.claude/skills/
+```
+
+**Limitations.** The skill copies page text: check the site's licence before sharing the folder. The description is
+generated from frequent words (pass `--description` for a better one). A failed export after the folder was created
+leaves a partial folder; delete it and run again.
+
+**Test evidence.** Gate `scripts/research/nti48_site_skill_gate.py` on three Rust documentation folders learned live
+(cargo commands 30 pages, rustup book 14, rustc book 11): every export passes the importer (0 errors, 0 SKILL.md
+flags, no tools, no scripts, one reference per page); imported into a fresh database, `skills pick` puts the right
+site first for 13 of 15 questions written beforehand. Run: `HistoryTest/runs/2026-12-12_225333Z_site-skill_61b0172` (gate) and `HistoryTest/runs/2026-12-12_225513Z_site-skill_61b0172` (86 crate tests).

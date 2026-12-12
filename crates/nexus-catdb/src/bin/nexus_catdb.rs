@@ -287,6 +287,22 @@ enum SkillsCmd {
         #[arg(long)]
         out: Option<PathBuf>,
     },
+    /// NTI-48: write what was learned under --category (a learned site, documents) as an Agent Skills folder
+    /// `<out>/<name>` (SKILL.md + references/), checked by the same rules as `skills import`.
+    Export {
+        /// The category to export, e.g. `sites/docs-example-org`.
+        #[arg(long)]
+        category: String,
+        /// Skill name ([a-z0-9-], at most 64).
+        #[arg(long)]
+        name: String,
+        /// One-line description (default: generated from the pages' frequent words).
+        #[arg(long)]
+        description: Option<String>,
+        /// An existing folder; `<out>/<name>` must not exist.
+        #[arg(long)]
+        out: PathBuf,
+    },
     /// Suggest skills for a task, best first.
     Pick {
         task: String,
@@ -506,6 +522,33 @@ fn pick_mode(mode: &str, k: usize) -> Result<nexus_catdb::roles::PickMode, CatDb
 fn run_skills(db: &mut CatDb, c: SkillsCmd) -> Result<serde_json::Value, CatDbError> {
     use nexus_catdb::skills;
     match c {
+        SkillsCmd::Export {
+            category,
+            name,
+            description,
+            out,
+        } => {
+            let x = nexus_catdb::skill_export::export_category_skill(
+                db,
+                &category,
+                &name,
+                description.as_deref(),
+                &out,
+            )?;
+            // The written folder goes through the importer's checks at once, so the person sees the same verdict
+            // a downloaded skill would get.
+            let set = skills::import_dir(&out, "local", "")?;
+            let me = set.skills.iter().find(|s| s.name == name);
+            Ok(serde_json::json!({
+                "export": x,
+                "import_check": {
+                    "ok": me.is_some() && set.errors.iter().all(|e| !e.path.starts_with(&format!("{name}/"))),
+                    "errors": set.errors,
+                    "flags": me.map(|s| s.flags.clone()).unwrap_or_default(),
+                    "resources": me.map(|s| s.resources.len()).unwrap_or(0),
+                }
+            }))
+        }
         SkillsCmd::Import { from, collection, upstream, out } => {
             let set = skills::import_dir(&from, &collection, &upstream)?;
             let taught = skills::teach_set(db, &set)?;

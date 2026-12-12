@@ -269,6 +269,36 @@ pub fn config_changes(prev: &DesktopConfig, next: &DesktopConfig) -> Vec<ConfigC
             b < a,
         );
     }
+    // NTI-86: "Ask me first". Turning it on adds a per-call native approval; turning it off for a tool that stays
+    // allowed lets that tool run without one, so it is confirmed (CWE-269, NIST AC-3).
+    let asks: Vec<&str> = next
+        .mcp
+        .approval_tools
+        .iter()
+        .filter(|t| !prev.mcp.approval_tools.contains(t))
+        .map(String::as_str)
+        .collect();
+    let stops: Vec<&str> = prev
+        .mcp
+        .approval_tools
+        .iter()
+        .filter(|t| next.mcp.allowed_tools.contains(t) && !next.mcp.approval_tools.contains(t))
+        .map(String::as_str)
+        .collect();
+    if !asks.is_empty() {
+        add(
+            "mcp.approvalTools".into(),
+            format!("Ask before each call: {}", asks.join(", ")),
+            false,
+        );
+    }
+    if !stops.is_empty() {
+        add(
+            "mcp.approvalTools".into(),
+            format!("No longer asks before each call: {}", stops.join(", ")),
+            true,
+        );
+    }
 
     if prev.model_roots != next.model_roots {
         let shown = if next.model_roots.is_empty() {
