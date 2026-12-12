@@ -3450,6 +3450,31 @@ async fn handle_v1_models(State(state): State<Arc<RuntimeAppState>>) -> impl Int
     }))
 }
 
+/// Output-token limit a chat request asked for: `max_completion_tokens` (newer OpenAI name) wins over
+/// `max_tokens`; `None` means the runtime default. Both go through the same safety cap in `GenParams`.
+fn chat_max_tokens(max_completion_tokens: Option<usize>, max_tokens: Option<usize>) -> Option<usize> {
+    max_completion_tokens.or(max_tokens)
+}
+
+#[cfg(test)]
+mod nti30_max_completion_tokens_tests {
+    use super::*;
+
+    fn pick(v: serde_json::Value) -> Option<usize> {
+        let r: OpenAiChatRequest = serde_json::from_value(v).expect("chat request parses");
+        chat_max_tokens(r.max_completion_tokens, r.max_tokens)
+    }
+
+    #[test]
+    fn max_completion_tokens_is_read_and_wins() {
+        let m = serde_json::json!([{"role": "user", "content": "hi"}]);
+        assert_eq!(pick(serde_json::json!({"model": "m", "messages": m, "max_completion_tokens": 2000})), Some(2000));
+        assert_eq!(pick(serde_json::json!({"model": "m", "messages": m, "max_tokens": 12, "max_completion_tokens": 5})), Some(5));
+        assert_eq!(pick(serde_json::json!({"model": "m", "messages": m, "max_tokens": 12})), Some(12));
+        assert_eq!(pick(serde_json::json!({"model": "m", "messages": m})), None);
+    }
+}
+
 #[derive(Debug, Deserialize)]
 pub(crate) struct OpenAiChatRequest {
     model: String,
@@ -3458,6 +3483,11 @@ pub(crate) struct OpenAiChatRequest {
     stream: bool,
     #[serde(default)]
     max_tokens: Option<usize>,
+    /// Newer OpenAI name for `max_tokens` (sent by LangChain / GPT Researcher, the OpenAI SDKs' newer models).
+    /// It wins when both are given, as in OpenAI's API. NTI-30: without it these clients got the 32-token
+    /// default and their answers were cut off. The same safety cap applies to whichever value is used.
+    #[serde(default)]
+    max_completion_tokens: Option<usize>,
     #[serde(default)]
     temperature: Option<f32>,
     #[serde(default)]
@@ -3713,7 +3743,7 @@ pub(crate) async fn handle_v1_chat_completions(
     };
     let rt_cfg = state.runtime_config.read().await.clone();
     let params = build_gen_params(
-        req.max_tokens.or(Some(rt_cfg.default_max_tokens)),
+        chat_max_tokens(req.max_completion_tokens, req.max_tokens).or(Some(rt_cfg.default_max_tokens)),
         req.temperature.or(Some(rt_cfg.default_temperature)),
         req.top_k.or(Some(rt_cfg.default_top_k)),
         req.top_p.or(Some(rt_cfg.default_top_p)),
