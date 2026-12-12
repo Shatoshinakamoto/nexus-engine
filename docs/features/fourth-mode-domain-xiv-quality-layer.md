@@ -246,3 +246,9 @@ and the db group (1847) lives in nexus-proxy, so those stay open. Rollback (rows
 (`restore_us` in the `x-nexus-savepoint` answer header; median about 2.2 ms including the durable re-persist) does not meet the promised 1 ms, so those
 rows stay open. Evidence: HistoryTest/runs/2026-12-12_144139Z_fourth-mode-caps_5842af1.
 
+## Proprioception rows for the slicer and sweep groups (2026-12-12)
+With `x-nexus-backpressure: 1`, `slices/configure` and `sweeps/start` step `#B` down through the RAM-ceiling planner and `models/carve` grants
+floor(budget_cells x factor) cells (`budget_cells_granted`). Rows CAP-1849, 1850. The other groups (state, growth, convert, mesh, db, SLA governor)
+only get the layer-wide concurrency cap and shedding; their handlers have no cell width to scale yet, so rows 1851..1856 stay open.
+Evidence: HistoryTest/runs/2026-12-12_144950Z_fourth-mode-caps_25858a0.
+
