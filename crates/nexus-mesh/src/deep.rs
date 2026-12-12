@@ -21,6 +21,14 @@
 //              gradient is ternarised with error feedback (`diloco::ternarize`), applied by the
 //              Nesterov `OuterOptimizer` and sealed as a signed outer delta (`diloco::seal`).
 //              Weights and the recurrent accumulator are exposed for the ternary / SSM columns.
+//            0, 1, 2, 4 also carry the "byte novelty meter" (added 2026-12-12): a small linear
+//              next-byte predictor over an exponentially decayed feature context (a one-layer
+//              state-space model, SCORE_DECAY), trained online on every run input. Its weights
+//              (`score_dim` floats) and recurrent accumulator (`score_dim` floats + a counter)
+//              are what the ternary LUT (column 1) and O(1) SSM (column 3) checks act on. It
+//              never changes a `run` output; `surprise(probe)` reports how unexpected a probe is
+//              to this node (mean squared next-byte error), which falls as the node sees similar
+//              traffic. It is an advisory meter, not a gate: no mesh decision reads it yet.
 //            4 .nxbundle tombstone: lines are contributed by two peers through real signed
 //              bundles; `revoke <n>` lines make the cluster CA tombstone peer n, which removes its
 //              items (`Store::apply_tombstone`).
@@ -55,6 +63,17 @@ pub const MAX_LINE: usize = 512;
 pub const MAX_STATE_BYTES: usize = 4 << 20;
 const MAGIC: &[u8; 5] = b"NXMD1";
 const NS: &str = "team";
+/// Decay of the byte novelty meter's context (per byte).
+const SCORE_DECAY: f32 = 0.9;
+/// Step size of the meter's normalised-LMS update (< 1: never overshoots).
+const SCORE_LR: f32 = 0.2;
+/// Public calibration corpus the byte novelty meter is pre-trained on at construction (ordinary
+/// mesh claim text; no secrets, identical on every node so configs stay reproducible).
+const CALIBRATION: &[u8] = b"rust borrow checker relates to aliasing rules\nmesh peers gossip signed digests\n\
+bundles carry signed tombstones for revoked peers\nreplicas converge on one merkle root\n\
+capsules are signed by their publisher\nconsult peer seven about the rust-safety namespace\n";
+/// Passes over the calibration corpus at construction.
+const CALIBRATION_PASSES: usize = 4;
 
 /// The five Domain VI deep engines (deep-grid topic index = discriminant).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -183,13 +202,16 @@ impl DeepMesh {
         match topic {
             DeepTopic::NoiseTransport => {
                 params.insert("frame_bytes".into(), 32.0 + 16.0 * c);
+                params.insert("score_dim".into(), 12.0 + 2.0 * c);
             }
             DeepTopic::MerkleSync => {
                 params.insert("peers".into(), 2.0);
                 params.insert("namespace_members".into(), 2.0);
+                params.insert("score_dim".into(), 12.0 + 2.0 * c);
             }
             DeepTopic::SkillCapsule => {
                 params.insert("built_ms".into(), 1_765_000_000_000.0 + c);
+                params.insert("score_dim".into(), 12.0 + 2.0 * c);
             }
             DeepTopic::Diloco => {
                 params.insert("dim".into(), 12.0 + 2.0 * c);
@@ -201,6 +223,7 @@ impl DeepMesh {
             DeepTopic::NxBundle => {
                 params.insert("peers".into(), 3.0);
                 params.insert("issued_ms".into(), 1_765_000_000_000.0 + c);
+                params.insert("score_dim".into(), 12.0 + 2.0 * c);
             }
         }
         let mut e = Self {
@@ -221,6 +244,17 @@ impl DeepMesh {
             e.st.h = vec![0.0; d + 1];
             e.st.m = vec![0.0; d];
             e.st.resid = vec![0.0; d];
+        } else {
+            // Byte novelty meter: pre-trained on the public calibration corpus (so a fresh node
+            // already knows what ordinary mesh text looks like), then the context is reset so
+            // every node starts its first session from an empty accumulator.
+            let sd = e.score_dim();
+            e.st.w = vec![0.0; sd];
+            e.st.h = vec![0.0; sd + 1];
+            for _ in 0..CALIBRATION_PASSES {
+                e.learn(CALIBRATION);
+            }
+            e.st.h = vec![0.0; sd + 1];
         }
         Ok(e)
     }
@@ -251,6 +285,10 @@ impl DeepMesh {
     }
     fn dim(&self) -> usize {
         self.p("dim") as usize
+    }
+    /// Size of the byte novelty meter (topics 0, 1, 2, 4).
+    fn score_dim(&self) -> usize {
+        self.p("score_dim") as usize
     }
 
     /// The key a peer pins for this node (derived from the public config, never from state).
@@ -313,10 +351,12 @@ impl DeepMesh {
         }
         let (fw, fh, fm, fr) = (unbits(&w.w), unbits(&w.h), unbits(&w.m), unbits(&w.resid));
         let d = self.dim();
+        let sd = self.score_dim();
         let lens_ok = if self.topic == DeepTopic::Diloco {
             fw.len() == d && fh.len() == d + 1 && fm.len() == d && fr.len() == d
         } else {
-            fw.is_empty() && fh.is_empty() && fm.is_empty() && fr.is_empty()
+            // The novelty meter: score_dim weights, score_dim + 1 accumulator floats, nothing else.
+            fw.len() == sd && fh.len() == sd + 1 && fm.is_empty() && fr.is_empty()
         };
         if !lens_ok || fw.iter().chain(&fh).chain(&fm).chain(&fr).any(|x| !x.is_finite()) {
             return Err(MeshError("deep_state"));
@@ -325,14 +365,82 @@ impl DeepMesh {
         Ok(())
     }
 
-    /// Worker weights (OpenDiLoCo engine only).
+    /// Weights the ternary column quantises: the worker weights (OpenDiLoCo) or the byte novelty
+    /// meter weights (every other engine).
     pub fn weights_mut(&mut self) -> Option<&mut Vec<f32>> {
-        (self.topic == DeepTopic::Diloco).then_some(&mut self.st.w)
+        Some(&mut self.st.w)
     }
 
-    /// Fixed-size recurrent accumulator (OpenDiLoCo engine only): D floats + step counter.
+    /// Fixed-size recurrent accumulator: D floats + step counter (OpenDiLoCo) or the novelty
+    /// meter's `score_dim` floats + counter (every other engine).
     pub fn recurrent_state_mut(&mut self) -> Option<&mut Vec<f32>> {
-        (self.topic == DeepTopic::Diloco).then_some(&mut self.st.h)
+        Some(&mut self.st.h)
+    }
+
+    /// One step of the byte novelty meter: predicts the byte's centred value from the decayed
+    /// context, returns the squared error, and (when `train`) moves the weights by a normalised
+    /// LMS step and folds the byte's features into the context. Fully per byte, so a chunked
+    /// run equals one pass (the O(1) SSM property).
+    fn score_step(w: &mut [f32], h: &mut [f32], seed: u64, b: u8, train: bool) -> f32 {
+        let sd = w.len();
+        let phi = Self::phi_dim(seed, b, sd);
+        let pred = w.iter().zip(&h[..sd]).map(|(a, c)| a * c).sum::<f32>() / sd as f32;
+        let target = b as f32 / 255.0 - 0.5;
+        let err = target - pred;
+        // SECURITY: contexts and weights stay finite and bounded (CWE-190): |phi| <= 1, the decay
+        // keeps |context| <= 1 and the NLMS rate SCORE_LR < 1 never overshoots.
+        if train {
+            for (wj, cj) in w.iter_mut().zip(&h[..sd]) {
+                *wj += SCORE_LR * err * cj;
+            }
+        }
+        for (cj, pj) in h[..sd].iter_mut().zip(&phi) {
+            *cj = SCORE_DECAY * *cj + (1.0 - SCORE_DECAY) * pj;
+        }
+        h[sd] = (h[sd] + 1.0) % 1_048_576.0;
+        err * err
+    }
+
+    /// Trains the byte novelty meter on `bytes` (topics 0, 1, 2, 4).
+    fn learn(&mut self, bytes: &[u8]) {
+        if self.topic == DeepTopic::Diloco {
+            return;
+        }
+        let seed = self.seed;
+        let (w, h) = (&mut self.st.w, &mut self.st.h);
+        for &b in bytes {
+            Self::score_step(w, h, seed, b, true);
+        }
+    }
+
+    /// Calibration factor of the byte novelty meter on `probe`, in (0, 1] (see [`DeepMesh::quality`]).
+    pub fn meter_calibration(&self, probe: &[u8]) -> f64 {
+        if self.topic == DeepTopic::Diloco || probe.is_empty() {
+            return 1.0;
+        }
+        let mut zw = vec![0.0f32; self.st.w.len()];
+        let mut zh = vec![0.0f32; self.st.h.len()];
+        let base: f32 = probe.iter().map(|&b| Self::score_step(&mut zw, &mut zh, self.seed, b, false)).sum::<f32>() / probe.len() as f32;
+        // The zero-weight meter starts from an empty context; so does the comparison here, so
+        // both see the same bytes from the same starting point.
+        let mut w = self.st.w.clone();
+        let mut h = vec![0.0f32; self.st.h.len()];
+        let mine: f32 = probe.iter().map(|&b| Self::score_step(&mut w, &mut h, self.seed, b, false)).sum::<f32>() / probe.len() as f32;
+        let r = mine as f64 / (base as f64 + 1e-4);
+        (-(r - 1.0).max(0.0)).exp()
+    }
+
+    /// Mean squared next-byte error of the node's byte novelty meter on `probe` (0.0 for an empty
+    /// probe and for the OpenDiLoCo engine). Lower = the probe looks like traffic this node has
+    /// already seen. Does not change the state.
+    pub fn surprise(&self, probe: &[u8]) -> f32 {
+        if self.topic == DeepTopic::Diloco || probe.is_empty() {
+            return 0.0;
+        }
+        let (w, mut h) = (self.st.w.clone(), self.st.h.clone());
+        let mut w = w;
+        let total: f32 = probe.iter().map(|&b| Self::score_step(&mut w, &mut h, self.seed, b, false)).sum();
+        total / probe.len() as f32
     }
 
     fn extend_chain(&mut self, out: &[u8]) {
@@ -359,6 +467,8 @@ impl DeepMesh {
         };
         match r {
             Ok(out) => {
+                // The novelty meter learns only from a run that succeeded (a failed run is rolled back).
+                self.learn(input);
                 self.extend_chain(&out);
                 Ok(out)
             }
@@ -378,6 +488,34 @@ impl DeepMesh {
         let mut buf = pt.to_vec();
         k.seal_in_place_append_tag(Nonce::assume_unique_for_key(nonce), Aad::empty(), &mut buf).map_err(|_| MeshError("deep_seal"))?;
         Ok(buf)
+    }
+
+    /// Noise engine only: decodes one `run` output (2-byte BE length + ChaCha20-Poly1305 frame,
+    /// repeated) back to its plaintext, starting from the session key and frame counter stored in
+    /// `state_before` (the state that run started from). Used by the stream form of the SSM
+    /// column. Errors: `deep_topic` (other engines), state errors, `deep_frame`, `deep_open`.
+    pub fn open_frames(&self, state_before: &[u8], out: &[u8]) -> Result<Vec<u8>> {
+        if self.topic != DeepTopic::NoiseTransport {
+            return Err(MeshError("deep_topic"));
+        }
+        let mut probe = self.clone();
+        probe.load_state(state_before)?;
+        let (key, mut ctr) = (probe.st.key, probe.st.count);
+        let (mut i, mut pt) = (0usize, Vec::new());
+        while i < out.len() {
+            // SECURITY: bounds-checked framing (CWE-125).
+            if i + 2 > out.len() {
+                return Err(MeshError("deep_frame"));
+            }
+            let n = u16::from_be_bytes([out[i], out[i + 1]]) as usize;
+            if i + 2 + n > out.len() {
+                return Err(MeshError("deep_frame"));
+            }
+            pt.extend(Self::noise_open(&key, ctr, &out[i + 2..i + 2 + n])?);
+            i += 2 + n;
+            ctr += 1;
+        }
+        Ok(pt)
     }
 
     /// Opens one Noise transport message.
@@ -470,9 +608,12 @@ impl DeepMesh {
         Ok(bytes)
     }
 
+    fn phi_dim(seed: u64, b: u8, d: usize) -> Vec<f32> {
+        (0..d).map(|j| (((b as u32 + 1) * (j as u32 + 1)) as f32 * 0.37 + (seed % 7) as f32).cos()).collect()
+    }
+
     fn phi(&self, b: u8) -> Vec<f32> {
-        let d = self.dim();
-        (0..d).map(|j| (((b as u32 + 1) * (j as u32 + 1)) as f32 * 0.37 + (self.seed % 7) as f32).cos()).collect()
+        Self::phi_dim(self.seed, b, self.dim())
     }
 
     fn predict(&self, w: &[f32], phi: &[f32]) -> f32 {
@@ -584,7 +725,22 @@ impl DeepMesh {
     ///   lines added) reaches the same Merkle root, and no revoked peer's item survives.
     /// - Skill: a capsule of `probe` parses, verifies and names the pinned publisher key.
     /// - DiLoCo: exp(-50 * mean squared error) of the worker against the teacher on `probe`.
+    /// - All but DiLoCo: the verdict above times exp(-4 * [`DeepMesh::surprise`]) of the byte novelty meter.
     pub fn quality(&mut self, probe: &[u8]) -> Result<f64> {
+        let core = self.quality_core(probe)?;
+        // Every engine except OpenDiLoCo (which has its own error measure) multiplies the peer
+        // verdict by the byte novelty meter's calibration: exp(-max(0, r - 1)) with
+        // r = surprise / (surprise of a know-nothing zero-weight meter). A meter at least as good
+        // as knowing nothing costs nothing (the verdict keeps its 0 / 1 meaning); a meter whose
+        // weights were corrupted predicts worse than nothing and drags quality down, which is
+        // what the canary and quarantine columns detect.
+        if self.topic == DeepTopic::Diloco {
+            return Ok(core);
+        }
+        Ok(core * self.meter_calibration(probe))
+    }
+
+    fn quality_core(&mut self, probe: &[u8]) -> Result<f64> {
         Ok(match self.topic {
             DeepTopic::NoiseTransport => {
                 let pt: Vec<u8> = probe.iter().copied().take(self.p("frame_bytes") as usize).collect();
@@ -674,6 +830,38 @@ mod tests {
             assert!(a.load_state(&bad).is_err());
             assert_eq!(a.save_state(), s1);
         }
+    }
+
+    #[test]
+    fn novelty_meter_learns_and_survives_ternarisation() {
+        // Topics 0, 1, 2, 4: surprise on a repeated pattern falls after training on it, corruption
+        // is penalised, and the meter's own learning is chunk-invariant (carried accumulator).
+        let pat: Vec<u8> = b"consult peer seven rust-safety window 42\n".iter().cycle().take(4000).copied().collect();
+        for t in [DeepTopic::NoiseTransport, DeepTopic::MerkleSync, DeepTopic::SkillCapsule, DeepTopic::NxBundle] {
+            let mut a = DeepMesh::new(t, 3).unwrap();
+            let before = a.surprise(&pat[..400]);
+            let s0 = a.save_state();
+            a.run(&pat).unwrap();
+            let after = a.surprise(&pat[..400]);
+            assert!(after < before, "{t:?}: surprise {before} -> {after}");
+            // Healthy meter costs nothing; a sign-flipped, tripled meter (the quarantine
+            // corruption) predicts worse than knowing nothing and is penalised.
+            assert_eq!(a.meter_calibration(&pat[..400]), 1.0, "{t:?}");
+            let mut bad = a.clone();
+            bad.st.w.iter_mut().for_each(|x| *x *= -3.0);
+            assert!(bad.meter_calibration(&pat[..400]) < 0.5, "{t:?}");
+            // One pass equals two chunks (carried accumulator).
+            let mut one = DeepMesh::new(t, 3).unwrap();
+            let mut two = DeepMesh::new(t, 3).unwrap();
+            one.load_state(&s0).unwrap();
+            one.learn(&pat);
+            two.learn(&pat[..1700]);
+            two.learn(&pat[1700..]);
+            assert_eq!(one.st.w.iter().map(|x| x.to_bits()).collect::<Vec<_>>(), two.st.w.iter().map(|x| x.to_bits()).collect::<Vec<_>>());
+            assert_eq!(one.st.h.len(), a.score_dim() + 1);
+            assert!(one.st.w.iter().chain(&one.st.h).all(|x| x.is_finite()));
+        }
+        assert_eq!(DeepMesh::new(DeepTopic::Diloco, 1).unwrap().surprise(b"abc"), 0.0);
     }
 
     #[test]

@@ -1,0 +1,11 @@
+id: 2026-12-12_124107Z_catdb_ac40f1c
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 56
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 264.2
+commit: ac40f1cabff9233f0f3e8097bd377691b1ced6c3
+machine: cloud

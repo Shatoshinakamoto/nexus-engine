@@ -1,0 +1,29 @@
+<#
+.SYNOPSIS
+  Single PC pass 2026-12-09: PC-DRV-5 (hot expert RAM copies off / 16 / 32 GiB) and PC-DRV-6 (ordered reader on)
+  on the 671B .nexus, 64 generated tokens, same prompt as NNS 7.18/7.20.
+.DESCRIPTION
+  Each step is one nexus-runtime process under run-watch.ps1 (1 s samples of working set, private bytes, CPU and
+  whole-disk read rate). h0 is the shared "off" baseline for DRV-5 and DRV-6. The page cache cannot be dropped
+  without admin, so "cold" means: each run reads far more than RAM, after the previous run's different pages.
+  SECURITY: fixed argument lists (CWE-78); model read-only; outputs on A: only.
+#>
+param([string[]] $Steps = @('h0','h16','h32','o1'))
+$ErrorActionPreference = 'Stop'
+$dir = 'A:\nexus-tests\pcpass-e79c9bb\drv56'
+$exe = 'A:\nexus-tests\pcpass-e79c9bb\target3\release\nexus-runtime.exe'
+$model = 'A:\nexus-tests\nt14\model\deepseek-v3-671b.nexus'
+$runArgs = @('run', $model, '--prompt', 'What is the capital of France? Answer in one sentence.', '--chat', '--max-tokens', '64')
+$defs = @{
+  h0  = @{ NEXUS_LAYER_PROFILE='1' }
+  h16 = @{ NEXUS_LAYER_PROFILE='1'; NEXUS_HOT_EXPERT_CACHE='16' }
+  h32 = @{ NEXUS_LAYER_PROFILE='1'; NEXUS_HOT_EXPERT_CACHE='32' }
+  o1  = @{ NEXUS_LAYER_PROFILE='1'; NEXUS_ORDERED_READER='1' }
+}
+foreach ($s in $Steps) {
+  foreach ($k in 'NEXUS_BATCHED_FORWARD','NEXUS_EXPERT_PREFETCH','NEXUS_NNS_ELASTIC','NEXUS_NNS_ELASTIC_SIDECAR','NEXUS_HOT_EXPERT_CACHE','NEXUS_ORDERED_READER','NEXUS_ORDERED_READER_MAX_MIBS','NEXUS_LAYER_PROFILE') { Remove-Item "Env:$k" -ErrorAction SilentlyContinue }
+  foreach ($k in $defs[$s].Keys) { Set-Item "Env:$k" $defs[$s][$k] }
+  "=== $s start $(Get-Date -Format o) A_free_gb=$([math]::Round((Get-PSDrive A).Free/1GB,1))" | Add-Content "$dir\runs.log"
+  & "$dir\run-watch.ps1" -Exe $exe -ArgList $runArgs -OutDir $dir -Tag $s -MaxPrivateGB 60 -MaxWallS 3600 -IdleWatchdog 1
+  "=== $s end $(Get-Date -Format o)" | Add-Content "$dir\runs.log"
+}

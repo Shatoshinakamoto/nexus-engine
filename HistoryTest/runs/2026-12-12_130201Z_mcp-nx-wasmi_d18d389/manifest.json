@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c074c1b7cd8d8e3e876f46972bc78827526c5b0dfacb5da41990fc7989366735",
+   "size": 1562
+  },
+  "command.txt": {
+   "sha256": "aa24d32d575efaa4ce4f27ee7d7856b7316f4defc0a027886f62f0c192b0f8a1",
+   "size": 192
+  },
+  "environment.md": {
+   "sha256": "81843cdc6f5d5973f6f66ff09446bfea21c44faf527ba5f6ffe890de26129301",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "693bd573243023a6f14344d7ee86b46937ba1843375c994ed8e3ca9be51e9a05",
+   "size": 8756
+  },
+  "results/summary.txt": {
+   "sha256": "f84448baacc13e1c1591b1c8c705b75522ae60b81ffe605f891b1540e3b35c19",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ded3612e9fbcf323d273ec98303e2409ff700f6a9b24d44a9aec3f66654dd06c",
+  "run_id": "2026-12-12_123541Z_fourth-mode-caps_a0a3f10"
+ },
+ "run": {
+  "area": "mcp-nx-wasmi",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "d18d3892e93336204642b1ee6f66971667d7dd02",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T13:02:01Z",
+  "dirty": false,
+  "duration_s": 11.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_130201Z_mcp-nx-wasmi_d18d389",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 171,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 5,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "MCP-NX WASM tests after wasmi 2.0.6 + dev opt-level 1 (Linux debug)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -42,6 +42,11 @@ fn usage() -> &'static str {
      usage:\n  nexus --endpoint URL --model NAME [options] \"TASK\"\n\
      \x20 nexus --resume ID [options] [\"MORE INSTRUCTIONS\"]   continue a saved session\n\
      \x20 nexus sessions [list | show ID | compact ID | rm ID]\n\
+     \x20 nexus fast ARGS...       run fast-anything (pinned fork, third_party/fast-anything) with ARGS; see\n\
+     \x20                         docs/features/fast-anything.md. As its agent: --agent \"nexus --endpoint URL --model NAME\n\
+     \x20                         --mode auto-edit -\" (task on standard input; commands are then always refused)\n\
+     \x20 nexus pack [FOLDER] [-o FILE] [--format md|xml] [--include GLOB] [--exclude GLOB] [--signatures]\n\
+     \x20       [--max-tokens N]   pack a project folder into one model-ready file, secrets kept out (nexus pack --help)\n\
      \x20 nexus image|music|voice|video \"PROMPT\" [--out FILE] [--endpoint URL] [--size WxH] [--steps N] [--seconds S]\n\
      \x20       [--seed N] [--voice NAME] [--consent ID]   make one file on the native runtime (default\n\
      \x20       http://127.0.0.1:11436); its AI-generated mark and signature are verified; FILE.provenance.json is written\n\
@@ -71,12 +76,14 @@ fn usage() -> &'static str {
      \x20 --warm                  keep the model's KV between steps (nexus-runtime only; same answers, less prefill)\n\
      \x20 --resume ID             continue session ID (task, folder, endpoint, model, mode and check come from it unless given)\n\
      \x20 --no-save               do not save this run as a session\n\
+     \x20 TASK \"-\"                read the task from standard input (at most 256 KiB of UTF-8 text)\n\
      \x20 --nexus-data-dir=PATH   NEXUS Desktop data folder (absolute; default: this user's)\n\
      \x20 -h, --help              this text\n\
      \n\
      environment: NEXUS_API_KEY  bearer key for the endpoint, if it needs one\n\
      \x20            NEXUS_TOOLS_KEY  bearer key for the --tools proxy, if it needs one\n\
-     \x20            NEXUS_MANAGEMENT_TOKEN  the runtime's management token for image/music/voice/video, if it has one\n"
+     \x20            NEXUS_MANAGEMENT_TOKEN  the runtime's management token for image/music/voice/video, if it has one\n\
+     \x20            NEXUS_FAST_ANYTHING_BIN  absolute path of the fast-anything program for `nexus fast`\n"
 }
 
 fn sessions_cmd(store: &SessionStore, rest: &[String]) -> ExitCode {
@@ -198,12 +205,202 @@ fn media_cmd(kind: claude_rust_core::agent_media::MediaKind, rest: &[String]) ->
     }
 }
 
+/// NTI-40: `nexus fast ARGS...` - runs the fast-anything program with ARGS and returns its exit code.
+///
+/// Security: ARGS are passed as an argument vector (no shell, CWE-78); the program path is absolute and comes from
+/// NEXUS_FAST_ANYTHING_BIN, the folder of this program, or an absolute PATH entry (CWE-426). Standard input, output
+/// and error are inherited so fast-anything's own prompts and reports reach the person unchanged; the environment is
+/// inherited too, which is how NEXUS_API_KEY reaches a `nexus` agent that fast-anything starts.
+fn fast_cmd(rest: &[String]) -> ExitCode {
+    use claude_rust_core::agent_fast;
+    let bin = match agent_fast::locate(std::env::var_os(agent_fast::BIN_ENV), std::env::current_exe().ok(), std::env::var_os("PATH")) {
+        Ok(b) => b,
+        Err(e) => {
+            eprintln!("nexus: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    match std::process::Command::new(&bin).args(rest).status() {
+        Ok(st) => ExitCode::from(agent_fast::exit_code(st.code())),
+        Err(_) => {
+            // SECURITY: no OS error detail or path echo beyond what the person configured (CWE-209).
+            eprintln!("nexus: could not start fast-anything");
+            ExitCode::from(2)
+        }
+    }
+}
+
+/// NTI-5: help text for `nexus pack`.
+fn pack_usage() -> &'static str {
+    "nexus pack: pack one project folder into one model-ready Markdown or XML file (NTI-5)\n\
+     \n\
+     usage: nexus pack [FOLDER] [options]      FOLDER defaults to the current folder\n\
+     \n\
+     options:\n\
+     \x20 -o, --out FILE          write to FILE (a new file; an existing one is never overwritten). Default: stdout\n\
+     \x20 --format md|xml         output style (default md; a repomix.config.json output.style is honoured)\n\
+     \x20 --include GLOB          only pack files matching GLOB (repeatable; gitignore glob syntax)\n\
+     \x20 --exclude GLOB          never pack files or folders matching GLOB (repeatable; wins over .gitignore)\n\
+     \x20 --signatures            shrink code files (rs, py, js/ts, go) to declarations and doc comments\n\
+     \x20 --max-tokens N          fit about N tokens (1..100000000): lock files, fixtures and vendored code go first,\n\
+     \x20                         then docs and tests, biggest first; every dropped file is listed\n\
+     \x20 --max-file-kb N         skip files over N KiB (1..4096, default 256)\n\
+     \x20 --no-gitignore          do not read .gitignore files\n\
+     \x20 --no-config             do not read repomix.config.json\n\
+     \x20 -h, --help              this text\n\
+     \n\
+     Never packed: .git, links, binary files, secret-looking files (.env*, keys, certificates, .npmrc, .netrc ...).\n\
+     Packed text is redacted (tokens, key=value secrets, e-mail addresses, home-folder user names, private IPs,\n\
+     private-key blocks). Token counts are estimates (4 characters per token). Exit: 0 ok, 1 write failed, 2 usage.\n"
+}
+
+/// NTI-5: `nexus pack [FOLDER] [options]` - writes one model-ready file of a project folder (claude_rust_core::pack).
+///
+/// Security: reads only under FOLDER, never follows links, never reads secret-looking files, redacts the text it
+/// packs (CWE-200, CWE-59; see the pack module header). `-o` creates a new file only (`create_new`, never truncates
+/// or follows an existing name, CWE-59/CWE-367) with owner-only permissions on Unix. Numbers are range-checked
+/// (CWE-20). Errors name no absolute path (CWE-209).
+fn pack_cmd(rest: &[String]) -> ExitCode {
+    use claude_rust_core::pack::{self, PackFormat, PackOptions};
+    let fail = |m: &str| {
+        eprintln!("nexus pack: {m}");
+        ExitCode::from(2)
+    };
+    let mut folder: Option<PathBuf> = None;
+    let mut out: Option<PathBuf> = None;
+    let mut format: Option<PackFormat> = None;
+    let (mut include, mut exclude) = (Vec::new(), Vec::new());
+    let (mut signatures, mut no_gitignore, mut no_config) = (false, false, false);
+    let mut max_tokens: Option<u64> = None;
+    let mut max_file_kb: Option<u64> = None;
+    let mut it = rest.iter();
+    while let Some(a) = it.next() {
+        let mut value = |name: &str| it.next().cloned().ok_or_else(|| format!("{name} needs a value"));
+        match a.as_str() {
+            "-h" | "--help" => {
+                print!("{}", pack_usage());
+                return ExitCode::SUCCESS;
+            }
+            "-o" | "--out" => match value(a) {
+                Ok(v) => out = Some(PathBuf::from(v)),
+                Err(e) => return fail(&e),
+            },
+            "--format" => match value(a).map(|v| PackFormat::parse(&v)) {
+                Ok(Some(f)) => format = Some(f),
+                Ok(None) => return fail("--format is md or xml"),
+                Err(e) => return fail(&e),
+            },
+            "--include" => match value(a) {
+                Ok(v) => include.push(v),
+                Err(e) => return fail(&e),
+            },
+            "--exclude" => match value(a) {
+                Ok(v) => exclude.push(v),
+                Err(e) => return fail(&e),
+            },
+            "--max-tokens" => match value(a).map(|v| v.parse::<u64>()) {
+                // SECURITY: range-checked number (CWE-20).
+                Ok(Ok(n)) if (1..=100_000_000).contains(&n) => max_tokens = Some(n),
+                Ok(_) => return fail("--max-tokens is a number from 1 to 100000000"),
+                Err(e) => return fail(&e),
+            },
+            "--max-file-kb" => match value(a).map(|v| v.parse::<u64>()) {
+                Ok(Ok(n)) if (1..=pack::MAX_FILE_BYTES_LIMIT / 1024).contains(&n) => max_file_kb = Some(n),
+                Ok(_) => return fail("--max-file-kb is a number from 1 to 4096"),
+                Err(e) => return fail(&e),
+            },
+            "--signatures" => signatures = true,
+            "--no-gitignore" => no_gitignore = true,
+            "--no-config" => no_config = true,
+            s if s.starts_with('-') => return fail(&format!("unknown option {s:?} (see nexus pack --help)")),
+            s => {
+                if folder.is_some() {
+                    return fail("give at most one FOLDER");
+                }
+                folder = Some(PathBuf::from(s));
+            }
+        }
+    }
+    let mut opts = PackOptions::new(folder.unwrap_or_else(|| PathBuf::from(".")));
+    // The repository's repomix.config.json is read first; the person's flags then win over it.
+    if !no_config {
+        if let Err(e) = opts.apply_repomix_config() {
+            return fail(&e);
+        }
+    }
+    opts.include.extend(include);
+    opts.exclude.extend(exclude);
+    if let Some(f) = format {
+        opts.format = f;
+    }
+    if signatures {
+        opts.signatures = true;
+    }
+    if no_gitignore {
+        opts.use_gitignore = false;
+    }
+    opts.max_tokens = max_tokens.or(opts.max_tokens);
+    if let Some(kb) = max_file_kb {
+        opts.max_file_bytes = kb * 1024;
+    }
+    let packed = match pack::collect(&opts) {
+        Ok(p) => p,
+        Err(e) => return fail(&e),
+    };
+    let text = pack::render(&packed, opts.format);
+    let written = match &out {
+        Some(path) => {
+            let mut o = std::fs::OpenOptions::new();
+            // SECURITY: create_new never overwrites, truncates or follows an existing name (CWE-59, CWE-367).
+            o.write(true).create_new(true);
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::OpenOptionsExt;
+                // SECURITY: owner-only file; the pack holds a whole project's text (CWE-276).
+                o.mode(0o600);
+            }
+            match o.open(path) {
+                Ok(mut f) => io::Write::write_all(&mut f, text.as_bytes()).and_then(|_| f.sync_all()),
+                Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {
+                    return fail("the output file already exists; pick a new name (it is never overwritten)");
+                }
+                Err(e) => Err(e),
+            }
+        }
+        None => io::Write::write_all(&mut io::stdout().lock(), text.as_bytes()),
+    };
+    if written.is_err() {
+        // SECURITY: no OS error text or path (CWE-209).
+        eprintln!("nexus pack: the pack could not be written");
+        return ExitCode::from(1);
+    }
+    let redacted: usize = packed.files.iter().map(|f| f.redactions).sum();
+    eprintln!(
+        "nexus pack: {} files, about {} tokens, {} left out, {} redactions, sha256 {}",
+        packed.files.len(),
+        packed.total_tokens,
+        packed.left_out.len(),
+        redacted,
+        packed.sha256
+    );
+    ExitCode::SUCCESS
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     // CLI-9: the installer packaging checks that each bundled program names itself (scripts/package.mjs).
     if args.len() == 1 && (args[0] == "--version" || args[0] == "-V") {
         println!("nexus {}", env!("CARGO_PKG_VERSION"));
         return ExitCode::SUCCESS;
+    }
+    // NTI-40: `nexus fast ARGS...` runs the fast-anything fork with the person's own ARGS (its --help included), as an
+    // argument vector with no shell (CWE-78); the program is found only at absolute locations (agent_fast::locate).
+    if args.first().map(String::as_str) == Some("fast") {
+        return fast_cmd(&args[1..]);
+    }
+    // NTI-5: `nexus pack` handles its own --help, so it is dispatched before the agent's help check.
+    if args.first().map(String::as_str) == Some("pack") {
+        return pack_cmd(&args[1..]);
     }
     if args.is_empty() || args.iter().any(|a| a == "-h" || a == "--help") {
         print!("{}", usage());
@@ -266,6 +463,18 @@ fn main() -> ExitCode {
             task = Some(a.to_string());
         }
         i += 1;
+    }
+    // NTI-40: task "-" = read it from standard input (fast-anything hands TASK.md this way). Capped and checked in
+    // agent_fast::read_task (CWE-400, CWE-20). Standard input is then used up, so --live (typed lines) cannot work and
+    // the terminal approver refuses every command (deny by default).
+    if task.as_deref() == Some("-") {
+        if live {
+            return fail("--live cannot be used with a task on standard input");
+        }
+        match claude_rust_core::agent_fast::read_task(&mut io::stdin().lock(), claude_rust_core::agent_fast::MAX_STDIN_TASK_BYTES) {
+            Ok(t) => task = Some(t),
+            Err(e) => return fail(&e),
+        }
     }
     // CLI-8 --resume: settings come from the session unless given again; approvals are never carried over.
     let (meta, mut state) = match opts.get("--resume") {

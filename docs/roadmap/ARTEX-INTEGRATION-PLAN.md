@@ -128,6 +128,7 @@ developer's own step and responsibility.
 | ARX-7 | Adapter wire-up verified end-to-end over a real socket in-cloud (loopback HTTP double): bearer header, body shape, parse, byte cap, fail-closed non-2xx — `tests/artex_adapter_e2e.rs` | done in cloud (`tests/artex_adapter_e2e.rs`; live acceptance vs a real ARTEX = ARX-PC-1) |
 | ARX-8 | `mcp_nx::engagement` clean-room gated orchestrator (dry-run executor; human approval for active steps) | done — built on `main` |
 | ARX-9 | `artex::download_pinned` opt-in installer (pinned + SHA-256 verified; no auto-run) | done — built on `main` |
+| ARX-10 | NEXUS Desktop "Agent security" panel over the adapter routes (status/health/engagement/findings; create is sensitive) | done — built on `main` |
 
 Explicitly **out of scope / not planned:** any ARTEX support in P2P-AI nodes or gateways; any
 offensive capability built into NEXUS itself; any vendoring of ARTEX source.

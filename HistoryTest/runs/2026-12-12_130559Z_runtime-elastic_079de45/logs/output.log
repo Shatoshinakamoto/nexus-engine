@@ -1,0 +1,14 @@
+float {'ppl': 28.552, 'bpw_mlp': 16.0, 'seconds': 11.9}
+q2a {'ppl': 505.961, 'bpw_mlp': 3.0, 'seconds': 19.6}
+cq2 {'ppl': 184.99, 'bpw_mlp': 2.125, 'seconds': 21.6}
+cq3 {'ppl': 41.119, 'bpw_mlp': 3.125, 'seconds': 26.6}
+cq4 {'ppl': 30.808, 'bpw_mlp': 4.125, 'seconds': 40.5}
+q4_0 {'ppl': 31.299, 'bpw_mlp': 4.5, 'seconds': 12.3}
+q4_0+q2a {'ppl': 340.988, 'bpw_mlp': 3.0, 'seconds': 23.4}
+q4_0+cq2 {'ppl': 217.54, 'bpw_mlp': 2.125, 'seconds': 27.8}
+q4_0+cq3 {'ppl': 45.936, 'bpw_mlp': 3.125, 'seconds': 29.0}
+mirage encoder attention (60 matrices) rel. Frobenius error: CQ2 0.425 (2.125 bpw)  Q2A 0.324 (3.0 bpw)
+gaussian 512x512: CQ2 0.341  Q2A 0.311
+heavy-tailed 512x512: CQ2 0.325  Q2A 0.355
+equal-budget check, CQ3 (3.125 bpw):  mirage attn 0.231  gaussian 0.185  heavy-tailed 0.177
+{"model": "qwen05", "tokens": 4096, "results": {"float": {"ppl": 28.552, "bpw_mlp": 16.0, "seconds": 11.9}, "q2a": {"ppl": 505.961, "bpw_mlp": 3.0, "seconds": 19.6}, "cq2": {"ppl": 184.99, "bpw_mlp": 2.125, "seconds": 21.6}, "cq3": {"ppl": 41.119, "bpw_mlp": 3.125, "seconds": 26.6}, "cq4": {"ppl": 30.808, "bpw_mlp": 4.125, "seconds": 40.5}, "q4_0": {"ppl": 31.299, "bpw_mlp": 4.5, "seconds": 12.3}, "q4_0+q2a": {"ppl": 340.988, "bpw_mlp": 3.0, "seconds": 23.4}, "q4_0+cq2": {"ppl": 217.54, "bpw_mlp": 2.125, "seconds": 27.8}, "q4_0+cq3": {"ppl": 45.936, "bpw_mlp": 3.125, "seconds": 29.0}}}

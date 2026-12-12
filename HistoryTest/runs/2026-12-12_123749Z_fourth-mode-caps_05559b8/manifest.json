@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "11f2e438f4298f8a7dfb581e913ba931ad93b39b8e93094da58a09f1f487a714",
+   "size": 1541
+  },
+  "command.txt": {
+   "sha256": "f6c04b8a869decb93deaeefce0c45c0c4996e1918719298a7a0e92173e663e4d",
+   "size": 80
+  },
+  "environment.md": {
+   "sha256": "b891b1e80e4775f72ab3be372f894ce35b3353c26166549f7aee608dc5d1097f",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "f85229e4cbb79e7f27bcc5c34678588b7f729ed2aa75f5fd74e10d9ae3dfd164",
+   "size": 6322
+  },
+  "results/summary.txt": {
+   "sha256": "ec423519ea056646372896055aee8d53f35ca4eb81b6bfff5995dbc5c7a7048a",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d4a3c7bddb84d2fa8190eb066d9377ab3d33eea3a75f952d795f4c3b62e98f4e",
+  "run_id": "2026-12-12_121256Z_nti-link-check_ddef509"
+ },
+ "run": {
+  "area": "fourth-mode-caps",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "05559b836a8d5f4587377b46510d21ac03870153",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T12:37:49Z",
+  "dirty": false,
+  "duration_s": 321.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_123749Z_fourth-mode-caps_05559b8",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 118,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Domain VI: novelty-meter ternary column + CAP-225 zk receipts",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

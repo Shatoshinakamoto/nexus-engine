@@ -43,8 +43,9 @@ nexus-catdb --db <FILE> <COMMAND> [ARGS]
 | `lessons list` | `--tool`, `--status open\|learned\|verified\|regressed\|unresolved`, `--limit N` (default 50, ≤ 500) | Lessons, newest first |
 | `lessons compact` | `--days N` (default 30) | Settles old open/unverified lessons and clears their raw errors |
 | `lessons delete <SIG>` / `lessons stats` | none | Delete one lesson (and its passage, fix candidates) / counts and stored bytes |
+| `lessons summarize` | `--endpoint URL` (plain `http://` to 127.0.0.1, localhost or [::1], optional port, no path; required), `--model NAME` (`[A-Za-z0-9_.:/-]{1,128}`; required), `--limit N` (default 20, ≤ 200), `--timeout SECS` (default 120, 5..600) | Asks a local OpenAI-compatible model to rewrite verified lessons' summaries; stores only answers whose technical tokens all appear in the lesson; prints `summarized`, `rejected` (signature + reason), `failed`, `remaining` (LRN-7). Lesson text never leaves the machine |
 | `lessons fixes <SIG>` | none | Candidate fixes with success/failure counts and score `(s+1)/(s+f+2)`, best first (LRN-5) |
-| `lessons similar` | `--tool LABEL`, `--file FILE`, `--k N` (default 5, 1..20) | Lessons of the same tool with a near shape (`one_slot` or Jaccard ≥ 0.5), as weaker hints (LRN-10) |
+| `lessons similar` | `--tool LABEL`, `--file FILE`, `--k N` (default 5, 1..20) | Lessons of the same tool whose shape differs in exactly one ordinary word (not a test name or file), as weaker hints (LRN-10). Measured poorly on real errors (LRN-PC-2); treat as experimental |
 | `lessons import-history` | `--runs DIR` (the `HistoryTest/runs` folder) | Failed runs become `test:<area>` lessons; later passes verify them; idempotent (LRN-4) |
 | `lessons merge` / `lessons digest` | digest: `--days N` (default 30), `--top N` (default 10) | Merge lessons of one tool that share a fix (old signatures stay as aliases) / summary of the last N days (LRN-6) |
 | `explain <PROMPT>` | none | Per level: chosen and runner-up category, gap, deciding tokens (LRN-11) |
@@ -55,7 +56,7 @@ nexus-catdb --db <FILE> <COMMAND> [ARGS]
 | `lessons-key` | none | Prints this node's lesson-bundle public key; creates `lessons-signing.key` (0600) next to the database on first use (LRN-9) |
 | `lessons-export` | `--tool LABEL` (optional), `--limit N` (default 500, ≤ 2,000) | Signed bundle (JSON, stdout) of **verified** lessons: tool, shape, shown fix, counts. Never raw errors, contexts or summaries |
 | `lessons-import` | `--file FILE` (`-` = stdin, ≤ 16 MiB), `--trust HEX` (repeatable; publisher keys you trust) | Verifies the signature, refuses untrusted keys (`untrusted_publisher`), adds peer fixes as candidates at confidence 0.2; never marks anything verified |
-| `mcp` | `--allow-write` (off by default: **lets agents write lessons**) | MCP stdio server (protocol 2025-06-18, 1 MiB per line): `lesson_lookup` (+ ranked `fixes` or `similar` hints), `lessons_list`, `lessons_digest`, `catdb_context`, `catdb_explain`, and with the flag `lesson_record_failure`, `lesson_record_fix`, `lesson_verify` |
+| `mcp` | `--allow-write` (off by default: **lets agents write lessons**), `--similar-hints` (off by default: adds `similar` hints to `lesson_lookup`; measured precision 0.06 on real errors) | MCP stdio server (protocol 2025-06-18, 1 MiB per line): `lesson_lookup` (+ ranked `fixes` or `similar` hints), `lessons_list`, `lessons_digest`, `catdb_context`, `catdb_explain`, and with the flag `lesson_record_failure`, `lesson_record_fix`, `lesson_verify` |
 
 Text is read from a file or stdin, never from a flag, so private text does not appear in process lists (CWE-214).
 Input files are read up to 256 KiB + 1 byte; larger text is refused (`text_too_large`).

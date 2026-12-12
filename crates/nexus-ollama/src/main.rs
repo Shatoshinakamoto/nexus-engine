@@ -161,6 +161,14 @@ enum Commands {
         /// DRV-14: free-RAM floor for --resource-guard, percent of installed RAM (1..=50; default 10)
         #[arg(long)]
         min_free_ram_pct: Option<u8>,
+        /// DRV-14: also read GPU load and power for the report (driver counters only: no GPU device is created
+        /// and no GPU work is submitted). Off by default
+        #[arg(long, default_value_t = false)]
+        resource_gpu: bool,
+        /// DRV-14: with --resource-guard and --resource-gpu, also pause while the busiest GPU stays over this
+        /// percent busy (50..=100; default: report only, never pause)
+        #[arg(long)]
+        max_gpu_pct: Option<u8>,
     },
 
     /// Compile a text model into the native .nxm v2 8-segment container (UNX-CON-13).
@@ -187,6 +195,11 @@ enum Commands {
         /// SEG 2 dual-storage estimated at ~2x so a model must be <~32 MiB weights)
         #[arg(long)]
         max_bytes: Option<u64>,
+
+        /// Optional fit card (`nexus-fit --card model ... --out card.json`, RTM-4) to embed in SEG 0 as `fit_card`.
+        /// Read with a 64 KiB cap; must be a `nexus-fit-card-v1` JSON object.
+        #[arg(long)]
+        fit_card: Option<PathBuf>,
     },
 
     /// Generate a deterministic synthetic model fixture for end-to-end compilation & runtime testing
@@ -206,6 +219,10 @@ enum Commands {
         /// Any file or folder on the drive to read
         path: PathBuf,
     },
+
+    /// DRV-14/DIAG-2: print one reading of GPU load and power as JSON (Linux sysfs, nvidia-smi, Windows
+    /// performance counters). Reads driver counters only: no GPU device is created and no GPU work is submitted
+    GpuRead,
 
     /// DRV-10: re-check model files against a local SHA-256 ledger (first run records a baseline). Exits non-zero
     /// when a file changed on the drive without being written, or a read came back different once
@@ -323,6 +340,14 @@ enum Commands {
         /// DRV-14: free-RAM floor for --resource-guard, percent of installed RAM (1..=50; default 10)
         #[arg(long)]
         min_free_ram_pct: Option<u8>,
+        /// DRV-14: also read GPU load and power for the report (driver counters only: no GPU device is created
+        /// and no GPU work is submitted). Off by default
+        #[arg(long, default_value_t = false)]
+        resource_gpu: bool,
+        /// DRV-14: with --resource-guard and --resource-gpu, also pause while the busiest GPU stays over this
+        /// percent busy (50..=100; default: report only, never pause)
+        #[arg(long)]
+        max_gpu_pct: Option<u8>,
         /// DRV-8: read the drive temperature every 30 s and pause while it is at or above --drive-hot-c
         /// (opt-in; no administrator rights are requested)
         #[arg(long, default_value_t = false)]
@@ -405,6 +430,14 @@ enum Commands {
         /// DRV-14: free-RAM floor for --resource-guard, percent of installed RAM (1..=50; default 10)
         #[arg(long)]
         min_free_ram_pct: Option<u8>,
+        /// DRV-14: also read GPU load and power for the report (driver counters only: no GPU device is created
+        /// and no GPU work is submitted). Off by default
+        #[arg(long, default_value_t = false)]
+        resource_gpu: bool,
+        /// DRV-14: with --resource-guard and --resource-gpu, also pause while the busiest GPU stays over this
+        /// percent busy (50..=100; default: report only, never pause)
+        #[arg(long)]
+        max_gpu_pct: Option<u8>,
     },
 
     /// Verify a `.nxm` v2.1 composite container's RFC 8785 JCS directory, ECDSA P-256 signature, and optional linked payloads (`UNX-P2`)
@@ -792,6 +825,10 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             println!("{}", serde_json::to_string_pretty(&h)?);
             Ok(())
         }
+        Commands::GpuRead => {
+            println!("{}", serde_json::to_string_pretty(&nexus_ollama::gpu_telemetry::read())?);
+            Ok(())
+        }
         Commands::IntegrityCheck {
             ledger,
             max_age_days,
@@ -888,6 +925,8 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             throttle_low_pct,
             resource_guard,
             min_free_ram_pct,
+            resource_gpu,
+            max_gpu_pct,
         } => {
             // DRV-15 write safeguards: on only when a flag asks for them; the guard is range-checked (CWE-20).
             let write_cfg = nexus_ollama::write_guard::WriteGuardConfig {
@@ -895,12 +934,13 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
                 slowdown_pause: write_slowdown_pause,
                 cooldown_ms: 0,
                 auto_throttle: throttle_cfg(auto_throttle, throttle_high_pct, throttle_low_pct),
-                resource: resource_cfg(resource_guard, min_free_ram_pct),
+                resource: resource_cfg(resource_guard, min_free_ram_pct, resource_gpu, max_gpu_pct),
             };
             let write_guard = if write_cfg.min_free_bytes.is_some()
                 || write_cfg.slowdown_pause
                 || write_cfg.auto_throttle.enabled
                 || write_cfg.resource.enabled
+                || write_cfg.resource.gpu
             {
                 Some(std::sync::Arc::new(nexus_ollama::write_guard::WriteGuard::new(write_cfg)?))
             } else {
@@ -964,7 +1004,21 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             policy,
             group_size,
             max_bytes,
+            fit_card,
         } => {
+            // RTM-4: optional fit card, size-capped before the read (CWE-400) and shape-checked before compiling.
+            let card_json: Option<serde_json::Value> = match &fit_card {
+                Some(p) => {
+                    let len = std::fs::metadata(p)?.len();
+                    if len > nexus_ollama::compile_nxm_v2::MAX_EMBEDDED_FIT_CARD_BYTES as u64 {
+                        return Err(nexus_ollama::Error::Format("--fit-card file is larger than 64 KiB".into()));
+                    }
+                    let v: serde_json::Value = serde_json::from_slice(&std::fs::read(p)?)?;
+                    nexus_ollama::compile_nxm_v2::check_fit_card_shape(&v)?;
+                    Some(v)
+                }
+                None => None,
+            };
             // SECURITY: UNX-CON-13 enforces that the output ends with .nxm
             // (CWE-436). The check happens inside compile_gguf_to_nxm_v2.
             let parsed_policy = QuantPolicy::from_str(&policy)?;
@@ -989,9 +1043,13 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
                         && &magic == b"GGUF"
                 });
             let report = if is_gguf {
-                nexus_ollama::compile_gguf_to_nxm_v2(&source, &output, &opts, cap)?
+                nexus_ollama::compile_nxm_v2::compile_gguf_to_nxm_v2_with_card(
+                    &source, &output, &opts, cap, card_json.as_ref(),
+                )?
             } else {
-                nexus_ollama::compile_safetensors_to_nxm_v2(&source, &output, &opts, cap)?
+                nexus_ollama::compile_nxm_v2::compile_safetensors_to_nxm_v2_with_card(
+                    &source, &output, &opts, cap, card_json.as_ref(),
+                )?
             };
             println!(
                 "compiled {} -> {} ({} bytes)",
@@ -1133,6 +1191,8 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             throttle_low_pct,
             resource_guard,
             min_free_ram_pct,
+            resource_gpu,
+            max_gpu_pct,
             drive_health,
             drive_hot_c,
             store,
@@ -1149,7 +1209,7 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
                 read_volume_warn: read_volume_warn_gib.map(|g| g.saturating_mul(1 << 30)),
                 hdd_single_reader,
                 auto_throttle: throttle_cfg(auto_throttle, throttle_high_pct, throttle_low_pct),
-                resource: resource_cfg(resource_guard, min_free_ram_pct),
+                resource: resource_cfg(resource_guard, min_free_ram_pct, resource_gpu, max_gpu_pct),
                 drive_health: nexus_ollama::drive_health::DriveHealthConfig {
                     enabled: drive_health,
                     hot_c: drive_hot_c.unwrap_or(0),
@@ -1245,6 +1305,8 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             throttle_low_pct,
             resource_guard,
             min_free_ram_pct,
+            resource_gpu,
+            max_gpu_pct,
         } => {
             let method = match method.as_str() {
                 "linear" => nexus_ollama::big_model::FuseMethod::Linear { t },
@@ -1263,12 +1325,13 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
                 slowdown_pause: write_slowdown_pause,
                 cooldown_ms: 0,
                 auto_throttle: throttle_cfg(auto_throttle, throttle_high_pct, throttle_low_pct),
-                resource: resource_cfg(resource_guard, min_free_ram_pct),
+                resource: resource_cfg(resource_guard, min_free_ram_pct, resource_gpu, max_gpu_pct),
             };
             let write_guard = if write_cfg.min_free_bytes.is_some()
                 || write_cfg.slowdown_pause
                 || write_cfg.auto_throttle.enabled
                 || write_cfg.resource.enabled
+                || write_cfg.resource.gpu
             {
                 Some(std::sync::Arc::new(
                     nexus_ollama::write_guard::WriteGuard::new(write_cfg)?,
@@ -1817,10 +1880,18 @@ fn throttle_cfg(
 
 /// Builds the DRV-14 resource-guard settings from the CLI flags (`None` = default floor); range-checked by
 /// `ResourceGuardConfig::validate` when the guard is built (CWE-20).
-fn resource_cfg(on: bool, min_free_ram_pct: Option<u8>) -> nexus_ollama::resource_monitor::ResourceGuardConfig {
+fn resource_cfg(
+    on: bool,
+    min_free_ram_pct: Option<u8>,
+    gpu: bool,
+    max_gpu_pct: Option<u8>,
+) -> nexus_ollama::resource_monitor::ResourceGuardConfig {
+    // Range checks (CWE-20) happen in ResourceGuardConfig::validate when the guard is built.
     nexus_ollama::resource_monitor::ResourceGuardConfig {
         enabled: on,
         min_free_ram_pct: min_free_ram_pct.unwrap_or(0),
+        gpu,
+        max_gpu_pct: max_gpu_pct.unwrap_or(0),
         ..Default::default()
     }
 }

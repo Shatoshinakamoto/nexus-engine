@@ -44,7 +44,10 @@ pub const MAX_SESSIONS: usize = 65_536;
 
 /// True when the operator switched the gate on (`NEXUS_GUARDRAIL=1`).
 pub fn enabled() -> bool {
-    matches!(std::env::var(ENABLE_ENV).as_deref(), Ok("1") | Ok("on") | Ok("true"))
+    matches!(
+        std::env::var(ENABLE_ENV).as_deref(),
+        Ok("1") | Ok("on") | Ok("true")
+    )
 }
 
 /// The decision returned to the caller. `Deny` carries a short, fixed reason code and a
@@ -110,11 +113,22 @@ fn level_of(s: &str) -> Level {
 /// `GateDecision::Allow` to proceed (including when the guardrail would ask for approval,
 /// which the downstream flow enforces), or `Deny` with a fixed reason when a budget is
 /// exhausted or the tool id is malformed.
-pub fn gate(session_id: &str, tool_id: &str, level: &str, est_tokens: usize, now_ms: u64) -> GateDecision {
+pub fn gate(
+    session_id: &str,
+    tool_id: &str,
+    level: &str,
+    est_tokens: usize,
+    now_ms: u64,
+) -> GateDecision {
     let mut map = match runs().lock() {
         Ok(m) => m,
         // A poisoned lock means a previous panic mid-update; fail closed (NIST AC-3).
-        Err(_) => return GateDecision::Deny { code: "gate_unavailable", message: "guardrail unavailable".into() },
+        Err(_) => {
+            return GateDecision::Deny {
+                code: "gate_unavailable",
+                message: "guardrail unavailable".into(),
+            }
+        }
     };
     if !map.contains_key(session_id) {
         if map.len() >= MAX_SESSIONS {
@@ -126,7 +140,11 @@ pub fn gate(session_id: &str, tool_id: &str, level: &str, est_tokens: usize, now
         map.insert(session_id.to_string(), GuardedRun::new(profile()));
     }
     let run = map.get_mut(session_id).expect("just inserted");
-    let action = Action::Tool { tool: tool_id.to_string(), level: level_of(level), est_tokens };
+    let action = Action::Tool {
+        tool: tool_id.to_string(),
+        level: level_of(level),
+        est_tokens,
+    };
     // check() records a hash-chained audit entry regardless of the verdict.
     match run.check(&action, now_ms) {
         Ok(Verdict::Allow) | Ok(Verdict::NeedsApproval { .. }) => GateDecision::Allow,
@@ -139,13 +157,20 @@ pub fn gate(session_id: &str, tool_id: &str, level: &str, est_tokens: usize, now
             message: format!("guardrail budget exhausted ({reason})"),
         },
         // The only error path is the audit cap; fail closed.
-        Err(_) => GateDecision::Deny { code: "audit_full", message: "guardrail audit full".into() },
+        Err(_) => GateDecision::Deny {
+            code: "audit_full",
+            message: "guardrail audit full".into(),
+        },
     }
 }
 
 /// Number of audit entries recorded for a session (for tests / a future read route).
 pub fn audit_len(session_id: &str) -> usize {
-    runs().lock().ok().and_then(|m| m.get(session_id).map(|r| r.audit().len())).unwrap_or(0)
+    runs()
+        .lock()
+        .ok()
+        .and_then(|m| m.get(session_id).map(|r| r.audit().len()))
+        .unwrap_or(0)
 }
 
 // =============================================================================
@@ -170,7 +195,13 @@ mod tests {
     #[test]
     fn malformed_tool_id_refused() {
         let d = gate("tg_malformed", "bad id!", "readonly", 10, 0);
-        assert!(matches!(d, GateDecision::Deny { code: "bad_tool_id", .. }));
+        assert!(matches!(
+            d,
+            GateDecision::Deny {
+                code: "bad_tool_id",
+                ..
+            }
+        ));
     }
 
     #[test]

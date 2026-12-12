@@ -46,6 +46,7 @@ here. No key holds a secret.
 | `max_disk_mb` | integer | `51200` | 0 to 104857600 | no | Disk the swarm may fill with downloaded models, counted across every download of a run | Bounds storage use (CWE-400); a model larger than the room left is refused before anything is written |
 | `max_upload_kbps` | integer | `20000` | 1 or more | no | Upload cap | Bounds bandwidth use (CWE-400) |
 | `advert_work_bits` | integer | `0` | 0-28 | no | Proof-of-work bits minted once for this node's key and carried in its adverts (NT-10) | Lets peers that require work see this node. Older NEXUS versions refuse adverts carrying a stamp, so keep 0 unless the swarm asks for it. 20 bits is about a second at start-up |
+| `advert_fit` | boolean | `false` | true/false | no | Put this node's fit facts (`<state dir>/fit-summary.json`, RTM-19) into its adverts | Off by default: older NEXUS versions refuse adverts with unknown keys, and the facts describe this machine (bandwidth, RAM, decode speed). A missing or invalid file leaves the key out |
 | `min_peer_work_bits` | integer | `0` | 0-28 | no | Least proof-of-work a peer's advert must carry to be kept (NT-10) | Raises the cost of flooding the swarm with throw-away keys (Sybil, CWE-770); peers without a stamp are not seen. Recommended 16-20 for public training swarms |
 
 Even with `enabled: true`, OGEC stages are only advertised when the OGEC gate reports ready, and every capability is

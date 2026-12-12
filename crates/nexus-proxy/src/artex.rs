@@ -130,7 +130,11 @@ impl ArtexConfig {
                 "set NEXUS_ARTEX_AUTHORIZED to the engagement you are authorized for".into(),
             ));
         }
-        Ok(ArtexConfig { base, token: token.trim().to_string(), authorization: authorization.trim().to_string() })
+        Ok(ArtexConfig {
+            base,
+            token: token.trim().to_string(),
+            authorization: authorization.trim().to_string(),
+        })
     }
 
     /// Reads the config from the environment, enforcing the opt-in gate.
@@ -140,10 +144,14 @@ impl ArtexConfig {
     /// adapter cannot act merely because an endpoint happens to be set (NIST AC-3).
     pub fn from_env() -> Result<Self> {
         if std::env::var(ENABLE_ENV).ok().as_deref() != Some("1") {
-            return Err(ArtexError::Disabled(format!("{ENABLE_ENV} is not set to 1")));
+            return Err(ArtexError::Disabled(format!(
+                "{ENABLE_ENV} is not set to 1"
+            )));
         }
-        let base = std::env::var(ENDPOINT_ENV).map_err(|_| ArtexError::Disabled(format!("{ENDPOINT_ENV} not set")))?;
-        let token = std::env::var(TOKEN_ENV).map_err(|_| ArtexError::Disabled(format!("{TOKEN_ENV} not set")))?;
+        let base = std::env::var(ENDPOINT_ENV)
+            .map_err(|_| ArtexError::Disabled(format!("{ENDPOINT_ENV} not set")))?;
+        let token = std::env::var(TOKEN_ENV)
+            .map_err(|_| ArtexError::Disabled(format!("{TOKEN_ENV} not set")))?;
         let auth = std::env::var(AUTH_ASSERT_ENV).unwrap_or_default();
         ArtexConfig::new(&base, &token, &auth)
     }
@@ -162,7 +170,11 @@ impl ArtexConfig {
 /// caller from passing an absolute URL or a traversal that would retarget the request
 /// at another host (CWE-918) or escape `/api` (CWE-22).
 fn api_url(base: &str, path: &str) -> Result<String> {
-    if !path.starts_with("/api/") || path.contains("..") || path.contains("://") || path.contains(['\n', '\r', ' ']) {
+    if !path.starts_with("/api/")
+        || path.contains("..")
+        || path.contains("://")
+        || path.contains(['\n', '\r', ' '])
+    {
         return Err(ArtexError::Invalid("bad api path".into()));
     }
     Ok(format!("{base}{path}"))
@@ -193,10 +205,14 @@ impl Engagement {
             return Err(ArtexError::Invalid("name and goal are required".into()));
         }
         if self.scope_targets.is_empty() || self.scope_targets.iter().any(|t| t.trim().is_empty()) {
-            return Err(ArtexError::Invalid("at least one in-scope target is required".into()));
+            return Err(ArtexError::Invalid(
+                "at least one in-scope target is required".into(),
+            ));
         }
         if authorization.trim().is_empty() {
-            return Err(ArtexError::Unauthorized("missing authorization assertion".into()));
+            return Err(ArtexError::Unauthorized(
+                "missing authorization assertion".into(),
+            ));
         }
         Ok(json!({
             "name": self.name,
@@ -352,7 +368,8 @@ impl InstallSpec {
         fn ok(s: &str, extra: &str) -> bool {
             !s.is_empty()
                 && s.len() <= 256
-                && s.bytes().all(|b| b.is_ascii_alphanumeric() || extra.as_bytes().contains(&b))
+                && s.bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || extra.as_bytes().contains(&b))
                 && !s.contains("..")
         }
         // repo: owner/name; tag: version-ish; asset: file name.
@@ -387,7 +404,9 @@ impl InstallSpec {
 ///   bytes are dropped.
 pub async fn download_pinned(spec: &InstallSpec, http: &reqwest::Client) -> Result<Vec<u8>> {
     if std::env::var(INSTALL_ENV).ok().as_deref() != Some("1") {
-        return Err(ArtexError::Disabled(format!("{INSTALL_ENV} is not set to 1")));
+        return Err(ArtexError::Disabled(format!(
+            "{INSTALL_ENV} is not set to 1"
+        )));
     }
     let url = spec.download_url()?;
     let resp = http
@@ -446,17 +465,32 @@ mod tests {
 
     #[test]
     fn config_requires_token_and_authorization() {
-        assert!(matches!(ArtexConfig::new("http://127.0.0.1:8787", "", "eng-1"), Err(ArtexError::Disabled(_))));
-        assert!(matches!(ArtexConfig::new("http://127.0.0.1:8787", "tok", ""), Err(ArtexError::Unauthorized(_))));
+        assert!(matches!(
+            ArtexConfig::new("http://127.0.0.1:8787", "", "eng-1"),
+            Err(ArtexError::Disabled(_))
+        ));
+        assert!(matches!(
+            ArtexConfig::new("http://127.0.0.1:8787", "tok", ""),
+            Err(ArtexError::Unauthorized(_))
+        ));
         assert!(ArtexConfig::new("http://127.0.0.1:8787", "tok", "eng-1").is_ok());
     }
 
     #[test]
     fn config_rejects_bad_endpoint() {
-        assert!(matches!(ArtexConfig::new("ftp://x", "t", "a"), Err(ArtexError::Invalid(_))));
-        assert!(matches!(ArtexConfig::new("http://a b", "t", "a"), Err(ArtexError::Invalid(_))));
+        assert!(matches!(
+            ArtexConfig::new("ftp://x", "t", "a"),
+            Err(ArtexError::Invalid(_))
+        ));
+        assert!(matches!(
+            ArtexConfig::new("http://a b", "t", "a"),
+            Err(ArtexError::Invalid(_))
+        ));
         // Trailing slash is trimmed.
-        assert_eq!(ArtexConfig::new("http://h:1/", "t", "a").unwrap().base(), "http://h:1");
+        assert_eq!(
+            ArtexConfig::new("http://h:1/", "t", "a").unwrap().base(),
+            "http://h:1"
+        );
     }
 
     #[test]
@@ -469,7 +503,10 @@ mod tests {
 
     #[test]
     fn api_url_blocks_traversal_and_offhost() {
-        assert_eq!(api_url("http://h", "/api/tasks").unwrap(), "http://h/api/tasks");
+        assert_eq!(
+            api_url("http://h", "/api/tasks").unwrap(),
+            "http://h/api/tasks"
+        );
         assert!(api_url("http://h", "/api/../admin").is_err());
         assert!(api_url("http://h", "http://evil/api/x").is_err());
         assert!(api_url("http://h", "/other").is_err());
@@ -477,15 +514,29 @@ mod tests {
 
     #[test]
     fn engagement_body_requires_scope_and_auth() {
-        let e = Engagement { name: "t".into(), goal: "assess".into(), scope_targets: vec!["staging.example.com".into()] };
+        let e = Engagement {
+            name: "t".into(),
+            goal: "assess".into(),
+            scope_targets: vec!["staging.example.com".into()],
+        };
         let body = e.to_task_body("eng-1").unwrap();
         assert_eq!(body["scope"]["targets"][0], "staging.example.com");
         assert_eq!(body["x_nexus_authorization"], "eng-1");
         // Missing scope refused.
-        let bad = Engagement { name: "t".into(), goal: "g".into(), scope_targets: vec![] };
-        assert!(matches!(bad.to_task_body("eng-1"), Err(ArtexError::Invalid(_))));
+        let bad = Engagement {
+            name: "t".into(),
+            goal: "g".into(),
+            scope_targets: vec![],
+        };
+        assert!(matches!(
+            bad.to_task_body("eng-1"),
+            Err(ArtexError::Invalid(_))
+        ));
         // Missing authorization refused.
-        assert!(matches!(e.to_task_body(""), Err(ArtexError::Unauthorized(_))));
+        assert!(matches!(
+            e.to_task_body(""),
+            Err(ArtexError::Unauthorized(_))
+        ));
     }
 
     #[test]
@@ -508,12 +559,21 @@ mod tests {
             "https://github.com/baarai/artex/releases/download/v1.2.3/artex-linux-amd64.tar.gz"
         );
         // Traversal / off-host attempts refused.
-        let bad_repo = InstallSpec { repo: "../evil".into(), ..s.clone() };
+        let bad_repo = InstallSpec {
+            repo: "../evil".into(),
+            ..s.clone()
+        };
         assert!(bad_repo.download_url().is_err());
-        let bad_tag = InstallSpec { tag: "v1/../..".into(), ..s.clone() };
+        let bad_tag = InstallSpec {
+            tag: "v1/../..".into(),
+            ..s.clone()
+        };
         assert!(bad_tag.download_url().is_err());
         // Missing/short hash refused (no unverified downloads).
-        let bad_hash = InstallSpec { sha256: "abc".into(), ..s.clone() };
+        let bad_hash = InstallSpec {
+            sha256: "abc".into(),
+            ..s.clone()
+        };
         assert!(bad_hash.download_url().is_err());
     }
 
@@ -542,7 +602,10 @@ mod tests {
             asset: "a.tar.gz".into(),
             sha256: "a".repeat(64),
         };
-        let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
         let client = reqwest::Client::new();
         let r = rt.block_on(download_pinned(&spec, &client));
         assert!(matches!(r, Err(ArtexError::Disabled(_))));
@@ -553,6 +616,9 @@ mod tests {
         // With the switch off, from_env is Disabled regardless of other vars.
         // (Uses a unique endpoint var set so the test is hermetic.)
         std::env::remove_var(ENABLE_ENV);
-        assert!(matches!(ArtexConfig::from_env(), Err(ArtexError::Disabled(_))));
+        assert!(matches!(
+            ArtexConfig::from_env(),
+            Err(ArtexError::Disabled(_))
+        ));
     }
 }

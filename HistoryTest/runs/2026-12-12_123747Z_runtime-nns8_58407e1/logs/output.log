@@ -1,0 +1,18 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.64s
+     Running unittests src/lib.rs (target/debug/deps/nexus_runtime-a4e3e2eae5d271cc)
+
+running 11 tests
+test realtime::tests::the_barge_in_state_machine_interrupts_within_the_budget ... ok
+test realtime::tests::the_non_interrupting_and_the_create_response_flags_honour_the_settings ... ok
+test realtime_thalamus::tests::a_link_carries_audio_and_interrupts_and_closes_on_drop ... ok
+test realtime_ws::tests::input_buffer_keeps_turn_with_padding_and_trims_idle ... ok
+test realtime_thalamus::tests::sessions_are_capped_at_the_realtime_channel_limit ... ok
+test realtime_thalamus::tests::an_oversized_chunk_is_refused_not_queued ... ok
+test realtime_ws::tests::sentences_split_on_punctuation_and_length ... ok
+test realtime_ws::tests::chunks_are_bounded_and_aligned ... ok
+test realtime_ws::tests::settings_updates_are_range_checked ... ok
+test server::tests::test_run11_realtime_contract_and_channel_http ... ok
+test server::tests::test_api09_video_audio_jobs_and_realtime_http ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 1203 filtered out; finished in 0.05s
+

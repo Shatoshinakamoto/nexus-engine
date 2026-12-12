@@ -1,0 +1,12 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.21s
+     Running unittests src/lib.rs (target/debug/deps/nexus_mesh-b1860dbb264135c4)
+
+running 4 tests
+test hwkey::tests::tpm_unavailable_fails_closed ... ok
+test hwkey::tests::cng_blob_conversions_round_trip ... ok
+test hwkey::tests::master_key_is_created_once_and_reloaded ... ok
+test hwkey::tests::ecdh_wrap_round_trips_on_both_curves_and_kdfs_and_refuses_tampering ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.01s
+
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.22s

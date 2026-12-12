@@ -38,17 +38,31 @@ fn fail(status: StatusCode, code: &str, msg: &str) -> Response {
 /// Opt-in switch plus management gate; `Some(response)` means refuse.
 fn gate(headers: &HeaderMap) -> Option<Response> {
     if !mcp_nx_enabled() {
-        return Some(fail(StatusCode::NOT_FOUND, "mcp_nx_off", "MCP-NX routes are off; start the proxy with NEXUS_MCP_NX=1"));
+        return Some(fail(
+            StatusCode::NOT_FOUND,
+            "mcp_nx_off",
+            "MCP-NX routes are off; start the proxy with NEXUS_MCP_NX=1",
+        ));
     }
     guard(headers)
 }
 
 fn cards(state: &AppState) -> Result<Vec<nexus_store::ToolCard>, Response> {
-    state.store.list_tool_cards().map_err(|_| fail(StatusCode::INTERNAL_SERVER_ERROR, "store_error", "tool store unavailable"))
+    state.store.list_tool_cards().map_err(|_| {
+        fail(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "store_error",
+            "tool store unavailable",
+        )
+    })
 }
 
 fn words(s: &str) -> Vec<String> {
-    s.to_ascii_lowercase().split(|c: char| !c.is_ascii_alphanumeric()).filter(|w| w.len() >= 2).map(str::to_string).collect()
+    s.to_ascii_lowercase()
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .filter(|w| w.len() >= 2)
+        .map(str::to_string)
+        .collect()
 }
 
 // ----------------------------------------------------------------------------- tools/route
@@ -66,13 +80,27 @@ pub struct RouteBody {
 
 /// `POST /v1/nexus/mcp/tools/route`: deterministic lexical ranking (word overlap with name, purpose and tags, name hits
 /// weigh double); ties break by tool id. Tools with no overlap are not returned.
-pub async fn route_handler(State(state): State<AppState>, headers: HeaderMap, Json(b): Json<RouteBody>) -> Response {
+pub async fn route_handler(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(b): Json<RouteBody>,
+) -> Response {
     if let Some(r) = gate(&headers) {
         return r;
     }
     let k = b.k.unwrap_or(5);
-    if b.query.trim().is_empty() || b.query.len() > 1024 || !(1..=20).contains(&k) || b.class.as_deref().is_some_and(|c| !["readonly", "write", "destructive"].contains(&c)) {
-        return fail(StatusCode::BAD_REQUEST, "invalid", "query 1..=1024 bytes, k 1..=20, class readonly|write|destructive");
+    if b.query.trim().is_empty()
+        || b.query.len() > 1024
+        || !(1..=20).contains(&k)
+        || b.class
+            .as_deref()
+            .is_some_and(|c| !["readonly", "write", "destructive"].contains(&c))
+    {
+        return fail(
+            StatusCode::BAD_REQUEST,
+            "invalid",
+            "query 1..=1024 bytes, k 1..=20, class readonly|write|destructive",
+        );
     }
     let cards = match cards(&state) {
         Ok(c) => c,
@@ -81,20 +109,36 @@ pub async fn route_handler(State(state): State<AppState>, headers: HeaderMap, Js
     let q = words(&b.query);
     let mut scored: Vec<(usize, &nexus_store::ToolCard)> = cards
         .iter()
-        .filter(|c| b.class.as_deref().map_or(true, |k| k == c.side_effect_level))
+        .filter(|c| {
+            b.class
+                .as_deref()
+                .map_or(true, |k| k == c.side_effect_level)
+        })
         .map(|c| {
             let name = words(&c.tool_name);
             let rest = words(&format!("{} {}", c.one_line_purpose, c.capability_tags));
-            (q.iter().map(|w| 2 * name.iter().filter(|n| *n == w).count() + rest.iter().filter(|n| *n == w).count()).sum::<usize>(), c)
+            (
+                q.iter()
+                    .map(|w| {
+                        2 * name.iter().filter(|n| *n == w).count()
+                            + rest.iter().filter(|n| *n == w).count()
+                    })
+                    .sum::<usize>(),
+                c,
+            )
         })
         .filter(|(s, _)| *s > 0)
         .collect();
     scored.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.id.cmp(&b.1.id)));
-    let tools: Vec<Value> = scored.into_iter().take(k).map(|(s, c)| {
-        let mut e = tool_entry(c);
-        e["score"] = json!(s);
-        e
-    }).collect();
+    let tools: Vec<Value> = scored
+        .into_iter()
+        .take(k)
+        .map(|(s, c)| {
+            let mut e = tool_entry(c);
+            e["score"] = json!(s);
+            e
+        })
+        .collect();
     Json(json!({"count": tools.len(), "tools": tools})).into_response()
 }
 
@@ -130,7 +174,11 @@ fn spec_of(c: &nexus_store::ToolCard) -> Option<ToolSpec> {
 
 /// `POST /v1/nexus/mcp/tools/pin`: pins the SHA-256 fingerprint of a catalogue tool (name, description, schema). An
 /// already pinned tool whose fingerprint changed answers 409 `drift` until `repin` is set (rug-pull defence, CAP-284).
-pub async fn pin_handler(State(state): State<AppState>, headers: HeaderMap, Json(b): Json<PinBody>) -> Response {
+pub async fn pin_handler(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(b): Json<PinBody>,
+) -> Response {
     if let Some(r) = gate(&headers) {
         return r;
     }
@@ -138,7 +186,10 @@ pub async fn pin_handler(State(state): State<AppState>, headers: HeaderMap, Json
         return fail(StatusCode::BAD_REQUEST, "invalid", "bad tool id");
     }
     if b.unpin {
-        let removed = pins().lock().map(|mut p| p.unpin(&b.tool_id)).unwrap_or(false);
+        let removed = pins()
+            .lock()
+            .map(|mut p| p.unpin(&b.tool_id))
+            .unwrap_or(false);
         return Json(json!({"tool_id": b.tool_id, "unpinned": removed})).into_response();
     }
     let cards = match cards(&state) {
@@ -146,10 +197,20 @@ pub async fn pin_handler(State(state): State<AppState>, headers: HeaderMap, Json
         Err(r) => return r,
     };
     let Some(spec) = cards.iter().find(|c| c.id == b.tool_id).and_then(spec_of) else {
-        return fail(StatusCode::NOT_FOUND, "not_found", "tool not in the catalogue");
+        return fail(
+            StatusCode::NOT_FOUND,
+            "not_found",
+            "tool not in the catalogue",
+        );
     };
     let fp = crate::mcp_nx::pinning::fingerprint(&spec);
-    let Ok(mut store) = pins().lock() else { return fail(StatusCode::INTERNAL_SERVER_ERROR, "internal", "pin store unavailable") };
+    let Ok(mut store) = pins().lock() else {
+        return fail(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "internal",
+            "pin store unavailable",
+        );
+    };
     let previous = store.get(&b.tool_id).map(str::to_string);
     if let Some(prev) = &previous {
         if *prev != fp && !b.repin {
@@ -188,12 +249,30 @@ pub async fn pipe_handler(headers: HeaderMap, Json(b): Json<PipeBody>) -> Respon
         return r;
     }
     if b.output.is_none() && b.reference.is_none() {
-        return fail(StatusCode::BAD_REQUEST, "invalid", "give output, reference or both");
+        return fail(
+            StatusCode::BAD_REQUEST,
+            "invalid",
+            "give output, reference or both",
+        );
     }
-    if b.output.as_ref().is_some_and(|o| o.is_empty() || o.len() > 256 * 1024) || b.reference.as_ref().is_some_and(|r| r.len() > 512) {
-        return fail(StatusCode::BAD_REQUEST, "invalid", "output 1..=262144 bytes, reference <= 512 bytes");
+    if b.output
+        .as_ref()
+        .is_some_and(|o| o.is_empty() || o.len() > 256 * 1024)
+        || b.reference.as_ref().is_some_and(|r| r.len() > 512)
+    {
+        return fail(
+            StatusCode::BAD_REQUEST,
+            "invalid",
+            "output 1..=262144 bytes, reference <= 512 bytes",
+        );
     }
-    let Ok(mut br) = broker().lock() else { return fail(StatusCode::INTERNAL_SERVER_ERROR, "internal", "broker unavailable") };
+    let Ok(mut br) = broker().lock() else {
+        return fail(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "internal",
+            "broker unavailable",
+        );
+    };
     let mut handle = None;
     if let Some(o) = &b.output {
         match br.stage(&b.producer, o.clone().into_bytes(), true) {
@@ -201,7 +280,11 @@ pub async fn pipe_handler(headers: HeaderMap, Json(b): Json<PipeBody>) -> Respon
             Err(e) => return fail(StatusCode::BAD_REQUEST, "refused", &e.to_string()),
         }
     }
-    let reference = b.reference.clone().or_else(|| handle.clone()).unwrap_or_default();
+    let reference = b
+        .reference
+        .clone()
+        .or_else(|| handle.clone())
+        .unwrap_or_default();
     match br.resolve_ref(&reference) {
         Ok((value, used)) => {
             let text = match &value {
@@ -253,20 +336,46 @@ pub async fn synthesize_handler(headers: HeaderMap, Json(b): Json<SynthBody>) ->
     if let Some(r) = gate(&headers) {
         return r;
     }
-    if b.source_wat.len() > 256 * 1024 || b.fixtures.len() > 16 || b.fixtures.iter().any(|f| f.input.len() > 64 * 1024 || f.expected_stdout.len() > 64 * 1024) {
-        return fail(StatusCode::BAD_REQUEST, "invalid", "source <= 256 KiB, <= 16 fixtures of <= 64 KiB");
+    if b.source_wat.len() > 256 * 1024
+        || b.fixtures.len() > 16
+        || b.fixtures
+            .iter()
+            .any(|f| f.input.len() > 64 * 1024 || f.expected_stdout.len() > 64 * 1024)
+    {
+        return fail(
+            StatusCode::BAD_REQUEST,
+            "invalid",
+            "source <= 256 KiB, <= 16 fixtures of <= 64 KiB",
+        );
     }
     let proposal = Proposal {
         name: b.name.clone(),
         description: b.description.clone(),
         source: b.source_wat.clone().into_bytes(),
         input_schema: b.input_schema.clone(),
-        fixtures: b.fixtures.iter().map(|f| Fixture { input: f.input.clone().into_bytes(), expected_stdout: f.expected_stdout.clone().into_bytes() }).collect(),
+        fixtures: b
+            .fixtures
+            .iter()
+            .map(|f| Fixture {
+                input: f.input.clone().into_bytes(),
+                expected_stdout: f.expected_stdout.clone().into_bytes(),
+            })
+            .collect(),
     };
-    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0);
-    let limits = MicroToolLimits { fuel: 5_000_000, memory_bytes: 4 * 1024 * 1024, ..MicroToolLimits::default() };
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0);
+    let limits = MicroToolLimits {
+        fuel: 5_000_000,
+        memory_bytes: 4 * 1024 * 1024,
+        ..MicroToolLimits::default()
+    };
     // Compilation and fixtures are CPU-bound: run them off the async workers.
-    let res = tokio::task::spawn_blocking(move || crate::mcp_nx::wasi_tool::verify_proposal(&proposal, limits, approval_gate(), now)).await;
+    let res = tokio::task::spawn_blocking(move || {
+        crate::mcp_nx::wasi_tool::verify_proposal(&proposal, limits, approval_gate(), now)
+    })
+    .await;
     match res {
         Ok(Ok(v)) => Json(json!({
             "name": b.name,

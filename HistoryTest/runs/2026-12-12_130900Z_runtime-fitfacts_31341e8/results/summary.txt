@@ -1,0 +1,11 @@
+id: 2026-12-12_130900Z_runtime-fitfacts_31341e8
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 5
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 56.6
+commit: 31341e858187260a88db0bdb5c4c7ef1a6993d15
+machine: cloud

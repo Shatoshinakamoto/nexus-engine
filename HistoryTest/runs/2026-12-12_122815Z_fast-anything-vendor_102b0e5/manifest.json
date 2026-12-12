@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5bc01dadb8d99ba8dbca370599679277f4163c7238ef81d1a5c4955bd2d7a566",
+   "size": 1863
+  },
+  "command.txt": {
+   "sha256": "f6ea63683db8732af42054a84f6e3bf4723defaae660e1d75c0c0cd5d609a300",
+   "size": 180
+  },
+  "environment.md": {
+   "sha256": "a6fdfba2648ab7ac0407708be7ea702a2da8643d683184e4d80e5ebb8710de12",
+   "size": 210
+  },
+  "logs/output.log": {
+   "sha256": "764f5ed700a5c103ff0782a5d9c4321be69ce065be03084316492f4961d9122e",
+   "size": 27685
+  },
+  "results/summary.txt": {
+   "sha256": "c4ac07e815174077e45056005572f3c1c833713f1cbb95add599cfb623c6c022",
+   "size": 263
+  }
+ },
+ "previous": {
+  "manifest_sha256": "52375ea970741c08d781f91830351a952ff90cf769241ff3589dc949a349801a",
+  "run_id": "2026-12-12_121907Z_desktop-artex_77f42fc"
+ },
+ "run": {
+  "area": "fast-anything-vendor",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "102b0e599c2a766d315d03de5f249ddd7cf1637b",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T12:28:15Z",
+  "dirty": false,
+  "duration_s": 79.6,
+  "exit_code": 1,
+  "failed": 3,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_122815Z_fast-anything-vendor_102b0e5",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": 301,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Plan native tools and integrations for NEXUS",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-39: vendored fast-anything builds and its own tests run",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

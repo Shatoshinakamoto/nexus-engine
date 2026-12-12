@@ -24,6 +24,7 @@ use axum::extract::{Path as AxPath, Query, State};
 use axum::response::sse::{Event, KeepAlive, Sse};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
+use axum::Extension;
 use nexus_ollama::safetensors_nx::{carve_submodel_cells, compile_ffn_to_cell_major, compute_cells_merkle_root, CellMajorMicroCell};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeSet, HashMap};
@@ -177,13 +178,19 @@ pub(crate) async fn handle_models_merge_delta(Json(req): Json<MergeDeltaRequest>
 pub(crate) async fn handle_sweep_lifecycle(
     State(state): State<Arc<RuntimeAppState>>,
     AxPath((id, action)): AxPath<(String, String)>,
+    scope: Option<Extension<crate::xiv_layer::TenantScope>>,
+    ep: Option<Extension<crate::xiv_layer::EpistemicSlot>>,
     body: Option<Json<serde_json::Value>>,
 ) -> ApiResult<Json<serde_json::Value>> {
     validate_sweep_id(&id)?;
+    // Profile row 1834: a tenant's path id is scoped to its (tenant, workspace) namespace (set by the quality layer).
+    let id = match &scope { Some(Extension(t)) => t.scope(&id), None => id };
     match action.as_str() {
         "pause" | "resume" => {
-            if !state.active_sweeps.read().await.contains_key(&id) {
-                return Err(ApiError(RuntimeError::ModelNotFound(format!("sweep '{id}' not found"))));
+            match state.active_sweeps.read().await.get(&id) {
+                None => return Err(ApiError(RuntimeError::ModelNotFound(format!("sweep '{id}' not found")))),
+                // Profile row 1858: the sweep's finding-rate uncertainty when the caller asked for it (x-nexus-epistemic).
+                Some(c) => record_sweep_hop(ep.as_ref(), c),
             }
             let mut p = paused().lock().map_err(|_| bad("pause registry unavailable"))?;
             if action == "pause" {
@@ -247,8 +254,11 @@ pub(crate) async fn handle_sweep_certificate(
     State(state): State<Arc<RuntimeAppState>>,
     AxPath(id): AxPath<String>,
     Query(q): Query<std::collections::HashMap<String, String>>,
+    scope: Option<Extension<crate::xiv_layer::TenantScope>>,
 ) -> ApiResult<Json<serde_json::Value>> {
     validate_sweep_id(&id)?;
+    // Profile row 1834: a tenant's path id is scoped to its (tenant, workspace) namespace (set by the quality layer).
+    let id = match &scope { Some(Extension(t)) => t.scope(&id), None => id };
     let root = q.get("codebase_merkle_root").cloned().unwrap_or_else(|| "merkle_root_default".into());
     // SECURITY: the root is echoed into a hash and a JSON field, so it is length- and charset-bounded (CWE-20).
     if root.len() > 128 || !root.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-') {
@@ -340,6 +350,14 @@ pub struct HeatmapFrame {
 /// Builds a heatmap frame from a sweep and publishes its coverage on the shared telemetry stream
 /// (`sweep.heatmap`, CAP-903) so the desktop and CLI see the same numbers as the per-sweep SSE route.
 /// Only counts and the sanitised sweep id are published, never the bitmap or findings (CWE-200).
+/// Records the sweep group's hop (profile row 1858) when the layer asked for it.
+pub fn record_sweep_hop(ep: Option<&Extension<crate::xiv_layer::EpistemicSlot>>, c: &crate::fourth_mode::ProgressiveModelCycler) {
+    if let Some(Extension(slot)) = ep {
+        let visited = c.visited_bitmap.iter().filter(|b| **b).count();
+        slot.record(crate::xiv_epistemic::sweep_hop(visited, c.visited_bitmap.len(), c.findings.len()));
+    }
+}
+
 pub fn heatmap_frame(c: &crate::fourth_mode::ProgressiveModelCycler) -> HeatmapFrame {
     let visited = c.visited_bitmap.iter().filter(|b| **b).count();
     let total = c.visited_bitmap.len();
@@ -354,12 +372,18 @@ pub(crate) async fn handle_sweep_heatmap(
     State(state): State<Arc<RuntimeAppState>>,
     AxPath(id): AxPath<String>,
     Query(q): Query<HeatmapQuery>,
+    scope: Option<Extension<crate::xiv_layer::TenantScope>>,
+    ep: Option<Extension<crate::xiv_layer::EpistemicSlot>>,
 ) -> ApiResult<Response> {
     validate_sweep_id(&id)?;
+    // Profile row 1834: a tenant's path id is scoped to its (tenant, workspace) namespace (set by the quality layer).
+    let id = match &scope { Some(Extension(t)) => t.scope(&id), None => id };
     let max_events = q.max_events.unwrap_or(1).clamp(1, 200);
     let interval = std::time::Duration::from_millis(q.interval_ms.unwrap_or(500).clamp(50, 5000));
-    if !state.active_sweeps.read().await.contains_key(&id) {
-        return Err(ApiError(RuntimeError::ModelNotFound(format!("sweep '{id}' not found"))));
+    match state.active_sweeps.read().await.get(&id) {
+        None => return Err(ApiError(RuntimeError::ModelNotFound(format!("sweep '{id}' not found")))),
+        // Profile row 1858: uncertainty as of the first heatmap frame (the stream itself is not buffered).
+        Some(c) => record_sweep_hop(ep.as_ref(), c),
     }
     let (tx, rx) = tokio::sync::mpsc::channel::<std::result::Result<Event, std::convert::Infallible>>(8);
     tokio::spawn(async move {

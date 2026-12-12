@@ -1,0 +1,11 @@
+id: 2026-12-08_105201Z_runtime-nns-elastic-671b_8883a36
+verdict: pass
+verdict_reason: not recorded
+passed: 5
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 7294.0
+commit: 8883a36293d00556e877597638d8ade49f95d8cf
+machine: pc

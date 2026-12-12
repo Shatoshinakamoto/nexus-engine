@@ -1,0 +1,14 @@
+
+running 9 tests
+test xii_ext_t7_q0_gpu_binary_frames ... ok
+test xii_ext_t7_q1_gpu_pre_execution_gate ... ok
+test xii_ext_t7_q2_gpu_provenance ... ok
+test xii_ext_t7_q3_gpu_bounded_sla ... ok
+test xii_ext_t7_q4_gpu_savepoints ... ok
+test xii_ext_t7_q5_gpu_telemetry ... ok
+test xii_ext_t7_q6_gpu_tenant_isolation ... ok
+test xii_ext_t7_q7_gpu_canary ... ok
+test xii_ext_t7_q8_gpu_power_budget ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 1.61s
+

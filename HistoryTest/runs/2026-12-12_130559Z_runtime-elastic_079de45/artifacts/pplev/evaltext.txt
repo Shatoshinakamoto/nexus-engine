@@ -1,0 +1,492 @@
+# Mirage vision: native NEXUS engine and official Cactus engine side by side
+
+Added 2026-12-08. Code: `crates/nexus-runtime/src/vision_mirage.rs`, `vision_mirage_cq.rs`,
+`vision_mirage_official.rs`, CLI `nexus-mirage` ([command page](../commands/nexus-mirage.md)). Study of the techniques:
+[`research/mirage-vision-techniques-study.md`](../research/mirage-vision-techniques-study.md).
+
+## 1. Overview
+
+[Mirage](https://huggingface.co/Cactus-Compute/mirage) is a 51 M parameter vision model from Cactus Compute (Apache-2.0)
+that finds objects and reads text in one pass over a 512 x 512 picture. Its encoder uses Walsh-domain banded
+feed-forward layers (HConvGLU) and its weights ship 2-bit quantised (Cactus Quants, "CQ").
+
+NEXUS supports it two ways, chosen per call:
+
+| Engine | What runs | Licence position |
+|---|---|---|
+| `native` (default) | NEXUS's own clean Rust implementation written from the published maths: encoder, detector, CTC text reader, CQ 2-bit codec. Loads the public `mirage.safetensors` from a folder or a `.nxm` composite. | NEXUS code. The weights stay Cactus Compute's, Apache-2.0, credited in every result. |
+| `official` | Cactus's own Python package and engine (`pip install cactus-compute`), installed by the operator, called at arm's length. | Not shipped, copied or relicensed by NEXUS; every result carries Cactus's licence and attribution. |
+| `both` | Both, side by side in one JSON answer. If the official engine is missing, the native answer is still returned with the official error code. | As above. |
+
+Not built yet: the mask head, the small text decoder that names objects and writes the scene and relations
+(open item MRG-5), and an HTTP route (the CLI is the API for now).
+
+## 2. How it works
+
+```mermaid
+flowchart LR
+  IMG[PNG/JPEG] --> LB[letterbox 512, /127.5-1, masks]
+  LB --> STEM[5 stride-2 conv stages]
+  STEM --> BODY[16 gated depthwise + HConvGLU + GRN blocks]
+  BODY --> ATT[12 attention blocks, 2-D RoPE, 4 registers, HConvGLU]
+  ATT --> MEM[gated level memory]
+  MEM --> NECK[neck to 64x64x128]
+  NECK --> DET[10-channel detector: heat, size, offset for objects and text]
+  DET --> OBJ[objects: 3x3 peaks, conf 0.3, max 64]
+  DET --> TXT[text boxes: max 32]
+  TXT --> CTC[crop original, 48 px strip, 320 px windows every 224 px, greedy CTC]
+```
+
+- **HConvGLU**: `y = W·Bo[GELU(Bg·W·x + b) ⊙ Bv·W·x]`, where W is the sequency-ordered normalised Walsh transform and
+  B are 65-tap bands. Each 512-wide layer stores 65 x 512 values instead of 512 x 512.
+- **2-D RoPE** (pinned by measurement, the published maths leaves it open): the 32-dim head is rotated in pairs
+  (r, r+16). Pairs r < 8 use the row position and r ≥ 8 use the column position, with frequency 10000^(-2(r mod 8)/16).
+- **Deploy precision** (default): the attention and reader matrices are fake-quantised with the native CQ 2-bit
+  codec (groups of 128 rotated by a Hadamard matrix, FP16 group norm, Lloyd-Max levels), because Mirage was trained
+  for those weights. `--precision float` uses the raw float weights instead and scores lower.
+- **OCR alphabet**: 307 classes (blank, `string.printable[:95]`, Latin-1 letters, Latin Extended-A, 21 symbols),
+  ordered as in the released `.cact` file.
+- **Official path**: `python -I -c <fixed script>` reads one JSON request from stdin and calls
+  `cactus.Mirage().describe`. NEXUS only reads its JSON answer.
+- **.nxm**: `nexus-ollama composite-import-folder` packs `config.json` + `mirage.safetensors` into a v2.1 composite.
+  `nexus-mirage --model X.nxm` unpacks it to a private temp folder and runs the native engine.
+
+## 3. How it is secure
+
+| Threat | Control | Reference |
+|---|---|---|
+| Malicious model file (huge, wrong offsets, wrong shapes) | `mirage.safetensors` capped at 400 MB, regular file only (no symlink), header offsets bounds-checked, every tensor's shape checked against the config before use; `.cact` parser caps size and tensor count and bounds-checks every record | CWE-20, CWE-125, CWE-400, CWE-59 |
+| Malicious picture | decoded by the shared NEXUS image codec (PNG/JPEG only, pixel caps); text strips capped at 10,000 px; at most 64 objects and 32 text lines | CWE-400, CWE-20 |
+| Command injection through the official path | no shell; fixed argv `-I -c SCRIPT`; image path and options sent as JSON on stdin; script text is a constant (unit-tested) | CWE-78, CWE-94 |
+| Planted Python module next to the picture | Python isolated mode `-I` (no cwd on sys.path, PYTHON* ignored); `NEXUS_MIRAGE_PYTHON` must be an absolute path | CWE-427 |
+| Unbounded official engine | stdout capped at 16 MB, wall-clock timeout (default 300 s, 1..3600) kills the child | CWE-400 |
+| Information leak in errors | fixed error codes; the child's stderr is discarded | CWE-209 |
+| Licence misuse | no Cactus code is copied or linked; weights are used under Apache-2.0 with NOTICE, CREDITS and `third_party/licenses/cactus-mirage-Apache-2.0.txt`; each result names the engine and licence | NIST SSDF PS.3, SLSA provenance |
+| Tampered weights | `weights_sha256` of the loaded file is returned with every native result; the pinned revision and digests are in section 5 | NIST SI-7 |
+
+Running Cactus's prebuilt native binaries in the cloud sandbox is not allowed, so the official engine is only run on
+the owner's PC (section 6).
+
+## 4. How to use it
+
+```bash
+# 1. Get the model (Apache-2.0) into a folder: config.json, mirage.safetensors (and mirage.cact for verify-cact).
+#    Pinned revision: Cactus-Compute/mirage@3d03cee88c0acbe4e71b94b567ab14e6e55f40c9
+# 2. Native engine
+cargo build --release -p nexus-runtime --bin nexus-mirage
+target/release/nexus-mirage describe --model ./mirage --image sign.png
+# 3. Pack as .nxm and run from it
+nexus-ollama composite-import-folder --folder ./mirage --output mirage.nxm \
+  --uuid 6d697261-6765-4000-8000-000000000001 --store ./store
+target/release/nexus-mirage describe --model mirage.nxm --image sign.png
+# 4. Official engine side by side (operator installs it; first call downloads its engine and weights)
+python3 -m pip install cactus-compute==4.3.1
+target/release/nexus-mirage describe --model ./mirage --image sign.png --engine both
+```
+
+Native output (abridged):
+
+```json
+{"native": {"engine": "nexus-native", "objects": [{"bbox": [100,423,346,753], "score": 0.808}],
+  "text": [{"string": "OPEN 24HOURS", "bbox": [56,84,581,169], "score": 0.577}],
+  "weights_sha256": "6ba97c5c…16cd", "licence_note": "native NEXUS code; Mirage weights (c) Cactus Compute, Apache-2.0"}}
+```
+
+Boxes are `[x1, y1, x2, y2]` on a 0..1000 scale of the original picture.
+
+## 5. Dependencies
+
+| Name | Version | Purpose | CVE check (2026-12-08) |
+|---|---|---|---|
+| Mirage weights `mirage.safetensors` | HF rev `3d03cee8…`, sha256 `6ba97c5c1bef661c9b0c80782135682b38b4312fb33e0b645c93c10604bb16cd` | model weights (Apache-2.0) | data file, not code |
+| `mirage.cact` (only for `verify-cact`) | same rev, sha256 `4249a0f7…f9f237` | released 2-bit weights, checks the codec | data file |
+| `cactus-compute` (PyPI, operator-installed, optional) | 4.3.1 | official engine | OSV.dev query: no advisories |
+| Rust crates used | `half`, `rayon`, `serde_json`, `sha2` (already in the workspace) | FP16, threads, JSON, digest | no new crates added |
+
+## 6. Limitations & known risks
+
+- Real-photo scores differ slightly from the official engine (it runs its own reduced-precision kernels): on the COCO
+  street picture 7 of 9 detections and the "ARRET" text match. A thin pole box is missed and a tree scores 0.56
+  instead of 0.62. On a flat grey picture the official engine reports 3 tiny noise text boxes that native does not.
+  Follow-up MRG-6: compare layer by layer with the official Python package on the PC.
+- Native finds one extra low-score whole-picture box on the synthetic test picture.
+- No mask head and no object names or scene text yet (MRG-5 decoder).
+- CPU only. About 0.4 s encode and 0.04 s per text line on the cloud machine.
+- The official engine downloads its own binaries and weights. Pin the package version and review it before use.
+- PC checks for the single PC pass: (PC-MRG-1) `pip install cactus-compute==4.3.1`, then
+  `nexus-mirage describe --engine both` on the three test pictures; (PC-MRG-2) Windows build + timing;
+  (PC-MRG-3) real camera pictures.
+
+## 7. Troubleshooting
+
+| Message | Meaning / fix |
+|---|---|
+| `unsupported picture format; send a PNG or JPEG` | only PNG and JPEG are decoded |
+| `mirage-official-failed` | official engine not installed or failed. Install `cactus-compute`, or set `NEXUS_MIRAGE_PYTHON` to an absolute interpreter path |
+| `mirage-official-timeout` | raise `--timeout` (first call downloads the engine) |
+| `mirage-config-unsupported`, `mirage-weights-unexpected` | the folder is not the pinned Mirage revision (geometry or tensor shapes differ) |
+| `mirage-file-missing`, `mirage-file-refused` | `config.json` / `mirage.safetensors` missing, a symlink, not a regular file or over 400 MB |
+| `mirage-options-invalid`, `mirage-image-refused` | official path: an option outside the allow-list, or the picture is not an existing regular file |
+| `cact-layout-unexpected` | `verify-cact` was given a `.cact` from another release |
+
+## 8. Test evidence
+
+- Unit tests 11/11: [`2026-12-08_201744Z_runtime-mirage_33249fe`](../../HistoryTest/runs/2026-12-08_201744Z_runtime-mirage_33249fe/RUN.md)
+- Native vs official engine on 3 pictures (partial: synthetic 6/6, COCO 7/9, grey noise boxes differ), `.nxm` run
+  identical, `--engine both` fallback: [`2026-12-08_202237Z_runtime-mirage_33249fe`](../../HistoryTest/runs/2026-12-08_202237Z_runtime-mirage_33249fe/RUN.md)
+- CQ codec vs released `mirage.cact` (99.995% identical codes):
+  [`2026-12-08_202255Z_runtime-mirage_33249fe`](../../HistoryTest/runs/2026-12-08_202255Z_runtime-mirage_33249fe/RUN.md)
+# Mirage vision model: what NEXUS can reuse (study, 2026-12-08)
+
+Owner request (2026-12-08): study Cactus Compute's **Mirage** (51.3 M parameters, 21.6 MB at 2 bits, Apache-2.0,
+released 2026-11-06) for NEXUS's own vision and compression path, and support the model itself, side by side with
+Cactus's official engine. The support part is documented in [`docs/features/mirage-vision.md`](../features/mirage-vision.md).
+This page is the study: what Mirage does differently, what we measured, and what is worth reusing.
+
+Sources: the Hugging Face model card and `config.json` (revision `3d03cee8`), the release post and its companion
+articles on cactuscompute.com (forward-pass maths, HConvGLU, OCR decoding, instance masks, structured perception),
+the Apache-2.0 `cactus-compute` repository (the `.cact` format and the CQ quantiser are documented there), and
+NEXUS's own reimplementation (`crates/nexus-runtime/src/vision_mirage*.rs`) checked against Cactus's engine.
+
+## 1. Findings in one table
+
+| # | Technique | What it buys in Mirage | Measured here | Reuse in NEXUS |
+|---|---|---|---|---|
+| F1 | **HConvGLU** channel mixer: fixed sequency-ordered Walsh transform, three learned 65-tap bands, GELU gate, transform back | 100,352 params per mixer instead of 2,097,152 for a 4d FFN (20.9x fewer; 28 mixers = 2.8 M vs 58.7 M) | Reimplemented in Rust (`walsh_sequency`, `band`); CPU cost per 512-vector: 96,672 MACs + 9,216 adds | Candidate FFN replacement for small NEXUS-trained encoders (OGEC audio/vision front-ends, `.nxn` probes). Needs training from scratch; cannot be retro-fitted to a dense checkpoint. |
+| F2 | **One encoder pass, many heads**: detector (2 centre heatmaps), shared-prototype masks, CTC reader on crops, decoder only for words | Boxes, OCR strings and masks never go through the language decoder, so the decoder emits only short references and names | Detection + OCR run without the decoder at all (encoder + heads 1.5-3 s on 4 cloud vCPUs, unoptimised) | Pattern for the omnimodal cortex: let small task heads answer geometry/text and keep the LLM for semantics. |
+| F3 | **CQ 2-bit weights** ("Cactus Quants"): 128-weight groups rotated by a Hadamard matrix, FP16 L2 norm, Lloyd-Max Gaussian codebook | 2.125 bits per weight; 21.6 MB file | Codec reproduced **bit-exact** on all 60 encoder attention matrices of `mirage.cact` | Strong candidate for NEXUS's cold-expert copies (see section 3). |
+| F4 | **Quantisation-aware training** | The released 2-bit model is the calibrated one | Running the f32 source scores objects lower (red disc 0.737) than the 2-bit arithmetic (0.808, same as Cactus's engine) | Any NEXUS port of a QAT model must run the deployed arithmetic, not the float master. |
+| F5 | **Gated level memory**: 12 attention depths blended into one 256-cell memory with per-channel gates | Multi-depth features without longer sequences | Dropping it lowers object scores sharply (0.32 -> 0.19 on the stop sign in our ablation) | Cheap trick for any NEXUS encoder that feeds a cross-attention decoder. |
+| F6 | **Windowed CTC OCR**: crop at 48 px height, 320 px windows every 224 px, keep central frames, collapse once across seams | Unlimited line length with bounded activations | Our reader reads rendered and photographed text exactly like Cactus's engine ("ARRET", "OPEN 24HOURS", "Exit") | Could replace the TrOCR line reader in `ocr.rs` for Latin text: about 2 M reader params vs ~330 M for TrOCR-base. |
+
+## 2. HConvGLU in detail (F1)
+
+`y = W Bo [ GELU(Bg W x + b) * Bv W x ]`, with `W` the 512-point Walsh-Hadamard matrix in **sequency order** (rows
+sorted by sign changes; symmetric and self-inverse) and `B*` banded matrices (output channel j mixes transformed
+coefficients j-32..j+32, zero-padded at the edges, independent weights per output channel). Two points that a port
+must get right, both confirmed by our tests:
+
+- the sequency order is part of the operator (a natural-order Hadamard is a different function);
+- the published `mirage.safetensors` bands are the *unscaled* ones; the engine folds 1/sqrt(512) into the bands only
+  when it uses the unnormalised butterfly. Using both scales shrinks the mixer by 512x (we tried; detection collapses).
+
+Why it matters for NEXUS: our small native models (OGEC TTS front-ends, `.nxn` probes, the planned native vision
+encoder) spend most parameters in channel mixing. A band in a fixed orthogonal basis gives a full-rank channel map
+for ~5% of the weights. It is a *training-time* choice: it is not a compression of an existing dense layer.
+
+## 3. CQ vs NEXUS Q2A (F3) - measured
+
+NEXUS's elastic-precision path stores cold MoE experts as **Q2A** (32-weight blocks, affine 2-bit codes with
+least-squares refined f16 scale and minimum, 3.0 bits per weight; `neuro_elastic.rs`). CQ rotates each 128-group
+with a Hadamard matrix first, which spreads outliers across the group so a fixed Gaussian codebook fits.
+
+Relative Frobenius reconstruction error (lower is better), `scripts/research/mirage_cq_vs_q2a.py`:
+
+| Weights | CQ2 (2.125 bpw) | Q2A (3.0 bpw) | CQ3 (3.125 bpw) |
+|---|---|---|---|
+| Mirage encoder attention, 60 matrices | 0.425 | 0.324 | **0.231** |
+| Gaussian 512x512 | 0.341 | 0.311 | **0.185** |
+| Heavy-tailed 512x512 (Laplace + 8x outlier columns) | 0.325 | 0.355 | **0.177** |
+
+At the **same storage** as Q2A, CQ3 roughly halves the error; at **30% less storage** CQ2 is already better than Q2A
+on heavy-tailed weights (the shape of LLM expert weights). Recommendation **MRG-R1**: prototype a CQ3 cold-expert copy
+kind next to `Q2A` in `neuro_elastic.rs` and measure perplexity on Granite 4 Tiny (the existing NNS-9 harness), with
+a Hadamard-128 matvec kernel. This is a measurement task first (owner rule 2026-12-06: build only what benchmarks
+show improves).
+
+## 4. Single-pass multi-task design (F2, F5, F6)
+
+Mirage splits the work: a CenterNet-style detector proposes object and text boxes for the whole grid in one head
+pass; a mask head combines 32 shared prototypes per box; a 2 M-parameter CTC reader reads text crops from the
+original pixels; only then does an 8-layer decoder (Needle's Simple Attention family: Hadamard MLP, engram lookups,
+4 mHC lanes) name objects and write references to box slots. The decoder therefore never spells coordinates or OCR
+strings. Lessons for NEXUS:
+
+- **MRG-R2** (omnimodal cortex): when NEXUS composes a vision model with an LLM, pass a structured record (boxes,
+  strings, scores) rather than pixels or long captions. Cactus measured Qwen3-0.6B reading Mirage's JSON at 31.3
+  VQA points vs 22.2 with a mismatched record; we have not re-measured this.
+- **MRG-R3** (OCR): the windowed CTC reader is a light alternative to TrOCR for Latin-script lines; port it as an
+  `ocr.rs` engine option once the decoder-free path is in the desktop.
+- Precision limits are real (independent review: flickering labels, hallucinated OCR, weak forms). Treat Mirage as a
+  compact on-device option, not a flagship.
+
+## 5. What we did not reuse
+
+- **Engram n-gram tables** and **mHC lanes** in the decoder: they belong to Cactus's Needle text family, need their
+  hashing constants and tokenizer, and only matter once the decoder is ported (open item MRG-5 in the feature page).
+- **Gabor initialisation**: a training-time initialiser; useful only if NEXUS trains its own conv encoders.
+
+## 6. Test evidence
+
+- Reference comparison against Cactus's engine and the CQ bit-exact check: see the HistoryTest runs linked from
+  [`docs/features/mirage-vision.md`](../features/mirage-vision.md#8-test-evidence).
+# Native vision: Gemma 3 sees pictures inside NEXUS (NRT-1)
+
+## 1. Overview
+
+A Gemma 3 model converted with its vision projector reads pictures **natively in NEXUS**: the SigLIP vision encoder
+and the Gemma 3 multimodal projector run in-process (Rust, CPU, candle), and the resulting soft tokens go straight
+into the native text engine. No Ollama, llama.cpp or Python is involved. Before this, `/v1/chat/completions` only
+counted image parts and answered from the text ("received-not-grounded").
+
+This is stage `NRT-1` of [the native runtime plan](../roadmap/NATIVE-RUNTIME-PLAN.md). Stage `NRT-5` (2026-12-02)
+adds two more families, read straight from llama.cpp GGUF + `mmproj` files (section 2.1): **SmolVLM / Idefics3**
+(projector `idefics3`) and **Qwen2-VL** (projector `qwen2vl_merger`, dynamic resolution and M-RoPE). Pixtral /
+Ministral 3, LLaVA and Qwen2.5-VL are still planned.
+
+## 2. How it works
+
+```mermaid
+flowchart LR
+  A[PNG from client<br/>data URL or Ollama images] --> B[image_codec<br/>bounded PNG decode]
+  B --> C["resize 896x896<br/>PIL bilinear, (x/255-0.5)/0.5"]
+  C --> D[SigLIP ViT<br/>27 blocks, 1152 wide, 4096 patches]
+  D --> E[4x4 average pool<br/>256 tokens]
+  E --> F[RMSNorm + projection<br/>to text width]
+  F --> G[text engine<br/>embeddings between start/end of image,<br/>bidirectional over the 256]
+  G --> H[answer]
+```
+
+- **Conversion** (`crates/nexus-ollama/src/compiler.rs`): `nexus-ollama compile gemma3:4b` picks up Ollama's
+  `image.projector` layer automatically; for a plain GGUF pass `--mmproj mmproj-*.gguf`. The projector must be the
+  llama.cpp `clip` GGUF of type `gemma3`; its tensors are checked one by one (`vision_spec_from_mmproj`) and stored
+  in the `.nexus` file under their `v.*` / `mm.*` names, F16 (F32 when 1-D) whatever the text quantisation. The
+  geometry lands in the manifest as `architecture.variant.vision`.
+- **Encoder** (`crates/nexus-runtime/src/vision_gemma3.rs`): built on the first picture a model is asked about
+  (about 1.7 GB of f32 weights for Gemma 3), kept for the life of the engine. Patch embedding is a matmul over
+  14x14 patches, then 27 pre-LayerNorm blocks (attention one head at a time, GELU-tanh MLP), post-LayerNorm, a 4x4
+  average pool to 256 tokens, RMSNorm with the stored `1 + w` weight, and the projection into the text width.
+- **Text side** (`crates/nexus-runtime/src/engine.rs`): the Gemma 3 chat renderer
+  (`RuntimeTokenizer:[REDACTED:secret] writes `\n\n<start_of_image>`, 256 placeholder ids,
+  `<end_of_image>\n\n` ahead of the message text. `GenSession` prefill feeds the 256 vectors through
+  `forward_embeddings_block`, which appends every key of the block before any query attends, so image tokens see
+  each other in both directions (the Hugging Face `token_type_ids` mask). Image features are not multiplied by the
+  Gemma embedding scale (only token embeddings are).
+- **APIs** (`crates/nexus-runtime/src/server.rs`, `vision_input.rs`): OpenAI `image_url` parts with a
+  `data:image/png;base64,` URL, and Ollama `/api/chat` messages with `images` (base64). The OpenAI response carries
+  `nexus_vision: {"status": "grounded", ...}`. CLI: `nexus-runtime run MODEL --image pic.png --prompt "..."`.
+
+### 2.1 More families (NRT-5)
+
+| | SmolVLM (`idefics3`) | Qwen2-VL (`qwen2vl_merger`) |
+|---|---|---|
+| Picture size | squashed to 512x512 (no tiling) | `smart_resize`: sides rounded to multiples of 28, at least 56x56, at most 560x560 pixels in total; aspect ratio over 200 refused |
+| Encoder | SigLIP, patch 16, 32x32 patches, learned positions | ViT, patch 14, the two temporal patch kernels summed, 2-D RoPE (row on the first 20 pairs, column on the next 20), QuickGELU MLP |
+| Projector | pixel shuffle 4x4 into 64 tokens, one linear `mm.model.fc` | LayerNorm, 2x2 window concat, `mm.0` + GELU + `mm.2`; one token per 28x28 pixels (391 for a 640x480 photo) |
+| Image tokens | causal | causal; text positions use M-RoPE (sections from `rope.dimension_sections`), with picture tokens at `[t, t+row, t+col]` and later text shifted by `max(rows, cols) - rows*cols` |
+| Chat format | `<|im_start|>User:<fake_token_around_image><global-img><image>x64<fake_token_around_image>...<end_of_utterance>` then `Assistant:` | ChatML with `<|vision_start|><|image_pad|>xN<|vision_end|>` before the text and the default system prompt |
+| Code | `vision_gemma3.rs` (`Head::Idefics3`), `tokenizer.rs` (`encode_smolvlm_chat`, `smollm` digit pre-tokenizer) | `vision_qwen2vl.rs`, `engine.rs` (`mrope_apply`, `forward_image_span`, `rope_shift`), `tokenizer.rs` (`encode_chatml_chat_images`) |
+
+The model loads directly from its GGUF; the `mmproj-*.gguf` next to it is picked up. The projector type must be on the
+allow-list `SUPPORTED_VISION_PROJECTORS` (`gemma3`, `idefics3`, `qwen2vl_merger`), and every tensor is checked against the
+list `expected_vision_tensors` builds for that projector. Qwen2-VL's file states a wrong `feed_forward_length`; the width
+is taken from the `ffn_up` tensor shape instead. The number of picture tokens is now per picture (`image_token_count`).
+
+## 3. How it is secure
+
+| Threat | Control | Reference |
+|---|---|---|
+| Decompression bomb or huge picture | base64 output capped at 10 MiB per part; PNG sides <= 4096, pixels <= 16 M, inflated size checked before inflating | CWE-409, CWE-400, NIST SC-5 |
+| Too much work per request | at most 8 pictures per request; one encoder pass each; geometry bounds re-validated at load | CWE-400, OWASP API4 |
+| Server-side request forgery | remote `http(s)` image URLs are never fetched; a vision request naming one is refused | CWE-918, OWASP API7 |
+| Forged image boundaries in text | `<start_of_image>` / `<end_of_image>` are control ids inserted by code; message text is never parsed for control tokens | CWE-74 |
+| Huge or extreme-shaped picture on a dynamic-resolution model | `smart_resize` caps the pixel budget at the projector's image size squared (560x560 for Qwen2-VL), so at most 400 picture tokens; aspect ratio over 200 refused | CWE-400, CWE-20 |
+| Unknown or mis-shaped projector | projector type allow-list; per-projector tensor list; M-RoPE sections must add up to half the rotary width | CWE-20, CWE-754, NIST SI-10 |
+| Malformed model file | every vision tensor shape is checked against the manifest geometry; unknown projector types are refused; non-finite encoder output is refused | CWE-20, CWE-754, NIST SI-10 |
+| Silent wrong answer | a model without an encoder refuses pictures on `/api/chat` and reports `received-not-grounded` on the OpenAI route instead of pretending | CWE-754 |
+| Cross-request leakage | prompts with pictures bypass the prefix cache (placeholder ids are the same for every picture) | CWE-200 |
+| Information in errors | refusals are fixed strings; no path or client data is echoed | CWE-209, ASVS V7.4 |
+
+No `unsafe` code; weights are plain numbers read from the digest-verified `.nexus` file (CWE-502 not reachable).
+`TODO(security)`: pictures sent for understanding do not pass the image safety classifier (only produced pictures
+do); the text answer still passes the content gate.
+
+## 4. How to use it
+
+```bash
+# 1. Convert (Ollama store): the projector layer is found automatically.
+nexus-ollama compile gemma3:4b --policy q8_0 -o ~/models/gemma3-4b.nexus
+#    or from files: nexus-ollama compile gemma-3-4b-it.gguf --mmproj mmproj-gemma-3-4b-it-f16.gguf -o gemma3-4b.nexus
+
+# 2. One-off question about a picture.
+nexus-runtime run ~/models/gemma3-4b.nexus --image photo.png --prompt "Describe this picture."
+
+# 3. Server: OpenAI shape.
+curl -s localhost:11434/v1/chat/completions -H 'Content-Type: application/json' -d '{
+  "model": "gemma3-4b", "messages": [{"role": "user", "content": [
+    {"type": "image_url", "image_url": {"url": "data:image/png;base64,'"$(base64 -w0 photo.png)"'"}},
+    {"type": "text", "text": "What is in this picture?"}]}]}'
+
+# 4. Server: Ollama shape.
+curl -s localhost:11434/api/chat -d '{"model": "gemma3-4b", "stream": false,
+  "messages": [{"role": "user", "content": "What is this?", "images": ["'"$(base64 -w0 photo.png)"'"]}]}'
+```
+
+## 5. Dependencies
+
+| Name | Version | Purpose | CVE check |
+|---|---|---|---|
+| candle-core, candle-nn | 0.11.1 (already pinned in the workspace) | CPU matmul (gemm), LayerNorm, softmax | no new crate added; see the security log entry of 2026-11-30 |
+
+JPEG (2026-12-07): `zune-jpeg` =0.5.15 (pure Rust, MIT/Apache-2.0/Zlib), pinned in the workspace; OSV.dev lists no advisories for `zune-jpeg` or `zune-core` (checked 2026-12-07). Pictures are size-capped (8192 px a side, 40 MP) from the header before any pixel buffer is allocated, and a decoder panic is caught and returned as a refusal (CWE-400, CWE-248).
+
+## 6. Limitations and known risks
+
+- Projectors `gemma3`, `idefics3` and `qwen2vl_merger` only; PNG and JPEG (baseline and progressive; EXIF orientation is not applied, other formats are refused by name). Qwen2.5-VL
+  (window attention, SwiGLU tower) and Pixtral / LLaVA are not supported yet.
+- SmolVLM: no image splitting (only the global 512x512 view), so fine detail is lost on large pictures.
+- Resizing is bilinear for every family; Hugging Face uses bicubic (Qwen2-VL) or Lanczos (SmolVLM), so soft tokens
+  differ slightly from the Python processors' (the references in section 8 use the same resized pixels).
+- Qwen2-VL: pictures above 560x560 pixels are scaled down (llama.cpp's `mmproj` image size); 2B on 4 vCPU takes about
+  42 s to the first token for a 391-token picture, then about 1 token per second.
+- No pan-and-scan: every picture is squashed to 896x896, as the default Gemma 3 processor does; small text in
+  large pictures can be lost.
+- CPU speed (4 vCPU cloud): about 40 s to encode one picture and prefill its 256 tokens with Gemma 3 4B q8_0, then
+  about 0.5 to 0.7 tokens per second. Stage `NRT-4` works on speed.
+- Sliding-window layers: inside an image block the window is measured from the end of the block, so for a picture
+  placed after more than 1024 tokens a query can miss up to 255 old keys that Hugging Face would keep. Pictures early
+  in a conversation are exact.
+- Requests with pictures run outside the continuous-batching scheduler and the prefix cache.
+
+## 7. Troubleshooting
+
+| Message | Cause and fix |
+|---|---|
+| `this model has no vision encoder; it cannot read images` | The `.nexus` was converted without the projector. Re-convert from the Ollama tag (projector found automatically) or pass `--mmproj`. |
+| `note: the model's vision projector is not converted (...)` at convert | The projector is not a gemma3 `clip` file or its layout differs; the text model is still converted. |
+| `note: the model's vision projector is not converted` for `qwen2.5vl_merger` or `pixtral` | Not supported yet (NRT-5 continues). |
+| `jpeg-too-large` / `jpeg-size-invalid` | The JPEG is over 40 MP or 8192 px a side; resize it. |
+| `jpeg-colour-unsupported` | A CMYK or other unusual JPEG; convert it to RGB JPEG or PNG. |
+| `remote image URLs are not fetched` | Send the picture inline as a data URL. |
+
+## 8. Test evidence
+
+- NRT-5 SmolVLM: [`2026-12-02_005540Z_runtime-vision_cc71047`](../../HistoryTest/runs/2026-12-02_005540Z_runtime-vision_cc71047/RUN.md),
+  `tests/vision_smolvlm_real.rs` 2 passed: answers "cat", "pink", "insect"; soft tokens against a float64 NumPy
+  reference (`idefics3_ref.py` in the run's artifacts): max |diff| 0.00019 on values up to 115.5, worst cosine 1.0.
+- NRT-5 Qwen2-VL: [`2026-12-02_011955Z_runtime-vision_213cbdb`](../../HistoryTest/runs/2026-12-02_011955Z_runtime-vision_213cbdb/RUN.md) (reference match; its bee answer "beetle" was a false pass, see the note) and [`2026-12-02_012431Z_runtime-vision_213cbdb`](../../HistoryTest/runs/2026-12-02_012431Z_runtime-vision_213cbdb/RUN.md) (whole-word answers: "Two cats are sleeping on a pink blanket...", "pink", "There is a bee on the flower."), `tests/vision_qwen2vl_real.rs`: grounded answers on both pictures; 391 soft tokens
+  max |diff| 0.0019 on values up to 80.8; logits after the whole prompt max |diff| 0.0001 on values up to 22.0, same
+  argmax (reference `qwen2vl_ref.py` with Hugging Face `get_rope_index` positions).
+
+- Suite run [`2026-11-30_073504Z_runtime-vision_2538e96`](../../HistoryTest/runs/2026-11-30_073504Z_runtime-vision_2538e96/RUN.md): `cargo test --release -p nexus-runtime -p nexus-ollama`, 886 passed, 0 failed, 6 skipped (real Gemma 3 exactness test included).
+- Unit and integration: `crates/nexus-runtime/tests/vision_native.rs` (block path equals token-by-token on a
+  synthetic model and on real Gemma 3, bidirectional effect, refusals), `vision_gemma3.rs` resize tests,
+  `vision_input.rs` hostile-input tests.
+- Real run [`2026-11-30_071932Z_runtime-vision_d81e3f5`](../../HistoryTest/runs/2026-11-30_071932Z_runtime-vision_d81e3f5/RUN.md): `tests/real/runtime/test_vision_real.py` through
+  `nexus-runtime serve`, 6 passed, 0 failed (Gemma 3 4B q8_0 from Ollama `gemma3:4b`, 4 vCPU). Answers, greedy:
+  kittens photo "Two tabby kittens are sprawled out on a bright pink sofa, playfully interacting with television
+  remote controls..."; bee photo "A bumblebee."; red disc "Circle, red color."; two pictures "Picture 1: Red,
+  Picture 2: Blue"; with no picture the model asks for one. Times: 116 s for one picture end to end, 337 s for two.
+
+- JPEG input (2026-12-07): Gemma 3 4B names the bee in a full camera-size JPEG (5184 x 3456) through a `data:image/jpeg` URL and Ollama `images`; the six earlier checks still pass, 7/7 ([`2026-12-07_214024Z_runtime-vision_d5f8010`](../../HistoryTest/runs/2026-12-07_214024Z_runtime-vision_d5f8010/RUN.md)).
+# Native text recognition for image-only pages (`nx:ocr`, `UNX-RUN-14`)
+
+## Overview
+
+A scanned page or a screenshot of text has no text layer, so the document index could not search it and refused it
+as `image-page-unreadable`. The runtime now reads such pages itself: it finds the text lines on the picture and reads
+each line with a local **TrOCR** model (a vision transformer encoder plus a text decoder). The text it reads is
+indexed like any document, so it can be searched and cited, and the reading is also available on its own route.
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[page picture PNG/JPEG] --> B[bounded decode image_codec]
+    B --> C[line finder: Otsu ink mask, row profile, bands >= 5 px, padded boxes]
+    C --> D[each line: PIL-style bilinear resize to 384x384, normalise]
+    D --> E[ViT encoder -> TrOCR decoder, greedy, <= 96 tokens]
+    E --> F[byte-level BPE detokenise]
+    F --> G[OcrPage text + line boxes]
+    G --> H[/v1/nexus/ocr answer]
+    G --> I[documents ingest_recognized -> chunks, search, citations]
+```
+
+- `crate::ocr` (`crates/nexus-runtime/src/ocr.rs`): `find_ocr_dir`, `OcrBackend::load`, `recognize_line`,
+  `recognize_page`, `segment_lines`, `resize_bilinear_u8`, one cached backend per process.
+- `crate::ocr_trocr_model`: the TrOCR network copied from candle-transformers 0.11.1 (`models/trocr.rs`) with one
+  change: the decoder applies `layernorm_embedding` after the embeddings, as Hugging Face does for the
+  `microsoft/trocr-*` checkpoints (candle 0.11.1 skips it). The ViT encoder is candle's (exact GELU).
+- Line finding: grey levels, Otsu threshold, inverted when most of the page is dark (white text on black), rows with
+  ink grouped into bands (gaps of 1-2 px merged), bands under 5 px dropped, each band cut to its inked columns and
+  padded by a quarter of its height (at least 4 px). Up to 64 lines per page.
+- `DocumentIndex::ingest_recognized(name, page_bytes, text, engine)` stores the page under its own name; the page
+  bytes are its identity (digest, dedupe) and the recognised text is chunked and searched. The note `ocr:<model>`
+  marks it.
+
+## How it is secure
+
+| Threat | Control | Reference |
+|---|---|---|
+| Path traversal through the model name | Plain folder names only (`A-Z a-z 0-9 - _ .`), symlinks not followed | CWE-22, CWE-59, NIST SP 800-53 SI-10 |
+| Oversized pages, endless decoding | Bounded picture decoder, page side <= 8192, <= 64 lines, <= 96 tokens per line, weights <= 2.5 GB, config ranges checked | CWE-400 |
+| Wrong model silently giving wrong text | Only a `vision-encoder-decoder` with a `vit` encoder, a `trocr` decoder and exact GELU loads | CWE-20 |
+| Error details leaking | Fixed refusal codes (`ocr-model-name-invalid`, `ocr-model-not-found`, `image-invalid`, `image-page-no-text`, ...) | CWE-209 |
+| Unknown request fields | `deny_unknown_fields` on `/v1/nexus/ocr` | CWE-20 |
+| Blocking the server | Recognition runs on a blocking worker | CWE-400 |
+
+The model is a local, operator-installed folder; nothing is downloaded at run time.
+
+## How to use it
+
+1. Install the model: `python3 -I scripts/real/fetch_models.py fetch trocr-base-printed --allow-large`, then place
+   (or hard-link) the folder `trocr-base-printed` inside the runtime's models directory.
+2. Read a picture:
+
+```bash
+curl -s -H 'content-type: application/json' \
+  -d "{\"image\":\"$(base64 -w0 page.png)\"}" http://127.0.0.1:11434/v1/nexus/ocr
+# {"ok":true,"model":"trocr-base-printed","text":"INVOICE NUMBER 4821 ...","lines":[{"text":"...","bbox":[36,31,858,79]}],...}
+```
+
+3. Ingest an image-only page into the document index (`text` may be empty; `image` carries the page):
+
+```bash
+curl -s -H 'content-type: application/json' \
+  -d "{\"name\":\"scan-a.png\",\"text\":\"\",\"image\":\"$(base64 -w0 page.png)\"}" \
+  http://127.0.0.1:11434/v1/nexus/documents/ingest
+```
+
+| Field (`/v1/nexus/ocr`) | Type | Required | Meaning |
+|---|---|---|---|
+| `image` | string | yes | base64 or `data:image/png|jpeg;base64,` |
+| `model` | string | no | OCR folder name (default: first `trocr*` folder) |
+
+`/v1/nexus/documents/ingest` gains `image` (the page picture) and `ocr_model` (folder name). The page name must end in
+an image extension (`.png`, `.jpg`, ...).
+
+## Dependencies
+
+| Name | Version | Purpose | CVE check |
+|---|---|---|---|
+| candle-core / candle-nn / candle-transformers | workspace pins (0.11.1) | tensors, ViT encoder, TrOCR network (copied) | existing pins |
+| Model `microsoft/trocr-base-printed` | commit 93450be3f1ed (locked in `scripts/real/models.lock.json`) | weights | not code; MIT per the publisher's repository (github.com/microsoft/unilm); the Hub card has no licence field |
+
+No new crates.
+
+## Limitations and known risks
+
+- `trocr-base-printed` was trained on receipts and writes **capital letters**; search is case-insensitive, so
+  indexing works, but quoted text comes back in capitals.
+- Printed text, one column, horizontal lines. Handwriting needs a handwritten TrOCR checkpoint; multi-column layouts
+  and tables are read band by band (columns on the same rows merge into one line).
+- About 3-6 s per line on 4 CPU cores (12-layer encoder at 384x384); a full page takes minutes.
+- PDF pages are not rasterised here (PDF stays a helper format, `UNX-SR-07`); send page pictures.
+
+## Troubleshooting
+
+| Refusal | Fix |
+|---|---|
+| `ocr-model-not-found` | Put a `trocr*` folder (config.json, model.safetensors, vocab.json) in the models directory. |
+| `ocr-activation-unsupported` | The checkpoint uses another activation; use a microsoft/trocr-* model. |
+| `image-page-no-text` | No lines were found or read; check contrast and resolution (text at least ~12 px high). |
+| `ocr-needs-an-image-page` | Name the document with an image extension. |
+
+## Test evidence
+
+- Unit tests `ocr::tests` (4): line finding (also inverted pages), byte-level decoding, folder lookup refusals,
+  resize.
+- Live `tests/real/production/live_ocr.py` 11/11 on two rendered pages (DejaVu Sans and Liberation Sans): every line
+  found, case-insensitive character error rate 0.45% (one wrong letter in 5 lines), **identical** to the transformers
+  TrOCR reading of the same boxes (`scripts/real/trocr_reference.py`), an ingested `scan-a.png` found by "invoice"
+  with a citation, refusals named. HistoryTest run `HistoryTest/runs/2026-12-08_055800Z_unx-run14-ocr_d3751c1`.

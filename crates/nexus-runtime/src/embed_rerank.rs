@@ -20,9 +20,11 @@
 //   - Embedding-space identity follows `UNX-RUN-26`/`UNX-SR-11`: every
 //     response carries the descriptor (model digest, dimension, pooling,
 //     prompt variant) so mixed-space vectors can always be detected.
-// Honest method note: rerank scores are cosine similarities in the model's
-// embedding space (bi-encoder). No cross-encoder backend is wired yet; the
-// response labels the method so a client is never misled (`UNX-G10`).
+// Honest method note: for an embedding model, rerank scores are cosine
+// similarities in the model's embedding space (bi-encoder); a cross-encoder
+// reranker model (PRC-14, `NexusEngine::rerank_pair`) scores each pair
+// natively instead. The response labels the method so a client is never
+// misled (`UNX-G10`).
 // Dependencies: `serde`; `backend_protocol` (space descriptor);
 // `engine` (`embed_lookup`); `tokenizer` (`ChatMessageInput`).
 // =============================================================================

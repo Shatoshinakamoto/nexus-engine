@@ -1,0 +1,11 @@
+test_optional_files_may_still_be_linked (__main__.CorpusExcludesVendoredAndFixtures.test_optional_files_may_still_be_linked) ... ok
+test_third_party_and_fixtures_are_excluded_narrowly (__main__.CorpusExcludesVendoredAndFixtures.test_third_party_and_fixtures_are_excluded_narrowly) ... ok
+test_excludes_claude_worktrees (__main__.CorpusExcludesWorktrees.test_excludes_claude_worktrees) ... ok
+test_keeps_legitimate_claude_prefixed_path (__main__.CorpusExcludesWorktrees.test_keeps_legitimate_claude_prefixed_path) ... ok
+test_worktree_still_reported_if_linked_but_excluded (__main__.CorpusExcludesWorktrees.test_worktree_still_reported_if_linked_but_excluded) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.020s
+
+OK
+PASS: master-roadmap-check: 540/540 non-HistoryTest Markdown files linked, no broken links, no HistoryTest links, no unregistered F-ids

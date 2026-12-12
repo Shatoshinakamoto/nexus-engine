@@ -1,0 +1,10 @@
+
+running 5 tests
+test deep_vii_gpu_coexec_t0 ... ok
+test deep_vii_gpu_coexec_t1 ... ok
+test deep_vii_gpu_coexec_t2 ... ok
+test deep_vii_gpu_coexec_t3 ... ok
+test deep_vii_gpu_coexec_t4 ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 121 filtered out; finished in 2.75s
+

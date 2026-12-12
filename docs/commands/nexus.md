@@ -21,6 +21,10 @@ The model can be any OpenAI-compatible `/v1/chat/completions` server:
 nexus --endpoint URL --model NAME [--mode ask|auto-edit|plan] [--root DIR] [--check 'JSON']
       [--project ID] [--max-steps N] [--max-tokens N] [--command-timeout S] [--sandbox auto|on|off] [--allow-net] [--live] [--tools URL] [--auto | --auto-refresh] [--warm] [--show-answers]
       [--nexus-data-dir=PATH] "TASK"
+nexus [options] -                 # NTI-40: read TASK from standard input
+nexus fast ARGS...                # NTI-40: run fast-anything (pinned fork) with ARGS
+nexus pack [FOLDER] [-o FILE] [--format md|xml] [--include GLOB]... [--exclude GLOB]...
+      [--signatures] [--max-tokens N] [--max-file-kb N] [--no-gitignore] [--no-config]   # NTI-5
 ```
 
 Privileges: an ordinary user. Never run it as root or administrator. The model's commands run with your
@@ -40,6 +44,10 @@ is printed when the run starts and is also in the JSON report.
 - `--resume ID` continues a stopped run, for example after a step limit, Ctrl-C, or a restart of the computer or
   runtime. The task, folder, endpoint, model, mode and check come from the session unless you give them again. Text
   you add goes into the task as "MORE FROM THE PERSON". Approvals are never saved, so commands ask again.
+- **A no is final for the run** (NTI-68, 2026-12-12). When you refuse a command, a file change or a tool call, the
+  exact same request is never asked again in that run, and the model is told not to do the same thing another way.
+  After 3 refusals in one run nothing more is asked: every later request is refused without a prompt, and the model
+  is told to finish with what it has. Refusals are kept in memory only; a new run or `--resume` asks again.
 - `sessions list` shows id, steps, done/open, mode and the start of the task, newest first. `sessions show ID`
   prints the session's settings, summary and report as JSON. `sessions rm ID` deletes it.
 - `sessions compact ID` is `/compact`: the model summarizes all but the last 2 steps and the summary replaces
@@ -70,6 +78,7 @@ is printed when the run starts and is also in the JSON report.
 | `--warm` | flag | off | — | Asks `nexus-runtime` to keep the conversation's KV cache between steps. The answers are the same, with less prefill. | It uses single-use ids issued by the runtime. |
 | `--show-answers` | flag | off | — | Prints each model answer to stderr. | Control characters are removed first (CWE-150). |
 | `--nexus-data-dir=PATH` | path | this user's NEXUS Desktop data folder | absolute | Where the Develop board lives. It is only used with `--project`. | — |
+| `TASK` = `-` | text | — | at most 256 KiB of UTF-8 text, no NUL bytes, not empty | NTI-40: the task is read from standard input instead of the command line. This is how [fast-anything](../features/fast-anything.md) hands its `TASK.md` to any agent. Cannot be combined with `--live`. | Standard input is then not a terminal, so **every command the model asks for is refused** (deny by default); file edits follow `--mode`. The size cap stops a runaway pipe (CWE-400); the text never selects files or approvals. |
 | `--version` | flag | — | — | Prints `nexus <version>` and exits 0. The installer packaging (`package.mjs --cli`) runs it to check the program before bundling it (CLI-9). | — |
 | `-h`, `--help` | flag | — | — | Prints the usage. | — |
 
@@ -79,6 +88,7 @@ is printed when the run starts and is also in the JSON report.
 |---|---|
 | `NEXUS_API_KEY` | A bearer key for the endpoint, if it needs one. It is read only from the environment, never from a flag, so it does not appear in shell history or process lists (CWE-214). It is never printed. |
 | `NEXUS_TOOLS_KEY` | A bearer key for the `--tools` proxy, if it needs one. Same rules as `NEXUS_API_KEY`. |
+| `NEXUS_FAST_ANYTHING_BIN` | `nexus fast` only: absolute path of the fast-anything program. A relative or missing path is an error, never a fallback. Without it, `nexus fast` looks next to the `nexus` program, then in the absolute folders of `PATH` (relative entries such as `.` are skipped, CWE-426). |
 
 ### Exit codes
 
@@ -185,6 +195,63 @@ from `NEXUS_MANAGEMENT_TOKEN` only. Output: one JSON line, for example
 `{"file":"nexus-image-1a2b3c4d.png","bytes":208113,"signature":"valid","madeByThisInstallation":true,"outputId":"out_…","seconds":95.2}`.
 Exit codes: 0 made, 1 the runtime refused or failed, 2 usage error. A signature other than `valid` is shown as a note.
 
+## `nexus fast` (NTI-40)
+
+`nexus fast ARGS...` runs the vendored [fast-anything](../features/fast-anything.md) program with ARGS, unchanged and
+without a shell, and exits with its exit code (1 if it was killed by a signal; 2 if it cannot be found or started).
+Everything after `fast`, including `--help`, goes to fast-anything. Its own commands and flags are documented
+upstream in `third_party/fast-anything/README.md` and `third_party/fast-anything/docs/`.
+
+Using the local NEXUS model as fast-anything's porting agent:
+
+```sh
+# 1. Profile the app and rank what is worth porting (the app runs under a profiler).
+nexus fast scan -- python3 app.py
+# 2. Port the top candidate with NEXUS as the agent; fast-anything verifies the port on recorded calls.
+nexus fast port --agent "nexus --endpoint http://127.0.0.1:11436 --model qwen2.5-coder-7b --mode auto-edit -"
+# 3. Switch the app to the verified port, and back.
+nexus fast enable fuzzy.find_duplicates
+nexus fast disable fuzzy.find_duplicates
+```
+
+fast-anything splits the `--agent` value on spaces (no quoting), so paths and URLs in it must not contain spaces. The
+agent runs inside the port's crate folder (`.fast/ports/<id>`), gets `TASK.md` on standard input, and may edit only
+files there; its commands are refused (see `TASK` = `-` above), and fast-anything builds and verifies the port itself.
+
+## `nexus pack` (NTI-5)
+
+`nexus pack [FOLDER] [options]` packs one project folder (default: the current folder) into one Markdown or XML file
+that a model can read whole. Feature page: [features/nexus-pack.md](../features/nexus-pack.md). It needs no
+endpoint, no model and no network, and only reads files under FOLDER. Run it as an ordinary user.
+
+| Option | Argument | Default | What it does | Security note |
+|---|---|---|---|---|
+| `FOLDER` | path | `.` | The folder to pack. At most one. | Links are never followed; `.git` is never entered. |
+| `-o`, `--out` | path | stdout | Write the pack to a NEW file. | Never overwrites (`create_new`); mode 0600 on Unix. |
+| `--format` | `md`, `markdown`, `xml` | `md` | Output style. | Both escape file content so it cannot break its block. |
+| `--include` | glob (repeatable) | none (all files) | Pack only files matching one of the globs (gitignore syntax). | At most 4,096 patterns of 512 characters. |
+| `--exclude` | glob (repeatable) | none | Never pack files or folders matching the glob. | Wins over `.gitignore` re-includes (`!`). |
+| `--signatures` | — | off | Shrink Rust, Python, JS/TS and Go files to declarations and doc comments. | — |
+| `--max-tokens` | 1..100000000 | no budget | Fit about N tokens: lock/fixture/vendored/HistoryTest files go first, then docs and tests, biggest first. Each dropped file is listed. | Range-checked. |
+| `--max-file-kb` | 1..4096 | 256 | Skip files over N KiB. | Hard limit 4 MiB per file, 64 MiB in total. |
+| `--no-gitignore` | — | off | Do not read `.gitignore` files. | Ignored folders such as `target/` are then walked. |
+| `--no-config` | — | off | Do not read `repomix.config.json`. | — |
+| `-h`, `--help` | — | — | Print the pack help. | — |
+
+Never packed: `.git`, links, binary or non-UTF-8 files, earlier `nexus pack` outputs, and secret-looking files
+(`.env*`, SSH keys, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `*.jks`, `*.keystore`, `*.kdbx`, `.npmrc`, `.netrc`,
+`.pypirc`). Packed text is redacted (see the feature page). Environment variables: none. Exit codes: 0 written,
+1 the pack could not be written, 2 usage error (bad option, missing folder, output exists, invalid pattern or
+config). Output: the pack on stdout or in FILE; one summary line on stderr
+(`nexus pack: N files, about T tokens, L left out, R redactions, sha256 H`).
+
+```sh
+nexus pack > pack.md                                            # basic
+nexus pack ~/src/app --format xml -o app.xml                    # common
+nexus pack . --include "crates/**/*.rs" --signatures \
+  --max-tokens 120000 --exclude "**/tests/**" -o api.md         # advanced
+```
+
 ## How it is secured
 
 See [features/nexus-agent-cli.md](../features/nexus-agent-cli.md#how-it-is-secure).
@@ -204,6 +271,8 @@ One run (or more) per CLI piece (CLI-10). Feature-level notes are in
 | CLI-2..8 unit tests | agent_* and work_loop tests | `HistoryTest/runs/2026-12-07_211723Z_nexus-cli-agent_8be56f9` | pass |
 | CLI-6 `--tools` | Unit tests; real read + held write through nexus-proxy and the MCP gateway | `HistoryTest/runs/2026-12-07_214941Z_nexus-cli-agent_8b0f7b1`, `..._8b0f7b1-2` | pass |
 | CLI-5 media | Unit tests; real SD 2.1 image and VITS voice with valid provenance | `HistoryTest/runs/2026-12-07_220622Z_nexus-cli-agent_ce38533`, `..._ce38533-2` | pass |
+| NTI-40 `nexus fast` + task `-` | 8 unit tests (`agent_fast`); fast-anything → `nexus` → MOCK scripted model → port verified 33/33; stdin refusals | `HistoryTest/runs/2026-12-12_123946Z_fast-anything-nexus-e2e_74b5306`, `..._124342Z_fast-anything-vendor_74b5306` | pass (plumbing; mock model) |
+| NTI-5 `nexus pack` | 9 unit tests (`pack::tests`); 0 of 11 planted fake secrets leak (Repomix 1.19.0: 8); same bytes twice on nexus-engine and `crates/nexus-runtime` | `HistoryTest/runs/2026-12-12_142429Z_claude-rust_8dc80f2`, `..._142515Z_nexus-pack_8dc80f2`, `..._142801Z_nexus-pack_8dc80f2` | pass |
 | CLI-9 packaging | deb installs `/usr/bin/nexus` + `/usr/bin/nexus-develop`, `--version` from PATH, removed on uninstall | `HistoryTest/runs/2026-12-07_223020Z_claude-rust-package_6a3c510` | pass |
 
 Still for the PC pass: NSIS/MSI install of the programs, CLI-3 Windows Job and macOS Seatbelt, CLI-5 music (MusicGen

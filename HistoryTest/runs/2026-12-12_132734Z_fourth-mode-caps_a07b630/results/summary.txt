@@ -1,0 +1,11 @@
+id: 2026-12-12_132734Z_fourth-mode-caps_a07b630
+verdict: pass
+verdict_reason: No crash and no failure in any selected test.
+passed: 285
+failed: 0
+skipped: 7
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: a07b63042
+machine: pc

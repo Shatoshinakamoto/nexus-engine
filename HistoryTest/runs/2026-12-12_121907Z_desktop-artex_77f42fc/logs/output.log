@@ -1,0 +1,20 @@
+    Finished `test` profile [unoptimized] target(s) in 0.17s
+     Running tests/parity.rs (target/debug/deps/parity-069fb5e8a7a27b2d)
+
+running 13 tests
+test activity_log_chain ... ok
+test javascript_numbers_and_json ... ok
+test first_run_wizard_rules ... ok
+test lists_and_limits ... ok
+test p2p_join_documents ... ok
+test service_environment ... ok
+test launch_plans ... ok
+test streams_receipts_and_catalog ... ok
+test settings_validation_and_changes ... ok
+test endpoints_resolve_the_same ... ok
+test studio_and_other_variant_imports ... ok
+test approval_wording_and_digests ... ok
+test text_cleaning ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0b448d0844f0f383b3970284bd109fed6d8d1109a3aa938983178981933f0c4a",
+   "size": 1478
+  },
+  "command.txt": {
+   "sha256": "83a301049bc13478ebce1b6c906d75b4fdca437911c6f1be53a696a0b304ecda",
+   "size": 182
+  },
+  "environment.md": {
+   "sha256": "185d26e3f5a6cacc52196cdacf2f459a71e3d25a20f4eaac6a2df899fd02cd0d",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "b7ff5d137db233c7e9b0f3cda0248907bbe015b4fd497b045a95eaaf201976a2",
+   "size": 833
+  },
+  "results/summary.txt": {
+   "sha256": "8e53b3158f718109605766116eb3246e777e018b36f3de6978a0b9f3f887a5aa",
+   "size": 263
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cf3a4f21f4dc69e9d86a6e60b2c2468e6259378cc496421cad709459004b93bf",
+  "run_id": "2026-12-12_130957Z_runtime-fitfacts_31341e8"
+ },
+ "run": {
+  "area": "runtime-fitroute",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "adea6b03224793864cc533d121d00d2cae2849fa",
+  "count_unit": "",
+  "date_utc": "2026-12-12T13:13:22Z",
+  "dirty": false,
+  "duration_s": 0.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_131322Z_runtime-fitroute_adea6b0",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RTM-2 fit route basis labels",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

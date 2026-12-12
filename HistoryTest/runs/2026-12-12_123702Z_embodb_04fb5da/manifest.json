@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b1af333851cb94b830709da08bfc26fa2b8e29a5914d233be3d4b0abf232f47e",
+   "size": 1868
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "bc820bd4bc5eb3769621a2fa5c3d1e0d0e2d81a3435ea7ede2eb9ffe494a2d69",
+   "size": 127
+  },
+  "logs/icacls.txt": {
+   "sha256": "b7bfb0902771f4de080f3a4b106f24eafb9b9a34652490a3bdcb078fd0e3951e",
+   "size": 503
+  },
+  "logs/tests-debug.log": {
+   "sha256": "8aa8be80756dcae4dcef3c58b31604e7609310e9152e83090dc1a3361d61b6a7",
+   "size": 1399
+  },
+  "logs/tests-release.log": {
+   "sha256": "18c719627db15d1fa18d33b9e6645ef234891e9fa996d555055ac12c5f9f5d27",
+   "size": 1393
+  },
+  "results/bench-debug.json": {
+   "sha256": "b2c943039450083fbfbcfe0c2215a4dd2140f40b5e563aa4118b81ac9245c8b1",
+   "size": 435
+  },
+  "results/bench-release.json": {
+   "sha256": "21814ffb1e766c05359373c0070e567b1c9e5e9936ce1ee77cf3022b06f204eb",
+   "size": 425
+  },
+  "results/summary.txt": {
+   "sha256": "dd9ee5923127f22a2b59148dcc6ba70936186595a5387f57c72c19a80238558e",
+   "size": 241
+  }
+ },
+ "previous": {
+  "manifest_sha256": "91469259a7c6900546b87a814345299313c53759ac93d4c6d7e2ce870d078b92",
+  "run_id": "2026-12-12_121808Z_embodb_d964cf8"
+ },
+ "run": {
+  "area": "embodb",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-12T12:37:02Z",
+  "commit": "04fb5da8",
+  "count_unit": "",
+  "date_utc": "2026-12-12T12:37:02Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_123702Z_embodb_04fb5da",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 28,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "single PC pass",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "EMB-PC-11 rerun on Windows after fix 051bd481",
+  "verdict": "pass",
+  "verdict_reason": "Every requested check met its target."
+ },
+ "schema": 1
+}

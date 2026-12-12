@@ -42,7 +42,32 @@ pub enum Verdict {
     WouldFail { need: u64, commit_avail: u64 },
 }
 
-/// Pure decision for `need` bytes given a memory reading (testable without the OS).
+/// Share of installed RAM kept out of the reclaimable estimate (kernel non-paged memory, drivers, GPU-shared
+/// memory are not in the commit charge).
+const UNCOUNTED_RAM_DIVISOR: u64 = 8;
+
+/// RAM a new private copy can use without the OS paging private memory, from one reading.
+///
+/// Windows counts a mapped model file's resident pages as "in use", so `avail_phys` falls to almost nothing while
+/// a 671B model is read through its file map, although those pages are clean and the OS drops them (it never
+/// writes them to the page file) when private memory needs RAM. On the owner's PC this made the guard refuse every
+/// hot-expert copy at "0.4 GiB free" (PC pass 2026-12-09, `HistoryTest/runs/2026-12-09_071355Z_drive-safeguards_565e6d2`).
+/// So the room is the larger of `avail_phys` and the RAM not yet promised to private memory (installed RAM minus
+/// the machine's commit charge, minus 1/8 of RAM for memory the commit charge does not count). On Linux
+/// `MemAvailable` already counts reclaimable cache and `Committed_AS` over-counts, so this rarely changes anything
+/// there. Unknown parts (0) fall back to `avail_phys`.
+pub fn room_without_paging(avail_phys: u64, total_phys: u64, commit_used: u64) -> u64 {
+    if total_phys == 0 || commit_used == 0 {
+        return avail_phys;
+    }
+    let unpromised = total_phys
+        .saturating_sub(commit_used)
+        .saturating_sub(total_phys / UNCOUNTED_RAM_DIVISOR);
+    avail_phys.max(unpromised)
+}
+
+/// Pure decision for `need` bytes given a memory reading (testable without the OS). `avail_phys` here is the
+/// room from [`room_without_paging`].
 pub fn decide(need: u64, avail_phys: u64, commit_avail: u64) -> Verdict {
     let with_margin = need.saturating_add(HEADROOM_BYTES);
     if commit_avail != 0 && with_margin > commit_avail {
@@ -84,7 +109,7 @@ pub fn allow_optional_copy(need: u64) -> bool {
                 let gib = |b: u64| b as f64 / (1u64 << 30) as f64;
                 let why = match v {
                     Verdict::WouldPage { avail_phys, .. } => {
-                        format!("only {:.1} GiB of RAM free", gib(avail_phys))
+                        format!("only {:.1} GiB of RAM free or reclaimable", gib(avail_phys))
                     }
                     Verdict::WouldFail { commit_avail, .. } => {
                         format!(
@@ -121,10 +146,11 @@ fn cached_reading() -> (u64, u64) {
         }
     }
     let m = crate::big_model::mem_sample();
+    let room = room_without_paging(m.avail_phys, m.total_phys, m.commit_used);
     if let Ok(mut g) = LAST.lock() {
-        *g = Some((now, m.avail_phys, m.commit_avail));
+        *g = Some((now, room, m.commit_avail));
     }
-    (m.avail_phys, m.commit_avail)
+    (room, m.commit_avail)
 }
 
 /// `(copies skipped, bytes skipped)` in this process so far.
@@ -167,6 +193,24 @@ mod tests {
             decide(u64::MAX, 8 * G, 40 * G),
             Verdict::WouldFail { .. }
         ));
+    }
+
+    #[test]
+    fn mapped_file_pages_do_not_count_as_used_ram() {
+        // The owner's PC during the 671B run: 128 GiB RAM, 0.4 GiB "available" because the file map's pages are
+        // resident, but only 20 GiB of private memory committed. A 4 GiB hot copy fits: 128 - 20 - 16 = 92 GiB.
+        let room = room_without_paging(G * 2 / 5, 128 * G, 20 * G);
+        assert_eq!(room, 92 * G);
+        assert_eq!(decide(4 * G, room, 200 * G), Verdict::Fits);
+        // Private memory already fills RAM: the reading stays as low as the OS says, so the copy is refused.
+        let tight = room_without_paging(G * 2 / 5, 128 * G, 125 * G);
+        assert_eq!(tight, G * 2 / 5);
+        assert!(matches!(decide(4 * G, tight, 200 * G), Verdict::WouldPage { .. }));
+        // Unknown commit charge or total keeps the plain reading.
+        assert_eq!(room_without_paging(3 * G, 128 * G, 0), 3 * G);
+        assert_eq!(room_without_paging(3 * G, 0, 10 * G), 3 * G);
+        // The commit limit still wins: a copy that cannot be committed is refused however much RAM is reclaimable.
+        assert!(matches!(decide(4 * G, 92 * G, 5 * G), Verdict::WouldFail { .. }));
     }
 
     #[test]

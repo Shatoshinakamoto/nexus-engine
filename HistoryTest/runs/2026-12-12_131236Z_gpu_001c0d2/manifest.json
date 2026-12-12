@@ -1,0 +1,86 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "12ad71b0900402588ca2517f95f2f854226fa72d25cb283707abb0ec098a7959",
+   "size": 2217
+  },
+  "artifacts/texture-shader-rename.diff": {
+   "sha256": "3c5889aa2a8025c0f96c217ad843f4a97761027942f43501ef366ff5048d6892",
+   "size": 2029
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "ccd2fd4287f88dc0051856ee5d2087d3cda26c39a71c94566a563b0648194eae",
+   "size": 124
+  },
+  "logs/fix-cap470.log": {
+   "sha256": "61df6a2f307cfd3bfbd3503953b54a130599876a1ffa7b47f455062b9ddc8004",
+   "size": 158
+  },
+  "logs/fix-col16-t4.log": {
+   "sha256": "4b982d877e8a967436bb370a644166fabcdd891ea7da74e2858d99be9dd187c9",
+   "size": 150
+  },
+  "logs/fix-ext-t7.log": {
+   "sha256": "e2c507f10241eb639560c387b8e8665ee1c96cfe33959d8e01ffad026250ed7d",
+   "size": 498
+  },
+  "logs/fix-t4.log": {
+   "sha256": "b27639c9a0b0cb5ae9f1475098cd091198235ab167311c944c55ed5b6ec648f2",
+   "size": 419
+  },
+  "logs/gpu-batch3.txt": {
+   "sha256": "ae2c353049a3b3c04fdc27c08e8ebb8ac8a9512082b08a3d9d0fda0373d3dc70",
+   "size": 545
+  },
+  "logs/xii5.log": {
+   "sha256": "5c35d4fadbea2978641584bd0e47212e7b7368df8cd751663201ce0285d38584",
+   "size": 1038
+  },
+  "results/summary.txt": {
+   "sha256": "5d692d586b267b896c8c55abacd30059c5a1aaeddafc0fbd2c6c7536aad276e5",
+   "size": 235
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7e5da9c8a840da506bd5ad0fd419a0619d176eb10ae82dbf66b7da3325d8a540",
+  "run_id": "2026-12-12_131235Z_fourth-mode-caps_001c0d2"
+ },
+ "run": {
+  "area": "gpu",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-12T13:12:36Z",
+  "commit": "001c0d2c1",
+  "count_unit": "",
+  "date_utc": "2026-12-12T13:12:36Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_131236Z_gpu_001c0d2",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 0,
+  "record": "imported",
+  "redactions": {
+   "logs/xii5.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "single PC pass",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "FM-PC-XII-3 to 6 texture tests: shader does not compile; pass with a local rename",
+  "verdict": "fail",
+  "verdict_reason": "Committed shader does not compile."
+ },
+ "schema": 1
+}

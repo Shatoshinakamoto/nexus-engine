@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8a9ab6ac1b15a4595c8d80985523e3aab3696374d3957386bad260a615f71df5",
+   "size": 1569
+  },
+  "command.txt": {
+   "sha256": "d47a3bfafe6567a2ad2dd38948d64ed754f11ea9465f163e2382feddea95562f",
+   "size": 220
+  },
+  "environment.md": {
+   "sha256": "d8e3a8e507c84e916d2cdc28b9bcf1d978e3520c68b2fbf39eec44fa5e781aa2",
+   "size": 208
+  },
+  "logs/output.log": {
+   "sha256": "c52db451e13a3434c6bea6188871daeadda043420b831dfea01b125e1c6bf5b5",
+   "size": 1665
+  },
+  "results/summary.txt": {
+   "sha256": "1658252d7509acd79c12fdca7ba149dbd86416ff9b25a291e18af4362ce6a130",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "42ffcdf7a0ba3ef47ca59c283003ddd5361c89dfac86450db9da29c273be5499",
+  "run_id": "2026-12-12_133904Z_runtime-llamafile-real_9bd34dd"
+ },
+ "run": {
+  "area": "runtime-batchwidth",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "cf8279c175acd6f5bced667995f894aa3557fc5b",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T14:11:16Z",
+  "dirty": false,
+  "duration_s": 1.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_141116Z_runtime-batchwidth_cf8279c",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 12,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PRC-45b batch width + width costs (tests)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

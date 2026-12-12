@@ -1,0 +1,16 @@
+
+running 3 tests
+test pc_cap021_placement_from_real_adapters ... adapter: AMD Radeon RX 7900 XT (DiscreteGpu, Vulkan)
+adapter: AMD Radeon RX 7900 XT (DiscreteGpu, Dx12)
+adapter: Microsoft Basic Render Driver (Cpu, Dx12)
+engines [Cpu { numa: 0 }, DGpu] -> placement Placement { attention: DGpu, ssm: Cpu { numa: 0 }, cold: [Cpu { numa: 0 }] }
+ok
+test pc_cap022_valve_on_real_round_trip_latency ... adapter: AMD Radeon RX 7900 XT
+round trip ms: p50 1.508 p95 2.923 max 10.830; routes device 0 host 32
+ok
+test pc_topic9_waterfall_with_vram_l1 ... adapter: AMD Radeon RX 7900 XT
+16 L1 (VRAM) reads in 23.725 ms
+ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.80s
+

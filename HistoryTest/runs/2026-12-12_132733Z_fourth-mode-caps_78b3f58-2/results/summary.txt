@@ -1,0 +1,11 @@
+id: 2026-12-12_132733Z_fourth-mode-caps_78b3f58-2
+verdict: pass
+verdict_reason: The test passed.
+passed: 1
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 78b3f5802
+machine: pc

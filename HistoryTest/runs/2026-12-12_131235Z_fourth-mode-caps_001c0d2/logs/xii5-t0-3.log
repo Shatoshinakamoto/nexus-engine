@@ -1,0 +1,9 @@
+
+running 4 tests
+test xii_gpu_col16_t0_airlock ... ok
+test xii_gpu_col16_t1_roi ... ok
+test xii_gpu_col16_t2_gap_delta ... ok
+test xii_gpu_col16_t3_a11y ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 84 filtered out; finished in 1.66s
+

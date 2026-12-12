@@ -70,7 +70,9 @@ pub fn clean_id(s: &str) -> String {
     let v: String = s
         .chars()
         .map(|c| c.to_ascii_lowercase())
-        .filter(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '_' | '.' | ':' | '-'))
+        .filter(|c| {
+            c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '_' | '.' | ':' | '-')
+        })
         .take(64)
         .collect();
     if v.is_empty() {

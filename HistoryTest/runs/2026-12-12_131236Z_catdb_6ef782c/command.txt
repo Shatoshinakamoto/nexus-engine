@@ -1,0 +1,19 @@
+# Single PC pass, LRN-PC-4: proxy loop blocker learns. Loopback only, mock tools and mock upstream, fresh files on A:.
+param([string]$d='A:\nexus-tests\lrn',[string]$b='A:\nexus-tests\pcpass-e79c9bb\bin-6ef782c81',[int]$port=18435)
+$env:NEXUS_PROXY_LESSONS_DB="$d\proxy.catdb"; $env:NEXUS_MOCK_TOOLS='1'
+foreach($f in "$d\proxy.catdb","$d\proxy-state.db"){ if(Test-Path $f){ throw "exists: $f" } }
+$p=Start-Process "$b\nexus-proxy.exe" -ArgumentList "--port $port --mock-ollama --db-path $d\proxy-state.db" -WorkingDirectory $d -NoNewWindow -PassThru -RedirectStandardOutput "$d\proxy.out" -RedirectStandardError "$d\proxy.err"
+try{
+ $u="http://127.0.0.1:$port/nexus/tools/execute"
+ for($i=0;$i -lt 40;$i++){ try{ $null=Invoke-WebRequest "http://127.0.0.1:$port/health" -TimeoutSec 2 -SkipHttpErrorCheck; break }catch{ Start-Sleep -Milliseconds 250 } }
+ function Call($s,$path){ $r=Invoke-RestMethod $u -Method Post -ContentType 'application/json' -SkipHttpErrorCheck -Body (@{session_id=$s;tool_name='filesystem:read_file';args=@{path=$path}}|ConvertTo-Json); "[$s $path] success=$($r.success) :: $($r.error ?? $r.summary)" }
+ 'A first failure'; Call s1 '/bad/missing'; 'A same call again (no fix known yet)'; Call s1 '/bad/missing'
+ $l=(& "$b\nexus-catdb.exe" --db "$d\proxy.catdb" lessons list) -join "`n"; 'lessons after failures:'; $l
+ $sig=[regex]::Match($l,'"signature"\s*:\s*"([^"]+)"').Groups[1].Value
+ Set-Content "$d\fix.txt" 'The file is at /ok/present; use that path.' -NoNewline
+ & "$b\nexus-catdb.exe" --db "$d\proxy.catdb" lessons fix $sig --file "$d\fix.txt" --source person
+ 'B fix recorded, same session, blocked call'; Call s1 '/bad/missing'
+ 'C new session: failure, then blocked call'; Call s2 '/bad/missing'; Call s2 '/bad/missing'
+ 'D success with other arguments'; Call s2 '/ok/present'
+ 'final'; & "$b\nexus-catdb.exe" --db "$d\proxy.catdb" lessons list; & "$b\nexus-catdb.exe" --db "$d\proxy.catdb" lessons stats
+} finally { if(-not $p.HasExited){ $p.Kill() }; $p.WaitForExit() }

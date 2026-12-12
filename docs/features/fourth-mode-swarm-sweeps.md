@@ -64,9 +64,9 @@ topics with cross-cutting qualities. The rows are generic by construction ("comb
 - **Added 2026-12-08 ([fourth-mode-hw-primitives.md](fourth-mode-hw-primitives.md)):** topics *Shared-Trunk arena*
   (641..660) and *SHA-256 & BLAKE3 Merkle* (681..700), and in every topic the columns O_DIRECT `preadv2`,
   `userfaultfd` cold paging, thermal / battery throttling and selective AES-256-XTS. 13 topics x 19 techniques.
-- **Still open (GPU / PC pass, FM-PC-33):** the PCIe backpressure column (one row per topic), the *Waterfall cache*
-  topic (741..760, its L1 tier is VRAM) and the *WebGPU zero-copy mapping* topic (781..800). GPU work needs the
-  owner's yes.
+- **Added 2026-12-12 ([fourth-mode-pcie-lan-swarm.md](fourth-mode-pcie-lan-swarm.md)):** the PCIe backpressure column
+  and the *Waterfall cache* topic (741..760), on scripted stand-ins (no GPU device). **Still open (GPU / PC pass,
+  FM-PC-33):** the *WebGPU zero-copy mapping* topic (781..800). GPU work needs the owner's yes.
 - **Grid B (CAP-861..977).** Six qualities over any serde state: binary wire frame (`NXF1` header, length, 8-byte
   SHA-256 check; payload is JSON, the decoder returns a borrowed slice), pre-execution invariant gate, Ed25519
   provenance over canonical JSON, bounded-memory + step + deadline SLA, savepoints with rollback and crash recovery,

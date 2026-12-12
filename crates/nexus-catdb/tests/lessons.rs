@@ -55,7 +55,7 @@ fn failure_fix_verify_clears_errors_and_regression_is_caught() {
         (2, "open", None)
     );
     let l = db
-        .lesson_lookup("cargo:test", "linker `ld` not found at /x/y:1")
+        .lesson_lookup("cargo:test", "linker `ld` not found at /x/build:1")
         .unwrap()
         .unwrap();
     assert_eq!(l.samples, 2);
@@ -89,7 +89,7 @@ fn failure_fix_verify_clears_errors_and_regression_is_caught() {
     let r = db
         .lesson_record_failure(
             "cargo:test",
-            "linker `cc` not found at /q:1",
+            "linker `cc` not found at /q/build:1",
             "",
             T0 + DAY,
             &lim,
@@ -325,7 +325,7 @@ fn mcp_write_tools_are_off_by_default_and_full_cycle_works_with_the_flag() {
         &off,
         &call(
             "lesson_lookup",
-            json!({"tool": "fs.read", "error": "EACCES on /var/y"}),
+            json!({"tool": "fs.read", "error": "EACCES on /var/x"}),
         ),
     )
     .unwrap();

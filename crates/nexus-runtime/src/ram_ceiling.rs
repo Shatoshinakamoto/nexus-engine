@@ -110,6 +110,13 @@ pub fn fit(cfg: &SliceSwarmConfig, available_mb: Option<f64>) -> Result<RamFit> 
 }
 
 /// [`fit`] with the RAM the OS reports as available now.
+///
+/// Domain XIV quality 16 (hardware proprioception backpressure): inside a call that asked for backpressure, the
+/// layer's proprioception reading (RAM / thermal / battery headroom, `power_budget`) replaces the plain RAM probe and
+/// its width factor shrinks the budget, so `#B` is stepped down further under load instead of risking an OOM kill.
 pub fn fit_now(cfg: &SliceSwarmConfig) -> Result<RamFit> {
-    fit(cfg, available_ram_mb())
+    let avail = crate::xiv_engine::proprio_available_mb().or_else(available_ram_mb);
+    let factor = crate::xiv_engine::width_factor() as f64;
+    // SECURITY: the factor only ever lowers the budget (0.25..=1.0), never raises it (CWE-770).
+    fit(cfg, avail.map(|a| a * factor.clamp(0.25, 1.0)))
 }

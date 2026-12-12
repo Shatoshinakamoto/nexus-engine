@@ -184,12 +184,22 @@ pub async fn artifact_slice_handler(
 ///
 /// # Security
 /// The id is bounded (CWE-400); only a boolean and the id leave the store; no internals in errors.
-pub async fn artifact_exists_handler(State(state): State<AppState>, Path(id): Path<String>) -> Result<impl IntoResponse, ProxyError> {
+pub async fn artifact_exists_handler(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<impl IntoResponse, ProxyError> {
     if id.is_empty() || id.len() > 128 {
-        return Err(ProxyError::BadRequest("artifact id must be 1..=128 bytes".to_string()));
+        return Err(ProxyError::BadRequest(
+            "artifact id must be 1..=128 bytes".to_string(),
+        ));
     }
-    let exists = state.store.artifact_exists(&id, now_epoch_ms()).map_err(ProxyError::Store)?;
-    Ok(Json(serde_json::json!({"artifact_id": id, "exists": exists})))
+    let exists = state
+        .store
+        .artifact_exists(&id, now_epoch_ms())
+        .map_err(ProxyError::Store)?;
+    Ok(Json(
+        serde_json::json!({"artifact_id": id, "exists": exists}),
+    ))
 }
 
 /// Largest body `POST /v1/nexus/airlock/ingest` accepts (16 MiB, CWE-400).

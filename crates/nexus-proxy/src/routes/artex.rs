@@ -42,7 +42,10 @@ pub const ARTEX_MAX_BODY_BYTES: usize = 256 * 1024;
 
 /// True when the operator switched the adapter on (`NEXUS_ARTEX=1`).
 pub fn artex_enabled() -> bool {
-    matches!(std::env::var("NEXUS_ARTEX").as_deref(), Ok("1") | Ok("on") | Ok("true"))
+    matches!(
+        std::env::var("NEXUS_ARTEX").as_deref(),
+        Ok("1") | Ok("on") | Ok("true")
+    )
 }
 
 /// Router for /v1/nexus/artex when enabled (mounted with `nest_service`). Holds the
@@ -62,7 +65,12 @@ pub fn router(http: reqwest::Client) -> Router {
 pub fn off_router(why: String) -> Router {
     Router::new().fallback(move || {
         let why = why.clone();
-        async move { (StatusCode::NOT_FOUND, Json(json!({"error": why, "code": "artex_off"}))) }
+        async move {
+            (
+                StatusCode::NOT_FOUND,
+                Json(json!({"error": why, "code": "artex_off"})),
+            )
+        }
     })
 }
 
@@ -74,22 +82,41 @@ fn token_eq(a: &[u8], b: &[u8]) -> bool {
 /// Management gate, mirroring the /v1/nexus/db guard: foreign Origin -> 403; with
 /// NEXUS_MANAGEMENT_TOKEN set, a missing/wrong token -> 401.
 async fn artex_guard(req: Request, next: Next) -> Response {
-    if let Some(origin) = req.headers().get(header::ORIGIN).and_then(|v| v.to_str().ok()) {
+    if let Some(origin) = req
+        .headers()
+        .get(header::ORIGIN)
+        .and_then(|v| v.to_str().ok())
+    {
         if !crate::server::is_allowed_localhost_origin(origin) {
             return (StatusCode::FORBIDDEN, Json(json!({"error": "cross-origin management call refused", "code": "cross_origin_refused"})))
                 .into_response();
         }
     }
-    let expected = std::env::var("NEXUS_MANAGEMENT_TOKEN").ok().map(|t| t.trim().to_string()).filter(|t| !t.is_empty());
+    let expected = std::env::var("NEXUS_MANAGEMENT_TOKEN")
+        .ok()
+        .map(|t| t.trim().to_string())
+        .filter(|t| !t.is_empty());
     if let Some(expected) = expected {
         let provided = req
             .headers()
             .get(header::AUTHORIZATION)
             .and_then(|v| v.to_str().ok())
             .and_then(|v| v.strip_prefix("Bearer "))
-            .or_else(|| req.headers().get("x-nexus-management-token").and_then(|v| v.to_str().ok()));
-        if !provided.map(|t| token_eq(t.as_bytes(), expected.as_bytes())).unwrap_or(false) {
-            return (StatusCode::UNAUTHORIZED, Json(json!({"error": "management token missing or invalid", "code": "unauthorized"})))
+            .or_else(|| {
+                req.headers()
+                    .get("x-nexus-management-token")
+                    .and_then(|v| v.to_str().ok())
+            });
+        if !provided
+            .map(|t| token_eq(t.as_bytes(), expected.as_bytes()))
+            .unwrap_or(false)
+        {
+            return (
+                StatusCode::UNAUTHORIZED,
+                Json(
+                    json!({"error": "management token missing or invalid", "code": "unauthorized"}),
+                ),
+            )
                 .into_response();
         }
     }
@@ -146,16 +173,29 @@ struct CreateBody {
 
 /// POST /engagements — create an engagement on the developer's ARTEX. Requires
 /// NEXUS_ARTEX_AUTHORIZED (enforced by ArtexConfig) and non-empty scope targets.
-async fn handle_create_engagement(State(http): State<reqwest::Client>, body: Result<Json<CreateBody>, axum::extract::rejection::JsonRejection>) -> Response {
+async fn handle_create_engagement(
+    State(http): State<reqwest::Client>,
+    body: Result<Json<CreateBody>, axum::extract::rejection::JsonRejection>,
+) -> Response {
     let Json(body) = match body {
         Ok(b) => b,
-        Err(_) => return (StatusCode::BAD_REQUEST, Json(json!({"error": "invalid JSON body", "code": "invalid"}))).into_response(),
+        Err(_) => {
+            return (
+                StatusCode::BAD_REQUEST,
+                Json(json!({"error": "invalid JSON body", "code": "invalid"})),
+            )
+                .into_response()
+        }
     };
     let cfg = match ArtexConfig::from_env() {
         Ok(c) => c,
         Err(e) => return artex_error(e),
     };
-    let eng = Engagement { name: body.name, goal: body.goal, scope_targets: body.scope_targets };
+    let eng = Engagement {
+        name: body.name,
+        goal: body.goal,
+        scope_targets: body.scope_targets,
+    };
     match ArtexClient::new(&cfg, &http).create_engagement(&eng).await {
         Ok(v) => Json(v).into_response(),
         Err(e) => artex_error(e),
@@ -182,10 +222,26 @@ mod tests {
     fn error_mapping_codes_and_statuses() {
         // Each adapter error maps to a fixed code + status; none leaks internals.
         let cases = [
-            (ArtexError::Disabled("x".into()), "artex_off", StatusCode::NOT_FOUND),
-            (ArtexError::Unauthorized("x".into()), "authorization_required", StatusCode::FORBIDDEN),
-            (ArtexError::Invalid("x".into()), "invalid", StatusCode::BAD_REQUEST),
-            (ArtexError::Transport("x".into()), "upstream_error", StatusCode::BAD_GATEWAY),
+            (
+                ArtexError::Disabled("x".into()),
+                "artex_off",
+                StatusCode::NOT_FOUND,
+            ),
+            (
+                ArtexError::Unauthorized("x".into()),
+                "authorization_required",
+                StatusCode::FORBIDDEN,
+            ),
+            (
+                ArtexError::Invalid("x".into()),
+                "invalid",
+                StatusCode::BAD_REQUEST,
+            ),
+            (
+                ArtexError::Transport("x".into()),
+                "upstream_error",
+                StatusCode::BAD_GATEWAY,
+            ),
         ];
         for (err, code, status) in cases {
             let resp = artex_error(err);

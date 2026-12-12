@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "aab56ac1b7d1e92ce999b29f726ea85eed1d53580715bc0c195392000433289b",
+   "size": 1755
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "e884b36df715f77e93e64ebaaf2dbf85bd47ec7112503c035f4576008df39b08",
+   "size": 126
+  },
+  "logs/deep-grid-opt1-cpu.log": {
+   "sha256": "8f3aa74dd7780618382d94ae742d1d2e6075d9a35f2b7ca47e7109b4cb498731",
+   "size": 6152
+  },
+  "logs/driver3.txt": {
+   "sha256": "502ea74890a1126ef1f95b270ed2160d881fa135c3121558bd853f0a9fad78cf",
+   "size": 167
+  },
+  "logs/proxy-t4-opt1.log": {
+   "sha256": "dd3ea5eb917caeb73016914b9f7550c5a20cdfdc010eb34615d7a47fac5fb356",
+   "size": 151
+  },
+  "results/summary.txt": {
+   "sha256": "0b3c64c18077cfc13b017c58949c71e1eaad7bbeef27903d2163a641f2c303cd",
+   "size": 295
+  }
+ },
+ "previous": {
+  "manifest_sha256": "97046e9280df4d53fe27781d86dc58d32d71fbd6af3e15748c9affc67509f9d9",
+  "run_id": "2026-12-12_125136Z_gpu_4173e44"
+ },
+ "run": {
+  "area": "proxy",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-12T12:51:37Z",
+  "commit": "4173e448a",
+  "count_unit": "",
+  "date_utc": "2026-12-12T12:51:37Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_125137Z_proxy_4173e44",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 122,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "single PC pass",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "MCP-NX deep grid with wasmi at dev opt-level 1",
+  "verdict": "pass",
+  "verdict_reason": "Every test passed with the changed build setting. This is not the committed configuration."
+ },
+ "schema": 1
+}

@@ -106,7 +106,15 @@ pub fn execute_tool_pipeline_tuned(
     tuning: &crate::ProxyRuntimeTuning,
 ) -> ToolExecuteResponse {
     if !crate::stagnation::enabled() {
-        return execute_tool_pipeline_core(req, store, airlock, cache, failure_memory, verifier, tuning);
+        return execute_tool_pipeline_core(
+            req,
+            store,
+            airlock,
+            cache,
+            failure_memory,
+            verifier,
+            tuning,
+        );
     }
     let session_id = req
         .session_id
@@ -118,7 +126,10 @@ pub fn execute_tool_pipeline_tuned(
     if let Some(msg) = crate::stagnation::before_call(&session_id, &tool_name, &args_hash) {
         let now_ms = now_epoch_ms();
         return ToolExecuteResponse {
-            tool_call_id: req.tool_call_id.clone().unwrap_or_else(|| format!("call_{now_ms}")),
+            tool_call_id: req
+                .tool_call_id
+                .clone()
+                .unwrap_or_else(|| format!("call_{now_ms}")),
             success: false,
             summary: msg.clone(),
             extracted_facts: vec![],
@@ -1218,6 +1229,52 @@ mod failure_lessons_tests {
         }
     }
 
+    /// LRN-PC-4 follow-up: a fix recorded AFTER this session's failure shows on the next blocked call (the lesson is
+    /// re-read at block time, not only cached at failure time).
+    #[test]
+    fn fix_recorded_after_the_failure_shows_on_the_blocked_retry() {
+        let dir = std::env::temp_dir().join(format!("proxy-lessons-late-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let db_path = dir.join("lessons.catdb");
+        let store = Arc::new(NexusStore::open_in_memory().unwrap());
+        let airlock = Arc::new(Airlock::with_threshold(250));
+        let cache = Arc::new(ToolCache::default());
+        let fm = Arc::new(FailureMemory::with_lessons_db(&db_path).unwrap());
+        let verifier = Arc::new(Verifier);
+        let tuning = ProxyRuntimeTuning::default();
+        let run =
+            |r| execute_tool_pipeline_tuned(r, &store, &airlock, &cache, &fm, &verifier, &tuning);
+
+        assert!(!run(req("2 *", true)).success);
+        let sig = fm
+            .list_failures(Some("lrn-sess"))
+            .pop()
+            .unwrap()
+            .lesson_signature
+            .unwrap();
+        // Blocked retry before any fix exists: plain refusal.
+        let msg = run(req("2 *", false)).error.unwrap();
+        assert!(!msg.contains("Known fix"), "{msg}");
+        // A person records the fix while the session is still going.
+        let mut db = nexus_catdb::CatDb::open(&db_path).unwrap();
+        db.lesson_record_fix(&sig, "finish the product: write 2 * 3", "person", 1)
+            .unwrap();
+        let msg = run(req("2 *", false)).error.unwrap();
+        assert!(
+            msg.starts_with("Blocked by failure memory") && msg.contains("finish the product"),
+            "{msg}"
+        );
+        assert_eq!(
+            fm.list_failures(Some("lrn-sess"))
+                .pop()
+                .unwrap()
+                .known_fix
+                .as_deref(),
+            Some("finish the product: write 2 * 3")
+        );
+    }
+
     #[test]
     fn blocked_call_carries_known_fix_and_success_verifies_lesson() {
         let dir = std::env::temp_dir().join(format!("proxy-lessons-{}", std::process::id()));
@@ -1230,20 +1287,28 @@ mod failure_lessons_tests {
         let fm = Arc::new(FailureMemory::with_lessons_db(&db_path).unwrap());
         let verifier = Arc::new(Verifier);
         let tuning = ProxyRuntimeTuning::default();
-        let run = |r| execute_tool_pipeline_tuned(r, &store, &airlock, &cache, &fm, &verifier, &tuning);
+        let run =
+            |r| execute_tool_pipeline_tuned(r, &store, &airlock, &cache, &fm, &verifier, &tuning);
 
         assert!(!run(req("1 +", true)).success);
         let rec = fm.list_failures(Some("lrn-sess")).pop().unwrap();
-        let sig = rec.lesson_signature.clone().expect("failure learned as a lesson");
+        let sig = rec
+            .lesson_signature
+            .clone()
+            .expect("failure learned as a lesson");
         // A person records the fix (CLI / MCP do the same on the same file).
         let mut db = nexus_catdb::CatDb::open(&db_path).unwrap();
-        db.lesson_record_fix(&sig, "close the expression: write 1 + 1", "person", 1).unwrap();
+        db.lesson_record_fix(&sig, "close the expression: write 1 + 1", "person", 1)
+            .unwrap();
         // The same broken call again: learned again (count 2) and now carries the fix.
         assert!(!run(req("1 + 2 +", true)).success);
         let blocked = run(req("1 + 2 +", false));
         assert!(!blocked.success);
         let msg = blocked.error.unwrap();
-        assert!(msg.starts_with("Blocked by failure memory") && msg.contains("close the expression"), "{msg}");
+        assert!(
+            msg.starts_with("Blocked by failure memory") && msg.contains("close the expression"),
+            "{msg}"
+        );
         // A success of the same tool in the session verifies the lesson and clears its raw errors.
         assert!(run(req("1 + 1", false)).success);
         let l = db.lesson_get(&sig).unwrap().unwrap();
@@ -1251,6 +1316,9 @@ mod failure_lessons_tests {
         // Without lessons, the refusal text is unchanged.
         let plain = FailureMemory::new();
         assert!(!plain.lessons_enabled());
-        assert_eq!(plain.blocked_message("s", "t", "h"), "Blocked by failure memory: repeated broken call detected");
+        assert_eq!(
+            plain.blocked_message("s", "t", "h"),
+            "Blocked by failure memory: repeated broken call detected"
+        );
     }
 }

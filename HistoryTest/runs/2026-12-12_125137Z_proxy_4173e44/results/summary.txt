@@ -1,0 +1,11 @@
+id: 2026-12-12_125137Z_proxy_4173e44
+verdict: pass
+verdict_reason: Every test passed with the changed build setting. This is not the committed configuration.
+passed: 122
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 4173e448a
+machine: pc

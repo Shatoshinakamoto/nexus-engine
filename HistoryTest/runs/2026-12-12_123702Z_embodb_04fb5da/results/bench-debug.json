@@ -1,0 +1,20 @@
+{
+  "actions": 300,
+  "by_op": {
+    "create": 52,
+    "delete": 53,
+    "mkdir": 39,
+    "move": 60,
+    "settings": 46,
+    "write": 50
+  },
+  "conflict_kept_person_edit": true,
+  "conflict_steps_undone_before_stop": 150,
+  "conflict_stopped_at_agents_write": true,
+  "journal_copy_bytes": 1351805,
+  "mean_action_us": 1586.1716666666666,
+  "restored": 300,
+  "tree_bytes": 1361025,
+  "tree_identical": true,
+  "undo_ms": 377.3784
+}

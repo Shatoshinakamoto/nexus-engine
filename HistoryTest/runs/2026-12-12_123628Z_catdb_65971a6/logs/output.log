@@ -1,0 +1,19 @@
+{
+  "already_imported": 0,
+  "failures_recorded": 200,
+  "runs_seen": 1975,
+  "skipped": 103,
+  "verified_by_pass": 110
+}
+== qwen2.5-coder-1.5b-instruct-q8_0
+/tmp/lrn7run.sh: line 11: /usr/bin/time: No such file or directory
+== side-by-side (qwen2.5-coder-1.5b-instruct-q8_0)
+Traceback (most recent call last):
+  File "<stdin>", line 3, in <module>
+sqlite3.OperationalError: no such column: model_summary
+== qwen2.5-0.5b-instruct-q8_0
+/tmp/lrn7run.sh: line 11: /usr/bin/time: No such file or directory
+== side-by-side (qwen2.5-0.5b-instruct-q8_0)
+Traceback (most recent call last):
+  File "<stdin>", line 3, in <module>
+sqlite3.OperationalError: no such column: model_summary

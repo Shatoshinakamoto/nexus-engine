@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a5df5a4480ef25ba18a3a6b7668a81b6b54bc5f8d38984c539299caabcbeba8f",
+   "size": 2775
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "b038eecaa9a0fd24935fb26d5477de93e9f6b5fd1ad5ebef26e5f0d2f19caa21",
+   "size": 128
+  },
+  "logs/summary-b2.tsv": {
+   "sha256": "beecc0d7999f28e28dfa133b06871b5b1ef74fdb7805781730c98560a32d8246",
+   "size": 275
+  },
+  "results/summary.txt": {
+   "sha256": "0d96c20a930681e66b5005941c420ec1849d5f86575db73d2419a0a76bf7bd27",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3d09f1fff046f72c187bd04a77fad2b2566ae43b44cd93bde5edea8d838e3c85",
+  "run_id": "2026-12-08_104500Z_gpu_8883a36"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-08T10:43:37Z",
+  "commit": "8883a36293d00556e877597638d8ade49f95d8cf",
+  "count_unit": "",
+  "date_utc": "2026-12-08T10:30:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 30,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_103000Z_runtime_8883a36",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 3997,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "single PC pass 2026-12",
+  "shortened_logs": [],
+  "skipped": 15,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Single PC pass batch 2: swarm, P2P, latency and full runtime release tests on Windows",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

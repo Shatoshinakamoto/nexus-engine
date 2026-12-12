@@ -1,0 +1,42 @@
+diff --git a/crates/nexus-runtime/src/fourth_mode_gpu_texture.rs b/crates/nexus-runtime/src/fourth_mode_gpu_texture.rs
+index 4deddbfb5..fc0c6713e 100644
+--- a/crates/nexus-runtime/src/fourth_mode_gpu_texture.rs
++++ b/crates/nexus-runtime/src/fourth_mode_gpu_texture.rs
+@@ -260,7 +260,7 @@ pub fn texture_to_tensor_cpu(job: &TextureJob, rgba: &[u8]) -> Result<TextureTen
+ }
+ 
+ const SHADER: &str = r#"
+-struct Params { w: u32, h: u32, patch: u32, dim: u32, m0: u32, m1: u32, m2: u32, pad: u32,
++struct Params { w: u32, h: u32, patch_px: u32, dim: u32, m0: u32, m1: u32, m2: u32, pad: u32,
+                 k0: f32, k1: f32, k2: f32, ks: f32 };
+ @group(0) @binding(0) var tex: texture_2d<u32>;
+ @group(0) @binding(1) var<storage, read_write> ten_out: array<f32>;
+@@ -288,20 +288,20 @@ fn to_tensor(@builtin(global_invocation_id) g: vec3<u32>) {
+ // Pass 2: SEG 6 patch projection, integer accumulator (exact), one output per invocation.
+ @compute @workgroup_size(64)
+ fn embed_patches(@builtin(global_invocation_id) g: vec3<u32>) {
+-    let pw = p.w / p.patch;
+-    let total = pw * (p.h / p.patch) * p.dim;
++    let pw = p.w / p.patch_px;
++    let total = pw * (p.h / p.patch_px) * p.dim;
+     if (g.x >= total) { return; }
+     let pi = g.x / p.dim;
+     let j = g.x % p.dim;
+-    let bx = (pi % pw) * p.patch;
+-    let by = (pi / pw) * p.patch;
+-    let pp = p.patch * p.patch;
++    let bx = (pi % pw) * p.patch_px;
++    let by = (pi / pw) * p.patch_px;
++    let pp = p.patch_px * p.patch_px;
+     let k = pp * 3u;
+     var acc: i32 = 0;
+-    for (var dy: u32 = 0u; dy < p.patch; dy = dy + 1u) {
+-        for (var dx: u32 = 0u; dx < p.patch; dx = dx + 1u) {
++    for (var dy: u32 = 0u; dy < p.patch_px; dy = dy + 1u) {
++        for (var dx: u32 = 0u; dx < p.patch_px; dx = dx + 1u) {
+             let d = px(bx + dx, by + dy);
+-            let o = j * k + dy * p.patch + dx;
++            let o = j * k + dy * p.patch_px + dx;
+             acc = acc + d.x * wts[o] + d.y * wts[o + pp] + d.z * wts[o + 2u * pp];
+         }
+     }

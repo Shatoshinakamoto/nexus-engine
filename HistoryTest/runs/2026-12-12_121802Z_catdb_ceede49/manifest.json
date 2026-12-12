@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a50a4c59338fd172d6476f0dfa7aeeae76ff8ebb714773b785d1d683fe9a2ec9",
+   "size": 1603
+  },
+  "command.txt": {
+   "sha256": "da491c5b8f634aa337359279a440b77f3980c9e22bb20e702e5a0a98607383d5",
+   "size": 82
+  },
+  "environment.md": {
+   "sha256": "e58845eb4abba6cd23bfacf579e2886c139d15904dbeefb4af758c32143c2110",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "c37e5b3fd2e868ebcc782b34b40a5288588005d13be382ca49947cb90f3ef6f7",
+   "size": 6236
+  },
+  "results/summary.txt": {
+   "sha256": "8ebbd2511f3cb16a01c39c77708f27e59b7f2db23603691815113768f5d6f892",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1bbc6718d208974d96750afb304f7044bf76b0b82ad0079edfd06dc8296f2037",
+  "run_id": "2026-12-12_121411Z_catdb_b9fe105"
+ },
+ "run": {
+  "area": "catdb",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "ceede496601104f62af29a963dcd5b77c2e78463",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T12:18:02Z",
+  "dirty": false,
+  "duration_s": 255.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_121802Z_catdb_ceede49",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 52,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LRN re-check on main before resolve (after runtime build fix ceede49): catdb, proxy lessons, lessons swarm lab",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -118,7 +118,7 @@ pub fn is_bridge_method(name: &str) -> bool {
 }
 
 /// nexus-proxy routes the window may ask the shell to call.
-pub const PROXY_ACTIONS: [&str; 47] = [
+pub const PROXY_ACTIONS: [&str; 51] = [
     "health",
     "stateSummary",
     "stateDetails",
@@ -169,6 +169,11 @@ pub const PROXY_ACTIONS: [&str; 47] = [
     "r9BenchStop",
     // SQLite-NX database telemetry (fourth mode CAP-1286..1293): Live telemetry tab, "Database" source.
     "dbTelemetryRecent",
+    // ARTEX agent-security panel (ARX-10): opt-in /v1/nexus/artex/* on the proxy (live only when NEXUS_ARTEX=1).
+    "artexStatus",
+    "artexHealth",
+    "artexCreateEngagement",
+    "artexFindings",
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
@@ -337,7 +342,7 @@ pub const RUNTIME_ACTIONS: [&str; 140] = [
 ];
 
 /// Proxy actions that change state or run code: confirmed natively and audited.
-pub const SENSITIVE_PROXY_ACTIONS: [&str; 12] = [
+pub const SENSITIVE_PROXY_ACTIONS: [&str; 13] = [
     "statePrune",
     "memoriesDelete",
     "failuresClear",
@@ -348,6 +353,8 @@ pub const SENSITIVE_PROXY_ACTIONS: [&str; 12] = [
     "sessionRootSet",
     // Replaces the 9router routing config: which models and clouds receive prompts.
     "r9ConfigSet",
+    // Creates an engagement on the developer's own ARTEX (an outbound call driving an offensive-security tool).
+    "artexCreateEngagement",
     "r9PoolApply",
     "r9PoolRelease",
     "r9BenchStart",

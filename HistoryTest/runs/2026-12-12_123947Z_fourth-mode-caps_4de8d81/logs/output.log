@@ -1,0 +1,1030 @@
+warning: unused variable: `x`
+   --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:237:35
+    |
+237 |     let got = each_copy(1, 0, |e, x, inputs| {
+    |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `x`
+   --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:257:35
+    |
+257 |     let got = each_copy(1, 0, |e, x, inputs| {
+    |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+   --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:267:35
+    |
+267 |     let got = each_copy(1, 0, |e, x, inputs| {
+    |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+   --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:277:35
+    |
+277 |     let got = each_copy(1, 0, |e, x, inputs| {
+    |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+   --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:297:35
+    |
+297 |     let got = each_copy(1, 0, |e, x, inputs| {
+    |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+   --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:317:35
+    |
+317 |     let got = each_copy(1, 0, |e, x, inputs| {
+    |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+   --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:327:35
+    |
+327 |     let got = each_copy(1, 0, |e, x, inputs| {
+    |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+   --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:337:35
+    |
+337 |     let got = each_copy(1, 0, |e, x, inputs| {
+    |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+   --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:367:35
+    |
+367 |     let got = each_copy(1, 0, |e, x, inputs| {
+    |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+   --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:407:35
+    |
+407 |     let got = each_copy(1, 0, |e, x, inputs| {
+    |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+   --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:417:35
+    |
+417 |     let got = each_copy(1, 0, |e, x, inputs| {
+    |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+   --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:477:35
+    |
+477 |     let got = each_copy(1, 1, |e, x, inputs| {
+    |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+   --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:497:35
+    |
+497 |     let got = each_copy(1, 1, |e, x, inputs| {
+    |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+   --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:507:35
+    |
+507 |     let got = each_copy(1, 1, |e, x, inputs| {
+    |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+   --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:517:35
+    |
+517 |     let got = each_copy(1, 1, |e, x, inputs| {
+    |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+   --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:537:35
+    |
+537 |     let got = each_copy(1, 1, |e, x, inputs| {
+    |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+   --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:557:35
+    |
+557 |     let got = each_copy(1, 1, |e, x, inputs| {
+    |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+   --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:567:35
+    |
+567 |     let got = each_copy(1, 1, |e, x, inputs| {
+    |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+   --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:577:35
+    |
+577 |     let got = each_copy(1, 1, |e, x, inputs| {
+    |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+   --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:607:35
+    |
+607 |     let got = each_copy(1, 1, |e, x, inputs| {
+    |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+   --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:647:35
+    |
+647 |     let got = each_copy(1, 1, |e, x, inputs| {
+    |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+   --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:657:35
+    |
+657 |     let got = each_copy(1, 1, |e, x, inputs| {
+    |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+   --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:717:35
+    |
+717 |     let got = each_copy(1, 2, |e, x, inputs| {
+    |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+   --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:737:35
+    |
+737 |     let got = each_copy(1, 2, |e, x, inputs| {
+    |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+   --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:747:35
+    |
+747 |     let got = each_copy(1, 2, |e, x, inputs| {
+    |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+   --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:757:35
+    |
+757 |     let got = each_copy(1, 2, |e, x, inputs| {
+    |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+   --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:777:35
+    |
+777 |     let got = each_copy(1, 2, |e, x, inputs| {
+    |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+   --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:797:35
+    |
+797 |     let got = each_copy(1, 2, |e, x, inputs| {
+    |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+   --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:807:35
+    |
+807 |     let got = each_copy(1, 2, |e, x, inputs| {
+    |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+   --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:817:35
+    |
+817 |     let got = each_copy(1, 2, |e, x, inputs| {
+    |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+   --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:847:35
+    |
+847 |     let got = each_copy(1, 2, |e, x, inputs| {
+    |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+   --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:887:35
+    |
+887 |     let got = each_copy(1, 2, |e, x, inputs| {
+    |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+   --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:897:35
+    |
+897 |     let got = each_copy(1, 2, |e, x, inputs| {
+    |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+   --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:957:35
+    |
+957 |     let got = each_copy(1, 3, |e, x, inputs| {
+    |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+   --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:977:35
+    |
+977 |     let got = each_copy(1, 3, |e, x, inputs| {
+    |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+   --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:987:35
+    |
+987 |     let got = each_copy(1, 3, |e, x, inputs| {
+    |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+   --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:997:35
+    |
+997 |     let got = each_copy(1, 3, |e, x, inputs| {
+    |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:1017:35
+     |
+1017 |     let got = each_copy(1, 3, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:1037:35
+     |
+1037 |     let got = each_copy(1, 3, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:1047:35
+     |
+1047 |     let got = each_copy(1, 3, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:1057:35
+     |
+1057 |     let got = each_copy(1, 3, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:1087:35
+     |
+1087 |     let got = each_copy(1, 3, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:1127:35
+     |
+1127 |     let got = each_copy(1, 3, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:1137:35
+     |
+1137 |     let got = each_copy(1, 3, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:1197:35
+     |
+1197 |     let got = each_copy(1, 4, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:1217:35
+     |
+1217 |     let got = each_copy(1, 4, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:1227:35
+     |
+1227 |     let got = each_copy(1, 4, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:1237:35
+     |
+1237 |     let got = each_copy(1, 4, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:1257:35
+     |
+1257 |     let got = each_copy(1, 4, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:1277:35
+     |
+1277 |     let got = each_copy(1, 4, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:1287:35
+     |
+1287 |     let got = each_copy(1, 4, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:1297:35
+     |
+1297 |     let got = each_copy(1, 4, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:1327:35
+     |
+1327 |     let got = each_copy(1, 4, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:1367:35
+     |
+1367 |     let got = each_copy(1, 4, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:1377:35
+     |
+1377 |     let got = each_copy(1, 4, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:1437:35
+     |
+1437 |     let got = each_copy(2, 0, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:1457:35
+     |
+1457 |     let got = each_copy(2, 0, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:1467:35
+     |
+1467 |     let got = each_copy(2, 0, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:1477:35
+     |
+1477 |     let got = each_copy(2, 0, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:1497:35
+     |
+1497 |     let got = each_copy(2, 0, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:1517:35
+     |
+1517 |     let got = each_copy(2, 0, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:1527:35
+     |
+1527 |     let got = each_copy(2, 0, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:1537:35
+     |
+1537 |     let got = each_copy(2, 0, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:1567:35
+     |
+1567 |     let got = each_copy(2, 0, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:1607:35
+     |
+1607 |     let got = each_copy(2, 0, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:1617:35
+     |
+1617 |     let got = each_copy(2, 0, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:1677:35
+     |
+1677 |     let got = each_copy(2, 1, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:1697:35
+     |
+1697 |     let got = each_copy(2, 1, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:1707:35
+     |
+1707 |     let got = each_copy(2, 1, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:1717:35
+     |
+1717 |     let got = each_copy(2, 1, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:1737:35
+     |
+1737 |     let got = each_copy(2, 1, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:1757:35
+     |
+1757 |     let got = each_copy(2, 1, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:1767:35
+     |
+1767 |     let got = each_copy(2, 1, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:1777:35
+     |
+1777 |     let got = each_copy(2, 1, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:1807:35
+     |
+1807 |     let got = each_copy(2, 1, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:1847:35
+     |
+1847 |     let got = each_copy(2, 1, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:1857:35
+     |
+1857 |     let got = each_copy(2, 1, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:1917:35
+     |
+1917 |     let got = each_copy(2, 2, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:1937:35
+     |
+1937 |     let got = each_copy(2, 2, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:1947:35
+     |
+1947 |     let got = each_copy(2, 2, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:1957:35
+     |
+1957 |     let got = each_copy(2, 2, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:1977:35
+     |
+1977 |     let got = each_copy(2, 2, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:1997:35
+     |
+1997 |     let got = each_copy(2, 2, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:2007:35
+     |
+2007 |     let got = each_copy(2, 2, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:2017:35
+     |
+2017 |     let got = each_copy(2, 2, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:2047:35
+     |
+2047 |     let got = each_copy(2, 2, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:2087:35
+     |
+2087 |     let got = each_copy(2, 2, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:2097:35
+     |
+2097 |     let got = each_copy(2, 2, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:2157:35
+     |
+2157 |     let got = each_copy(2, 3, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:2177:35
+     |
+2177 |     let got = each_copy(2, 3, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:2187:35
+     |
+2187 |     let got = each_copy(2, 3, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:2197:35
+     |
+2197 |     let got = each_copy(2, 3, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:2217:35
+     |
+2217 |     let got = each_copy(2, 3, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:2237:35
+     |
+2237 |     let got = each_copy(2, 3, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:2247:35
+     |
+2247 |     let got = each_copy(2, 3, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:2257:35
+     |
+2257 |     let got = each_copy(2, 3, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:2287:35
+     |
+2287 |     let got = each_copy(2, 3, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:2327:35
+     |
+2327 |     let got = each_copy(2, 3, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:2337:35
+     |
+2337 |     let got = each_copy(2, 3, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:2397:35
+     |
+2397 |     let got = each_copy(2, 4, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:2417:35
+     |
+2417 |     let got = each_copy(2, 4, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:2427:35
+     |
+2427 |     let got = each_copy(2, 4, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:2437:35
+     |
+2437 |     let got = each_copy(2, 4, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:2457:35
+     |
+2457 |     let got = each_copy(2, 4, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:2477:35
+     |
+2477 |     let got = each_copy(2, 4, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:2487:35
+     |
+2487 |     let got = each_copy(2, 4, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:2497:35
+     |
+2497 |     let got = each_copy(2, 4, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:2527:35
+     |
+2527 |     let got = each_copy(2, 4, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:2567:35
+     |
+2567 |     let got = each_copy(2, 4, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+warning: unused variable: `x`
+    --> crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs:2577:35
+     |
+2577 |     let got = each_copy(2, 4, |e, x, inputs| {
+     |                                   ^ help: if this is intentional, prefix it with an underscore: `_x`
+
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+warning: `nexus-runtime` (test "fourth_mode_deep_i_ii_caps") generated 110 warnings (run `cargo fix --test "fourth_mode_deep_i_ii_caps" -p nexus-runtime` to apply 110 suggestions)
+    Finished `test` profile [unoptimized] target(s) in 3.51s
+     Running tests/fourth_mode_deep_i_ii_caps.rs (target/debug/deps/fourth_mode_deep_i_ii_caps-a9ae39aca5154325)
+
+running 254 tests
+test deep_d1_t0_attribution ... ok
+test deep_d1_t0_anchor ... ok
+test deep_d1_t0_bitemporal ... ok
+test deep_d1_t0_canary ... ok
+test deep_d1_t0_gpu_coexec ... ignored, GPU: needs NEXUS_GPU_CELLS=1 and a hardware adapter; runs in the PC pass (FM-PC-33)
+test deep_d1_t0_cow_overlay ... ok
+test deep_d1_t0_novelty ... ok
+test deep_d1_t0_merkle ... ok
+test deep_d1_t0_outbound_scrub ... ok
+test deep_d1_t0_prefetch ... ok
+test deep_d1_t0_airlock ... ok
+test deep_d1_t0_power ... ok
+test deep_d1_t0_divergence ... ok
+test deep_d1_t0_proof_receipt ... ok
+test deep_d1_t0_savepoint ... ok
+test deep_d1_t0_quarantine ... ok
+test deep_d1_t0_sla ... ok
+test deep_d1_t0_ssm_coupling ... ok
+test deep_d1_t0_telemetry ... ok
+test deep_d1_t0_tenant ... ok
+test deep_d1_t0_sqlite_acid ... ok
+test deep_d1_t0_ternary_lut ... ok
+test deep_d1_t0_zero_copy ... ok
+test deep_d1_t0_tombstone ... ok
+test deep_d1_t0_verifier_gate ... ok
+test deep_d1_t1_anchor ... ok
+test deep_d1_t1_canary ... ok
+test deep_d1_t1_attribution ... ok
+test deep_d1_t1_cow_overlay ... ok
+test deep_d1_t1_gpu_coexec ... ignored, GPU: needs NEXUS_GPU_CELLS=1 and a hardware adapter; runs in the PC pass (FM-PC-33)
+test deep_d1_t1_merkle ... ok
+test deep_d1_t1_bitemporal ... ok
+test deep_d1_t1_outbound_scrub ... ok
+test deep_d1_t1_novelty ... ok
+test deep_d1_t1_prefetch ... ok
+test deep_d1_t1_proof_receipt ... ok
+test deep_d1_t1_power ... ok
+test deep_d1_t1_quarantine ... ok
+test deep_d1_t1_savepoint ... ok
+test deep_d1_t1_sqlite_acid ... ok
+test deep_d1_t1_sla ... ok
+test deep_d1_t1_ssm_coupling ... ok
+test deep_d1_t1_telemetry ... ok
+test deep_d1_t1_divergence ... ok
+test deep_d1_t1_tenant ... ok
+test deep_d1_t1_ternary_lut ... ok
+test deep_d1_t1_tombstone ... ok
+test deep_d1_t1_verifier_gate ... ok
+test deep_d1_t2_anchor ... ok
+test deep_d1_t2_attribution ... ok
+test deep_d1_t2_bitemporal ... ok
+test deep_d1_t2_canary ... ok
+test deep_d1_t2_cow_overlay ... ok
+test deep_d1_t2_divergence ... ok
+test deep_d1_t2_gpu_coexec ... ignored, GPU: needs NEXUS_GPU_CELLS=1 and a hardware adapter; runs in the PC pass (FM-PC-33)
+test deep_d1_t2_airlock ... ok
+test deep_d1_t2_merkle ... ok
+test deep_d1_t2_novelty ... ok
+test deep_d1_t2_outbound_scrub ... ok
+test deep_d1_t2_prefetch ... ok
+test deep_d1_t2_power ... ok
+test deep_d1_t2_quarantine ... ok
+test deep_d1_t2_proof_receipt ... ok
+test deep_d1_t2_savepoint ... ok
+test deep_d1_t2_sla ... ok
+test deep_d1_t2_ssm_coupling ... ok
+test deep_d1_t2_telemetry ... ok
+test deep_d1_t2_tenant ... ok
+test deep_d1_t2_sqlite_acid ... ok
+test deep_d1_t2_tombstone ... ok
+test deep_d1_t2_ternary_lut ... ok
+test deep_d1_t2_zero_copy ... ok
+test deep_d1_t2_verifier_gate ... ok
+test deep_d1_t3_anchor ... ok
+test deep_d1_t3_attribution ... ok
+test deep_d1_t3_bitemporal ... ok
+test deep_d1_t3_canary ... ok
+test deep_d1_t1_zero_copy ... ok
+test deep_d1_t3_cow_overlay ... ok
+test deep_d1_t3_gpu_coexec ... ignored, GPU: needs NEXUS_GPU_CELLS=1 and a hardware adapter; runs in the PC pass (FM-PC-33)
+test deep_d1_t3_merkle ... ok
+test deep_d1_t3_novelty ... ok
+test deep_d1_t3_outbound_scrub ... ok
+test deep_d1_t3_power ... ok
+test deep_d1_t3_airlock ... ok
+test deep_d1_t3_prefetch ... ok
+test deep_d1_t3_quarantine ... ok
+test deep_d1_t3_proof_receipt ... ok
+test deep_d1_t3_divergence ... ok
+test deep_d1_t3_savepoint ... ok
+test deep_d1_t3_ssm_coupling ... ok
+test deep_d1_t3_sla ... ok
+test deep_d1_t3_sqlite_acid ... ok
+test deep_d1_t3_tenant ... ok
+test deep_d1_t3_telemetry ... ok
+test deep_d1_t3_ternary_lut ... ok
+test deep_d1_t3_tombstone ... ok
+test deep_d1_t3_verifier_gate ... ok
+test deep_d1_t3_zero_copy ... ok
+test deep_d1_t1_airlock ... ok
+test deep_d1_t4_anchor ... ok
+test deep_d1_t4_attribution ... ok
+test deep_d1_t4_canary ... ok
+test deep_d1_t4_cow_overlay ... ok
+test deep_d1_t4_gpu_coexec ... ignored, GPU: needs NEXUS_GPU_CELLS=1 and a hardware adapter; runs in the PC pass (FM-PC-33)
+test deep_d1_t4_merkle ... ok
+test deep_d1_t4_bitemporal ... ok
+test deep_d1_t4_novelty ... ok
+test deep_d1_t4_outbound_scrub ... ok
+test deep_d1_t4_prefetch ... ok
+test deep_d1_t4_proof_receipt ... ok
+test deep_d1_t4_quarantine ... ok
+test deep_d1_t4_power ... ok
+test deep_d1_t4_savepoint ... ok
+test deep_d1_t4_sqlite_acid ... ok
+test deep_d1_t4_sla ... ok
+test deep_d1_t4_ssm_coupling ... ok
+test deep_d1_t4_tenant ... ok
+test deep_d1_t4_divergence ... ok
+test deep_d1_t4_telemetry ... ok
+test deep_d1_t4_ternary_lut ... ok
+test deep_d1_t4_verifier_gate ... ok
+test deep_d1_t4_tombstone ... ok
+test deep_d2_t0_anchor ... ok
+test deep_d1_t4_zero_copy ... ok
+test deep_d2_t0_attribution ... ok
+test deep_d1_t4_airlock ... ok
+test deep_d2_t0_cow_overlay ... ok
+test deep_d2_t0_bitemporal ... ok
+test deep_d2_t0_gpu_coexec ... ignored, GPU: needs NEXUS_GPU_CELLS=1 and a hardware adapter; runs in the PC pass (FM-PC-33)
+test deep_d2_t0_merkle ... ok
+test deep_d2_t0_canary ... ok
+test deep_d2_t0_outbound_scrub ... ok
+test deep_d2_t0_novelty ... ok
+test deep_d2_t0_prefetch ... ok
+test deep_d2_t0_power ... ok
+test deep_d2_t0_proof_receipt ... ok
+test deep_d2_t0_savepoint ... ok
+test deep_d2_t0_quarantine ... ok
+test deep_d2_t0_sqlite_acid ... ok
+test deep_d2_t0_divergence ... ok
+test deep_d2_t0_sla ... ok
+test deep_d2_t0_tenant ... ok
+test deep_d2_t0_ssm_coupling ... ok
+test deep_d2_t0_airlock ... ok
+test deep_d2_t0_telemetry ... ok
+test deep_d2_t0_tombstone ... ok
+test deep_d2_t0_verifier_gate ... ok
+test deep_d2_t0_zero_copy ... ok
+test deep_d2_t1_attribution ... ok
+test deep_d2_t1_anchor ... ok
+test deep_d2_t1_bitemporal ... ok
+test deep_d2_t1_cow_overlay ... ok
+test deep_d2_t1_canary ... ok
+test deep_d2_t1_gpu_coexec ... ignored, GPU: needs NEXUS_GPU_CELLS=1 and a hardware adapter; runs in the PC pass (FM-PC-33)
+test deep_d2_t1_merkle ... ok
+test deep_d2_t1_novelty ... ok
+test deep_d2_t1_outbound_scrub ... ok
+test deep_d2_t0_ternary_lut ... ok
+test deep_d2_t1_power ... ok
+test deep_d2_t1_prefetch ... ok
+test deep_d2_t1_proof_receipt ... ok
+test deep_d2_t1_divergence ... ok
+test deep_d2_t1_savepoint ... ok
+test deep_d2_t1_quarantine ... ok
+test deep_d2_t1_ssm_coupling ... ok
+test deep_d2_t1_sqlite_acid ... ok
+test deep_d2_t1_sla ... ok
+test deep_d2_t1_airlock ... ok
+test deep_d2_t1_tenant ... ok
+test deep_d2_t1_telemetry ... ok
+test deep_d2_t1_tombstone ... ok
+test deep_d2_t1_verifier_gate ... ok
+test deep_d2_t1_zero_copy ... ok
+test deep_d2_t2_attribution ... ok
+test deep_d2_t2_bitemporal ... ok
+test deep_d2_t2_anchor ... ok
+test deep_d2_t2_canary ... ok
+test deep_d2_t2_cow_overlay ... ok
+test deep_d2_t2_gpu_coexec ... ignored, GPU: needs NEXUS_GPU_CELLS=1 and a hardware adapter; runs in the PC pass (FM-PC-33)
+test deep_d2_t2_merkle ... ok
+test deep_d2_t2_novelty ... ok
+test deep_d2_t2_outbound_scrub ... ok
+test deep_d2_t2_divergence ... ok
+test deep_d2_t2_power ... ok
+test deep_d2_t2_prefetch ... ok
+test deep_d2_t2_quarantine ... ok
+test deep_d2_t2_proof_receipt ... ok
+test deep_d2_t2_savepoint ... ok
+test deep_d2_t2_sla ... ok
+test deep_d2_t2_ssm_coupling ... ok
+test deep_d2_t2_telemetry ... ok
+test deep_d2_t2_tenant ... ok
+test deep_d2_t2_ternary_lut ... ok
+test deep_d2_t2_airlock ... ok
+test deep_d2_t2_tombstone ... ok
+test deep_d2_t2_zero_copy ... ok
+test deep_d2_t2_verifier_gate ... ok
+test deep_d2_t1_ternary_lut ... ok
+test deep_d2_t3_attribution ... ok
+test deep_d2_t3_bitemporal ... ok
+test deep_d2_t3_anchor ... ok
+test deep_d2_t3_cow_overlay ... ok
+test deep_d2_t3_canary ... ok
+test deep_d2_t3_gpu_coexec ... ignored, GPU: needs NEXUS_GPU_CELLS=1 and a hardware adapter; runs in the PC pass (FM-PC-33)
+test deep_d2_t3_merkle ... ok
+test deep_d2_t2_sqlite_acid ... ok
+test deep_d2_t3_novelty ... ok
+test deep_d2_t3_outbound_scrub ... ok
+test deep_d2_t3_prefetch ... ok
+test deep_d2_t3_power ... ok
+test deep_d2_t3_divergence ... ok
+test deep_d2_t3_quarantine ... ok
+test deep_d2_t3_savepoint ... ok
+test deep_d2_t3_proof_receipt ... ok
+test deep_d2_t3_ssm_coupling ... ok
+test deep_d2_t3_sla ... ok
+test deep_d2_t3_tenant ... ok
+test deep_d2_t3_telemetry ... ok
+test deep_d2_t3_ternary_lut ... ok
+test deep_d2_t3_tombstone ... ok
+test deep_d2_t3_zero_copy ... ok
+test deep_d2_t3_verifier_gate ... ok
+test deep_d2_t3_airlock ... ok
+test deep_d2_t4_anchor ... ok
+test deep_d2_t3_sqlite_acid ... ok
+test deep_d2_t4_attribution ... ok
+test deep_d2_t4_bitemporal ... ok
+test deep_d2_t4_cow_overlay ... ok
+test deep_d2_t4_gpu_coexec ... ignored, GPU: needs NEXUS_GPU_CELLS=1 and a hardware adapter; runs in the PC pass (FM-PC-33)
+test deep_d2_t4_canary ... ok
+test deep_d2_t4_merkle ... ok
+test deep_d2_t4_novelty ... ok
+test deep_d2_t4_outbound_scrub ... ok
+test deep_d2_t4_power ... ok
+test deep_d2_t4_divergence ... ok
+test deep_d2_t4_proof_receipt ... ok
+test deep_d2_t4_savepoint ... ok
+test deep_d2_t4_quarantine ... ok
+test deep_d2_t4_sla ... ok
+test deep_d2_t4_ssm_coupling ... ok
+test deep_d2_t4_telemetry ... ok
+test deep_d2_t4_tenant ... ok
+test deep_d2_t4_prefetch ... ok
+test deep_d2_t4_ternary_lut ... ok
+test deep_d2_t4_tombstone ... ok
+test deep_d2_t4_verifier_gate ... ok
+test deep_d2_t4_zero_copy ... ok
+test engines_auditor_and_quorum_flag_unsanitised_sinks_only ... ok
+test engines_cursor_persists_in_sqlite_and_heatmap_checkpoints ... ok
+test engines_trunk_is_shared_and_t2_codec_compresses_with_low_error ... ok
+test deep_d2_t4_airlock ... ok
+test engines_cell_major_and_colocated_match_dense_references ... ok
+test deep_d2_t4_sqlite_acid ... ok
+
+test result: ok. 244 passed; 0 failed; 10 ignored; 0 measured; 0 filtered out; finished in 16.56s
+
+     Running tests/fourth_mode_swarm_sweep_caps.rs (target/debug/deps/fourth_mode_swarm_sweep_caps-d7e2e02ae4a39876)
+
+running 99 tests
+test cap008_hot_core_trunk_planner ... ok
+test cap009_horizon_k_lookahead_router ... ok
+test cap006_nxdelta_copy_on_write_overlay ... ok
+test cap019_per_layer_precision_elasticity ... ok
+test cap013_ssm_section_handoff ... ok
+test cap020_cas_micro_cell_dedup_pool ... ok
+test cap025_pre_swizzled_simd_profiles ... ok
+test cap030_sub_layer_streamed_ffn ... ok
+test cap031_active_vocab_head_slicing ... ok
+test cap032_layer_schedule_skip_loop_branch ... ok
+test cap015_carved_delta_reintegration ... ok
+test cap037_in_flight_slice_resize ... ok
+test cap034_deterministic_integer_accumulator ... ok
+test cap039_multi_drive_striping ... ok
+test cap041_persistent_sqlite_sweep_cursor ... ok
+test cap045_atomic_sweep_checkpoint ... ok
+test cap040_signed_hardware_profile_header ... ok
+test cap047_novelty_first_sweep_ordering ... ok
+test cap046_cross_device_sweep_migration ... ok
+test cap052_dedup_and_contradiction_resolution ... ok
+test cap054_adaptive_slice_widening ... ok
+test cap058_weight_and_dataset_co_cycling ... ok
+test cap059_cortical_atlas_tags ... ok
+test cap060_pinned_plus_background_hybrid ... ok
+test cap062_saturation_auto_stop ... ok
+test cap063_mid_sweep_priority_injection ... ok
+test cap066_tournament_bracket_selection ... ok
+test cap068_longitudinal_health_drift ... ok
+test cap069_zero_allocation_arena_recycling ... ok
+test cap051_sqlite_audit_evidence_ledger ... ok
+test cap072_sub_slice_micro_cycling ... ok
+test cap024_low_rank_residual_compensation ... ok
+test cap075_dead_slice_detection_and_compression ... ok
+test cap076_retroactive_prompt_re_evaluation ... ok
+test cap074_slice_preset_book ... ok
+test cap078_failure_resilient_handover ... ok
+test cap080_multi_model_federation_cycling ... ok
+test cap002_018_t2_grouped_dtype_and_packed_dot ... ok
+test cap077_weighted_importance_sampling ... ok
+test grid_581_t2_grouped ... ok
+test grid_561_cell_major_tile ... ok
+test cap070_speculative_next_slice_prefetch ... ok
+test cap521_526_slice_and_sweep_routes_over_http ... ok
+test grid_601_dual_transposed_down ... ok
+test grid_621_horizon_router ... ok
+test grid_641_shared_trunk ... ok
+test grid_661_ssm_handoff ... ok
+test grid_681_merkle_verify ... ok
+test grid_701_nxdelta_overlay ... ok
+test grid_781_webgpu_paging ... ignored, GPU: needs NEXUS_GPU_CELLS=1 and a hardware adapter; runs in the PC pass (FM-PC-33)
+test grid_721_matryoshka ... ok
+test grid_741_waterfall_cache ... ok
+test grid_761_swizzle_profiles ... ok
+test grid_801_carving ... ok
+test gridb_861_cursor_stride ... ok
+test gridb_862_exhaustive_audit ... ok
+test gridb_863_heatmap_bits ... ok
+test gridb_865_quorum_coordinator ... ok
+test grid_821_super_weight_coo ... ok
+test gridb_866_batch_coalescer ... ok
+test grid_841_cas_pool ... ok
+test gridb_868_git_diff_resweeper ... ok
+test gridb_867_checkpoint_migrator ... ok
+test gridb_864_fast_skip_gate ... ok
+test gridb_903_heatmap_telemetry ... ok
+test gridb_901_cursor_telemetry ... ok
+test gridb_902_audit_telemetry ... ok
+test gridb_904_fast_skip_telemetry ... ok
+test gridb_905_quorum_telemetry ... ok
+test gridb_907_migrator_telemetry ... ok
+test gridb_908_resweeper_telemetry ... ok
+test gridb_909_cursor_tenant ... ok
+test gridb_911_heatmap_tenant ... ok
+test gridb_906_coalescer_telemetry ... ok
+test gridb_914_coalescer_tenant ... ok
+test gridb_913_quorum_tenant ... ok
+test gridb_910_audit_tenant ... ok
+test gridb_916_resweeper_tenant ... ok
+test gridb_915_migrator_tenant ... ok
+test gridb_912_fast_skip_tenant ... ok
+test gridb_926_audit_power ... ok
+test gridb_927_heatmap_power ... ok
+test gridb_925_cursor_power ... ok
+test gridb_928_fast_skip_power ... ok
+test gridb_930_coalescer_power ... ok
+test gridb_933_cursor_stride_divergence ... ok
+test gridb_929_quorum_power ... ok
+test gridb_934_exhaustive_audit_divergence ... ok
+test gridb_935_heatmap_divergence ... ok
+test gridb_937_quorum_divergence ... ok
+test gridb_936_fast_skip_divergence ... ok
+test gridb_932_resweeper_power ... ok
+test gridb_931_migrator_power ... ok
+test gridb_939_coconut_bfs ... ok
+test gridb_940_titans_memory ... ok
+test webgpu_page_table_logic_and_opt_in ... ok
+test gridb_938_blt_patches ... ok
+test gridb_942_ttt_cell ... ok
+test gridb_943_gated_deltanet2 ... ok
+
+test result: ok. 98 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.63s
+

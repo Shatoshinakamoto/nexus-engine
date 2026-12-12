@@ -334,6 +334,8 @@ pub struct RuntimeAppState {
     pub passive: Arc<crate::passive_scheduler::PassiveRuntime>,
     /// Domain XIV cross-cutting API qualities (idempotency, dry run, receipts, budgets, traces); opt-in per request.
     pub xiv_layer: Arc<crate::xiv_layer::LayerState>,
+    /// Domain XIV API-shape columns 1 (schema validation), 13 (SSE / WebSocket progress), 23 (SDK compatibility).
+    pub xiv_api_shape: Arc<crate::xiv_api_shape::ApiShapeState>,
     /// Runtime-level retrieval (sweep) settings (owner 2026-11-30). `Err` holds the reason a settings file was
     /// refused at start-up; sweeps then refuse until valid settings are saved (fail closed).
     pub retrieval_settings:
@@ -564,7 +566,20 @@ impl RuntimeAppState {
             growth_limits: RwLock::new(initial_growth_limits.0),
             growth_limits_path: RwLock::new(initial_growth_limits.1),
             // Unit tests never read the developer's passive policy or key.
-            xiv_layer: crate::xiv_layer::LayerState::from_env(),
+            xiv_layer: {
+                let l = crate::xiv_layer::LayerState::from_env();
+                // Profile rows 1825..1832: layered calls publish to the runtime telemetry bus (desktop + `telemetry tail`).
+                l.set_telemetry(Some(xiv_layer_telemetry));
+                // SLA header contract (profile rows 1809..1816): the runtime's cross-platform process-memory sampler.
+                crate::xiv_layer::set_ram_probe(xiv_layer_ram_probe);
+                l
+            },
+            // Column 1 schemas are traced from each grid handler's own request type (xiv_schemas.rs).
+            xiv_api_shape: {
+                let a = crate::xiv_api_shape::ApiShapeState::from_env();
+                a.register(crate::xiv_schemas::runtime_routes());
+                a
+            },
             passive: Arc::new(if cfg!(test) {
                 crate::passive_scheduler::PassiveRuntime::disabled()
             } else {
@@ -1342,6 +1357,8 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
 
 /// The POST management route families (`UNX-API-06`).
 const MANAGEMENT_PREFIXES: &[&str] = &[
+    // SECURITY: cancelling background calls is a control action (quality 25, CWE-306).
+    "/v1/nexus/layer/cancel",
     // SECURITY: switching neural firing capture on or off changes what the runtime records (fourth mode CAP-114,
     // CWE-306); the reads under the same prefix are in MANAGEMENT_READ_PREFIXES.
     "/v1/nexus/telemetry/",
@@ -1881,7 +1898,10 @@ pub fn build_router(state: Arc<RuntimeAppState>) -> Router {
 pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usize) -> Router {
     // Mesh operations publish to the shared telemetry bus (fourth mode CAP-1209..1216).
     crate::mesh_routes::install_mesh_telemetry();
-    Router::new()
+    // Domain XIV qualities 8/19: the runtime is the savepoint participant; the canary suite comes from the operator.
+    crate::xiv_engine_host::install(&state);
+    let shape = Arc::clone(&state.xiv_api_shape);
+    let app = Router::new()
         .route("/health", get(handle_health))
         // P2P-AI profile (backend idea 13): handshake, version and pull; 404 / plain answers while it is off.
         .route(
@@ -2127,6 +2147,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         )
         .route("/v1/nexus/vision/embed", post(crate::unx_routes::handle_v1_nexus_vision_embed))
         .route("/v1/nexus/ocr", post(crate::unx_routes::handle_v1_nexus_ocr))
+        // Mirage vision (objects, text, masks): native engine; official engine only with NEXUS_MIRAGE_OFFICIAL=1.
+        .route(
+            "/v1/nexus/vision/mirage",
+            post(crate::vision_mirage_route::handle_v1_nexus_vision_mirage),
+        )
         .route(
             "/v1/nexus/speech/contract",
             get(crate::unx_routes::handle_v1_nexus_speech_contract),
@@ -2745,8 +2770,19 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
                 .route("/v1/nexus/layer/spans", get(crate::xiv_layer::handle_spans))
                 .route("/v1/nexus/layer/metrics", get(crate::xiv_layer::handle_metrics))
                 .route("/v1/nexus/layer/stats", get(crate::xiv_layer::handle_stats))
+                .route("/v1/nexus/layer/events", get(crate::xiv_layer::handle_events))
+                .route("/v1/nexus/layer/cancel", axum::routing::post(crate::xiv_layer::handle_cancel))
                 .route("/v1/nexus/layer/audit/verify", get(crate::xiv_layer::handle_audit_verify))
+                .route("/v1/nexus/layer/savepoints", get(crate::xiv_layer::handle_savepoints))
                 .with_state(Arc::clone(&state.xiv_layer)),
+        )
+        // Domain XIV API-shape columns: OpenAPI 3.1 document (column 1), multiplexed WebSocket (column 13), counters.
+        .merge(
+            Router::new()
+                .route("/v1/nexus/layer/openapi.json", get(crate::xiv_api_shape::handle_openapi))
+                .route("/v1/nexus/layer/ws", get(crate::xiv_api_shape::handle_ws))
+                .route("/v1/nexus/layer/api-shape/stats", get(crate::xiv_api_shape::handle_stats))
+                .with_state(Arc::clone(&state.xiv_api_shape)),
         )
         // Domain XIV grid endpoints (batch 3).
         .route("/v1/nexus/skills/compose", post(crate::xiv_routes3::handle_skills_compose))
@@ -3010,6 +3046,9 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .layer(middleware::from_fn(crate::sla_envelope::sla_contract_middleware))
         // Domain XIV quality columns (idempotency, dry run, receipts, budgets, traces); header opt-in, else untouched.
         .layer(middleware::from_fn_with_state(Arc::clone(&state.xiv_layer), crate::xiv_layer::layer_middleware))
+        // Domain XIV columns 1 + 13: strict schema validation and SSE progress (opt-in headers), outside the quality layer
+        // so a refused body never reaches a cache, receipt or handler, and the progress stream sees every layer header.
+        .layer(middleware::from_fn_with_state(Arc::clone(&state.xiv_api_shape), crate::xiv_api_shape::api_shape_middleware))
         // CAP-424: chat / completion requests hold the interactive QoS lane (background sweeps yield).
         .layer(middleware::from_fn(crate::qos::interactive_lane_middleware))
         // CAP-421: every request resets the idle clock.
@@ -3035,13 +3074,19 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             Arc::clone(&state),
             management_guard_middleware,
         ))
+        // Domain XIV column 23: OpenAI / Ollama / MCP client headers and error shapes. Outside the guard only so it can
+        // map `x-api-key` / `api-key` to the bearer form the guard checks and reshape the guard's own refusals.
+        .layer(middleware::from_fn(crate::xiv_api_shape::compat_middleware))
         // SECURITY: the P2P-AI profile's gate (token, allow-listed routes, limits); a no-op when it is off.
         .layer(middleware::from_fn(nexus_p2p_profile::profile_middleware))
         // SECURITY: fourth mode CAP-383 zero-retention mode refuses every non-inference route first (outermost).
         .layer(middleware::from_fn(crate::fourth_mode_assurance::ephemeral_guard_middleware))
         // Fourth mode CAP-395: identity headers on every response, including refusals (outermost).
         .layer(middleware::from_fn_with_state(Arc::clone(&state), identity_headers_middleware))
-        .with_state(state)
+        .with_state(state);
+    // Column 13: the WebSocket multiplexer dispatches each frame through this same router (guard and layers included).
+    shape.set_router(app.clone());
+    app
 }
 
 /// Starts the `nexus-runtime` Axum HTTP/SSE server bound to `config.host:config.port`.
@@ -4161,6 +4206,41 @@ async fn handle_v1_rerank(
     }
     let clean_model = validate_model_name(&req.model)?;
     let engine = state.get_or_load_engine(&clean_model).await?;
+    // PRC-14 (2026-12-12): a cross-encoder reranker scores each query/document pair natively; every other
+    // embedding model keeps the bi-encoder cosine path below.
+    if engine.is_reranker() {
+        let (docs, query, top_n) = (req.documents, req.query, req.top_n);
+        let (docs, scored, tokens, truncated) = tokio::task::spawn_blocking(move || {
+            let mut scored = Vec::with_capacity(docs.len());
+            let (mut tokens, mut truncated) = (0usize, 0usize);
+            for (i, d) in docs.iter().enumerate() {
+                let (logits, n, cut) = engine.rerank_pair(&query, d)?;
+                tokens += n;
+                truncated += usize::from(cut);
+                scored.push((i, logits[0]));
+            }
+            scored.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
+            scored.truncate(top_n.unwrap_or(scored.len()).min(scored.len()));
+            Ok::<_, RuntimeError>((docs, scored, tokens, truncated))
+        })
+        .await
+        .map_err(|e| RuntimeError::InvalidInput(format!("rerank task failed: {e}")))??;
+        let results: Vec<serde_json::Value> = scored
+            .into_iter()
+            .map(|(i, s)| serde_json::json!({ "index": i, "document": { "text": docs[i] }, "relevance_score": s }))
+            .collect();
+        return Ok(Json(serde_json::json!({
+            "model": clean_model,
+            "results": results,
+            "usage": { "prompt_tokens": tokens, "total_tokens": tokens },
+            "nexus": {
+                "method": "cross-encoder",
+                "note": "relevance_score is the reranker's raw logit for the query/document pair (higher is more relevant)",
+                "truncated_pairs": truncated,
+            },
+        }))
+        .into_response());
+    }
     let query_space = crate::embed_rerank::embedding_space(&engine, "query");
     let docs = req.documents;
     let query = req.query;
@@ -9277,7 +9357,7 @@ fn now_unix_secs() -> u64 {
 // =============================================================================
 
 #[derive(Debug, Deserialize)]
-struct SlicesConfigureInput {
+pub(crate) struct SlicesConfigureInput {
     #[serde(flatten)]
     config: crate::fourth_mode::SliceSwarmConfig,
     #[serde(default)]
@@ -9318,7 +9398,7 @@ async fn handle_v1_nexus_slices_configure(
 }
 
 #[derive(Debug, Deserialize)]
-struct StartSweepRequest {
+pub(crate) struct StartSweepRequest {
     sweep_id: String,
     workspace_id: String,
     config: crate::fourth_mode::SliceSwarmConfig,
@@ -9328,6 +9408,7 @@ struct StartSweepRequest {
 
 async fn handle_v1_nexus_sweeps_start(
     State(state): State<Arc<RuntimeAppState>>,
+    ep: Option<axum::Extension<crate::xiv_layer::EpistemicSlot>>,
     Json(req): Json<StartSweepRequest>,
 ) -> std::result::Result<Json<serde_json::Value>, ApiError> {
     // CAP-423: fit the slice plan under the RAM ceiling before the sweep starts.
@@ -9356,6 +9437,8 @@ async fn handle_v1_nexus_sweeps_start(
     let coverage = cycler.coverage_ratio();
     let cert_details = cycler.build_proof_of_coverage_certificate(&root);
     let ckpt = cycler.export_checkpoint();
+    // Profile row 1858: finding-rate uncertainty after the first turn (x-nexus-epistemic).
+    crate::fourth_mode_api::record_sweep_hop(ep.as_ref(), &cycler);
     let mut sweeps = state.active_sweeps.write().await;
     if !sweeps.contains_key(&req.sweep_id) && sweeps.len() >= MAX_ACTIVE_SWEEPS {
         return Err(RuntimeError::InvalidInput(format!(
@@ -9513,7 +9596,7 @@ async fn handle_v1_nexus_sweeps_certificates(
 }
 
 #[derive(Debug, Deserialize)]
-struct StateForkRequest {
+pub(crate) struct StateForkRequest {
     branch_name: String,
     #[serde(default)]
     ssm_delta: Vec<f32>,
@@ -9521,10 +9604,28 @@ struct StateForkRequest {
     new_bindings: std::collections::BTreeMap<String, String>,
 }
 
+/// Profile row 1859: records the branch divergence over `ids` (commits that exist) when the layer asked for it.
+async fn record_branch_hop(state: &Arc<RuntimeAppState>, ep: Option<&axum::Extension<crate::xiv_layer::EpistemicSlot>>, ids: &[String]) {
+    let Some(axum::Extension(slot)) = ep else { return };
+    let git = state.cognitive_git.read().await;
+    let mut seen = std::collections::BTreeSet::new();
+    let br: Vec<(&[f32], &[Vec<f32>])> = ids
+        .iter()
+        .filter(|i| seen.insert(i.as_str()))
+        .filter_map(|i| git.commits.get(i))
+        .map(|c| (c.ssm_state_h.as_slice(), c.latent_scratchpad.as_slice()))
+        .collect();
+    if let Some(h) = crate::xiv_epistemic::branch_hop(&br) {
+        slot.record(h);
+    }
+}
+
 async fn handle_v1_nexus_state_fork(
     State(state): State<Arc<RuntimeAppState>>,
+    ep: Option<axum::Extension<crate::xiv_layer::EpistemicSlot>>,
     Json(req): Json<StateForkRequest>,
 ) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    let head_before = state.cognitive_git.read().await.head_commit_id.clone();
     let mut ws = state.cognitive_workspace.lock().await;
     let commit_id = if let Some(ws) = ws.as_mut() {
         let id = ws.fork(&req.branch_name, &req.ssm_delta, req.new_bindings)?;
@@ -9536,6 +9637,7 @@ async fn handle_v1_nexus_state_fork(
     };
     drop(ws);
     let _ = state.persist_fourth_mode_state().await;
+    record_branch_hop(&state, ep.as_ref(), &[head_before, commit_id.clone()]).await;
     Ok(Json(serde_json::json!({
         "commit_id": commit_id,
         "branch_name": req.branch_name,
@@ -9543,17 +9645,21 @@ async fn handle_v1_nexus_state_fork(
 }
 
 #[derive(Debug, Deserialize)]
-struct StateRevertRequest {
+pub(crate) struct StateRevertRequest {
     target_commit_id: String,
     failure_lesson: Option<String>,
 }
 
 async fn handle_v1_nexus_state_revert(
     State(state): State<Arc<RuntimeAppState>>,
+    ep: Option<axum::Extension<crate::xiv_layer::EpistemicSlot>>,
     Json(req): Json<StateRevertRequest>,
 ) -> std::result::Result<Json<crate::fourth_mode::CognitiveStateCommit>, ApiError> {
+    let head_before = state.cognitive_git.read().await.head_commit_id.clone();
     let commit = workspace_revert(&state, &req.target_commit_id, req.failure_lesson).await?;
     let _ = state.persist_fourth_mode_state().await;
+    // Profile row 1859: divergence between the abandoned head and the restored state.
+    record_branch_hop(&state, ep.as_ref(), &[head_before, req.target_commit_id.clone()]).await;
     Ok(Json(commit))
 }
 
@@ -9673,7 +9779,7 @@ async fn handle_v1_nexus_state_context(
 }
 
 #[derive(Debug, Deserialize)]
-struct StateCheckoutRequest {
+pub(crate) struct StateCheckoutRequest {
     target_commit_id: String,
 }
 
@@ -9689,15 +9795,18 @@ async fn handle_v1_nexus_state_checkout(
 }
 
 #[derive(Debug, Deserialize)]
-struct StateDiffRequest {
+pub(crate) struct StateDiffRequest {
     commit_a: String,
     commit_b: String,
 }
 
 async fn handle_v1_nexus_state_diff(
     State(state): State<Arc<RuntimeAppState>>,
+    ep: Option<axum::Extension<crate::xiv_layer::EpistemicSlot>>,
     Json(req): Json<StateDiffRequest>,
 ) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    // Profile row 1859: divergence between the two compared branches.
+    record_branch_hop(&state, ep.as_ref(), &[req.commit_a.clone(), req.commit_b.clone()]).await;
     if let Some(ws) = state.cognitive_workspace.lock().await.as_ref() {
         // Workspace on: neural diff plus row-level database diff and shared KV prefix.
         let d = ws.diff(&req.commit_a, &req.commit_b)?;
@@ -9713,7 +9822,7 @@ async fn handle_v1_nexus_state_diff(
 }
 
 #[derive(Debug, Deserialize)]
-struct StateMergeRequest {
+pub(crate) struct StateMergeRequest {
     commit_a: String,
     commit_b: String,
     #[serde(default = "default_fisher_half")]
@@ -9726,8 +9835,11 @@ fn default_fisher_half() -> f32 {
 
 async fn handle_v1_nexus_state_merge(
     State(state): State<Arc<RuntimeAppState>>,
+    ep: Option<axum::Extension<crate::xiv_layer::EpistemicSlot>>,
     Json(req): Json<StateMergeRequest>,
 ) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    // Profile row 1859: divergence between the two merged branches (what the Fisher-weighted merge averages away).
+    record_branch_hop(&state, ep.as_ref(), &[req.commit_a.clone(), req.commit_b.clone()]).await;
     let mut guard = state.cognitive_workspace.lock().await;
     if let Some(w) = guard.as_mut() {
         // Workspace on: three-way database merge as well (CAP-529).
@@ -9794,7 +9906,7 @@ async fn handle_v1_nexus_state_persist(
 }
 
 #[derive(Debug, Deserialize)]
-struct DatasetAppendRequest {
+pub(crate) struct DatasetAppendRequest {
     row: crate::fourth_mode::NxDatasetRow,
     verifier_passed: bool,
 }
@@ -9824,7 +9936,7 @@ async fn handle_v1_nexus_datasets_append(
 
 /// Query of `GET /v1/nexus/datasets/ledger` (fourth mode CAP-530): every filter is optional.
 #[derive(Debug, Deserialize, Default)]
-struct LedgerQuery {
+pub(crate) struct LedgerQuery {
     /// Rows carrying this domain tag.
     domain: Option<String>,
     /// Rows with this SPDX licence id.
@@ -12352,6 +12464,7 @@ mod tests {
         // 2. Test POST /v1/nexus/sweeps/start (exhaustive 600B sweep)
         let Json(sweep_res) = handle_v1_nexus_sweeps_start(
             State(Arc::clone(&state)),
+            None,
             Json(StartSweepRequest {
                 sweep_id: "sweep_api_1".to_string(),
                 workspace_id: "ws_1".to_string(),
@@ -12372,6 +12485,7 @@ mod tests {
         // 3. Test POST /v1/nexus/state/fork, diff, merge, and revert
         let Json(fork_a) = handle_v1_nexus_state_fork(
             State(Arc::clone(&state)),
+            None,
             Json(StateForkRequest {
                 branch_name: "branch_a".to_string(),
                 ssm_delta: vec![0.25, -0.25],
@@ -12388,6 +12502,7 @@ mod tests {
 
         let Json(fork_b) = handle_v1_nexus_state_fork(
             State(Arc::clone(&state)),
+            None,
             Json(StateForkRequest {
                 branch_name: "branch_b".to_string(),
                 ssm_delta: vec![0.5, 0.5],
@@ -12404,6 +12519,7 @@ mod tests {
 
         let Json(diff) = handle_v1_nexus_state_diff(
             State(Arc::clone(&state)),
+            None,
             Json(StateDiffRequest {
                 commit_a: commit_a.clone(),
                 commit_b: commit_b.clone(),
@@ -12416,6 +12532,7 @@ mod tests {
 
         let Json(merged) = handle_v1_nexus_state_merge(
             State(Arc::clone(&state)),
+            None,
             Json(StateMergeRequest {
                 commit_a: commit_a.clone(),
                 commit_b,
@@ -12432,6 +12549,7 @@ mod tests {
 
         let Json(reverted) = handle_v1_nexus_state_revert(
             State(Arc::clone(&state)),
+            None,
             Json(StateRevertRequest {
                 target_commit_id: commit_a,
                 failure_lesson: Some("Reverted speculative branch".to_string()),
@@ -12540,6 +12658,7 @@ mod tests {
         };
         let Json(inc_start) = handle_v1_nexus_sweeps_start(
             State(Arc::clone(&state)),
+            None,
             Json(StartSweepRequest {
                 sweep_id: "sweep_inc_1".to_string(),
                 workspace_id: "ws_inc".to_string(),
@@ -12824,6 +12943,7 @@ mod tests {
             ));
             let _ = handle_v1_nexus_state_fork(
                 State(Arc::clone(&state)),
+                None,
                 Json(StateForkRequest {
                     branch_name: "persisted_branch".to_string(),
                     ssm_delta: vec![0.1, 0.2],
@@ -18925,4 +19045,15 @@ async fn handle_v1_nexus_retrieval_resolve(
         "model_defaults_from": model.as_ref().map(|m| m.1),
         "resolved": r,
     })))
+}
+
+/// Process memory (private bytes) for the layer's `x-nexus-sla-contract` RAM clause; `None` when unmeasurable.
+fn xiv_layer_ram_probe() -> Option<u64> {
+    let s = nexus_ollama::big_model::mem_sample();
+    (s.process_private > 0).then_some(s.process_private)
+}
+
+/// Telemetry sink for the quality layer: forwards to the runtime bus served at `/v1/nexus/telemetry/stream`.
+fn xiv_layer_telemetry(topic: &str, id: &str, value_ms: f64, done: bool) {
+    crate::telemetry_bus::publish(topic, &crate::telemetry_bus::id_of(id), crate::telemetry_bus::TelemetryKind::Progress, value_ms, None, done);
 }

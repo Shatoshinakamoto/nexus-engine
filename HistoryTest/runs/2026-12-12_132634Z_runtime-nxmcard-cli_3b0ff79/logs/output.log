@@ -1,0 +1,6 @@
+card: 570 bytes
+verify with card:
+valid model card embedded in .nxm, unsigned
+verify without card (must fail):
+no fit card embedded in this .nxm
+PASS: rtm4 nxm card cli (3 checks)

@@ -98,6 +98,15 @@ projects. Only ideas were taken; no source code was copied (checked 2026-12-05).
 | **bubblewrap** (containers project) | LGPL-2.0-or-later | Sandbox for local connectors on Linux, used from the system when installed; not bundled | <https://github.com/containers/bubblewrap> |
 | **9router** (decolua) | MIT | Which providers Browse providers features first (its API-key provider list) | <https://github.com/decolua/9router> |
 
+### Repomix (idea for `nexus pack`, 2026-12-12)
+
+`nexus pack` (`claude-rust/core/src/pack.rs`, plan row `NTI-5`) follows the idea of
+[Repomix](https://github.com/yamadashy/repomix) by Kazuki Yamada and contributors (MIT): one AI-friendly file of a
+repository with a file list, token counts, `.gitignore` handling, a `repomix.config.json` and a "compress" mode.
+NEXUS reads the same config keys. Only the idea and the config key names were taken; no Repomix code was read into
+or copied into NEXUS. Repomix 1.19.0 was run once, outside the product, as a comparison tool
+(`scripts/research/nti5_pack_compare.py`).
+
 ## 3. Algorithms reimplemented from other code
 
 | Upstream | Licence | What NEXUS reimplements | Files |
@@ -156,6 +165,25 @@ npm ls --all --json
 
 Missed someone? Open an issue or a pull request against this file. Credits are
 added, never removed, except to correct a mistake.
+
+### anydoc and pdf-inspector (document conversion dependency, 2026-12-12)
+
+[anydoc](https://github.com/firecrawl/anydoc) and [pdf-inspector](https://github.com/firecrawl/pdf-inspector) by
+Firecrawl (both MIT) convert office files, e-books and PDF text layers to Markdown inside NEXUS's isolated
+`nexus-docconv` helper (`NTI-45`, [`docs/features/document-conversion.md`](docs/features/document-conversion.md)).
+They are crates.io dependencies (exact pin `anydoc =0.2.5`, feature `docconv`), not copied code. pdf-inspector uses
+[lopdf](https://github.com/J-F-Liu/lopdf) (MIT) for PDF objects. Microsoft's
+[MarkItDown](https://github.com/microsoft/markitdown) (MIT) was the idea and the comparison baseline; none of its
+code is used.
+
+### fast-anything (vendored upstream fork, 2026-12-12)
+
+[fast-anything](https://github.com/EL4CTEO/fast-anything) by EL4CTEO (MIT OR Apache-2.0) is included as a pinned,
+unmodified fork in `third_party/fast-anything/` (only its `Cargo.lock` carries a recorded security bump). NEXUS adds
+`nexus fast` and lets the local NEXUS model act as its porting agent; see
+[`docs/features/fast-anything.md`](docs/features/fast-anything.md). Licence texts:
+[`third_party/licenses/fast-anything-MIT.txt`](third_party/licenses/fast-anything-MIT.txt),
+[`third_party/licenses/fast-anything-Apache-2.0.txt`](third_party/licenses/fast-anything-Apache-2.0.txt).
 
 ### ARTEX (safety-pattern inspiration; arm's-length runtime dependency, 2026-12-08)
 

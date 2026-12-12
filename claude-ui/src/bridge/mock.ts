@@ -502,6 +502,16 @@ export function createMockBridge(): Bridge {
       case "dbTelemetryRecent":
         // Honest preview (mock audit rule): no database engine runs in the browser, so nothing publishes.
         return ok({ events: [], stats: { published: 0, delivered: 0, coalesced: 0, dropped_invalid: 0 }, last_seq: 0, ring_cap: 4096 });
+      // ARTEX agent-security panel (ARX-10). Honest preview (mock audit rule): no real ARTEX is connected in the
+      // browser demo, so the adapter reports itself off and the actions do nothing rather than inventing findings.
+      case "artexStatus":
+        return ok({ enabled: false, configured: false, endpoint_set: false, authorized: false });
+      case "artexHealth":
+        return ok({ ok: false, demo: true, note: "Demo data: no ARTEX connected. Set NEXUS_ARTEX=1 and the endpoint/token on the proxy." });
+      case "artexCreateEngagement":
+        return ok({ created: false, demo: true, note: "Demo data: connect a real ARTEX to create engagements." });
+      case "artexFindings":
+        return ok({ findings: [], demo: true });
       case "r9BenchGet":
         return ok({ running: false, phase: "done", done: 12, total: 12, log: ["qwen3:1.7b tool: could (real tool call)"], error: null, report: {
           models: [

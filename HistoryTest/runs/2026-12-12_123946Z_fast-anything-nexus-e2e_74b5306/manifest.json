@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bc45e42b20b87bad1487eb2026e11379e42802089591bef63903013fca1fba8d",
+   "size": 2293
+  },
+  "command.txt": {
+   "sha256": "02e55532468a3437b7c2849bf3cf56d64beed984917c6b490cd2744f99444e94",
+   "size": 107
+  },
+  "environment.md": {
+   "sha256": "da8edec868b1e58f5bd3707c410bd37f3832691ef9253aaee657aa8e87ed5118",
+   "size": 213
+  },
+  "logs/output.log": {
+   "sha256": "dbfdfda9e2a69d710e18da09d40c6b9d3e8692ffafcf1cbcd7d117c248cee525",
+   "size": 3159
+  },
+  "results/summary.txt": {
+   "sha256": "965a4ba8c1a46720b7a4a5d382e724d15b3b4b786de402513ccb67f7ebe07e82",
+   "size": 304
+  }
+ },
+ "previous": {
+  "manifest_sha256": "de5b5865606cef77758165b563b2dfe690a76d561d61fd3c728c7357bce42af1",
+  "run_id": "2026-12-12_123205Z_fast-anything-vendor_74b5306"
+ },
+ "run": {
+  "area": "fast-anything-nexus-e2e",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "74b53065bb15ddcf55c11a6f598d85186b3f50f3",
+  "count_unit": "",
+  "date_utc": "2026-12-12T12:39:46Z",
+  "dirty": true,
+  "duration_s": 58.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_123946Z_fast-anything-nexus-e2e_74b5306",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Plan native tools and integrations for NEXUS (NTI-40)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus fast + nexus as fast-anything's agent (task on stdin), MOCK scripted model: plumbing only",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

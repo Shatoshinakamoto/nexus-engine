@@ -104,7 +104,10 @@ pub struct SystemResolver;
 
 impl Resolver for SystemResolver {
     fn resolve(&self, host: &str, port: u16) -> Vec<IpAddr> {
-        (host, port).to_socket_addrs().map(|it| it.map(|a| a.ip()).collect()).unwrap_or_default()
+        (host, port)
+            .to_socket_addrs()
+            .map(|it| it.map(|a| a.ip()).collect())
+            .unwrap_or_default()
     }
 }
 
@@ -146,7 +149,11 @@ pub struct Decision {
 fn valid_host(h: &str) -> bool {
     !h.is_empty()
         && h.len() <= 253
-        && h.split('.').all(|l| !l.is_empty() && l.len() <= 63 && l.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-'))
+        && h.split('.').all(|l| {
+            !l.is_empty()
+                && l.len() <= 63
+                && l.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+        })
 }
 
 impl EgressPolicy {
@@ -156,14 +163,21 @@ impl EgressPolicy {
         if h.parse::<IpAddr>().is_ok() || !valid_host(&h) {
             return false;
         }
-        self.allow_domains.iter().any(|d| match d.strip_prefix("*.") {
-            Some(suffix) => h.ends_with(&format!(".{suffix}")),
-            None => h == *d,
-        })
+        self.allow_domains
+            .iter()
+            .any(|d| match d.strip_prefix("*.") {
+                Some(suffix) => h.ends_with(&format!(".{suffix}")),
+                None => h == *d,
+            })
     }
 
     /// Resolves and checks one destination; returns the single address to connect to.
-    pub fn admit(&self, resolver: &dyn Resolver, host: &str, port: u16) -> std::result::Result<SocketAddr, &'static str> {
+    pub fn admit(
+        &self,
+        resolver: &dyn Resolver,
+        host: &str,
+        port: u16,
+    ) -> std::result::Result<SocketAddr, &'static str> {
         if !self.host_allowed(host) {
             return Err("not_allow_listed");
         }
@@ -176,7 +190,10 @@ impl EgressPolicy {
         // one bad answer refuses the host, so a mixed public/private answer cannot be used
         // for DNS rebinding (CWE-350).
         for ip in &ips {
-            let excepted = self.private_exceptions.iter().any(|(h, a)| *h == host && *a == SocketAddr::new(*ip, port));
+            let excepted = self
+                .private_exceptions
+                .iter()
+                .any(|(h, a)| *h == host && *a == SocketAddr::new(*ip, port));
             if is_forbidden_ip(*ip) && !excepted {
                 return Err("private_ip");
             }
@@ -218,7 +235,12 @@ fn pump(mut a: TcpStream, mut b: TcpStream) {
     let _ = t.join();
 }
 
-fn handle(client: TcpStream, policy: &EgressPolicy, resolver: &dyn Resolver, log: &Mutex<Vec<Decision>>) {
+fn handle(
+    client: TcpStream,
+    policy: &EgressPolicy,
+    resolver: &dyn Resolver,
+    log: &Mutex<Vec<Decision>>,
+) {
     let _ = client.set_read_timeout(Some(Duration::from_secs(30)));
     let mut reader = BufReader::new(match client.try_clone() {
         Ok(c) => c,
@@ -228,7 +250,11 @@ fn handle(client: TcpStream, policy: &EgressPolicy, resolver: &dyn Resolver, log
     // SECURITY: bounded request head (CWE-400).
     loop {
         let mut line = Vec::new();
-        match reader.by_ref().take(MAX_HEAD as u64).read_until(b'\n', &mut line) {
+        match reader
+            .by_ref()
+            .take(MAX_HEAD as u64)
+            .read_until(b'\n', &mut line)
+        {
             Ok(0) | Err(_) => return,
             Ok(_) => {}
         }
@@ -244,15 +270,26 @@ fn handle(client: TcpStream, policy: &EgressPolicy, resolver: &dyn Resolver, log
     let deny = |mut c: &TcpStream, host: String, port: u16, reason: &'static str| {
         if let Ok(mut l) = log.lock() {
             if l.len() < 10_000 {
-                l.push(Decision { host, port, allowed: false, reason });
+                l.push(Decision {
+                    host,
+                    port,
+                    allowed: false,
+                    reason,
+                });
             }
         }
-        let _ = c.write_all(b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+        let _ = c
+            .write_all(b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
     };
     let allow = |host: &str, port: u16| {
         if let Ok(mut l) = log.lock() {
             if l.len() < 10_000 {
-                l.push(Decision { host: host.into(), port, allowed: true, reason: "ok" });
+                l.push(Decision {
+                    host: host.into(),
+                    port,
+                    allowed: true,
+                    reason: "ok",
+                });
             }
         }
     };
@@ -304,7 +341,11 @@ fn handle(client: TcpStream, policy: &EgressPolicy, resolver: &dyn Resolver, log
             let mut out = format!("{method} {path} HTTP/1.1\r\n");
             for l in text.lines().skip(1) {
                 let lower = l.to_ascii_lowercase();
-                if l.is_empty() || lower.starts_with("proxy-") || lower.starts_with("connection:") || lower.starts_with("keep-alive:") {
+                if l.is_empty()
+                    || lower.starts_with("proxy-")
+                    || lower.starts_with("connection:")
+                    || lower.starts_with("keep-alive:")
+                {
                     continue;
                 }
                 out.push_str(l);
@@ -331,8 +372,10 @@ impl EgressProxy {
     /// Starts the proxy on an ephemeral loopback port.
     pub fn start(policy: EgressPolicy, resolver: Arc<dyn Resolver>) -> Result<Self> {
         // SECURITY: loopback only; never reachable from the network (NIST SC-7).
-        let l = TcpListener::bind("127.0.0.1:0").map_err(|_| McpNxError::Io("proxy bind".into()))?;
-        l.set_nonblocking(true).map_err(|_| McpNxError::Io("proxy".into()))?;
+        let l =
+            TcpListener::bind("127.0.0.1:0").map_err(|_| McpNxError::Io("proxy bind".into()))?;
+        l.set_nonblocking(true)
+            .map_err(|_| McpNxError::Io("proxy".into()))?;
         let addr = l.local_addr().map_err(|_| McpNxError::Io("proxy".into()))?;
         let stop = Arc::new(AtomicBool::new(false));
         let log = Arc::new(Mutex::new(Vec::new()));
@@ -348,7 +391,12 @@ impl EgressProxy {
                             continue; // dropped: connection cap (CWE-400)
                         }
                         active.fetch_add(1, Ordering::Relaxed);
-                        let (p, r, lg, a) = (Arc::clone(&policy), Arc::clone(&resolver), Arc::clone(&l2), Arc::clone(&active));
+                        let (p, r, lg, a) = (
+                            Arc::clone(&policy),
+                            Arc::clone(&resolver),
+                            Arc::clone(&l2),
+                            Arc::clone(&active),
+                        );
                         std::thread::spawn(move || {
                             handle(c, &p, r.as_ref(), &lg);
                             a.fetch_sub(1, Ordering::Relaxed);
@@ -358,7 +406,12 @@ impl EgressProxy {
                 }
             }
         });
-        Ok(Self { addr, stop, log, thread: Some(thread) })
+        Ok(Self {
+            addr,
+            stop,
+            log,
+            thread: Some(thread),
+        })
     }
 
     /// Decisions so far.
@@ -396,7 +449,13 @@ struct Cdp {
 }
 
 impl Cdp {
-    fn send(&mut self, session: Option<&str>, method: &str, params: Value, timeout: Duration) -> Result<Value> {
+    fn send(
+        &mut self,
+        session: Option<&str>,
+        method: &str,
+        params: Value,
+        timeout: Duration,
+    ) -> Result<Value> {
         self.next_id += 1;
         let id = self.next_id;
         let mut msg = json!({"id": id, "method": method, "params": params});
@@ -405,12 +464,16 @@ impl Cdp {
         }
         let mut bytes = serde_json::to_vec(&msg).map_err(|_| McpNxError::Invalid("cdp".into()))?;
         bytes.push(0);
-        self.writer.write_all(&bytes).map_err(|_| McpNxError::Io("browser pipe closed".into()))?;
+        self.writer
+            .write_all(&bytes)
+            .map_err(|_| McpNxError::Io("browser pipe closed".into()))?;
         let deadline = std::time::Instant::now() + timeout;
         loop {
             let left = deadline.saturating_duration_since(std::time::Instant::now());
             if left.is_zero() {
-                return Err(McpNxError::Limit(format!("browser command {method} timed out")));
+                return Err(McpNxError::Limit(format!(
+                    "browser command {method} timed out"
+                )));
             }
             match self.rx.recv_timeout(left) {
                 Ok(v) if v.get("id").and_then(Value::as_u64) == Some(id) => {
@@ -424,7 +487,11 @@ impl Cdp {
                         self.events.push(v);
                     }
                 }
-                Err(_) => return Err(McpNxError::Limit(format!("browser command {method} timed out"))),
+                Err(_) => {
+                    return Err(McpNxError::Limit(format!(
+                        "browser command {method} timed out"
+                    )))
+                }
             }
         }
     }
@@ -435,7 +502,10 @@ impl Cdp {
             return true;
         }
         let deadline = std::time::Instant::now() + timeout;
-        while let Ok(v) = self.rx.recv_timeout(deadline.saturating_duration_since(std::time::Instant::now())) {
+        while let Ok(v) = self
+            .rx
+            .recv_timeout(deadline.saturating_duration_since(std::time::Instant::now()))
+        {
             if v["method"] == method {
                 return true;
             }
@@ -478,10 +548,15 @@ fn fresh_profile() -> Result<PathBuf> {
     {
         use std::os::unix::fs::DirBuilderExt;
         // SECURITY: private profile dir (CWE-276); create fails if it already exists.
-        std::fs::DirBuilder::new().mode(0o700).create(&p).map_err(|_| McpNxError::Io("profile dir".into()))?;
+        std::fs::DirBuilder::new()
+            .mode(0o700)
+            .create(&p)
+            .map_err(|_| McpNxError::Io("profile dir".into()))?;
     }
     #[cfg(not(unix))]
-    std::fs::DirBuilder::new().create(&p).map_err(|_| McpNxError::Io("profile dir".into()))?;
+    std::fs::DirBuilder::new()
+        .create(&p)
+        .map_err(|_| McpNxError::Io("profile dir".into()))?;
     Ok(p)
 }
 
@@ -490,11 +565,17 @@ impl BrowserSession {
     ///
     /// # Errors
     /// `Refused` on non-Unix platforms; `Io` when Chromium cannot start.
-    pub fn launch(cfg: BrowserConfig, policy: EgressPolicy, resolver: Arc<dyn Resolver>) -> Result<Self> {
+    pub fn launch(
+        cfg: BrowserConfig,
+        policy: EgressPolicy,
+        resolver: Arc<dyn Resolver>,
+    ) -> Result<Self> {
         #[cfg(not(unix))]
         {
             let _ = (cfg, policy, resolver);
-            Err(McpNxError::Refused("the browser broker needs the Unix DevTools pipe".into()))
+            Err(McpNxError::Refused(
+                "the browser broker needs the Unix DevTools pipe".into(),
+            ))
         }
         #[cfg(unix)]
         {
@@ -513,7 +594,11 @@ impl BrowserSession {
                 let mut r = BufReader::new(reader);
                 loop {
                     let mut buf = Vec::new();
-                    match r.by_ref().take(MAX_CDP_MESSAGE as u64).read_until(0, &mut buf) {
+                    match r
+                        .by_ref()
+                        .take(MAX_CDP_MESSAGE as u64)
+                        .read_until(0, &mut buf)
+                    {
                         Ok(0) | Err(_) => break,
                         Ok(_) => {}
                     }
@@ -528,7 +613,12 @@ impl BrowserSession {
                 }
             });
             let mut me = Self {
-                cdp: Cdp { writer, rx, next_id: 0, events: Vec::new() },
+                cdp: Cdp {
+                    writer,
+                    rx,
+                    next_id: 0,
+                    events: Vec::new(),
+                },
                 cfg,
                 policy,
                 proxy,
@@ -539,11 +629,26 @@ impl BrowserSession {
             };
             let t = me.cfg.timeout;
             // SECURITY: a new browser context = no cookies, storage or cache from anywhere else.
-            let ctx = me.cdp.send(None, "Target.createBrowserContext", json!({"disposeOnDetach": true}), t)?;
+            let ctx = me.cdp.send(
+                None,
+                "Target.createBrowserContext",
+                json!({"disposeOnDetach": true}),
+                t,
+            )?;
             me.context = ctx["browserContextId"].as_str().unwrap_or("").to_string();
-            let tg = me.cdp.send(None, "Target.createTarget", json!({"url": "about:blank", "browserContextId": me.context}), t)?;
+            let tg = me.cdp.send(
+                None,
+                "Target.createTarget",
+                json!({"url": "about:blank", "browserContextId": me.context}),
+                t,
+            )?;
             let target = tg["targetId"].as_str().unwrap_or("").to_string();
-            let at = me.cdp.send(None, "Target.attachToTarget", json!({"targetId": target, "flatten": true}), t)?;
+            let at = me.cdp.send(
+                None,
+                "Target.attachToTarget",
+                json!({"targetId": target, "flatten": true}),
+                t,
+            )?;
             me.session = at["sessionId"].as_str().unwrap_or("").to_string();
             let s = me.session.clone();
             me.cdp.send(Some(&s), "Page.enable", json!({}), t)?;
@@ -562,7 +667,10 @@ impl BrowserSession {
     pub fn navigate(&mut self, url: &str) -> Result<()> {
         let rest = url
             .strip_prefix("https://")
-            .or_else(|| url.strip_prefix("http://").filter(|_| self.policy.allow_plain_http))
+            .or_else(|| {
+                url.strip_prefix("http://")
+                    .filter(|_| self.policy.allow_plain_http)
+            })
             .ok_or_else(|| McpNxError::Refused("scheme not allowed".into()))?;
         let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
         let host = authority.rsplit_once(':').map_or(authority, |(h, _)| h);
@@ -571,7 +679,9 @@ impl BrowserSession {
         }
         let r = self.page("Page.navigate", json!({"url": url}))?;
         if r.get("errorText").is_some() {
-            return Err(McpNxError::Refused("navigation failed (blocked or unreachable)".into()));
+            return Err(McpNxError::Refused(
+                "navigation failed (blocked or unreachable)".into(),
+            ));
         }
         let t = self.cfg.timeout;
         if !self.cdp.wait_event("Page.loadEventFired", t) {
@@ -581,7 +691,10 @@ impl BrowserSession {
     }
 
     fn eval(&mut self, expr: &str) -> Result<Value> {
-        let r = self.page("Runtime.evaluate", json!({"expression": expr, "returnByValue": true, "awaitPromise": true}))?;
+        let r = self.page(
+            "Runtime.evaluate",
+            json!({"expression": expr, "returnByValue": true, "awaitPromise": true}),
+        )?;
         if r.get("exceptionDetails").is_some() {
             return Err(McpNxError::Invalid("page script failed".into()));
         }
@@ -591,20 +704,23 @@ impl BrowserSession {
     /// Text content of the first element matching `selector` (None when absent).
     pub fn text(&mut self, selector: &str) -> Result<Option<String>> {
         // SECURITY: the selector enters the script as a JSON string literal (CWE-94).
-        let sel = serde_json::to_string(selector).map_err(|_| McpNxError::Invalid("selector".into()))?;
+        let sel =
+            serde_json::to_string(selector).map_err(|_| McpNxError::Invalid("selector".into()))?;
         let v = self.eval(&format!("(() => {{ const e = document.querySelector({sel}); return e ? e.textContent : null; }})()"))?;
         Ok(v.as_str().map(|s| s.chars().take(MAX_DOM_CHARS).collect()))
     }
 
     /// Clicks the first element matching `selector`; false when absent.
     pub fn click(&mut self, selector: &str) -> Result<bool> {
-        let sel = serde_json::to_string(selector).map_err(|_| McpNxError::Invalid("selector".into()))?;
+        let sel =
+            serde_json::to_string(selector).map_err(|_| McpNxError::Invalid("selector".into()))?;
         Ok(self.eval(&format!("(() => {{ const e = document.querySelector({sel}); if (!e) return false; e.click(); return true; }})()"))? == json!(true))
     }
 
     /// Sets the value of an input matching `selector` and fires `input`; false when absent.
     pub fn type_text(&mut self, selector: &str, text: &str) -> Result<bool> {
-        let sel = serde_json::to_string(selector).map_err(|_| McpNxError::Invalid("selector".into()))?;
+        let sel =
+            serde_json::to_string(selector).map_err(|_| McpNxError::Invalid("selector".into()))?;
         let val = serde_json::to_string(text).map_err(|_| McpNxError::Invalid("text".into()))?;
         Ok(self.eval(&format!(
             "(() => {{ const e = document.querySelector({sel}); if (!e) return false; e.value = {val}; e.dispatchEvent(new Event('input', {{bubbles: true}})); return true; }})()"
@@ -614,7 +730,11 @@ impl BrowserSession {
     /// Serialized DOM (capped).
     pub fn dom(&mut self) -> Result<String> {
         let v = self.eval("document.documentElement.outerHTML")?;
-        Ok(v.as_str().unwrap_or("").chars().take(MAX_DOM_CHARS).collect())
+        Ok(v.as_str()
+            .unwrap_or("")
+            .chars()
+            .take(MAX_DOM_CHARS)
+            .collect())
     }
 
     /// PNG screenshot, base64 (as Chromium returns it).
@@ -627,10 +747,24 @@ impl BrowserSession {
     pub fn cookies(&mut self) -> Result<Vec<(String, String)>> {
         let t = self.cfg.timeout;
         let ctx = self.context.clone();
-        let r = self.cdp.send(None, "Storage.getCookies", json!({"browserContextId": ctx}), t)?;
+        let r = self.cdp.send(
+            None,
+            "Storage.getCookies",
+            json!({"browserContextId": ctx}),
+            t,
+        )?;
         Ok(r["cookies"]
             .as_array()
-            .map(|a| a.iter().map(|c| (c["name"].as_str().unwrap_or("").to_string(), c["domain"].as_str().unwrap_or("").to_string())).collect())
+            .map(|a| {
+                a.iter()
+                    .map(|c| {
+                        (
+                            c["name"].as_str().unwrap_or("").to_string(),
+                            c["domain"].as_str().unwrap_or("").to_string(),
+                        )
+                    })
+                    .collect()
+            })
             .unwrap_or_default())
     }
 
@@ -652,7 +786,12 @@ impl BrowserSession {
     fn shutdown(&mut self) {
         if !self.context.is_empty() {
             let ctx = std::mem::take(&mut self.context);
-            let _ = self.cdp.send(None, "Target.disposeBrowserContext", json!({"browserContextId": ctx}), Duration::from_secs(2));
+            let _ = self.cdp.send(
+                None,
+                "Target.disposeBrowserContext",
+                json!({"browserContextId": ctx}),
+                Duration::from_secs(2),
+            );
         }
         if let Some(mut c) = self.child.take() {
             c.kill_tree();
@@ -669,13 +808,19 @@ impl Drop for BrowserSession {
 }
 
 #[cfg(unix)]
-fn spawn_chromium(cfg: &BrowserConfig, profile: &Path, proxy: SocketAddr) -> Result<(super::proc::ToolChild, std::fs::File, std::fs::File)> {
+fn spawn_chromium(
+    cfg: &BrowserConfig,
+    profile: &Path,
+    proxy: SocketAddr,
+) -> Result<(super::proc::ToolChild, std::fs::File, std::fs::File)> {
     use std::os::fd::{FromRawFd, RawFd};
     use std::os::unix::process::CommandExt;
     let mut to_child: [RawFd; 2] = [0; 2];
     let mut from_child: [RawFd; 2] = [0; 2];
     // SAFETY: pipe(2) writes two fds into the arrays; we check the return value.
-    if unsafe { libc::pipe(to_child.as_mut_ptr()) } != 0 || unsafe { libc::pipe(from_child.as_mut_ptr()) } != 0 {
+    if unsafe { libc::pipe(to_child.as_mut_ptr()) } != 0
+        || unsafe { libc::pipe(from_child.as_mut_ptr()) } != 0
+    {
         return Err(McpNxError::Io("pipe".into()));
     }
     // Move every pipe end to fd >= 10 with FD_CLOEXEC: no other child inherits them, and

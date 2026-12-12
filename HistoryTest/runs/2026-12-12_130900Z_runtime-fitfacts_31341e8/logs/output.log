@@ -1,0 +1,20 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 56.05s
+     Running unittests src/lib.rs (target/debug/deps/nexus_runtime-a4e3e2eae5d271cc)
+
+running 2 tests
+test fit_facts::tests::verdict_bands ... ok
+test fit_facts::tests::non_gguf_is_refused_without_path_leak ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 1217 filtered out; finished in 0.00s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
+     Running tests/rtm2_fit_facts_formats.rs (target/debug/deps/rtm2_fit_facts_formats-a002da3ecdbf9a65)
+
+running 3 tests
+test unreadable_files_are_refused_with_the_base_name_only ... ok
+test nexus_file_facts_equal_its_manifest_and_the_gguf_source ... ok
+test safetensors_resident_bytes_equal_the_direct_loader ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+

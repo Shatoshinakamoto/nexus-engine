@@ -29,7 +29,7 @@ python3 -I scripts/p2p-runtime-parity-gate.py
 ### `nexus-ollama compile-nxm` (`UNX-CON-13`)
 
 ```bash
-nexus-ollama compile-nxm <SOURCE> --output <MODEL.nxm> [--policy <POLICY>] [--group-size <N>] [--max-bytes <BYTES>]
+nexus-ollama compile-nxm <SOURCE> --output <MODEL.nxm> [--policy <POLICY>] [--group-size <N>] [--max-bytes <BYTES>] [--fit-card <CARD.json>]
 ```
 
 | Flag | Default | Description |
@@ -39,6 +39,7 @@ nexus-ollama compile-nxm <SOURCE> --output <MODEL.nxm> [--policy <POLICY>] [--gr
 | `--policy <POLICY>` | `ternary-hybrid` | Quantization policy (`ternary-hybrid`, `ternary-all`, `q8_0`, `q4_0`). |
 | `--group-size <N>` | `128` | Column group size for 1.58-bit grouped ternary Absmean scaling. |
 | `--max-bytes <BYTES>` | `67108864` (`64 MiB`) | Maximum output container size budget enforced before completion (`CWE-400`). |
+| `--fit-card <PATH>` | none | RTM-4: a `nexus-fit --card model` JSON file to embed in SEG 0 as `fit_card`. Refused if larger than 64 KiB or not a `nexus-fit-card-v1` object (`CWE-20`, `CWE-400`); signature checked by readers, not here. See [fit cards](../files/fit-cards.md). |
 
 ### `nexus-ollama composite-verify` (`UNX-P2`)
 

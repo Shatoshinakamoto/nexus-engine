@@ -1,0 +1,11 @@
+id: 2026-12-12_124743Z_runtime-rtm6_bc2acae
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 7
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 52.0
+commit: bc2acaecc5c4d551538834706ff942946a2e8fdb
+machine: cloud

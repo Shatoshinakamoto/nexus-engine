@@ -1,0 +1,15 @@
+pid=9848 start=2026-12-09T02:28:54.7492121-05:00
+end=2026-12-09T02:43:41.9467230-05:00 wall_s=887.2 exit=0 killed=
+peak_ws_gb=74.50 peak_private_gb=1.86 peak_commit_gb=41.62 ram_gb=95.9
+first_stdout_s=814.5470213
+events:
+688s stderr 0->194 bytes
+815s stdout 0->4 bytes
+823s stdout 4->12 bytes
+832s stdout 12->15 bytes
+843s stdout 15->22 bytes
+851s stdout 22->25 bytes
+859s stdout 25->31 bytes
+867s stdout 31->32 bytes
+877s stdout 32->33 bytes
+877s stderr 194->485 bytes

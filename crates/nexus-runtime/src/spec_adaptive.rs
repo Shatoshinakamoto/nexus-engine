@@ -24,6 +24,10 @@ use std::time::Instant;
 
 /// Widest verification pass the cost table tracks (draft length 63 plus the sampled token).
 pub const MAX_WIDTH: usize = 64;
+/// Measured pass time in ms per width (index = width; 0 = not measured). RTM-6 (2026-12-12): the engine keeps one
+/// table per loaded model, so a new session starts from the widths earlier sessions measured instead of the prior.
+pub type CostTable = [f64; MAX_WIDTH + 1];
+
 /// Weight of a new observation in the decayed estimates.
 const DECAY: f64 = 0.25;
 /// Prior relative cost per extra token in a pass, used until widths are measured.
@@ -67,6 +71,32 @@ impl DraftTuner {
             prop: 2.0,
             cost: [0.0; MAX_WIDTH + 1],
             in_flight: None,
+        }
+    }
+
+    /// New tuner seeded with a model's shared cost table (RTM-6). Only finite, positive, bounded entries are taken
+    /// (SECURITY: CWE-20, a corrupt entry falls back to the prior); acceptance starts at the weak prior.
+    pub fn with_costs(table: &CostTable) -> Self {
+        let mut t = Self::new();
+        for (w, &ms) in table.iter().enumerate().skip(1) {
+            if ms.is_finite() && ms > 0.0 && ms < 600_000.0 {
+                t.cost[w] = ms;
+            }
+        }
+        t
+    }
+
+    /// This session's measured cost table (0 = width not measured).
+    pub fn costs(&self) -> CostTable {
+        self.cost
+    }
+
+    /// Copies this session's measured widths into a model's shared table (latest measurement wins per width).
+    pub fn publish(&self, shared: &mut CostTable) {
+        for (w, &ms) in self.cost.iter().enumerate().skip(1) {
+            if ms > 0.0 {
+                shared[w] = ms;
+            }
         }
     }
 
@@ -153,6 +183,30 @@ impl DraftTuner {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_seeded_tuner_starts_from_measured_costs_and_publishes_back() {
+        let mut shared: CostTable = [0.0; MAX_WIDTH + 1];
+        let mut a = DraftTuner::new();
+        for w in 1..=9 {
+            a.set_cost(w, 10.0 * w as f64);
+        }
+        a.publish(&mut shared);
+        assert_eq!(shared[5], 50.0);
+        let b = DraftTuner::with_costs(&shared);
+        // Costly widths are known from the first round: with acceptance at the prior, no drafts pay off.
+        assert_eq!(b.cost(5), 50.0);
+        assert_eq!(b.choose(8), DraftTuner { acc: 1.0, prop: 2.0, cost: shared, in_flight: None }.choose(8));
+        let unseeded = DraftTuner::new();
+        assert_ne!(unseeded.cost(5), 50.0);
+        // SECURITY: corrupt entries are ignored, not trusted.
+        let mut bad: CostTable = [0.0; MAX_WIDTH + 1];
+        bad[2] = f64::NAN;
+        bad[3] = -1.0;
+        bad[4] = f64::INFINITY;
+        let c = DraftTuner::with_costs(&bad);
+        assert!(c.costs().iter().all(|&x| x == 0.0));
+    }
 
     #[test]
     fn expected_tokens_formula() {

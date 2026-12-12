@@ -36,6 +36,22 @@ FID_RE = re.compile(r"\bF-(\d{2})\b")
 LEDGER_ROW_RE = re.compile(r"^\s*\|\s*F-(\d{2})\s*\|", re.MULTILINE)
 
 
+def optional(rel: pathlib.Path) -> bool:
+    """True for Markdown files the roadmap MAY link but need not (2026-12-12).
+
+    - `third_party/<project>/...`: vendored upstream projects (e.g. the fast-anything fork kept
+      byte-identical to its upstream, NTI-19, pinned by a SHA-256 manifest). They are other
+      projects' documents; editing them to add links would break the byte-identical check.
+      `third_party/README.md` itself (NEXUS's own index of vendored code) is still required.
+    - any `tests/fixtures/...` file: test input data (e.g. the NTI-45 converter ground truth),
+      not a plan. A fixture folder's README may still be linked from the roadmap.
+    """
+    parts = rel.parts
+    if len(parts) >= 3 and parts[0] == "third_party":
+        return True
+    return any(parts[i] == "tests" and parts[i + 1] == "fixtures" for i in range(len(parts) - 1))
+
+
 def corpus(root: pathlib.Path) -> set[pathlib.Path]:
     """Every Markdown file in the repository that the roadmap must link, as repo-relative paths.
 
@@ -43,6 +59,11 @@ def corpus(root: pathlib.Path) -> set[pathlib.Path]:
     document corpus: they are throwaway checkouts of the same documents, so counting them
     would make the check fail with 9,000+ identical "not linked" findings that never go away.
     They are excluded from the corpus and from the linked set alike.
+
+    Also excluded (2026-12-12): files under `third_party/<project>/` (vendored upstream
+    projects, kept byte-identical to upstream) and under any `tests/fixtures/` folder (test
+    input data); see `optional`. They may still be linked. Both exclusions are narrow:
+    `third_party/README.md`, `docs/third_party.md` or `docs/tests/fixtures.md` stay in the corpus.
     """
     found: set[pathlib.Path] = set()
     for p in root.rglob("*.md"):
@@ -54,6 +75,9 @@ def corpus(root: pathlib.Path) -> set[pathlib.Path]:
             continue
         # `HistoryTest/` at any depth is the excluded historical corpus.
         if any(part == "HistoryTest" for part in rel.parts):
+            continue
+        # Vendored upstream copies and test fixtures need no link (see `optional`).
+        if optional(rel):
             continue
         if rel == INDEX:
             continue
@@ -94,7 +118,7 @@ def run_checks(root: pathlib.Path) -> list[str]:
     missing = sorted(have - linked)
     for rel in missing:
         findings.append(f"FIND: not linked from the roadmap: {rel.as_posix()}")
-    extra = sorted(p for p in linked - have if p.suffix == ".md")
+    extra = sorted(p for p in linked - have if p.suffix == ".md" and not optional(p))
     for rel in extra:
         findings.append(f"FIND: roadmap links a Markdown file that is excluded from the corpus: {rel.as_posix()}")
 

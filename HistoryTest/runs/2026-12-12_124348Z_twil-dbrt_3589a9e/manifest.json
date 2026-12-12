@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f598dfc62f138415286adb510370d5fc95f13f78d2a3eeb2960df39959051aa4",
+   "size": 2123
+  },
+  "command.txt": {
+   "sha256": "33a84875708e58f21a5f84808ab54444cea7a01eae5776609d98f67711dfbfaf",
+   "size": 92
+  },
+  "environment.md": {
+   "sha256": "8121fb5b11ad4169baff45adb2d51621e9c9883c00a0322e190eb7ff6d464fe4",
+   "size": 120
+  },
+  "logs/parity.log": {
+   "sha256": "03c32154aecd9113baa88e380b8d966996c55a9c8ec1a93b259416165e9a2536",
+   "size": 520
+  },
+  "results/summary.txt": {
+   "sha256": "3cfd73c33ad18c99af471251bdbf128dadc15f006d0a604499a2d727a455f937",
+   "size": 232
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a42e52be8acf6d673536a82a873d2269fee312a7c965a745d73ac9c058655ec9",
+  "run_id": "2026-12-12_124334Z_lcb_3589a9e"
+ },
+ "run": {
+  "area": "twil-dbrt",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-12T12:43:48Z",
+  "commit": "3589a9e9",
+  "count_unit": "",
+  "date_utc": "2026-12-12T12:43:48Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "c431b39e",
+  "id": "2026-12-12_124348Z_twil-dbrt_3589a9e",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "thread: Design the new database LLM architecture (TWL-3)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TwIL-8B: GGUF-direct vs .dbrt full-vocabulary logits are bit-identical (24 positions)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

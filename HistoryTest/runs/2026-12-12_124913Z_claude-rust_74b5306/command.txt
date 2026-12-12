@@ -1,0 +1,2 @@
+# run in repository folder `claude-rust`, as an argument list (no shell)
+sh -c rc=0; cargo test -p claude-rust-core --lib 2>&1 | tail -15 || rc=1; cargo clippy -p claude-rust-core --bin nexus --lib 2>&1 | grep -E "agent_fast|bin/nexus.rs|^warning: .*generated|^error" | head -30; exit $rc

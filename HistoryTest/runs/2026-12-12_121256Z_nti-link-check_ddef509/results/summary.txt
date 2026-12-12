@@ -1,0 +1,11 @@
+id: 2026-12-12_121256Z_nti-link-check_ddef509
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 5.3
+commit: ddef5092c28ce77b3bbd335dca93e2763644005d
+machine: cloud

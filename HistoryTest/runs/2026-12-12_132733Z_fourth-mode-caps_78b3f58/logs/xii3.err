@@ -1,0 +1,4 @@
+CAP-470 64x48 patch 16 dim 16: 329.38 ms on AMD Radeon RX 7900 XT (Vulkan)
+CAP-470 128x64 patch 8 dim 32: 24.11 ms on AMD Radeon RX 7900 XT (Vulkan)
+CAP-470 256x256 patch 16 dim 64: 317.61 ms on AMD Radeon RX 7900 XT (Vulkan)
+CAP-470 1024x512 patch 16 dim 64: 2494.65 ms on AMD Radeon RX 7900 XT (Vulkan)

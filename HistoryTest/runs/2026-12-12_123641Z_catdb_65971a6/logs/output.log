@@ -1,0 +1,86 @@
+{
+  "already_imported": 0,
+  "failures_recorded": 201,
+  "runs_seen": 1976,
+  "skipped": 103,
+  "verified_by_pass": 110
+}
+== qwen2.5-coder-1.5b-instruct-q8_0
+{
+  "failed": 0,
+  "rejected": [
+    [
+      "055027f97794264c00b1e4fa11c5eb30",
+      "ungrounded"
+    ],
+    [
+      "917df0cb6ba365a48c09b6293ba0042e",
+      "ungrounded"
+    ],
+    [
+      "46a16237962c4c9ca224c0d42845b095",
+      "ungrounded"
+    ]
+  ],
+  "remaining": 62,
+  "summarized": 9
+}
+elapsed 161 s
+== side-by-side (qwen2.5-coder-1.5b-instruct-q8_0)
+-- 7101e738
+EXTRACTIVE: Lesson 7101e738 for tool test:runtime-voice-cascade-unit (verified). Error shape: unit tests in runtime-voice-cascade-unit failed on cloud. Seen 1 time(s) from 2026-12-07 to 2026-12-07. Example: unit tests in runtime-voice-cascade-unit failed on cloud. While: run 2026-12-07_221005Z_runtime-voice-cascade-unit_a8cfb94: UNX-RUN-07 cascade executor + API surface unit tests | The command ended with exit code 101. | Not analysed in this record; see the logs.. Fix (test, confidence 0.65, verified 1 tim
+MODEL: The runtime-voice-cascade-unit tool failed on cloud with an exit code of 101. The fix was to rerun the tests in the same run as the original failure, which passed again.
+
+-- 1989a869
+EXTRACTIVE: Lesson 1989a869 for tool test:fourth-mode-swarm-sweeps (verified). Error shape: unit tests in fourth-mode-swarm-sweeps failed on cloud. Seen 1 time(s) from 2026-12-07 to 2026-12-07. Example: unit tests in fourth-mode-swarm-sweeps failed on cloud. While: run 2026-12-07_221127Z_fourth-mode-swarm-sweeps_4fd803b: Fourth mode Domains I-II + sweep routes + grid rows: 65 contract tests (evidence run) | The command ended with exit code 101. | Not analysed in…. Fix (test, confidence 0.65, verified 1 time
+MODEL: The error in the fourth-mode-swarm-sweeps tool test was unit tests failing on the cloud. This occurred on December 7, 2026, and was seen once. The error was fixed by passing again in a different run on December 7, 2026, with commit 3b7fbf2.
+
+-- 68e15080
+EXTRACTIVE: Lesson 68e15080 for tool test:fourth-mode-caps (verified). Error shape: unit tests in fourth-mode-caps failed on cloud. Seen 15 time(s) from 2026-12-07 to 2026-12-08; came back 8 time(s) after a fix. Example: unit tests in fourth-mode-caps failed on cloud. While: run 2026-12-08_063036Z_fourth-mode-caps_8d617c4: FM-V evidence: all 39 TEST_FILES incl. IX-X deep grids CAP-9861..11860 | The command ended with exit code 1. | Not analysed in this record; see the log…. Fix (test, confidence 0.67, verif
+MODEL: The fourth-mode-caps tool failed unit tests on cloud, which were seen 15 times from 2026-12-07 to 2026-12-08. The tool returned 8 times after a fix. The fix was to pass again in a new run, which was verified 9 times.
+
+-- ab3ed2e3
+EXTRACTIVE: Lesson ab3ed2e3 for tool test:develop-native-clickthrough (verified). Error shape: e#e tests in develop-native-clickthrough failed on cloud. Seen 6 time(s) from 2026-12-07 to 2026-12-08; came back 1 time(s) after a fix. Example: e2e tests in develop-native-clickthrough failed on cloud. While: run 2026-12-08_074806Z_develop-native-clickthrough_e8d6004: G-20 Import from the P2P-AI IDE on the Develop project page, run 1 |  | harness xpath matched the app Settings button (fixed: scoped to the …. Fix
+MODEL: The lesson ab3ed2e3 for tool test:develop-native-clickthrough (verified) failed 6 times on cloud between 2026-12-07 and 2026-12-08. The error shape was e#e. The tests failed on the Develop project page, and the fix was to run the G-20 Import from the P2P-AI IDE on the Develop project page. The fix was verified twice.
+
+-- bd07affd
+EXTRACTIVE: Lesson bd07affd for tool test:qa03-conformance (verified). Error shape: integration tests in qa#-conformance failed on cloud. Seen 1 time(s) from 2026-12-07 to 2026-12-07. Example: integration tests in qa03-conformance failed on cloud. While: run 2026-12-07_222731Z_qa03-conformance_a8cfb94: UNX-QA-03 conformance suites with real models (live reasoning/code/FIM checks added) | The command ended with exit code 1. | Not analysed in this recor…. Fix (test, confidence 0.65, verified 1 time(s)): passe
+MODEL: The integration tests in qa#-conformance failed on cloud. The command ended with exit code 1. The fix was to run the tests again in a different run, which passed.
+
+-- fe5d1305
+EXTRACTIVE: Lesson fe5d1305 for tool test:docs-tests (verified). Error shape: scan tests in docs-tests failed on cloud. Seen 1 time(s) from 2026-12-07 to 2026-12-07. Example: scan tests in docs-tests failed on cloud. While: run 2026-12-07_223937Z_docs-tests_37dc0fb: Docs tests incl. T2-F20-03 secret scan | The command ended with exit code 1. | Not analysed in this record; see the logs.. Fix (test, confidence 0.65, verified 1 time(s)): passed again in run 2026-12-07_224219Z_docs-tests_37dc0fb (commit 37dc0fb
+MODEL: The lesson fe5d1305 for tool test:docs-tests (verified) failed to scan tests in docs-tests on cloud. It was seen once on December 7, 2026. The command ended with an exit code of 1. The fix was to pass the tests again in a new run on December 7, 2026, with commit 37dc0fbe860e.
+
+== qwen2.5-0.5b-instruct-q8_0
+{
+  "failed": 0,
+  "rejected": [],
+  "remaining": 62,
+  "summarized": 12
+}
+elapsed 70 s
+== side-by-side (qwen2.5-0.5b-instruct-q8_0)
+-- 7101e738
+EXTRACTIVE: Lesson 7101e738 for tool test:runtime-voice-cascade-unit (verified). Error shape: unit tests in runtime-voice-cascade-unit failed on cloud. Seen 1 time(s) from 2026-12-07 to 2026-12-07. Example: unit tests in runtime-voice-cascade-unit failed on cloud. While: run 2026-12-07_221005Z_runtime-voice-cascade-unit_a8cfb94: UNX-RUN-07 cascade executor + API surface unit tests | The command ended with exit code 101. | Not analysed in this record; see the logs.. Fix (test, confidence 0.65, verified 1 tim
+MODEL: The runtime-voice-cascade-unit test failed on cloud. It was seen 1 time(s) from 2026-12-07 to 2026-12-07. The test was run 2026-12-07_221005Z. The test was rerun to pass again.
+
+-- 1989a869
+EXTRACTIVE: Lesson 1989a869 for tool test:fourth-mode-swarm-sweeps (verified). Error shape: unit tests in fourth-mode-swarm-sweeps failed on cloud. Seen 1 time(s) from 2026-12-07 to 2026-12-07. Example: unit tests in fourth-mode-swarm-sweeps failed on cloud. While: run 2026-12-07_221127Z_fourth-mode-swarm-sweeps_4fd803b: Fourth mode Domains I-II + sweep routes + grid rows: 65 contract tests (evidence run) | The command ended with exit code 101. | Not analysed in…. Fix (test, confidence 0.65, verified 1 time
+MODEL: Lesson 1989a869 for tool test:fourth-mode-swarm-sweeps (verified). Error shape: unit tests in fourth-mode-swarm-sweeps failed on cloud. Seen 1 time(s) from 2026-12-07 to 2026-12-07. Example: unit tests in fourth-mode-swarm-sweeps failed on cloud. While: run 2026-12-07_221127Z_fourth-mode-swarm-sweeps_4fd803b: Fourth mode Domains I-II + sweep routes + grid rows: 65 contract tests (evidence run) | The command ended with exit code 101. | Not analysed in…. Fix (test, confidence 0.65, verified 1 time(s)): passed again in run 2026-12-07_
+
+-- 68e15080
+EXTRACTIVE: Lesson 68e15080 for tool test:fourth-mode-caps (verified). Error shape: unit tests in fourth-mode-caps failed on cloud. Seen 15 time(s) from 2026-12-07 to 2026-12-08; came back 8 time(s) after a fix. Example: unit tests in fourth-mode-caps failed on cloud. While: run 2026-12-08_063036Z_fourth-mode-caps_8d617c4: FM-V evidence: all 39 TEST_FILES incl. IX-X deep grids CAP-9861..11860 | The command ended with exit code 1. | Not analysed in this record; see the log…. Fix (test, confidence 0.67, verif
+MODEL: The fourth-mode-caps test failed 15 times from December 7 to December 8, 2026. A fix was applied, and the test passed again on December 8, 2026, with a confidence of 0.67.
+
+-- ab3ed2e3
+EXTRACTIVE: Lesson ab3ed2e3 for tool test:develop-native-clickthrough (verified). Error shape: e#e tests in develop-native-clickthrough failed on cloud. Seen 6 time(s) from 2026-12-07 to 2026-12-08; came back 1 time(s) after a fix. Example: e2e tests in develop-native-clickthrough failed on cloud. While: run 2026-12-08_074806Z_develop-native-clickthrough_e8d6004: G-20 Import from the P2P-AI IDE on the Develop project page, run 1 |  | harness xpath matched the app Settings button (fixed: scoped to the …. Fix
+MODEL: The tool test for developing native click-through failed on cloud. It was seen 6 times from December 7 to December 8, and came back 1 time after a fix. The error was caused by a test in develop-native-clickthrough that failed on cloud. The fix was passed again in run 2026-12-08_074806Z_develop-native-clickthrough_e8d6004-2.
+
+-- bd07affd
+EXTRACTIVE: Lesson bd07affd for tool test:qa03-conformance (verified). Error shape: integration tests in qa#-conformance failed on cloud. Seen 1 time(s) from 2026-12-07 to 2026-12-07. Example: integration tests in qa03-conformance failed on cloud. While: run 2026-12-07_222731Z_qa03-conformance_a8cfb94: UNX-QA-03 conformance suites with real models (live reasoning/code/FIM checks added) | The command ended with exit code 1. | Not analysed in this recor…. Fix (test, confidence 0.65, verified 1 time(s)): passe
+MODEL: The integration tests in qa#-conformance failed on cloud. The command ended with exit code 1. The fix (test, confidence 0.65, verified 1 time(s)): passed again in run 2026-12-07_234237Z_qa03-conformance_b435a91 (commit b435a9169f9c).
+
+-- fe5d1305
+EXTRACTIVE: Lesson fe5d1305 for tool test:docs-tests (verified). Error shape: scan tests in docs-tests failed on cloud. Seen 1 time(s) from 2026-12-07 to 2026-12-07. Example: scan tests in docs-tests failed on cloud. While: run 2026-12-07_223937Z_docs-tests_37dc0fb: Docs tests incl. T2-F20-03 secret scan | The command ended with exit code 1. | Not analysed in this record; see the logs.. Fix (test, confidence 0.65, verified 1 time(s)): passed again in run 2026-12-07_224219Z_docs-tests_37dc0fb (commit 37dc0fb
+MODEL: The scan tests in docs-tests failed on cloud, seen 1 time(s) from 2026-12-07 to 2026-12-07. The command ended with exit code 1. The fix (test, confidence 0.65, verified 1 time(s)): passed again in run 2026-12-07_224219Z_docs-tests_37dc0fb (commit 37dc0fbe860e): Docs tests incl. T2-F20-03 secret scan (after fixes).
+

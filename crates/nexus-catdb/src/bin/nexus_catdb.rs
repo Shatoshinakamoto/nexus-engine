@@ -156,6 +156,9 @@ enum Cmd {
         /// Let agents record failures, fixes and verifications.
         #[arg(long)]
         allow_write: bool,
+        /// Include similar-lesson hints in lesson_lookup (off: measured precision 0.06 on real errors, LRN-PC-2).
+        #[arg(long)]
+        similar_hints: bool,
     },
     /// Bind the database to a model name (its chats get this context), or clear with --clear.
     Bind {
@@ -226,6 +229,21 @@ enum LessonCmd {
         days: i64,
         #[arg(long, default_value_t = 10)]
         top: usize,
+    },
+    /// Ask a LOCAL model (OpenAI-compatible, loopback only) to rewrite verified lessons' summaries in plain words;
+    /// answers that add commands, versions or paths the lesson does not have are refused (LRN-7).
+    Summarize {
+        /// e.g. http://127.0.0.1:11436 (NEXUS runtime), http://127.0.0.1:8080 (llama.cpp server).
+        #[arg(long)]
+        endpoint: String,
+        /// Model name as the endpoint knows it.
+        #[arg(long)]
+        model: String,
+        #[arg(long, default_value_t = 20)]
+        limit: usize,
+        /// Seconds per model call (5..600).
+        #[arg(long, default_value_t = 120)]
+        timeout: u64,
     },
     /// Candidate fixes of a lesson with their success/failure record, best first (LRN-5).
     Fixes { signature: String },
@@ -464,6 +482,20 @@ fn run(cli: Cli) -> Result<serde_json::Value, CatDbError> {
                     db.lessons_digest(now_secs() - days.clamp(0, 3650) * 86_400, top)?,
                 )),
                 LessonCmd::Stats => enc(serde_json::to_value(db.lessons_stats()?)),
+                LessonCmd::Summarize {
+                    endpoint,
+                    model,
+                    limit,
+                    timeout,
+                } => {
+                    let m =
+                        nexus_catdb::model_summary::LoopbackChat::new(&endpoint, &model, timeout)?;
+                    enc(serde_json::to_value(db.lessons_model_summarize(
+                        &m,
+                        limit,
+                        now_secs(),
+                    )?))
+                }
                 LessonCmd::Fixes { signature } => {
                     enc(serde_json::to_value(db.lesson_fixes(&signature)?))
                 }
@@ -525,9 +557,13 @@ fn run(cli: Cli) -> Result<serde_json::Value, CatDbError> {
                 &nexus_catdb::lessons::LessonLimits::default(),
             )?))
         }
-        Cmd::Mcp { allow_write } => {
+        Cmd::Mcp {
+            allow_write,
+            similar_hints,
+        } => {
             let o = nexus_catdb::mcp::McpOptions {
                 allow_write,
+                similar_hints,
                 ..Default::default()
             };
             serve_mcp(&mut db, &o)?;

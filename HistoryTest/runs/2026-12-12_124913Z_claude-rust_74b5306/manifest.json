@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "51b7091d55fc68557389cf058db1891e414a42fbb0f345a474477529e1ddecbd",
+   "size": 1689
+  },
+  "command.txt": {
+   "sha256": "7fbeb9520a0fa88fb42553983c1e1f6d066c78f5863ab9dc2c9d3347dc6faee8",
+   "size": 289
+  },
+  "environment.md": {
+   "sha256": "1bd56d980687b0ad1b4b180104bfdb8f938288601cc6dabeded3ebf367e616b7",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "9266286cb2625684a969a948218ed58aeb3870520fe62e484827465798fda834",
+   "size": 1145
+  },
+  "results/summary.txt": {
+   "sha256": "5a4b9cb184f26150c28fd531d2500cfab74f0cd57ebd6dae34bb10adee0d5dcd",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cffb0583b9857450185eea00e42a6d836575cc689414336ab1b2d7ab026d2c21",
+  "run_id": "2026-12-12_124342Z_fast-anything-vendor_74b5306"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "74b53065bb15ddcf55c11a6f598d85186b3f50f3",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T12:49:13Z",
+  "dirty": true,
+  "duration_s": 62.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_124913Z_claude-rust_74b5306",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 371,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Plan native tools and integrations for NEXUS (NTI-40)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-rust-core lib tests + clippy after adding agent_fast (nexus fast, stdin task)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

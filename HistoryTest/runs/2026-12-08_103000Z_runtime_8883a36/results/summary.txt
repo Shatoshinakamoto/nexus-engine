@@ -1,0 +1,11 @@
+id: 2026-12-08_103000Z_runtime_8883a36
+verdict: partial
+verdict_reason: not recorded
+passed: 3997
+failed: 30
+skipped: 15
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 8883a36293d00556e877597638d8ade49f95d8cf
+machine: pc

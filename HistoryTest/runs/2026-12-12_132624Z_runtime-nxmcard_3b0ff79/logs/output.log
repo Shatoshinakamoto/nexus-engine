@@ -1,0 +1,38 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.98s
+     Running tests/fit_route_http.rs (target/debug/deps/fit_route_http-c23fe014a46c0a1d)
+
+running 1 test
+test fit_route_is_off_by_default_then_answers_listed_models_only ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/rtm2_fit_facts_formats.rs (target/debug/deps/rtm2_fit_facts_formats-77b04eff9bd351e8)
+
+running 3 tests
+test unreadable_files_are_refused_with_the_base_name_only ... ok
+test nexus_file_facts_equal_its_manifest_and_the_gguf_source ... ok
+test safetensors_resident_bytes_equal_the_direct_loader ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/rtm4_nxm_model_card.rs (target/debug/deps/rtm4_nxm_model_card-2dc7d380365ca2a7)
+
+running 3 tests
+test compile_refuses_non_cards_and_plain_nxm_has_no_card ... ok
+test embedded_card_round_trips_and_feeds_fit_facts ... ok
+test signed_card_verifies_and_an_edited_one_is_refused ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+   Compiling nexus-ollama v0.1.0 (/home/user/nexus-engine/crates/nexus-ollama)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.34s
+     Running tests/nxm_compile_integration.rs (target/debug/deps/nxm_compile_integration-0ba13e179e2bf25e)
+
+running 3 tests
+test compile_nxm_output_is_loadable_and_its_executable_segment_is_covered ... ok
+test compile_gguf_to_nxm_v2_round_trip_with_fidelity_report ... ok
+test compile_gguf_and_safetensors_to_nxm_v2_caps_compliance_within_64_mib ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+

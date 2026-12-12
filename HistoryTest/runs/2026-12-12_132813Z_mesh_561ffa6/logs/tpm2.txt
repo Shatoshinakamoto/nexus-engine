@@ -1,0 +1,41 @@
+NEXUS TPM keys before: 0 
+test hwkey::tests::cng_blob_conversions_round_trip ... ok
+test hwkey::tests::ecdh_wrap_round_trips_on_both_curves_and_kdfs_and_refuses_tampering ... ok
+test hwkey::tests::master_key_is_created_once_and_reloaded ... ok
+FM-PC-13: curve P384, kdf Raw, blob 196 B
+test hwkey::tests::real_tpm_seal_unseal_round_trip ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.25s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 5.36s
+1 create
+{
+
+  "counts": {
+
+    "audit_events": 0,
+
+exit 0, blob 42F3D9612A3F67C1, clear key False
+2 reopen
+{
+
+  "counts": {
+
+    "audit_events": 0,
+
+exit 0, blob 42F3D9612A3F67C1, clear key False
+blob size 196
+3 copy, other TPM key (must fail)
+error: tpm_unseal
+exit 1, blob 42F3D9612A3F67C1, clear key False
+4 copy, same TPM key
+{
+
+  "counts": {
+
+    "audit_events": 0,
+
+exit 0, blob 42F3D9612A3F67C1, clear key False
+deleting NEXUS-Mesh-fmpc13-a-ecdh384 (ECDH 384, export policy None)
+deleting NEXUS-Mesh-fmpc13-b-ecdh384 (ECDH 384, export policy None)
+deleting NEXUS-Mesh-fmpc13-copy-ecdh384 (ECDH 384, export policy None)
+deleting NEXUS-Mesh-fmpc13-ecdh384 (ECDH 384, export policy None)
+NEXUS TPM keys after: 0 

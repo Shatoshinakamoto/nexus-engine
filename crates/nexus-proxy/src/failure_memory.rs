@@ -97,7 +97,36 @@ impl FailureMemory {
     /// Text returned for a call blocked by Failure Memory, with the known fix when a lesson has one.
     pub fn blocked_message(&self, session_id: &str, tool_name: &str, args_hash: &str) -> String {
         let base = "Blocked by failure memory: repeated broken call detected";
-        match self.get_failure(session_id, tool_name, args_hash) {
+        // LRN-PC-4 follow-up: the fix was cached when the failure was recorded, so a fix written after the
+        // session's first failure (by a person, another session or an agent) was not shown until a new session.
+        // Re-read the lesson now; on any lessons error keep the cached record (the store is advisory).
+        let mut rec = self.get_failure(session_id, tool_name, args_hash);
+        if let (Some(r), Some(lessons)) = (rec.as_mut(), self.lessons.as_ref()) {
+            if let Some(sig) = r.lesson_signature.clone() {
+                let fresh = lessons
+                    .lock()
+                    .ok()
+                    .and_then(|db| db.lesson_lookup_signature(&sig).ok().flatten());
+                if let Some(l) = fresh {
+                    if l.fix.is_some() {
+                        r.known_fix = l.fix.clone();
+                        r.fix_confidence = l.confidence;
+                        // Keep the cache in step so later reads agree with what the model was told.
+                        if let Ok(mut map) = self.records.write() {
+                            if let Some(e) = map.get_mut(&(
+                                session_id.to_string(),
+                                tool_name.to_string(),
+                                args_hash.to_string(),
+                            )) {
+                                e.known_fix = l.fix;
+                                e.fix_confidence = l.confidence;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        match rec {
             Some(FailureRecord {
                 known_fix: Some(fix),
                 fix_confidence,

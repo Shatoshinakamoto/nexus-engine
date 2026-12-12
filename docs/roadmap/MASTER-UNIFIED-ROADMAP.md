@@ -73,6 +73,7 @@ its author's claim. The status words of [real-run verification](../qa/real-run/R
 | [ARTEX integration and agent safety](ARTEX-INTEGRATION-PLAN.md) (`ARX-*`; 2026-12-08) | - | - | - | - | Artex security hardening, agent guardrails ([agent guardrail](../features/agent-guardrail.md)), `nexus-artex` ([command](../commands/nexus-artex.md)) |
 | [Experience memory and self-learning DB](DB-SELF-LEARNING-PLAN.md) (`LRN-0`..`LRN-11`, `LRN-9b`; 2026-12-09) | 12 | 11 | 0 | 1 | Failure signature deduplication, verified fix recall, signed swarm `share.lessons` bundles ([experience memory](../features/experience-memory.md), [studies](../research/lrn-studies.md)) |
 | [Embodied intelligence databases](EMBODIED-INTELLIGENCE-DB-PLAN.md) (`EMB-0`..`EMB-47`; 2026-12-09) | - | - | - | - | Screen atlas, task ledger, code graph, fact vault, Part 2 embodied faculties & MCP ([embodied databases](../features/embodied-databases.md), [Part 2 studies](../research/emb-part2-studies.md)) |
+| [Native tools and integrations](NATIVE-TOOLS-INTEGRATION-PLAN.md) (`NTI-0`..`NTI-72`; 2026-12-12) | - | - | - | - | Build/study/support/skip decisions for MarkItDown, Repomix, LLMLingua, Caveman, TokenSave, TokenEconomizer, browser-use, agency-agents, REA, LM Studio/Bionic, Inkling 2 Mini and the video tool list |
 
 On 2026-12-02 two plans joined the census: [multi-GPU, CPUs, RAM and GPU backends](MULTI-DEVICE-COMPUTE-PLAN.md)
 (`MDC-*`, including the `wgpu` assessment) and [alternative language runtimes](ALTERNATIVE-RUNTIMES-PLAN.md) (`ALR-*`).
@@ -275,6 +276,13 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Native tool calls (NRT-6 per-family tool-call parsing)](../features/native-tool-calls.md)
 - [Mesh egress check (one secret check for every outbound peer text path)](../features/mesh-egress.md)
 - [One memory budget across loaded models (RTM-9)](../features/model-residency-budget.md)
+- [Document conversion: office, PDF and e-book files to Markdown in an isolated helper (NTI-45)](../features/document-conversion.md)
+- [fast-anything: the pinned in-repo fork and `nexus fast` (NTI-19, NTI-40)](../features/fast-anything.md)
+- [`nexus pack`: one project folder packed into one model-ready file, secrets kept out (NTI-5)](../features/nexus-pack.md)
+- [ChatML template fidelity: system turn and thinking prefix from the model's own template (TWL-4b)](../features/chat-template-fidelity.md)
+- [Native rerank: cross-encoder rerankers, Jina v2 and ModernBERT encoders (PRC-14)](../features/native-rerank.md)
+- [Decision primitives (`nexus-runtime decide`, NXDB-27)](../features/decision-primitives.md)
+- [Fourth mode Domain XIV: API-shape columns 1, 13 and 23](../features/fourth-mode-xiv-api-shape.md)
 
 ## Command reference
 
@@ -353,6 +361,9 @@ One page per user-facing command or script: usage, inputs, outputs and the secur
 - [`nexus-settings`](../commands/nexus-settings.md)
 - [`nexus-weightpack` — exact (lossless) model-weight packer, opt-in](../commands/nexus-weightpack.md)
 - [Command reference: `nexus` (terminal coding agent)](../commands/nexus.md)
+- [`nexus-docconv`: convert one document to Markdown in an isolated helper (NTI-45)](../commands/nexus-docconv.md)
+- [`scripts/vendor/fast_anything_sync.py`: keep the fast-anything fork in step with upstream (NTI-19)](../commands/fast-anything-sync.md)
+- [`nexus-runtime decide`](../commands/decide.md)
 - [`nexus-runtime stage` (worker, head, print-public-key)](../commands/stage.md)
 - [`scripts/sync_project_memory.py`](../commands/sync-project-memory.md)
 - [`scripts/sync-p2p-core.py`](../commands/sync-p2p-core.md)
@@ -363,6 +374,7 @@ CI workflows, desktop configuration files, Tauri configuration, MCP servers and 
 
 - [retrieval-settings.json (2026-11-30)](../configuration/retrieval-settings.md)
 - [direct-load.json (2026-11-30)](../configuration/direct-load-json.md)
+- [`.cargo/config.toml`: workspace build settings (rustc stack for Windows release builds, 2026-12-12)](../configuration/cargo-config.md)
 - [growth-limits.json (2026-11-30)](../configuration/growth-limits.md)
 - [`.github/workflows/ci.yml` - continuous integration for the engine, NEXUS Desktop and the deprecated desktop apps](../configuration/ci-workflow.md)
 - [`claude-desktop.json`: NEXUS Desktop (redesign) settings](../configuration/claude-desktop-json.md)
@@ -505,6 +517,23 @@ The ten-page universal model format roadmap with its README, the UNX-CON-13 cont
 - [Mid-prompt extensions: what is built (feature page, MPX-1..4)](../features/mid-prompt-extensions.md)
 - [Automatic peering and model slice swarms: NEXUS-owned STUN and transport, goals and tasks (`SWM-0`..`SWM-19`)](PEER-SWARM-PLAN.md)
 - [Multi-GPU, GPU farms, multi-socket CPUs, large RAM and GPU backends incl. the `wgpu` assessment and Rust GPU options (`MDC-0`..`MDC-19`)](MULTI-DEVICE-COMPUTE-PLAN.md)
+- [MDC-17 datacenter accelerators research](MDC-17-DATACENTER-ACCELERATORS-RESEARCH.md)
+- [MDC-18 test hardware gaps](MDC-18-HARDWARE-GAPS.md)
+- [EMB-18b file journal study](../research/emb18b-file-journal-study.md)
+- [`nexus-lcb` LiveCodeBench command](../commands/nexus-lcb.md)
+- [LiveCodeBench test method](../qa/livecodebench-method.md)
+- [Fourth mode GPU co-execution column](../features/fourth-mode-gpu-column.md)
+- [Fourth mode GPU texture-to-tensor](../features/fourth-mode-gpu-texture-tensor.md)
+- [Fourth mode PCIe and LAN swarm](../features/fourth-mode-pcie-lan-swarm.md)
+- [Native tools integration items (NTI)](../research/nti-items/README.md)
+- [NTI: LM Studio and Bionic](../research/nti-items/01-lmstudio-and-bionic.md)
+- [NTI item 00: second-pass inventory of every tool in the owner's list](../research/nti-items/00-inventory.md)
+- [NTI item 02: fast-anything as a native, constantly synced fork](../research/nti-items/02-fast-anything.md)
+- [NTI item 03: the mathematical results, checked against primary sources](../research/nti-items/03-math-results.md)
+- [NTI item 04: the headline tools (MarkItDown, Repomix, LLMLingua, browser-use and others)](../research/nti-items/04-headline-tools.md)
+- [NTI item 05: agency-agents roster](../research/nti-items/05-agency-agents.md)
+- [NTI item 06: the video tool list](../research/nti-items/06-video-list.md)
+- [NTI item 07: the LLM debate's failure patterns and angles](../research/nti-items/07-debate-and-angles.md)
 - [Alternative language runtimes and engines beside the Rust engine (`ALR-0`..`ALR-12`, deferred)](ALTERNATIVE-RUNTIMES-PLAN.md)
 - [Peer swarms: what is built (feature page)](../features/peer-swarm.md)
 - [NEXUS STUN server list](../files/nexus-stun-servers.md)
@@ -644,6 +673,7 @@ Copies of the project's working memory and settings (refreshed by `sync-project-
 - [Decentralized public diagnostics: design, threat model and user notice (DIAG-6)](../roadmap/DIAGNOSTICS-UPLOAD-DESIGN.md)
 - [PC pass list: desktop, P2P porting, remediation and release rows](../qa/pc-pass-desktop-p2p-release.md)
 - [Single full PC pass: index of every thread's PC checks (December 2026)](../qa/single-pc-pass-2026-12.md)
+- [Partial-row closure and residual tracker (2026-12-12)](PARTIAL-ROW-CLOSURE-2026-12-12.md)
 - [Real measurement scripts (2026-12-07)](../commands/real-measurement-scripts.md)
 - [tensor_dedup example tool (RTM-12)](../commands/tensor-dedup.md)
 - [Universal NXM parity map status (generated)](./universal-nxm/07-parity-status.md)
@@ -658,7 +688,9 @@ Copies of the project's working memory and settings (refreshed by `sync-project-
   fails when: a non-`HistoryTest/` Markdown file is not linked here; a link on this page does not
   resolve; a link here points into `HistoryTest/`; or a feature id `F-NN` appears that the ledger in
   [PROJECT.md](../../PROJECT.md) does not register. It also skips `.claude/worktrees/` checkouts, so
-  46 temporary worktrees never produce 9,000 duplicate findings.
+  46 temporary worktrees never produce 9,000 duplicate findings, and (2026-12-12) the top-level
+  `third_party/` folder (vendored upstream projects kept byte-identical, such as the fast-anything
+  fork) and every `tests/fixtures/` folder (test input data, such as the NTI-45 converter fixtures).
 - `docs/cross-project-index.md` is the map of every repository under `../` (the P2P-AI family, arena-nexus-engine, TandemForge and KernelPatch): which file is each one's index, what state it is in, where its `CLAUDE.md` lives, and the cross-project gaps found on 2026-12-04.
 - New documents must be added to the matching section above in the same change that adds the file.
 - Research pages are linked as research: a claim becomes "shipped" only when the parity map row and

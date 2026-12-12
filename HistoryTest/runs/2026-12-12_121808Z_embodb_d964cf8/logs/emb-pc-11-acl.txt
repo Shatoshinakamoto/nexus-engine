@@ -1,0 +1,2 @@
+v.db protected=False Administrators:FullControl; SYSTEM:FullControl; Authenticated Users:Modify, Synchronize; Users:ReadAndExecute, Synchronize
+embodb-vault.key protected=True <owner>:FullControl

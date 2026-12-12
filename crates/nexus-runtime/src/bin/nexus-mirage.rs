@@ -23,7 +23,7 @@ use nexus_runtime::vision_mirage_official as official;
 
 const USAGE: &str = "usage:
   nexus-mirage describe --image FILE [--model DIR|FILE.nxm] [--engine native|official|both]
-                        [--precision deploy|float] [--conf 0..1] [--text-conf 0..1] [--no-ocr] [--timeout SECS]
+                        [--precision deploy|float] [--conf 0..1] [--text-conf 0..1] [--no-ocr] [--masks largest|polygons|bitmap] [--timeout SECS]
   nexus-mirage verify-cact --model DIR
   nexus-mirage official-status";
 
@@ -95,6 +95,13 @@ fn run() -> Result<serde_json::Value, (u8, String)> {
                 conf: frac(&a, "--conf", 0.3).map_err(|e| usage(&e))?,
                 text_conf: frac(&a, "--text-conf", 0.3).map_err(|e| usage(&e))?,
                 read_text: !a.iter().any(|x| x == "--no-ocr"),
+                masks: match arg(&a, "--masks") {
+                    None => None,
+                    Some(m) => Some(
+                        nexus_runtime::vision_mirage_mask::MaskFormat::parse(m)
+                            .ok_or_else(|| usage("bad --masks (largest|polygons|bitmap)"))?,
+                    ),
+                },
             };
             let mut out = serde_json::Map::new();
             if engine != "official" {
@@ -129,7 +136,11 @@ fn run() -> Result<serde_json::Value, (u8, String)> {
                     .map(|s| s.parse::<u64>().ok().filter(|v| (1..=3600).contains(v)))
                     .unwrap_or(Some(300))
                     .ok_or_else(|| usage("bad --timeout"))?;
-                let o = serde_json::json!({ "conf": opt.conf, "text_conf": opt.text_conf });
+                let mut o = serde_json::json!({ "conf": opt.conf, "text_conf": opt.text_conf });
+                if let Some(m) = arg(&a, "--masks") {
+                    o["fields"] = serde_json::json!(["bbox", "score", "mask"]);
+                    o["mask_format"] = m.into();
+                }
                 match official::describe_official(&image, &o, Duration::from_secs(secs)) {
                     Ok(r) => {
                         out.insert("official".into(), r);

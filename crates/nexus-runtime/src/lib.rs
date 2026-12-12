@@ -41,6 +41,7 @@ pub mod backend_first;
 pub mod backend_health;
 pub mod backend_protocol;
 pub mod batch;
+pub mod batch_width;
 pub mod capability_graph;
 pub mod capability_router;
 pub mod cogentic;
@@ -62,12 +63,15 @@ pub mod cube_sched;
 pub mod dataset_formats;
 pub mod dataset_intake;
 pub mod dataset_ledger_export;
+pub mod decision;
 pub mod decode_loop;
 /// Long-running desktop tasks (slice runs/fuses, GPU checks, `.nxu` signing, music/speech streams), owner 2026-12-01.
 pub mod desktop_tasks;
 pub mod dialects;
 pub mod direct_identity;
 pub mod direct_load;
+// NTI-45: office/PDF/EPUB -> Markdown in the isolated `nexus-docconv` helper (parser side behind feature `docconv`).
+pub mod doc_convert;
 pub mod documents;
 pub mod embed_rerank;
 pub mod engine;
@@ -108,6 +112,11 @@ pub mod xiv_routes2;
 pub mod xiv_growth;
 pub mod xiv_models;
 pub mod xiv_layer;
+pub mod xiv_api_shape;
+pub mod xiv_epistemic;
+pub mod xiv_schemas;
+pub mod xiv_engine;
+pub mod xiv_engine_host;
 pub mod xiv_routes3;
 pub mod xiv_routes4;
 /// Fourth mode CAP-439: end-to-end encrypted status push to the tray and companion devices (Noise N).
@@ -120,6 +129,8 @@ pub mod uncertainty;
 /// Per-request `sla_contract` envelope middleware (CAP-545).
 pub mod sla_envelope;
 pub mod fourth_mode_domains;
+pub mod fourth_mode_pcie;
+pub mod fourth_mode_webgpu_paging;
 // Fourth-mode Domains I-II opt-in builds (2026-12-07): core tiles, sweep engine, combinatorial grid, API.
 pub mod fourth_mode_core;
 pub mod fourth_mode_sweep_engine;
@@ -152,6 +163,8 @@ pub mod fourth_mode_assimilation;
 pub mod fourth_mode_iii_v_closure;
 // Shared deep-expansion grid harness (CAP-1861..16860) used by every fourth-mode domain thread.
 pub mod fourth_mode_deep_grid;
+// Deep-grid column 16 (WebGPU/Vulkan host-visible co-execution), opt-in, PC-only evidence. Uses gpu_safety only.
+pub mod fourth_mode_gpu_coexec;
 pub mod fourth_mode_deep_i_ii;
 /// CAP-114: opt-in live neural firing capture (engine hook, firing page / stream / capture routes).
 pub mod firing_capture;
@@ -176,6 +189,11 @@ pub mod fourth_mode_world_vision;
 pub mod fourth_mode_world_docs;
 pub mod fourth_mode_world_dwarf;
 pub mod fourth_mode_world_swe_deep;
+/// Domain XII GPU texture-to-tensor + SEG 6 patch projection (opt-in GPU work, NEXUS_GPU_CELLS=1).
+pub mod fourth_mode_gpu_texture;
+/// Domain XII Linux DMA-BUF fd import into Vulkan (ash), opt-in GPU work, Linux only.
+#[cfg(target_os = "linux")]
+pub mod fourth_mode_dmabuf;
 pub mod fuse_native;
 pub mod generation_record;
 pub mod generation_schema;
@@ -301,6 +319,8 @@ pub mod vision_clip;
 // opt-in adapter that drives Cactus's own engine side by side (docs/features/mirage-vision.md).
 pub mod vision_mirage;
 pub mod vision_mirage_cq;
+pub mod vision_mirage_mask;
+pub mod vision_mirage_route;
 pub mod vision_mirage_official;
 pub mod unet_deepcache;
 pub mod neuro_thalamus;
@@ -345,6 +365,8 @@ pub mod quant_convert_backend;
 pub mod quantize_native;
 pub mod realtime;
 pub mod realtime_ws;
+/// NNS-8 route wiring: one ThalamusMux session per realtime socket (opt-in `NEXUS_REALTIME_THALAMUS=1`).
+pub mod realtime_thalamus;
 pub mod remote_records;
 pub mod retrieval_settings;
 pub mod reuse_cache;
@@ -413,6 +435,8 @@ pub mod swarm_node;
 pub mod swarm_chat;
 pub mod swarm_profile;
 pub mod swarm_stage;
+pub mod swarm_experts;
+pub mod swarm_train_agg;
 pub mod swarm_manifest;
 pub mod vision;
 pub mod vision_gemma3;

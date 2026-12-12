@@ -1,0 +1,11 @@
+id: 2026-12-12_131431Z_catdb_6ef782c
+verdict: fail
+verdict_reason: The 0.5 threshold does not hold up on this data.
+passed: 0
+failed: 1
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 6ef782c81
+machine: pc

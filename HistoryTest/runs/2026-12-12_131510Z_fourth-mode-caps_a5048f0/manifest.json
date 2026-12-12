@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bc059a805d56dfd641deb84528d04fc279cee541d504d92c7f27e2d237da6e2d",
+   "size": 1621
+  },
+  "command.txt": {
+   "sha256": "3fa45644dca431e7151585126c201e6bad1c21c0dac15693133db8938a08e347",
+   "size": 85
+  },
+  "environment.md": {
+   "sha256": "55442ca61c509bbb847622f08cc0da2261722f8e3fef2ac990ed97fcfe87b941",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "b00993c84c8e5d01cb535901d4dee5fb0dede9b9ffe9f780daa929cf2d0021fa",
+   "size": 10988
+  },
+  "results/summary.txt": {
+   "sha256": "b77cdd297d5bf292a40a92a630a5f2522c21fb507175d53eae9264b651fd1102",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8b56867f0694354df27aec6f8b4a0beb9c5484b3cbef20227be61c794e62c925",
+  "run_id": "2026-12-12_125138Z_proxy_fbf1ea7"
+ },
+ "run": {
+  "area": "fourth-mode-caps",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "a5048f0859112356aa02d33603e2634a1debc10c",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T13:15:10Z",
+  "dirty": false,
+  "duration_s": 170.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_131510Z_fourth-mode-caps_a5048f0",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 93,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 42,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Domain XII DMA-BUF import + shader fix: llvmpipe self-check, naga WGSL validation, XII/XIII suites (GPU tests ignored)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,380 @@
+162 files pinned at b72f9e1af757; 0 mismatched
+$ cargo build --locked
+   Compiling fast-anything v1.8.2 (/home/user/nexus-engine/third_party/fast-anything)
+    Finished `dev` profile [unoptimized] target(s) in 6.29s
+$ cargo test --locked --no-fail-fast
+   Compiling fast-anything v1.8.2 (/home/user/nexus-engine/third_party/fast-anything)
+    Finished `test` profile [unoptimized] target(s) in 10.96s
+     Running unittests src/main.rs (/home/user/nexus-engine/target/fast-anything/debug/deps/fast_anything-621712b29dac67dc)
+
+running 302 tests
+test agent::tests::presets_and_custom ... ok
+test android::tests::gfxinfo_text_is_read ... ok
+test agent::tests::a_log_in_the_consoles_code_page_still_shows_its_tail ... ok
+test agent::tests::an_agent_that_exits_without_reading_its_prompt_is_reported_by_its_exit ... ok
+test android::tests::json_reports_are_checked ... ok
+test android::tests::gfxinfo_import_keeps_scan_and_bench_untouched ... ok
+test android::tests::missing_metadata_fails_and_writes_nothing ... ok
+test android::tests::json_import_fills_in_flags_and_refuses_conflicts ... ok
+test android::tests::one_frame_is_insufficient_not_a_headline ... ok
+test android::tests::report_finds_captures_in_nested_output_folders ... ok
+test android::tests::traces_are_kept_but_not_parsed ... ok
+test backend::tests::held_out_failures_lose_their_values ... ok
+test backend::tests::blocks_come_out_byte_for_byte ... ok
+test backend::tests::launchers_get_a_hint ... ok
+test backend::tests::a_profile_keeps_what_the_app_printed ... ok
+test backend::tests::source_hash_follows_the_sources ... ok
+test backend::tests::every_fifth_recorded_call_is_held_out ... ok
+test bench::tests::every_side_takes_every_slot ... ok
+test bench::tests::only_changes_beyond_the_aa_band_count ... ok
+test bench::tests::output_difference ... ok
+test bench::tests::quartiles_match_python ... ok
+test backend::tests::verify_replays_held_out_calls_after_the_visible_ones ... ok
+test bench::tests::rounds_are_paired ... ok
+test bench::tests::stats ... ok
+test bench::tests::varying_output_doesnt_blame_the_port ... ok
+test backend::tests::verify_leaves_no_held_out_values_behind ... ok
+test bench::tests::the_machine_is_named_when_it_tells ... ok
+test cfamily::tests::a_source_that_isnt_utf8_is_told_so ... ok
+test cfamily::tests::c_recordings_carry_every_parameter ... ok
+test cfamily::tests::c_edge_cases_run_where_a_crash_or_hang_is_contained ... ok
+test cfamily::tests::bridges_compile_whatever_the_parameters_are_called ... ok
+test bench::tests::cpu_time_counts_the_child ... ok
+test cfamily::tests::describe_preserves_multiline_and_allman_signatures ... ok
+test cfamily::tests::duration_ends_an_app_that_runs_until_closed ... ok
+test cfamily::tests::files_as_windows_editors_save_them_scan_like_unix_ones ... ok
+test cfamily::tests::finds_c_and_cpp_functions ... ok
+test cfamily::tests::cpp_json_carries_nan_and_infinity_tagged ... ok
+test cfamily::tests::long_has_the_width_of_the_platform ... ok
+test cfamily::tests::namespaces_and_extern_c_are_read_whole ... ok
+test cfamily::tests::functions_in_nested_namespaces_and_extern_c_link_with_their_bridge ... ok
+test cfamily::tests::cpp_edge_cases_that_hang_or_crash_are_skipped ... ok
+test cfamily::tests::non_ascii_whitespace_in_code_doesnt_panic ... ok
+test cfamily::tests::nvcc_keeps_link_order_and_never_treats_device_code_as_host ... ok
+test cfamily::tests::profile_and_record_write_to_a_folder_outside_the_ansi_code_page ... ok
+test cfamily::tests::removing_native_bridges_restores_exact_eof_and_other_ports ... ok
+test cfamily::tests::the_loader_is_repeatable_and_loads_from_a_non_ascii_path ... ok
+test cfamily::tests::nan_and_infinity_reach_the_c_app_as_they_are ... ok
+test cfamily::tests::typed_glue::c_values_convert_like_json_and_results_take_one_number_or_bool ... ok
+test cfamily::tests::typed_glue::verify_reads_and_writes_nan_and_infinity_tagged ... ok
+test cfamily::tests::c_values_reach_the_port_as_typed_and_come_back_exact ... ok
+test check::tests::regression_requires_both_evidence_and_budget ... ok
+test csharp::tests::a_frame_picks_its_overload ... ok
+test csharp::tests::csharp_bits ... ok
+test csharp::tests::frames_list_parameter_types_that_sources_spell_differently ... ok
+test csharp::tests::json_carries_nan_and_infinity ... ok
+test cuda::tests::device_target_architecture_is_a_single_nvcc_value ... ok
+test cfamily::tests::too_cheap_to_time_stays_off_and_microseconds_get_switched_on ... ok
+test device::tests::a_duration_is_bounded ... ok
+test device::tests::adbs_daemon_banner_on_stderr_does_not_pollute_the_answer ... ok
+test device::tests::package_thermal_and_gradle_ids ... ok
+test device::tests::report_rows_are_read ... ok
+test doctor::tests::report_serializes_clean_json ... ok
+test doctor::tests::versions_and_minimums ... ok
+test golang::tests::a_helper_in_another_file_goes_in_the_task ... ok
+test golang::tests::a_value_and_an_error_are_portable_and_recorded ... ok
+test device::tests::a_device_scan_ranks_the_apps_methods_and_keeps_the_evidence ... ok
+test golang::tests::describe_reads_a_whole_package_at_once ... ok
+test golang::tests::float32_results_are_recorded_as_the_float64_they_widen_to ... ok
+test golang::tests::go_commands_and_profiles ... ok
+test cfamily::tests::nan_and_infinity_reach_the_cpp_app_as_they_are ... ok
+test golang::tests::duration_ends_an_app_that_runs_until_closed ... ok
+test golang::tests::helpers_of_sampled_functions_are_found_in_one_pass ... ok
+test golang::tests::the_bridge_builds_whatever_the_parameters_are_called ... ok
+test golang::tests::the_bridge_carries_nan_and_infinity ... ok
+test golang::tests::the_bridge_returns_the_ports_error ... ok
+test golang::tests::records_a_function_that_lives_next_to_main ... ok
+test hotspot::tests::a_blocked_caller_no_longer_covers_its_portable_helper ... ok
+test hotspot::tests::a_cycle_without_blockers_stays_portable ... ok
+test hotspot::tests::a_method_of_the_same_name_is_not_the_helper ... ok
+test hotspot::tests::a_ring_called_from_a_portable_function_is_ported_inside_it ... ok
+test hotspot::tests::an_overload_that_calls_its_sibling_covers_it ... ok
+test hotspot::tests::caller_of_a_helper_that_does_io_is_blocked ... ok
+test hotspot::tests::each_backends_wording_passes_on ... ok
+test hotspot::tests::functions_that_call_each_other_leave_one_to_port ... ok
+test hotspot::tests::helper_blockers_pass_through_a_helper_blocked_only_by_where_it_lives ... ok
+test hotspot::tests::helper_blockers_pass_up_a_chain_and_through_cycles ... ok
+test hotspot::tests::in_python_a_bare_call_from_a_staticmethod_means_the_module_level_function ... ok
+test hotspot::tests::outer_loop_covers_inner_function ... ok
+test hotspot::tests::overloads_share_an_id_and_the_one_worth_porting_comes_first ... ok
+test hotspot::tests::php_helper_names_ignore_case_and_a_leading_backslash ... ok
+test hotspot::tests::php_helpers_are_covered_by_their_caller_whatever_the_case ... ok
+test hotspot::tests::portable_beats_bigger_but_blocked ... ok
+test hotspot::tests::rank_computes_self_and_total_shares ... ok
+test hotspot::tests::self_time_of_covered_helpers_counts_for_their_caller ... ok
+test hotspot::tests::signature_and_ruby_super_blockers_do_not_pass_on ... ok
+test hotspot::tests::time_in_callees_is_not_worth_porting ... ok
+test hotspot::tests::where_a_helper_lives_does_not_block_its_caller ... ok
+test java::tests::a_build_file_with_non_ascii_text_still_declares_its_release ... ok
+test golang::tests::go_run_files_builds_with_the_generated_files ... ok
+test java::tests::a_recording_path_with_spaces_reaches_the_jvm_whole ... ok
+test golang::tests::variadic_functions_are_portable ... ok
+test java::tests::finds_an_android_module ... ok
+test java::tests::java_types_map_to_rust ... ok
+test cfamily::tests::verify_times_the_call_the_c_app_makes ... ok
+test java::tests::nan_and_infinity_travel_tagged ... FAILED
+test java::tests::the_recorder_adds_edge_cases ... FAILED
+test java::tests::only_increments_and_decrements_write_a_static_field ... ok
+test kotlin::tests::a_fun_interface_doesnt_hide_the_functions_after_it ... ok
+test kotlin::tests::an_expression_body_that_ends_in_a_literal_ends_there ... ok
+test kotlin::tests::expression_bodies_are_portable ... ok
+test kotlin::tests::kotlin_types ... ok
+test kotlin::tests::prologues_call_the_function_again ... ok
+test kotlin::tests::reads_kotlin_functions ... ok
+test kotlin::tests::varargs_are_ported_as_arrays ... ok
+test languages::tests::every_backend_is_listed_and_every_listing_has_a_doctor_check ... ok
+test mcp::tests::a_huge_duration_is_an_error_and_a_panic_does_not_end_the_server ... ok
+test mcp::tests::a_tool_without_a_path_uses_the_folder_the_server_was_started_for ... ok
+test mcp::tests::arguments_of_the_wrong_type_are_rejected_not_defaulted ... ok
+test mcp::tests::handshake_and_listing ... ok
+test mcp::tests::steps_become_progress_notifications ... ok
+test native::tests::a_replay_that_had_to_be_stopped_says_so ... ok
+test native::tests::another_editor_cannot_restore_an_active_patch ... ok
+test native::tests::body_blocks_come_out_byte_for_byte ... ok
+test native::tests::floats_match_to_their_size_or_their_lists ... ok
+test native::tests::only_languages_that_read_tagged_floats_get_them ... ok
+test native::tests::snake_produces_valid_rust_2024_identifiers ... ok
+test native::tests::values_compare_like_the_languages_do ... ok
+test native::tests::wire::an_f32_result_is_the_f64_it_widens_to ... ok
+test native::tests::wire::everything_else_reads_as_serde_json_reads_it ... ok
+test native::tests::wire::nan_and_infinity_come_back_tagged ... ok
+test native::tests::wire::nan_and_infinity_reach_plain_floats ... ok
+test node::tests::auto_detected_esm_without_package_type_enables_and_loads ... ok
+test java::tests::varargs_are_portable_as_arrays ... ok
+test node::tests::bun_and_deno_get_their_own_command_lines ... ok
+test node::tests::cjs_exports_are_enabled_and_restored ... ok
+test node::tests::cjs_exports_are_recorded ... ok
+test node::tests::code_only_handles_regex_and_division_deterministically ... ok
+test node::tests::const_functions_switch_to_let_and_back ... ok
+test node::tests::describe_takes_the_whole_body_of_arrows_and_of_functions_with_object_return_types ... ok
+test node::tests::destructured_parameters_get_plain_rust_names ... ok
+test java::tests::callers_far_above_the_hot_leaf_are_credited_in_a_path_with_spaces ... ok
+test node::tests::entry_script_blocks_go_before_the_main_block ... ok
+test node::tests::finds_the_script ... ok
+test node::tests::maps_and_sets_that_would_arrive_empty_are_refused ... ok
+test node::tests::maps_typescript ... ok
+test node::tests::numbers_match_to_their_size_or_their_arrays ... ok
+test node::tests::big_arguments_are_recorded_within_a_budget ... ok
+test node::tests::profile_warns_when_most_samples_land_outside_named_project_functions ... ok
+test node::tests::results_must_be_the_same_kind_of_value ... ok
+test node::tests::scan_handles_regex_literals_and_division_ambiguity ... ok
+test node::tests::scan_blocks_a_function_taking_a_runtime_handle_as_a_typed_parameter ... ok
+test node::tests::scan_sees_io_reached_through_an_import ... ok
+test node::tests::shim_loads_the_addon ... ok
+test node::tests::static_methods_go_through_their_class ... ok
+test node::tests::the_apps_module_options_go_to_the_verify_step ... ok
+test node::tests::typed_arrays_are_recorded_and_replayed_with_nan_infinity_and_negative_zero ... ok
+test node::tests::shadowed_io_names_and_pure_crypto_are_portable_in_scan ... ok
+test node::tests::verify_runs_the_original_with_the_apps_module_options ... ok
+test node::tests::worker_threads_are_recorded ... ok
+test php::tests::describes_trailing_comma_and_empty_params ... ok
+test node::tests::duration_ends_an_app_that_runs_until_closed ... ok
+test php::tests::nan_and_infinity_travel_tagged ... ok
+test php::tests::php_bits ... ok
+test php::tests::ports_functions_in_braced_namespaces ... ok
+test php::tests::profiles_latin1_source_comments ... ok
+test php::tests::scan_sees_code_the_entry_requires_from_another_folder ... ok
+test php::tests::source_files_cover_the_project_not_just_the_entry_folder ... ok
+test php::tests::the_recorder_adds_edge_cases ... ok
+test pipeline::tests::a_failed_verify_says_it_switched_the_port_off ... ok
+test pipeline::tests::bridge_files_named_from_the_slug_are_not_shared_between_ports ... ok
+test pipeline::tests::clean_all_aborts_if_disable_fails_preserving_fast_dir ... ok
+test pipeline::tests::clean_all_disables_ports_and_removes_fast_dir ... ok
+test pipeline::tests::clean_all_resets_a_project_whose_state_cant_be_read ... ok
+test pipeline::tests::clean_removes_target_cache ... ok
+test pipeline::tests::disable_rejects_damaged_blocks_without_changing_state ... ok
+test pipeline::tests::disable_removes_a_complete_block ... ok
+test pipeline::tests::enable_requires_the_crate_that_passed_verify ... ok
+test pipeline::tests::explain_names_an_android_module_without_running_anything ... ok
+test pipeline::tests::feedback_never_shows_a_held_out_call ... ok
+test pipeline::tests::go_ports_each_id_once_even_when_overloads_are_both_hot ... ok
+test pipeline::tests::live_build_guard_covers_missing_changed_and_legacy_verify ... ok
+test pipeline::tests::no_candidate_hint_flags_io_bound_when_top_share_is_tiny ... ok
+test pipeline::tests::no_holdout_warning_only_fires_under_five_calls_without_holdout ... ok
+test pipeline::tests::overloads_port_the_one_worth_porting_whatever_the_order ... ok
+test pipeline::tests::ports_of_ids_that_slug_alike_get_their_own_folder_and_extension ... ok
+test pipeline::tests::scan_notes_say_what_the_ranking_cant ... ok
+test pipeline::tests::slow_but_right_gets_asked_for_speed ... ok
+test pipeline::tests::snapshot_restores_crate_inputs_without_touching_run_artifacts ... ok
+test pipeline::tests::the_apps_output_is_kept_when_it_printed_something ... ok
+test powershell::tests::a_failed_native_command_on_the_way_is_not_a_failed_app ... ok
+test powershell::tests::duration_counts_the_calls_still_running_when_it_ends_the_app ... ok
+test powershell::tests::duration_ends_an_app_that_runs_until_closed ... ok
+test powershell::tests::lines_go_in_after_a_function_and_keep_the_files_line_endings ... ok
+test powershell::tests::profiles_and_records_an_app ... ok
+test powershell::tests::reads_functions_with_powershells_own_parser ... ok
+test powershell::tests::spots_powershell_and_its_script ... ok
+test powershell::tests::the_block_goes_right_after_the_function_and_comes_out_byte_for_byte ... ok
+test powershell::tests::the_bridge_speaks_json_and_wrappers_keep_the_callers_view ... ok
+test powershell::tests::types_and_defaults ... ok
+test python::tests::a_project_path_with_the_separator_skips_worker_hooks_instead_of_failing ... ok
+test node::tests::utf8_bom_node_file_scans_enables_and_restores_byte_for_byte ... ok
+test python::tests::bytearrays_are_replayed_as_bytearrays ... ok
+test python::tests::dataclass_parameters_get_structs ... ok
+test python::tests::class_methods_that_dont_use_cls_are_portable ... ok
+test python::tests::dicts_come_back_in_order_and_bytearrays_are_accepted ... ok
+test php::tests::duration_ends_an_app_that_runs_until_closed ... ok
+test python::tests::decorated_functions_are_blocked_and_still_recorded ... ok
+test python::tests::env_runners_resolve_to_their_python ... ok
+test python::tests::direct_pure_stdlib_call_is_portable_in_scan ... ok
+test python::tests::forked_pool_workers_are_profiled_and_recorded ... ok
+test python::tests::io_through_an_import_is_seen ... ok
+test python::tests::maps_annotations ... ok
+test python::tests::numpy_arrays_map_and_render ... ok
+test python::tests::numpy_values_in_the_runner ... ok
+test python::tests::keep_failed_ranks_a_run_that_exits_non_zero ... ok
+test java::tests::duration_stops_an_app_that_runs_until_closed ... ok
+test python::tests::pool_context_manager_workers_are_profiled_and_recorded ... ok
+test python::tests::py_launcher_scan_and_bench_work_with_version_selectors ... ok
+test python::tests::py_launcher_version_selectors_split_and_strip_for_bench ... ok
+test python::tests::pool_terminate_does_not_run_queued_tasks_or_hang ... ok
+test python::tests::reading_the_environment_or_argv_blocks ... ok
+test python::tests::recording_never_breaks_the_app ... ok
+test python::tests::renders_python_values ... ok
+test python::tests::records_round_trip_in_the_runner ... ok
+test python::tests::returned_parameter_dataclass_falls_back_to_pyany ... ok
+test python::tests::scaffold_defaults_match_rust_types_and_unescape_strings ... ok
+test python::tests::resolve_reads_a_non_ascii_interpreter_path_whatever_the_console_encoding ... ok
+test python::tests::shim_for_a_static_method ... ok
+test python::tests::shim_round_trips ... ok
+test python::tests::signature_keeps_required_params_before_optional ... ok
+test python::tests::spots_python ... ok
+test python::tests::package_reexports_are_recorded ... ok
+test python::tests::star_args_and_kwargs_reach_the_stub_signature ... ok
+test python::tests::star_args_and_kwargs_are_parameters ... ok
+test python::tests::task_md_warns_about_python_whitespace_and_rounding ... ok
+test python::tests::tuple_returns_stay_tuples ... ok
+test python::tests::static_methods_are_portable ... ok
+test python::tests::shadowed_stdlib_param_is_portable_in_scan ... ok
+test python::tests::utf8_bom_python_file_scans_enables_and_restores_byte_for_byte ... ok
+test python::tests::verify_tells_ints_from_floats ... ok
+test python::tests::verify_wants_the_same_exception_not_a_panic ... ok
+test r::tests::bridge_encodes_and_compares_like_r ... ok
+test r::tests::duration_ends_an_app_that_runs_until_closed ... ok
+test r::tests::r_literals ... ok
+test r::tests::shim_skips_the_script_lookup_when_rscript_has_no_file_argument ... ok
+test r::tests::spots_r_and_its_script ... ok
+test report::tests::a_report_without_enabled_ports_says_so ... ok
+test report::tests::a_slower_app_is_called_slower ... ok
+test report::tests::on_device_evidence_gets_its_own_section ... ok
+test report::tests::report_escapes_pipes_in_function_ids ... ok
+test report::tests::report_says_when_and_where_it_was_measured ... ok
+test report::tests::report_shows_cpu_time_and_the_aa_control ... ok
+test report::tests::report_shows_how_the_ports_were_chosen ... ok
+test report::tests::svg_is_escaped_and_scaled ... ok
+test python::tests::duration_stops_an_app_that_runs_until_closed ... ok
+test ruby::tests::nan_and_infinity_cross_the_bridge_tagged ... ok
+test ruby::tests::ruby_defaults_become_json ... ok
+test python::tests::workers_are_profiled_and_recorded ... ok
+test ruby::tests::same_named_methods_in_one_file_are_profiled_apart ... ok
+test ruby::tests::scan_applies_the_ruby_options_that_change_what_loads ... ok
+test ruby::tests::duration_stops_an_app_that_runs_until_closed ... ok
+test sha256::tests::files_hash_like_their_bytes ... ok
+test sha256::tests::known_digests ... ok
+test sha256::tests::pieces_hash_like_the_whole ... ok
+test show::tests::json_helpers_produce_valid_plain_json ... ok
+test show::tests::long_ids_keep_the_function_name ... ok
+test state::tests::a_state_that_cant_be_read_says_what_to_do_and_scan_starts_over ... ok
+test state::tests::a_state_without_the_scan_command_is_no_scan_yet ... ok
+test state::tests::blocks_in_the_body_are_not_changes ... ok
+test state::tests::bridge_splices_preserve_verbatim_source_checks ... ok
+test state::tests::slower_only_when_measured_below_one ... ok
+test state::tests::sources_are_found_verbatim ... ok
+test state::tests::too_cheap_only_under_two_clock_reads ... ok
+test swift::tests::finds_value_functions_and_blocks_state ... ok
+test swift::tests::selects_only_the_macos_app_from_build_settings ... ok
+test swift::tests::swift_source_edits_reverse_byte_for_byte ... ok
+test swift::tests::the_port_bridge_is_a_lazy_static_not_a_file_level_let ... ok
+test swift::tests::the_profile_separates_own_time_from_callees_and_counts_recursion_once ... ok
+test tests::android_scan_needs_no_command ... ok
+test tests::android_scan_rejects_a_host_command ... ok
+test tests::clean_parses ... ok
+test tests::disable_all_parses ... ok
+test tests::go_takes_the_app_command_with_or_without_a_separator ... ok
+test tests::import_lists_its_formats ... ok
+test tests::json_flag_parses_before_and_after_subcommand ... ok
+test tests::json_rejects_unsupported_subcommands ... ok
+test tests::scan_duration_is_a_sane_number_of_seconds ... ok
+test tests::scan_keep_failed_is_opt_in_and_not_for_android_or_explain ... ok
+test tests::scan_preserves_app_arguments_with_or_without_a_separator ... ok
+test tests::scan_rejects_unknown_options_before_the_program ... ok
+test tests::verify_all_parses ... ok
+test ruby::tests::splat_and_keyword_arguments_are_bound_like_the_method_binds_them ... ok
+test util::tests::a_search_path_entry_with_the_separator_is_named_in_the_error ... ok
+test util::tests::days_since_1970_become_dates ... ok
+test util::tests::formatting ... ok
+test util::tests::output_stopping_keeps_everything_a_finished_app_wrote ... ok
+test util::tests::relative_paths ... ok
+test ruby::tests::the_recorder_keeps_arguments_a_function_changes_in_place ... ok
+test util::tests::tags_tell_apart_what_slugs_fold_together ... ok
+test util::tests::rust_ident_compiles_for_all_rust_2024_keywords ... ok
+test python::tests::verify_gives_up_on_edge_inputs_the_original_never_returns_on ... ok
+test util::tests::a_grandchild_holding_the_pipes_does_not_hold_up_the_result ... ok
+
+failures:
+
+---- java::tests::nan_and_infinity_travel_tagged stdout ----
+
+thread 'java::tests::nan_and_infinity_travel_tagged' (7084) panicked at src/java.rs:788:9:
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=38799 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+Check.java:9: error: cannot find symbol
+                    FastAnythingRec.record(new Object[] {new double[] {1.5, Double.POSITIVE_INFINITY}, Double.NEGATIVE_INFINITY},
+                    ^
+  symbol:   variable FastAnythingRec
+  location: class Check
+Check.java:11: error: cannot find symbol
+                    FastAnythingRec.record(new Object[] {new double[] {0.0}, 2.0}, args -> scale((double[]) args[0], (double) args[1]));
+                    ^
+  symbol:   variable FastAnythingRec
+  location: class Check
+Check.java:12: error: package FastAnythingRec does not exist
+                    Object back = FastAnythingRec.Json.parse(
+                                                 ^
+Check.java:14: error: package FastAnythingRec does not exist
+                    System.out.println(FastAnythingRec.Json.enc(back));
+                                                      ^
+Check.java:15: error: package FastAnythingRec does not exist
+                    Object xs = FastAnythingRec.Json.convert(((java.util.Map<?, ?>) back).get("a"), double[].class);
+                                               ^
+Check.java:17: error: package FastAnythingRec does not exist
+                    System.out.println(FastAnythingRec.Json.enc(new Object[] {Float.NaN, -0.0, Float.NEGATIVE_INFINITY}));
+                                                      ^
+6 errors
+error: compilation failed
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- java::tests::the_recorder_adds_edge_cases stdout ----
+
+thread 'java::tests::the_recorder_adds_edge_cases' (7183) panicked at src/java.rs:726:9:
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=38799 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+Check.java:11: error: cannot find symbol
+                        FastAnythingRec.record(new Object[] {s, xs}, args -> width((String) args[0], (int[]) args[1]));
+                        ^
+  symbol:   variable FastAnythingRec
+  location: class Check
+1 error
+error: compilation failed
+
+
+
+failures:
+    java::tests::nan_and_infinity_travel_tagged
+    java::tests::the_recorder_adds_edge_cases
+
+test result: FAILED. 300 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 48.30s
+
+error: test failed, to rerun pass `--bin fast-anything`
+     Running tests/plugin_manifests.rs (/home/user/nexus-engine/target/fast-anything/debug/deps/plugin_manifests-b14135745bd97db6)
+
+running 2 tests
+test plugin_versions_match_the_crate ... ok
+test marketplaces_list_the_plugin ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: 1 target failed:
+    `--bin fast-anything`
+test failed (exit 101)

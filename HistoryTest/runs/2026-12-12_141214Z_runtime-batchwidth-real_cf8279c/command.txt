@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c for i in 1 2; do ./target/release/nexus-fit --batch-width --model target/smol-q8.nexus --max-batch 16 --exhaustive --json; done

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a991bb88f542501ffc230ee733784a7da032d88856b8d36d7404aeed9327df53",
+   "size": 1768
+  },
+  "command.txt": {
+   "sha256": "2e9d3887232a08bb9bb64e872ee266cb3984150e8807f5c1a257cb774d971c8f",
+   "size": 151
+  },
+  "environment.md": {
+   "sha256": "d0ba90f7ce219121ff56f387b2bef7c53ce91763e2f01934d03aa226bec96865",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "1ba19c243ecb080942c6343b1d4ab08796e0b396e4a636bae5c0ac8b6a8bebe1",
+   "size": 1461
+  },
+  "results/summary.txt": {
+   "sha256": "690ce632ab26a8aec024a39203aeb90b96640016772b02b6bd69c2e1c26b94f4",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b79fa32506972619219054442bb024cc533343aea4b1a02236cc8be9069a9d4b",
+  "run_id": "2026-12-12_121802Z_catdb_ceede49"
+ },
+ "run": {
+  "area": "drive-safeguards",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "b5926e8ddcb66be27db1a5797068aa8e7346ce52",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T12:26:44Z",
+  "dirty": true,
+  "duration_s": 131.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_122644Z_drive-safeguards_b5926e8",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 171,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DRV-14 GPU source, DIAG-2 GPU power, DRV-9 reclaimable RAM fix",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

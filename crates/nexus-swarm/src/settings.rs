@@ -136,6 +136,9 @@ pub struct SwarmSettings {
     /// Least proof-of-work a peer's advert must carry to be kept (NT-10; 0 = none, at most 28). Raises the cost of
     /// flooding the swarm with throw-away keys; peers without a stamp are then not seen.
     pub min_peer_work_bits: u8,
+    /// RTM-19 (2026-12-12): put this node's fit facts (`<state dir>/fit-summary.json`) into its adverts. Off by
+    /// default: older NEXUS versions refuse adverts with unknown keys, and fit facts describe this machine.
+    pub advert_fit: bool,
 }
 
 impl Default for SwarmSettings {
@@ -164,6 +167,7 @@ impl Default for SwarmSettings {
             max_upload_kbps: 20_000,
             advert_work_bits: 0,
             min_peer_work_bits: 0,
+            advert_fit: false,
         }
     }
 }

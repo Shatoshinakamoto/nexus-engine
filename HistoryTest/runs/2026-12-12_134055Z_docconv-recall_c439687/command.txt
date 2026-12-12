@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+python3 -I scripts/research/nti45_recall_compare.py target/debug/nexus-docconv crates/nexus-runtime/tests/fixtures/docconv /tmp/nti45_cmp2 /tmp/nti45-mid.xdpn/venv/bin/markitdown
