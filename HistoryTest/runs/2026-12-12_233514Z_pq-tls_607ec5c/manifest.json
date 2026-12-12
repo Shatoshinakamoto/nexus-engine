@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7b49aa7e41c04ba40b3948b470a3bbd60bed7a5a35548cbe970778685945cdfd",
+   "size": 2693
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "e359ff07539c1cd4df3146b82aef94f6d7014392158b6aa64bbdc5333dffe7c6",
+   "size": 125
+  },
+  "logs/nti92_proxy.log": {
+   "sha256": "076a9dbd98ef5f5954a2a9231a3137e363e6b51079dcd25d1567cb8fe723c8f3",
+   "size": 2341
+  },
+  "logs/nti92_suite.log": {
+   "sha256": "1aef540b10fbc38fb98d938e24b1b2d411f947b63f05e0709d053fbc318ffc62",
+   "size": 43793
+  },
+  "projects/input/nti92_suite.sh": {
+   "sha256": "455a73c18d4eba763f1b6747259983017c4c25631a3043de9cd49fcd8b35cf1e",
+   "size": 797
+  },
+  "results/summary.txt": {
+   "sha256": "49264feff8e61fa4ccfa9dd8712a7ca16bb988c3077b1be5dbc8c885f6e90ec0",
+   "size": 231
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2ffcf9e065b85ea232b1328c2aa3e406070285527fc65084d4ff6a1658c4589f",
+  "run_id": "2026-12-12_225709Z_approval-desktop_b1281ff"
+ },
+ "run": {
+  "area": "pq-tls",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-12T23:35:14Z",
+  "commit": "607ec5c6",
+  "count_unit": "",
+  "date_utc": "2026-12-12T23:35:14Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_233514Z_pq-tls_607ec5c",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 386,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "thread: Add post-quantum signatures to NEXUS (NTI-91, NTI-92)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-91/92 targeted suites on the aws-lc-rs provider and .nxu v2",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
