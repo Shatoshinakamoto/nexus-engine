@@ -55,8 +55,27 @@ flowchart LR
 | Chat format | `<|im_start|>User:<fake_token_around_image><global-img><image>x64<fake_token_around_image>...<end_of_utterance>` then `Assistant:` | ChatML with `<|vision_start|><|image_pad|>xN<|vision_end|>` before the text and the default system prompt |
 | Code | `vision_gemma3.rs` (`Head::Idefics3`), `tokenizer.rs` (`encode_smolvlm_chat`, `smollm` digit pre-tokenizer) | `vision_qwen2vl.rs`, `engine.rs` (`mrope_apply`, `forward_image_span`, `rope_shift`), `tokenizer.rs` (`encode_chatml_chat_images`) |
 
+**Qwen2.5-VL** (`qwen2.5vl_merger`, PRC-18, 2026-12-12) uses the Qwen2-VL code path (`vision_qwen2vl.rs`) with three
+differences, each read from the mmproj and checked at load: RMSNorm (weight only) for the block norms and the merger
+norm; a SwiGLU MLP with biases (`ffn_gate`, `ffn_up`, `ffn_down`, SiLU); and window attention: every block except each
+`n_wa_pattern`-th (`(i + 1) % 8 == 0` for the 7B) attends only inside 112-pixel windows (4 x 4 merged tokens, partial
+windows at the right and bottom edges). Hugging Face reorders the tokens window by window and back; this code keeps the
+original order and masks instead, which gives the same sums. The text side is the existing `qwen25vl` M-RoPE model.
+
+### 2.2 Gemma 3 pan-and-scan (PRC-13, opt-in)
+
+With `NEXUS_GEMMA3_PAN_AND_SCAN=1`, a Gemma 3 picture whose long side is at least 1.2 times its short side is also
+sent as 2 to 4 crops along the long side (`vision_pan_scan.rs`), with Hugging Face `Gemma3ImageProcessor`'s rule:
+crop count `floor(ratio + 0.5)`, capped by `floor(long / 256)` and 4, at least 2, crop size `ceil(long / count)`, no
+crops when a crop would be under 256 pixels. Each crop is encoded as its own 256-token picture, and the prompt is
+written as `Gemma3Processor` writes it: "Here is the original image" + picture + " and here are some crops to help you
+see better " + the crops joined by a space. Text runs between control ids are tokenized as one piece, as the reference
+does; the same rule now applies to every Gemma 3 picture prompt (before 2026-12-12, `user\n` and the `\n\n` before
+`<start_of_image>` were two tokens instead of the reference's one). Each crop costs another 256 prompt tokens and one
+more encoder pass (about 80 s per crop for the 4B on 4 vCPUs), so it is off by default, like the reference.
+
 The model loads directly from its GGUF; the `mmproj-*.gguf` next to it is picked up. The projector type must be on the
-allow-list `SUPPORTED_VISION_PROJECTORS` (`gemma3`, `idefics3`, `qwen2vl_merger`), and every tensor is checked against the
+allow-list `SUPPORTED_VISION_PROJECTORS` (`gemma3`, `idefics3`, `qwen2vl_merger`, `qwen2.5vl_merger`), and every tensor is checked against the
 list `expected_vision_tensors` builds for that projector. Qwen2-VL's file states a wrong `feed_forward_length`; the width
 is taken from the `ffn_up` tensor shape instead. The number of picture tokens is now per picture (`image_token_count`).
 
@@ -110,15 +129,18 @@ JPEG (2026-12-07): `zune-jpeg` =0.5.15 (pure Rust, MIT/Apache-2.0/Zlib), pinned 
 
 ## 6. Limitations and known risks
 
-- Projectors `gemma3`, `idefics3` and `qwen2vl_merger` only; PNG and JPEG (baseline and progressive; EXIF orientation is not applied, other formats are refused by name). Qwen2.5-VL
-  (window attention, SwiGLU tower) and Pixtral / LLaVA are not supported yet.
+- Projectors `gemma3`, `idefics3`, `qwen2vl_merger` and `qwen2.5vl_merger` only; PNG and JPEG (baseline and progressive; EXIF orientation is not applied, other formats are refused by name). Qwen3-VL
+  and Pixtral / LLaVA are not supported yet.
+- Qwen2.5-VL pictures are capped at the mmproj's 560x560 pixels like Qwen2-VL (newer llama.cpp allows up to 4096
+  tokens); the window mask is an `n x n` matrix next to the per-head scores, so at that cap about 2 x 4 MB.
 - SmolVLM: no image splitting (only the global 512x512 view), so fine detail is lost on large pictures.
 - Resizing is bilinear for every family; Hugging Face uses bicubic (Qwen2-VL) or Lanczos (SmolVLM), so soft tokens
   differ slightly from the Python processors' (the references in section 8 use the same resized pixels).
 - Qwen2-VL: pictures above 560x560 pixels are scaled down (llama.cpp's `mmproj` image size); 2B on 4 vCPU takes about
   42 s to the first token for a 391-token picture, then about 1 token per second.
-- No pan-and-scan: every picture is squashed to 896x896, as the default Gemma 3 processor does; small text in
-  large pictures can be lost.
+- Pan-and-scan is opt-in (section 2.2); without it every picture is squashed to 896x896, as the default Gemma 3
+  processor does, and small text in large pictures can be lost. On the archived synthetic wide pictures the 4B was
+  right with and without crops, so no quality gain is measured yet.
 - CPU speed (4 vCPU cloud): about 40 s to encode one picture and prefill its 256 tokens with Gemma 3 4B q8_0, then
   about 0.5 to 0.7 tokens per second. Stage `NRT-4` works on speed.
 - Sliding-window layers: inside an image block the window is measured from the end of the block, so for a picture
@@ -157,3 +179,11 @@ JPEG (2026-12-07): `zune-jpeg` =0.5.15 (pure Rust, MIT/Apache-2.0/Zlib), pinned 
   Picture 2: Blue"; with no picture the model asks for one. Times: 116 s for one picture end to end, 337 s for two.
 
 - JPEG input (2026-12-07): Gemma 3 4B names the bee in a full camera-size JPEG (5184 x 3456) through a `data:image/jpeg` URL and Ollama `images`; the six earlier checks still pass, 7/7 ([`2026-12-07_214024Z_runtime-vision_d5f8010`](../../HistoryTest/runs/2026-12-07_214024Z_runtime-vision_d5f8010/RUN.md)).
+- PRC-13 pan-and-scan (2026-12-12): [`2026-12-12_153506Z_runtime-vision_a29bc40`](../../HistoryTest/runs/2026-12-12_153506Z_runtime-vision_a29bc40/RUN.md),
+  `tests/gemma3_pan_scan_real.rs` on Gemma 3 4B: pan-and-scan prompt (1074 ids, original + 3 crops) and plain prompt
+  identical to Hugging Face `Gemma3Processor`; colours 6/6 and words 6/6 on wide pictures; crop boxes in
+  `vision_pan_scan.rs` unit tests equal the reference's on 13 sizes.
+- PRC-18 Qwen2.5-VL (2026-12-12): [`2026-12-12_153506Z_runtime-vision_a29bc40-2`](../../HistoryTest/runs/2026-12-12_153506Z_runtime-vision_a29bc40-2/RUN.md),
+  `tests/vision_qwen25vl_real.rs` on Qwen2.5-VL 7B: soft tokens of a 364 x 252 picture (13 x 9 grid, partial windows)
+  within 9.6e-4 of float64 Hugging Face on values up to 12.6 (10.3 off with the window mask removed); "A red circle. A
+  blue square. A green triangle."; six colours in order. Regressions: [`2026-12-12_153511Z_runtime-vision_a29bc40`](../../HistoryTest/runs/2026-12-12_153511Z_runtime-vision_a29bc40/RUN.md).

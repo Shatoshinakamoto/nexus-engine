@@ -1,3 +1,15 @@
+## 2026-12-12 - Domain XIV grid endpoints 3 and 39, streamed-answer qualities
+### Added
+- `POST /v1/nexus/slices/pin` (grid endpoint 3): DRAM pinning (mlock) of 4 KiB Micro-Cell clusters of a model file, with mincore residency,
+  SHA-256 of the pinned bytes, list/unpin, a byte cap (`NEXUS_PIN_MAX_BYTES`) and fail-closed refusal. `crates/nexus-runtime/src/xiv_pin.rs`.
+- `POST /v1/nexus/convert/linearize-ssm` (grid endpoint 39): distils Llama-style attention into O(1)-state linear attention (RoPE before
+  a Taylor kernel, cross-validated per-head query temperature, Mamba-2 style decay and ridge output map) and writes a safetensors delta
+  plus a held-out fidelity report. `crates/nexus-runtime/src/xiv_linearize.rs`. Page `docs/features/fourth-mode-xiv-pin-linearize.md`.
+### Changed
+- Domain XIV quality layer: SSE answers use bounded store-and-forward (`x-nexus-stream: store-and-forward`, `NEXUS_XIV_STREAM_BUFFER_MS`)
+  when idempotency, scrub, Merkle ETag, history, webhook or post-hook qualities need the whole answer (was: bypass).
+  Evidence run `HistoryTest/runs/2026-12-12_150743Z_fourth-mode-caps_ea6744a` (+62 ids).
+  Evidence run `HistoryTest/runs/2026-12-12_150743Z_fourth-mode-caps_ea6744a` (+62 ids).
 ## 2026-12-12 - Domain XIV engine columns on nexus-proxy
 ### Added
 - nexus-proxy now runs the engine quality columns on its 12 grid endpoints (db, airlock, artifacts, MCP): wire (q6), attribution (q14),
@@ -64,6 +76,25 @@
   Domain XIV 1,905 / 2,116. Run `HistoryTest/runs/2026-12-12_135018Z_fourth-mode-caps_c0ca68d` (44/44). Page `docs/features/fourth-mode-xiv-engine-qualities.md`.
 
 
+## 2026-12-12 - Office files, PDFs and e-books into the category database (NTI-71)
+### Added
+- `nexus-catdb teach` takes office files, PDFs and e-books (by extension, or `--format`; `--chunk-chars`): the file is
+  converted to Markdown by the isolated `nexus-docconv` helper and taught as heading-aware passages (up to 1,024),
+  each citing the file. New `crates/nexus-catdb/src/docs.rs` (converter hook type `DocConverter`,
+  `ExternalConverter`, `teach_markdown`).
+- Runtime `POST /v1/nexus/catdb/op` `teach` accepts `document` (base64) + `name` (+ `chunk_chars`); the answer adds
+  `format`, `converter` and `input_sha256`. New codes: `docconv_unavailable` (503), `unsupported_format`,
+  `bad_document`, `document_not_converted`, `document_needs_ocr`, `document_too_large`.
+- Site learning follows PDF / office / e-book links when the helper is installed and the new `sitelearn.json` key
+  `learn_documents` (default `true`) is on; new key `max_document_bytes` (16 MiB default, 32 MiB ceiling). The runtime
+  (`doc_convert::catdb_hook`) and the `nexus-sitelearn` CLI install the converter.
+- Tests: `crates/nexus-runtime/tests/nti71_documents_in_catdb.rs` (real helper), `crates/nexus-sitelearn/tests/site_learning_documents.rs`,
+  new unit tests in `docs.rs` / `chunk.rs` / `scope.rs`; `scripts/research/nti71_cli_smoke.sh`.
+### Changed
+- The heading-aware chunker moved from `nexus-sitelearn` to `nexus-catdb` (`nexus_sitelearn::chunk` re-exports it)
+  and gained `chunk_capped`.
+- Plan rows: `NTI-71` done; `NTI-75` (desktop "Teach a file" picker) added.
+- Evidence: `HistoryTest/runs/2026-12-12_150127Z_catdb-docs_a8d93e7` (122/122), `HistoryTest/runs/2026-12-12_150527Z_catdb-docs-cli_a8d93e7` (6/6).
 ## 2026-12-12 - Decision primitives: `nexus-runtime decide` (NXDB-27)
 ### Added
 - `crates/nexus-runtime/src/decision.rs` and `nexus-runtime decide`: choice (2..255 options), score (2..11 levels)
@@ -83,6 +114,17 @@
   RFC 6902 patch, epistemic signals) and a multiplexed WebSocket `GET /v1/nexus/layer/ws`; OpenAI / Ollama / MCP header compatibility
   and SDK-shaped errors. New `xiv_api_shape.rs`, `xiv_schemas.rs`, `nexus-proxy/src/xiv_proxy_schemas.rs`; page
   `docs/features/fourth-mode-xiv-api-shape.md`. FM-V 15,984 / 16,860 (+234). Run `HistoryTest/runs/2026-12-12_140615Z_fourth-mode-caps_4930d06`.
+## 2026-12-12 - PRC-13 Gemma 3 pan-and-scan, PRC-18 Qwen2.5-VL vision
+### Added
+- `crates/nexus-runtime/src/vision_pan_scan.rs`: Gemma 3 pan-and-scan crops (opt-in `NEXUS_GEMMA3_PAN_AND_SCAN=1`),
+  `Tokenizer::encode_chat_with_images_pas`, wired into `chat_prompt_with_images`. Test `tests/gemma3_pan_scan_real.rs`.
+- Qwen2.5-VL vision tower (`qwen2.5vl_merger`: RMSNorm, SwiGLU, window attention) in `vision_qwen2vl.rs`;
+  `VisionSpec.window_pattern`; mmproj layout in `compiler.rs`. Test `tests/vision_qwen25vl_real.rs`.
+- Test-model pins `gemma-3-4b-it-vision-gguf` (Gemma opt-in) and `qwen2.5-vl-7b-gguf` (Apache-2.0, large).
+### Fixed
+- Gemma 3 picture prompts tokenize the text between control ids as one piece, like Hugging Face (`user\n` + `\n\n` was
+  two tokens instead of one `\n\n\n`).
+
 ## 2026-12-12 - Fourth mode Domain XIV batch 15: SLA header contract for GET, streams and the proxy (Domain XIV 1,285 / 2,116 verified)
 ### Added
 - `x-nexus-sla-contract: {"max_latency_ms":..,"max_ram_mb":..,"max_response_bytes":..,"require_proof_receipt":true}` in the Domain XIV

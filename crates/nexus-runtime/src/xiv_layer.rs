@@ -52,6 +52,20 @@ use sha2::{Digest, Sha256};
 
 /// Largest request or response body the layer buffers (CWE-400).
 pub const MAX_LAYER_BUFFER_BYTES: usize = 16 * 1024 * 1024;
+
+/// Default time limit for collecting a streamed (SSE) answer in store-and-forward mode.
+pub const DEFAULT_STREAM_BUFFER_MS: u64 = 30_000;
+
+/// Time limit for store-and-forward of an SSE answer: `NEXUS_XIV_STREAM_BUFFER_MS` (100..=300000 ms), else 30 s.
+/// Security: an operator value outside the range is ignored, so the limit can never be switched off (CWE-400).
+pub fn stream_buffer_limit() -> std::time::Duration {
+    let ms = std::env::var("NEXUS_XIV_STREAM_BUFFER_MS")
+        .ok()
+        .and_then(|v| v.trim().parse::<u64>().ok())
+        .filter(|v| (100..=300_000).contains(v))
+        .unwrap_or(DEFAULT_STREAM_BUFFER_MS);
+    std::time::Duration::from_millis(ms)
+}
 /// Cached answers kept for idempotent replay.
 pub const MAX_CACHED_ANSWERS: usize = 256;
 /// Largest single cached answer.
@@ -1938,6 +1952,23 @@ async fn layer_inner(st: Arc<LayerState>, request: Request, next: Next) -> Respo
         crate::xiv_engine::attribution_headers(&mut rparts.headers, a);
     }
     let streaming = rparts.headers.get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).map_or(false, |v| v.starts_with("text/event-stream") || v.starts_with("application/octet-stream"));
+    // Store-and-forward for SSE answers (grid endpoints 11 heatmap, 36 convert/stream): when the caller asked for a quality that
+    // needs the whole answer (idempotent replay, scrub, Merkle etag, history, post-hook, webhook with the answer hash), the stream
+    // is collected (bounded in bytes AND time) and then goes through the normal buffered path. Plain streaming calls are unchanged.
+    let sse_answer = rparts
+        .headers
+        .get(header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .map_or(false, |v| v.starts_with("text/event-stream"));
+    let buffer_stream = streaming
+        && sse_answer
+        && (cache_key.is_some()
+            || want_scrub
+            || want_delta
+            || want_history
+            || webhook.is_some()
+            || hooks.iter().any(|(_, h)| h.has_post));
+    let streaming = streaming && !buffer_stream;
     if streaming {
         // Qualities 8/19 on a stream: the outcome is the status line (a canary cannot run before the stream is consumed).
         if let Some(sp) = savepoint {
@@ -2034,7 +2065,26 @@ async fn layer_inner(st: Arc<LayerState>, request: Request, next: Next) -> Respo
             started,
         );
     }
-    let rbytes = match to_bytes(rbody, MAX_LAYER_BUFFER_BYTES).await {
+    // SECURITY: a buffered stream is bounded in time as well as bytes, so a long-running SSE answer (e.g. a heatmap with many
+    // events) cannot pin a worker and its memory (CWE-400, NIST SC-5); on timeout nothing is cached and the call fails closed.
+    let collected = if buffer_stream {
+        match tokio::time::timeout(stream_buffer_limit(), to_bytes(rbody, MAX_LAYER_BUFFER_BYTES)).await {
+            Ok(r) => r.map_err(|_| ()),
+            Err(_) => {
+                if let Some(ck) = &cache_key {
+                    st.cache.lock().unwrap().remove(ck);
+                }
+                return refuse(
+                    StatusCode::GATEWAY_TIMEOUT,
+                    "stream_buffer_timeout",
+                    "the streamed answer did not end within the store-and-forward limit",
+                );
+            }
+        }
+    } else {
+        to_bytes(rbody, MAX_LAYER_BUFFER_BYTES).await.map_err(|_| ())
+    };
+    let rbytes = match collected {
         Ok(b) => b,
         Err(_) => {
             if let Some(ck) = &cache_key {
@@ -2142,7 +2192,7 @@ async fn layer_inner(st: Arc<LayerState>, request: Request, next: Next) -> Respo
             HeaderValue::from_static("sanitized"),
         );
     }
-    // --- policy post-hooks (quality 22): a deny replaces the answer (never streamed answers; those returned above) ---
+    // --- policy post-hooks (quality 22): a deny replaces the answer (streams reach here only in store-and-forward mode) ---
     if !hooks.is_empty() {
         let mut denied: Option<(String, String)> = None;
         for (name, hook) in &hooks {
@@ -2358,6 +2408,13 @@ async fn layer_inner(st: Arc<LayerState>, request: Request, next: Next) -> Respo
             }
             Err(_) => return refuse(StatusCode::INSUFFICIENT_STORAGE, "wire_write_failed", "the answer could not be written to the NEXUS-Wire folder"),
         }
+    }
+    if buffer_stream {
+        // The answer was an SSE stream collected whole (store-and-forward); the client still receives `text/event-stream`.
+        rparts.headers.insert(
+            HeaderName::from_static("x-nexus-stream"),
+            HeaderValue::from_static("store-and-forward"),
+        );
     }
     let r = Response::from_parts(rparts, Body::from(rbytes.clone()));
     finish(r, status.as_u16(), &rbytes)

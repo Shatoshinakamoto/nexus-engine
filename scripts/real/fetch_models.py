@@ -284,6 +284,11 @@ SPEC = {
     "gemma-3-270m-it-gguf": dict(repo="ggml-org/gemma-3-270m-it-GGUF", files=["gemma-3-270m-it-Q8_0.gguf"],
                                  role="Gemma 3 270M instruct (gemma3 family: sandwich norms, GeGLU, sliding-window layers, two RoPE bases) as GGUF Q8_0",
                                  licence_override=("gemma", "Gemma Terms of Use (https://ai.google.dev/gemma/terms); the ggml-org card has no licence field; fetched only with --accept-licence")),
+    # PRC-13 (2026-12-12): Gemma 3 4B with its vision projector, to check pan-and-scan natively. Same Gemma test-input
+    # decision as above (2026-11-29): fetched only with --accept-licence, never bundled.
+    "gemma-3-4b-it-vision-gguf": dict(repo="ggml-org/gemma-3-4b-it-GGUF", files=["gemma-3-4b-it-Q4_K_M.gguf", "mmproj-model-f16.gguf"],
+                                      role="Gemma 3 4B instruct + SigLIP mmproj (gemma3 vision: pan-and-scan check, PRC-13) as GGUF Q4_K_M + F16 projector",
+                                      licence_override=("gemma", "Gemma Terms of Use (https://ai.google.dev/gemma/terms); the ggml-org card has no licence field; fetched only with --accept-licence")),
     "gpt-oss-20b-gguf": dict(repo="ggml-org/gpt-oss-20b-GGUF", files=["gpt-oss-20b-MXFP4.gguf"], large=True,
                              role="gpt-oss-20b (MXFP4 experts, attention sinks, YaRN, Harmony chat) as the official GGUF; 11.3 GiB, --allow-large only"),
     "granite-4.0-h-350m-gguf": dict(repo="ibm-granite/granite-4.0-h-350m-GGUF", files=["granite-4.0-h-350m-Q8_0.gguf"],
@@ -318,6 +323,11 @@ SPEC = {
     "qwen2-vl-2b-gguf": dict(repo="ggml-org/Qwen2-VL-2B-Instruct-GGUF",
                              files=["Qwen2-VL-2B-Instruct-Q8_0.gguf", "mmproj-Qwen2-VL-2B-Instruct-f16.gguf"],
                              role="Qwen2-VL-2B (dynamic-resolution ViT with 2D RoPE, 2x2 patch merger, M-RoPE text) as GGUF Q8_0 + f16 mmproj for native vision (NRT-5)"),
+    # PRC-18 (2026-12-12): Qwen2.5-VL vision tower (RMSNorm, SwiGLU, window attention). The 7B is Apache-2.0 (the 3B
+    # is qwen-research, not on the allow-list).
+    "qwen2.5-vl-7b-gguf": dict(repo="ggml-org/Qwen2.5-VL-7B-Instruct-GGUF", large=True,
+                               files=["Qwen2.5-VL-7B-Instruct-Q4_K_M.gguf", "mmproj-Qwen2.5-VL-7B-Instruct-f16.gguf"],
+                               role="Qwen2.5-VL-7B (window-attention ViT, RMSNorm + SwiGLU blocks, 2x2 merger, M-RoPE text) as GGUF Q4_K_M + f16 mmproj for native vision (PRC-18)"),
     # NRT-8 (2026-12-02): audio-in LLM for the native audio tests. Voxtral Mini 3B (Apache-2.0 on the upstream
     # mistralai/Voxtral-Mini-3B-2507 card; the ggml-org conversion card has no licence field): Whisper-large-v3 style
     # encoder + 4-frame stacking adapter (mmproj Q8_0) feeding a Ministral-style 3B text model (Q4_K_M), 3.1 GB.

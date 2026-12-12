@@ -290,10 +290,11 @@ pub fn vision_spec_from_mmproj(mm: &GgufFile, text_hidden: usize) -> Result<Visi
     let side = if patch_size > 0 { image_size / patch_size } else { 0 };
     // Gemma 3 pools the 64 x 64 patch grid 4 x 4 into 16 x 16 = 256 soft tokens (llama.cpp clip `GEMMA3`).
     // Qwen2-VL merges 2 x 2 patches per token (fixed in the model; the file has no key for it).
-    let scale = if projector == "qwen2vl_merger" { 2 } else { u("projector.scale_factor").unwrap_or(4).max(1) };
+    let qwen = projector == "qwen2vl_merger" || projector == "qwen2.5vl_merger";
+    let scale = if qwen { 2 } else { u("projector.scale_factor").unwrap_or(4).max(1) };
     let pooled = side / scale;
     // Qwen2-VL files carry the text width as `feed_forward_length`; the MLP width is read from the tensor instead.
-    let ff = if projector == "qwen2vl_merger" {
+    let ff = if qwen {
         mm.tensors
             .iter()
             .find(|t| t.name == "v.blk.0.ffn_up.weight")
@@ -302,6 +303,7 @@ pub fn vision_spec_from_mmproj(mm: &GgufFile, text_hidden: usize) -> Result<Visi
     } else {
         need("feed_forward_length")?
     };
+    let window_pattern = if projector == "qwen2.5vl_merger" { need("n_wa_pattern").map(Some) } else { Ok(None) };
     let spec = VisionSpec {
         projector,
         image_size,
@@ -318,6 +320,8 @@ pub fn vision_spec_from_mmproj(mm: &GgufFile, text_hidden: usize) -> Result<Visi
         image_std: tri("image_std", 0.5)?,
         tokens_per_image: pooled * pooled,
         projection_dim: need("projection_dim")?,
+        // Qwen2.5-VL requires it (llama.cpp clip loader); absent for every other projector.
+        window_pattern: window_pattern?,
     };
     spec.validate(text_hidden)?;
     let expected = expected_vision_tensors(&spec);
@@ -492,6 +496,43 @@ pub fn expected_vision_tensors(spec: &VisionSpec) -> Vec<(String, Vec<Vec<usize>
                 ("mm.2.bias".to_string(), vec![vec![spec.projection_dim]]),
             ];
             v.extend(siglip_block_tensors(spec.layers, h, f));
+            v
+        }
+        "qwen2.5vl_merger" => {
+            // Qwen2.5-VL (PRC-18): Qwen2-VL's patch kernels and merger MLP, but RMSNorm (weight only) for the block
+            // norms and the merger norm, and a SwiGLU MLP with biases (`ffn_gate`, `ffn_up`, `ffn_down`).
+            let (h, f, p) = (spec.hidden, spec.ff, spec.patch_size);
+            let m = h * spec.merge_factor().pow(2);
+            let mut v = vec![
+                ("v.patch_embd.weight".to_string(), vec![vec![h, 3, p, p]]),
+                ("v.patch_embd.weight.1".to_string(), vec![vec![h, 3, p, p]]),
+                ("v.post_ln.weight".to_string(), vec![vec![h]]),
+                ("mm.0.weight".to_string(), vec![vec![m, m]]),
+                ("mm.0.bias".to_string(), vec![vec![m]]),
+                ("mm.2.weight".to_string(), vec![vec![spec.projection_dim, m]]),
+                ("mm.2.bias".to_string(), vec![vec![spec.projection_dim]]),
+            ];
+            for i in 0..spec.layers {
+                let b = |s: &str, shape: Vec<usize>| (format!("v.blk.{i}.{s}"), vec![shape]);
+                v.extend([
+                    b("ln1.weight", vec![h]),
+                    b("ln2.weight", vec![h]),
+                    b("attn_q.weight", vec![h, h]),
+                    b("attn_q.bias", vec![h]),
+                    b("attn_k.weight", vec![h, h]),
+                    b("attn_k.bias", vec![h]),
+                    b("attn_v.weight", vec![h, h]),
+                    b("attn_v.bias", vec![h]),
+                    b("attn_out.weight", vec![h, h]),
+                    b("attn_out.bias", vec![h]),
+                    b("ffn_gate.weight", vec![f, h]),
+                    b("ffn_gate.bias", vec![f]),
+                    b("ffn_up.weight", vec![f, h]),
+                    b("ffn_up.bias", vec![f]),
+                    b("ffn_down.weight", vec![h, f]),
+                    b("ffn_down.bias", vec![h]),
+                ]);
+            }
             v
         }
         _ => expected_gemma3_vision_tensors(spec),

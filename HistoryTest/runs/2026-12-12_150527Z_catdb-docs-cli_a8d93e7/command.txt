@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+scripts/research/nti71_cli_smoke.sh target/debug crates/nexus-runtime/tests/fixtures/docconv

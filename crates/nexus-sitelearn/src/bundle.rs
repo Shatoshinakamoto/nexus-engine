@@ -289,7 +289,9 @@ pub fn import(
     }
     for p in &body.pages {
         let u = check_url(&p.url, cfg).map_err(|_| bad)?;
-        if !scope.contains(&u)
+        // NTI-71: a peer may have learned documents (PDF/DOCX links); in a bundle they are text already, so
+        // document links are in scope here even without a converter (nothing is parsed on import).
+        if !scope.contains_with(&u, true)
             || p.fetched_at > now + SKEW_MS
             || p.chunks.is_empty()
             || p.chunks.len() > crate::chunk::MAX_CHUNKS

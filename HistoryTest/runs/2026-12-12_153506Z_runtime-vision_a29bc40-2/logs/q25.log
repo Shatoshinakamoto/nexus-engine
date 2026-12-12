@@ -1,0 +1,13 @@
+   Compiling nexus-runtime v0.1.0 (<local>
+    Finished `release` profile [optimized] target(s) in 4.84s
+     Running tests/vision_qwen25vl_real.rs (target/release/deps/vision_qwen25vl_real-882cae704eb3476a)
+
+running 1 test
+soft tokens 9x13 vs float64 reference: max |diff| 9.642e-4, range 12.579 (9.9 s)
+test qwen25vl_matches_reference_and_reads_pictures has been running for over 60 seconds
+shapes-364x252.png / "Name each shape in this picture with its colour." -> "The shapes in the picture are:\n\n1. A red circle.\n2. A blue square.\n3. A green triangle." (35.0 s)
+squares-wide.png / "List the colours of the squares from left to right, separated by commas." -> "Red, Green, Blue, Yellow, Black, Orange" (71.3 s)
+test qwen25vl_matches_reference_and_reads_pictures ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 140.20s
+

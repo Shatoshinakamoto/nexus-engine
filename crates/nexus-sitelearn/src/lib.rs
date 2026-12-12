@@ -33,7 +33,8 @@
 //! serde_json, clap. All already in Cargo.lock.
 
 pub mod bundle;
-pub mod chunk;
+// NTI-71: the heading-aware chunker moved to nexus-catdb (documents use it too); same path kept here.
+pub use nexus_catdb::chunk;
 pub mod config;
 pub mod extract;
 pub mod fetch;

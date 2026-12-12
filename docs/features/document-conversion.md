@@ -93,7 +93,7 @@ Convert a file from the command line:
 nexus-docconv report.docx                 # Markdown on stdout
 nexus-docconv slides.pptx -o slides.md    # new file; refuses to overwrite
 cat sheet.xlsx | nexus-docconv - --format xlsx
-nexus-docconv report.pdf | nexus-catdb teach ...   # until NTI-71 wires conversion into teach directly
+nexus-catdb --db notes.catdb teach --category reports --file report.pdf   # NTI-71: converts through this helper
 ```
 
 Add a document to the runtime's searchable index:
@@ -133,7 +133,9 @@ none of them for its own security.
 - **PDF tables.** The PDF text layer converts with full word recall, but on the fixture pdf-inspector merged the
   numbered list after the budget table into the table's last row and added an empty column; MarkItDown kept that
   table correct. `NTI-72` tracks it (report upstream with the fixture, or post-process).
-- **Not yet wired into `nexus-catdb teach` and site learning** (`NTI-71`); use the CLI and teach the Markdown.
+- **Wired into `nexus-catdb teach`, the runtime catdb `teach` op and site learning** since 2026-12-12 (`NTI-71`,
+  see [catdb-context.md](catdb-context.md) and [site-learning.md](site-learning.md)); all three run this same helper
+  in its isolated child. The desktop file picker for catdb is `NTI-75`.
 - **Scanned PDFs** are refused with page numbers; OCR of whole PDFs is `NTI-47`.
 - File reads before imprisonment: the helper reads stdin before its filter goes on, as the dream verifier does; it
   opens nothing in that window.

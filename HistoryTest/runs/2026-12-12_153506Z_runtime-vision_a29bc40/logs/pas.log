@@ -1,0 +1,17 @@
+   Compiling nexus-ollama v0.1.0 (<local>
+   Compiling nexus-runtime v0.1.0 (<local>
+    Finished `release` profile [optimized] target(s) in 5m 04s
+     Running tests/gemma3_pan_scan_real.rs (target/release/deps/gemma3_pan_scan_real-dbfa445e6af8cd14)
+
+running 1 test
+test gemma3_pan_and_scan_matches_reference_and_reads_wide_pictures has been running for over 60 seconds
+pan-and-scan prompt: 1074 ids, identical to the reference processor
+pan-and-scan false: squares-wide.png / "List the colours of the squares from left to right, separated by commas." -> "Here's the list of colors from left to right, based on the image:\n\nRed, Green, Blue, Yellow, Black, Orange" (78.1 s)
+pan-and-scan true: squares-wide.png / "List the colours of the squares from left to right, separated by commas." -> "Red, Green, Blue, Yellow, Black, Orange" (370.3 s)
+pan-and-scan false: words-wide.png / "Read every word written in this picture, from left to right." -> "Okay, here's the list of words from left to right:\n\n1.  APPLE\n2.  RIVER\n3.  CASTLE\n4.  PENGUIN\n5.  VIOLIN\n6" (82.8 s)
+pan-and-scan true: words-wide.png / "Read every word written in this picture, from left to right." -> "Here's the text from the image, read from left to right:\n\nAPPLE\nRIVER\nCASTLE\nPENGUIN\nVIOLIN\nGARDEN" (371.0 s)
+words read with pan-and-scan: 6/6
+test gemma3_pan_and_scan_matches_reference_and_reads_wide_pictures ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1179.15s
+

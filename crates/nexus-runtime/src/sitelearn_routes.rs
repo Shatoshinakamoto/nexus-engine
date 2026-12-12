@@ -99,7 +99,11 @@ async fn gate(state: &Arc<RuntimeAppState>) -> Result<SiteLearnConfig, &'static 
 fn open(models_dir: &Path, cfg: SiteLearnConfig) -> Result<SiteLearner, &'static str> {
     let dir = catdb_dir(models_dir);
     std::fs::create_dir_all(&dir).map_err(|_| "io")?;
-    SiteLearner::open(cfg, &dir).map_err(|e| e.0)
+    let mut sl = SiteLearner::open(cfg, &dir).map_err(|e| e.0)?;
+    // NTI-71: PDF/DOCX/... links are learned only when the isolated `nexus-docconv` helper is installed; without
+    // it the hook is `None` and documents stay skipped (fail closed, UNX-SR-07).
+    sl.set_converter(crate::doc_convert::catdb_hook());
+    Ok(sl)
 }
 
 /// `GET /v1/nexus/catdb/sites`: works while off (shows what exists; fetches nothing).
