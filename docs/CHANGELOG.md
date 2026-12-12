@@ -1,3 +1,22 @@
+## 2026-12-12 - Peer swarm: ring scheduler, expert-sharded MoE stages, robust aggregation of trainers (PRC-33/35/37)
+
+### Added
+- `nexus_swarm::ring` (`SWM-16`, PRC-33): ring scheduler with FIFO tile slots per peer; `StagedGeneration::set_ring`;
+  opt-in node-wide ring on the split routes with `NEXUS_SWARM_RING=1` / `NEXUS_SWARM_RING_TILE`, `ring` statistics in
+  the answer. 4 sessions on a 2-peer ring: same tokens, 2.0x total throughput of one session.
+- Expert-sharded MoE stages (`SWM-17`, PRC-35): stage request type 44 (expert calls), engine `ExpertOffload` hook and
+  `moe_expert_outputs`, `swarm_experts::{shard_experts, RemoteExperts}`, `StagedGeneration::set_expert_offload`.
+  Only peers holding a selected expert are asked; tokens equal one node.
+- `swarm_train_agg::aggregate_slice` (`SWM-19`, PRC-37): robust per-target aggregation of several trainers of one
+  slice (median-norm clip, trimmed mean / median / Multi-Krum), result loads at the trainers' rank and alpha.
+- Lab tests `crates/nexus-runtime/tests/swarm_shard_ring_lab.rs`; feature page sections in
+  [features/peer-swarm.md](features/peer-swarm.md); PC checks 13-15 in `roadmap/PEER-SWARM-PLAN.md` section 8a.
+- Evidence: [`2026-12-12_130839Z_swarm_ca1a408`](../HistoryTest/runs/2026-12-12_130839Z_swarm_ca1a408/RUN.md), 123 passed.
+
+### Changed
+- `run_sparse_moe_block`'s per-expert work moved into `moe_expert_forward` (shared by the local and the peer path;
+  no numeric change: `nns_moe` and `cube_moe_batch` unchanged).
+
 ## 2026-12-12 - Fourth mode XIV quality 21: signed webhooks and sentinel event log
 - **Added** `x-nexus-webhook: <sink>` with operator sinks (`NEXUS_XIV_WEBHOOKS`) and `GET /v1/nexus/layer/events` in the Domain XIV
   quality layer (runtime + nexus-proxy): Ed25519-signed completion events, background delivery with 3 attempts. See

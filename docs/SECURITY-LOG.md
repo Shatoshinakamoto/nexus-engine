@@ -1,3 +1,20 @@
+## 2026-12-12 — Swarm ring, expert calls and trainer aggregation are bounded and fail closed (PRC-33/35/37)
+- **Type:** hardening (new opt-in features)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-129, CWE-130, CWE-190, CWE-400, CWE-639, CWE-770, CWE-754
+- **Severity:** n/a (preventive)
+- **Affected:** `crates/nexus-swarm/src/{ring.rs,stage.rs,discovery.rs}`, `crates/nexus-runtime/src/{engine.rs,swarm_experts.rs,swarm_train_agg.rs,swarm_stage.rs,swarm_node.rs}`
+- **What changed:** expert calls (stage type 44) are authorized like stage runs (`run.cube.stage`, peer scope, grants,
+  kill switch), only by the stage's opener, only for a layer in the opened range, at most 16 distinct experts, exact
+  length with checked arithmetic, finite values; the engine checks layer kind and expert index again. The requester
+  checks each answer's length and values and ends the token on any failure (never a partial sum). The ring bounds
+  window, tile size, sessions and peers. Trainer aggregation checks every tensor before any math, needs 3 to 64
+  trainers of one range, rank and alpha, keeps one input per signer, and clips + robustly combines (NIST SI-7).
+- **Why it is secure now:** deny by default (NIST AC-3), input validation (ASVS V5), bounded resources (NIST SC-5),
+  poisoning bound per target (network-training design 7.2). Privacy unchanged: an expert peer sees the normed residual
+  rows routed to it (`SWM-D7`, scope `trusted` by default).
+- **Verification:** [`2026-12-12_130839Z_swarm_ca1a408`](../HistoryTest/runs/2026-12-12_130839Z_swarm_ca1a408/RUN.md): 123 passed (malformed expert calls refused;
+  poisoned trainer clipped or dropped).
+
 ## 2026-12-12 — XIV quality 21 webhooks: operator sinks only, signed, no redirects
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-918 (SSRF), CWE-400, CWE-532, CWE-345

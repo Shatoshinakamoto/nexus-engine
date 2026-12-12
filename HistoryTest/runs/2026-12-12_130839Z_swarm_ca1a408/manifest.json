@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "714b412caf9535927ce670f25333d61920e96813b63626d8b1a4cf2b74775ec4",
+   "size": 1872
+  },
+  "command.txt": {
+   "sha256": "43e43f2edbb35bb7c546d283db9f61bae74536d2e36751ec76a4f36474cb4fa9",
+   "size": 91
+  },
+  "environment.md": {
+   "sha256": "dbb6caeefdde3439f7f8c8904c93f9689bae3a81616ba4d8067dfd2279e01031",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "41e5e73a67359cef95006fffc3b1d5b077f3ca80f8d7f56a4f1b28cc09a0e38b",
+   "size": 12260
+  },
+  "results/summary.txt": {
+   "sha256": "89a365ac8d926885c77a494d1a1cbde62048c31cd15cb6de00297a197d6646e0",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e1c0b048bf9e44369f8bad4f50e9f75737898ccc23f584339c2b5149c9b748ea",
+  "run_id": "2026-12-12_124931Z_fourth-mode-caps_0193bcb"
+ },
+ "run": {
+  "area": "swarm",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "ca1a40836067567378a44af14fd7c3eb85b3c75d",
+  "count_unit": "",
+  "date_utc": "2026-12-12T13:08:39Z",
+  "dirty": false,
+  "duration_s": 9.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_130839Z_swarm_ca1a408",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 123,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PRC-33/35/37: ring scheduler, expert-sharded MoE stages, robust aggregation of several trainers",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
