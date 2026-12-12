@@ -87,11 +87,13 @@ pub enum WsDeepTopic {
     XiiiCommentResweep,
     /// XII deep topic 4: PTY grid + ELF/DWARF/PCAP + GPU texture ingestor (opt-in GPU).
     XiiPtyGpuIngestor,
+    /// XII deep topic 4 with the Linux DMA-BUF import path (`dmabuf` records, opt-in GPU, Linux only).
+    XiiPtyDmabufIngestor,
 }
 
 /// Deep topics whose records need a GPU (opt-in, owner's PC). Kept out of [`WS_DEEP_TOPICS`] so cloud
 /// loops never touch a GPU.
-pub const WS_DEEP_GPU_TOPICS: [WsDeepTopic; 1] = [WsDeepTopic::XiiPtyGpuIngestor];
+pub const WS_DEEP_GPU_TOPICS: [WsDeepTopic; 2] = [WsDeepTopic::XiiPtyGpuIngestor, WsDeepTopic::XiiPtyDmabufIngestor];
 
 /// All nine, in id order.
 pub const WS_DEEP_TOPICS: [WsDeepTopic; 9] = [
@@ -119,7 +121,7 @@ impl WsDeepTopic {
             Self::XiiiTaintLock => (13, 2),
             Self::XiiiAllocAtomic => (13, 3),
             Self::XiiiCommentResweep => (13, 4),
-            Self::XiiPtyGpuIngestor => (12, 4),
+            Self::XiiPtyGpuIngestor | Self::XiiPtyDmabufIngestor => (12, 4),
         }
     }
     /// Short slug used in engine names and telemetry topics.
@@ -135,6 +137,7 @@ impl WsDeepTopic {
             Self::XiiiAllocAtomic => "xiii_3_alloc_atomic",
             Self::XiiiCommentResweep => "xiii_4_comment_resweep",
             Self::XiiPtyGpuIngestor => "xii_4_pty_gpu",
+            Self::XiiPtyDmabufIngestor => "xii_4_pty_dmabuf",
         }
     }
     /// The ops a record of this topic may name, in the order records cycle through them.
@@ -150,6 +153,7 @@ impl WsDeepTopic {
             Self::XiiiAllocAtomic => &["alloc"],
             Self::XiiiCommentResweep => &["comment", "resweep"],
             Self::XiiPtyGpuIngestor => &["pty", "gpu"],
+            Self::XiiPtyDmabufIngestor => &["pty", "dmabuf"],
         }
     }
     /// The per-copy configuration: copy #n gets its own seed and numeric parameters, so the
@@ -173,7 +177,7 @@ impl WsDeepTopic {
             Self::XiiiAllocAtomic => &[],
             Self::XiiiCommentResweep => &[("slices", 2.0 + c)],
             // Frame width (multiple of the 16-px patch) and embedding width differ per copy.
-            Self::XiiPtyGpuIngestor => &[("gw", 32.0 + 16.0 * c), ("gdim", 8.0 + 4.0 * c)],
+            Self::XiiPtyGpuIngestor | Self::XiiPtyDmabufIngestor => &[("gw", 32.0 + 16.0 * c), ("gdim", 8.0 + 4.0 * c)],
         };
         for (k, v) in extra {
             p.insert((*k).to_string(), *v);
@@ -225,7 +229,7 @@ pub fn deep_record(topic: WsDeepTopic, cfg: &DeepConfig, k: u64) -> Result<Value
             f
         }
         "pty" => fixture(ProfileTopic::XiiPtyBinary, seed),
-        "gpu" => {
+        "gpu" | "dmabuf" => {
             let mut f = crate::fourth_mode_gpu_texture::fixture_job(seed);
             f["w"] = json!(param(cfg, "gw")? as u64);
             f["dim"] = json!(param(cfg, "gdim")? as u64);
@@ -334,6 +338,7 @@ pub fn run_op(op: &str, input: &Value) -> Result<Value> {
         "comment" => ProfileTopic::XiiiCommentGuard,
         "pty" => ProfileTopic::XiiPtyBinary,
         "gpu" => ProfileTopic::XiiGpuTexture,
+        "dmabuf" => ProfileTopic::XiiDmabufTexture,
         "diff" if input.get("kernel").and_then(Value::as_str) == Some("avx2") => {
             if sumsq_avx2(&[]).is_none() {
                 return Err(bad("differential: AVX2 not available on this CPU"));

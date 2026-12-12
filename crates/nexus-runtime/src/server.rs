@@ -1347,6 +1347,8 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
 
 /// The POST management route families (`UNX-API-06`).
 const MANAGEMENT_PREFIXES: &[&str] = &[
+    // SECURITY: cancelling background calls is a control action (quality 25, CWE-306).
+    "/v1/nexus/layer/cancel",
     // SECURITY: switching neural firing capture on or off changes what the runtime records (fourth mode CAP-114,
     // CWE-306); the reads under the same prefix are in MANAGEMENT_READ_PREFIXES.
     "/v1/nexus/telemetry/",
@@ -2132,6 +2134,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         )
         .route("/v1/nexus/vision/embed", post(crate::unx_routes::handle_v1_nexus_vision_embed))
         .route("/v1/nexus/ocr", post(crate::unx_routes::handle_v1_nexus_ocr))
+        // Mirage vision (objects, text, masks): native engine; official engine only with NEXUS_MIRAGE_OFFICIAL=1.
+        .route(
+            "/v1/nexus/vision/mirage",
+            post(crate::vision_mirage_route::handle_v1_nexus_vision_mirage),
+        )
         .route(
             "/v1/nexus/speech/contract",
             get(crate::unx_routes::handle_v1_nexus_speech_contract),
@@ -2751,6 +2758,7 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
                 .route("/v1/nexus/layer/metrics", get(crate::xiv_layer::handle_metrics))
                 .route("/v1/nexus/layer/stats", get(crate::xiv_layer::handle_stats))
                 .route("/v1/nexus/layer/events", get(crate::xiv_layer::handle_events))
+                .route("/v1/nexus/layer/cancel", axum::routing::post(crate::xiv_layer::handle_cancel))
                 .route("/v1/nexus/layer/audit/verify", get(crate::xiv_layer::handle_audit_verify))
                 .with_state(Arc::clone(&state.xiv_layer)),
         )
@@ -4167,6 +4175,41 @@ async fn handle_v1_rerank(
     }
     let clean_model = validate_model_name(&req.model)?;
     let engine = state.get_or_load_engine(&clean_model).await?;
+    // PRC-14 (2026-12-12): a cross-encoder reranker scores each query/document pair natively; every other
+    // embedding model keeps the bi-encoder cosine path below.
+    if engine.is_reranker() {
+        let (docs, query, top_n) = (req.documents, req.query, req.top_n);
+        let (docs, scored, tokens, truncated) = tokio::task::spawn_blocking(move || {
+            let mut scored = Vec::with_capacity(docs.len());
+            let (mut tokens, mut truncated) = (0usize, 0usize);
+            for (i, d) in docs.iter().enumerate() {
+                let (logits, n, cut) = engine.rerank_pair(&query, d)?;
+                tokens += n;
+                truncated += usize::from(cut);
+                scored.push((i, logits[0]));
+            }
+            scored.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
+            scored.truncate(top_n.unwrap_or(scored.len()).min(scored.len()));
+            Ok::<_, RuntimeError>((docs, scored, tokens, truncated))
+        })
+        .await
+        .map_err(|e| RuntimeError::InvalidInput(format!("rerank task failed: {e}")))??;
+        let results: Vec<serde_json::Value> = scored
+            .into_iter()
+            .map(|(i, s)| serde_json::json!({ "index": i, "document": { "text": docs[i] }, "relevance_score": s }))
+            .collect();
+        return Ok(Json(serde_json::json!({
+            "model": clean_model,
+            "results": results,
+            "usage": { "prompt_tokens": tokens, "total_tokens": tokens },
+            "nexus": {
+                "method": "cross-encoder",
+                "note": "relevance_score is the reranker's raw logit for the query/document pair (higher is more relevant)",
+                "truncated_pairs": truncated,
+            },
+        }))
+        .into_response());
+    }
     let query_space = crate::embed_rerank::embedding_space(&engine, "query");
     let docs = req.documents;
     let query = req.query;

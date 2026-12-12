@@ -1,3 +1,125 @@
+## 2026-12-12 - wasmi dev opt-level back to 3 after the Windows PC pass
+### Changed
+- The wasmi 2.0.6 fix passed on the owner's Windows PC at a07b6304 (HistoryTest run
+  `2026-12-12_132734Z_fourth-mode-caps_a07b630`), including MCP-NX deep_grid and more_caps with wasmi at opt-level 3.
+  The dev-profile override for wasmi/wasmi_core/wasmi_ir/wasmi_collections goes back from 1 to 3, so the latency
+  budgets are measured on optimised interpreter code again.
+- **Fixed** a merge-duplicated `history_always` initialiser in `nexus-runtime` `xiv_layer.rs` (E0062) that stopped main
+  from compiling at 259afd0e.
+## 2026-12-12 - CAP-236 tick test for the PC (FM-PC-13b)
+### Added
+- `crates/nexus-mesh/tests/fourth_mode_mesh_tpm.rs`: `cap236_tpm_sealed_master_key` drives the real TPM create /
+  reopen / other-key refusal / tamper flow; compiled only on Windows with `--features tpm` (cloud runs contain nothing).
+  Added to the FM-V TEST_FILES. FM-PC-13 itself passed on the PC (run `2026-12-12_132813Z_mesh_561ffa6`).
+
+## 2026-12-12 - Experience memory: fixes from the PC checks (LRN-PC-2, LRN-PC-4)
+### Changed
+- Error shapes keep quoted test/symbol names and file names (paths lose folders and `:line:col`), so different failing
+  tests are different lessons. Lessons stored earlier keep their old shapes.
+- Similar-lesson hints: Jaccard removed, one-slot only for ordinary words, off by default in MCP
+  (`nexus-catdb mcp --similar-hints` to turn on).
+### Fixed
+- Proxy loop blocker: a fix recorded after a session's first failure now shows on that session's blocked retry.
+
+## 2026-12-12 - PRC-12b: llamafiles load directly
+- **Added** `crates/nexus-ollama/src/llamafile.rs` (stored `.gguf` member finder: absolute or relative ZIP offsets,
+  ZIP64), `GgufFile::open_member`, `open_llamafile_direct` and `DirectSourceKind::Llamafile`. `NexusEngine::load` on a
+  `*.llamafile` maps its GGUF member in place; the program part is never run. Runtime listing is opt-in
+  (`NEXUS_DIRECT_LLAMAFILE=1`). Runs [`2026-12-12_133902Z_runtime-llamafile_9bd34dd`](../HistoryTest/runs/2026-12-12_133902Z_runtime-llamafile_9bd34dd/RUN.md) (173 + 3 pass) and
+  [`2026-12-12_133904Z_runtime-llamafile-real_9bd34dd`](../HistoryTest/runs/2026-12-12_133904Z_runtime-llamafile-real_9bd34dd/RUN.md) (real llamafile: 75/75 tensors identical, same tokens).
+
+## 2026-12-12 - ChatML prompts follow the model's own template: thinking prefix, empty system turn (TWL-4b)
+
+### Fixed
+- TwIL-8B ran with thinking off by accident: its template opens `<think>\n` after the assistant header and NEXUS did
+  not. Vendor scores (LiveCodeBench 81.6) assume thinking on.
+- Every TwIL-8B prompt began with a garbled system turn (`<|im_start|>assistant\n<|im_end|>\n` as text), picked up
+  by the literal default-system scan from an unrelated template branch. The template writes an empty system turn.
+
+### Changed
+- ChatML tokenizers probe their chat template once at load (sandboxed minijinja, Hugging Face `trim_blocks` /
+  `lstrip_blocks`) and use the rendered default system turn and generation prefix. Templates that are not plain
+  ChatML keep the old renderer. Qwen2.5 prompts are unchanged (checked on the real model). See
+  [features/chat-template-fidelity.md](features/chat-template-fidelity.md).
+- Evidence: `HistoryTest/runs/2026-12-12_131834Z_twil-template_4eedb61` (lib 1215 pass; real TwIL-8B and
+  Qwen2.5-Coder prompts equal their templates' text).
+## 2026-12-12 - Fourth mode Domain XIV batch 13: frames and receipts for streamed answers (Domain XIV 1,281 / 2,116 verified)
+### Added
+- Quality layer: streamed answers (SSE `sweeps/{id}/heatmap`, `convert/stream`) are no longer only passed through. Without buffering, every chunk is
+  hashed; with `x-nexus-bin: 1` each chunk is an `NXB1` chunk frame (flags 1, own SHA-256) closed by an end frame (flags 2) with the SHA-256 of the whole
+  stream; with `x-nexus-receipt-request: 1` an SSE stream ends with one `nexus-receipt` event signed with the layer's Ed25519 key over method, path,
+  status, request SHA-256 and the SHA-256 of all streamed bytes before it (`x-nexus-receipt: trailer`). Profile rows CAP-1786, 1789, 1802, 1805.
+  Run `HistoryTest/runs/2026-12-12_132127Z_fourth-mode-caps_fc6e9b6`.
+
+## 2026-12-12 - CAP-236 TPM sealing rebuilt on ECDH P-384 (PC rerun pending)
+### Changed
+- `nexus-mesh` feature `tpm`: the master key is wrapped with a TPM ECDH P-384 key (P-256 fallback) + HKDF-SHA-384 +
+  AES-256-GCM instead of RSA-3072 OAEP, which the owner's firmware TPM refuses (FM-PC-13 run
+  `2026-12-12_131532Z_mesh_001c0d2`). New errors `tpm_ecdh_unsupported`, `tpm_kdf_unsupported`.
+### Tests
+- Cloud: hwkey unit tests 4/4 (run folder below); Windows cross-check of the `tpm` build. Real TPM: FM-PC-13 rerun.
+## 2026-12-12 - Domain XII true DMA-BUF import + WGSL fix
+
+### Added
+- `crates/nexus-runtime/src/fourth_mode_dmabuf.rs` (Linux, opt-in): DMA-BUF fd imported into Vulkan via ash, compute reads in
+  place (SPIR-V from naga), bit-exact CPU proof. Linux-only `*_dmabuf_*` tests claim the 210 DMA-BUF-titled XII ids;
+  Linux-server check FM-PC-XII-7. Deps: ash 0.38.0 and naga 30.0.2 (already locked by wgpu; OSV clean 2026-12-12).
+### Fixed
+- WebGPU texture shader used the reserved WGSL word `patch` (found by PC run 2026-12-12_131236Z_gpu_001c0d2); renamed,
+  plus a naga validation test so shader errors are caught in the cloud. Run [`2026-12-12_131510Z_fourth-mode-caps_a5048f0`](../HistoryTest/runs/2026-12-12_131510Z_fourth-mode-caps_a5048f0/RUN.md).
+## 2026-12-12 — Mirage: native masks, HTTP route, FP16 deploy weights; CQ3 cold-expert copies (MRG-R1)
+
+### Added
+- Native Mirage instance masks (`vision_mirage_mask.rs`, `--masks largest|polygons|bitmap`). They follow the
+  published shared-prototype head. On the test sign they match the official masks at IoU 0.88-0.99.
+- `POST /v1/nexus/vision/mirage` on the runtime server (`vision_mirage_route.rs`). The official engine is off unless
+  `NEXUS_MIRAGE_OFFICIAL=1` is set.
+- `NEXUS_NNS_ELASTIC=...,bits=3`: CQ3 cold-expert copies (Hadamard-128, f16 norm, 3-bit Lloyd-Max levels,
+  3.125 bpw). On Qwen2.5 0.5B with Q4_0 MLP copies, perplexity is 45.9 against 341 with Q2A.
+  [Run](../HistoryTest/runs/2026-12-12_130559Z_runtime-elastic_079de45/RUN.md).
+- Scripts `scripts/research/mirage/{route_check.sh,cq_ppl_measure.py}`; `compare_native.py` now also scores masks.
+
+### Changed
+- Mirage deploy precision rounds every non-CQ tensor to FP16, as the released file stores them (MRG-6). The grey
+  test picture now matches the official engine's boxes.
+  [Run](../HistoryTest/runs/2026-12-12_130531Z_runtime-mirage_079de45/RUN.md).
+- MRG-5 closed: object names and scene text stay with the official engine, because the decoder's prompt and
+  box-reference format are unpublished.
+
+## 2026-12-12 - Fourth mode XIV quality 25: preemption and cancellation
+- **Added** `x-nexus-priority: background|interactive`, `x-nexus-request-id` and `POST /v1/nexus/layer/cancel` in the Domain XIV quality layer
+  (runtime + nexus-proxy); the route is in the runtime's management prefixes and API surface table. See
+  [feature page](features/fourth-mode-domain-xiv-quality-layer.md#quality-25-instant-cancellation-and-preemptive-qos-yield-2026-12-12).
+  Run [`2026-12-12_131504Z_fourth-mode-caps_1f3be4d`](../HistoryTest/runs/2026-12-12_131504Z_fourth-mode-caps_1f3be4d/RUN.md), runtime and proxy layer suites all ok.
+- **Archived** owner PC runs `2026-12-12_131235Z_fourth-mode-caps_001c0d2` (pass 67/67, GPU cells ticked), `2026-12-12_131236Z_gpu_001c0d2` (fail: XII texture shader does not compile) and `2026-12-12_131236Z_catdb_6ef782c` (LRN-PC-4 pass).
+
+## 2026-12-12 - RTM-4: fit model card inside .nxm files
+- **Added** `nexus-ollama compile-nxm --fit-card CARD.json` embeds a `nexus-fit --card model` card in SEG 0 (`fit_card`),
+  `fit_card::nxm_model_card` reads it from Page 0 + SEG 0 only, `nexus-fit --verify-card model.nxm` checks it, and fit
+  facts / `GET /v1/nexus/fit` use it for `.nxm` files (`basis: nxm-card`). New API:
+  `compile_{gguf,safetensors}_to_nxm_v2_with_card`, `read_nxm_v2_seg0_json`, `check_fit_card_shape`.
+  Runs [`2026-12-12_132624Z_runtime-nxmcard_3b0ff79`](../HistoryTest/runs/2026-12-12_132624Z_runtime-nxmcard_3b0ff79/RUN.md) (10/10) and
+  [`2026-12-12_132634Z_runtime-nxmcard-cli_3b0ff79`](../HistoryTest/runs/2026-12-12_132634Z_runtime-nxmcard-cli_3b0ff79/RUN.md) (CLI, 3 checks).
+
+## 2026-12-12 - Peer swarm: ring scheduler, expert-sharded MoE stages, robust aggregation of trainers (PRC-33/35/37)
+
+### Added
+- `nexus_swarm::ring` (`SWM-16`, PRC-33): ring scheduler with FIFO tile slots per peer; `StagedGeneration::set_ring`;
+  opt-in node-wide ring on the split routes with `NEXUS_SWARM_RING=1` / `NEXUS_SWARM_RING_TILE`, `ring` statistics in
+  the answer. 4 sessions on a 2-peer ring: same tokens, 2.0x total throughput of one session.
+- Expert-sharded MoE stages (`SWM-17`, PRC-35): stage request type 44 (expert calls), engine `ExpertOffload` hook and
+  `moe_expert_outputs`, `swarm_experts::{shard_experts, RemoteExperts}`, `StagedGeneration::set_expert_offload`.
+  Only peers holding a selected expert are asked; tokens equal one node.
+- `swarm_train_agg::aggregate_slice` (`SWM-19`, PRC-37): robust per-target aggregation of several trainers of one
+  slice (median-norm clip, trimmed mean / median / Multi-Krum), result loads at the trainers' rank and alpha.
+- Lab tests `crates/nexus-runtime/tests/swarm_shard_ring_lab.rs`; feature page sections in
+  [features/peer-swarm.md](features/peer-swarm.md); PC checks 13-15 in `roadmap/PEER-SWARM-PLAN.md` section 8a.
+- Evidence: [`2026-12-12_130839Z_swarm_ca1a408`](../HistoryTest/runs/2026-12-12_130839Z_swarm_ca1a408/RUN.md), 123 passed.
+
+### Changed
+- `run_sparse_moe_block`'s per-expert work moved into `moe_expert_forward` (shared by the local and the peer path;
+  no numeric change: `nns_moe` and `cube_moe_batch` unchanged).
+
 ## 2026-12-12 - NTI-45: office files, PDFs and e-books to Markdown in an isolated helper
 
 ### Added
@@ -143,6 +265,28 @@ Runs `HistoryTest/runs/2026-12-12_122645Z_fourth-mode-caps_8ba8583` and post-mer
 - PC check LRN-PC-6 is now required.
 ### Tests
 - Live on the native runtime with Qwen2.5-Coder-1.5B / 0.5B: [`2026-12-12_124558Z_catdb_5c7a5f0`](../HistoryTest/runs/2026-12-12_124558Z_catdb_5c7a5f0/RUN.md) (56 catdb tests pass; 8/12 and 11/12 stored).
+
+## 2026-12-12 - RTM-2: fit facts for safetensors and .nexus models
+- **Added** header-only fit facts (resident bytes, active bytes per token, KV bytes per token) for safetensors files
+  and folders and for compiled `.nexus` files in `crates/nexus-runtime/src/fit_facts.rs` (`model_facts` picks the
+  reader by content); `fit_facts::facts_basis` names the reader. `GET /v1/nexus/fit` now answers `basis`
+  `safetensors-header` or `nexus-manifest` for those models instead of `file-size`. `.nxm` v2 stays file-size (PRC-39b).
+  Runs [`2026-12-12_130900Z_runtime-fitfacts_31341e8`](../HistoryTest/runs/2026-12-12_130900Z_runtime-fitfacts_31341e8/RUN.md) (3/3) and
+  [`2026-12-12_130957Z_runtime-fitfacts_31341e8`](../HistoryTest/runs/2026-12-12_130957Z_runtime-fitfacts_31341e8/RUN.md) (real SmolLM2-135M: 0 % error vs the engine).
+## 2026-12-12 - Native cross-encoder rerank, Jina v2 and ModernBERT encoders (PRC-14, NRT-2)
+
+### Added
+- `/v1/rerank` scores query/document pairs natively when the model is a cross-encoder reranker (`"nexus.method":
+  "cross-encoder"`); embedding models keep the labelled bi-encoder path. `NexusEngine::rerank_pair`, `is_reranker`.
+- Encoder families `jina-bert-v2` (ALiBi, GeGLU) and `modern-bert` (pre-LN, sliding/global RoPE, GLU) and the
+  classification head (`RankHead`) in `crates/nexus-ollama/src/encoder.rs` and `crates/nexus-runtime/src/encoder_bert.rs`;
+  Jina v1 and ModernBERT BPE tokenizers (`build_hf_bpe`).
+- Test `crates/nexus-runtime/tests/rerank_real.rs`; page [features/native-rerank.md](features/native-rerank.md).
+- Evidence: MiniLM cross-encoder 3e-6, ModernBERT reranker 6e-6 vs Hugging Face float64; Jina v1 tiny 1e-6 vs an
+  independent NumPy reference (runs `2026-12-12_132937Z`, `132940Z`, `132945Z` `_runtime-rerank_f151346`).
+
+### Changed
+- BERT encoders add the token-type row of each token (was always row 0); single texts are unchanged.
 
 ## 2026-12-12 - Fourth mode XIV quality 21: signed webhooks and sentinel event log
 - **Added** `x-nexus-webhook: <sink>` with operator sinks (`NEXUS_XIV_WEBHOOKS`) and `GET /v1/nexus/layer/events` in the Domain XIV

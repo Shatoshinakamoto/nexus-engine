@@ -111,8 +111,10 @@ The decoder-family path uses the engine's own kernels only.
 ## 6. Limitations and known risks
 
 - Supported: decoder-family embedders (Gemma 3, Qwen 2/3, Llama) and, since `NRT-2b`, `bert` and `nomic-bert`.
-  Still refused at convert: `nomic-bert-moe` (nomic-embed-text v2), `jina-bert-v2/v3` (ALiBi), `modern-bert`,
-  `neo-bert`, `t5encoder`. Rerank is still cosine over embeddings, not a cross-encoder.
+  Since PRC-14 (2026-12-12) `jina-bert-v2` and `modern-bert` encoders and cross-encoder rerankers run natively too
+  ([native-rerank.md](native-rerank.md)). Still refused at convert: `nomic-bert-moe` (nomic-embed-text v2),
+  `jina-bert-v3`, `neo-bert`, `t5encoder`. `/v1/rerank` on an embedding model is cosine over embeddings; on a
+  reranker model it is the cross-encoder.
 - BERT-family limits: uncased tokenization only (lowercase + accent stripping, as nomic-embed, MiniLM and BGE were
   trained); a cased BERT would get lowercased input. Mean and CLS pooling only; sentence-transformers `Dense`
   projections on a BERT are refused. Segment 0 only (no sentence-pair input). Attention runs one head at a time on

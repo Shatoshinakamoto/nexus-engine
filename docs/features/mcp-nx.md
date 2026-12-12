@@ -163,7 +163,7 @@ spin 0.9.9, libm 0.2.16, leb128fmt 0.1.0, unicode-width 0.2.3):
 
 | Crate | Pin | Why |
 |---|---|---|
-| `wasmi` | `=2.0.6` (2026-12-12, fixes a Windows debug miscompile crash, wasmi #2102; OSV clean), default features off, `std` + `validate` + `auto-dispatch` (`portable-dispatch` on Windows); dev profile builds wasmi* at opt-level 1 | in-process WASI interpreter (no JIT, fuel metering); `auto-dispatch` avoids native stack overflow (CWE-674) |
+| `wasmi` | `=2.0.6` (2026-12-12, fixes a Windows debug miscompile crash, wasmi #2102; OSV clean), default features off, `std` + `validate` + `auto-dispatch` (`portable-dispatch` on Windows); dev profile builds wasmi* at opt-level 3 (needs wasmi >= 2.0.6; Windows PC pass 2026-12-12) | in-process WASI interpreter (no JIT, fuel metering); `auto-dispatch` avoids native stack overflow (CWE-674) |
 | `wat` | `=1.264.0` | WAT text to wasm for model-written micro-tools (parser only) |
 | `windows-sys` | `=0.61.2` (Windows only, already in `Cargo.lock`) | Job Object API for CAP-314 |
 | `nexus-mesh` | workspace | signed `.nxskill` capsule parser and the secret scrubber |

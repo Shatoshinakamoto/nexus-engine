@@ -7,7 +7,8 @@ engine, or both side by side. Feature page: [`features/mirage-vision.md`](../fea
 
 ```
 nexus-mirage describe --image FILE [--model DIR|FILE.nxm] [--engine native|official|both]
-                      [--precision deploy|float] [--conf 0..1] [--text-conf 0..1] [--no-ocr] [--timeout SECS]
+                      [--precision deploy|float] [--conf 0..1] [--text-conf 0..1] [--no-ocr]
+                      [--masks largest|polygons|bitmap] [--timeout SECS]
 nexus-mirage verify-cact --model DIR
 nexus-mirage official-status
 ```
@@ -27,6 +28,7 @@ folder (to unpack a `.nxm`). Never run it as root.
 | `--conf` | float | 0.3 | 0..1 | Object peak threshold. |
 | `--text-conf` | float | 0.3 | 0..1 | Text box threshold. |
 | `--no-ocr` | switch | off | | Skip the text reader (boxes only). |
+| `--masks` | enum | none | `largest`, `polygons`, `bitmap` | Adds an instance `mask` to every object: outline(s) as flat `[x0, y0, ...]` lists on the 0..1000 axes, or `{size: [h, w], counts}` column-major RLE at the original size. Also forwarded to the official engine (`mask_format`). |
 | `--timeout SECS` | integer | 300 | 1..3600 | Official path only. The child is killed when time runs out. |
 | `verify-cact --model DIR` | path | | folder with `mirage.safetensors` and `mirage.cact` | Re-quantises the 60 encoder attention matrices with the native codec and compares them with the released 2-bit file. Prints the match fraction. |
 | `official-status` | | | | Reports whether the official package can be imported, with the interpreter, licence and attribution. |
@@ -45,7 +47,8 @@ first use. Install it only in an environment you control. Pin the version and ch
 
 JSON on stdout: `{"native": {...}, "official": {...}}` (only the engines asked for). A native result carries
 `engine`, `objects[{bbox, score}]`, `text[{string, bbox, score}]`, `encode_ms`, `read_ms`, `load_ms`, `precision`,
-`weights_sha256` and `licence_note`. An official result is `{engine: "cactus-official", licence, attribution, result}`.
+`weights_sha256` and `licence_note`; each object gets `mask` when `--masks` is given. The same native engine
+is served at `POST /v1/nexus/vision/mirage` (fields in the feature page). An official result is `{engine: "cactus-official", licence, attribution, result}`.
 Boxes are `[x1, y1, x2, y2]` on a 0..1000 scale.
 
 Exit codes: `0` ok, `1` failure (one fixed error code on stderr, for example `mirage-official-failed`), `2` usage.

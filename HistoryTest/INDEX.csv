@@ -2013,9 +2013,46 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_125138Z_proxy_fbf1ea7,2026-12-12T12:51:38Z,proxy,fbf1ea7,,user PC (Windows),partial,59,2,3,Runtime integration rerun and MCP-NX debug crash isolation
 2026-12-12_125648Z_fourth-mode-caps_49644bd,2026-12-12T12:56:48Z,fourth-mode-caps,49644bd,,cloud container,pass,102,0,4,"Domains I-II: DeviceTier refactor + PC-only tests (cloud: CPU tests pass, GPU tests ignored)"
 2026-12-12_125859Z_fourth-mode-caps_ca93f2d,2026-12-12T12:58:59Z,fourth-mode-caps,ca93f2d,,cloud container,pass,33,0,0,XIV quality 12 as_of_utc reads on every grid endpoint (runtime + proxy)
+2026-12-12_130108Z_runtime-mirage_079de45,2026-12-12T13:01:08Z,runtime-mirage,079de45,,cloud container,pass,29,0,0,Mirage masks/route + CQ3 cold-expert copies: unit tests
 2026-12-12_130201Z_mcp-nx-wasmi_d18d389,2026-12-12T13:02:01Z,mcp-nx-wasmi,d18d389,,cloud container,pass,171,0,5,MCP-NX WASM tests after wasmi 2.0.6 + dev opt-level 1 (Linux debug)
 2026-12-12_130237Z_mcp-nx-wasmi-release_d18d389,2026-12-12T13:02:37Z,mcp-nx-wasmi-release,d18d389,,cloud container,pass,16,0,0,MCP-NX more_caps in release after wasmi 2.0.6 (CAP-1358 1 ms bound unchanged)
 2026-12-12_130410Z_fourth-mode-caps_6c3edaf,2026-12-12T13:04:10Z,fourth-mode-caps,6c3edaf,,cloud container,pass,33,0,0,fourth-mode-caps
+2026-12-12_130531Z_runtime-mirage_079de45,2026-12-12T13:05:31Z,runtime-mirage,079de45,,cloud container,partial,,,,Mirage native vs official engine with masks (FP16 deploy weights)
+2026-12-12_130545Z_runtime-mirage_079de45,2026-12-12T13:05:45Z,runtime-mirage,079de45,,cloud container,pass,,,,POST /v1/nexus/vision/mirage live check on a loopback runtime server
+2026-12-12_130559Z_runtime-elastic_079de45,2026-12-12T13:05:59Z,runtime-elastic,079de45,,cloud container,pass,,,,"MRG-R1: CQ3 vs Q2A cold-expert copies, perplexity on Qwen2.5 0.5B"
+2026-12-12_130839Z_swarm_ca1a408,2026-12-12T13:08:39Z,swarm,ca1a408,,cloud container,pass,123,0,0,"PRC-33/35/37: ring scheduler, expert-sharded MoE stages, robust aggregation of several trainers"
+2026-12-12_130900Z_runtime-fitfacts_31341e8,2026-12-12T13:09:00Z,runtime-fitfacts,31341e8,,cloud container,pass,5,0,0,RTM-2 fit facts for safetensors and .nexus (synthetic)
+2026-12-12_130957Z_runtime-fitfacts_31341e8,2026-12-12T13:09:57Z,runtime-fitfacts,31341e8,,cloud container,pass,,,,RTM-2 header facts vs engine on real SmolLM2-135M (BF16 safetensors + q8_0 .nexus)
+2026-12-12_131235Z_fourth-mode-caps_001c0d2,2026-12-12T13:12:35Z,fourth-mode-caps,001c0d2,,user PC (Windows),pass,67,0,0,"Fourth-mode GPU cells on the RX 7900 XT, passing filters"
+2026-12-12_131236Z_catdb_6ef782c,2026-12-12T13:12:36Z,catdb,6ef782c,,user PC (Windows),pass,4,0,0,LRN-PC-4 proxy loop blocker learns
+2026-12-12_131236Z_gpu_001c0d2,2026-12-12T13:12:36Z,gpu,001c0d2,,user PC (Windows),fail,0,1,0,FM-PC-XII-3 to 6 texture tests: shader does not compile; pass with a local rename
+2026-12-12_131322Z_runtime-fitroute_adea6b0,2026-12-12T13:13:22Z,runtime-fitroute,adea6b0,,cloud container,pass,4,0,0,RTM-2 fit route basis labels
+2026-12-12_131431Z_catdb_6ef782c,2026-12-12T13:14:31Z,catdb,6ef782c,,user PC (Windows),fail,0,1,0,LRN-PC-2 similar lessons on 300 real errors
+2026-12-12_131504Z_fourth-mode-caps_1f3be4d,2026-12-12T13:15:04Z,fourth-mode-caps,1f3be4d,,cloud container,pass,35,0,0,XIV quality 25 preemption/cancel on every POST grid endpoint (runtime + proxy)
+2026-12-12_131510Z_fourth-mode-caps_a5048f0,2026-12-12T13:15:10Z,fourth-mode-caps,a5048f0,,cloud container,pass,93,0,42,"Domain XII DMA-BUF import + shader fix: llvmpipe self-check, naga WGSL validation, XII/XIII suites (GPU tests ignored)"
+2026-12-12_131532Z_fourth-mode-caps_001c0d2,2026-12-12T13:15:32Z,fourth-mode-caps,001c0d2,,user PC (Windows),pass,1,0,0,FM-PC-VI-14 zk proof of verifier execution on Windows
+2026-12-12_131532Z_mesh_001c0d2,2026-12-12T13:15:32Z,mesh,001c0d2,,user PC (Windows),fail,1,1,0,FM-PC-13 TPM key sealing fails on this PC
+2026-12-12_131726Z_catdb_6ef782c,2026-12-12T13:17:26Z,catdb,6ef782c,,user PC (Windows),pass,1,0,0,LRN-PC-6 local model rewrites lesson summaries (readability not judged)
+2026-12-12_131834Z_twil-template_4eedb61,2026-12-12T13:18:34Z,twil-template,4eedb61,,cloud container,pass,1217,0,7,"TWL-4b: native ChatML prompt equals the model's own template text (TwIL-8B, Qwen2.5-Coder) + runtime lib suite"
+2026-12-12_131945Z_catdb_81daaa2,2026-12-12T13:19:45Z,catdb,81daaa2,,cloud container,fail,59,1,0,"Fixes from PC checks LRN-PC-2 (shapes keep test/file names, hints off) and LRN-PC-4 (fresh fix on blocked retry)"
+2026-12-12_132008Z_fourth-mode-caps_d4eda14,2026-12-12T13:20:08Z,fourth-mode-caps,d4eda14,,cloud container,pass,37,0,0,XIV layer suites after merging quality 25 with profile-row telemetry (runtime + proxy)
+2026-12-12_132036Z_mesh_3260b89,2026-12-12T13:20:36Z,mesh,3260b89,,cloud container,pass,4,0,0,CAP-236 ECDH TPM wrap: cloud unit tests + Windows cross-check
+2026-12-12_132127Z_fourth-mode-caps_fc6e9b6,2026-12-12T13:21:27Z,fourth-mode-caps,fc6e9b6,,cloud container,pass,36,0,0,fourth-mode-caps
+2026-12-12_132440Z_catdb_87137bd,2026-12-12T13:24:40Z,catdb,87137bd,,cloud container,pass,60,0,0,Fixes from PC checks LRN-PC-2 and LRN-PC-4 (re-run after path digit rule)
+2026-12-12_132624Z_runtime-nxmcard_3b0ff79,2026-12-12T13:26:24Z,runtime-nxmcard,3b0ff79,,cloud container,pass,10,0,0,RTM-4 .nxm embedded model card
+2026-12-12_132634Z_runtime-nxmcard-cli_3b0ff79,2026-12-12T13:26:34Z,runtime-nxmcard-cli,3b0ff79,,cloud container,pass,,,,RTM-4 .nxm card CLI end to end
+2026-12-12_132733Z_fourth-mode-caps_78b3f58,2026-12-12T13:27:33Z,fourth-mode-caps,78b3f58,,user PC (Windows),pass,23,0,0,FM-PC-XII-3 to 6 official rerun on the RX 7900 XT
+2026-12-12_132733Z_fourth-mode-caps_78b3f58-2,2026-12-12T13:27:33Z,fourth-mode-caps,78b3f58,,user PC (Windows),pass,1,0,0,FM-PC-GPU-2 topic 4: gateway GPU cell after the wasmi update
+2026-12-12_132734Z_fourth-mode-caps_a07b630,2026-12-12T13:27:34Z,fourth-mode-caps,a07b630,,user PC (Windows),pass,285,0,7,wasmi 2.0.6 on Windows: the debug crash is gone
+2026-12-12_132813Z_mesh_561ffa6,2026-12-12T13:28:13Z,mesh,561ffa6,,user PC (Windows),pass,8,0,0,FM-PC-13 TPM key sealing with the real TPM
+2026-12-12_132937Z_runtime-rerank_f151346,2026-12-12T13:29:37Z,runtime-rerank,f151346,,cloud container,pass,1,0,0,ms-marco-MiniLM-L6-v2 (bert) cross-encoder on the native encoder vs float64 reference
+2026-12-12_132940Z_runtime-rerank_f151346,2026-12-12T13:29:40Z,runtime-rerank,f151346,,cloud container,pass,1,0,0,gte-reranker-modernbert-base (modern-bert) cross-encoder on the native encoder vs float64 reference
+2026-12-12_132945Z_runtime-rerank_f151346,2026-12-12T13:29:45Z,runtime-rerank,f151346,,cloud container,pass,1,0,0,"jina-reranker-v1-tiny-en (jina-bert-v2, gpustack F16 GGUF without pooler) cross-encoder on the native encoder vs float64"
+2026-12-12_133026Z_mcp-nx-wasmi-opt3_259afd0,2026-12-12T13:30:26Z,mcp-nx-wasmi-opt3,259afd0,,cloud container,invalid,,,,"INVALID (Build failed before any test ran: main at 259afd0e had a merge-duplicated history_always field in nexus-runtime xiv_layer.rs (E0062), unrelated to the wasmi change. Rerun after the one-line f"
+2026-12-12_133425Z_mcp-nx-wasmi-opt3_0b41c42,2026-12-12T13:34:25Z,mcp-nx-wasmi-opt3,0b41c42,,cloud container,pass,171,0,5,"MCP-NX tests with wasmi 2.0.6 back at dev opt-level 3 (Linux debug), after E0062 fix"
+2026-12-12_133759Z_twil-thinking_6239385,2026-12-12T13:37:59Z,twil-thinking,6239385,,cloud container,pass,1,0,,TwIL-8B answers with its reasoning after the TWL-4b template fix
+2026-12-12_133902Z_runtime-llamafile_9bd34dd,2026-12-12T13:39:02Z,runtime-llamafile,9bd34dd,,cloud container,pass,176,0,0,PRC-12b llamafile direct load (synthetic + unit)
+2026-12-12_133904Z_runtime-llamafile-real_9bd34dd,2026-12-12T13:39:04Z,runtime-llamafile-real,9bd34dd,,cloud container,pass,1,0,0,PRC-12b real llamafile vs its GGUF
 2026-12-12_133916Z_docconv_c439687,2026-12-12T13:39:16Z,docconv,c439687,,cloud container,pass,7,0,0,"NTI-45 isolated document converter: integration tests, hostile files, 400-per-fixture mutation fuzz"
 2026-12-12_133945Z_docconv_c439687,2026-12-12T13:39:45Z,docconv,c439687,,cloud container,pass,7,0,0,"NTI-45 isolated document converter: full suite with NTI45_FUZZ_ITERS=400 (4,400 mutated documents)"
 2026-12-12_134055Z_docconv-recall_c439687,2026-12-12T13:40:55Z,docconv-recall,c439687,,cloud container,partial,,,,NTI-1/NTI-2 recall gate: nexus-docconv vs MarkItDown 0.1.10 on 11 self-written fixtures

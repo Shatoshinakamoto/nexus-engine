@@ -175,3 +175,26 @@ Limits: in memory only (restart forgets history); only recorded requests can be 
 installs its telemetry bus (served at `/v1/nexus/telemetry/stream` and `/recent`, read by the desktop Live panel and `telemetry tail`); nexus-proxy
 installs the nexus-store bus (`/v1/nexus/db/telemetry/stream` and `/recent`). No bus installed: 501 `telemetry_not_configured`. Rows CAP-1825..1832.
 Evidence: HistoryTest/runs/2026-12-12_130410Z_fourth-mode-caps_6c3edaf.
+
+## Quality 25: instant cancellation and preemptive QoS yield (2026-12-12)
+- `x-nexus-priority: background` (optional `x-nexus-request-id: <id>`) registers the call as cancellable background work (at most 256 in flight;
+  more get `429 background_full`). The layer + handler future runs under a cancellation signal.
+- `x-nexus-priority: interactive`: every background call of the same tenant namespace is signalled, the interactive call yields once so the
+  preempted calls answer first, then runs normally; its answer carries `x-nexus-preempted: <n>`.
+- `POST /v1/nexus/layer/cancel {"request_id": "<id>"}` (management token) cancels background calls with that id in the caller's namespace.
+- A preempted call answers `503 preempted` with `retry-after: 1`; a cancelled one `409 cancelled`; both carry `x-nexus-cancel-latency-us`
+  (signal to answer). Measured on the grid endpoints: median 61 us, max 128 us (runtime), median 61-63 us (proxy), debug build.
+- Any other priority value: `400`.
+
+Security: preemption is scoped to the caller's tenant namespace, so one tenant cannot stall another's work (NIST AC-4, SC-6); the cancel route
+needs the management token (CWE-306); the in-flight table is bounded and entries are removed however the call ends (client disconnect
+included, CWE-400/CWE-401).
+Limits: cancellation drops the async future, so work stops at its next await point; CPU-bound work already handed to a blocking thread
+(`spawn_blocking`) finishes in the background and its result is discarded.
+
+## Streamed answers: chunk frames and trailer receipts (2026-12-12)
+Streams are never buffered. `x-nexus-bin: 1` turns each chunk into an `NXB1` frame (descriptor byte 5 = 1 chunk, 2 end; the end frame has no payload and
+carries the SHA-256 of all chunk payloads). `x-nexus-receipt-request: 1` on an SSE answer appends `event: nexus-receipt` with
+`{receipt: "nxr1.<sig hex>", key, stream_sha256, status}`; the signature covers `receipt_message(method, path, status, sha256(request), stream_sha256)`
+where `stream_sha256` hashes every byte before the receipt event. A non-SSE stream gets no trailer (it would corrupt the format). Rows CAP-1786, 1789,
+1802, 1805. Evidence: HistoryTest/runs/2026-12-12_132127Z_fourth-mode-caps_fc6e9b6.

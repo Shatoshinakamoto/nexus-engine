@@ -24,6 +24,21 @@ wgpu 30 has no API for it, and the owner's Windows PC cannot verify it. Their te
 engineering checks, with the ids moved to a "Related, NOT verified" line. Only the 32 column-16 cells of XII deep
 topics 0-3 (CAP-12877+25n, n = 0..31) tick after the PC run.
 
+**Update 2026-12-12 (later): true DMA-BUF import built.** `crates/nexus-runtime/src/fourth_mode_dmabuf.rs`
+(Linux only, opt-in `NEXUS_GPU_CELLS=1`) imports a DMA-BUF fd into Vulkan memory through ash
+(`VK_EXT_external_memory_dma_buf` + `VK_KHR_external_memory_fd`). The compute shader (WGSL compiled to SPIR-V by
+naga, with `ReadZeroSkipWrite` bounds checks) reads the pixels in place and writes the tensor and SEG 6 embeddings,
+proved bit-exact against the CPU. Safety follows the same rules: GPU lock, `check_submission`, a fence wait bounded
+by 1.5 s (the device is leaked on purpose on timeout, never destroyed with work in flight), hardware devices only,
+the fd's real size checked before import, and the fd closed on a failed import. Each id-claiming test has a Linux
+DMA-BUF variant (`*_dmabuf_*`) that claims the 210 ids. The WebGPU variants keep them on a "Related" line. Software
+Vulkan (llvmpipe) is allowed only with `NEXUS_DMABUF_ALLOW_SOFTWARE=1` for a developer self-check, and the CAP
+tests refuse that switch. Cloud self-check on llvmpipe passed: run `2026-12-12_131510Z_fourth-mode-caps_a5048f0`. Evidence needs a Linux machine with a
+hardware Vulkan GPU (FM-PC-XII-7). The Windows PC cannot run it.
+
+Shader fix: the first PC run (2026-12-12_131236Z_gpu_001c0d2) found that `patch` is a reserved WGSL word. It is
+renamed `psz`, and a cloud test (`shader_validates_without_a_gpu`) now validates the WGSL with naga.
+
 The rows and their tests:
 
 | Rows | What | Test file |

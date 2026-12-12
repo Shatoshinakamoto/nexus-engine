@@ -29,6 +29,15 @@ or other dtypes, experts run as before.
   It is only used for copies; no model file is ever written in it.
 - `NEXUS_NNS_ELASTIC=budget=<GiB>,bits=2` builds `Q2A` copies of `Q8_0` experts instead of `Q4_0`. Experts stored as
   `Q4_0` always get `Q2A` copies (a 4-bit copy of a 4-bit expert would save nothing).
+- `NEXUS_NNS_ELASTIC=budget=<GiB>,bits=3` (opt-in, 2026-12-12, MRG-R1) builds `CQ3` copies for every expert, from
+  `Q8_0` or `Q4_0`: per 128 weights of a row, rotate by the normalised Hadamard matrix, keep the f16 L2 norm and a
+  3-bit Lloyd-Max code per coordinate (50 bytes per 128 weights, 3.125 bits per weight). It follows the CQ scheme
+  that Cactus Compute published with Mirage (Apache-2.0); the code is NEXUS's own. Measured on Qwen2.5 0.5B with
+  every MLP matrix copied from `Q4_0`: perplexity 45.9 with `CQ3` against 341 with `Q2A` (Q4_0 itself 31.3), for
+  4% more bytes ([run](../../HistoryTest/runs/2026-12-12_130559Z_runtime-elastic_079de45/RUN.md)). A `CQ3` matvec
+  is slower than `Q2A` (1.9 ms vs 1.0 ms for 2048 x 7168 on 4 cloud cores) and still faster than `Q4_0` (2.9 ms).
+  Projections whose input width is not a multiple of 128 fall back to the `bits=2` rules. The `.q2a` sidecar
+  stays 2-bit.
 - For models whose experts are far larger than RAM (DeepSeek 671B: about 370 GB of `Q4_0` experts), copies cannot
   live in RAM. `nexus-runtime elastic sidecar` writes every routed expert's `Q2A` copy once into a `.q2a` file
   ([command page](../commands/elastic.md)); with `NEXUS_NNS_ELASTIC_SIDECAR=<file>` cold experts read from that

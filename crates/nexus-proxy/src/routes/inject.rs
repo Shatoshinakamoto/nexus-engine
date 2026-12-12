@@ -108,7 +108,8 @@ struct Entry {
     native: Arc<Mutex<Option<(String, String)>>>,
 }
 
-static SESSIONS: LazyLock<Mutex<HashMap<String, Entry>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
+static SESSIONS: LazyLock<Mutex<HashMap<String, Entry>>> =
+    LazyLock::new(|| Mutex::new(HashMap::new()));
 
 fn sessions() -> std::sync::MutexGuard<'static, HashMap<String, Entry>> {
     SESSIONS.lock().unwrap_or_else(|p| p.into_inner())
@@ -132,12 +133,21 @@ pub(crate) fn session_open(id: &str) -> bool {
 
 /// Builds an inject body for an author's labelled turn (MPX-12); no pictures and no budget change.
 pub(crate) fn author_body(content: String, as_mode: &str, when: Option<String>) -> InjectBody {
-    InjectBody { content, r#as: Some(as_mode.to_string()), when, extend_tokens: None, images: Vec::new() }
+    InjectBody {
+        content,
+        r#as: Some(as_mode.to_string()),
+        when,
+        extend_tokens: None,
+        images: Vec::new(),
+    }
 }
 
 /// SECURITY: allow-list of the id format before any lookup (CWE-20).
 fn valid_id(id: &str) -> bool {
-    id.len() == 32 && id.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    id.len() == 32
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
 /// 128 bits from the OS CSPRNG as 32 lowercase hex characters; `None` when the source fails (fail closed).
@@ -155,7 +165,11 @@ fn ndjson(v: &Value) -> String {
 }
 
 fn refuse(status: StatusCode, kind: &str, msg: &str) -> Response {
-    (status, Json(json!({ "error": { "type": kind, "message": msg } }))).into_response()
+    (
+        status,
+        Json(json!({ "error": { "type": kind, "message": msg } })),
+    )
+        .into_response()
 }
 
 /// Opens an injectable stream for an `/api/chat` request that asked for `nexus_inject` (MPI-11).
@@ -175,7 +189,11 @@ pub fn open_stream(
         Upstream::Ollama(_) => InjectMode::Restart,
     };
     let Some(id) = new_id() else {
-        return refuse(StatusCode::SERVICE_UNAVAILABLE, "random_unavailable", "random source unavailable");
+        return refuse(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "random_unavailable",
+            "random source unavailable",
+        );
     };
     let (qtx, qrx) = mpsc::channel::<Turn>(4);
     let native = Arc::new(Mutex::new(None));
@@ -183,9 +201,20 @@ pub fn open_stream(
         let mut map = sessions();
         // SECURITY: bounded registry (CWE-400).
         if map.len() >= MAX_PROXY_INJECT_SESSIONS {
-            return refuse(StatusCode::TOO_MANY_REQUESTS, "too_many_streams", "too many injectable streams are open");
+            return refuse(
+                StatusCode::TOO_MANY_REQUESTS,
+                "too_many_streams",
+                "too many injectable streams are open",
+            );
         }
-        map.insert(id.clone(), Entry { mode, queue: qtx, native: Arc::clone(&native) });
+        map.insert(
+            id.clone(),
+            Entry {
+                mode,
+                queue: qtx,
+                native: Arc::clone(&native),
+            },
+        );
     }
     let guard = Guard(id.clone());
     forward.insert("stream".into(), Value::Bool(true));
@@ -227,18 +256,28 @@ pub fn open_stream(
             InjectMode::Restart => run_restart(&st, upstream, forward, qrx, &tx, &model).await,
         }
     });
-    let stream = futures_util::stream::unfold(rx, |mut rx| async move { rx.recv().await.map(|l| (l, rx)) });
+    let stream =
+        futures_util::stream::unfold(rx, |mut rx| async move { rx.recv().await.map(|l| (l, rx)) });
     let mut resp = Response::new(Body::from_stream(stream));
     *resp.status_mut() = StatusCode::OK;
-    resp.headers_mut()
-        .insert(CONTENT_TYPE, HeaderValue::from_static("application/x-ndjson; charset=utf-8"));
-    resp.headers_mut().insert("x-nexus-inject-mode", HeaderValue::from_static(mode.label()));
+    resp.headers_mut().insert(
+        CONTENT_TYPE,
+        HeaderValue::from_static("application/x-ndjson; charset=utf-8"),
+    );
+    resp.headers_mut().insert(
+        "x-nexus-inject-mode",
+        HeaderValue::from_static(mode.label()),
+    );
     resp
 }
 
 /// Sends an error line and returns (the stream then ends).
 async fn fail(tx: &mpsc::Sender<Result<String, std::io::Error>>, model: &Value, msg: &str) {
-    let _ = tx.send(Ok(ndjson(&json!({ "model": model, "done": true, "error": msg })))).await;
+    let _ = tx
+        .send(Ok(ndjson(
+            &json!({ "model": model, "done": true, "error": msg }),
+        )))
+        .await;
 }
 
 /// Longest time an injection waits for the runtime to open its side of a native stream (CWE-400).
@@ -248,7 +287,10 @@ pub const NATIVE_READY_WAIT: std::time::Duration = std::time::Duration::from_sec
 ///
 /// Returns the runtime base URL and session id, or `None` when the stream ended or the wait ran out.
 /// Security: bounded polling (50 ms steps, 60 s at most) of in-process state only; no client input reaches a URL.
-async fn wait_native_ready(id: &str, native: &Arc<Mutex<Option<(String, String)>>>) -> Option<(String, String)> {
+async fn wait_native_ready(
+    id: &str,
+    native: &Arc<Mutex<Option<(String, String)>>>,
+) -> Option<(String, String)> {
     let deadline = tokio::time::Instant::now() + NATIVE_READY_WAIT;
     loop {
         if let Some(t) = native.lock().unwrap_or_else(|p| p.into_inner()).clone() {
@@ -268,8 +310,17 @@ async fn wait_native_ready(id: &str, native: &Arc<Mutex<Option<(String, String)>
 /// `STREAM_IDLE` without a chunk.
 ///
 /// Security: both waits stay bounded (CWE-400, NIST SC-5); the URL is the proxy's own upstream (no client input).
-async fn send_stream(state: &AppState, url: &str, body: &Map<String, Value>) -> Result<reqwest::Response, &'static str> {
-    let req = state.http_client.post(url).timeout(STREAM_MAX).json(body).send();
+async fn send_stream(
+    state: &AppState,
+    url: &str,
+    body: &Map<String, Value>,
+) -> Result<reqwest::Response, &'static str> {
+    let req = state
+        .http_client
+        .post(url)
+        .timeout(STREAM_MAX)
+        .json(body)
+        .send();
     match tokio::time::timeout(STREAM_IDLE, req).await {
         Ok(Ok(r)) => Ok(r),
         Ok(Err(_)) => Err("upstream unreachable"),
@@ -285,7 +336,10 @@ struct Lines {
 
 impl Lines {
     fn new(resp: reqwest::Response) -> Self {
-        Self { body: resp.bytes_stream().boxed(), buf: Vec::new() }
+        Self {
+            body: resp.bytes_stream().boxed(),
+            buf: Vec::new(),
+        }
     }
 
     /// Next complete line, `Ok(None)` at the end, `Err` on a transport error or an oversized line.
@@ -293,7 +347,9 @@ impl Lines {
         loop {
             if let Some(pos) = self.buf.iter().position(|&b| b == b'\n') {
                 let line: Vec<u8> = self.buf.drain(..=pos).collect();
-                let text = String::from_utf8_lossy(&line[..line.len() - 1]).trim().to_string();
+                let text = String::from_utf8_lossy(&line[..line.len() - 1])
+                    .trim()
+                    .to_string();
                 if text.is_empty() {
                     continue;
                 }
@@ -314,7 +370,9 @@ impl Lines {
                     if self.buf.is_empty() {
                         return Ok(None);
                     }
-                    let text = String::from_utf8_lossy(&std::mem::take(&mut self.buf)).trim().to_string();
+                    let text = String::from_utf8_lossy(&std::mem::take(&mut self.buf))
+                        .trim()
+                        .to_string();
                     return Ok(if text.is_empty() { None } else { Some(text) });
                 }
             }
@@ -334,14 +392,23 @@ async fn run_native(
     let url = format!("{}/api/chat", upstream.base());
     let resp = match send_stream(state, &url, &forward).await {
         Ok(r) if r.status().is_success() => r,
-        Ok(r) => return fail(tx, &model, &format!("upstream /api/chat returned HTTP {}", r.status().as_u16())).await,
+        Ok(r) => {
+            return fail(
+                tx,
+                &model,
+                &format!("upstream /api/chat returned HTTP {}", r.status().as_u16()),
+            )
+            .await
+        }
         Err(e) => return fail(tx, &model, e).await,
     };
     let mut lines = Lines::new(resp);
     loop {
         match lines.next().await {
             Ok(Some(text)) => {
-                let Ok(mut v) = serde_json::from_str::<Value>(&text) else { continue };
+                let Ok(mut v) = serde_json::from_str::<Value>(&text) else {
+                    continue;
+                };
                 if let Some(rsid) = v.get("nexus_session").and_then(Value::as_str) {
                     // SECURITY: the runtime's capability id stays in the proxy (CWE-639); the line is not forwarded.
                     if valid_id(rsid) {
@@ -392,7 +459,14 @@ async fn run_restart(
         }
         let resp = match send_stream(state, &url, &forward).await {
             Ok(r) if r.status().is_success() => r,
-            Ok(r) => return fail(tx, model, &format!("upstream /api/chat returned HTTP {}", r.status().as_u16())).await,
+            Ok(r) => {
+                return fail(
+                    tx,
+                    model,
+                    &format!("upstream /api/chat returned HTTP {}", r.status().as_u16()),
+                )
+                .await
+            }
             Err(e) => return fail(tx, model, e).await,
         };
         let mut lines = Lines::new(resp);
@@ -486,11 +560,16 @@ async fn run_restart(
 /// turn's budget extension to `options.num_predict` (MPX-4). Context updates are framed with the fixed text.
 fn append_turn(forward: &mut Map<String, Value>, partial: &str, turn: Turn) {
     let content = if turn.context {
-        format!("{CONTEXT_UPDATE_FRAME}{}{CONTEXT_UPDATE_TAIL}", turn.content)
+        format!(
+            "{CONTEXT_UPDATE_FRAME}{}{CONTEXT_UPDATE_TAIL}",
+            turn.content
+        )
     } else {
         turn.content
     };
-    let msgs = forward.entry("messages").or_insert_with(|| Value::Array(Vec::new()));
+    let msgs = forward
+        .entry("messages")
+        .or_insert_with(|| Value::Array(Vec::new()));
     if let Value::Array(a) = msgs {
         if !partial.is_empty() {
             a.push(json!({ "role": "assistant", "content": partial }));
@@ -567,12 +646,22 @@ pub async fn inject_handler(
     Path(id): Path<String>,
     Json(body): Json<InjectBody>,
 ) -> Response {
-    let not_found = || refuse(StatusCode::NOT_FOUND, "session_not_found", "no injectable stream with this id is running");
+    let not_found = || {
+        refuse(
+            StatusCode::NOT_FOUND,
+            "session_not_found",
+            "no injectable stream with this id is running",
+        )
+    };
     if !valid_id(&id) {
         return not_found();
     }
     if body.content.is_empty() || body.content.len() > MAX_INJECT_BYTES {
-        return refuse(StatusCode::BAD_REQUEST, "invalid_content", "content must be 1..=32768 bytes");
+        return refuse(
+            StatusCode::BAD_REQUEST,
+            "invalid_content",
+            "content must be 1..=32768 bytes",
+        );
     }
     let as_mode = body.r#as.as_deref().unwrap_or("user_turn");
     // SECURITY: allow-listed modes (CWE-20).
@@ -585,27 +674,54 @@ pub async fn inject_handler(
     }
     let when = body.when.as_deref().unwrap_or("now");
     if !matches!(when, "now" | "boundary" | "after_answer") {
-        return refuse(StatusCode::BAD_REQUEST, "invalid_when", "when must be \"now\", \"boundary\" or \"after_answer\"");
+        return refuse(
+            StatusCode::BAD_REQUEST,
+            "invalid_when",
+            "when must be \"now\", \"boundary\" or \"after_answer\"",
+        );
     }
     if when == "after_answer" && as_mode == "text" {
-        return refuse(StatusCode::BAD_REQUEST, "invalid_when", "\"after_answer\" needs \"as\": \"user_turn\" or \"context\"");
+        return refuse(
+            StatusCode::BAD_REQUEST,
+            "invalid_when",
+            "\"after_answer\" needs \"as\": \"user_turn\" or \"context\"",
+        );
     }
     let extend_tokens = body.extend_tokens.unwrap_or(0);
     // SECURITY: bounded extension (CWE-400).
     if extend_tokens > MAX_EXTEND_TOKENS {
-        return refuse(StatusCode::BAD_REQUEST, "invalid_extend_tokens", "extend_tokens must be 0..=8192");
+        return refuse(
+            StatusCode::BAD_REQUEST,
+            "invalid_extend_tokens",
+            "extend_tokens must be 0..=8192",
+        );
     }
     // SECURITY: bounded picture count and size before anything is forwarded (CWE-400). The picture itself is
     // decoded and checked by the upstream that reads it.
-    if body.images.len() > MAX_INJECT_IMAGES || body.images.iter().any(|b| b.is_empty() || b.len() > INJECT_MAX_BODY_BYTES) {
-        return refuse(StatusCode::BAD_REQUEST, "invalid_images", "at most 1 base64 image per injection");
+    if body.images.len() > MAX_INJECT_IMAGES
+        || body
+            .images
+            .iter()
+            .any(|b| b.is_empty() || b.len() > INJECT_MAX_BODY_BYTES)
+    {
+        return refuse(
+            StatusCode::BAD_REQUEST,
+            "invalid_images",
+            "at most 1 base64 image per injection",
+        );
     }
     if !body.images.is_empty() && matches!(as_mode, "text" | "tool_result") {
-        return refuse(StatusCode::BAD_REQUEST, "invalid_images", "images need \"as\": \"user_turn\" or \"context\"");
+        return refuse(
+            StatusCode::BAD_REQUEST,
+            "invalid_images",
+            "images need \"as\": \"user_turn\" or \"context\"",
+        );
     }
     let (mode, queue, native) = {
         let map = sessions();
-        let Some(e) = map.get(&id) else { return not_found() };
+        let Some(e) = map.get(&id) else {
+            return not_found();
+        };
         (e.mode, e.queue.clone(), Arc::clone(&e.native))
     };
     match mode {
@@ -637,12 +753,22 @@ pub async fn inject_handler(
             match queue.try_send(turn) {
                 Ok(()) => {
                     // A follow-up is a second request after the first finished, not a restart (MPX-D7).
-                    let label = if when == "after_answer" { "follow_up" } else { "restart" };
-                    (StatusCode::ACCEPTED, Json(json!({ "mode": label, "queued": true, "when": when }))).into_response()
+                    let label = if when == "after_answer" {
+                        "follow_up"
+                    } else {
+                        "restart"
+                    };
+                    (
+                        StatusCode::ACCEPTED,
+                        Json(json!({ "mode": label, "queued": true, "when": when })),
+                    )
+                        .into_response()
                 }
-                Err(mpsc::error::TrySendError::Full(_)) => {
-                    refuse(StatusCode::TOO_MANY_REQUESTS, "too_many_injections", "too many injections waiting")
-                }
+                Err(mpsc::error::TrySendError::Full(_)) => refuse(
+                    StatusCode::TOO_MANY_REQUESTS,
+                    "too_many_injections",
+                    "too many injections waiting",
+                ),
                 Err(mpsc::error::TrySendError::Closed(_)) => not_found(),
             }
         }
@@ -658,13 +784,21 @@ pub async fn inject_handler(
                     if !sessions().contains_key(&id) {
                         return not_found();
                     }
-                    return refuse(StatusCode::CONFLICT, "not_ready", "the stream has not started yet; retry shortly");
+                    return refuse(
+                        StatusCode::CONFLICT,
+                        "not_ready",
+                        "the stream has not started yet; retry shortly",
+                    );
                 }
             };
             let (base, rsid) = target;
             let url = format!("{base}/v1/nexus/sessions/{rsid}/inject");
             if state.gate_upstream(&url).await.is_err() {
-                return refuse(StatusCode::SERVICE_UNAVAILABLE, "offline", "upstream is blocked by the offline switch");
+                return refuse(
+                    StatusCode::SERVICE_UNAVAILABLE,
+                    "offline",
+                    "upstream is blocked by the offline switch",
+                );
             }
             let resp = state
                 .http_client
@@ -681,7 +815,8 @@ pub async fn inject_handler(
                 .await;
             match resp {
                 Ok(r) => {
-                    let status = StatusCode::from_u16(r.status().as_u16()).unwrap_or(StatusCode::BAD_GATEWAY);
+                    let status = StatusCode::from_u16(r.status().as_u16())
+                        .unwrap_or(StatusCode::BAD_GATEWAY);
                     let mut v: Value = r.json().await.unwrap_or_else(|_| json!({}));
                     if status == StatusCode::NOT_FOUND {
                         return not_found();
@@ -691,7 +826,11 @@ pub async fn inject_handler(
                     }
                     (status, Json(v)).into_response()
                 }
-                Err(_) => refuse(StatusCode::BAD_GATEWAY, "upstream_unreachable", "the runtime did not answer"),
+                Err(_) => refuse(
+                    StatusCode::BAD_GATEWAY,
+                    "upstream_unreachable",
+                    "the runtime did not answer",
+                ),
             }
         }
     }
@@ -725,7 +864,10 @@ mod tests {
         let m = fwd["messages"].as_array().unwrap();
         assert_eq!(m.len(), 3);
         assert_eq!(m[1]["role"], "assistant");
-        assert_eq!(m[2], serde_json::json!({"role": "tool", "content": "{\"temp_c\": 21}"}));
+        assert_eq!(
+            m[2],
+            serde_json::json!({"role": "tool", "content": "{\"temp_c\": 21}"})
+        );
     }
 
     #[test]
@@ -749,13 +891,21 @@ mod tests {
 /// (CWE-639, CWE-204); no body is read; the request goes only to the runtime that serves the stream, through the
 /// offline switch (CWE-918). Restart-mode streams (Ollama) have no checkpoints, so undo is refused there.
 pub async fn undo_handler(State(state): State<AppState>, Path(id): Path<String>) -> Response {
-    let not_found = || refuse(StatusCode::NOT_FOUND, "session_not_found", "no injectable stream with this id is running");
+    let not_found = || {
+        refuse(
+            StatusCode::NOT_FOUND,
+            "session_not_found",
+            "no injectable stream with this id is running",
+        )
+    };
     if !valid_id(&id) {
         return not_found();
     }
     let (mode, native) = {
         let map = sessions();
-        let Some(e) = map.get(&id) else { return not_found() };
+        let Some(e) = map.get(&id) else {
+            return not_found();
+        };
         (e.mode, Arc::clone(&e.native))
     };
     if mode == InjectMode::Restart {
@@ -768,15 +918,24 @@ pub async fn undo_handler(State(state): State<AppState>, Path(id): Path<String>)
     let target = native.lock().unwrap_or_else(|p| p.into_inner()).clone();
     let Some((base, rsid)) = target else {
         // Nothing can have entered a stream whose runtime side is not open yet.
-        return refuse(StatusCode::CONFLICT, "not_ready", "the stream has not started yet; nothing to undo");
+        return refuse(
+            StatusCode::CONFLICT,
+            "not_ready",
+            "the stream has not started yet; nothing to undo",
+        );
     };
     let url = format!("{base}/v1/nexus/sessions/{rsid}/undo");
     if state.gate_upstream(&url).await.is_err() {
-        return refuse(StatusCode::SERVICE_UNAVAILABLE, "offline", "upstream is blocked by the offline switch");
+        return refuse(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "offline",
+            "upstream is blocked by the offline switch",
+        );
     }
     match state.http_client.post(&url).send().await {
         Ok(r) => {
-            let status = StatusCode::from_u16(r.status().as_u16()).unwrap_or(StatusCode::BAD_GATEWAY);
+            let status =
+                StatusCode::from_u16(r.status().as_u16()).unwrap_or(StatusCode::BAD_GATEWAY);
             if status == StatusCode::NOT_FOUND {
                 return not_found();
             }
@@ -792,12 +951,25 @@ pub async fn undo_handler(State(state): State<AppState>, Path(id): Path<String>)
             }
             (status, Json(v)).into_response()
         }
-        Err(_) => refuse(StatusCode::BAD_GATEWAY, "upstream_unreachable", "the runtime did not answer"),
+        Err(_) => refuse(
+            StatusCode::BAD_GATEWAY,
+            "upstream_unreachable",
+            "the runtime did not answer",
+        ),
     }
 }
 
 /// Fields the proxy passes on to the runtime's params route (MPX-9); anything else is refused.
-const PARAMS_FIELDS: &[&str] = &["temperature", "top_k", "top_p", "repetition_penalty", "repeat_penalty", "stop", "logit_bias", "when"];
+const PARAMS_FIELDS: &[&str] = &[
+    "temperature",
+    "top_k",
+    "top_p",
+    "repetition_penalty",
+    "repeat_penalty",
+    "stop",
+    "logit_bias",
+    "when",
+];
 
 /// Largest body of the params route (300 logit-bias entries and 16 stop strings fit easily).
 pub const PARAMS_MAX_BODY_BYTES: usize = 32 * 1024;
@@ -810,13 +982,27 @@ pub const PARAMS_MAX_BODY_BYTES: usize = 32 * 1024;
 /// size-capped by the router and must be an object with only allow-listed fields, which are rebuilt into a new
 /// body (CWE-20); the request goes only to the runtime serving the stream, through the offline switch (CWE-918).
 /// Restart-mode streams (Ollama) cannot change settings mid-answer, so the route is refused there.
-pub async fn params_handler(State(state): State<AppState>, Path(id): Path<String>, body: axum::body::Bytes) -> Response {
-    let not_found = || refuse(StatusCode::NOT_FOUND, "session_not_found", "no injectable stream with this id is running");
+pub async fn params_handler(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    body: axum::body::Bytes,
+) -> Response {
+    let not_found = || {
+        refuse(
+            StatusCode::NOT_FOUND,
+            "session_not_found",
+            "no injectable stream with this id is running",
+        )
+    };
     if !valid_id(&id) {
         return not_found();
     }
     let Ok(Value::Object(obj)) = serde_json::from_slice::<Value>(&body) else {
-        return refuse(StatusCode::BAD_REQUEST, "invalid_request", "the body must be a JSON object");
+        return refuse(
+            StatusCode::BAD_REQUEST,
+            "invalid_request",
+            "the body must be a JSON object",
+        );
     };
     // SECURITY: allow-listed fields only, copied into a fresh body (CWE-20).
     if let Some(k) = obj.keys().find(|k| !PARAMS_FIELDS.contains(&k.as_str())) {
@@ -824,10 +1010,22 @@ pub async fn params_handler(State(state): State<AppState>, Path(id): Path<String
         return refuse(StatusCode::BAD_REQUEST, "invalid_request", &msg);
     }
     if obj.keys().all(|k| k == "when") {
-        return refuse(StatusCode::BAD_REQUEST, "invalid_request", "the parameter update changes nothing");
+        return refuse(
+            StatusCode::BAD_REQUEST,
+            "invalid_request",
+            "the parameter update changes nothing",
+        );
     }
     let forward: Map<String, Value> = obj.into_iter().collect();
-    relay_native(&state, &id, "params", forward, &["params", "when", "error"], "its settings cannot change mid-answer").await
+    relay_native(
+        &state,
+        &id,
+        "params",
+        forward,
+        &["params", "when", "error"],
+        "its settings cannot change mid-answer",
+    )
+    .await
 }
 
 /// Sends `forward` to the runtime route `/v1/nexus/sessions/{rsid}/{route}` of the native stream `id` and passes
@@ -844,10 +1042,18 @@ async fn relay_native(
     answer_fields: &[&str],
     why: &str,
 ) -> Response {
-    let not_found = || refuse(StatusCode::NOT_FOUND, "session_not_found", "no injectable stream with this id is running");
+    let not_found = || {
+        refuse(
+            StatusCode::NOT_FOUND,
+            "session_not_found",
+            "no injectable stream with this id is running",
+        )
+    };
     let (mode, native) = {
         let map = sessions();
-        let Some(e) = map.get(id) else { return not_found() };
+        let Some(e) = map.get(id) else {
+            return not_found();
+        };
         (e.mode, Arc::clone(&e.native))
     };
     if mode == InjectMode::Restart {
@@ -856,15 +1062,30 @@ async fn relay_native(
     }
     let target = native.lock().unwrap_or_else(|p| p.into_inner()).clone();
     let Some((base, rsid)) = target else {
-        return refuse(StatusCode::CONFLICT, "not_ready", "the stream has not started yet; try again in a moment");
+        return refuse(
+            StatusCode::CONFLICT,
+            "not_ready",
+            "the stream has not started yet; try again in a moment",
+        );
     };
     let url = format!("{base}/v1/nexus/sessions/{rsid}/{route}");
     if state.gate_upstream(&url).await.is_err() {
-        return refuse(StatusCode::SERVICE_UNAVAILABLE, "offline", "upstream is blocked by the offline switch");
+        return refuse(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "offline",
+            "upstream is blocked by the offline switch",
+        );
     }
-    match state.http_client.post(&url).json(&Value::Object(forward)).send().await {
+    match state
+        .http_client
+        .post(&url)
+        .json(&Value::Object(forward))
+        .send()
+        .await
+    {
         Ok(r) => {
-            let status = StatusCode::from_u16(r.status().as_u16()).unwrap_or(StatusCode::BAD_GATEWAY);
+            let status =
+                StatusCode::from_u16(r.status().as_u16()).unwrap_or(StatusCode::BAD_GATEWAY);
             if status == StatusCode::NOT_FOUND {
                 return not_found();
             }
@@ -879,7 +1100,11 @@ async fn relay_native(
             out.insert("mode".into(), json!("native"));
             (status, Json(Value::Object(out))).into_response()
         }
-        Err(_) => refuse(StatusCode::BAD_GATEWAY, "upstream_unreachable", "the runtime did not answer"),
+        Err(_) => refuse(
+            StatusCode::BAD_GATEWAY,
+            "upstream_unreachable",
+            "the runtime did not answer",
+        ),
     }
 }
 
@@ -889,7 +1114,11 @@ pub const REWIND_MAX_BODY_BYTES: usize = 512 * 1024 + 64 * 1024;
 /// Parses a relay body: a JSON object holding only `allowed` fields (SECURITY: CWE-20), rebuilt into a new map.
 fn allow_listed(body: &[u8], allowed: &[&str]) -> Result<Map<String, Value>, Response> {
     let Ok(Value::Object(obj)) = serde_json::from_slice::<Value>(body) else {
-        return Err(refuse(StatusCode::BAD_REQUEST, "invalid_request", "the body must be a JSON object"));
+        return Err(refuse(
+            StatusCode::BAD_REQUEST,
+            "invalid_request",
+            "the body must be a JSON object",
+        ));
     };
     if let Some(k) = obj.keys().find(|k| !allowed.contains(&k.as_str())) {
         let msg = format!("unknown field {:?}", k.chars().take(40).collect::<String>());
@@ -902,24 +1131,48 @@ fn allow_listed(body: &[u8], allowed: &[&str]) -> Result<Map<String, Value>, Res
 /// edited prompt (MPX-11, `messages` or `prompt`). Relayed to the runtime, which validates and gates the text.
 ///
 /// Security: as [`params_handler`]; the body is capped by the router and allow-listed here.
-pub async fn rewind_handler(State(state): State<AppState>, Path(id): Path<String>, body: axum::body::Bytes) -> Response {
+pub async fn rewind_handler(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    body: axum::body::Bytes,
+) -> Response {
     if !valid_id(&id) {
-        return refuse(StatusCode::NOT_FOUND, "session_not_found", "no injectable stream with this id is running");
+        return refuse(
+            StatusCode::NOT_FOUND,
+            "session_not_found",
+            "no injectable stream with this id is running",
+        );
     }
     let forward = match allow_listed(&body, &["messages", "prompt"]) {
         Ok(f) => f,
         Err(r) => return r,
     };
-    relay_native(&state, &id, "rewind", forward, &["rewind", "prompt_tokens", "error"], "it cannot be rewound").await
+    relay_native(
+        &state,
+        &id,
+        "rewind",
+        forward,
+        &["rewind", "prompt_tokens", "error"],
+        "it cannot be rewound",
+    )
+    .await
 }
 
 /// `POST /api/nexus/sessions/{id}/branch` (alias `/v1/...`): A/B branch of a running native stream from its
 /// current point (MPX-11, `content` and `as`); answers with the branch's whole reply.
 ///
 /// Security: as [`params_handler`]; the body is capped by the router and allow-listed here.
-pub async fn branch_handler(State(state): State<AppState>, Path(id): Path<String>, body: axum::body::Bytes) -> Response {
+pub async fn branch_handler(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    body: axum::body::Bytes,
+) -> Response {
     if !valid_id(&id) {
-        return refuse(StatusCode::NOT_FOUND, "session_not_found", "no injectable stream with this id is running");
+        return refuse(
+            StatusCode::NOT_FOUND,
+            "session_not_found",
+            "no injectable stream with this id is running",
+        );
     }
     let forward = match allow_listed(&body, &["content", "as"]) {
         Ok(f) => f,

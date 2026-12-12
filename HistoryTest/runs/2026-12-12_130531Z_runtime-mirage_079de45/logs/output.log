@@ -1,0 +1,26 @@
+synth1.png: compare exit 0
+  object  0.606 -> 0.605 iou 0.998 OK
+  object  0.716 -> 0.718 iou 0.997 OK
+  object  0.808 -> 0.809 iou 0.949 OK
+  object  0.419 -> 0.424 iou 1.0 OK
+  text OPEN 24HOURS 0.576 -> 0.575 iou 0.981 OK
+  text Exit 0.56 -> 0.563 iou 1.0 OK
+  native extra boxes: 1
+gray.png: compare exit 1
+  text S 0.34 -> 0.346 iou 0.981 DIFF
+  text . 0.396 -> 0.393 iou 1.0 OK
+  text . 0.324 -> 0.322 iou 1.0 OK
+  native extra boxes: 1
+coco_231049.jpg: compare exit 1
+  object  0.536 -> 0.537 iou 0.946 OK
+  object  0.624 -> 0.561 iou 0.943 DIFF
+  object  0.56 -> 0.565 iou 0.907 DIFF
+  object  0.499 -> 0.486 iou 0.925 OK
+  object  0.639 -> 0.599 iou 0.968 OK
+  object  0.352 -> 0.356 iou 0.552 DIFF
+  object  0.566 -> 0.506 iou 0.08 DIFF
+  object  0.426 -> 0.38 iou 0.961 OK
+  text ARRET 0.87 -> 0.811 iou 0.957 OK
+  native extra boxes: 2
+/dev/fd/63 /dev/fd/62 differ: char 34, line 1
+engine both, official part: {'available': False, 'error': 'mirage-official-failed'}

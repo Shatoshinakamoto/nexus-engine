@@ -1,0 +1,22 @@
+    Finished `release` profile [optimized] target(s) in 0.47s
+     Running tests/rerank_real.rs (target/release/deps/rerank_real-95325ea9afa853df)
+
+running 1 test
+family bert layers 6 hidden 384 head Some(RankHead { pool: "cls", dense_rows: 384, act: "tanh", norm: false, labels: 1, has_output: true, double_sep: false, type_b: true })
+"What is the capital of France?" (0.35 s) -> [7.7531066, -11.150289, -11.09564]
+"What part of a cell makes energy?" (0.10 s) -> [-11.256128, -4.205207, -11.166986]
+"Which fruit has a lot of potassium?" (0.10 s) -> [-11.14585, -11.201615, 4.001035]
+ref 0: 20 tokens (ref 20), logit 7.753107 vs 7.753105, |diff| 0.000001
+ref 1: 21 tokens (ref 21), logit -11.095640 vs -11.095642, |diff| 0.000002
+ref 2: 17 tokens (ref 17), logit -2.541012 vs -2.541011, |diff| 0.000001
+ref 3: 23 tokens (ref 23), logit -4.205207 vs -4.205204, |diff| 0.000003
+ref 4: 21 tokens (ref 21), logit -11.256128 vs -11.256128, |diff| 0.000000
+ref 5: 22 tokens (ref 22), logit 4.001035 vs 4.001036, |diff| 0.000000
+ref 6: 23 tokens (ref 23), logit -11.201615 vs -11.201614, |diff| 0.000001
+ref 7: 29 tokens (ref 29), logit -3.200378 vs -3.200379, |diff| 0.000001
+ref 8: 190 tokens (ref 190), logit 8.613528 vs 8.613528, |diff| 0.000000
+reference: 9 pairs, max |logit diff| 0.000003 (bound 0.001), order agreement 36/36
+test cross_encoder_reranks_natively ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.20s
+

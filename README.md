@@ -235,7 +235,7 @@ its own job. Tagging `v*` builds Linux/macOS/Windows binaries via
 | M3 | IR Inspector + Ternary Kernels + Weight Compiler | ✅ DONE |
 | M4 | MCP Gateway + CLI + Benchmark Runner + Docs | ✅ DONE |
 | M5 | 234-test E2E suite (`234/234`) + Tier 5 adversarial (`97/97`) + validation | ✅ DONE (Docker/cargo-audit open at release tag) |
-| M6 | Native compiler (`nexus-ollama`), `.nexus`/`.nxm`, `nexus-runtime`, Fourth Mode, Safeguards & Custom Quorums (capability catalogue 15,152 / 16,860 verified at contract level 2026-12-12, see `docs/features/fourth-mode-verification.md`; was 0 after the 2026-11-29 correction) | ✅ DONE (Code & Fixture Verified) |
+| M6 | Native compiler (`nexus-ollama`), `.nexus`/`.nxm`, `nexus-runtime`, Fourth Mode, Safeguards & Custom Quorums (capability catalogue 15,749 / 16,860 verified at contract level 2026-12-12, see `docs/features/fourth-mode-verification.md`; was 0 after the 2026-11-29 correction) | ✅ DONE (Code & Fixture Verified) |
 | M7 | Live middleware parity, vision Airlock, SQLite efficiency & MCP bridge (`11/11`) | ✅ DONE |
 | M8 | Desktop Studio (`34/34` + `2/2` Tauri), Electron (`84/84`), Rust backend (`12/12`) (these three moved to `deprecated/` on 2026-11-24), public `registry/` (`20` toolkits, `8` quorums), benchmarks & docs | 🔄 IN PROGRESS (Core UI w/ `Simple`/`Advanced` modes, Drag-and-Drop layout, Unified `.nxm`/`.nexus` Format Verifier, Autonomous 1B-Token Governor, P2P Audit Sweep & headless tests DONE; native WebKitGTK/Vite packaging open) |
 | M9 | Adaptive device benchmarking and target-rate tuning | ⏳ PLANNED (N9) |

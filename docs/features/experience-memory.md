@@ -19,15 +19,15 @@ between nodes as signed bundles; and a person's thumbs-up/down on routed answers
 
 | Step | What happens |
 |---|---|
-| Record | `tool` + error text + short context. The text is scrubbed of secrets, then **normalized** into an error *shape* (paths, numbers, ids, quoted values become placeholders). |
-| Group | Signature = SHA-256(`NEXUS-LESSON-V1` + tool + shape), first 16 bytes hex. Same shape = same lesson, so `file /tmp/a1/x.rs:12 not found` and `file /tmp/b7/y.rs:40 not found` count together. |
+| Record | `tool` + error text + short context. The text is scrubbed of secrets, then **normalized** into an error *shape* (numbers, ids and quoted values become placeholders; a path keeps only its file name, `<path:executor.rs>`; a quoted test or symbol name, `'tests::cap_281'` or the name after `thread`, is kept verbatim so different failing tests stay different lessons, LRN-PC-2). |
+| Group | Signature = SHA-256(`NEXUS-LESSON-V1` + tool + shape), first 16 bytes hex. Same shape = same lesson, so `file /tmp/a1/x.rs:12 not found` and `file /tmp/b7/x.rs:40 not found` count together, while `x.rs` and `y.rs` are two lessons. Shapes changed on 2026-12-12: lessons stored before that keep their old shape, so a new failure of the same kind starts a new lesson; `lessons compact` settles the old ones. |
 | Keep little | Counters per lesson; only the newest 4 raw samples per lesson and 5,000 in total are kept. Beyond 10,000 lessons the lowest-value one (confidence, count, age) is evicted. |
 | Learn | `fix` records what fixed it: status `learned`, confidence 0.3 (agent/test), 0.6 (person) or 0.2 (peer bundle). Samples stay as evidence. |
 | Rank fixes (LRN-5) | Every proposed fix is a **candidate** with its own success/failure record (at most 8 per lesson). The shown fix is the best by posterior mean `(s+1)/(s+f+2)` (ties: newest). A verify credits the shown fix; the failure coming back after a fix debits it, so a better candidate takes over. Measured 0.62 vs 0.50 success for "latest fix". |
 | Verify | `verify` after the same kind of call succeeded: status `verified`, confidence closes half the remaining gap per success. Then **consolidate**: summary (shape, count, dates, one example, context, fix), taught to `lessons/<tool>` (replacing the old passage), **raw samples deleted**. |
 | Regress | The same failure after a verified fix (a failure while the fix is only recorded just counts): status `regressed`, confidence halved, the known fix returned with the failure, samples kept again. |
 | Settle | `lessons compact` (default 30 days): open lessons with no new failure become `unresolved`, unverified fixes are consolidated as they are; both lose their samples. |
-| Similar (LRN-10) | A new error with no exact lesson gets up to 3 **similar lessons** of the same tool as weaker hints: same words but one (`one_slot`) or 3-word shingle Jaccard of at least 0.5. Measured precision 1.0 / recall 0.94 for `one_slot` vs recall 0.19 for exact shapes. Hints only: nothing is merged. |
+| Similar (LRN-10, **off by default**) | `lessons similar` (CLI) and, only with `mcp --similar-hints`, `lesson_lookup` offer lessons of the same tool whose shape differs in exactly one ordinary word (never a test name or file). On synthetic data this looked strong, but on 300 real errors (LRN-PC-2, 2026-12-12) the old hints were right 6% of the time, so Jaccard matching was removed, name/file differences no longer count, and hints stay off until the PC re-measure shows a gain. Hints only: nothing is merged. |
 | Families (LRN-6) | `lessons merge`: lessons of one tool that share the same fix become one family; old signatures stay as aliases, so counts keep adding up. `lessons digest`: top lessons, regressions and verifications for the last N days. |
 | Loop blocker (LRN-3) | With `NEXUS_PROXY_LESSONS_DB=<file.catdb>`, the proxy's Failure Memory records every tool failure as a lesson, a blocked repeat call carries the known fix, and a later success of the same tool in the same session verifies a lesson that has a fix. |
 | HistoryTest (LRN-4) | `lessons import-history --runs HistoryTest/runs`: each failed run becomes a lesson `test:<area>`; a later passing run of the same area records "passed again in run X" (source `test`) and verifies it. Idempotent. On this repo: 1,903 runs gave 93 lessons, 66 verified, 42 raw samples (13 KB) left. |
@@ -36,8 +36,8 @@ between nodes as signed bundles; and a person's thumbs-up/down on routed answers
 | Model summaries (LRN-7, opt-in) | `lessons summarize --endpoint http://127.0.0.1:<port> --model <name>` asks a **local** OpenAI-compatible model (NEXUS runtime, llama.cpp server, LM Studio) to rewrite verified lessons' summaries in plain words. An answer is stored as `model_summary` only if every technical token in it (anything with a digit or `/ \ = _ $ : @`, flags, dotted names) appears in the lesson; otherwise it is refused as `ungrounded`. The extractive summary stays the checked source and the taught passage; a model summary older than the last consolidation is hidden. MCP `lesson_lookup` shows it with its model name. |
 | Inspect (LRN-11) | `explain "<question>"` (chosen vs runner-up per level and the deciding tokens), `at <time>` (what the database knew then, replayed from the operation log), `views` (read-only SQL views `v_categories`, `v_lessons_by_tool`, `v_regressions`, `v_top_failures`, `v_recent_ops`). |
 
-MCP tools (`nexus-catdb --db <file> mcp`): read-only, always on: `lesson_lookup` (with up to 3 ranked `fixes`, or
-up to 3 `similar` lessons when the error is new), `lessons_list`, `lessons_digest`, `catdb_context`, `catdb_explain`.
+MCP tools (`nexus-catdb --db <file> mcp`): read-only, always on: `lesson_lookup` (with up to 3 ranked `fixes`; up to 3
+`similar` lessons when the error is new only with `--similar-hints`), `lessons_list`, `lessons_digest`, `catdb_context`, `catdb_explain`.
 Only with `--allow-write`: `lesson_record_failure`, `lesson_record_fix` (source fixed to `agent`), `lesson_verify`.
 Feedback and bundle import/export are **not** MCP tools.
 
@@ -103,8 +103,9 @@ versions before 0.17.12). Re-check with `cargo audit` on the PC pass.
 
 ## 6. Limitations and known risks
 
-- Grouping is by exact normalized shape; similar lessons are offered as hints, not merged (LRN-10 numbers come from
-  synthetic, labelled data; real error logs may score lower).
+- Grouping is by exact normalized shape. On 300 real errors the first shapes mixed different failing tests (the
+  largest shape held 38 errors from 13 problems); shapes now keep test names and file names. Similar-lesson hints
+  measured poorly on real errors and are off by default. Both are being re-measured on the PC (LRN-PC-2).
 - Verification is reported by the caller; a careless agent can verify a wrong fix. Regressions halve its trust and
   debit that fix when the failure returns.
 - Model summaries (LRN-7) are opt-in and checked only for grounding of technical tokens (versions, flags, paths,
@@ -147,4 +148,7 @@ versions before 0.17.12). Re-check with `cargo audit` on the PC pass.
   11 (1 word-for-word copy refused as `copy`, ~6 s per lesson):
   [`2026-12-12_124558Z_catdb_5c7a5f0`](../../HistoryTest/runs/2026-12-12_124558Z_catdb_5c7a5f0/RUN.md). Earlier
   runs `123641Z` and `124107Z` found the copy problem that led to the `copy` check; `123628Z` is a script error (noted).
+- Fixes from the PC checks (shapes keep test/file names, hints off, fresh fix on blocked retry), 60 tests incl. the
+  two-node lessons swarm lab: [`2026-12-12_132440Z_catdb_87137bd`](../../HistoryTest/runs/2026-12-12_132440Z_catdb_87137bd/RUN.md)
+  (`131945Z` failed one lab lookup that the path rule changed; noted and fixed).
 - PC checks: LRN-PC-1..6 in [single-pc-pass-2026-12](../qa/single-pc-pass-2026-12.md).

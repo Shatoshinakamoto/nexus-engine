@@ -1,0 +1,1 @@
+nexus-runtime run --chat --prompt 'What is 17 * 23? Answer briefly.' --max-tokens 96 --temp 0 --json TwIL-8B-Q4_K_M-verbose.gguf

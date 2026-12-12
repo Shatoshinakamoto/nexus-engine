@@ -1169,9 +1169,15 @@ fn emit_encoder_gguf<S: TensorSink>(
     let mut tokenizer = gguf
         .extract_tokenizer()
         .ok_or_else(|| Error::Format("embedding encoder has no tokenizer".into()))?;
-    if tokenizer.kind != "bert" {
+    // WordPiece (`bert`), or one of the BPE encoder tokenizers the runtime builds with the Hugging Face library
+    // (`jina-v1-en`, `modern-bert`; PRC-14). Anything else is refused rather than tokenised wrongly.
+    let hf_bpe = tokenizer.kind == "gpt2"
+        && matches!(tokenizer.pre_tokenizer.as_deref(), Some("jina-v1-en" | "modern-bert"))
+        && !tokenizer.merges.is_empty();
+    if tokenizer.kind != "bert" && !hf_bpe {
         return Err(Error::Unsupported(format!(
-            "embedding encoder tokenizer '{}' is not supported (WordPiece 'bert' is)",
+            "embedding encoder tokenizer '{}' is not supported (WordPiece 'bert', and BPE 'jina-v1-en' / \
+             'modern-bert' are)",
             tokenizer.kind
         )));
     }

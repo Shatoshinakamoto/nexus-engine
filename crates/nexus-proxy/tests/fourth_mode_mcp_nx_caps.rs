@@ -628,7 +628,8 @@ fn cap299_quarantine_wrapping_and_taint_guard() {
         assert!(t.authorize(&b, p, &[]).is_err());
     }
     t.confirm_by_user();
-    t.authorize(&b, Privilege::Write, std::slice::from_ref(&h_ok)).unwrap();
+    t.authorize(&b, Privilege::Write, std::slice::from_ref(&h_ok))
+        .unwrap();
     assert!(
         t.authorize(&b, Privilege::Network, &[h_evil]).is_err(),
         "confirmation never launders a tainted argument"

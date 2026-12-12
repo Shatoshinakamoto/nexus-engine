@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7c5774da484b80118ab89d6d6cdf61679d2dc11afee4a4018c1ca13517831c29",
+   "size": 1470
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "5c60242ecd1ad779778cafecd2b71254ea1c1a750b17aa2f9b9ad64d9e436b9d",
+   "size": 139
+  },
+  "logs/gpu-batch4.txt": {
+   "sha256": "daa9c3cfd2fd93061733ea169617f3c511625cba45af69fb30788170626938d5",
+   "size": 655
+  },
+  "logs/proxy-t4.log": {
+   "sha256": "7f0c04765561f0510d1d3d03a8a1ed129939e4e20a3f7d0643fc825c89cf056a",
+   "size": 151
+  },
+  "results/summary.txt": {
+   "sha256": "8234f6cfd1a0579de1c0d565a9eb3e51309dfb4d057cd888857da5138f42627a",
+   "size": 232
+  }
+ },
+ "previous": {
+  "manifest_sha256": "118862dc0d9291e73564963c827a435bed5fc7890f22fd066c5d5d8488768d68",
+  "run_id": "2026-12-12_132733Z_fourth-mode-caps_78b3f58"
+ },
+ "run": {
+  "area": "fourth-mode-caps",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-12T13:27:33Z",
+  "commit": "78b3f5802",
+  "count_unit": "",
+  "date_utc": "2026-12-12T13:27:33Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_132733Z_fourth-mode-caps_78b3f58-2",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "single PC pass",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "FM-PC-GPU-2 topic 4: gateway GPU cell after the wasmi update",
+  "verdict": "pass",
+  "verdict_reason": "The test passed."
+ },
+ "schema": 1
+}

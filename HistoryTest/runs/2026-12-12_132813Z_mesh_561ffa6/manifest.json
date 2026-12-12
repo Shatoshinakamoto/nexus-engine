@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fb25cfbe3fe47ddf76c6f40bdef846503cb4e9acac34feeae3b8c390f2bec6c4",
+   "size": 1872
+  },
+  "command.txt": {
+   "sha256": "6e2a839ea8d8c1593f278c1049440a0afae1a189ccd8185897700a2e8a8c5386",
+   "size": 2464
+  },
+  "environment.md": {
+   "sha256": "e9f620156f0198e432492b1494266d379fe7a46629297aea21777f9a2228c526",
+   "size": 125
+  },
+  "logs/tpm2.txt": {
+   "sha256": "1a20da788a8e5b5d49d00b4486f43b60a29a7b3765fa853604774dba0ae35a39",
+   "size": 1268
+  },
+  "results/summary.txt": {
+   "sha256": "3045a9a1a5d1a151f0c92907757157f88c719a7ca0e56541e3b21e134309e8d4",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8becc3d8960addd18b7f4db8f33d150cc75b377d24b758bc9d54d2bd9fe88430",
+  "run_id": "2026-12-12_132634Z_runtime-nxmcard-cli_3b0ff79"
+ },
+ "run": {
+  "area": "mesh",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-12T13:28:13Z",
+  "commit": "561ffa625",
+  "count_unit": "",
+  "date_utc": "2026-12-12T13:28:13Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_132813Z_mesh_561ffa6",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 8,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "single PC pass",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "FM-PC-13 TPM key sealing with the real TPM",
+  "verdict": "pass",
+  "verdict_reason": "All four steps behaved as the check describes."
+ },
+ "schema": 1
+}

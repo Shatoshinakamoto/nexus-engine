@@ -211,6 +211,14 @@ libc = "=0.2.191"
 # Opt-in feature `fuse-mount` only. Pure-Rust build (no libfuse); exact pin. OSV 2026-12-08: the only advisory
 # (RUSTSEC-2021-0154 / GHSA-cvmj-47v9-35m9) is fixed since 0.16.0. Mounting needs /dev/fuse and mount rights.
 fuser = { version = "=0.19.0", default-features = false, optional = true }
+# Domain XII DMA-BUF import (fourth_mode_dmabuf.rs, Linux only, opt-in NEXUS_GPU_CELLS=1): raw Vulkan through ash for
+# VK_KHR_external_memory_fd + VK_EXT_external_memory_dma_buf (wgpu 30 has no fd import), and naga to compile the WGSL
+# compute shader to SPIR-V. Both are exactly the versions wgpu already locks (no new download). OSV checked
+# 2026-12-12: no advisories for ash 0.38.0+1.3.281 or naga 30.0.2. ash "loaded" opens libvulkan at run time
+# (no link-time dependency, so machines without Vulkan still build and run).
+[target.'cfg(target_os = "linux")'.dependencies]
+ash = { version = "=0.38.0", default-features = false, features = ["loaded", "std"] }
+naga = { version = "=30.0.2", default-features = false, features = ["wgsl-in", "spv-out"] }
 # Windows isolation profile of the S2 sandboxed converter (sandbox_windows.rs, mock audit MA-10):
 # AppContainer + Job Object APIs. windows-sys 0.61.2 is already in the lock (tokio / mio); this only
 # enables the extra API modules (Win32_Storage_FileSystem: GetDiskFreeSpaceExW for growth_limits.rs). Microsoft's own bindings; no new crate is downloaded.
@@ -221,7 +229,7 @@ fuser = { version = "=0.19.0", default-features = false, optional = true }
 # LLVM FastISel miscompiles its `Inst` decode on x86 (wasmi #2102, llvm-project#242844). 2.0.6 keeps that
 # decode out of line on x86. Release builds never used FastISel, hence release passed. OSV 2026-12-12: no
 # advisories for wasmi 2.0.6. "portable-dispatch" is kept on Windows from the earlier workaround: it is the same
-# loop dispatch auto-dispatch already selects in debug builds, so it costs nothing; review after the PC rerun.
+# loop dispatch auto-dispatch already selects in debug builds, so it costs nothing. PC pass 2026-12-12 at a07b6304: pass.
 wasmi = { version = "=2.0.6", default-features = false, features = ["std", "validate", "portable-dispatch"] }
 windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Isolation", "Win32_System_JobObjects", "Win32_System_Pipes", "Win32_System_Threading", "Win32_Storage_FileSystem", "Win32_System_Memory", "Win32_System_SystemInformation", "Win32_System_Power", "Win32_UI_Input_KeyboardAndMouse"] }
 
