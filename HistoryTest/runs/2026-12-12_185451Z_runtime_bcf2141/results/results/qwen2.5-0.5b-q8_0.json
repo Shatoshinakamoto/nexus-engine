@@ -1,0 +1,124 @@
+{
+  "model_file": "qwen2.5-0.5b-instruct-q8_0.gguf",
+  "prefix_words": 1500,
+  "max_tokens": 24,
+  "warm_1": {
+    "ttft_s": 4.826,
+    "total_s": 4.826,
+    "text": "Hello"
+  },
+  "A_cold": {
+    "ttft_s": 22.89,
+    "total_s": 22.89,
+    "text": "```json\n{\n  \"ok\": true,\n  \"data\": {\n    \"path\": \"folder_name\"\n "
+  },
+  "B_ram_hit": {
+    "ttft_s": 0.906,
+    "total_s": 0.906,
+    "text": "The tool that runs the tests is run_tests_17."
+  },
+  "counters_1": {
+    "batching": null,
+    "kv_page_tokens": 16,
+    "matvec_threads": 4,
+    "prefix_cache": {
+      "cached_tokens": 4880,
+      "cold_overlaps": 0,
+      "duplicate_fills": 0,
+      "duplicate_tokens": 0,
+      "entries": 3,
+      "flight_followers": 0,
+      "flight_wait_ticks": 0,
+      "hits": 1,
+      "late_hits": 0,
+      "misses": 2,
+      "overlap_tokens": 0,
+      "ready_count": 3,
+      "ready_ms_max": 21887,
+      "ready_ms_total": 26524,
+      "reused_tokens": 2416
+    },
+    "prefix_disk": {
+      "bytes": 59779466,
+      "entries": 1,
+      "evicted": 0,
+      "hit_tokens": 0,
+      "hits": 0,
+      "load_ms_total": 0,
+      "rejected": 0,
+      "skipped_budget": 0,
+      "write_bytes": 59779466,
+      "write_errors": 0,
+      "writes": 1
+    },
+    "sharded_matvecs": 6253
+  },
+  "disk_files": [
+    {
+      "bytes": 59779466
+    }
+  ],
+  "warm_2": {
+    "ttft_s": 0.412,
+    "total_s": 0.412,
+    "text": "Hello"
+  },
+  "C_disk_hit_after_restart": {
+    "ttft_s": 1.378,
+    "total_s": 1.378,
+    "text": "```json\n{\n  \"ok\": true,\n  \"data\": {\n    \"path\": \"folder_name\"\n "
+  },
+  "D_after_restart": {
+    "ttft_s": 0.805,
+    "total_s": 0.805,
+    "text": "The tool that runs the tests is run_tests_17."
+  },
+  "counters_2": {
+    "batching": null,
+    "kv_page_tokens": 16,
+    "matvec_threads": 4,
+    "prefix_cache": {
+      "cached_tokens": 4880,
+      "cold_overlaps": 0,
+      "duplicate_fills": 0,
+      "duplicate_tokens": 0,
+      "entries": 3,
+      "flight_followers": 0,
+      "flight_wait_ticks": 0,
+      "hits": 1,
+      "late_hits": 0,
+      "misses": 2,
+      "overlap_tokens": 0,
+      "ready_count": 2,
+      "ready_ms_max": 232,
+      "ready_ms_total": 453,
+      "reused_tokens": 2416
+    },
+    "prefix_disk": {
+      "bytes": 59779466,
+      "entries": 1,
+      "evicted": 0,
+      "hit_tokens": 2432,
+      "hits": 1,
+      "load_ms_total": 268,
+      "rejected": 0,
+      "skipped_budget": 0,
+      "write_bytes": 0,
+      "write_errors": 0,
+      "writes": 0
+    },
+    "sharded_matvecs": 6253
+  },
+  "warm_3": {
+    "ttft_s": 0.427,
+    "total_s": 0.427,
+    "text": "Hello"
+  },
+  "E_cold_after_restart_no_disk": {
+    "ttft_s": 22.797,
+    "total_s": 22.797,
+    "text": "```json\n{\n  \"ok\": true,\n  \"data\": {\n    \"path\": \"folder_name\"\n "
+  },
+  "same_text_A_C_E": true,
+  "same_text_B_D": true
+}

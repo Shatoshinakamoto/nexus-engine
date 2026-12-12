@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5b34bf827395851e82f1f41cbdfc5a7e13f0693d28b17ea99a5b19d321e9534a",
+   "size": 3149
+  },
+  "command.txt": {
+   "sha256": "6eb53268406fcb2350088f3745409f47be911d2ca2504f4b8b1903761f1dae7c",
+   "size": 254
+  },
+  "environment.md": {
+   "sha256": "527e528c0450157b529e33a834087e43653eec304fa7e42949777f7599cd712b",
+   "size": 126
+  },
+  "results/results/qwen2.5-0.5b-q8_0.json": {
+   "sha256": "1168282acf822aabe97deaec403b06a686bf7c69a5da0945237aef797ed22dd5",
+   "size": 2849
+  },
+  "results/results/qwen2.5-7b-q4_k_m.json": {
+   "sha256": "a2afc5b89fbb78cca6a8d284417c504d8a3b4c8af46d3372ce708d3179df0558",
+   "size": 2668
+  },
+  "results/summary.txt": {
+   "sha256": "3740112d186da3bb9eacb29cf0034ff77253b9011d5f3e8bc8e7bd251b05583d",
+   "size": 231
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5769e09cf7993600cde7e7bef0ad604f451561a300f5cf43848d18258134cae6",
+  "run_id": "2026-12-12_173719Z_guard-model_81e6453"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-12T18:54:51Z",
+  "commit": "bcf214143",
+  "count_unit": "",
+  "date_utc": "2026-12-12T18:54:51Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_185451Z_runtime_bcf2141",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "Design the new database LLM architecture (NXDB-32)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NXDB-32 restart benchmark: prompt-prefix KV from disk vs cold, Qwen2.5 0.5B and 7B",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
