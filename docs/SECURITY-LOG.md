@@ -6,7 +6,7 @@
 - **What changed:** hooks must have no imports, get a fresh store per call, 200k fuel and a 1 MiB memory cap; traps and fuel exhaustion
   deny; unknown hook names are refused; idempotency cache keys include the selected hooks.
 - **Why it is secure now:** least functionality (NIST CM-7), least privilege (AC-6), fail closed (SI-17 style), bounded resources (SC-5).
-- **Verification:** runtime `fourth_mode_xiv_layer` 12/12 and proxy `fourth_mode_xiv_proxy_layer` 11/11; archived run linked in the changelog.
+- **Verification:** runtime `fourth_mode_xiv_layer` 12/12 and proxy `fourth_mode_xiv_proxy_layer` 11/11; HistoryTest run `2026-12-12_123541Z_fourth-mode-caps_a0a3f10`.
 
 ## 2026-12-12 — GPU co-execution column guarded by consent, gpu_safety and ignored-by-default tests
 - **Type:** hardening

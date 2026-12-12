@@ -2,6 +2,7 @@
 - **Added** operator-installed, import-free WebAssembly pre/post policy hooks in the Domain XIV quality layer (`x-nexus-hook`,
   `NEXUS_XIV_HOOKS`, `NEXUS_XIV_HOOKS_ALWAYS`; runtime and nexus-proxy). Proxy layer tests also cover quality 20 (Merkle ETag).
   See [feature page](features/fourth-mode-domain-xiv-quality-layer.md#quality-22-webassembly-policy-pre-hooks-and-post-hooks-2026-12-12).
+  Run [`2026-12-12_123541Z_fourth-mode-caps_a0a3f10`](../HistoryTest/runs/2026-12-12_123541Z_fourth-mode-caps_a0a3f10/RUN.md): runtime 12/12 + proxy 11/11, +87 CAP ids, FM-V 14,862 / 16,860.
 
 ## 2026-12-12 - Fourth mode GPU column (col 16) built, PC evidence pending
 ### Added
