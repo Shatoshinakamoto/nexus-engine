@@ -262,6 +262,9 @@ pub struct AgentSpec {
     /// system prompt. Security (OWASP LLM01/LLM06, NIST AC-6): it is words for the model only; mode, tools, sandbox,
     /// check and approvals come from the fields above, which the persona cannot reach.
     pub persona: Option<String>,
+    /// NTI-49 (`nexus --plan-files`): keep `.nexus-plan/{plan,progress,findings}.md` in the folder and show them at
+    /// the top of every step (crate::plan_files), so a run survives compaction and `--resume`.
+    pub plan_files: bool,
 }
 
 /// CLI-3: command isolation choice.
@@ -718,7 +721,10 @@ fn apply_changes(
     };
     let files = work_loop::parse_files(answer);
     let edits = work_loop::parse_edits(answer);
-    if spec.mode == Mode::Plan && !(files.is_empty() && edits.is_empty()) {
+    // NTI-49: with --plan-files the model may change the plan files without a question, in any mode (notes, not code).
+    let plan_ok = |p: &str| spec.plan_files && work_loop::safe_rel_path(p).is_some_and(|r| crate::plan_files::is_plan_file(&r));
+    let only_plan = files.iter().all(|(p, _)| plan_ok(p)) && edits.iter().all(|(p, _, _)| plan_ok(p));
+    if spec.mode == Mode::Plan && !(files.is_empty() && edits.is_empty()) && !only_plan {
         results.push("refused: plan mode makes no changes; describe the change in a TODO instead".into());
         rep.refused.push("change in plan mode".into());
         return results;
@@ -751,7 +757,7 @@ fn apply_changes(
                 old.as_ref().map_or(0, |o| o.lines().count()),
                 content.lines().count()
             );
-            if spec.mode == Mode::Ask && !approver.ask(&format!("Write {rel}?"), &detail) {
+            if spec.mode == Mode::Ask && !plan_ok(&rel) && !approver.ask(&format!("Write {rel}?"), &detail) {
                 return Err(format!("{rel}: {}", no_text(approver)));
             }
             if let Some(parent) = abs.parent() {
@@ -797,7 +803,7 @@ fn apply_changes(
                     detail.push_str(&format!("+ {l}\n"));
                 }
             }
-            if spec.mode == Mode::Ask && !approver.ask(&format!("Apply the edit to {rel}?"), &detail) {
+            if spec.mode == Mode::Ask && !plan_ok(&rel) && !approver.ask(&format!("Apply the edit to {rel}?"), &detail) {
                 return Err(format!("{rel}: {}", no_text(approver)));
             }
             write_project_file(&abs, new.as_bytes()).map_err(|_| format!("{rel}: could not be written"))?;
@@ -1092,6 +1098,10 @@ pub fn run_state_tools(
     if let Some(p) = &spec.persona {
         system = format!("{p}{system}");
     }
+    if spec.plan_files {
+        crate::plan_files::init(&root, &spec.task)?;
+        system.push_str(crate::plan_files::NOTE);
+    }
     let mut toolbox = match tools {
         Some(g) => {
             let tb = crate::agent_tools::ToolBox::start(g, &spec.task)?;
@@ -1127,7 +1137,9 @@ pub fn run_state_tools(
         }
         let AgentState { steps, summary, report: rep } = &mut *state;
         rep.steps += 1;
-        let conv = turns(&task_text, &attached, spec.mode, summary, steps);
+        // NTI-49: the plan files are read fresh each step and sit right under the task, so they survive compaction.
+        let task_now = if spec.plan_files { format!("{task_text}\n\n{}", crate::plan_files::snapshot(&root)) } else { task_text.clone() };
+        let conv = turns(&task_now, &attached, spec.mode, summary, steps);
         rep.model_calls += 1;
         rep.prompt_chars += conv.iter().map(|(_, t)| t.len() as u64).sum::<u64>() + system.len() as u64;
         // The same slot each step: a runtime that keeps the KV (warm) reuses the shared conversation prefix.
@@ -1208,6 +1220,13 @@ pub fn run_state_tools(
         for l in &results {
             let first = l.lines().next().unwrap_or("");
             let _ = writeln!(log, "  {}", first.chars().take(200).collect::<String>());
+        }
+        if spec.plan_files {
+            let what = action.as_ref().map_or("(no action)".to_string(), |a| format!("{a:?}").chars().take(120).collect());
+            let outcome = results.last().and_then(|l| l.lines().next()).unwrap_or("").chars().take(150).collect::<String>();
+            if let Err(e) = crate::plan_files::log_progress(&root, rep.steps, &format!("{what} -> {outcome}")) {
+                let _ = writeln!(log, "plan files: {e}");
+            }
         }
         steps.push((answer, develop::tail_text(results.join("\n").as_bytes(), 32 * 1024)));
         save(state);
@@ -1395,7 +1414,7 @@ mod tests {
         d
     }
     fn spec(root: &Path, mode: Mode) -> AgentSpec {
-        AgentSpec { task: "fix add".into(), root: root.into(), mode, max_steps: 10, project_id: None, command_timeout_secs: 30, check: vec![], show_answers: false, sandbox: Sandbox::Auto, allow_net: false, persona: None }
+        AgentSpec { task: "fix add".into(), root: root.into(), mode, max_steps: 10, project_id: None, command_timeout_secs: 30, check: vec![], show_answers: false, sandbox: Sandbox::Auto, allow_net: false, persona: None, plan_files: false }
     }
 
     #[test]
@@ -1768,5 +1787,55 @@ mod tests {
         }
         assert_eq!(outcomes[0], outcomes[1], "the persona changed what was asked or allowed");
         assert_eq!(outcomes[0].2, 0);
+    }
+
+    #[test]
+    fn plan_files_survive_compaction_and_resume() {
+        // NTI-49 gate: the model keeps a checklist in .nexus-plan/plan.md; after the steps are compacted (and after a
+        // fresh resume with an empty state) the next prompt still shows the checklist, the findings and NEXUS's
+        // progress lines. Plan-file edits need no question in ask mode; other files still ask.
+        let r = tmp();
+        std::fs::write(r.join("a.py"), "def add(a, b):\n    return a - b\n").unwrap();
+        let sp = AgentSpec { max_steps: 3, plan_files: true, ..spec(&r, Mode::Ask) };
+        let script = vec![
+            "FILE: .nexus-plan/plan.md\n```\n# Plan\n- [x] read a.py\n- [ ] fix the minus sign in add\n```\nREAD: a.py".to_string(),
+            "FILE: .nexus-plan/findings.md\n```\n# Findings\n- add() in a.py uses minus (CAUSE-42)\n```\nLIST: .".to_string(),
+            "FILE: a.py\n```\ndef add(a, b):\n    return a + b\n```\nREAD: a.py".to_string(),
+        ];
+        let mut state = AgentState::default();
+        let mut m = Script(script, vec![]);
+        let mut a = Rec(vec![], false);
+        run_state(&sp, &mut m, &mut a, None, &mut std::io::sink(), &mut state, &mut |_| {}).unwrap();
+        let qs: Vec<&str> = a.0.iter().map(|(q, _)| q.as_str()).collect();
+        assert_eq!(qs, vec!["Write a.py?"], "only the code file asked");
+        // Context reset 1: compaction replaces every step with a short summary.
+        state.steps.clear();
+        state.summary = "earlier work".into();
+        let mut m2 = Script(vec!["DONE: ok".into()], vec![]);
+        run_state(&AgentSpec { max_steps: 1, ..sp.clone() }, &mut m2, &mut Yes(0, true), None, &mut std::io::sink(), &mut state, &mut |_| {}).unwrap();
+        // Context reset 2: a brand-new state (as after a crash with no session).
+        let mut m3 = Script(vec!["DONE: ok".into()], vec![]);
+        run_state(&AgentSpec { max_steps: 1, ..sp.clone() }, &mut m3, &mut Yes(0, true), None, &mut std::io::sink(), &mut AgentState::default(), &mut |_| {}).unwrap();
+        for prompt in [&m2.1[0], &m3.1[0]] {
+            assert!(prompt.contains("- [x] read a.py") && prompt.contains("- [ ] fix the minus sign"), "{prompt}");
+            assert!(prompt.contains("CAUSE-42"), "{prompt}");
+            assert!(prompt.contains("- step 3: Read"), "{prompt}");
+        }
+        // Without --plan-files nothing of this appears and plan-file writes ask like any file.
+        let r2 = tmp();
+        let mut m4 = Script(vec!["FILE: .nexus-plan/plan.md\n```\nx\n```\nDONE: d".into()], vec![]);
+        let mut a4 = Rec(vec![], false);
+        run(&AgentSpec { max_steps: 1, ..spec(&r2, Mode::Ask) }, &mut m4, &mut a4, None, &mut std::io::sink()).unwrap();
+        assert_eq!(a4.0.len(), 1);
+        assert!(!m4.1[0].contains("PLAN FILES"));
+        // Plan mode: plan files may change, code may not.
+        let r3 = tmp();
+        let mut m5 = Script(vec!["FILE: .nexus-plan/plan.md\n```\n- [ ] a\n```\nLIST: .".into(), "FILE: b.py\n```\nx\n```\nDONE: d".into()], vec![]);
+        let rep = run(&AgentSpec { max_steps: 2, plan_files: true, ..spec(&r3, Mode::Plan) }, &mut m5, &mut Yes(0, true), None, &mut std::io::sink()).unwrap();
+        assert!(std::fs::read_to_string(r3.join(".nexus-plan/plan.md")).unwrap().contains("- [ ] a"));
+        assert!(!r3.join("b.py").exists() && rep.refused.iter().any(|x| x.contains("plan mode")));
+        for d in [r, r2, r3] {
+            let _ = std::fs::remove_dir_all(&d);
+        }
     }
 }

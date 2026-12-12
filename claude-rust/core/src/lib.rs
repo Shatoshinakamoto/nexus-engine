@@ -97,6 +97,7 @@ pub mod keystore;
 pub mod model_intake;
 pub mod models;
 pub mod paths;
+pub mod plan_files;
 pub mod rng;
 pub mod roster;
 pub mod secrets;

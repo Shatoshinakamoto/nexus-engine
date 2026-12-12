@@ -77,6 +77,9 @@ fn usage() -> &'static str {
      \x20 --warm                  keep the model's KV between steps (nexus-runtime only; same answers, less prefill)\n\
      \x20 --resume ID             continue session ID (task, folder, endpoint, model, mode and check come from it unless given)\n\
      \x20 --no-save               do not save this run as a session\n\
+     \x20 --plan-files            keep .nexus-plan/plan.md, progress.md and findings.md in the folder and show them every\n\
+     \x20                         step, so the run picks up after compaction or --resume (the model may edit plan.md\n\
+     \x20                         and findings.md without asking; NEXUS writes progress.md)\n\
      \x20 --agent SLUG            work as an imported specialist (persona text in front of the system prompt only; it\n\
      \x20                         cannot change tools, approvals or the sandbox); list them with: nexus agents [DIVISION]\n\
      \x20 --roster FILE           roster JSON for --agent / agents (default <data dir>/roles/roster.json, made by\n\
@@ -514,6 +517,7 @@ fn main() -> ExitCode {
     let mut opts: std::collections::HashMap<&str, String> = Default::default();
     let mut task: Option<String> = None;
     let (mut warm, mut show, mut net, mut no_save, mut auto, mut auto_refresh, mut live) = (false, false, false, false, false, false, false);
+    let mut plan_files = false;
     let mut i = 0;
     while i < args.len() {
         let a = args[i].as_str();
@@ -533,6 +537,8 @@ fn main() -> ExitCode {
             no_save = true;
         } else if a == "--live" {
             live = true;
+        } else if a == "--plan-files" {
+            plan_files = true;
         } else if a == "--auto" {
             auto = true;
         } else if a == "--auto-refresh" {
@@ -671,8 +677,11 @@ fn main() -> ExitCode {
             },
         },
     };
+    // NTI-49: a resumed run keeps its plan files on when the folder has them.
+    let plan_files = plan_files || (opts.contains_key("--resume") && root.join(claude_rust_core::plan_files::DIR).is_dir());
     let spec = AgentSpec {
         persona,
+        plan_files,
         task: task.clone(),
         root: root.clone(),
         mode,
