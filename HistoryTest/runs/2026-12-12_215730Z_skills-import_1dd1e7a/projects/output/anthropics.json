@@ -1,0 +1,15 @@
+{
+  "collection": "anthropics",
+  "errors": [],
+  "files_seen": 20,
+  "flagged": [],
+  "imported": 20,
+  "kind": "nexus-skills-v1",
+  "resources": 444,
+  "taught": 20,
+  "teach_skipped": [],
+  "tools_requested_by": 0,
+  "unchanged": 0,
+  "upstream": "anthropics/skills.git@c82f95b",
+  "with_scripts": 11
+}

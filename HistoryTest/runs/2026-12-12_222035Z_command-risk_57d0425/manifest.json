@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1dd225fbd2dd4b153a0a12422a77770e080571e216fcc48a9e5b1e24945c7911",
+   "size": 1509
+  },
+  "command.txt": {
+   "sha256": "7045331007fe29e2243b581c27a3058191da8c259e6a2d33610f7b7997825b03",
+   "size": 112
+  },
+  "environment.md": {
+   "sha256": "38ca6c8d2ec42563cd8dec4dd79501eef96af4b86861c8b53be80784b21e7886",
+   "size": 273
+  },
+  "logs/output.log": {
+   "sha256": "6cc28bd3cd11cb732149e7f0d6ac8dec8bf8e4ea89fa11a4ca4c6b87e9e94742",
+   "size": 1624
+  },
+  "results/summary.txt": {
+   "sha256": "fe46920729ba0a01331e12cf3d007bcbca7c4f937c1d21477efd47e7d2241577",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "94110db37911244b15ebc4c5ef895d106ef4542eb6437168022596ba791e39d7",
+  "run_id": "2026-12-12_221856Z_command-risk_9ba4644"
+ },
+ "run": {
+  "area": "command-risk",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "57d0425f76dc81496a91be0fac7179be87195121",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T22:20:35Z",
+  "dirty": false,
+  "duration_s": 39.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_222035Z_command-risk_57d0425",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 456,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI-85 folder-aware risk tiers",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-85: claude-rust-core tests after fixing the flaky develop_channel_cli helper",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

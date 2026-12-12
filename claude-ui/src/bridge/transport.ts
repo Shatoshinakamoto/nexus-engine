@@ -107,6 +107,7 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
       search: (id, query) => c("workspace.search", { id, query }),
       diff: (id, path, content) => c("workspace.diff", { id, path, content }),
       apply: (id, path, content, expectedSha256) => c("workspace.apply", { id, path, content, expectedSha256 }),
+      pack: (id, opts) => c("workspace.pack", { id, ...opts }),
     },
     connections: {
       list: () => c("connections.list"),
@@ -131,6 +132,9 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
       arm: (on) => c("voice.arm", { on }),
       transcribe: (audio) => c("voice.transcribe", { audio }),
       speak: (text) => c("voice.speak", { text }),
+    },
+    catdb: {
+      teachFile: (req) => c("catdb.teachFile", req),
     },
     localMcp: {
       list: () => c("localMcp.list"),
@@ -158,6 +162,9 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
       get: (projectId) => c("coord.get", projectId ? { projectId } : {}),
       act: (action, payload) => c("coord.act", { action, payload }),
       exportMemory: (projectId, privacy) => c("coord.export", { projectId, privacy }),
+    },
+    roster: {
+      get: ((slug?: string) => c("roster.get", slug ? { slug } : {})) as Bridge["roster"]["get"],
     },
     docs: {
       get: (id, projectId) => c("docs.get", projectId ? { id, projectId } : { id }),

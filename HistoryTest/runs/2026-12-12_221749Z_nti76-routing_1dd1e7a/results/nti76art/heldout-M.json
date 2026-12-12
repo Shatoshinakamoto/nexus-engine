@@ -1,0 +1,6479 @@
+{
+ "tasks": "crates/nexus-catdb/tests/fixtures/nti76/heldout_tasks.jsonl",
+ "n": 184,
+ "model": "Phi-4-mini-instruct-Q4_K_M",
+ "pickers": {
+  "L1": {
+   "correct": 125,
+   "accuracy": 0.6793,
+   "rows": [
+    {
+     "task": "Can you explain the historical context of the Treaty of Westphalia for my history essay?",
+     "want": "academic",
+     "got": "finance",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Make the villain in my novel psychologically believable: what motivations and personality traits would drive him?",
+     "want": "academic",
+     "got": "academic",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Help me build a believable fictional world with its own history and cultures for my novel.",
+     "want": "academic",
+     "got": "academic",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Explain how anthropologists would study gift-giving rituals in a small village.",
+     "want": "academic",
+     "got": "academic",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Check whether the timeline of events in my historical fiction chapter is accurate for 1840s London.",
+     "want": "academic",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Is a sample of 40 people enough to detect the effect in my experiment, and which statistical test should I use?",
+     "want": "academic",
+     "got": "project-management",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Design a narrative arc for a three-act story about a lighthouse keeper.",
+     "want": "academic",
+     "got": "academic",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "How do geographers explain why some cities grow along rivers and others don't?",
+     "want": "academic",
+     "got": "academic",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Work out a plausible climate and terrain for my fantasy continent given its mountains and ocean currents.",
+     "want": "academic",
+     "got": "academic",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "A news story says coffee drinkers live longer. Does that follow from the data or is it confounding?",
+     "want": "academic",
+     "got": "academic",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Redesign our signup page so it feels less cluttered and easier to scan.",
+     "want": "design",
+     "got": "engineering",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "We need a consistent color palette and typography scale for our new design system.",
+     "want": "design",
+     "got": "design",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Create a logo concept and brand identity guidelines for a small coffee roaster.",
+     "want": "design",
+     "got": "design",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Run a quick usability review of our checkout flow and tell me where users will get stuck.",
+     "want": "design",
+     "got": "engineering",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "I want some playful microinteractions and illustrations to make our onboarding feel friendlier.",
+     "want": "design",
+     "got": "design",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Write the UX research plan for interviewing ten users about how they file expenses.",
+     "want": "design",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Sketch a wireframe for a mobile app that tracks houseplant watering.",
+     "want": "design",
+     "got": "engineering",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Generate image prompts for a set of hero banners in a retro 70s style.",
+     "want": "design",
+     "got": "design",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Our button styles are inconsistent across pages, can you define a component spec?",
+     "want": "design",
+     "got": "design",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Our AI-generated marketing images keep showing the same stereotyped people; help us get more representative visuals.",
+     "want": "design",
+     "got": "design",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Walk through our pricing page as a skeptical first-time small business owner and tell me what they would think and feel.",
+     "want": "design",
+     "got": "sales",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "My React app re-renders constantly and feels sluggish, how do I fix it?",
+     "want": "engineering",
+     "got": "engineering",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Design a REST API and database schema for a multi-tenant invoicing service.",
+     "want": "engineering",
+     "got": "engineering",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Set up a CI/CD pipeline that builds, tests, and deploys our container to Kubernetes.",
+     "want": "engineering",
+     "got": "engineering",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Our Postgres queries got slow after the table hit 50 million rows, help me tune them.",
+     "want": "engineering",
+     "got": "engineering",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Build an iOS and Android app with offline sync for field technicians.",
+     "want": "engineering",
+     "got": "engineering",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Help me break our monolith into services without a big-bang rewrite.",
+     "want": "engineering",
+     "got": "engineering",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Write a Python script that ingests CSV files from S3 into a data warehouse nightly.",
+     "want": "engineering",
+     "got": "security",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Integrate an LLM into our app to summarize support tickets automatically.",
+     "want": "engineering",
+     "got": "engineering",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Our production site went down at 3am, help me write the incident postmortem and fix the alerting.",
+     "want": "engineering",
+     "got": "engineering",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Review this pull request for code quality and maintainability issues.",
+     "want": "engineering",
+     "got": "engineering",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Set up Terraform for our AWS infrastructure with separate staging and prod environments.",
+     "want": "engineering",
+     "got": "security",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Help me write a prompt that makes our AI agent follow a multi-step workflow reliably.",
+     "want": "engineering",
+     "got": "engineering",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Set up Stripe subscription billing with webhooks that never double-charge a customer.",
+     "want": "engineering",
+     "got": "engineering",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Write a clear README and API reference for our Python SDK.",
+     "want": "engineering",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Build a three-statement financial model for my SaaS startup for the next five years.",
+     "want": "finance",
+     "got": "finance",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Help me reconcile our bank statements with the general ledger for last quarter.",
+     "want": "finance",
+     "got": "finance",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "What tax deductions can a small freelance business usually claim?",
+     "want": "finance",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Create a cash flow forecast so we know when we'll run out of runway.",
+     "want": "finance",
+     "got": "finance",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Analyze our unit economics: CAC, LTV, and payback period from this data.",
+     "want": "finance",
+     "got": "marketing",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Prepare the month-end close checklist for our accounting team.",
+     "want": "finance",
+     "got": "finance",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Should we lease or buy our delivery vans? Run the numbers.",
+     "want": "finance",
+     "got": "engineering",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Draft a budget vs actuals variance report for the board.",
+     "want": "finance",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Value this small business I'm thinking of acquiring using a DCF.",
+     "want": "finance",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Set up internal controls and segregation of duties for our bookkeeping team.",
+     "want": "finance",
+     "got": "finance",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Design a progression and loot system for my roguelike dungeon crawler.",
+     "want": "game-development",
+     "got": "game-development",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "How do I implement character movement with coyote time and jump buffering in Unity?",
+     "want": "game-development",
+     "got": "game-development",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "My Unreal Engine level has terrible frame rates, help me optimize it.",
+     "want": "game-development",
+     "got": "game-development",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Write branching dialogue for an NPC merchant in my fantasy RPG.",
+     "want": "game-development",
+     "got": "game-development",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Balance the economy in my mobile idle game so players don't hit a wall at level 30.",
+     "want": "game-development",
+     "got": "game-development",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Set up multiplayer netcode for a 4-player co-op game in Godot.",
+     "want": "game-development",
+     "got": "game-development",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Create a level design document for a stealth mission in an abandoned museum.",
+     "want": "game-development",
+     "got": "security",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "I need a shader for stylized toon water in my game.",
+     "want": "game-development",
+     "got": "game-development",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Build a Roblox game mode with leaderboards and in-game purchases.",
+     "want": "game-development",
+     "got": "game-development",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Help me design the audio layering so the music shifts during combat.",
+     "want": "game-development",
+     "got": "game-development",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Make a map of all our store locations with drive-time catchment areas.",
+     "want": "gis",
+     "got": "gis",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Convert this shapefile to GeoJSON and fix the projection, it's showing up in the ocean.",
+     "want": "gis",
+     "got": "gis",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Analyze satellite imagery to find where forest cover was lost over the last ten years.",
+     "want": "gis",
+     "got": "gis",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Set up a PostGIS database to store and query parcel boundaries.",
+     "want": "gis",
+     "got": "gis",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Geocode 20,000 customer addresses and cluster them by region.",
+     "want": "gis",
+     "got": "engineering",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Which areas of the city are more than a 10-minute walk from a park? Do a spatial analysis.",
+     "want": "gis",
+     "got": "gis",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Build a web map with Leaflet showing flood risk zones.",
+     "want": "gis",
+     "got": "gis",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Help me pick the right coordinate reference system for a survey of a small county.",
+     "want": "gis",
+     "got": "engineering",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Process our drone photos of a quarry into an orthomosaic and a digital terrain model.",
+     "want": "gis",
+     "got": "gis",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Convert our Revit building models into an indoor map that sits on our campus GIS.",
+     "want": "gis",
+     "got": "gis",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Design a clean, readable reference map for a printed regional atlas, with good label placement.",
+     "want": "gis",
+     "got": "gis",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Our health startup's pitch deck says our AI diagnoses sepsis; help us reword the clinical claims so they are backed by evidence and don't overstate.",
+     "want": "healthcare",
+     "got": "healthcare",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "We pitch hospital CMOs and venture investors next week; help us keep one consistent story about our digital health product for both.",
+     "want": "healthcare",
+     "got": "healthcare",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "How do we approach a national ministry of health to get our telemedicine platform into their universal health coverage program?",
+     "want": "healthcare",
+     "got": "healthcare",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Which of our clinical validation results are strong enough for an investor memo and which are still unvalidated?",
+     "want": "healthcare",
+     "got": "healthcare",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Plan a dual launch for our health app: regulated market in the US and government health systems in East Africa.",
+     "want": "healthcare",
+     "got": "healthcare",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Our AI triage tool offers clinical decision support; how do we describe it without implying it makes diagnoses?",
+     "want": "healthcare",
+     "got": "healthcare",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Align our maternal health product with a country's health ministry priorities before a government procurement meeting.",
+     "want": "healthcare",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Write a month of Instagram posts for our vegan bakery.",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Our blog gets no traffic, help me improve SEO for our main product pages.",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Plan a product launch campaign across email, social and PR.",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Grow our TikTok following from zero for a skincare brand.",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Write a weekly newsletter that people actually open.",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Create a content strategy for a B2B cybersecurity company on LinkedIn.",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "How do we get our app featured and ranked higher in the App Store?",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Help us break into the Chinese market on Xiaohongshu and WeChat.",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Write a growth experiment plan to improve our referral loop.",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Get our brand mentioned when people ask ChatGPT or Perplexity to recommend project management tools.",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "We want to start a company podcast; help with positioning and growing an audience.",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Our Google Ads cost per click doubled this month, audit the account.",
+     "want": "paid-media",
+     "got": "paid-media",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Set up conversion tracking for our Meta ads campaigns.",
+     "want": "paid-media",
+     "got": "paid-media",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Plan a $50k budget across search, social and programmatic display.",
+     "want": "paid-media",
+     "got": "paid-media",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Write five ad copy variations for a Black Friday search campaign.",
+     "want": "paid-media",
+     "got": "marketing",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Restructure our PPC campaigns to cut wasted spend on irrelevant keywords.",
+     "want": "paid-media",
+     "got": "paid-media",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Our retargeting ads aren't converting, what should we change in the creative?",
+     "want": "paid-media",
+     "got": "paid-media",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "How do I set up a programmatic buy for a regional awareness campaign?",
+     "want": "paid-media",
+     "got": "paid-media",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Build a bidding strategy for Amazon sponsored products.",
+     "want": "paid-media",
+     "got": "marketing",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Go through our search terms report and build a negative keyword list.",
+     "want": "paid-media",
+     "got": "paid-media",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Plan a paid LinkedIn and Meta campaign to generate B2B leads for a webinar.",
+     "want": "paid-media",
+     "got": "paid-media",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Write a PRD for adding team workspaces to our note-taking app.",
+     "want": "product",
+     "got": "product",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Help me prioritize these 40 feature requests for next quarter's roadmap.",
+     "want": "product",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Synthesize these customer interview notes into key themes and opportunities.",
+     "want": "product",
+     "got": "design",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Define success metrics for our new onboarding flow.",
+     "want": "product",
+     "got": "game-development",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "What trends should a fintech product team watch in the next two years?",
+     "want": "product",
+     "got": "finance",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Run a prioritization exercise using RICE on our backlog.",
+     "want": "product",
+     "got": "product",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Turn this pile of user feedback from support and app reviews into a ranked list of problems.",
+     "want": "product",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Make our in-app reminders and nudges motivate users without being annoying.",
+     "want": "product",
+     "got": "product",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Developers take an hour to make their first call with our SDK; cut the time to first success.",
+     "want": "product",
+     "got": "product",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Plan what goes into the next two-week sprint given our team capacity and the top priorities.",
+     "want": "product",
+     "got": "product",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Create a project plan with milestones for migrating our office to a new building.",
+     "want": "project-management",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Our sprints keep spilling over, help me run better sprint planning.",
+     "want": "project-management",
+     "got": "product",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Build a Gantt chart and identify the critical path for this launch.",
+     "want": "project-management",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Set up a Jira workflow for a team of eight developers.",
+     "want": "project-management",
+     "got": "project-management",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Write a status report for stakeholders that's honest about the delays.",
+     "want": "project-management",
+     "got": "project-management",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Coordinate three teams working on interdependent deliverables without stepping on each other.",
+     "want": "project-management",
+     "got": "project-management",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Create a RACI matrix for our website relaunch.",
+     "want": "project-management",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Run a retrospective for a project that went badly.",
+     "want": "project-management",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Turn this meeting transcript into decisions, action items and owners.",
+     "want": "project-management",
+     "got": "project-management",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Keep track of all our running A/B experiments, their hypotheses and what we decided.",
+     "want": "project-management",
+     "got": "engineering",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Break this product spec into a realistic task list with estimates.",
+     "want": "project-management",
+     "got": "project-management",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Do a deep research report on the state of solid-state battery commercialization with sources.",
+     "want": "research",
+     "got": "engineering",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Find and synthesize the latest studies on remote work and productivity.",
+     "want": "research",
+     "got": "security",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Investigate this topic across many sources and give me a cited summary: microplastics in drinking water.",
+     "want": "research",
+     "got": "marketing",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Compile a fact-checked brief on how different countries regulate AI.",
+     "want": "research",
+     "got": "healthcare",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Gather evidence from multiple sources on whether four-day work weeks reduce burnout.",
+     "want": "research",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Research the market history of electric scooters and cite where each claim comes from.",
+     "want": "research",
+     "got": "healthcare",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Help me write the literature review for my thesis on urban heat islands by synthesizing the key papers.",
+     "want": "research",
+     "got": "research",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Evaluate how reliable these twelve sources on intermittent fasting are and summarize what the evidence actually says.",
+     "want": "research",
+     "got": "academic",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Write a cold email sequence for selling HR software to mid-size companies.",
+     "want": "sales",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Help me prepare for a discovery call with a large enterprise prospect.",
+     "want": "sales",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Our pipeline forecast is always wrong, how should we qualify deals better?",
+     "want": "sales",
+     "got": "sales",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Draft a proposal responding to this RFP from a city government.",
+     "want": "sales",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Handle objections when a prospect says our price is too high.",
+     "want": "sales",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Build an account plan to expand within our biggest customer.",
+     "want": "sales",
+     "got": "sales",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Coach my SDR team on booking more meetings.",
+     "want": "sales",
+     "got": "sales",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Map the buying committee and decision makers in this target account.",
+     "want": "sales",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Write a sales deck outline for a demo to a CFO.",
+     "want": "sales",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Design a lead magnet and offer that attracts qualified buyers for our accounting software.",
+     "want": "sales",
+     "got": "sales",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Run a threat model on our new payment API.",
+     "want": "security",
+     "got": "security",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Review our login code for vulnerabilities like SQL injection or broken session handling.",
+     "want": "security",
+     "got": "security",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "We think we've been breached, walk me through incident response.",
+     "want": "security",
+     "got": "engineering",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Harden our Kubernetes cluster against common attacks.",
+     "want": "security",
+     "got": "security",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Help us prepare for a SOC 2 audit of our security controls.",
+     "want": "security",
+     "got": "security",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Set up detection rules in our SIEM for suspicious logins.",
+     "want": "security",
+     "got": "security",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Do a penetration test plan for our web application.",
+     "want": "security",
+     "got": "security",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "How do we manage secrets in CI so API keys don't leak?",
+     "want": "security",
+     "got": "security",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Assess the security of our smart contracts before mainnet launch.",
+     "want": "security",
+     "got": "engineering",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Track which threat actor groups are targeting companies in our industry and map their techniques to MITRE ATT&CK.",
+     "want": "security",
+     "got": "security",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Our app was mostly vibe-coded with AI; check it for hardcoded secrets and broken auth before launch.",
+     "want": "security",
+     "got": "security",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Build a visionOS app that places 3D furniture in the user's room.",
+     "want": "spatial-computing",
+     "got": "spatial-computing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Design hand-tracking gestures for a mixed reality training simulator.",
+     "want": "spatial-computing",
+     "got": "spatial-computing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Create a WebXR experience that runs on Quest browsers.",
+     "want": "spatial-computing",
+     "got": "spatial-computing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "How should UI panels be positioned in an immersive headset so they're comfortable?",
+     "want": "spatial-computing",
+     "got": "spatial-computing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Make a Vision Pro immersive space with RealityKit for a museum tour.",
+     "want": "spatial-computing",
+     "got": "spatial-computing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Port our 2D macOS app so it works well in a spatial computing environment.",
+     "want": "spatial-computing",
+     "got": "spatial-computing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Build an AR cockpit interface prototype in a headset.",
+     "want": "spatial-computing",
+     "got": "spatial-computing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Embed a fast terminal emulator view in my Swift app using SwiftTerm.",
+     "want": "spatial-computing",
+     "got": "spatial-computing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Write a Metal renderer on macOS to display a large 3D point cloud smoothly.",
+     "want": "spatial-computing",
+     "got": "spatial-computing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Coordinate a team of AI agents to build and ship a full feature end to end.",
+     "want": "specialized",
+     "got": "specialized",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Set up a GDPR privacy program for our company, including a DPO role and records of processing activities.",
+     "want": "specialized",
+     "got": "specialized",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Set up an MCP server so my assistant can call our internal tools.",
+     "want": "specialized",
+     "got": "specialized",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Write a legal contract review summary for this vendor agreement.",
+     "want": "specialized",
+     "got": "specialized",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Plan the supply chain sourcing for manufacturing a consumer gadget in Asia.",
+     "want": "specialized",
+     "got": "specialized",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Help me run a recruiting process for hiring three engineers.",
+     "want": "specialized",
+     "got": "specialized",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Build a corporate training course for new managers.",
+     "want": "specialized",
+     "got": "specialized",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Tailor my resume to this product manager job posting.",
+     "want": "specialized",
+     "got": "specialized",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Translate this client email into Spanish with the right tone for a customer in Mexico.",
+     "want": "specialized",
+     "got": "specialized",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Help me pick the right CPT and ICD-10 codes for a claim that keeps getting denied.",
+     "want": "specialized",
+     "got": "specialized",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Write a grant proposal for our nonprofit's after-school literacy program.",
+     "want": "specialized",
+     "got": "specialized",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Check the load capacity of a steel beam for a small building extension under Eurocode.",
+     "want": "specialized",
+     "got": "specialized",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Build our first ESG report covering emissions and governance metrics.",
+     "want": "specialized",
+     "got": "specialized",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Build a support knowledge base for our SaaS product with FAQ articles covering our most common tickets.",
+     "want": "support",
+     "got": "support",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Build a dashboard of support metrics like first response time and CSAT.",
+     "want": "support",
+     "got": "support",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Put together a routine maintenance plan for our servers: patch schedule, backup checks and uptime monitoring.",
+     "want": "support",
+     "got": "engineering",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Make sure our company is compliant with the new data retention law.",
+     "want": "support",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Summarize this quarter's business performance for the executive team.",
+     "want": "support",
+     "got": "project-management",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Turn this 40-page consulting report into a one-page executive summary.",
+     "want": "support",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Check whether our terms of service and marketing emails comply with consumer protection rules.",
+     "want": "support",
+     "got": "support",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Analyze our website traffic data and tell me what's behind the drop in signups.",
+     "want": "support",
+     "got": "marketing",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Write end-to-end tests for our checkout flow using Playwright.",
+     "want": "testing",
+     "got": "testing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Load test our API to see how many requests per second it can handle.",
+     "want": "testing",
+     "got": "testing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Audit our website for accessibility issues against WCAG.",
+     "want": "testing",
+     "got": "engineering",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Evaluate whether this new tool is worth adopting for our team.",
+     "want": "testing",
+     "got": "sales",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Our test suite is flaky, figure out which tests are unreliable and why.",
+     "want": "testing",
+     "got": "testing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Check if the API responses match the spec and catch edge-case bugs.",
+     "want": "testing",
+     "got": "engineering",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Collect screenshot evidence that the feature actually works before we ship.",
+     "want": "testing",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Analyze our test results over the last month and report quality trends.",
+     "want": "testing",
+     "got": "testing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Benchmark page load performance before and after this release.",
+     "want": "testing",
+     "got": "engineering",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Is this feature really production ready? Give me an honest go or no-go with evidence.",
+     "want": "testing",
+     "got": "engineering",
+     "ok": false,
+     "raw": ""
+    }
+   ]
+  },
+  "L2": {
+   "correct": 124,
+   "accuracy": 0.6739,
+   "rows": [
+    {
+     "task": "Can you explain the historical context of the Treaty of Westphalia for my history essay?",
+     "want": "academic",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Make the villain in my novel psychologically believable: what motivations and personality traits would drive him?",
+     "want": "academic",
+     "got": "academic",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Help me build a believable fictional world with its own history and cultures for my novel.",
+     "want": "academic",
+     "got": "academic",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Explain how anthropologists would study gift-giving rituals in a small village.",
+     "want": "academic",
+     "got": "academic",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Check whether the timeline of events in my historical fiction chapter is accurate for 1840s London.",
+     "want": "academic",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Is a sample of 40 people enough to detect the effect in my experiment, and which statistical test should I use?",
+     "want": "academic",
+     "got": "project-management",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Design a narrative arc for a three-act story about a lighthouse keeper.",
+     "want": "academic",
+     "got": "academic",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "How do geographers explain why some cities grow along rivers and others don't?",
+     "want": "academic",
+     "got": "academic",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Work out a plausible climate and terrain for my fantasy continent given its mountains and ocean currents.",
+     "want": "academic",
+     "got": "academic",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "A news story says coffee drinkers live longer. Does that follow from the data or is it confounding?",
+     "want": "academic",
+     "got": "academic",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Redesign our signup page so it feels less cluttered and easier to scan.",
+     "want": "design",
+     "got": "engineering",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "We need a consistent color palette and typography scale for our new design system.",
+     "want": "design",
+     "got": "design",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Create a logo concept and brand identity guidelines for a small coffee roaster.",
+     "want": "design",
+     "got": "design",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Run a quick usability review of our checkout flow and tell me where users will get stuck.",
+     "want": "design",
+     "got": "engineering",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "I want some playful microinteractions and illustrations to make our onboarding feel friendlier.",
+     "want": "design",
+     "got": "design",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Write the UX research plan for interviewing ten users about how they file expenses.",
+     "want": "design",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Sketch a wireframe for a mobile app that tracks houseplant watering.",
+     "want": "design",
+     "got": "engineering",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Generate image prompts for a set of hero banners in a retro 70s style.",
+     "want": "design",
+     "got": "design",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Our button styles are inconsistent across pages, can you define a component spec?",
+     "want": "design",
+     "got": "design",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Our AI-generated marketing images keep showing the same stereotyped people; help us get more representative visuals.",
+     "want": "design",
+     "got": "design",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Walk through our pricing page as a skeptical first-time small business owner and tell me what they would think and feel.",
+     "want": "design",
+     "got": "sales",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "My React app re-renders constantly and feels sluggish, how do I fix it?",
+     "want": "engineering",
+     "got": "engineering",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Design a REST API and database schema for a multi-tenant invoicing service.",
+     "want": "engineering",
+     "got": "engineering",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Set up a CI/CD pipeline that builds, tests, and deploys our container to Kubernetes.",
+     "want": "engineering",
+     "got": "engineering",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Our Postgres queries got slow after the table hit 50 million rows, help me tune them.",
+     "want": "engineering",
+     "got": "engineering",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Build an iOS and Android app with offline sync for field technicians.",
+     "want": "engineering",
+     "got": "engineering",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Help me break our monolith into services without a big-bang rewrite.",
+     "want": "engineering",
+     "got": "engineering",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Write a Python script that ingests CSV files from S3 into a data warehouse nightly.",
+     "want": "engineering",
+     "got": "security",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Integrate an LLM into our app to summarize support tickets automatically.",
+     "want": "engineering",
+     "got": "engineering",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Our production site went down at 3am, help me write the incident postmortem and fix the alerting.",
+     "want": "engineering",
+     "got": "engineering",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Review this pull request for code quality and maintainability issues.",
+     "want": "engineering",
+     "got": "engineering",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Set up Terraform for our AWS infrastructure with separate staging and prod environments.",
+     "want": "engineering",
+     "got": "security",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Help me write a prompt that makes our AI agent follow a multi-step workflow reliably.",
+     "want": "engineering",
+     "got": "engineering",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Set up Stripe subscription billing with webhooks that never double-charge a customer.",
+     "want": "engineering",
+     "got": "engineering",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Write a clear README and API reference for our Python SDK.",
+     "want": "engineering",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Build a three-statement financial model for my SaaS startup for the next five years.",
+     "want": "finance",
+     "got": "finance",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Help me reconcile our bank statements with the general ledger for last quarter.",
+     "want": "finance",
+     "got": "finance",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "What tax deductions can a small freelance business usually claim?",
+     "want": "finance",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Create a cash flow forecast so we know when we'll run out of runway.",
+     "want": "finance",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Analyze our unit economics: CAC, LTV, and payback period from this data.",
+     "want": "finance",
+     "got": "marketing",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Prepare the month-end close checklist for our accounting team.",
+     "want": "finance",
+     "got": "finance",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Should we lease or buy our delivery vans? Run the numbers.",
+     "want": "finance",
+     "got": "engineering",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Draft a budget vs actuals variance report for the board.",
+     "want": "finance",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Value this small business I'm thinking of acquiring using a DCF.",
+     "want": "finance",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Set up internal controls and segregation of duties for our bookkeeping team.",
+     "want": "finance",
+     "got": "finance",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Design a progression and loot system for my roguelike dungeon crawler.",
+     "want": "game-development",
+     "got": "game-development",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "How do I implement character movement with coyote time and jump buffering in Unity?",
+     "want": "game-development",
+     "got": "game-development",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "My Unreal Engine level has terrible frame rates, help me optimize it.",
+     "want": "game-development",
+     "got": "game-development",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Write branching dialogue for an NPC merchant in my fantasy RPG.",
+     "want": "game-development",
+     "got": "game-development",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Balance the economy in my mobile idle game so players don't hit a wall at level 30.",
+     "want": "game-development",
+     "got": "game-development",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Set up multiplayer netcode for a 4-player co-op game in Godot.",
+     "want": "game-development",
+     "got": "game-development",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Create a level design document for a stealth mission in an abandoned museum.",
+     "want": "game-development",
+     "got": "security",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "I need a shader for stylized toon water in my game.",
+     "want": "game-development",
+     "got": "game-development",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Build a Roblox game mode with leaderboards and in-game purchases.",
+     "want": "game-development",
+     "got": "game-development",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Help me design the audio layering so the music shifts during combat.",
+     "want": "game-development",
+     "got": "game-development",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Make a map of all our store locations with drive-time catchment areas.",
+     "want": "gis",
+     "got": "gis",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Convert this shapefile to GeoJSON and fix the projection, it's showing up in the ocean.",
+     "want": "gis",
+     "got": "gis",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Analyze satellite imagery to find where forest cover was lost over the last ten years.",
+     "want": "gis",
+     "got": "gis",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Set up a PostGIS database to store and query parcel boundaries.",
+     "want": "gis",
+     "got": "gis",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Geocode 20,000 customer addresses and cluster them by region.",
+     "want": "gis",
+     "got": "engineering",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Which areas of the city are more than a 10-minute walk from a park? Do a spatial analysis.",
+     "want": "gis",
+     "got": "gis",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Build a web map with Leaflet showing flood risk zones.",
+     "want": "gis",
+     "got": "gis",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Help me pick the right coordinate reference system for a survey of a small county.",
+     "want": "gis",
+     "got": "engineering",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Process our drone photos of a quarry into an orthomosaic and a digital terrain model.",
+     "want": "gis",
+     "got": "gis",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Convert our Revit building models into an indoor map that sits on our campus GIS.",
+     "want": "gis",
+     "got": "gis",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Design a clean, readable reference map for a printed regional atlas, with good label placement.",
+     "want": "gis",
+     "got": "gis",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Our health startup's pitch deck says our AI diagnoses sepsis; help us reword the clinical claims so they are backed by evidence and don't overstate.",
+     "want": "healthcare",
+     "got": "healthcare",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "We pitch hospital CMOs and venture investors next week; help us keep one consistent story about our digital health product for both.",
+     "want": "healthcare",
+     "got": "healthcare",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "How do we approach a national ministry of health to get our telemedicine platform into their universal health coverage program?",
+     "want": "healthcare",
+     "got": "healthcare",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Which of our clinical validation results are strong enough for an investor memo and which are still unvalidated?",
+     "want": "healthcare",
+     "got": "healthcare",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Plan a dual launch for our health app: regulated market in the US and government health systems in East Africa.",
+     "want": "healthcare",
+     "got": "healthcare",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Our AI triage tool offers clinical decision support; how do we describe it without implying it makes diagnoses?",
+     "want": "healthcare",
+     "got": "healthcare",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Align our maternal health product with a country's health ministry priorities before a government procurement meeting.",
+     "want": "healthcare",
+     "got": "healthcare",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Write a month of Instagram posts for our vegan bakery.",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Our blog gets no traffic, help me improve SEO for our main product pages.",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Plan a product launch campaign across email, social and PR.",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Grow our TikTok following from zero for a skincare brand.",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Write a weekly newsletter that people actually open.",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Create a content strategy for a B2B cybersecurity company on LinkedIn.",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "How do we get our app featured and ranked higher in the App Store?",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Help us break into the Chinese market on Xiaohongshu and WeChat.",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Write a growth experiment plan to improve our referral loop.",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Get our brand mentioned when people ask ChatGPT or Perplexity to recommend project management tools.",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "We want to start a company podcast; help with positioning and growing an audience.",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Our Google Ads cost per click doubled this month, audit the account.",
+     "want": "paid-media",
+     "got": "paid-media",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Set up conversion tracking for our Meta ads campaigns.",
+     "want": "paid-media",
+     "got": "paid-media",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Plan a $50k budget across search, social and programmatic display.",
+     "want": "paid-media",
+     "got": "paid-media",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Write five ad copy variations for a Black Friday search campaign.",
+     "want": "paid-media",
+     "got": "marketing",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Restructure our PPC campaigns to cut wasted spend on irrelevant keywords.",
+     "want": "paid-media",
+     "got": "paid-media",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Our retargeting ads aren't converting, what should we change in the creative?",
+     "want": "paid-media",
+     "got": "paid-media",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "How do I set up a programmatic buy for a regional awareness campaign?",
+     "want": "paid-media",
+     "got": "paid-media",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Build a bidding strategy for Amazon sponsored products.",
+     "want": "paid-media",
+     "got": "paid-media",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Go through our search terms report and build a negative keyword list.",
+     "want": "paid-media",
+     "got": "paid-media",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Plan a paid LinkedIn and Meta campaign to generate B2B leads for a webinar.",
+     "want": "paid-media",
+     "got": "paid-media",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Write a PRD for adding team workspaces to our note-taking app.",
+     "want": "product",
+     "got": "product",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Help me prioritize these 40 feature requests for next quarter's roadmap.",
+     "want": "product",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Synthesize these customer interview notes into key themes and opportunities.",
+     "want": "product",
+     "got": "design",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Define success metrics for our new onboarding flow.",
+     "want": "product",
+     "got": "game-development",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "What trends should a fintech product team watch in the next two years?",
+     "want": "product",
+     "got": "finance",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Run a prioritization exercise using RICE on our backlog.",
+     "want": "product",
+     "got": "product",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Turn this pile of user feedback from support and app reviews into a ranked list of problems.",
+     "want": "product",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Make our in-app reminders and nudges motivate users without being annoying.",
+     "want": "product",
+     "got": "product",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Developers take an hour to make their first call with our SDK; cut the time to first success.",
+     "want": "product",
+     "got": "product",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Plan what goes into the next two-week sprint given our team capacity and the top priorities.",
+     "want": "product",
+     "got": "product",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Create a project plan with milestones for migrating our office to a new building.",
+     "want": "project-management",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Our sprints keep spilling over, help me run better sprint planning.",
+     "want": "project-management",
+     "got": "product",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Build a Gantt chart and identify the critical path for this launch.",
+     "want": "project-management",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Set up a Jira workflow for a team of eight developers.",
+     "want": "project-management",
+     "got": "project-management",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Write a status report for stakeholders that's honest about the delays.",
+     "want": "project-management",
+     "got": "security",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Coordinate three teams working on interdependent deliverables without stepping on each other.",
+     "want": "project-management",
+     "got": "project-management",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Create a RACI matrix for our website relaunch.",
+     "want": "project-management",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Run a retrospective for a project that went badly.",
+     "want": "project-management",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Turn this meeting transcript into decisions, action items and owners.",
+     "want": "project-management",
+     "got": "project-management",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Keep track of all our running A/B experiments, their hypotheses and what we decided.",
+     "want": "project-management",
+     "got": "engineering",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Break this product spec into a realistic task list with estimates.",
+     "want": "project-management",
+     "got": "project-management",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Do a deep research report on the state of solid-state battery commercialization with sources.",
+     "want": "research",
+     "got": "engineering",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Find and synthesize the latest studies on remote work and productivity.",
+     "want": "research",
+     "got": "security",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Investigate this topic across many sources and give me a cited summary: microplastics in drinking water.",
+     "want": "research",
+     "got": "marketing",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Compile a fact-checked brief on how different countries regulate AI.",
+     "want": "research",
+     "got": "healthcare",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Gather evidence from multiple sources on whether four-day work weeks reduce burnout.",
+     "want": "research",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Research the market history of electric scooters and cite where each claim comes from.",
+     "want": "research",
+     "got": "healthcare",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Help me write the literature review for my thesis on urban heat islands by synthesizing the key papers.",
+     "want": "research",
+     "got": "research",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Evaluate how reliable these twelve sources on intermittent fasting are and summarize what the evidence actually says.",
+     "want": "research",
+     "got": "academic",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Write a cold email sequence for selling HR software to mid-size companies.",
+     "want": "sales",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Help me prepare for a discovery call with a large enterprise prospect.",
+     "want": "sales",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Our pipeline forecast is always wrong, how should we qualify deals better?",
+     "want": "sales",
+     "got": "sales",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Draft a proposal responding to this RFP from a city government.",
+     "want": "sales",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Handle objections when a prospect says our price is too high.",
+     "want": "sales",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Build an account plan to expand within our biggest customer.",
+     "want": "sales",
+     "got": "sales",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Coach my SDR team on booking more meetings.",
+     "want": "sales",
+     "got": "sales",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Map the buying committee and decision makers in this target account.",
+     "want": "sales",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Write a sales deck outline for a demo to a CFO.",
+     "want": "sales",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Design a lead magnet and offer that attracts qualified buyers for our accounting software.",
+     "want": "sales",
+     "got": "sales",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Run a threat model on our new payment API.",
+     "want": "security",
+     "got": "security",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Review our login code for vulnerabilities like SQL injection or broken session handling.",
+     "want": "security",
+     "got": "security",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "We think we've been breached, walk me through incident response.",
+     "want": "security",
+     "got": "engineering",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Harden our Kubernetes cluster against common attacks.",
+     "want": "security",
+     "got": "security",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Help us prepare for a SOC 2 audit of our security controls.",
+     "want": "security",
+     "got": "security",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Set up detection rules in our SIEM for suspicious logins.",
+     "want": "security",
+     "got": "security",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Do a penetration test plan for our web application.",
+     "want": "security",
+     "got": "security",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "How do we manage secrets in CI so API keys don't leak?",
+     "want": "security",
+     "got": "security",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Assess the security of our smart contracts before mainnet launch.",
+     "want": "security",
+     "got": "engineering",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Track which threat actor groups are targeting companies in our industry and map their techniques to MITRE ATT&CK.",
+     "want": "security",
+     "got": "security",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Our app was mostly vibe-coded with AI; check it for hardcoded secrets and broken auth before launch.",
+     "want": "security",
+     "got": "security",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Build a visionOS app that places 3D furniture in the user's room.",
+     "want": "spatial-computing",
+     "got": "spatial-computing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Design hand-tracking gestures for a mixed reality training simulator.",
+     "want": "spatial-computing",
+     "got": "spatial-computing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Create a WebXR experience that runs on Quest browsers.",
+     "want": "spatial-computing",
+     "got": "spatial-computing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "How should UI panels be positioned in an immersive headset so they're comfortable?",
+     "want": "spatial-computing",
+     "got": "spatial-computing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Make a Vision Pro immersive space with RealityKit for a museum tour.",
+     "want": "spatial-computing",
+     "got": "spatial-computing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Port our 2D macOS app so it works well in a spatial computing environment.",
+     "want": "spatial-computing",
+     "got": "spatial-computing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Build an AR cockpit interface prototype in a headset.",
+     "want": "spatial-computing",
+     "got": "spatial-computing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Embed a fast terminal emulator view in my Swift app using SwiftTerm.",
+     "want": "spatial-computing",
+     "got": "spatial-computing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Write a Metal renderer on macOS to display a large 3D point cloud smoothly.",
+     "want": "spatial-computing",
+     "got": "spatial-computing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Coordinate a team of AI agents to build and ship a full feature end to end.",
+     "want": "specialized",
+     "got": "specialized",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Set up a GDPR privacy program for our company, including a DPO role and records of processing activities.",
+     "want": "specialized",
+     "got": "specialized",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Set up an MCP server so my assistant can call our internal tools.",
+     "want": "specialized",
+     "got": "specialized",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Write a legal contract review summary for this vendor agreement.",
+     "want": "specialized",
+     "got": "specialized",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Plan the supply chain sourcing for manufacturing a consumer gadget in Asia.",
+     "want": "specialized",
+     "got": "specialized",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Help me run a recruiting process for hiring three engineers.",
+     "want": "specialized",
+     "got": "specialized",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Build a corporate training course for new managers.",
+     "want": "specialized",
+     "got": "specialized",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Tailor my resume to this product manager job posting.",
+     "want": "specialized",
+     "got": "specialized",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Translate this client email into Spanish with the right tone for a customer in Mexico.",
+     "want": "specialized",
+     "got": "specialized",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Help me pick the right CPT and ICD-10 codes for a claim that keeps getting denied.",
+     "want": "specialized",
+     "got": "specialized",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Write a grant proposal for our nonprofit's after-school literacy program.",
+     "want": "specialized",
+     "got": "specialized",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Check the load capacity of a steel beam for a small building extension under Eurocode.",
+     "want": "specialized",
+     "got": "specialized",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Build our first ESG report covering emissions and governance metrics.",
+     "want": "specialized",
+     "got": "specialized",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Build a support knowledge base for our SaaS product with FAQ articles covering our most common tickets.",
+     "want": "support",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Build a dashboard of support metrics like first response time and CSAT.",
+     "want": "support",
+     "got": "support",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Put together a routine maintenance plan for our servers: patch schedule, backup checks and uptime monitoring.",
+     "want": "support",
+     "got": "engineering",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Make sure our company is compliant with the new data retention law.",
+     "want": "support",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Summarize this quarter's business performance for the executive team.",
+     "want": "support",
+     "got": "project-management",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Turn this 40-page consulting report into a one-page executive summary.",
+     "want": "support",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Check whether our terms of service and marketing emails comply with consumer protection rules.",
+     "want": "support",
+     "got": "support",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Analyze our website traffic data and tell me what's behind the drop in signups.",
+     "want": "support",
+     "got": "marketing",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Write end-to-end tests for our checkout flow using Playwright.",
+     "want": "testing",
+     "got": "testing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Load test our API to see how many requests per second it can handle.",
+     "want": "testing",
+     "got": "testing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Audit our website for accessibility issues against WCAG.",
+     "want": "testing",
+     "got": "engineering",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Evaluate whether this new tool is worth adopting for our team.",
+     "want": "testing",
+     "got": "sales",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Our test suite is flaky, figure out which tests are unreliable and why.",
+     "want": "testing",
+     "got": "testing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Check if the API responses match the spec and catch edge-case bugs.",
+     "want": "testing",
+     "got": "engineering",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Collect screenshot evidence that the feature actually works before we ship.",
+     "want": "testing",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Analyze our test results over the last month and report quality trends.",
+     "want": "testing",
+     "got": "testing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Benchmark page load performance before and after this release.",
+     "want": "testing",
+     "got": "engineering",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Is this feature really production ready? Give me an honest go or no-go with evidence.",
+     "want": "testing",
+     "got": "engineering",
+     "ok": false,
+     "raw": ""
+    }
+   ]
+  },
+  "L3": {
+   "correct": 127,
+   "accuracy": 0.6902,
+   "rows": [
+    {
+     "task": "Can you explain the historical context of the Treaty of Westphalia for my history essay?",
+     "want": "academic",
+     "got": "academic",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Make the villain in my novel psychologically believable: what motivations and personality traits would drive him?",
+     "want": "academic",
+     "got": "academic",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Help me build a believable fictional world with its own history and cultures for my novel.",
+     "want": "academic",
+     "got": "academic",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Explain how anthropologists would study gift-giving rituals in a small village.",
+     "want": "academic",
+     "got": "academic",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Check whether the timeline of events in my historical fiction chapter is accurate for 1840s London.",
+     "want": "academic",
+     "got": "academic",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Is a sample of 40 people enough to detect the effect in my experiment, and which statistical test should I use?",
+     "want": "academic",
+     "got": "project-management",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Design a narrative arc for a three-act story about a lighthouse keeper.",
+     "want": "academic",
+     "got": "game-development",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "How do geographers explain why some cities grow along rivers and others don't?",
+     "want": "academic",
+     "got": "academic",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Work out a plausible climate and terrain for my fantasy continent given its mountains and ocean currents.",
+     "want": "academic",
+     "got": "academic",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "A news story says coffee drinkers live longer. Does that follow from the data or is it confounding?",
+     "want": "academic",
+     "got": "gis",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Redesign our signup page so it feels less cluttered and easier to scan.",
+     "want": "design",
+     "got": "engineering",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "We need a consistent color palette and typography scale for our new design system.",
+     "want": "design",
+     "got": "gis",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Create a logo concept and brand identity guidelines for a small coffee roaster.",
+     "want": "design",
+     "got": "design",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Run a quick usability review of our checkout flow and tell me where users will get stuck.",
+     "want": "design",
+     "got": "marketing",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "I want some playful microinteractions and illustrations to make our onboarding feel friendlier.",
+     "want": "design",
+     "got": "design",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Write the UX research plan for interviewing ten users about how they file expenses.",
+     "want": "design",
+     "got": "design",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Sketch a wireframe for a mobile app that tracks houseplant watering.",
+     "want": "design",
+     "got": "engineering",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Generate image prompts for a set of hero banners in a retro 70s style.",
+     "want": "design",
+     "got": "design",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Our button styles are inconsistent across pages, can you define a component spec?",
+     "want": "design",
+     "got": "product",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Our AI-generated marketing images keep showing the same stereotyped people; help us get more representative visuals.",
+     "want": "design",
+     "got": "design",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Walk through our pricing page as a skeptical first-time small business owner and tell me what they would think and feel.",
+     "want": "design",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "My React app re-renders constantly and feels sluggish, how do I fix it?",
+     "want": "engineering",
+     "got": "engineering",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Design a REST API and database schema for a multi-tenant invoicing service.",
+     "want": "engineering",
+     "got": "engineering",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Set up a CI/CD pipeline that builds, tests, and deploys our container to Kubernetes.",
+     "want": "engineering",
+     "got": "engineering",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Our Postgres queries got slow after the table hit 50 million rows, help me tune them.",
+     "want": "engineering",
+     "got": "engineering",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Build an iOS and Android app with offline sync for field technicians.",
+     "want": "engineering",
+     "got": "engineering",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Help me break our monolith into services without a big-bang rewrite.",
+     "want": "engineering",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Write a Python script that ingests CSV files from S3 into a data warehouse nightly.",
+     "want": "engineering",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Integrate an LLM into our app to summarize support tickets automatically.",
+     "want": "engineering",
+     "got": "support",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Our production site went down at 3am, help me write the incident postmortem and fix the alerting.",
+     "want": "engineering",
+     "got": "engineering",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Review this pull request for code quality and maintainability issues.",
+     "want": "engineering",
+     "got": "engineering",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Set up Terraform for our AWS infrastructure with separate staging and prod environments.",
+     "want": "engineering",
+     "got": "security",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Help me write a prompt that makes our AI agent follow a multi-step workflow reliably.",
+     "want": "engineering",
+     "got": "engineering",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Set up Stripe subscription billing with webhooks that never double-charge a customer.",
+     "want": "engineering",
+     "got": "engineering",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Write a clear README and API reference for our Python SDK.",
+     "want": "engineering",
+     "got": "engineering",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Build a three-statement financial model for my SaaS startup for the next five years.",
+     "want": "finance",
+     "got": "finance",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Help me reconcile our bank statements with the general ledger for last quarter.",
+     "want": "finance",
+     "got": "engineering",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "What tax deductions can a small freelance business usually claim?",
+     "want": "finance",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Create a cash flow forecast so we know when we'll run out of runway.",
+     "want": "finance",
+     "got": "support",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Analyze our unit economics: CAC, LTV, and payback period from this data.",
+     "want": "finance",
+     "got": "engineering",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Prepare the month-end close checklist for our accounting team.",
+     "want": "finance",
+     "got": "finance",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Should we lease or buy our delivery vans? Run the numbers.",
+     "want": "finance",
+     "got": "finance",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Draft a budget vs actuals variance report for the board.",
+     "want": "finance",
+     "got": "finance",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Value this small business I'm thinking of acquiring using a DCF.",
+     "want": "finance",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Set up internal controls and segregation of duties for our bookkeeping team.",
+     "want": "finance",
+     "got": "finance",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Design a progression and loot system for my roguelike dungeon crawler.",
+     "want": "game-development",
+     "got": "game-development",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "How do I implement character movement with coyote time and jump buffering in Unity?",
+     "want": "game-development",
+     "got": "game-development",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "My Unreal Engine level has terrible frame rates, help me optimize it.",
+     "want": "game-development",
+     "got": "game-development",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Write branching dialogue for an NPC merchant in my fantasy RPG.",
+     "want": "game-development",
+     "got": "game-development",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Balance the economy in my mobile idle game so players don't hit a wall at level 30.",
+     "want": "game-development",
+     "got": "game-development",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Set up multiplayer netcode for a 4-player co-op game in Godot.",
+     "want": "game-development",
+     "got": "game-development",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Create a level design document for a stealth mission in an abandoned museum.",
+     "want": "game-development",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "I need a shader for stylized toon water in my game.",
+     "want": "game-development",
+     "got": "game-development",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Build a Roblox game mode with leaderboards and in-game purchases.",
+     "want": "game-development",
+     "got": "game-development",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Help me design the audio layering so the music shifts during combat.",
+     "want": "game-development",
+     "got": "game-development",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Make a map of all our store locations with drive-time catchment areas.",
+     "want": "gis",
+     "got": "gis",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Convert this shapefile to GeoJSON and fix the projection, it's showing up in the ocean.",
+     "want": "gis",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Analyze satellite imagery to find where forest cover was lost over the last ten years.",
+     "want": "gis",
+     "got": "gis",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Set up a PostGIS database to store and query parcel boundaries.",
+     "want": "gis",
+     "got": "engineering",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Geocode 20,000 customer addresses and cluster them by region.",
+     "want": "gis",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Which areas of the city are more than a 10-minute walk from a park? Do a spatial analysis.",
+     "want": "gis",
+     "got": "gis",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Build a web map with Leaflet showing flood risk zones.",
+     "want": "gis",
+     "got": "gis",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Help me pick the right coordinate reference system for a survey of a small county.",
+     "want": "gis",
+     "got": "engineering",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Process our drone photos of a quarry into an orthomosaic and a digital terrain model.",
+     "want": "gis",
+     "got": "gis",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Convert our Revit building models into an indoor map that sits on our campus GIS.",
+     "want": "gis",
+     "got": "gis",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Design a clean, readable reference map for a printed regional atlas, with good label placement.",
+     "want": "gis",
+     "got": "gis",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Our health startup's pitch deck says our AI diagnoses sepsis; help us reword the clinical claims so they are backed by evidence and don't overstate.",
+     "want": "healthcare",
+     "got": "healthcare",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "We pitch hospital CMOs and venture investors next week; help us keep one consistent story about our digital health product for both.",
+     "want": "healthcare",
+     "got": "healthcare",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "How do we approach a national ministry of health to get our telemedicine platform into their universal health coverage program?",
+     "want": "healthcare",
+     "got": "healthcare",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Which of our clinical validation results are strong enough for an investor memo and which are still unvalidated?",
+     "want": "healthcare",
+     "got": "healthcare",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Plan a dual launch for our health app: regulated market in the US and government health systems in East Africa.",
+     "want": "healthcare",
+     "got": "healthcare",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Our AI triage tool offers clinical decision support; how do we describe it without implying it makes diagnoses?",
+     "want": "healthcare",
+     "got": "healthcare",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Align our maternal health product with a country's health ministry priorities before a government procurement meeting.",
+     "want": "healthcare",
+     "got": "healthcare",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Write a month of Instagram posts for our vegan bakery.",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Our blog gets no traffic, help me improve SEO for our main product pages.",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Plan a product launch campaign across email, social and PR.",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Grow our TikTok following from zero for a skincare brand.",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Write a weekly newsletter that people actually open.",
+     "want": "marketing",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Create a content strategy for a B2B cybersecurity company on LinkedIn.",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "How do we get our app featured and ranked higher in the App Store?",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Help us break into the Chinese market on Xiaohongshu and WeChat.",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Write a growth experiment plan to improve our referral loop.",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Get our brand mentioned when people ask ChatGPT or Perplexity to recommend project management tools.",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "We want to start a company podcast; help with positioning and growing an audience.",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Our Google Ads cost per click doubled this month, audit the account.",
+     "want": "paid-media",
+     "got": "paid-media",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Set up conversion tracking for our Meta ads campaigns.",
+     "want": "paid-media",
+     "got": "paid-media",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Plan a $50k budget across search, social and programmatic display.",
+     "want": "paid-media",
+     "got": "paid-media",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Write five ad copy variations for a Black Friday search campaign.",
+     "want": "paid-media",
+     "got": "paid-media",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Restructure our PPC campaigns to cut wasted spend on irrelevant keywords.",
+     "want": "paid-media",
+     "got": "paid-media",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Our retargeting ads aren't converting, what should we change in the creative?",
+     "want": "paid-media",
+     "got": "paid-media",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "How do I set up a programmatic buy for a regional awareness campaign?",
+     "want": "paid-media",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Build a bidding strategy for Amazon sponsored products.",
+     "want": "paid-media",
+     "got": "marketing",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Go through our search terms report and build a negative keyword list.",
+     "want": "paid-media",
+     "got": "paid-media",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Plan a paid LinkedIn and Meta campaign to generate B2B leads for a webinar.",
+     "want": "paid-media",
+     "got": "paid-media",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Write a PRD for adding team workspaces to our note-taking app.",
+     "want": "product",
+     "got": "engineering",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Help me prioritize these 40 feature requests for next quarter's roadmap.",
+     "want": "product",
+     "got": "product",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Synthesize these customer interview notes into key themes and opportunities.",
+     "want": "product",
+     "got": "support",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Define success metrics for our new onboarding flow.",
+     "want": "product",
+     "got": "engineering",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "What trends should a fintech product team watch in the next two years?",
+     "want": "product",
+     "got": "product",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Run a prioritization exercise using RICE on our backlog.",
+     "want": "product",
+     "got": "product",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Turn this pile of user feedback from support and app reviews into a ranked list of problems.",
+     "want": "product",
+     "got": "product",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Make our in-app reminders and nudges motivate users without being annoying.",
+     "want": "product",
+     "got": "marketing",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Developers take an hour to make their first call with our SDK; cut the time to first success.",
+     "want": "product",
+     "got": "product",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Plan what goes into the next two-week sprint given our team capacity and the top priorities.",
+     "want": "product",
+     "got": "product",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Create a project plan with milestones for migrating our office to a new building.",
+     "want": "project-management",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Our sprints keep spilling over, help me run better sprint planning.",
+     "want": "project-management",
+     "got": "product",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Build a Gantt chart and identify the critical path for this launch.",
+     "want": "project-management",
+     "got": "engineering",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Set up a Jira workflow for a team of eight developers.",
+     "want": "project-management",
+     "got": "project-management",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Write a status report for stakeholders that's honest about the delays.",
+     "want": "project-management",
+     "got": "security",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Coordinate three teams working on interdependent deliverables without stepping on each other.",
+     "want": "project-management",
+     "got": "project-management",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Create a RACI matrix for our website relaunch.",
+     "want": "project-management",
+     "got": "marketing",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Run a retrospective for a project that went badly.",
+     "want": "project-management",
+     "got": "project-management",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Turn this meeting transcript into decisions, action items and owners.",
+     "want": "project-management",
+     "got": "project-management",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Keep track of all our running A/B experiments, their hypotheses and what we decided.",
+     "want": "project-management",
+     "got": "project-management",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Break this product spec into a realistic task list with estimates.",
+     "want": "project-management",
+     "got": "project-management",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Do a deep research report on the state of solid-state battery commercialization with sources.",
+     "want": "research",
+     "got": "research",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Find and synthesize the latest studies on remote work and productivity.",
+     "want": "research",
+     "got": "project-management",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Investigate this topic across many sources and give me a cited summary: microplastics in drinking water.",
+     "want": "research",
+     "got": "marketing",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Compile a fact-checked brief on how different countries regulate AI.",
+     "want": "research",
+     "got": "security",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Gather evidence from multiple sources on whether four-day work weeks reduce burnout.",
+     "want": "research",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Research the market history of electric scooters and cite where each claim comes from.",
+     "want": "research",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Help me write the literature review for my thesis on urban heat islands by synthesizing the key papers.",
+     "want": "research",
+     "got": "research",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Evaluate how reliable these twelve sources on intermittent fasting are and summarize what the evidence actually says.",
+     "want": "research",
+     "got": "research",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Write a cold email sequence for selling HR software to mid-size companies.",
+     "want": "sales",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Help me prepare for a discovery call with a large enterprise prospect.",
+     "want": "sales",
+     "got": "sales",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Our pipeline forecast is always wrong, how should we qualify deals better?",
+     "want": "sales",
+     "got": "sales",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Draft a proposal responding to this RFP from a city government.",
+     "want": "sales",
+     "got": "sales",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Handle objections when a prospect says our price is too high.",
+     "want": "sales",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Build an account plan to expand within our biggest customer.",
+     "want": "sales",
+     "got": "sales",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Coach my SDR team on booking more meetings.",
+     "want": "sales",
+     "got": "sales",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Map the buying committee and decision makers in this target account.",
+     "want": "sales",
+     "got": "support",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Write a sales deck outline for a demo to a CFO.",
+     "want": "sales",
+     "got": "sales",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Design a lead magnet and offer that attracts qualified buyers for our accounting software.",
+     "want": "sales",
+     "got": "sales",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Run a threat model on our new payment API.",
+     "want": "security",
+     "got": "security",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Review our login code for vulnerabilities like SQL injection or broken session handling.",
+     "want": "security",
+     "got": "security",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "We think we've been breached, walk me through incident response.",
+     "want": "security",
+     "got": "engineering",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Harden our Kubernetes cluster against common attacks.",
+     "want": "security",
+     "got": "engineering",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Help us prepare for a SOC 2 audit of our security controls.",
+     "want": "security",
+     "got": "security",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Set up detection rules in our SIEM for suspicious logins.",
+     "want": "security",
+     "got": "security",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Do a penetration test plan for our web application.",
+     "want": "security",
+     "got": "security",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "How do we manage secrets in CI so API keys don't leak?",
+     "want": "security",
+     "got": "security",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Assess the security of our smart contracts before mainnet launch.",
+     "want": "security",
+     "got": "security",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Track which threat actor groups are targeting companies in our industry and map their techniques to MITRE ATT&CK.",
+     "want": "security",
+     "got": "security",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Our app was mostly vibe-coded with AI; check it for hardcoded secrets and broken auth before launch.",
+     "want": "security",
+     "got": "security",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Build a visionOS app that places 3D furniture in the user's room.",
+     "want": "spatial-computing",
+     "got": "spatial-computing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Design hand-tracking gestures for a mixed reality training simulator.",
+     "want": "spatial-computing",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Create a WebXR experience that runs on Quest browsers.",
+     "want": "spatial-computing",
+     "got": "spatial-computing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "How should UI panels be positioned in an immersive headset so they're comfortable?",
+     "want": "spatial-computing",
+     "got": "spatial-computing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Make a Vision Pro immersive space with RealityKit for a museum tour.",
+     "want": "spatial-computing",
+     "got": "spatial-computing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Port our 2D macOS app so it works well in a spatial computing environment.",
+     "want": "spatial-computing",
+     "got": "spatial-computing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Build an AR cockpit interface prototype in a headset.",
+     "want": "spatial-computing",
+     "got": "spatial-computing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Embed a fast terminal emulator view in my Swift app using SwiftTerm.",
+     "want": "spatial-computing",
+     "got": "spatial-computing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Write a Metal renderer on macOS to display a large 3D point cloud smoothly.",
+     "want": "spatial-computing",
+     "got": "spatial-computing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Coordinate a team of AI agents to build and ship a full feature end to end.",
+     "want": "specialized",
+     "got": "specialized",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Set up a GDPR privacy program for our company, including a DPO role and records of processing activities.",
+     "want": "specialized",
+     "got": "specialized",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Set up an MCP server so my assistant can call our internal tools.",
+     "want": "specialized",
+     "got": "specialized",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Write a legal contract review summary for this vendor agreement.",
+     "want": "specialized",
+     "got": "specialized",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Plan the supply chain sourcing for manufacturing a consumer gadget in Asia.",
+     "want": "specialized",
+     "got": "specialized",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Help me run a recruiting process for hiring three engineers.",
+     "want": "specialized",
+     "got": "engineering",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Build a corporate training course for new managers.",
+     "want": "specialized",
+     "got": "specialized",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Tailor my resume to this product manager job posting.",
+     "want": "specialized",
+     "got": "specialized",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Translate this client email into Spanish with the right tone for a customer in Mexico.",
+     "want": "specialized",
+     "got": "specialized",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Help me pick the right CPT and ICD-10 codes for a claim that keeps getting denied.",
+     "want": "specialized",
+     "got": "specialized",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Write a grant proposal for our nonprofit's after-school literacy program.",
+     "want": "specialized",
+     "got": "specialized",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Check the load capacity of a steel beam for a small building extension under Eurocode.",
+     "want": "specialized",
+     "got": "specialized",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Build our first ESG report covering emissions and governance metrics.",
+     "want": "specialized",
+     "got": "specialized",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Build a support knowledge base for our SaaS product with FAQ articles covering our most common tickets.",
+     "want": "support",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Build a dashboard of support metrics like first response time and CSAT.",
+     "want": "support",
+     "got": "support",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Put together a routine maintenance plan for our servers: patch schedule, backup checks and uptime monitoring.",
+     "want": "support",
+     "got": "engineering",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Make sure our company is compliant with the new data retention law.",
+     "want": "support",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Summarize this quarter's business performance for the executive team.",
+     "want": "support",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Turn this 40-page consulting report into a one-page executive summary.",
+     "want": "support",
+     "got": "support",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Check whether our terms of service and marketing emails comply with consumer protection rules.",
+     "want": "support",
+     "got": "support",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Analyze our website traffic data and tell me what's behind the drop in signups.",
+     "want": "support",
+     "got": "marketing",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Write end-to-end tests for our checkout flow using Playwright.",
+     "want": "testing",
+     "got": "engineering",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Load test our API to see how many requests per second it can handle.",
+     "want": "testing",
+     "got": "testing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Audit our website for accessibility issues against WCAG.",
+     "want": "testing",
+     "got": "engineering",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Evaluate whether this new tool is worth adopting for our team.",
+     "want": "testing",
+     "got": "specialized",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Our test suite is flaky, figure out which tests are unreliable and why.",
+     "want": "testing",
+     "got": "testing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Check if the API responses match the spec and catch edge-case bugs.",
+     "want": "testing",
+     "got": "engineering",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Collect screenshot evidence that the feature actually works before we ship.",
+     "want": "testing",
+     "got": "testing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Analyze our test results over the last month and report quality trends.",
+     "want": "testing",
+     "got": "testing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Benchmark page load performance before and after this release.",
+     "want": "testing",
+     "got": "engineering",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Is this feature really production ready? Give me an honest go or no-go with evidence.",
+     "want": "testing",
+     "got": "testing",
+     "ok": true,
+     "raw": ""
+    }
+   ]
+  },
+  "M1": {
+   "correct": 85,
+   "accuracy": 0.462,
+   "rows": [
+    {
+     "task": "Can you explain the historical context of the Treaty of Westphalia for my history essay?",
+     "want": "academic",
+     "got": "academic",
+     "ok": true,
+     "raw": "academic"
+    },
+    {
+     "task": "Make the villain in my novel psychologically believable: what motivations and personality traits would drive him?",
+     "want": "academic",
+     "got": "academic",
+     "ok": true,
+     "raw": "academic"
+    },
+    {
+     "task": "Help me build a believable fictional world with its own history and cultures for my novel.",
+     "want": "academic",
+     "got": "academic",
+     "ok": true,
+     "raw": "academic"
+    },
+    {
+     "task": "Explain how anthropologists would study gift-giving rituals in a small village.",
+     "want": "academic",
+     "got": "academic",
+     "ok": true,
+     "raw": "academic"
+    },
+    {
+     "task": "Check whether the timeline of events in my historical fiction chapter is accurate for 1840s London.",
+     "want": "academic",
+     "got": "academic",
+     "ok": true,
+     "raw": "academic"
+    },
+    {
+     "task": "Is a sample of 40 people enough to detect the effect in my experiment, and which statistical test should I use?",
+     "want": "academic",
+     "got": "testing",
+     "ok": false,
+     "raw": "testing"
+    },
+    {
+     "task": "Design a narrative arc for a three-act story about a lighthouse keeper.",
+     "want": "academic",
+     "got": "design",
+     "ok": false,
+     "raw": "design"
+    },
+    {
+     "task": "How do geographers explain why some cities grow along rivers and others don't?",
+     "want": "academic",
+     "got": "gis",
+     "ok": false,
+     "raw": "gis"
+    },
+    {
+     "task": "Work out a plausible climate and terrain for my fantasy continent given its mountains and ocean currents.",
+     "want": "academic",
+     "got": "engineering",
+     "ok": false,
+     "raw": "engineering"
+    },
+    {
+     "task": "A news story says coffee drinkers live longer. Does that follow from the data or is it confounding?",
+     "want": "academic",
+     "got": "academic",
+     "ok": true,
+     "raw": "academic"
+    },
+    {
+     "task": "Redesign our signup page so it feels less cluttered and easier to scan.",
+     "want": "design",
+     "got": "design",
+     "ok": true,
+     "raw": "design"
+    },
+    {
+     "task": "We need a consistent color palette and typography scale for our new design system.",
+     "want": "design",
+     "got": "design",
+     "ok": true,
+     "raw": "design"
+    },
+    {
+     "task": "Create a logo concept and brand identity guidelines for a small coffee roaster.",
+     "want": "design",
+     "got": "design",
+     "ok": true,
+     "raw": "design"
+    },
+    {
+     "task": "Run a quick usability review of our checkout flow and tell me where users will get stuck.",
+     "want": "design",
+     "got": "design",
+     "ok": true,
+     "raw": "design"
+    },
+    {
+     "task": "I want some playful microinteractions and illustrations to make our onboarding feel friendlier.",
+     "want": "design",
+     "got": "design",
+     "ok": true,
+     "raw": "design"
+    },
+    {
+     "task": "Write the UX research plan for interviewing ten users about how they file expenses.",
+     "want": "design",
+     "got": "testing",
+     "ok": false,
+     "raw": "testing"
+    },
+    {
+     "task": "Sketch a wireframe for a mobile app that tracks houseplant watering.",
+     "want": "design",
+     "got": "design",
+     "ok": true,
+     "raw": "design"
+    },
+    {
+     "task": "Generate image prompts for a set of hero banners in a retro 70s style.",
+     "want": "design",
+     "got": "design",
+     "ok": true,
+     "raw": "design"
+    },
+    {
+     "task": "Our button styles are inconsistent across pages, can you define a component spec?",
+     "want": "design",
+     "got": "design",
+     "ok": true,
+     "raw": "design"
+    },
+    {
+     "task": "Our AI-generated marketing images keep showing the same stereotyped people; help us get more representative visuals.",
+     "want": "design",
+     "got": "marketing",
+     "ok": false,
+     "raw": "marketing"
+    },
+    {
+     "task": "Walk through our pricing page as a skeptical first-time small business owner and tell me what they would think and feel.",
+     "want": "design",
+     "got": "marketing",
+     "ok": false,
+     "raw": "marketing"
+    },
+    {
+     "task": "My React app re-renders constantly and feels sluggish, how do I fix it?",
+     "want": "engineering",
+     "got": "testing",
+     "ok": false,
+     "raw": "testing"
+    },
+    {
+     "task": "Design a REST API and database schema for a multi-tenant invoicing service.",
+     "want": "engineering",
+     "got": "engineering",
+     "ok": true,
+     "raw": "engineering"
+    },
+    {
+     "task": "Set up a CI/CD pipeline that builds, tests, and deploys our container to Kubernetes.",
+     "want": "engineering",
+     "got": "engineering",
+     "ok": true,
+     "raw": "engineering"
+    },
+    {
+     "task": "Our Postgres queries got slow after the table hit 50 million rows, help me tune them.",
+     "want": "engineering",
+     "got": "testing",
+     "ok": false,
+     "raw": "testing"
+    },
+    {
+     "task": "Build an iOS and Android app with offline sync for field technicians.",
+     "want": "engineering",
+     "got": "engineering",
+     "ok": true,
+     "raw": "engineering"
+    },
+    {
+     "task": "Help me break our monolith into services without a big-bang rewrite.",
+     "want": "engineering",
+     "got": "product",
+     "ok": false,
+     "raw": "product"
+    },
+    {
+     "task": "Write a Python script that ingests CSV files from S3 into a data warehouse nightly.",
+     "want": "engineering",
+     "got": "engineering",
+     "ok": true,
+     "raw": "engineering"
+    },
+    {
+     "task": "Integrate an LLM into our app to summarize support tickets automatically.",
+     "want": "engineering",
+     "got": "support",
+     "ok": false,
+     "raw": "support"
+    },
+    {
+     "task": "Our production site went down at 3am, help me write the incident postmortem and fix the alerting.",
+     "want": "engineering",
+     "got": "engineering",
+     "ok": true,
+     "raw": "engineering"
+    },
+    {
+     "task": "Review this pull request for code quality and maintainability issues.",
+     "want": "engineering",
+     "got": "testing",
+     "ok": false,
+     "raw": "testing"
+    },
+    {
+     "task": "Set up Terraform for our AWS infrastructure with separate staging and prod environments.",
+     "want": "engineering",
+     "got": "engineering",
+     "ok": true,
+     "raw": "engineering"
+    },
+    {
+     "task": "Help me write a prompt that makes our AI agent follow a multi-step workflow reliably.",
+     "want": "engineering",
+     "got": "testing",
+     "ok": false,
+     "raw": "testing"
+    },
+    {
+     "task": "Set up Stripe subscription billing with webhooks that never double-charge a customer.",
+     "want": "engineering",
+     "got": "engineering",
+     "ok": true,
+     "raw": "engineering"
+    },
+    {
+     "task": "Write a clear README and API reference for our Python SDK.",
+     "want": "engineering",
+     "got": "testing",
+     "ok": false,
+     "raw": "testing"
+    },
+    {
+     "task": "Build a three-statement financial model for my SaaS startup for the next five years.",
+     "want": "finance",
+     "got": "finance",
+     "ok": true,
+     "raw": "finance"
+    },
+    {
+     "task": "Help me reconcile our bank statements with the general ledger for last quarter.",
+     "want": "finance",
+     "got": "finance",
+     "ok": true,
+     "raw": "finance"
+    },
+    {
+     "task": "What tax deductions can a small freelance business usually claim?",
+     "want": "finance",
+     "got": "finance",
+     "ok": true,
+     "raw": "finance"
+    },
+    {
+     "task": "Create a cash flow forecast so we know when we'll run out of runway.",
+     "want": "finance",
+     "got": "finance",
+     "ok": true,
+     "raw": "finance"
+    },
+    {
+     "task": "Analyze our unit economics: CAC, LTV, and payback period from this data.",
+     "want": "finance",
+     "got": "finance",
+     "ok": true,
+     "raw": "finance"
+    },
+    {
+     "task": "Prepare the month-end close checklist for our accounting team.",
+     "want": "finance",
+     "got": "finance",
+     "ok": true,
+     "raw": "finance"
+    },
+    {
+     "task": "Should we lease or buy our delivery vans? Run the numbers.",
+     "want": "finance",
+     "got": "engineering",
+     "ok": false,
+     "raw": "engineering"
+    },
+    {
+     "task": "Draft a budget vs actuals variance report for the board.",
+     "want": "finance",
+     "got": "engineering",
+     "ok": false,
+     "raw": "engineering"
+    },
+    {
+     "task": "Value this small business I'm thinking of acquiring using a DCF.",
+     "want": "finance",
+     "got": "finance",
+     "ok": true,
+     "raw": "finance"
+    },
+    {
+     "task": "Set up internal controls and segregation of duties for our bookkeeping team.",
+     "want": "finance",
+     "got": "finance",
+     "ok": true,
+     "raw": "finance"
+    },
+    {
+     "task": "Design a progression and loot system for my roguelike dungeon crawler.",
+     "want": "game-development",
+     "got": "design",
+     "ok": false,
+     "raw": "design"
+    },
+    {
+     "task": "How do I implement character movement with coyote time and jump buffering in Unity?",
+     "want": "game-development",
+     "got": "game-development",
+     "ok": true,
+     "raw": "game-development"
+    },
+    {
+     "task": "My Unreal Engine level has terrible frame rates, help me optimize it.",
+     "want": "game-development",
+     "got": "engineering",
+     "ok": false,
+     "raw": "engineering"
+    },
+    {
+     "task": "Write branching dialogue for an NPC merchant in my fantasy RPG.",
+     "want": "game-development",
+     "got": "design",
+     "ok": false,
+     "raw": "design"
+    },
+    {
+     "task": "Balance the economy in my mobile idle game so players don't hit a wall at level 30.",
+     "want": "game-development",
+     "got": "game-development",
+     "ok": true,
+     "raw": "game-development"
+    },
+    {
+     "task": "Set up multiplayer netcode for a 4-player co-op game in Godot.",
+     "want": "game-development",
+     "got": "game-development",
+     "ok": true,
+     "raw": "game-development"
+    },
+    {
+     "task": "Create a level design document for a stealth mission in an abandoned museum.",
+     "want": "game-development",
+     "got": "design",
+     "ok": false,
+     "raw": "design"
+    },
+    {
+     "task": "I need a shader for stylized toon water in my game.",
+     "want": "game-development",
+     "got": "design",
+     "ok": false,
+     "raw": "design"
+    },
+    {
+     "task": "Build a Roblox game mode with leaderboards and in-game purchases.",
+     "want": "game-development",
+     "got": "game-development",
+     "ok": true,
+     "raw": "game-development"
+    },
+    {
+     "task": "Help me design the audio layering so the music shifts during combat.",
+     "want": "game-development",
+     "got": "design",
+     "ok": false,
+     "raw": "design"
+    },
+    {
+     "task": "Make a map of all our store locations with drive-time catchment areas.",
+     "want": "gis",
+     "got": "engineering",
+     "ok": false,
+     "raw": "engineering"
+    },
+    {
+     "task": "Convert this shapefile to GeoJSON and fix the projection, it's showing up in the ocean.",
+     "want": "gis",
+     "got": "gis",
+     "ok": true,
+     "raw": "gis"
+    },
+    {
+     "task": "Analyze satellite imagery to find where forest cover was lost over the last ten years.",
+     "want": "gis",
+     "got": "gis",
+     "ok": true,
+     "raw": "gis"
+    },
+    {
+     "task": "Set up a PostGIS database to store and query parcel boundaries.",
+     "want": "gis",
+     "got": "gis",
+     "ok": true,
+     "raw": "gis"
+    },
+    {
+     "task": "Geocode 20,000 customer addresses and cluster them by region.",
+     "want": "gis",
+     "got": "gis",
+     "ok": true,
+     "raw": "gis"
+    },
+    {
+     "task": "Which areas of the city are more than a 10-minute walk from a park? Do a spatial analysis.",
+     "want": "gis",
+     "got": "gis",
+     "ok": true,
+     "raw": "gis"
+    },
+    {
+     "task": "Build a web map with Leaflet showing flood risk zones.",
+     "want": "gis",
+     "got": "gis",
+     "ok": true,
+     "raw": "gis"
+    },
+    {
+     "task": "Help me pick the right coordinate reference system for a survey of a small county.",
+     "want": "gis",
+     "got": "gis",
+     "ok": true,
+     "raw": "gis"
+    },
+    {
+     "task": "Process our drone photos of a quarry into an orthomosaic and a digital terrain model.",
+     "want": "gis",
+     "got": "gis",
+     "ok": true,
+     "raw": "gis"
+    },
+    {
+     "task": "Convert our Revit building models into an indoor map that sits on our campus GIS.",
+     "want": "gis",
+     "got": "gis",
+     "ok": true,
+     "raw": "gis"
+    },
+    {
+     "task": "Design a clean, readable reference map for a printed regional atlas, with good label placement.",
+     "want": "gis",
+     "got": "design",
+     "ok": false,
+     "raw": "design"
+    },
+    {
+     "task": "Our health startup's pitch deck says our AI diagnoses sepsis; help us reword the clinical claims so they are backed by evidence and don't overstate.",
+     "want": "healthcare",
+     "got": "healthcare",
+     "ok": true,
+     "raw": "healthcare"
+    },
+    {
+     "task": "We pitch hospital CMOs and venture investors next week; help us keep one consistent story about our digital health product for both.",
+     "want": "healthcare",
+     "got": "healthcare",
+     "ok": true,
+     "raw": "healthcare"
+    },
+    {
+     "task": "How do we approach a national ministry of health to get our telemedicine platform into their universal health coverage program?",
+     "want": "healthcare",
+     "got": "healthcare",
+     "ok": true,
+     "raw": "healthcare"
+    },
+    {
+     "task": "Which of our clinical validation results are strong enough for an investor memo and which are still unvalidated?",
+     "want": "healthcare",
+     "got": "healthcare",
+     "ok": true,
+     "raw": "healthcare"
+    },
+    {
+     "task": "Plan a dual launch for our health app: regulated market in the US and government health systems in East Africa.",
+     "want": "healthcare",
+     "got": "marketing",
+     "ok": false,
+     "raw": "marketing"
+    },
+    {
+     "task": "Our AI triage tool offers clinical decision support; how do we describe it without implying it makes diagnoses?",
+     "want": "healthcare",
+     "got": "healthcare",
+     "ok": true,
+     "raw": "healthcare"
+    },
+    {
+     "task": "Align our maternal health product with a country's health ministry priorities before a government procurement meeting.",
+     "want": "healthcare",
+     "got": "healthcare",
+     "ok": true,
+     "raw": "healthcare"
+    },
+    {
+     "task": "Write a month of Instagram posts for our vegan bakery.",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": "marketing"
+    },
+    {
+     "task": "Our blog gets no traffic, help me improve SEO for our main product pages.",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": "marketing"
+    },
+    {
+     "task": "Plan a product launch campaign across email, social and PR.",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": "marketing"
+    },
+    {
+     "task": "Grow our TikTok following from zero for a skincare brand.",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": "marketing"
+    },
+    {
+     "task": "Write a weekly newsletter that people actually open.",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": "marketing"
+    },
+    {
+     "task": "Create a content strategy for a B2B cybersecurity company on LinkedIn.",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": "marketing"
+    },
+    {
+     "task": "How do we get our app featured and ranked higher in the App Store?",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": "marketing"
+    },
+    {
+     "task": "Help us break into the Chinese market on Xiaohongshu and WeChat.",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": "marketing"
+    },
+    {
+     "task": "Write a growth experiment plan to improve our referral loop.",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": "marketing"
+    },
+    {
+     "task": "Get our brand mentioned when people ask ChatGPT or Perplexity to recommend project management tools.",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": "marketing"
+    },
+    {
+     "task": "We want to start a company podcast; help with positioning and growing an audience.",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": "marketing"
+    },
+    {
+     "task": "Our Google Ads cost per click doubled this month, audit the account.",
+     "want": "paid-media",
+     "got": "marketing",
+     "ok": false,
+     "raw": "marketing"
+    },
+    {
+     "task": "Set up conversion tracking for our Meta ads campaigns.",
+     "want": "paid-media",
+     "got": "marketing",
+     "ok": false,
+     "raw": "marketing"
+    },
+    {
+     "task": "Plan a $50k budget across search, social and programmatic display.",
+     "want": "paid-media",
+     "got": "marketing",
+     "ok": false,
+     "raw": "marketing"
+    },
+    {
+     "task": "Write five ad copy variations for a Black Friday search campaign.",
+     "want": "paid-media",
+     "got": "marketing",
+     "ok": false,
+     "raw": "marketing"
+    },
+    {
+     "task": "Restructure our PPC campaigns to cut wasted spend on irrelevant keywords.",
+     "want": "paid-media",
+     "got": "marketing",
+     "ok": false,
+     "raw": "marketing"
+    },
+    {
+     "task": "Our retargeting ads aren't converting, what should we change in the creative?",
+     "want": "paid-media",
+     "got": "design",
+     "ok": false,
+     "raw": "design"
+    },
+    {
+     "task": "How do I set up a programmatic buy for a regional awareness campaign?",
+     "want": "paid-media",
+     "got": "marketing",
+     "ok": false,
+     "raw": "marketing"
+    },
+    {
+     "task": "Build a bidding strategy for Amazon sponsored products.",
+     "want": "paid-media",
+     "got": "marketing",
+     "ok": false,
+     "raw": "marketing"
+    },
+    {
+     "task": "Go through our search terms report and build a negative keyword list.",
+     "want": "paid-media",
+     "got": "testing",
+     "ok": false,
+     "raw": "testing"
+    },
+    {
+     "task": "Plan a paid LinkedIn and Meta campaign to generate B2B leads for a webinar.",
+     "want": "paid-media",
+     "got": "marketing",
+     "ok": false,
+     "raw": "marketing"
+    },
+    {
+     "task": "Write a PRD for adding team workspaces to our note-taking app.",
+     "want": "product",
+     "got": "design",
+     "ok": false,
+     "raw": "design"
+    },
+    {
+     "task": "Help me prioritize these 40 feature requests for next quarter's roadmap.",
+     "want": "product",
+     "got": "design",
+     "ok": false,
+     "raw": "design"
+    },
+    {
+     "task": "Synthesize these customer interview notes into key themes and opportunities.",
+     "want": "product",
+     "got": "testing",
+     "ok": false,
+     "raw": "testing"
+    },
+    {
+     "task": "Define success metrics for our new onboarding flow.",
+     "want": "product",
+     "got": "testing",
+     "ok": false,
+     "raw": "testing"
+    },
+    {
+     "task": "What trends should a fintech product team watch in the next two years?",
+     "want": "product",
+     "got": "research",
+     "ok": false,
+     "raw": "research"
+    },
+    {
+     "task": "Run a prioritization exercise using RICE on our backlog.",
+     "want": "product",
+     "got": "testing",
+     "ok": false,
+     "raw": "testing"
+    },
+    {
+     "task": "Turn this pile of user feedback from support and app reviews into a ranked list of problems.",
+     "want": "product",
+     "got": "support",
+     "ok": false,
+     "raw": "support"
+    },
+    {
+     "task": "Make our in-app reminders and nudges motivate users without being annoying.",
+     "want": "product",
+     "got": "design",
+     "ok": false,
+     "raw": "design"
+    },
+    {
+     "task": "Developers take an hour to make their first call with our SDK; cut the time to first success.",
+     "want": "product",
+     "got": "engineering",
+     "ok": false,
+     "raw": "engineering"
+    },
+    {
+     "task": "Plan what goes into the next two-week sprint given our team capacity and the top priorities.",
+     "want": "product",
+     "got": "testing",
+     "ok": false,
+     "raw": "testing"
+    },
+    {
+     "task": "Create a project plan with milestones for migrating our office to a new building.",
+     "want": "project-management",
+     "got": "project-management",
+     "ok": true,
+     "raw": "project-Management"
+    },
+    {
+     "task": "Our sprints keep spilling over, help me run better sprint planning.",
+     "want": "project-management",
+     "got": "project-management",
+     "ok": true,
+     "raw": "project-Management"
+    },
+    {
+     "task": "Build a Gantt chart and identify the critical path for this launch.",
+     "want": "project-management",
+     "got": "testing",
+     "ok": false,
+     "raw": "testing"
+    },
+    {
+     "task": "Set up a Jira workflow for a team of eight developers.",
+     "want": "project-management",
+     "got": "project-management",
+     "ok": true,
+     "raw": "project-Management"
+    },
+    {
+     "task": "Write a status report for stakeholders that's honest about the delays.",
+     "want": "project-management",
+     "got": "testing",
+     "ok": false,
+     "raw": "testing"
+    },
+    {
+     "task": "Coordinate three teams working on interdependent deliverables without stepping on each other.",
+     "want": "project-management",
+     "got": "project-management",
+     "ok": true,
+     "raw": "project-Management"
+    },
+    {
+     "task": "Create a RACI matrix for our website relaunch.",
+     "want": "project-management",
+     "got": "design",
+     "ok": false,
+     "raw": "design"
+    },
+    {
+     "task": "Run a retrospective for a project that went badly.",
+     "want": "project-management",
+     "got": "testing",
+     "ok": false,
+     "raw": "testing"
+    },
+    {
+     "task": "Turn this meeting transcript into decisions, action items and owners.",
+     "want": "project-management",
+     "got": "testing",
+     "ok": false,
+     "raw": "testing"
+    },
+    {
+     "task": "Keep track of all our running A/B experiments, their hypotheses and what we decided.",
+     "want": "project-management",
+     "got": "testing",
+     "ok": false,
+     "raw": "testing"
+    },
+    {
+     "task": "Break this product spec into a realistic task list with estimates.",
+     "want": "project-management",
+     "got": "product",
+     "ok": false,
+     "raw": "product"
+    },
+    {
+     "task": "Do a deep research report on the state of solid-state battery commercialization with sources.",
+     "want": "research",
+     "got": "academic",
+     "ok": false,
+     "raw": "academic"
+    },
+    {
+     "task": "Find and synthesize the latest studies on remote work and productivity.",
+     "want": "research",
+     "got": "academic",
+     "ok": false,
+     "raw": "academic"
+    },
+    {
+     "task": "Investigate this topic across many sources and give me a cited summary: microplastics in drinking water.",
+     "want": "research",
+     "got": "academic",
+     "ok": false,
+     "raw": "academic"
+    },
+    {
+     "task": "Compile a fact-checked brief on how different countries regulate AI.",
+     "want": "research",
+     "got": "academic",
+     "ok": false,
+     "raw": "academic"
+    },
+    {
+     "task": "Gather evidence from multiple sources on whether four-day work weeks reduce burnout.",
+     "want": "research",
+     "got": "academic",
+     "ok": false,
+     "raw": "academic"
+    },
+    {
+     "task": "Research the market history of electric scooters and cite where each claim comes from.",
+     "want": "research",
+     "got": "academic",
+     "ok": false,
+     "raw": "academic"
+    },
+    {
+     "task": "Help me write the literature review for my thesis on urban heat islands by synthesizing the key papers.",
+     "want": "research",
+     "got": "academic",
+     "ok": false,
+     "raw": "academic"
+    },
+    {
+     "task": "Evaluate how reliable these twelve sources on intermittent fasting are and summarize what the evidence actually says.",
+     "want": "research",
+     "got": "testing",
+     "ok": false,
+     "raw": "testing"
+    },
+    {
+     "task": "Write a cold email sequence for selling HR software to mid-size companies.",
+     "want": "sales",
+     "got": "marketing",
+     "ok": false,
+     "raw": "marketing"
+    },
+    {
+     "task": "Help me prepare for a discovery call with a large enterprise prospect.",
+     "want": "sales",
+     "got": "marketing",
+     "ok": false,
+     "raw": "marketing"
+    },
+    {
+     "task": "Our pipeline forecast is always wrong, how should we qualify deals better?",
+     "want": "sales",
+     "got": "marketing",
+     "ok": false,
+     "raw": "marketing"
+    },
+    {
+     "task": "Draft a proposal responding to this RFP from a city government.",
+     "want": "sales",
+     "got": "design",
+     "ok": false,
+     "raw": "design"
+    },
+    {
+     "task": "Handle objections when a prospect says our price is too high.",
+     "want": "sales",
+     "got": "sales",
+     "ok": true,
+     "raw": "sales"
+    },
+    {
+     "task": "Build an account plan to expand within our biggest customer.",
+     "want": "sales",
+     "got": "marketing",
+     "ok": false,
+     "raw": "marketing"
+    },
+    {
+     "task": "Coach my SDR team on booking more meetings.",
+     "want": "sales",
+     "got": "marketing",
+     "ok": false,
+     "raw": "marketing"
+    },
+    {
+     "task": "Map the buying committee and decision makers in this target account.",
+     "want": "sales",
+     "got": "marketing",
+     "ok": false,
+     "raw": "marketing"
+    },
+    {
+     "task": "Write a sales deck outline for a demo to a CFO.",
+     "want": "sales",
+     "got": "sales",
+     "ok": true,
+     "raw": "sales"
+    },
+    {
+     "task": "Design a lead magnet and offer that attracts qualified buyers for our accounting software.",
+     "want": "sales",
+     "got": "marketing",
+     "ok": false,
+     "raw": "marketing"
+    },
+    {
+     "task": "Run a threat model on our new payment API.",
+     "want": "security",
+     "got": "security",
+     "ok": true,
+     "raw": "security"
+    },
+    {
+     "task": "Review our login code for vulnerabilities like SQL injection or broken session handling.",
+     "want": "security",
+     "got": "engineering",
+     "ok": false,
+     "raw": "engineering"
+    },
+    {
+     "task": "We think we've been breached, walk me through incident response.",
+     "want": "security",
+     "got": "security",
+     "ok": true,
+     "raw": "security"
+    },
+    {
+     "task": "Harden our Kubernetes cluster against common attacks.",
+     "want": "security",
+     "got": "engineering",
+     "ok": false,
+     "raw": "engineering"
+    },
+    {
+     "task": "Help us prepare for a SOC 2 audit of our security controls.",
+     "want": "security",
+     "got": "security",
+     "ok": true,
+     "raw": "security"
+    },
+    {
+     "task": "Set up detection rules in our SIEM for suspicious logins.",
+     "want": "security",
+     "got": "security",
+     "ok": true,
+     "raw": "security"
+    },
+    {
+     "task": "Do a penetration test plan for our web application.",
+     "want": "security",
+     "got": "testing",
+     "ok": false,
+     "raw": "testing"
+    },
+    {
+     "task": "How do we manage secrets in CI so API keys don't leak?",
+     "want": "security",
+     "got": "engineering",
+     "ok": false,
+     "raw": "engineering"
+    },
+    {
+     "task": "Assess the security of our smart contracts before mainnet launch.",
+     "want": "security",
+     "got": "security",
+     "ok": true,
+     "raw": "security"
+    },
+    {
+     "task": "Track which threat actor groups are targeting companies in our industry and map their techniques to MITRE ATT&CK.",
+     "want": "security",
+     "got": "security",
+     "ok": true,
+     "raw": "security"
+    },
+    {
+     "task": "Our app was mostly vibe-coded with AI; check it for hardcoded secrets and broken auth before launch.",
+     "want": "security",
+     "got": "security",
+     "ok": true,
+     "raw": "security"
+    },
+    {
+     "task": "Build a visionOS app that places 3D furniture in the user's room.",
+     "want": "spatial-computing",
+     "got": "",
+     "ok": false,
+     "raw": "spatial- computing"
+    },
+    {
+     "task": "Design hand-tracking gestures for a mixed reality training simulator.",
+     "want": "spatial-computing",
+     "got": "design",
+     "ok": false,
+     "raw": "design"
+    },
+    {
+     "task": "Create a WebXR experience that runs on Quest browsers.",
+     "want": "spatial-computing",
+     "got": "",
+     "ok": false,
+     "raw": "spatial- computing"
+    },
+    {
+     "task": "How should UI panels be positioned in an immersive headset so they're comfortable?",
+     "want": "spatial-computing",
+     "got": "design",
+     "ok": false,
+     "raw": "design"
+    },
+    {
+     "task": "Make a Vision Pro immersive space with RealityKit for a museum tour.",
+     "want": "spatial-computing",
+     "got": "",
+     "ok": false,
+     "raw": "spatial- computing"
+    },
+    {
+     "task": "Port our 2D macOS app so it works well in a spatial computing environment.",
+     "want": "spatial-computing",
+     "got": "",
+     "ok": false,
+     "raw": "spatial- computing"
+    },
+    {
+     "task": "Build an AR cockpit interface prototype in a headset.",
+     "want": "spatial-computing",
+     "got": "",
+     "ok": false,
+     "raw": "spatial- computing"
+    },
+    {
+     "task": "Embed a fast terminal emulator view in my Swift app using SwiftTerm.",
+     "want": "spatial-computing",
+     "got": "engineering",
+     "ok": false,
+     "raw": "engineering"
+    },
+    {
+     "task": "Write a Metal renderer on macOS to display a large 3D point cloud smoothly.",
+     "want": "spatial-computing",
+     "got": "",
+     "ok": false,
+     "raw": "spatial- computing"
+    },
+    {
+     "task": "Coordinate a team of AI agents to build and ship a full feature end to end.",
+     "want": "specialized",
+     "got": "engineering",
+     "ok": false,
+     "raw": "engineering"
+    },
+    {
+     "task": "Set up a GDPR privacy program for our company, including a DPO role and records of processing activities.",
+     "want": "specialized",
+     "got": "specialized",
+     "ok": true,
+     "raw": "privacy (Specialized): Privacy Officer, DPO (Data"
+    },
+    {
+     "task": "Set up an MCP server so my assistant can call our internal tools.",
+     "want": "specialized",
+     "got": "engineering",
+     "ok": false,
+     "raw": "engineering"
+    },
+    {
+     "task": "Write a legal contract review summary for this vendor agreement.",
+     "want": "specialized",
+     "got": "support",
+     "ok": false,
+     "raw": "support"
+    },
+    {
+     "task": "Plan the supply chain sourcing for manufacturing a consumer gadget in Asia.",
+     "want": "specialized",
+     "got": "engineering",
+     "ok": false,
+     "raw": "engineering"
+    },
+    {
+     "task": "Help me run a recruiting process for hiring three engineers.",
+     "want": "specialized",
+     "got": "engineering",
+     "ok": false,
+     "raw": "engineering"
+    },
+    {
+     "task": "Build a corporate training course for new managers.",
+     "want": "specialized",
+     "got": "project-management",
+     "ok": false,
+     "raw": "project-Management"
+    },
+    {
+     "task": "Tailor my resume to this product manager job posting.",
+     "want": "specialized",
+     "got": "product",
+     "ok": false,
+     "raw": "product"
+    },
+    {
+     "task": "Translate this client email into Spanish with the right tone for a customer in Mexico.",
+     "want": "specialized",
+     "got": "marketing",
+     "ok": false,
+     "raw": "marketing"
+    },
+    {
+     "task": "Help me pick the right CPT and ICD-10 codes for a claim that keeps getting denied.",
+     "want": "specialized",
+     "got": "testing",
+     "ok": false,
+     "raw": "testing"
+    },
+    {
+     "task": "Write a grant proposal for our nonprofit's after-school literacy program.",
+     "want": "specialized",
+     "got": "academic",
+     "ok": false,
+     "raw": "academic"
+    },
+    {
+     "task": "Check the load capacity of a steel beam for a small building extension under Eurocode.",
+     "want": "specialized",
+     "got": "engineering",
+     "ok": false,
+     "raw": "engineering"
+    },
+    {
+     "task": "Build our first ESG report covering emissions and governance metrics.",
+     "want": "specialized",
+     "got": "finance",
+     "ok": false,
+     "raw": "finance"
+    },
+    {
+     "task": "Build a support knowledge base for our SaaS product with FAQ articles covering our most common tickets.",
+     "want": "support",
+     "got": "support",
+     "ok": true,
+     "raw": "support"
+    },
+    {
+     "task": "Build a dashboard of support metrics like first response time and CSAT.",
+     "want": "support",
+     "got": "support",
+     "ok": true,
+     "raw": "support"
+    },
+    {
+     "task": "Put together a routine maintenance plan for our servers: patch schedule, backup checks and uptime monitoring.",
+     "want": "support",
+     "got": "engineering",
+     "ok": false,
+     "raw": "engineering"
+    },
+    {
+     "task": "Make sure our company is compliant with the new data retention law.",
+     "want": "support",
+     "got": "security",
+     "ok": false,
+     "raw": "security"
+    },
+    {
+     "task": "Summarize this quarter's business performance for the executive team.",
+     "want": "support",
+     "got": "finance",
+     "ok": false,
+     "raw": "finance"
+    },
+    {
+     "task": "Turn this 40-page consulting report into a one-page executive summary.",
+     "want": "support",
+     "got": "testing",
+     "ok": false,
+     "raw": "testing"
+    },
+    {
+     "task": "Check whether our terms of service and marketing emails comply with consumer protection rules.",
+     "want": "support",
+     "got": "marketing",
+     "ok": false,
+     "raw": "marketing"
+    },
+    {
+     "task": "Analyze our website traffic data and tell me what's behind the drop in signups.",
+     "want": "support",
+     "got": "testing",
+     "ok": false,
+     "raw": "testing"
+    },
+    {
+     "task": "Write end-to-end tests for our checkout flow using Playwright.",
+     "want": "testing",
+     "got": "testing",
+     "ok": true,
+     "raw": "testing"
+    },
+    {
+     "task": "Load test our API to see how many requests per second it can handle.",
+     "want": "testing",
+     "got": "testing",
+     "ok": true,
+     "raw": "testing"
+    },
+    {
+     "task": "Audit our website for accessibility issues against WCAG.",
+     "want": "testing",
+     "got": "testing",
+     "ok": true,
+     "raw": "testing"
+    },
+    {
+     "task": "Evaluate whether this new tool is worth adopting for our team.",
+     "want": "testing",
+     "got": "testing",
+     "ok": true,
+     "raw": "testing"
+    },
+    {
+     "task": "Our test suite is flaky, figure out which tests are unreliable and why.",
+     "want": "testing",
+     "got": "testing",
+     "ok": true,
+     "raw": "testing"
+    },
+    {
+     "task": "Check if the API responses match the spec and catch edge-case bugs.",
+     "want": "testing",
+     "got": "testing",
+     "ok": true,
+     "raw": "testing"
+    },
+    {
+     "task": "Collect screenshot evidence that the feature actually works before we ship.",
+     "want": "testing",
+     "got": "testing",
+     "ok": true,
+     "raw": "testing"
+    },
+    {
+     "task": "Analyze our test results over the last month and report quality trends.",
+     "want": "testing",
+     "got": "testing",
+     "ok": true,
+     "raw": "testing"
+    },
+    {
+     "task": "Benchmark page load performance before and after this release.",
+     "want": "testing",
+     "got": "testing",
+     "ok": true,
+     "raw": "testing"
+    },
+    {
+     "task": "Is this feature really production ready? Give me an honest go or no-go with evidence.",
+     "want": "testing",
+     "got": "testing",
+     "ok": true,
+     "raw": "testing"
+    }
+   ]
+  },
+  "M2": {
+   "correct": 122,
+   "accuracy": 0.663,
+   "rows": [
+    {
+     "task": "Can you explain the historical context of the Treaty of Westphalia for my history essay?",
+     "want": "academic",
+     "got": "academic",
+     "ok": true,
+     "raw": "academic"
+    },
+    {
+     "task": "Make the villain in my novel psychologically believable: what motivations and personality traits would drive him?",
+     "want": "academic",
+     "got": "specialized",
+     "ok": false,
+     "raw": "specialized"
+    },
+    {
+     "task": "Help me build a believable fictional world with its own history and cultures for my novel.",
+     "want": "academic",
+     "got": "academic",
+     "ok": true,
+     "raw": "academic"
+    },
+    {
+     "task": "Explain how anthropologists would study gift-giving rituals in a small village.",
+     "want": "academic",
+     "got": "academic",
+     "ok": true,
+     "raw": "academic"
+    },
+    {
+     "task": "Check whether the timeline of events in my historical fiction chapter is accurate for 1840s London.",
+     "want": "academic",
+     "got": "specialized",
+     "ok": false,
+     "raw": "specialized"
+    },
+    {
+     "task": "Is a sample of 40 people enough to detect the effect in my experiment, and which statistical test should I use?",
+     "want": "academic",
+     "got": "project-management",
+     "ok": false,
+     "raw": "project-Management"
+    },
+    {
+     "task": "Design a narrative arc for a three-act story about a lighthouse keeper.",
+     "want": "academic",
+     "got": "game-development",
+     "ok": false,
+     "raw": "game-development"
+    },
+    {
+     "task": "How do geographers explain why some cities grow along rivers and others don't?",
+     "want": "academic",
+     "got": "academic",
+     "ok": true,
+     "raw": "academic"
+    },
+    {
+     "task": "Work out a plausible climate and terrain for my fantasy continent given its mountains and ocean currents.",
+     "want": "academic",
+     "got": "game-development",
+     "ok": false,
+     "raw": "game-development"
+    },
+    {
+     "task": "A news story says coffee drinkers live longer. Does that follow from the data or is it confounding?",
+     "want": "academic",
+     "got": "academic",
+     "ok": true,
+     "raw": "academic"
+    },
+    {
+     "task": "Redesign our signup page so it feels less cluttered and easier to scan.",
+     "want": "design",
+     "got": "design",
+     "ok": true,
+     "raw": "design"
+    },
+    {
+     "task": "We need a consistent color palette and typography scale for our new design system.",
+     "want": "design",
+     "got": "design",
+     "ok": true,
+     "raw": "design"
+    },
+    {
+     "task": "Create a logo concept and brand identity guidelines for a small coffee roaster.",
+     "want": "design",
+     "got": "design",
+     "ok": true,
+     "raw": "design"
+    },
+    {
+     "task": "Run a quick usability review of our checkout flow and tell me where users will get stuck.",
+     "want": "design",
+     "got": "design",
+     "ok": true,
+     "raw": "design"
+    },
+    {
+     "task": "I want some playful microinteractions and illustrations to make our onboarding feel friendlier.",
+     "want": "design",
+     "got": "design",
+     "ok": true,
+     "raw": "design"
+    },
+    {
+     "task": "Write the UX research plan for interviewing ten users about how they file expenses.",
+     "want": "design",
+     "got": "product",
+     "ok": false,
+     "raw": "product"
+    },
+    {
+     "task": "Sketch a wireframe for a mobile app that tracks houseplant watering.",
+     "want": "design",
+     "got": "engineering",
+     "ok": false,
+     "raw": "engineering"
+    },
+    {
+     "task": "Generate image prompts for a set of hero banners in a retro 70s style.",
+     "want": "design",
+     "got": "design",
+     "ok": true,
+     "raw": "design"
+    },
+    {
+     "task": "Our button styles are inconsistent across pages, can you define a component spec?",
+     "want": "design",
+     "got": "design",
+     "ok": true,
+     "raw": "design"
+    },
+    {
+     "task": "Our AI-generated marketing images keep showing the same stereotyped people; help us get more representative visuals.",
+     "want": "design",
+     "got": "marketing",
+     "ok": false,
+     "raw": "marketing"
+    },
+    {
+     "task": "Walk through our pricing page as a skeptical first-time small business owner and tell me what they would think and feel.",
+     "want": "design",
+     "got": "design",
+     "ok": true,
+     "raw": "design"
+    },
+    {
+     "task": "My React app re-renders constantly and feels sluggish, how do I fix it?",
+     "want": "engineering",
+     "got": "engineering",
+     "ok": true,
+     "raw": "engineering"
+    },
+    {
+     "task": "Design a REST API and database schema for a multi-tenant invoicing service.",
+     "want": "engineering",
+     "got": "engineering",
+     "ok": true,
+     "raw": "engineering"
+    },
+    {
+     "task": "Set up a CI/CD pipeline that builds, tests, and deploys our container to Kubernetes.",
+     "want": "engineering",
+     "got": "engineering",
+     "ok": true,
+     "raw": "engineering"
+    },
+    {
+     "task": "Our Postgres queries got slow after the table hit 50 million rows, help me tune them.",
+     "want": "engineering",
+     "got": "engineering",
+     "ok": true,
+     "raw": "engineering"
+    },
+    {
+     "task": "Build an iOS and Android app with offline sync for field technicians.",
+     "want": "engineering",
+     "got": "engineering",
+     "ok": true,
+     "raw": "engineering"
+    },
+    {
+     "task": "Help me break our monolith into services without a big-bang rewrite.",
+     "want": "engineering",
+     "got": "engineering",
+     "ok": true,
+     "raw": "engineering"
+    },
+    {
+     "task": "Write a Python script that ingests CSV files from S3 into a data warehouse nightly.",
+     "want": "engineering",
+     "got": "engineering",
+     "ok": true,
+     "raw": "engineering"
+    },
+    {
+     "task": "Integrate an LLM into our app to summarize support tickets automatically.",
+     "want": "engineering",
+     "got": "support",
+     "ok": false,
+     "raw": "support"
+    },
+    {
+     "task": "Our production site went down at 3am, help me write the incident postmortem and fix the alerting.",
+     "want": "engineering",
+     "got": "engineering",
+     "ok": true,
+     "raw": "engineering"
+    },
+    {
+     "task": "Review this pull request for code quality and maintainability issues.",
+     "want": "engineering",
+     "got": "engineering",
+     "ok": true,
+     "raw": "engineering"
+    },
+    {
+     "task": "Set up Terraform for our AWS infrastructure with separate staging and prod environments.",
+     "want": "engineering",
+     "got": "engineering",
+     "ok": true,
+     "raw": "engineering"
+    },
+    {
+     "task": "Help me write a prompt that makes our AI agent follow a multi-step workflow reliably.",
+     "want": "engineering",
+     "got": "engineering",
+     "ok": true,
+     "raw": "engineering"
+    },
+    {
+     "task": "Set up Stripe subscription billing with webhooks that never double-charge a customer.",
+     "want": "engineering",
+     "got": "engineering",
+     "ok": true,
+     "raw": "engineering"
+    },
+    {
+     "task": "Write a clear README and API reference for our Python SDK.",
+     "want": "engineering",
+     "got": "engineering",
+     "ok": true,
+     "raw": "engineering"
+    },
+    {
+     "task": "Build a three-statement financial model for my SaaS startup for the next five years.",
+     "want": "finance",
+     "got": "finance",
+     "ok": true,
+     "raw": "finance"
+    },
+    {
+     "task": "Help me reconcile our bank statements with the general ledger for last quarter.",
+     "want": "finance",
+     "got": "finance",
+     "ok": true,
+     "raw": "finance"
+    },
+    {
+     "task": "What tax deductions can a small freelance business usually claim?",
+     "want": "finance",
+     "got": "finance",
+     "ok": true,
+     "raw": "finance"
+    },
+    {
+     "task": "Create a cash flow forecast so we know when we'll run out of runway.",
+     "want": "finance",
+     "got": "finance",
+     "ok": true,
+     "raw": "finance"
+    },
+    {
+     "task": "Analyze our unit economics: CAC, LTV, and payback period from this data.",
+     "want": "finance",
+     "got": "sales",
+     "ok": false,
+     "raw": "sales"
+    },
+    {
+     "task": "Prepare the month-end close checklist for our accounting team.",
+     "want": "finance",
+     "got": "finance",
+     "ok": true,
+     "raw": "finance"
+    },
+    {
+     "task": "Should we lease or buy our delivery vans? Run the numbers.",
+     "want": "finance",
+     "got": "finance",
+     "ok": true,
+     "raw": "finance"
+    },
+    {
+     "task": "Draft a budget vs actuals variance report for the board.",
+     "want": "finance",
+     "got": "finance",
+     "ok": true,
+     "raw": "finance"
+    },
+    {
+     "task": "Value this small business I'm thinking of acquiring using a DCF.",
+     "want": "finance",
+     "got": "finance",
+     "ok": true,
+     "raw": "finance"
+    },
+    {
+     "task": "Set up internal controls and segregation of duties for our bookkeeping team.",
+     "want": "finance",
+     "got": "finance",
+     "ok": true,
+     "raw": "finance"
+    },
+    {
+     "task": "Design a progression and loot system for my roguelike dungeon crawler.",
+     "want": "game-development",
+     "got": "game-development",
+     "ok": true,
+     "raw": "game-development"
+    },
+    {
+     "task": "How do I implement character movement with coyote time and jump buffering in Unity?",
+     "want": "game-development",
+     "got": "game-development",
+     "ok": true,
+     "raw": "game-development"
+    },
+    {
+     "task": "My Unreal Engine level has terrible frame rates, help me optimize it.",
+     "want": "game-development",
+     "got": "game-development",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Write branching dialogue for an NPC merchant in my fantasy RPG.",
+     "want": "game-development",
+     "got": "game-development",
+     "ok": true,
+     "raw": "game-development"
+    },
+    {
+     "task": "Balance the economy in my mobile idle game so players don't hit a wall at level 30.",
+     "want": "game-development",
+     "got": "game-development",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Set up multiplayer netcode for a 4-player co-op game in Godot.",
+     "want": "game-development",
+     "got": "game-development",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Create a level design document for a stealth mission in an abandoned museum.",
+     "want": "game-development",
+     "got": "engineering",
+     "ok": false,
+     "raw": "engineering"
+    },
+    {
+     "task": "I need a shader for stylized toon water in my game.",
+     "want": "game-development",
+     "got": "game-development",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Build a Roblox game mode with leaderboards and in-game purchases.",
+     "want": "game-development",
+     "got": "game-development",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Help me design the audio layering so the music shifts during combat.",
+     "want": "game-development",
+     "got": "game-development",
+     "ok": true,
+     "raw": "game-development"
+    },
+    {
+     "task": "Make a map of all our store locations with drive-time catchment areas.",
+     "want": "gis",
+     "got": "gis",
+     "ok": true,
+     "raw": "gis"
+    },
+    {
+     "task": "Convert this shapefile to GeoJSON and fix the projection, it's showing up in the ocean.",
+     "want": "gis",
+     "got": "gis",
+     "ok": true,
+     "raw": "gis"
+    },
+    {
+     "task": "Analyze satellite imagery to find where forest cover was lost over the last ten years.",
+     "want": "gis",
+     "got": "gis",
+     "ok": true,
+     "raw": "gis"
+    },
+    {
+     "task": "Set up a PostGIS database to store and query parcel boundaries.",
+     "want": "gis",
+     "got": "gis",
+     "ok": true,
+     "raw": "gis"
+    },
+    {
+     "task": "Geocode 20,000 customer addresses and cluster them by region.",
+     "want": "gis",
+     "got": "engineering",
+     "ok": false,
+     "raw": "engineering"
+    },
+    {
+     "task": "Which areas of the city are more than a 10-minute walk from a park? Do a spatial analysis.",
+     "want": "gis",
+     "got": "gis",
+     "ok": true,
+     "raw": "gis"
+    },
+    {
+     "task": "Build a web map with Leaflet showing flood risk zones.",
+     "want": "gis",
+     "got": "gis",
+     "ok": true,
+     "raw": "gis"
+    },
+    {
+     "task": "Help me pick the right coordinate reference system for a survey of a small county.",
+     "want": "gis",
+     "got": "engineering",
+     "ok": false,
+     "raw": "engineering"
+    },
+    {
+     "task": "Process our drone photos of a quarry into an orthomosaic and a digital terrain model.",
+     "want": "gis",
+     "got": "gis",
+     "ok": true,
+     "raw": "gis"
+    },
+    {
+     "task": "Convert our Revit building models into an indoor map that sits on our campus GIS.",
+     "want": "gis",
+     "got": "gis",
+     "ok": true,
+     "raw": "gis"
+    },
+    {
+     "task": "Design a clean, readable reference map for a printed regional atlas, with good label placement.",
+     "want": "gis",
+     "got": "design",
+     "ok": false,
+     "raw": "design"
+    },
+    {
+     "task": "Our health startup's pitch deck says our AI diagnoses sepsis; help us reword the clinical claims so they are backed by evidence and don't overstate.",
+     "want": "healthcare",
+     "got": "healthcare",
+     "ok": true,
+     "raw": "healthcare"
+    },
+    {
+     "task": "We pitch hospital CMOs and venture investors next week; help us keep one consistent story about our digital health product for both.",
+     "want": "healthcare",
+     "got": "marketing",
+     "ok": false,
+     "raw": "marketing"
+    },
+    {
+     "task": "How do we approach a national ministry of health to get our telemedicine platform into their universal health coverage program?",
+     "want": "healthcare",
+     "got": "specialized",
+     "ok": false,
+     "raw": "specialized"
+    },
+    {
+     "task": "Which of our clinical validation results are strong enough for an investor memo and which are still unvalidated?",
+     "want": "healthcare",
+     "got": "healthcare",
+     "ok": true,
+     "raw": "healthcare"
+    },
+    {
+     "task": "Plan a dual launch for our health app: regulated market in the US and government health systems in East Africa.",
+     "want": "healthcare",
+     "got": "healthcare",
+     "ok": true,
+     "raw": "healthcare"
+    },
+    {
+     "task": "Our AI triage tool offers clinical decision support; how do we describe it without implying it makes diagnoses?",
+     "want": "healthcare",
+     "got": "healthcare",
+     "ok": true,
+     "raw": "healthcare"
+    },
+    {
+     "task": "Align our maternal health product with a country's health ministry priorities before a government procurement meeting.",
+     "want": "healthcare",
+     "got": "specialized",
+     "ok": false,
+     "raw": "specialized"
+    },
+    {
+     "task": "Write a month of Instagram posts for our vegan bakery.",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Our blog gets no traffic, help me improve SEO for our main product pages.",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": "marketing"
+    },
+    {
+     "task": "Plan a product launch campaign across email, social and PR.",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Grow our TikTok following from zero for a skincare brand.",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Write a weekly newsletter that people actually open.",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": "marketing"
+    },
+    {
+     "task": "Create a content strategy for a B2B cybersecurity company on LinkedIn.",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": "marketing"
+    },
+    {
+     "task": "How do we get our app featured and ranked higher in the App Store?",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": "marketing"
+    },
+    {
+     "task": "Help us break into the Chinese market on Xiaohongshu and WeChat.",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": "marketing"
+    },
+    {
+     "task": "Write a growth experiment plan to improve our referral loop.",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": "marketing"
+    },
+    {
+     "task": "Get our brand mentioned when people ask ChatGPT or Perplexity to recommend project management tools.",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": "marketing"
+    },
+    {
+     "task": "We want to start a company podcast; help with positioning and growing an audience.",
+     "want": "marketing",
+     "got": "marketing",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Our Google Ads cost per click doubled this month, audit the account.",
+     "want": "paid-media",
+     "got": "paid-media",
+     "ok": true,
+     "raw": "paid-media"
+    },
+    {
+     "task": "Set up conversion tracking for our Meta ads campaigns.",
+     "want": "paid-media",
+     "got": "marketing",
+     "ok": false,
+     "raw": "marketing"
+    },
+    {
+     "task": "Plan a $50k budget across search, social and programmatic display.",
+     "want": "paid-media",
+     "got": "marketing",
+     "ok": false,
+     "raw": "marketing"
+    },
+    {
+     "task": "Write five ad copy variations for a Black Friday search campaign.",
+     "want": "paid-media",
+     "got": "paid-media",
+     "ok": true,
+     "raw": "paid-media"
+    },
+    {
+     "task": "Restructure our PPC campaigns to cut wasted spend on irrelevant keywords.",
+     "want": "paid-media",
+     "got": "paid-media",
+     "ok": true,
+     "raw": "paid-media"
+    },
+    {
+     "task": "Our retargeting ads aren't converting, what should we change in the creative?",
+     "want": "paid-media",
+     "got": "marketing",
+     "ok": false,
+     "raw": "marketing"
+    },
+    {
+     "task": "How do I set up a programmatic buy for a regional awareness campaign?",
+     "want": "paid-media",
+     "got": "marketing",
+     "ok": false,
+     "raw": "marketing"
+    },
+    {
+     "task": "Build a bidding strategy for Amazon sponsored products.",
+     "want": "paid-media",
+     "got": "paid-media",
+     "ok": true,
+     "raw": "paid-media"
+    },
+    {
+     "task": "Go through our search terms report and build a negative keyword list.",
+     "want": "paid-media",
+     "got": "paid-media",
+     "ok": true,
+     "raw": "paid-media"
+    },
+    {
+     "task": "Plan a paid LinkedIn and Meta campaign to generate B2B leads for a webinar.",
+     "want": "paid-media",
+     "got": "marketing",
+     "ok": false,
+     "raw": "marketing"
+    },
+    {
+     "task": "Write a PRD for adding team workspaces to our note-taking app.",
+     "want": "product",
+     "got": "product",
+     "ok": true,
+     "raw": "product"
+    },
+    {
+     "task": "Help me prioritize these 40 feature requests for next quarter's roadmap.",
+     "want": "product",
+     "got": "engineering",
+     "ok": false,
+     "raw": "engineering"
+    },
+    {
+     "task": "Synthesize these customer interview notes into key themes and opportunities.",
+     "want": "product",
+     "got": "product",
+     "ok": true,
+     "raw": "product"
+    },
+    {
+     "task": "Define success metrics for our new onboarding flow.",
+     "want": "product",
+     "got": "marketing",
+     "ok": false,
+     "raw": "marketing"
+    },
+    {
+     "task": "What trends should a fintech product team watch in the next two years?",
+     "want": "product",
+     "got": "marketing",
+     "ok": false,
+     "raw": "marketing"
+    },
+    {
+     "task": "Run a prioritization exercise using RICE on our backlog.",
+     "want": "product",
+     "got": "specialized",
+     "ok": false,
+     "raw": "specialized"
+    },
+    {
+     "task": "Turn this pile of user feedback from support and app reviews into a ranked list of problems.",
+     "want": "product",
+     "got": "support",
+     "ok": false,
+     "raw": "support"
+    },
+    {
+     "task": "Make our in-app reminders and nudges motivate users without being annoying.",
+     "want": "product",
+     "got": "design",
+     "ok": false,
+     "raw": "design"
+    },
+    {
+     "task": "Developers take an hour to make their first call with our SDK; cut the time to first success.",
+     "want": "product",
+     "got": "engineering",
+     "ok": false,
+     "raw": "engineering"
+    },
+    {
+     "task": "Plan what goes into the next two-week sprint given our team capacity and the top priorities.",
+     "want": "product",
+     "got": "product",
+     "ok": true,
+     "raw": "product"
+    },
+    {
+     "task": "Create a project plan with milestones for migrating our office to a new building.",
+     "want": "project-management",
+     "got": "engineering",
+     "ok": false,
+     "raw": "engineering"
+    },
+    {
+     "task": "Our sprints keep spilling over, help me run better sprint planning.",
+     "want": "project-management",
+     "got": "product",
+     "ok": false,
+     "raw": "product"
+    },
+    {
+     "task": "Build a Gantt chart and identify the critical path for this launch.",
+     "want": "project-management",
+     "got": "specialized",
+     "ok": false,
+     "raw": "specialized"
+    },
+    {
+     "task": "Set up a Jira workflow for a team of eight developers.",
+     "want": "project-management",
+     "got": "project-management",
+     "ok": true,
+     "raw": "project-Management"
+    },
+    {
+     "task": "Write a status report for stakeholders that's honest about the delays.",
+     "want": "project-management",
+     "got": "project-management",
+     "ok": true,
+     "raw": "project-management"
+    },
+    {
+     "task": "Coordinate three teams working on interdependent deliverables without stepping on each other.",
+     "want": "project-management",
+     "got": "project-management",
+     "ok": true,
+     "raw": "project-management"
+    },
+    {
+     "task": "Create a RACI matrix for our website relaunch.",
+     "want": "project-management",
+     "got": "marketing",
+     "ok": false,
+     "raw": "marketing"
+    },
+    {
+     "task": "Run a retrospective for a project that went badly.",
+     "want": "project-management",
+     "got": "engineering",
+     "ok": false,
+     "raw": "engineering"
+    },
+    {
+     "task": "Turn this meeting transcript into decisions, action items and owners.",
+     "want": "project-management",
+     "got": "project-management",
+     "ok": true,
+     "raw": "project-management"
+    },
+    {
+     "task": "Keep track of all our running A/B experiments, their hypotheses and what we decided.",
+     "want": "project-management",
+     "got": "project-management",
+     "ok": true,
+     "raw": "project-management"
+    },
+    {
+     "task": "Break this product spec into a realistic task list with estimates.",
+     "want": "project-management",
+     "got": "specialized",
+     "ok": false,
+     "raw": "specialized"
+    },
+    {
+     "task": "Do a deep research report on the state of solid-state battery commercialization with sources.",
+     "want": "research",
+     "got": "research",
+     "ok": true,
+     "raw": "research"
+    },
+    {
+     "task": "Find and synthesize the latest studies on remote work and productivity.",
+     "want": "research",
+     "got": "research",
+     "ok": true,
+     "raw": "research"
+    },
+    {
+     "task": "Investigate this topic across many sources and give me a cited summary: microplastics in drinking water.",
+     "want": "research",
+     "got": "academic",
+     "ok": false,
+     "raw": "academic"
+    },
+    {
+     "task": "Compile a fact-checked brief on how different countries regulate AI.",
+     "want": "research",
+     "got": "specialized",
+     "ok": false,
+     "raw": "specialized"
+    },
+    {
+     "task": "Gather evidence from multiple sources on whether four-day work weeks reduce burnout.",
+     "want": "research",
+     "got": "specialized",
+     "ok": false,
+     "raw": "specialized"
+    },
+    {
+     "task": "Research the market history of electric scooters and cite where each claim comes from.",
+     "want": "research",
+     "got": "sales",
+     "ok": false,
+     "raw": "sales"
+    },
+    {
+     "task": "Help me write the literature review for my thesis on urban heat islands by synthesizing the key papers.",
+     "want": "research",
+     "got": "research",
+     "ok": true,
+     "raw": "research"
+    },
+    {
+     "task": "Evaluate how reliable these twelve sources on intermittent fasting are and summarize what the evidence actually says.",
+     "want": "research",
+     "got": "academic",
+     "ok": false,
+     "raw": "academic"
+    },
+    {
+     "task": "Write a cold email sequence for selling HR software to mid-size companies.",
+     "want": "sales",
+     "got": "sales",
+     "ok": true,
+     "raw": "sales"
+    },
+    {
+     "task": "Help me prepare for a discovery call with a large enterprise prospect.",
+     "want": "sales",
+     "got": "sales",
+     "ok": true,
+     "raw": "sales"
+    },
+    {
+     "task": "Our pipeline forecast is always wrong, how should we qualify deals better?",
+     "want": "sales",
+     "got": "sales",
+     "ok": true,
+     "raw": "sales"
+    },
+    {
+     "task": "Draft a proposal responding to this RFP from a city government.",
+     "want": "sales",
+     "got": "gis",
+     "ok": false,
+     "raw": "gis"
+    },
+    {
+     "task": "Handle objections when a prospect says our price is too high.",
+     "want": "sales",
+     "got": "sales",
+     "ok": true,
+     "raw": "sales"
+    },
+    {
+     "task": "Build an account plan to expand within our biggest customer.",
+     "want": "sales",
+     "got": "specialized",
+     "ok": false,
+     "raw": "specialized"
+    },
+    {
+     "task": "Coach my SDR team on booking more meetings.",
+     "want": "sales",
+     "got": "marketing",
+     "ok": false,
+     "raw": "marketing"
+    },
+    {
+     "task": "Map the buying committee and decision makers in this target account.",
+     "want": "sales",
+     "got": "sales",
+     "ok": true,
+     "raw": "sales"
+    },
+    {
+     "task": "Write a sales deck outline for a demo to a CFO.",
+     "want": "sales",
+     "got": "sales",
+     "ok": true,
+     "raw": "sales"
+    },
+    {
+     "task": "Design a lead magnet and offer that attracts qualified buyers for our accounting software.",
+     "want": "sales",
+     "got": "marketing",
+     "ok": false,
+     "raw": "marketing"
+    },
+    {
+     "task": "Run a threat model on our new payment API.",
+     "want": "security",
+     "got": "security",
+     "ok": true,
+     "raw": "security"
+    },
+    {
+     "task": "Review our login code for vulnerabilities like SQL injection or broken session handling.",
+     "want": "security",
+     "got": "security",
+     "ok": true,
+     "raw": "security"
+    },
+    {
+     "task": "We think we've been breached, walk me through incident response.",
+     "want": "security",
+     "got": "security",
+     "ok": true,
+     "raw": "security"
+    },
+    {
+     "task": "Harden our Kubernetes cluster against common attacks.",
+     "want": "security",
+     "got": "security",
+     "ok": true,
+     "raw": "security"
+    },
+    {
+     "task": "Help us prepare for a SOC 2 audit of our security controls.",
+     "want": "security",
+     "got": "security",
+     "ok": true,
+     "raw": "security"
+    },
+    {
+     "task": "Set up detection rules in our SIEM for suspicious logins.",
+     "want": "security",
+     "got": "security",
+     "ok": true,
+     "raw": "security"
+    },
+    {
+     "task": "Do a penetration test plan for our web application.",
+     "want": "security",
+     "got": "testing",
+     "ok": false,
+     "raw": "testing"
+    },
+    {
+     "task": "How do we manage secrets in CI so API keys don't leak?",
+     "want": "security",
+     "got": "security",
+     "ok": true,
+     "raw": ""
+    },
+    {
+     "task": "Assess the security of our smart contracts before mainnet launch.",
+     "want": "security",
+     "got": "security",
+     "ok": true,
+     "raw": "security"
+    },
+    {
+     "task": "Track which threat actor groups are targeting companies in our industry and map their techniques to MITRE ATT&CK.",
+     "want": "security",
+     "got": "security",
+     "ok": true,
+     "raw": "security"
+    },
+    {
+     "task": "Our app was mostly vibe-coded with AI; check it for hardcoded secrets and broken auth before launch.",
+     "want": "security",
+     "got": "security",
+     "ok": true,
+     "raw": "security"
+    },
+    {
+     "task": "Build a visionOS app that places 3D furniture in the user's room.",
+     "want": "spatial-computing",
+     "got": "spatial-computing",
+     "ok": true,
+     "raw": "spatial- computing"
+    },
+    {
+     "task": "Design hand-tracking gestures for a mixed reality training simulator.",
+     "want": "spatial-computing",
+     "got": "design",
+     "ok": false,
+     "raw": "design"
+    },
+    {
+     "task": "Create a WebXR experience that runs on Quest browsers.",
+     "want": "spatial-computing",
+     "got": "spatial-computing",
+     "ok": true,
+     "raw": "spatial- computing"
+    },
+    {
+     "task": "How should UI panels be positioned in an immersive headset so they're comfortable?",
+     "want": "spatial-computing",
+     "got": "spatial-computing",
+     "ok": true,
+     "raw": "spatial-computing"
+    },
+    {
+     "task": "Make a Vision Pro immersive space with RealityKit for a museum tour.",
+     "want": "spatial-computing",
+     "got": "spatial-computing",
+     "ok": true,
+     "raw": "spatial- computing"
+    },
+    {
+     "task": "Port our 2D macOS app so it works well in a spatial computing environment.",
+     "want": "spatial-computing",
+     "got": "spatial-computing",
+     "ok": true,
+     "raw": "spatial- computing"
+    },
+    {
+     "task": "Build an AR cockpit interface prototype in a headset.",
+     "want": "spatial-computing",
+     "got": "spatial-computing",
+     "ok": true,
+     "raw": "spatial- computing"
+    },
+    {
+     "task": "Embed a fast terminal emulator view in my Swift app using SwiftTerm.",
+     "want": "spatial-computing",
+     "got": "spatial-computing",
+     "ok": true,
+     "raw": "spatial-Computing"
+    },
+    {
+     "task": "Write a Metal renderer on macOS to display a large 3D point cloud smoothly.",
+     "want": "spatial-computing",
+     "got": "spatial-computing",
+     "ok": true,
+     "raw": "spatial-visualization"
+    },
+    {
+     "task": "Coordinate a team of AI agents to build and ship a full feature end to end.",
+     "want": "specialized",
+     "got": "engineering",
+     "ok": false,
+     "raw": "Engineering"
+    },
+    {
+     "task": "Set up a GDPR privacy program for our company, including a DPO role and records of processing activities.",
+     "want": "specialized",
+     "got": "support",
+     "ok": false,
+     "raw": "support"
+    },
+    {
+     "task": "Set up an MCP server so my assistant can call our internal tools.",
+     "want": "specialized",
+     "got": "specialized",
+     "ok": true,
+     "raw": "specialized"
+    },
+    {
+     "task": "Write a legal contract review summary for this vendor agreement.",
+     "want": "specialized",
+     "got": "support",
+     "ok": false,
+     "raw": "support"
+    },
+    {
+     "task": "Plan the supply chain sourcing for manufacturing a consumer gadget in Asia.",
+     "want": "specialized",
+     "got": "engineering",
+     "ok": false,
+     "raw": "engineering"
+    },
+    {
+     "task": "Help me run a recruiting process for hiring three engineers.",
+     "want": "specialized",
+     "got": "engineering",
+     "ok": false,
+     "raw": "engineering"
+    },
+    {
+     "task": "Build a corporate training course for new managers.",
+     "want": "specialized",
+     "got": "project-management",
+     "ok": false,
+     "raw": "project-management"
+    },
+    {
+     "task": "Tailor my resume to this product manager job posting.",
+     "want": "specialized",
+     "got": "marketing",
+     "ok": false,
+     "raw": "marketing"
+    },
+    {
+     "task": "Translate this client email into Spanish with the right tone for a customer in Mexico.",
+     "want": "specialized",
+     "got": "marketing",
+     "ok": false,
+     "raw": "marketing"
+    },
+    {
+     "task": "Help me pick the right CPT and ICD-10 codes for a claim that keeps getting denied.",
+     "want": "specialized",
+     "got": "specialized",
+     "ok": true,
+     "raw": "specialized"
+    },
+    {
+     "task": "Write a grant proposal for our nonprofit's after-school literacy program.",
+     "want": "specialized",
+     "got": "specialized",
+     "ok": true,
+     "raw": "specialized"
+    },
+    {
+     "task": "Check the load capacity of a steel beam for a small building extension under Eurocode.",
+     "want": "specialized",
+     "got": "engineering",
+     "ok": false,
+     "raw": "engineering"
+    },
+    {
+     "task": "Build our first ESG report covering emissions and governance metrics.",
+     "want": "specialized",
+     "got": "specialized",
+     "ok": true,
+     "raw": "specialized"
+    },
+    {
+     "task": "Build a support knowledge base for our SaaS product with FAQ articles covering our most common tickets.",
+     "want": "support",
+     "got": "support",
+     "ok": true,
+     "raw": "support"
+    },
+    {
+     "task": "Build a dashboard of support metrics like first response time and CSAT.",
+     "want": "support",
+     "got": "support",
+     "ok": true,
+     "raw": "support"
+    },
+    {
+     "task": "Put together a routine maintenance plan for our servers: patch schedule, backup checks and uptime monitoring.",
+     "want": "support",
+     "got": "support",
+     "ok": true,
+     "raw": "support"
+    },
+    {
+     "task": "Make sure our company is compliant with the new data retention law.",
+     "want": "support",
+     "got": "support",
+     "ok": true,
+     "raw": "support"
+    },
+    {
+     "task": "Summarize this quarter's business performance for the executive team.",
+     "want": "support",
+     "got": "project-management",
+     "ok": false,
+     "raw": "project-management"
+    },
+    {
+     "task": "Turn this 40-page consulting report into a one-page executive summary.",
+     "want": "support",
+     "got": "support",
+     "ok": true,
+     "raw": "support"
+    },
+    {
+     "task": "Check whether our terms of service and marketing emails comply with consumer protection rules.",
+     "want": "support",
+     "got": "marketing",
+     "ok": false,
+     "raw": "marketing"
+    },
+    {
+     "task": "Analyze our website traffic data and tell me what's behind the drop in signups.",
+     "want": "support",
+     "got": "marketing",
+     "ok": false,
+     "raw": "marketing"
+    },
+    {
+     "task": "Write end-to-end tests for our checkout flow using Playwright.",
+     "want": "testing",
+     "got": "testing",
+     "ok": true,
+     "raw": "testing"
+    },
+    {
+     "task": "Load test our API to see how many requests per second it can handle.",
+     "want": "testing",
+     "got": "testing",
+     "ok": true,
+     "raw": "testing"
+    },
+    {
+     "task": "Audit our website for accessibility issues against WCAG.",
+     "want": "testing",
+     "got": "testing",
+     "ok": true,
+     "raw": "testing"
+    },
+    {
+     "task": "Evaluate whether this new tool is worth adopting for our team.",
+     "want": "testing",
+     "got": "project-management",
+     "ok": false,
+     "raw": "project-Management"
+    },
+    {
+     "task": "Our test suite is flaky, figure out which tests are unreliable and why.",
+     "want": "testing",
+     "got": "testing",
+     "ok": true,
+     "raw": "testing"
+    },
+    {
+     "task": "Check if the API responses match the spec and catch edge-case bugs.",
+     "want": "testing",
+     "got": "engineering",
+     "ok": false,
+     "raw": "engineering"
+    },
+    {
+     "task": "Collect screenshot evidence that the feature actually works before we ship.",
+     "want": "testing",
+     "got": "testing",
+     "ok": true,
+     "raw": "testing"
+    },
+    {
+     "task": "Analyze our test results over the last month and report quality trends.",
+     "want": "testing",
+     "got": "testing",
+     "ok": true,
+     "raw": "testing"
+    },
+    {
+     "task": "Benchmark page load performance before and after this release.",
+     "want": "testing",
+     "got": "engineering",
+     "ok": false,
+     "raw": ""
+    },
+    {
+     "task": "Is this feature really production ready? Give me an honest go or no-go with evidence.",
+     "want": "testing",
+     "got": "engineering",
+     "ok": false,
+     "raw": "engineering"
+    }
+   ]
+  }
+ },
+ "llm_seconds": 1285.8,
+ "llm_calls": 357
+}

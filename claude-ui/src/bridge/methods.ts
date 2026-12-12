@@ -59,6 +59,8 @@ export const BRIDGE_METHODS = [
   "workspace.search",
   "workspace.diff",
   "workspace.apply",
+  // Develop tab Pack button (NTI-74): `nexus pack` of an attached folder, same bytes as the command line.
+  "workspace.pack",
   // Connections (desktop plan P26, 2026-11-24): other services, behind their own switch.
   "connections.list",
   "connections.save",
@@ -80,6 +82,8 @@ export const BRIDGE_METHODS = [
   "voice.arm",
   "voice.transcribe",
   "voice.speak",
+  // Category database "Teach a file" (NTI-75): one picked document to the runtime's catdb teach.
+  "catdb.teachFile",
   // Model Workshop intake (owner 2026-11-30): native Browse files / Browse folder for Convert, Merge and Fuse.
   "models.pick",
   // Settings export, import and share codes (2026-12-07; crate::settings_bridge).
@@ -99,6 +103,7 @@ export const BRIDGE_METHODS = [
   // Documenter panel (plan DOC-10, 2026-12-07).
   "docs.get",
   "docs.act",
+  "roster.get",
   "quality.plan",
   "quality.findings",
   "quality.head",

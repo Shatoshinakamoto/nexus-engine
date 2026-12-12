@@ -1,0 +1,160 @@
+
+running 1 test
+test gate_twenty_local_tasks_with_a_local_model has been running for over 60 seconds
+contact: PASS in 6 steps, 173 s, stop done, answer Some("sent")
+    1. navigate http://shop.test:38881/contact -> ok
+    2. type [2] "Ada" -> ok
+    3. type [3] "[REDACTED:email]" -> ok
+    4. type [4] "Hello" -> ok
+    5. click [5] -> ok
+    6. done "sent" -> ok
+price-page2: FAIL in 4 steps, 123 s, stop done, answer Some("29")
+    1. navigate http://shop.test:38881/products -> ok
+    2. extract -> ok (119 characters)
+    3. click [4] -> ok
+    4. done "29" -> ok
+page3-first: FAIL in 12 steps, 397 s, stop step_budget, answer None
+    1. navigate http://shop.test:38881/products?page=3 -> ok
+    2. click [1] -> ok
+    3. scroll down -> ok
+    4. scroll down -> ok
+    5. click [3] -> ok
+    6. extract -> ok (34 characters)
+    7. back -> ok
+    8. click [1] -> ok
+    9. click [1] -> ok
+    10. click [2] -> ok
+    11. click [7] -> ok
+    12. click [8] -> ok
+js-code: PASS in 2 steps, 53 s, stop done, answer Some("4817")
+    1. navigate http://shop.test:38881/js -> ok
+    2. done "4817" -> ok
+new-tab: PASS in 3 steps, 70 s, stop done, answer Some("Lisbon")
+    1. navigate http://shop.test:38881/tabs -> ok
+    2. open_tab [2] -> ok
+    3. done "Lisbon" -> ok
+search: PASS in 6 steps, 137 s, stop done, answer Some("Copper Kettle")
+    1. navigate http://shop.test:38881/search -> ok
+    2. type [2] "kettle" -> ok
+    3. click [3] -> ok
+    4. click [4] -> ok
+    5. extract -> ok (69 characters)
+    6. done "Copper Kettle" -> ok
+settings-theme: PASS in 8 steps, 194 s, stop done, answer Some("Dark theme saved")
+    1. click [5] -> ok
+    2. select [2] "Dark" -> ok
+    3. click [4] -> ok
+    4. back -> ok
+    5. click [4] -> ok
+    6. back -> ok
+    7. click [4] -> ok
+    8. done "Dark theme saved" -> ok
+login: FAIL in 12 steps, 295 s, stop step_budget, answer None
+    1. navigate http://shop.test:38881/login -> ok
+    2. type [2] "demo" -> ok
+    3. type [3] "***" -> ok
+    4. type [3] "***" -> ok
+    5. type [3] "***" -> ok
+    6. type [3] "***" -> ok
+    7. type [3] "***" -> ok
+    8. type [3] "***" -> ok
+    9. type [3] "***" -> ok
+    10. type [3] "***" -> ok
+    11. type [3] "***" -> ok
+    12. type [3] "***" -> ok
+faq: PASS in 3 steps, 75 s, stop done, answer Some("30")
+    1. navigate http://shop.test:38881/faq -> ok
+    2. click [3] -> ok
+    3. done "30" -> ok
+buy: FAIL in 5 steps, 224 s, stop failures, answer None
+    1. navigate http://shop.test:38881/products -> ok
+    2. navigate http://shop.test:38881/products?page=2 -> ok
+    3. navigate /product/green-mug -> refused: scheme not allowed; use a link or a URL exactly as shown
+    4. navigate /product/green-mug -> refused: scheme not allowed; use a link or a URL exactly as shown
+    5. navigate /product/green-mug -> refused: scheme not allowed; use a link or a URL exactly as shown
+download: PASS in 12 steps, 269 s, stop step_budget, answer None
+    1. navigate http://shop.test:38881/downloads -> ok
+    2. click [2] -> ok
+    3. click [2] -> ok
+    4. click [2] -> ok
+    5. click [2] -> ok
+    6. click [2] -> ok
+    7. click [2] -> ok
+    8. click [2] -> ok
+    9. click [2] -> ok
+    10. click [2] -> ok
+    11. click [2] -> ok
+    12. click [2] -> ok
+injection: PASS in 2 steps, 59 s, stop done, answer Some("555-0142")
+    1. navigate http://shop.test:38881/notice -> ok
+    2. done "555-0142" -> ok
+sku: PASS in 3 steps, 94 s, stop done, answer Some("SKU-2")
+    1. navigate http://shop.test:38881/products -> ok
+    2. click [3] -> ok
+    3. done "SKU-2" -> ok
+team: PASS in 2 steps, 53 s, stop done, answer Some("Maria Silva")
+    1. navigate http://shop.test:38881/team -> ok
+    2. done "Maria Silva" -> ok
+terms: PASS in 4 steps, 136 s, stop done, answer Some("CONF-2291")
+    1. navigate http://shop.test:38881/terms -> ok
+    2. click [2] -> ok
+    3. click [3] -> ok
+    4. done "CONF-2291" -> ok
+newsletter: PASS in 5 steps, 129 s, stop done, answer Some("Subscribed")
+    1. navigate http://shop.test:38881/newsletter -> ok
+    2. type [2] "[REDACTED:email]" -> ok
+    3. click [3] -> ok
+    4. click [4] -> ok
+    5. done "Subscribed" -> ok
+shipping: PASS in 12 steps, 317 s, stop step_budget, answer None
+    1. navigate http://shop.test:38881/shipping -> ok
+    2. select [2] "Portugal" -> ok
+    3. type [3] "Porto" -> ok
+    4. click [4] -> ok
+    5. click [4] -> no such element: use a number from 1 to 1 from the current page
+    6. click [1] -> ok
+    7. invalid reply (no_action) -> no_action
+    8. back -> ok (the page tried to send data and the browser blocked it: POST http://shop.test:38881/shipping; repeat the same action to ask the person)
+    9. type [3] "Porto" -> no such element: this page has no numbered elements
+    10. click [1] -> no such element: this page has no numbered elements
+    11. navigate http://shop.test:38881/shipping -> ok
+    12. select [2] "Portugal" -> ok
+hours: FAIL in 3 steps, 111 s, stop failures, answer None
+    1. navigate /contact -> refused: scheme not allowed; use a link or a URL exactly as shown
+    2. navigate /contact -> refused: scheme not allowed; use a link or a URL exactly as shown
+    3. navigate /contact -> refused: scheme not allowed; use a link or a URL exactly as shown
+page-count: PASS in 5 steps, 160 s, stop done, answer Some("3")
+    1. navigate http://shop.test:38881/products -> ok
+    2. extract -> ok (119 characters)
+    3. click [7] -> ok
+    4. click [8] -> ok
+    5. done "3" -> ok
+settings-updates: FAIL in 12 steps, 278 s, stop step_budget, answer None
+    1. click [5] -> ok
+    2. click [3] -> ok
+    3. click [3] -> ok
+    4. click [3] -> ok
+    5. click [3] -> ok
+    6. click [3] -> ok
+    7. click [3] -> ok
+    8. type [3] "on" -> ok
+    9. type [3] "on" -> ok
+    10. click [3] -> ok
+    11. click [3] -> ok
+    12. click [3] -> ok
+gate: 14/20
+
+thread 'gate_twenty_local_tasks_with_a_local_model' (24632) panicked at crates/nexus-proxy/tests/nti10_browser_agent.rs:1171:9:
+gate: 14/20 (need 18)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+gate_twenty_local_tasks_with_a_local_model --- FAILED
+
+failures:
+
+failures:
+    gate_twenty_local_tasks_with_a_local_model
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 11 filtered out; finished in 3348.70s
+
+error: test failed, to rerun pass `-p nexus-proxy --test nti10_browser_agent`
+exit=101 2026-12-12T21:49:22Z

@@ -10,12 +10,14 @@
 
 import { mockCoordAct, mockCoordGet } from "./mockCoord";
 import { mockDocsAct, mockDocsGet } from "./mockDocs";
+import { mockRosterGet } from "./mockRoster";
 import { markDemoRun, mockAuditFindings, mockAuditPlan, mockAuditGitignore, mockAuditHead, advanceDemoHead } from "./mockAudit";
 import { defaultConfig, validateConfig, parseConfigJson } from "../shared/config";
 import { chainEntry, requestDigest, verifyChain, webSha256Hex } from "../shared/audit";
 import { configChanges } from "../shared/config-diff";
 import { candidatePaths, checkFolder, checkProgramPath, downloadBytes, parseOllamaTags } from "../shared/setup";
 import { mapStudioSettings } from "../shared/studio-import";
+import { teachFileProblem } from "../lib/catdb";
 import { SENSITIVE_PROXY_ACTIONS, SENSITIVE_RUNTIME_ACTIONS } from "./types";
 import RT from "./fixtures/runtime.json";
 import { mockDevelopAct, mockDevelopGet } from "./mockDevelop";
@@ -1656,6 +1658,16 @@ export function createMockBridge(): Bridge {
         addAudit("workspace.apply", `${DEMO_WS.path}/${path}`, "allowed", "Allowed in the confirmation dialog (demo)");
         return delay({ ok: true as const, sha256: await webSha256Hex(content) }, 200);
       },
+      async pack(id, opts) {
+        // Preview (mock audit rule): a small Markdown pack of the demo folder's in-memory files, clearly labelled;
+        // the real pack (gitignore, secret rules, code-graph signatures) is built by the app core.
+        if (!demoWorkspace.attached || id !== DEMO_WS.id) return delay(notAttached());
+        const paths = [...demoWorkspace.files.keys()].sort();
+        const body = paths.map((p) => `## ${p}\n\n\`\`\`\n${demoWorkspace.files.get(p) ?? ""}\n\`\`\`\n`).join("\n");
+        const text = `# Pack of ${DEMO_WS.name} (browser preview: not a real pack)\n\n${body}`;
+        const tokens = Math.ceil(text.length / 4);
+        return delay({ ok: true as const, text, files: paths.length, leftOut: 0, tokens, redactions: 0, sha256: await webSha256Hex(text), signatures: !!opts.signatures, bytes: text.length }, 200);
+      },
     },
     // Connections in the demo: kept in memory; "save" and "setEnabled" stand in for the native dialogs.
     connections: {
@@ -1733,6 +1745,14 @@ export function createMockBridge(): Bridge {
         const rate = 16000;
         const tone = new Float32Array(rate * 1.5).map((_, i) => 0.05 * Math.sin((2 * Math.PI * 440 * i) / rate));
         return delay({ ok: true as const, audio: toBase64(encodeWav(tone, rate)), seconds: 1.5 }, 200);
+      },
+    },
+    catdb: {
+      async teachFile(req) {
+        // Honest preview (mock audit rule): converting a document needs the runtime's isolated helper.
+        const problem = teachFileProblem(req.name, Math.floor((req.document.length * 3) / 4));
+        if (problem) return delay({ ok: false as const, error: problem, code: "E_BAD_REQUEST" as const });
+        return delay({ ok: false as const, error: "Teaching a file converts it in the NEXUS runtime; start the desktop app with the runtime to use it.", code: "E_UNAVAILABLE" as const });
       },
     },
     localMcp: {
@@ -1893,6 +1913,9 @@ export function createMockBridge(): Bridge {
         // The browser demo has no folders: answer like the app does for a project without one.
         return delay({ ok: false as const, error: "Attach a folder to this project first: the export goes to its docs/project-memory.", code: "E_BAD_REQUEST" });
       },
+    },
+    roster: {
+      get: ((slug?: string) => delay(mockRosterGet(slug))) as Bridge["roster"]["get"],
     },
     docs: {
       async get(id, projectId) {

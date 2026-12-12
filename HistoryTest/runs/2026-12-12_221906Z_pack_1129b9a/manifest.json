@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0f41c567a25e51dd4e7ec924ad5af4f3a1199623ea911aaaf0465dc9e86de692",
+   "size": 1782
+  },
+  "command.txt": {
+   "sha256": "4886c0728bd83c3fdcd053c93e3f5aee80033a74e9e2529e505b6280e2a6e391",
+   "size": 175
+  },
+  "environment.md": {
+   "sha256": "d18c089cfef27e91d46467aa36ecc9d180d3d87f2fe3d0e3b704fb05425d8c3e",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "1191fa251ea6ec02ffe0ec20273c73e35a2ac9cffb19cc29620ee0ce72214572",
+   "size": 757
+  },
+  "results/misses.tsv": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "results/summary.txt": {
+   "sha256": "0a8869f6087d71087f3b0149897b49b2b2a29aa88f7d5394e9042b3642811e2e",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ecfd38d0304ca6fd0a6650ce76de9a8c8c73f698eea78af68e646c3455c225bd",
+  "run_id": "2026-12-12_220659Z_claude-rust_084f47e"
+ },
+ "run": {
+  "area": "pack",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "1129b9a7f402111a757b21490c9e89e73f5300d5",
+  "count_unit": "",
+  "date_utc": "2026-12-12T22:19:06Z",
+  "dirty": false,
+  "duration_s": 8.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_221906Z_pack_1129b9a",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI-74 thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-74 signature recall vs a Rust parser (syn 2) on nexus-engine: old line heuristic vs code-graph scanner",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

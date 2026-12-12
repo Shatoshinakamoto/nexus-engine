@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f4f1ccc227a88ca7c539d05062285cd1557e667bf701a8c3ab43652e3060c3cb",
+   "size": 1814
+  },
+  "command.txt": {
+   "sha256": "4acbfdd76f09dd9b95d141475c445363549795be4ff717d2eef2ebfba4907207",
+   "size": 253
+  },
+  "environment.md": {
+   "sha256": "c386e5b6b788e531b79f64d97e6edbb1191457f345d750af5dc85e497296ceee",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "f985a2322fe0524d8336165a2118775e2a41372b4ea2fded21f91c29a24bf36c",
+   "size": 754
+  },
+  "results/results.json": {
+   "sha256": "7c862b352cd6d07069bea81b899ce13dfba944b43a08347535258926e7ce9903",
+   "size": 27014
+  },
+  "results/summary.txt": {
+   "sha256": "a23fecd420a95fa2503147ee2dc27779d199aad09a1051501e0b20a806a331e4",
+   "size": 288
+  }
+ },
+ "previous": {
+  "manifest_sha256": "148e7d28f47135e138d885571e35da0ca9f266d38859dafc194b3f979ea57b5e",
+  "run_id": "2026-12-12_212159Z_command-risk_7b4eba4"
+ },
+ "run": {
+  "area": "docconv",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "db124555eeede13fc7a2b939bb75c10cdf308638",
+  "count_unit": "",
+  "date_utc": "2026-12-12T21:55:30Z",
+  "dirty": false,
+  "duration_s": 11.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_215530Z_docconv_db12455",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI-72 thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-72 PDF table repair gate (48 self-made PDFs, stock vs repair)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

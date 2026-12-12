@@ -16,5 +16,6 @@ can offer the same. Plan and status table: [NATIVE-TOOLS-INTEGRATION-PLAN.md](..
 | 07 | The AI debate transcript: eight failure patterns and their NEXUS counters; the whole list seen from seven angles | [07-debate-and-angles.md](07-debate-and-angles.md) | NTI-68..NTI-69 |
 | 08 | LM Studio SDK protocol (WebSocket RPC used by `lms`, `lmstudio-js`, `lmstudio-python`), from the MIT SDK source | [08-lmstudio-sdk-protocol.md](08-lmstudio-sdk-protocol.md) | NTI-79 (study) |
 | 09 | Orchestration and method kits (agentic-flow, oh-my-claudecode, superpowers, spec-kit, BMAD, Taskmaster, planning-with-files, gstack, deja-vu) vs CWF and the Develop board | [09-orchestration-comparison.md](09-orchestration-comparison.md) | NTI-80..NTI-84 |
+| 10 | Bionic feature parity map: every visible feature mapped to NEXUS, gaps handed to owners | [10-bionic-parity-map.md](10-bionic-parity-map.md) | NTI-88, NTI-89 (gaps) |
 
 Order of the next items: the database tie-ins, then building the plan rows in the suggested order.

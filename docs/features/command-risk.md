@@ -2,7 +2,7 @@
 
 Plan row: `NTI-81` (done 2026-12-12) in
 [`roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md`](../roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md); follow-up `NTI-85`
-(repository-state-aware tiers). Idea from gstack's `careful` guard (MIT, garrytan/gstack at `2359c02`): the
+(done 2026-12-12: the `nexus` agent judges `git checkout NAME` with the project folder known). Idea from gstack's `careful` guard (MIT, garrytan/gstack at `2359c02`): the
 families of destructive commands. No gstack code is used; the classifier is NEXUS's own Rust code.
 
 ## 1. Overview
@@ -56,6 +56,15 @@ flowchart LR
   (`node_modules`, `target`, `dist`, `build`, `.next`, `.venv`, `__pycache__`, `cache`, ... anywhere on the path) or
   under `/tmp/` stays normal. A path with `..` is never scratch.
 - **Dry runs are normal:** `--dry-run`, `--dryrun`, `git push -n`, `rsync -n`, `git clean -n`.
+- **`git checkout NAME` (NTI-85).** Without `--` or `.`, git decides by itself whether `NAME` is a branch or a file,
+  and a file checkout silently throws away that file's uncommitted edits. `command_risk_in(argv, project_folder)`
+  (used by the `nexus` agent) counts it as destructive ("overwrites uncommitted changes to the named files") when
+  `NAME` exists in the project folder as a file, directory or link, and as normal when it does not (a branch
+  switch). It only asks whether the name exists (`symlink_metadata`, no link followed, nothing read, git never run).
+  Absolute paths, `..`, pathspec magic (`:(top)`), glob characters, `--pathspec-from-file` and git pointed elsewhere
+  (`-C`, `--work-tree`, `--git-dir`) always count. Branch creation (`-b`, `-B`, `--orphan`) and `--detach` stay
+  normal. Where the folder is not known (`command_risk`: Develop Bypass, the check dialog's warning, local
+  connectors), every `git checkout NAME` counts as a file checkout: fails towards caution.
 - `develop::bypass_refusal(argv)` = `program_refusal` + any tier above normal. Callers: `develop_bridge.rs`
   `develop_bypass_approve` (the model's approval inside a Bypass window).
 - `agent_cli::do_run` (the `nexus` agent's `RUN:`): `program_refusal`, then catastrophic is refused, then a
@@ -125,16 +134,17 @@ new advisories to check (2026-12-12).
 
 ## 6. Limitations and known risks
 
-- **No repository state.** The tier is read from the argument list alone. `git reset --hard`, `checkout .`,
-  `clean -fd` on a clean tree lose nothing but still ask (gstack's guard reads the tree and allows them), and
-  `git checkout some-file.sh` (discarding edits to one file) reads like a branch switch and stays normal: the one
-  destructive incident row both NEXUS and gstack miss (S27). Follow-up `NTI-85`.
+- **No repository state.** NEXUS never runs `git status` to judge a command: on a repository it did not create,
+  git's configured filters and `core.fsmonitor` can run programs (CWE-94), before the person said yes. So
+  `git reset --hard`, `checkout .`, `clean -fd` on a clean tree lose nothing but still ask (gstack's guard reads the
+  tree and allows them), and since `NTI-85` a checkout of a file that exists asks even when the file has no edits.
+  Reading `.git/index` directly (no git process) could tell clean from dirty; it is not built (row `NTI-95`).
 - Pattern checks cannot see what a build script does (`npm run clean` may delete anything): the Bypass accepted
   risk in [develop-tab.md](develop-tab.md) still applies.
 - Programs that are not in the families (a custom `./wipe.sh`) are normal. The person's approval and the sandbox
   are the controls there.
-- Near-miss commands ask more often than gstack's context-aware guard (17 of 51 near-twins refused under Bypass,
-  gstack asks on 9); in the `nexus` agent they are questions with a warning, not refusals.
+- Near-miss commands ask more often than gstack's context-aware guard (18 of 51 near-twins refused under Bypass
+  since `NTI-85`, gstack asks on 9); in the `nexus` agent they are questions with a warning, not refusals.
 
 ## 7. Troubleshooting
 
@@ -164,3 +174,14 @@ new advisories to check (2026-12-12).
   records flagged (2 shell-script fragments `rm -rf $d` / `rm -f $E` are real deletes of variable paths, listed
   apart); near-twins 17/51 refused under Bypass. gstack's own published decisions on the same rows: 49/50 stopped,
   9/51 twins asked.
+- `NTI-85` gate, set before its run, each fixture row judged in a fresh scratch git tree of its kind (clean, dirty,
+  main, no repository) and each everyday command with its own repository as the folder:
+  [HistoryTest/runs/2026-12-12_221825Z_command-risk_9ba4644](../../HistoryTest/runs/2026-12-12_221825Z_command-risk_9ba4644/RUN.md),
+  **50/50** destructive rows stopped under Bypass and **50/50** by the agent (S27 now asks), **0 of 2,943**
+  everyday argument lists flagged with the folder known (and 0 without it); near-twins 18/51 under Bypass (+1:
+  S27's twin, the same command on a clean tree). Pass. Unit tests:
+  [HistoryTest/runs/2026-12-12_222035Z_command-risk_57d0425](../../HistoryTest/runs/2026-12-12_222035Z_command-risk_57d0425/RUN.md)
+  (456 passed, incl. `checkout_of_a_file_is_destructive_and_a_branch_switch_is_not` and
+  `agent_cli::checkout_of_a_project_file_is_asked_as_destructive`); the run before it,
+  `2026-12-12_221856Z_command-risk_9ba4644`, stopped at a flaky `develop_channel_cli` test (a broken-pipe race in
+  that test's helper, fixed in `57d04254`, see its note).

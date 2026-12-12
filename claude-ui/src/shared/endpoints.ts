@@ -203,6 +203,9 @@ export const CATDB_OPS: readonly string[] = [
 const CATDB_KEYS = [
   "op", "db", "category", "text", "source", "passage_id", "prompt", "beam", "k", "max_chars", "limit", "offset", "url",
   "title", "ttl_days", "model",
+  // NTI-75: `teach` with a small document (base64) + its file name + passage size; the runtime converts it in its
+  // isolated helper. Larger files go through the catdb.teachFile bridge method (own 3.5 MiB cap).
+  "document", "name", "chunk_chars",
 ];
 
 /** Site-learning operations the window may run (same list as SITES_OPS in claude-rust core/src/endpoints.rs).

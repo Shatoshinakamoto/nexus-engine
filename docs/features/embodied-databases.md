@@ -13,7 +13,7 @@ crate gives an agent three small databases, each shaped for one faculty, and one
 |---|---|---|
 | Screen atlas (`atlas.rs`, EMB-1) | sense of place in software (eyes + memory) | "Which screen am I on, and what is the most reliable way to Settings?" |
 | Task ledger (`ledger.rs`, EMB-2) | working memory for step-by-step work | "What is the next step I can do, and where was I before the crash?" |
-| Code graph workspace (`codegraph.rs`, EMB-3) | programming craft | "Show me only `parse_header`; replace it safely; undo it" |
+| Code graph workspace (`codegraph.rs`, EMB-3; scanners in crate `nexus-codescan` since NTI-74) | programming craft | "Show me only `parse_header`; replace it safely; undo it" |
 | Skill library (`skills.rs`, EMB-5) | motor skills | "Do the whole Save As in one call, checking every screen" |
 | Voice bank + score (`voice.rs`, EMB-7) | voice, singing | "Sing these notes and syllables in a voice whose owner agreed" |
 | Episodes (`episodes.rs`, EMB-6, EMB-8) | visual and sound memory | "Seen this screen before? What is that chime?" |

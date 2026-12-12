@@ -351,7 +351,7 @@ pub struct ConvertedDoc {
     pub name: String,
     /// The Markdown.
     pub markdown: String,
-    /// Converter id (`anydoc-0.2.5`).
+    /// Converter id (`anydoc-0.2.5-nexus-1`).
     pub converter: &'static str,
     /// SHA-256 of the original bytes (provenance).
     pub input_sha256: String,

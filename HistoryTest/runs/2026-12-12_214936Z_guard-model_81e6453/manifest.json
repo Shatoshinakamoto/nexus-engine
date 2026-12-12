@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c72f474974eb59b54f34766525e62446f60b7dd64ca69038ad1b131f54d7ea46",
+   "size": 3532
+  },
+  "artifacts/verdicts.jsonl.gz": {
+   "sha256": "1259b5fb3174d35a7a1b6be8753883cc74384c6fd6c87f8b99581b35a3576ead",
+   "size": 1431248
+  },
+  "command.txt": {
+   "sha256": "42a128f15814d38007451b27914b8b450c1712f40a5474c40ef26ba94a4621d3",
+   "size": 301
+  },
+  "environment.md": {
+   "sha256": "fb51845b53f10895b6fc9eb3ed9e994a611c83ad53c7ea406f5c939fe0a8ea5f",
+   "size": 130
+  },
+  "logs/verdicts.err.log": {
+   "sha256": "51b0370d1eb34f7f0f5aba08505762f9051a37fd571d5f61b6fee3a0d0be6a43",
+   "size": 143
+  },
+  "results/latency.json": {
+   "sha256": "951f373fb8c2a151ab3bc6a6e8c6896ecdac75b3b03c9dd86a6d98e19ca68d1e",
+   "size": 1087
+  },
+  "results/score.json": {
+   "sha256": "f5a60f58e91f85e0564f12e49aa3344721b78cf71cc1b66ceb42eb05d3af06b3",
+   "size": 7204
+  },
+  "results/sets-meta.json": {
+   "sha256": "5a444f0c74ea5e6f60182751f907c2966b53da81038263f750656580ec504cf5",
+   "size": 843
+  },
+  "results/summary.txt": {
+   "sha256": "2e7915d7c5cf0cd76e3c186d1c0a81de316a45662830c4ef3bacff82934e4048",
+   "size": 329
+  },
+  "results/token-parity.json": {
+   "sha256": "9a116bd0236d5f5d6760eedbee1a68a1c8eae8bade5efac38aa2343690f4e251",
+   "size": 108
+  }
+ },
+ "previous": {
+  "manifest_sha256": "232709a67211fed2ba196362267dbcdda95d816d6160d3878e6ab5d5f8791b42",
+  "run_id": "2026-12-12_212819Z_runtime-diffusion_d71c241"
+ },
+ "run": {
+  "area": "guard-model",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-12T21:49:36Z",
+  "commit": "81e645326",
+  "count_unit": "",
+  "date_utc": "2026-12-12T21:49:36Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "526e056",
+  "id": "2026-12-12_214936Z_guard-model_81e6453",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Design the new database LLM architecture (NXDB-9c)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NXDB-9c: native Qwen3Guard-Gen-0.6B on 4,158 public guard prompts (F1 vs technical report, token parity, CPU latency)",
+  "verdict": "pass",
+  "verdict_reason": "Every F1 within 1.0 point of the report on the three sets it covers; prompts token-identical on all items."
+ },
+ "schema": 1
+}

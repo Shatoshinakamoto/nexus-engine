@@ -49,6 +49,7 @@ pub mod model_summary;
 pub mod partitions;
 // NTI-12: agent roster importer (agency-agents shape) and role routing under `roles/<division>/<slug>`.
 pub mod roles;
+pub mod skills;
 pub mod research;
 pub mod routing;
 pub mod text;

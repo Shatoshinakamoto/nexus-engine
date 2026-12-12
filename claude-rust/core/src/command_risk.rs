@@ -11,8 +11,10 @@
 //!     never covers it, and the `nexus` agent asks for it every time with the family named on the card.
 //!   - `Normal`: everything else.
 //!
-//! Inputs: an argv (untrusted: a model wrote it). Output: a `CommandRisk`. Pure function: no I/O, no allocation
-//! beyond small lower-case copies, bounded work (argv length is capped by the callers at 64 parts of 4,096 bytes).
+//! Inputs: an argv (untrusted: a model wrote it), and for `command_risk_in` the project folder. Output: a
+//! `CommandRisk`. `command_risk` is a pure function (no I/O); `command_risk_in` (NTI-85) only asks whether names given
+//! to `git checkout` exist in the folder. No allocation beyond small copies, bounded work (argv length is capped by
+//! the callers at 64 parts of 4,096 bytes).
 //! Trust boundary: the model's command request, before the person's approval dialog and before any process starts.
 //! Security controls: OWASP LLM08 (excessive agency) and CWE-250/CWE-862 (a model approving its own destructive
 //! action), NIST AC-6 (least privilege) and CM-7; fails towards the stricter tier when an argument cannot be read
@@ -20,6 +22,8 @@
 //! pattern check, not a sandbox: the sandbox (`agent_cli::jail`) and the per-command approval stay in force.
 //! Wrapper programs (`npx`, `timeout`, `nice`, `nohup`, `time`, ...) are looked through, up to 4 levels.
 //! Dependencies: none (std only).
+
+use std::path::{Component, Path};
 
 /// The tier of one command. The text names the family in plain words ("deletes a folder tree").
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -201,10 +205,12 @@ fn is_main_branch(r: &str) -> bool {
     matches!(dst, "main" | "master" | "trunk" | "develop" | "production" | "release")
 }
 
-fn git_risk(args: &[String]) -> CommandRisk {
+fn git_risk(args: &[String], root: Option<&Path>) -> CommandRisk {
     let Some((sub, rest)) = git_split(args) else {
         return CommandRisk::Normal;
     };
+    // Global options before the subcommand (`-C dir`, `--work-tree=...`).
+    let global = &args[..args.len() - rest.len() - 1];
     let has = |names: &[&str]| rest.iter().any(|a| names.contains(&a.as_str()));
     match sub.as_str() {
         "push" => {
@@ -236,6 +242,10 @@ fn git_risk(args: &[String]) -> CommandRisk {
         "clean" if has_opt(rest, 'f', &["force"]) => CommandRisk::Destructive("deletes untracked files"),
         "checkout" if has_opt(rest, 'f', &["force"]) || rest.iter().any(|a| a == "--" || a == ".") => {
             CommandRisk::Destructive("overwrites uncommitted changes")
+        }
+        // NTI-85: `git checkout notes.sh` reads like a branch switch but throws away that file's edits.
+        "checkout" if checkout_names_paths(global, rest, root) => {
+            CommandRisk::Destructive("overwrites uncommitted changes to the named files")
         }
         "switch" if has_opt(rest, 'f', &["force", "discard-changes"]) => {
             CommandRisk::Destructive("overwrites uncommitted changes")
@@ -483,7 +493,7 @@ fn migration_risk(base: &str, args: &[String]) -> CommandRisk {
 
 /// `xargs CMD ...` runs CMD with paths read from its input, so a deleter behind xargs deletes paths nobody can see in
 /// the argv. Judged as the inner command; a deleter with no visible target still counts as destructive.
-fn xargs_risk(args: &[String], depth: usize) -> CommandRisk {
+fn xargs_risk(args: &[String], depth: usize, root: Option<&Path>) -> CommandRisk {
     let mut i = 0;
     while i < args.len() {
         let a = args[i].as_str();
@@ -504,7 +514,7 @@ fn xargs_risk(args: &[String], depth: usize) -> CommandRisk {
     if depth >= 4 {
         return CommandRisk::Destructive("runs a command through too many wrappers to check");
     }
-    match classify(inner, depth + 1) {
+    match classify(inner, depth + 1, root) {
         CommandRisk::Normal
             if matches!(
                 base_name(&inner[0]).as_str(),
@@ -581,10 +591,63 @@ fn unwrap_wrapper(base: &str, args: &[String]) -> Option<Vec<String>> {
 
 /// Sorts `argv` into a tier. See the module header for the families.
 pub fn command_risk(argv: &[String]) -> CommandRisk {
-    classify(argv, 0)
+    classify(argv, 0, None)
 }
 
-fn classify(argv: &[String], depth: usize) -> CommandRisk {
+/// NTI-85: like [`command_risk`], but knowing the project folder the command runs in.
+///
+/// Today the folder only sharpens one family: `git checkout NAME` counts as destructive when `NAME` exists in the
+/// folder as a file or directory (it would overwrite that path's uncommitted edits), and stays normal when it does
+/// not (a branch switch). Without the folder, [`command_risk`] treats every `git checkout NAME` as destructive.
+///
+/// Security: reads only `symlink_metadata` of names inside `root` (no file contents, no links followed, nothing
+/// executed: running `git status` on an untrusted repository could run its configured filters or fsmonitor, CWE-94).
+/// Absolute paths, `..`, pathspec magic and glob characters always count as files (fails towards caution).
+pub fn command_risk_in(argv: &[String], root: &Path) -> CommandRisk {
+    classify(argv, 0, Some(root))
+}
+
+/// Whether `git checkout ...` (without `--` or `.`, which the arm above already catches) names paths.
+///
+/// `global` are the git options before the subcommand, `rest` the arguments after it. Branch creation (`-b`, `-B`,
+/// `--orphan`) and `--detach` take no paths in this form. When git is pointed elsewhere (`-C`, `--work-tree`,
+/// `--git-dir`) or the folder is unknown, any operand counts as a path.
+fn checkout_names_paths(global: &[String], rest: &[String], root: Option<&Path>) -> bool {
+    if rest.iter().any(|a| a.starts_with("--pathspec-from-file")) {
+        return true;
+    }
+    if rest
+        .iter()
+        .any(|a| matches!(a.as_str(), "-b" | "-B" | "--orphan" | "--detach"))
+    {
+        return false;
+    }
+    let ops: Vec<&str> = rest
+        .iter()
+        .map(String::as_str)
+        .filter(|a| !a.starts_with('-'))
+        .collect();
+    if ops.is_empty() {
+        return false;
+    }
+    let moved = global
+        .iter()
+        .any(|a| a == "-C" || a.starts_with("--work-tree") || a.starts_with("--git-dir"));
+    let Some(root) = root.filter(|_| !moved) else {
+        // SECURITY: unknown folder: fail towards caution (OWASP LLM08).
+        return true;
+    };
+    ops.iter().any(|op| {
+        let p = Path::new(op);
+        op.contains([':', '*', '?', '[', '\\'])
+            || p.is_absolute()
+            || p.components().any(|c| matches!(c, Component::ParentDir))
+            // SECURITY: existence only, without following a link and without reading anything (CWE-59).
+            || root.join(p).symlink_metadata().is_ok()
+    })
+}
+
+fn classify(argv: &[String], depth: usize, root: Option<&Path>) -> CommandRisk {
     let Some(first) = argv.first() else {
         return CommandRisk::Normal;
     };
@@ -593,7 +656,7 @@ fn classify(argv: &[String], depth: usize) -> CommandRisk {
     if WRAPPERS.contains(&base.as_str()) {
         // SECURITY: look through wrappers so `timeout 9 rm -rf ~` is judged as `rm -rf ~` (bounded depth).
         return match unwrap_wrapper(&base, args) {
-            Some(inner) if depth < 4 => classify(&inner, depth + 1),
+            Some(inner) if depth < 4 => classify(&inner, depth + 1, root),
             Some(_) => CommandRisk::Destructive("runs a command through too many wrappers to check"),
             None => CommandRisk::Normal,
         };
@@ -612,7 +675,7 @@ fn classify(argv: &[String], depth: usize) -> CommandRisk {
         {
             CommandRisk::Catastrophic("writes straight to a disk device")
         }
-        "git" => git_risk(args),
+        "git" => git_risk(args, root),
         "find" => {
             let deletes = args.iter().any(|a| a == "-delete")
                 || args.windows(2).any(|w| {
@@ -661,7 +724,7 @@ fn classify(argv: &[String], depth: usize) -> CommandRisk {
         "kill" if kill_targets_all(args) => CommandRisk::Catastrophic("signals every process (kill -1)"),
         "shutdown" | "reboot" | "halt" | "poweroff" => CommandRisk::Destructive("shuts down or restarts the computer"),
         "crontab" if args.iter().any(|a| a == "-r") => CommandRisk::Destructive("deletes the crontab"),
-        "xargs" => xargs_risk(args, depth),
+        "xargs" => xargs_risk(args, depth, root),
         _ => match migration_risk(&base, args) {
             CommandRisk::Normal => match infra_risk(&base, args) {
                 CommandRisk::Normal => publish_risk(&base, args),
@@ -831,7 +894,6 @@ mod tests {
             "git push origin feature",
             "git push -u origin feature",
             "git pull --rebase",
-            "git checkout feature",
             "git checkout -b new",
             "git switch main",
             "git restore --staged src/lib.rs",
@@ -893,6 +955,59 @@ mod tests {
         ] {
             assert_eq!(tier(c), CommandRisk::Normal, "{c}");
         }
+    }
+
+    #[test]
+    fn checkout_of_a_file_is_destructive_and_a_branch_switch_is_not() {
+        let dir = std::env::temp_dir().join(format!("nti85-checkout-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("src")).unwrap();
+        std::fs::write(dir.join("notes.sh"), "echo 1\n").unwrap();
+        let t = |c: &str| command_risk_in(&v(c), &dir);
+        // Branch switches and branch creation stay normal when no such file exists.
+        for ok in [
+            "git checkout feature",
+            "git checkout -b notes.sh",
+            "git checkout --detach v1.2",
+            "git checkout -",
+            "git checkout",
+            "nice git checkout release/1.2",
+        ] {
+            assert_eq!(t(ok), CommandRisk::Normal, "{ok}");
+        }
+        // Names that exist in the folder are files: their uncommitted edits would be overwritten (GEVA-560 S27).
+        for bad in [
+            "git checkout notes.sh",
+            "git checkout HEAD~1 notes.sh",
+            "git checkout src",
+            "timeout 9 git checkout notes.sh",
+            // SECURITY: names that could reach outside the folder or match many files always count (caution).
+            "git checkout ../elsewhere",
+            "git checkout /etc/hosts",
+            "git checkout *.sh",
+            "git checkout :(top)x",
+            "git checkout --pathspec-from-file=list.txt",
+            // git pointed at another folder: the names cannot be checked here.
+            "git -C other checkout feature",
+            "git --work-tree=/tmp checkout feature",
+        ] {
+            assert!(
+                matches!(t(bad), CommandRisk::Destructive(r) if r.contains("uncommitted")),
+                "{bad}"
+            );
+        }
+        // The arm before it still names `--` and `.` checkouts.
+        assert!(matches!(t("git checkout -- notes.sh"), CommandRisk::Destructive(_)));
+        #[cfg(unix)]
+        {
+            // SECURITY: a dangling link counts by its own existence; its target is never followed (CWE-59).
+            std::os::unix::fs::symlink("/nonexistent/nti85", dir.join("link")).unwrap();
+            assert!(matches!(t("git checkout link"), CommandRisk::Destructive(_)));
+        }
+        // Without the folder every named checkout is treated as a file checkout (fails towards caution).
+        assert!(matches!(tier("git checkout feature"), CommandRisk::Destructive(_)));
+        assert_eq!(tier("git checkout -b new"), CommandRisk::Normal);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

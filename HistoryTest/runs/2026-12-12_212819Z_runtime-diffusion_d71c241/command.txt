@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+tests/real/runtime/sdxl_speed_bench.sh

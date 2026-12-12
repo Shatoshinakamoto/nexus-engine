@@ -1,0 +1,66 @@
+# `nexus run-code`: run a chat code block in the sandbox after a yes
+
+Plan row: `NTI-64` in [NATIVE-TOOLS-INTEGRATION-PLAN.md](../roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md), done
+2026-12-12 (CLI). Idea from LibreChat's code interpreter; no LibreChat code used. Command reference:
+[commands/nexus.md](../commands/nexus.md#nexus-run-code-nti-64). Desktop "Run" button: follow-up `NTI-89`.
+
+## 1. Overview
+
+Chat answers often contain a small script. `nexus run-code` finds the runnable fenced blocks in a saved answer (or
+takes a source file), shows the one you pick, asks "Run this code block in the sandbox?", and runs it in a fresh
+empty folder inside the `nexus` sandbox with no network.
+
+## 2. How it works
+
+1. Parse fenced blocks (```` ``` ```` or `~~~`, longer fences allowed) and keep those tagged python, js/javascript,
+   sh/bash/shell. `--block N` picks one; with several and no `--block`, it lists them.
+2. Refuse empty blocks and blocks over 256 KiB **before** asking.
+3. Check the sandbox is available (`--sandbox on` refuses without one).
+4. Ask on the terminal (or accept `--yes`); with no terminal and no `--yes` it does not run.
+5. Write `main.py` / `main.mjs` / `main.sh` into a private temp folder `nexus-run-<hex>`, run
+   `python3 -I` / `node` / `sh` there through the jail with a cleared environment, keep the last 16 KiB of output, and
+   delete the folder.
+
+## 3. How it is secure
+
+| Threat | Control | Standard |
+|---|---|---|
+| Code from a model is hostile | runs only after the person's yes; sandbox on by default | AC-3, CWE-94 |
+| Code writes outside its folder, into home, into `/usr` | jail: only the temp folder is writable | SC-39, CWE-269 |
+| Code calls out (exfiltration) | no network unless `--allow-net` | SC-7, CWE-918 |
+| Environment leaks keys | environment cleared to PATH/HOME/LANG/TEMP | CWE-526 |
+| Runaway code | timeout 1..3600 s (default 60), output tail 16 KiB | CWE-400 |
+
+## 4. How to use it
+
+```bash
+nexus run-code answer.md                 # lists blocks if more than one
+nexus run-code answer.md --block 2       # shows block 2, asks, runs
+cat snippet.py | nexus run-code - --lang python --yes --timeout 10
+```
+
+Exit: 0 passed, 1 failed, 2 not run.
+
+## 5. Dependencies
+
+None new. Needs `python3`, `node` or `sh` on the machine, and bubblewrap on Linux.
+
+## 6. Limitations and known risks
+
+- `--sandbox off` gives no isolation: only for code you would run yourself.
+- Windows Job and macOS Seatbelt paths untested here (PC check `NTI-PC-64`).
+
+## 7. Troubleshooting
+
+| Message | Fix |
+|---|---|
+| a sandbox error before the question | install bubblewrap (Linux), or `--sandbox auto` for code you would run yourself |
+| `with code on standard input there is no terminal to ask` | read the block, then add `--yes` |
+| `N runnable blocks found; pick one with --block 1..N` | pass `--block` |
+
+## 8. Test evidence
+
+- `HistoryTest/runs/2026-12-12_215942Z_claude-rust_8967f79`: runs after `--yes`, not run without a terminal, sandboxed
+  block cannot write outside its folder.
+- `HistoryTest/runs/2026-12-12_215959Z_claude-rust_8967f79`: `code_runner::tests::sandboxed_blocks_cannot_escape`
+  (outside write, home write, `/usr` write and network all fail under bubblewrap) and parser tests.
