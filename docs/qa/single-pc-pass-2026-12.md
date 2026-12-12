@@ -260,11 +260,11 @@ CPU only, no GPU. Page: `docs/features/fourth-mode-world-state-and-software-agen
   Not built: Linux DMA-BUF fd / Windows DXGI shared-handle import of OS surfaces (no portable wgpu API). See
   `docs/features/fourth-mode-gpu-texture-tensor.md` section 6. The lead decides whether those rows tick on the
   texture path.
-- [ ] FM-PC-XII-5: deep-grid column 16 (WebGPU / Vulkan host-visible buffer co-execution) for Domain XII: 40 ids
-  CAP-12877+25n (n = 0..39) plus the matching column cells of the other XII/XIII deep rows, 72 ids in all (census
-  2026-12-12: 242 XII ids open = CAP-470 + 9 topic-7 + 200 deep topic 4 + 32 more col-16 cells beyond the 40 listed
-  here; every one is GPU work). Needs the owner's yes, `nexus_ternary_kernels::gpu_safety`, and a run on the owner's
-  Windows PC. Nothing else in Domain XII is open.
+- [ ] FM-PC-XII-5: deep-grid column 16 (WebGPU / Vulkan host-visible buffer co-execution) for Domain XII deep topics
+  0-4: 40 ids CAP-12877+25n (n = 0..39). Built 2026-12-12 as `#[ignore]`d tests `xii_gpu_col16_t0..t4_*` in
+  `crates/nexus-runtime/tests/fourth_mode_xii_xiii_deep.rs`, on the shared `fourth_mode_gpu_coexec::check_gpu_coexec`.
+  On the PC: `$env:NEXUS_GPU_CELLS="1"; cargo test -p nexus-runtime --test fourth_mode_xii_xiii_deep -- --include-ignored xii_gpu_col16 --test-threads=1`.
+  Expect 5 tests `ok`. Together with FM-PC-XII-3/4/6 this covers all 242 open Domain XII ids (census 2026-12-12).
 - [ ] FM-PC-XII-6: the Domain XII GPU test commands (owner's PC, on the A: drive checkout, PowerShell):
   `$env:NEXUS_GPU_CELLS="1"; cargo test -p nexus-runtime --test fourth_mode_xii_xiii_profiles -- --include-ignored xii_cap470 xii_ext_t7`
   then `cargo test -p nexus-runtime --test fourth_mode_xii_xiii_deep -- --include-ignored xii_deep_t4`. Optional

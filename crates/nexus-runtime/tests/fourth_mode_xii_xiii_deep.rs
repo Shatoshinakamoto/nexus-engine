@@ -691,3 +691,60 @@ fn xii_deep_t4_pty_gpu_copy7() {
 fn xii_deep_t4_pty_gpu_copy8() {
     run_cell(WsDeepTopic::XiiPtyGpuIngestor, 8, &[13836, 13837, 13838, 13839, 13840, 13841, 13842, 13843, 13844, 13845, 13846, 13847, 13848, 13849, 13850, 13851, 13853, 13854, 13855, 13856, 13857, 13858, 13859, 13860]);
 }
+
+// -----------------------------------------------------------------------------
+// Column 16 (WebGPU / Vulkan host-visible buffer co-execution) for Domain XII deep topics 0-4, on the shared
+// `fourth_mode_gpu_coexec::check_gpu_coexec` (GPU-column thread, 2026-12-12). Ignored in the cloud; on the PC:
+//   NEXUS_GPU_CELLS=1 cargo test -p nexus-runtime --test fourth_mode_xii_xiii_deep -- --include-ignored xii_gpu_col16 --test-threads=1
+// -----------------------------------------------------------------------------
+
+fn xii_col16(t: WsDeepTopic, want: [u32; 8]) {
+    use nexus_runtime::fourth_mode_gpu_coexec::check_gpu_coexec;
+    for copy in 1..=8u8 {
+        let mut e = WsDeepEngine::new(t, copy).unwrap();
+        let cfg = e.config().clone();
+        let x = deep_stream(t, &cfg, 0, 2).unwrap();
+        let before = e.save_state();
+        let ev = check_gpu_coexec(&mut e, &x).unwrap_or_else(|x| panic!("{t:?} copy {copy}: {x}"));
+        let (d, tp) = t.domain_topic();
+        assert_eq!(ev.cap_id, want[copy as usize - 1], "{t:?} copy {copy}");
+        assert_eq!(ev.cap_id, deep_cap_id(d, tp, copy, DeepColumn::GpuCoExec).unwrap());
+        assert_eq!((ev.copy, ev.config_sha256.len()), (copy, 64));
+        assert_eq!(e.save_state(), before, "engine left as it started");
+    }
+}
+
+#[ignore = "GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-5)"]
+/// CAP-12877 CAP-12902 CAP-12927 CAP-12952 CAP-12977 CAP-13002 CAP-13027 CAP-13052: Domain XII deep topic 0 (Airlock magic-byte & dimension header inspector) copies #1..#8 x WebGPU / Vulkan host-visible buffer co-execution: the engine's input, real output and saved state are uploaded through host-visible buffers, digested by a bounded GPU kernel while a CPU thread digests the same bytes, read back, and must agree; a flipped byte must change the GPU digest (PC-only).
+#[test]
+fn xii_gpu_col16_t0_airlock() {
+    xii_col16(WsDeepTopic::XiiAirlockInspector, [12877, 12902, 12927, 12952, 12977, 13002, 13027, 13052]);
+}
+
+#[ignore = "GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-5)"]
+/// CAP-13077 CAP-13102 CAP-13127 CAP-13152 CAP-13177 CAP-13202 CAP-13227 CAP-13252: Domain XII deep topic 1 (foveated ROI slicer) copies #1..#8 x WebGPU / Vulkan host-visible buffer co-execution: the engine's input, real output and saved state are uploaded through host-visible buffers, digested by a bounded GPU kernel while a CPU thread digests the same bytes, read back, and must agree; a flipped byte must change the GPU digest (PC-only).
+#[test]
+fn xii_gpu_col16_t1_roi() {
+    xii_col16(WsDeepTopic::XiiRoiSlicer, [13077, 13102, 13127, 13152, 13177, 13202, 13227, 13252]);
+}
+
+#[ignore = "GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-5)"]
+/// CAP-13277 CAP-13302 CAP-13327 CAP-13352 CAP-13377 CAP-13402 CAP-13427 CAP-13452: Domain XII deep topic 2 (OBSERVATION_GAP & 16x16 delta video) copies #1..#8 x WebGPU / Vulkan host-visible buffer co-execution: the engine's input, real output and saved state are uploaded through host-visible buffers, digested by a bounded GPU kernel while a CPU thread digests the same bytes, read back, and must agree; a flipped byte must change the GPU digest (PC-only).
+#[test]
+fn xii_gpu_col16_t2_gap_delta() {
+    xii_col16(WsDeepTopic::XiiGapDelta, [13277, 13302, 13327, 13352, 13377, 13402, 13427, 13452]);
+}
+
+#[ignore = "GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-5)"]
+/// CAP-13477 CAP-13502 CAP-13527 CAP-13552 CAP-13577 CAP-13602 CAP-13627 CAP-13652: Domain XII deep topic 3 (accessibility/DOM + pixel grounder) copies #1..#8 x WebGPU / Vulkan host-visible buffer co-execution: the engine's input, real output and saved state are uploaded through host-visible buffers, digested by a bounded GPU kernel while a CPU thread digests the same bytes, read back, and must agree; a flipped byte must change the GPU digest (PC-only).
+#[test]
+fn xii_gpu_col16_t3_a11y() {
+    xii_col16(WsDeepTopic::XiiA11yGrounder, [13477, 13502, 13527, 13552, 13577, 13602, 13627, 13652]);
+}
+
+#[ignore = "GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-5)"]
+/// CAP-13677 CAP-13702 CAP-13727 CAP-13752 CAP-13777 CAP-13802 CAP-13827 CAP-13852: Domain XII deep topic 4 (ANSI 2D PTY grid, ELF/DWARF/PCAP and GPU texture-to-tensor ingestor) copies #1..#8 x WebGPU / Vulkan host-visible buffer co-execution: the engine's input, real output and saved state are uploaded through host-visible buffers, digested by a bounded GPU kernel while a CPU thread digests the same bytes, read back, and must agree; a flipped byte must change the GPU digest (PC-only).
+#[test]
+fn xii_gpu_col16_t4_pty_gpu() {
+    xii_col16(WsDeepTopic::XiiPtyGpuIngestor, [13677, 13702, 13727, 13752, 13777, 13802, 13827, 13852]);
+}

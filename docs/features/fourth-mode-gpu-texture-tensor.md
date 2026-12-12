@@ -23,6 +23,7 @@ It closes these Domain XII rows once the owner's PC run passes:
 |---|---|---|
 | CAP-470 | Zero-copy GPU texture-to-tensor sharing for SEG 6 patch projection | `crates/nexus-runtime/tests/fourth_mode_xii_xiii_profiles.rs` (`xii_cap470_gpu_texture_to_tensor`) |
 | CAP-1638, 1646, 1654, 1662, 1670, 1678, 1686, 1694, 1702 | XII topic 7 with qualities 0-8 (binary frames, pre-execution gate, provenance, SLA, savepoints, telemetry, tenant isolation, canary, power budget) | same file, `xii_ext_t7_q0..q8_*` |
+| CAP-12877+25n (40 ids, column 16 of XII deep topics 0-4) | WebGPU / Vulkan host-visible buffer co-execution | `crates/nexus-runtime/tests/fourth_mode_xii_xiii_deep.rs` (`xii_gpu_col16_*`) |
 | CAP-13661..13860 except the column-16 cells | Deep topic 4 "ANSI 2D PTY grid, ELF/DWARF/PCAP & GPU ingestor" engines #1-8 x 24 harness columns | `crates/nexus-runtime/tests/fourth_mode_xii_xiii_deep.rs` (`xii_deep_t4_pty_gpu_copy1..8`) |
 
 ## 2. How it works
@@ -95,8 +96,8 @@ bumps nothing.
   whose wording needs true OS-surface import should be judged with this in mind. The tests' "Related, NOT
   verified" lines say so.
 - Contract scale only: frames up to 1024x1024. No claim on per-frame latency at 4K.
-- Column 16 (GPU co-execution) of every XII deep cell is a separate row set (FM-PC-XII-5). It uses the shared
-  GPU co-execution check from the GPU-column thread.
+- Column 16 (GPU co-execution, CAP-12877+25n, 40 ids) of the XII deep topics 0-4 is tested by `xii_gpu_col16_*`
+  in `tests/fourth_mode_xii_xiii_deep.rs` on the shared `fourth_mode_gpu_coexec::check_gpu_coexec` (FM-PC-XII-5).
 
 ## 7. Troubleshooting
 
