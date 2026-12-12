@@ -1,3 +1,10 @@
+## 2026-12-12 - CAP-236 TPM sealing rebuilt on ECDH P-384 (PC rerun pending)
+### Changed
+- `nexus-mesh` feature `tpm`: the master key is wrapped with a TPM ECDH P-384 key (P-256 fallback) + HKDF-SHA-384 +
+  AES-256-GCM instead of RSA-3072 OAEP, which the owner's firmware TPM refuses (FM-PC-13 run
+  `2026-12-12_131532Z_mesh_001c0d2`). New errors `tpm_ecdh_unsupported`, `tpm_kdf_unsupported`.
+### Tests
+- Cloud: hwkey unit tests 4/4 (run folder below); Windows cross-check of the `tpm` build. Real TPM: FM-PC-13 rerun.
 ## 2026-12-12 - Domain XII true DMA-BUF import + WGSL fix
 
 ### Added

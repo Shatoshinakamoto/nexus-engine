@@ -1,3 +1,18 @@
+## 2026-12-12 — TPM master-key sealing moved from RSA-3072 OAEP to ECDH P-384 key wrapping (CAP-236)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-636 fail-closed design kept; CWE-327 avoided)
+- **Severity:** not scored; opt-in feature `tpm`, Windows only
+- **Affected:** `crates/nexus-mesh/src/hwkey.rs` (`master.key.tpm`, format `NXTW1` RSA never shipped, now `NXTW2`)
+- **What changed:** PC check FM-PC-13 found the owner's firmware TPM refuses RSA-3072/4096 (it failed closed with
+  `tpm_rsa3072_unsupported`). RSA-2048 would break this project's RSA >= 3072 rule, so the master key is now wrapped
+  ECIES-style: a non-exportable TPM ECDH P-384 key (P-256 fallback), a fresh software ephemeral key (ring), Z through
+  HKDF-SHA-384 (after the SP 800-56A concat KDF when the TPM provider cannot return the raw secret), AES-256-GCM with
+  the header as AAD. `seal` re-opens its blob before returning it, so an unopenable blob is never written.
+- **Why it is secure now:** NIST SC-12/SC-28, SP 800-56A rev3, SP 800-56C rev2, SP 800-38D; vetted libraries only
+  (ring, Windows CNG). A blob from another TPM key fails the GCM check (`tpm_unseal`).
+- **Verification:** cloud `cargo test -p nexus-mesh --lib hwkey` (software stand-in: both curves, both KDFs, tamper and
+  foreign-key refusal) and `cargo check --target x86_64-pc-windows-gnu -p nexus-mesh --features tpm --tests`; the real
+  TPM rerun is PC check FM-PC-13 (CAP-236 stays open until it passes).
 ## 2026-12-12 — Domain XII DMA-BUF import into Vulkan is opt-in and bounded
 - **Type:** hardening (new opt-in GPU code, Linux only)
 - **CVE / CWE / advisory:** none. CWE-125/CWE-787 (fd size checked before import; naga ReadZeroSkipWrite on the GPU), CWE-775 (fd closed on failed import), CWE-400/CWE-835 (submission cap, 1.5 s fence wait), CWE-367 (sealed memfd in the dev self-check)
