@@ -1,3 +1,12 @@
+## 2026-12-12 — Native rerankers: head and new encoder families validated fail-closed (PRC-14)
+- **Type:** hardening (new model families; same fail-closed loader rules)
+- **CVE / CWE / advisory:** none. CWE-20, CWE-129, CWE-400, CWE-754, CWE-209
+- **Severity:** n/a (preventive)
+- **Affected:** `crates/nexus-ollama/src/encoder.rs`, `compiler.rs`; `crates/nexus-runtime/src/encoder_bert.rs`, `engine.rs`, `server.rs`, `tokenizer.rs`
+- **What changed:** reranker heads, `jina-bert-v2` and `modern-bert` are accepted only when every tensor matches the expected name and shape; geometry, labels, window and head width are capped; token-type ids are range-checked; query and documents are byte-capped and pairs length-capped; non-finite logits are refused. Encoder BPE tokenizers are an allow-list (`jina-v1-en`, `modern-bert`) built from the model's own vocabulary.
+- **Why it is secure now:** input validation and bounded resources (NIST SI-10, SC-5; OWASP ASVS V5.1).
+- **Verification:** `rerank_real` on three real models (runs `2026-12-12_132937Z/132940Z/132945Z_runtime-rerank_f151346`, all pass); unit tests `encoder::tests`, `encoder_bert::tests`, `tokenizer::tests` pass.
+
 ## 2026-12-12 — XIV quality 21 webhooks: operator sinks only, signed, no redirects
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-918 (SSRF), CWE-400, CWE-532, CWE-345

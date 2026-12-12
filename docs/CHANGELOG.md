@@ -1,3 +1,18 @@
+## 2026-12-12 - Native cross-encoder rerank, Jina v2 and ModernBERT encoders (PRC-14, NRT-2)
+
+### Added
+- `/v1/rerank` scores query/document pairs natively when the model is a cross-encoder reranker (`"nexus.method":
+  "cross-encoder"`); embedding models keep the labelled bi-encoder path. `NexusEngine::rerank_pair`, `is_reranker`.
+- Encoder families `jina-bert-v2` (ALiBi, GeGLU) and `modern-bert` (pre-LN, sliding/global RoPE, GLU) and the
+  classification head (`RankHead`) in `crates/nexus-ollama/src/encoder.rs` and `crates/nexus-runtime/src/encoder_bert.rs`;
+  Jina v1 and ModernBERT BPE tokenizers (`build_hf_bpe`).
+- Test `crates/nexus-runtime/tests/rerank_real.rs`; page [features/native-rerank.md](features/native-rerank.md).
+- Evidence: MiniLM cross-encoder 3e-6, ModernBERT reranker 6e-6 vs Hugging Face float64; Jina v1 tiny 1e-6 vs an
+  independent NumPy reference (runs `2026-12-12_132937Z`, `132940Z`, `132945Z` `_runtime-rerank_f151346`).
+
+### Changed
+- BERT encoders add the token-type row of each token (was always row 0); single texts are unchanged.
+
 ## 2026-12-12 - Fourth mode XIV quality 21: signed webhooks and sentinel event log
 - **Added** `x-nexus-webhook: <sink>` with operator sinks (`NEXUS_XIV_WEBHOOKS`) and `GET /v1/nexus/layer/events` in the Domain XIV
   quality layer (runtime + nexus-proxy): Ed25519-signed completion events, background delivery with 3 attempts. See
