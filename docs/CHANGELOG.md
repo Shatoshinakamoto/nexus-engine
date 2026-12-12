@@ -1,3 +1,8 @@
+## 2026-12-12 - Fourth mode XIV quality 12: as_of_utc point-in-time reads
+- **Added** `x-nexus-history: 1` / `NEXUS_XIV_HISTORY=1` recording and `?as_of_utc=` / `x-nexus-as-of` point-in-time reads in the Domain XIV
+  quality layer (runtime + nexus-proxy). See
+  [feature page](features/fourth-mode-domain-xiv-quality-layer.md#quality-12-as_of_utc-point-in-time-reads-of-recorded-answers-2026-12-12).
+
 ## 2026-12-12 - NTI second pass: the 2026 math results from primary sources (item 03)
 
 ### Added

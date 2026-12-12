@@ -15,6 +15,7 @@
 //! | `x-nexus-hook: <name>[,<name>]` (+ operator `NEXUS_XIV_HOOKS_ALWAYS`) | column 22 | operator-installed WebAssembly policy hooks run before the handler (`pre`) and on the answer (`post`); a hook has no imports at all (no WASI or host function, so no file, clock, network or env access), a fuel limit and a 1 MiB memory cap; a non-zero verdict refuses the call with `403 hook_denied` (pre: handler never runs) or replaces the answer with `403 hook_denied_post`; time spent in hooks is reported in `x-nexus-hook-micros`. |
 //! | `x-nexus-scrub: 1` (or operator `NEXUS_XIV_SCRUB_ALWAYS=1`) | column 10 | the answer passes the mesh pre-egress airlock scrubber (`nexus_mesh::scrubber`: private keys, cloud/Git/chat/model-hub tokens, JWTs, URL credentials, password assignments, e-mail, phone, SSN, card numbers, IPv4, home paths, trojan Unicode, high-entropy tokens) before it is signed, cached or sent; counts per kind (never the text) are reported in `x-nexus-scrub`; a non-text answer or a residue after redaction is refused with `502 scrub_failed` (fail closed). |
 //! | `x-nexus-webhook: <name>` | column 21 | when the call completes, a signed event (`nexus.api.completed`: method, path, status, SHA-256 of request and answer, namespace, time) is recorded in the local sentinel log (`GET /v1/nexus/layer/events`) and POSTed asynchronously to the operator-registered sink `<name>` (`NEXUS_XIV_WEBHOOKS=name=https://...`) with `x-nexus-event-sig: nxe1.<Ed25519 hex>`; 3 attempts, 3 s timeout, no redirects; the answer carries `x-nexus-event-id` and never waits for delivery. Callers name a sink, never a URL (no SSRF). |
+//! | `x-nexus-history: 1` (or operator `NEXUS_XIV_HISTORY=1`) to record; `?as_of_utc=<RFC 3339 UTC or unix ms>` or `x-nexus-as-of` to read | column 12 | recorded answers are kept per (tenant namespace, method, path, request body hash) with their transaction time; a point-in-time request returns the answer that was current at that instant (`x-nexus-as-of-tx`, `x-nexus-history: hit`) without running the handler, or `404 no_history_at_as_of`. |
 //! | `traceparent` (W3C) or `x-nexus-trace: 1` | column 18 | the answer carries a `traceparent` with the same trace id and a fresh span id; the span is recorded and exported at `GET /v1/nexus/layer/spans` (OTLP-shaped JSON) and `GET /v1/nexus/layer/metrics` (Prometheus text). |
 //!
 //! Without any of these the request passes through byte-for-byte untouched (nothing is buffered).
@@ -129,6 +130,88 @@ pub struct LayerState {
     webhooks: Mutex<HashMap<String, String>>,
     /// Quality 21: local sentinel event log (newest last, bounded).
     events: Arc<Mutex<VecDeque<serde_json::Value>>>,
+    /// Quality 12: answer history for point-in-time reads.
+    history: Mutex<History>,
+    history_always: std::sync::atomic::AtomicBool,
+}
+
+/// Keys (caller + request) kept in the answer history.
+pub const MAX_HISTORY_KEYS: usize = 512;
+/// Versions kept per key (oldest dropped first).
+pub const MAX_HISTORY_VERSIONS: usize = 64;
+/// Largest answer recorded.
+pub const MAX_HISTORY_ANSWER_BYTES: usize = 1024 * 1024;
+
+/// One recorded answer version.
+#[derive(Clone)]
+struct Version {
+    tx_ms: u64,
+    status: StatusCode,
+    content_type: Option<HeaderValue>,
+    body: Vec<u8>,
+}
+
+#[derive(Default)]
+struct History {
+    map: HashMap<String, Vec<Version>>,
+    order: VecDeque<String>,
+}
+
+impl History {
+    fn record(&mut self, key: String, v: Version) {
+        if !self.map.contains_key(&key) {
+            while self.order.len() >= MAX_HISTORY_KEYS {
+                if let Some(old) = self.order.pop_front() {
+                    self.map.remove(&old);
+                }
+            }
+            self.order.push_back(key.clone());
+        }
+        let e = self.map.entry(key).or_default();
+        // Transaction times are kept non-decreasing even if the wall clock steps back.
+        let tx = e.last().map_or(v.tx_ms, |l| l.tx_ms.max(v.tx_ms));
+        if e.len() >= MAX_HISTORY_VERSIONS {
+            e.remove(0);
+        }
+        e.push(Version { tx_ms: tx, ..v });
+    }
+    fn as_of(&self, key: &str, t: u64) -> Option<Version> {
+        self.map.get(key)?.iter().rev().find(|v| v.tx_ms <= t).cloned()
+    }
+}
+
+/// Parses `as_of_utc`: unix milliseconds, or RFC 3339 UTC `YYYY-MM-DDTHH:MM:SS[.fff]Z`. Anything else is `None`.
+pub fn parse_as_of(v: &str) -> Option<u64> {
+    if !v.is_empty() && v.len() <= 16 && v.bytes().all(|b| b.is_ascii_digit()) {
+        return v.parse().ok();
+    }
+    let b = v.as_bytes();
+    if b.len() < 20 || b.len() > 24 || b[b.len() - 1] != b'Z' || b[4] != b'-' || b[7] != b'-' || b[10] != b'T' || b[13] != b':' || b[16] != b':' {
+        return None;
+    }
+    let num = |r: std::ops::Range<usize>| -> Option<i64> { std::str::from_utf8(&b[r]).ok().filter(|t| t.bytes().all(|c| c.is_ascii_digit())).and_then(|t| t.parse().ok()) };
+    let (y, mo, d, h, mi, se) = (num(0..4)?, num(5..7)?, num(8..10)?, num(11..13)?, num(14..16)?, num(17..19)?);
+    let ms = if b.len() > 20 {
+        if b[19] != b'.' || b.len() != 24 {
+            return None;
+        }
+        num(20..23)?
+    } else {
+        0
+    };
+    if !(1970..=9999).contains(&y) || !(1..=12).contains(&mo) || !(1..=31).contains(&d) || h > 23 || mi > 59 || se > 60 {
+        return None;
+    }
+    // Days from civil (Howard Hinnant's algorithm), proleptic Gregorian.
+    let yy = if mo <= 2 { y - 1 } else { y };
+    let era = yy.div_euclid(400);
+    let yoe = yy - era * 400;
+    let mp = (mo + 9) % 12;
+    let doy = (153 * mp + 2) / 5 + d - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    let days = era * 146_097 + doe - 719_468;
+    let total = ((days * 24 + h) * 60 + mi) * 60 + se;
+    u64::try_from(total * 1000 + ms).ok()
 }
 
 /// Most webhook sinks one server holds.
@@ -351,6 +434,8 @@ impl LayerState {
             scrub_always: std::sync::atomic::AtomicBool::new(std::env::var("NEXUS_XIV_SCRUB_ALWAYS").map_or(false, |v| v == "1")),
             webhooks: Mutex::new(HashMap::new()),
             events: Arc::new(Mutex::new(VecDeque::new())),
+            history: Mutex::new(History::default()),
+            history_always: std::sync::atomic::AtomicBool::new(std::env::var("NEXUS_XIV_HISTORY").map_or(false, |v| v == "1")),
         })
     }
 
@@ -485,6 +570,11 @@ impl LayerState {
             }
         });
         id
+    }
+
+    /// Records every layer-covered answer for point-in-time reads (quality 12).
+    pub fn set_history_always(&self, on: bool) {
+        self.history_always.store(on, std::sync::atomic::Ordering::SeqCst);
     }
 
     /// Turns answer scrubbing on (or off) for every layer-covered call.
@@ -730,7 +820,9 @@ fn is_dry_run(req: &Request) -> bool {
 
 fn wants_layer(req: &Request, always: bool) -> bool {
     let h = req.headers();
-    if always || h.contains_key("x-nexus-hook") || h.contains_key("x-nexus-scrub") || h.contains_key("x-nexus-webhook") {
+    if always || h.contains_key("x-nexus-hook") || h.contains_key("x-nexus-scrub") || h.contains_key("x-nexus-webhook") || h.contains_key("x-nexus-history") || h.contains_key("x-nexus-as-of")
+        || req.uri().query().map_or(false, |q| q.split('&').any(|kv| kv.starts_with("as_of_utc=")))
+    {
         return true;
     }
     h.contains_key("idempotency-key")
@@ -755,7 +847,7 @@ fn wants_layer(req: &Request, always: bool) -> bool {
 pub async fn layer_middleware(State(st): State<Arc<LayerState>>, request: Request, next: Next) -> Response {
     let path = request.uri().path().to_string();
     // The layer's own read routes are served by their handlers.
-    if !path.starts_with("/v1/nexus/") || path.starts_with("/v1/nexus/layer/") || !wants_layer(&request, !st.hooks_always.lock().unwrap().is_empty() || st.scrub_always.load(std::sync::atomic::Ordering::SeqCst)) {
+    if !path.starts_with("/v1/nexus/") || path.starts_with("/v1/nexus/layer/") || !wants_layer(&request, !st.hooks_always.lock().unwrap().is_empty() || st.scrub_always.load(std::sync::atomic::Ordering::SeqCst) || st.history_always.load(std::sync::atomic::Ordering::SeqCst)) {
         return next.run(request).await;
     }
     let started = Instant::now();
@@ -851,6 +943,24 @@ pub async fn layer_middleware(State(st): State<Arc<LayerState>>, request: Reques
         Some(n) if token_ok(n) && st.webhooks.lock().unwrap().contains_key(n) => Some(n.to_string()),
         Some(n) if token_ok(n) => return refuse(StatusCode::BAD_REQUEST, "webhook_unknown", "no webhook sink with this name is registered"),
         Some(_) => return refuse(StatusCode::BAD_REQUEST, "webhook_header_invalid", "x-nexus-webhook must be 1..128 chars of [A-Za-z0-9._:-]"),
+    };
+    // Quality 12: record (`x-nexus-history: 1` / operator always) and point-in-time read (`as_of_utc` / `x-nexus-as-of`).
+    let want_history = match hdr(request.headers(), "x-nexus-history") {
+        None => st.history_always.load(std::sync::atomic::Ordering::SeqCst),
+        Some("1") => true,
+        Some(_) => return refuse(StatusCode::BAD_REQUEST, "history_header_invalid", "x-nexus-history must be 1"),
+    };
+    let as_of_raw: Option<String> = request
+        .uri()
+        .query()
+        .and_then(|q| q.split('&').find_map(|kv| kv.strip_prefix("as_of_utc=").map(|v| v.replace("%3A", ":").replace("%3a", ":"))))
+        .or_else(|| hdr(request.headers(), "x-nexus-as-of").map(str::to_string));
+    let as_of: Option<u64> = match as_of_raw {
+        None => None,
+        Some(v) => match parse_as_of(&v) {
+            Some(t) => Some(t),
+            None => return refuse(StatusCode::BAD_REQUEST, "as_of_invalid", "as_of_utc must be unix milliseconds or RFC 3339 UTC like 2026-12-12T10:00:00Z"),
+        },
     };
     // Quality 10: answer scrubbing (opt-in per request, or always-on by the operator).
     let want_scrub = match hdr(request.headers(), "x-nexus-scrub") {
@@ -977,6 +1087,24 @@ pub async fn layer_middleware(State(st): State<Arc<LayerState>>, request: Reques
         }
         resp
     };
+
+    // --- point-in-time read (quality 12): served from the answer history, never reaches the handler ---
+    let history_key = hex::encode(Sha256::digest(format!("{namespace}\n{method}\n{path}\n{}", hex::encode(req_sha)).as_bytes()));
+    if let Some(t) = as_of {
+        let found = st.history.lock().unwrap().as_of(&history_key, t);
+        return match found {
+            Some(v) => {
+                let mut r = (v.status, v.body.clone()).into_response();
+                if let Some(ct) = v.content_type {
+                    r.headers_mut().insert(header::CONTENT_TYPE, ct);
+                }
+                set(&mut r, "x-nexus-history", "hit");
+                set(&mut r, "x-nexus-as-of-tx", &v.tx_ms.to_string());
+                finish(r, v.status.as_u16(), &v.body)
+            }
+            None => refuse(StatusCode::NOT_FOUND, "no_history_at_as_of", "no recorded answer for this request at or before as_of_utc"),
+        };
+    }
 
     // --- dry run: never reaches the handler ---
     if dry {
@@ -1173,6 +1301,13 @@ pub async fn layer_middleware(State(st): State<Arc<LayerState>>, request: Reques
                 }),
             );
         }
+    }
+    // Quality 12: record this answer version (never 5xx, never above 1 MiB, never a 304 without a body).
+    let mut rparts = rparts;
+    if want_history && !status.is_server_error() && status != StatusCode::NOT_MODIFIED && rbytes.len() <= MAX_HISTORY_ANSWER_BYTES {
+        let tx_ms = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0);
+        st.history.lock().unwrap().record(history_key.clone(), Version { tx_ms, status, content_type: rparts.headers.get(header::CONTENT_TYPE).cloned(), body: rbytes.to_vec() });
+        rparts.headers.insert(HeaderName::from_static("x-nexus-history-tx"), HeaderValue::from_str(&tx_ms.to_string()).unwrap());
     }
     let r = Response::from_parts(rparts, Body::from(rbytes.clone()));
     finish(r, status.as_u16(), &rbytes)
