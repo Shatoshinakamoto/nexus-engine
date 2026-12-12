@@ -174,8 +174,17 @@ def compare(a: argparse.Namespace) -> None:
         if a.ref_png:
             from PIL import Image
             Image.fromarray(ref_px.numpy().astype(np.uint8)).save(a.ref_png)
+    # Pass bar: every tensor within --max-rel of the reference range (float32 accumulation-order noise), pixels within
+    # 2/255 with PSNR >= 60 dB (rounding of near-.5 values). Any miss (or a shape error) fails the run.
+    bad = 0
     for r in res:
+        ok = "error" not in r and (r["max_abs"] <= 2.0 and r.get("psnr_db", 99) >= 60 if r["stage"] == "pixels"
+                                   else r["rel_range"] <= a.max_rel)
+        r["pass"] = bool(ok)
+        bad += not ok
         print(json.dumps(r))
+    if bad:
+        sys.exit(1)
 
 
 def main() -> int:
@@ -197,6 +206,7 @@ def main() -> int:
     c.add_argument("--steps", type=int, default=20)
     c.add_argument("--guidance", type=float, default=5.0)
     c.add_argument("--ref-png")
+    c.add_argument("--max-rel", type=float, default=1e-3, help="pass bar for tensors (max abs diff / reference range)")
     c.add_argument("--staged", action="store_true", help="full stage: text encoders freed before the U-Net loads")
     a = p.parse_args()
     if a.cmd == "make-tiny":
