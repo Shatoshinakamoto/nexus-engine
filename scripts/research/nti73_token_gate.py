@@ -203,6 +203,9 @@ def main():
     key = os.environ.get("NEXUS_API_KEY") or None
     op = opener()
     pack_dirs = [pathlib.Path(d).resolve() for d in a.pack_dir]
+    if len(set(a.pack_dir)) != len(a.pack_dir):
+        print("each --pack-dir may be given once", file=sys.stderr)
+        return 2
     report = {"probes": len(PROBES), "models": {}}
     passed = 0
     for model in a.model:
@@ -210,7 +213,10 @@ def main():
         try:
             entry["prompt_rule"] = prompt_rule(op, base, model, key)
             entry["batch_rule"] = batch_rule(op, base, model, key)
-            entry["pack_rule"] = {d.name: pack_rule(op, base, model, key, a.nexus, d, base) for d in pack_dirs}
+            # Keyed by the path as given (relative), so two folders with the same last name stay apart.
+            entry["pack_rule"] = {
+                given: pack_rule(op, base, model, key, a.nexus, d, base) for given, d in zip(a.pack_dir, pack_dirs)
+            }
             ok = (
                 all(r["match"] for r in entry["prompt_rule"])
                 and entry["batch_rule"]["match"]
