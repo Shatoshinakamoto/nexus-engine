@@ -292,6 +292,7 @@ returns the strongest associates. Named trails are ordered, annotated paths (Mem
 | EMB-PC-8 | Runtime routes + desktop card on Windows | in Tools > Toolkits > Embodied memory, switch it on (confirmation appears), then allow writes; run the agent flow from the route test against the real runtime; check files land under the models folder with owner-only ACLs |
 | EMB-PC-9 | Pack and swarm share between the PC and a cloud/LAN node | export a pack of a real app learned in EMB-PC-1 (`pack-export --app notepad`), import it on a second machine with `--trust`, replay the skill there; then share it with `share_skills` + `share_apps` and check the second node imports it and never re-shares it |
 | EMB-PC-10 | `EMB-28` vocal gesture listener evaluation (`laugh`, `hum`, `sigh`, `whistle`, `click` rendered PCM naturalness and preference over real PC speakers) |
+| EMB-PC-11 | Vault (EMB-17) and file journal (EMB-18b) on Windows | `cargo test -p nexus-embodb --test vault --test saga_fs` on A: (vault key owner-only ACL, NTFS rename over an existing file, folder moves, `journal-bench --scratch A:\nexus-tests\embodb-journal --actions 300` must report 300 restored and tree identical); archive the run |
 
 ## 9. Part 2 brainstorm (2026-12-09): what people actually ask an AI to do, and what the databases make possible
 

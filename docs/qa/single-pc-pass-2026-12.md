@@ -391,6 +391,8 @@ Thread "Design embodied-AI database architectures"; feature page `features/embod
 | EMB-PC-7 | Owner's voice (only if the owner wants) | sign a consent with a key on the PC, record a 30 s scale, check the measured range; then revoke |
 | EMB-PC-8 | Runtime routes + desktop card on Windows | in Tools > Toolkits > Embodied memory, switch it on (confirmation appears), then allow writes; run the agent flow from `crates/nexus-runtime/tests/embodb_http.rs` against the real runtime; files land in `<models>/.nexus-embodb` with owner-only ACLs |
 | EMB-PC-9 | Pack and swarm share between the PC and a second node | `nexus-embodb pack-export --app notepad` from the EMB-PC-1 atlas, `pack-import --trust <key>` on a second machine, replay the skill there; then turn on swarm `share_skills` + `embodb.json` `share_apps` on the PC and `swarm_import` + `trusted_pack_keys` on the other node; the pack arrives, imports, and is never re-shared |
+| EMB-PC-10 | Vocal gesture listening check (EMB-28) | see plan row EMB-PC-10; needs the owner's speakers and ears |
+| EMB-PC-11 | Vault (EMB-17) and file journal (EMB-18b) on Windows | `cargo test -p nexus-embodb --test vault --test saga_fs` on A: (vault key owner-only ACL, NTFS rename over an existing file, folder moves, `journal-bench --scratch A:\nexus-tests\embodb-journal --actions 300` must report 300 restored and tree identical); archive the run |
 
 ## Not part of this pass
 
