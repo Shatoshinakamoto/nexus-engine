@@ -1,0 +1,19 @@
+    Finished `test` profile [unoptimized] target(s) in 0.39s
+     Running tests/nti10_browser_agent.rs (target/debug/deps/nti10_browser_agent-a5686777f4d54217)
+
+running 12 tests
+test cli_refuses_bad_arguments_before_starting_a_browser ... ok
+test budgets_stop_a_looping_or_broken_model ... ok
+test cli_runs_a_task_and_refuses_risky_actions_without_a_person ... ok
+test extract_reads_the_page_text_including_closed_details ... ok
+test gate_twenty_local_tasks_with_a_local_model ... ignored
+test a_page_scripts_own_post_is_blocked_until_approved ... ok
+test an_element_swapped_after_reading_is_refused ... ok
+test injected_page_text_cannot_take_the_agent_off_the_allow_list ... ok
+test indexes_the_page_and_never_reads_password_values ... ok
+test downloads_need_approval_and_are_stored_under_an_id ... ok
+test tabs_back_and_popups ... ok
+test unapproved_form_post_never_reaches_the_site ... ok
+
+test result: ok. 11 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 5.93s
+

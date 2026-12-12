@@ -52,6 +52,27 @@
   No new dependency, route or network call (NIST AC-3, SI-10).
 - **Verification:** `npm test` in `claude-ui` (479 pass, 2 skipped), `tsc --noEmit`, `vite build`.
 
+## 2026-12-12 — Browser agent: approvals, a write gate in the browser, and display-safe questions (NTI-10)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (designed against OWASP LLM01/LLM06, CWE-918, CWE-367, CWE-22, CWE-451, CWE-150, CWE-532, CWE-400)
+- **Severity:** n/a (new opt-in library and command; nothing on the default request path)
+- **Affected:** `crates/nexus-proxy/src/mcp_nx/{browser.rs,browser_agent.rs,mod.rs}`, `crates/nexus-proxy/src/bin/nexus-browse.rs`, `crates/nexus-proxy/Cargo.toml`
+- **What changed:** a model-driven browser agent on the CAP-306 broker. Risky actions (non-GET form submits, log-ins, purchases, downloads,
+  password typing) need a signed single-use card (HMAC-SHA256, 5 minutes, bound to the URL, element and detail); the default approver refuses.
+  Every agent tab and cross-site frame has a write gate in the browser (`Fetch` interception): requests other than GET/HEAD/OPTIONS fail with
+  `BlockedByClient` unless the current action was approved, which also stops a page script's own POST. Elements are re-probed just before
+  acting (refused if the tag or caption changed). Agent page code runs in an isolated world and only compile-time functions are sent. Pop-ups
+  are closed while paused; downloads are refused unless approved and a 0700 folder is set, and are named by a random id. Page text in approval
+  questions and in the prompt loses control, zero-width, bidirectional and tag characters. Typed passwords show as `***`. The model endpoint
+  must be plain HTTP on loopback (no proxy, no redirects). `nexus-browse` reads approvals from `/dev/tty` only, refuses everything without a
+  terminal, and writes its report with create-new 0600. A broker fix: auto-attach handling only touches targets paused by a tab's own
+  auto-attach, so the session's own tabs are never closed as pop-ups.
+- **Why it is secure now:** no unattended path to a state-changing request (NIST AC-3, AC-6; OWASP LLM06), the allow-list and private-address
+  refusal still decide every connection (CWE-918), and what a person approves is what runs (CWE-367, CWE-451).
+- **Verification:** `cargo test -p nexus-proxy --test nti10_browser_agent` (11 pass with real headless Chromium), `--lib browser_agent` (8),
+  `--test fourth_mode_mcp_nx_more_caps` (16, CAP-306 unchanged). Runs: see [features/browser-agent.md](features/browser-agent.md#8-test-evidence).
+  ureq 3.5.2 (already in the lock file): OSV query 2026-12-12, no advisories. Chromium's sandbox is turned off only in the root-run test
+  container (INSECURE — DEV ONLY).
 ## 2026-12-12 — Faster savepoint restore keeps the state file consistent; latent bus covered
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-367 race / torn state considered; CWE-755 failure handling)

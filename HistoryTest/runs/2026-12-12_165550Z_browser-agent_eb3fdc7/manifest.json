@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "20c28ab22a1f7bb308fb4dfb1a35a83c185c4fd2ffb26cbcd93831f3180ab8cc",
+   "size": 1946
+  },
+  "command.txt": {
+   "sha256": "2864b936434a50dcd25f6e8d4ed2f0bbf3dc005bb681bb94a1bc420a3630e67d",
+   "size": 130
+  },
+  "environment.md": {
+   "sha256": "40e58e1fb29ee72a3f49e155c7dd9f4ebc1d2955b1e004f26deb63c9807d2b88",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "de2f4a7d827def6d3503a864ddb56e45c56633c59eee4defbcbe8058c882119f",
+   "size": 1627
+  },
+  "results/summary.txt": {
+   "sha256": "0292be4c79f7bbc2aed3ed1fc43a4b168341a63ecae7cf42033b98af6132b28a",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "91548ca60f2363dbbe9b9ccc4a6fd1147147ef083ea99ccff75c64914456df83",
+  "run_id": "2026-12-12_165536Z_browser-agent_eb3fdc7"
+ },
+ "run": {
+  "area": "browser-agent",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "eb3fdc7416460e83acafc59493b68cc75993876d",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T16:55:50Z",
+  "dirty": false,
+  "duration_s": 2.6,
+  "exit_code": 101,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_165550Z_browser-agent_eb3fdc7",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 15,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI-10 browser agent (thread: Plan native tools and integrations for NEXUS)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "CAP-306 broker and other MCP-NX caps after the NTI-10 broker changes",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

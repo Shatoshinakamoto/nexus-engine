@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bc6305eca1a9ed5faddb84c1b1cd4441e027a5bacf2938ab223e1bde35b84b99",
+   "size": 2884
+  },
+  "artifacts/smoke15/gate-report.json": {
+   "sha256": "cc234088216cdb1fa515a930d7eed20abf92bb9e850af5c4571f7b8fad65ab11",
+   "size": 2224
+  },
+  "command.txt": {
+   "sha256": "ce70bcf0e5e39fde8fc1828b9c4e0871d15f72dfb67d44459f4a08d3e31a949f",
+   "size": 83
+  },
+  "environment.md": {
+   "sha256": "74111035bb14a4f8fea2823bead44a61d808e5d86e7f6f322cc5128d9c596843",
+   "size": 137
+  },
+  "results/summary.txt": {
+   "sha256": "12357d159191ef53479efb49674cbaa8eaf4aaca532f3a4c7dd6e18112437490",
+   "size": 382
+  }
+ },
+ "previous": {
+  "manifest_sha256": "328ab3edae9b6693b4c8f159dcbc7731793d3ebeca4b3fe60cf58d38b14eea7c",
+  "run_id": "2026-12-12_165550Z_browser-agent_eb3fdc7"
+ },
+ "run": {
+  "area": "browser-agent-gate",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-12T17:03:08Z",
+  "commit": "eb3fdc7416460e83acafc59493b68cc75993876d",
+  "count_unit": "",
+  "date_utc": "2026-12-12T17:03:08Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 3,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_170308Z_browser-agent-gate_eb3fdc7",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 0,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "NTI-10 browser agent (thread: Plan native tools and integrations for NEXUS)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-10 gate smoke: 3 of the 20 tasks with Qwen2.5-1.5B-Instruct Q4_K_M (not the gate model)",
+  "verdict": "partial",
+  "verdict_reason": "Smoke of the harness with a model below the gate's size; harness works end to end, the model does not solve the tasks."
+ },
+ "schema": 1
+}

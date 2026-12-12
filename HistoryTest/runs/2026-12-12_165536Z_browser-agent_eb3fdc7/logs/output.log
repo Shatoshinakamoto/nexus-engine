@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized] target(s) in 0.36s
+     Running unittests src/lib.rs (target/debug/deps/nexus_proxy-ead63e8c95f161df)
+
+running 8 tests
+test mcp_nx::browser_agent::tests::page_text_loses_control_and_invisible_characters ... ok
+test mcp_nx::browser_agent::tests::card_approver_binds_cards_to_one_action ... ok
+test mcp_nx::browser_agent::tests::parses_actions_with_prose_fences_and_aliases ... ok
+test mcp_nx::browser_agent::tests::page_state_is_recapped_and_renumbered_and_never_carries_a_password ... ok
+test mcp_nx::browser_agent::tests::planner_endpoint_is_loopback_only ... ok
+test mcp_nx::browser_agent::tests::typed_passwords_are_redacted_in_the_log ... ok
+test mcp_nx::browser_agent::tests::risk_classification ... ok
+test mcp_nx::browser_agent::tests::refuses_bad_actions_with_fixed_codes ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 131 filtered out; finished in 0.01s
+

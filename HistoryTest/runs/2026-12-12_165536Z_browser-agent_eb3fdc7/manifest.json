@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ba65cb756077150216e00197abe56cf87d06768b21ebea704186297d6c24ba26",
+   "size": 1673
+  },
+  "command.txt": {
+   "sha256": "7e7a7528a1230de27cedad1bd2853f4594271a1f827d7a756e6d544c01fc6e16",
+   "size": 114
+  },
+  "environment.md": {
+   "sha256": "ef3c46b503726a5b37df6e3fb5706729fdf127122dc2aa06e2b2e01dae397c1b",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "8376895dc9a3249859f9323c562f0c147e63765567293bdcb01e2a5fa732abed",
+   "size": 927
+  },
+  "results/summary.txt": {
+   "sha256": "fcc9414883bb8afc00e68d4e79173ae64f08e4663eff04f4d91ca9a12a177918",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e02b5e4d3b341c9d8b4a9559f4e29e5eb1148fd2bbc2288ed28b309e25b71117",
+  "run_id": "2026-12-12_165529Z_browser-agent_eb3fdc7"
+ },
+ "run": {
+  "area": "browser-agent",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "eb3fdc7416460e83acafc59493b68cc75993876d",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T16:55:36Z",
+  "dirty": false,
+  "duration_s": 0.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_165536Z_browser-agent_eb3fdc7",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI-10 browser agent (thread: Plan native tools and integrations for NEXUS)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-10 browser agent unit tests (parser, risk rules, approvals, text caps)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
