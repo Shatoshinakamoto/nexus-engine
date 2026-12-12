@@ -1,3 +1,13 @@
+## 2026-12-12 - Develop tab: editable goal, task and roadmap boards (G-17, D25/D26, PRC-H-10)
+
+- **Added** an opt-in **Edit boards** switch on Develop > Plan (off at every start, not remembered). On, each card gets
+  Up/Down reorder inside its column, a title and detail editor, and **Move to board** (Planning, Todos, Goals, Roadmap).
+  Off, the tab behaves exactly as before. `reorderValue` in `claude-ui/src/lib/develop.ts`; `DevelopQueue.tsx`; the demo
+  shell's `itemMove` now stores `order` like the real one. No new route or action: it uses `itemUpdate` and `itemMove`.
+- **Already existed:** the board store (`claude-rust/core/src/develop.rs`), `nexus-develop` and its MCP, the FocusQueue-style
+  queue (Today's focus, rest, review, blocked) with the four boards, add, state, priority, checklist, links and remove (DEV-1, DEV-4).
+- **Tests:** `claude-ui/tests/develop.test.ts` (+4); `npm test` 479 pass, 2 skipped; `tsc` and `vite build` clean.
+
 ## 2026-12-12 - P2P-AI Network: test evidence for the Split, Files and Account pages
 
 - Archived under `HistoryTest/runs/`: [runtime](../HistoryTest/runs/2026-12-12_153514Z_runtime_7833d31/RUN.md) (pass),

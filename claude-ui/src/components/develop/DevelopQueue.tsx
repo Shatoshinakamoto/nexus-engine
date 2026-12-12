@@ -5,6 +5,9 @@
  *          queue"; Review; Blocked), each item linked to the threads working on it. Below, a four-column split view
  *          (Planning | Todos | Goals | Roadmap). Items carry a checklist, dependencies and validation checks; "Done"
  *          needs every linked check to have passed with its approved command (shell rule), or "Mark done anyway".
+ * Edit boards (D25/D26, G-17, opt-in, off at every start): a switch above the boards adds per-card Rename / detail
+ *          editing, "Move to board" (Planning, Todos, Goals, Roadmap) and Up/Down reordering inside a column. Off, none
+ *          of those controls render. All three use the existing allow-listed itemUpdate / itemMove actions.
  * Inputs: board items, threads and checks. Outputs: develop actions (as the person).
  * Security: plain text rendering (CWE-79); state changes go through the shell's allow-listed actions.
  * Attribution: queue layout after FocusQueue (https://github.com/haelyra/FocusQueue); review-before-done after
@@ -13,8 +16,8 @@
 
 import { useState } from "react";
 import type { DevItem, ItemKind, ItemState } from "../../bridge/develop-types";
-import { queueSections } from "../../lib/develop";
-import { Badge, Button, Card, Input, Select } from "../ui";
+import { queueSections, reorderValue } from "../../lib/develop";
+import { Badge, Button, Card, Input, Select, TextArea } from "../ui";
 import type { DevPanelProps } from "../../views/Develop";
 
 const KINDS: { kind: ItemKind; label: string }[] = [
@@ -35,8 +38,11 @@ const STATE_TONE: Record<ItemState, "ok" | "warn" | "danger" | "neutral" | "info
   cancelled: "neutral",
 };
 
-function ItemRow({ it, props, compact }: { it: DevItem; props: DevPanelProps; compact?: boolean }) {
+function ItemRow({ it, props, compact, edit }: { it: DevItem; props: DevPanelProps; compact?: boolean; edit?: boolean }) {
   const [open, setOpen] = useState(false);
+  const [title, setTitle] = useState(it.title);
+  const [detail, setDetail] = useState(it.detail);
+  const [editError, setEditError] = useState("");
   const [line, setLine] = useState("");
   const [refused, setRefused] = useState("");
   const threads = props.board.threads.filter((t) => it.threadIds.includes(t.id));
@@ -47,6 +53,11 @@ function ItemRow({ it, props, compact }: { it: DevItem; props: DevPanelProps; co
     const r = await props.act("itemMove", { id: it.id, state, force });
     // A refused "done" offers the person's own completion signal instead of a blocking dialog.
     setRefused(!r.ok && state === "done" && !force ? (r.error ?? "") : "");
+  };
+  // Reorder keeps the state (the done / dependency gates are not re-run for a same-state move).
+  const reorder = async (dir: -1 | 1) => {
+    const order = reorderValue(props.board.items, it.id, dir);
+    if (order !== null) await props.act("itemMove", { id: it.id, state: it.state, order });
   };
   const ticked = it.checklist.filter((l) => l.done).length;
   return (
@@ -70,6 +81,12 @@ function ItemRow({ it, props, compact }: { it: DevItem; props: DevPanelProps; co
         ) : null}
         {it.author === "model" ? <Badge tone="info">Model</Badge> : null}
         <span style={{ marginLeft: "auto" }} className="row">
+          {edit ? (
+            <>
+              <Button size="sm" icon="chevronUp" label="Move up" onClick={() => void reorder(-1)} />
+              <Button size="sm" icon="chevronDown" label="Move down" onClick={() => void reorder(1)} />
+            </>
+          ) : null}
           {it.state !== "now" && it.state !== "done" ? <Button size="sm" icon="play" label="Start" onClick={() => void move("now")} /> : null}
           {it.state !== "done" ? (
             <Button size="sm" icon="check" label="Done" onClick={() => void move("done")} />
@@ -103,6 +120,33 @@ function ItemRow({ it, props, compact }: { it: DevItem; props: DevPanelProps; co
             <p className="small" style={{ whiteSpace: "pre-wrap" }}>
               {it.detail}
             </p>
+          ) : null}
+          {edit ? (
+            <form
+              className="stack"
+              aria-label={`Edit ${it.title}`}
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!title.trim()) return;
+                // The shell re-validates length and control characters (CWE-20); a refusal is shown, not hidden.
+                void props.act("itemUpdate", { id: it.id, title: title.trim(), detail }).then((r) => setEditError(r.ok ? "" : (r.error ?? "Not saved.")));
+              }}
+            >
+              <Input aria-label="Card title" value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} />
+              <TextArea aria-label="Card detail" value={detail} maxLength={16384} rows={3} onChange={(e) => setDetail(e.target.value)} />
+              <div className="row small">
+                <Select
+                  aria-label="Move to board"
+                  value={it.kind}
+                  onChange={(e) => void props.act("itemUpdate", { id: it.id, kind: e.target.value })}
+                  options={KINDS.map((k) => ({ value: k.kind, label: `Board: ${k.label}` }))}
+                />
+                <Button size="sm" type="submit" disabled={!title.trim()}>
+                  Save text
+                </Button>
+                {editError ? <span role="alert">{editError}</span> : null}
+              </div>
+            </form>
           ) : null}
           {it.checklist.map((l, i) => (
             <label key={i} className="row small">
@@ -204,12 +248,18 @@ export default function DevelopQueue(props: DevPanelProps) {
   const mine = props.board.items.filter((i) => i.projectId === props.projectId);
   const q = queueSections(mine);
   const [showDone, setShowDone] = useState(false);
+  // Opt-in: editing controls are off at every start and never remembered (no behaviour change by default).
+  const [edit, setEdit] = useState(false);
   return (
     <div className="stack">
+      <label className="row small">
+        <input type="checkbox" checked={edit} onChange={(e) => setEdit(e.target.checked)} />
+        Edit boards (rename, move between boards, reorder)
+      </label>
       <Card title="Today's focus" subtitle="In progress first, then the most important queued items (five at most).">
         <div className="stack">
           {q.focus.length ? (
-            q.focus.map((it) => <ItemRow key={it.id} it={it} props={props} compact />)
+            q.focus.map((it) => <ItemRow key={it.id} it={it} props={props} compact edit={edit} />)
           ) : (
             <p className="muted small">Nothing queued. Ask a planning thread to draft goals, or add one below.</p>
           )}
@@ -219,21 +269,21 @@ export default function DevelopQueue(props: DevPanelProps) {
         <Card flat title={`Rest of queue (${q.rest.length})`}>
           <div className="stack">
             {q.rest.map((it) => (
-              <ItemRow key={it.id} it={it} props={props} compact />
+              <ItemRow key={it.id} it={it} props={props} compact edit={edit} />
             ))}
           </div>
         </Card>
         <Card flat title={`Review (${q.review.length})`} subtitle="Claimed done without proof; confirm or reopen.">
           <div className="stack">
             {q.review.map((it) => (
-              <ItemRow key={it.id} it={it} props={props} compact />
+              <ItemRow key={it.id} it={it} props={props} compact edit={edit} />
             ))}
           </div>
         </Card>
         <Card flat title={`Blocked & triage (${q.blocked.length + q.triage.length})`}>
           <div className="stack">
             {[...q.blocked, ...q.triage].map((it) => (
-              <ItemRow key={it.id} it={it} props={props} compact />
+              <ItemRow key={it.id} it={it} props={props} compact edit={edit} />
             ))}
           </div>
         </Card>
@@ -246,7 +296,7 @@ export default function DevelopQueue(props: DevPanelProps) {
               <h3>{label}</h3>
               <QuickAdd props={props} kind={kind} />
               {list.map((it) => (
-                <ItemRow key={it.id} it={it} props={props} />
+                <ItemRow key={it.id} it={it} props={props} edit={edit} />
               ))}
             </section>
           );

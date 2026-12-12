@@ -1,3 +1,16 @@
+## 2026-12-12 - Develop board editing is opt-in and uses existing allow-listed actions
+
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-79, CWE-117
+- **Severity:** n/a (UI feature, no new route); KEV: no
+- **Affected:** `claude-ui/src/components/develop/DevelopQueue.tsx`, `claude-ui/src/lib/develop.ts`, `claude-ui/src/bridge/mockDevelop.ts`
+- **What changed:** editing, moving and reordering cards sit behind an **Edit boards** switch that is off at each start. They
+  call only `itemUpdate` and `itemMove` as the person.
+- **Why it is secure now:** the shell still validates title/detail length and control characters, clamps `order` to +-1e12 and
+  keeps the done and dependency gates; a reorder keeps the state, so no gate is skipped. Card text renders as React text only.
+  No new dependency, route or network call (NIST AC-3, SI-10).
+- **Verification:** `npm test` in `claude-ui` (479 pass, 2 skipped), `tsc --noEmit`, `vite build`.
+
 ## 2026-12-12 - P2P-AI Network Account routes: tokens stay in the runtime, home address allow-listed
 
 - **Type:** hardening
