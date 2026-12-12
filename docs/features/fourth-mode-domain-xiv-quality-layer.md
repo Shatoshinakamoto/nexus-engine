@@ -169,3 +169,9 @@ Limits: the log and pending deliveries are in memory (a restart drops undelivere
 Security: tenant namespaces separate histories (one tenant cannot read another's past answers, NIST AC-4); bounded memory (SC-5);
 point-in-time reads still pass the management guard and every other layer quality (receipts sign what is returned).
 Limits: in memory only (restart forgets history); only recorded requests can be read back.
+
+## Profile rows: live telemetry (2026-12-12)
+`x-nexus-telemetry: 1` publishes one `progress` event per call (topic `api.<segment>`, id = span id, value = latency ms, done = true). The runtime
+installs its telemetry bus (served at `/v1/nexus/telemetry/stream` and `/recent`, read by the desktop Live panel and `telemetry tail`); nexus-proxy
+installs the nexus-store bus (`/v1/nexus/db/telemetry/stream` and `/recent`). No bus installed: 501 `telemetry_not_configured`. Rows CAP-1825..1832.
+Evidence: HistoryTest/runs/2026-12-12_130410Z_fourth-mode-caps_6c3edaf.

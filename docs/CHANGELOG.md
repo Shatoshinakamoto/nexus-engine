@@ -1,3 +1,11 @@
+## 2026-12-12 - Fourth mode Domain XIV batch 12: live telemetry for the API profile rows (Domain XIV 1,216 / 2,116 verified)
+### Added
+- Quality layer opt-in `x-nexus-telemetry: 1`: each call publishes one `progress` event (topic `api.<first path segment>`, id = span id, value = latency in
+  ms, done) to the host's live bus: the runtime bus (`/v1/nexus/telemetry/stream`, `/recent`, NEXUS Desktop Live panel, `telemetry tail`) or, in
+  nexus-proxy, the nexus-store bus (`/v1/nexus/db/telemetry/stream`, `/recent`). Answers name the event (`x-nexus-telemetry-id`, `-topic`). Without an
+  installed bus the header answers 501. Events carry numbers and route names only (CWE-200). Profile rows CAP-1825..1832.
+  Run `HistoryTest/runs/2026-12-12_130410Z_fourth-mode-caps_6c3edaf`.
+
 ## 2026-12-12 - Fixed: MCP-NX WASM tools crashed in Windows debug builds
 ### Fixed
 - Every WASM tool run in `fourth_mode_mcp_nx_more_caps` / `fourth_mode_mcp_nx_deep_grid` aborted with `0xC0000005` on
