@@ -1,3 +1,16 @@
+## 2026-12-12 — Bounded store-and-forward for SSE answers; DRAM pinning and attention linearisation routes
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-400, CWE-22, CWE-59, CWE-73, CWE-129, CWE-306 addressed by design)
+- **Severity:** n/a (new opt-in behaviour, no vulnerability fixed)
+- **Affected:** `crates/nexus-runtime/src/xiv_layer.rs` (also compiled into nexus-proxy), `xiv_pin.rs`, `xiv_linearize.rs`, `server.rs`
+- **What changed:** SSE answers are buffered only when a quality needs the whole answer, with a 16 MiB and a time limit (504, nothing cached
+  on timeout). Before this, those qualities were skipped for streams, and scrub refused them with 502. `slices/pin` locks read-only maps
+  within a byte cap and keeps nothing when the OS refuses the lock. VRAM is refused under the GPU safety rule. `linearize-ssm` bounds model
+  shape, layers and calibration size, runs one job at a time, and never overwrites an existing file.
+- **Why it is secure now:** every new buffer, lock and computation has a hard bound (NIST SC-5). Paths are canonicalised inside the models
+  folder (OWASP ASVS V12.3). Both routes are management routes behind the bearer token (NIST AC-3).
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_xiv_layer` (28/28) and the evidence run `HistoryTest/runs/RUNID`.
+
 ## 2026-12-12 — Domain XIV savepoints on nexus-proxy (SQLite-NX + store images)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-312 (images kept in memory only), CWE-400 (256 MiB cap per image, fail closed), CWE-362 (connection lock held

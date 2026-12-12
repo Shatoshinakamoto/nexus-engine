@@ -1,3 +1,14 @@
+## 2026-12-12 - Domain XIV grid endpoints 3 and 39, streamed-answer qualities
+### Added
+- `POST /v1/nexus/slices/pin` (grid endpoint 3): DRAM pinning (mlock) of 4 KiB Micro-Cell clusters of a model file, with mincore residency,
+  SHA-256 of the pinned bytes, list/unpin, a byte cap (`NEXUS_PIN_MAX_BYTES`) and fail-closed refusal. `crates/nexus-runtime/src/xiv_pin.rs`.
+- `POST /v1/nexus/convert/linearize-ssm` (grid endpoint 39): distils Llama-style attention into O(1)-state linear attention (RoPE before
+  a Taylor kernel, cross-validated per-head query temperature, Mamba-2 style decay and ridge output map) and writes a safetensors delta
+  plus a held-out fidelity report. `crates/nexus-runtime/src/xiv_linearize.rs`. Page `docs/features/fourth-mode-xiv-pin-linearize.md`.
+### Changed
+- Domain XIV quality layer: SSE answers use bounded store-and-forward (`x-nexus-stream: store-and-forward`, `NEXUS_XIV_STREAM_BUFFER_MS`)
+  when idempotency, scrub, Merkle ETag, history, webhook or post-hook qualities need the whole answer (was: bypass).
+  Evidence run `HistoryTest/runs/RUNID` (+62 ids).
 ## 2026-12-12 - Domain XIV engine columns on nexus-proxy
 ### Added
 - nexus-proxy now runs the engine quality columns on its 12 grid endpoints (db, airlock, artifacts, MCP): wire (q6), attribution (q14),
