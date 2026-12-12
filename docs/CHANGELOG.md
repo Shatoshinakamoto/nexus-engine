@@ -1,3 +1,26 @@
+## 2026-12-12 - Agent roster follow-ups: `nexus --agent`, plan files, skill import, runbook teams, Agents library (NTI-57/49/26/55/56/76)
+
+- **Added** `nexus --agent SLUG [--roster FILE]` and `nexus agents [list|show]` (NTI-57,
+  `claude-rust/core/src/roster.rs`): a roster persona is put in front of the system prompt as labelled reference
+  text with an end marker; it cannot change tools, the sandbox or approvals (gate test
+  `persona_cannot_widen_tools_or_skip_approvals`).
+- **Added** `nexus --plan-files` (NTI-49, `plan_files.rs`): `.nexus-plan/{plan,progress,findings}.md` shown at the
+  top of every step, so a run keeps its plan after compaction and `--resume`. Page
+  [plan-files](features/plan-files.md).
+- **Added** `nexus-catdb skills import|pick` (NTI-26, `crates/nexus-catdb/src/skills.rs`): Agent Skills folders
+  (`SKILL.md` + resources) into catdb `skills/<collection>/<name>`, scripts listed with SHA-256 but never run.
+  Gate 213/213 from four public collections (`scripts/research/nti26_skill_import_gate.sh`). Page
+  [skill-import](features/skill-import.md).
+- **Added** `nexus team list|show|deploy` (NTI-55, `runbook.rs`): agency-agents runbooks as `nexus-team-v1`
+  templates and ordered Develop plan items with gate checklists (three tries, then the person). The vendored copy now
+  also holds `strategy/` and `examples/` text (23 files; sync allow-list widened). Page
+  [runbook-team-templates](features/runbook-team-templates.md).
+- **Added** Develop › Agents & swarm › Agents library (NTI-56): bridge method `roster.get` (87 methods), roster grouped
+  by division, persona preview, "Use in Develop plan".
+- **Added** NTI-76 held-out routing set (184 tasks written by an author who had not seen the picker) and
+  `scripts/research/nti76_llm_picker.py`. Result in [nti76-role-routing-study](research/nti76-role-routing-study.md):
+  80% gate not met, picks stay suggestions.
+
 ## 2026-12-12 - Native SDXL about 1.8x faster (PRC-20 speed follow-up)
 
 - **Added** `crates/nexus-runtime/src/sd_blocks/fast.rs`: NEXUS CPU kernels for diffusion blocks. 3x3 convolution

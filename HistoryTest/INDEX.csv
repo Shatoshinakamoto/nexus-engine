@@ -2167,3 +2167,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_212805Z_runtime-diffusion_d71c241,2026-12-12T21:28:05Z,runtime-diffusion,d71c241,,cloud container,invalid,,,,"INVALID (Harness mistake: SDXL_DIR and BASELINE_BIN were passed only as --env documentation lines, not set in the process environment, so the script stopped before timing anything. Rerun follows.): PR"
 2026-12-12_212819Z_runtime-diffusion_d71c241,2026-12-12T21:28:19Z,runtime-diffusion,d71c241,,cloud container,pass,,,,PRC-20 speed: SDXL U-Net pass + VAE decode timings before/after fast kernels
 2026-12-12_214936Z_guard-model_81e6453,2026-12-12T21:49:36Z,guard-model,81e6453,,cloud container,pass,4,0,,"NXDB-9c: native Qwen3Guard-Gen-0.6B on 4,158 public guard prompts (F1 vs technical report, token parity, CPU latency)"
+2026-12-12_215730Z_skills-import_1dd1e7a,2026-12-12T21:57:30Z,skills-import,1dd1e7a,,cloud container,pass,,,,NTI-26 skill import gate: 4 real collections at pinned commits
+2026-12-12_215757Z_roster-followups_1dd1e7a,2026-12-12T21:57:57Z,roster-followups,1dd1e7a,,cloud container,pass,10,0,0,"NTI-57/49/55/56/26 unit, gate and UI tests"
+2026-12-12_221749Z_nti76-routing_1dd1e7a,2026-12-12T22:17:49Z,nti76-routing,1dd1e7a,,cloud container,fail,0,5,,"NTI-76 role routing on the 184-task held-out set (L1-L3, Phi-4-mini M1/M2)"

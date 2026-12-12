@@ -1,0 +1,15 @@
+{
+  "collection": "obsidian",
+  "errors": [],
+  "files_seen": 7,
+  "flagged": [],
+  "imported": 7,
+  "kind": "nexus-skills-v1",
+  "resources": 5,
+  "taught": 7,
+  "teach_skipped": [],
+  "tools_requested_by": 0,
+  "unchanged": 0,
+  "upstream": "kepano/obsidian-skills.git@9c9560a",
+  "with_scripts": 0
+}
