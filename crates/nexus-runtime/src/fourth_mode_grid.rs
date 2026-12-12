@@ -87,6 +87,10 @@ pub enum GridTopic {
     Waterfall = 9,
     /// 10: AVX2 / AVX-512 VNNI / ARM NEON Register Swizzle Profiles.
     SwizzleProfiles = 10,
+    /// 11: WebGPU / Vulkan storage-buffer zero-copy page mapping (added 2026-12-12, fourth_mode_webgpu_paging.rs).
+    /// Its tile is read back through a real GPU page pool, so building it needs NEXUS_GPU_CELLS=1 and a hardware
+    /// adapter; it is not in [`GridTopic::ALL`] so CPU-only loops never touch the GPU.
+    WebGpuPaging = 11,
     /// 12: Detachable #B Standalone Sub-Model Carving Engine.
     Carving = 12,
     /// 13: Super-Weight Sparse COO High-Precision Outlier Lane.
@@ -251,6 +255,12 @@ pub fn build_topic_tile(topic: GridTopic, seed: u64) -> Result<TopicTile> {
                 out.extend(cache.get(i)?.chunks_exact(4).map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]])));
             }
             tile(out)
+        }
+        GridTopic::WebGpuPaging => {
+            // SECURITY (GPU safety GS-1): errors without creating anything unless the person opted in.
+            let bytes: Vec<u8> = w(30).iter().flat_map(|v| v.to_le_bytes()).collect();
+            let got = crate::fourth_mode_webgpu_paging::gpu_paged_bytes(&bytes)?;
+            tile(got.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect())
         }
         GridTopic::SwizzleProfiles => {
             let t = crate::fourth_mode_core::swizzle_rows(&w(21), D, D, crate::fourth_mode_core::SwizzleProfile::Avx2)?;

@@ -1373,3 +1373,46 @@ fn deep_vii_sandbox_airlock() {
 fn deep_vii_sandbox_anchor() {
     grid(4, DeepColumn::AnchorAlignment, &[8674, 8699, 8724, 8749, 8774, 8799, 8824, 8849], &|e| check_anchor_alignment(e, X, b"vacuum the shard index"));
 }
+
+// ---- Column 16 (WebGPU / Vulkan host-visible co-execution), PC-only: every test is #[ignore]d so a cloud run shows `ignored`, never `ok`.
+// Run on the owner's PC after the owner's yes (docs/security/gpu-safety-rules.md): NEXUS_GPU_CELLS=1 cargo test -p nexus-proxy --test fourth_mode_vii_deep_grid -- --ignored --test-threads=1
+// All GPU work goes through nexus_runtime::fourth_mode_gpu_coexec -> nexus_ternary_kernels::gpu_safety (bounded, one job at a time, cancellable).
+
+fn gpu_grid(topic: u8, want: &[u32; 8]) {
+    grid(topic, DeepColumn::GpuCoExec, want, &|e| nexus_runtime::fourth_mode_gpu_coexec::check_gpu_coexec(e, X));
+}
+
+#[ignore = "needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored"]
+/// CAP-7877 CAP-7902 CAP-7927 CAP-7952 CAP-7977 CAP-8002 CAP-8027 CAP-8052: SQLite-NX latent cursor (H_state_delta cursor paging over the claim ledger) copies #1..#8 x WebGPU / Vulkan host-visible buffer co-execution: the engine's input, real output and saved state are uploaded through host-visible buffers, digested by a bounded GPU kernel while a CPU thread digests the same bytes, read back, and must agree; a flipped byte must change the GPU digest (PC-only: needs NEXUS_GPU_CELLS=1 and a hardware adapter).
+#[test]
+fn deep_vii_gpu_coexec_t0() {
+    gpu_grid(0, &[7877, 7902, 7927, 7952, 7977, 8002, 8027, 8052]);
+}
+
+#[ignore = "needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored"]
+/// CAP-8077 CAP-8102 CAP-8127 CAP-8152 CAP-8177 CAP-8202 CAP-8227 CAP-8252: SQLite-NX hybrid FTS5 BM25 + vector + graph co-processor copies #1..#8 x WebGPU / Vulkan host-visible buffer co-execution: the engine's input, real output and saved state are uploaded through host-visible buffers, digested by a bounded GPU kernel while a CPU thread digests the same bytes, read back, and must agree; a flipped byte must change the GPU digest (PC-only: needs NEXUS_GPU_CELLS=1 and a hardware adapter).
+#[test]
+fn deep_vii_gpu_coexec_t1() {
+    gpu_grid(1, &[8077, 8102, 8127, 8152, 8177, 8202, 8227, 8252]);
+}
+
+#[ignore = "needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored"]
+/// CAP-8277 CAP-8302 CAP-8327 CAP-8352 CAP-8377 CAP-8402 CAP-8427 CAP-8452: SQLite-NX codebase AST / call-graph / taint twin (on-save sync + impact) copies #1..#8 x WebGPU / Vulkan host-visible buffer co-execution: the engine's input, real output and saved state are uploaded through host-visible buffers, digested by a bounded GPU kernel while a CPU thread digests the same bytes, read back, and must agree; a flipped byte must change the GPU digest (PC-only: needs NEXUS_GPU_CELLS=1 and a hardware adapter).
+#[test]
+fn deep_vii_gpu_coexec_t2() {
+    gpu_grid(2, &[8277, 8302, 8327, 8352, 8377, 8402, 8427, 8452]);
+}
+
+#[ignore = "needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored"]
+/// CAP-8477 CAP-8502 CAP-8527 CAP-8552 CAP-8577 CAP-8602 CAP-8627 CAP-8652: SQLite-NX zero-BLOB artifact_exists + 4-mode Airlock slicer copies #1..#8 x WebGPU / Vulkan host-visible buffer co-execution: the engine's input, real output and saved state are uploaded through host-visible buffers, digested by a bounded GPU kernel while a CPU thread digests the same bytes, read back, and must agree; a flipped byte must change the GPU digest (PC-only: needs NEXUS_GPU_CELLS=1 and a hardware adapter).
+#[test]
+fn deep_vii_gpu_coexec_t3() {
+    gpu_grid(3, &[8477, 8502, 8527, 8552, 8577, 8602, 8627, 8652]);
+}
+
+#[ignore = "needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored"]
+/// CAP-8677 CAP-8702 CAP-8727 CAP-8752 CAP-8777 CAP-8802 CAP-8827 CAP-8852: SQLite-NX authorizer sandbox + row HMAC seal chain copies #1..#8 x WebGPU / Vulkan host-visible buffer co-execution: the engine's input, real output and saved state are uploaded through host-visible buffers, digested by a bounded GPU kernel while a CPU thread digests the same bytes, read back, and must agree; a flipped byte must change the GPU digest (PC-only: needs NEXUS_GPU_CELLS=1 and a hardware adapter).
+#[test]
+fn deep_vii_gpu_coexec_t4() {
+    gpu_grid(4, &[8677, 8702, 8727, 8752, 8777, 8802, 8827, 8852]);
+}

@@ -1979,4 +1979,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_122645Z_fourth-mode-caps_0893dd8,2026-12-12T12:26:45Z,fourth-mode-caps,0893dd8,,cloud container,pass,101,0,0,"Fourth mode Domains I-II: PCIe valve, placement map, waterfall topic, LAN swarm"
 2026-12-12_122932Z_runtime-nfl5_94dcd67,2026-12-12T12:29:32Z,runtime-nfl5,94dcd67,,cloud container,pass,4,0,0,NFL-5 extra folders and HF hub cache listing
 2026-12-12_123252Z_swarm-fitroute_fee4345,2026-12-12T12:32:52Z,swarm-fitroute,fee4345,,cloud container,pass,8,0,0,RTM-19 manager sends fit facts behind advert_fit
+2026-12-12_123434Z_fourth-mode-gpu-col_250df00,2026-12-12T12:34:34Z,fourth-mode-gpu-col,250df00,,cloud container,pass,2,0,45,GPU column 16 module unit tests + cell tests compile and stay ignored in the cloud
+2026-12-12_123541Z_fourth-mode-caps_a0a3f10,2026-12-12T12:35:41Z,fourth-mode-caps,a0a3f10,,cloud container,pass,23,0,0,XIV quality 22 policy hooks + proxy quality 20 on every grid endpoint
 2026-12-12_123747Z_runtime-nns8_58407e1,2026-12-12T12:37:47Z,runtime-nns8,58407e1,,cloud container,pass,11,0,0,NNS-8 realtime socket mux wiring

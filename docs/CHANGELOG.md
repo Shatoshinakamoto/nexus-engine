@@ -1,3 +1,16 @@
+## 2026-12-12 - Fourth mode XIV quality 22: WebAssembly policy hooks
+- **Added** operator-installed, import-free WebAssembly pre/post policy hooks in the Domain XIV quality layer (`x-nexus-hook`,
+  `NEXUS_XIV_HOOKS`, `NEXUS_XIV_HOOKS_ALWAYS`; runtime and nexus-proxy). Proxy layer tests also cover quality 20 (Merkle ETag).
+  See [feature page](features/fourth-mode-domain-xiv-quality-layer.md#quality-22-webassembly-policy-pre-hooks-and-post-hooks-2026-12-12).
+  Run [`2026-12-12_123541Z_fourth-mode-caps_a0a3f10`](../HistoryTest/runs/2026-12-12_123541Z_fourth-mode-caps_a0a3f10/RUN.md): runtime 12/12 + proxy 11/11, +87 CAP ids, FM-V 14,862 / 16,860.
+
+## 2026-12-12 - Fourth mode GPU column (col 16) built, PC evidence pending
+### Added
+- `nexus_runtime::fourth_mode_gpu_coexec` (opt-in): host-visible upload, bounded GPU digest, CPU cross-check, `GpuIngestor`,
+  `check_gpu_coexec`; all GPU work through `gpu_safety`. 360 `#[ignore]`d cell tests for Domains III-V, VII-XI, XIII (never
+  `ok` without a real GPU). Page: [features/fourth-mode-gpu-column.md](features/fourth-mode-gpu-column.md).
+- PC checks FM-PC-GPU-1..3 in [qa/single-pc-pass-2026-12.md](qa/single-pc-pass-2026-12.md).
+
 ## 2026-12-12 - NNS-8 realtime socket wired to the ThalamusMux (opt-in)
 - **Added** `realtime_thalamus.rs`: with `NEXUS_REALTIME_THALAMUS=1` every realtime voice socket opens one mux
   session that carries its audio chunks and barge-in / cancel signals; capped at the channel limit, closed with the
@@ -38,6 +51,11 @@
   nexus-proxy): 4 KiB page Merkle root as `etag`, `if-none-match` 304, and `x-nexus-delta-base` differential answers holding only
   changed pages. Tested on every non-streaming grid endpoint by `xiv_layer_merkle_etag_every_endpoint`
   ([feature page](features/fourth-mode-domain-xiv-quality-layer.md#quality-20-merkle-etag-and-differential-page-answers-2026-12-12)). Run [`2026-12-12_122446Z_fourth-mode-caps_e3f10ef`](../HistoryTest/runs/2026-12-12_122446Z_fourth-mode-caps_e3f10ef/RUN.md): runtime 11/11 + proxy 9/9, +63 CAP ids.
+## 2026-12-12 - Fourth mode grid topic 11: WebGPU storage-buffer page mapping (GPU, opt-in)
+### Added
+- `fourth_mode_webgpu_paging.rs`: GPU page pool with host-visible uploads, a page-table gather kernel, lazy paging and
+  LRU slot reuse, for CAP-781..800. Off unless `NEXUS_GPU_CELLS=1`; follows the GPU safety rules. Its test is `#[ignore]`
+  in the cloud and the ids tick only after the PC pass (FM-PC-33).
 
 ## 2026-12-12 - ARTEX "Agent security" desktop panel (ARX-10)
 

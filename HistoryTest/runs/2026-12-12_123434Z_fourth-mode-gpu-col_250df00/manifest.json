@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0ee9edb20e705c8023d08aa2a735321b09c5116a3dfa0193abb2c6e351e669d2",
+   "size": 1538
+  },
+  "command.txt": {
+   "sha256": "918e278f7470894bfe98a18bdfec8b2b2a7ff1c8ec34f7b813e03fec532041a5",
+   "size": 297
+  },
+  "environment.md": {
+   "sha256": "e2d04a433723fc12346c4be06883c15ef345e47b344bebdf9fe9a1be6f28a78b",
+   "size": 209
+  },
+  "logs/output.log": {
+   "sha256": "bf57e48a5b94c97d572262d59c44ea94fafbf1b082fd6b97fbf2d78bd1e7b2c6",
+   "size": 7630
+  },
+  "results/summary.txt": {
+   "sha256": "8e015862e1916cb1364d8de6260a2cb2fcb542977d36d0f973824aa576ed0bbf",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d4a3c7bddb84d2fa8190eb066d9377ab3d33eea3a75f952d795f4c3b62e98f4e",
+  "run_id": "2026-12-12_121256Z_nti-link-check_ddef509"
+ },
+ "run": {
+  "area": "fourth-mode-gpu-col",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "250df00d781d980983818d267501b0fc7b69ae3b",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T12:34:34Z",
+  "dirty": false,
+  "duration_s": 1.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_123434Z_fourth-mode-gpu-col_250df00",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 45,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "GPU column 16 module unit tests + cell tests compile and stay ignored in the cloud",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

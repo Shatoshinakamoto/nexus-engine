@@ -100,3 +100,20 @@ delta against another tenant's answer (NIST AC-4). The root is an integrity hint
 a signed receipt (quality 4) when the answer must be authenticated.
 Limits: the page list is in memory only (restart forgets bases); a body over 16 MiB is refused by the layer as before.
 Evidence: HistoryTest/runs/2026-12-12_122446Z_fourth-mode-caps_e3f10ef (63 ids, runtime 11/11 + proxy 9/9).
+
+## Quality 22: WebAssembly policy pre-hooks and post-hooks (2026-12-12)
+Operators install policy hooks; callers (or the operator, for every call) select them.
+- Install: `NEXUS_XIV_HOOKS=name=/path/hook.wasm,other=/path/other.wasm` (read when the server starts; at most 16 hooks, 256 KiB each),
+  or `LayerState::add_hook(name, bytes)` in code. `NEXUS_XIV_HOOKS_ALWAYS=name,...` runs those hooks on every `/v1/nexus/*` call.
+- Select per request: `x-nexus-hook: name[,name]`. An unknown or malformed name is `400` before the handler runs.
+- ABI: the module exports `memory` and `pre(len: i32) -> i32` and/or `post(status: i32, len: i32) -> i32`. The host writes
+  `METHOD\nPATH\n<sha256(body) hex>\n<first 60 KiB of the body>` at offset 0 of `memory`. `0` allows; any other value denies.
+- Pre-hook deny: `403 hook_denied`, headers `x-nexus-hook-denied` (hook name) and `x-nexus-hook-verdict` (the value or the trap
+  reason, e.g. `hook_ran_out_of_fuel`); the handler never runs. Post-hook deny: the answer is replaced with `403 hook_denied_post`.
+- `x-nexus-hook-micros` reports time spent in hooks. Measured: median 4 us per decision (debug build, 1 KiB request).
+
+Security: a hook may not import anything, so it has no WASI or host function at all (no files, clock, network, environment);
+"WASI-style" here means the WebAssembly sandbox with zero capabilities granted (NIST CM-7, AC-6). Each call gets a fresh store
+(no state between requests), 200,000 instructions of fuel and a 1 MiB memory cap (CWE-400, CWE-835); a trap or out-of-fuel is a
+deny (fail closed). Idempotent replays are keyed by the selected hooks, so a cached unfiltered answer is never replayed to a hooked call.
+Limits: post-hooks cannot hold back SSE/octet streams (labelled `x-nexus-hook-post: skipped-streaming`); only the first 60 KiB of a body is shown.
