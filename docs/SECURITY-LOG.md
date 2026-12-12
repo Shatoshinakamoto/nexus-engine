@@ -12,7 +12,7 @@
   unchanged into the shared crate `nexus-redact`.
 - **Why it is secure now:** privacy and deny by default (NIST AC-3), no secrets at rest from imported text (CWE-532;
   measured 0 of 20 planted secrets stored; the pack rules alone would have stored 3), bounded input (CWE-400).
-- **Verification:** `HistoryTest/runs/RUN_GATE` (gate 15/15), `HistoryTest/runs/RUN_TESTS` (regression incl. the
+- **Verification:** `HistoryTest/runs/2026-12-12_224455Z_agent-transcripts_fa5f6c7` (gate 15/15), `HistoryTest/runs/2026-12-12_224511Z_agent-transcripts_fa5f6c7` (regression incl. the
   NTI-5 pack secret comparison with the moved rules).
 
 ## 2026-12-12 — Chat code blocks can run from the desktop, behind the native dialog and the sandbox (NTI-89)

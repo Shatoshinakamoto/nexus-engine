@@ -124,6 +124,6 @@ existing rusqlite, serde_json, sha2 and hex pins. CVE check: no new dependency v
   secrets in user text, assistant text, tool input and tool errors of synthetic Claude Code and Codex trees, run
   through the real CLI: **15/15** checks; 0 of 20 planted secrets in the raw database (pack redactor alone: 3 of 20
   would leak); 5 of 5 keep facts survive; lessons recalled by a new process for new errors of the same shape. Run:
-  `HistoryTest/runs/RUN_GATE`.
+  `HistoryTest/runs/2026-12-12_224455Z_agent-transcripts_fa5f6c7`.
 - Regression (nexus-catdb, nexus-redact, claude-rust-core with the moved redactor, NTI-5 pack secret comparison):
-  `HistoryTest/runs/RUN_TESTS`.
+  `HistoryTest/runs/2026-12-12_224511Z_agent-transcripts_fa5f6c7`.

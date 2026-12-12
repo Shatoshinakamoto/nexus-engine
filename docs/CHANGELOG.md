@@ -12,8 +12,8 @@
 - claude-rust `redact.rs` and `pack.rs` re-export the rules from `nexus-redact` (no behaviour change).
 - Plan rows `NTI-84` and `NTI-46` done.
 ### Tests
-- `HistoryTest/runs/RUN_GATE`: gate 15/15 (0 of 20 planted secrets stored).
-- `HistoryTest/runs/RUN_TESTS`: regression.
+- `HistoryTest/runs/2026-12-12_224455Z_agent-transcripts_fa5f6c7`: gate 15/15 (0 of 20 planted secrets stored).
+- `HistoryTest/runs/2026-12-12_224511Z_agent-transcripts_fa5f6c7`: regression 579 passed, 0 failed; NTI-5 fixture pack bytes unchanged.
 
 ## 2026-12-12 - Desktop Usage panel and chat "Run in sandbox" (NTI-88, NTI-89)
 ### Added
