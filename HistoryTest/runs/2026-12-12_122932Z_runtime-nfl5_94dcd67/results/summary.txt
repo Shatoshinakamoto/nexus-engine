@@ -1,0 +1,11 @@
+id: 2026-12-12_122932Z_runtime-nfl5_94dcd67
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 4
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 0.5
+commit: 94dcd67b30672e309bf583f53261d6fe0474648a
+machine: cloud

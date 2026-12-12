@@ -6,6 +6,180 @@
 - **What changed:** the model client accepts only plain-HTTP loopback endpoints (no proxy, no redirects, bounded time and 256 KiB answers); a model answer is stored only if every technical token (versions, flags, paths, commands, URLs) appears in the lesson, has no control characters, and is scrubbed and capped; the extractive summary is never replaced; feature is CLI-only.
 - **Why it is secure now:** NIST SC-7 / CWE-918 (no outbound or internal-service calls), OWASP LLM09 (no invented commands stored), AU-9 (no secrets stored via a model answer).
 - **Verification:** `cargo test -p nexus-catdb --test model_summary` 4/4 + unit tests 2/2 (invented curl command, token-like string, control characters, non-loopback and path/userinfo URLs all refused); live run HistoryTest/runs/2026-12-12_124558Z_catdb_5c7a5f0 (4 real ungrounded answers and 1 copy refused).
+## 2026-12-12 — XIV quality 21 webhooks: operator sinks only, signed, no redirects
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-918 (SSRF), CWE-400, CWE-532, CWE-345
+- **Severity:** n/a (new opt-in feature)
+- **Affected:** crates/nexus-runtime/src/xiv_layer.rs (also nexus-proxy), server.rs route `/v1/nexus/layer/events` (management prefix)
+- **What changed:** callers pick a registered sink by name; URLs are operator-set http(s) without credentials; reqwest client with
+  redirects off and a 3 s timeout; events carry hashes, not bodies; Ed25519 signature over the exact body.
+- **Why it is secure now:** SSRF closed by design (no caller URL), bounded resources (NIST SC-5), non-repudiation (AU-10).
+- **Verification:** runtime `fourth_mode_xiv_layer` 14/14, proxy `fourth_mode_xiv_proxy_layer` 13/13; HistoryTest run `2026-12-12_124931Z_fourth-mode-caps_0193bcb`.
+
+## 2026-12-12 — Domain XII GPU texture-to-tensor is opt-in and bounded (CAP-470)
+- **Type:** hardening (new opt-in GPU code; nothing runs on a GPU without NEXUS_GPU_CELLS=1)
+- **CVE / CWE / advisory:** none. CWE-400, CWE-835 (bounded submission + wait), CWE-20/CWE-131/CWE-190 (job allow-list, exact frame length, checked math), CWE-345 (bit-exact CPU proof), CWE-200 (no adapter name in records)
+- **Severity:** n/a (preventive).
+- **Affected:** `crates/nexus-runtime/src/fourth_mode_gpu_texture.rs` (new), `fourth_mode_world_swe_profiles.rs`, `fourth_mode_world_swe_deep.rs`, `lib.rs`, tests `fourth_mode_xii_xiii_profiles.rs`, `fourth_mode_xii_xiii_deep.rs`.
+- **What changed:** the GPU job uses `nexus_ternary_kernels::gpu_safety` (Vulkan/DX12/Metal only, hardware adapters, process-wide lock, `check_submission` cap, `wait_for_map` 1.5 s with device drop on timeout). Every job field is allow-listed, and `cancel()` refuses before upload and before submit. A GPU result that is not bit-identical to the CPU reference fails closed.
+- **Why it is secure now:** the owner GPU rule (2026-12-01) and docs/security/gpu-safety-rules.md GS-1..GS-6; NIST SI-7, SC-5, CM-7.
+- **Verification:** cloud run [`HistoryTest/runs/2026-12-12_123841Z_fourth-mode-caps_6ef8e56`](../HistoryTest/runs/2026-12-12_123841Z_fourth-mode-caps_6ef8e56/RUN.md): 89 passed, 0 failed, 18 GPU tests ignored. The GPU path still has to run on the owner's PC (FM-PC-XII-6).
+## 2026-12-12 — LiveCodeBench grader runs untrusted model code in a sandbox (LCB-1)
+- **Type:** hardening (new test tooling; development only, not shipped)
+- **CVE / CWE / advisory:** none. CWE-94 / CWE-78 (model-written code is untrusted), CWE-502 (private tests are a
+  pickle), CWE-400 (resource exhaustion), CWE-345 (result forging), CWE-522 (API key handling)
+- **Severity:** n/a (preventive)
+- **Affected:** `scripts/lcb/nexus_lcb.py`, `scripts/lcb/lcb_child.py` (new)
+- **What changed:** generated programs never run inside the harness process. Each test case starts a fresh
+  `python -I` child, under `unshare -rn` where available (no network), in a temporary working directory, with an
+  environment of only `PATH` and `PYTHONHASHSEED`, and with rlimits (CPU seconds, 4 GiB address space, 16 MiB file
+  size, 64 open files, 64 processes), a wall-clock timeout and an 8 MiB output cap. The child is given only the
+  inputs; the grader compares outputs itself, so a solution cannot print a fake "passed". Private tests (base64 +
+  zlib + pickle) are decoded with a size-bounded zlib read, a pickletools opcode allow-list (strings and framing
+  only) and an unpickler that refuses every global, so a hostile dataset file cannot run code. `fn_name` must be a
+  Python identifier. API keys are read only from an environment variable named by `--api-key-env`, never from
+  flags or files, and never logged. Dataset downloads are limited to allow-listed file names, a 2 GiB cap and a
+  recorded SHA-256.
+- **Why it is secure now:** least privilege and isolation for untrusted code (NIST SC-39, AC-6), input validation
+  (CWE-20), safe deserialisation (CWE-502). Without `unshare` the network is not isolated: the harness says so
+  (`SECURITY-WARNING` in code and docs) and is meant for trusted machines only.
+- **Verification:** `python3 -I -m unittest scripts/lcb/test_nexus_lcb.py` 16/16 (hostile pickle refused, forged
+  result marker cannot pass, timeout, network blocked, bad `fn_name` refused); real problem abc387_b: correct solution passes, `print(2025)` fails;
+  smoke run `HistoryTest/runs/2026-12-12_124334Z_lcb_3589a9e`; gitleaks 8.28.0 over the scripts and the run: no leaks.
+
+## 2026-12-12 — TwIL-8B licence: weights never committed (accepted risk, TWL)
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** none
+- **Severity:** n/a
+- **Affected:** TwIL-8B tests and evidence runs
+- **What changed:** TwIL-8B is under the webAI Non-Commercial License 1.0 (research and education only). Its GGUF
+  and the `.dbrt` made from it stay on the test machine; runs record only names, sizes and SHA-256 digests.
+- **Why it is secure now:** licence compliance (NIST SA-4 acquisition terms; SSDF PO.1). LIC routing keeps
+  non-commercial models out of shared pools.
+- **Verification:** `git ls-files | grep -i twil` lists only the test file and evidence runs, no weights.
+## 2026-12-12 — Zero-knowledge verifier receipts for public-mesh rows (CAP-225)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-345, CWE-20, CWE-400)
+- **Severity:** not scored; opt-in feature `zk` of `nexus-mesh`
+- **Affected:** `crates/nexus-mesh/src/zkreceipt.rs` (new), `crates/nexus-mesh/Cargo.toml` (optional dependency
+  `nexus-zk-audit`)
+- **What changed:** a public-mesh submitter can attach a Groth16 (BLS12-381) proof that a verifier artifact's literal
+  must-not checks passed on the exact row bytes with a given SHA-256, so a peer holding only the digest can refuse an
+  unverified row before downloading it. Receipts are Ed25519-signed under a `zk|` body prefix (no replay as a
+  re-execution receipt); proofs are checked only against the verifying peer's own setup; rows over 256 bytes or with
+  NUL are refused; unsupported artifacts stay on the re-execution branch.
+- **Why it is secure now:** NIST SI-7 / SC-13 with vetted zkcrypto libraries (no home-made cryptography); soundness
+  does not depend on parameters from the submitter.
+- **Verification:** `cargo test --release -p nexus-mesh --features zk --test fourth_mode_mesh_zk` (1/1; lying proof,
+  foreign setup, other row, swapped key and artifact all refused); run folder in the CHANGELOG entry.
+## 2026-12-12 — XIV quality 10: answers can be scrubbed of secrets and PII before egress
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-200, CWE-312, CWE-359, CWE-532, CWE-636
+- **Severity:** n/a (new opt-in control)
+- **Affected:** crates/nexus-runtime/src/xiv_layer.rs (also nexus-proxy); reuses nexus-mesh scrubber (regex, linear time, CWE-1333)
+- **What changed:** opt-in or operator-always answer scrubbing; reports counts only; refuses non-text, residue and streamed answers when
+  requested; idempotency cache keys include the flag so an unscrubbed cached answer is never replayed to a scrubbing caller.
+- **Why it is secure now:** information flow enforcement at egress (NIST AC-4, SC-7(10)); fail closed.
+- **Verification:** runtime `fourth_mode_xiv_layer` 13/13, proxy `fourth_mode_xiv_proxy_layer` 12/12; HistoryTest run `2026-12-12_124318Z_fourth-mode-caps_e5daa7c`.
+
+## 2026-12-12 — XIV quality 22 policy hooks run with zero capabilities
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-94 (untrusted code confinement), CWE-400, CWE-835, CWE-20
+- **Severity:** n/a (new opt-in extension point; hooks are installed by the operator only, never by a request)
+- **Affected:** crates/nexus-runtime/src/xiv_layer.rs (also nexus-proxy); wasmi =2.0.5 (already pinned, OSV clean 2026-12-08)
+- **What changed:** hooks must have no imports, get a fresh store per call, 200k fuel and a 1 MiB memory cap; traps and fuel exhaustion
+  deny; unknown hook names are refused; idempotency cache keys include the selected hooks.
+- **Why it is secure now:** least functionality (NIST CM-7), least privilege (AC-6), fail closed (SI-17 style), bounded resources (SC-5).
+- **Verification:** runtime `fourth_mode_xiv_layer` 12/12 and proxy `fourth_mode_xiv_proxy_layer` 11/11; HistoryTest run `2026-12-12_123541Z_fourth-mode-caps_a0a3f10`.
+
+## 2026-12-12 — GPU co-execution column guarded by consent, gpu_safety and ignored-by-default tests
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-400, CWE-835, CWE-693)
+- **Severity:** not scored; opt-in test/diagnostic code
+- **Affected:** `crates/nexus-runtime/src/fourth_mode_gpu_coexec.rs`, `tests/fourth_mode_gpu_cells.rs`
+- **What changed:** new GPU path requires `NEXUS_GPU_CELLS=1`, uses only `gpu_safety` (primary backends, one-job lock, size caps,
+  1.5 s bounded waits, hardware adapters), 4 MiB buffer cap, cancel flag, device dropped on error. Cell tests are `#[ignore]`d.
+- **Why it is secure now:** owner rule 2026-12-01 (display never starved; TDR-bounded); NIST SC-5 (resource limits), SI-10; a
+  mismatch fails closed. Ignored tests cannot produce a false pass in the cloud (NIST SA-11).
+- **Verification:** cloud compile + unit tests only; PC run pending (FM-PC-GPU-1..3).
+## 2026-12-12 — Direct loader reads extra folders and the HF cache (NFL-5)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-22, CWE-59 controls)
+- **Severity:** not applicable (new opt-in feature)
+- **Affected:** `crates/nexus-runtime/src/direct_load.rs`
+- **What changed:** two new opt-in roots. Each root has its own containment check: an entry is listed and loadable
+  only when it resolves inside its root, so a hub snapshot symlink pointing outside the cache is ignored. Extra
+  entries carry a `dir--` / `hf--` prefix so they cannot replace a models-folder model by name. At most 8 extra roots
+  and 8 snapshots per repo are scanned (CWE-400).
+- **Why it is secure now:** deny-by-default (both off), path containment (NIST AC-3, OWASP ASVS V12.3).
+- **Verification:** `hf_cache_lists_snapshots_and_refuses_links_out_of_the_cache`, `extra_folder_models_carry_a_prefix`
+  in [`2026-12-12_122932Z_runtime-nfl5_94dcd67`](../HistoryTest/runs/2026-12-12_122932Z_runtime-nfl5_94dcd67/RUN.md).
+
+## 2026-12-12 — GPU telemetry without GPU work; paging guard reads reclaimable RAM
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-78, CWE-88, CWE-426, CWE-400, CWE-200, CWE-20
+- **Severity:** n/a (new opt-in readings, guard correction)
+- **Affected:** `crates/nexus-ollama/src/gpu_telemetry.rs` (new), `resource_monitor.rs`, `paging_guard.rs`,
+  `big_model.rs` (`MemSample.commit_used`), `main.rs`
+- **What changed:**
+  - GPU readings are off unless `--resource-gpu` is given. They read only driver counters: no device, context or
+    submission is made (GPU safety rules, docs/security/gpu-safety-rules.md).
+  - Tools run by fixed absolute path (never PATH) with fixed arguments and no shell. Each has a 5 s deadline and is
+    killed after it, and output is capped at 64 KiB.
+  - Values are range-checked. Host names in tool output are dropped.
+  - Readings happen on one helper thread that stops when its guard is dropped.
+  - The paging guard now also uses the machine's commit charge. Clean mapped-file pages count as reclaimable; the
+    commit-limit check is unchanged.
+- **Why it is secure now:**
+  - No command injection or search-path hijack (CWE-78, CWE-426; STIG APSC-DV-002510).
+  - Bounded resources (CWE-400, NIST SC-5).
+  - No information leak (CWE-200).
+  - The display GPU is never given work, so the readings cannot stall the screen.
+- **Verification:** `HistoryTest/runs/2026-12-12_122644Z_drive-safeguards_b5926e8`. Windows type-check of
+  `gpu_telemetry.rs` for `x86_64-pc-windows-gnu`. Real readings wait for PC-DRV-14 and PC-DRV-5.
+## 2026-12-12 — XIV quality 20 Merkle ETag / page deltas: bounded, tenant-keyed
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-20, CWE-327 class (hash domain separation)
+- **Severity:** n/a (new opt-in feature, default off per request)
+- **Affected:** crates/nexus-runtime/src/xiv_layer.rs (also compiled into nexus-proxy)
+- **What changed:** `x-nexus-delta` answers carry a Merkle root of 4 KiB page hashes; remembered page lists are capped at 256 keys x 8
+  roots and keyed by HMAC tenant namespace + method + path + request hash; delta headers are validated (exact `1`, 64 lower-case hex)
+  and refused with 400 before the handler runs; leaves and inner nodes use distinct prefix bytes.
+- **Why it is secure now:** bounded memory (NIST SC-5), input validation (SI-10), tenant isolation of cached state (AC-4).
+  The ETag root is not an authenticity proof; signed receipts (quality 4) remain the authenticity control.
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_xiv_layer` 11/11 + nexus-proxy fourth_mode_xiv_proxy_layer 9/9, HistoryTest run `2026-12-12_122446Z_fourth-mode-caps_e3f10ef`.
+## 2026-12-12 — GPU page pool for fourth mode topic 11 follows the GPU safety rules
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-400, CWE-835, CWE-129, CWE-787)
+- **Severity:** not scored; opt-in, off by default
+- **Affected:** `crates/nexus-runtime/src/fourth_mode_webgpu_paging.rs`
+- **What changed:** this is new GPU code, and it is off unless the person sets `NEXUS_GPU_CELLS=1`.
+  - It uses only hardware adapters, taken from `gpu_safety`, with a minimal device and no features.
+  - It holds the one-job lock, caps each submission at 1 Mi words, and waits for readback at most 1.5 s.
+  - It has a cancel flag. Fixed 4 KiB page writes can never spill into a neighbouring slot.
+  - Every page-table entry is checked on the CPU before it reaches the kernel.
+- **Why it is secure now:** NIST SC-5, CM-7 and AC-3 (consent), per docs/security/gpu-safety-rules.md.
+- **Verification:** cloud tests passed: `webgpu_page_table_logic_and_opt_in` passes and the GPU test is ignored. The GPU
+  run is PC check FM-PC-33 and must pass before the ids tick.
+
+## 2026-12-12 — ARTEX desktop panel is a thin, gated surface (ARX-10)
+- **Type:** hardening (new opt-in UI; off by default — no live surface unless NEXUS_ARTEX=1 on the proxy)
+- **CVE / CWE / advisory:** none. CWE-862 (sensitive create needs a native approval dialog), CWE-522/CWE-200 (`/status` returns no token; the renderer never holds it), CWE-22/CWE-918 (action→fixed path; no window input in the path), CWE-915 (only name/goal/scope_targets forwarded).
+- **Severity:** n/a (preventive).
+- **Affected:** `claude-ui/src/views/Artex.tsx` (new), `claude-ui/src/bridge/{types,mock}.ts`, `claude-ui/src/shared/endpoints.ts`, `claude-ui/src/layout/nav.ts`, `claude-ui/src/App.tsx`, `claude-rust/core/src/{methods,endpoints}.rs`, `claude-rust/parity/{generate-fixtures.ts,fixtures.json}`.
+- **What changed:** a desktop tab that drives the existing `/v1/nexus/artex/*` routes. `artexCreateEngagement` is added to `SENSITIVE_PROXY_ACTIONS` (native approval dialog before the outbound call); the view also refuses to send until the operator ticks an explicit authorization confirmation (defence in depth over the proxy's `NEXUS_ARTEX_AUTHORIZED` gate and ARTEX's own scope/approval gates).
+- **Why it is secure now:** deny-by-default (NIST AC-3); the allow-list is enforced in both shells and checked by the parity test; the panel holds no policy and no secret; the browser preview shows honest demo data (mock-audit rule). The ARTEX AGPL boundary is unchanged — this adds no ARTEX code, only a UI over NEXUS's own clean-room adapter.
+- **Verification:** `claude-ui` `tsc --noEmit` clean; `tests/endpoints.test.ts` ARTEX routes pass (one unrelated pre-existing `firingCapture` failure remains, tracked separately); `cargo test -p claude-rust-core` 363 pass incl. parity 13/13; HistoryTest run `2026-12-12_121907Z_desktop-artex_77f42fc`.
+
+## 2026-12-12 — LAN ledger frames and PCIe probe input hardened (fourth mode CAP-057, CAP-022)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-20, CWE-345, CWE-770)
+- **Severity:** not scored; opt-in library code, loopback tested
+- **Affected:** `crates/nexus-runtime/src/fourth_mode_pcie.rs`
+- **What changed:** peer ledger frames are length-capped (64 MiB), SHA-256 checked before parsing and every row key is
+  re-derived; a broken PCIe counter reading fails closed to the host route; sysfs link text is allow-listed.
+- **Why it is secure now:** NIST SI-10 / SI-7 / SC-5. Hostile frames (flipped byte, lying length, forged row) are refused in tests.
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_pcie_caps` 4/4; archived run in the checklist.
 
 ## 2026-12-12 — Embodied database files owner-only on Windows (EMB-PC-11 finding)
 - **Type:** hardening

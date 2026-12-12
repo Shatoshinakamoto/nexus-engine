@@ -68,7 +68,8 @@ Components (one module each):
 | `preview` | publish preview (every claim/row/tag/cell + digest) and Ed25519 approval from allow-listed approvers; CLI `preview-skill` / `approve-skill`, runtime `POST /v1/nexus/skills/preview` + `/approve`, desktop Runtime > Publish preview | 215 |
 | `oci` | OCI image layout v1.1 export/import, IPFS CIDv1 raw blocks | 216 |
 | `schema` | canonical-JSON `.nxdataset` envelopes with schema fingerprints, unknown-field preservation, v1↔v2 | 223 |
-| `reexec` | re-execution receipts for `artifact://` checks (regex / text cases) | (225, no ZK/enclave) |
+| `reexec` | re-execution receipts for `artifact://` checks (regex / text cases) | 225 |
+| `zkreceipt` (feature `zk`) | Groth16 (BLS12-381, via `nexus-zk-audit`) proof that an artifact's must-not checks passed on the row bytes with a given SHA-256; a peer holding only the digest verifies in ms against its own setup | 225 |
 | `twin` | per-file content-addressed project twin + prefill anchor, signed, pulled by commit | 226 |
 | `advisory` | OSV advisories through the Data Airlock (archived, controls stripped) + quarantine → claims; offline `affected` | 227 |
 | `anchor` | ridge (Cholesky) maps to the 512-d universal anchor space for cross-width skill transfer | 229 |
@@ -118,9 +119,16 @@ refused, floats travel as bit patterns so a state round-trips exactly):
 
 `crates/nexus-runtime/tests/fourth_mode_mesh_deep.rs` runs every built harness column on all 8 copies of each engine
 (see [fourth-mode-deep-grid-harness.md](fourth-mode-deep-grid-harness.md)): 22 columns per engine (24 for DiLoCo), 896 ids, including column 24
-telemetry, which the mesh thread added to the shared harness on 2026-12-08. The ternary LUT (1) and SSM coupling
-(3) columns apply only to the DiLoCo engine, the only one with weights and a recurrent accumulator, so those 64 ids
-stay open for the other four engines. Columns 2 (io_uring prefetch), 12 (Airlock interception) and 13 (512-D anchor)
+telemetry, which the mesh thread added to the shared harness on 2026-12-08. The ternary LUT column (1) acts on the
+DiLoCo worker weights and, since 2026-12-12, on the **byte novelty meter** of the other four engines: a small linear
+next-byte predictor over an exponentially decayed feature context (a one-layer state-space model), pre-trained at
+construction on a fixed public calibration corpus and then trained online on every successful run's input. It never
+changes a run output. `DeepMesh::surprise(probe)` reports how unexpected a probe is to the node, and quality is the
+peer verdict times `exp(-max(0, r - 1))`, r = surprise / surprise of a zero-weight meter, so a healthy meter costs
+nothing and a corrupted one lowers quality (canary and quarantine columns). The meter is advisory: no mesh decision
+reads it yet. The SSM coupling column (3) stays DiLoCo-only: the other four engines frame (Noise), version (sync,
+bundle) or package (skill) their output per call, so a chunked run cannot equal one pass; those 32 ids stay open on
+purpose. Columns 2 (io_uring prefetch), 12 (Airlock interception) and 13 (512-D anchor)
 use the generic checks in `nexus_runtime::fourth_mode_world_swe_deep` (shared with Domains XII-XIII, added
 2026-12-08). For column 12 the sync and bundle engines (JSON output) use the shared check: a small output passes
 through and a >250-token output is intercepted and archived byte-exact. The Noise, skill and DiLoCo engines emit
@@ -203,6 +211,7 @@ curl -H "Authorization: Bearer $TOKEN" -d '{"capsule_b64":"...","bench":{"heldou
 | blahaj | =0.7.0 | Shamir secret sharing (CAP-219) | OSV 2026-12-08: none (fork of `sharks` that fixes GHSA-jp37-5qhw-mffw) |
 | windows-sys | =0.61.2, optional (`tpm`, Windows only) | NCrypt TPM calls | already in Cargo.lock; OSV 2026-12-08: none |
 | nexus-airlock, nexus-store | workspace crates | advisory feed quarantine archive | in-tree |
+| nexus-zk-audit | workspace crate, optional (`zk`) | Groth16 proofs for CAP-225 ZK receipts (bellman =0.15.0, groth16 =0.2.2, bls12_381 =0.9.2, already in Cargo.lock) | OSV/RustSec 2026-12-08 (see zk-audit-disclosure.md); no new lock entries 2026-12-12 |
 | regex, serde, serde_json, sha2, hex, clap | workspace pins | scrubber, encoding, CLI | workspace audits |
 
 `snow` and `blahaj` are new to `Cargo.lock` (2026-12-08); everything else was already there.
@@ -228,8 +237,13 @@ curl -H "Authorization: Bearer $TOKEN" -d '{"capsule_b64":"...","bench":{"heldou
   limits for DP; treat ε as a policy bound, not a formal proof.
 - **Memorisation audit (CAP-214):** text-level extraction probe and canaries on capsule contents, not
   model-perplexity probing of trained weights.
-- **CAP-225:** re-execution receipts exist; zero-knowledge proofs and enclave attestation are not
-  built (`attestation_not_supported`), so CAP-225 stays open.
+- **CAP-225 (closed 2026-12-12):** two branches. Re-execution receipts (`reexec`, < 100 ms) and, with feature `zk`,
+  zero-knowledge receipts (`zkreceipt`). The ZK circuit proves only literal must-not checks over the row NUL-padded
+  to 256 bytes (rows that are longer or contain NUL are refused, never truncated); regex cases and must-contain checks
+  stay on the re-execution branch (`zk_artifact_unsupported`). The verifier peer runs the Groth16 setup (~25 s in a
+  release build) and keeps it; proofs are checked only against that setup, so a peer that did its own setup refuses
+  proofs made with someone else's parameters. Proving takes ~2 s, verifying ~3 ms (cloud, release, 2026-12-12). The
+  hardware-enclave alternative is still not built (`attestation_not_supported`).
 - **CAP-215 (built 2026-12-08):** the desktop Publish preview tab and `approve-skill` sign with a key that is on
   this computer (the node's mesh key, or the `--key` file). The publish gate only accepts approvers on its
   allow-list, so add the approver key there deliberately. The desktop window check is PC check FM-PC-11b.
@@ -267,6 +281,7 @@ curl -H "Authorization: Bearer $TOKEN" -d '{"capsule_b64":"...","bench":{"heldou
 - `crates/nexus-mesh/tests/fourth_mode_cap_contracts.rs` (26 tests) and
   `crates/nexus-runtime/tests/fourth_mode_cap_contracts.rs::cap537_538_mesh_and_skills_api_over_http`.
 - `crates/nexus-runtime/tests/fourth_mode_mesh_profiles.rs` (profile rows) and `fourth_mode_mesh_deep.rs` (deep
-  grid, 97 tests), unit tests in `crates/nexus-mesh/src/deep.rs`.
+  grid, 117 tests), unit tests in `crates/nexus-mesh/src/deep.rs`.
+- `crates/nexus-mesh/tests/fourth_mode_mesh_zk.rs` (CAP-225, both branches; `--release --features zk`).
 - HistoryTest runs: see the knowledge mesh entries in [CHANGELOG.md](../CHANGELOG.md) and the run list in
   [fourth-mode-verification.md](fourth-mode-verification.md).

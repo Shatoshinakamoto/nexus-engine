@@ -77,7 +77,14 @@ pub enum ProfileTopic {
     XiiOcrFirewall,
     /// XIII topic 7: 600-slice repository posture seal (fourth_mode_swe_advisors).
     XiiiPostureSeal,
+    /// XII topic 7: GPU texture-to-tensor + SEG 6 patch projection (fourth_mode_gpu_texture). Opt-in GPU
+    /// work (`NEXUS_GPU_CELLS=1`), so it is NOT in [`ALL_TOPICS`]; see [`GPU_TOPICS`].
+    XiiGpuTexture,
 }
+
+/// Topics whose runs need a GPU (owner's yes, PC run). Kept apart so cloud loops over [`ALL_TOPICS`]
+/// never touch a GPU. Frame kind codes continue after [`ALL_TOPICS`].
+pub const GPU_TOPICS: [ProfileTopic; 1] = [ProfileTopic::XiiGpuTexture];
 
 /// Every built topic, in frame-kind order.
 pub const ALL_TOPICS: [ProfileTopic; 15] = [
@@ -101,7 +108,7 @@ pub const ALL_TOPICS: [ProfileTopic; 15] = [
 impl ProfileTopic {
     /// Frame kind code (1-based position in [`ALL_TOPICS`]).
     pub fn code(self) -> u16 {
-        ALL_TOPICS.iter().position(|t| *t == self).map(|p| p as u16 + 1).unwrap_or(0)
+        ALL_TOPICS.iter().chain(GPU_TOPICS.iter()).position(|t| *t == self).map(|p| p as u16 + 1).unwrap_or(0)
     }
     /// Encyclopedia topic index inside its domain's 8-topic cycle.
     pub fn encyclopedia_topic(self) -> (u8, u8) {
@@ -121,6 +128,7 @@ impl ProfileTopic {
             Self::XiiAirlockMagic => (12, 0),
             Self::XiiOcrFirewall => (12, 5),
             Self::XiiiPostureSeal => (13, 7),
+            Self::XiiGpuTexture => (12, 7),
         }
     }
     /// Telemetry topic name on the shared bus (`telemetry_bus`), e.g. `world_swe.xii_0`.
@@ -185,6 +193,7 @@ pub fn fixture(topic: ProfileTopic, seed: u64) -> Value {
                 {"id": "search", "role": "textbox", "name": "Search", "bounds_px": {"x": 20, "y": 20 + s, "w": 300, "h": 32}, "source": "Dom"}
             ]
         }),
+        ProfileTopic::XiiGpuTexture => crate::fourth_mode_gpu_texture::fixture_job(seed),
         ProfileTopic::XiiPtyBinary => json!({
             "cols": 40, "rows": 6,
             "ansi": format!("\u{1b}[31mFAIL\u{1b}[0m test_{seed}\r\nok 1\r\n\u{1b}[2;5Hxx"),
@@ -419,6 +428,7 @@ fn run_topic_raw(topic: ProfileTopic, input: &Value) -> Result<Value> {
             let g = ground_ui_nodes(&nodes, get(input, "w")?, get(input, "h")?, get(input, "min_iou")?)?;
             serde_json::to_value(g)?
         }
+        ProfileTopic::XiiGpuTexture => crate::fourth_mode_gpu_texture::ingest(input)?,
         ProfileTopic::XiiPtyBinary => {
             let (cols, rows): (usize, usize) = (get(input, "cols")?, get(input, "rows")?);
             if cols == 0 || rows == 0 || cols > 512 || rows > 256 {
@@ -669,6 +679,8 @@ fn topic_invariant(r: &TopicRecord) -> Result<()> {
                 return fail("quarantine decision or envelopes inconsistent");
             }
         }
+        // Independent CPU re-derivation of the GPU summary (bit-exact by construction).
+        ProfileTopic::XiiGpuTexture => crate::fourth_mode_gpu_texture::verify_summary(&r.input, o)?,
         ProfileTopic::XiiPtyBinary => {
             if let Some(d) = o.get("dwarf") {
                 let line: Option<u64> = get(d, "line")?;
@@ -745,7 +757,7 @@ pub fn view_record_frame(buf: &[u8]) -> Result<WsFrameView<'_>> {
         return Err(bad("bad frame magic or version"));
     }
     let kind = u16::from_le_bytes([buf[6], buf[7]]);
-    if kind == 0 || kind as usize > ALL_TOPICS.len() {
+    if kind == 0 || kind as usize > ALL_TOPICS.len() + GPU_TOPICS.len() {
         return Err(bad("unknown frame kind"));
     }
     let len = u32::from_le_bytes([buf[8], buf[9], buf[10], buf[11]]) as usize;

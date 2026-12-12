@@ -300,6 +300,16 @@ fn proxy(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
             picked.insert("stream".into(), Value::Bool(false));
             EndpointCall::post("/r9/v1/chat/completions", Value::Object(picked))
         }
+        // ARTEX agent-security panel (ARX-10): fixed paths under /v1/nexus/artex (live only when NEXUS_ARTEX=1 on
+        // the proxy, else 404 artex_off). SECURITY: only the three documented keys are forwarded on create (CWE-915);
+        // the proxy owns the loopback management gate, authorization and never returns the ARTEX token.
+        "artexStatus" => EndpointCall::get("/v1/nexus/artex/status"),
+        "artexHealth" => EndpointCall::post("/v1/nexus/artex/health", Value::Object(Map::new())),
+        "artexCreateEngagement" => EndpointCall::post(
+            "/v1/nexus/artex/engagements",
+            Value::Object(pick_keys(&o, &["name", "goal", "scope_targets"])),
+        ),
+        "artexFindings" => EndpointCall::get("/v1/nexus/artex/findings"),
         _ => return Err(not_allowed(action)),
     })
 }

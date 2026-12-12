@@ -1,0 +1,74 @@
+    Finished `test` profile [unoptimized] target(s) in 0.30s
+     Running unittests src/lib.rs (target/debug/deps/nexus_runtime-667bdbb42dfade5d)
+
+running 2 tests
+test fourth_mode_gpu_coexec::tests::gpu_work_is_refused_without_consent_or_over_the_cap ... ok
+test fourth_mode_gpu_coexec::tests::cpu_reference_is_sensitive_and_deterministic ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 1209 filtered out; finished in 0.00s
+
+    Finished `test` profile [unoptimized] target(s) in 0.48s
+     Running tests/fourth_mode_gpu_cells.rs (target/debug/deps/fourth_mode_gpu_cells-2cd3b2048dd390fa)
+
+running 35 tests
+test gpu_cell_d10_t0_uncertainty ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d10_t1_ec05ledger ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d10_t2_echofirewall ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d10_t3_bisectunlearn ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d10_t4_sloptrojan ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d11_t0_gitcycle ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d11_t1_latentbus ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d11_t2_selfdraft ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d11_t3_dream ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d11_t4_packer ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d13_t0_xiiifuzzsynth ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d13_t1_xiiidifferential ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d13_t2_xiiitaintlock ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d13_t3_xiiiallocatomic ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d13_t4_xiiicommentresweep ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d3_t0_blt ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d3_t1_coconut ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d3_t2_titans ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d3_t3_tttgdn ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d3_t4_nsamla ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d4_t0_cat ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d4_t1_mitosis ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d4_t2_ledger ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d4_t3_reflex ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d4_t4_lion4 ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d5_t0_transcoder ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d5_t1_kmeans ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d5_t2_linearizer ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d5_t3_harvester ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d5_t4_grafter ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d9_t0_typedheads ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d9_t1_mathtrap ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d9_t2_satregex ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d9_t3_copyspan ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d9_t4_contrast ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+
+test result: ok. 0 passed; 0 failed; 35 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Finished `test` profile [unoptimized] target(s) in 0.39s
+     Running tests/fourth_mode_mcp_nx_deep_grid.rs (target/debug/deps/fourth_mode_mcp_nx_deep_grid-cc73ecb414e1c269)
+
+running 5 tests
+test deep_mcpnx_gpu_coexec_t0 ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test deep_mcpnx_gpu_coexec_t1 ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test deep_mcpnx_gpu_coexec_t2 ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test deep_mcpnx_gpu_coexec_t3 ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test deep_mcpnx_gpu_coexec_t4 ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+
+test result: ok. 0 passed; 0 failed; 5 ignored; 0 measured; 121 filtered out; finished in 0.00s
+
+     Running tests/fourth_mode_vii_deep_grid.rs (target/debug/deps/fourth_mode_vii_deep_grid-b238d2c187cd9dc7)
+
+running 5 tests
+test deep_vii_gpu_coexec_t0 ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test deep_vii_gpu_coexec_t1 ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test deep_vii_gpu_coexec_t2 ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test deep_vii_gpu_coexec_t3 ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test deep_vii_gpu_coexec_t4 ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+
+test result: ok. 0 passed; 0 failed; 5 ignored; 0 measured; 121 filtered out; finished in 0.00s
+

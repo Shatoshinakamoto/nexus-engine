@@ -66,6 +66,8 @@ TEST_FILES = [
     ROOT / "crates/nexus-runtime/tests/fourth_mode_mesh_profiles.rs",
     # Domain VI deep grid CAP-6861..7860: 5 mesh engines x 8 copies x harness columns (2026-12-08).
     ROOT / "crates/nexus-runtime/tests/fourth_mode_mesh_deep.rs",
+    # Domain VI CAP-225 zero-knowledge verifier receipts (2026-12-12): run with --release --features zk.
+    ROOT / "crates/nexus-mesh/tests/fourth_mode_mesh_zk.rs",
     # Domain VII SQLite-NX (feature `sqlite-nx`); run with --features sqlite-nx.
     ROOT / "crates/nexus-store/tests/fourth_mode_cap_contracts.rs",
     # Domain VII part 2 (2026-12-08): cursors, views, embedders, entities, compaction, DP budgets.
@@ -79,6 +81,7 @@ TEST_FILES = [
     ROOT / "crates/nexus-proxy/tests/fourth_mode_xiv_proxy_layer.rs",
     # Domains I-II + sweep/slice routes + grid rows (thread "Build fourth-mode slice swarms and sweeps", 2026-12-07).
     ROOT / "crates/nexus-runtime/tests/fourth_mode_swarm_sweep_caps.rs",
+    ROOT / "crates/nexus-runtime/tests/fourth_mode_pcie_caps.rs",
     # Domains I-II finishing rows, hardware primitives (2026-12-08): docs/features/fourth-mode-hw-primitives.md
     ROOT / "crates/nexus-runtime/tests/fourth_mode_domain_i_ii_finish.rs",
     # Deep grids Domains 1-2 (CAP-1861..3860) on the shared harness fourth_mode_deep_grid.rs (2026-12-08).
@@ -99,6 +102,7 @@ TEST_FILES = [
     ROOT / "crates/nexus-runtime/tests/fourth_mode_ix_x_deep.rs",
     # Domain XI deep-expansion rows CAP-11861..12860 (2026-12-08): 5 engines x 8 copies x 24 harness columns.
     ROOT / "crates/nexus-runtime/tests/fourth_mode_xi_deep.rs",
+    ROOT / "crates/nexus-runtime/tests/fourth_mode_gpu_cells.rs",
     # CAP-435 ring IPC proxy <-> runtime <-> Node mcp-gateway (2026-12-08): docs/features/fourth-mode-ring-ipc.md
     ROOT / "crates/nexus-proxy/tests/fourth_mode_ring_ipc.rs",
     # Domains XII-XIII world state + software agents, base rows and extended profile rows

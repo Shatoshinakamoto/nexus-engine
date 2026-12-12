@@ -1,0 +1,13 @@
+{
+  "report": {
+    "family": "granite",
+    "file_bytes": 9344401408,
+    "tensors": 363,
+    "weight_bytes": 9342042112
+  },
+  "written": "/home/user/models/twil/twil-8b-verbose.dbrt"
+}
+
+real	2m0.967s
+user	1m18.275s
+sys	0m38.342s

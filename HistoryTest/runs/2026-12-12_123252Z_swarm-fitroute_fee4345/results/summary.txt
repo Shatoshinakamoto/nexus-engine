@@ -1,0 +1,11 @@
+id: 2026-12-12_123252Z_swarm-fitroute_fee4345
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 8
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 3.3
+commit: fee43458b9f71f21881a488ceac37e9ee6f64031
+machine: cloud

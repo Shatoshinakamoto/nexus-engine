@@ -5,6 +5,154 @@
 - PC check LRN-PC-6 is now required.
 ### Tests
 - Live on the native runtime with Qwen2.5-Coder-1.5B / 0.5B: [`2026-12-12_124558Z_catdb_5c7a5f0`](../HistoryTest/runs/2026-12-12_124558Z_catdb_5c7a5f0/RUN.md) (56 catdb tests pass; 8/12 and 11/12 stored).
+## 2026-12-12 - Fourth mode XIV quality 21: signed webhooks and sentinel event log
+- **Added** `x-nexus-webhook: <sink>` with operator sinks (`NEXUS_XIV_WEBHOOKS`) and `GET /v1/nexus/layer/events` in the Domain XIV
+  quality layer (runtime + nexus-proxy): Ed25519-signed completion events, background delivery with 3 attempts. See
+  [feature page](features/fourth-mode-domain-xiv-quality-layer.md#quality-21-signed-webhooks-and-the-local-sentinel-event-log-2026-12-12).
+  Run [`2026-12-12_124931Z_fourth-mode-caps_0193bcb`](../HistoryTest/runs/2026-12-12_124931Z_fourth-mode-caps_0193bcb/RUN.md): runtime 14/14 + proxy 13/13, +75 CAP ids.
+
+## 2026-12-12 - Fourth mode Domain XII GPU texture-to-tensor (CAP-470, XII topic 7, deep topic 4)
+
+### Added
+- `crates/nexus-runtime/src/fourth_mode_gpu_texture.rs`: opt-in (`NEXUS_GPU_CELLS=1`) WGPU texture-to-tensor and SEG 6
+  ternary patch projection on one device, through `gpu_safety` (bounded submission and wait, GPU lock, hardware
+  adapters only, cancel/resume), proved bit-exact against a CPU reference.
+- `ProfileTopic::XiiGpuTexture` (XII topic 7, kept in `GPU_TOPICS`) and deep engine `WsDeepTopic::XiiPtyGpuIngestor`
+  (XII deep topic 4: PTY/ELF/DWARF/PCAP + GPU, kept in `WS_DEEP_GPU_TOPICS`).
+- 18 `#[ignore]`d GPU tests for CAP-470, CAP-1638..1702 (step 8) and CAP-13661..13860 minus column 16. They tick only
+  after the owner's PC run (FM-PC-XII-3/4/6). Page `docs/features/fourth-mode-gpu-texture-tensor.md`.
+- Evidence (cloud, CPU side): [`HistoryTest/runs/2026-12-12_123841Z_fourth-mode-caps_6ef8e56`](../HistoryTest/runs/2026-12-12_123841Z_fourth-mode-caps_6ef8e56/RUN.md), 89 passed, 18 ignored.
+## 2026-12-12 - LiveCodeBench becomes the main test method (LCB-0..2); TwIL-8B .dbrt parity (TWL-1..3)
+
+### Added
+- `scripts/lcb/nexus_lcb.py` + `scripts/lcb/lcb_child.py`: LiveCodeBench harness (fetch, select, gen, eval, score,
+  compare) against any OpenAI-compatible endpoint, first of all the native NEXUS runtime. pass@k with the unbiased
+  estimator, Wilson intervals, paired bootstrap for A/B. Sandboxed grading (see SECURITY-LOG). 16 tests in
+  `scripts/lcb/test_nexus_lcb.py`. Docs: [qa/livecodebench-method.md](qa/livecodebench-method.md),
+  [commands/nexus-lcb.md](commands/nexus-lcb.md).
+- Owner standing rule (2026-12-12): LiveCodeBench-style scoring is the main method for all model tests and all model
+  formats; written into [project-memory/STANDING-RULES.md](project-memory/STANDING-RULES.md).
+- `crates/nexus-runtime/tests/twil_dbrt_parity_real.rs` (ignored, needs local weights): GGUF-direct vs `.dbrt`
+  full-vocabulary logits compared bit for bit.
+- Evidence: smoke run Qwen2.5-Coder-1.5B Q4_K_M on the native runtime, v6 easy 20 seed 1, pass@1 25.0 % (5/20,
+  Wilson 11.2-46.9 %) - `HistoryTest/runs/2026-12-12_124334Z_lcb_3589a9e`. TwIL-8B `.dbrt` vs GGUF logits
+  bit-identical (2,408,448 values, 0 differ) - `HistoryTest/runs/2026-12-12_124348Z_twil-dbrt_3589a9e`. TwIL-8B
+  native CPU run and dbrt-pack - `HistoryTest/runs/2026-12-12_124403Z_twil-dbrt_3589a9e`.
+
+### Known gap
+- The NEXUS chat-template renderer does not add TwIL's `<think>\n` generation prefix, so TwIL answers without
+  thinking. Vendor scores were measured with thinking on; fix before any TwIL LiveCodeBench comparison (TWL-4b in
+  the nexus-database NXDB plan).
+## 2026-12-12 - Fourth mode Domain VI: zero-knowledge verifier receipts, novelty meter (33 ids)
+### Added
+- `nexus-mesh` feature `zk`: `zkreceipt.rs`, CAP-225 zero-knowledge proof of verifier execution. A submitter proves
+  with Groth16 (via `nexus-zk-audit`) that an artifact's must-not checks passed on the row bytes with a given SHA-256;
+  a peer holding only the digest verifies in ~3 ms against its own setup. Re-execution stays the other branch.
+- Byte novelty meter on the Noise, Merkle-CRDT sync, `.nxskill` and `.nxbundle` deep engines: a small online-trained
+  state-space next-byte predictor (`DeepMesh::surprise`), so deep-grid column 1 (ternary LUT) applies to them.
+### Changed
+- Deep engine quality for those four engines = peer verdict x meter calibration (healthy meter costs nothing).
+### Open on purpose
+- Column 3 (SSM coupling) for those four engines (32 ids): their per-call framed output cannot be chunk-invariant.
+- PC only: CAP-236 (FM-PC-13), column 16 GPU (FM-PC-VI-15), zk Windows check (FM-PC-VI-14).
+### Tests
+- [`2026-12-12_123749Z_fourth-mode-caps_05559b8`](../HistoryTest/runs/2026-12-12_123749Z_fourth-mode-caps_05559b8/RUN.md): 117/117 deep-grid tests, 1/1 zk test. FM-V 14,937 -> 14,970;
+  Domain VI 1,011 -> 1,044 / 1,117.
+## 2026-12-12 - Fourth mode XIV quality 10: pre-egress scrubbing of API answers
+- **Added** `x-nexus-scrub: 1` / `NEXUS_XIV_SCRUB_ALWAYS=1` in the Domain XIV quality layer (runtime + nexus-proxy): answers pass the mesh
+  airlock scrubber before signing, caching or sending; fail closed on non-text or residue. See
+  [feature page](features/fourth-mode-domain-xiv-quality-layer.md#quality-10-pre-egress-airlock-scrubbing-of-answers-2026-12-12).
+  Run [`2026-12-12_124318Z_fourth-mode-caps_e5daa7c`](../HistoryTest/runs/2026-12-12_124318Z_fourth-mode-caps_e5daa7c/RUN.md): runtime 13/13 + proxy 12/12, +75 CAP ids.
+
+## 2026-12-12 - Fourth mode XIV quality 22: WebAssembly policy hooks
+- **Added** operator-installed, import-free WebAssembly pre/post policy hooks in the Domain XIV quality layer (`x-nexus-hook`,
+  `NEXUS_XIV_HOOKS`, `NEXUS_XIV_HOOKS_ALWAYS`; runtime and nexus-proxy). Proxy layer tests also cover quality 20 (Merkle ETag).
+  See [feature page](features/fourth-mode-domain-xiv-quality-layer.md#quality-22-webassembly-policy-pre-hooks-and-post-hooks-2026-12-12).
+  Run [`2026-12-12_123541Z_fourth-mode-caps_a0a3f10`](../HistoryTest/runs/2026-12-12_123541Z_fourth-mode-caps_a0a3f10/RUN.md): runtime 12/12 + proxy 11/11, +87 CAP ids, FM-V 14,862 / 16,860.
+## 2026-12-12 - Fourth mode Domains I-II deep-grid column 16 (GPU co-execution, PC pass)
+### Added
+- 10 `#[ignore]`d tests (80 ids, CAP-1877+25n and 2877+25n) on the shared GPU ingestor; they run on the PC (FM-PC-33).
+
+## 2026-12-12 - Fourth mode GPU column (col 16) built, PC evidence pending
+### Added
+- `nexus_runtime::fourth_mode_gpu_coexec` (opt-in): host-visible upload, bounded GPU digest, CPU cross-check, `GpuIngestor`,
+  `check_gpu_coexec`; all GPU work through `gpu_safety`. 360 `#[ignore]`d cell tests for Domains III-V, VII-XI, XIII (never
+  `ok` without a real GPU). Page: [features/fourth-mode-gpu-column.md](features/fourth-mode-gpu-column.md).
+- PC checks FM-PC-GPU-1..3 in [qa/single-pc-pass-2026-12.md](qa/single-pc-pass-2026-12.md).
+
+## 2026-12-12 - RTM-6 measured draft width costs shared per model
+- **Changed** adaptive drafting (`NEXUS_SPEC_ADAPTIVE=1`) keeps one measured pass-time table per loaded model; new
+  sessions start from it ([feature](features/serving-runtime.md)). Output unchanged.
+- **Tests** [`2026-12-12_124743Z_runtime-rtm6_bc2acae`](../HistoryTest/runs/2026-12-12_124743Z_runtime-rtm6_bc2acae/RUN.md).
+
+## 2026-12-12 - NNS-8 realtime socket wired to the ThalamusMux (opt-in)
+- **Added** `realtime_thalamus.rs`: with `NEXUS_REALTIME_THALAMUS=1` every realtime voice socket opens one mux
+  session that carries its audio chunks and barge-in / cancel signals; capped at the channel limit, closed with the
+  socket ([feature](features/neuro-synaptic-thalamus.md)).
+- **Tests** [`2026-12-12_123747Z_runtime-nns8_58407e1`](../HistoryTest/runs/2026-12-12_123747Z_runtime-nns8_58407e1/RUN.md).
+
+## 2026-12-12 - RTM-19 fit facts in swarm adverts (opt-in)
+- **Added** swarm setting `advert_fit` (off): the manager reads `<state dir>/fit-summary.json` and adverts carry the
+  `fit` key, narrowed to listed swarms ([feature](features/peer-swarm.md), [config](configuration/swarm-json.md)).
+- **Tests** [`2026-12-12_123252Z_swarm-fitroute_fee4345`](../HistoryTest/runs/2026-12-12_123252Z_swarm-fitroute_fee4345/RUN.md).
+
+## 2026-12-12 - NFL-5 extra model folders and Hugging Face hub cache (opt-in)
+- **Added** `NEXUS_DIRECT_DIRS` (up to 8 extra folders, listed as `dir--<name>`) and `NEXUS_DIRECT_HF_CACHE=1` (hub
+  snapshots listed as `hf--<org>__<name>__<rev8>`) in the direct loader ([feature](features/direct-model-loading.md)).
+- **Tests** [`2026-12-12_122932Z_runtime-nfl5_94dcd67`](../HistoryTest/runs/2026-12-12_122932Z_runtime-nfl5_94dcd67/RUN.md) 4/4.
+
+## 2026-12-12 - GPU load and power readings, paging guard fix, PC pass runs imported
+
+### Added
+- DRV-14/DIAG-2: `gpu_telemetry.rs` reads GPU load and power from driver counters only. Sources are Linux sysfs,
+  `nvidia-smi` and Windows `typeperf`. It never creates a GPU device or submits GPU work.
+- `nexus-ollama gpu-read` prints one reading as JSON. `--resource-gpu` and `--max-gpu-pct` work on `slice-run`,
+  `slice-fuse` and `compile`. Resource reports gain the GPU's highest load, highest power and the source used.
+- Seven PC pass run folders from 2026-12-08/09 were imported from the PC pass archive (hash verified).
+
+
+
+### Fixed
+- DRV-9 paging guard: Windows counts a mapped model's resident pages as used RAM. That made the guard refuse every
+  DRV-5 hot-expert copy during the 671B PC run (at 0.4 GiB free). Free RAM is now the larger of available RAM and
+  RAM not yet committed to private memory, minus an eighth of RAM. The resource guard's RAM floor uses the same
+  reading.
+
+### Evidence
+- `HistoryTest/runs/2026-12-12_122644Z_drive-safeguards_b5926e8` (cloud: nexus-ollama lib 171 pass, runtime compiles).
+## 2026-12-12 - Fourth mode XIV quality 20: Merkle ETag and differential page answers
+- **Added** opt-in `x-nexus-delta: 1` in the Domain XIV quality layer (`crates/nexus-runtime/src/xiv_layer.rs`, shared by
+  nexus-proxy): 4 KiB page Merkle root as `etag`, `if-none-match` 304, and `x-nexus-delta-base` differential answers holding only
+  changed pages. Tested on every non-streaming grid endpoint by `xiv_layer_merkle_etag_every_endpoint`
+  ([feature page](features/fourth-mode-domain-xiv-quality-layer.md#quality-20-merkle-etag-and-differential-page-answers-2026-12-12)). Run [`2026-12-12_122446Z_fourth-mode-caps_e3f10ef`](../HistoryTest/runs/2026-12-12_122446Z_fourth-mode-caps_e3f10ef/RUN.md): runtime 11/11 + proxy 9/9, +63 CAP ids.
+## 2026-12-12 - Fourth mode grid topic 11: WebGPU storage-buffer page mapping (GPU, opt-in)
+### Added
+- `fourth_mode_webgpu_paging.rs`: GPU page pool with host-visible uploads, a page-table gather kernel, lazy paging and
+  LRU slot reuse, for CAP-781..800. Off unless `NEXUS_GPU_CELLS=1`; follows the GPU safety rules. Its test is `#[ignore]`
+  in the cloud and the ids tick only after the PC pass (FM-PC-33).
+
+## 2026-12-12 - ARTEX "Agent security" desktop panel (ARX-10)
+
+### Added
+- NEXUS Desktop **Agent security** tab (`claude-ui/src/views/Artex.tsx`, Engine group, Experimental): an opt-in,
+  thin surface over the proxy's clean-room ARTEX adapter. Shows adapter status (no secrets), pings the developer's
+  own ARTEX, creates an authorized engagement, and lists findings. Shows how to enable it when the proxy reports
+  `artex_off`. Honest "Demo data" in the browser preview (no real ARTEX connected).
+- Four allow-listed proxy actions wired through both endpoint tables (`claude-ui/src/shared/endpoints.ts`,
+  `claude-rust/core/src/endpoints.rs`) and both action lists (`claude-ui/src/bridge/types.ts`,
+  `claude-rust/core/src/methods.rs`): `artexStatus`, `artexHealth`, `artexCreateEngagement` (sensitive — native
+  approval dialog), `artexFindings`. Parity fixtures regenerated. No new native capability or dependency; the
+  adapter and its routes already shipped (ARX-1..9). AGPL boundary unchanged (clean-room, our licence).
+
+### Changed
+- `claude-ui` mock (`src/bridge/mock.ts`) answers the four ARTEX actions with honest off/empty demo shapes.
+
+## 2026-12-12 - Fourth mode Domains I-II: PCIe valve, placement map, waterfall cache, LAN swarm
+### Added
+- `fourth_mode_pcie.rs`: CAP-022 PCIe congestion valve + host-CPU fallback, CAP-021 hybrid placement map, grid topic 9
+  waterfall cache (CAP-741..760), grid column 6 PCIe valve on every topic, CAP-057 LAN swarm sweeping with Merkle-CRDT
+  merge over TCP. GPU parts run on scripted stand-ins; real hardware is PC check FM-PC-33. See
+  [features/fourth-mode-pcie-lan-swarm.md](features/fourth-mode-pcie-lan-swarm.md).
 
 ## 2026-12-12 - nexus-embodb Windows fixes from EMB-PC-11
 ### Fixed

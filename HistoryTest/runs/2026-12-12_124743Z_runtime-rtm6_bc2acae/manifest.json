@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "456ad83cc10361513ebf897f1e5c197fc904c525b822990761909a68865e636a",
+   "size": 1395
+  },
+  "command.txt": {
+   "sha256": "3d9194ff5cf7967f9cb584cc022e1da79a63966d10e8a81ba330b360f7a2bc63",
+   "size": 174
+  },
+  "environment.md": {
+   "sha256": "812e021eb7ef4be616f732b90828ecd908a3111b4ee51f89a6d73857e4f981a9",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "5eab09927c18c93789608eb3e1ff01af5a52ac31508880b169b3a7f2cdcfd770",
+   "size": 1242
+  },
+  "results/summary.txt": {
+   "sha256": "105413d3c0723e722ed68cca2a61c1104a61c1e965c7d13c35a6b0fdcc6e2dec",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8dc298851994ed787f4c8c33b7a5b898b14289bfc5876068c3ab7c41e5c1c7f8",
+  "run_id": "2026-12-12_123747Z_runtime-nns8_58407e1"
+ },
+ "run": {
+  "area": "runtime-rtm6",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "bc2acaecc5c4d551538834706ff942946a2e8fdb",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T12:47:43Z",
+  "dirty": false,
+  "duration_s": 52.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_124743Z_runtime-rtm6_bc2acae",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 7,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RTM-6 shared width costs across sessions",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -132,6 +132,11 @@ learning. Output is unchanged (drafts are verified greedily). Measured: SmolLM2-
 prompts (fixed k=4: 1.19x / 1.18x, k=8: 1.23x / 1.30x) with 97 % of drafts accepted; Qwen2.5-0.5B within noise
 ([run](../../HistoryTest/runs/2026-12-07_071159Z_runtime-spec_3c8c7fb/RUN.md); the first version stuck at zero
 drafts, [run](../../HistoryTest/runs/2026-12-07_065857Z_runtime-spec_d6352ea/RUN.md)).
+Since 2026-12-12 the measured `c(W)` table is kept per loaded model (`NexusEngine::width_costs`): each session
+publishes the widths it measured and a new session starts from them instead of the prior slope (only finite,
+positive entries are taken). Output is still exactly greedy decoding
+([run](../../HistoryTest/runs/2026-12-12_124743Z_runtime-rtm6_bc2acae/RUN.md)). Not built: storing the table in a fit card on disk, and choosing the batch width
+for parallel chats (PRC-45b).
 
 ### How it is secure
 Speculation only runs for greedy decoding (temperature 0, repetition penalty 1) on attention-only models; otherwise

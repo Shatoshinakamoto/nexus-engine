@@ -82,3 +82,68 @@ Send `x-nexus-audit: 1`. With `NEXUS_XIV_AUDIT_DB` (path) and `NEXUS_XIV_AUDIT_K
 `x-nexus-audit-seq` and `x-nexus-audit-mac`. `GET /v1/nexus/layer/audit/verify` returns `{ok, rows, broken, head_rows, head_mac}`.
 Not configured: 501 `audit_not_configured`. Streaming answers are not audited. Keep `head_mac` outside the database to detect tail truncation.
 Evidence: HistoryTest/runs/2026-12-09_065053Z_fourth-mode-caps_b70368a.
+
+## Quality 20: Merkle ETag and differential page answers (2026-12-12)
+Send `x-nexus-delta: 1`. The layer cuts the answer body into 4 KiB pages, hashes each page (SHA-256 with a 0x00 leaf prefix),
+builds a Merkle root (inner node SHA-256(0x01, left, right), odd node promoted) and returns `etag: "nxm1-<root>"`,
+`x-nexus-merkle-root` and `x-nexus-pages`.
+- `if-none-match: "nxm1-<root>"` equal to the current root on a 2xx answer gives `304 Not Modified` with no body.
+- `x-nexus-delta-base: <64 lower-case hex root>` of an answer this server remembers for the same caller namespace, method, path and
+  request body gives `application/vnd.nexus.delta+json`: `{delta, base, root, page_size, total_len, total_pages, changed:[{index, data_hex}]}`
+  with only the pages whose hash changed. The client rebuilds the new body from its copy of the base and checks the root.
+- Unknown or expired base: the full answer, labelled `x-nexus-delta: full-base-unknown`. 5xx and streaming answers are never transformed.
+- Malformed `x-nexus-delta` or `x-nexus-delta-base` (also a base sent without `x-nexus-delta: 1`) is refused with 400 before the handler runs.
+
+Security: leaf/node domain separation stops a page being passed off as an inner node (second-preimage style confusion, CWE-327 class);
+remembered page lists are bounded (256 keys x 8 roots, CWE-400) and keyed by the tenant namespace, so one tenant cannot fetch a
+delta against another tenant's answer (NIST AC-4). The root is an integrity hint for caching, not an authenticity proof; ask for
+a signed receipt (quality 4) when the answer must be authenticated.
+Limits: the page list is in memory only (restart forgets bases); a body over 16 MiB is refused by the layer as before.
+Evidence: HistoryTest/runs/2026-12-12_122446Z_fourth-mode-caps_e3f10ef (63 ids, runtime 11/11 + proxy 9/9).
+
+## Quality 22: WebAssembly policy pre-hooks and post-hooks (2026-12-12)
+Operators install policy hooks; callers (or the operator, for every call) select them.
+- Install: `NEXUS_XIV_HOOKS=name=/path/hook.wasm,other=/path/other.wasm` (read when the server starts; at most 16 hooks, 256 KiB each),
+  or `LayerState::add_hook(name, bytes)` in code. `NEXUS_XIV_HOOKS_ALWAYS=name,...` runs those hooks on every `/v1/nexus/*` call.
+- Select per request: `x-nexus-hook: name[,name]`. An unknown or malformed name is `400` before the handler runs.
+- ABI: the module exports `memory` and `pre(len: i32) -> i32` and/or `post(status: i32, len: i32) -> i32`. The host writes
+  `METHOD\nPATH\n<sha256(body) hex>\n<first 60 KiB of the body>` at offset 0 of `memory`. `0` allows; any other value denies.
+- Pre-hook deny: `403 hook_denied`, headers `x-nexus-hook-denied` (hook name) and `x-nexus-hook-verdict` (the value or the trap
+  reason, e.g. `hook_ran_out_of_fuel`); the handler never runs. Post-hook deny: the answer is replaced with `403 hook_denied_post`.
+- `x-nexus-hook-micros` reports time spent in hooks. Measured: median 4 us per decision (debug build, 1 KiB request).
+
+Security: a hook may not import anything, so it has no WASI or host function at all (no files, clock, network, environment);
+"WASI-style" here means the WebAssembly sandbox with zero capabilities granted (NIST CM-7, AC-6). Each call gets a fresh store
+(no state between requests), 200,000 instructions of fuel and a 1 MiB memory cap (CWE-400, CWE-835); a trap or out-of-fuel is a
+deny (fail closed). Idempotent replays are keyed by the selected hooks, so a cached unfiltered answer is never replayed to a hooked call.
+Limits: post-hooks cannot hold back SSE/octet streams (labelled `x-nexus-hook-post: skipped-streaming`); only the first 60 KiB of a body is shown.
+
+## Quality 10: pre-egress airlock scrubbing of answers (2026-12-12)
+Send `x-nexus-scrub: 1`, or set `NEXUS_XIV_SCRUB_ALWAYS=1` (operator) to scrub every `/v1/nexus/*` answer.
+The answer body passes `nexus_mesh::scrubber::scrub` (the mesh's pre-egress airlock, CAP-207): private-key blocks, cloud/Git/chat/model-hub
+tokens, JWTs, URL credentials, password assignments, e-mail, phone, SSN, Luhn card numbers, IPv4, home paths, trojan Unicode and
+high-entropy tokens are replaced with `[REDACTED:<kind>]`; the residue check re-runs every detector.
+- `x-nexus-scrub` reports `clean` or counts per kind (`email=1;aws_key=1`), never the matched text.
+- Scrubbing runs before receipts, idempotency caching and Merkle deltas, so signatures and cached replays cover what actually left.
+  Idempotency keys include the scrub flag.
+- Fail closed: a non-UTF-8 answer, a residue after redaction, or a streamed answer with scrubbing requested is `502 scrub_failed`.
+- Egress only: request bodies are not changed (the handler sees what the caller sent).
+Limits: high-entropy detection can also redact random-looking ids (hashes, tokens) inside answers; use scrubbing for answers that leave a
+trust boundary, not for machine-to-machine calls that need those ids. Measured: the end-to-end test shows an AWS key id and an e-mail
+stored in a dataset row are shown by the plain ledger and redacted by the scrubbed one (JSON stays valid).
+
+## Quality 21: signed webhooks and the local sentinel event log (2026-12-12)
+- Operator registers sinks: `NEXUS_XIV_WEBHOOKS=ops=https://hooks.example.internal/nexus,...` (or `LayerState::add_webhook`); only
+  `http`/`https` URLs without user info; at most 16. Callers send `x-nexus-webhook: ops` and never a URL.
+- When the call completes the layer records `{event_id, kind: "nexus.api.completed", sink, method, path, status, request_sha256,
+  response_sha256, streamed, namespace, finished_unix_ms}` in the local log (`GET /v1/nexus/layer/events`, management, newest last,
+  1,024 kept, with `delivery` pending/delivered/failed and `attempts`) and POSTs the exact JSON to the sink in the background with
+  `x-nexus-event-sig: nxe1.<Ed25519 hex over the body>`, `x-nexus-event-key` (the receipt key, also at `/v1/nexus/layer/stats`) and
+  `x-nexus-event-id`. The answer carries `x-nexus-event-id` and never waits for delivery.
+- Delivery: 3 attempts (backoff 200/400 ms), 3 s timeout each, redirects never followed; a non-2xx answer counts as a failure.
+- Unknown or malformed sink names: `400` before the handler runs.
+
+Verify an event at the sink: check the signature over the raw body with the published key and pin that key; reject events whose
+`finished_unix_ms` is outside your window and dedupe on `event_id` (replay defence). Security: no caller-supplied URL (CWE-918), no
+redirects, bounded queue/timeouts (CWE-400), events hold hashes and metadata only, never bodies (CWE-532), signatures NIST AU-10.
+Limits: the log and pending deliveries are in memory (a restart drops undelivered events); the key is per process (republish after restart).

@@ -7,8 +7,11 @@
 //! test proves the engine's real topic primitive ran: the framed records come back as output lines
 //! and each passes the topic's re-deriving gate (`verify_record`) or its own reference check.
 //!
-//! Not claimed (stays open): column 16 (WebGPU / Vulkan co-execution, owner's GPU), and every cell of XII deep topic 4 (its title
-//! promises DMA-BUF GPU ingestion).
+//! Not claimed here (stays open): column 16 (WebGPU / Vulkan co-execution, owner's GPU).
+//! XII deep topic 4 (PTY grid + ELF/DWARF/PCAP + GPU texture ingestor, added 2026-12-12 with the owner's
+//! GPU yes) has 8 cell tests at the end of this file. They are `#[ignore]`d because their `gpu` records
+//! run on a real GPU: run them on the owner's PC with `NEXUS_GPU_CELLS=1 cargo test ... -- --include-ignored`
+//! (FM-PC-XII-6). In the cloud they show as ignored and tick nothing.
 //!
 //! Inputs are deterministic fixtures; scratch directories are unique per test (pid + counter) and
 //! removed at the end. Security: exercises the tamper, cross-tenant, stale-state, secret-leak,
@@ -43,6 +46,9 @@ fn profile_of(op: &str) -> Option<ProfileTopic> {
         "lock" => ProfileTopic::XiiiLockOrder,
         "alloc" => ProfileTopic::XiiiAllocAtomicLint,
         "comment" => ProfileTopic::XiiiCommentGuard,
+        "pty" => ProfileTopic::XiiPtyBinary,
+        // The gate re-derives the GPU summary on the CPU only (bit-exact by construction).
+        "gpu" => ProfileTopic::XiiGpuTexture,
         _ => return None,
     })
 }
@@ -624,4 +630,64 @@ fn xiii_deep_t4_comment_resweep_copy7() {
 #[test]
 fn xiii_deep_t4_comment_resweep_copy8() {
     run_cell(WsDeepTopic::XiiiCommentResweep, 8, &[14836, 14837, 14838, 14839, 14840, 14841, 14842, 14843, 14844, 14845, 14846, 14847, 14848, 14849, 14850, 14851, 14853, 14854, 14855, 14856, 14857, 14858, 14859, 14860]);
+}
+
+// -----------------------------------------------------------------------------
+// XII deep topic 4 (GPU, opt-in): written by hand 2026-12-12 in the same shape as the generated cells.
+// -----------------------------------------------------------------------------
+
+#[ignore = "GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)"]
+/// CAP-13661 CAP-13662 CAP-13663 CAP-13664 CAP-13665 CAP-13666 CAP-13667 CAP-13668 CAP-13669 CAP-13670 CAP-13671 CAP-13672 CAP-13673 CAP-13674 CAP-13675 CAP-13676 CAP-13678 CAP-13679 CAP-13680 CAP-13681 CAP-13682 CAP-13683 CAP-13684 CAP-13685: Domain XII deep topic 4 (ANSI 2D PTY grid, ELF/DWARF/PCAP and GPU texture-to-tensor ingestor) engine #1 through 24 quality columns (zero-copy, io_uring prefetch, ternary LUT, O(1) recurrent state, Merkle, CoW overlay, verifier gate, tenant, power, savepoint, divergence, SQLite ACID, Airlock, 512-D anchor, canary, novelty, bitemporal, scrub, quarantine, receipt, SLA, attribution, tombstone, 60-FPS telemetry). Every `gpu` record uploads a frame into a WGPU texture and builds the tensor and SEG 6 patch embeddings on the device, proved bit-exact against the CPU.
+#[test]
+fn xii_deep_t4_pty_gpu_copy1() {
+    run_cell(WsDeepTopic::XiiPtyGpuIngestor, 1, &[13661, 13662, 13663, 13664, 13665, 13666, 13667, 13668, 13669, 13670, 13671, 13672, 13673, 13674, 13675, 13676, 13678, 13679, 13680, 13681, 13682, 13683, 13684, 13685]);
+}
+
+#[ignore = "GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)"]
+/// CAP-13686 CAP-13687 CAP-13688 CAP-13689 CAP-13690 CAP-13691 CAP-13692 CAP-13693 CAP-13694 CAP-13695 CAP-13696 CAP-13697 CAP-13698 CAP-13699 CAP-13700 CAP-13701 CAP-13703 CAP-13704 CAP-13705 CAP-13706 CAP-13707 CAP-13708 CAP-13709 CAP-13710: Domain XII deep topic 4 (ANSI 2D PTY grid, ELF/DWARF/PCAP and GPU texture-to-tensor ingestor) engine #2 through 24 quality columns (zero-copy, io_uring prefetch, ternary LUT, O(1) recurrent state, Merkle, CoW overlay, verifier gate, tenant, power, savepoint, divergence, SQLite ACID, Airlock, 512-D anchor, canary, novelty, bitemporal, scrub, quarantine, receipt, SLA, attribution, tombstone, 60-FPS telemetry). Every `gpu` record uploads a frame into a WGPU texture and builds the tensor and SEG 6 patch embeddings on the device, proved bit-exact against the CPU.
+#[test]
+fn xii_deep_t4_pty_gpu_copy2() {
+    run_cell(WsDeepTopic::XiiPtyGpuIngestor, 2, &[13686, 13687, 13688, 13689, 13690, 13691, 13692, 13693, 13694, 13695, 13696, 13697, 13698, 13699, 13700, 13701, 13703, 13704, 13705, 13706, 13707, 13708, 13709, 13710]);
+}
+
+#[ignore = "GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)"]
+/// CAP-13711 CAP-13712 CAP-13713 CAP-13714 CAP-13715 CAP-13716 CAP-13717 CAP-13718 CAP-13719 CAP-13720 CAP-13721 CAP-13722 CAP-13723 CAP-13724 CAP-13725 CAP-13726 CAP-13728 CAP-13729 CAP-13730 CAP-13731 CAP-13732 CAP-13733 CAP-13734 CAP-13735: Domain XII deep topic 4 (ANSI 2D PTY grid, ELF/DWARF/PCAP and GPU texture-to-tensor ingestor) engine #3 through 24 quality columns (zero-copy, io_uring prefetch, ternary LUT, O(1) recurrent state, Merkle, CoW overlay, verifier gate, tenant, power, savepoint, divergence, SQLite ACID, Airlock, 512-D anchor, canary, novelty, bitemporal, scrub, quarantine, receipt, SLA, attribution, tombstone, 60-FPS telemetry). Every `gpu` record uploads a frame into a WGPU texture and builds the tensor and SEG 6 patch embeddings on the device, proved bit-exact against the CPU.
+#[test]
+fn xii_deep_t4_pty_gpu_copy3() {
+    run_cell(WsDeepTopic::XiiPtyGpuIngestor, 3, &[13711, 13712, 13713, 13714, 13715, 13716, 13717, 13718, 13719, 13720, 13721, 13722, 13723, 13724, 13725, 13726, 13728, 13729, 13730, 13731, 13732, 13733, 13734, 13735]);
+}
+
+#[ignore = "GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)"]
+/// CAP-13736 CAP-13737 CAP-13738 CAP-13739 CAP-13740 CAP-13741 CAP-13742 CAP-13743 CAP-13744 CAP-13745 CAP-13746 CAP-13747 CAP-13748 CAP-13749 CAP-13750 CAP-13751 CAP-13753 CAP-13754 CAP-13755 CAP-13756 CAP-13757 CAP-13758 CAP-13759 CAP-13760: Domain XII deep topic 4 (ANSI 2D PTY grid, ELF/DWARF/PCAP and GPU texture-to-tensor ingestor) engine #4 through 24 quality columns (zero-copy, io_uring prefetch, ternary LUT, O(1) recurrent state, Merkle, CoW overlay, verifier gate, tenant, power, savepoint, divergence, SQLite ACID, Airlock, 512-D anchor, canary, novelty, bitemporal, scrub, quarantine, receipt, SLA, attribution, tombstone, 60-FPS telemetry). Every `gpu` record uploads a frame into a WGPU texture and builds the tensor and SEG 6 patch embeddings on the device, proved bit-exact against the CPU.
+#[test]
+fn xii_deep_t4_pty_gpu_copy4() {
+    run_cell(WsDeepTopic::XiiPtyGpuIngestor, 4, &[13736, 13737, 13738, 13739, 13740, 13741, 13742, 13743, 13744, 13745, 13746, 13747, 13748, 13749, 13750, 13751, 13753, 13754, 13755, 13756, 13757, 13758, 13759, 13760]);
+}
+
+#[ignore = "GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)"]
+/// CAP-13761 CAP-13762 CAP-13763 CAP-13764 CAP-13765 CAP-13766 CAP-13767 CAP-13768 CAP-13769 CAP-13770 CAP-13771 CAP-13772 CAP-13773 CAP-13774 CAP-13775 CAP-13776 CAP-13778 CAP-13779 CAP-13780 CAP-13781 CAP-13782 CAP-13783 CAP-13784 CAP-13785: Domain XII deep topic 4 (ANSI 2D PTY grid, ELF/DWARF/PCAP and GPU texture-to-tensor ingestor) engine #5 through 24 quality columns (zero-copy, io_uring prefetch, ternary LUT, O(1) recurrent state, Merkle, CoW overlay, verifier gate, tenant, power, savepoint, divergence, SQLite ACID, Airlock, 512-D anchor, canary, novelty, bitemporal, scrub, quarantine, receipt, SLA, attribution, tombstone, 60-FPS telemetry). Every `gpu` record uploads a frame into a WGPU texture and builds the tensor and SEG 6 patch embeddings on the device, proved bit-exact against the CPU.
+#[test]
+fn xii_deep_t4_pty_gpu_copy5() {
+    run_cell(WsDeepTopic::XiiPtyGpuIngestor, 5, &[13761, 13762, 13763, 13764, 13765, 13766, 13767, 13768, 13769, 13770, 13771, 13772, 13773, 13774, 13775, 13776, 13778, 13779, 13780, 13781, 13782, 13783, 13784, 13785]);
+}
+
+#[ignore = "GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)"]
+/// CAP-13786 CAP-13787 CAP-13788 CAP-13789 CAP-13790 CAP-13791 CAP-13792 CAP-13793 CAP-13794 CAP-13795 CAP-13796 CAP-13797 CAP-13798 CAP-13799 CAP-13800 CAP-13801 CAP-13803 CAP-13804 CAP-13805 CAP-13806 CAP-13807 CAP-13808 CAP-13809 CAP-13810: Domain XII deep topic 4 (ANSI 2D PTY grid, ELF/DWARF/PCAP and GPU texture-to-tensor ingestor) engine #6 through 24 quality columns (zero-copy, io_uring prefetch, ternary LUT, O(1) recurrent state, Merkle, CoW overlay, verifier gate, tenant, power, savepoint, divergence, SQLite ACID, Airlock, 512-D anchor, canary, novelty, bitemporal, scrub, quarantine, receipt, SLA, attribution, tombstone, 60-FPS telemetry). Every `gpu` record uploads a frame into a WGPU texture and builds the tensor and SEG 6 patch embeddings on the device, proved bit-exact against the CPU.
+#[test]
+fn xii_deep_t4_pty_gpu_copy6() {
+    run_cell(WsDeepTopic::XiiPtyGpuIngestor, 6, &[13786, 13787, 13788, 13789, 13790, 13791, 13792, 13793, 13794, 13795, 13796, 13797, 13798, 13799, 13800, 13801, 13803, 13804, 13805, 13806, 13807, 13808, 13809, 13810]);
+}
+
+#[ignore = "GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)"]
+/// CAP-13811 CAP-13812 CAP-13813 CAP-13814 CAP-13815 CAP-13816 CAP-13817 CAP-13818 CAP-13819 CAP-13820 CAP-13821 CAP-13822 CAP-13823 CAP-13824 CAP-13825 CAP-13826 CAP-13828 CAP-13829 CAP-13830 CAP-13831 CAP-13832 CAP-13833 CAP-13834 CAP-13835: Domain XII deep topic 4 (ANSI 2D PTY grid, ELF/DWARF/PCAP and GPU texture-to-tensor ingestor) engine #7 through 24 quality columns (zero-copy, io_uring prefetch, ternary LUT, O(1) recurrent state, Merkle, CoW overlay, verifier gate, tenant, power, savepoint, divergence, SQLite ACID, Airlock, 512-D anchor, canary, novelty, bitemporal, scrub, quarantine, receipt, SLA, attribution, tombstone, 60-FPS telemetry). Every `gpu` record uploads a frame into a WGPU texture and builds the tensor and SEG 6 patch embeddings on the device, proved bit-exact against the CPU.
+#[test]
+fn xii_deep_t4_pty_gpu_copy7() {
+    run_cell(WsDeepTopic::XiiPtyGpuIngestor, 7, &[13811, 13812, 13813, 13814, 13815, 13816, 13817, 13818, 13819, 13820, 13821, 13822, 13823, 13824, 13825, 13826, 13828, 13829, 13830, 13831, 13832, 13833, 13834, 13835]);
+}
+
+#[ignore = "GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)"]
+/// CAP-13836 CAP-13837 CAP-13838 CAP-13839 CAP-13840 CAP-13841 CAP-13842 CAP-13843 CAP-13844 CAP-13845 CAP-13846 CAP-13847 CAP-13848 CAP-13849 CAP-13850 CAP-13851 CAP-13853 CAP-13854 CAP-13855 CAP-13856 CAP-13857 CAP-13858 CAP-13859 CAP-13860: Domain XII deep topic 4 (ANSI 2D PTY grid, ELF/DWARF/PCAP and GPU texture-to-tensor ingestor) engine #8 through 24 quality columns (zero-copy, io_uring prefetch, ternary LUT, O(1) recurrent state, Merkle, CoW overlay, verifier gate, tenant, power, savepoint, divergence, SQLite ACID, Airlock, 512-D anchor, canary, novelty, bitemporal, scrub, quarantine, receipt, SLA, attribution, tombstone, 60-FPS telemetry). Every `gpu` record uploads a frame into a WGPU texture and builds the tensor and SEG 6 patch embeddings on the device, proved bit-exact against the CPU.
+#[test]
+fn xii_deep_t4_pty_gpu_copy8() {
+    run_cell(WsDeepTopic::XiiPtyGpuIngestor, 8, &[13836, 13837, 13838, 13839, 13840, 13841, 13842, 13843, 13844, 13845, 13846, 13847, 13848, 13849, 13850, 13851, 13853, 13854, 13855, 13856, 13857, 13858, 13859, 13860]);
 }
