@@ -1,0 +1,19 @@
+# FM-PC-13 rerun with the real TPM. Deletes only the TPM keys that appear during this run and are named NEXUS-Mesh-*.
+$root='A:\nexus-tests\pcpass-e79c9bb'; Set-Location $root\wt5; $x="$root\target5\debug\nexus-mesh.exe"; $m='A:\nexus-tests\mesh-tpm'
+function Keys { @(certutil -user -csp 'Microsoft Platform Crypto Provider' -key 2>$null | Select-String 'NEXUS-Mesh-[A-Za-z0-9-]+' | ForEach-Object { $_.Matches[0].Value } | Sort-Object -Unique) }
+$before=Keys; "NEXUS TPM keys before: $($before.Count) $($before -join ', ')"
+cargo test -p nexus-mesh --features tpm --lib hwkey -- --nocapture --test-threads=1 2>&1 | Select-String '^test |test result|FM-PC-13|panicked|^error' | ForEach-Object Line
+cargo build -p nexus-mesh --features tpm --bin nexus-mesh 2>&1 | Select-Object -Last 1 | ForEach-Object { "$_" }
+if(Test-Path $m){ throw 'mesh-tpm exists' }; New-Item -ItemType Directory $m\a | Out-Null
+& $x keygen --out "$m\ca.pk8" | Out-Null; $pub=[regex]::Match(((& $x pubkey --key "$m\ca.pk8") | Out-String),'[0-9a-f]{64}').Value
+function Conf($d,$l){ "enabled = true`n[node]`nlabel = `"$l`"`ntrusted_cluster_ca_pubkey = `"$pub`"`nkey_protection = `"tpm`"`n[namespaces.team-test]`npeers = []`n" | Set-Content "$d\nexus-mesh.toml" -Encoding utf8NoBOM }
+function Open-Node($t,$d){ "$t"; $o=(& $x status --dir $d 2>&1 | Out-String).Trim(); $c=$LASTEXITCODE; ($o -split "`n" | Select-Object -First 3); "exit $c, blob $(if(Test-Path "$d\master.key.tpm"){(Get-FileHash "$d\master.key.tpm").Hash.Substring(0,16)}else{'none'}), clear key $(Test-Path "$d\master.key")" }
+try {
+ Conf "$m\a" 'fmpc13'; Open-Node '1 create' "$m\a"; Open-Node '2 reopen' "$m\a"
+ "blob size $((Get-Item "$m\a\master.key.tpm").Length)"
+ Copy-Item "$m\a" "$m\b" -Recurse; Conf "$m\b" 'fmpc13-copy'; Open-Node '3 copy, other TPM key (must fail)' "$m\b"; Conf "$m\b" 'fmpc13'; Open-Node '4 copy, same TPM key' "$m\b"
+} finally {
+ $prov=[System.Security.Cryptography.CngProvider]::new('Microsoft Platform Crypto Provider')
+ $names=@(Keys)+@('fmpc13','fmpc13-copy'|ForEach-Object{"NEXUS-Mesh-$_-ecdh384";"NEXUS-Mesh-$_-ecdh256"}) | Sort-Object -Unique
+ foreach($n in $names){ if($before -notcontains $n -and [System.Security.Cryptography.CngKey]::Exists($n,$prov)){ $k=[System.Security.Cryptography.CngKey]::Open($n,$prov); "deleting $n ($($k.Algorithm) $($k.KeySize), export policy $($k.ExportPolicy))"; $k.Delete() } }
+ $after=Keys; "NEXUS TPM keys after: $($after.Count) $($after -join ', ')" }

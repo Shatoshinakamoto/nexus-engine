@@ -1,0 +1,214 @@
+   Compiling cc v1.11.2
+   Compiling windows-sys v0.61.2
+   Compiling miniz_oxide v0.9.1
+   Compiling yasna v0.6.0
+   Compiling pem v4.0.0
+   Compiling ring v0.17.14
+   Compiling libsqlite3-sys v0.40.0
+   Compiling onig_sys v69.9.3
+   Compiling blake3 v1.8.9
+   Compiling rusqlite v0.43.0
+   Compiling socket2 v0.6.5
+   Compiling mio v1.2.5
+   Compiling anstyle-wincon v3.0.11
+   Compiling anstyle-query v1.1.5
+   Compiling tempfile v3.27.0
+   Compiling zip v9.9.0
+   Compiling nexus-fm-sys v0.1.0 (A:\nexus-tests\pcpass-e79c9bb\wt4\crates\nexus-fm-sys)
+   Compiling anstream v1.0.0
+   Compiling safetensors v0.8.0
+   Compiling quinn-udp v0.5.16
+   Compiling rustls v0.23.46
+   Compiling nexus-runtime v0.1.0 (A:\nexus-tests\pcpass-e79c9bb\wt4\crates\nexus-runtime)
+   Compiling clap_builder v4.6.7
+   Compiling tokio v1.54.1
+   Compiling nexus-store v0.1.0 (A:\nexus-tests\pcpass-e79c9bb\wt4\crates\nexus-store)
+   Compiling nexus-detect v0.1.0 (A:\nexus-tests\pcpass-e79c9bb\wt4\crates\nexus-detect)
+   Compiling rustls-webpki v0.103.17
+   Compiling nexus-p2pg v0.1.0 (A:\nexus-tests\pcpass-e79c9bb\wt4\crates\nexus-p2pg)
+   Compiling rcgen v0.14.12
+   Compiling onig v6.5.3
+   Compiling nexus-airlock v0.1.0 (A:\nexus-tests\pcpass-e79c9bb\wt4\crates\nexus-airlock)
+   Compiling clap v4.6.8
+   Compiling nexus-ternary-kernels v0.1.0 (A:\nexus-tests\pcpass-e79c9bb\wt4\crates\nexus-ternary-kernels)
+   Compiling nexus-embodb v0.1.0 (A:\nexus-tests\pcpass-e79c9bb\wt4\crates\nexus-embodb)
+   Compiling tokenizers v0.23.2
+   Compiling nexus-mesh v0.1.0 (A:\nexus-tests\pcpass-e79c9bb\wt4\crates\nexus-mesh)
+   Compiling nexus-packer v0.1.0 (A:\nexus-tests\pcpass-e79c9bb\wt4\crates\nexus-packer)
+   Compiling nexus-gpu-backends v0.1.0 (A:\nexus-tests\pcpass-e79c9bb\wt4\crates\nexus-gpu-backends)
+   Compiling hyper v1.12.0
+   Compiling tower v0.5.3
+   Compiling tokio-tungstenite v0.24.0
+   Compiling tokio-util v0.7.20
+   Compiling tower-http v0.6.11
+   Compiling hyper-util v0.1.21
+   Compiling tokio-rustls v0.26.6
+   Compiling ureq v3.5.2
+   Compiling quinn-proto v0.11.19
+   Compiling nexus-catdb v0.1.0 (A:\nexus-tests\pcpass-e79c9bb\wt4\crates\nexus-catdb)
+   Compiling nexus-p2p-core v0.1.0 (A:\nexus-tests\pcpass-e79c9bb\wt4\crates\nexus-p2p-core)
+   Compiling nexus-ollama v0.1.0 (A:\nexus-tests\pcpass-e79c9bb\wt4\crates\nexus-ollama)
+   Compiling hyper-rustls v0.27.10
+   Compiling axum v0.7.9
+   Compiling candle-core v0.11.1
+   Compiling reqwest v0.12.28
+   Compiling quinn v0.11.12
+   Compiling nexus-swarm v0.1.0 (A:\nexus-tests\pcpass-e79c9bb\wt4\crates\nexus-swarm)
+   Compiling nexus-sitelearn v0.1.0 (A:\nexus-tests\pcpass-e79c9bb\wt4\crates\nexus-sitelearn)
+   Compiling nexus-p2p-profile v0.1.0 (A:\nexus-tests\pcpass-e79c9bb\wt4\crates\nexus-p2p-profile)
+   Compiling candle-nn v0.11.1
+   Compiling candle-transformers v0.11.1
+warning: function `xi_verifier` is never used
+    --> crates\nexus-runtime\tests\fourth_mode_cap_contracts.rs:3762:4
+     |
+3762 | fn xi_verifier() -> nexus_runtime::dreaming::SandboxVerifier {
+     |    ^^^^^^^^^^^
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `xi_dream_policy` is never used
+    --> crates\nexus-runtime\tests\fourth_mode_cap_contracts.rs:3766:4
+     |
+3766 | fn xi_dream_policy() -> nexus_runtime::dreaming::DreamPolicy {
+     |    ^^^^^^^^^^^^^^^
+
+warning: function `xi_mse` is never used
+    --> crates\nexus-runtime\tests\fourth_mode_cap_contracts.rs:3771:4
+     |
+3771 | fn xi_mse(w: &[f32], eps: &[nexus_runtime::dreaming::Episode]) -> f64 {
+     |    ^^^^^^
+
+warning: function `xi_dream_store_after_cycle` is never used
+    --> crates\nexus-runtime\tests\fourth_mode_cap_contracts.rs:3872:4
+     |
+3872 | fn xi_dream_store_after_cycle() -> nexus_runtime::dreaming::DreamStore {
+     |    ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `nexus-runtime` (test "fourth_mode_cap_contracts") generated 4 warnings
+    Finished `test` profile [unoptimized] target(s) in 4m 07s
+     Running tests\fourth_mode_cap_contracts.rs (A:\nexus-tests\pcpass-e79c9bb\target4\debug\deps\fourth_mode_cap_contracts-fdffa826b54c6488.exe)
+
+running 119 tests
+test cap131_tokenizer_nx_id_classes ... ok
+test cap138_139_lion_and_fisher_merge ... ok
+test cap083_359_coconut_latent_beam ... ok
+test cap081_082_blt_patches_partition_input ... ok
+test cap089_gated_delta_rule_associative_memory ... ok
+test cap201_206_209_212_mesh_quarantine_and_outer_step ... ok
+test cap346_repr_c_layout_matches_rustc ... ok
+test cap121_122_147_determined_size_and_live_growth ... ok
+test cap170_172_185_assimilation_kernels ... ok
+test cap204_381_387_scrub_trojan_and_slopsquat ... ok
+test cap405_406_latent_packet_wire_format ... ok
+test cap324_325_exact_rationals_and_units ... ok
+test cap093_094_diff_attention_and_ternary_lut_dot ... ok
+test cap125_365_368_nxdataset_ledger ... ok
+test cap042_050_053_055_065_sweep_helpers ... ok
+test cap401_402_403_404_429_cognitive_git ... ok
+test cap041_043_044_071_cycler_coverage_and_certificate ... ok
+test cap362_388_safeguard_registry_lock_and_audit_chain ... ok
+test cap326_sat_solver_matches_brute_force ... ok
+test cap011_012_049_slice_planner_arithmetic ... ok
+test cap084_085_086_087_titans_miras_memory ... ok
+test cap088_ttt_fast_weights_learn ... ok
+test cap281_283_290_302_374_mcp_nx_broker ... ok
+test cap407_545_sla_governor_fits_budget ... ok
+test cap321_322_323_334_361_365_typed_ports_and_compute_trap ... ok
+test cap012_212_406_521_distributed_schedule_partitions_slices ... ok
+test cap408_409_speculative_self_draft_acceptance ... ok
+test cap409_tree_speculative_verification ... ok
+test cap243_245_246_258_261_514_bitemporal_and_graph ... ok
+test cap431_compositional_slice_piping ... ok
+test cap443_observation_gap_decay ... ok
+test cap456_ansi_pty_grid_renders_like_a_terminal ... ok
+test cap457_binary_header_dissector ... ok
+test cap434_env_context_register ... ok
+test cap488_delta_debug_one_minimal ... ok
+test cap495_security_comment_audit ... ok
+test cap428_pluggable_cognitive_scheduler ... ok
+test cap484_lock_order_cycles ... ok
+test cap407_proprioception_router_and_halting ... ok
+test cap429_cross_turn_latent_scratchpad ... ok
+test cap440_graceful_degradation_hierarchy ... ok
+test cap415_context_folding_pyramid ... ok
+test cap433_hierarchical_streaming ... ok
+test cap416_cognitive_load_detector_auto_split ... ok
+test cap422_predictive_prefetch_while_typing ... ok
+test cap438_overnight_goal_envelope ... ok
+test cap412_background_sentinel_slice ... ok
+test cap432_shadow_clone_ab_testing ... ok
+test cap423_ram_ceiling_scales_slice_plans ... ok
+test cap527_528_529_cognitive_workspace_db_and_kv_anchor ... ok
+test cap527_528_529_state_routes_with_workspace_http ... ok
+test cap545_sla_contract_envelope ... ok
+test cap557_engram_pack_hot_mount_query ... ok
+test cap547_reactive_sentinel_subscription_api ... ok
+test grid_xi_cognitive_fork ... ok
+test grid_xi_cognitive_revert ... ok
+test grid_xi_cognitive_merge_diff ... ok
+test cap543_latent_thought_bus_exchange_http ... ok
+test grid_xi_divergence_cognitive_fork ... ok
+test grid_xi_divergence_cognitive_merge_diff ... ok
+test cap439_encrypted_tray_and_companion_push ... ok
+test grid_xi_idle_suspension ... ok
+test grid_xi_divergence_cognitive_revert ... ok
+test grid_xi_divergence_latent_packet_bus ... ok
+test grid_xi_divergence_proprioception_vector ... ok
+test grid_xi_latent_packet_bus ... ok
+test grid_xi_power_cognitive_revert ... ok
+test grid_xi_power_cognitive_fork ... ok
+test grid_xi_power_cognitive_merge_diff ... ok
+test grid_xi_power_idle_suspension ... ok
+test cap530_dataset_ledger_management_api ... ok
+test grid_xi_proprioception_vector ... ok
+test grid_xi_speculative_self_draft ... ok
+test grid_xi_power_speculative_self_draft ... ok
+test cap537_538_mesh_and_skills_api_over_http ... ok
+test grid_xi_power_proprioception_vector ... ok
+test grid_xi_power_latent_packet_bus ... ok
+test cap533_growth_neural_stacktrace ... ok
+test domain_xiv_state_and_dataset_routes_over_http ... ok
+test cap558_pipe_execute_over_latent_bus_api ... ok
+test cap532_growth_unlearn_lineage_revocation ... ok
+test grid_xi_tenant_cognitive_merge_diff ... ok
+test grid_xi_tenant_cognitive_fork ... ok
+test grid_xi_tenant_cognitive_revert ... ok
+test grid_xi_tenant_idle_suspension ... ok
+test grid_xi_tenant_proprioception_vector ... ok
+test grid_xi_tenant_sleep_cycle_dreaming ... ok
+test grid_xi_tenant_latent_packet_bus ... ok
+test grid_xi_tenant_speculative_self_draft ... ok
+test cap411_user_interrupt_keeps_state_and_accepts_correction ... ok
+test cap546_isolated_workspace_api ... ok
+test cap436_mount_probe_known_answers_and_scalar_fallback ... ok
+test cap553_repro_pack_route_returns_scrubbed_replayable_capsule ... ok
+test cap534_convert_stream_sse ... ok
+test cap424_interactive_chat_preempts_background_sweep ... ok
+test grid_xi_telemetry_idle_suspension ... ok
+test grid_xi_telemetry_speculative_self_draft ... ok
+test cap426_nxrepro_capsule_replays_exactly ... ok
+test grid_xi_telemetry_cognitive_revert ... ok
+test grid_xi_telemetry_cognitive_fork ... ok
+test grid_xi_telemetry_proprioception_vector ... ok
+test grid_xi_telemetry_latent_packet_bus ... ok
+test grid_xi_telemetry_cognitive_merge_diff ... ok
+test cap551_eval_canary_regression_gate_api ... ok
+test xiv_grid4_contracts_grammar ... ok
+test xiv_grid2_small_endpoints ... ok
+test xiv_grid4_slices_resize_inflight ... ok
+test xiv_grid2_sweep_steer_certificate_and_model_manifest ... ok
+test cap549_epistemic_calibration_telemetry_api ... ok
+test xiv_grid2_datasets_export_eval_and_compact ... ok
+test xiv_grid4_growth_compile_rules ... ok
+test xiv_grid4_convert_export_legacy ... ok
+test cap535_teacher_student_harvest ... ok
+test xiv_grid2_growth_mitosis_bisect_apoptosis_certificate ... ok
+test cap531_growth_consolidate_mitosis_canary_hot_swap ... ok
+test cap536_chimera_graft_anchor_aligned ... ok
+test xiv_grid4_harvest_multi_teacher ... ok
+test cap437_adaptive_context_elasticity ... ok
+test cap405_calibrated_anchor_subspace has been running for over 60 seconds
+test cap405_calibrated_anchor_subspace ... ok
+
+test result: ok. 119 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 109.88s
+

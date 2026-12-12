@@ -214,7 +214,7 @@ naga = { version = "=30.0.2", default-features = false, features = ["wgsl-in", "
 # LLVM FastISel miscompiles its `Inst` decode on x86 (wasmi #2102, llvm-project#242844). 2.0.6 keeps that
 # decode out of line on x86. Release builds never used FastISel, hence release passed. OSV 2026-12-12: no
 # advisories for wasmi 2.0.6. "portable-dispatch" is kept on Windows from the earlier workaround: it is the same
-# loop dispatch auto-dispatch already selects in debug builds, so it costs nothing; review after the PC rerun.
+# loop dispatch auto-dispatch already selects in debug builds, so it costs nothing. PC pass 2026-12-12 at a07b6304: pass.
 wasmi = { version = "=2.0.6", default-features = false, features = ["std", "validate", "portable-dispatch"] }
 windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Isolation", "Win32_System_JobObjects", "Win32_System_Pipes", "Win32_System_Threading", "Win32_Storage_FileSystem", "Win32_System_Memory", "Win32_System_SystemInformation", "Win32_System_Power", "Win32_UI_Input_KeyboardAndMouse"] }
 

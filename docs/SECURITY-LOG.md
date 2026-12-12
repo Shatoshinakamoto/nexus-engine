@@ -1,3 +1,12 @@
+## 2026-12-12 — Experience memory: wrong-lesson fixes no longer offered across different tests
+- **Type:** patch
+- **CVE / CWE / advisory:** none; OWASP LLM09 (misinformation), CWE-200 (paths now keep only a file name)
+- **Severity:** low (advisory text only; fixes are never executed)
+- **Affected:** crates/nexus-catdb (`lessons.rs` normalize, similarity, `mcp.rs`), crates/nexus-proxy (`failure_memory.rs`)
+- **What changed:** the PC check LRN-PC-2 found one lesson collecting failures of 13 different tests, so a fix for one test could be offered to an agent for another; shapes now keep test/symbol names (strict character allow-list, ≤ 96 chars) and file names (no folders, so no user names or temp dirs). Low-precision similar hints are off by default. The proxy re-reads the lesson at block time so the fix it shows is current.
+- **Why it is secure now:** advice reaches the agent only for the same failure; path folders never enter a shape (NIST AU-9).
+- **Verification:** `cargo test -p nexus-catdb` 57/57 incl. `panics_of_different_tests_are_different_shapes`; proxy `fix_recorded_after_the_failure_shows_on_the_blocked_retry`; evidence run linked in docs/features/experience-memory.md.
+
 ## 2026-12-12 — llamafile weights read without running the program (PRC-12b)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-125, CWE-190, CWE-400, CWE-20, CWE-59 addressed)

@@ -18,10 +18,10 @@
 // Dependencies: serde_json; sibling frame/pipe/telemetry modules.
 // =============================================================================
 
+use super::catalog::valid_tool_id;
 use super::frame::{self, FrameKind};
 use super::pipe::PipeBroker;
 use super::telemetry::{self, MetricKind};
-use super::catalog::valid_tool_id;
 use super::{McpNxError, Result};
 use serde_json::{json, Value};
 
@@ -31,7 +31,9 @@ pub const CARD_KINDS: [&str; 5] = ["diff", "table", "flame", "dag", "json"];
 fn folded(text: &str) -> bool {
     let mut n = 0;
     for l in text.lines().filter(|l| !l.trim().is_empty()) {
-        let Some((stack, count)) = l.rsplit_once(' ') else { return false };
+        let Some((stack, count)) = l.rsplit_once(' ') else {
+            return false;
+        };
         if stack.is_empty() || count.parse::<u64>().is_err() {
             return false;
         }
@@ -59,7 +61,12 @@ pub fn card_kind(payload: &[u8], header_format: Option<&str>) -> &'static str {
         return "table";
     }
     if let Some(a) = v.as_array() {
-        if !a.is_empty() && a.iter().all(|r| r.as_object().is_some_and(|o| o.values().all(|x| !x.is_object() && !x.is_array()))) {
+        if !a.is_empty()
+            && a.iter().all(|r| {
+                r.as_object()
+                    .is_some_and(|o| o.values().all(|x| !x.is_object() && !x.is_array()))
+            })
+        {
             return "table";
         }
     }
@@ -73,7 +80,12 @@ pub fn card_kind(payload: &[u8], header_format: Option<&str>) -> &'static str {
 ///
 /// # Errors
 /// `Invalid` for a bad tool id; broker / frame limits.
-pub fn card_frame(broker: &mut PipeBroker, tool: &str, payload: Vec<u8>, format: Option<&str>) -> Result<Vec<u8>> {
+pub fn card_frame(
+    broker: &mut PipeBroker,
+    tool: &str,
+    payload: Vec<u8>,
+    format: Option<&str>,
+) -> Result<Vec<u8>> {
     if !valid_tool_id(tool) {
         return Err(McpNxError::Invalid("tool id".into()));
     }
@@ -85,6 +97,13 @@ pub fn card_frame(broker: &mut PipeBroker, tool: &str, payload: Vec<u8>, format:
         header["format"] = json!(f);
     }
     let f = frame::encode(FrameKind::Artifact, &header, &payload, true)?;
-    telemetry::emit("mcp_nx.cards", kind, MetricKind::Progress, bytes as f64, Some(bytes as f64), true);
+    telemetry::emit(
+        "mcp_nx.cards",
+        kind,
+        MetricKind::Progress,
+        bytes as f64,
+        Some(bytes as f64),
+        true,
+    );
     Ok(f)
 }

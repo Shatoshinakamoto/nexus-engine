@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c369759fb8e30824142af7858c30ebd2c0dad2c4d11f2c742af97af48e3aa622",
+   "size": 2253
+  },
+  "command.txt": {
+   "sha256": "7be1dc2fc2070b837227ab4bb797d00c70fadb494ef8b40b3700db9ce7283c98",
+   "size": 129
+  },
+  "environment.md": {
+   "sha256": "bd515ab82940a233f19507a699d0c463a6011b31ef94209bd3b665cb4361d573",
+   "size": 132
+  },
+  "logs/stderr.log": {
+   "sha256": "85aeebf7ea721a5d454edba623bb0a9e3846c1a05f153b236dcb30438425775e",
+   "size": 146
+  },
+  "results/run.json": {
+   "sha256": "bfef69893aa44a51ad82768487191306b6fe83da29a52b9012b426c0ef59991e",
+   "size": 1745
+  },
+  "results/summary.txt": {
+   "sha256": "c0bb1f434e70d3ab9f4089bdb1847c945409dde847fde0a2eb400cb07743a117",
+   "size": 228
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4e169f68fdc0bc3de9ebaf9f11baed5fd455bb469bfd733d213b726652495370",
+  "run_id": "2026-12-12_132127Z_fourth-mode-caps_fc6e9b6"
+ },
+ "run": {
+  "area": "twil-thinking",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-12T13:37:59Z",
+  "commit": "6239385f",
+  "count_unit": "",
+  "date_utc": "2026-12-12T13:37:59Z",
+  "dirty": false,
+  "duration_s": 67.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_133759Z_twil-thinking_6239385",
+  "kind": "manual",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Design the new database LLM architecture (BUILD-6a)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TwIL-8B answers with its reasoning after the TWL-4b template fix",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

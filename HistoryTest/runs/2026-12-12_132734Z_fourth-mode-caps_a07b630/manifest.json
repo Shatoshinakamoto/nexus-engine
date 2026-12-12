@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f6c25afee3c8adfbd0a1baa4ab32fd61b8c77ce86a207a4efc8da0df5f20814d",
+   "size": 1960
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "5a67c61f99979938dcc13363a701bf66129a8e08a47309752a1e18676777ca6c",
+   "size": 137
+  },
+  "logs/default.log": {
+   "sha256": "8230fbc2a9b7c303d699758051c2a2897e10e6a4b4ca0f336059fcad722b6ac2",
+   "size": 24420
+  },
+  "logs/opt3.log": {
+   "sha256": "a1f7a780e2c38d72fb6a9e4940940c3123ccb4577ad3e617eac21b15eaebe6cc",
+   "size": 7076
+  },
+  "logs/run-wasmi.txt": {
+   "sha256": "c70892871dfee12edbb1975ccb391bb376f292d702fc1c7e2ffe1f0b0a4f3a90",
+   "size": 632
+  },
+  "logs/runtime-caps.log": {
+   "sha256": "88add18d2572d39c318488baa11204af5ed93890a6394bddccc9852b7a529fbe",
+   "size": 10410
+  },
+  "results/summary.txt": {
+   "sha256": "ccc5220a0487235443599690aba683399507c2a1772f217bb8e6c1dfd9533785",
+   "size": 261
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e6774b93f385326ab9264707d5c9c1b6fe8bc9ec4e9dbf91a739428297f87544",
+  "run_id": "2026-12-12_132733Z_fourth-mode-caps_78b3f58-2"
+ },
+ "run": {
+  "area": "fourth-mode-caps",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-12T13:27:34Z",
+  "commit": "a07b63042",
+  "count_unit": "",
+  "date_utc": "2026-12-12T13:27:34Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_132734Z_fourth-mode-caps_a07b630",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 285,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "single PC pass",
+  "shortened_logs": [],
+  "skipped": 7,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "wasmi 2.0.6 on Windows: the debug crash is gone",
+  "verdict": "pass",
+  "verdict_reason": "No crash and no failure in any selected test."
+ },
+ "schema": 1
+}

@@ -1,0 +1,11 @@
+id: 2026-12-12_131726Z_catdb_6ef782c
+verdict: pass
+verdict_reason: The command finished, wrote grounded summaries and rejected ungrounded ones.
+passed: 1
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 6ef782c81
+machine: pc

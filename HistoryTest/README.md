@@ -167,14 +167,27 @@ runs.
 |---|---|---|---|---|
 | 2026-12-12 13:39:04 | runtime-llamafile-real | `9bd34dd` | pass | [PRC-12b real llamafile vs its GGUF](runs/2026-12-12_133904Z_runtime-llamafile-real_9bd34dd/RUN.md) |
 | 2026-12-12 13:39:02 | runtime-llamafile | `9bd34dd` | pass | [PRC-12b llamafile direct load (synthetic + unit)](runs/2026-12-12_133902Z_runtime-llamafile_9bd34dd/RUN.md) |
+| 2026-12-12 13:37:59 | twil-thinking | `6239385` | pass | [TwIL-8B answers with its reasoning after the TWL-4b template fix](runs/2026-12-12_133759Z_twil-thinking_6239385/RUN.md) |
+| 2026-12-12 13:34:25 | mcp-nx-wasmi-opt3 | `0b41c42` | pass | [MCP-NX tests with wasmi 2.0.6 back at dev opt-level 3 (Linux debug), after E0062 fix](runs/2026-12-12_133425Z_mcp-nx-wasmi-opt3_0b41c42/RUN.md) |
+| 2026-12-12 13:30:26 | mcp-nx-wasmi-opt3 | `259afd0` | invalid | [INVALID (Build failed before any test ran: main at 259afd0e had a merge-duplicated history_always field in nexus-runtime xiv_layer.rs (E0062), unrelated to the wasmi change. Rerun after the one-line f](runs/2026-12-12_133026Z_mcp-nx-wasmi-opt3_259afd0/RUN.md) |
+| 2026-12-12 13:28:13 | mesh | `561ffa6` | pass | [FM-PC-13 TPM key sealing with the real TPM](runs/2026-12-12_132813Z_mesh_561ffa6/RUN.md) |
+| 2026-12-12 13:27:34 | fourth-mode-caps | `a07b630` | pass | [wasmi 2.0.6 on Windows: the debug crash is gone](runs/2026-12-12_132734Z_fourth-mode-caps_a07b630/RUN.md) |
+| 2026-12-12 13:27:33 | fourth-mode-caps | `78b3f58` | pass | [FM-PC-GPU-2 topic 4: gateway GPU cell after the wasmi update](runs/2026-12-12_132733Z_fourth-mode-caps_78b3f58-2/RUN.md) |
+| 2026-12-12 13:27:33 | fourth-mode-caps | `78b3f58` | pass | [FM-PC-XII-3 to 6 official rerun on the RX 7900 XT](runs/2026-12-12_132733Z_fourth-mode-caps_78b3f58/RUN.md) |
 | 2026-12-12 13:26:34 | runtime-nxmcard-cli | `3b0ff79` | pass | [RTM-4 .nxm card CLI end to end](runs/2026-12-12_132634Z_runtime-nxmcard-cli_3b0ff79/RUN.md) |
 | 2026-12-12 13:26:24 | runtime-nxmcard | `3b0ff79` | pass | [RTM-4 .nxm embedded model card](runs/2026-12-12_132624Z_runtime-nxmcard_3b0ff79/RUN.md) |
+| 2026-12-12 13:24:40 | catdb | `87137bd` | pass | [Fixes from PC checks LRN-PC-2 and LRN-PC-4 (re-run after path digit rule)](runs/2026-12-12_132440Z_catdb_87137bd/RUN.md) |
 | 2026-12-12 13:21:27 | fourth-mode-caps | `fc6e9b6` | pass | [fourth-mode-caps](runs/2026-12-12_132127Z_fourth-mode-caps_fc6e9b6/RUN.md) |
 | 2026-12-12 13:20:36 | mesh | `3260b89` | pass | [CAP-236 ECDH TPM wrap: cloud unit tests + Windows cross-check](runs/2026-12-12_132036Z_mesh_3260b89/RUN.md) |
 | 2026-12-12 13:20:08 | fourth-mode-caps | `d4eda14` | pass | [XIV layer suites after merging quality 25 with profile-row telemetry (runtime + proxy)](runs/2026-12-12_132008Z_fourth-mode-caps_d4eda14/RUN.md) |
+| 2026-12-12 13:19:45 | catdb | `81daaa2` | fail | [Fixes from PC checks LRN-PC-2 (shapes keep test/file names, hints off) and LRN-PC-4 (fresh fix on blocked retry)](runs/2026-12-12_131945Z_catdb_81daaa2/RUN.md) |
 | 2026-12-12 13:18:34 | twil-template | `4eedb61` | pass | [TWL-4b: native ChatML prompt equals the model's own template text (TwIL-8B, Qwen2.5-Coder) + runtime lib suite](runs/2026-12-12_131834Z_twil-template_4eedb61/RUN.md) |
+| 2026-12-12 13:17:26 | catdb | `6ef782c` | pass | [LRN-PC-6 local model rewrites lesson summaries (readability not judged)](runs/2026-12-12_131726Z_catdb_6ef782c/RUN.md) |
+| 2026-12-12 13:15:32 | mesh | `001c0d2` | fail | [FM-PC-13 TPM key sealing fails on this PC](runs/2026-12-12_131532Z_mesh_001c0d2/RUN.md) |
+| 2026-12-12 13:15:32 | fourth-mode-caps | `001c0d2` | pass | [FM-PC-VI-14 zk proof of verifier execution on Windows](runs/2026-12-12_131532Z_fourth-mode-caps_001c0d2/RUN.md) |
 | 2026-12-12 13:15:10 | fourth-mode-caps | `a5048f0` | pass | [Domain XII DMA-BUF import + shader fix: llvmpipe self-check, naga WGSL validation, XII/XIII suites (GPU tests ignored)](runs/2026-12-12_131510Z_fourth-mode-caps_a5048f0/RUN.md) |
 | 2026-12-12 13:15:04 | fourth-mode-caps | `1f3be4d` | pass | [XIV quality 25 preemption/cancel on every POST grid endpoint (runtime + proxy)](runs/2026-12-12_131504Z_fourth-mode-caps_1f3be4d/RUN.md) |
+| 2026-12-12 13:14:31 | catdb | `6ef782c` | fail | [LRN-PC-2 similar lessons on 300 real errors](runs/2026-12-12_131431Z_catdb_6ef782c/RUN.md) |
 | 2026-12-12 13:13:22 | runtime-fitroute | `adea6b0` | pass | [RTM-2 fit route basis labels](runs/2026-12-12_131322Z_runtime-fitroute_adea6b0/RUN.md) |
 | 2026-12-12 13:12:36 | gpu | `001c0d2` | fail | [FM-PC-XII-3 to 6 texture tests: shader does not compile; pass with a local rename](runs/2026-12-12_131236Z_gpu_001c0d2/RUN.md) |
 | 2026-12-12 13:12:36 | catdb | `6ef782c` | pass | [LRN-PC-4 proxy loop blocker learns](runs/2026-12-12_131236Z_catdb_6ef782c/RUN.md) |
