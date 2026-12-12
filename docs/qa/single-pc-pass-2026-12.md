@@ -400,6 +400,23 @@ Thread "Design embodied-AI database architectures"; feature page `features/embod
 | EMB-PC-10 | Vocal gesture listening check (EMB-28) | see plan row EMB-PC-10; needs the owner's speakers and ears |
 | EMB-PC-11 | Vault (EMB-17) and file journal (EMB-18b) on Windows | `cargo test -p nexus-embodb --test vault --test saga_fs` on A: (vault key owner-only ACL, NTFS rename over an existing file, folder moves, `journal-bench --scratch A:\nexus-tests\embodb-journal --actions 300` must report 300 restored and tree identical); archive the run |
 
+## Fourth mode GPU column (col 16) checks, added 2026-12-12
+
+GPU work: needs the owner's yes (standing yes for PC GPU test runs 2026-12-06 still applies with the bounded precautions),
+`docs/security/gpu-safety-rules.md`, A: drive, stop on any display event. Set `NEXUS_GPU_CELLS=1`; pick the adapter with
+`NEXUS_GPU_ADAPTER` (keep the display GPU out of it if the owner prefers). Tests are `#[ignore]`d, so use `-- --ignored`.
+Feature page: [features/fourth-mode-gpu-column.md](../features/fourth-mode-gpu-column.md).
+
+- [ ] FM-PC-GPU-1: `cargo test -p nexus-runtime --test fourth_mode_gpu_cells -- --ignored --test-threads=1` (35 tests, 280 ids:
+      Domains III, IV, V, IX, X, XI, XIII). Expect 35 ok, each a few ms. Archive (machine pc), then run
+      `scripts/fourth_mode_cap_evidence.py --run <run>`. Record the adapter name printed in the failure/evidence detail.
+- [ ] FM-PC-GPU-2: `cargo test -p nexus-proxy --test fourth_mode_vii_deep_grid --test fourth_mode_mcp_nx_deep_grid -- --ignored
+      --test-threads=1 gpu_coexec` (10 tests, 80 ids: Domains VII and VIII).
+- [ ] FM-PC-GPU-3: negative check: unset `NEXUS_GPU_CELLS` and run one cell with `--ignored`; it must fail with "needs the
+      owner's yes" and touch no GPU. Then set it, run once on each adapter (`NEXUS_GPU_ADAPTER=0`, `=1`, ...) and note which
+      pass; no display flicker or driver reset event (Event Viewer, Display) at any point.
+- Domain XII col-16 cells and the DMA-BUF rows (CAP-1638..1702) use the same module; their checks are FM-PC-XII-*.
+
 ## Not part of this pass
 
 ALR-1..12 (alternative runtimes, deferred 2026-12-02) and GPU MDC-5..19 stay parked until the owner reopens them.

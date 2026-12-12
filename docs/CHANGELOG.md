@@ -1,3 +1,10 @@
+## 2026-12-12 - Fourth mode GPU column (col 16) built, PC evidence pending
+### Added
+- `nexus_runtime::fourth_mode_gpu_coexec` (opt-in): host-visible upload, bounded GPU digest, CPU cross-check, `GpuIngestor`,
+  `check_gpu_coexec`; all GPU work through `gpu_safety`. 360 `#[ignore]`d cell tests for Domains III-V, VII-XI, XIII (never
+  `ok` without a real GPU). Page: [features/fourth-mode-gpu-column.md](features/fourth-mode-gpu-column.md).
+- PC checks FM-PC-GPU-1..3 in [qa/single-pc-pass-2026-12.md](qa/single-pc-pass-2026-12.md).
+
 ## 2026-12-12 - nexus-embodb Windows fixes from EMB-PC-11
 ### Fixed
 - `nexus-embodb.exe` debug builds overflowed the 1 MiB Windows main-thread stack on every command (0xC00000FD). The

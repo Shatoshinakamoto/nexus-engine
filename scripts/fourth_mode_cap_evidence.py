@@ -99,6 +99,7 @@ TEST_FILES = [
     ROOT / "crates/nexus-runtime/tests/fourth_mode_ix_x_deep.rs",
     # Domain XI deep-expansion rows CAP-11861..12860 (2026-12-08): 5 engines x 8 copies x 24 harness columns.
     ROOT / "crates/nexus-runtime/tests/fourth_mode_xi_deep.rs",
+    ROOT / "crates/nexus-runtime/tests/fourth_mode_gpu_cells.rs",
     # CAP-435 ring IPC proxy <-> runtime <-> Node mcp-gateway (2026-12-08): docs/features/fourth-mode-ring-ipc.md
     ROOT / "crates/nexus-proxy/tests/fourth_mode_ring_ipc.rs",
     # Domains XII-XIII world state + software agents, base rows and extended profile rows

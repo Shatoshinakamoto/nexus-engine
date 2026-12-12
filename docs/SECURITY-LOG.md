@@ -1,3 +1,14 @@
+## 2026-12-12 — GPU co-execution column guarded by consent, gpu_safety and ignored-by-default tests
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-400, CWE-835, CWE-693)
+- **Severity:** not scored; opt-in test/diagnostic code
+- **Affected:** `crates/nexus-runtime/src/fourth_mode_gpu_coexec.rs`, `tests/fourth_mode_gpu_cells.rs`
+- **What changed:** new GPU path requires `NEXUS_GPU_CELLS=1`, uses only `gpu_safety` (primary backends, one-job lock, size caps,
+  1.5 s bounded waits, hardware adapters), 4 MiB buffer cap, cancel flag, device dropped on error. Cell tests are `#[ignore]`d.
+- **Why it is secure now:** owner rule 2026-12-01 (display never starved; TDR-bounded); NIST SC-5 (resource limits), SI-10; a
+  mismatch fails closed. Ignored tests cannot produce a false pass in the cloud (NIST SA-11).
+- **Verification:** cloud compile + unit tests only; PC run pending (FM-PC-GPU-1..3).
+
 ## 2026-12-12 — Embodied database files owner-only on Windows (EMB-PC-11 finding)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-732)
