@@ -336,8 +336,9 @@ First pass said Skip for the engine. The owner then asked to include it natively
 main in NEXUS's source. Built the same day: the whole upstream tree pinned in `third_party/fast-anything/` with a
 SHA-256 manifest and a sync tool (with recorded lockfile security bumps), `nexus fast ARGS...`, and `nexus ... -`
 so the local NEXUS model can be its porting agent (the plumbing is proven end to end with a mock model). It is for
-*users'* apps (Python, Node, Go, Java, C/C++, ...); NEXUS's own hot paths are already Rust. Next: a Develop-tab card,
-MCP registration, installer packaging, and a real-model porting eval. Full review:
+*users'* apps (Python, Node, Go, Java, C/C++, ...); NEXUS's own hot paths are already Rust. Later the same day:
+the Develop "Speed up" card (`NTI-41`), the MCP catalog entry with approval holds (`NTI-42`), installer packaging
+(`NTI-43`, Linux proven) and the real-model porting eval (`NTI-44`). Full review:
 [`nti-items/02-fast-anything.md`](../research/nti-items/02-fast-anything.md).
 
 ### 5.12 Inkling 2 Mini (`NTI-17`) — Native model support
@@ -514,9 +515,9 @@ A pointer page with these experiments is in `arena-nexus-engine` at
 | NTI-38 | Bionic-style project view: running/unread markers, branch/role/context footer, `@` palette, skill-from-session, file previews | Native | not started | UI tests |
 | NTI-39 | Pinned upstream fork of fast-anything in `third_party/` + `fast_anything_sync.py` (status/apply/verify/test, recorded `Cargo.lock` security bumps) | Native | done (2026-12-12) | verify 162/162; upstream tests 302/304 (2 need Java 22+); OSV 0 after `serde_json` 1.0.157 |
 | NTI-40 | `nexus fast ARGS...` passthrough + `nexus ... -` task on stdin, so the NEXUS model is fast-anything's agent | Native | done (2026-12-12) | 8 unit tests; e2e plumbing (mock model) port verified 33/33 |
-| NTI-41 | Develop tab "Speed up this project" card: scan → ranked list → port with the NEXUS model → verify → enable, with an approval card before `enable` | Native | not started | desktop click-through; enable never runs without the card |
-| NTI-42 | Register `fast-anything mcp` in the MCP gateway catalog (off by default, per-tool side-effect levels: scan/port/verify = write in `.fast/`, enable = write to the app) | Native | not started | gateway policy test: `fast_enable` held for approval |
-| NTI-43 | Ship the fast-anything program next to `nexus` in the installers (deb/NSIS/MSI) built from the pinned fork | Native | not started | `nexus fast --version` from PATH after install |
+| NTI-41 | Develop tab "Speed up this project" card: scan → ranked list → port with the NEXUS model → verify → enable, with an approval card before `enable` | Native | done 2026-12-12 (main `c53961a9`): Develop › Quality › Speed up card ([feature page §9](../features/fast-anything.md#9-develop--quality--speed-up-nti-41)); bridge actions `fastStatus/Scan/Port/Verify/Enable/Disable` are person-only (a model may only read status); scan, port and enable each open a native dialog; enable needs a verified port and the dialog names the port's files and SHA-256, re-checked before `enable` runs (CWE-367); gate met: real flow scan → port (scripted model) → verify → enable declined (app unchanged) → enable allowed → same output → disable (run `214351Z_develop-fast-card_c53961a`), browser click-through 10/10 (run `214530Z_claude-ui-develop-preview_c53961a`); Tauri window check rides PC check `NTI-PC-8` | desktop click-through; enable never runs without the card |
+| NTI-42 | Register `fast-anything mcp` in the MCP gateway catalog (off by default, per-tool side-effect levels: scan/port/verify = write in `.fast/`, enable = write to the app) | Native | done 2026-12-12 (main `9d3d1249`): catalog entry `fast-anything` in `registry/mcp-toolkits.json` (off until `nexus tools add fast-anything`; 3 read-only tools, 9 write; `fast_scan`, `fast_cuda_trace`, `fast_enable` marked `requires_approval`, emitted as `NEXUS_MCP_APPROVAL_TOOLS`; no approver token ever written) ([feature page §10](../features/fast-anything.md#10-mcp-toolkit-catalog-entry-nti-42)); gate met with the real gateway and real `fast-anything mcp`: `fast_enable` and `fast_scan` answer 202 held, changed arguments 403, approved call reaches the tool once, reuse 403 (run `213225Z_fast-anything-mcp_9d3d124`) | gateway policy test: `fast_enable` held for approval |
+| NTI-43 | Ship the fast-anything program next to `nexus` in the installers (deb/NSIS/MSI) built from the pinned fork | Native | done 2026-12-12 for Linux (main `b8a8bbf4`): `package.mjs --fast-anything <folder>` (needs `--cli`) checks the vendored tree against its SHA-256 manifest and the exact pinned version, ships `fast-anything` + both licence files, records its SHA-256 and upstream commit in the package manifest ([feature page §11](../features/fast-anything.md#11-shipped-in-the-installers-nti-43)); also fixed `cliFiles` being applied to Windows targets; gate met on a real `.deb`: `env -i PATH=/usr/bin:/bin nexus fast --version` → `fast-anything 1.8.2`, removed cleanly (run `221744Z_claude-rust-package_b8a8bbf`); Windows NSIS/MSI = PC check `NTI-PC-8` | `nexus fast --version` from PATH after install |
 | NTI-44 | Real-model porting eval: NEXUS coder models as the agent on upstream's 15 example apps, scored like LiveCodeBench (pass@1 = verified port), vs the reference ports | Study | not started | archived eval; PC run `NTI-PC-4` |
 | NTI-45 | Use the `anydoc` crate (MIT, Rust, crates.io 0.2.5) as the converter behind `NTI-1`/`NTI-2`, wrapped with NEXUS size/ratio caps ([item 00](../research/nti-items/00-inventory.md)) | Native | done 2026-12-12 ([feature page](../features/document-conversion.md)): isolated `nexus-docconv` helper, documents route, CLI; Linux x86_64 | CVE/OSV check of its tree; fuzz with NEXUS caps; recall vs MarkItDown on fixtures |
 | NTI-46 | Opt-in import of local coding-agent session logs into experience memory (deja-vu pattern), secrets scrubbed | Study | not started | redaction tests; lessons recalled in a later run |
@@ -605,11 +606,13 @@ fast-anything porting eval with real local coder models on A: (`NTI-44`; also ch
 `NTI-10` browser-agent gate (20 tasks) with a 7B instruct model on the native runtime, CPU, on A:, using WSL or a Linux
 host (the broker needs the DevTools pipe), `NTI-PC-7` NEXUS Desktop "Teach a file…" (`NTI-75`): pick the fixture
 `report.docx`, then "Try a prompt" about the rainwater tank cites `report.docx` (Linux helper today, so on WSL or after
-`NTI-70`).
+`NTI-70`), `NTI-PC-8` fast-anything in the Windows installers (`NTI-43`/`NTI-41`): build NSIS/MSI with
+`package.mjs --cli ... --fast-anything ...`, install, `nexus fast --version` from a new terminal, then open Develop ›
+Quality › Speed up in the window and run scan → port → verify → Switch on on a small example app.
 - Document conversion (`NTI-45`): runs listed in [`features/document-conversion.md`](../features/document-conversion.md#8-test-evidence).
 - Repository packer (`NTI-5`): runs listed in [`features/nexus-pack.md`](../features/nexus-pack.md#8-test-evidence).
 - Documents into catdb and site learning (`NTI-71`): runs listed in [`features/catdb-context.md`](../features/catdb-context.md) and [`features/site-learning.md`](../features/site-learning.md) (HistoryTest areas `catdb-docs`, `catdb-docs-cli`).
-- fast-anything (`NTI-39`/`NTI-40`): runs listed in [`features/fast-anything.md`](../features/fast-anything.md#8-test-evidence).
+- fast-anything (`NTI-39`..`NTI-44`): runs listed in [`features/fast-anything.md`](../features/fast-anything.md#8-test-evidence).
 - Agent roster (`NTI-12`): runs listed in [`features/agent-roster.md`](../features/agent-roster.md#8-test-evidence) (HistoryTest areas `roster`, `roster-routing`).
 - Browser agent (`NTI-10`): runs listed in [`features/browser-agent.md`](../features/browser-agent.md#8-test-evidence) (HistoryTest areas `browser-agent`, `browser-agent-gate`).
 - LM Studio-compatible API (`NTI-14`): runs listed in [`features/lmstudio-api.md`](../features/lmstudio-api.md#8-test-evidence) (HistoryTest area `lmstudio-api`).

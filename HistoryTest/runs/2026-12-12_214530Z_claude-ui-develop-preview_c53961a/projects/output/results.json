@@ -1,0 +1,45 @@
+{
+  "results": [
+    {
+      "check": "overview card shown",
+      "ok": true
+    },
+    {
+      "check": "five steps",
+      "ok": true
+    },
+    {
+      "check": "ranked list shows worth-porting first",
+      "ok": true
+    },
+    {
+      "check": "why-not text shown",
+      "ok": true
+    },
+    {
+      "check": "port listed as verified",
+      "ok": true
+    },
+    {
+      "check": "switch-on offered after verify",
+      "ok": true
+    },
+    {
+      "check": "port on",
+      "ok": true
+    },
+    {
+      "check": "enable step done",
+      "ok": true
+    },
+    {
+      "check": "disable switches back",
+      "ok": true
+    },
+    {
+      "check": "no page errors",
+      "ok": true
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,11 @@
+id: 2026-12-12_213232Z_nexus-cli_9d3d124
+verdict: partial
+verdict_reason: The command ended with exit code 1.
+passed: 8
+failed: 1
+skipped: 0
+count_unit: tests
+exit_code: 1
+duration_s: 8.3
+commit: 9d3d124931486abfd5aa5e32c4176841e6d2b71e
+machine: cloud

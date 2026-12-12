@@ -1,3 +1,23 @@
+## 2026-12-12 — fast-anything: person-only Speed up card, MCP approval holds, pinned installer copy (NTI-41/42/43)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-862 (missing authorization), CWE-367 (TOCTOU), CWE-494 (download of code
+  without integrity check), CWE-798 (hard-coded credentials, avoided)
+- **Severity:** n/a (new feature controls)
+- **Affected:** `claude-rust/core/src/fast_bridge.rs`, `fast_kit.rs`, `develop_bridge.rs`;
+  `registry/mcp-toolkits.json`, `scripts/generate-registry.mjs`, `packages/nexus-cli/src/commands/toolkits.ts`;
+  `claude-rust/scripts/package.mjs`
+- **What changed:** Speed up actions that run code or change the app (scan, port, verify, enable, disable) are
+  person-only; a model can only read status. Scan, port and enable each need a native dialog; enable is refused unless
+  the port verified, the dialog shows the port's files and SHA-256, and the digest is recomputed right before
+  `fast-anything enable` (never `--force`). Child processes get a cleared environment (allow-list only), no stdin,
+  a timeout and one-at-a-time. The MCP catalog marks `fast_scan`, `fast_cuda_trace` and `fast_enable` as needing the
+  approver; `nexus tools add` never writes an approver token (fail closed). Packaging refuses a vendored tree that does
+  not match its SHA-256 manifest or a binary whose version is not the pinned one.
+- **Why it is secure now:** least privilege and deny by default (NIST AC-3, AC-6), integrity checks on shipped code
+  (NIST SI-7, SLSA provenance fields in the manifest), audit entries `develop.fast*` (NIST AU-2).
+- **Verification:** runs `2026-12-12_213225Z_fast-anything-mcp_9d3d124`, `..._214351Z_develop-fast-card_c53961a`,
+  `..._214443Z_claude-rust_c53961a`, `..._221744Z_claude-rust-package_b8a8bbf`.
+
 ## 2026-12-12 — Machine checkers for proofs and agent runs; sandboxed code runner; unattended schedules (NTI-23/51/52/63/64)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (controls for CWE-345, CWE-494, CWE-78, CWE-94, CWE-269, CWE-862, CWE-400, CWE-200)
