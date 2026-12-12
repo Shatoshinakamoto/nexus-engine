@@ -1,0 +1,1 @@
+nexus-runtime guard ~/models/qwen3guard-gen-0.6b --items items.jsonl > verdicts.jsonl; python3 -I scripts/guards/score_guard.py --verdicts verdicts.jsonl --gold gold.jsonl; python -I scripts/guards/hf_parity.py tokens --model ~/models/qwen3guard-gen-0.6b --items items.jsonl --verdicts verdicts.jsonl

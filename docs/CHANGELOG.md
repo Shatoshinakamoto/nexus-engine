@@ -139,7 +139,10 @@
   the category line, and prints `qwen3guard/<slug>` scores that the NXDB guard registry (nexus-database) reads as
   classifier scores. Docs `docs/commands/nexus-runtime-guard.md`, `docs/features/native-guard-model.md`. Unit tests
   4/4: `HistoryTest/runs/2026-12-12_173719Z_guard-model_81e6453`. The public-set F1 measurement is running and will
-  be recorded in its own run.
+  be recorded in its own run. *Update 2026-12-12 21:49Z: recorded in
+  `HistoryTest/runs/2026-12-12_214936Z_guard-model_81e6453`: 4,158 prompts, strict F1 Aegis 2.0 85.5 (report 85.0),
+  OpenAI Moderation 67.1 (66.5), SimpleSafetyTests 98.0 (99.0), XSTest 86.2; prompts token-identical 4,158 / 4,158;
+  CPU p50 1.74 s per prompt.*
 
 ## 2026-12-12 - Basalt speed optimizations plan (BSL, plan only)
 
