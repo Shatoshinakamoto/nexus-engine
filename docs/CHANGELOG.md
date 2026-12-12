@@ -1,3 +1,13 @@
+## 2026-12-12 - Native Qwen3-VL (PRC-18)
+
+- **Added** projector `qwen3vl_merger` (`vision_qwen2vl.rs`, `arch.rs`, `compiler.rs`), which brings a learned position
+  grid resized bilinearly, a fused QKV, a tanh-GELU MLP and DeepStack mergers. `ImageSpan.deepstack` and
+  `InferenceState.deepstack_block` add the DeepStack features after the first text layers. `ArchVariant.mrope_interleaved`
+  adds interleaved M-RoPE for the `qwen3vl` text model. Fetch id `qwen3-vl-2b-gguf` (Apache-2.0).
+- **Tests:** `tests/vision_qwen3vl_real.rs` covers prompt ids, soft tokens and DeepStack against float64 Hugging Face,
+  and checks that the 48-token greedy answer is identical to Hugging Face float32. There is also a unit test for
+  interleaved M-RoPE. Runs `163419Z` and `164523Z`.
+
 ## 2026-12-12 - Develop tab: editable goal, task and roadmap boards (G-17, D25/D26, PRC-H-10)
 
 - **Added** an opt-in **Edit boards** switch on Develop > Plan (off at every start, not remembered). On, each card gets

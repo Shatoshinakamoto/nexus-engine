@@ -2101,3 +2101,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_160825Z_claude-ui_f1ff7a6,2026-12-12T16:08:25Z,claude-ui,f1ff7a6,,cloud container,pass,479,0,2,Develop editable boards (G-17): npm test
 2026-12-12_161227Z_runtime-audio_437b3ed,2026-12-12T16:12:27Z,runtime-audio,437b3ed,,cloud container,pass,1,0,0,PRC-21 Qwen2-Audio 7B native audio vs float64 Hugging Face reference + real chat
 2026-12-12_161408Z_runtime-audio_437b3ed,2026-12-12T16:14:08Z,runtime-audio,437b3ed,,cloud container,pass,274,0,1,PRC-21 regressions: runtime audio/tokenizer/vision unit tests + nexus-ollama lib
+2026-12-12_163419Z_runtime-vision_c592568,2026-12-12T16:34:19Z,runtime-vision,c592568,,cloud container,pass,1,0,0,"PRC-18 Qwen3-VL 2B native vision vs Hugging Face (float64 tower, float32 end to end)"
+2026-12-12_163959Z_runtime-vision_c592568,2026-12-12T16:39:59Z,runtime-vision,c592568,,cloud container,fail,122,1,1,"PRC-18 Qwen3-VL regressions: runtime lib (vision, tokenizer, mrope, engine), vision_native, mpi_inject_image, lora_nativ"
+2026-12-12_164458Z_runtime-vision_c592568,2026-12-12T16:44:58Z,runtime-vision,c592568,,cloud container,fail,9,1,0,PRC-18 Qwen3-VL regressions rerun with the cloud disk floor lowered
+2026-12-12_164523Z_runtime-vision_c592568,2026-12-12T16:45:23Z,runtime-vision,c592568,,cloud container,pass,182,0,0,"PRC-18 Qwen3-VL regressions: vision_native, mpi_inject_image, nexus-ollama lib (without the disk-floor-bound lora_native"

@@ -1,0 +1,159 @@
+   Compiling nexus-runtime v0.1.0 ([REDACTED:hostname]/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 4m 37s
+     Running unittests src/lib.rs (target/release/deps/nexus_runtime-dafb2967ad461ab9)
+
+running 114 tests
+test audio_musicgen_candle::tests::live_generation_makes_sound ... ignored, needs the musicgen-small weights; run through the live script
+test audio_decode::tests::wav_header_is_canonical ... ok
+test audio_musicgen_candle::tests::sampling_is_greedy_at_zero_temperature_and_stays_in_top_k ... ok
+test audio_musicgen_candle::tests::stream_plan_is_validated ... ok
+test audio_musicgen_candle::tests::the_generator_is_deterministic_and_in_range ... ok
+test audio_musicgen_candle::tests::the_wav_header_is_exact ... ok
+test audio_produce::tests::limits_are_named ... ok
+test audio_musicgen_candle::tests::a_folder_without_the_layout_is_not_accepted ... ok
+test audio_voxtral::tests::log_mel_refuses_bad_input ... ok
+test audio_decode::tests::refuses_what_it_does_not_decode ... ok
+test audio_voxtral::tests::qwen2a_token_counts_match_hugging_face_rule ... ok
+test av::tests::the_audio_plan_records_the_honest_awaits ... ok
+test engine::attention_head_norm_tests::model_and_request_stops_are_additive_and_bounded ... ok
+test engine::lm_head_padding_tests::missing_head_rows_become_unproducible ... ok
+test engine::attention_head_norm_tests::norms_are_applied_separately_to_each_head ... ok
+test engine::mrope_tests::equal_positions_are_ordinary_rope ... ok
+test engine::mrope_tests::rope_shift_is_checked ... ok
+test engine::mrope_tests::interleaved_sections_pick_their_axis ... ok
+test engine::mrope_tests::sections_pick_their_axis ... ok
+test grow_native::tests::rope_order_is_a_permutation_pairing_halves ... ok
+test ogec_barge::tests::barge_in_drops_the_queue_raises_the_flag_and_refuses_more_audio ... ok
+test realtime_thalamus::tests::a_link_carries_audio_and_interrupts_and_closes_on_drop ... ok
+test ogec_speech::tests::engine_choice_follows_the_rules ... ok
+test speech::tests::audio_sniffing_and_wav_duration_are_header_math ... ok
+test speech::tests::multipart_audio_parses_the_file_and_fields ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test server::tests::test_run10_video_audio_generation_contracts_http ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test server::tests::test_api09_video_audio_jobs_and_realtime_http ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test video_audio_backend::tests::the_request_validation_names_every_refusal ... ok
+test video_audio_backend::tests::the_task_table_covers_the_page03_generation_tasks ... ok
+test vision::tests::contract_names_the_tasks_and_the_flip_rule ... ok
+test vision::tests::grounds_images_flips_only_on_vision_tasks ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test vision::tests::zero_shot_ranks_by_softmax_cosine_and_sums_to_one ... ok
+test vision::tests::zero_shot_gates_refuse_by_name ... ok
+test vision_gemma3::tests::bad_buffers_are_refused ... ok
+test vision_clip::tests::folder_lookup_refuses_paths_and_missing_models ... ok
+test vision_gemma3::tests::triangle_resize_halving_averages_neighbours ... ok
+test vision_clip::tests::bicubic_keeps_a_flat_picture_flat_and_sizes_right ... ok
+test vision_input::tests::hostile_audio_is_refused ... ok
+test vision_input::tests::ordinals_skip_system_messages ... ok
+test vision_input::tests::hostile_pictures_are_refused_with_fixed_messages ... ok
+test vision_mirage::tests::band_zero_pads_edges ... ok
+test vision_mirage::tests::charset_matches_release_size_and_order ... ok
+test vision_mirage::tests::safetensors_parser_refuses_bad_offsets ... ok
+test vision_mirage::tests::walsh_sequency_is_self_inverse_and_row1_has_one_sign_change ... ok
+test vision_mirage_cq::tests::cq2_preserves_group_norm_and_uses_four_levels ... ok
+test vision_mirage::tests::load_refuses_wrong_config_and_missing_files ... ok
+test vision_mirage_cq::tests::fwht_is_self_inverse ... ok
+test vision_mirage_cq::tests::parse_refuses_garbage ... ok
+test vision_mirage_mask::tests::bitmap_rle_counts_cover_image_and_clip_to_box ... ok
+test vision_mirage_mask::tests::format_allow_list ... ok
+test vision_mirage_mask::tests::edges_and_nan_are_safe ... ok
+test vision_mirage_mask::tests::square_gives_one_simplified_outline ... ok
+test vision_mirage_official::tests::children_get_telemetry_off ... ok
+test vision_mirage_mask::tests::two_pieces_and_hole ... ok
+test vision_mirage_official::tests::options_allow_list ... ok
+test vision_mirage_official::tests::refuses_missing_image ... ok
+test vision_mirage_official::tests::script_has_no_request_interpolation ... ok
+test vision_mirage_route::tests::model_names_are_single_safe_components ... ok
+test vision_mirage_route::tests::missing_folder_is_refused_with_a_code ... ok
+test vision_mirage_route::tests::temp_picture_refuses_non_images ... ok
+test vision_mirage_route::tests::unknown_fields_are_refused ... ok
+test vision_pan_scan::tests::crop_boxes_match_the_reference_processor ... ok
+test vision_qwen2vl::tests::smart_resize_rounds_and_caps ... ok
+test vision_pan_scan::tests::crops_copy_the_right_pixels_and_refuse_bad_buffers ... ok
+test xiv_engine::tests::art_names ... ok
+test xiv_engine::tests::fixed_point_is_exact_and_platform_free ... ok
+test vision_gemma3::tests::triangle_resize_keeps_flat_colour_and_size ... ok
+test voice_cascade_run::tests::hostile_fields_are_refused_before_any_engine_runs ... ok
+test audio_voxtral::tests::log_mel_shapes_and_tone_peak ... ok
+
+test result: ok. 113 passed; 0 failed; 1 ignored; 0 measured; 1160 filtered out; finished in 0.21s
+
+   Compiling nexus-runtime v0.1.0 ([REDACTED:hostname]/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 8.72s
+     Running tests/lora_native.rs (target/release/deps/lora_native-31142555530a3843)
+
+running 10 tests
+test real_model_trainer_matches_engine ... ok
+test hebbian_write_is_bounded_and_clears_exactly ... ok
+test trainer_forward_equals_engine_forward ... ok
+test set_adapter_tensors_round_trips_and_refuses_bad_input ... ok
+test unsupported_models_and_settings_are_refused ... ok
+test gradients_match_finite_differences ... ok
+test update_replay_accepts_only_the_same_training ... FAILED
+test update_verify_cli_accepts_a_nexus_base ... ok
+test training_lowers_loss_and_engine_runs_the_adapter ... ok
+test swept_training_equals_resident_training ... ok
+
+failures:
+
+---- update_replay_accepts_only_the_same_training stdout ----
+
+thread 'update_replay_accepts_only_the_same_training' (25960) panicked at crates/nexus-runtime/tests/lora_native.rs:402:5:
+[nexus-runtime] train-lora: base needs about 0 MiB resident, 0 MiB per swept layer + head; mode Resident
+[nexus-runtime] train-lora: 6 examples, 0 held out, 8192 trainable parameters, eval loss before None
+[nexus-runtime] step 1 loss 5.3557 (0.0 s)
+[nexus-runtime] step 2 loss 4.9444 (0.0 s)
+[nexus-runtime] step 3 loss 5.2533 (0.0 s)
+error: Invalid input: disk-floor: the output drive reached its free-space floor; free space and run again
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    update_replay_accepts_only_the_same_training
+
+test result: FAILED. 9 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.60s
+
+error: test failed, to rerun pass `-p nexus-runtime --test lora_native`

@@ -1,0 +1,16 @@
+   Compiling nexus-runtime v0.1.0 ([REDACTED:hostname]/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 4m 53s
+     Running tests/vision_qwen3vl_real.rs (target/release/deps/vision_qwen3vl_real-f10200ba05e6972c)
+
+running 1 test
+prompt 116 ids equal; soft tokens 8x12: max |diff| 8.715e-3, range 12.996
+deepstack 0: max |diff| 1.722e-3, range 8.798
+deepstack 1: max |diff| 4.268e-3, range 11.293
+deepstack 2: max |diff| 9.840e-3, range 22.396
+shapes-384x256.png / "Name each shape in this picture with its colour." -> "Based on the image provided, here is a description of each shape and its color:\n\n-   **Circle**: The shape on the left is a red circle.\n-   **Square**: The shape in the middle is a blue square.\n-" (8.5 s)
+greedy answer equals the Hugging Face float32 answer (195 chars)
+squares-wide.png / "List the colours of the squares from left to right, separated by commas." -> "red, green, blue, yellow, black, orange" (26.7 s)
+test qwen3vl_matches_reference_and_reads_pictures ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 40.85s
+

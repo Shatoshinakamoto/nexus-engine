@@ -10,7 +10,7 @@ counted image parts and answered from the text ("received-not-grounded").
 This is stage `NRT-1` of [the native runtime plan](../roadmap/NATIVE-RUNTIME-PLAN.md). Stage `NRT-5` (2026-12-02)
 adds two more families, read straight from llama.cpp GGUF + `mmproj` files (section 2.1): **SmolVLM / Idefics3**
 (projector `idefics3`) and **Qwen2-VL** (projector `qwen2vl_merger`, dynamic resolution and M-RoPE). Pixtral /
-Ministral 3, LLaVA and Qwen2.5-VL are still planned.
+Ministral 3 and LLaVA are still planned. Qwen2.5-VL and Qwen3-VL were added on 2026-12-12 (PRC-18, section 2.1).
 
 ## 2. How it works
 
@@ -61,6 +61,24 @@ norm; a SwiGLU MLP with biases (`ffn_gate`, `ffn_up`, `ffn_down`, SiLU); and win
 `n_wa_pattern`-th (`(i + 1) % 8 == 0` for the 7B) attends only inside 112-pixel windows (4 x 4 merged tokens, partial
 windows at the right and bottom edges). Hugging Face reorders the tokens window by window and back; this code keeps the
 original order and masks instead, which gives the same sums. The text side is the existing `qwen25vl` M-RoPE model.
+
+**Qwen3-VL** (`qwen3vl_merger`, PRC-18, 2026-12-12) also uses `vision_qwen2vl.rs`. It follows Hugging Face
+`Qwen3VLVisionModel` and llama.cpp `qwen3vl.cpp`:
+
+- The 16-pixel patch kernels have a bias. Learned positions on a 48 x 48 grid are resized bilinearly, with corners
+  aligned, to the picture's patch grid (`fast_pos_embed_interpolate`) and added before the blocks.
+- The blocks are LayerNorm blocks with a fused QKV (split at load) and a tanh-GELU MLP. The 2-D rotary positions are
+  the same as Qwen2-VL's.
+- The final merger is the Qwen2-VL one.
+- **DeepStack:** the outputs of blocks 5, 11 and 17 (read from the `v.deepstack.N.*` tensors) each go through their
+  own merger, which applies a LayerNorm to the merged 4h vector, then Linear, GELU and Linear. The `k`-th result is
+  added to the residual stream of the picture tokens after text layer `k` (`ImageSpan.deepstack`,
+  `embeddings_block_layers`).
+- **Text side:** the `qwen3vl` text model now uses **interleaved M-RoPE** (`ArchVariant.mrope_interleaved`, llama.cpp
+  IMROPE). Rotary pair `i` takes the row position when `i % 3 == 1` and the column position when `i % 3 == 2`, within
+  `3 x section`; it takes the temporal one otherwise. Text tokens are unchanged.
+- Pictures are resized to multiples of 32 within 256 x 256 to 768 x 768 pixels.
+- Picture tokens bypass the image reuse caches, because those store soft tokens only.
 
 ### 2.2 Gemma 3 pan-and-scan (PRC-13, opt-in)
 
@@ -129,8 +147,9 @@ JPEG (2026-12-07): `zune-jpeg` =0.5.15 (pure Rust, MIT/Apache-2.0/Zlib), pinned 
 
 ## 6. Limitations and known risks
 
-- Projectors `gemma3`, `idefics3`, `qwen2vl_merger` and `qwen2.5vl_merger` only; PNG and JPEG (baseline and progressive; EXIF orientation is not applied, other formats are refused by name). Qwen3-VL
-  and Pixtral / LLaVA are not supported yet.
+- Projectors `gemma3`, `idefics3`, `qwen2vl_merger`, `qwen2.5vl_merger` and `qwen3vl_merger` only; PNG and JPEG (baseline and progressive; EXIF orientation is not applied, other formats are refused by name). Pixtral
+  and LLaVA are not supported yet (LLaVA 1.5 weights need a Llama 2 licence opt-in). Qwen3-VL video input
+  (timestamps) and the Qwen3-VL MoE text model are not covered.
 - Qwen2.5-VL pictures are capped at the mmproj's 560x560 pixels like Qwen2-VL (newer llama.cpp allows up to 4096
   tokens); the window mask is an `n x n` matrix next to the per-head scores, so at that cap about 2 x 4 MB.
 - SmolVLM: no image splitting (only the global 512x512 view), so fine detail is lost on large pictures.
@@ -187,3 +206,14 @@ JPEG (2026-12-07): `zune-jpeg` =0.5.15 (pure Rust, MIT/Apache-2.0/Zlib), pinned 
   `tests/vision_qwen25vl_real.rs` on Qwen2.5-VL 7B: soft tokens of a 364 x 252 picture (13 x 9 grid, partial windows)
   within 9.6e-4 of float64 Hugging Face on values up to 12.6 (10.3 off with the window mask removed); "A red circle. A
   blue square. A green triangle."; six colours in order. Regressions: [`2026-12-12_153511Z_runtime-vision_a29bc40`](../../HistoryTest/runs/2026-12-12_153511Z_runtime-vision_a29bc40/RUN.md).
+- PRC-18 Qwen3-VL (2026-12-12): [`2026-12-12_163419Z_runtime-vision_c592568`](../../HistoryTest/runs/2026-12-12_163419Z_runtime-vision_c592568/RUN.md),
+  `tests/vision_qwen3vl_real.rs` on Qwen3-VL 2B (Q8_0):
+  - All 116 prompt ids equal `Qwen3VLProcessor`.
+  - Soft tokens of a 384 x 256 picture (8 x 12 grid) are within 8.7e-3 of float64 Hugging Face on values up to
+    13.0. The three DeepStack lists are within 1.7e-3, 4.3e-3 and 9.8e-3, on ranges of 8.8, 11.3 and 22.4.
+  - The 48-token greedy answer is identical to Hugging Face `Qwen3VLForConditionalGeneration` in float32 on the same
+    GGUF weights. Probes, removed after the check: without DeepStack, or with contiguous M-RoPE sections, the answer
+    changes.
+  - The six colours of the wide picture come out in order.
+  - Regressions: [`164523Z`](../../HistoryTest/runs/2026-12-12_164523Z_runtime-vision_c592568/RUN.md). Runs
+    `163959Z` and `164458Z` stopped on the cloud disk's free-space floor in `lora_native`; see their notes.

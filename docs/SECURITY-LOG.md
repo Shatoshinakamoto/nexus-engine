@@ -1,3 +1,17 @@
+## 2026-12-12 - Qwen3-VL projector and DeepStack input (PRC-18)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-20, CWE-754, CWE-400 controls)
+- **Severity:** n/a (new code path, no known vulnerability)
+- **Affected:** `crates/nexus-ollama/src/{arch.rs,compiler.rs}`, `crates/nexus-runtime/src/{vision_qwen2vl.rs,engine.rs}`
+- **What changed:** `qwen3vl_merger` was added to the vision allow-list with an exact tensor layout. DeepStack layers
+  are taken from the file's merger tensors, then bounded: at most 8, strictly ascending, inside the block count, and
+  only on this projector. Before the text model reads any DeepStack features, `forward_image_span` checks that there is
+  at most one list per text layer, exactly one vector per picture token, the model width and finite values.
+- **Why it is secure now:** crafted files cannot add unknown tensors or unbounded extra layers (CWE-754, CWE-400).
+  Malformed features fail closed before any arithmetic (CWE-20). Pictures stay within the 768 x 768 pixel budget
+  (CWE-400). No new dependencies.
+- **Verification:** `HistoryTest/runs/2026-12-12_163419Z_runtime-vision_c592568`, `2026-12-12_164523Z_runtime-vision_c592568`.
+
 ## 2026-12-12 - Develop board editing is opt-in and uses existing allow-listed actions
 
 - **Type:** hardening

@@ -1,0 +1,22 @@
+   Compiling nexus-runtime v0.1.0 (<repo>/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 4m 45s
+     Running tests/vision_qwen3vl_real.rs (target/release/deps/vision_qwen3vl_real-f10200ba05e6972c)
+
+running 1 test
+shapes-384x256.png / "Name each shape in this picture with its colour." -> "Based on the image provided, here is a breakdown of each shape and its color:\n\n- **Circle**: The red circle on the left.\n- **Rectangle**: The blue rectangle in the middle.\n- **Triangle**: The green triangle on the" (10.1 s)
+
+thread 'qwen3vl_matches_reference_and_reads_pictures' (25219) panicked at crates/nexus-runtime/tests/vision_qwen3vl_real.rs:100:9:
+assertion `left == right` failed: greedy answer differs from Hugging Face
+  left: "based on the image provided, here is a breakdown of each shape and its color:\n\n- **circle**: the red circle on the left.\n- **rectangle**: the blue rectangle in the middle.\n- **triangle**: the green triangle on the"
+ right: "based on the image provided, here is a description of each shape and its color:\n\n-   **circle**: the shape on the left is a red circle.\n-   **square**: the shape in the middle is a blue square.\n-"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test qwen3vl_matches_reference_and_reads_pictures ... FAILED
+
+failures:
+
+failures:
+    qwen3vl_matches_reference_and_reads_pictures
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.65s
+
+error: test failed, to rerun pass `-p nexus-runtime --test vision_qwen3vl_real`

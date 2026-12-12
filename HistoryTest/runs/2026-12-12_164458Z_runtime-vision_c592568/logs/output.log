@@ -1,0 +1,36 @@
+    Finished `release` profile [optimized] target(s) in 0.54s
+     Running tests/lora_native.rs (target/release/deps/lora_native-31142555530a3843)
+
+running 10 tests
+test real_model_trainer_matches_engine ... ok
+test hebbian_write_is_bounded_and_clears_exactly ... ok
+test trainer_forward_equals_engine_forward ... ok
+test set_adapter_tensors_round_trips_and_refuses_bad_input ... ok
+test unsupported_models_and_settings_are_refused ... ok
+test update_replay_accepts_only_the_same_training ... FAILED
+test gradients_match_finite_differences ... ok
+test update_verify_cli_accepts_a_nexus_base ... ok
+test training_lowers_loss_and_engine_runs_the_adapter ... ok
+test swept_training_equals_resident_training ... ok
+
+failures:
+
+---- update_replay_accepts_only_the_same_training stdout ----
+
+thread 'update_replay_accepts_only_the_same_training' (26062) panicked at crates/nexus-runtime/tests/lora_native.rs:402:5:
+[nexus-runtime] train-lora: base needs about 0 MiB resident, 0 MiB per swept layer + head; mode Resident
+[nexus-runtime] train-lora: 6 examples, 0 held out, 8192 trainable parameters, eval loss before None
+[nexus-runtime] step 1 loss 5.3557 (0.0 s)
+[nexus-runtime] step 2 loss 4.9444 (0.0 s)
+[nexus-runtime] step 3 loss 5.2533 (0.0 s)
+error: Invalid input: disk-floor: the output drive reached its free-space floor; free space and run again
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    update_replay_accepts_only_the_same_training
+
+test result: FAILED. 9 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.60s
+
+error: test failed, to rerun pass `-p nexus-runtime --test lora_native`
