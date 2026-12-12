@@ -2067,3 +2067,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_135912Z_fourth-mode-caps_bdc614a,2026-12-12T13:59:12Z,fourth-mode-caps,bdc614a,,cloud container,pass,41,0,0,fourth-mode-caps
 2026-12-12_140950Z_runtime-lora_522b63f,2026-12-12T14:09:50Z,runtime-lora,522b63f,,cloud container,pass,22,0,0,PRC-22: LoRA trainer vs engine on 7 synthetic MoE/Gemma layouts + lora_native/lora_deepseek regressions
 2026-12-12_141018Z_runtime-lora_522b63f,2026-12-12T14:10:18Z,runtime-lora,522b63f,,cloud container,pass,1,0,0,"PRC-22: LoRA trainer vs engine on real Gemma 3 270M (Q8_0), incl. 576-token prompt past the 512 window"
+2026-12-12_153506Z_runtime-vision_a29bc40,2026-12-12T15:35:06Z,runtime-vision,a29bc40,,cloud container,pass,1,0,,"PRC-13: Gemma 3 pan-and-scan on real Gemma 3 4B (prompt ids vs HF Gemma3Processor, wide pictures)"
+2026-12-12_153506Z_runtime-vision_a29bc40-2,2026-12-12T15:35:06Z,runtime-vision,a29bc40,,cloud container,pass,1,0,,"PRC-18: Qwen2.5-VL 7B native vision tower vs float64 Hugging Face, plus grounded answers"
+2026-12-12_153511Z_runtime-vision_a29bc40,2026-12-12T15:35:11Z,runtime-vision,a29bc40,,cloud container,pass,258,0,0,"PRC-13/18 regressions: nexus-ollama lib, runtime tokenizer/vision/mid_prompt unit tests, vision_native"

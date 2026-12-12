@@ -1,3 +1,18 @@
+## 2026-12-12 — PRC-13 / PRC-18: bounded pan-and-scan crops and a checked Qwen2.5-VL layout
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-20, CWE-125, CWE-190, CWE-400, CWE-754 controls)
+- **Severity:** n/a (new opt-in input paths)
+- **Affected:** `crates/nexus-runtime/src/vision_pan_scan.rs`, `engine.rs`, `tokenizer.rs`, `vision_qwen2vl.rs`; `crates/nexus-ollama/src/{arch,compiler}.rs`
+- **What changed:** pan-and-scan adds at most 4 crops per picture (so at most 5 x the 8-picture cap), checks the pixel
+  buffer size before any index and every crop box against the picture, with overflow-free arithmetic; it is off unless
+  `NEXUS_GEMMA3_PAN_AND_SCAN=1`. Picture markers stay control ids written by the renderer, never parsed from client
+  text. Qwen2.5-VL: the projector name is on the allow-list, every mmproj tensor must belong to the declared layout,
+  `window_pattern` is accepted only for that projector and within `1..=layers` (no division by zero).
+- **Why it is secure now:** client pictures cannot raise the work beyond fixed caps (NIST SP 800-53 SC-5) and a
+  crafted projector file fails closed (SI-10).
+- **Verification:** crop and layout unit tests, real runs `2026-12-12_153506Z_runtime-vision_a29bc40` (and `-2`),
+  regressions `2026-12-12_153511Z_runtime-vision_a29bc40`.
+
 ## 2026-12-12 — SLA header contract in the dev API layer (rows CAP-1810/1812/1815)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-400, CWE-20, CWE-532 addressed)

@@ -1,3 +1,14 @@
+## 2026-12-12 - PRC-13 Gemma 3 pan-and-scan, PRC-18 Qwen2.5-VL vision
+### Added
+- `crates/nexus-runtime/src/vision_pan_scan.rs`: Gemma 3 pan-and-scan crops (opt-in `NEXUS_GEMMA3_PAN_AND_SCAN=1`),
+  `Tokenizer::encode_chat_with_images_pas`, wired into `chat_prompt_with_images`. Test `tests/gemma3_pan_scan_real.rs`.
+- Qwen2.5-VL vision tower (`qwen2.5vl_merger`: RMSNorm, SwiGLU, window attention) in `vision_qwen2vl.rs`;
+  `VisionSpec.window_pattern`; mmproj layout in `compiler.rs`. Test `tests/vision_qwen25vl_real.rs`.
+- Test-model pins `gemma-3-4b-it-vision-gguf` (Gemma opt-in) and `qwen2.5-vl-7b-gguf` (Apache-2.0, large).
+### Fixed
+- Gemma 3 picture prompts tokenize the text between control ids as one piece, like Hugging Face (`user\n` + `\n\n` was
+  two tokens instead of one `\n\n\n`).
+
 ## 2026-12-12 - Fourth mode Domain XIV batch 15: SLA header contract for GET, streams and the proxy (Domain XIV 1,285 / 2,116 verified)
 ### Added
 - `x-nexus-sla-contract: {"max_latency_ms":..,"max_ram_mb":..,"max_response_bytes":..,"require_proof_receipt":true}` in the Domain XIV

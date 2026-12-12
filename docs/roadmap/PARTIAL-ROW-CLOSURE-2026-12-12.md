@@ -126,7 +126,7 @@ Delivered: split GGUF done (`GgufFile::open_split`, direct loader, converter). S
 
 Delivered: Gemma 3 describes PNG and JPEG pictures natively (7/7 camera-size). Source: `docs/roadmap/NATIVE-RUNTIME-PLAN.md:52`.
 
-- [ ] PRC-13 (BUILD) Gemma 3 pan-and-scan
+- [x] PRC-13 (BUILD) Gemma 3 pan-and-scan. Done 2026-12-12 (commit a29bc401): opt-in `NEXUS_GEMMA3_PAN_AND_SCAN=1`, prompt ids identical to Hugging Face `Gemma3Processor`; real Gemma 3 4B run [`153506Z`](../../HistoryTest/runs/2026-12-12_153506Z_runtime-vision_a29bc40/RUN.md). No leftover.
 
 ## NRT-2
 
@@ -153,7 +153,7 @@ Delivered: batched MLA and Gemma 4 prefill and the Q4_0 multi-input AVX2 kernel 
 
 Delivered: SmolVLM (`idefics3`) and Qwen2-VL (dynamic resolution, M-RoPE) are native with float64-matched references. Source: `docs/roadmap/NATIVE-RUNTIME-PLAN.md:56`.
 
-- [ ] PRC-18 (BUILD) Qwen2.5-VL and Qwen3-VL, Pixtral / Ministral 3, and LLaVA-style CLIP projectors
+- [ ] PRC-18 (BUILD) Qwen2.5-VL and Qwen3-VL, Pixtral / Ministral 3, and LLaVA-style CLIP projectors. Progress 2026-12-12: Qwen2.5-VL done (commit a29bc401, real 7B within 9.6e-4 of float64 Hugging Face, run [`153506Z-2`](../../HistoryTest/runs/2026-12-12_153506Z_runtime-vision_a29bc40-2/RUN.md)); Qwen3-VL, Pixtral / Ministral 3 and LLaVA open.
 
 ## NRT-6
 
