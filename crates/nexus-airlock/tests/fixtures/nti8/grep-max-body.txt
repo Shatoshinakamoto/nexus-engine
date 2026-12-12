@@ -1,0 +1,72 @@
+crates/nexus-p2p-core/src/master_list.rs:52:pub const MAX_BODY: u64 = 1 << 20;
+crates/nexus-p2p-core/src/master_list.rs:157:    if text.len() as u64 > MAX_BODY {
+crates/nexus-p2p-core/src/master_list.rs:540:        .limit(MAX_BODY)
+crates/nexus-p2p-core/src/admin.rs:31:const MAX_BODY: u64 = 1 << 20;
+crates/nexus-p2p-core/src/admin.rs:316:            .limit(MAX_BODY)
+crates/nexus-p2p-core/src/admin.rs:326:    /// still capped at `MAX_BODY` (CWE-400); any other status becomes [`AdminError::Status`] without its body
+crates/nexus-p2p-core/src/admin.rs:355:            .limit(MAX_BODY)
+crates/nexus-proxy/src/main.rs:87:    #[arg(long, env = "NEXUS_P2P_MAX_BODY_BYTES", default_value_t = 4 * 1024 * 1024,
+crates/nexus-proxy/src/artex.rs:64:pub const MAX_BODY: usize = 4 * 1024 * 1024;
+crates/nexus-proxy/src/artex.rs:247:            if buf.len() + chunk.len() > MAX_BODY {
+crates/nexus-proxy/src/server.rs:417:pub const CHAT_MAX_BODY_BYTES: usize = 24 * 1024 * 1024;
+crates/nexus-proxy/src/server.rs:493:                crate::routes::context_pack::CONTEXT_PACK_MAX_BODY_BYTES,
+crates/nexus-proxy/src/server.rs:533:            post(api_chat_handler).layer(DefaultBodyLimit::max(CHAT_MAX_BODY_BYTES)),
+crates/nexus-proxy/src/server.rs:540:                crate::routes::inject::INJECT_MAX_BODY_BYTES + 64 * 1024,
+crates/nexus-proxy/src/server.rs:546:                crate::routes::inject::INJECT_MAX_BODY_BYTES + 64 * 1024,
+crates/nexus-proxy/src/server.rs:594:                crate::routes::inject::REWIND_MAX_BODY_BYTES,
+crates/nexus-proxy/src/server.rs:600:                crate::routes::inject::REWIND_MAX_BODY_BYTES,
+crates/nexus-proxy/src/server.rs:606:                crate::routes::inject::INJECT_MAX_BODY_BYTES,
+crates/nexus-proxy/src/server.rs:612:                crate::routes::inject::INJECT_MAX_BODY_BYTES,
+crates/nexus-proxy/src/server.rs:619:                crate::routes::inject::PARAMS_MAX_BODY_BYTES,
+crates/nexus-proxy/src/server.rs:625:                crate::routes::inject::PARAMS_MAX_BODY_BYTES,
+crates/nexus-proxy/src/server.rs:631:            post(openai_chat_completions_handler).layer(DefaultBodyLimit::max(CHAT_MAX_BODY_BYTES)),
+crates/nexus-proxy/src/server.rs:639:                    crate::routes::swarm::SWARM_MAX_BODY_BYTES,
+crates/nexus-proxy/src/routes/swarm.rs:34:pub const SWARM_MAX_BODY_BYTES: usize = 1024 * 1024;
+crates/nexus-proxy/src/routes/inject.rs:637:pub const INJECT_MAX_BODY_BYTES: usize = 4 * 1024 * 1024;
+crates/nexus-proxy/src/routes/inject.rs:705:            .any(|b| b.is_empty() || b.len() > INJECT_MAX_BODY_BYTES)
+crates/nexus-proxy/src/routes/inject.rs:975:pub const PARAMS_MAX_BODY_BYTES: usize = 32 * 1024;
+crates/nexus-proxy/src/routes/inject.rs:1112:pub const REWIND_MAX_BODY_BYTES: usize = 512 * 1024 + 64 * 1024;
+crates/nexus-proxy/tests/artex_adapter_e2e.rs:15://!  - CWE-400: `read_capped` rejects an oversized response body (MAX_BODY).
+crates/nexus-proxy/tests/artex_adapter_e2e.rs:30:use nexus_proxy::artex::{ArtexClient, ArtexConfig, Engagement, MAX_BODY};
+crates/nexus-proxy/tests/artex_adapter_e2e.rs:70:/// Returns a body larger than MAX_BODY to exercise the response cap (CWE-400).
+crates/nexus-proxy/tests/artex_adapter_e2e.rs:73:    let big = "a".repeat(MAX_BODY + 1);
+crates/nexus-proxy/tests/artex_adapter_e2e.rs:175:    // SECURITY: a body over MAX_BODY must be refused, not buffered (CWE-400).
+crates/nexus-proxy/src/routes/artex.rs:41:pub const ARTEX_MAX_BODY_BYTES: usize = 256 * 1024;
+crates/nexus-proxy/src/routes/artex.rs:59:        .layer(DefaultBodyLimit::max(ARTEX_MAX_BODY_BYTES))
+crates/nexus-proxy/src/routes/context_pack.rs:32:pub const CONTEXT_PACK_MAX_BODY_BYTES: usize = 256 * 1024;
+crates/nexus-proxy/src/routes/db.rs:61:pub const DB_MAX_BODY_BYTES: usize = 8 * 1024 * 1024;
+crates/nexus-proxy/src/routes/db.rs:119:        .layer(DefaultBodyLimit::max(DB_MAX_BODY_BYTES))
+crates/nexus-runtime/src/telemetry_tail.rs:29:pub const MAX_BODY_BYTES: usize = 1 << 20;
+crates/nexus-runtime/src/telemetry_tail.rs:195:        if body.len() + chunk.len() > MAX_BODY_BYTES {
+crates/nexus-runtime/src/p2p_node_setup.rs:550:    if body.len() > crate::p2p_control::MAX_BODY_BYTES {
+crates/nexus-runtime/src/p2p_gateway_admin.rs:100:    if body.len() > crate::p2p_control::MAX_BODY_BYTES {
+crates/nexus-runtime/src/lib.rs:534:    DEFAULT_HOST, DEFAULT_MAX_BODY_BYTES, DEFAULT_PORT,
+crates/nexus-runtime/src/p2p_account.rs:130:    if body.len() > crate::p2p_control::MAX_BODY_BYTES {
+crates/nexus-runtime/src/main.rs:21:    DEFAULT_HOST, DEFAULT_MAX_BODY_BYTES, DEFAULT_PORT,
+crates/nexus-runtime/src/main.rs:242:        #[arg(long, env = "NEXUS_P2P_MAX_BODY_BYTES", default_value_t = 4 * 1024 * 1024,
+crates/nexus-runtime/src/main.rs:3062:                max_body_bytes: DEFAULT_MAX_BODY_BYTES,
+crates/nexus-runtime/src/api_surface.rs:17://!    default, [`crate::server::DEFAULT_MAX_BODY_BYTES`]), media uploads
+crates/nexus-runtime/src/xiv_layer.rs:2591:const VERIFY_MAX_BODY: usize = 1024 * 1024;
+crates/nexus-runtime/src/xiv_layer.rs:2612:    if body.len() > VERIFY_MAX_BODY {
+crates/nexus-runtime/src/p2p_control.rs:47:pub const MAX_BODY_BYTES: usize = 64 * 1024;
+crates/nexus-runtime/src/p2p_control.rs:115:    if body.len() > MAX_BODY_BYTES {
+crates/nexus-runtime/src/server.rs:72:pub const DEFAULT_MAX_BODY_BYTES: usize = 4 * 1024 * 1024;
+crates/nexus-runtime/src/server.rs:98:            max_body_bytes: DEFAULT_MAX_BODY_BYTES,
+crates/nexus-runtime/src/server.rs:1991:    build_router_with_limit(state, DEFAULT_MAX_BODY_BYTES)
+crates/nexus-runtime/tests/fourth_mode_xii_xiii_contracts.rs:1502:    let code = src(&[("src/p.rs", "fn a(body: &[u8]) { let v: Value = serde_json::from_slice(body)?; }\nfn b(body: &[u8]) {\n    if body.len() > MAX_BODY { return; }\n    let v: Value = serde_json::from_slice(body)?;\n}\nfn c(b: &[u8]) {\n    let count = u32::from_le_bytes(b[0..4].try_into()?) as usize;\n    let mut v = Vec::with_capacity(count);\n    let mut w: Vec<u8> = Vec::with_capacity(count.min(4096));\n}\n")]);
+crates/nexus-store/src/sqlite_nx/embed.rs:28:use super::{validate_tenant, SqliteNx, MAX_BODY_BYTES};
+crates/nexus-store/src/sqlite_nx/embed.rs:199:        if text.len() > MAX_BODY_BYTES {
+crates/nexus-store/src/sqlite_nx/embed.rs:275:        super::validate_text("text", text, MAX_BODY_BYTES)?;
+crates/nexus-store/src/sqlite_nx/twin.rs:27:use super::{validate_tenant, SqliteNx, MAX_BODY_BYTES};
+crates/nexus-store/src/sqlite_nx/twin.rs:502:    if content.len() > MAX_BODY_BYTES {
+crates/nexus-store/src/sqlite_nx/ledger.rs:20:use super::{validate_tenant, validate_text, SqliteNx, MAX_BODY_BYTES, TIME_MAX};
+crates/nexus-store/src/sqlite_nx/ledger.rs:234:        if bytes.is_empty() || bytes.len() > MAX_BODY_BYTES {
+crates/nexus-store/src/sqlite_nx/ledger.rs:269:        validate_text("object", &c.object, MAX_BODY_BYTES)?;
+crates/nexus-store/src/sqlite_nx/hybrid.rs:21:use super::{validate_tenant, validate_text, SqliteNx, MAX_BODY_BYTES, TIME_MAX};
+crates/nexus-store/src/sqlite_nx/hybrid.rs:161:        validate_text("body", body, MAX_BODY_BYTES)?;
+crates/nexus-store/src/sqlite_nx/mod.rs:69:pub const MAX_BODY_BYTES: usize = 1 << 20;
+crates/nexus-store/tests/fourth_mode_vii_profiles.rs:558:    let big = "x".repeat(nexus_store::sqlite_nx::MAX_BODY_BYTES + 1);
+crates/nexus-router9/src/server.rs:44:pub const MAX_BODY: usize = 24 * 1024 * 1024;
+crates/nexus-router9/src/server.rs:168:        .layer(DefaultBodyLimit::max(MAX_BODY))
+crates/nexus-store/src/sqlite_nx/views.rs:30:use super::{validate_tenant, SqliteNx, MAX_BODY_BYTES};
+crates/nexus-store/src/sqlite_nx/views.rs:155:        if text.len() > MAX_BODY_BYTES {

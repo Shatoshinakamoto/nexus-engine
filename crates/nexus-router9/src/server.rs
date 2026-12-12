@@ -149,6 +149,8 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .route("/health", get(|| async { Json(json!({"ok":true,"service":"nexus-router9"})) }))
         .route("/v1/chat/completions", post(chat_completions))
         .route("/v1/messages", post(messages))
+        // NTI-28: OpenAI Responses API (Codex CLI speaks only this).
+        .route("/v1/responses", post(responses_api))
         .route("/v1/messages/count_tokens", post(count_tokens))
         .route("/v1/models", get(models))
         .route("/api/status", get(status))
@@ -817,6 +819,79 @@ async fn run(state: Arc<AppState>, api: ClientApi, headers: HeaderMap, raw: Valu
         ClientApi::Openai => col.to_openai(&requested),
     };
     ([("x-router9-request-id", id)], Json(v)).into_response()
+}
+
+/// `NTI-28`: `POST /v1/responses`. Translates the Responses request (responses.rs), runs it through the same
+/// dispatcher as the chat routes and answers as Responses SSE events or one Responses object.
+/// SECURITY: same client auth and body limit as the other client routes; translation caps items and tools.
+async fn responses_api(State(state): State<Arc<AppState>>, headers: HeaderMap, Json(raw): Json<Value>) -> Response {
+    let api = ClientApi::Openai; // error bodies: the Responses API uses the same {"error":{...}} shape
+    if let Err(r) = client_auth(&headers) {
+        return *r;
+    }
+    let requested = raw.get("model").and_then(Value::as_str).unwrap_or("").to_string();
+    if requested.is_empty() || requested.len() > 256 {
+        return err(StatusCode::BAD_REQUEST, api, "request needs a model name (a combo, provider/model, or an alias)");
+    }
+    let (body, dropped) = match crate::responses::responses_to_internal(&raw) {
+        Ok(t) => t,
+        Err(e) => return err(StatusCode::BAD_REQUEST, api, &e),
+    };
+    let stream = body.get("stream").and_then(Value::as_bool).unwrap_or(false);
+    let id = translate::rand_id("r9_");
+    state.st(|st| st.begin(&id, "responses", &requested));
+    if !dropped.is_empty() {
+        let note = format!("tools the router cannot run were left out: {}", dropped.join(", "));
+        state.st(|st| st.phase(&id, &requested, &note));
+    }
+    let job = Job { id: id.clone(), session: session_of(&headers, &raw), body, wants_thinking: false };
+    let (tx, mut rx) = mpsc::channel::<Out>(256);
+    tokio::spawn(dispatch(state.clone(), job, tx));
+    if stream {
+        let (btx, brx) = mpsc::channel::<Bytes>(256);
+        let model = requested.clone();
+        tokio::spawn(async move {
+            let mut enc = crate::responses::ResponsesEncoder::new(&model);
+            if btx.send(Bytes::from(enc.start())).await.is_err() {
+                return;
+            }
+            while let Some(o) = rx.recv().await {
+                let s = match o {
+                    Out::Ev(e) => enc.encode(&e),
+                    Out::Fail(m) => enc.error(&m),
+                };
+                if !s.is_empty() && btx.send(Bytes::from(s)).await.is_err() {
+                    return;
+                }
+            }
+            if !enc.finished {
+                let _ = btx.send(Bytes::from(enc.error("router stopped without an answer"))).await;
+            }
+        });
+        let body_stream = futures_util::stream::unfold(brx, |mut r| async move { r.recv().await.map(|b| (Ok::<Bytes, std::io::Error>(b), r)) });
+        return Response::builder()
+            .status(StatusCode::OK)
+            .header(header::CONTENT_TYPE, "text/event-stream")
+            .header(header::CACHE_CONTROL, "no-cache")
+            .header("x-accel-buffering", "no")
+            .header("x-router9-request-id", id)
+            .body(Body::from_stream(body_stream))
+            .unwrap_or_else(|_| err(StatusCode::INTERNAL_SERVER_ERROR, api, "response build failed"));
+    }
+    let mut col = Collected::default();
+    let mut fail = None;
+    while let Some(o) = rx.recv().await {
+        match o {
+            Out::Ev(e) => col.push(&e),
+            Out::Fail(m) => fail = Some(m),
+        }
+    }
+    if let Some(m) = fail {
+        if !col.has_content() {
+            return err(StatusCode::SERVICE_UNAVAILABLE, api, &m);
+        }
+    }
+    ([("x-router9-request-id", id)], Json(crate::responses::collected_to_response(&col, &requested))).into_response()
 }
 
 async fn chat_completions(State(s): State<Arc<AppState>>, h: HeaderMap, Json(b): Json<Value>) -> Response {
