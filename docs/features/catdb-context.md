@@ -177,6 +177,10 @@ is in `docs/SECURITY-LOG.md`. Checked 2026-12-07.
   [`DBA-3 study`](../research/dba3-rust-hot-path-benchmark.md): 501.4 us `route1` p50 vs 4,161.4 us SQLite), native
   `dbrt-cnb-tree-v1` inference (`cnb_tree.rs`), partition routing (`routing.rs`), and signed public snapshot archives
   (`/v1/nexus/catdb/snapshot`, `DBA-11`).
+- Stored passage text has no read-time integrity check: SQLite `integrity_check` verifies structure and the FTS5
+  copy, not the `passage` table's text, so a changed byte there is served (NXDB-34 tamper test, 2026-12-12).
+  The SHA-256 column is a duplicate key and is not compared on read. `TODO(security)`: verify `sha256` when a
+  passage is read into a context.
 - Short prompts carry little signal (arena: 8-word prompts ~50 % leaf accuracy); the context search still uses the
   prompt's words directly.
 - The research cache trusts the caller to store what the link really said; it records the content digest and time,
@@ -225,4 +229,9 @@ is in `docs/SECURITY-LOG.md`. Checked 2026-12-07.
   `report.docx`; refusals: catdb off 409, unknown database 404 before any conversion, unsupported name, bad base64,
   corrupt file, no helper 503) with the crate and route suites, 122/122 pass: [`2026-12-12_150127Z_catdb-docs_a8d93e7`](../../HistoryTest/runs/2026-12-12_150127Z_catdb-docs_a8d93e7/RUN.md). CLI smoke with the real
   helper (`scripts/research/nti71_cli_smoke.sh`), 6/6: [`2026-12-12_150527Z_catdb-docs-cli_a8d93e7`](../../HistoryTest/runs/2026-12-12_150527Z_catdb-docs-cli_a8d93e7/RUN.md).
+- NXDB-34 head-to-head with the nexus-database NXDB store on the same 240,942 DBpedia documents and 4,000 questions
+  (`examples/nxdb34_catdb.rs`): [`2026-12-12_204915Z_catdb_365a39e`](../../HistoryTest/runs/2026-12-12_204915Z_catdb_365a39e/RUN.md).
+  catdb: known-item hit 54.9 %, topical hit 73.4 %, p50 77 / 186 ms, forget 38 ms, 794 MB, 35 min build; a changed
+  byte in a stored passage passes `PRAGMA integrity_check` and is served (only the FTS5 copy is checksummed). Full
+  comparison and the gaps on both sides: nexus-database `docs/research/nxdb34-vs-catdb.md`.
 - PC checks DBC-PC-1..4 in [`qa/single-pc-pass-2026-12.md`](../qa/single-pc-pass-2026-12.md).

@@ -2156,3 +2156,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_203534Z_nexus-pack_c8b35af,2026-12-12T20:35:34Z,nexus-pack,c8b35af,,cloud container,pass,,,,NTI-73 gate: exact counts match the runtime's prompt token count on 3 models
 2026-12-12_203612Z_nexus-pack_da37df9,2026-12-12T20:36:12Z,nexus-pack,da37df9,,cloud container,pass,,,,NTI-73 gate (re-run with fixed folder keys): exact counts match the runtime's prompt token count on 3 models
 2026-12-12_203653Z_nti3-compression_da37df9,2026-12-12T20:36:53Z,nti3-compression,da37df9,,cloud container,fail,,,,NTI-3 study score: LLMLingua-2 context compression at 2x and 4x vs full context (gate not met)
+2026-12-12_204915Z_catdb_365a39e,2026-12-12T20:49:15Z,catdb,365a39e,,cloud container,pass,,,,"NXDB-34: catdb vs NXDB on 240,942 DBpedia documents (build, recall, latency, edits, tamper)"

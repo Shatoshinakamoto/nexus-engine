@@ -9,6 +9,14 @@
 ### Changed
 - Plan row NTI-13: gap table done; the measured study is NTI-80.
 
+## 2026-12-12 - catdb benchmark example for the NXDB-34 head-to-head
+### Added
+- `crates/nexus-catdb/examples/nxdb34_catdb.rs` (`build`, `query`, `edit`): teaches the DBpedia bench corpus into a
+  catdb file and asks the NXDB benchmark questions through `CatDb::context`, so catdb and nexus-database's NXDB store
+  are measured on identical inputs. Results in HistoryTest `2026-12-12_204915Z_catdb_365a39e` and nexus-database
+  `docs/research/nxdb34-vs-catdb.md`.
+### Security
+- Finding recorded (catdb-context.md limitations): a changed byte in a stored passage's text is not detected on read.
 ## 2026-12-12 - Exact per-model token counts for `nexus pack` (NTI-73); NTI-3 compression study result
 ### Added
 - `POST /v1/nexus/tokens/count` (`crates/nexus-runtime/src/token_count.rs`): token counts of up to 4,096 texts with a
