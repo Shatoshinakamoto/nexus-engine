@@ -503,7 +503,21 @@ pub fn normalize(error: &str) -> String {
                     .bytes()
                     .all(|b| b.is_ascii_alphanumeric() || b"_.-".contains(&b))
             {
-                format!("<path:{base}>")
+                // Digit runs -> '#' here too: temp and build folders differ only by number (`build-99`).
+                let mut nb = String::new();
+                let mut prev = false;
+                for c in base.chars() {
+                    if c.is_ascii_digit() {
+                        if !prev {
+                            nb.push('#');
+                        }
+                        prev = true;
+                    } else {
+                        nb.push(c);
+                        prev = false;
+                    }
+                }
+                format!("<path:{nb}>")
             } else {
                 "<path>".to_string()
             }
