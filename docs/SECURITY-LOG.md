@@ -1,3 +1,15 @@
+## 2026-12-12 — Embodied database files owner-only on Windows (EMB-PC-11 finding)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-732)
+- **Severity:** not scored; local only, opt-in feature
+- **Affected:** `crates/nexus-embodb/src/store.rs` `open_db` (every nexus-embodb database, including the vault and journals)
+- **What changed:** on Windows a new database file gets an owner-only, non-inherited DACL before SQLite writes to it
+  (removed again on failure). Existing files owned by the current account are tightened on open. Before this, a vault
+  database on A: inherited the folder's ACL, so other local accounts could delete or damage it. The values stayed
+  encrypted, because the key file was already owner-only.
+- **Why it is secure now:** NIST AC-3 / AC-6: only the owner can open the files.
+- **Verification:** cloud 73/73 (Unix path unchanged). The Windows rerun of EMB-PC-11 checks it with icacls.
+
 ## 2026-12-12 — Model could approve its own irreversible saga step (EMB-18)
 - **Type:** patch
 - **CVE / CWE / advisory:** none (CWE-862, OWASP LLM06 excessive agency)

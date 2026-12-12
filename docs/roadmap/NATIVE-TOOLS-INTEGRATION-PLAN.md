@@ -441,6 +441,16 @@ A pointer page with these experiments is in `arena-nexus-engine` at
 | NTI-28 | Coding-agent client compatibility matrix against NEXUS proxy + router9 | Support | not started | PC + cloud matrix |
 | NTI-29 | Web-motion libraries: out of engine scope | Skip | done (decision) | — |
 | NTI-30 | Chat/research/automation apps work through the OpenAI-compatible API | Support | not started | smoke test of 3 apps |
+| NTI-31 | Model Discover page: in-app Hugging Face search, variant list with per-variant fit badge, pasted URLs ([item 01](../research/nti-items/01-lmstudio-and-bionic.md)) | Native | not started | search → detail → variant list works offline-safe; fit badge matches `nexus-fit` |
+| NTI-32 | Download manager: resumable downloads, pause/resume/cancel/retry, SHA-256 check vs the Hub, disk checks | Native | not started | interrupted download resumes; hash mismatch refused |
+| NTI-33 | Curated model shelf (signed list in repo) + "recommended for this PC" | Native | not started | shelf renders with no network |
+| NTI-34 | My Models upgrade: Load/Eject rows, chips, per-model default load settings, estimate before load, per-model TTL | Native | not started | settings persist per model |
+| NTI-35 | Chat upgrades: two-model split view, branch, edit-and-continue, per-message stats, presets | Native | not started | UI tests |
+| NTI-36 | Experience levels (Simple / Power / Developer) + live RAM/CPU/GPU status bar | Native | not started | UI tests |
+| NTI-37 | "Add to NEXUS" MCP install link with a mandatory confirmation card | Native | not started | link without confirmation never saves |
+| NTI-38 | Bionic-style project view: running/unread markers, branch/role/context footer, `@` palette, skill-from-session, file previews | Native | not started | UI tests |
+
+A one-item-at-a-time review of every listed tool lives in [`docs/research/nti-items/`](../research/nti-items/README.md) (2026-12-12 onward); it adds rows from `NTI-31`.
 
 **Suggested order** (auto-decided, owner prefers moving on the recommended option): `NTI-1` (biggest capability gap,
 no benchmark needed) → `NTI-5` → `NTI-3` study → `NTI-12` → `NTI-10` → `NTI-14`; studies `NTI-6`/`NTI-9` in

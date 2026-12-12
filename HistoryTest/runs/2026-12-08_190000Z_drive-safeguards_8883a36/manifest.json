@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a83a70b9f054699a02d15e24b6b9cfbc81e21605b98bc7abf663d057d3202f52",
+   "size": 2897
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "4f4fddf0f92cd525eaa3cdaa51d3f3115abb0d44ad5be5ded1dbbf4fcba75b4a",
+   "size": 137
+  },
+  "logs/meta.txt": {
+   "sha256": "840dc3e87a4377c9b4625e208d77fb7fa781f4074a42c520fe09605cb52840e6",
+   "size": 221
+  },
+  "results/slice-run.json": {
+   "sha256": "c6c248aff9ca49ad963da173b9059e7f3aff3398d5bf7348a8f6712fabd43bee",
+   "size": 207735
+  },
+  "results/summary.txt": {
+   "sha256": "35e17461a62bf5b765b60ad291ba901d1308bfe471f906f70d632ae9babcd239",
+   "size": 230
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a369c5817a39a4f0a2adc53a06ef00a65b3ca82e442eed98166b7ce2b9afa531",
+  "run_id": "2026-12-09_064238Z_fourth-mode-caps_108d5e6"
+ },
+ "run": {
+  "area": "drive-safeguards",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-09T06:50:05Z",
+  "commit": "8883a362",
+  "count_unit": "",
+  "date_utc": "2026-12-08T19:00:00Z",
+  "dirty": false,
+  "duration_s": 9894.0,
+  "exit_code": null,
+  "failed": 2,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_190000Z_drive-safeguards_8883a36",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 0,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "single PC pass 2026-12 (STORAGE-AND-DIAGNOSTICS 6)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC-DRV-16 + DRV-10 re-hash: 671B slice-run 3 sweeps, 4 workers",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
