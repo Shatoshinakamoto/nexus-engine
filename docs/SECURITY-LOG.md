@@ -1,3 +1,12 @@
+## 2026-12-12 — Site learning: owner-only data files on Windows; GitHub scope allow-list
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-732 (incorrect permission assignment), CWE-183 (permissive deny-list), CWE-22/CWE-20 for the new link builder
+- **Severity:** medium (local: another standard account on the PC could change or replace learned databases and exported models); no CVSS (not a published flaw)
+- **Affected:** crates/nexus-sitelearn (`learner.rs` open + `export_dbrt`, `scope.rs`, new `github.rs`)
+- **What changed:** the PC pass found `.catdb`, `.ledger` and exported `.dbrt` files inheriting a drive ACL that let `Authenticated Users` modify them (only the signing key was owner-only). The learner now sets one inheritable owner-only ACE on its data folder (re-applied to existing files) and an owner-only ACL on an exported `.dbrt` (file removed on failure). GitHub repository scope moved from a skip list to an allow-list. Folder links from GitHub's embedded JSON are bounded (16 blocks, 8 MiB each, depth 48, 2,000 links), allow-listed (no `..`/empty/control segments) and percent-encoded before the usual scope and SSRF checks.
+- **Why it is secure now:** NIST AC-3/AC-6 (only the owner can change the learned data); allow-list scope per CWE-183; untrusted JSON parsed as data only with size caps (CWE-400).
+- **Verification:** `cargo test -p nexus-sitelearn` (new tests `github::tests::*`, extended `scope::tests::github_repo_scope`); the Windows ACL path needs the PC check SL-PC-2b. Run linked in docs/features/site-learning.md section 8.
+
 ## 2026-12-12 — nexus-proxy refused to start (duplicate layer routes); router-build test added
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-754 (start-up check missing), availability
