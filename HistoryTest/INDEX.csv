@@ -2233,3 +2233,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_225513Z_site-skill_61b0172,2026-12-12T22:55:13Z,site-skill,61b0172,,cloud container,pass,86,0,0,"NTI-48: nexus-catdb tests incl. skill_export (importer accepts an export, flags stay out of SKILL.md, no overwrite)"
 2026-12-12_225608Z_approval-desktop_b1281ff,2026-12-12T22:56:08Z,approval-desktop,b1281ff,,cloud container,pass,508,0,7,NTI-86 desktop after merging main: claude-rust-core full suite
 2026-12-12_225709Z_approval-desktop_b1281ff,2026-12-12T22:57:09Z,approval-desktop,b1281ff,,cloud container,pass,514,0,3,"NTI-86 desktop after merging main: claude-ui suite, typecheck, i18n"
+2026-12-12_231353Z_render-javascript_75d4ebb,2026-12-12T23:13:53Z,render-javascript,75d4ebb,,cloud container,pass,53,0,0,NTI-11 gate: a JavaScript-only site learned with render JavaScript
