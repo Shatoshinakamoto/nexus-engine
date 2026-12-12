@@ -1,3 +1,12 @@
+## 2026-12-12 - catdb benchmark example for the NXDB-34 head-to-head
+### Added
+- `crates/nexus-catdb/examples/nxdb34_catdb.rs` (`build`, `query`, `edit`): teaches the DBpedia bench corpus into a
+  catdb file and asks the NXDB benchmark questions through `CatDb::context`, so catdb and nexus-database's NXDB store
+  are measured on identical inputs. Results in HistoryTest `2026-12-12_204915Z_catdb_365a39e` and nexus-database
+  `docs/research/nxdb34-vs-catdb.md`.
+### Security
+- Finding recorded (catdb-context.md limitations): a changed byte in a stored passage's text is not detected on read.
+
 ## 2026-12-12 - Prompt-prefix KV kept on disk across restarts (NXDB-32)
 ### Added
 - Opt-in `NEXUS_PREFIX_DISK_DIR`: reused prompt prefixes (system prompt, tool list, template) are also written to disk

@@ -2145,3 +2145,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_190359Z_embodb_74354a9,2026-12-12T19:03:59Z,embodb,74354a9,,cloud container,pass,77,0,0,nexus-embodb full suite after pack v2
 2026-12-12_191304Z_runtime_91c9c76,2026-12-12T19:13:04Z,runtime,91c9c76,,cloud container,pass,6,0,0,NXDB-32 prefix-disk tests after merging origin/main
 2026-12-12_192519Z_basalt-upstream_68f3f37,2026-12-12T19:25:19Z,basalt-upstream,68f3f37,,cloud container,fail,4,0,0,Basalt upstream tool unit tests + live status
+2026-12-12_204915Z_catdb_365a39e,2026-12-12T20:49:15Z,catdb,365a39e,,cloud container,pass,,,,"NXDB-34: catdb vs NXDB on 240,942 DBpedia documents (build, recall, latency, edits, tamper)"

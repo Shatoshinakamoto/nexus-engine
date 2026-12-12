@@ -1,0 +1,98 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7ef2aa903d270383dc7e417b947415ad01225a91fb03bd9bf1940e3182c0d2b8",
+   "size": 3753
+  },
+  "command.txt": {
+   "sha256": "c38c08635be31327a05acc2fa2d8996a3ae6117284fdae3abf09aadf539dae20",
+   "size": 43
+  },
+  "environment.md": {
+   "sha256": "47c3dee8c4d5dffcd0f96905aa3e6ab32a4b05c55783190d285cdf0681249fec",
+   "size": 124
+  },
+  "results/ht-results/build-catdb.err": {
+   "sha256": "966c19cb25db9829115cc2c38bd0e7dd1012392d7947618f5c288da0b9777cc5",
+   "size": 237
+  },
+  "results/ht-results/build-catdb.json": {
+   "sha256": "72173c0b79c3ee7f8978339d8e75488fd1eb05e9aca29a5debf5ecd72bc6220d",
+   "size": 171
+  },
+  "results/ht-results/catdb-edit.json": {
+   "sha256": "3b233d431c55849f8c5068efbd85ea14abbddfd28655f155e29b727402025e2f",
+   "size": 209
+  },
+  "results/ht-results/catdb-edit.time": {
+   "sha256": "7ffc2d101e487cfc964cd40c762b4d4698862d108320f64079391fa9219cf20e",
+   "size": 52
+  },
+  "results/ht-results/catdb-known-k12.jsonl": {
+   "sha256": "6c43edbb30236c8477f891b0a5510ba8ea739ac9d5ea35168ba6746c00f3a59c",
+   "size": 862291
+  },
+  "results/ht-results/catdb-known-k4.jsonl": {
+   "sha256": "a6e039833262ab390973308b42ad96e1bcebf859599706b9db6d0f7fce84aac8",
+   "size": 590581
+  },
+  "results/ht-results/catdb-tamper-summary.json": {
+   "sha256": "730aa8c8c474b3040673c6d63b30a3231fc9452ff9e23a5a732c8a43491d4fc1",
+   "size": 285
+  },
+  "results/ht-results/catdb-topical-k12.jsonl": {
+   "sha256": "7df5dc0505a9a3ebe41856fe70ef779eed57b46eb3f3b13965e556f6bb2f967f",
+   "size": 819180
+  },
+  "results/ht-results/catdb-topical-k4.jsonl": {
+   "sha256": "f3d1410d3455a976c144fc6b7dfe418a76caad444aaad02ded32a52d020be930",
+   "size": 584611
+  },
+  "results/ht-results/runs.json": {
+   "sha256": "1208872ead77993783cd50bf941953c6191102d2b3e61ba3c477234d85545313",
+   "size": 3193
+  },
+  "results/ht-results/scores.json": {
+   "sha256": "4e2c0aaf88979d6d5d4de351b8b9855406b2cf9f23292d14f558929921f75a07",
+   "size": 4735
+  },
+  "results/summary.txt": {
+   "sha256": "7a2f3eb91cc9859e49cb6abb92768486de9f81d97d5fc200591eafffff598571",
+   "size": 282
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7d99e9af21a236bc6af07bef8299e7c157bd6d0e5bde6380539ed74d58490312",
+  "run_id": "2026-12-12_192519Z_basalt-upstream_68f3f37"
+ },
+ "run": {
+  "area": "catdb",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-12T20:49:16Z",
+  "commit": "365a39e89c4d0182d55e47ec4e89f4c25cc4dda3",
+  "count_unit": "",
+  "date_utc": "2026-12-12T20:49:15Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "365a39e89",
+  "id": "2026-12-12_204915Z_catdb_365a39e",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "Design the new database LLM architecture (NXDB-34)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NXDB-34: catdb vs NXDB on 240,942 DBpedia documents (build, recall, latency, edits, tamper)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

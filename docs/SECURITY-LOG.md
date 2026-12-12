@@ -1,3 +1,18 @@
+## 2026-12-12 — catdb passage text is not integrity-checked on read (NXDB-34 finding, open)
+- **Type:** accepted risk (open finding)
+- **CVE / CWE / advisory:** none; CWE-345 (insufficient verification of data authenticity), CWE-354
+- **Severity:** low (needs write access to the `.catdb` file; no CVSS scored)
+- **Affected:** `crates/nexus-catdb/src/db.rs` (`context`, `passage_text`), all versions so far
+- **What was found:** in a copy of a 794 MB catdb, changing one byte of a passage's text in the `passage` table left
+  `PRAGMA integrity_check` at `ok`, and `nexus-catdb context` served the changed text. Changing the same text's FTS5
+  copy was caught (`fts5: checksum mismatch`). The stored `sha256` column is used as a duplicate key and is not
+  compared when a passage is read.
+- **Why it is accepted for now:** the file is created 0600 and only the owner's processes write it; the NXDB store
+  (nexus-database) verifies every read with chunk SHA-256 and a Merkle root and refused the same change.
+  `TODO(security)`: compare `sha256` with the text when `context` / `passage_text` read a passage, drop and report a
+  mismatch.
+- **Verification:** HistoryTest `2026-12-12_204915Z_catdb_365a39e` (`results/ht-results/catdb-tamper-summary.json`).
+
 ## 2026-12-12 — Prompt-prefix KV on disk (NXDB-32): integrity checks; accepted risk, no encryption at rest
 - **Type:** hardening + accepted risk
 - **CVE / CWE / advisory:** none; CWE-345, CWE-353, CWE-312, CWE-208, CWE-22, CWE-59, CWE-367, CWE-400, CWE-770, CWE-190
