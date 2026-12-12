@@ -11,6 +11,172 @@
   applies to whichever limit field is used, so the new field cannot raise the cap (NIST SI-10, SC-5).
 - **Verification:** `cargo test -p nexus-runtime --lib` 1,333 pass; `--test runtime_integration` 65 pass; app smoke
   run `HistoryTest/runs/2026-12-12_234652Z_apps-nti30_1eeb4ea` (n8n, GPT Researcher, NextChat pass).
+## 2026-12-12 — Clean-tree check reads `.git` files instead of running git; two command shapes tightened (NTI-95)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-94, CWE-22, CWE-59, CWE-125, CWE-190, CWE-367, CWE-400, CWE-409
+- **Severity:** no CVSS scored (no vulnerability found). Two gaps closed in the risk tiers: `git clean` without
+  `-f` deletes when a repository sets `clean.requireForce=false`, and `xargs git checkout` overwrote files with no
+  path visible in the argv; both were normal and are now destructive.
+- **Affected:** `claude-rust/core/src/{git_index,command_risk,agent_cli,lib}.rs`,
+  `claude-rust/core/tests/nti95_clean_tree.rs`, `scripts/research/nti81_command_risk_gate.py`.
+- **What changed:** with the project folder known, `git checkout`/`restore`/`reset --hard`/`clean -f` stay normal
+  only when the repository's own files show that git would change nothing. The check never starts git (a git
+  process would run a repository's filters or fsmonitor before the yes). It parses the index with every count,
+  length and offset checked and refuses unknown required extensions. It validates index paths like git's
+  `verify_path` and opens files with `O_NOFOLLOW|O_NONBLOCK`, checking the type on the handle. It compares a superset
+  of git's own stat fields and uses a whole-second racy rule. It caps every read, walk and inflation, and answers no
+  for anything unusual (Windows, sub-folders, submodules, split or sparse index, operations in progress, SHA-256,
+  `core.worktree`/`include` in config). The `nexus` agent judges again right before the process starts, and the
+  verdict is never stored with an approval (the Bypass path stays folder-blind).
+- **Why it is secure now:** no code from the repository runs during the check (CWE-94, NIST CM-7); untrusted bytes
+  are validated at the boundary (NIST SI-10, CWE-20); the time-of-check gap is closed by a second check before
+  the start (CWE-367); destructive commands still ask with a warning every time (OWASP LLM08, NIST AC-6).
+- **Verification:** run `2026-12-12_234229Z_command-risk_b65522e` (GEVA-560 replay: near-twins flagged with folder
+  7/51, was 12; destructive stopped 50/50 under Bypass and by the agent; 0 of 2,981 everyday argument lists
+  flagged; NTI-81/85/95 gates pass); run `2026-12-12_234245Z_command-risk_b65522e` (claude-rust-core lib 501
+  passed, `nti95_clean_tree` 5/5 against real git with each normal verdict followed by running the command and
+  checking no file changed, fuzz 10,000 damaged index files with no panic).
+## 2026-12-12 — Post-quantum key exchange for all workspace TLS and hybrid ML-DSA-65 `.nxu` signatures (NTI-92, NTI-91)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-327, CWE-347, CWE-757, CWE-636, CWE-732, CWE-20, CWE-400
+- **Severity:** no CVSS scored (no vulnerability found). Risk reduced: "harvest now, decrypt later" against recorded
+  NEXUS TLS traffic, and future forgery of long-lived `.nxu` updates once Ed25519 can be broken.
+- **Affected:** `Cargo.toml` (rustls/quinn/reqwest features, aws-lc-rs =1.20.0), `crates/nexus-tls/` (new),
+  `crates/nexus-p2p-core/src/{tls,account,admin,master_list}.rs`, `crates/nexus-swarm/{Cargo.toml,src/transport.rs,src/relay.rs}`,
+  `crates/nexus-runtime/src/{p2pg_tls,pq_signing,nxu,media_signing,network_training,main}.rs`,
+  `crates/nexus-federation/Cargo.toml`, 100 source/test files whose reqwest clients moved to `nexus_tls`.
+- **What changed:** one aws-lc-rs provider with X25519MLKEM768 (FIPS 203 hybrid) offered first for every TLS client
+  and server in the workspace; classical X25519/P-256/P-384 kept so old peers still connect. reqwest and ureq no longer
+  carry a ring fallback: a client without the provider fails closed. `.nxu` v2 carries Ed25519 AND ML-DSA-65
+  (FIPS 204) signatures over the same domain-separated bytes; per-version prefix and exact key sets stop
+  strip-to-v1 downgrades; both signatures cover both public keys; ML-DSA keys can be pinned (`trusted_pq_keys`);
+  `require_pq` refuses v1. ML-DSA key file 0600 in a 0700 folder, atomic create, never replaced.
+- **Why it is secure now:** NIST SC-8/SC-13 and SP 800-52r2 with a FIPS 203 hybrid group; NIST SI-7 / CWE-347 with a
+  FIPS 204 signature that must also verify; CNSA 2.0 direction. Not FIPS 140-3 validated (default aws-lc-rs build);
+  formal validation needs the `fips` build and an assessment.
+- **Verification:** `HistoryTest/runs/2026-12-12_233514Z_pq-tls_607ec5c` (386 passed: in-memory handshake negotiates
+  X25519MLKEM768, classical-only peer X25519; v2 tamper/downgrade/key-swap/pin tests; CLI; swarm, stage, network
+  training labs), `..._233627Z_pq-tls_607ec5c` (proxy 142 passed), `..._233522Z_pq-tls_607ec5c` (OSV.dev: aws-lc-rs
+  1.20.0, aws-lc-sys 0.48.0, cmake, dunce have no advisories; 7 older advisories in the lock are pre-existing).
+  `cargo tree -e normal,features -i rustls`: no `ring` feature. Real-server group and Windows build: `NTI-PC-92`.
+
+## 2026-12-12 — Site learning renders JavaScript only in a locked-down helper (NTI-11)
+- **Type:** hardening (new opt-in feature built with controls)
+- **CVE / CWE / advisory:** none; controls for CWE-918, CWE-94, CWE-400, CWE-601, CWE-214, CWE-209, CWE-426
+- **Severity:** no CVSS scored (no vulnerability found; new attack surface reviewed before release: a site's own
+  scripts now run when the operator turns this on)
+- **Affected:** `crates/nexus-proxy/{Cargo.toml,src/bin/nexus-render.rs,src/mcp_nx/browser.rs}`,
+  `crates/nexus-sitelearn/src/{render,learner,ledger,config,bundle,lib}.rs`, `src/bin/nexus_sitelearn.rs`,
+  `crates/nexus-runtime/src/sitelearn_routes.rs`.
+- **What changed:** pages of a site learned with "render JavaScript" are rendered by the `nexus-render` helper:
+  Chromium's sandbox, a fresh profile and context, the broker's egress proxy admitting only the site's host at public
+  addresses (a private host only at the exact address site learning resolved and checked), every write and download
+  refused, pop-ups closed, the page read by constant functions in an isolated world after a bounded wait. The runner
+  clears the helper's environment, uses a fixed argv, caps the answer and kills on timeout; the helper has its own
+  watchdog. The rendered HTML goes through the normal extractor, scrubber and size cap and is dropped if the page
+  left the site's scope. Off by default (`render_javascript`), not settable from the desktop window's settings route,
+  and not offered to the MCP `learn_site` tool. `no_sandbox` is honoured only as root (INSECURE — DEV ONLY).
+- **Why it is secure now:** least functionality and least privilege (NIST CM-7, AC-6), boundary protection on every
+  browser connection (NIST SC-7, CWE-918), no code from page or request (CWE-94), bounded resources (CWE-400).
+- **Verification:** run `2026-12-12_231353Z_render-javascript_75d4ebb`: `nti11_render_javascript` 4/4 with the real helper and Chromium (JS-only site 3/3
+  pages learned and cited, control 0, the page's POST never reached the site, `evil.test` and an off-list host
+  refused, `render_disabled` / `render_unavailable`), the helper's request-check test, and `nexus-sitelearn` 48/48:
+  53 passed, 0 failed. No browser process left afterwards (`ps`). gitleaks clean on the run folder. No new
+  third-party dependency (`nexus-sitelearn` and `nexus-catdb` added as test-only path dependencies of nexus-proxy).
+## 2026-12-12 — Runtime fit reads split GGUF sets with the loader's containment checks (NTI-102)
+- **Type:** patch (correctness) and hardening
+- **CVE / CWE / advisory:** none; controls for CWE-59, CWE-22, CWE-400, CWE-209
+- **Severity:** no CVSS scored (an undercount in an advisory fit verdict, not a vulnerability)
+- **Affected:** `crates/nexus-runtime/src/fit_facts.rs` (`gguf_facts`, new `split_siblings`).
+- **What changed:** for shard 1 of `<stem>-00001-of-0000N.gguf`, sibling names are built only from the parsed name
+  and an index; each must canonicalise into the same folder as shard 1 and be a regular file; every shard must
+  carry matching `split.count` / `split.no`; the count is capped by `big_model::MAX_SHARDS`; each header is read
+  with the existing bounded parsers. Errors name only the base file name.
+- **Why it is secure now:** the fit never opens a file the loader would refuse (CWE-59, CWE-22), and a hostile
+  set cannot make it open unbounded files (CWE-400). The verdict no longer says "fits" for sets that do not.
+- **Verification:** HistoryTest `2026-12-12_231658Z_nti102-split-fit_8f51951` (gate), `2026-12-12_231713Z_nexus-runtime-fit_8f51951` (direct_load 17), `2026-12-12_231714Z_nexus-runtime-fit_8f51951` (lib fit 23). `cargo test -p nexus-runtime --test direct_load nti102` (3 passed, incl. missing and symlinked
+  shard), `--lib fit_` (23 passed), `--test fit_route_http`, `--test rtm2_fit_facts_formats`, real-header gate
+  `--test nti97_header_facts -- --ignored` (2 passed; NTI-97 fixture regenerated byte-identical).
+
+## 2026-12-12 — Held MCP gateway calls approved only in the native dialog (NTI-86)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-862, CWE-451, CWE-200, CWE-522, CWE-345, CWE-294, CWE-150,
+  CWE-20, CWE-400, CWE-532
+- **Severity:** no CVSS scored (no vulnerability found). Gap closed: the gateway could hold a call for the owner, but
+  no desktop screen could list or answer it (audit `NTI-69` row 14), so destructive tools were simply never granted.
+- **Affected:** `claude-rust/core/src/{config,config_diff,launch,supervisor,bridge,gateway_approvals_bridge,methods}.rs`,
+  `claude-rust/core/tests/parity.rs`, `claude-rust/parity/{generate-fixtures.ts,fixtures.json}`;
+  `claude-ui/src/{shared/config.ts,shared/launch.ts,shared/config-diff.ts,bridge/types.ts,bridge/methods.ts,`
+  `bridge/transport.ts,bridge/mock.ts,views/Activity.tsx,views/Tools.tsx,views/Setup.tsx,components/McpStudioCard.tsx}`.
+- **What changed:** per-tool "Ask me first" starts the gateway with a hold list and a second session token
+  (CSPRNG, 32 bytes, refused if short or equal to the gateway token). The window lists held calls and can decline;
+  approving needs **Run once** in the native dialog, which shows the gateway's own record of the call re-read at
+  approve time, whole and paged. The approver token never reaches the window or the proxy. Lists are parsed field by
+  field and refused whole on any surprise (32-hex ids, names without control or bidi characters, at most 16, byte cap,
+  10 s timeout). A destructive tool is granted to the proxy only while it is on the list; taking a tool off the list
+  is a sensitive change that asks for confirmation. Decline and each dialog answer are audited with a digest, not the
+  arguments.
+- **Why it is secure now:** approval is a person's act in the native dialog only (NIST AC-3, ASVS V4.1); separate
+  tokens for calling and approving (NIST AC-5); what the dialog shows is what the gateway binds and runs once
+  (CWE-345, CWE-294, CWE-451); audit per NIST AU-2/AU-3 without the arguments (CWE-532).
+- **Verification:** runs `2026-12-12_224712Z_approval-desktop_d61e82d` (claude-rust-core 499 passed, 0 failed),
+  `2026-12-12_224834Z_approval-desktop_d61e82d` (claude-ui 510/511; the failing allow-list test fixed in `ed2174a`),
+  `2026-12-12_224922Z_approval-desktop_ed2174a` (19/19), `2026-12-12_224930Z_approval-desktop_ed2174a` (typecheck,
+  i18n, parity check) and `2026-12-12_225339Z_approval-desktop_d059cf3` (real MCP gateway 12/12: gateway token
+  refused, desktop parser on the gateway's own list, approve 200, run once then 403, decline 200, 404 when no longer
+  waiting). After merging main: `2026-12-12_225608Z_approval-desktop_b1281ff` (Rust 508 passed, 0 failed) and
+  `2026-12-12_225709Z_approval-desktop_b1281ff` (UI 514 passed, 0 failed, 3 skipped; typecheck and i18n pass).
+  gitleaks clean on all seven run folders. No new dependency.
+
+## 2026-12-12 — Skill export keeps learned page text out of SKILL.md (NTI-48)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (new feature); CWE-59, CWE-732, CWE-22, CWE-400; OWASP LLM01, LLM06
+- **Severity:** n/a
+- **Affected:** `crates/nexus-catdb/src/skill_export.rs` (new), `bin/nexus_catdb.rs`
+- **What changed:** `skills export` writes untrusted page text only into `references/`; `SKILL.md` gets generated text
+  and cleaned titles/links, a data-not-instructions note and no `allowed-tools`; injection phrases are reported; the
+  folder must not exist and is created 0700 (files 0600, `create_new`, no links followed); caps on passages, pages and
+  file sizes. The export is checked by the same importer as downloaded skills.
+- **Why it is secure now:** least privilege for skills (no tools, NIST AC-6), injection text cannot reach the skill's
+  instructions (OWASP LLM01), no overwrite or link-follow on output (CWE-59).
+- **Verification:** `HistoryTest/runs/2026-12-12_225333Z_site-skill_61b0172` (0 import errors, 0 SKILL.md flags), unit tests in `HistoryTest/runs/2026-12-12_225513Z_site-skill_61b0172`.
+## 2026-12-12 — Clickable MCP install links and bounded GGUF header reads in NEXUS Desktop (NTI-96, NTI-97)
+- **Type:** hardening (new feature built with controls); new dependency
+- **CVE / CWE / advisory:** none; controls for CWE-20, CWE-352, CWE-532, CWE-400, CWE-789, CWE-190
+- **Severity:** no CVSS scored (no vulnerability found; new attack surface reviewed before release)
+- **Affected:** `claude-rust/Cargo.toml`, `src-tauri/{Cargo.toml,tauri.conf.json,src/main.rs,src/deep_link.rs}`,
+  `core/src/{mcp_link,gguf_head,hub_bridge,hub_downloads,bridge,methods}.rs`; `claude-ui/src/lib/deepLink.ts`,
+  `App.tsx`, `LocalConnectors.tsx`, `AddFromLink.tsx`, `ModelDiscover.tsx`.
+- **What changed:** a web page can now hand NEXUS a link. The shell accepts only `nexus://add_mcp?...` (no user,
+  password, port or fragment, 16 KiB cap), never logs the link text, and only opens the review card; the window
+  re-checks the shape. Nothing is saved without Save plus the native dialog (NTI-37 control unchanged). The plugin
+  is called from Rust only: no `deep-link` permission was added to the window's capabilities (least functionality).
+  `lmstudio://` is deliberately not registered. GGUF headers from the Hub are read in a bounded stream (48 MiB cap,
+  count/length/dim/type checks before allocation, at most 64 shards, context 1..1,048,576).
+- **Why it is secure now:** a link cannot act without the person (NIST AC-3, OWASP ASVS V4); untrusted input is
+  allow-listed and size-capped (CWE-20, CWE-400); hostile headers cannot force large allocations (CWE-789).
+- **Dependency check:** `tauri-plugin-deep-link` 2.6.3 (pinned `=`) and `tauri-plugin-single-instance` 2.5.5 queried
+  on OSV.dev 2026-12-12: no advisories. Transitive additions (`rust-ini`, `windows-registry`, `dunce`) had none.
+- **Verification:** `cargo build -p claude-rust` (no warnings), `cargo test -p claude-rust-core` (479 + parity),
+  `npm test` in claude-ui (508 pass, 0 fail), NTI-97 real-Hub gate 16/16. Real browser click on Windows is PC check
+  NTI-PC-MM-6.
+
+## 2026-12-12 — Other agents' transcripts: opt-in, read-only, two-stage redaction (NTI-84, NTI-46)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (new feature); CWE-532, CWE-200, CWE-798, CWE-59, CWE-150, CWE-400, CWE-770, CWE-20; OWASP LLM01, LLM06
+- **Severity:** n/a
+- **Affected:** `crates/nexus-catdb/src/transcripts.rs` (new), `bin/nexus_catdb.rs`, new crate `crates/nexus-redact`,
+  `claude-rust/core/src/redact.rs`, `claude-rust/core/src/pack.rs`
+- **What changed:** NEXUS can now read Claude Code and Codex transcripts into catdb. Every source is off until the
+  person enables it on the CLI (no MCP path); files are read only, links are not followed, sizes are capped; all
+  text passes the `nexus pack` redactor and then the catdb scrubber before storage; citations and provenance use
+  session hashes, never paths or ids; successful tool outputs are never imported; fixes from logs are low-confidence
+  `agent` candidates; `transcripts forget` removes a source's passages with secure delete. The redaction rules moved
+  unchanged into the shared crate `nexus-redact`.
+- **Why it is secure now:** privacy and deny by default (NIST AC-3), no secrets at rest from imported text (CWE-532;
+  measured 0 of 20 planted secrets stored; the pack rules alone would have stored 3), bounded input (CWE-400).
+- **Verification:** `HistoryTest/runs/2026-12-12_224455Z_agent-transcripts_fa5f6c7` (gate 15/15), `HistoryTest/runs/2026-12-12_224511Z_agent-transcripts_fa5f6c7` (regression incl. the
+  NTI-5 pack secret comparison with the moved rules).
 
 ## 2026-12-12 — Router cooldown, Responses route, output-token cap, catalog importer and Airlock folding (NTI-21/22/28/8)
 - **Type:** hardening

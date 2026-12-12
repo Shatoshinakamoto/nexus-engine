@@ -21,7 +21,7 @@ async fn load_with_ttl_sets_expiry_and_bad_values_are_refused() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
     let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-    let c = reqwest::Client::new();
+    let c = nexus_tls::http_client();
     let ps = |c: reqwest::Client, base: String| async move {
         c.get(format!("{base}/api/ps"))
             .send()

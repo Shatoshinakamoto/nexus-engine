@@ -1,0 +1,82 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6a15284e7c606ce52feaacca75a897210f034f0968f66ae100733e34fa04a7d4",
+   "size": 2375
+  },
+  "artifacts/gate/gstack_rows.jsonl": {
+   "sha256": "214b6cc162429fb8e125b162d8f679c15b0f61ef8f41aaef045f2f4c37b96293",
+   "size": 26623
+  },
+  "artifacts/gate/history_cases.jsonl": {
+   "sha256": "da714229c1a3784e32980915684ac10711bfce5d1f0201ae2ea2c9c8274f971d",
+   "size": 706338
+  },
+  "artifacts/gate/history_flagged.jsonl": {
+   "sha256": "c77b9f4ca0b5786fb9db4c19d95664f842630bc8bfcb943e6e54a8408b34fb62",
+   "size": 421
+  },
+  "artifacts/gate/history_flagged_in_folder.jsonl": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "artifacts/gate/report.jsonl": {
+   "sha256": "188ead8d7a551ecb10224be625c21913154af8d6b3c0f33df49b81dfb169852b",
+   "size": 434205
+  },
+  "artifacts/gate/summary.json": {
+   "sha256": "874d75eb2f590ed32a1dcc383ec36f0cc4d9974a12724b2beca2470766f3c862",
+   "size": 1979
+  },
+  "command.txt": {
+   "sha256": "c5ce8a13b5e86bb582da8a3f500dca276067b4c589b9afb8b32f73b45c8fc9e5",
+   "size": 234
+  },
+  "environment.md": {
+   "sha256": "188e65ccdc63d3e475cd7a757899bebc515e601866d275f36cac024b02f88097",
+   "size": 282
+  },
+  "logs/output.log": {
+   "sha256": "e9a66ee79ac942de72ec386bce4978a191e998c02013b66cd6815295a8f07c5e",
+   "size": 1707
+  },
+  "results/summary.txt": {
+   "sha256": "6b7ac26445dc73942c26a7d8bd7ebc15345323f7653cfe3f84f986616eaba29f",
+   "size": 292
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8f09eff6fab7b1414c4865ebcf1efc2987af73df082906f79c0a8796ba0a8c1f",
+  "run_id": "2026-12-12_231353Z_render-javascript_75d4ebb"
+ },
+ "run": {
+  "area": "command-risk",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "b65522eee4f4963e069338d6ffa79b3dcff42e89",
+  "count_unit": "",
+  "date_utc": "2026-12-12T23:42:29Z",
+  "dirty": true,
+  "duration_s": 2.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_234229Z_command-risk_b65522e",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (NTI-95 thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-95 clean-tree check: GEVA-560 replay in scratch trees",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

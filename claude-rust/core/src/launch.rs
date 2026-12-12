@@ -13,6 +13,9 @@
 //!  - The gateway token and `${secret:NAME}` values are only filled in at spawn time; previews show "••••" plus
 //!    the keychain name, and plan entries holding them are marked `secret` so they are never logged (CWE-532,
 //!    CWE-798). A missing keychain entry stops the start instead of running a server with an empty credential.
+//!  - NTI-86 "Ask me first": the gateway gets the hold list and its own approver token (a second CSPRNG secret, never
+//!    the proxy's gateway token, NIST AC-5); the proxy gets a destructive-level grant only for tools in that list,
+//!    so a destructive call can only run after the person's yes in the native dialog (NIST AC-3, CWE-269).
 //!
 //! Dependencies: serde_json, crate::config, crate::js.
 
@@ -86,6 +89,9 @@ pub struct LaunchSecrets<'a> {
     pub gateway_token: Option<String>,
     /// Keychain lookup; returns None when the entry is missing.
     pub resolve_secret: Option<SecretLookup<'a>>,
+    /// NTI-86: fresh 32-byte approver token for the gateway's owner approvals (`/v1/approvals`), new for each app
+    /// session and different from the gateway token. Only the shell holds it; the window never sees it.
+    pub approver_token: Option<String>,
 }
 
 const MASK: &str = "••••";
@@ -262,6 +268,18 @@ pub fn build_launch_plan(
                         secret: false,
                     });
                 }
+                // SECURITY: NTI-86: a destructive tool is granted to the proxy only when the person set it to "Ask
+                // me first", so the gateway holds every call of it until the person approves that exact call in
+                // the native dialog (NIST AC-3, OWASP LLM06). The gateway refuses to start with a hold list but no
+                // approver token, so the hold cannot silently go missing (fail closed).
+                let held = destructive_grants(&config.mcp);
+                if !held.is_empty() {
+                    env.push(LaunchEnv {
+                        name: "NEXUS_ALLOW_DESTRUCTIVE_TOOLS".into(),
+                        value: held.join(","),
+                        secret: false,
+                    });
+                }
             }
             Ok(LaunchPlan {
                 service,
@@ -325,6 +343,7 @@ pub fn build_launch_plan(
                 },
             ];
             env.extend(gw);
+            env.extend(approval_env(config, secrets, preview)?);
             // SECURITY: the bundled single-executable gateway carries its own Node.js and script; it is set only by
             // the app for a release build's own resource folder, never from settings (CWE-427, CWE-829).
             if let Some(program) = paths.gateway_program.clone() {
@@ -453,6 +472,7 @@ mod tests {
         let secrets = LaunchSecrets {
             gateway_token: Some("t".repeat(64)),
             resolve_secret: Some(&none),
+            approver_token: None,
         };
         let err = build_launch_plan(&c, ServiceKind::Gateway, &paths, &secrets, false).unwrap_err();
         assert_eq!(
@@ -462,6 +482,7 @@ mod tests {
         let short = LaunchSecrets {
             gateway_token: Some("short".into()),
             resolve_secret: None,
+            approver_token: None,
         };
         assert_eq!(
             build_launch_plan(&c, ServiceKind::Proxy, &paths, &short, false).unwrap_err(),
@@ -470,6 +491,56 @@ mod tests {
     }
 }
 
+
+/// NTI-86: names for the gateway's hold list: allowed tools the person set to "Ask me first". Names with a comma or
+/// whitespace are skipped, as in [`write_grants`], so one name can never become two (CWE-74).
+pub fn approval_names(mcp: &crate::config::McpConfig) -> Vec<String> {
+    mcp.approval_tools
+        .iter()
+        .filter(|t| mcp.allowed_tools.contains(t))
+        .filter(|t| !t.is_empty() && !t.contains(',') && !t.chars().any(char::is_whitespace))
+        .cloned()
+        .collect()
+}
+
+/// NTI-86: destructive tools the proxy may forward: only those held for the person's approval at the gateway.
+pub fn destructive_grants(mcp: &crate::config::McpConfig) -> Vec<String> {
+    approval_names(mcp)
+        .into_iter()
+        .filter(|t| mcp.policy(t) == Some(crate::config::ToolRisk::Destructive))
+        .collect()
+}
+
+/// NTI-86: the gateway's owner-approval settings. Empty when no tool is set to "Ask me first".
+/// @throws String when a real launch has no approver token of at least 32 bytes, or it equals the gateway token
+/// (the gateway refuses both; checked here so the error is clear, NIST AC-5 separation of duties).
+fn approval_env(config: &DesktopConfig, secrets: &LaunchSecrets<'_>, preview: bool) -> Result<Vec<LaunchEnv>, String> {
+    let names = approval_names(&config.mcp);
+    if names.is_empty() {
+        return Ok(vec![]);
+    }
+    let token = if preview {
+        format!("{MASK} (new random token each start)")
+    } else {
+        let t = secrets.approver_token.clone().unwrap_or_default();
+        if t.len() < 32 || secrets.gateway_token.as_deref() == Some(t.as_str()) {
+            return Err("The approver token must be at least 32 bytes and differ from the gateway token.".to_string());
+        }
+        t
+    };
+    Ok(vec![
+        LaunchEnv {
+            name: "NEXUS_MCP_APPROVAL_TOOLS".into(),
+            value: names.join(","),
+            secret: false,
+        },
+        LaunchEnv {
+            name: "NEXUS_MCP_APPROVER_TOKEN".into(),
+            value: token,
+            secret: true,
+        },
+    ])
+}
 
 /// Tool names the proxy may run at write level: allowed in Settings and saved with the "write" risk level.
 /// Names with a comma or whitespace are skipped, so one name can never become two grants (CWE-74).
@@ -499,7 +570,68 @@ mod write_grant_tests {
                 ("bad,name".into(), ToolRisk::Write),
                 ("not:allowed".into(), ToolRisk::Write),
             ],
+            approval_tools: vec![],
         };
         assert_eq!(write_grants(&mcp), vec!["fs:write_file".to_string()]);
+    }
+
+    #[test]
+    fn ask_me_first_holds_calls_at_the_gateway_and_only_then_grants_destructive_tools() {
+        // NTI-86: a destructive tool reaches the proxy's grant list only together with the gateway's hold list and a
+        // separate approver token; without "Ask me first" it is never granted.
+        let cfg = |approval: &[&str]| {
+            crate::config::validate_config(&json!({"services": {"gateway": {"enabled": true}}, "mcp": {
+                "servers": [{"name": "fs", "type": "sse", "url": "http://127.0.0.1:1/sse"}],
+                "allowedTools": ["fs:read", "fs:write_file", "fs:rm"],
+                "toolPolicies": {"fs:read": "readonly", "fs:write_file": "write", "fs:rm": "destructive"},
+                "approvalTools": approval}}))
+            .unwrap()
+        };
+        let paths = LaunchPaths {
+            data_dir: "/d".into(),
+            ..Default::default()
+        };
+        let env_of = |plan: &LaunchPlan, name: &str| plan.env.iter().find(|e| e.name == name).map(|e| e.value.clone());
+        let secrets = |approver: Option<&str>| LaunchSecrets {
+            gateway_token: Some("t".repeat(64)),
+            resolve_secret: None,
+            approver_token: approver.map(str::to_string),
+        };
+        let plain = cfg(&[]);
+        let proxy = build_launch_plan(&plain, ServiceKind::Proxy, &paths, &secrets(None), false).unwrap();
+        assert_eq!(env_of(&proxy, "NEXUS_ALLOW_DESTRUCTIVE_TOOLS"), None);
+        let gw = build_launch_plan(&plain, ServiceKind::Gateway, &paths, &secrets(None), false).unwrap();
+        assert_eq!(
+            env_of(&gw, "NEXUS_MCP_APPROVAL_TOOLS"),
+            None,
+            "no hold list, no approver token needed"
+        );
+
+        let ask = cfg(&["fs:rm", "fs:write_file"]);
+        let a = "a".repeat(64);
+        let proxy = build_launch_plan(&ask, ServiceKind::Proxy, &paths, &secrets(Some(&a)), false).unwrap();
+        assert_eq!(
+            env_of(&proxy, "NEXUS_ALLOW_DESTRUCTIVE_TOOLS").as_deref(),
+            Some("fs:rm")
+        );
+        assert_eq!(
+            env_of(&proxy, "NEXUS_MCP_APPROVER_TOKEN"),
+            None,
+            "the proxy never gets the approver token"
+        );
+        let gw = build_launch_plan(&ask, ServiceKind::Gateway, &paths, &secrets(Some(&a)), false).unwrap();
+        assert_eq!(
+            env_of(&gw, "NEXUS_MCP_APPROVAL_TOOLS").as_deref(),
+            Some("fs:write_file,fs:rm"),
+            "allowed-tools order"
+        );
+        let token = gw.env.iter().find(|e| e.name == "NEXUS_MCP_APPROVER_TOKEN").unwrap();
+        assert!(token.secret && token.value == a);
+        for bad in [None, Some("short"), Some("t".repeat(64).as_str())] {
+            let err = build_launch_plan(&ask, ServiceKind::Gateway, &paths, &secrets(bad), false).unwrap_err();
+            assert!(err.contains("approver token"), "{err}");
+        }
+        let preview = launch_preview(&ask, ServiceKind::Gateway, &paths).unwrap();
+        assert!(env_of(&preview, "NEXUS_MCP_APPROVER_TOKEN").unwrap().starts_with(MASK));
     }
 }

@@ -112,7 +112,7 @@ async fn spawn_server(ok: bool) -> (String, Shared) {
 
 /// A reqwest client that never routes loopback through an outbound proxy.
 fn loopback_client() -> reqwest::Client {
-    reqwest::Client::builder().no_proxy().build().unwrap()
+    nexus_tls::http_client_builder().no_proxy().build().unwrap()
 }
 
 #[tokio::test]

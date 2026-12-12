@@ -1,0 +1,2 @@
+# run in repository folder `crates/nexus-runtime`, as an argument list (no shell)
+cargo test -q -p nexus-runtime --test nti97_header_facts nti102 -- --ignored --nocapture

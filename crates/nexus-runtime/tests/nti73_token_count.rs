@@ -58,7 +58,7 @@ async fn counts_match_the_prompt_tokens_and_hostile_requests_are_refused() {
     let base = format!("http://{}", listener.local_addr().unwrap());
     let app = build_router(state);
     tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-    let c = reqwest::Client::new();
+    let c = nexus_tls::http_client();
     let route = format!("{base}/v1/nexus/tokens/count");
 
     // Several texts in one call, own tokens only (the default).

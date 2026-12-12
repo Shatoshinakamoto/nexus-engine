@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3cb77d1cf97e499c6096f5ae27617ff861e6c432cf89aba62bad99b2898f4cb2",
+   "size": 1733
+  },
+  "artifacts/regress.sh": {
+   "sha256": "7bc1ec046d95185316c223dd2c0ba9ca459e52d99ad2f9d9501715fea2847082",
+   "size": 687
+  },
+  "command.txt": {
+   "sha256": "4ecea7aee79800eef620c817729cc27b519759e95905585a2ca19c0a8b6886d2",
+   "size": 90
+  },
+  "environment.md": {
+   "sha256": "5e489296ff13a9a09c88dbed8602b2b65040661236a77e92e5a4d793f3217115",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "b0d75b5969ac747769a32fdc37395f0860c79f7c4b444daba37b41bd557673d3",
+   "size": 44434
+  },
+  "results/summary.txt": {
+   "sha256": "e60486a9214c7de71ac1d9a511d1515bb1d022d3e3260c53c42e15d5731ae8dc",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f0c87f3da7412ec98d3cc654ac6b7e9e0a722e30b5820e529eda6910919e8e46",
+  "run_id": "2026-12-12_224455Z_agent-transcripts_fa5f6c7"
+ },
+ "run": {
+  "area": "agent-transcripts",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "fa5f6c7260a88e4a05c3bd0573dd842d7cc6f04c",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T22:45:11Z",
+  "dirty": false,
+  "duration_s": 75.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_224511Z_agent-transcripts_fa5f6c7",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 579,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-84 regression: nexus-redact, nexus-catdb, claude-rust-core lib + pack window + parity, NTI-5 pack secret comparison ",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

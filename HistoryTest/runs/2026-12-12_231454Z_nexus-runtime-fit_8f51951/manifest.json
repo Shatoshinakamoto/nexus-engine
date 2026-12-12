@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ecad11c86e14b40ac66daf1481c0b91cbba726418452a3ad9a5e5ed28cce2271",
+   "size": 1418
+  },
+  "command.txt": {
+   "sha256": "42a68ccddf8f7260c91cc1ce11f705528a95792a21ff902d2b0b2209c51289a2",
+   "size": 132
+  },
+  "environment.md": {
+   "sha256": "ebeec6b2bc16b79d0f92cb464ad45d7ca0c4e14442ee30e817c59587cf78c4fc",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "4774b2e3a0c4fbe6d020d0c44c1ebc357889dab444263670f9026e7e1c687d9f",
+   "size": 24214
+  },
+  "results/summary.txt": {
+   "sha256": "fb0fcc186f343657256bff9f3b00f5565a4bd7374815ae88e60c62b925f1205e",
+   "size": 301
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2216240bc04505915d10bae466b9bd720edebc882a8efd54d9d8ca15682e1d26",
+  "run_id": "2026-12-12_231114Z_nti102-split-fit_8f51951"
+ },
+ "run": {
+  "area": "nexus-runtime-fit",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "8f51951504c7ce2d1ce4dcc6f8031f4656c8095e",
+  "count_unit": "",
+  "date_utc": "2026-12-12T23:14:54Z",
+  "dirty": false,
+  "duration_s": 7.3,
+  "exit_code": 101,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_231454Z_nexus-runtime-fit_8f51951",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-102: direct_load split tests (incl. nti102_*)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

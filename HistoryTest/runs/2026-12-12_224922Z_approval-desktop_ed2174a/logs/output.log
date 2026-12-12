@@ -1,0 +1,124 @@
+TAP version 13
+# Subtest: peer URLs follow the runtime's own SSRF guard
+ok 1 - peer URLs follow the runtime's own SSRF guard
+  ---
+  duration_ms: 1.091638
+  type: 'test'
+  ...
+# Subtest: peer and governor drafts use the runtime's ranges
+ok 2 - peer and governor drafts use the runtime's ranges
+  ---
+  duration_ms: 0.38431
+  type: 'test'
+  ...
+# Subtest: log merging is ordered, de-duplicated and bounded
+ok 3 - log merging is ordered, de-duplicated and bounded
+  ---
+  duration_ms: 0.887561
+  type: 'test'
+  ...
+# Subtest: client snippets only ever point at this computer
+ok 4 - client snippets only ever point at this computer
+  ---
+  duration_ms: 0.358088
+  type: 'test'
+  ...
+# Subtest: help search finds topics by every word, best title matches first
+ok 5 - help search finds topics by every word, best title matches first
+  ---
+  duration_ms: 1.659814
+  type: 'test'
+  ...
+# Subtest: bundled help topics are complete and uniquely addressed
+ok 6 - bundled help topics are complete and uniquely addressed
+  ---
+  duration_ms: 0.195102
+  type: 'test'
+  ...
+# Subtest: every relative link in a bundled topic resolves: to a bundled heading or to a file in the repository
+ok 7 - every relative link in a bundled topic resolves: to a bundled heading or to a file in the repository
+  ---
+  duration_ms: 1.357878
+  type: 'test'
+  ...
+# Subtest: argument boxes and key names
+ok 8 - argument boxes and key names
+  ---
+  duration_ms: 0.256003
+  type: 'test'
+  ...
+# Subtest: tool risk levels fail closed and workflow drafts are checked step by step
+ok 9 - tool risk levels fail closed and workflow drafts are checked step by step
+  ---
+  duration_ms: 0.722479
+  type: 'test'
+  ...
+# Subtest: run records are Markdown with every summary and error redacted
+ok 10 - run records are Markdown with every summary and error redacted
+  ---
+  duration_ms: 1.466877
+  type: 'test'
+  ...
+# Subtest: artifact structure maps are read defensively
+ok 11 - artifact structure maps are read defensively
+  ---
+  duration_ms: 12.069359
+  type: 'test'
+  ...
+# Subtest: toolkit credentials become keychain references and other settings are asked for
+ok 12 - toolkit credentials become keychain references and other settings are asked for
+  ---
+  duration_ms: 0.512906
+  type: 'test'
+  ...
+# Subtest: every toolkit in the public registry becomes a valid gateway config
+ok 13 - every toolkit in the public registry becomes a valid gateway config
+  ---
+  duration_ms: 1.789919
+  type: 'test'
+  ...
+# Subtest: the typed bridge only sends allow-listed method names and drops malformed events
+ok 14 - the typed bridge only sends allow-listed method names and drops malformed events
+  ---
+  duration_ms: 1.782468
+  type: 'test'
+  ...
+# Subtest: the demo bridge keeps a verifiable audit chain and asks for sensitive changes
+ok 15 - the demo bridge keeps a verifiable audit chain and asks for sensitive changes
+  ---
+  duration_ms: 328.546096
+  type: 'test'
+  ...
+# Subtest: validated defaults survive the demo bridge's export and import
+ok 16 - validated defaults survive the demo bridge's export and import
+  ---
+  duration_ms: 1.358382
+  type: 'test'
+  ...
+# Subtest: chat events that arrive before chat.start returns are replayed in order
+ok 17 - chat events that arrive before chat.start returns are replayed in order
+  ---
+  duration_ms: 3.70644
+  type: 'test'
+  ...
+# Subtest: the demo bridge answers config.reset with an envelope
+ok 18 - the demo bridge answers config.reset with an envelope
+  ---
+  duration_ms: 0.643154
+  type: 'test'
+  ...
+# Subtest: the Backends taxonomy card gets plain text from the real runtime shape (F11, React \#31)
+ok 19 - the Backends taxonomy card gets plain text from the real runtime shape (F11, React \#31)
+  ---
+  duration_ms: 790.712977
+  type: 'test'
+  ...
+1..19
+# tests 19
+# suites 0
+# pass 19
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1752.348852

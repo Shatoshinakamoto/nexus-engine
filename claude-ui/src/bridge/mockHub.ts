@@ -188,6 +188,18 @@ export function createMockHub(audit: (action: string, target: string, decision: 
         else return { ok: false, error: `A ${j.state} download cannot be told to ${action}.` };
         return { ok: true };
       },
+      async fit(repo, _revision, variant, contextLength) {
+        const v = demoVariants(repo).find((x) => x.id === variant);
+        if (!v || v.kind !== "gguf") return { ok: false, error: "Exact fit reads GGUF headers only." };
+        if (!(contextLength >= 1 && contextLength <= 1_048_576)) return { ok: false, error: "Context length must be 1 to 1,048,576." };
+        // Demo numbers: Q8_0-transcoded weights about 1.35x the file, 112 KiB of f32 KV per token.
+        const residentBytes = Math.round(v.sizeBytes * 1.35);
+        const kvBytesPerToken = 114_688;
+        const need = residentBytes * 1.1 + kvBytesPerToken * contextLength + 256 * 1024 ** 2;
+        const verdict = need <= DEMO_AVAILABLE * 0.7 ? "fits" : need <= DEMO_AVAILABLE * 0.85 ? "tight" : "wont-fit";
+        const badge = verdict === "fits" ? "Fits this PC" : verdict === "tight" ? "Tight fit" : "Likely too large";
+        return { ok: true, fit: { verdict, badge, basis: "gguf-header", ctx: contextLength }, facts: { arch: "qwen2", params: Math.round(v.sizeBytes * 1.7), residentBytes, kvBytesPerToken, kvBytesAtCtx: kvBytesPerToken * contextLength, headerBytesRead: 5_950_000 } };
+      },
       async shelf() {
         return { ok: true, entries: SHELF, packs: [8, 16, 32, 64].map((g) => ({ memoryGiB: g, title: `${g} GB pack`, entries: SHELF.filter((e) => fitOf(e.sizeBytes, g * GIB).verdict === "fits").map((e) => e.id).slice(-3) })), recommended: SHELF.filter((e) => e.fit?.verdict === "fits").map((e) => e.id).slice(-3), memory: { total: 16 * GIB, available: DEMO_AVAILABLE } };
       },

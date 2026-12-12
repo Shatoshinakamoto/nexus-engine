@@ -11,7 +11,7 @@
 //! Dependencies: none.
 
 /// Every bridge method the window may call, in the TypeScript order.
-pub const BRIDGE_METHODS: [&str; 106] = [
+pub const BRIDGE_METHODS: [&str; 109] = [
     "app.info",
     "app.openExternal",
     "app.diagnostics",
@@ -127,6 +127,8 @@ pub const BRIDGE_METHODS: [&str; 106] = [
     "hub.downloads",
     "hub.control",
     "hub.shelf",
+    // NTI-97: exact fit badge from the GGUF header.
+    "hub.fit",
     "modelPrefs.get",
     "modelPrefs.set",
     "models.load",
@@ -135,6 +137,9 @@ pub const BRIDGE_METHODS: [&str; 106] = [
     "models.estimate",
     "system.stats",
     "localMcp.fromLink",
+    // NTI-86: the MCP gateway's held tool calls (list, decline, approve after the native dialog).
+    "gatewayApprovals.list",
+    "gatewayApprovals.decide",
 ];
 
 /// True when `name` is a bridge method (exact match).

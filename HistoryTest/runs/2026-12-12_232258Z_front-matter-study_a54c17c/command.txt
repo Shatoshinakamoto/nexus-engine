@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+python3 -I scripts/research/nti60_front_matter_study.py all --work /tmp/nti60/hw --heldout tests/fixtures/nti60/heldout --model qwen2.5-1.5b-instruct-q4_k_m --out /tmp/nti60/report.json

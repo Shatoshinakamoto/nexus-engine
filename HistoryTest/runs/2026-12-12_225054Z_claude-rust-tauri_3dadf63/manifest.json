@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "77bfedf2ffcc71f57b8def9c69ec362e882ff6f8eccc22f6e20053730066a164",
+   "size": 1383
+  },
+  "command.txt": {
+   "sha256": "859c58748fb07798d86c45ad9d9c433af8318d1c26f43e3505cef804da78d353",
+   "size": 99
+  },
+  "environment.md": {
+   "sha256": "676255a442a80ae063625bb113c52a32d24eb62243527cd6a8d997d571efba49",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "921f302d7b0e3f7dea3c85b21513d3975771c3a1a09ec7b19ed03f4bb49b9f6a",
+   "size": 1526
+  },
+  "results/summary.txt": {
+   "sha256": "c16f7f37c1605b89d33205b7f6c7394908db8c954d10611def615e9d262e9eec",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "854193c80f62063a2f7766ba65908b7df19060b35e5c30652f74cb99a70b2a47",
+  "run_id": "2026-12-12_225014Z_claude-rust-core_3dadf63"
+ },
+ "run": {
+  "area": "claude-rust-tauri",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "3dadf63c9303561b6fc8fcd9defeca57941de6d3",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T22:50:54Z",
+  "dirty": false,
+  "duration_s": 24.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_225054Z_claude-rust-tauri_3dadf63",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": 15,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-96: src-tauri build + unit tests with tauri-plugin-deep-link",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

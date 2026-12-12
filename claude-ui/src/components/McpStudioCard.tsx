@@ -144,6 +144,7 @@ export function McpStudioCard() {
         servers: [...config.mcp.servers.filter((s) => s.name !== res.server.name), res.server],
         allowedTools: [...config.mcp.allowedTools.filter((id) => !id.startsWith(`${res.server.name}:`)), ...res.tools.map(([id]) => id)],
         toolPolicies: { ...config.mcp.toolPolicies, ...Object.fromEntries(res.tools) },
+        approvalTools: config.mcp.approvalTools ?? [],
       },
     };
     const r = await bridge.config.set(next);

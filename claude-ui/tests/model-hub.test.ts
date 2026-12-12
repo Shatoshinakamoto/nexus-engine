@@ -11,7 +11,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fitTone, formFromSettings, gb, jobActions, jobText, settingsChips, settingsFromForm } from "../src/lib/hubModels.ts";
+import { exactFitText, FIT_CONTEXTS, fitTone, formFromSettings, gb, jobActions, jobText, settingsChips, settingsFromForm } from "../src/lib/hubModels.ts";
 import { cpuText, memText, soonestUnloadMinutes } from "../src/layout/StatusBar.tsx";
 import { DEVELOPER_ONLY_VIEWS, normalizeLayoutPrefs, showsAdvanced, showsDeveloper, visibleNavItems } from "../src/lib/layoutPrefs.ts";
 import { createMockHub, readLinkDemo } from "../src/bridge/mockHub.ts";
@@ -149,4 +149,49 @@ test("NTI-37: an Add-to-NEXUS link is read into a draft only; env values dropped
   ]) {
     assert.equal(readLinkDemo(bad).ok, false, bad.slice(0, 60));
   }
+});
+
+test("NTI-97: exact fit text and the header-based badge turns tighter as the context grows", async () => {
+  assert.equal(
+    exactFitText({ arch: "qwen2", params: 1, residentBytes: 4_300_000_000, kvBytesPerToken: 36_000, kvBytesAtCtx: 36_000 * 32768, headerBytesRead: 5_950_000 }),
+    "Needs about 4.30 GB for weights + 1.18 GB for 32,768 tokens of context (read from the file's header, 0.01 GB fetched).",
+  );
+  assert.deepEqual([...FIT_CONTEXTS], [4096, 8192, 32768, 131072]);
+  const hub = createMockHub(() => undefined);
+  const d = await hub.hub.repo("Qwen/Qwen2.5-0.5B-Instruct-GGUF");
+  assert.ok(d.ok);
+  if (!d.ok) return;
+  const q4 = d.variants.find((v) => v.label === "Q4_K_M")!;
+  const small = await hub.hub.fit("Qwen/Qwen2.5-0.5B-Instruct-GGUF", "main", q4.id, 4096);
+  const big = await hub.hub.fit("Qwen/Qwen2.5-0.5B-Instruct-GGUF", "main", q4.id, 131072);
+  assert.ok(small.ok && big.ok);
+  if (!small.ok || !big.ok) return;
+  assert.equal(small.fit?.basis, "gguf-header");
+  assert.equal(small.fit?.verdict, "fits");
+  assert.notEqual(big.fit?.verdict, "fits", "the KV cache at 131k tokens no longer fits the demo PC");
+  assert.equal((await hub.hub.fit("Qwen/Qwen2.5-0.5B-Instruct-GGUF", "main", "pickle:pytorch_model.bin", 4096)).ok, false);
+  assert.equal((await hub.hub.fit("Qwen/Qwen2.5-0.5B-Instruct-GGUF", "main", q4.id, 0)).ok, false);
+});
+
+// NTI-96: links the operating system hands over reach the review card only in the exact add-MCP shape.
+import { isAddMcpLink, MAX_LINK_CHARS } from "../src/lib/deepLink.ts";
+
+test("NTI-96 deep link: only nexus://add_mcp links reach the review card", () => {
+  assert.equal(isAddMcpLink("addMcp", "nexus://add_mcp?name=demo&command=uvx"), true);
+  assert.equal(isAddMcpLink("addMcp", "nexus://add_mcp/?name=demo"), true);
+  for (const bad of [
+    "lmstudio://add_mcp?name=demo",
+    "https://add_mcp?name=demo",
+    "nexus://evil?name=demo",
+    "nexus://add_mcp/other?name=demo",
+    "nexus://user:pw@add_mcp?name=demo",
+    "nexus://add_mcp:99?name=demo",
+    "nexus://add_mcp?name=demo#frag",
+    "not a link",
+    "nexus://add_mcp?x=" + "a".repeat(MAX_LINK_CHARS),
+  ]) {
+    assert.equal(isAddMcpLink("addMcp", bad), false, bad);
+  }
+  assert.equal(isAddMcpLink("other", "nexus://add_mcp?name=demo"), false);
+  assert.equal(isAddMcpLink("addMcp", 42), false);
 });

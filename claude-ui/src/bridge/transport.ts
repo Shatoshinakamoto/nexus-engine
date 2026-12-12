@@ -26,7 +26,7 @@ export interface Transport {
   subscribe(handler: (event: unknown) => void): () => void;
 }
 
-const EVENT_TYPES = new Set(["service", "log", "chat", "audit", "navigate", "pull", "approvals", "drop", "drag"]);
+const EVENT_TYPES = new Set(["service", "log", "chat", "audit", "navigate", "pull", "approvals", "drop", "drag", "link"]);
 
 function isEvent(value: unknown): value is BridgeEvent {
   return !!value && typeof value === "object" && EVENT_TYPES.has((value as { type?: unknown }).type as string);
@@ -83,6 +83,10 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
     approvals: {
       pending: () => c("approvals.pending"),
       decline: (id) => c("approvals.decline", { id }),
+    },
+    gatewayApprovals: {
+      list: () => c("gatewayApprovals.list"),
+      decide: (id, decision) => c("gatewayApprovals.decide", { id, decision }),
     },
     audit: {
       list: (limit) => c("audit.list", { limit: limit ?? 200 }),
@@ -152,6 +156,7 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
       downloads: () => c("hub.downloads"),
       control: (id, action) => c("hub.control", { id, action }),
       shelf: () => c("hub.shelf"),
+      fit: (repo, revision, variant, contextLength) => c("hub.fit", { repo, revision, variant, contextLength }),
     },
     modelPrefs: {
       get: () => c("modelPrefs.get"),

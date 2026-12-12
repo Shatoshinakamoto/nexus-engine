@@ -246,7 +246,7 @@ impl AppState {
             },
             Err(_) => 30,
         };
-        let http_client = reqwest::Client::builder()
+        let http_client = nexus_tls::http_client_builder()
             .timeout(std::time::Duration::from_secs(upstream_timeout_secs))
             .build()?;
         let mcp_gateway = load_mcp_gateway_config()?;
@@ -1069,7 +1069,7 @@ mod router_inspector_tests {
             cache: Arc::new(ToolCache::new()),
             failure_memory: Arc::new(FailureMemory::new()),
             verifier: Arc::new(Verifier::new()),
-            http_client: reqwest::Client::new(),
+            http_client: nexus_tls::http_client(),
             mcp_gateway: None,
             vision_cache: Arc::new(RwLock::new(HashMap::new())),
             runtime_tuning: Default::default(),
@@ -1083,7 +1083,7 @@ mod router_inspector_tests {
             axum::serve(listener, app).await.unwrap();
         });
 
-        let client = reqwest::Client::new();
+        let client = nexus_tls::http_client();
 
         // 1. CORS allow-list header check
         let cors_resp = client

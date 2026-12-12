@@ -1,0 +1,2 @@
+# run in repository folder `claude-ui`, as an argument list (no shell)
+bash -c set -euo pipefail; npm test 2>&1 | tail -15; npm run typecheck; npm run check:i18n

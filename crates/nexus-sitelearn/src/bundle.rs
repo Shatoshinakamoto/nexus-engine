@@ -344,6 +344,8 @@ pub fn import(
                 auto_refresh: cfg.auto_refresh,
                 max_pages: cfg.max_pages_per_site,
                 max_depth: cfg.max_depth,
+                // An imported bundle is learned text already; nothing is rendered for it.
+                render_js: false,
             };
             ledger.insert_site(&new, &nexus_catdb::research::url_key(&seed_norm), now)?
         }

@@ -1,0 +1,11 @@
+id: 2026-12-12_225513Z_site-skill_61b0172
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 86
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 20.5
+commit: 61b01725d47afe8cb7bf55d017b980ec11816c6d
+machine: cloud

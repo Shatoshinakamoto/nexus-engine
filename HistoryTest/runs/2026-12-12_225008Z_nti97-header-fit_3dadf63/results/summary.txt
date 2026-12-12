@@ -1,0 +1,11 @@
+id: 2026-12-12_225008Z_nti97-header-fit_3dadf63
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 5.8
+commit: 3dadf63c9303561b6fc8fcd9defeca57941de6d3
+machine: cloud

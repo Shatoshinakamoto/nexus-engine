@@ -68,7 +68,7 @@ async fn node_routes_are_off_by_default_then_prepare_without_echoing_the_token()
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let base = serve(&dir).await;
-    let c = reqwest::Client::new();
+    let c = nexus_tls::http_client();
 
     let r = c.get(format!("{base}/v1/nexus/p2p/control/node")).send().await.unwrap();
     assert_eq!(r.status().as_u16(), 404);

@@ -181,7 +181,7 @@ async fn vad_route_answers_segments_and_refuses_bad_input() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
     let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-    let c = reqwest::Client::new();
+    let c = nexus_tls::http_client();
     // 1 s quiet, then the real utterance (or 2 s of voiced tone), then 1 s quiet.
     let mut sig = noise(SAMPLE_RATE, 0.002, 3);
     let body: Vec<f32> = match std::env::var_os("NEXUS_VAD_CORPUS") {

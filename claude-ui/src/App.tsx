@@ -21,6 +21,7 @@ import { HubStrip } from "./layout/HubStrip";
 import { Skeleton } from "./components/ui";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import type { ThemePref } from "./bridge/types";
+import { isAddMcpLink } from "./lib/deepLink";
 
 // Views other than Home load on first use, so the window paints quickly and help pages (bundled docs) and the
 // runtime fixtures are only parsed when needed.
@@ -131,6 +132,14 @@ export function App() {
         case "navigate":
           // SECURITY: only known view ids are accepted from the shell (allow-list).
           if (NAV.some((n) => n.id === e.view)) navigate(e.view as ViewId);
+          break;
+        case "link":
+          // NTI-96: a clicked "Add to NEXUS" link opens the review card in Connections; nothing is saved here
+          // (the card reads it through localMcp.fromLink and Save still asks natively, NTI-37).
+          if (isAddMcpLink(e.kind, e.link)) {
+            setState({ pendingLink: e.link });
+            navigate("connections");
+          }
           break;
       }
     });

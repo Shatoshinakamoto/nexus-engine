@@ -135,7 +135,7 @@ fn url(base: &str, path: &str) -> String {
 }
 
 async fn call(base: &str, method: &str, path: &str, body: &[u8], extra: &[(&str, &str)]) -> Reply {
-    let c = reqwest::Client::new();
+    let c = nexus_tls::http_client();
     let u = url(base, path);
     let mut r = if method == "POST" { c.post(u).header("content-type", "application/json").body(body.to_vec()) } else { c.get(u) };
     r = r.bearer_auth(TOKEN);

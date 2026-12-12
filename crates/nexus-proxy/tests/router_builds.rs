@@ -36,7 +36,7 @@ fn state() -> AppState {
         cache: Arc::new(ToolCache::new()),
         failure_memory: Arc::new(FailureMemory::new()),
         verifier: Arc::new(Verifier::new()),
-        http_client: reqwest::Client::new(),
+        http_client: nexus_tls::http_client(),
         mcp_gateway: None,
         vision_cache: Default::default(),
         runtime_tuning: Default::default(),
@@ -77,7 +77,7 @@ fn proxy_router_builds_with_defaults_and_with_every_opt_in() {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let base = format!("http://{}", listener.local_addr().unwrap());
         tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-        let c = reqwest::Client::new();
+        let c = nexus_tls::http_client();
         for path in ["/v1/nexus/layer/events", "/v1/nexus/layer/stats", "/v1/nexus/layer/savepoints"] {
             // SECURITY: management routes refuse callers without the token (fail closed).
             let r = c.get(format!("{base}{path}")).send().await.unwrap();

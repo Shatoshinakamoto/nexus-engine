@@ -84,6 +84,8 @@ pub mod fast_kit;
 pub mod pack;
 // NTI-81: risk tiers for model-requested commands (Bypass never covers deleting/publishing commands).
 pub mod command_risk;
+// NTI-95: reads `.git/index` (no git process) so a clean-tree `git checkout .` is not flagged as destructive.
+pub mod git_index;
 // NTI-23/NTI-51: Lean 4 proof checker (kernel replay, statement match, axiom audit) for `nexus lean` and Cogentic.
 pub mod lean_check;
 // NTI-52: `nexus --challenge` (hashed frozen spec + several independent checkers, all must pass).
@@ -105,6 +107,7 @@ pub mod mcp_client;
 pub mod mcp_oauth;
 pub mod mcp_stdio;
 pub mod http;
+pub mod gguf_head;
 pub mod hub;
 pub mod hub_downloads;
 pub mod hub_shelf;

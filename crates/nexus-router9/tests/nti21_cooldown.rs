@@ -86,7 +86,7 @@ async fn start(healthy_enabled: bool, cooldown_max_s: u64) -> (String, Arc<Hits>
 }
 
 async fn ask(base: &str) -> (u16, String) {
-    let r = reqwest::Client::new()
+    let r = nexus_tls::http_client()
         .post(format!("{base}/v1/chat/completions"))
         .json(&json!({"model":"c","stream":false,"messages":[{"role":"user","content":"hello"}]}))
         .send()

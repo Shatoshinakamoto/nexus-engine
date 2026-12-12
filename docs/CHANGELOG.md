@@ -5,6 +5,135 @@
 ### Added
 - App smoke results in `docs/research/nti-items/12-client-matrix.md` §8: n8n, GPT Researcher and NextChat pass.
 
+## 2026-12-12 - Clean-tree git commands are not flagged as destructive (NTI-95)
+### Added
+- `claude-rust/core/src/git_index.rs`: reads `.git/index` (versions 2 to 4, cache tree), `HEAD`, refs and the
+  `HEAD` commit (loose or non-delta packed) without starting git, and answers whether `git checkout [HEAD] [--]
+  PATHS`, `git restore [-W|-SW] PATHS`, `git reset --hard [HEAD]` or `git clean -f[d][x]` would change any file.
+- Real-git tests `claude-rust/core/tests/nti95_clean_tree.rs`; fuzz test of 10,000 damaged index files; agent test
+  `a_clean_tree_verdict_is_judged_again_before_the_command_starts`.
+### Changed
+- `command_risk_in` (the `nexus` agent) keeps those commands normal when git would change nothing; the GEVA-560
+  replay now flags 7 of 51 near-twins with the folder known (12 before), with 50/50 destructive rows still stopped.
+- The `nexus` agent judges a normal command again right before it starts; if the tree changed while the person
+  read the question, it asks again with the `WARNING:` line.
+- Any `git clean` that is not a dry run is destructive (a repository may set `clean.requireForce=false`);
+  `xargs git checkout` is destructive.
+- `scripts/research/nti81_command_risk_gate.py`: scratch files are aged before git records them; new `gate_nti95`
+  block in `summary.json`.
+
+## 2026-12-12 - Post-quantum TLS everywhere in the workspace and hybrid `.nxu` signatures (NTI-92, NTI-91)
+### Added
+- Crate `crates/nexus-tls`: the one TLS crypto provider of the root workspace (aws-lc-rs 1.20.0 with
+  `prefer-post-quantum`: X25519MLKEM768 offered first, classical groups kept) plus `http_client()`,
+  `http_client_builder()`, `http_get()` and `install_default_provider()`. Test `tests/handshake.rs`.
+- `crates/nexus-p2p-core/src/tls.rs`: ureq TLS settings with the aws-lc-rs provider.
+- `crates/nexus-runtime/src/pq_signing.rs`: ML-DSA-65 (FIPS 204) keys (`mldsa65.pk8`, owner-only) and verification.
+- `.nxu` format **v2**: hybrid Ed25519 + ML-DSA-65 (`pq_alg`, `pq_peer`, `pq_sig`; prefix `NEXUS-NXU-V2`), both
+  signatures required; `nxu::load_update_key`; verify policy `require_pq` and `trusted_pq_keys`; refusal `pq_required`.
+- `update sign --classical` (write v1 for old peers), `update verify --require-pq`, `pq_key_id` in verify/inspect
+  output, `require_pq` in `network-training.json`.
+- Feature page [`features/post-quantum-tls.md`](features/post-quantum-tls.md); plan row `NTI-106`; PC checks
+  `NTI-PC-91`, `NTI-PC-92`.
+### Changed
+- rustls provider ring → aws-lc-rs for reqwest (no ring fallback: `rustls-tls-webpki-roots-no-provider`), quinn
+  (`rustls-aws-lc-rs`), tokio-rustls, the stage gateway (`p2pg_tls.rs`), the swarm transport/relay, ureq in
+  `nexus-p2p-core` and mysql in `nexus-federation`. 218 `reqwest::Client::new()/builder()/get()` call sites now use the
+  `nexus_tls` helpers; TLS-using binaries install the provider first in `main`.
+- Every `.nxu` NEXUS writes (update sign, passive training, aggregate, train-lora, network rounds) is format v2.
+### Fixed
+- `nexus-federation`: missing `DirBuilderExt` import in `artifacts.rs` and an undefined symlink path in
+  `tests/fourth_mode_federation.rs` (both stopped `cargo check --workspace --all-targets`).
+### Tests
+- `HistoryTest/runs/2026-12-12_233514Z_pq-tls_607ec5c`: 386 passed, 0 failed (nexus-tls, p2p-core, swarm, router9,
+  sitelearn, runtime nxu/pq/network-training/stage suites, proxy HTTP tests).
+- `HistoryTest/runs/2026-12-12_233627Z_pq-tls_607ec5c`: nexus-proxy library, 142 passed, 0 failed.
+- `HistoryTest/runs/2026-12-12_233522Z_pq-tls_607ec5c`: OSV.dev scan of Cargo.lock: new packages clean.
+
+## 2026-12-12 - Front matter study for converted documents (NTI-60)
+### Added
+- `docs/research/nti60-front-matter-study.md`, `scripts/research/nti60_front_matter_study.py` and held-out fixtures `tests/fixtures/nti60/heldout/`: rules vs a local Qwen2.5-1.5B on the native runtime vs model with grounding. Held-out field accuracy 51% (rules) vs 83% (model, grounded: 0 made-up values). New plan row NTI-105 builds the opt-in grounded version. Run `HistoryTest/runs/2026-12-12_232258Z_front-matter-study_a54c17c`.
+## 2026-12-12 - Site learning can render JavaScript (NTI-11)
+### Added
+- `nexus-render` helper (`crates/nexus-proxy/src/bin/nexus-render.rs`): renders one page in a throw-away headless
+  browser on the CAP-306 broker and returns its address and rendered HTML; JSON request on stdin, JSON answer on
+  stdout, fixed refusal codes. Broker methods `BrowserSession::wait_rendered` and `BrowserSession::rendered`
+  (isolated world).
+- Site learning "render JavaScript": config `render_javascript` (off by default), request field
+  `render_javascript`, CLI `nexus-sitelearn learn --render-javascript`, ledger column `site.render_js`, renderer hook
+  `nexus_sitelearn::render` (`PageRenderer`, `ExternalRenderer`), tick counts `rendered` / `render_failed`; the
+  runtime and the CLI install the hook when `nexus-render` and `NEXUS_CHROMIUM` are present.
+- Gate test `crates/nexus-proxy/tests/nti11_render_javascript.rs` (JS-only fixture site); command page
+  [`commands/nexus-render.md`](commands/nexus-render.md); feature section
+  [`features/site-learning.md`](features/site-learning.md) 2.5; config and environment-variable rows.
+## 2026-12-12 - Runtime fit counts every shard of a split GGUF set (NTI-102)
+### Fixed
+- `nexus_runtime::fit_facts::model_facts` (used by `nexus-fit`, `/v1/nexus/fit` and the desktop's Estimate memory)
+  read only shard 1 of a split GGUF set; it now reads every shard's header and uses shard 1's metadata. Qwen2.5-7B
+  Q4_K_M split: 8.09 GB resident (was 6.93 GB), equal to the desktop's `hub.fit`. Tests in
+  `crates/nexus-runtime/tests/direct_load.rs` (`nti102_*`) and the gate `tests/nti97_header_facts.rs`
+  (`nti102_split_set_equals_sum_of_shards`).
+
+## 2026-12-12 - Scanned-PDF OCR study (NTI-47)
+### Added
+- `docs/research/nti47-ocr-study.md` and `scripts/research/nti47_ocr_study.py`: Tesseract 5.3.4 vs ocrs 0.14.0 on 16 self-made pages (clean and simulated scan). Tesseract median CER 1.5% vs 13.0%; new plan row NTI-104 builds a Tesseract fallback inside the docconv jail. Run `HistoryTest/runs/2026-12-12_225848Z_ocr-study_51fa454`.
+
+## 2026-12-12 - Held tool calls: "Ask me first" for MCP gateway tools in NEXUS Desktop (NTI-86)
+### Added
+- `mcp.approvalTools` desktop setting and an **Ask me first** switch per allowed tool in Tools › Gateway (catalog
+  tools marked `requires_approval` start with it on). The launch gives the gateway `NEXUS_MCP_APPROVAL_TOOLS` and a
+  separate session approver token, and the proxy `NEXUS_ALLOW_DESTRUCTIVE_TOOLS` for destructive tools on the list
+  (`launch.rs`/`launch.ts`, `supervisor.rs`, `config.rs`/`config.ts`, `config_diff.rs`/`config-diff.ts`).
+- Activity › **Held tool calls** (`Activity.tsx`) and bridge methods `gatewayApprovals.list` and
+  `gatewayApprovals.decide` (`claude-rust/core/src/gateway_approvals_bridge.rs`): whole arguments in the window;
+  Decline from the window; approve only with **Run once** in the native dialog built from the gateway's own record.
+- `scripts/research/nti86_real_gateway_check.mjs` (real gateway, 12 checks) and the ignored Rust test
+  `a_list_from_the_real_gateway_parses`.
+- Feature page [`features/held-tool-calls.md`](features/held-tool-calls.md); config rows in
+  [`configuration/claude-desktop-json.md`](configuration/claude-desktop-json.md); plan row NTI-103 (MCP-NX cards).
+### Changed
+- The TypeScript launch now also emits `NEXUS_ALLOW_WRITE_TOOLS`, as the Rust launch already did (parity).
+- `nexus` terminal approvals page long details instead of cutting them; tool arguments shown up to 16 KiB (NTI-86
+  first half, run `2026-12-12_222635Z_approval-pager_4efaec8`).
+
+## 2026-12-12 - Export a learned site as an Agent Skill (NTI-48)
+### Added
+- `nexus-catdb skills export --category PATH --name NAME [--description TEXT] --out DIR`
+  (`crates/nexus-catdb/src/skill_export.rs`): writes a learned site (or any catdb category) as `DIR/NAME/SKILL.md` +
+  `references/` and runs the skill-import checks on it. Gate `scripts/research/nti48_site_skill_gate.py`, questions
+  `tests/fixtures/nti48/questions.json`; plan row `NTI-48` done.
+### Tests
+- `HistoryTest/runs/2026-12-12_225333Z_site-skill_61b0172`: three Rust doc folders learned live, every export passes the importer; pick top-1 13/15.
+- `HistoryTest/runs/2026-12-12_225513Z_site-skill_61b0172`: nexus-catdb 86 passed, 0 failed.
+## 2026-12-12 - Exact GGUF fit and clickable "Add to NEXUS" links in NEXUS Desktop (NTI-96, NTI-97)
+### Added
+- `hub.fit` bridge method and Discover "Check exact fit" with a context picker (`claude-rust/core/src/gguf_head.rs`,
+  `hub_bridge.rs`, `ModelDiscover.tsx`): reads only the GGUF header (each shard of a split set) and computes the
+  `nexus-fit` verdict with the KV cache at the chosen context. Gate: 16/16 shelf files equal `nexus-runtime`
+  `fit_facts` (`claude-rust/parity/gguf-header-facts.json`, `core/tests/nti97_header_fit.rs`).
+- OS `nexus://` scheme registration (`tauri-plugin-deep-link` 2.6.3, `src-tauri/src/deep_link.rs`,
+  `mcp_link::os_link_event`, `claude-ui/src/lib/deepLink.ts`): a clicked `nexus://add_mcp?...` link opens Settings ›
+  Local connectors with the "Add from link" card filled; saving still needs Save plus the native dialog.
+- Plan row NTI-102: runtime fit should sum every shard of a split GGUF set.
+### Changed
+- `tauri-plugin-single-instance` now built with its `deep-link` feature.
+
+## 2026-12-12 - Other agents' transcripts into catdb, and lessons from them (NTI-84, NTI-46)
+### Added
+- `crates/nexus-catdb/src/transcripts.rs` and `nexus-catdb transcripts status|enable|disable|import|forget`: opt-in,
+  read-only import of Claude Code and Codex session transcripts, redacted, taught under
+  `transcripts/<source>/<project>`; failed tool calls become experience-memory lessons with a session-hash provenance
+  table `lesson_source`.
+- Crate `crates/nexus-redact`: the claude-rust redaction rules (`redact`, and the `nexus pack` `redact_counted`),
+  moved unchanged so nexus-catdb can use them.
+- Gate `scripts/research/nti84_transcripts_gate.py`, probe `crates/nexus-catdb/examples/nti84_redaction_probe.rs`,
+  tests `crates/nexus-catdb/tests/nti84_transcripts.rs`; feature page `docs/features/agent-transcripts.md`.
+### Changed
+- claude-rust `redact.rs` and `pack.rs` re-export the rules from `nexus-redact` (no behaviour change).
+- Plan rows `NTI-84` and `NTI-46` done.
+### Tests
+- `HistoryTest/runs/2026-12-12_224455Z_agent-transcripts_fa5f6c7`: gate 15/15 (0 of 20 planted secrets stored).
+- `HistoryTest/runs/2026-12-12_224511Z_agent-transcripts_fa5f6c7`: regression 579 passed, 0 failed; NTI-5 fixture pack bytes unchanged.
 ## 2026-12-12 - Router cooldown and Responses route, tool catalog, Airlock folding, client matrix (NTI-21/22/61/8/28)
 ### Added
 - `nexus-router9`: rate-limit cooldown (429/503 + `Retry-After` move a member to the end of the order; settings

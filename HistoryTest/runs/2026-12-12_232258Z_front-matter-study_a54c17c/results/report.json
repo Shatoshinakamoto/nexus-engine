@@ -1,0 +1,1184 @@
+{
+ "model": "qwen2.5-1.5b-instruct-q4_k_m",
+ "synthetic": {
+  "rules": {
+   "docs": 48,
+   "field_accuracy": {
+    "title": 1.0,
+    "authors": 0.979,
+    "date": 0.896,
+    "doc_type": 0.917,
+    "organization": 1.0,
+    "language": 0.875
+   },
+   "overall": 0.944,
+   "all_fields_right_docs": 34,
+   "ungrounded_values": 0,
+   "absent_truth_slots": 20,
+   "mean_seconds": 0.0,
+   "misses": [
+    [
+     "002.md",
+     "date",
+     "2025-04-21",
+     null
+    ],
+    [
+     "002.md",
+     "language",
+     "de",
+     "en"
+    ],
+    [
+     "005.md",
+     "date",
+     "2023-08-21",
+     null
+    ],
+    [
+     "008.md",
+     "language",
+     "de",
+     "en"
+    ],
+    [
+     "011.md",
+     "doc_type",
+     "report",
+     "other"
+    ],
+    [
+     "014.md",
+     "language",
+     "de",
+     "en"
+    ],
+    [
+     "023.md",
+     "doc_type",
+     "report",
+     "other"
+    ],
+    [
+     "026.md",
+     "date",
+     "2026-10-18",
+     null
+    ],
+    [
+     "030.md",
+     "authors",
+     [
+      "Orchid Health Clinic"
+     ],
+     []
+    ],
+    [
+     "032.md",
+     "language",
+     "de",
+     "en"
+    ],
+    [
+     "033.md",
+     "date",
+     "2023-08-25",
+     null
+    ],
+    [
+     "034.md",
+     "language",
+     "de",
+     "en"
+    ],
+    [
+     "035.md",
+     "doc_type",
+     "report",
+     "other"
+    ],
+    [
+     "044.md",
+     "date",
+     "2026-11-23",
+     null
+    ],
+    [
+     "044.md",
+     "language",
+     "de",
+     "en"
+    ],
+    [
+     "047.md",
+     "doc_type",
+     "report",
+     "other"
+    ]
+   ]
+  },
+  "model": {
+   "docs": 48,
+   "field_accuracy": {
+    "title": 0.896,
+    "authors": 0.854,
+    "date": 0.896,
+    "doc_type": 0.792,
+    "organization": 0.979,
+    "language": 0.667
+   },
+   "overall": 0.847,
+   "all_fields_right_docs": 15,
+   "ungrounded_values": 1,
+   "absent_truth_slots": 20,
+   "mean_seconds": 7.11,
+   "misses": [
+    [
+     "000.md",
+     "title",
+     "Battery Recycling Changes",
+     "Memo: Battery Recycling Changes"
+    ],
+    [
+     "001.md",
+     "language",
+     "en",
+     "de"
+    ],
+    [
+     "003.md",
+     "doc_type",
+     "memo",
+     "report"
+    ],
+    [
+     "004.md",
+     "authors",
+     [
+      "Sven Holm",
+      "Ingrid Vik",
+      "Tomas Berg"
+     ],
+     [
+      "Ingrid Vik"
+     ]
+    ],
+    [
+     "005.md",
+     "language",
+     "en",
+     "es"
+    ],
+    [
+     "006.md",
+     "authors",
+     [
+      "Ingrid Vik",
+      "Tomas Berg"
+     ],
+     [
+      "Tomas Berg"
+     ]
+    ],
+    [
+     "007.md",
+     "language",
+     "en",
+     "de"
+    ],
+    [
+     "009.md",
+     "date",
+     null,
+     "2023-03-25"
+    ],
+    [
+     "009.md",
+     "doc_type",
+     "memo",
+     "report"
+    ],
+    [
+     "010.md",
+     "authors",
+     [],
+     [
+      "Mei Lin"
+     ]
+    ],
+    [
+     "010.md",
+     "doc_type",
+     "memo",
+     "letter"
+    ],
+    [
+     "011.md",
+     "doc_type",
+     "report",
+     "other"
+    ],
+    [
+     "011.md",
+     "language",
+     "en",
+     "es"
+    ],
+    [
+     "012.md",
+     "title",
+     null,
+     "Invoice INV-1012"
+    ],
+    [
+     "012.md",
+     "authors",
+     [],
+     [
+      "Hana Sato"
+     ]
+    ],
+    [
+     "012.md",
+     "date",
+     "2024-12-22",
+     null
+    ],
+    [
+     "013.md",
+     "language",
+     "en",
+     "de"
+    ],
+    [
+     "014.md",
+     "doc_type",
+     "report",
+     "paper"
+    ],
+    [
+     "017.md",
+     "language",
+     "en",
+     "es"
+    ],
+    [
+     "018.md",
+     "title",
+     "Water Quality Testing Changes",
+     "Memo: Water Quality Testing Changes"
+    ],
+    [
+     "019.md",
+     "language",
+     "en",
+     "de"
+    ],
+    [
+     "023.md",
+     "doc_type",
+     "report",
+     "other"
+    ],
+    [
+     "023.md",
+     "language",
+     "en",
+     "es"
+    ],
+    [
+     "024.md",
+     "authors",
+     [
+      "Ingrid Vik",
+      "Orchid Health Clinic"
+     ],
+     [
+      "Tomas Berg"
+     ]
+    ],
+    [
+     "025.md",
+     "language",
+     "en",
+     "de"
+    ],
+    [
+     "026.md",
+     "date",
+     "2026-01-01",
+     null
+    ],
+    [
+     "027.md",
+     "doc_type",
+     "memo",
+     "report"
+    ],
+    [
+     "029.md",
+     "language",
+     "en",
+     "es"
+    ],
+    [
+     "030.md",
+     "title",
+     null,
+     "Invoice INV-1030"
+    ],
+    [
+     "031.md",
+     "date",
+     "2025-02-25",
+     "2025-12-22"
+    ],
+    [
+     "031.md",
+     "language",
+     "en",
+     "de"
+    ],
+    [
+     "032.md",
+     "doc_type",
+     "report",
+     "paper"
+    ],
+    [
+     "035.md",
+     "doc_type",
+     "report",
+     "other"
+    ],
+    [
+     "035.md",
+     "language",
+     "en",
+     "es"
+    ],
+    [
+     "037.md",
+     "language",
+     "en",
+     "de"
+    ],
+    [
+     "040.md",
+     "authors",
+     [
+      "Sven Holm",
+      "Diego Morales"
+     ],
+     [
+      "Diego Morales"
+     ]
+    ],
+    [
+     "041.md",
+     "language",
+     "en",
+     "es"
+    ],
+    [
+     "042.md",
+     "authors",
+     [
+      "Hana Sato",
+      "Olu Adeyemi"
+     ],
+     [
+      "Olu Adeyemi"
+     ]
+    ],
+    [
+     "042.md",
+     "organization",
+     "Bluefield Water Authority",
+     null
+    ],
+    [
+     "043.md",
+     "date",
+     null,
+     "2025-12-21"
+    ],
+    [
+     "043.md",
+     "language",
+     "en",
+     "de"
+    ],
+    [
+     "046.md",
+     "title",
+     "Letter",
+     null
+    ],
+    [
+     "047.md",
+     "doc_type",
+     "report",
+     "other"
+    ],
+    [
+     "047.md",
+     "language",
+     "en",
+     "es"
+    ]
+   ]
+  },
+  "hybrid": {
+   "docs": 48,
+   "field_accuracy": {
+    "title": 0.896,
+    "authors": 0.854,
+    "date": 0.896,
+    "doc_type": 0.792,
+    "organization": 0.979,
+    "language": 0.667
+   },
+   "overall": 0.847,
+   "all_fields_right_docs": 15,
+   "ungrounded_values": 0,
+   "absent_truth_slots": 20,
+   "mean_seconds": 7.11,
+   "misses": [
+    [
+     "000.md",
+     "title",
+     "Battery Recycling Changes",
+     "Memo: Battery Recycling Changes"
+    ],
+    [
+     "001.md",
+     "language",
+     "en",
+     "de"
+    ],
+    [
+     "003.md",
+     "doc_type",
+     "memo",
+     "report"
+    ],
+    [
+     "004.md",
+     "authors",
+     [
+      "Sven Holm",
+      "Ingrid Vik",
+      "Tomas Berg"
+     ],
+     [
+      "Ingrid Vik"
+     ]
+    ],
+    [
+     "005.md",
+     "language",
+     "en",
+     "es"
+    ],
+    [
+     "006.md",
+     "authors",
+     [
+      "Ingrid Vik",
+      "Tomas Berg"
+     ],
+     [
+      "Tomas Berg"
+     ]
+    ],
+    [
+     "007.md",
+     "language",
+     "en",
+     "de"
+    ],
+    [
+     "009.md",
+     "date",
+     null,
+     "2023-03-25"
+    ],
+    [
+     "009.md",
+     "doc_type",
+     "memo",
+     "report"
+    ],
+    [
+     "010.md",
+     "authors",
+     [],
+     [
+      "Mei Lin"
+     ]
+    ],
+    [
+     "010.md",
+     "doc_type",
+     "memo",
+     "letter"
+    ],
+    [
+     "011.md",
+     "doc_type",
+     "report",
+     "other"
+    ],
+    [
+     "011.md",
+     "language",
+     "en",
+     "es"
+    ],
+    [
+     "012.md",
+     "title",
+     null,
+     "Invoice INV-1012"
+    ],
+    [
+     "012.md",
+     "authors",
+     [],
+     [
+      "Hana Sato"
+     ]
+    ],
+    [
+     "012.md",
+     "date",
+     "2024-12-22",
+     null
+    ],
+    [
+     "013.md",
+     "language",
+     "en",
+     "de"
+    ],
+    [
+     "014.md",
+     "doc_type",
+     "report",
+     "paper"
+    ],
+    [
+     "017.md",
+     "language",
+     "en",
+     "es"
+    ],
+    [
+     "018.md",
+     "title",
+     "Water Quality Testing Changes",
+     "Memo: Water Quality Testing Changes"
+    ],
+    [
+     "019.md",
+     "language",
+     "en",
+     "de"
+    ],
+    [
+     "023.md",
+     "doc_type",
+     "report",
+     "other"
+    ],
+    [
+     "023.md",
+     "language",
+     "en",
+     "es"
+    ],
+    [
+     "024.md",
+     "authors",
+     [
+      "Ingrid Vik",
+      "Orchid Health Clinic"
+     ],
+     [
+      "Tomas Berg"
+     ]
+    ],
+    [
+     "025.md",
+     "language",
+     "en",
+     "de"
+    ],
+    [
+     "026.md",
+     "date",
+     "2026-10-18",
+     null
+    ],
+    [
+     "027.md",
+     "doc_type",
+     "memo",
+     "report"
+    ],
+    [
+     "029.md",
+     "language",
+     "en",
+     "es"
+    ],
+    [
+     "030.md",
+     "title",
+     null,
+     "Invoice INV-1030"
+    ],
+    [
+     "031.md",
+     "date",
+     "2025-02-25",
+     "2025-12-22"
+    ],
+    [
+     "031.md",
+     "language",
+     "en",
+     "de"
+    ],
+    [
+     "032.md",
+     "doc_type",
+     "report",
+     "paper"
+    ],
+    [
+     "035.md",
+     "doc_type",
+     "report",
+     "other"
+    ],
+    [
+     "035.md",
+     "language",
+     "en",
+     "es"
+    ],
+    [
+     "037.md",
+     "language",
+     "en",
+     "de"
+    ],
+    [
+     "040.md",
+     "authors",
+     [
+      "Sven Holm",
+      "Diego Morales"
+     ],
+     [
+      "Diego Morales"
+     ]
+    ],
+    [
+     "041.md",
+     "language",
+     "en",
+     "es"
+    ],
+    [
+     "042.md",
+     "authors",
+     [
+      "Hana Sato",
+      "Olu Adeyemi"
+     ],
+     [
+      "Olu Adeyemi"
+     ]
+    ],
+    [
+     "042.md",
+     "organization",
+     "Bluefield Water Authority",
+     null
+    ],
+    [
+     "043.md",
+     "date",
+     null,
+     "2025-12-21"
+    ],
+    [
+     "043.md",
+     "language",
+     "en",
+     "de"
+    ],
+    [
+     "046.md",
+     "title",
+     "Letter",
+     null
+    ],
+    [
+     "047.md",
+     "doc_type",
+     "report",
+     "other"
+    ],
+    [
+     "047.md",
+     "language",
+     "en",
+     "es"
+    ]
+   ]
+  }
+ },
+ "heldout": {
+  "rules": {
+   "docs": 12,
+   "field_accuracy": {
+    "title": 0.333,
+    "authors": 0.5,
+    "date": 0.833,
+    "doc_type": 0.417,
+    "organization": 0.167,
+    "language": 0.833
+   },
+   "overall": 0.514,
+   "all_fields_right_docs": 0,
+   "ungrounded_values": 0,
+   "absent_truth_slots": 9,
+   "mean_seconds": 0.0,
+   "misses": [
+    [
+     "h01.md",
+     "title",
+     null,
+     "Quarterly Safety Review"
+    ],
+    [
+     "h01.md",
+     "doc_type",
+     "other",
+     "report"
+    ],
+    [
+     "h01.md",
+     "organization",
+     "Quarterly Safety Review",
+     "Kestrel Airways Ltd"
+    ],
+    [
+     "h02.md",
+     "title",
+     null,
+     "Office move to Pier Street"
+    ],
+    [
+     "h02.md",
+     "authors",
+     [],
+     [
+      "Liam Chen"
+     ]
+    ],
+    [
+     "h02.md",
+     "doc_type",
+     "other",
+     "memo"
+    ],
+    [
+     "h03.md",
+     "authors",
+     [],
+     [
+      "Amelia Grant",
+      "Kenji Watanabe"
+     ]
+    ],
+    [
+     "h03.md",
+     "organization",
+     null,
+     "Rivermouth University"
+    ],
+    [
+     "h04.md",
+     "title",
+     null,
+     "ACTA DE LA REUNIÓN ORDINARIA"
+    ],
+    [
+     "h04.md",
+     "authors",
+     [],
+     [
+      "Pablo Ortega"
+     ]
+    ],
+    [
+     "h04.md",
+     "doc_type",
+     "other",
+     "minutes"
+    ],
+    [
+     "h04.md",
+     "organization",
+     "ACTA DE LA REUNIÓN ORDINARIA",
+     "Cooperativa Agrícola Valle Verde"
+    ],
+    [
+     "h05.md",
+     "title",
+     null,
+     "Rundschreiben Nr. 7/2025"
+    ],
+    [
+     "h05.md",
+     "authors",
+     [],
+     [
+      "Katrin Vogel"
+     ]
+    ],
+    [
+     "h05.md",
+     "doc_type",
+     "other",
+     "letter"
+    ],
+    [
+     "h05.md",
+     "organization",
+     "Katrin Vogel",
+     "Stadtwerke Nordheim GmbH"
+    ],
+    [
+     "h06.md",
+     "title",
+     null,
+     "Atelier Solène ouvre un second site de production"
+    ],
+    [
+     "h06.md",
+     "authors",
+     [],
+     [
+      "Élodie Martin"
+     ]
+    ],
+    [
+     "h06.md",
+     "doc_type",
+     "other",
+     "press_release"
+    ],
+    [
+     "h06.md",
+     "organization",
+     "COMMUNIQUÉ DE PRESSE",
+     "Atelier Solène"
+    ],
+    [
+     "h06.md",
+     "language",
+     "es",
+     "fr"
+    ],
+    [
+     "h07.md",
+     "organization",
+     null,
+     "Quarry Hill Software Inc."
+    ],
+    [
+     "h08.md",
+     "doc_type",
+     "other",
+     "manual"
+    ],
+    [
+     "h08.md",
+     "language",
+     "de",
+     "en"
+    ],
+    [
+     "h09.md",
+     "title",
+     null,
+     "Harborview Library Friends — Newsletter, Spring 2025"
+    ],
+    [
+     "h09.md",
+     "authors",
+     [],
+     [
+      "Dana Whitfield"
+     ]
+    ],
+    [
+     "h09.md",
+     "date",
+     "2025-04-12",
+     null
+    ],
+    [
+     "h09.md",
+     "organization",
+     null,
+     "Harborview Library Friends"
+    ],
+    [
+     "h10.md",
+     "organization",
+     null,
+     "Brightline Analytics"
+    ],
+    [
+     "h11.md",
+     "title",
+     null,
+     "Rechnung"
+    ],
+    [
+     "h11.md",
+     "doc_type",
+     "other",
+     "invoice"
+    ],
+    [
+     "h11.md",
+     "organization",
+     null,
+     "Malerbetrieb Schulte e.K."
+    ],
+    [
+     "h12.md",
+     "title",
+     null,
+     "Re: Your application for the planning permit"
+    ],
+    [
+     "h12.md",
+     "date",
+     "2025-07-14",
+     "2025-07-21"
+    ],
+    [
+     "h12.md",
+     "organization",
+     "Grace Templeton",
+     "Eastbrook District Council"
+    ]
+   ]
+  },
+  "model": {
+   "docs": 12,
+   "field_accuracy": {
+    "title": 0.917,
+    "authors": 0.667,
+    "date": 0.917,
+    "doc_type": 0.75,
+    "organization": 0.75,
+    "language": 1.0
+   },
+   "overall": 0.833,
+   "all_fields_right_docs": 5,
+   "ungrounded_values": 1,
+   "absent_truth_slots": 9,
+   "mean_seconds": 7.42,
+   "misses": [
+    [
+     "h03.md",
+     "organization",
+     null,
+     "Rivermouth University"
+    ],
+    [
+     "h04.md",
+     "authors",
+     [],
+     [
+      "Pablo Ortega"
+     ]
+    ],
+    [
+     "h05.md",
+     "authors",
+     [],
+     [
+      "Katrin Vogel"
+     ]
+    ],
+    [
+     "h05.md",
+     "doc_type",
+     "memo",
+     "letter"
+    ],
+    [
+     "h05.md",
+     "organization",
+     "Stadtwerke Nordheim GmbH · Abteilung Netze",
+     "Stadtwerke Nordheim GmbH"
+    ],
+    [
+     "h06.md",
+     "authors",
+     [],
+     [
+      "Élodie Martin"
+     ]
+    ],
+    [
+     "h07.md",
+     "doc_type",
+     "memo",
+     "other"
+    ],
+    [
+     "h09.md",
+     "authors",
+     [],
+     [
+      "Dana Whitfield"
+     ]
+    ],
+    [
+     "h09.md",
+     "date",
+     "2025-04-12",
+     null
+    ],
+    [
+     "h09.md",
+     "doc_type",
+     "letter",
+     "other"
+    ],
+    [
+     "h09.md",
+     "organization",
+     null,
+     "Harborview Library Friends"
+    ],
+    [
+     "h12.md",
+     "title",
+     "Planning Permit Application",
+     "Re: Your application for the planning permit"
+    ]
+   ]
+  },
+  "hybrid": {
+   "docs": 12,
+   "field_accuracy": {
+    "title": 0.917,
+    "authors": 0.667,
+    "date": 0.917,
+    "doc_type": 0.75,
+    "organization": 0.75,
+    "language": 1.0
+   },
+   "overall": 0.833,
+   "all_fields_right_docs": 5,
+   "ungrounded_values": 0,
+   "absent_truth_slots": 9,
+   "mean_seconds": 7.42,
+   "misses": [
+    [
+     "h03.md",
+     "organization",
+     null,
+     "Rivermouth University"
+    ],
+    [
+     "h04.md",
+     "authors",
+     [],
+     [
+      "Pablo Ortega"
+     ]
+    ],
+    [
+     "h05.md",
+     "authors",
+     [],
+     [
+      "Katrin Vogel"
+     ]
+    ],
+    [
+     "h05.md",
+     "doc_type",
+     "memo",
+     "letter"
+    ],
+    [
+     "h05.md",
+     "organization",
+     "Stadtwerke Nordheim GmbH · Abteilung Netze",
+     "Stadtwerke Nordheim GmbH"
+    ],
+    [
+     "h06.md",
+     "authors",
+     [],
+     [
+      "Élodie Martin"
+     ]
+    ],
+    [
+     "h07.md",
+     "doc_type",
+     "memo",
+     "other"
+    ],
+    [
+     "h09.md",
+     "authors",
+     [],
+     [
+      "Dana Whitfield"
+     ]
+    ],
+    [
+     "h09.md",
+     "date",
+     "2025-04-12",
+     null
+    ],
+    [
+     "h09.md",
+     "doc_type",
+     "letter",
+     "other"
+    ],
+    [
+     "h09.md",
+     "organization",
+     null,
+     "Harborview Library Friends"
+    ],
+    [
+     "h12.md",
+     "title",
+     null,
+     "Re: Your application for the planning permit"
+    ]
+   ]
+  }
+ }
+}

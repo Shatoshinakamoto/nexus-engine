@@ -50,7 +50,7 @@ async fn start(args: &[&str], dir: &std::path::Path, port: u16) -> Child {
         .unwrap();
     let deadline = Instant::now() + Duration::from_secs(30);
     loop {
-        if reqwest::get(format!("http://127.0.0.1:{port}/health"))
+        if nexus_tls::http_get(format!("http://127.0.0.1:{port}/health"))
             .await
             .is_ok()
         {
@@ -96,7 +96,7 @@ async fn p2p_profile_conformance() {
     )
     .await;
     let base = format!("http://127.0.0.1:{port}");
-    let c = reqwest::Client::new();
+    let c = nexus_tls::http_client();
     let auth = format!("Bearer {token}");
 
     // /health needs no token (C5) and keeps its shape.

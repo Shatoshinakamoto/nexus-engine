@@ -327,7 +327,7 @@ fn swp_r10_evidence_check_rejects_the_bridge_and_accepts_the_answer() {
 /// Posts a streamed `/api/chat` request to a runtime on `base` and returns every NDJSON object of the reply.
 fn chat_lines(rt: &tokio::runtime::Runtime, base: &str, body: serde_json::Value) -> Vec<serde_json::Value> {
     rt.block_on(async {
-        let r = reqwest::Client::new().post(format!("{base}/api/chat")).json(&body).send().await.unwrap();
+        let r = nexus_tls::http_client().post(format!("{base}/api/chat")).json(&body).send().await.unwrap();
         assert_eq!(r.status(), 200);
         let text = r.text().await.unwrap();
         text.lines().filter_map(|l| serde_json::from_str::<serde_json::Value>(l).ok()).collect()
@@ -363,7 +363,7 @@ fn cap358_confidence_colours_stream_from_a_real_model() {
     let base = format!("http://{}", listener.local_addr().unwrap());
     rt.spawn(async move { axum::serve(listener, app).await.unwrap() });
     let tags: serde_json::Value =
-        rt.block_on(async { reqwest::get(format!("{base}/api/tags")).await.unwrap().json().await.unwrap() });
+        rt.block_on(async { nexus_tls::http_get(format!("{base}/api/tags")).await.unwrap().json().await.unwrap() });
     let model = tags["models"].as_array().unwrap().iter().filter_map(|m| m["name"].as_str()).find(|n| n.contains("conf")).expect("listed").to_string();
 
     let passage = "The Rhine rises in the Swiss Alps and flows north through Germany and the Netherlands into the North Sea.";

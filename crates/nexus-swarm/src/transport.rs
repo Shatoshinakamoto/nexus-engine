@@ -9,7 +9,7 @@
 //          the expected node key of a peer (from its signed advert, SWM-3). Everything from the network is untrusted.
 // Outputs: `Session`s with an authenticated peer node id.
 // Security controls:
-//   - TLS 1.3 only, ring provider, AEAD suites only (AES-GCM, ChaCha20-Poly1305); no 0-RTT data (replay) (NIST SC-8,
+//   - TLS 1.3 only, aws-lc-rs provider (NTI-92, X25519MLKEM768 first), AEAD suites only (AES-GCM, ChaCha20-Poly1305); no 0-RTT data (replay) (NIST SC-8,
 //     SC-13, SP 800-52r2; CWE-319, CWE-294).
 //   - Mutual authentication: the dialer pins the peer's node key from its signed advert; the listener requires a
 //     client key and learns the caller's node id from the handshake. Only Ed25519 keys, one key, no chain; any other
@@ -23,7 +23,7 @@
 //   - Resource limits: streams per connection, receive windows, idle timeout, message size (CWE-400, CWE-770).
 //   - Every message is a `frame` (per-message DEFLATE with a size-capped inflate) inside the encrypted stream
 //     (SWM-D11, CWE-409).
-// Dependencies: quinn 0.11.12 and rustls 0.23.46 (ring provider), already in the lockfile; see Cargo.toml.
+// Dependencies: quinn 0.11.12 and rustls 0.23.46 (aws-lc-rs provider via nexus-tls, NTI-92); see Cargo.toml.
 // =============================================================================
 
 use std::collections::HashSet;
@@ -279,8 +279,14 @@ impl ClientCertVerifier for PeerVerifier {
     }
 }
 
+/// TLS provider for swarm QUIC and relayed sessions.
+///
+/// # Security
+/// NTI-92: explicit workspace aws-lc-rs provider; X25519MLKEM768 (FIPS 203 hybrid) is offered first and classical
+/// X25519 remains, so an older node that only speaks X25519 still connects. Ed25519 raw-key verification is
+/// supported by aws-lc-rs exactly as by ring.
 fn provider() -> Arc<CryptoProvider> {
-    Arc::new(rustls::crypto::ring::default_provider())
+    nexus_tls::provider()
 }
 
 fn certified_key(id: &Arc<NodeIdentity>) -> Arc<CertifiedKey> {

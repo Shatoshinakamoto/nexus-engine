@@ -39,6 +39,24 @@ flowchart LR
   (`agent_auto::memory`) and the file size: `need = size × 1.10 + 256 MiB`; fits at ≤ 70 % of free memory, tight at
   ≤ 85 %, otherwise won't fit, exactly `nexus_runtime::fit_facts::verdict` for the file-size basis. Both sides test
   the same 59 cases in `claude-rust/parity/fit-verdict-cases.json`.
+- **Exact fit from the GGUF header (`NTI-97`).** "Check exact fit" on a GGUF variant calls `hub.fit {repo,
+  revision, variant, contextLength}`. The shell re-reads the tree, then for each file (each shard of a split set)
+  streams only the start of the file (first 1 MiB, doubling while the header needs more, never past 48 MiB) and
+  parses it with `gguf_head.rs`, a bounded port of the runtime's `fit_facts::model_facts` on the NEXUS layout:
+  resident bytes (F32/F16/Q4_0/Q8_0 kept, other types counted as Q8_0, nextn layers skipped) and KV bytes per token
+  (f32 K and V for every attention layer). Shards are summed. The verdict is
+  `need = resident × 1.10 + kv × ctx + 256 MiB`, the same formula as `nexus-fit`; the badge shows "(N ctx)" and the
+  context picker offers 4k, 8k, 32k and 128k. A Qwen GGUF header is about 6 MB (the vocabulary), so the check runs
+  on click only.
+- **Clicked links (`NTI-96`).** The desktop registers the `nexus://` scheme with the operating system through
+  `tauri-plugin-deep-link` 2.6.3 (Windows and Linux register at start if missing; macOS from the bundle's
+  Info.plist). `single-instance` runs with its `deep-link` feature so a click while NEXUS is open goes to the open
+  window. `src-tauri/src/deep_link.rs` passes each link through `mcp_link::os_link_event` (only
+  `nexus://add_mcp?...`, 16 KiB cap, no user, password, port or fragment), reveals the window and sends a `link`
+  event; the window checks the shape again (`lib/deepLink.ts`), opens Settings › Local connectors and puts the link
+  into "Add from link", which reads it. Saving still needs Save plus the native dialog. A link that started the app
+  is sent after 2.5 s, once the window listens. `lmstudio://` is not registered, so LM Studio's own links keep
+  opening LM Studio.
 - **Downloads.** `hub.download {repo, revision, variant}` (or `{shelf: id}`) re-reads the tree itself (the page's
   copy is never trusted), asks the person in a native dialog (repository, variant, size, folder, Offline Mode
   exception if on), records the decision in the audit log, then queues the job. The worker writes into
@@ -90,6 +108,9 @@ flowchart LR
 | A judge model flatters the person's choice (sycophancy) | The judge never sees names, the person's vote or the person's side order; independent shuffle; self-judging refused | docs/research/nti-items/07 row 8 |
 | Votes reveal what the person asked | Only the prompt's SHA-256 is stored | CWE-200 |
 | Model text injects HTML | Answers render through `lib/markdown.tsx` as React nodes; README cards are shown as plain text | CWE-79 |
+| A clicked web link adds a connector without the person (`NTI-96`) | The OS link only opens the review card; reading never saves; Save needs a native dialog. The plugin is used from Rust only and no `deep-link` permission is granted to the window (no capability change) | NIST AC-3, CM-7, CWE-352 |
+| A look-alike link reaches the card | Shell and window both allow only `nexus:` + host `add_mcp` + empty path, no user/password/port/fragment, 16 KiB cap; links are never written to the log | CWE-20, CWE-532 |
+| A hostile GGUF header exhausts memory (`NTI-97`) | Header read capped at 48 MiB; counts, string and array lengths, tensor dims and types checked with the runtime's limits before any allocation; only short ASCII strings and scalars kept; at most 64 shards; context 1 to 1,048,576 | CWE-400, CWE-789, CWE-190 |
 | A bad TTL keeps a model resident or unloads at once | TTL 0 (never) or 60 s to 7 days, checked in the shell and again in the runtime (400 otherwise) | CWE-20 |
 
 Writing code to these controls does not by itself make the app compliant with any standard; formal compliance needs
@@ -111,24 +132,33 @@ an assessment.
 5. **Chat.** Hover a message for Edit / Branch. The toolbar's split icon opens a second model beside the chat; the
    eye icon opens Blind compare. Generation parameters (gear) holds temperature, top-p, system prompt and Presets
    (Save, Apply, Delete, Export, Import).
-6. **Add from link.** Settings › Local connectors › Add from link. Paste the link, read the command and warnings,
-   fill any keys yourself, press Save, then confirm the native dialog.
+6. **Exact fit.** On a GGUF variant pick a context (4k to 128k) and press "Check exact fit". The badge changes to
+   the header-based verdict with "(N ctx)"; the line under it shows resident size and KV per token.
+7. **Add from link.** Settings › Local connectors › Add from link. Paste the link, read the command and warnings,
+   fill any keys yourself, press Save, then confirm the native dialog. Clicking a `nexus://add_mcp?...` link in a
+   browser does the same steps for you up to the card (the browser asks first whether to open NEXUS).
 
 Example link (a local server started with `npx -y @scope/server`):
 `nexus://add_mcp?name=Files&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsIkBzY29wZS9zZXJ2ZXIiXX0`
 
 ## 5. Dependencies
 
-No new third-party dependencies. The shell uses crates it already had (`reqwest` with rustls, `sha2`, `serde_json`,
+- `tauri-plugin-deep-link` =2.6.3 (new, `NTI-96`): OS scheme registration and link events. OSV checked 2026-12-12:
+  no advisories for the crate or for `tauri-plugin-single-instance` 2.5.5 (now with its `deep-link` feature).
+- Otherwise no new third-party dependencies. The shell uses crates it already had (`reqwest` with rustls, `sha2`, `serde_json`,
 `url`, `tokio`); the UI uses WebCrypto (`crypto.subtle`, `crypto.getRandomValues`) and `localStorage`. CVE status:
 unchanged from the last `cargo audit` / OSV check of the existing lockfiles (see SECURITY-LOG); no version changed.
 
 ## 6. Limitations and known risks
 
-- **OS link registration is not done.** `nexus://` links work when pasted into "Add from link"; clicking one in a
-  browser needs the desktop to register the scheme (`tauri-plugin-deep-link`) — follow-up, PC check.
-- **Fit badge uses file size.** It does not yet read the GGUF header for the KV cache at the chosen context (the
-  runtime's Estimate memory does); a long context can still fail on a "fits" model.
+- **Clicked links are verified by build and unit tests only in the cloud.** The real click from a browser on
+  Windows (cold and warm start) is a PC check. On Linux the scheme is registered for the running binary
+  (`register_all`), which an AppImage path change can break until the next start.
+- **The first badge still uses file size.** The exact header fit runs on click only (header reads are about 6 MB
+  per Qwen file); safetensors variants have no header check yet.
+- **Split GGUF sets (fixed by `NTI-102`).** The `NTI-97` gate found that the runtime's fit read only shard 1 of a
+  split set (Qwen2.5-7B Q4_K_M: 6.93 GB resident instead of 8.09 GB). The runtime now reads every shard, so
+  `nexus-fit`, Estimate memory and Discover agree; an incomplete set gives an error and the size-based verdict.
 - **Shelf is "signed" by a pinned digest**, not a separate signature: its trust is the app's code signature. A
   shelf update ships as an app update.
 - **Non-LFS files** (config.json, tokenizer files) have no Hub hash; they are fetched over TLS and capped at 16 MiB.
@@ -148,6 +178,8 @@ unchanged from the last `cargo audit` / OSV check of the existing lockfiles (see
 | Job failed: not enough free space | Free space below the file plus the 2 GiB floor; free space and Retry. |
 | "This repository is gated or private" | NEXUS opens public repositories only; download it on the Hub's terms yourself. |
 | Load returns a TTL error | "Unload after" must be 0 or 1 to 10,080 minutes. |
+| "Check exact fit" says the header is too large | The file's metadata is over 48 MiB; the size-based badge stays. |
+| Clicking a `nexus://` link does nothing | Start NEXUS once (it registers the scheme); on Linux check `xdg-mime query default x-scheme-handler/nexus`. |
 | Blind compare: "needs two local models" | Fewer than two local models are served by the proxy; Connection models are never used. |
 
 ## 8. Test evidence
@@ -156,8 +188,11 @@ unchanged from the last `cargo audit` / OSV check of the existing lockfiles (see
   mismatch / range-ignored restart / oversize / low disk / pause-restart-cancel, shelf digest, model prefs, link
   reader; parity 13/13.
 - Runtime: `crates/nexus-runtime/tests/nti34_model_ttl.rs`, `fit_facts::verdict_matches_shared_desktop_fixture`.
-- UI: `claude-ui/tests/model-hub.test.ts` (7), `claude-ui/tests/chat-plus.test.ts` (13), bridge allow-list test.
+- `NTI-97` gate (`claude-rust/core/tests/nti97_header_fit.rs`, ignored by default, real Hub): for all 16 shelf GGUF
+  files the desktop's header facts equal `nexus-runtime fit_facts` on the same header bytes
+  (`claude-rust/parity/gguf-header-facts.json`, made by `crates/nexus-runtime/tests/nti97_header_facts.rs`).
+- UI: `claude-ui/tests/model-hub.test.ts` (9, incl. exact-fit text and the `NTI-96` link check), `claude-ui/tests/chat-plus.test.ts` (13), bridge allow-list test.
 - Real Hub gate (`claude-rust/core/tests/nti32_real_hub.rs`, ignored by default): Q4_K_M (84 MB) interrupted at
   10.0 MB, manager re-created from saved state, resumed with Range (resumes 1, restarts 0), SHA-256 equal to the
   Hub's; Q2_K with a wrong hash ended failed + `mismatch`, no file left.
-- HistoryTest runs: `HistoryTest/runs/2026-12-12_222033Z_nti32-real-hub_f54a37f` (real Hub gate 2/2), `HistoryTest/runs/2026-12-12_222052Z_claude-rust-core_f54a37f` (474 passed), `HistoryTest/runs/2026-12-12_222135Z_nexus-runtime-ttl_f54a37f` (5 passed), `HistoryTest/runs/2026-12-12_222136Z_claude-ui_f54a37f` (501 passed).
+- HistoryTest runs: `HistoryTest/runs/2026-12-12_222033Z_nti32-real-hub_f54a37f` (real Hub gate 2/2), `HistoryTest/runs/2026-12-12_222052Z_claude-rust-core_f54a37f` (474 passed), `HistoryTest/runs/2026-12-12_222135Z_nexus-runtime-ttl_f54a37f` (5 passed), `HistoryTest/runs/2026-12-12_222136Z_claude-ui_f54a37f` (501 passed); NTI-96/97: `HistoryTest/runs/2026-12-12_225008Z_nti97-header-fit_3dadf63` (16/16 files), `HistoryTest/runs/2026-12-12_225014Z_claude-rust-core_3dadf63` (484 passed), `HistoryTest/runs/2026-12-12_225054Z_claude-rust-tauri_3dadf63` (desktop build + 15 passed), `HistoryTest/runs/2026-12-12_225118Z_claude-ui_3dadf63` (509 passed).

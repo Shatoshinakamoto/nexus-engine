@@ -181,6 +181,10 @@ pub struct NetworkPolicy {
     /// Sybil control (NT-10): hours after a signer's first counted round before it counts as established.
     #[serde(default = "d_hours")]
     pub established_hours: u32,
+    /// NTI-91: refuse received updates without an ML-DSA-65 signature (format v1). Off by default so peers that
+    /// have not upgraded still take part; turn on once every peer signs hybrid.
+    #[serde(default)]
+    pub require_pq: bool,
 }
 
 impl Default for NetworkPolicy {
@@ -202,6 +206,7 @@ impl Default for NetworkPolicy {
             max_update_mib: d_mib(),
             max_new_signers: d_new(),
             established_hours: d_hours(),
+            require_pq: false,
         }
     }
 }
@@ -286,6 +291,7 @@ impl NetworkPolicy {
             .trusted_signers
             .as_ref()
             .map(|v| v.iter().cloned().collect());
+        p.require_pq = self.require_pq;
         p
     }
 
@@ -1207,7 +1213,7 @@ async fn model_tick(
         let base = crate::lora_overlay::NexusBase::new(eng.file(), sh);
         let arch = base.arch_id().to_string();
         let key_path = nxu::default_key_path().ok_or("no update signing key location")?;
-        let signing = crate::media_signing::SigningKey::load_or_create_at(&key_path)?;
+        let signing = nxu::load_update_key(&key_path)?;
         let (limits, _) = crate::growth_limits::resolve(None, &Default::default())?;
         inb.round(&pol, &base, &arch, &st2, &signing, &limits, nxu::unix_now())
     })

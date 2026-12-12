@@ -134,6 +134,13 @@ pub struct SiteLearnConfig {
     pub learn_documents: bool,
     /// NTI-71: largest document read, bytes (default 16 MiB, 1024..=32 MiB).
     pub max_document_bytes: u64,
+    /// NTI-11: lets a learn request ask for "render JavaScript" (default false). On, and with a renderer installed
+    /// (the `nexus-render` helper and a browser, see `render.rs`), each HTML page of such a site is also rendered in a
+    /// throw-away headless browser that may reach only the site's own host and may only read (GET). Off = such
+    /// requests are refused with `render_disabled`.
+    /// SECURITY: off by default because rendering runs the site's own scripts in a sandboxed browser (more attack
+    /// surface than reading HTML); the operator opts in (NIST CM-7, least functionality).
+    pub render_javascript: bool,
 }
 
 impl Default for SiteLearnConfig {
@@ -168,6 +175,7 @@ impl Default for SiteLearnConfig {
             trusted_bundle_keys: Vec::new(),
             swarm_import_catdb: None,
             learn_documents: true,
+            render_javascript: false,
             max_document_bytes: 16 * 1024 * 1024,
         }
     }

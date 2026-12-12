@@ -112,7 +112,7 @@ async fn the_layer_is_off_unless_switched_on() {
     set_switch(false);
     let s = scratch("off");
     let base = serve(&s.0).await;
-    let c = reqwest::Client::new();
+    let c = nexus_tls::http_client();
     let r = c.get(format!("{base}/api/v1/models")).send().await.unwrap();
     assert_eq!(r.status(), 404);
     let v: Value = r.json().await.unwrap();
@@ -141,7 +141,7 @@ async fn models_list_load_unload_and_download_answers() {
     set_switch(true);
     let s = scratch("models");
     let base = serve(&s.0).await;
-    let c = reqwest::Client::new();
+    let c = nexus_tls::http_client();
 
     let v: Value = c
         .get(format!("{base}/api/v1/models"))
@@ -302,7 +302,7 @@ async fn chat_is_stateful_and_streams_lm_studio_events() {
     set_switch(true);
     let s = scratch("chat");
     let base = serve(&s.0).await;
-    let c = reqwest::Client::new();
+    let c = nexus_tls::http_client();
 
     // Chat is inference (no management token), like /v1/chat/completions.
     let r = c
@@ -435,7 +435,7 @@ async fn chat_refuses_what_it_must_not_do() {
     set_switch(true);
     let s = scratch("refuse");
     let base = serve(&s.0).await;
-    let c = reqwest::Client::new();
+    let c = nexus_tls::http_client();
     let post = |body: Value| {
         let c = c.clone();
         let url = format!("{base}/api/v1/chat");

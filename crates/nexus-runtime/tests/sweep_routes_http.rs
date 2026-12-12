@@ -75,7 +75,7 @@ fn widen_context(gguf: &Path, ctx: u32) {
 }
 
 async fn post(base: &str, path: &str, body: Value) -> (u16, String) {
-    let r = reqwest::Client::new().post(format!("{base}{path}")).json(&body).send().await.unwrap();
+    let r = nexus_tls::http_client().post(format!("{base}{path}")).json(&body).send().await.unwrap();
     let st = r.status().as_u16();
     (st, r.text().await.unwrap())
 }

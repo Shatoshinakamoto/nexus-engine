@@ -1,0 +1,11 @@
+id: 2026-12-12_231353Z_render-javascript_75d4ebb
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 53
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 198.1
+commit: 75d4ebb55ad18d5b10f08d21be6624b4455808cd
+machine: cloud

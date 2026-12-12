@@ -172,6 +172,10 @@ separate from the Gateway token, NIST AC-5) before they run; an approval covers 
 (CWE-345, CWE-294). See [`../MCP-GATEWAY.md`](../MCP-GATEWAY.md#owner-approvals-ask-the-owner-backend-idea-11-since-2026-11-24)
 for the routes, and `packages/mcp-gateway/src/host/approvals.ts` and `tests/approvals.test.ts` for the code and tests.
 
+Since 2026-12-12 (`NTI-86`) NEXUS Desktop sets this up and answers held calls: **Ask me first** per tool in
+Tools › Gateway, and **Activity › Held tool calls**, where a call is approved only in the native dialog. See
+[`held-tool-calls.md`](held-tool-calls.md).
+
 ## Media tools through the gateway (`UNX-API-11`, 2026-11-26)
 
 The media capabilities are exposed as MCP tools through the gateway (`scripts/media-mcp-server.mjs`,

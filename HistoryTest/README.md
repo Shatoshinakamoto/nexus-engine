@@ -166,6 +166,35 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-12 23:46:52 | apps-nti30 | `1eeb4ea` | pass | [NTI-30 smoke: n8n, GPT Researcher and NextChat through NEXUS's OpenAI-compatible API (native runtime, Qwen2.5-Coder-1.5B](runs/2026-12-12_234652Z_apps-nti30_1eeb4ea/RUN.md) |
+| 2026-12-12 23:42:45 | command-risk | `b65522e` | pass | [NTI-95 clean-tree check: unit, real-git and fuzz tests](runs/2026-12-12_234245Z_command-risk_b65522e/RUN.md) |
+| 2026-12-12 23:42:29 | command-risk | `b65522e` | pass | [NTI-95 clean-tree check: GEVA-560 replay in scratch trees](runs/2026-12-12_234229Z_command-risk_b65522e/RUN.md) |
+| 2026-12-12 23:36:27 | pq-tls | `607ec5c` | pass | [NTI-92: nexus-proxy library tests on nexus_tls clients](runs/2026-12-12_233627Z_pq-tls_607ec5c/RUN.md) |
+| 2026-12-12 23:35:22 | pq-tls | `607ec5c` | pass | [OSV.dev check of the root Cargo.lock after NTI-92 (aws-lc-rs added)](runs/2026-12-12_233522Z_pq-tls_607ec5c/RUN.md) |
+| 2026-12-12 23:35:14 | pq-tls | `607ec5c` | pass | [NTI-91/92 targeted suites on the aws-lc-rs provider and .nxu v2](runs/2026-12-12_233514Z_pq-tls_607ec5c/RUN.md) |
+| 2026-12-12 23:22:58 | front-matter-study | `a54c17c` | pass | [NTI-60 front matter: rules vs local Qwen2.5-1.5B vs model+grounding](runs/2026-12-12_232258Z_front-matter-study_a54c17c/RUN.md) |
+| 2026-12-12 23:17:14 | nexus-runtime-fit | `8f51951` | pass | [NTI-102: runtime lib fit unit tests](runs/2026-12-12_231714Z_nexus-runtime-fit_8f51951/RUN.md) |
+| 2026-12-12 23:17:13 | nexus-runtime-fit | `8f51951` | pass | [NTI-102: direct_load split tests (incl. nti102_*)](runs/2026-12-12_231713Z_nexus-runtime-fit_8f51951/RUN.md) |
+| 2026-12-12 23:16:58 | nti102-split-fit | `8f51951` | pass | [NTI-102 gate: runtime fit of real Qwen2.5-7B split set equals sum of shards (header prefixes as sparse files)](runs/2026-12-12_231658Z_nti102-split-fit_8f51951/RUN.md) |
+| 2026-12-12 23:15:02 | nexus-runtime-fit | `8f51951` | invalid | [INVALID (Disk full in the cloud container: the linker failed (cc exit 1) before any test ran; no test result. Re-run after freeing space.): NTI-102: runtime lib fit unit tests](runs/2026-12-12_231502Z_nexus-runtime-fit_8f51951/RUN.md) |
+| 2026-12-12 23:14:54 | nexus-runtime-fit | `8f51951` | invalid | [INVALID (Disk full in the cloud container: the linker failed (cc exit 1) before any test ran; no test result. Re-run after freeing space.): NTI-102: direct_load split tests (incl. nti102_*)](runs/2026-12-12_231454Z_nexus-runtime-fit_8f51951/RUN.md) |
+| 2026-12-12 23:13:53 | render-javascript | `75d4ebb` | pass | [NTI-11 gate: a JavaScript-only site learned with render JavaScript](runs/2026-12-12_231353Z_render-javascript_75d4ebb/RUN.md) |
+| 2026-12-12 23:11:14 | nti102-split-fit | `8f51951` | invalid | [INVALID (Disk full in the cloud container: the linker failed (cc exit 1) before any test ran; no test result. Re-run after freeing space.): NTI-102 gate: runtime fit of real Qwen2.5-7B split set equal](runs/2026-12-12_231114Z_nti102-split-fit_8f51951/RUN.md) |
+| 2026-12-12 22:58:48 | ocr-study | `51fa454` | pass | [NTI-47 study: OCR CER, tesseract 5.3.4 vs ocrs 0.14.0 (Rust), 8 repo docs x 2 pages, clean 300 dpi and scan-like 200 dpi](runs/2026-12-12_225848Z_ocr-study_51fa454/RUN.md) |
+| 2026-12-12 22:57:09 | approval-desktop | `b1281ff` | pass | [NTI-86 desktop after merging main: claude-ui suite, typecheck, i18n](runs/2026-12-12_225709Z_approval-desktop_b1281ff/RUN.md) |
+| 2026-12-12 22:56:08 | approval-desktop | `b1281ff` | pass | [NTI-86 desktop after merging main: claude-rust-core full suite](runs/2026-12-12_225608Z_approval-desktop_b1281ff/RUN.md) |
+| 2026-12-12 22:55:13 | site-skill | `61b0172` | pass | [NTI-48: nexus-catdb tests incl. skill_export (importer accepts an export, flags stay out of SKILL.md, no overwrite)](runs/2026-12-12_225513Z_site-skill_61b0172/RUN.md) |
+| 2026-12-12 22:53:39 | approval-desktop | `d059cf3` | pass | [NTI-86 held-call reader against the real MCP gateway](runs/2026-12-12_225339Z_approval-desktop_d059cf3/RUN.md) |
+| 2026-12-12 22:53:33 | site-skill | `61b0172` | pass | [NTI-48 gate: three Rust documentation folders learned live, exported as Agent Skills, checked by the skill importer](runs/2026-12-12_225333Z_site-skill_61b0172/RUN.md) |
+| 2026-12-12 22:51:18 | claude-ui | `3dadf63` | pass | [claude-ui tests after NTI-96/97](runs/2026-12-12_225118Z_claude-ui_3dadf63/RUN.md) |
+| 2026-12-12 22:50:54 | claude-rust-tauri | `3dadf63` | pass | [NTI-96: src-tauri build + unit tests with tauri-plugin-deep-link](runs/2026-12-12_225054Z_claude-rust-tauri_3dadf63/RUN.md) |
+| 2026-12-12 22:50:14 | claude-rust-core | `3dadf63` | pass | [claude-rust-core tests after NTI-96/97](runs/2026-12-12_225014Z_claude-rust-core_3dadf63/RUN.md) |
+| 2026-12-12 22:50:08 | nti97-header-fit | `3dadf63` | pass | [NTI-97 gate: desktop GGUF header facts vs nexus-runtime fit_facts, 16 shelf files (real Hub)](runs/2026-12-12_225008Z_nti97-header-fit_3dadf63/RUN.md) |
+| 2026-12-12 22:49:30 | approval-desktop | `ed2174a` | pass | [NTI-86 desktop: claude-ui type check, i18n check, parity fixtures up to date](runs/2026-12-12_224930Z_approval-desktop_ed2174a/RUN.md) |
+| 2026-12-12 22:49:22 | approval-desktop | `ed2174a` | pass | [NTI-86 desktop: re-run of the one failed UI test file after its fix](runs/2026-12-12_224922Z_approval-desktop_ed2174a/RUN.md) |
+| 2026-12-12 22:48:34 | approval-desktop | `d61e82d` | fail | [NTI-86 desktop: claude-ui unit tests](runs/2026-12-12_224834Z_approval-desktop_d61e82d/RUN.md) |
+| 2026-12-12 22:47:12 | approval-desktop | `d61e82d` | pass | [NTI-86 desktop: claude-rust-core suite incl. Rust/TypeScript parity](runs/2026-12-12_224712Z_approval-desktop_d61e82d/RUN.md) |
+| 2026-12-12 22:45:11 | agent-transcripts | `fa5f6c7` | pass | [NTI-84 regression: nexus-redact, nexus-catdb, claude-rust-core lib + pack window + parity, NTI-5 pack secret comparison](runs/2026-12-12_224511Z_agent-transcripts_fa5f6c7/RUN.md) |
+| 2026-12-12 22:44:55 | agent-transcripts | `fa5f6c7` | pass | [NTI-84/NTI-46 gate: Claude Code + Codex transcripts into catdb with 20 planted secrets; lessons recalled in a later run](runs/2026-12-12_224455Z_agent-transcripts_fa5f6c7/RUN.md) |
 | 2026-12-12 22:41:34 | claude-rust | `69e6455` | pass | [NTI-94 lean_check unit tests incl. lake_project_folders_are_found_without_running_lake](runs/2026-12-12_224134Z_claude-rust_69e6455/RUN.md) |
 | 2026-12-12 22:41:15 | claude-rust | `69e6455` | pass | [NTI-94 Mathlib gate: nexus lean check --lake-project (Mathlib v4.22.0 cache, Lean 4.22.0, bubblewrap)](runs/2026-12-12_224115Z_claude-rust_69e6455/RUN.md) |
 | 2026-12-12 22:32:14 | agent-memory | `8439687` | pass | [NTI-58: nexus-catdb tests (memory unit, nti58 MCP contracts, lessons, all targets)](runs/2026-12-12_223214Z_agent-memory_8439687/RUN.md) |

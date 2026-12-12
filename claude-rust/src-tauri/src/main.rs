@@ -28,13 +28,15 @@
 //!  - The setup wizard runs a program in the bundled `bin/` folder without asking only in release builds; a
 //!    debug build asks before every version check (CWE-829, plan section 5.5).
 //!
-//! Dependencies: tauri 2.12.7, tauri-plugin-single-instance 2.5.5, gtk 0.18.2 or rfd 0.18.0 (via ./dialog.rs),
+//! Dependencies: tauri 2.12.7, tauri-plugin-single-instance 2.5.5 (feature deep-link), tauri-plugin-deep-link 2.6.3
+//! (via ./deep_link.rs, NTI-96), gtk 0.18.2 or rfd 0.18.0 (via ./dialog.rs),
 //! tauri-plugin-global-shortcut 2.4.1 (via ./shortcut.rs), tauri-plugin-updater 2.14.1 (via ./updates.rs, only
 //! when the embedded config sets an update feed up safely), claude-rust-core, tokio, serde_json, libc (Unix).
 
 // Release builds on Windows are GUI programs without a console window.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod deep_link;
 mod dialog;
 mod shortcut;
 mod updates;
@@ -252,6 +254,8 @@ fn setup<R: Runtime>(handle: &AppHandle<R>, data_dir: Option<PathBuf>, updates_o
     if let Some(accel) = app.config().quick_ask {
         shortcut::apply(handle, Some(accel));
     }
+    // NTI-96: clicked "Add to NEXUS" links (checked, then shown for review; never saved from here).
+    deep_link::start(handle);
 
     let (stopped, _) = tokio::sync::watch::channel(false);
     handle.manage(Shared {
@@ -390,9 +394,12 @@ fn main() {
     let mut builder = tauri::Builder::default()
         // Registered first, so a second copy hands over before anything else starts.
         .plugin(tauri_plugin_single_instance::init(|handle, _argv, _cwd| {
-            // SECURITY: the second launch's arguments are not used (CWE-88).
+            // SECURITY: the second launch's arguments are not used (CWE-88); with the "deep-link" feature the
+            // plugin hands a nexus:// link among them to the deep-link plugin, which checks it (./deep_link.rs).
             window::reveal(handle);
-        }));
+        }))
+        // NTI-96: after single-instance, as the plugin's documentation requires.
+        .plugin(tauri_plugin_deep_link::init());
     if updates_on {
         // The plugin's own commands stay unreachable: the window's capability grants no updater permission.
         builder = builder.plugin(tauri_plugin_updater::Builder::new().build());

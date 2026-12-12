@@ -485,7 +485,7 @@ async fn live_readings(cfg: &Value) -> Value {
     else {
         return Value::Null;
     };
-    let Ok(client) = reqwest::Client::builder().no_proxy().timeout(std::time::Duration::from_secs(2)).build() else {
+    let Ok(client) = nexus_tls::http_client_builder().no_proxy().timeout(std::time::Duration::from_secs(2)).build() else {
         return Value::Null;
     };
     let Ok(r) = client.get(format!("http://127.0.0.1:{port}/status")).send().await else { return Value::Null };

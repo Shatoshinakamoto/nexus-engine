@@ -1,0 +1,6 @@
+
+running 1 test
+qwen2.5-7b-instruct-q4_k_m: 2 shards, params 7615616512 resident 8092571648 kv/token 114688 (sum of shards (7615616512, 8092571648, 114688))
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.17s
+

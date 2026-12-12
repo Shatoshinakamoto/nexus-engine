@@ -381,6 +381,27 @@ out.validateConfig = configInputs.map((input) => {
   const r = validateConfig(input);
   return r.ok ? { input, ok: true, config: r.config } : { input, ok: false, error: r.error };
 });
+// NTI-86 "Ask me first" (after the Electron freeze; literal inputs only, so the seeded cases above are unchanged):
+// names not allowed or in another case are dropped, the list keeps allowedTools order, an empty list is left out.
+const ASK_MCP = {
+  servers: [{ name: "fs", type: "sse", url: "http://127.0.0.1:1/sse" }],
+  allowedTools: ["fs:read", "fs:write_file", "fs:rm"],
+  toolPolicies: { "fs:read": "readonly", "fs:write_file": "write", "fs:rm": "destructive" },
+};
+const ASK_INPUTS: unknown[] = [
+  { mcp: { ...ASK_MCP, approvalTools: ["fs:rm", "fs:write_file", "fs:gone", "FS:READ"] } },
+  { mcp: { ...ASK_MCP, approvalTools: [] } },
+  { mcp: { ...ASK_MCP, approvalTools: "fs:rm" } },
+  { mcp: { ...ASK_MCP, approvalTools: [5] } },
+  { mcp: { ...ASK_MCP, approvalTools: ["x".repeat(194)] } },
+  { mcp: { ...ASK_MCP, approvalTools: Array.from({ length: 513 }, () => "fs:rm") } },
+  { mcp: { ...ASK_MCP, approvalTools: Array.from({ length: 512 }, () => "fs:rm") } },
+  { mcp: { approvalTools: ["fs:rm"] } },
+];
+for (const input of ASK_INPUTS) {
+  const r = validateConfig(input);
+  out.validateConfig.push(r.ok ? { input, ok: true, config: r.config } : { input, ok: false, error: r.error });
+}
 out.parseConfigJson = ["{", "", "null", '{"version":1}', "[]", '{"a":1}  ', `{"pad":"${"x".repeat(64 * 1024)}"}`, `{"pad":"${"x".repeat(64 * 1024 - 10)}"}`, '\ufeff{}', '{"chat":{"temperature":1e400}}'].map((text) => {
   const r = parseConfigJson(text);
   return r.ok ? { text, ok: true, config: r.config } : { text, ok: false, error: r.error };
@@ -398,6 +419,24 @@ for (let i = 0; validConfigs.length < 70 && i < 2000; i++) {
 // Inputs of valid configs are stored as their full validated JSON, so Rust validates exactly the same document.
 const pairs = Array.from({ length: 90 }, () => [pick(validConfigs), pick(validConfigs)] as const);
 out.configChanges = pairs.map(([prev, next]) => ({ prev, next, changes: configChanges(prev, next) }));
+// NTI-86: turning "Ask me first" on and off (off for a tool that stays allowed is confirmed).
+const askOf = (approvalTools: string[]) => {
+  const r = validateConfig({ ...frozenEraDefault(), mcp: { ...ASK_MCP, approvalTools } });
+  if (!r.ok) throw new Error(r.error);
+  return r.config;
+};
+for (const [a, b] of [[[], ["fs:rm"]], [["fs:rm", "fs:write_file"], ["fs:rm"]], [["fs:rm"], []], [["fs:read"], ["fs:write_file"]]] as const) {
+  const prev = askOf([...a]);
+  const next = askOf([...b]);
+  out.configChanges.push({ prev, next, changes: configChanges(prev, next) });
+}
+{
+  // A tool that leaves the allowed list leaves "Ask me first" too: only "no longer allowed" is listed.
+  const prev = askOf(["fs:rm"]);
+  const r = validateConfig({ ...frozenEraDefault(), mcp: { ...ASK_MCP, allowedTools: ["fs:read"], approvalTools: ["fs:rm"] } });
+  if (!r.ok) throw new Error(r.error);
+  out.configChanges.push({ prev, next: r.config, changes: configChanges(prev, r.config) });
+}
 
 // Endpoints.
 const BODY_SAMPLES: unknown[] = [
@@ -718,6 +757,22 @@ for (const input of [...gatewayConfigs, ...validConfigs.slice(0, 25)]) {
     const token = pick(["t".repeat(64), "short", "ü".repeat(16), undefined]);
     const result = buildLaunchPlan(r.config, service, paths, preview ? {} : { gatewayToken: token, resolveSecret: (n) => SECRET_VALUES[n] ?? null }, preview);
     launchCases.push({ config: r.config, service, paths, preview, token: token ?? null, result });
+  }
+}
+// NTI-86 launch cases (fixed values, no seeded choices): the hold list and approver token go to the gateway, the
+// destructive grant to the proxy; a missing, short or reused approver token stops the launch.
+{
+  const r = validateConfig({ services: { gateway: { enabled: true } }, mcp: { ...ASK_MCP, approvalTools: ["fs:rm", "fs:write_file"] } });
+  if (!r.ok) throw new Error(r.error);
+  const paths = PATHS[0];
+  const gatewayToken = "t".repeat(64);
+  for (const service of ["proxy", "gateway"] as const) {
+    for (const approverToken of ["a".repeat(64), undefined, "short", gatewayToken]) {
+      for (const preview of [false, true]) {
+        const result = buildLaunchPlan(r.config, service, paths, preview ? {} : { gatewayToken, approverToken, resolveSecret: (n) => SECRET_VALUES[n] ?? null }, preview);
+        launchCases.push({ config: r.config, service, paths, preview, token: gatewayToken, approverToken: approverToken ?? null, result });
+      }
+    }
   }
 }
 out.launch = launchCases;
