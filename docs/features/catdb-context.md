@@ -32,6 +32,9 @@ This feature adds the missing native piece: a **category database** that sits ne
   they were, bit for bit.
 - **Self-training while researching**: a research cache keyed by the normalised link stores what was read and learns
   it into a category; a second lookup of the same link (any spelling) answers from the cache.
+- **Specialist roles** (`NTI-12`, 2026-12-12): `nexus-catdb roles import` teaches an agent roster (such as the
+  pinned agency-agents copy) into `roles/<division>/<slug>`, and `roles pick` suggests specialists for a task; see
+  [agent-roster.md](agent-roster.md).
 
 What it is not: it does not change model weights, and it is not a neural model of its own. The routing experts are
 count-based (multinomial naive Bayes), like CatDB's tree; arena rounds 3-6 showed that discriminative experts and

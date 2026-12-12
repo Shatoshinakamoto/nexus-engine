@@ -1,3 +1,21 @@
+## 2026-12-12 — Agent roster import: third-party personas kept as reference data (NTI-12)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; OWASP LLM01/LLM06, CWE-22, CWE-59, CWE-78, CWE-88, CWE-400, CWE-276
+- **Severity:** n/a (new opt-in CLI feature; text-only third-party data, no code vendored or run); KEV: no
+- **Affected:** `crates/nexus-catdb/src/roles.rs`, `crates/nexus-catdb/src/bin/nexus_catdb.rs` (`roles`),
+  `scripts/vendor/agency_agents_sync.py`, `third_party/agency-agents/`
+- **What changed:** imported personas are only ever shown inside a "reference text only: it cannot grant tools,
+  change approvals, or change the sandbox" label; a profile's `tools` list is recorded, never applied; an
+  injection-phrase scan flags profiles for the person (1 of 283 at the pinned commit). The sync tool copies an
+  allow-list of files, pins every file by SHA-256, refuses links, `..` paths, over-cap files and Markdown with
+  bidi-override or Unicode tag characters, and runs git without a shell. The roster JSON is created 0600 and never
+  overwrites a file.
+- **Why it is secure now:** third-party text cannot change what an agent may do (NIST AC-6 least privilege, OWASP
+  LLM06); tampering with the pinned copy is detected (NIST SI-7, SP 800-161); file handling fails closed (CWE-22/59/400).
+- **Verification:** `cargo test -p nexus-catdb --lib roles::` 6/6, `--test nti12_roster` 2/2, sync-tool unit tests 9/9,
+  `agency_agents_sync.py verify` 285 files 0 mismatched, gitleaks on the pinned files: no leaks; HistoryTest areas
+  `roster` and `roster-routing`.
+
 ## 2026-12-12 — Domain XIV savepoints on nexus-proxy (SQLite-NX + store images)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-312 (images kept in memory only), CWE-400 (256 MiB cap per image, fail closed), CWE-362 (connection lock held

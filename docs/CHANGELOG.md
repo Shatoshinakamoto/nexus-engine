@@ -1,3 +1,23 @@
+## 2026-12-12 - Agent roster imported as data (NTI-12)
+### Added
+- `third_party/agency-agents/`: pinned, unmodified copy of the agency-agents roster (MIT, commit `dca2ec4`: 283 agent
+  files in 18 divisions, `divisions.json`, `LICENSE`), with a per-file SHA-256 manifest in
+  `third_party/agency-agents.UPSTREAM.json` and the sync tool `scripts/vendor/agency_agents_sync.py`
+  (status/apply/verify; allow-listed files only; refuses hidden bidi/tag characters).
+- `crates/nexus-catdb/src/roles.rs` and `nexus-catdb roles import|pick|eval`: role profiles taught to
+  `roles/<division>/[<group>/]<slug>`, roster JSON `nexus-roster-v1`, injection-phrase flags, personas wrapped as
+  reference text that cannot grant tools. Import: 283 of 283 files, no errors.
+- Tests: `crates/nexus-catdb/tests/nti12_roster.rs` (real pinned roster), 6 unit tests in `roles.rs`,
+  `scripts/vendor/test_agency_agents_sync.py` (9 tests for the sync tool's refusals); labelled set
+  `crates/nexus-catdb/tests/fixtures/nti12_role_tasks.jsonl` (50 tasks); study script
+  `scripts/research/nti12_embed_picker.py`.
+- Docs: [features/agent-roster.md](features/agent-roster.md), [commands/agency-agents-sync.md](commands/agency-agents-sync.md),
+  roles rows in [commands/nexus-catdb.md](commands/nexus-catdb.md); `CREDITS.md`, `NOTICE`, `third_party/README.md`,
+  `third_party/licenses/agency-agents-MIT.txt`. Plan: `NTI-12` partly done, new row `NTI-76`; `NTI-55..57` unblocked.
+### Measured
+- Routing on the 50-task set: 64% top-1 division (plan gate 80%: **not met**), 88% with a right-division role among
+  5 suggestions; tree routing 54%; an embedding picker 56% top-1 (not built). Picks ship as suggestions only.
+
 ## 2026-12-12 - Domain XIV engine columns on nexus-proxy
 ### Added
 - nexus-proxy now runs the engine quality columns on its 12 grid endpoints (db, airlock, artifacts, MCP): wire (q6), attribution (q14),

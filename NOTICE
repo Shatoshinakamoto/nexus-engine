@@ -53,6 +53,16 @@ Apache License 2.0, Copyright (c) 2026 EL4CTEO
   third_party/licenses/fast-anything-MIT.txt and fast-anything-Apache-2.0.txt.
   The `nexus fast` command runs it as a separate program.
 
+agency-agents (https://github.com/msitarzewski/agency-agents), MIT License,
+Copyright (c) 2025 AgentLand Contributors
+
+  third_party/agency-agents/ is an unmodified copy of the agent files,
+  divisions.json and LICENSE of upstream commit
+  dca2ec4dfad654e7e0b355786aa79566ecdeb7d1 (pinned with per-file SHA-256 in
+  third_party/agency-agents.UPSTREAM.json). NEXUS reads them as data
+  (nexus-catdb roles import). The full MIT licence text is in
+  third_party/licenses/agency-agents-MIT.txt.
+
 candle-transformers 0.11.1 (https://github.com/huggingface/candle),
 MIT License OR Apache License 2.0, by the candle authors
 
