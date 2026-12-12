@@ -1,0 +1,11 @@
+id: 2026-12-12_155600Z_roster_4df7426
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 73
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 62.5
+commit: 4df7426ccc42379833059a49aba9d701874b4464
+machine: cloud

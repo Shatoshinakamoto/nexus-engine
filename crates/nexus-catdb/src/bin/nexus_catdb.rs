@@ -114,6 +114,9 @@ enum Cmd {
     /// Experience memory: lessons learned from failures (LRN-1).
     #[command(subcommand)]
     Lessons(LessonCmd),
+    /// Specialist roles (NTI-12): import an agent roster (agency-agents shape), pick a specialist for a task.
+    #[command(subcommand)]
+    Roles(RolesCmd),
     /// Explain a routing decision: chosen vs runner-up per level and the tokens that decided it (LRN-11).
     Explain { prompt: String },
     /// Time travel: categories and their sizes at a past moment, from the operation log (LRN-11).
@@ -173,6 +176,43 @@ enum Cmd {
         model: Option<String>,
         #[arg(long)]
         clear: bool,
+    },
+}
+
+#[derive(Subcommand)]
+enum RolesCmd {
+    /// Import every agent file under --from (division folders of Markdown files with front matter) and teach each
+    /// profile into `roles/<division>/<slug>`. Profiles are text only: they never grant tools.
+    Import {
+        /// The roster folder (e.g. third_party/agency-agents).
+        #[arg(long)]
+        from: PathBuf,
+        /// Provenance label kept in the roster (e.g. msitarzewski/agency-agents@dca2ec4).
+        #[arg(long, default_value = "")]
+        upstream: String,
+        /// Also write the roster JSON (nexus-roster-v1) here; the file must not exist yet (created 0600).
+        #[arg(long)]
+        out: Option<PathBuf>,
+    },
+    /// Pick specialists for a task; best first, with the chosen division.
+    Pick {
+        task: String,
+        /// `search` (full-text search over every role, division by weighted vote of the top --k) or `tree`
+        /// (route down the category tree).
+        #[arg(long, default_value = "search")]
+        mode: String,
+        /// Roles that vote in `search` mode (1..=50).
+        #[arg(long, default_value_t = 5)]
+        k: usize,
+    },
+    /// Score the picker on a labelled JSONL file of {"task": ..., "division": ...} lines (top-1 division).
+    Eval {
+        #[arg(long)]
+        tasks: PathBuf,
+        #[arg(long, default_value = "search")]
+        mode: String,
+        #[arg(long, default_value_t = 5)]
+        k: usize,
     },
 }
 
@@ -352,6 +392,117 @@ fn read_bytes(file: &str, cap: usize) -> Result<Vec<u8>, CatDbError> {
     Ok(buf)
 }
 
+/// Writes a new file with owner-only permissions; refuses an existing path or link (CWE-59, CWE-732).
+fn write_new_private(path: &std::path::Path, bytes: &[u8]) -> Result<(), CatDbError> {
+    use std::io::Write as _;
+    let mut o = std::fs::OpenOptions::new();
+    o.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt as _;
+        o.mode(0o600);
+    }
+    let mut f = o.open(path).map_err(|e| {
+        CatDbError(if e.kind() == std::io::ErrorKind::AlreadyExists {
+            "exists"
+        } else {
+            "io"
+        })
+    })?;
+    f.write_all(bytes).map_err(|_| CatDbError("io"))?;
+    f.sync_all().map_err(|_| CatDbError("io"))
+}
+
+/// Parses `--mode` (allow-list).
+fn pick_mode(mode: &str, k: usize) -> Result<nexus_catdb::roles::PickMode, CatDbError> {
+    match mode {
+        "search" => Ok(nexus_catdb::roles::PickMode::Search { k }),
+        "tree" => Ok(nexus_catdb::roles::PickMode::Tree),
+        _ => Err(CatDbError("bad_mode")),
+    }
+}
+
+/// NTI-12 `roles` commands.
+fn run_roles(db: &mut CatDb, c: RolesCmd) -> Result<serde_json::Value, CatDbError> {
+    use nexus_catdb::roles;
+    match c {
+        RolesCmd::Import { from, upstream, out } => {
+            let roster = roles::import_dir(&from, &upstream)?;
+            let taught = roles::teach_roster(db, &roster)?;
+            if let Some(out) = out {
+                let bytes = serde_json::to_vec_pretty(&roster).map_err(|_| CatDbError("encode"))?;
+                write_new_private(&out, &bytes)?;
+            }
+            let flagged: Vec<_> = roster
+                .profiles
+                .iter()
+                .filter(|p| !p.flags.is_empty())
+                .map(|p| serde_json::json!({"slug": p.slug, "flags": p.flags}))
+                .collect();
+            Ok(serde_json::json!({
+                "kind": roster.kind,
+                "upstream": roster.upstream,
+                "files_seen": roster.files_seen,
+                "imported": roster.profiles.len(),
+                "errors": roster.errors,
+                "divisions": roster.divisions.iter().map(|(k, d)| (k.clone(), d.count)).collect::<std::collections::BTreeMap<_, _>>(),
+                "taught": taught.taught,
+                "unchanged": taught.unchanged,
+                "teach_skipped": taught.skipped,
+                "flagged": flagged,
+                "tools_requested_by": roster.profiles.iter().filter(|p| !p.tools_requested.is_empty()).count(),
+            }))
+        }
+        RolesCmd::Pick { task, mode, k } => {
+            let (picks, division) = roles::pick_with(db, &task, pick_mode(&mode, k)?)?;
+            Ok(serde_json::json!({"division": division, "picks": picks}))
+        }
+        RolesCmd::Eval { tasks, mode, k } => {
+            let mode = pick_mode(&mode, k)?;
+            // The labelled file is the caller's own data; capped like any input (CWE-400).
+            let text = read_text(&tasks.to_string_lossy())?;
+            let mut n = 0usize;
+            let mut correct = 0usize;
+            let mut per: std::collections::BTreeMap<String, (usize, usize)> = Default::default();
+            let mut misses = Vec::new();
+            // Secondary measure: the expected division appears among ANY of the suggested roles. The picker ships
+            // as a suggestion list the person chooses from, so this says how often a right-division role is on
+            // screen. It is reported next to (never instead of) the pre-declared top-1 gate.
+            let mut in_list = 0usize;
+            for (i, line) in text.lines().enumerate().filter(|(_, l)| !l.trim().is_empty()) {
+                #[derive(serde::Deserialize)]
+                struct Row {
+                    task: String,
+                    division: String,
+                }
+                let r: Row = serde_json::from_str(line).map_err(|_| CatDbError("bad_tasks"))?;
+                let (picks, got) = roles::pick_with(db, &r.task, mode)?;
+                n += 1;
+                if picks.iter().any(|p| p.division == r.division) {
+                    in_list += 1;
+                }
+                let e = per.entry(r.division.clone()).or_default();
+                e.0 += 1;
+                if got == r.division {
+                    correct += 1;
+                    e.1 += 1;
+                } else {
+                    misses.push(serde_json::json!({"line": i + 1, "expected": r.division, "got": got}));
+                }
+            }
+            Ok(serde_json::json!({
+                "n": n,
+                "correct": correct,
+                "accuracy": if n == 0 { 0.0 } else { correct as f64 / n as f64 },
+                "in_suggestions": in_list,
+                "in_suggestions_rate": if n == 0 { 0.0 } else { in_list as f64 / n as f64 },
+                "per_division": per.into_iter().map(|(k, (t, c))| (k, serde_json::json!({"n": t, "correct": c}))).collect::<serde_json::Map<_, _>>(),
+                "misses": misses,
+            }))
+        }
+    }
+}
+
 fn read_text(file: &str) -> Result<String, CatDbError> {
     let mut buf = Vec::new();
     let cap = (MAX_TEXT_BYTES + 1) as u64;
@@ -487,6 +638,7 @@ fn run(cli: Cli) -> Result<serde_json::Value, CatDbError> {
             &out,
             &nexus_catdb::dbrt_export::DbrtExportOptions { category, f32 },
         )?)),
+        Cmd::Roles(c) => run_roles(&mut db, c),
         Cmd::Lessons(c) => {
             let lim = nexus_catdb::lessons::LessonLimits::default();
             match c {

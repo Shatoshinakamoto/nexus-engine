@@ -1,3 +1,19 @@
+## 2026-12-12 - Develop tab: editable goal, task and roadmap boards (G-17, D25/D26, PRC-H-10)
+
+- **Added** an opt-in **Edit boards** switch on Develop > Plan (off at every start, not remembered). On, each card gets
+  Up/Down reorder inside its column, a title and detail editor, and **Move to board** (Planning, Todos, Goals, Roadmap).
+  Off, the tab behaves exactly as before. `reorderValue` in `claude-ui/src/lib/develop.ts`; `DevelopQueue.tsx`; the demo
+  shell's `itemMove` now stores `order` like the real one. No new route or action: it uses `itemUpdate` and `itemMove`.
+- **Already existed:** the board store (`claude-rust/core/src/develop.rs`), `nexus-develop` and its MCP, the FocusQueue-style
+  queue (Today's focus, rest, review, blocked) with the four boards, add, state, priority, checklist, links and remove (DEV-1, DEV-4).
+- **Tests:** `claude-ui/tests/develop.test.ts` (+4); `npm test` 479 pass, 2 skipped; `tsc` and `vite build` clean.
+
+## 2026-12-12 - Domain XIV engine columns on slices/pin and convert/linearize-ssm
+### Added
+- The engine grid test now covers endpoints 3 (`POST /v1/nexus/slices/pin`) and 39 (`POST /v1/nexus/convert/linearize-ssm`): columns
+  6/8/14/16/17/19 on both (12 ids). The grid sends the generic body, so no cell depends on a real memory pin. Run `HistoryTest/runs/2026-12-12_153641Z_fourth-mode-caps_72220a6` (pass).
+
+
 ## 2026-12-12 - Domain XIV rollback rows (savepoint recovery under 1 ms)
 ### Changed
 - Runtime savepoint restore no longer re-serializes the Fourth Mode state: the snapshot carries the state-file bytes for its own fields and
@@ -71,6 +87,30 @@
   when idempotency, scrub, Merkle ETag, history, webhook or post-hook qualities need the whole answer (was: bypass).
   Evidence run `HistoryTest/runs/2026-12-12_150743Z_fourth-mode-caps_ea6744a` (+62 ids).
   Evidence run `HistoryTest/runs/2026-12-12_150743Z_fourth-mode-caps_ea6744a` (+62 ids).
+
+## 2026-12-12 - Agent roster imported as data (NTI-12)
+### Added
+- `third_party/agency-agents/`: pinned, unmodified copy of the agency-agents roster (MIT, commit `dca2ec4`: 283 agent
+  files in 18 divisions, `divisions.json`, `LICENSE`), with a per-file SHA-256 manifest in
+  `third_party/agency-agents.UPSTREAM.json` and the sync tool `scripts/vendor/agency_agents_sync.py`
+  (status/apply/verify; allow-listed files only; refuses hidden bidi/tag characters).
+- `crates/nexus-catdb/src/roles.rs` and `nexus-catdb roles import|pick|eval`: role profiles taught to
+  `roles/<division>/[<group>/]<slug>`, roster JSON `nexus-roster-v1`, injection-phrase flags, personas wrapped as
+  reference text that cannot grant tools. Import: 283 of 283 files, no errors.
+- Tests: `crates/nexus-catdb/tests/nti12_roster.rs` (real pinned roster), 6 unit tests in `roles.rs`,
+  `scripts/vendor/test_agency_agents_sync.py` (9 tests for the sync tool's refusals); labelled set
+  `crates/nexus-catdb/tests/fixtures/nti12_role_tasks.jsonl` (50 tasks); study script
+  `scripts/research/nti12_embed_picker.py`.
+- Docs: [features/agent-roster.md](features/agent-roster.md), [commands/agency-agents-sync.md](commands/agency-agents-sync.md),
+  roles rows in [commands/nexus-catdb.md](commands/nexus-catdb.md); `CREDITS.md`, `NOTICE`, `third_party/README.md`,
+  `third_party/licenses/agency-agents-MIT.txt`. Plan: `NTI-12` partly done, new row `NTI-76`; `NTI-55..57` unblocked.
+### Measured
+- Routing on the 50-task set: 64% top-1 division (plan gate 80%: **not met**), 88% with a right-division role among
+  5 suggestions; tree routing 54%; an embedding picker 56% top-1 (not built). Picks ship as suggestions only.
+- Evidence: `HistoryTest/runs/2026-12-12_155600Z_roster_4df7426` (catdb suite 73/73),
+  `HistoryTest/runs/2026-12-12_155718Z_roster_4df7426` (sync tool 9/9 + verify),
+  `HistoryTest/runs/2026-12-12_155753Z_roster-routing_6451bb0` (routing study, partial: gate not met).
+
 ## 2026-12-12 - Domain XIV engine columns on nexus-proxy
 ### Added
 - nexus-proxy now runs the engine quality columns on its 12 grid endpoints (db, airlock, artifacts, MCP): wire (q6), attribution (q14),

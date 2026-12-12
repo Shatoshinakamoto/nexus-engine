@@ -1,0 +1,91 @@
+   Compiling nexus-catdb v0.1.0 (/home/user/nexus-engine/crates/nexus-catdb)
+   Compiling nexus-sitelearn v0.1.0 (/home/user/nexus-engine/crates/nexus-sitelearn)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+warning: unnecessary parentheses around assigned value
+   --> crates/nexus-runtime/tests/fourth_mode_xiv_engine_layer.rs:630:18
+    |
+630 | ... = (v.starts_with("pass;rate=1.0000;baseline=1.0000;prompts=128;sealed=") && r.status == plain.status && h(&r, "x-nexus-savepoint").is_some());
+    |       ^                                                                                                                                         ^
+    |
+    = note: `#[warn(unused_parens)]` (part of `#[warn(unused)]`) on by default
+help: remove these parentheses
+    |
+630 -         let ok = (v.starts_with("pass;rate=1.0000;baseline=1.0000;prompts=128;sealed=") && r.status == plain.status && h(&r, "x-nexus-savepoint").is_some());
+630 +         let ok = v.starts_with("pass;rate=1.0000;baseline=1.0000;prompts=128;sealed=") && r.status == plain.status && h(&r, "x-nexus-savepoint").is_some();
+    |
+
+warning: `nexus-runtime` (test "fourth_mode_xiv_engine_layer") generated 1 warning (run `cargo fix --test "fourth_mode_xiv_engine_layer" -p nexus-runtime` to apply 1 suggestion)
+    Finished `test` profile [unoptimized] target(s) in 2m 41s
+     Running tests/fourth_mode_xiv_engine_layer.rs (target/debug/deps/fourth_mode_xiv_engine_layer-4714462e72128d23)
+
+running 6 tests
+test xiv_engine_deterministic_every_endpoint ... ok
+test xiv_engine_attribution_every_endpoint ... ok
+test xiv_engine_backpressure_every_endpoint ... ok
+test xiv_engine_wire_every_endpoint ... ok
+test xiv_engine_savepoint_every_endpoint ... ok
+test xiv_engine_canary_every_endpoint has been running for over 60 seconds
+test xiv_engine_canary_every_endpoint ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 98.57s
+
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+warning: variable does not need to be mutable
+    --> crates/nexus-runtime/tests/fourth_mode_xiv_layer.rs:1890:9
+     |
+1890 |     let mut sample = |rng: &mut Lcg, lambda: f64| {
+     |         ----^^^^^^
+     |         |
+     |         help: remove this `mut`
+     |
+     = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: `nexus-runtime` (test "fourth_mode_xiv_layer") generated 1 warning (run `cargo fix --test "fourth_mode_xiv_layer" -p nexus-runtime` to apply 1 suggestion)
+    Finished `test` profile [unoptimized] target(s) in 6.08s
+     Running tests/fourth_mode_xiv_layer.rs (target/debug/deps/fourth_mode_xiv_layer-7051365045f603ba)
+
+running 29 tests
+test xiv_api_shape_progress_sse_and_ws_every_endpoint ... ok
+test xiv_grid_slices_pin_locks_cells_in_ram ... ok
+test xiv_api_shape_schema_validation_every_endpoint ... ok
+test xiv_layer_audit_chain_every_endpoint ... ok
+test xiv_layer_binary_frame_every_endpoint ... ok
+test xiv_api_shape_sdk_compat_every_endpoint ... ok
+test xiv_layer_as_of_every_endpoint ... ok
+test xiv_layer_dry_run_every_post_endpoint ... ok
+test xiv_layer_budget_every_endpoint ... ok
+test xiv_layer_epistemic_sweep_state_growth ... ok
+test xiv_layer_error_envelope_every_endpoint ... ok
+test xiv_layer_idempotency_every_endpoint ... ok
+test xiv_layer_merkle_etag_every_endpoint ... ok
+test xiv_layer_cancel_preempt_every_post_endpoint ... ok
+test xiv_layer_receipt_every_endpoint ... ok
+test xiv_layer_scrub_every_endpoint ... ok
+test xiv_layer_sla_contract_every_post_endpoint ... ok
+test xiv_layer_policy_hooks_every_endpoint ... ok
+test xiv_layer_mutual_ed25519_every_endpoint ... ok
+test xiv_layer_sla_header_bounds_sweep_growth_latent ... ok
+test xiv_layer_streamed_answers_frames_and_receipts ... ok
+test xiv_layer_telemetry_stream_every_endpoint ... ok
+test xiv_layer_tenant_scoped_sweeps ... ok
+test xiv_layer_trace_every_endpoint ... ok
+test xiv_grid_convert_linearize_ssm_distils_attention ... ok
+test xiv_layer_streamed_endpoints_qualities ... ok
+test xiv_layer_verifier_gate_every_endpoint ... ok
+test xiv_layer_tenant_isolation_every_endpoint ... ok
+test xiv_layer_webhook_every_endpoint ... ok
+
+test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.51s
+
+   Compiling nexus-catdb v0.1.0 (/home/user/nexus-engine/crates/nexus-catdb)
+   Compiling nexus-proxy v0.1.0 (/home/user/nexus-engine/crates/nexus-proxy)
+   Compiling nexus-sitelearn v0.1.0 (/home/user/nexus-engine/crates/nexus-sitelearn)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 2m 25s
+     Running tests/router_builds.rs (target/debug/deps/router_builds-8e1e6449f53e1f92)
+
+running 1 test
+test proxy_router_builds_with_defaults_and_with_every_opt_in ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+

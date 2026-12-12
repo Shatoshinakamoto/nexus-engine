@@ -206,6 +206,29 @@ export function queueSections(items: DevItem[], kinds?: readonly string[]): Queu
   };
 }
 
+/**
+ * Where an item must go to move one step up (-1) or down (+1) inside its board column (D25, G-17).
+ * The column is the items of the same project, kind, state and priority, shown in `order` (the same sort as the
+ * Develop board). Returns the new `order` number for `itemMove`, or null at the end of the column / unknown id.
+ * Security: pure arithmetic on numbers from the shell; the shell clamps `order` to +-1e12 again (CWE-20), and a
+ * reorder never changes state, so the done/dependency gates are untouched.
+ */
+export function reorderValue(items: DevItem[], id: string, dir: -1 | 1): number | null {
+  const it = items.find((x) => x.id === id);
+  if (!it) return null;
+  const col = items
+    .filter((x) => x.projectId === it.projectId && x.kind === it.kind && x.state === it.state && x.priority === it.priority)
+    .sort((a, b) => a.order - b.order);
+  const i = col.findIndex((x) => x.id === id);
+  const next = col[i + dir];
+  if (i < 0 || !next) return null;
+  const after = col[i + dir * 2];
+  // Land between the neighbour and the one behind it; at the end of the column go one step past it.
+  const v = after ? (next.order + after.order) / 2 : next.order + dir;
+  // Equal orders (older boards) would make a no-op move: step past the neighbour instead.
+  return v === it.order ? next.order + dir * 0.5 : v;
+}
+
 export interface ThreadNode {
   thread: DevThread;
   children: ThreadNode[];

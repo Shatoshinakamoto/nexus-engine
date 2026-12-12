@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "12abf3f3573b7082a90697fbb072fcd363e3666b47f7571ff3a1b0be53274545",
+   "size": 1487
+  },
+  "command.txt": {
+   "sha256": "f4a3d5ee2b31cf3cc5820e69dedc625561ccac2f7abd358cb0a30914a374516a",
+   "size": 245
+  },
+  "environment.md": {
+   "sha256": "43047517a7fd8a470e6f307fbce35561e67b7c1c7c290767e813bd87d64dbd49",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "e4022ef970108a54d6e35725d80cfec7b43d07ed884ba0b7ebac30b19f4b5149",
+   "size": 4975
+  },
+  "results/summary.txt": {
+   "sha256": "357ae955db19e05ff2a90c4cd240e8f453f8a08d206e2f6fd0acdfc3ec6484aa",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "faec01d8a4387f254d4c1b60db5928dea887aeb0bd7d8e7c966bad5f0af33e72",
+  "run_id": "2026-12-12_150743Z_fourth-mode-caps_ea6744a"
+ },
+ "run": {
+  "area": "fourth-mode-caps",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "72220a6d1e99630fba05121572a01c0bb81dddfb",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T15:36:41Z",
+  "dirty": false,
+  "duration_s": 430.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_153641Z_fourth-mode-caps_72220a6",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 36,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "XIV engine columns on slices/pin + linearize-ssm",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
