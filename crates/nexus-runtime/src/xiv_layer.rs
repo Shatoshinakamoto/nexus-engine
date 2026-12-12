@@ -138,6 +138,8 @@ pub struct LayerState {
     history_always: std::sync::atomic::AtomicBool,
     /// Quality 25: background calls in flight (bounded).
     inflight: Mutex<Vec<Arc<InFlight>>>,
+    /// Qualities 6, 8, 14, 16, 17, 19: engine-side columns (`xiv_engine.rs`).
+    pub engine: crate::xiv_engine::EngineState,
 }
 
 /// Most background calls tracked at once (more are refused with 429, CWE-400).
@@ -580,6 +582,7 @@ impl LayerState {
                 std::env::var("NEXUS_XIV_HISTORY").map_or(false, |v| v == "1"),
             ),
             inflight: Mutex::new(Vec::new()),
+            engine: crate::xiv_engine::EngineState::from_env(),
         })
     }
 
@@ -1179,6 +1182,7 @@ fn is_dry_run(req: &Request) -> bool {
 fn wants_layer(req: &Request, always: bool) -> bool {
     let h = req.headers();
     if always
+        || crate::xiv_engine::wants(h)
         || h.contains_key("x-nexus-hook")
         || h.contains_key("x-nexus-scrub")
         || h.contains_key("x-nexus-webhook")
@@ -1326,7 +1330,8 @@ async fn layer_inner(st: Arc<LayerState>, request: Request, next: Next) -> Respo
             &request,
             !st.hooks_always.lock().unwrap().is_empty()
                 || st.scrub_always.load(std::sync::atomic::Ordering::SeqCst)
-                || st.history_always.load(std::sync::atomic::Ordering::SeqCst),
+                || st.history_always.load(std::sync::atomic::Ordering::SeqCst)
+                || st.engine.always(),
         )
     {
         return next.run(request).await;
@@ -1626,6 +1631,16 @@ async fn layer_inner(st: Arc<LayerState>, request: Request, next: Next) -> Respo
         }
     };
 
+    // --- qualities 6/8/14/16/17/19 (xiv_engine.rs): validate, then proprioception admission before any work ---
+    let eopts = match st.engine.parse(request.headers(), &method) {
+        Ok(o) => o,
+        Err(r) => return r,
+    };
+    let (_bp_guard, call_ctx, bp_note) = match st.engine.admit(&eopts, &method) {
+        Ok(v) => v,
+        Err(r) => return r,
+    };
+
     // --- budget (before any work) ---
     let mut remaining: Option<f64> = None;
     if let Some((name, cost)) = &budget {
@@ -1657,6 +1672,14 @@ async fn layer_inner(st: Arc<LayerState>, request: Request, next: Next) -> Respo
             "layer_body_too_large",
             "request body exceeds 16 MiB",
         );
+    };
+    // Quality 6: the request body may arrive as a NEXUS-Wire artifact instead of over the socket.
+    let bytes = match &eopts.wire_in {
+        Some(name) => match st.engine.wire_in(name, bytes.len()) {
+            Ok(b) => axum::body::Bytes::from(b),
+            Err(r) => return r,
+        },
+        None => bytes,
     };
     let req_sha: [u8; 32] = Sha256::digest(&bytes).into();
 
@@ -1885,20 +1908,51 @@ async fn layer_inner(st: Arc<LayerState>, request: Request, next: Next) -> Respo
     }
 
     // --- run the handler ---
-    st.handler_runs
-        .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-    let resp = next
-        .run(Request::from_parts(parts, Body::from(bytes)))
-        .await;
-    let (rparts, rbody) = resp.into_parts();
-    let streaming = rparts
-        .headers
-        .get(header::CONTENT_TYPE)
-        .and_then(|v| v.to_str().ok())
-        .map_or(false, |v| {
-            v.starts_with("text/event-stream") || v.starts_with("application/octet-stream")
-        });
+    // Qualities 8/19: open the savepoint (state captured, other savepoint calls wait) right before the handler.
+    let savepoint = match st.engine.begin(&eopts, &method, &path).await {
+        Ok(sp) => sp,
+        Err(r) => {
+            if let Some(ck) = &cache_key {
+                st.cache.lock().unwrap().remove(ck);
+            }
+            return r;
+        }
+    };
+    st.handler_runs.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    // Qualities 14/16/17: the handler runs inside the per-call scope (attribution collector, seed, width factor).
+    let (resp, attribution) = crate::xiv_engine::scoped(call_ctx, next.run(Request::from_parts(parts, Body::from(bytes)))).await;
+    let (mut rparts, rbody) = resp.into_parts();
+    if let Some(n) = &bp_note {
+        rparts.headers.insert(HeaderName::from_static("x-nexus-proprioception"), HeaderValue::from_str(n).unwrap_or(HeaderValue::from_static("set")));
+    }
+    if let Some(a) = &attribution {
+        crate::xiv_engine::attribution_headers(&mut rparts.headers, a);
+    }
+    let streaming = rparts.headers.get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).map_or(false, |v| v.starts_with("text/event-stream") || v.starts_with("application/octet-stream"));
     if streaming {
+        // Qualities 8/19 on a stream: the outcome is the status line (a canary cannot run before the stream is consumed).
+        if let Some(sp) = savepoint {
+            let fail = if eopts.fault {
+                Some("fault_injected")
+            } else if rparts.status.is_client_error() || rparts.status.is_server_error() {
+                Some("handler_error")
+            } else if eopts.canary {
+                // SECURITY: a stream cannot be held back for the canary gate, so canary + stream is rolled back and refused (fail closed).
+                Some("canary_needs_buffered_answer")
+            } else {
+                None
+            };
+            let v = match st.engine.close(sp, fail).await {
+                Ok(v) => v,
+                Err(r) => return r,
+            };
+            if fail.is_some() && fail != Some("handler_error") {
+                let mut r = refuse(if eopts.fault { StatusCode::INTERNAL_SERVER_ERROR } else { StatusCode::CONFLICT }, fail.unwrap(), "the streamed call was rolled back");
+                set(&mut r, "x-nexus-savepoint", &v);
+                return r;
+            }
+            rparts.headers.insert(HeaderName::from_static("x-nexus-savepoint"), HeaderValue::from_str(&v).unwrap_or(HeaderValue::from_static("closed")));
+        }
         // SECURITY: a stream cannot be hashed or replayed without buffering it forever (CWE-400); label and pass through.
         if let Some(ck) = &cache_key {
             st.cache.lock().unwrap().remove(ck);
@@ -1997,6 +2051,74 @@ async fn layer_inner(st: Arc<LayerState>, request: Request, next: Next) -> Respo
                 }
             }
         }
+    }
+    // --- qualities 8/19: fault injection, canary pre-commit gate, then commit or roll back (cognitive_revert) ---
+    if let Some(sp) = savepoint {
+        let mut failure: Option<&str> = None;
+        if eopts.fault {
+            failure = Some("fault_injected");
+        } else if rparts.status.is_client_error() || rparts.status.is_server_error() {
+            failure = Some("handler_error");
+        }
+        // The canary runs on every call that asked for it (also after a handler error, so the gate is always reported);
+        // the call commits only when the handler succeeded AND the gate passed.
+        let mut canary_note: Option<crate::xiv_engine::CanaryOutcome> = None;
+        let mut canary_failed = false;
+        if eopts.canary && !eopts.fault {
+            match st.engine.run_canary().await {
+                Ok(c) => {
+                    if !c.passed && failure.is_none() {
+                        failure = Some("canary_regression");
+                    }
+                    canary_note = Some(c);
+                }
+                Err(_) => {
+                    canary_failed = true;
+                    if failure.is_none() {
+                        failure = Some("canary_error");
+                    }
+                }
+            }
+        }
+        let outcome = match st.engine.close(sp, failure).await {
+            Ok(v) => v,
+            Err(r) => {
+                if let Some(ck) = &cache_key {
+                    st.cache.lock().unwrap().remove(ck);
+                }
+                return r;
+            }
+        };
+        match failure {
+            Some("fault_injected") => {
+                rparts.status = StatusCode::INTERNAL_SERVER_ERROR;
+                rbytes = serde_json::json!({"error": {"code": "fault_injected", "message": "an injected fault failed the call after the handler; its changes were rolled back"}}).to_string().into();
+                rparts.headers.remove(header::CONTENT_LENGTH);
+                rparts.headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
+            }
+            Some("canary_regression") | Some("canary_error") => {
+                rparts.status = if failure == Some("canary_error") { StatusCode::SERVICE_UNAVAILABLE } else { StatusCode::CONFLICT };
+                rbytes = serde_json::json!({"error": {"code": failure.unwrap(), "message": "the canary suite gate failed after this call; its changes were rolled back"}}).to_string().into();
+                rparts.headers.remove(header::CONTENT_LENGTH);
+                rparts.headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
+            }
+            _ => {}
+        }
+        if let Some(c) = canary_note {
+            let v = format!("{};rate={:.4};baseline={:.4};prompts={};sealed={}", if c.passed { "pass" } else { "regression" }, c.pass_rate, c.baseline, c.prompts, &c.sealed_sha256[..c.sealed_sha256.len().min(16)]);
+            rparts.headers.insert(HeaderName::from_static("x-nexus-canary"), HeaderValue::from_str(&v).unwrap_or(HeaderValue::from_static("ran")));
+        } else if canary_failed {
+            rparts.headers.insert(HeaderName::from_static("x-nexus-canary"), HeaderValue::from_static("error"));
+        } else if eopts.canary {
+            rparts.headers.insert(HeaderName::from_static("x-nexus-canary"), HeaderValue::from_static("skipped-fault-injected"));
+        }
+        rparts.headers.insert(HeaderName::from_static("x-nexus-savepoint"), HeaderValue::from_str(&outcome).unwrap_or(HeaderValue::from_static("closed")));
+    }
+    // --- quality 17: deterministic lock (canonical fixed-point JSON + output digest) ---
+    if let Some(seed) = eopts.deterministic {
+        let mut v = rbytes.to_vec();
+        crate::xiv_engine::lock_answer(&mut rparts.headers, &mut v, seed);
+        rbytes = v.into();
     }
     // Quality 15 (opt-in `x-nexus-error-envelope: 1`): every 4xx/5xx answer leaves as one fixed, sanitised envelope.
     if want_envelope && (rparts.status.is_client_error() || rparts.status.is_server_error()) {
@@ -2214,6 +2336,20 @@ async fn layer_inner(st: Arc<LayerState>, request: Request, next: Next) -> Respo
             HeaderValue::from_str(&tx_ms.to_string()).unwrap(),
         );
     }
+    // --- quality 6: NEXUS-Wire shared-memory answer (written last, so every other column's transform is in the artifact) ---
+    if eopts.wire_out {
+        let ct = rparts.headers.get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).map(str::to_string);
+        match st.engine.wire_write(&rbytes) {
+            Ok(art) => {
+                let d = crate::xiv_engine::wire_descriptor(&art, &rbytes, status.as_u16(), ct.as_deref(), &req_sha);
+                rparts.headers.remove(header::CONTENT_LENGTH);
+                rparts.headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("application/vnd.nexus.wire+json"));
+                rparts.headers.insert(HeaderName::from_static("x-nexus-wire"), HeaderValue::from_str(&art).unwrap_or(HeaderValue::from_static("art")));
+                rbytes = d.into();
+            }
+            Err(_) => return refuse(StatusCode::INSUFFICIENT_STORAGE, "wire_write_failed", "the answer could not be written to the NEXUS-Wire folder"),
+        }
+    }
     let r = Response::from_parts(rparts, Body::from(rbytes.clone()));
     finish(r, status.as_u16(), &rbytes)
 }
@@ -2341,6 +2477,12 @@ pub async fn handle_stats(State(st): State<Arc<LayerState>>) -> Response {
         j.to_string(),
     )
         .into_response()
+}
+
+/// `GET /v1/nexus/layer/savepoints` (management): the newest 256 rows of the quality 8 SQLite undo journal.
+pub async fn handle_savepoints(State(st): State<Arc<LayerState>>) -> Response {
+    let j = serde_json::json!({"savepoints": st.engine.journal_rows(256)});
+    (StatusCode::OK, [(header::CONTENT_TYPE, "application/json")], j.to_string()).into_response()
 }
 
 /// `POST /v1/nexus/layer/cancel` (management): `{"request_id": "..."}` cancels background calls with that id in the caller's namespace.

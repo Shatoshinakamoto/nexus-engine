@@ -1898,6 +1898,8 @@ pub fn build_router(state: Arc<RuntimeAppState>) -> Router {
 pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usize) -> Router {
     // Mesh operations publish to the shared telemetry bus (fourth mode CAP-1209..1216).
     crate::mesh_routes::install_mesh_telemetry();
+    // Domain XIV qualities 8/19: the runtime is the savepoint participant; the canary suite comes from the operator.
+    crate::xiv_engine_host::install(&state);
     let shape = Arc::clone(&state.xiv_api_shape);
     let app = Router::new()
         .route("/health", get(handle_health))
@@ -2771,6 +2773,7 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
                 .route("/v1/nexus/layer/events", get(crate::xiv_layer::handle_events))
                 .route("/v1/nexus/layer/cancel", axum::routing::post(crate::xiv_layer::handle_cancel))
                 .route("/v1/nexus/layer/audit/verify", get(crate::xiv_layer::handle_audit_verify))
+                .route("/v1/nexus/layer/savepoints", get(crate::xiv_layer::handle_savepoints))
                 .with_state(Arc::clone(&state.xiv_layer)),
         )
         // Domain XIV API-shape columns: OpenAPI 3.1 document (column 1), multiplexed WebSocket (column 13), counters.

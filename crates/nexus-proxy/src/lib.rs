@@ -742,3 +742,10 @@ pub mod xiv_layer;
 #[path = "../../nexus-runtime/src/xiv_api_shape.rs"]
 pub mod xiv_api_shape;
 pub mod xiv_proxy_schemas;
+/// Domain XIV engine quality columns (6 wire, 8 savepoint, 14 attribution, 16 backpressure, 17 deterministic, 19 canary);
+/// shared source with nexus-runtime so both servers behave identically.
+#[path = "../../nexus-runtime/src/xiv_engine.rs"]
+pub mod xiv_engine;
+/// Hardware proprioception readings used by quality 16 (std-only; shared source with nexus-runtime).
+#[path = "../../nexus-runtime/src/power_budget.rs"]
+pub mod power_budget;
