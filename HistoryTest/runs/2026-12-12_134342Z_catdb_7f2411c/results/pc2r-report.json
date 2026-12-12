@@ -1,0 +1,54 @@
+{
+ "errors_in_mixed_shapes": 2,
+ "largest_mixed": [
+  2,
+  2
+ ],
+ "mixed": [
+  {
+   "kind:AssertionError: Regex didn__ not found in _ : The Python cod": 1,
+   "kind:AssertionError: Regex didn__ not found in _": 1
+  }
+ ],
+ "errors": 300,
+ "lessons": 166,
+ "labels": 129,
+ "exact_merged": 134,
+ "exact_shape_mixing_labels": 1,
+ "current": {
+  "hints": 12,
+  "precision": 1.0,
+  "pair_recall": 0.065,
+  "queries_with_a_match": 48,
+  "query_recall": 0.25
+ },
+ "one_slot_only": {
+  "hints": 12,
+  "precision": 1.0,
+  "pair_recall": 0.065,
+  "queries_with_a_match": 48,
+  "query_recall": 0.25
+ },
+ "jaccard_05": {
+  "hints": 0,
+  "precision": null,
+  "pair_recall": 0.0,
+  "queries_with_a_match": 48,
+  "query_recall": 0.0
+ },
+ "jaccard_06": {
+  "hints": 0,
+  "precision": null,
+  "pair_recall": 0.0,
+  "queries_with_a_match": 48,
+  "query_recall": 0.0
+ },
+ "jaccard_07": {
+  "hints": 0,
+  "precision": null,
+  "pair_recall": 0.0,
+  "queries_with_a_match": 48,
+  "query_recall": 0.0
+ },
+ "wrong": []
+}

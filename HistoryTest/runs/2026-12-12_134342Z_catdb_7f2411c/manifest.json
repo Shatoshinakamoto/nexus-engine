@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "db6414c4ebb45371d2677b906abdf205112de5d75315e2e0c9b8521a3669fa5a",
+   "size": 1818
+  },
+  "artifacts/lrn2r.py": {
+   "sha256": "081ed867f29c55d144c076999c94048bd9df9742b2aab02ec028d8e96548db8f",
+   "size": 4491
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "30fd97d03b8e01fd1f2c57f15f663f2044cc2f409b66c639967419e9fb1b3e81",
+   "size": 126
+  },
+  "results/pc2r-report.json": {
+   "sha256": "006acc2636279eb55c4f2292135f2bdf49bc102e040b6ab11032d064e82c27b5",
+   "size": 1048
+  },
+  "results/summary.txt": {
+   "sha256": "3c4265f772584b1b5b199c6369b062fa1a7c1310a7977e18178012094d70836d",
+   "size": 270
+  }
+ },
+ "previous": {
+  "manifest_sha256": "42ffcdf7a0ba3ef47ca59c283003ddd5361c89dfac86450db9da29c273be5499",
+  "run_id": "2026-12-12_133904Z_runtime-llamafile-real_9bd34dd"
+ },
+ "run": {
+  "area": "catdb",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-12T13:43:42Z",
+  "commit": "7f2411c55",
+  "count_unit": "",
+  "date_utc": "2026-12-12T13:43:42Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_134342Z_catdb_7f2411c",
+  "kind": "eval",
+  "machine": "pc",
+  "passed": 1,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "single PC pass",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LRN-PC-2 rerun: error shapes no longer mix problems",
+  "verdict": "pass",
+  "verdict_reason": "Mixed errors are under the target of 15 and precision is above 0.8."
+ },
+ "schema": 1
+}

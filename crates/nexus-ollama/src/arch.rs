@@ -147,6 +147,11 @@ pub struct ArchVariant {
     /// YaRN `beta_fast` / `beta_slow` (defaults 32 and 1).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rope_yarn_beta: Option<(f32, f32)>,
+    /// Llama-4 style attention temperature (Ministral 3 / `mistral3`, PRC-18b; llama.cpp `attention.temperature_scale`,
+    /// Hugging Face `llama_4_scaling_beta`): `(beta, floor)` scales every query at rotary position `p` by
+    /// `1 + beta * ln(1 + floor(p / floor))`, so it is 1 for the first `floor` positions (the YaRN original context).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attn_temperature: Option<(f32, usize)>,
     /// Expert MLP activation when it is not SwiGLU. Only `"swiglu_oai"` (gpt-oss) is defined:
     /// `g = min(gate, limit)`, `u = clamp(up, -limit, limit)`, `out = g * sigmoid(alpha * g) * (u + 1)`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -559,10 +564,11 @@ impl VisionSpec {
                     && self.deepstack.len() <= 8
                     && self.deepstack.windows(2).all(|w| w[0] < w[1])
                     && self.deepstack.iter().all(|&i| i < self.layers)))
-            // SECURITY: Pixtral has no patch merging (one token per patch) and needs a head width the axial 2-D
-            // rotary split covers (four equal quarters, CWE-20).
+            // SECURITY: Pixtral merges no patches (Pixtral 12B) or 2 x 2 (Mistral 3, PRC-18b) and needs a head width the
+            // axial 2-D rotary split covers (four equal quarters, CWE-20).
             && (self.projector != "pixtral"
-                || (pooled_side == patches_side && (self.hidden / self.heads) % 4 == 0));
+                || ((pooled_side == patches_side || pooled_side * 2 == patches_side)
+                    && (self.hidden / self.heads) % 4 == 0));
         if !ok {
             return fmt_err("vision encoder geometry is outside the supported bounds");
         }
@@ -2037,16 +2043,32 @@ fn gguf_variant(
                 if let Some(factor) = f("rope.scaling.factor").filter(|x| x.is_finite() && *x > 1.0) {
                     v.rope_yarn_factor = Some(factor);
                     v.rope_original_ctx = u("rope.scaling.original_context_length").filter(|&n| n > 0);
-                    let beta_fast = f("rope.scaling.beta_fast").filter(|x| x.is_finite() && *x > 0.0);
-                    let beta_slow = f("rope.scaling.beta_slow").filter(|x| x.is_finite() && *x > 0.0);
+                    // llama.cpp writes `yarn_beta_fast` / `yarn_beta_slow` (mistral3); older files `beta_fast`.
+                    let beta = |k: &str| {
+                        f(&format!("rope.scaling.yarn_{k}"))
+                            .or_else(|| f(&format!("rope.scaling.{k}")))
+                            .filter(|x| x.is_finite() && *x > 0.0)
+                    };
+                    let (beta_fast, beta_slow) = (beta("beta_fast"), beta("beta_slow"));
                     if beta_fast.is_some() || beta_slow.is_some() {
                         v.rope_yarn_beta = Some((beta_fast.unwrap_or(32.0), beta_slow.unwrap_or(1.0)));
                     }
-                    v.rope_attn_factor = yarn_attn_correction(
-                        factor,
-                        f("rope.scaling.mscale"),
-                        f("rope.scaling.mscale_all_dim"),
-                    );
+                    // PRC-18b: llama.cpp stores Hugging Face's `mscale_all_dim` as `yarn_log_multiplier` (with
+                    // `mscale` assumed 1, `llama_model::get_yarn_attn_factor`); Ministral 3 has both at 1, so its
+                    // cos/sin keep magnitude 1.
+                    let log_mul = f("rope.scaling.yarn_log_multiplier").filter(|x| x.is_finite() && *x >= 0.0);
+                    let (mscale, mscale_all) = match (f("rope.scaling.mscale"), f("rope.scaling.mscale_all_dim"), log_mul) {
+                        (None, None, Some(m)) => (Some(1.0), Some(m)),
+                        (a, b, _) => (a, b),
+                    };
+                    v.rope_attn_factor = yarn_attn_correction(factor, mscale, mscale_all);
+                    // Llama-4 style attention temperature (PRC-18b), counted in original-context windows.
+                    if let (Some(beta), Some(floor)) = (
+                        f("attention.temperature_scale").filter(|x| x.is_finite() && *x > 0.0 && *x <= 10.0),
+                        v.rope_original_ctx,
+                    ) {
+                        v.attn_temperature = Some((beta, floor));
+                    }
                 }
             }
         }

@@ -9,8 +9,9 @@ counted image parts and answered from the text ("received-not-grounded").
 
 This is stage `NRT-1` of [the native runtime plan](../roadmap/NATIVE-RUNTIME-PLAN.md). Stage `NRT-5` (2026-12-02)
 adds two more families, read straight from llama.cpp GGUF + `mmproj` files (section 2.1): **SmolVLM / Idefics3**
-(projector `idefics3`) and **Qwen2-VL** (projector `qwen2vl_merger`, dynamic resolution and M-RoPE). Ministral 3
-and LLaVA are still planned. Qwen2.5-VL, Qwen3-VL and Pixtral were added on 2026-12-12 (PRC-18, section 2.1).
+(projector `idefics3`) and **Qwen2-VL** (projector `qwen2vl_merger`, dynamic resolution and M-RoPE). LLaVA is
+still planned. Qwen2.5-VL, Qwen3-VL and Pixtral were added on 2026-12-12 (PRC-18), and Ministral 3 the same day
+(PRC-18b); all are in section 2.1.
 
 ## 2. How it works
 
@@ -101,6 +102,29 @@ original order and masks instead, which gives the same sums. The text side is th
 - The text model is the ordinary `llama` architecture (Mistral Nemo 12B). The tested file is the Q4_K_M GGUF,
   loaded directly with `NEXUS_KQUANT_NATIVE=1`; there is no room on the cloud box for a converted copy.
 
+**Ministral 3** (`pixtral` with `clip.vision.spatial_merge_size = 2`, text architecture `mistral3`, PRC-18b,
+2026-12-12) follows Hugging Face `Mistral3ForConditionalGeneration` / `Ministral3ForCausalLM` and llama.cpp
+`mistral3.cpp` / `pixtral.cpp`. Mistral Small 3.1 uses the same layout but has not been run (its 24B file is a PC job).
+
+- **Vision:** the Pixtral tower above with 14-pixel patches and a 1540-pixel longest edge. Sides are rounded up to
+  whole 28-pixel cells (`patch_size * spatial_merge_size`, as `PixtralProcessor` does). After the blocks come an
+  RMSNorm (`mm.input_norm`) and a bias-free merging layer (`mm.patch_merger`). The merging layer takes each 2 x 2
+  window laid out like `torch.nn.functional.unfold` (channel-major). Then comes the projector, Linear, GELU and Linear,
+  with no biases. `[IMG_BREAK]` follows every merged row but the last.
+- **Text (`mistral3`):** llama layers with YaRN RoPE (factor 16, original context 16384). llama.cpp stores Hugging
+  Face's `mscale_all_dim` as `rope.scaling.yarn_log_multiplier`, and the converter now reads it, so cos/sin keep
+  magnitude 1 as in Hugging Face. Before this, the engine's YaRN kernel scaled them by 1 + 0.1 ln 16. It also reads
+  the `yarn_beta_fast` / `yarn_beta_slow` key names. **Attention temperature** (`attention.temperature_scale`,
+  Hugging Face `llama_4_scaling_beta`): queries at rotary position p are multiplied by
+  1 + 0.1 ln(1 + floor(p / 16384)) (`ArchVariant.attn_temperature`, applied after RoPE). This is exactly 1 for the
+  first 16384 positions. The LoRA trainer does not apply it, which only matters for training sequences longer than
+  that.
+- **Chat format:** the GGUF's template, matched by its `[SYSTEM_PROMPT]` and `default_system_message`. That is
+  `<s>`, the system text in `[SYSTEM_PROMPT]...[/SYSTEM_PROMPT]` (the template's default text when the chat has
+  none, kept literally, `{today}` included, as Hugging Face and llama.cpp render it), then tool definitions, then
+  `[INST]` + pictures + text + `[/INST]` for each user turn. Replies are closed by `</s>`, and tool calls use
+  `[TOOL_CALLS]name[ARGS]args`.
+
 ### 2.2 Gemma 3 pan-and-scan (PRC-13, opt-in)
 
 With `NEXUS_GEMMA3_PAN_AND_SCAN=1`, a Gemma 3 picture whose long side is at least 1.2 times its short side is also
@@ -168,9 +192,9 @@ JPEG (2026-12-07): `zune-jpeg` =0.5.15 (pure Rust, MIT/Apache-2.0/Zlib), pinned 
 
 ## 6. Limitations and known risks
 
-- Projectors `gemma3`, `idefics3`, `qwen2vl_merger`, `qwen2.5vl_merger`, `qwen3vl_merger` and `pixtral` only; PNG and JPEG (baseline and progressive; EXIF orientation is not applied, other formats are refused by name). Ministral 3 / Mistral Small 3.1
-  (Pixtral tower plus a patch merger and the `mistral3` text model) and LLaVA are not supported yet (LLaVA 1.5 weights
-  need a Llama 2 licence opt-in). Pixtral is slow on the CPU: the 12B text model takes about 140 s to read a 384 x 256
+- Projectors `gemma3`, `idefics3`, `qwen2vl_merger`, `qwen2.5vl_merger`, `qwen3vl_merger` and `pixtral` only; PNG and JPEG (baseline and progressive; EXIF orientation is not applied, other formats are refused by name). LLaVA is not supported yet (LLaVA 1.5
+  weights need a Llama 2 licence opt-in). Mistral Small 3.1 24B should work through the Ministral 3 path but is
+  unrun. If its mmproj carries projector biases, it is refused, because the merge-2 layout expects none (PC check). Pixtral is slow on the CPU: the 12B text model takes about 140 s to read a 384 x 256
   picture (408 prompt tokens) and runs at 0.25-0.8 token/s on the 4-vCPU cloud box. Qwen3-VL video input
   (timestamps) and the Qwen3-VL MoE text model are not covered.
 - Qwen2.5-VL pictures are capped at the mmproj's 560x560 pixels like Qwen2-VL (newer llama.cpp allows up to 4096
@@ -251,3 +275,13 @@ JPEG (2026-12-07): `zune-jpeg` =0.5.15 (pure Rust, MIT/Apache-2.0/Zlib), pinned 
     describe the picture, the model starts "The image displays three distinct geometric shapes".
   - Regressions: [`171729Z`](../../HistoryTest/runs/2026-12-12_171729Z_runtime_67724af/RUN.md). Run `171414Z` is
     marked invalid (wrong relative paths, no model code ran).
+- PRC-18b Ministral 3 (2026-12-12): [`2026-12-12_175042Z_runtime-vision_7cfac75`](../../HistoryTest/runs/2026-12-12_175042Z_runtime-vision_7cfac75/RUN.md),
+  `tests/ministral3_real.rs` on Ministral 3 3B Instruct (Q8_0 + Q8_0 mmproj, direct load):
+  - The chat ids equal the Hugging Face template's. Logits equal float64 Hugging Face `Ministral3DecoderLayer` on the
+    same weights within 3.0e-7 of the logit range at rotary positions 0.., and within 8.8e-7 at positions 16384..,
+    where the attention temperature is 1 + 0.1 ln 2. The argmax is the same at every position.
+  - All 153 picture prompt ids equal `PixtralProcessor`. The 9 x 14 merged span (+8 breaks) of a 392 x 252 picture
+    is within 4.3e-4 of float64 Hugging Face on values up to 1.42 (worst cosine 0.9999992).
+  - The greedy answer "1. Circle - Red / 2. Square - Blue / 3. Triangle - Green" is identical to llama.cpp
+    `llama-mtmd-cli` at temperature 0 (used as an independent reference only).
+  - Regressions, Pixtral 12B real test included: [`175120Z`](../../HistoryTest/runs/2026-12-12_175120Z_runtime_7cfac75/RUN.md).

@@ -1,3 +1,19 @@
+## 2026-12-12 - LM Studio-compatible REST API on the native runtime (NTI-14)
+### Added
+- `crates/nexus-runtime/src/lmstudio_api.rs`: opt-in (`NEXUS_LMSTUDIO_API=1`) LM Studio REST shape on `nexus-runtime serve`:
+  `GET /api/v1/models`, `POST /api/v1/models/load|unload|download`, `GET /api/v1/models/download/status/{job_id}` and
+  `POST /api/v1/chat` (stateful `response_id` / `previous_response_id`, `store`, think-tag split into reasoning items,
+  LM Studio streaming events `chat.start` ... `chat.end`). Chat runs through the runtime's own OpenAI chat handler.
+- `crates/nexus-runtime/tests/nti14_lmstudio_api.rs` (4 end-to-end tests) and 4 unit tests.
+- `scripts/research/nti14_rest_examples.py`: sends LM Studio's documented REST examples to a runtime and checks the shapes.
+- Docs: [features/lmstudio-api.md](features/lmstudio-api.md); `NEXUS_LMSTUDIO_API` in
+  [configuration/environment-variables.md](configuration/environment-variables.md); plan rows NTI-14 (done, REST) and NTI-79 (SDK
+  WebSocket protocol study).
+### Changed
+- The last chunk of a streamed `/v1/chat/completions` answer now carries `nexus_usage` (prompt and completion tokens, ttft, total ms);
+  OpenAI clients ignore unknown keys.
+- `/api/v1/models/` POSTs are management routes; `/api/v1/chat` is an interactive QoS path; `api_surface` has rows for `/api/v1/*`.
+
 ## 2026-12-12 - Domain XIV rows 1837 (tenant model folders) and 1857 (slicer uncertainty)
 ### Added
 - `crates/nexus-runtime/src/xiv_tenant_models.rs`: per-tenant model folders, ledger and growth plane for convert/stream, harvest/teacher and
@@ -6,6 +22,19 @@
 - Tests `xiv_profile_tenant_convert_harvest_graft`, `xiv_profile_epistemic_slicer`. Rows CAP-1837 and CAP-1857 verified. Run `HistoryTest/runs/2026-12-12_160553Z_fourth-mode-caps_dc493b0` (45/45).
 ### Changed
 - `xiv_layer_streamed_endpoints_qualities` places its convert source in each tenant folder (conversions are tenant-scoped now).
+## 2026-12-12 - Native Ministral 3 (PRC-18b)
+
+- **Added** Ministral 3 support: the `pixtral` projector with a 2 x 2 patch merger (`vision_pixtral.rs`,
+  `compiler.rs`), the Llama-4 style attention temperature (`ArchVariant.attn_temperature`, `engine.rs`), the Mistral 3
+  chat format (`tokenizer.rs`; default system text from the template, tools after the system turn, pictures) and
+  `InferenceState::start_rotary_positions_at` (hidden test hook). Fetch id `ministral-3-3b-gguf` (Apache-2.0).
+- **Fixed** the YaRN magnitude for llama.cpp files that write `rope.scaling.yarn_log_multiplier` (Hugging Face
+  `mscale_all_dim`) on the generic path. `mistral3` cos/sin were scaled by 1 + 0.1 ln 16 before, which Hugging Face
+  does not do. The converter also reads the `yarn_beta_fast` / `yarn_beta_slow` key names.
+- **Tests:** `tests/ministral3_real.rs` checks text logits against float64 Hugging Face at two position ranges,
+  prompt ids and the picture span against Hugging Face, and the greedy answer against llama.cpp. Runs `175042Z` and
+  `175120Z`.
+
 ## 2026-12-12 - Native Pixtral vision (PRC-18)
 
 - **Added** projector `pixtral` (`vision_pixtral.rs`, `arch.rs`, `compiler.rs`, `engine.rs` `VisionTower::Pixtral`):

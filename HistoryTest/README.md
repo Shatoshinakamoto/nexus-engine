@@ -166,6 +166,12 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-12 18:06:11 | runtime-gemma3n | `a206420` | pass | [PRC-21b Gemma 3n E2B text graph native vs float64 Hugging Face decoder layers](runs/2026-12-12_180611Z_runtime-gemma3n_a206420/RUN.md) |
+| 2026-12-12 17:51:20 | runtime | `7cfac75` | pass | [Ministral 3 change: Pixtral 12B real test again, runtime lib (tokenizer/vision/audio/engine), vision_native, mpi_inject_](runs/2026-12-12_175120Z_runtime_7cfac75/RUN.md) |
+| 2026-12-12 17:50:42 | runtime-vision | `7cfac75` | pass | [Ministral 3 3B native: float64 HF text logits (offset 0 and 16384), HF picture span, llama.cpp greedy answer](runs/2026-12-12_175042Z_runtime-vision_7cfac75/RUN.md) |
+| 2026-12-12 17:41:40 | lmstudio-api | `9992786` | pass | [NTI-14 gate: LM Studio's documented REST examples against nexus-runtime with Qwen2.5-1.5B-Instruct Q4_K_M](runs/2026-12-12_174140Z_lmstudio-api_9992786/RUN.md) |
+| 2026-12-12 17:35:28 | lmstudio-api | `9992786` | pass | [NTI-14 regression: existing streamed chat suites after the nexus_usage stamp](runs/2026-12-12_173528Z_lmstudio-api_9992786/RUN.md) |
+| 2026-12-12 17:35:19 | lmstudio-api | `9992786` | pass | [NTI-14 unit tests + touched route lists (qos, api_surface, management predicate)](runs/2026-12-12_173519Z_lmstudio-api_9992786/RUN.md) |
+| 2026-12-12 17:35:12 | lmstudio-api | `9992786` | pass | [NTI-14 LM Studio-compatible API: end-to-end tests on a synthetic model](runs/2026-12-12_173512Z_lmstudio-api_9992786/RUN.md) |
 | 2026-12-12 17:17:29 | runtime | `67724af` | pass | [Pixtral change: runtime lib (tokenizer/vision/audio/engine), vision_native, mpi_inject_image, nexus-ollama lib](runs/2026-12-12_171729Z_runtime_67724af/RUN.md) |
 | 2026-12-12 17:14:27 | runtime-vision | `67724af` | pass | [Pixtral 12B native vision: HF ids + float64 span + llama.cpp greedy answer](runs/2026-12-12_171427Z_runtime-vision_67724af/RUN.md) |
 | 2026-12-12 17:14:14 | runtime-vision | `67724af` | invalid | [INVALID (Harness path error: cargo runs the test in crates/nexus-runtime, so the repository-relative model paths did not resolve (NotFound before any model code ran). Re-run with crate-relative paths](runs/2026-12-12_171414Z_runtime-vision_67724af/RUN.md) |
@@ -221,7 +227,12 @@ runs.
 | 2026-12-12 13:50:19 | claude-rust | `6a92883` | pass | [NTI-68 refusals stick for the run: claude-rust-core lib suite](runs/2026-12-12_135019Z_claude-rust_6a92883/RUN.md) |
 | 2026-12-12 13:50:18 | fourth-mode-caps | `c0ca68d` | pass | [Domain XIV engine quality columns 6/8/14/16/17/19 (runtime grid) + layer regression](runs/2026-12-12_135018Z_fourth-mode-caps_c0ca68d/RUN.md) |
 | 2026-12-12 13:49:17 | proxy | `a341b73` | pass | [nexus-proxy router builds (duplicate layer route fix)](runs/2026-12-12_134917Z_proxy_a341b73/RUN.md) |
+| 2026-12-12 13:44:36 | runtime-mirage | `b8e8264` | partial | [PC-MRG-6 Mirage HTTP route on Windows (native part)](runs/2026-12-12_134436Z_runtime-mirage_b8e8264/RUN.md) |
+| 2026-12-12 13:44:31 | runtime-mirage | `b8e8264` | pass | [PC-MRG-2 Windows build, weight check and timing](runs/2026-12-12_134431Z_runtime-mirage_b8e8264/RUN.md) |
 | 2026-12-12 13:44:08 | runtime-mirage | `7506919` | pass | [Mirage official adapter: vendor telemetry off in child processes](runs/2026-12-12_134408Z_runtime-mirage_7506919/RUN.md) |
+| 2026-12-12 13:43:52 | sitelearn | `6ef782c` | pass | [SL-PC-2 and SL-PC-4: live GitHub repository and own-network refusal](runs/2026-12-12_134352Z_sitelearn_6ef782c/RUN.md) |
+| 2026-12-12 13:43:51 | proxy | `7f2411c` | fail | [LRN-PC-4 rerun blocked: nexus-proxy panics at start-up](runs/2026-12-12_134351Z_proxy_7f2411c/RUN.md) |
+| 2026-12-12 13:43:42 | catdb | `7f2411c` | pass | [LRN-PC-2 rerun: error shapes no longer mix problems](runs/2026-12-12_134342Z_catdb_7f2411c/RUN.md) |
 | 2026-12-12 13:42:00 | security-scan | `c439687` | pass | [OSV.dev check of the workspace Cargo.lock after adding anydoc 0.2.5 (18 new crates)](runs/2026-12-12_134200Z_security-scan_c439687/RUN.md) |
 | 2026-12-12 13:41:43 | docconv-recall | `c439687` | partial | [NTI-1/NTI-2 recall gate re-run with converted outputs archived (nexus-docconv vs MarkItDown 0.1.10)](runs/2026-12-12_134143Z_docconv-recall_c439687/RUN.md) |
 | 2026-12-12 13:40:55 | docconv-recall | `c439687` | partial | [NTI-1/NTI-2 recall gate: nexus-docconv vs MarkItDown 0.1.10 on 11 self-written fixtures](runs/2026-12-12_134055Z_docconv-recall_c439687/RUN.md) |
@@ -231,6 +242,7 @@ runs.
 | 2026-12-12 13:39:02 | runtime-llamafile | `9bd34dd` | pass | [PRC-12b llamafile direct load (synthetic + unit)](runs/2026-12-12_133902Z_runtime-llamafile_9bd34dd/RUN.md) |
 | 2026-12-12 13:38:18 | fourth-mode-caps | `6dca6ef` | pass | [fourth-mode-caps](runs/2026-12-12_133818Z_fourth-mode-caps_6dca6ef/RUN.md) |
 | 2026-12-12 13:37:59 | twil-thinking | `6239385` | pass | [TwIL-8B answers with its reasoning after the TWL-4b template fix](runs/2026-12-12_133759Z_twil-thinking_6239385/RUN.md) |
+| 2026-12-12 13:35:25 | fourth-mode-caps | `b8e8264` | pass | [FM-PC-13b CAP-236 integration test with the real TPM](runs/2026-12-12_133525Z_fourth-mode-caps_b8e8264/RUN.md) |
 | 2026-12-12 13:34:25 | mcp-nx-wasmi-opt3 | `0b41c42` | pass | [MCP-NX tests with wasmi 2.0.6 back at dev opt-level 3 (Linux debug), after E0062 fix](runs/2026-12-12_133425Z_mcp-nx-wasmi-opt3_0b41c42/RUN.md) |
 | 2026-12-12 13:30:26 | mcp-nx-wasmi-opt3 | `259afd0` | invalid | [INVALID (Build failed before any test ran: main at 259afd0e had a merge-duplicated history_always field in nexus-runtime xiv_layer.rs (E0062), unrelated to the wasmi change. Rerun after the one-line f](runs/2026-12-12_133026Z_mcp-nx-wasmi-opt3_259afd0/RUN.md) |
 | 2026-12-12 13:29:45 | runtime-rerank | `f151346` | pass | [jina-reranker-v1-tiny-en (jina-bert-v2, gpustack F16 GGUF without pooler) cross-encoder on the native encoder vs float64](runs/2026-12-12_132945Z_runtime-rerank_f151346/RUN.md) |

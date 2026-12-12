@@ -364,6 +364,12 @@ SPEC = {
     "pixtral-12b-gguf": dict(repo="ggml-org/pixtral-12b-GGUF", large=True,
                              files=["pixtral-12b-Q4_K_M.gguf", "mmproj-pixtral-12b-Q8_0.gguf"],
                              role="Pixtral 12B (pixtral projector: 2-D RoPE ViT, [IMG_BREAK] rows; Mistral Nemo text) as GGUF Q4_K_M + Q8_0 mmproj for native vision (PRC-18)"),
+    # PRC-18b (2026-12-12): Ministral 3 3B (Apache-2.0 on the ggml-org card and the upstream mistralai card): the
+    # `mistral3` text architecture (llama layers + YaRN rotary + Llama-4 style attention temperature) and the
+    # `pixtral` projector with a 2 x 2 patch merger. Q8_0 text + Q8_0 mmproj, about 4 GB.
+    "ministral-3-3b-gguf": dict(repo="ggml-org/Ministral-3-3B-Instruct-2512-GGUF",
+                                files=["Ministral-3-3B-Instruct-2512-Q8_0.gguf", "mmproj-Ministral-3-3B-Instruct-2512-Q8_0.gguf"],
+                                role="Ministral 3 3B Instruct (mistral3 text: YaRN + attention temperature; pixtral projector with patch merger) as GGUF Q8_0 + Q8_0 mmproj (PRC-18b)"),
     # NRT-8 (2026-12-02): audio-in LLM for the native audio tests. Voxtral Mini 3B (Apache-2.0 on the upstream
     # mistralai/Voxtral-Mini-3B-2507 card; the ggml-org conversion card has no licence field): Whisper-large-v3 style
     # encoder + 4-frame stacking adapter (mmproj Q8_0) feeding a Ministral-style 3B text model (Q4_K_M), 3.1 GB.

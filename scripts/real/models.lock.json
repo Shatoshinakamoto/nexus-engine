@@ -1697,6 +1697,25 @@
       ],
       "large": true
     },
+    "ministral-3-3b-gguf": {
+      "repo": "ggml-org/Ministral-3-3B-Instruct-2512-GGUF",
+      "revision": "742ab8db17d5c8ee5dc8f5afb5acfc2da1c33b26",
+      "licence": "apache-2.0",
+      "licence_note": "",
+      "role": "Ministral 3 3B Instruct (mistral3 text: YaRN + attention temperature; pixtral projector with patch merger) as GGUF Q8_0 + Q8_0 mmproj (PRC-18b)",
+      "files": [
+        {
+          "path": "Ministral-3-3B-Instruct-2512-Q8_0.gguf",
+          "size": 3651679744,
+          "sha256": "70c6e5b77435062a46bfa3f0b9fa21744a10161ed23eabe9fdc47b3fb6711ad3"
+        },
+        {
+          "path": "mmproj-Ministral-3-3B-Instruct-2512-Q8_0.gguf",
+          "size": 448285088,
+          "sha256": "57af826536cde496dde1e8343b8e72c89fdbd89084d58e18eb391ef34c39c9f2"
+        }
+      ]
+    },
     "gemma-3n-e2b-it-gguf": {
       "repo": "ggml-org/gemma-3n-E2B-it-GGUF",
       "revision": "989cffaba23976934324f5e3abfabe31b30eb73b",

@@ -774,7 +774,7 @@ Domain VI (CAP-201–CAP-240): Public Commons & Private Zero-Trust Shared Databa
 235. [x] CAP-235 — Automated Benchmark Leaderboard Across Private Mesh Nodes (Track Team-Wide Model Improvement):
      - *Gap Today*: Teams have no unified dashboard showing whether their shared self-training dataset is actually making their local models smarter over time.
      - *NEXUS Mechanism*: Periodically runs the held-out repository benchmark suite against each new mesh .nxdataset generation and publishes signed score trajectories across the private mesh dashboard.
-236. [ ] CAP-236 — Hardware-Key / YubiKey / TPM 2.0 Sealed Private Namespace Decryption:
+236. [x] CAP-236 — Hardware-Key / YubiKey / TPM 2.0 Sealed Private Namespace Decryption:
      - *Gap Today*: Private datasets stored on disk in plaintext SQLite files can be read if a disk image is copied.
      - *NEXUS Mechanism*: Seals the [mesh.namespaces] AES-256-GCM master key inside the host OS TPM 2.0 / Secure Enclave or a hardware FIDO2/PKCS#11 token so private shared datasets cannot be decrypted outside the authorized physical machine.
 237. [x] CAP-237 — Configurable Retention, TTL & GDPR/CCPA Right-to-Be-Forgotten Purge Propagation:
