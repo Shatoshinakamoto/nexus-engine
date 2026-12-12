@@ -1,3 +1,10 @@
+## 2026-12-12 - Partial master roadmap rows closed with tracked residuals
+- **Changed** 77 feature-plan rows that the master census counted as partial are marked `[x]` where the row's own
+  scope is delivered. Every missing piece moved to its own unchecked item (`PRC-01`..`PRC-74`) on
+  [roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md](roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md), tagged PC, BUILD, HW or
+  OWNER; the PC items are indexed in the single PC pass page. Census: partial rows 95 -> 21, unchecked boxes +74.
+  GPU rows (`MDC-4`..`MDC-19`, `DRV-14`), fourth-mode ids and `UNX-RUN-09` / `UNX-RUN-21` are untouched on purpose.
+- **Fixed** three pages the master link check reported as unlinked (MDC-17, MDC-18, EMB-18b study).
 ## 2026-12-12 - EMB-18b file journal with exact undo; saga approval fix
 ### Added
 - `nexus-embodb` `saga_fs.rs`: a journal that performs file, folder, move, delete and JSON-key actions and undoes

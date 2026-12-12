@@ -36,6 +36,7 @@ go stale when a thread adds a check.
 | 14 | Sweep modes | [SWEEP-MODES-ROADMAP.md](../roadmap/SWEEP-MODES-ROADMAP.md), section F |
 | 15 | Fourth mode (FM-V) | the list below |
 | 16 | P2P-AI restructure (NR-7/8, 14, 15, 18, 21) | the section "P2P-AI restructure (NR) checks" below |
+| 17 | Partial-row closure residuals (kind PC items) | [PARTIAL-ROW-CLOSURE-2026-12-12.md](../roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md): every `PRC-nn (PC)` checkbox |
 
 ## Fourth mode checks (FM-V, added 2026-12-07)
 
