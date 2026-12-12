@@ -118,6 +118,14 @@ Security: a hook may not import anything, so it has no WASI or host function at 
 deny (fail closed). Idempotent replays are keyed by the selected hooks, so a cached unfiltered answer is never replayed to a hooked call.
 Limits: post-hooks cannot hold back SSE/octet streams (labelled `x-nexus-hook-post: skipped-streaming`); only the first 60 KiB of a body is shown.
 
+## Profile rows: verifier gate and binary frames (2026-12-12)
+- `x-nexus-verify: 1` runs `verify_request` before any handler work: GET must have no body; a POST body is empty or a JSON object/array (<= 1 MiB,
+  no NUL, depth <= 32, <= 100,000 values). Refusals are 422 with `verifier_get_body`, `verifier_body_too_large`, `verifier_nul_byte`, `verifier_not_json`,
+  `verifier_not_container`, `verifier_too_deep` or `verifier_too_many_values`. Rows CAP-1793..1800.
+- `x-nexus-bin: 1` returns `application/x-nexus-bin`: bytes 0..4 `NXB1`, 4 version 1, 5 flags, 6..8 status (BE), 8..16 body length (BE u64), 16..48
+  SHA-256 of the body, 48 content-type code (0 other, 1 json, 2 text, 3 octet-stream), 49..64 zero, then the body and zero padding to a multiple of 64.
+  Streamed answers are not framed. Rows CAP-1785, 1787, 1788, 1790..1792.
+- Evidence: HistoryTest/runs/2026-12-12_122645Z_fourth-mode-caps_8ba8583, 2026-12-12_124415Z_fourth-mode-caps_76b1814.
 ## Quality 10: pre-egress airlock scrubbing of answers (2026-12-12)
 Send `x-nexus-scrub: 1`, or set `NEXUS_XIV_SCRUB_ALWAYS=1` (operator) to scrub every `/v1/nexus/*` answer.
 The answer body passes `nexus_mesh::scrubber::scrub` (the mesh's pre-egress airlock, CAP-207): private-key blocks, cloud/Git/chat/model-hub
@@ -131,3 +139,19 @@ high-entropy tokens are replaced with `[REDACTED:<kind>]`; the residue check re-
 Limits: high-entropy detection can also redact random-looking ids (hashes, tokens) inside answers; use scrubbing for answers that leave a
 trust boundary, not for machine-to-machine calls that need those ids. Measured: the end-to-end test shows an AWS key id and an e-mail
 stored in a dataset row are shown by the plain ledger and redacted by the scrubbed one (JSON stays valid).
+
+## Quality 21: signed webhooks and the local sentinel event log (2026-12-12)
+- Operator registers sinks: `NEXUS_XIV_WEBHOOKS=ops=https://hooks.example.internal/nexus,...` (or `LayerState::add_webhook`); only
+  `http`/`https` URLs without user info; at most 16. Callers send `x-nexus-webhook: ops` and never a URL.
+- When the call completes the layer records `{event_id, kind: "nexus.api.completed", sink, method, path, status, request_sha256,
+  response_sha256, streamed, namespace, finished_unix_ms}` in the local log (`GET /v1/nexus/layer/events`, management, newest last,
+  1,024 kept, with `delivery` pending/delivered/failed and `attempts`) and POSTs the exact JSON to the sink in the background with
+  `x-nexus-event-sig: nxe1.<Ed25519 hex over the body>`, `x-nexus-event-key` (the receipt key, also at `/v1/nexus/layer/stats`) and
+  `x-nexus-event-id`. The answer carries `x-nexus-event-id` and never waits for delivery.
+- Delivery: 3 attempts (backoff 200/400 ms), 3 s timeout each, redirects never followed; a non-2xx answer counts as a failure.
+- Unknown or malformed sink names: `400` before the handler runs.
+
+Verify an event at the sink: check the signature over the raw body with the published key and pin that key; reject events whose
+`finished_unix_ms` is outside your window and dedupe on `event_id` (replay defence). Security: no caller-supplied URL (CWE-918), no
+redirects, bounded queue/timeouts (CWE-400), events hold hashes and metadata only, never bodies (CWE-532), signatures NIST AU-10.
+Limits: the log and pending deliveries are in memory (a restart drops undelivered events); the key is per process (republish after restart).

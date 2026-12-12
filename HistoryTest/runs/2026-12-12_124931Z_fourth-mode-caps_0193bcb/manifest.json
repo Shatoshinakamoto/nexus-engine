@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "49985c6cdd64b4b41f086c21ee0f70e38e5ab2b67a8165b5ece613c64ffc9642",
+   "size": 1434
+  },
+  "command.txt": {
+   "sha256": "f9bde46b99d78a7328ffc260aa0b77b7beef0f57fae492416b1802eeae724ea7",
+   "size": 192
+  },
+  "environment.md": {
+   "sha256": "4cd34ff20e3b5b0fc6a65f4262e98c2896504f6511a79b2515875be26629127d",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "b336cacf99e3b94d39dbeb82ba821bca05e99251132423175454262f9d73d671",
+   "size": 1953
+  },
+  "results/summary.txt": {
+   "sha256": "8cfb909f8b7a428fe9373323944929c442a334c0bbd1abdf99012e69163e8c97",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "97c12d00d6bf4adca96071f75a19393c21626f41e1d804c0ad01d3fe74115f8f",
+  "run_id": "2026-12-12_124318Z_fourth-mode-caps_e5daa7c"
+ },
+ "run": {
+  "area": "fourth-mode-caps",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "0193bcbee2718cd833e0a9b4b37c1f30f576e8a7",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T12:49:31Z",
+  "dirty": false,
+  "duration_s": 8.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_124931Z_fourth-mode-caps_0193bcb",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 27,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "XIV quality 21 signed webhooks on every grid endpoint (runtime + proxy)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

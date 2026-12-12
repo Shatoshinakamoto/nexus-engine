@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7a0e1e6511dde269595d546b4cbc2ffbf437f944448ad42ab0b901d7a1ca774c",
+   "size": 1620
+  },
+  "command.txt": {
+   "sha256": "618344821641e6e1148ff8908bcf1dd940b699bac89c92af9ff8b08663a50e2f",
+   "size": 96
+  },
+  "environment.md": {
+   "sha256": "9450beeb0659c5edf5862107e5db878f1060c13e960757ef40647062ba7f2df4",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "220cbeaefdf047dbd5a985adc5cbecbc30653a727dcc490a0846f951b3f2bb5d",
+   "size": 3074
+  },
+  "results/summary.txt": {
+   "sha256": "c8c7f1783e46d79c757687ccda348c7044758a01ab53d05ea257a9b7ff6aea9d",
+   "size": 294
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5d475167bf9b564bcf43d340e27658e1af18783dcf423cd05d798d20ac4fbc41",
+  "run_id": "2026-12-12_123946Z_fast-anything-nexus-e2e_74b5306"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "74b53065bb15ddcf55c11a6f598d85186b3f50f3",
+  "count_unit": "",
+  "date_utc": "2026-12-12T12:41:26Z",
+  "dirty": true,
+  "duration_s": 22.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_124126Z_security-scan_74b5306",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Plan native tools and integrations for NEXUS (NTI-39)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "advisory + KEV + secret scan of all lockfiles incl. vendored fast-anything Cargo.lock",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

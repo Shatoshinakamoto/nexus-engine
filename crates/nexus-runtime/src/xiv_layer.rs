@@ -14,6 +14,7 @@
 //! | `x-nexus-delta: 1` (+ `if-none-match`, `x-nexus-delta-base`) | column 20 | the answer body is cut into 4 KiB pages; `etag` / `x-nexus-merkle-root` carry the Merkle root of the page hashes; `if-none-match` equal to the current root gives `304` with no body; `x-nexus-delta-base: <root>` of an answer this server remembers for the same caller + request gives `application/vnd.nexus.delta+json` holding only the pages whose hash changed. |
 //! | `x-nexus-hook: <name>[,<name>]` (+ operator `NEXUS_XIV_HOOKS_ALWAYS`) | column 22 | operator-installed WebAssembly policy hooks run before the handler (`pre`) and on the answer (`post`); a hook has no imports at all (no WASI or host function, so no file, clock, network or env access), a fuel limit and a 1 MiB memory cap; a non-zero verdict refuses the call with `403 hook_denied` (pre: handler never runs) or replaces the answer with `403 hook_denied_post`; time spent in hooks is reported in `x-nexus-hook-micros`. |
 //! | `x-nexus-scrub: 1` (or operator `NEXUS_XIV_SCRUB_ALWAYS=1`) | column 10 | the answer passes the mesh pre-egress airlock scrubber (`nexus_mesh::scrubber`: private keys, cloud/Git/chat/model-hub tokens, JWTs, URL credentials, password assignments, e-mail, phone, SSN, card numbers, IPv4, home paths, trojan Unicode, high-entropy tokens) before it is signed, cached or sent; counts per kind (never the text) are reported in `x-nexus-scrub`; a non-text answer or a residue after redaction is refused with `502 scrub_failed` (fail closed). |
+//! | `x-nexus-webhook: <name>` | column 21 | when the call completes, a signed event (`nexus.api.completed`: method, path, status, SHA-256 of request and answer, namespace, time) is recorded in the local sentinel log (`GET /v1/nexus/layer/events`) and POSTed asynchronously to the operator-registered sink `<name>` (`NEXUS_XIV_WEBHOOKS=name=https://...`) with `x-nexus-event-sig: nxe1.<Ed25519 hex>`; 3 attempts, 3 s timeout, no redirects; the answer carries `x-nexus-event-id` and never waits for delivery. Callers name a sink, never a URL (no SSRF). |
 //! | `traceparent` (W3C) or `x-nexus-trace: 1` | column 18 | the answer carries a `traceparent` with the same trace id and a fresh span id; the span is recorded and exported at `GET /v1/nexus/layer/spans` (OTLP-shaped JSON) and `GET /v1/nexus/layer/metrics` (Prometheus text). |
 //!
 //! Without any of these the request passes through byte-for-byte untouched (nothing is buffered).
@@ -124,7 +125,18 @@ pub struct LayerState {
     hooks_always: Mutex<Vec<String>>,
     /// Quality 10: scrub every answer without a request header (`NEXUS_XIV_SCRUB_ALWAYS=1`).
     scrub_always: std::sync::atomic::AtomicBool,
+    /// Quality 21: operator-registered webhook sinks (name -> URL), at most [`MAX_WEBHOOKS`].
+    webhooks: Mutex<HashMap<String, String>>,
+    /// Quality 21: local sentinel event log (newest last, bounded).
+    events: Arc<Mutex<VecDeque<serde_json::Value>>>,
 }
+
+/// Most webhook sinks one server holds.
+pub const MAX_WEBHOOKS: usize = 16;
+/// Events kept in the local sentinel log.
+pub const MAX_EVENTS: usize = 1024;
+/// Delivery attempts per event.
+pub const WEBHOOK_ATTEMPTS: u32 = 3;
 
 /// Most hooks one server holds.
 pub const MAX_HOOKS: usize = 16;
@@ -307,6 +319,7 @@ impl LayerState {
         let st = Self::new(cap, refill);
         st.audit_from_env();
         st.hooks_from_env();
+        st.webhooks_from_env();
         st
     }
 
@@ -336,6 +349,8 @@ impl LayerState {
             hooks: Mutex::new(HashMap::new()),
             hooks_always: Mutex::new(Vec::new()),
             scrub_always: std::sync::atomic::AtomicBool::new(std::env::var("NEXUS_XIV_SCRUB_ALWAYS").map_or(false, |v| v == "1")),
+            webhooks: Mutex::new(HashMap::new()),
+            events: Arc::new(Mutex::new(VecDeque::new())),
         })
     }
 
@@ -381,6 +396,95 @@ impl LayerState {
                 eprintln!("xiv_layer: NEXUS_XIV_HOOKS_ALWAYS names a hook that is not installed; none set");
             }
         }
+    }
+
+    /// Registers webhook sink `name` -> `url` (operator only). Only `http`/`https` URLs without user info are accepted.
+    ///
+    /// Security: the caller of an API names a sink, never a URL, so requests cannot aim the server at internal hosts (CWE-918).
+    pub fn add_webhook(&self, name: &str, url: &str) -> Result<(), &'static str> {
+        if !token_ok(name) {
+            return Err("bad webhook name");
+        }
+        let u = reqwest::Url::parse(url).map_err(|_| "bad webhook url")?;
+        if !matches!(u.scheme(), "http" | "https") || !u.username().is_empty() || u.password().is_some() || u.host_str().is_none() {
+            return Err("webhook url must be http(s) without credentials");
+        }
+        let mut w = self.webhooks.lock().unwrap();
+        if w.len() >= MAX_WEBHOOKS && !w.contains_key(name) {
+            return Err("too many webhooks");
+        }
+        w.insert(name.to_string(), u.to_string());
+        Ok(())
+    }
+
+    /// `NEXUS_XIV_WEBHOOKS=name=url,...`; a bad entry is skipped (logged by name only, never the URL).
+    pub fn webhooks_from_env(&self) {
+        if let Ok(list) = std::env::var("NEXUS_XIV_WEBHOOKS") {
+            for entry in list.split(',').filter(|e| !e.trim().is_empty()).take(MAX_WEBHOOKS) {
+                let Some((name, url)) = entry.split_once('=') else { continue };
+                if let Err(e) = self.add_webhook(name.trim(), url.trim()) {
+                    eprintln!("xiv_layer: webhook {:?} not registered: {e}", name.trim().chars().filter(|c| c.is_ascii_alphanumeric() || "._:-".contains(*c)).take(64).collect::<String>());
+                }
+            }
+        }
+    }
+
+    /// Local sentinel events (newest last).
+    pub fn events_json(&self) -> serde_json::Value {
+        serde_json::json!({"events": self.events.lock().unwrap().iter().cloned().collect::<Vec<_>>()})
+    }
+
+    fn push_event(events: &Mutex<VecDeque<serde_json::Value>>, ev: serde_json::Value) {
+        let mut e = events.lock().unwrap();
+        if e.len() >= MAX_EVENTS {
+            e.pop_front();
+        }
+        e.push_back(ev);
+    }
+
+    /// Records the event locally and delivers it to the sink in the background. Returns the event id.
+    #[allow(clippy::too_many_arguments)]
+    fn fire_event(&self, sink: &str, namespace: &str, method: &str, path: &str, status: u16, req_sha: &[u8; 32], resp: Option<&[u8]>) -> String {
+        let id = format!("nxev_{}", rand_hex(12));
+        let url = self.webhooks.lock().unwrap().get(sink).cloned();
+        let finished = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
+        let event = serde_json::json!({
+            "event_id": id, "kind": "nexus.api.completed", "sink": sink, "method": method, "path": path, "status": status,
+            "request_sha256": hex::encode(req_sha), "response_sha256": resp.map(|b| hex::encode(Sha256::digest(b))),
+            "streamed": resp.is_none(), "namespace": namespace, "finished_unix_ms": finished as u64,
+        });
+        let body = event.to_string();
+        // SECURITY: the event is signed with the server's receipt key so a sink can reject forged events (NIST AU-10).
+        let sig = format!("nxe1.{}", hex::encode(self.key.sign(body.as_bytes()).as_ref()));
+        let key_hex = self.public_key_hex();
+        let events = Arc::clone(&self.events);
+        Self::push_event(&events, serde_json::json!({"event": event, "delivery": "pending", "attempts": 0}));
+        let id2 = id.clone();
+        let Some(url) = url else { return id };
+        let Ok(rt) = tokio::runtime::Handle::try_current() else { return id };
+        rt.spawn(async move {
+            // SECURITY: no redirects (a sink cannot bounce the server to another host, CWE-918), bounded timeout (CWE-400).
+            let client = match reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).timeout(Duration::from_secs(3)).build() {
+                Ok(c) => c,
+                Err(_) => return,
+            };
+            let mut attempts = 0;
+            let mut ok = false;
+            while attempts < WEBHOOK_ATTEMPTS && !ok {
+                attempts += 1;
+                let r = client.post(&url).header("content-type", "application/json").header("x-nexus-event-sig", &sig).header("x-nexus-event-key", &key_hex).header("x-nexus-event-id", &id2).body(body.clone()).send().await;
+                ok = matches!(r, Ok(ref resp) if resp.status().is_success());
+                if !ok && attempts < WEBHOOK_ATTEMPTS {
+                    tokio::time::sleep(Duration::from_millis(100 << attempts)).await;
+                }
+            }
+            let mut e = events.lock().unwrap();
+            if let Some(entry) = e.iter_mut().rev().find(|v| v["event"]["event_id"] == id2.as_str()) {
+                entry["delivery"] = serde_json::Value::from(if ok { "delivered" } else { "failed" });
+                entry["attempts"] = serde_json::Value::from(attempts);
+            }
+        });
+        id
     }
 
     /// Turns answer scrubbing on (or off) for every layer-covered call.
@@ -626,7 +730,7 @@ fn is_dry_run(req: &Request) -> bool {
 
 fn wants_layer(req: &Request, always: bool) -> bool {
     let h = req.headers();
-    if always || h.contains_key("x-nexus-hook") || h.contains_key("x-nexus-scrub") {
+    if always || h.contains_key("x-nexus-hook") || h.contains_key("x-nexus-scrub") || h.contains_key("x-nexus-webhook") {
         return true;
     }
     h.contains_key("idempotency-key")
@@ -638,6 +742,8 @@ fn wants_layer(req: &Request, always: bool) -> bool {
         || h.contains_key("x-nexus-error-envelope")
         || h.contains_key("x-nexus-client-sig")
         || h.contains_key("x-nexus-audit")
+        || h.contains_key("x-nexus-verify")
+        || h.contains_key("x-nexus-bin")
         || h.contains_key("x-nexus-delta")
         || h.contains_key("x-nexus-delta-base")
         || is_dry_run(req)
@@ -679,6 +785,18 @@ pub async fn layer_middleware(State(st): State<Arc<LayerState>>, request: Reques
     };
     let want_receipt = hdr(request.headers(), "x-nexus-receipt-request") == Some("1");
     let want_envelope = hdr(request.headers(), "x-nexus-error-envelope") == Some("1");
+    // Profile rows 1793..1800: `x-nexus-verify: 1` runs the deterministic pre-execution verifier gate before any handler work.
+    let want_verify = match hdr(request.headers(), "x-nexus-verify") {
+        None => false,
+        Some("1") => true,
+        Some(_) => return refuse(StatusCode::BAD_REQUEST, "verify_header_invalid", "x-nexus-verify must be 1"),
+    };
+    // Profile rows 1785..1792: `x-nexus-bin: 1` answers as a 64-byte aligned binary frame (descriptor + body + padding).
+    let want_bin = match hdr(request.headers(), "x-nexus-bin") {
+        None => false,
+        Some("1") => true,
+        Some(_) => return refuse(StatusCode::BAD_REQUEST, "bin_header_invalid", "x-nexus-bin must be 1"),
+    };
     // Quality 24: `x-nexus-audit: 1` records this call in the NexusStore hash chain; fail closed if audit is not configured.
     let want_audit = match hdr(request.headers(), "x-nexus-audit") {
         None => false,
@@ -727,6 +845,13 @@ pub async fn layer_middleware(State(st): State<Arc<LayerState>>, request: Reques
         out
     };
     let mut hook_micros: u128 = 0;
+    // Quality 21: a named, operator-registered webhook sink; unknown or malformed names are refused before the handler.
+    let webhook: Option<String> = match hdr(request.headers(), "x-nexus-webhook") {
+        None => None,
+        Some(n) if token_ok(n) && st.webhooks.lock().unwrap().contains_key(n) => Some(n.to_string()),
+        Some(n) if token_ok(n) => return refuse(StatusCode::BAD_REQUEST, "webhook_unknown", "no webhook sink with this name is registered"),
+        Some(_) => return refuse(StatusCode::BAD_REQUEST, "webhook_header_invalid", "x-nexus-webhook must be 1..128 chars of [A-Za-z0-9._:-]"),
+    };
     // Quality 10: answer scrubbing (opt-in per request, or always-on by the operator).
     let want_scrub = match hdr(request.headers(), "x-nexus-scrub") {
         None => st.scrub_always.load(std::sync::atomic::Ordering::SeqCst),
@@ -786,6 +911,13 @@ pub async fn layer_middleware(State(st): State<Arc<LayerState>>, request: Reques
         }
     }
 
+    // Verifier gate: fail closed with 4xx before the handler (or a dry run, or a replay) can touch any state.
+    if want_verify {
+        if let Err((code, msg)) = verify_request(&method, &bytes) {
+            return refuse(StatusCode::UNPROCESSABLE_ENTITY, code, msg);
+        }
+    }
+
     // --- policy pre-hooks (quality 22): any deny stops the call before the handler ---
     for (name, hook) in &hooks {
         let t = Instant::now();
@@ -801,6 +933,16 @@ pub async fn layer_middleware(State(st): State<Arc<LayerState>>, request: Reques
     }
 
     let finish = |mut resp: Response, status: u16, resp_bytes: &[u8]| -> Response {
+        if want_verify {
+            set(&mut resp, "x-nexus-verified", "1");
+        }
+        if want_bin {
+            resp = bin_frame(resp, status, resp_bytes);
+        }
+        if let Some(sink) = &webhook {
+            let id = st.fire_event(sink, &namespace, &method, &path, status, &req_sha, Some(resp_bytes));
+            set(&mut resp, "x-nexus-event-id", &id);
+        }
         if !namespace.is_empty() {
             set(&mut resp, "x-nexus-namespace", &namespace);
         }
@@ -892,6 +1034,10 @@ pub async fn layer_middleware(State(st): State<Arc<LayerState>>, request: Reques
         }
         let mut r = Response::from_parts(rparts, rbody);
         set(&mut r, "x-nexus-layer", "bypass-streaming");
+        if let Some(sink) = &webhook {
+            let id = st.fire_event(sink, &namespace, &method, &path, r.status().as_u16(), &req_sha, None);
+            set(&mut r, "x-nexus-event-id", &id);
+        }
         if hooks.iter().any(|(_, h)| h.has_post) {
             // SECURITY-WARNING: a stream cannot be held back for a post-hook without unbounded buffering; it is labelled, not filtered.
             set(&mut r, "x-nexus-hook-post", "skipped-streaming");
@@ -1102,7 +1248,90 @@ pub async fn handle_stats(State(st): State<Arc<LayerState>>) -> Response {
     (StatusCode::OK, [(header::CONTENT_TYPE, "application/json")], j.to_string()).into_response()
 }
 
+/// `GET /v1/nexus/layer/events` (management): the local sentinel event log with delivery state.
+pub async fn handle_events(State(st): State<Arc<LayerState>>) -> Response {
+    (StatusCode::OK, [(header::CONTENT_TYPE, "application/json")], st.events_json().to_string()).into_response()
+}
+
 /// `GET /v1/nexus/layer/audit/verify` (management): re-verifies the audit chain stored in NexusStore.
 pub async fn handle_audit_verify(State(st): State<Arc<LayerState>>) -> Response {
     (StatusCode::OK, [(header::CONTENT_TYPE, "application/json")], st.audit_verify_json().to_string()).into_response()
+}
+
+/// Largest request body the verifier gate accepts (1 MiB) and the structural caps it enforces.
+const VERIFY_MAX_BODY: usize = 1024 * 1024;
+const VERIFY_MAX_DEPTH: usize = 32;
+const VERIFY_MAX_NODES: usize = 100_000;
+
+/// Deterministic pre-execution invariants for a layered request (profile rows 1793..1800).
+///
+/// A GET carries no body; a POST body is empty or one JSON object/array, at most 1 MiB, no NUL byte, nesting depth <= 32 and at most
+/// 100,000 values. Pure function of the bytes: the same request always gets the same verdict, and it runs before any handler.
+///
+/// SECURITY: bounds depth and size so a hostile body cannot exhaust the stack or memory (CWE-400, CWE-674).
+pub fn verify_request(method: &str, body: &[u8]) -> Result<(), (&'static str, &'static str)> {
+    if method == "GET" || method == "HEAD" {
+        return if body.is_empty() { Ok(()) } else { Err(("verifier_get_body", "a GET request must not carry a body")) };
+    }
+    if body.is_empty() {
+        return Ok(());
+    }
+    if body.len() > VERIFY_MAX_BODY {
+        return Err(("verifier_body_too_large", "the body exceeds 1 MiB"));
+    }
+    if body.contains(&0) {
+        return Err(("verifier_nul_byte", "the body contains a NUL byte"));
+    }
+    let v: serde_json::Value = serde_json::from_slice(body).map_err(|_| ("verifier_not_json", "the body is not valid JSON"))?;
+    if !(v.is_object() || v.is_array()) {
+        return Err(("verifier_not_container", "the body must be a JSON object or array"));
+    }
+    let (mut nodes, mut stack) = (0usize, vec![(&v, 1usize)]);
+    while let Some((n, d)) = stack.pop() {
+        nodes += 1;
+        if d > VERIFY_MAX_DEPTH {
+            return Err(("verifier_too_deep", "the body nests deeper than 32 levels"));
+        }
+        if nodes > VERIFY_MAX_NODES {
+            return Err(("verifier_too_many_values", "the body holds more than 100,000 values"));
+        }
+        match n {
+            serde_json::Value::Array(a) => stack.extend(a.iter().map(|c| (c, d + 1))),
+            serde_json::Value::Object(o) => stack.extend(o.values().map(|c| (c, d + 1))),
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
+/// Frame alignment of the binary answer.
+pub const BIN_ALIGN: usize = 64;
+
+/// Wraps an answer as `NXB1` binary frame: 64-byte descriptor, the body, zero padding to a multiple of 64 bytes.
+///
+/// Descriptor: `0..4` magic `NXB1`, `4` version 1, `5` flags 0, `6..8` HTTP status (BE), `8..16` body length (BE u64),
+/// `16..48` SHA-256 of the body, `48` content-type code (0 other, 1 json, 2 text, 3 octet-stream), `49..64` zero.
+/// The body bytes are untouched, so a receipt over the logical body still verifies against the descriptor hash.
+pub fn bin_frame(resp: Response, status: u16, body: &[u8]) -> Response {
+    let (mut parts, _) = resp.into_parts();
+    let ct = match parts.headers.get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()) {
+        Some(v) if v.starts_with("application/json") => 1u8,
+        Some(v) if v.starts_with("text/") => 2,
+        Some(v) if v.starts_with("application/octet-stream") => 3,
+        _ => 0,
+    };
+    let mut out = Vec::with_capacity(BIN_ALIGN + body.len() + BIN_ALIGN);
+    out.extend_from_slice(b"NXB1");
+    out.extend_from_slice(&[1u8, 0u8]);
+    out.extend_from_slice(&status.to_be_bytes());
+    out.extend_from_slice(&(body.len() as u64).to_be_bytes());
+    out.extend_from_slice(&Sha256::digest(body));
+    out.push(ct);
+    out.resize(BIN_ALIGN, 0);
+    out.extend_from_slice(body);
+    out.resize(out.len().div_ceil(BIN_ALIGN) * BIN_ALIGN, 0);
+    parts.headers.remove(header::CONTENT_LENGTH);
+    parts.headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("application/x-nexus-bin"));
+    parts.headers.insert(HeaderName::from_static("x-nexus-bin"), HeaderValue::from_static("NXB1"));
+    Response::from_parts(parts, Body::from(out))
 }

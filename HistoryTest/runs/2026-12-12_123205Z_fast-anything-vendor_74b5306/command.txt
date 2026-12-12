@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+sh -c python3 -I scripts/vendor/fast_anything_sync.py verify && python3 -I scripts/vendor/fast_anything_sync.py test

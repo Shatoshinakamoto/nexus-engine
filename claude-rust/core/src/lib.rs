@@ -76,6 +76,8 @@ pub mod agent_auto;
 pub mod agent_stream;
 pub mod agent_tools;
 pub mod agent_media;
+// NTI-40: fast-anything bridge for the `nexus` CLI (`nexus fast`, task "-" on stdin); remove to drop it.
+pub mod agent_fast;
 pub mod docs_cli;
 pub mod audit_kit;
 pub mod docs_kit;

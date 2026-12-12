@@ -38,6 +38,9 @@ sha2.workspace = true
 hex.workspace = true
 # SECURITY: Ed25519 signatures for shared lesson bundles (LRN-9); workspace pin ring =0.17.14, already in the tree via rustls and nexus-sitelearn (CWE-327: vetted library, no new crate).
 ring.workspace = true
+# LRN-7 model summaries: plain-HTTP client for a LOCAL OpenAI-compatible endpoint (loopback only, checked in code).
+# Same version as nexus-p2p-core (=3.5.2, already in Cargo.lock); no default features here = no TLS stack, no new crate.
+ureq = { version = "=3.5.2", default-features = false }
 # CLI argument parsing (workspace pin).
 clap.workspace = true
 # BLAKE2b-64 token keys for the `.dbrt` export (SL-9): the arena dbrt format keys its vocabulary by

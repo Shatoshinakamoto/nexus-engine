@@ -401,7 +401,7 @@ Feature page: [experience-memory](../features/experience-memory.md). All cloud t
 | LRN-PC-3 | Feedback on real questions | Teach a few real categories, route 50 of the person's own questions, vote with `nexus-catdb feedback`, re-route a held-out 50; archive accuracy before/after |
 | LRN-PC-4 | Proxy loop blocker learns | Start `nexus-proxy` with `NEXUS_PROXY_LESSONS_DB=A:\nexus-tests\lrn\proxy.catdb`, make a tool fail twice (blocked call shows the known fix), then succeed; `nexus-catdb lessons list` shows it verified with 0 samples |
 | LRN-PC-5 | Two-node lesson bundle | Export on the PC, import on a second machine with `--trust`; check `untrusted_publisher` without it, and that the peer fix arrives `learned` at 0.2 |
-| LRN-PC-6 | LRN-7 model summaries (not built) | Side-by-side of extractive vs local-model summaries on 50 lessons, only if the owner wants LRN-7 |
+| LRN-PC-6 | LRN-7 model summaries (required) | Start `nexus-runtime` with a local instruct model; import this repo's HistoryTest into `A:\nexus-tests\lrn\h.catdb` (`lessons import-history`), run `nexus-catdb --db ... lessons summarize --endpoint http://127.0.0.1:<port> --model <name> --limit 50`; archive the report (summarized / rejected / failed) and a side-by-side of 50 extractive vs model summaries with a person's readability verdict |
 
 ## Embodied intelligence databases (EMB, added 2026-12-09)
 

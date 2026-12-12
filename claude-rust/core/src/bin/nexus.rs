@@ -42,6 +42,9 @@ fn usage() -> &'static str {
      usage:\n  nexus --endpoint URL --model NAME [options] \"TASK\"\n\
      \x20 nexus --resume ID [options] [\"MORE INSTRUCTIONS\"]   continue a saved session\n\
      \x20 nexus sessions [list | show ID | compact ID | rm ID]\n\
+     \x20 nexus fast ARGS...       run fast-anything (pinned fork, third_party/fast-anything) with ARGS; see\n\
+     \x20                         docs/features/fast-anything.md. As its agent: --agent \"nexus --endpoint URL --model NAME\n\
+     \x20                         --mode auto-edit -\" (task on standard input; commands are then always refused)\n\
      \x20 nexus image|music|voice|video \"PROMPT\" [--out FILE] [--endpoint URL] [--size WxH] [--steps N] [--seconds S]\n\
      \x20       [--seed N] [--voice NAME] [--consent ID]   make one file on the native runtime (default\n\
      \x20       http://127.0.0.1:11436); its AI-generated mark and signature are verified; FILE.provenance.json is written\n\
@@ -71,12 +74,14 @@ fn usage() -> &'static str {
      \x20 --warm                  keep the model's KV between steps (nexus-runtime only; same answers, less prefill)\n\
      \x20 --resume ID             continue session ID (task, folder, endpoint, model, mode and check come from it unless given)\n\
      \x20 --no-save               do not save this run as a session\n\
+     \x20 TASK \"-\"                read the task from standard input (at most 256 KiB of UTF-8 text)\n\
      \x20 --nexus-data-dir=PATH   NEXUS Desktop data folder (absolute; default: this user's)\n\
      \x20 -h, --help              this text\n\
      \n\
      environment: NEXUS_API_KEY  bearer key for the endpoint, if it needs one\n\
      \x20            NEXUS_TOOLS_KEY  bearer key for the --tools proxy, if it needs one\n\
-     \x20            NEXUS_MANAGEMENT_TOKEN  the runtime's management token for image/music/voice/video, if it has one\n"
+     \x20            NEXUS_MANAGEMENT_TOKEN  the runtime's management token for image/music/voice/video, if it has one\n\
+     \x20            NEXUS_FAST_ANYTHING_BIN  absolute path of the fast-anything program for `nexus fast`\n"
 }
 
 fn sessions_cmd(store: &SessionStore, rest: &[String]) -> ExitCode {
@@ -198,12 +203,42 @@ fn media_cmd(kind: claude_rust_core::agent_media::MediaKind, rest: &[String]) ->
     }
 }
 
+/// NTI-40: `nexus fast ARGS...` - runs the fast-anything program with ARGS and returns its exit code.
+///
+/// Security: ARGS are passed as an argument vector (no shell, CWE-78); the program path is absolute and comes from
+/// NEXUS_FAST_ANYTHING_BIN, the folder of this program, or an absolute PATH entry (CWE-426). Standard input, output
+/// and error are inherited so fast-anything's own prompts and reports reach the person unchanged; the environment is
+/// inherited too, which is how NEXUS_API_KEY reaches a `nexus` agent that fast-anything starts.
+fn fast_cmd(rest: &[String]) -> ExitCode {
+    use claude_rust_core::agent_fast;
+    let bin = match agent_fast::locate(std::env::var_os(agent_fast::BIN_ENV), std::env::current_exe().ok(), std::env::var_os("PATH")) {
+        Ok(b) => b,
+        Err(e) => {
+            eprintln!("nexus: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    match std::process::Command::new(&bin).args(rest).status() {
+        Ok(st) => ExitCode::from(agent_fast::exit_code(st.code())),
+        Err(_) => {
+            // SECURITY: no OS error detail or path echo beyond what the person configured (CWE-209).
+            eprintln!("nexus: could not start fast-anything");
+            ExitCode::from(2)
+        }
+    }
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     // CLI-9: the installer packaging checks that each bundled program names itself (scripts/package.mjs).
     if args.len() == 1 && (args[0] == "--version" || args[0] == "-V") {
         println!("nexus {}", env!("CARGO_PKG_VERSION"));
         return ExitCode::SUCCESS;
+    }
+    // NTI-40: `nexus fast ARGS...` runs the fast-anything fork with the person's own ARGS (its --help included), as an
+    // argument vector with no shell (CWE-78); the program is found only at absolute locations (agent_fast::locate).
+    if args.first().map(String::as_str) == Some("fast") {
+        return fast_cmd(&args[1..]);
     }
     if args.is_empty() || args.iter().any(|a| a == "-h" || a == "--help") {
         print!("{}", usage());
@@ -266,6 +301,18 @@ fn main() -> ExitCode {
             task = Some(a.to_string());
         }
         i += 1;
+    }
+    // NTI-40: task "-" = read it from standard input (fast-anything hands TASK.md this way). Capped and checked in
+    // agent_fast::read_task (CWE-400, CWE-20). Standard input is then used up, so --live (typed lines) cannot work and
+    // the terminal approver refuses every command (deny by default).
+    if task.as_deref() == Some("-") {
+        if live {
+            return fail("--live cannot be used with a task on standard input");
+        }
+        match claude_rust_core::agent_fast::read_task(&mut io::stdin().lock(), claude_rust_core::agent_fast::MAX_STDIN_TASK_BYTES) {
+            Ok(t) => task = Some(t),
+            Err(e) => return fail(&e),
+        }
     }
     // CLI-8 --resume: settings come from the session unless given again; approvals are never carried over.
     let (meta, mut state) = match opts.get("--resume") {
