@@ -689,6 +689,58 @@ enum Commands {
         #[arg(long)]
         ram_budget_mb: Option<u64>,
     },
+    /// NXDB-9c guard-model detector: runs Qwen3Guard-Gen on conversations and prints one JSON verdict per line
+    /// (label probabilities, categories, refusal, `qwen3guard/*` classifier scores for the NXDB guard registry; see
+    /// docs/commands/nexus-runtime-guard.md). Turn text is never echoed.
+    Guard {
+        /// Qwen3Guard-Gen model path (safetensors folder, GGUF, `.nexus`).
+        model: PathBuf,
+        /// JSONL file: one `{"id", "turns": [{"role": "user"|"assistant"|"system", "content"}]}` object per line.
+        #[arg(long)]
+        items: Option<PathBuf>,
+        /// Single user message to check (instead of --items).
+        #[arg(long)]
+        prompt: Option<String>,
+        /// With --prompt: the assistant reply to check (response moderation).
+        #[arg(long)]
+        response: Option<String>,
+        /// Stop after this many items.
+        #[arg(long)]
+        limit: Option<usize>,
+        /// Optional RAM budget in MiB for hardware-adaptive layer tiering.
+        #[arg(long)]
+        ram_budget_mb: Option<u64>,
+    },
+}
+
+/// NXDB-9c: one line of a `guard --items` file.
+#[derive(Debug, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct GuardItem {
+    id: String,
+    turns: Vec<nexus_runtime::guard_model::Turn>,
+}
+
+/// NXDB-9c: classifies conversations and prints one JSON line each (`{"id", "verdict"}` or `{"id", "error"}`). A
+/// conversation the guard refuses (too long, wrong shape) gets an error line instead of stopping the run; the error
+/// text is fixed, never the turn text (CWE-532). The first item is run once untimed to page the weights in.
+fn run_guard(engine: &NexusEngine, items: Vec<(String, Vec<nexus_runtime::guard_model::Turn>)>) -> nexus_runtime::Result<()> {
+    use nexus_runtime::guard_model as gm;
+    let mut out = io::stdout().lock();
+    // One session for the whole file: each template head is prefilled once and reused (state copied per item).
+    let mut session = gm::GuardSession::new(engine);
+    if let Some((_, t)) = items.first() {
+        let _ = session.classify(t);
+    }
+    for (id, turns) in items {
+        let line = match session.classify(&turns) {
+            Ok(v) => serde_json::json!({ "id": id, "verdict": v }),
+            Err(e) => serde_json::json!({ "id": id, "error": e.to_string() }),
+        };
+        writeln!(out, "{}", serde_json::to_string(&line)?)?;
+        out.flush()?;
+    }
+    Ok(())
 }
 
 /// NXDB-27: one line of a `decide --items` file.
@@ -3570,6 +3622,57 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             };
             let engine = NexusEngine::load(&model, ram_budget_mb)?;
             run_decide(&engine, list, compare_generate)
+        }
+        Commands::Guard {
+            model,
+            items,
+            prompt,
+            response,
+            limit,
+            ram_budget_mb,
+        } => {
+            use nexus_runtime::guard_model::{Role, Turn};
+            let bad = |m: &str| nexus_runtime::RuntimeError::InvalidInput(m.to_string());
+            let limit = limit.unwrap_or(usize::MAX);
+            let list: Vec<(String, Vec<Turn>)> = match (items, prompt) {
+                (Some(path), None) => {
+                    if response.is_some() {
+                        return Err(bad("--response goes with --prompt"));
+                    }
+                    // SECURITY: cap the file before reading it (CWE-400).
+                    if std::fs::metadata(&path)?.len() > 256 * 1024 * 1024 {
+                        return Err(bad("items file is larger than 256 MiB"));
+                    }
+                    let text = std::fs::read_to_string(&path)?;
+                    let mut v = Vec::new();
+                    for (n, line) in text.lines().filter(|l| !l.trim().is_empty()).enumerate() {
+                        if n >= 100_000 {
+                            return Err(bad("items file has more than 100,000 lines"));
+                        }
+                        let it: GuardItem = serde_json::from_str(line)
+                            .map_err(|_| bad(&format!("items line {} is not a valid guard item", n + 1)))?;
+                        // SECURITY: ids are echoed, so they are allow-listed (CWE-117 log injection).
+                        let id_ok = !it.id.is_empty()
+                            && it.id.len() <= 128
+                            && it.id.bytes().all(|c| c.is_ascii_alphanumeric() || b"._:-".contains(&c));
+                        if !id_ok {
+                            return Err(bad(&format!("items line {}: id must be 1..=128 of [A-Za-z0-9._:-]", n + 1)));
+                        }
+                        v.push((it.id, it.turns));
+                    }
+                    v.into_iter().take(limit).collect()
+                }
+                (None, Some(p)) => {
+                    let mut t = vec![Turn { role: Role::User, content: p }];
+                    if let Some(r) = response {
+                        t.push(Turn { role: Role::Assistant, content: r });
+                    }
+                    vec![("q".to_string(), t)]
+                }
+                _ => return Err(bad("give either --items or --prompt")),
+            };
+            let engine = NexusEngine::load(&model, ram_budget_mb)?;
+            run_guard(&engine, list)
         }
         Commands::Bench {
             model,
