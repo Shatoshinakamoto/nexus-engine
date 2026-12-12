@@ -284,4 +284,6 @@ None new. `serde_json` and `serde` (already runtime dependencies, validation onl
   NEXUS 100 % on all three, tables kept 4 x 3; MarkItDown 0.1.10 also 100 %, but it copied the page.html hidden
   marker into its Markdown 4 times (the `display:none` instruction, the `hidden` paragraph, the `aria-hidden` span
   and the `<template>` text); NEXUS 0 times.
-- HistoryTest runs are listed in [`CHANGELOG.md`](../CHANGELOG.md) under the 2026-12-12 NTI-1 entry.
+- HistoryTest runs: `2026-12-12_194547Z_docconv-html_90c4c5a` (unit + integration, 77/77),
+  `2026-12-12_195206Z_docconv-html_90c4c5a` (regression of the NTI-45/NTI-71/runtime suites, 74 passed, 3 ignored) and
+  `2026-12-12_195523Z_docconv-html_90c4c5a` (recall gate PASS, hidden-text leaks NEXUS 0 vs MarkItDown 4).

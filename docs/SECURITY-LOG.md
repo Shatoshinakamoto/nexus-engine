@@ -19,7 +19,10 @@
   its output is inert Markdown (CWE-79).
 - **Dependencies:** none added; Cargo.lock unchanged. MarkItDown 0.1.10 (MIT) used only for the comparison, in a
   throwaway venv; nothing from it ships.
-- **Verification:** see the NTI-1 CHANGELOG entry for the HistoryTest runs (unit, integration, hostile shapes, recall).
+- **Verification:** 77/77 unit + integration incl. 18 hostile ~3 MiB shapes refused or bounded (slowest 1.22 s, debug)
+  (HistoryTest/runs/2026-12-12_194547Z_docconv-html_90c4c5a); regression 74 passed, 3 ignored (_195206Z_docconv-html_90c4c5a);
+  recall gate PASS with 0 hidden-text leaks vs MarkItDown's 4 (_195523Z_docconv-html_90c4c5a); gitleaks: no leaks in the
+  changed files or the run folders; hidden-character scan of changed files: 0.
 
 ## 2026-12-12 — LM Studio SDK WebSocket subset (NTI-79), opt-in
 - **Type:** hardening (new opt-in surface with its controls); accepted risk for gate tooling (below)

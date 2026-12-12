@@ -17,6 +17,11 @@
 - Docs: [features/document-conversion.md](features/document-conversion.md) section 9,
   [commands/nexus-docconv.md](commands/nexus-docconv.md), [features/site-learning.md](features/site-learning.md),
   plan row NTI-1 (done).
+### Test evidence
+- `HistoryTest/runs/2026-12-12_194547Z_docconv-html_90c4c5a`: unit + new integration + sitelearn, 77/77.
+- `HistoryTest/runs/2026-12-12_195206Z_docconv-html_90c4c5a`: regression (NTI-45 7/7, NTI-71 2/2, runtime_integration 65 + 3 ignored).
+- `HistoryTest/runs/2026-12-12_195523Z_docconv-html_90c4c5a`: recall gate PASS (NEXUS 1.0000 on 3 fixtures, 0 hidden leaks; MarkItDown
+  0.1.10 1.0000, 4 hidden leaks).
 
 ## 2026-12-12 - LM Studio SDK WebSocket protocol subset on the native runtime (NTI-79)
 ### Added

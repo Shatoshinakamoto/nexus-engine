@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c rc=0; nice cargo test -j 2 -p nexus-runtime --lib -- html_markdown doc_convert documents:: || rc=1; nice cargo test -j 2 -p nexus-runtime --test nti1_html_json -- --nocapture || rc=1; nice cargo test -j 2 -p nexus-sitelearn || rc=1; exit $rc
