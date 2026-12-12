@@ -379,6 +379,7 @@ pub fn audio_spec_from_mmproj(mm: &GgufFile, text_hidden: usize) -> Result<Audio
     let u = |k: &str| mm.get_meta(&format!("clip.audio.{k}")).and_then(|v| v.as_usize());
     let need = |k: &str| u(k).ok_or_else(|| Error::Format(format!("projector file is missing clip.audio.{k}")));
     let projector = mm.get_meta("clip.projector_type").and_then(|v| v.as_str()).unwrap_or("").to_string();
+    let projector_is_qwen2a = projector == "qwen2a";
     // The learned positions give the encoder window (Whisper: 1500 frames after the stride-2 convolution).
     let max_positions = mm
         .tensors
@@ -398,7 +399,8 @@ pub fn audio_spec_from_mmproj(mm: &GgufFile, text_hidden: usize) -> Result<Audio
             .and_then(|v| v.as_f32())
             .unwrap_or(1e-5),
         max_positions,
-        stack_factor: need("projector.stack_factor")?,
+        // Qwen2-Audio (PRC-21) has no stacking key: its fixed stride-2 average pool plays that role.
+        stack_factor: if projector_is_qwen2a { 2 } else { need("projector.stack_factor")? },
         projection_dim: need("projection_dim")?,
     };
     spec.validate(text_hidden)?;
@@ -423,9 +425,10 @@ pub fn audio_spec_from_mmproj(mm: &GgufFile, text_hidden: usize) -> Result<Audio
     Ok(spec)
 }
 
-/// Every tensor of a Voxtral audio mmproj with its row-major shapes (NRT-8): the Whisper encoder (two 1-D
-/// convolutions of width 3 with biases, learned positions, pre-LN blocks whose key projection has no bias, final
-/// LayerNorm) and the bias-free two-layer projector over `stack_factor` concatenated frames.
+/// Every tensor of a Voxtral or Qwen2-Audio mmproj with its row-major shapes (NRT-8, PRC-21): the Whisper encoder
+/// (two 1-D convolutions of width 3 with biases, learned positions, pre-LN blocks whose key projection has no bias,
+/// final LayerNorm), then Voxtral's bias-free two-layer projector over `stack_factor` concatenated frames, or
+/// Qwen2-Audio's single linear layer with bias (`mm.a.fc`).
 pub fn expected_audio_tensors(spec: &AudioSpec) -> Vec<(String, Vec<Vec<usize>>)> {
     let (h, f, m) = (spec.hidden, spec.ff, spec.n_mels);
     let stacked = h * spec.stack_factor;
@@ -437,9 +440,14 @@ pub fn expected_audio_tensors(spec: &AudioSpec) -> Vec<(String, Vec<Vec<usize>>)
         ("a.position_embd.weight".to_string(), vec![vec![spec.max_positions, h]]),
         ("a.post_ln.weight".to_string(), vec![vec![h]]),
         ("a.post_ln.bias".to_string(), vec![vec![h]]),
-        ("mm.a.mlp.1.weight".to_string(), vec![vec![spec.projection_dim, stacked]]),
-        ("mm.a.mlp.2.weight".to_string(), vec![vec![spec.projection_dim, spec.projection_dim]]),
     ];
+    if spec.projector == "qwen2a" {
+        v.push(("mm.a.fc.weight".to_string(), vec![vec![spec.projection_dim, h]]));
+        v.push(("mm.a.fc.bias".to_string(), vec![vec![spec.projection_dim]]));
+    } else {
+        v.push(("mm.a.mlp.1.weight".to_string(), vec![vec![spec.projection_dim, stacked]]));
+        v.push(("mm.a.mlp.2.weight".to_string(), vec![vec![spec.projection_dim, spec.projection_dim]]));
+    }
     for i in 0..spec.layers {
         for t in ["attn_q", "attn_v", "attn_out"] {
             v.push((format!("a.blk.{i}.{t}.weight"), vec![vec![h, h]]));

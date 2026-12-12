@@ -24,6 +24,13 @@
 // Reference semantics: Hugging Face `WhisperFeatureExtractor`,
 //          `VoxtralEncoder` / `VoxtralMultiModalProjector` and llama.cpp clip
 //          `PROJECTOR_TYPE_VOXTRAL`, read as specifications only.
+// Qwen2-Audio (PRC-21, projector `qwen2a`): the same encoder with Hugging
+//          Face `Qwen2AudioEncoder` semantics: keys past the clip's real frames
+//          are masked in every block (as `Qwen2AudioModel` does), a stride-2
+//          average pool runs before the final LayerNorm, one linear layer with
+//          bias projects to the text width, and only the soft tokens of real
+//          frames are kept (`_get_feat_extract_output_lengths`). Hugging Face
+//          truncates a clip to 30 s; this runtime encodes up to four windows.
 // =============================================================================
 
 use crate::error::{Result, RuntimeError};
@@ -75,8 +82,14 @@ pub struct VoxtralAudio {
     blocks: Vec<Block>,
     post_w: Tensor,
     post_b: Tensor,
-    mlp1_w: Tensor,
-    mlp2_w: Tensor,
+    proj: Projector,
+}
+
+/// The projector after the encoder: Voxtral's frame stacking + two bias-free linears, or Qwen2-Audio's average pool +
+/// one linear with bias (PRC-21).
+enum Projector {
+    Voxtral { mlp1_w: Tensor, mlp2_w: Tensor },
+    Qwen2a { fc_w: Tensor, fc_b: Tensor },
 }
 
 fn ce(e: candle_core::Error) -> RuntimeError {
@@ -219,14 +232,24 @@ impl VoxtralAudio {
             blocks,
             post_w: one("a.post_ln.weight", &[h])?,
             post_b: one("a.post_ln.bias", &[h])?,
-            mlp1_w: one("mm.a.mlp.1.weight", &[spec.projection_dim, h * spec.stack_factor])?,
-            mlp2_w: one("mm.a.mlp.2.weight", &[spec.projection_dim, spec.projection_dim])?,
+            proj: if spec.projector == "qwen2a" {
+                Projector::Qwen2a {
+                    fc_w: one("mm.a.fc.weight", &[spec.projection_dim, h])?,
+                    fc_b: one("mm.a.fc.bias", &[spec.projection_dim])?,
+                }
+            } else {
+                Projector::Voxtral {
+                    mlp1_w: one("mm.a.mlp.1.weight", &[spec.projection_dim, h * spec.stack_factor])?,
+                    mlp2_w: one("mm.a.mlp.2.weight", &[spec.projection_dim, spec.projection_dim])?,
+                }
+            },
             spec: spec.clone(),
             device,
         })
     }
 
-    /// Soft tokens a clip of `n_samples` (16 kHz) becomes: 375 per started 30 s window for Voxtral.
+    /// Soft tokens a clip of `n_samples` (16 kHz) becomes: 375 per started 30 s window for Voxtral; for Qwen2-Audio
+    /// 750 per full window and, for the last window, only the tokens of its real frames (PRC-21).
     ///
     /// # Errors
     /// Empty or too long clips (CWE-400).
@@ -236,7 +259,16 @@ impl VoxtralAudio {
                 "audio clips must be between 0 and {MAX_AUDIO_SECONDS} seconds"
             )));
         }
-        Ok(n_samples.div_ceil(WINDOW_SAMPLES) * self.spec.tokens_per_window())
+        let windows = n_samples.div_ceil(WINDOW_SAMPLES);
+        if !self.masks_padding() {
+            return Ok(windows * self.spec.tokens_per_window());
+        }
+        Ok((0..windows).map(|w| qwen2a_tokens(window_valid_frames(n_samples, w))).sum())
+    }
+
+    /// Whether padding frames are masked and their tokens dropped (Qwen2-Audio, PRC-21).
+    fn masks_padding(&self) -> bool {
+        matches!(self.proj, Projector::Qwen2a { .. })
     }
 
     /// The log-mel features of `samples` as this encoder computes them (`n_mels x frames`), for tests.
@@ -272,20 +304,27 @@ impl VoxtralAudio {
         let mel = Tensor::from_vec(mel, (sp.n_mels, frames), dev).map_err(ce)?;
         let mut out = Vec::with_capacity(self.token_count(samples.len())?);
         for w in 0..frames / WINDOW_FRAMES {
+            // Qwen2-Audio: real mel frames of this window (the rest is padding, masked out, PRC-21).
+            let valid = self.masks_padding().then(|| window_valid_frames(samples.len(), w));
             let x = mel.narrow(1, w * WINDOW_FRAMES, WINDOW_FRAMES).and_then(|t| t.unsqueeze(0)).map_err(ce)?;
             let x = x.contiguous().map_err(ce)?;
             match cache {
                 Some(c) => {
                     let vals = x.flatten_all().and_then(|t| t.to_vec1::<f32>()).map_err(ce)?;
-                    let key = crate::reuse_cache::key("voxtral-window/v1", &[bytemuck::cast_slice(&vals)]);
+                    // The real-frame count changes the output (masking), so it is part of the key (CWE-345).
+                    let valid_bytes = (valid.unwrap_or(0) as u64).to_le_bytes();
+                    let key = crate::reuse_cache::key(
+                        if valid.is_some() { "qwen2a-window/v1" } else { "voxtral-window/v1" },
+                        &[bytemuck::cast_slice(&vals), &valid_bytes],
+                    );
                     let toks = c.get_or_compute(
                         key,
                         |v| v.iter().map(|r| r.len() * 4 + 24).sum::<usize>() + 24,
-                        || self.encode_window(&x).map(std::sync::Arc::new),
+                        || self.encode_window(&x, valid).map(std::sync::Arc::new),
                     )?;
                     out.extend(toks.iter().cloned());
                 }
-                None => out.extend(self.encode_window(&x)?),
+                None => out.extend(self.encode_window(&x, valid)?),
             }
         }
         // SECURITY: refuse non-finite output instead of feeding NaN/inf into the text model (CWE-754).
@@ -295,8 +334,10 @@ impl VoxtralAudio {
         Ok(out)
     }
 
-    /// One 30 s window `[1, n_mels, 3000]` to `tokens_per_window` soft tokens.
-    fn encode_window(&self, mel: &Tensor) -> Result<Vec<Vec<f32>>> {
+    /// One 30 s window `[1, n_mels, 3000]` to `tokens_per_window` soft tokens (Voxtral), or for Qwen2-Audio with
+    /// `valid` real mel frames: keys past the real encoder frames masked in every block and only the soft tokens of
+    /// real frames returned.
+    fn encode_window(&self, mel: &Tensor, valid: Option<usize>) -> Result<Vec<Vec<f32>>> {
         let sp = &self.spec;
         let h = sp.hidden;
         // Two width-3 convolutions (padding 1; the second with stride 2), each followed by exact GELU.
@@ -323,6 +364,16 @@ impl VoxtralAudio {
         let hd = h / heads;
         let scale = 1.0 / (hd as f64).sqrt();
         let eps = sp.eps;
+        // Qwen2-Audio key mask (Hugging Face `Qwen2AudioModel`): encoder frames at or past
+        // `(valid - 1) / 2 + 1` are padding; their keys get -inf in every block.
+        let feat_len = valid.map(|v| (v.max(1) - 1) / 2 + 1);
+        let key_mask = match feat_len {
+            Some(fl) if fl < n => {
+                let row: Vec<f32> = (0..n).map(|j| if j < fl { 0.0 } else { f32::NEG_INFINITY }).collect();
+                Some(Tensor::from_vec(row, (1, n), &self.device).map_err(ce)?)
+            }
+            _ => None,
+        };
         for b in &self.blocks {
             let y = candle_nn::ops::layer_norm(&x, &b.ln1_w, &b.ln1_b, eps).map_err(ce)?;
             let q = y.matmul(&b.q_w.t().map_err(ce)?).and_then(|t| t.broadcast_add(&b.q_b)).map_err(ce)?;
@@ -339,6 +390,10 @@ impl VoxtralAudio {
                     .matmul(&kh.t().map_err(ce)?.contiguous().map_err(ce)?)
                     .and_then(|t| t.affine(scale, 0.0))
                     .map_err(ce)?;
+                let scores = match &key_mask {
+                    Some(m) => scores.broadcast_add(m).map_err(ce)?,
+                    None => scores,
+                };
                 let probs = candle_nn::ops::softmax_last_dim(&scores).map_err(ce)?;
                 outs.push(probs.matmul(&vh).map_err(ce)?);
             }
@@ -355,17 +410,47 @@ impl VoxtralAudio {
                 .map_err(ce)?;
             x = x.add(&d).map_err(ce)?;
         }
-        // Final LayerNorm, then `stack_factor` consecutive frames concatenated (frame-major, channels innermost),
-        // Linear, exact GELU, Linear (both bias-free).
         let tokens = sp.tokens_per_window();
-        let x = candle_nn::ops::layer_norm(&x, &self.post_w, &self.post_b, eps)
-            .and_then(|t| t.reshape((tokens, h * sp.stack_factor)))
-            .and_then(|t| t.matmul(&self.mlp1_w.t()?))
-            .and_then(|t| t.gelu_erf())
-            .and_then(|t| t.matmul(&self.mlp2_w.t()?))
-            .map_err(ce)?;
-        x.to_vec2().map_err(ce)
+        match &self.proj {
+            // Final LayerNorm, then `stack_factor` consecutive frames concatenated (frame-major, channels innermost),
+            // Linear, exact GELU, Linear (both bias-free).
+            Projector::Voxtral { mlp1_w, mlp2_w } => {
+                let x = candle_nn::ops::layer_norm(&x, &self.post_w, &self.post_b, eps)
+                    .and_then(|t| t.reshape((tokens, h * sp.stack_factor)))
+                    .and_then(|t| t.matmul(&mlp1_w.t()?))
+                    .and_then(|t| t.gelu_erf())
+                    .and_then(|t| t.matmul(&mlp2_w.t()?))
+                    .map_err(ce)?;
+                x.to_vec2().map_err(ce)
+            }
+            // Qwen2-Audio: average of each frame pair (`AvgPool1d(2, 2)`), final LayerNorm, Linear with bias; keep
+            // the tokens of real frames only (`(feat_len - 2) / 2 + 1`).
+            Projector::Qwen2a { fc_w, fc_b } => {
+                let keep = feat_len.map_or(tokens, |fl| fl.saturating_sub(2) / 2 + 1).min(tokens);
+                let x = x
+                    .reshape((tokens, sp.stack_factor, h))
+                    .and_then(|t| t.mean(1))
+                    .and_then(|t| candle_nn::ops::layer_norm(&t, &self.post_w, &self.post_b, eps))
+                    .and_then(|t| t.narrow(0, 0, keep))
+                    .and_then(|t| t.matmul(&fc_w.t()?))
+                    .and_then(|t| t.broadcast_add(fc_b))
+                    .map_err(ce)?;
+                x.to_vec2().map_err(ce)
+            }
+        }
     }
+}
+
+/// Real mel frames in window `w` of a clip of `n_samples`: Hugging Face's feature mask keeps one frame per started
+/// 160-sample hop (`ceil(n / 160)` frames overall), at most one window's 3000 (PRC-21).
+fn window_valid_frames(n_samples: usize, w: usize) -> usize {
+    n_samples.div_ceil(HOP).saturating_sub(w * WINDOW_FRAMES).clamp(1, WINDOW_FRAMES)
+}
+
+/// Qwen2-Audio soft tokens for `valid` real mel frames (Hugging Face `_get_feat_extract_output_lengths`).
+fn qwen2a_tokens(valid: usize) -> usize {
+    let feat = (valid.max(1) - 1) / 2 + 1;
+    feat.saturating_sub(2) / 2 + 1
 }
 
 #[cfg(test)]
@@ -391,6 +476,19 @@ mod tests {
         let hi = mel.iter().copied().fold(f32::NEG_INFINITY, f32::max);
         let lo = mel.iter().copied().fold(f32::INFINITY, f32::min);
         assert!(hi - lo <= 2.0 + 1e-5);
+    }
+
+    /// Qwen2-Audio token counts follow Hugging Face's length rule (PRC-21): 11 s -> 1100 frames -> 550 -> 275 tokens;
+    /// a full window gives 750; the last window of a 40 s clip counts only its 10 s.
+    #[test]
+    fn qwen2a_token_counts_match_hugging_face_rule() {
+        assert_eq!(qwen2a_tokens(window_valid_frames(176_000, 0)), 275);
+        assert_eq!(qwen2a_tokens(window_valid_frames(WINDOW_SAMPLES, 0)), 750);
+        assert_eq!(window_valid_frames(40 * SAMPLE_RATE, 0), 3000);
+        assert_eq!(window_valid_frames(40 * SAMPLE_RATE, 1), 1000);
+        assert_eq!(qwen2a_tokens(1000), 250);
+        // An odd frame count rounds like the reference: 1101 frames -> 551 -> 275.
+        assert_eq!(qwen2a_tokens(1101), 275);
     }
 
     /// Hostile input is refused before any work (CWE-20, CWE-400).
