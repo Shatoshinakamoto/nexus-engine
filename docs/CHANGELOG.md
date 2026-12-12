@@ -1,3 +1,16 @@
+## 2026-12-12 - Exact GGUF fit and clickable "Add to NEXUS" links in NEXUS Desktop (NTI-96, NTI-97)
+### Added
+- `hub.fit` bridge method and Discover "Check exact fit" with a context picker (`claude-rust/core/src/gguf_head.rs`,
+  `hub_bridge.rs`, `ModelDiscover.tsx`): reads only the GGUF header (each shard of a split set) and computes the
+  `nexus-fit` verdict with the KV cache at the chosen context. Gate: 16/16 shelf files equal `nexus-runtime`
+  `fit_facts` (`claude-rust/parity/gguf-header-facts.json`, `core/tests/nti97_header_fit.rs`).
+- OS `nexus://` scheme registration (`tauri-plugin-deep-link` 2.6.3, `src-tauri/src/deep_link.rs`,
+  `mcp_link::os_link_event`, `claude-ui/src/lib/deepLink.ts`): a clicked `nexus://add_mcp?...` link opens Settings ›
+  Local connectors with the "Add from link" card filled; saving still needs Save plus the native dialog.
+- Plan row NTI-98: runtime fit should sum every shard of a split GGUF set.
+### Changed
+- `tauri-plugin-single-instance` now built with its `deep-link` feature.
+
 ## 2026-12-12 - LM Studio-style model management in NEXUS Desktop (NTI-31..37, NTI-66)
 ### Added
 - Models › Discover (`claude-rust/core/src/hub.rs`, `hub_bridge.rs`, `claude-ui/src/components/ModelDiscover.tsx`):

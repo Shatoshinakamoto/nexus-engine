@@ -173,6 +173,29 @@ fn slug(name: &str) -> String {
     }
 }
 
+/// NTI-96: the window event for a link the operating system opened NEXUS Desktop with, or None when the link is
+/// not an `nexus://add_mcp` link (other links, or the `lmstudio://` scheme, which NEXUS does not register, are
+/// dropped). The event carries only the link text; the window shows it in the review card, which reads it with
+/// [`read_link`] (never saves), and Save still asks natively.
+///
+/// # Security
+/// Scheme and host allow-listed, size capped before parsing (CWE-20, CWE-400); a link with credentials, a port or a
+/// fragment is dropped (CWE-601-like confusion avoided).
+pub fn os_link_event(link: &str) -> Option<Value> {
+    if link.len() > MAX_LINK_BYTES {
+        return None;
+    }
+    let u = url::Url::parse(link.trim()).ok()?;
+    let ok = u.scheme() == "nexus"
+        && u.host_str() == Some("add_mcp")
+        && (u.path().is_empty() || u.path() == "/")
+        && u.username().is_empty()
+        && u.password().is_none()
+        && u.port().is_none()
+        && u.fragment().is_none();
+    ok.then(|| serde_json::json!({ "type": "link", "kind": "addMcp", "link": link.trim() }))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -249,5 +272,27 @@ mod tests {
         let name = "a\u{202e}b";
         let d = read_link(&link("nexus", name, &json!({"command": "npx", "args": ["x"]}))).unwrap();
         assert_eq!(d["draft"]["name"], "ab", "direction-changing characters removed");
+    }
+
+    #[test]
+    fn os_link_event_accepts_only_nexus_add_mcp_links() {
+        let ok = os_link_event("nexus://add_mcp?name=Files&config=e30").expect("accepted");
+        assert_eq!(ok["type"], "link");
+        assert_eq!(ok["kind"], "addMcp");
+        for bad in [
+            "lmstudio://add_mcp?name=x&config=e30",
+            "nexus://other?name=x",
+            "nexus://add_mcp/extra?name=x",
+            "nexus://user:pw@add_mcp?name=x",
+            "nexus://add_mcp:8080?name=x",
+            "nexus://add_mcp?name=x#frag",
+            "https://add_mcp?name=x",
+            "--data-dir=/tmp/x",
+            "",
+        ] {
+            assert!(os_link_event(bad).is_none(), "{bad}");
+        }
+        let long = format!("nexus://add_mcp?name=x&config={}", "A".repeat(MAX_LINK_BYTES));
+        assert!(os_link_event(&long).is_none());
     }
 }

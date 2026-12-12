@@ -641,6 +641,7 @@ impl Bridge {
             "hub.downloads" => Ok(self.hub_downloads()),
             "hub.control" => self.hub_control(&p).await,
             "hub.shelf" => Ok(self.hub_shelf()),
+            "hub.fit" => self.hub_fit(&p).await,
             "modelPrefs.get" => self.model_prefs_get().await,
             "modelPrefs.set" => self.model_prefs_set(&p).await,
             "models.load" => self.models_load(&p).await,

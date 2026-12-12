@@ -13,7 +13,7 @@
  * Dependencies: components/ui, bridge types.
  */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Badge, Button, Callout, Card, Input } from "./ui";
 import { useBridge } from "../lib/bridge-context";
 import type { LinkDraft } from "../bridge/hub-types";
@@ -22,9 +22,9 @@ type Read =
   | { kind: "local"; draft: LinkDraft; warnings: string[] }
   | { kind: "remote"; name: string; url: string; host: string; warnings: string[] };
 
-export function AddFromLink({ onDraft, onClose }: { onDraft: (d: LinkDraft) => void; onClose: () => void }) {
+export function AddFromLink({ onDraft, onClose, initialLink }: { onDraft: (d: LinkDraft) => void; onClose: () => void; initialLink?: string }) {
   const bridge = useBridge();
-  const [link, setLink] = useState("");
+  const [link, setLink] = useState(initialLink ?? "");
   const [read, setRead] = useState<Read | null>(null);
   const [error, setError] = useState<string | null>(null);
   const go = async () => {
@@ -34,6 +34,12 @@ export function AddFromLink({ onDraft, onClose }: { onDraft: (d: LinkDraft) => v
     if (!r.ok) return setError(r.error);
     setRead(r);
   };
+  // NTI-96: a link opened from the browser is read straight away (reading never saves; the person still reviews
+  // the command, presses "Use this", then Save, then confirms the native dialog).
+  useEffect(() => {
+    if (initialLink) void go();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   return (
     <Card title="Add from an Add to NEXUS link" subtitle="Paste a nexus://add_mcp or lmstudio://add_mcp link. Nothing is added until you review it and confirm." actions={<Button size="sm" variant="ghost" onClick={onClose}>Close</Button>}>
       <div className="stack small" data-testid="add-from-link">
