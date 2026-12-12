@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a005ee46ab9b2b04eee48f03c1006e73111c62cdaf42643d1059eeafd5b6e25a",
+   "size": 1810
+  },
+  "command.txt": {
+   "sha256": "27c38f045cac5293fd7042ec96649d5dbf5a5f4b36fa3c9dcf36b669ca65a3cb",
+   "size": 182
+  },
+  "environment.md": {
+   "sha256": "c55d51b20ead8b5e1289ecece7ea35952ba3197acfb914cf186e840b807aeeb5",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "a2a39cb6181f468164c193b0a65c9130b3544a5025682ea65bce37db76345d9e",
+   "size": 900
+  },
+  "results/summary.txt": {
+   "sha256": "1e5ae552087b004c7d91d8778118c0cb8397980f34fd0a10526b00cb7ee96f30",
+   "size": 244
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9f328eaee06207bad8e65a7835ffb9403b84f78922a215cac06a0e0e5ef976c3",
+  "run_id": "2026-12-12_142801Z_nexus-pack_8dc80f2"
+ },
+ "run": {
+  "area": "docs",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "8dc80f2c027c3864ee54eb117cf68b17d81c6ce6",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T14:28:16Z",
+  "dirty": false,
+  "duration_s": 0.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_142816Z_docs_8dc80f2",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Plan native tools and integrations for NEXUS (asked by the roadmap lead)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Master roadmap check after linking the NTI pages; vendored code and fixtures optional",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

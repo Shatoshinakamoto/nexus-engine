@@ -60,6 +60,23 @@
 - On Windows the site-learning data folder (ledger, `.catdb` files, exports) is made owner-only when the learner
   opens it, and a `.dbrt` exported elsewhere is made owner-only after it is written (they inherited `Authenticated
   Users: Modify` on the owner's A: drive). New PC check SL-PC-2b.
+## 2026-12-12 - NTI-5: `nexus pack` (repository packed into one model-ready file); roadmap check skips vendored code and fixtures
+### Added
+- `nexus pack [FOLDER]` (`claude-rust/core/src/pack.rs`, `pack_cmd` in `claude-rust/core/src/bin/nexus.rs`): one Markdown or XML file of a
+  project folder with a file list, estimated tokens, a "left out" list with reasons, then every file's text. Reads `.gitignore` files and
+  `repomix.config.json`; `--include`/`--exclude` globs (the person's excludes win over `.gitignore` `!` rules); `--signatures`;
+  `--max-tokens` drops lock/fixture/vendored/HistoryTest files first, then docs and tests, biggest first; `-o` writes a new file only.
+  Same tree, same bytes. Feature page `docs/features/nexus-pack.md`; command section in `docs/commands/nexus.md`.
+- `scripts/research/nti5_pack_compare.py`: NEXUS vs Repomix on planted fake secrets and a real tree (leaks, reproducibility, time, size,
+  token-estimate error). Result: NEXUS 0 of 11 secrets leaked, Repomix 1.19.0 8 of 11; chars/4 is 6-16% low against o200k. Runs
+  `HistoryTest/runs/2026-12-12_142429Z_claude-rust_8dc80f2` (382/382), `..._142515Z_nexus-pack_8dc80f2`, `..._142801Z_nexus-pack_8dc80f2`,
+  `..._142816Z_docs_8dc80f2`.
+- Plan rows `NTI-73` (exact per-model token counts) and `NTI-74` (code-graph signatures + Develop tab button). `NTI-5` marked done.
+### Changed
+- `scripts/master-roadmap-check.py`: files under `third_party/<project>/` (vendored upstream copies) and any `tests/fixtures/` folder need no
+  roadmap link (they may still be linked); `third_party/README.md` stays required. New tests in `scripts/test_master_roadmap_check.py`.
+- `docs/roadmap/MASTER-UNIFIED-ROADMAP.md` now links the NTI item pages 00 and 02-07, the document conversion, fast-anything, nexus pack,
+  chat template fidelity and native rerank feature pages, and the `nexus-docconv` and fast-anything sync command pages.
 
 ## 2026-12-12 - nexus-proxy start-up panic fixed (duplicate layer routes) + router-build test
 ### Fixed
