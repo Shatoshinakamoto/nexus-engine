@@ -413,6 +413,23 @@
                     "null"
                   ],
                   "minimum": 0
+                },
+                "width_cost_us": {
+                  "type": "array",
+                  "maxItems": 17,
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 600000000
+                  }
+                },
+                "batch_width": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 1,
+                  "maximum": 64
                 }
               }
             }

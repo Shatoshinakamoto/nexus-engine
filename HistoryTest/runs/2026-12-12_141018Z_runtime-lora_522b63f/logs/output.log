@@ -1,0 +1,14 @@
+    Finished `release` profile [optimized] target(s) in 0.39s
+     Running tests/lora_moe_gemma.rs (target/release/deps/lora_moe_gemma-0df7d747c134bb25)
+
+running 1 test
+family gemma3 window Some(512) pattern Some(6) local theta Some(10000.0) freq scale None softcap None
+long prompt 576 tokens (window 512)
+real Gemma 3 long: max |diff| 0.00283432, logit range 60.112663, argmax agreement 576/576
+real Gemma 3 Swept: 20 tokens, max |diff| 0.00024223328, logit range 53.440216, argmax agreement 20/20, 1898496 adapter params
+real Gemma 3 Resident: 20 tokens, max |diff| 0.00024223328, logit range 53.440216, argmax agreement 20/20, 1898496 adapter params
+real Gemma 3 training: loss 0.8588491082191467 -> 0.000002562986537668621
+test real_gemma3_trainer_matches_engine ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 37.32s
+

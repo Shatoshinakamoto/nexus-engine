@@ -229,7 +229,11 @@ const KV_COUNT_BASE: usize = 19;
 /// variant, so tests can exercise the runtime's per-family features on CPU-sized weights (RCR-3):
 /// - `"gemma2"`: embedding times sqrt(hidden), GeGLU, sandwich post-norms, attention and final logit soft-caps and a
 ///   2-token sliding window on every other layer;
-/// - `"granite"` / `"granitemoe"`: embedding scale, attention scale, residual scale and logit scale.
+/// - `"granite"` / `"granitemoe"`: embedding scale, attention scale, residual scale and logit scale;
+/// - `"gemma3"` (PRC-22): Gemma 2's sandwich norms and GeGLU without the attention soft-cap, Q/K norms, a 2-token
+///   window on layer 0 only (pattern 2), local RoPE base 10,000 and linear RoPE scaling (factor 2) on the global layer;
+/// - `"qwen3moe"` (PRC-22): packed MoE (3 experts, top 2, renormalised) with Q/K norms;
+/// - `"qwen2moe"` (PRC-22): packed MoE without renormalisation plus a sigmoid-gated shared expert.
 ///
 /// # Errors
 /// Any other family (`Error::Unsupported`), or a write failure.
@@ -238,8 +242,8 @@ const KV_COUNT_BASE: usize = 19;
 /// Writes only to `out_path`; deterministic, non-cryptographic weights (CWE-330 note above).
 pub fn build_synthetic_variant_gguf(out_path: &Path, family: &str) -> Result<PathBuf> {
     match family {
-        "gemma2" | "granite" => build_transformer_gguf_as(out_path, false, family),
-        "granitemoe" => build_transformer_gguf_as(out_path, true, family),
+        "gemma2" | "gemma3" | "granite" => build_transformer_gguf_as(out_path, false, family),
+        "granitemoe" | "qwen3moe" | "qwen2moe" => build_transformer_gguf_as(out_path, true, family),
         _ => Err(crate::Error::Unsupported(format!("no synthetic variant for family '{family}'"))),
     }
 }
@@ -822,7 +826,9 @@ fn build_transformer_gguf(out_path: &Path, packed_moe: bool) -> Result<PathBuf> 
 /// the metadata (`llama`, `gemma2`, `granite`, `granitemoe`); the variant families add the tensors and scalars that
 /// switch on their runtime features (see [`build_synthetic_variant_gguf`]).
 fn build_transformer_gguf_as(out_path: &Path, packed_moe: bool, family: &str) -> Result<PathBuf> {
-    let gemma = family == "gemma2";
+    let gemma = family == "gemma2" || family == "gemma3";
+    let gemma3 = family == "gemma3";
+    let qwen2moe = family == "qwen2moe";
     let granite = family.starts_with("granite");
     if let Some(parent) = out_path.parent() {
         if !parent.as_os_str().is_empty() {
@@ -864,7 +870,7 @@ fn build_transformer_gguf_as(out_path: &Path, packed_moe: bool, family: &str) ->
         ));
 
         // Qwen-style Q/K per-head norms exercise optional attention roles.
-        if packed_moe {
+        if (packed_moe && !qwen2moe) || gemma3 {
             let q_norm = vec![0.75f32; head_dim];
             let k_norm = vec![1.25f32; head_dim];
             tensors.push((
@@ -964,6 +970,15 @@ fn build_transformer_gguf_as(out_path: &Path, packed_moe: bool, family: &str) ->
                 GgmlType::Q4_0,
                 quantize_q4_0(&down)?,
             ));
+            if qwen2moe {
+                // Qwen2-MoE shared expert (SwiGLU) and its sigmoid gate vector.
+                for (name, rows, cols) in [("ffn_gate_shexp", inter, hidden), ("ffn_up_shexp", inter, hidden), ("ffn_down_shexp", hidden, inter)] {
+                    let w = rng.vec(rows * cols, 0.15);
+                    tensors.push((format!("blk.{l}.{name}.weight"), vec![cols as u64, rows as u64], GgmlType::F32, f32_slice_to_le_bytes(&w)));
+                }
+                let g = rng.vec(hidden, 0.3);
+                tensors.push((format!("blk.{l}.ffn_gate_inp_shexp.weight"), vec![hidden as u64], GgmlType::F32, f32_slice_to_le_bytes(&g)));
+            }
         } else {
             let w_gate = rng.vec(inter * hidden, 0.15);
             tensors.push((
@@ -1038,11 +1053,18 @@ fn build_transformer_gguf_as(out_path: &Path, packed_moe: bool, family: &str) ->
     );
 
     let mut n_kv = KV_COUNT_BASE + if packed_moe { 2 } else { 0 };
-    if gemma {
+    if gemma && !gemma3 {
         gguf_push_kv_f32(&mut kv, "gemma2.attn_logit_softcapping", 3.0);
         gguf_push_kv_f32(&mut kv, "gemma2.final_logit_softcapping", 4.0);
         gguf_push_kv_u32(&mut kv, "gemma2.attention.sliding_window", 2);
         n_kv += 3;
+    }
+    if gemma3 {
+        gguf_push_kv_u32(&mut kv, "gemma3.attention.sliding_window", 2);
+        gguf_push_kv_u32(&mut kv, "gemma3.attention.sliding_window_pattern", 2);
+        gguf_push_kv_str(&mut kv, "gemma3.rope.scaling.type", "linear");
+        gguf_push_kv_f32(&mut kv, "gemma3.rope.scaling.factor", 2.0);
+        n_kv += 4;
     }
     if granite {
         gguf_push_kv_f32(&mut kv, &format!("{family}.embedding_scale"), 1.5);

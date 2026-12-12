@@ -736,3 +736,9 @@ mod tests {
 /// Domain XIV quality layer, compiled from the runtime's source file so the proxy links no runtime code.
 #[path = "../../nexus-runtime/src/xiv_layer.rs"]
 pub mod xiv_layer;
+
+/// Domain XIV API-shape columns 1 / 13 / 23 (schema validation, SSE + WebSocket progress, SDK compatibility), compiled
+/// from the runtime's source file like `xiv_layer`; the proxy registers its own grid routes (`xiv_proxy_schemas`).
+#[path = "../../nexus-runtime/src/xiv_api_shape.rs"]
+pub mod xiv_api_shape;
+pub mod xiv_proxy_schemas;

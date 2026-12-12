@@ -1,0 +1,20 @@
+    Updating crates.io index
+   Compiling wasmi_ir v2.0.6
+   Compiling wasmi_core v2.0.6
+   Compiling wasmi v2.0.6
+   Compiling nexus-catdb v0.1.0 (/home/user/nexus-engine/crates/nexus-catdb)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+   Compiling wasmi_collections v2.0.6
+   Compiling nexus-ollama v0.1.0 (/home/user/nexus-engine/crates/nexus-ollama)
+   Compiling nexus-sitelearn v0.1.0 (/home/user/nexus-engine/crates/nexus-sitelearn)
+error: this file contains an unclosed delimiter
+    --> crates/nexus-runtime/tests/fourth_mode_xiv_layer.rs:1696:3
+     |
+1258 | async fn xiv_layer_tenant_scoped_sweeps() {
+     |                                           - unclosed delimiter
+...
+1696 | }
+     |  ^
+
+error: could not compile `nexus-runtime` (test "fourth_mode_xiv_layer") due to 1 previous error
+warning: build failed, waiting for other jobs to finish...

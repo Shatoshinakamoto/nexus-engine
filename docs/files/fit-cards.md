@@ -76,6 +76,8 @@ Rules for every field:
 | `runs[]` | `{ttft_us, total_us, generated_tokens}` | raw samples, one per bench report; summaries (median decode tok/s) are derived on read |
 | `tokens_sha256` | hex64 | hash of the first run's generated token ids, so two machines can show they produced the same text |
 | `rss_peak_bytes`, `quality_milli` | int or null | null until really measured |
+| `width_cost_us` | int array, optional | c(W) in microseconds, index = W (index 0 is 0, at most 17 entries, each 1..600,000,000); absent = not measured (PRC-45b, `--measure-widths`) |
+| `batch_width` | int, optional | parallel chats per decode step from the Fibonacci search, 1..64; absent = not measured |
 
 What AR-08 asked for and where it went: full identities (machine, model, runtime settings, numerics via
 `quant_policy` and settings, sampler, workload) are required fields; raw samples by run instead of one number;

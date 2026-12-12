@@ -1,0 +1,14 @@
+   Compiling nexus-runtime v0.1.0 (<repo>/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 5m 29s
+     Running unittests src/lib.rs (target/release/deps/nexus_runtime-dafb2967ad461ab9)
+
+running 5 tests
+test decision::tests::generated_answers_parse_back ... ok
+test decision::tests::rendering_and_labels ... ok
+test decision::tests::softmax_math_is_stable_and_fails_closed ... ok
+test decision::tests::validation_caps_and_modes ... ok
+test decision::tests::real_model_decisions ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 1238 filtered out; finished in 1.83s
+
+EXIT 0
