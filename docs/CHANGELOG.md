@@ -1,3 +1,8 @@
+## 2026-12-12 - Fourth mode XIV quality 25: preemption and cancellation
+- **Added** `x-nexus-priority: background|interactive`, `x-nexus-request-id` and `POST /v1/nexus/layer/cancel` in the Domain XIV quality layer
+  (runtime + nexus-proxy); the route is in the runtime's management prefixes and API surface table. See
+  [feature page](features/fourth-mode-domain-xiv-quality-layer.md#quality-25-instant-cancellation-and-preemptive-qos-yield-2026-12-12).
+
 ## 2026-12-12 - Peer swarm: ring scheduler, expert-sharded MoE stages, robust aggregation of trainers (PRC-33/35/37)
 
 ### Added

@@ -1,3 +1,14 @@
+## 2026-12-12 — XIV quality 25: cancel route guarded, preemption tenant-scoped
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-306, CWE-400, CWE-401
+- **Severity:** n/a (new opt-in feature). Found during the work: the new POST route was first reachable without the token because
+  `/v1/nexus/layer/` was only a read prefix; fixed before commit by adding `/v1/nexus/layer/cancel` to MANAGEMENT_PREFIXES.
+- **Affected:** crates/nexus-runtime/src/xiv_layer.rs, server.rs, api_surface.rs; nexus-proxy (layer routes behind its gate)
+- **What changed:** cancel needs the management token; preemption only touches the caller's tenant namespace; bounded in-flight table with
+  drop-guard removal.
+- **Why it is secure now:** NIST AC-3 / AC-4 / SC-5 / SC-6.
+- **Verification:** runtime and proxy layer suites (incl. unauthenticated cancel = 401); HistoryTest run in the changelog.
+
 ## 2026-12-12 — Swarm ring, expert calls and trainer aggregation are bounded and fail closed (PRC-33/35/37)
 - **Type:** hardening (new opt-in features)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-129, CWE-130, CWE-190, CWE-400, CWE-639, CWE-770, CWE-754
