@@ -1,3 +1,9 @@
+## 2026-12-12 - Fourth mode XIV quality 12: as_of_utc point-in-time reads
+- **Added** `x-nexus-history: 1` / `NEXUS_XIV_HISTORY=1` recording and `?as_of_utc=` / `x-nexus-as-of` point-in-time reads in the Domain XIV
+  quality layer (runtime + nexus-proxy). See
+  [feature page](features/fourth-mode-domain-xiv-quality-layer.md#quality-12-as_of_utc-point-in-time-reads-of-recorded-answers-2026-12-12).
+  Run [`2026-12-12_125859Z_fourth-mode-caps_ca93f2d`](../HistoryTest/runs/2026-12-12_125859Z_fourth-mode-caps_ca93f2d/RUN.md), all layer tests ok on runtime and proxy.
+
 ## 2026-12-12 - NTI second pass: headline tools second look and agency-agents in full (items 04, 05)
 
 ### Added

@@ -44835,7 +44835,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14871. [x] **`CAP-14871` — `POST /v1/nexus/slices/configure` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for dynamic M x #B active slice size and quorum topology configuration with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/slices/configure` for dynamic M x #B active slice size and quorum topology configuration and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-14872. [ ] **`CAP-14872` — `POST /v1/nexus/slices/configure` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+14872. [x] **`CAP-14872` — `POST /v1/nexus/slices/configure` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for dynamic M x #B active slice size and quorum topology configuration with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/slices/configure` for dynamic M x #B active slice size and quorum topology configuration and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 14873. [ ] **`CAP-14873` — `POST /v1/nexus/slices/configure` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -44910,7 +44910,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14896. [x] **`CAP-14896` — `GET /v1/nexus/slices/telemetry` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for live per-slice RAM, VRAM, NVMe page-fault, and token velocity metrics with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/slices/telemetry` for live per-slice RAM, VRAM, NVMe page-fault, and token velocity metrics and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-14897. [ ] **`CAP-14897` — `GET /v1/nexus/slices/telemetry` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+14897. [x] **`CAP-14897` — `GET /v1/nexus/slices/telemetry` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for live per-slice RAM, VRAM, NVMe page-fault, and token velocity metrics with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/slices/telemetry` for live per-slice RAM, VRAM, NVMe page-fault, and token velocity metrics and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 14898. [ ] **`CAP-14898` — `GET /v1/nexus/slices/telemetry` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -44985,7 +44985,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14921. [x] **`CAP-14921` — `POST /v1/nexus/slices/resize-inflight` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for mid-generation token-boundary #B slice upscaling and downscaling with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/slices/resize-inflight` for mid-generation token-boundary #B slice upscaling and downscaling and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-14922. [ ] **`CAP-14922` — `POST /v1/nexus/slices/resize-inflight` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+14922. [x] **`CAP-14922` — `POST /v1/nexus/slices/resize-inflight` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for mid-generation token-boundary #B slice upscaling and downscaling with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/slices/resize-inflight` for mid-generation token-boundary #B slice upscaling and downscaling and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 14923. [ ] **`CAP-14923` — `POST /v1/nexus/slices/resize-inflight` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -45135,7 +45135,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14971. [x] **`CAP-14971` — `POST /v1/nexus/models/carve` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for standalone bootable #B miniature `.safetensors-nx` sub-model extraction with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/models/carve` for standalone bootable #B miniature `.safetensors-nx` sub-model extraction and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-14972. [ ] **`CAP-14972` — `POST /v1/nexus/models/carve` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+14972. [x] **`CAP-14972` — `POST /v1/nexus/models/carve` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for standalone bootable #B miniature `.safetensors-nx` sub-model extraction with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/models/carve` for standalone bootable #B miniature `.safetensors-nx` sub-model extraction and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 14973. [ ] **`CAP-14973` — `POST /v1/nexus/models/carve` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -45210,7 +45210,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14996. [x] **`CAP-14996` — `POST /v1/nexus/models/merge-delta` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for re-integration of carved edge-model `.nxdelta` cells into the 600B parent with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/models/merge-delta` for re-integration of carved edge-model `.nxdelta` cells into the 600B parent and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-14997. [ ] **`CAP-14997` — `POST /v1/nexus/models/merge-delta` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+14997. [x] **`CAP-14997` — `POST /v1/nexus/models/merge-delta` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for re-integration of carved edge-model `.nxdelta` cells into the 600B parent with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/models/merge-delta` for re-integration of carved edge-model `.nxdelta` cells into the 600B parent and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 14998. [ ] **`CAP-14998` — `POST /v1/nexus/models/merge-delta` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -45285,7 +45285,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15021. [x] **`CAP-15021` — `GET /v1/nexus/models/manifest` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for cryptographic SEG 0 capability manifest and Merkle root inspection with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/models/manifest` for cryptographic SEG 0 capability manifest and Merkle root inspection and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-15022. [ ] **`CAP-15022` — `GET /v1/nexus/models/manifest` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+15022. [x] **`CAP-15022` — `GET /v1/nexus/models/manifest` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for cryptographic SEG 0 capability manifest and Merkle root inspection with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/models/manifest` for cryptographic SEG 0 capability manifest and Merkle root inspection and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 15023. [ ] **`CAP-15023` — `GET /v1/nexus/models/manifest` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -45360,7 +45360,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15046. [x] **`CAP-15046` — `POST /v1/nexus/models/verify-merkle` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for on-demand 4KB Micro-Cell page integrity verification against SEG 7 with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/models/verify-merkle` for on-demand 4KB Micro-Cell page integrity verification against SEG 7 and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-15047. [ ] **`CAP-15047` — `POST /v1/nexus/models/verify-merkle` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+15047. [x] **`CAP-15047` — `POST /v1/nexus/models/verify-merkle` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for on-demand 4KB Micro-Cell page integrity verification against SEG 7 with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/models/verify-merkle` for on-demand 4KB Micro-Cell page integrity verification against SEG 7 and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 15048. [ ] **`CAP-15048` — `POST /v1/nexus/models/verify-merkle` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -45435,7 +45435,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15071. [x] **`CAP-15071` — `POST /v1/nexus/sweeps/start` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for launching incremental_turns or exhaustive_sweep 600B progressive cycling with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/sweeps/start` for launching incremental_turns or exhaustive_sweep 600B progressive cycling and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-15072. [ ] **`CAP-15072` — `POST /v1/nexus/sweeps/start` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+15072. [x] **`CAP-15072` — `POST /v1/nexus/sweeps/start` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for launching incremental_turns or exhaustive_sweep 600B progressive cycling with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/sweeps/start` for launching incremental_turns or exhaustive_sweep 600B progressive cycling and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 15073. [ ] **`CAP-15073` — `POST /v1/nexus/sweeps/start` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -45510,7 +45510,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15096. [x] **`CAP-15096` — `POST /v1/nexus/sweeps/{id}/pause` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for atomic sub-slice boundary suspension of an active 600B sweep with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/sweeps/{id}/pause` for atomic sub-slice boundary suspension of an active 600B sweep and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-15097. [ ] **`CAP-15097` — `POST /v1/nexus/sweeps/{id}/pause` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+15097. [x] **`CAP-15097` — `POST /v1/nexus/sweeps/{id}/pause` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for atomic sub-slice boundary suspension of an active 600B sweep with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/sweeps/{id}/pause` for atomic sub-slice boundary suspension of an active 600B sweep and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 15098. [ ] **`CAP-15098` — `POST /v1/nexus/sweeps/{id}/pause` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -45585,7 +45585,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15121. [x] **`CAP-15121` — `POST /v1/nexus/sweeps/{id}/resume` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for lossless continuation of a paused or rebooted 600-slice audit with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/sweeps/{id}/resume` for lossless continuation of a paused or rebooted 600-slice audit and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-15122. [ ] **`CAP-15122` — `POST /v1/nexus/sweeps/{id}/resume` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+15122. [x] **`CAP-15122` — `POST /v1/nexus/sweeps/{id}/resume` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for lossless continuation of a paused or rebooted 600-slice audit with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/sweeps/{id}/resume` for lossless continuation of a paused or rebooted 600-slice audit and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 15123. [ ] **`CAP-15123` — `POST /v1/nexus/sweeps/{id}/resume` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -45735,7 +45735,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15171. [x] **`CAP-15171` — `POST /v1/nexus/sweeps/{id}/export-checkpoint` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for exporting `<16MB` portable sweep state for cross-device migration with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/sweeps/{id}/export-checkpoint` for exporting `<16MB` portable sweep state for cross-device migration and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-15172. [ ] **`CAP-15172` — `POST /v1/nexus/sweeps/{id}/export-checkpoint` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+15172. [x] **`CAP-15172` — `POST /v1/nexus/sweeps/{id}/export-checkpoint` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for exporting `<16MB` portable sweep state for cross-device migration with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/sweeps/{id}/export-checkpoint` for exporting `<16MB` portable sweep state for cross-device migration and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 15173. [ ] **`CAP-15173` — `POST /v1/nexus/sweeps/{id}/export-checkpoint` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -45810,7 +45810,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15196. [x] **`CAP-15196` — `POST /v1/nexus/sweeps/{id}/import-checkpoint` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for importing and verifying a `<16MB` sweep checkpoint on a new node with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/sweeps/{id}/import-checkpoint` for importing and verifying a `<16MB` sweep checkpoint on a new node and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-15197. [ ] **`CAP-15197` — `POST /v1/nexus/sweeps/{id}/import-checkpoint` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+15197. [x] **`CAP-15197` — `POST /v1/nexus/sweeps/{id}/import-checkpoint` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for importing and verifying a `<16MB` sweep checkpoint on a new node with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/sweeps/{id}/import-checkpoint` for importing and verifying a `<16MB` sweep checkpoint on a new node and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 15198. [ ] **`CAP-15198` — `POST /v1/nexus/sweeps/{id}/import-checkpoint` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -45885,7 +45885,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15221. [x] **`CAP-15221` — `POST /v1/nexus/sweeps/{id}/steer` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for interactive mid-sweep priority re-ranking toward target AST/CWE modules with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/sweeps/{id}/steer` for interactive mid-sweep priority re-ranking toward target AST/CWE modules and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-15222. [ ] **`CAP-15222` — `POST /v1/nexus/sweeps/{id}/steer` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+15222. [x] **`CAP-15222` — `POST /v1/nexus/sweeps/{id}/steer` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for interactive mid-sweep priority re-ranking toward target AST/CWE modules with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/sweeps/{id}/steer` for interactive mid-sweep priority re-ranking toward target AST/CWE modules and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 15223. [ ] **`CAP-15223` — `POST /v1/nexus/sweeps/{id}/steer` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -45960,7 +45960,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15246. [x] **`CAP-15246` — `GET /v1/nexus/sweeps/{id}/certificate` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for cryptographic 600B Proof-of-Coverage attestation certificate download with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/sweeps/{id}/certificate` for cryptographic 600B Proof-of-Coverage attestation certificate download and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-15247. [ ] **`CAP-15247` — `GET /v1/nexus/sweeps/{id}/certificate` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+15247. [x] **`CAP-15247` — `GET /v1/nexus/sweeps/{id}/certificate` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for cryptographic 600B Proof-of-Coverage attestation certificate download with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/sweeps/{id}/certificate` for cryptographic 600B Proof-of-Coverage attestation certificate download and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 15248. [ ] **`CAP-15248` — `GET /v1/nexus/sweeps/{id}/certificate` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -46035,7 +46035,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15271. [x] **`CAP-15271` — `POST /v1/nexus/state/fork` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<1ms` Cognitive Git branching of O(1) SSM state and SQLite savepoints with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/fork` for `<1ms` Cognitive Git branching of O(1) SSM state and SQLite savepoints and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-15272. [ ] **`CAP-15272` — `POST /v1/nexus/state/fork` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+15272. [x] **`CAP-15272` — `POST /v1/nexus/state/fork` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<1ms` Cognitive Git branching of O(1) SSM state and SQLite savepoints with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/fork` for `<1ms` Cognitive Git branching of O(1) SSM state and SQLite savepoints and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 15273. [ ] **`CAP-15273` — `POST /v1/nexus/state/fork` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -46110,7 +46110,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15296. [x] **`CAP-15296` — `POST /v1/nexus/state/revert` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for zero-pollution rollback to a clean pre-hallucination neural checkpoint with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/revert` for zero-pollution rollback to a clean pre-hallucination neural checkpoint and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-15297. [ ] **`CAP-15297` — `POST /v1/nexus/state/revert` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+15297. [x] **`CAP-15297` — `POST /v1/nexus/state/revert` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for zero-pollution rollback to a clean pre-hallucination neural checkpoint with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/revert` for zero-pollution rollback to a clean pre-hallucination neural checkpoint and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 15298. [ ] **`CAP-15298` — `POST /v1/nexus/state/revert` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -46185,7 +46185,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15321. [x] **`CAP-15321` — `POST /v1/nexus/state/checkout` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for switching active inference context between named neural state branches with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/checkout` for switching active inference context between named neural state branches and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-15322. [ ] **`CAP-15322` — `POST /v1/nexus/state/checkout` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+15322. [x] **`CAP-15322` — `POST /v1/nexus/state/checkout` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for switching active inference context between named neural state branches with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/checkout` for switching active inference context between named neural state branches and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 15323. [ ] **`CAP-15323` — `POST /v1/nexus/state/checkout` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -46260,7 +46260,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15346. [x] **`CAP-15346` — `POST /v1/nexus/state/diff` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for structural diffing of entity bindings, task graphs, and epistemic scores with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/diff` for structural diffing of entity bindings, task graphs, and epistemic scores and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-15347. [ ] **`CAP-15347` — `POST /v1/nexus/state/diff` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+15347. [x] **`CAP-15347` — `POST /v1/nexus/state/diff` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for structural diffing of entity bindings, task graphs, and epistemic scores with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/diff` for structural diffing of entity bindings, task graphs, and epistemic scores and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 15348. [ ] **`CAP-15348` — `POST /v1/nexus/state/diff` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -46335,7 +46335,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15371. [x] **`CAP-15371` — `POST /v1/nexus/state/merge` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Fisher-weighted SSM state and Merkle-CRDT evidence ledger branch union with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/merge` for Fisher-weighted SSM state and Merkle-CRDT evidence ledger branch union and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-15372. [ ] **`CAP-15372` — `POST /v1/nexus/state/merge` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+15372. [x] **`CAP-15372` — `POST /v1/nexus/state/merge` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Fisher-weighted SSM state and Merkle-CRDT evidence ledger branch union with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/merge` for Fisher-weighted SSM state and Merkle-CRDT evidence ledger branch union and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 15373. [ ] **`CAP-15373` — `POST /v1/nexus/state/merge` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -46410,7 +46410,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15396. [x] **`CAP-15396` — `GET /v1/nexus/state/commits` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for bitemporal commit log of neural and database savepoint checkpoints with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/state/commits` for bitemporal commit log of neural and database savepoint checkpoints and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-15397. [ ] **`CAP-15397` — `GET /v1/nexus/state/commits` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+15397. [x] **`CAP-15397` — `GET /v1/nexus/state/commits` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for bitemporal commit log of neural and database savepoint checkpoints with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/state/commits` for bitemporal commit log of neural and database savepoint checkpoints and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 15398. [ ] **`CAP-15398` — `GET /v1/nexus/state/commits` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -46485,7 +46485,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15421. [x] **`CAP-15421` — `POST /v1/nexus/state/registers` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for direct read/write inspection of the 8 cross-turn 512-D latent scratchpad slots with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/registers` for direct read/write inspection of the 8 cross-turn 512-D latent scratchpad slots and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-15422. [ ] **`CAP-15422` — `POST /v1/nexus/state/registers` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+15422. [x] **`CAP-15422` — `POST /v1/nexus/state/registers` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for direct read/write inspection of the 8 cross-turn 512-D latent scratchpad slots with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/registers` for direct read/write inspection of the 8 cross-turn 512-D latent scratchpad slots and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 15423. [ ] **`CAP-15423` — `POST /v1/nexus/state/registers` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -46560,7 +46560,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15446. [x] **`CAP-15446` — `POST /v1/nexus/state/suspend-idle` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for forcing 0MB clean-mmap weight suspension while preserving <16MB state with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/suspend-idle` for forcing 0MB clean-mmap weight suspension while preserving <16MB state and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-15447. [ ] **`CAP-15447` — `POST /v1/nexus/state/suspend-idle` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+15447. [x] **`CAP-15447` — `POST /v1/nexus/state/suspend-idle` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for forcing 0MB clean-mmap weight suspension while preserving <16MB state with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/suspend-idle` for forcing 0MB clean-mmap weight suspension while preserving <16MB state and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 15448. [ ] **`CAP-15448` — `POST /v1/nexus/state/suspend-idle` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -46635,7 +46635,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15471. [x] **`CAP-15471` — `GET /v1/nexus/datasets/ledger` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for paginated query access to the content-addressed `.nxdataset` training ledger with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/datasets/ledger` for paginated query access to the content-addressed `.nxdataset` training ledger and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-15472. [ ] **`CAP-15472` — `GET /v1/nexus/datasets/ledger` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+15472. [x] **`CAP-15472` — `GET /v1/nexus/datasets/ledger` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for paginated query access to the content-addressed `.nxdataset` training ledger with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/datasets/ledger` for paginated query access to the content-addressed `.nxdataset` training ledger and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 15473. [ ] **`CAP-15473` — `GET /v1/nexus/datasets/ledger` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -46710,7 +46710,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15496. [x] **`CAP-15496` — `POST /v1/nexus/datasets/append` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Verifier-gated insertion of positive and contrastive DPO trajectory pairs with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/datasets/append` for Verifier-gated insertion of positive and contrastive DPO trajectory pairs and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-15497. [ ] **`CAP-15497` — `POST /v1/nexus/datasets/append` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+15497. [x] **`CAP-15497` — `POST /v1/nexus/datasets/append` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Verifier-gated insertion of positive and contrastive DPO trajectory pairs with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/datasets/append` for Verifier-gated insertion of positive and contrastive DPO trajectory pairs and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 15498. [ ] **`CAP-15498` — `POST /v1/nexus/datasets/append` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -46785,7 +46785,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15521. [x] **`CAP-15521` — `POST /v1/nexus/datasets/export-eval` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for packaging secret-scrubbed `.nxdataset` failure clusters as an eval suite with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/datasets/export-eval` for packaging secret-scrubbed `.nxdataset` failure clusters as an eval suite and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-15522. [ ] **`CAP-15522` — `POST /v1/nexus/datasets/export-eval` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+15522. [x] **`CAP-15522` — `POST /v1/nexus/datasets/export-eval` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for packaging secret-scrubbed `.nxdataset` failure clusters as an eval suite with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/datasets/export-eval` for packaging secret-scrubbed `.nxdataset` failure clusters as an eval suite and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 15523. [ ] **`CAP-15523` — `POST /v1/nexus/datasets/export-eval` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -46860,7 +46860,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15546. [x] **`CAP-15546` — `POST /v1/nexus/datasets/compact` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for storage-quota bounded distillation of old dataset rows into 1.58-bit cells with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/datasets/compact` for storage-quota bounded distillation of old dataset rows into 1.58-bit cells and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-15547. [ ] **`CAP-15547` — `POST /v1/nexus/datasets/compact` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+15547. [x] **`CAP-15547` — `POST /v1/nexus/datasets/compact` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for storage-quota bounded distillation of old dataset rows into 1.58-bit cells with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/datasets/compact` for storage-quota bounded distillation of old dataset rows into 1.58-bit cells and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 15548. [ ] **`CAP-15548` — `POST /v1/nexus/datasets/compact` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -46935,7 +46935,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15571. [x] **`CAP-15571` — `POST /v1/nexus/growth/consolidate` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for in-process `<64MB` RAM self-training and System-2 to System-1 compilation with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/consolidate` for in-process `<64MB` RAM self-training and System-2 to System-1 compilation and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-15572. [ ] **`CAP-15572` — `POST /v1/nexus/growth/consolidate` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+15572. [x] **`CAP-15572` — `POST /v1/nexus/growth/consolidate` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for in-process `<64MB` RAM self-training and System-2 to System-1 compilation with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/consolidate` for in-process `<64MB` RAM self-training and System-2 to System-1 compilation and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 15573. [ ] **`CAP-15573` — `POST /v1/nexus/growth/consolidate` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -47010,7 +47010,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15596. [x] **`CAP-15596` — `POST /v1/nexus/growth/mitosis` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for surprise-driven expert Micro-Cell splitting and orthogonal initialization with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/mitosis` for surprise-driven expert Micro-Cell splitting and orthogonal initialization and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-15597. [ ] **`CAP-15597` — `POST /v1/nexus/growth/mitosis` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+15597. [x] **`CAP-15597` — `POST /v1/nexus/growth/mitosis` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for surprise-driven expert Micro-Cell splitting and orthogonal initialization with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/mitosis` for surprise-driven expert Micro-Cell splitting and orthogonal initialization and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 15598. [ ] **`CAP-15598` — `POST /v1/nexus/growth/mitosis` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -47085,7 +47085,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15621. [x] **`CAP-15621` — `POST /v1/nexus/growth/apoptosis` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for garbage collection and merging of low-utility dormant `.nxdelta` cells with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/apoptosis` for garbage collection and merging of low-utility dormant `.nxdelta` cells and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-15622. [ ] **`CAP-15622` — `POST /v1/nexus/growth/apoptosis` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+15622. [x] **`CAP-15622` — `POST /v1/nexus/growth/apoptosis` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for garbage collection and merging of low-utility dormant `.nxdelta` cells with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/apoptosis` for garbage collection and merging of low-utility dormant `.nxdelta` cells and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 15623. [ ] **`CAP-15623` — `POST /v1/nexus/growth/apoptosis` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -47160,7 +47160,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15646. [x] **`CAP-15646` — `POST /v1/nexus/growth/unlearn` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<5ms` surgical unlearning and cell unmounting by Merkle lineage digest with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/unlearn` for `<5ms` surgical unlearning and cell unmounting by Merkle lineage digest and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-15647. [ ] **`CAP-15647` — `POST /v1/nexus/growth/unlearn` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+15647. [x] **`CAP-15647` — `POST /v1/nexus/growth/unlearn` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<5ms` surgical unlearning and cell unmounting by Merkle lineage digest with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/unlearn` for `<5ms` surgical unlearning and cell unmounting by Merkle lineage digest and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 15648. [ ] **`CAP-15648` — `POST /v1/nexus/growth/unlearn` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -47235,7 +47235,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15671. [x] **`CAP-15671` — `GET /v1/nexus/growth/stacktrace/{id}` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Neural Stack-Trace attribution of Micro-Cells, Engrams, and TracIn rows with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/growth/stacktrace/{id}` for Neural Stack-Trace attribution of Micro-Cells, Engrams, and TracIn rows and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-15672. [ ] **`CAP-15672` — `GET /v1/nexus/growth/stacktrace/{id}` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+15672. [x] **`CAP-15672` — `GET /v1/nexus/growth/stacktrace/{id}` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Neural Stack-Trace attribution of Micro-Cells, Engrams, and TracIn rows with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/growth/stacktrace/{id}` for Neural Stack-Trace attribution of Micro-Cells, Engrams, and TracIn rows and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 15673. [ ] **`CAP-15673` — `GET /v1/nexus/growth/stacktrace/{id}` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -47310,7 +47310,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15696. [x] **`CAP-15696` — `POST /v1/nexus/growth/bisect` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for automated binary search across `.nxdelta` generations to isolate regressions with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/bisect` for automated binary search across `.nxdelta` generations to isolate regressions and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-15697. [ ] **`CAP-15697` — `POST /v1/nexus/growth/bisect` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+15697. [x] **`CAP-15697` — `POST /v1/nexus/growth/bisect` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for automated binary search across `.nxdelta` generations to isolate regressions with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/bisect` for automated binary search across `.nxdelta` generations to isolate regressions and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 15698. [ ] **`CAP-15698` — `POST /v1/nexus/growth/bisect` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -47385,7 +47385,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15721. [x] **`CAP-15721` — `POST /v1/nexus/growth/compile-rules` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for context-distilling natural-language project rules into 64KB Micro-Cells with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/compile-rules` for context-distilling natural-language project rules into 64KB Micro-Cells and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-15722. [ ] **`CAP-15722` — `POST /v1/nexus/growth/compile-rules` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+15722. [x] **`CAP-15722` — `POST /v1/nexus/growth/compile-rules` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for context-distilling natural-language project rules into 64KB Micro-Cells with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/compile-rules` for context-distilling natural-language project rules into 64KB Micro-Cells and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 15723. [ ] **`CAP-15723` — `POST /v1/nexus/growth/compile-rules` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -47460,7 +47460,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15746. [x] **`CAP-15746` — `GET /v1/nexus/growth/certificate` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Ed25519-signed hash-chain audit trail of all model self-training events with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/growth/certificate` for Ed25519-signed hash-chain audit trail of all model self-training events and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-15747. [ ] **`CAP-15747` — `GET /v1/nexus/growth/certificate` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+15747. [x] **`CAP-15747` — `GET /v1/nexus/growth/certificate` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Ed25519-signed hash-chain audit trail of all model self-training events with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/growth/certificate` for Ed25519-signed hash-chain audit trail of all model self-training events and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 15748. [ ] **`CAP-15748` — `GET /v1/nexus/growth/certificate` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -47610,7 +47610,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15796. [x] **`CAP-15796` — `GET /v1/nexus/convert/{job_id}/scorecard` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for compile-time KL fidelity, SNR, and smoke-test capability scorecard with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/convert/{job_id}/scorecard` for compile-time KL fidelity, SNR, and smoke-test capability scorecard and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-15797. [ ] **`CAP-15797` — `GET /v1/nexus/convert/{job_id}/scorecard` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+15797. [x] **`CAP-15797` — `GET /v1/nexus/convert/{job_id}/scorecard` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for compile-time KL fidelity, SNR, and smoke-test capability scorecard with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/convert/{job_id}/scorecard` for compile-time KL fidelity, SNR, and smoke-test capability scorecard and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 15798. [ ] **`CAP-15798` — `GET /v1/nexus/convert/{job_id}/scorecard` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -47685,7 +47685,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15821. [x] **`CAP-15821` — `POST /v1/nexus/convert/export-legacy` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for reverse de-transposition from `.nxm` v2 back to vanilla HF `.safetensors` or `.gguf` with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/convert/export-legacy` for reverse de-transposition from `.nxm` v2 back to vanilla HF `.safetensors` or `.gguf` and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-15822. [ ] **`CAP-15822` — `POST /v1/nexus/convert/export-legacy` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+15822. [x] **`CAP-15822` — `POST /v1/nexus/convert/export-legacy` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for reverse de-transposition from `.nxm` v2 back to vanilla HF `.safetensors` or `.gguf` with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/convert/export-legacy` for reverse de-transposition from `.nxm` v2 back to vanilla HF `.safetensors` or `.gguf` and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 15823. [ ] **`CAP-15823` — `POST /v1/nexus/convert/export-legacy` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -47835,7 +47835,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15871. [x] **`CAP-15871` — `POST /v1/nexus/harvest/teacher` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for failure-driven on-demand capability harvesting from mounted teacher models with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/harvest/teacher` for failure-driven on-demand capability harvesting from mounted teacher models and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-15872. [ ] **`CAP-15872` — `POST /v1/nexus/harvest/teacher` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+15872. [x] **`CAP-15872` — `POST /v1/nexus/harvest/teacher` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for failure-driven on-demand capability harvesting from mounted teacher models with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/harvest/teacher` for failure-driven on-demand capability harvesting from mounted teacher models and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 15873. [ ] **`CAP-15873` — `POST /v1/nexus/harvest/teacher` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -47910,7 +47910,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15896. [x] **`CAP-15896` — `POST /v1/nexus/harvest/multi-teacher` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for consensus verification harvesting across 5 heterogeneous open-source teachers with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/harvest/multi-teacher` for consensus verification harvesting across 5 heterogeneous open-source teachers and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-15897. [ ] **`CAP-15897` — `POST /v1/nexus/harvest/multi-teacher` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+15897. [x] **`CAP-15897` — `POST /v1/nexus/harvest/multi-teacher` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for consensus verification harvesting across 5 heterogeneous open-source teachers with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/harvest/multi-teacher` for consensus verification harvesting across 5 heterogeneous open-source teachers and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 15898. [ ] **`CAP-15898` — `POST /v1/nexus/harvest/multi-teacher` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -47985,7 +47985,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15921. [x] **`CAP-15921` — `POST /v1/nexus/chimera/graft` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for cross-architecture grafting of specialist cells via Universal Anchor Subspace with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/chimera/graft` for cross-architecture grafting of specialist cells via Universal Anchor Subspace and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-15922. [ ] **`CAP-15922` — `POST /v1/nexus/chimera/graft` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+15922. [x] **`CAP-15922` — `POST /v1/nexus/chimera/graft` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for cross-architecture grafting of specialist cells via Universal Anchor Subspace with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/chimera/graft` for cross-architecture grafting of specialist cells via Universal Anchor Subspace and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 15923. [ ] **`CAP-15923` — `POST /v1/nexus/chimera/graft` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -48060,7 +48060,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15946. [x] **`CAP-15946` — `POST /v1/nexus/chimera/align-vocab` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Sinkhorn Optimal-Transport cross-tokenizer vocabulary projection with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/chimera/align-vocab` for Sinkhorn Optimal-Transport cross-tokenizer vocabulary projection and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-15947. [ ] **`CAP-15947` — `POST /v1/nexus/chimera/align-vocab` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+15947. [x] **`CAP-15947` — `POST /v1/nexus/chimera/align-vocab` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Sinkhorn Optimal-Transport cross-tokenizer vocabulary projection with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/chimera/align-vocab` for Sinkhorn Optimal-Transport cross-tokenizer vocabulary projection and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 15948. [ ] **`CAP-15948` — `POST /v1/nexus/chimera/align-vocab` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -48135,7 +48135,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15971. [x] **`CAP-15971` — `GET /v1/nexus/mesh/config` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for inspecting active `nexus-mesh.toml` zero-trust private network topology with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/mesh/config` for inspecting active `nexus-mesh.toml` zero-trust private network topology and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-15972. [ ] **`CAP-15972` — `GET /v1/nexus/mesh/config` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+15972. [x] **`CAP-15972` — `GET /v1/nexus/mesh/config` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for inspecting active `nexus-mesh.toml` zero-trust private network topology with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/mesh/config` for inspecting active `nexus-mesh.toml` zero-trust private network topology and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 15973. [ ] **`CAP-15973` — `GET /v1/nexus/mesh/config` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -48210,7 +48210,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15996. [x] **`CAP-15996` — `POST /v1/nexus/mesh/peers` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for mutually attested Ed25519 peer registration and namespace ACL assignment with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/peers` for mutually attested Ed25519 peer registration and namespace ACL assignment and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-15997. [ ] **`CAP-15997` — `POST /v1/nexus/mesh/peers` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+15997. [x] **`CAP-15997` — `POST /v1/nexus/mesh/peers` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for mutually attested Ed25519 peer registration and namespace ACL assignment with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/peers` for mutually attested Ed25519 peer registration and namespace ACL assignment and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 15998. [ ] **`CAP-15998` — `POST /v1/nexus/mesh/peers` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -48285,7 +48285,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16021. [x] **`CAP-16021` — `POST /v1/nexus/mesh/sync` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Merkle-CRDT delta synchronization of `.nxdataset` and SEG 4 Engram graphs with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/sync` for Merkle-CRDT delta synchronization of `.nxdataset` and SEG 4 Engram graphs and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-16022. [ ] **`CAP-16022` — `POST /v1/nexus/mesh/sync` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+16022. [x] **`CAP-16022` — `POST /v1/nexus/mesh/sync` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Merkle-CRDT delta synchronization of `.nxdataset` and SEG 4 Engram graphs with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/sync` for Merkle-CRDT delta synchronization of `.nxdataset` and SEG 4 Engram graphs and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 16023. [ ] **`CAP-16023` — `POST /v1/nexus/mesh/sync` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -48360,7 +48360,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16046. [x] **`CAP-16046` — `POST /v1/nexus/mesh/consult` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for zero-retention federated epistemic consultation across private mesh peers with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/consult` for zero-retention federated epistemic consultation across private mesh peers and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-16047. [ ] **`CAP-16047` — `POST /v1/nexus/mesh/consult` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+16047. [x] **`CAP-16047` — `POST /v1/nexus/mesh/consult` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for zero-retention federated epistemic consultation across private mesh peers with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/consult` for zero-retention federated epistemic consultation across private mesh peers and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 16048. [ ] **`CAP-16048` — `POST /v1/nexus/mesh/consult` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -48435,7 +48435,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16071. [x] **`CAP-16071` — `POST /v1/nexus/mesh/tombstone` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for broadcasting signed peer or document lineage revocation across the mesh with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/tombstone` for broadcasting signed peer or document lineage revocation across the mesh and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-16072. [ ] **`CAP-16072` — `POST /v1/nexus/mesh/tombstone` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+16072. [x] **`CAP-16072` — `POST /v1/nexus/mesh/tombstone` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for broadcasting signed peer or document lineage revocation across the mesh with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/tombstone` for broadcasting signed peer or document lineage revocation across the mesh and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 16073. [ ] **`CAP-16073` — `POST /v1/nexus/mesh/tombstone` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -48510,7 +48510,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16096. [x] **`CAP-16096` — `GET /v1/nexus/mesh/audit` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for immutable cryptographic log of all mesh ingress, egress, and Quarantine verdicts with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/mesh/audit` for immutable cryptographic log of all mesh ingress, egress, and Quarantine verdicts and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-16097. [ ] **`CAP-16097` — `GET /v1/nexus/mesh/audit` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+16097. [x] **`CAP-16097` — `GET /v1/nexus/mesh/audit` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for immutable cryptographic log of all mesh ingress, egress, and Quarantine verdicts with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/mesh/audit` for immutable cryptographic log of all mesh ingress, egress, and Quarantine verdicts and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 16098. [ ] **`CAP-16098` — `GET /v1/nexus/mesh/audit` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -48585,7 +48585,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16121. [x] **`CAP-16121` — `POST /v1/nexus/skills/export` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for packaging and Airlock-scrubbing 5–50MB signed `.nxskill` domain capsules with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/skills/export` for packaging and Airlock-scrubbing 5–50MB signed `.nxskill` domain capsules and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-16122. [ ] **`CAP-16122` — `POST /v1/nexus/skills/export` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+16122. [x] **`CAP-16122` — `POST /v1/nexus/skills/export` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for packaging and Airlock-scrubbing 5–50MB signed `.nxskill` domain capsules with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/skills/export` for packaging and Airlock-scrubbing 5–50MB signed `.nxskill` domain capsules and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 16123. [ ] **`CAP-16123` — `POST /v1/nexus/skills/export` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -48660,7 +48660,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16146. [x] **`CAP-16146` — `POST /v1/nexus/skills/import` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Quarantine-gated ingestion and Canary testing of `.nxskill` capsules with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/skills/import` for Quarantine-gated ingestion and Canary testing of `.nxskill` capsules and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-16147. [ ] **`CAP-16147` — `POST /v1/nexus/skills/import` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+16147. [x] **`CAP-16147` — `POST /v1/nexus/skills/import` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Quarantine-gated ingestion and Canary testing of `.nxskill` capsules with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/skills/import` for Quarantine-gated ingestion and Canary testing of `.nxskill` capsules and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 16148. [ ] **`CAP-16148` — `POST /v1/nexus/skills/import` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -48735,7 +48735,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16171. [x] **`CAP-16171` — `POST /v1/nexus/skills/compose` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for task-vector linear algebra (`Cell_A + lambda*Cell_B`) across skill capsules with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/skills/compose` for task-vector linear algebra (`Cell_A + lambda*Cell_B`) across skill capsules and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-16172. [ ] **`CAP-16172` — `POST /v1/nexus/skills/compose` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+16172. [x] **`CAP-16172` — `POST /v1/nexus/skills/compose` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for task-vector linear algebra (`Cell_A + lambda*Cell_B`) across skill capsules with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/skills/compose` for task-vector linear algebra (`Cell_A + lambda*Cell_B`) across skill capsules and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 16173. [ ] **`CAP-16173` — `POST /v1/nexus/skills/compose` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -48810,7 +48810,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16196. [x] **`CAP-16196` — `POST /v1/nexus/db/twin/index` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for incremental `<15ms` Tree-Sitter/AST/Call-Graph/Taint Codebase Twin indexing with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/db/twin/index` for incremental `<15ms` Tree-Sitter/AST/Call-Graph/Taint Codebase Twin indexing and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-16197. [ ] **`CAP-16197` — `POST /v1/nexus/db/twin/index` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+16197. [x] **`CAP-16197` — `POST /v1/nexus/db/twin/index` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for incremental `<15ms` Tree-Sitter/AST/Call-Graph/Taint Codebase Twin indexing with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/db/twin/index` for incremental `<15ms` Tree-Sitter/AST/Call-Graph/Taint Codebase Twin indexing and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 16198. [ ] **`CAP-16198` — `POST /v1/nexus/db/twin/index` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -48885,7 +48885,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16221. [x] **`CAP-16221` — `POST /v1/nexus/db/twin/impact` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for transitive blast-radius cone calculation for proposed struct/function edits with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/db/twin/impact` for transitive blast-radius cone calculation for proposed struct/function edits and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-16222. [ ] **`CAP-16222` — `POST /v1/nexus/db/twin/impact` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+16222. [x] **`CAP-16222` — `POST /v1/nexus/db/twin/impact` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for transitive blast-radius cone calculation for proposed struct/function edits with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/db/twin/impact` for transitive blast-radius cone calculation for proposed struct/function edits and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 16223. [ ] **`CAP-16223` — `POST /v1/nexus/db/twin/impact` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -48960,7 +48960,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16246. [x] **`CAP-16246` — `POST /v1/nexus/db/query` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for single-transaction hybrid SQL + FTS5 BM25 + Float32 Vector + CSR Graph query with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/db/query` for single-transaction hybrid SQL + FTS5 BM25 + Float32 Vector + CSR Graph query and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-16247. [ ] **`CAP-16247` — `POST /v1/nexus/db/query` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+16247. [x] **`CAP-16247` — `POST /v1/nexus/db/query` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for single-transaction hybrid SQL + FTS5 BM25 + Float32 Vector + CSR Graph query with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/db/query` for single-transaction hybrid SQL + FTS5 BM25 + Float32 Vector + CSR Graph query and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 16248. [ ] **`CAP-16248` — `POST /v1/nexus/db/query` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -49035,7 +49035,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16271. [x] **`CAP-16271` — `POST /v1/nexus/db/bitemporal` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for point-in-time `as_of_utc` valid-time and transaction-time evidence query with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/db/bitemporal` for point-in-time `as_of_utc` valid-time and transaction-time evidence query and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-16272. [ ] **`CAP-16272` — `POST /v1/nexus/db/bitemporal` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+16272. [x] **`CAP-16272` — `POST /v1/nexus/db/bitemporal` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for point-in-time `as_of_utc` valid-time and transaction-time evidence query with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/db/bitemporal` for point-in-time `as_of_utc` valid-time and transaction-time evidence query and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 16273. [ ] **`CAP-16273` — `POST /v1/nexus/db/bitemporal` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -49110,7 +49110,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16296. [x] **`CAP-16296` — `POST /v1/nexus/db/migrate-dryrun` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for copy-on-write ephemeral SQLite fork verification for proposed DDL/DML with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/db/migrate-dryrun` for copy-on-write ephemeral SQLite fork verification for proposed DDL/DML and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-16297. [ ] **`CAP-16297` — `POST /v1/nexus/db/migrate-dryrun` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+16297. [x] **`CAP-16297` — `POST /v1/nexus/db/migrate-dryrun` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for copy-on-write ephemeral SQLite fork verification for proposed DDL/DML with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/db/migrate-dryrun` for copy-on-write ephemeral SQLite fork verification for proposed DDL/DML and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 16298. [ ] **`CAP-16298` — `POST /v1/nexus/db/migrate-dryrun` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -49185,7 +49185,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16321. [x] **`CAP-16321` — `POST /v1/nexus/airlock/ingest` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for lossless binary/text SHA-256 archival and ~30-token Concept Map generation with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/airlock/ingest` for lossless binary/text SHA-256 archival and ~30-token Concept Map generation and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-16322. [ ] **`CAP-16322` — `POST /v1/nexus/airlock/ingest` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+16322. [x] **`CAP-16322` — `POST /v1/nexus/airlock/ingest` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for lossless binary/text SHA-256 archival and ~30-token Concept Map generation with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/airlock/ingest` for lossless binary/text SHA-256 archival and ~30-token Concept Map generation and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 16323. [ ] **`CAP-16323` — `POST /v1/nexus/airlock/ingest` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -49260,7 +49260,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16346. [x] **`CAP-16346` — `GET /v1/nexus/artifacts/{id}/slice` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for zero-copy 4-mode (`jsonpath`, `lines`, `regex`, `bbox`) Airlock slicing with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/artifacts/{id}/slice` for zero-copy 4-mode (`jsonpath`, `lines`, `regex`, `bbox`) Airlock slicing and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-16347. [ ] **`CAP-16347` — `GET /v1/nexus/artifacts/{id}/slice` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+16347. [x] **`CAP-16347` — `GET /v1/nexus/artifacts/{id}/slice` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for zero-copy 4-mode (`jsonpath`, `lines`, `regex`, `bbox`) Airlock slicing with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/artifacts/{id}/slice` for zero-copy 4-mode (`jsonpath`, `lines`, `regex`, `bbox`) Airlock slicing and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 16348. [ ] **`CAP-16348` — `GET /v1/nexus/artifacts/{id}/slice` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -49335,7 +49335,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16371. [x] **`CAP-16371` — `GET /v1/nexus/artifacts/{id}/exists` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<20us` zero-BLOB metadata and TTL provenance existence verification with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/artifacts/{id}/exists` for `<20us` zero-BLOB metadata and TTL provenance existence verification and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-16372. [ ] **`CAP-16372` — `GET /v1/nexus/artifacts/{id}/exists` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+16372. [x] **`CAP-16372` — `GET /v1/nexus/artifacts/{id}/exists` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<20us` zero-BLOB metadata and TTL provenance existence verification with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/artifacts/{id}/exists` for `<20us` zero-BLOB metadata and TTL provenance existence verification and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 16373. [ ] **`CAP-16373` — `GET /v1/nexus/artifacts/{id}/exists` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -49410,7 +49410,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16396. [x] **`CAP-16396` — `POST /v1/nexus/mcp/tools/route` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Top-k hybrid BM25 + vector `ToolCard` routing and lazy schema expansion with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mcp/tools/route` for Top-k hybrid BM25 + vector `ToolCard` routing and lazy schema expansion and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-16397. [ ] **`CAP-16397` — `POST /v1/nexus/mcp/tools/route` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+16397. [x] **`CAP-16397` — `POST /v1/nexus/mcp/tools/route` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Top-k hybrid BM25 + vector `ToolCard` routing and lazy schema expansion with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mcp/tools/route` for Top-k hybrid BM25 + vector `ToolCard` routing and lazy schema expansion and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 16398. [ ] **`CAP-16398` — `POST /v1/nexus/mcp/tools/route` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -49485,7 +49485,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16421. [x] **`CAP-16421` — `POST /v1/nexus/mcp/tools/pin` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for canonical SHA-256 `ToolCard` input-schema fingerprinting and drift lock with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mcp/tools/pin` for canonical SHA-256 `ToolCard` input-schema fingerprinting and drift lock and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-16422. [ ] **`CAP-16422` — `POST /v1/nexus/mcp/tools/pin` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+16422. [x] **`CAP-16422` — `POST /v1/nexus/mcp/tools/pin` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for canonical SHA-256 `ToolCard` input-schema fingerprinting and drift lock with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mcp/tools/pin` for canonical SHA-256 `ToolCard` input-schema fingerprinting and drift lock and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 16423. [ ] **`CAP-16423` — `POST /v1/nexus/mcp/tools/pin` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -49560,7 +49560,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16446. [x] **`CAP-16446` — `POST /v1/nexus/mcp/tools/pipe` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for direct zero-token `$ref: art_<hash12>` tool-to-tool pipeline execution with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mcp/tools/pipe` for direct zero-token `$ref: art_<hash12>` tool-to-tool pipeline execution and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-16447. [ ] **`CAP-16447` — `POST /v1/nexus/mcp/tools/pipe` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+16447. [x] **`CAP-16447` — `POST /v1/nexus/mcp/tools/pipe` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for direct zero-token `$ref: art_<hash12>` tool-to-tool pipeline execution with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mcp/tools/pipe` for direct zero-token `$ref: art_<hash12>` tool-to-tool pipeline execution and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 16448. [ ] **`CAP-16448` — `POST /v1/nexus/mcp/tools/pipe` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -49635,7 +49635,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16471. [x] **`CAP-16471` — `POST /v1/nexus/mcp/wasi/synthesize` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for autonomous verified WASI micro-tool compilation and session mounting with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mcp/wasi/synthesize` for autonomous verified WASI micro-tool compilation and session mounting and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-16472. [ ] **`CAP-16472` — `POST /v1/nexus/mcp/wasi/synthesize` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+16472. [x] **`CAP-16472` — `POST /v1/nexus/mcp/wasi/synthesize` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for autonomous verified WASI micro-tool compilation and session mounting with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mcp/wasi/synthesize` for autonomous verified WASI micro-tool compilation and session mounting and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 16473. [ ] **`CAP-16473` — `POST /v1/nexus/mcp/wasi/synthesize` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -49710,7 +49710,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16496. [x] **`CAP-16496` — `POST /v1/nexus/contracts/trap` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for registering custom deterministic `<COMPUTE_TRAP>` mid-pass solvers with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/contracts/trap` for registering custom deterministic `<COMPUTE_TRAP>` mid-pass solvers and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-16497. [ ] **`CAP-16497` — `POST /v1/nexus/contracts/trap` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+16497. [x] **`CAP-16497` — `POST /v1/nexus/contracts/trap` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for registering custom deterministic `<COMPUTE_TRAP>` mid-pass solvers with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/contracts/trap` for registering custom deterministic `<COMPUTE_TRAP>` mid-pass solvers and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 16498. [ ] **`CAP-16498` — `POST /v1/nexus/contracts/trap` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -49785,7 +49785,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16521. [x] **`CAP-16521` — `POST /v1/nexus/contracts/grammar` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for compiling JSON-Schema / CFG grammars into `<15us` `Tokenizer-NX` bitmasks with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/contracts/grammar` for compiling JSON-Schema / CFG grammars into `<15us` `Tokenizer-NX` bitmasks and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-16522. [ ] **`CAP-16522` — `POST /v1/nexus/contracts/grammar` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+16522. [x] **`CAP-16522` — `POST /v1/nexus/contracts/grammar` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for compiling JSON-Schema / CFG grammars into `<15us` `Tokenizer-NX` bitmasks with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/contracts/grammar` for compiling JSON-Schema / CFG grammars into `<15us` `Tokenizer-NX` bitmasks and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 16523. [ ] **`CAP-16523` — `POST /v1/nexus/contracts/grammar` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -49860,7 +49860,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16546. [x] **`CAP-16546` — `POST /v1/nexus/verify/proof` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for standalone deterministic math, AST, taint, and sandbox test oracle service with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/verify/proof` for standalone deterministic math, AST, taint, and sandbox test oracle service and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-16547. [ ] **`CAP-16547` — `POST /v1/nexus/verify/proof` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+16547. [x] **`CAP-16547` — `POST /v1/nexus/verify/proof` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for standalone deterministic math, AST, taint, and sandbox test oracle service with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/verify/proof` for standalone deterministic math, AST, taint, and sandbox test oracle service and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 16548. [ ] **`CAP-16548` — `POST /v1/nexus/verify/proof` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -49935,7 +49935,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16571. [x] **`CAP-16571` — `POST /v1/nexus/latent/exchange` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for binary `application/x-nexus-latent-v1` Latent Thought Packet exchange (100x text speed) with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/latent/exchange` for binary `application/x-nexus-latent-v1` Latent Thought Packet exchange (100x text speed) and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-16572. [ ] **`CAP-16572` — `POST /v1/nexus/latent/exchange` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+16572. [x] **`CAP-16572` — `POST /v1/nexus/latent/exchange` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for binary `application/x-nexus-latent-v1` Latent Thought Packet exchange (100x text speed) with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/latent/exchange` for binary `application/x-nexus-latent-v1` Latent Thought Packet exchange (100x text speed) and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 16573. [ ] **`CAP-16573` — `POST /v1/nexus/latent/exchange` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -50010,7 +50010,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16596. [x] **`CAP-16596` — `POST /v1/nexus/pipe/execute` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for multi-slice Unix-pipe choreography (`1b:parse | 1b:audit | 1b:patch`) over Latent Bus with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/pipe/execute` for multi-slice Unix-pipe choreography (`1b:parse | 1b:audit | 1b:patch`) over Latent Bus and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-16597. [ ] **`CAP-16597` — `POST /v1/nexus/pipe/execute` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+16597. [x] **`CAP-16597` — `POST /v1/nexus/pipe/execute` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for multi-slice Unix-pipe choreography (`1b:parse | 1b:audit | 1b:patch`) over Latent Bus with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/pipe/execute` for multi-slice Unix-pipe choreography (`1b:parse | 1b:audit | 1b:patch`) over Latent Bus and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 16598. [ ] **`CAP-16598` — `POST /v1/nexus/pipe/execute` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -50160,7 +50160,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16646. [x] **`CAP-16646` — `POST /v1/nexus/workspaces/create` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for cryptographically isolated multi-tenant neural workspace provisioning with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/workspaces/create` for cryptographically isolated multi-tenant neural workspace provisioning and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-16647. [ ] **`CAP-16647` — `POST /v1/nexus/workspaces/create` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+16647. [x] **`CAP-16647` — `POST /v1/nexus/workspaces/create` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for cryptographically isolated multi-tenant neural workspace provisioning with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/workspaces/create` for cryptographically isolated multi-tenant neural workspace provisioning and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 16648. [ ] **`CAP-16648` — `POST /v1/nexus/workspaces/create` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -50235,7 +50235,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16671. [x] **`CAP-16671` — `POST /v1/nexus/daemon/subscribe` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for event-driven `1x0.5B` Sentinel subscription to inotify, git, and SQLite triggers with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/daemon/subscribe` for event-driven `1x0.5B` Sentinel subscription to inotify, git, and SQLite triggers and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-16672. [ ] **`CAP-16672` — `POST /v1/nexus/daemon/subscribe` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+16672. [x] **`CAP-16672` — `POST /v1/nexus/daemon/subscribe` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for event-driven `1x0.5B` Sentinel subscription to inotify, git, and SQLite triggers with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/daemon/subscribe` for event-driven `1x0.5B` Sentinel subscription to inotify, git, and SQLite triggers and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 16673. [ ] **`CAP-16673` — `POST /v1/nexus/daemon/subscribe` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -50310,7 +50310,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16696. [x] **`CAP-16696` — `GET /v1/nexus/epistemic/calibration` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for empirical ECE, Brier reliability curves, and abstention telemetry with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/epistemic/calibration` for empirical ECE, Brier reliability curves, and abstention telemetry and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-16697. [ ] **`CAP-16697` — `GET /v1/nexus/epistemic/calibration` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+16697. [x] **`CAP-16697` — `GET /v1/nexus/epistemic/calibration` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for empirical ECE, Brier reliability curves, and abstention telemetry with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/epistemic/calibration` for empirical ECE, Brier reliability curves, and abstention telemetry and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 16698. [ ] **`CAP-16698` — `GET /v1/nexus/epistemic/calibration` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -50385,7 +50385,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16721. [x] **`CAP-16721` — `POST /v1/nexus/debug/breakpoint` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for interactive WebSocket step-through debugger on neural traps and cell firings with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/debug/breakpoint` for interactive WebSocket step-through debugger on neural traps and cell firings and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-16722. [ ] **`CAP-16722` — `POST /v1/nexus/debug/breakpoint` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+16722. [x] **`CAP-16722` — `POST /v1/nexus/debug/breakpoint` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for interactive WebSocket step-through debugger on neural traps and cell firings with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/debug/breakpoint` for interactive WebSocket step-through debugger on neural traps and cell firings and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 16723. [ ] **`CAP-16723` — `POST /v1/nexus/debug/breakpoint` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -50460,7 +50460,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16746. [x] **`CAP-16746` — `POST /v1/nexus/eval/canary` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for in-process execution of the 128-prompt SEG 5 Canary Regression Suite with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/eval/canary` for in-process execution of the 128-prompt SEG 5 Canary Regression Suite and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-16747. [ ] **`CAP-16747` — `POST /v1/nexus/eval/canary` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+16747. [x] **`CAP-16747` — `POST /v1/nexus/eval/canary` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for in-process execution of the 128-prompt SEG 5 Canary Regression Suite with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/eval/canary` for in-process execution of the 128-prompt SEG 5 Canary Regression Suite and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 16748. [ ] **`CAP-16748` — `POST /v1/nexus/eval/canary` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -50535,7 +50535,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16771. [x] **`CAP-16771` — `POST /v1/nexus/tuner/profile` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for adaptive device-performance & target-`tok/s` hardware trial auto-tuner with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/tuner/profile` for adaptive device-performance & target-`tok/s` hardware trial auto-tuner and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-16772. [ ] **`CAP-16772` — `POST /v1/nexus/tuner/profile` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+16772. [x] **`CAP-16772` — `POST /v1/nexus/tuner/profile` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for adaptive device-performance & target-`tok/s` hardware trial auto-tuner with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/tuner/profile` for adaptive device-performance & target-`tok/s` hardware trial auto-tuner and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 16773. [ ] **`CAP-16773` — `POST /v1/nexus/tuner/profile` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -50610,7 +50610,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16796. [x] **`CAP-16796` — `POST /v1/nexus/repro/pack` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for one-click secret-scrubbed `.nxrepro` deterministic bug-reproduction bundler with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/repro/pack` for one-click secret-scrubbed `.nxrepro` deterministic bug-reproduction bundler and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-16797. [ ] **`CAP-16797` — `POST /v1/nexus/repro/pack` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+16797. [x] **`CAP-16797` — `POST /v1/nexus/repro/pack` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for one-click secret-scrubbed `.nxrepro` deterministic bug-reproduction bundler with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/repro/pack` for one-click secret-scrubbed `.nxrepro` deterministic bug-reproduction bundler and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 16798. [ ] **`CAP-16798` — `POST /v1/nexus/repro/pack` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -50685,7 +50685,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16821. [x] **`CAP-16821` — `GET /v1/nexus/atlas/map` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for interactive 3D Cortical Atlas and 64-D Concept Centroid topology export with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/atlas/map` for interactive 3D Cortical Atlas and 64-D Concept Centroid topology export and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-16822. [ ] **`CAP-16822` — `GET /v1/nexus/atlas/map` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+16822. [x] **`CAP-16822` — `GET /v1/nexus/atlas/map` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for interactive 3D Cortical Atlas and 64-D Concept Centroid topology export with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/atlas/map` for interactive 3D Cortical Atlas and 64-D Concept Centroid topology export and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 16823. [ ] **`CAP-16823` — `GET /v1/nexus/atlas/map` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -50760,7 +50760,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16846. [x] **`CAP-16846` — `POST /v1/nexus/engrams/mount` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<10ms` hot-swapping of memory-mapped SEG 4 non-parametric Domain Engram Packs with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/engrams/mount` for `<10ms` hot-swapping of memory-mapped SEG 4 non-parametric Domain Engram Packs and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
-16847. [ ] **`CAP-16847` — `POST /v1/nexus/engrams/mount` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+16847. [x] **`CAP-16847` — `POST /v1/nexus/engrams/mount` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<10ms` hot-swapping of memory-mapped SEG 4 non-parametric Domain Engram Packs with bitemporal `as_of_utc` point-in-time historical query support.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/engrams/mount` for `<10ms` hot-swapping of memory-mapped SEG 4 non-parametric Domain Engram Packs and allows inspecting or replaying endpoint state at any historical transaction timestamp.
 16848. [ ] **`CAP-16848` — `POST /v1/nexus/engrams/mount` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
