@@ -1,3 +1,14 @@
+## 2026-12-12 - Orchestration kits compared with NEXUS (NTI-13 written part)
+### Added
+- `docs/research/nti-items/09-orchestration-comparison.md`: agentic-flow, oh-my-claudecode, superpowers, spec-kit,
+  BMAD, Taskmaster, planning-with-files, gstack and deja-vu, read at pinned commits; feature -> NEXUS equivalent ->
+  gap table, licences (Taskmaster is MIT with Commons Clause; agentic-flow has no LICENSE file), and the measured
+  study design for the review panel.
+- Plan rows NTI-80 (review-panel study), NTI-81 (risk tiers on the agent's RUN approval cards), NTI-82 (Develop "Converge"), NTI-83
+  (recovery packet study), NTI-84 (opt-in transcript importer).
+### Changed
+- Plan row NTI-13: gap table done; the measured study is NTI-80.
+
 ## 2026-12-12 - Exact per-model token counts for `nexus pack` (NTI-73); NTI-3 compression study result
 ### Added
 - `POST /v1/nexus/tokens/count` (`crates/nexus-runtime/src/token_count.rs`): token counts of up to 4,096 texts with a
