@@ -1289,3 +1289,109 @@ async fn xiv_layer_tenant_scoped_sweeps() {
     assert_eq!(call(&base, "POST", "/v1/nexus/sweeps/shared/pause", b"{}", a, "", true).await.status, 404);
     assert_eq!(call(&base, "POST", "/v1/nexus/sweeps/shared/pause", b"{}", &[], "", true).await.status, 200);
 }
+
+
+/// Checks one buffered answer under `x-nexus-sla-contract`: verdict/report headers and a receipt that recomputes from
+/// SHA-256(request body), SHA-256(answer body) and the exact report header bytes.
+fn sla_header_receipt_ok(r: &Reply, req_body: &[u8]) -> bool {
+    let (Some(rep), Some(rc)) = (h(r, "x-nexus-sla-report"), h(r, "x-nexus-sla-receipt")) else { return false };
+    let mut x = Sha256::new();
+    x.update(b"NXSLA_HEADER_RECEIPT_V1:");
+    x.update(Sha256::digest(req_body));
+    x.update(Sha256::digest(&r.body));
+    x.update((rep.len() as u64).to_le_bytes());
+    x.update(rep.as_bytes());
+    rc == format!("nxsla_{}", hex::encode(x.finalize()))
+}
+
+/// CAP-1810 CAP-1812 CAP-1815: Bounded memory and worst-case latency for the sweep group (`POST /sweeps/start`, `/sweeps/{id}/pause`, `/resume`, `GET /sweeps/{id}/heatmap`),
+/// the evolution group (`POST /growth/consolidate`, `/growth/unlearn`, `GET /growth/stacktrace/{id}`) and the runtime half of the co-processor group
+/// (`POST /latent/exchange`; the `db/twin` + `db/query` half is in the proxy layer test) through the `x-nexus-sla-contract` header, which, unlike the
+/// body `sla_contract`, also covers GET and streamed answers: every route answers with `x-nexus-sla-verdict` + report and an `nxsla_` receipt that
+/// recomputes; `max_response_bytes` refuses an answer larger than the bound (`503 sla_response_too_large`) on every route; `max_ram_mb` below the
+/// process's current memory is refused before the handler runs (`503 sla_ram_exceeded`); malformed contracts get `400`; a never-ending heatmap stream
+/// is cut at `max_latency_ms` and ends with a `nexus-sla` trailer (verdict violated), while a finished stream ends with a met trailer whose receipt
+/// recomputes over the streamed bytes; a streamed answer larger than `max_response_bytes` is cut at the bound.
+#[tokio::test]
+async fn xiv_layer_sla_header_bounds_sweep_growth_latent() {
+    let (base, _dir) = server("slahdr").await;
+    let start = br#"{"sweep_id": "s1", "workspace_id": "ws", "config": {"total_model_b": 20.0, "core_trunk_b": 0.5, "slice_size_b": 1.0, "concurrency_m": 2, "quorum_mode": "parallel_sweep"}, "policy": "incremental_turns"}"#;
+    let routes: Vec<(&str, &str, Vec<u8>)> = vec![
+        ("POST", "/v1/nexus/sweeps/start", br#"{"sweep_id": "s0", "workspace_id": "ws", "config": {"total_model_b": 20.0, "core_trunk_b": 0.5, "slice_size_b": 1.0, "concurrency_m": 2, "quorum_mode": "parallel_sweep"}, "policy": "incremental_turns"}"#.to_vec()),
+        ("POST", "/v1/nexus/sweeps/s0/pause", b"{}".to_vec()),
+        ("POST", "/v1/nexus/sweeps/s0/resume", b"{}".to_vec()),
+        ("POST", "/v1/nexus/growth/consolidate", b"{}".to_vec()),
+        ("POST", "/v1/nexus/growth/unlearn", b"{}".to_vec()),
+        ("GET", "/v1/nexus/growth/stacktrace/{id}", Vec::new()),
+        ("POST", "/v1/nexus/latent/exchange", b"{}".to_vec()),
+    ];
+    let full = r#"{"max_latency_ms":60000,"max_ram_mb":1048576,"max_response_bytes":16777216,"require_proof_receipt":true}"#;
+    for (m, p, body) in &routes {
+        let a = call(&base, m, p, body, &[("x-nexus-sla-contract", full)], "", true).await;
+        assert_eq!(h(&a, "x-nexus-sla-verdict"), Some("met"), "{p}: {} {:?}", a.status, h(&a, "x-nexus-sla-report"));
+        assert!(sla_header_receipt_ok(&a, body), "{p}: receipt must recompute");
+        let rep: serde_json::Value = serde_json::from_str(h(&a, "x-nexus-sla-report").unwrap()).unwrap();
+        assert_eq!(rep["response_bytes"].as_u64(), Some(a.body.len() as u64), "{p}");
+        assert!(rep["ram_mb_after"].as_u64().is_some(), "{p}: RAM must be measured");
+        // Bounded answer size: 1 byte is smaller than any answer of these routes.
+        let small = call(&base, m, p, body, &[("x-nexus-sla-contract", r#"{"max_response_bytes":1}"#)], "", true).await;
+        assert_eq!((small.status, h(&small, "x-nexus-sla-verdict")), (503, Some("violated")), "{p}");
+        assert!(String::from_utf8_lossy(&small.body).contains("sla_response_too_large"), "{p}");
+        // Bounded memory: this test process already uses more than 16 MiB.
+        let ram = call(&base, m, p, body, &[("x-nexus-sla-contract", r#"{"max_ram_mb":16}"#)], "", true).await;
+        assert_eq!(ram.status, 503, "{p}");
+        assert!(String::from_utf8_lossy(&ram.body).contains("sla_ram_exceeded"), "{p}");
+        for bad in [r#"{"bogus":1}"#, r#"{"max_latency_ms":0}"#, r#"{}"#, "not json"] {
+            let b = call(&base, m, p, body, &[("x-nexus-sla-contract", bad)], "", true).await;
+            assert_eq!(b.status, 400, "{p} {bad}");
+            assert!(String::from_utf8_lossy(&b.body).contains("sla_contract_invalid"), "{p} {bad}");
+        }
+    }
+    // The refused-before-handler check: the RAM refusal must not run the handler.
+    let r0 = runs(&base).await;
+    call(&base, "POST", "/v1/nexus/sweeps/start", start, &[("x-nexus-sla-contract", r#"{"max_ram_mb":16}"#), ("x-nexus-trace", "1")], "", true).await;
+    assert_eq!(runs(&base).await, r0, "RAM refusal must happen before the handler");
+
+    // Streamed heatmap: a finished stream ends with a met trailer whose receipt recomputes over the streamed bytes.
+    assert_eq!(call(&base, "POST", "/v1/nexus/sweeps/start", start, &[], "", true).await.status, 200);
+    let a = call(&base, "GET", "/v1/nexus/sweeps/s1/heatmap", b"", &[("x-nexus-sla-contract", r#"{"max_latency_ms":30000,"max_ram_mb":1048576,"require_proof_receipt":true}"#)], "?max_events=1&interval_ms=20", true).await;
+    assert_eq!(a.status, 200);
+    assert_eq!(h(&a, "x-nexus-sla-verdict"), Some("trailer"));
+    let text = String::from_utf8(a.body.clone()).unwrap();
+    let at = text.rfind("event: nexus-sla\ndata: ").expect("sla trailer");
+    let (prefix, ev) = text.split_at(at);
+    assert!(prefix.contains("data:"));
+    let d: serde_json::Value = serde_json::from_str(ev.trim_start_matches("event: nexus-sla\ndata: ").trim()).unwrap();
+    assert_eq!(d["sla_report"]["verdict"], "met", "{d}");
+    assert_eq!(d["sla_report"]["streamed"], true);
+    assert_eq!(d["stream_sha256"], hex::encode(Sha256::digest(prefix.as_bytes())));
+    let rep_json = d["report_json"].as_str().unwrap();
+    let mut x = Sha256::new();
+    x.update(b"NXSLA_HEADER_RECEIPT_V1:");
+    x.update(Sha256::digest(b""));
+    x.update(Sha256::digest(prefix.as_bytes()));
+    x.update((rep_json.len() as u64).to_le_bytes());
+    x.update(rep_json.as_bytes());
+    assert_eq!(d["sla_receipt"], format!("nxsla_{}", hex::encode(x.finalize())));
+
+    // Worst-case latency: a heatmap that would stream forever is cut at the deadline.
+    let t0 = std::time::Instant::now();
+    let cut = call(&base, "GET", "/v1/nexus/sweeps/s1/heatmap", b"", &[("x-nexus-sla-contract", r#"{"max_latency_ms":400}"#)], "?max_events=200&interval_ms=50", true).await;
+    let took = t0.elapsed();
+    assert_eq!(cut.status, 200);
+    assert!(took < std::time::Duration::from_secs(10), "stream must end near the deadline, took {took:?}");
+    let text = String::from_utf8(cut.body).unwrap();
+    let ev = &text[text.rfind("event: nexus-sla\ndata: ").expect("trailer after cut")..];
+    let d: serde_json::Value = serde_json::from_str(ev.trim_start_matches("event: nexus-sla\ndata: ").trim()).unwrap();
+    assert_eq!(d["sla_report"]["verdict"], "violated");
+    assert_eq!(d["sla_report"]["violations"][0], "max_latency_ms");
+    assert!(d["sla_report"]["latency_ms"].as_u64().unwrap() >= 400);
+
+    // Bounded stream size: cut at max_response_bytes.
+    let cut = call(&base, "GET", "/v1/nexus/sweeps/s1/heatmap", b"", &[("x-nexus-sla-contract", r#"{"max_latency_ms":20000,"max_response_bytes":64}"#)], "?max_events=200&interval_ms=50", true).await;
+    let text = String::from_utf8(cut.body).unwrap();
+    let at = text.rfind("event: nexus-sla\ndata: ").expect("trailer after size cut");
+    assert!(at <= 64, "no more than 64 streamed bytes before the trailer");
+    let d: serde_json::Value = serde_json::from_str(text[at..].trim_start_matches("event: nexus-sla\ndata: ").trim()).unwrap();
+    assert_eq!(d["sla_report"]["violations"][0], "max_response_bytes");
+}
