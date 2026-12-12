@@ -1,0 +1,90 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6e81cedc2ef3985cdd3c2c3c3dd8c5fda5ac875f99ebba3a4801e4be1cb09f7f",
+   "size": 2487
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "1420a50aeaf6e3bbdc0ae82552f780cb654605c8a7314f75107bba805f0547d8",
+   "size": 137
+  },
+  "logs/gpu-batch2.txt": {
+   "sha256": "74f1824cf9dae56c9ab67d1ea24782f8c92a4f709c9299a1e78661796985331a",
+   "size": 285
+  },
+  "logs/gpu1.log": {
+   "sha256": "b0e4143d86089e28ec12c2f192e79ff139e3d3a47ea142236a7a5ffb0113d171",
+   "size": 1417
+  },
+  "logs/grid781.log": {
+   "sha256": "af8a548b8fa8bd020314dd4e8bc8defa64d3df0a8ea1b66920c30c3311b63e90",
+   "size": 148
+  },
+  "logs/i-ii.log": {
+   "sha256": "343f2e910bbb0cf4917a759be9690889f7ea679f1dd92b4fda1fa3a5af99141c",
+   "size": 457
+  },
+  "logs/pcie.log": {
+   "sha256": "5ea8ddfeebfc240d8b132761c0141ada97797e86d6c5079cdb071c874aeb43da",
+   "size": 706
+  },
+  "logs/proxy-vii.log": {
+   "sha256": "249088026d3be3b52cb9f4643875df607a72cffd898aeccdfce2f1001de6dc9f",
+   "size": 290
+  },
+  "logs/proxy-viii.log": {
+   "sha256": "ffcefe460effaefdf712695849d13be0ca38b8708b5d13b2f6c72bb84dfc724d",
+   "size": 263
+  },
+  "logs/vi15.log": {
+   "sha256": "23a916c2b39375da4fdc1e5f6020d21ebc79e79a5602f3a0f3912302261a677b",
+   "size": 266
+  },
+  "logs/xii5-t0-3.log": {
+   "sha256": "1c0facc25e29a8872a4284704274743e21e17adbcf4a8a065f85acd81f1c2aa3",
+   "size": 257
+  },
+  "results/summary.txt": {
+   "sha256": "c519e9a7700a5d2a1ddcc2d5657fcc5ab45610a1b69fee39b70c7986d2b13691",
+   "size": 275
+  }
+ },
+ "previous": {
+  "manifest_sha256": "69c50fc410175d15f2d655e114051a7b197025eb4268c29b3d231d9bdac490de",
+  "run_id": "2026-12-12_125648Z_fourth-mode-caps_49644bd"
+ },
+ "run": {
+  "area": "fourth-mode-caps",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-12T13:12:35Z",
+  "commit": "001c0d2c1",
+  "count_unit": "",
+  "date_utc": "2026-12-12T13:12:35Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_131235Z_fourth-mode-caps_001c0d2",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 67,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "single PC pass",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Fourth-mode GPU cells on the RX 7900 XT, passing filters",
+  "verdict": "pass",
+  "verdict_reason": "Every selected test passed; exclusions are stated under how."
+ },
+ "schema": 1
+}

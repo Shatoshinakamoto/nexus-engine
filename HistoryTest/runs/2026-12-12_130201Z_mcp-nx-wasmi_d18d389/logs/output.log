@@ -1,0 +1,195 @@
+    Finished `test` profile [unoptimized] target(s) in 0.50s
+     Running tests/fourth_mode_mcp_nx_caps.rs (target/debug/deps/fourth_mode_mcp_nx_caps-221a90693b37438e)
+
+running 34 tests
+test cap1331_1335_deterministic_pre_execution_gate ... ok
+test cap1323_1327_binary_frames_per_topic ... ok
+test cap1355_1359_savepoint_rollback_and_crash_recovery ... ok
+test cap1339_1343_ed25519_provenance_receipts ... ok
+test cap284_schema_pinning_blocks_rug_pull ... ok
+test cap283_two_phase_lazy_schema_expansion ... ok
+test cap286_fail_closed_allow_list ... ok
+test cap287_sanitized_child_environment ... ok
+test cap285_depth16_schema_and_linear_regex_validator ... ok
+test cap289_side_effect_gate_and_signed_approval ... ok
+test cap282_toolcard_router_top_k ... ok
+test cap294_saga_compensating_rollback ... ok
+test cap293_atomic_multi_tool_batch ... ok
+test cap299_quarantine_wrapping_and_taint_guard ... ok
+test cap298_per_tool_token_bucket_after_discovery ... ok
+test cap301_fs_root_canonical_path_guard ... ok
+test cap288_sse_event_byte_cap_and_pending_post_limit ... ok
+test cap303_namespace_aliasing_and_conflicts ... ok
+test cap1347_1351_bounded_memory_and_latency ... ok
+test cap305_semantic_tool_output_diff ... ok
+test cap307_deterministic_mock_replay ... ok
+test cap308_cost_token_latency_ledger_per_toolcard ... ok
+test cap309_json_pointer_argument_redaction ... ok
+test cap311_interactive_parameter_elicitation ... ok
+test cap312_paginated_discovery_atomic_commit ... ok
+test cap315_zero_trust_http_admission ... ok
+test cap316_polymorphic_tool_adapter_registry ... ok
+test cap317_dry_run_shadow_execution_with_diff ... ok
+test cap318_semantic_unit_dimension_checks ... ok
+test cap319_output_schema_inference_and_pinning ... ok
+test cap374_gate_taint_on_piped_arguments ... ok
+test cap304_circuit_breaker_and_worker_restart ... ok
+test cap300_streaming_partial_output_with_sentinel_abort ... ok
+test cap302_ref_pipe_composition_between_tools ... ok
+
+test result: ok. 34 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.52s
+
+     Running tests/fourth_mode_mcp_nx_deep_grid.rs (target/debug/deps/fourth_mode_mcp_nx_deep_grid-d2227e03dc0ab302)
+
+running 126 tests
+test deep_mcpnx_gpu_coexec_t0 ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test deep_mcpnx_gpu_coexec_t1 ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test deep_mcpnx_gpu_coexec_t2 ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test deep_mcpnx_gpu_coexec_t3 ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test deep_mcpnx_gpu_coexec_t4 ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test deep_viii_engines_do_real_mcp_nx_work ... ok
+test deep_viii_pins_anchor ... ok
+test deep_viii_pins_attribution ... ok
+test deep_viii_pins_canary ... ok
+test deep_viii_pins_cow_overlay ... ok
+test deep_viii_pins_merkle ... ok
+test deep_viii_pins_bitemporal ... ok
+test deep_viii_pins_novelty ... ok
+test deep_viii_pins_outbound_scrub ... ok
+test deep_viii_pins_prefetch ... ok
+test deep_viii_pins_power ... ok
+test deep_viii_pins_quarantine ... ok
+test deep_viii_pins_savepoint ... ok
+test deep_viii_pins_proof_receipt ... ok
+test deep_viii_pins_sla ... ok
+test deep_viii_pins_divergence ... ok
+test deep_viii_pins_sqlite_acid ... ok
+test deep_viii_pins_ssm_coupling ... ok
+test deep_viii_pins_telemetry ... ok
+test deep_viii_pins_tenant ... ok
+test deep_viii_pins_ternary_lut ... ok
+test deep_viii_pins_verifier_gate ... ok
+test deep_viii_pins_tombstone ... ok
+test deep_viii_pins_zero_copy ... ok
+test deep_viii_pipe_attribution ... ok
+test deep_viii_pipe_anchor ... ok
+test deep_viii_pipe_canary ... ok
+test deep_viii_pipe_cow_overlay ... ok
+test deep_viii_pipe_bitemporal ... ok
+test deep_viii_pipe_merkle ... ok
+test deep_viii_pipe_novelty ... ok
+test deep_viii_pipe_outbound_scrub ... ok
+test deep_viii_pipe_divergence ... ok
+test deep_viii_pipe_power ... ok
+test deep_viii_pipe_prefetch ... ok
+test deep_viii_pipe_quarantine ... ok
+test deep_viii_pipe_savepoint ... ok
+test deep_viii_pipe_proof_receipt ... ok
+test deep_viii_pipe_sla ... ok
+test deep_viii_pipe_ssm_coupling ... ok
+test deep_viii_pipe_telemetry ... ok
+test deep_viii_pipe_tenant ... ok
+test deep_viii_pipe_sqlite_acid ... ok
+test deep_viii_pipe_ternary_lut ... ok
+test deep_viii_pipe_tombstone ... ok
+test deep_viii_pipe_verifier_gate ... ok
+test deep_viii_pipe_zero_copy ... ok
+test deep_viii_router_anchor ... ok
+test deep_viii_router_attribution ... ok
+test deep_viii_router_bitemporal ... ok
+test deep_viii_router_canary ... ok
+test deep_viii_router_cow_overlay ... ok
+test deep_viii_router_divergence ... ok
+test deep_viii_router_merkle ... ok
+test deep_viii_router_novelty ... ok
+test deep_viii_router_outbound_scrub ... ok
+test deep_viii_router_power ... ok
+test deep_viii_router_prefetch ... ok
+test deep_viii_router_proof_receipt ... ok
+test deep_viii_pipe_airlock ... ok
+test deep_viii_router_quarantine ... ok
+test deep_viii_router_savepoint ... ok
+test deep_viii_router_sla ... ok
+test deep_viii_router_ssm_coupling ... ok
+test deep_viii_router_telemetry ... ok
+test deep_viii_router_sqlite_acid ... ok
+test deep_viii_router_tenant ... ok
+test deep_viii_router_ternary_lut ... ok
+test deep_viii_router_tombstone ... ok
+test deep_viii_router_verifier_gate ... ok
+test deep_viii_router_zero_copy ... ok
+test deep_viii_transport_anchor ... ok
+test deep_viii_transport_attribution ... ok
+test deep_viii_transport_bitemporal ... ok
+test deep_viii_transport_canary ... ok
+test deep_viii_transport_cow_overlay ... ok
+test deep_viii_transport_divergence ... ok
+test deep_viii_transport_merkle ... ok
+test deep_viii_transport_novelty ... ok
+test deep_viii_transport_outbound_scrub ... ok
+test deep_viii_transport_power ... ok
+test deep_viii_transport_prefetch ... ok
+test deep_viii_transport_proof_receipt ... ok
+test deep_viii_transport_quarantine ... ok
+test deep_viii_transport_savepoint ... ok
+test deep_viii_transport_sla ... ok
+test deep_viii_transport_sqlite_acid ... ok
+test deep_viii_transport_ssm_coupling ... ok
+test deep_viii_transport_telemetry ... ok
+test deep_viii_transport_tenant ... ok
+test deep_viii_transport_ternary_lut ... ok
+test deep_viii_transport_tombstone ... ok
+test deep_viii_transport_verifier_gate ... ok
+test deep_viii_transport_zero_copy ... ok
+test deep_viii_transport_airlock ... ok
+test deep_viii_wasi_anchor ... ok
+test deep_viii_wasi_attribution ... ok
+test deep_viii_wasi_bitemporal ... ok
+test deep_viii_wasi_canary ... ok
+test deep_viii_wasi_cow_overlay ... ok
+test deep_viii_router_airlock ... ok
+test deep_viii_wasi_merkle ... ok
+test deep_viii_wasi_divergence ... ok
+test deep_viii_wasi_novelty ... ok
+test deep_viii_wasi_outbound_scrub ... ok
+test deep_viii_wasi_prefetch ... ok
+test deep_viii_wasi_power ... ok
+test deep_viii_wasi_quarantine ... ok
+test deep_viii_wasi_proof_receipt ... ok
+test deep_viii_wasi_savepoint ... ok
+test deep_viii_wasi_sla ... ok
+test deep_viii_wasi_ssm_coupling ... ok
+test deep_viii_wasi_sqlite_acid ... ok
+test deep_viii_wasi_telemetry ... ok
+test deep_viii_wasi_tenant ... ok
+test deep_viii_wasi_ternary_lut ... ok
+test deep_viii_wasi_verifier_gate ... ok
+test deep_viii_wasi_tombstone ... ok
+test deep_viii_wasi_zero_copy ... ok
+test deep_viii_wasi_airlock ... ok
+test deep_viii_pins_airlock ... ok
+
+test result: ok. 121 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 1.22s
+
+     Running tests/fourth_mode_mcp_nx_more_caps.rs (target/debug/deps/fourth_mode_mcp_nx_more_caps-8b813166d258494f)
+
+running 16 tests
+test cap1336_1337_wasi_pre_execution_gate ... ok
+test cap1328_1329_wasi_binary_frames ... ok
+test cap1344_1345_wasi_provenance_receipts ... ok
+test cap1360_1361_wasi_rollback_and_crash_recovery ... ok
+test cap291_failure_memory_blocks_identical_retry_with_hint ... ok
+test cap1358_validator_savepoint_rollback_and_recovery ... ok
+test cap296_inprocess_wasi_micro_tool_sandbox ... ok
+test cap297_verified_ephemeral_tool_synthesis ... ok
+test cap295_speculative_readonly_prefetch ... ok
+test cap310_tool_competence_self_calibration ... ok
+test cap313_resource_and_prompt_subscription_sync ... ok
+test cap1352_1353_wasi_bounded_memory_and_latency ... ok
+test cap306_browser_dom_broker_ephemeral_profile ... ok
+test cap320_workflow_recorder_parameterized_macro_replay ... ok
+test cap314_timeout_kills_whole_process_tree ... ok
+test cap292_desktop_graphical_tool_cards ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.35s
+

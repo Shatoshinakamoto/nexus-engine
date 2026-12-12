@@ -1,0 +1,214 @@
+   Compiling nexus-catdb v0.1.0 (/home/user/nexus-engine/crates/nexus-catdb)
+    Finished `test` profile [unoptimized] target(s) in 1.20s
+     Running unittests src/lib.rs (target/debug/deps/nexus_catdb-8b3b35b70b980279)
+
+running 19 tests
+test dbrt_export::tests::token_hash_matches_python_blake2b_64 ... ok
+test extents::tests::mmap_extents_bm25_vector_and_tamper_verification ... ok
+test lessons::tests::normalize_groups_value_variants ... ok
+test lessons::tests::scrub_removes_common_secrets ... ok
+test lessons::tests::ymd_is_correct ... ok
+test model_summary::tests::grounding_refuses_invented_commands ... ok
+test model_summary::tests::loopback_only ... ok
+test archive::tests::seal_chain_tamper_fuzz_and_privacy_controls ... ok
+test dbrt_export::tests::lindex_finds_every_key_within_eps ... ok
+test research::tests::hostile_urls_are_refused ... ok
+test research::tests::spellings_of_one_page_share_a_key ... ok
+test routing::tests::calibrate_threshold_finds_target_precision ... ok
+test partitions::tests::split_partition_preserves_exact_top_k_query_answers_and_survives_stale_tmp ... ok
+test text::tests::fts_query_quotes_every_token ... ok
+test routing::tests::gated_routing_lifts_precision_while_keeping_known_item_recall ... ok
+test text::tests::tokens_are_lowercase_alnum_without_stopwords ... ok
+test text::tests::long_runs_are_dropped_and_count_capped ... ok
+test partitions::tests::routed_query_opens_only_its_partition_and_tiers_demote_and_restore ... ok
+test cnb_tree::tests::rust_executor_parity_over_1200_docs_and_20_categories ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.69s
+
+     Running unittests src/bin/nexus_catdb.rs (target/debug/deps/nexus_catdb-5d06260b110a5f16)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/catdb_contracts.rs (target/debug/deps/catdb_contracts-2191472b8b86b79c)
+
+running 9 tests
+test foreign_sqlite_files_are_not_adopted ... ok
+test database_file_is_owner_only ... ok
+test hostile_categories_and_sizes_are_refused ... ok
+test context_prefers_the_routed_category_and_fills_from_global ... ok
+test injection_text_is_data ... ok
+test research_cache_answers_without_a_second_fetch ... ok
+test routes_prompts_to_the_taught_category ... ok
+test tampered_counts_do_not_drain_other_categories ... ok
+test teach_then_forget_restores_counts_exactly ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/dbrt_export.rs (target/debug/deps/dbrt_export-0bb52b54ffff2f91)
+
+running 4 tests
+test token_hash_is_arena_blake2b_64_little_endian ... ok
+test sub_tree_export_reroots_and_f32_halves_the_weights ... ok
+test whole_tree_export_is_equal_depth_with_self_and_pad_leaves ... ok
+test refusals_hold ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/feedback_bundles.rs (target/debug/deps/feedback_bundles-b44b0007deaf7c87)
+
+running 5 tests
+test bad_vote_without_category_only_removes_earlier_reinforcement ... ok
+test feedback_moves_a_question_and_undo_restores_the_route ... ok
+test imported_fix_on_a_known_lesson_is_a_candidate_and_secrets_are_scrubbed ... ok
+test lesson_bundles_share_fixes_with_trusted_peers_only ... ok
+test measured_feedback_raises_held_out_routing_accuracy ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+     Running tests/fix_ranking.rs (target/debug/deps/fix_ranking-f66b6c2591228e42)
+
+running 5 tests
+test alternative_fix_on_a_verified_lesson_does_not_unverify_it ... ok
+test mcp_lookup_returns_ranked_fixes_or_similar_hints ... ok
+test failed_fix_loses_to_a_new_candidate_and_success_keeps_it ... ok
+test similar_lessons_are_hints_for_new_shapes ... ok
+test candidates_are_bounded_and_the_newest_is_kept ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+     Running tests/insights.rs (target/debug/deps/insights-cc006eb5e0ec3b9b)
+
+running 3 tests
+test explain_names_the_deciding_words_and_matches_classify ... ok
+test time_travel_and_read_only_views ... ok
+test families_merge_shapes_with_one_fix_and_aliases_keep_counting ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/key_permissions.rs (target/debug/deps/key_permissions-2bb5e75008687c9b)
+
+running 1 test
+test signing_key_is_owner_only_and_folder_is_created ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/lessons.rs (target/debug/deps/lessons-481a3d092d7a83af)
+
+running 6 tests
+test compaction_settles_old_lessons ... ok
+test mcp_write_tools_are_off_by_default_and_full_cycle_works_with_the_flag ... ok
+test history_import_learns_from_failed_and_passing_runs ... ok
+test failure_fix_verify_clears_errors_and_regression_is_caught ... ok
+test secrets_never_reach_the_file_and_labels_are_checked ... ok
+test storm_stays_bounded ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.91s
+
+     Running tests/model_summary.rs (target/debug/deps/model_summary-7f97e95ad2d2eca0)
+
+running 4 tests
+test unreachable_model_is_a_failure_not_an_error ... ok
+test loopback_client_speaks_openai_chat_and_refuses_other_hosts ... ok
+test a_reconsolidated_lesson_hides_its_stale_model_summary ... ok
+test only_checked_answers_are_stored_and_the_source_stays ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+   Doc-tests nexus_catdb
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+{
+  "already_imported": 0,
+  "failures_recorded": 201,
+  "runs_seen": 1977,
+  "skipped": 103,
+  "verified_by_pass": 111
+}
+== qwen2.5-coder-1.5b-instruct-q8_0
+{
+  "failed": 0,
+  "rejected": [
+    [
+      "23abb574753550d128dedfa4dd06973c",
+      "ungrounded"
+    ],
+    [
+      "055027f97794264c00b1e4fa11c5eb30",
+      "ungrounded"
+    ],
+    [
+      "917df0cb6ba365a48c09b6293ba0042e",
+      "ungrounded"
+    ],
+    [
+      "46a16237962c4c9ca224c0d42845b095",
+      "ungrounded"
+    ]
+  ],
+  "remaining": 63,
+  "summarized": 8
+}
+elapsed 177 s
+== side-by-side (qwen2.5-coder-1.5b-instruct-q8_0)
+-- 1989a869
+EXTRACTIVE: Lesson 1989a869 for tool test:fourth-mode-swarm-sweeps (verified). Error shape: unit tests in fourth-mode-swarm-sweeps failed on cloud. Seen 1 time(s) from 2026-12-07 to 2026-12-07. Example: unit tests in fourth-mode-swarm-sweeps failed on cloud. While: run 2026-12-07_221127Z_fourth-mode-swarm-sweeps_4fd803b: Fourth mode Domains I-II + sweep routes + grid rows: 65 contract tests (evidence run) | The command ended with exit code 101. | Not analysed in…. Fix (test, confidence 0.65, verified 1 time
+MODEL: The error in the fourth-mode-swarm-sweeps tool test was unit tests failing on the cloud. This occurred on December 7, 2026, and was seen once. The error was fixed by passing again in a different run on December 7, 2026, with commit 3b7fbf2.
+
+-- 68e15080
+EXTRACTIVE: Lesson 68e15080 for tool test:fourth-mode-caps (verified). Error shape: unit tests in fourth-mode-caps failed on cloud. Seen 15 time(s) from 2026-12-07 to 2026-12-08; came back 8 time(s) after a fix. Example: unit tests in fourth-mode-caps failed on cloud. While: run 2026-12-08_063036Z_fourth-mode-caps_8d617c4: FM-V evidence: all 39 TEST_FILES incl. IX-X deep grids CAP-9861..11860 | The command ended with exit code 1. | Not analysed in this record; see the log…. Fix (test, confidence 0.67, verif
+MODEL: The fourth-mode-caps tool failed unit tests on cloud, which were seen 15 times from 2026-12-07 to 2026-12-08. The tool returned 8 times after a fix. The fix was to pass again in a new run, which was verified 9 times.
+
+-- ab3ed2e3
+EXTRACTIVE: Lesson ab3ed2e3 for tool test:develop-native-clickthrough (verified). Error shape: e#e tests in develop-native-clickthrough failed on cloud. Seen 6 time(s) from 2026-12-07 to 2026-12-08; came back 1 time(s) after a fix. Example: e2e tests in develop-native-clickthrough failed on cloud. While: run 2026-12-08_074806Z_develop-native-clickthrough_e8d6004: G-20 Import from the P2P-AI IDE on the Develop project page, run 1 |  | harness xpath matched the app Settings button (fixed: scoped to the …. Fix
+MODEL: The lesson ab3ed2e3 for tool test:develop-native-clickthrough (verified) failed 6 times on cloud between 2026-12-07 and 2026-12-08. The error shape was e#e. The tests failed on the Develop project page, and the fix was to run the G-20 Import from the P2P-AI IDE on the Develop project page. The fix was verified twice.
+
+-- bd07affd
+EXTRACTIVE: Lesson bd07affd for tool test:qa03-conformance (verified). Error shape: integration tests in qa#-conformance failed on cloud. Seen 1 time(s) from 2026-12-07 to 2026-12-07. Example: integration tests in qa03-conformance failed on cloud. While: run 2026-12-07_222731Z_qa03-conformance_a8cfb94: UNX-QA-03 conformance suites with real models (live reasoning/code/FIM checks added) | The command ended with exit code 1. | Not analysed in this recor…. Fix (test, confidence 0.65, verified 1 time(s)): passe
+MODEL: The integration tests in qa#-conformance failed on cloud. The command ended with exit code 1. The fix was to run the tests again in a different run, which passed.
+
+-- fe5d1305
+EXTRACTIVE: Lesson fe5d1305 for tool test:docs-tests (verified). Error shape: scan tests in docs-tests failed on cloud. Seen 1 time(s) from 2026-12-07 to 2026-12-07. Example: scan tests in docs-tests failed on cloud. While: run 2026-12-07_223937Z_docs-tests_37dc0fb: Docs tests incl. T2-F20-03 secret scan | The command ended with exit code 1. | Not analysed in this record; see the logs.. Fix (test, confidence 0.65, verified 1 time(s)): passed again in run 2026-12-07_224219Z_docs-tests_37dc0fb (commit 37dc0fb
+MODEL: The lesson fe5d1305 for tool test:docs-tests (verified) failed to scan tests in docs-tests on cloud. It was seen once on December 7, 2026. The command ended with an exit code of 1. The fix was to pass the tests again in a new run on December 7, 2026, with commit 37dc0fbe860e.
+
+-- c85a48e8
+EXTRACTIVE: Lesson c85a48e8 for tool test:fourth-mode-caps (verified). Error shape: integration tests in fourth-mode-caps failed on cloud. Seen 2 time(s) from 2026-12-08 to 2026-12-08. Example: integration tests in fourth-mode-caps failed on cloud. While: run 2026-12-08_042051Z_fourth-mode-caps_863d20f: Fourth mode CAP evidence: all 32 TEST_FILES (Domain VI deep grid) | The command ended with exit code 101. | Not analysed in this record; see the logs.. Fix (test, confidence 0.65, verified 1 time(s)): passed
+MODEL: The lesson c85a48e8 for tool test:fourth-mode-caps (verified) experienced an integration test failure on cloud. It was seen 2 times from 2026-12-08 to 2026-12-08. The error was caused by the command ending with exit code 101. The fix was to pass the test again in a new run, commit 0b8f2c36e49f, which included all TEST_FILES (Domain VI deep grid) and Domain VII telemetry rows and deep grid.
+
+== qwen2.5-0.5b-instruct-q8_0
+{
+  "failed": 0,
+  "rejected": [],
+  "remaining": 63,
+  "summarized": 12
+}
+elapsed 67 s
+== side-by-side (qwen2.5-0.5b-instruct-q8_0)
+-- 1989a869
+EXTRACTIVE: Lesson 1989a869 for tool test:fourth-mode-swarm-sweeps (verified). Error shape: unit tests in fourth-mode-swarm-sweeps failed on cloud. Seen 1 time(s) from 2026-12-07 to 2026-12-07. Example: unit tests in fourth-mode-swarm-sweeps failed on cloud. While: run 2026-12-07_221127Z_fourth-mode-swarm-sweeps_4fd803b: Fourth mode Domains I-II + sweep routes + grid rows: 65 contract tests (evidence run) | The command ended with exit code 101. | Not analysed in…. Fix (test, confidence 0.65, verified 1 time
+MODEL: Lesson 1989a869 for tool test:fourth-mode-swarm-sweeps (verified). Error shape: unit tests in fourth-mode-swarm-sweeps failed on cloud. Seen 1 time(s) from 2026-12-07 to 2026-12-07. Example: unit tests in fourth-mode-swarm-sweeps failed on cloud. While: run 2026-12-07_221127Z_fourth-mode-swarm-sweeps_4fd803b: Fourth mode Domains I-II + sweep routes + grid rows: 65 contract tests (evidence run) | The command ended with exit code 101. | Not analysed in…. Fix (test, confidence 0.65, verified 1 time(s)): passed again in run 2026-12-07_
+
+-- 68e15080
+EXTRACTIVE: Lesson 68e15080 for tool test:fourth-mode-caps (verified). Error shape: unit tests in fourth-mode-caps failed on cloud. Seen 15 time(s) from 2026-12-07 to 2026-12-08; came back 8 time(s) after a fix. Example: unit tests in fourth-mode-caps failed on cloud. While: run 2026-12-08_063036Z_fourth-mode-caps_8d617c4: FM-V evidence: all 39 TEST_FILES incl. IX-X deep grids CAP-9861..11860 | The command ended with exit code 1. | Not analysed in this record; see the log…. Fix (test, confidence 0.67, verif
+MODEL: The fourth-mode-caps test failed 15 times from December 7 to December 8, 2026. A fix was applied, and the test passed again on December 8, 2026, with a confidence of 0.67.
+
+-- ab3ed2e3
+EXTRACTIVE: Lesson ab3ed2e3 for tool test:develop-native-clickthrough (verified). Error shape: e#e tests in develop-native-clickthrough failed on cloud. Seen 6 time(s) from 2026-12-07 to 2026-12-08; came back 1 time(s) after a fix. Example: e2e tests in develop-native-clickthrough failed on cloud. While: run 2026-12-08_074806Z_develop-native-clickthrough_e8d6004: G-20 Import from the P2P-AI IDE on the Develop project page, run 1 |  | harness xpath matched the app Settings button (fixed: scoped to the …. Fix
+MODEL: The tool test for developing native click-through failed on cloud. It was seen 6 times from December 7 to December 8, and came back 1 time after a fix. The error was caused by a test in develop-native-clickthrough that failed on cloud. The fix was passed again in run 2026-12-08_074806Z_develop-native-clickthrough_e8d6004-2.
+
+-- bd07affd
+EXTRACTIVE: Lesson bd07affd for tool test:qa03-conformance (verified). Error shape: integration tests in qa#-conformance failed on cloud. Seen 1 time(s) from 2026-12-07 to 2026-12-07. Example: integration tests in qa03-conformance failed on cloud. While: run 2026-12-07_222731Z_qa03-conformance_a8cfb94: UNX-QA-03 conformance suites with real models (live reasoning/code/FIM checks added) | The command ended with exit code 1. | Not analysed in this recor…. Fix (test, confidence 0.65, verified 1 time(s)): passe
+MODEL: The integration tests in qa#-conformance failed on cloud. The command ended with exit code 1. The fix (test, confidence 0.65, verified 1 time(s)): passed again in run 2026-12-07_234237Z_qa03-conformance_b435a91 (commit b435a9169f9c).
+
+-- fe5d1305
+EXTRACTIVE: Lesson fe5d1305 for tool test:docs-tests (verified). Error shape: scan tests in docs-tests failed on cloud. Seen 1 time(s) from 2026-12-07 to 2026-12-07. Example: scan tests in docs-tests failed on cloud. While: run 2026-12-07_223937Z_docs-tests_37dc0fb: Docs tests incl. T2-F20-03 secret scan | The command ended with exit code 1. | Not analysed in this record; see the logs.. Fix (test, confidence 0.65, verified 1 time(s)): passed again in run 2026-12-07_224219Z_docs-tests_37dc0fb (commit 37dc0fb
+MODEL: The scan tests in docs-tests failed on cloud, seen 1 time(s) from 2026-12-07 to 2026-12-07. The command ended with exit code 1. The fix (test, confidence 0.65, verified 1 time(s)): passed again in run 2026-12-07_224219Z_docs-tests_37dc0fb (commit 37dc0fbe860e): Docs tests incl. T2-F20-03 secret scan (after fixes).
+
+-- 46a16237
+EXTRACTIVE: Lesson 46a16237 for tool test:p2p-node (verified). Error shape: integration tests in p#p-node failed on cloud. Seen 1 time(s) from 2026-12-07 to 2026-12-07. Example: integration tests in p2p-node failed on cloud. While: run 2026-12-07_224147Z_p2p-node_732daff: P2P B2: node setup routes; real P2P-AI Go node (P2P-AI 0016d9bb) accepts the config and runs under the supervisor | The command ended with exit code 101. | Not…. Fix (test, confidence 0.65, verified 1 time(s)): passed again in run 2026-12-
+MODEL: The integration tests in p2p-node failed on cloud, seen 1 time(s) from 2026-12-07 to 2026-12-07. The command ended with exit code 101. The fix was passed again in run 2026-12-07_224615Z_p2p-node_732daff (commit 732daff95395): P2P B2 re-run: node setup routes; real P2P-AI Go node (P2P-AI 0016d9bb) accepts the config and runs under the supervisor.
+

@@ -385,6 +385,46 @@ impl ColdStore for FileColdStore {
     }
 }
 
+/// The L1 (device) tier. [`HostTier`] keeps cells in host memory (the cloud stand-in);
+/// `fourth_mode_webgpu_paging::GpuTier` keeps them in a real GPU storage-buffer page pool (PC, opt-in).
+pub trait DeviceTier {
+    fn contains(&self, id: u32) -> bool;
+    fn read(&mut self, id: u32) -> Result<Vec<u8>>;
+    fn write(&mut self, id: u32, bytes: &[u8]) -> Result<()>;
+    fn take(&mut self, id: u32) -> Result<Vec<u8>>;
+    fn ids(&self) -> Vec<u32>;
+    fn len(&self) -> usize;
+    fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+}
+
+/// Host-memory L1 tier (stand-in for VRAM when no GPU is allowed).
+#[derive(Default)]
+pub struct HostTier(BTreeMap<u32, Vec<u8>>);
+
+impl DeviceTier for HostTier {
+    fn contains(&self, id: u32) -> bool {
+        self.0.contains_key(&id)
+    }
+    fn read(&mut self, id: u32) -> Result<Vec<u8>> {
+        self.0.get(&id).cloned().ok_or_else(|| bad("cell not in L1"))
+    }
+    fn write(&mut self, id: u32, bytes: &[u8]) -> Result<()> {
+        self.0.insert(id, bytes.to_vec());
+        Ok(())
+    }
+    fn take(&mut self, id: u32) -> Result<Vec<u8>> {
+        self.0.remove(&id).ok_or_else(|| bad("cell not in L1"))
+    }
+    fn ids(&self) -> Vec<u32> {
+        self.0.keys().copied().collect()
+    }
+    fn len(&self) -> usize {
+        self.0.len()
+    }
+}
+
 /// Which tier a cell is in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tier {
@@ -398,7 +438,7 @@ pub enum Tier {
 pub struct WaterfallCache {
     cap_l1: usize,
     cap_l2: usize,
-    l1: BTreeMap<u32, Vec<u8>>,
+    l1: Box<dyn DeviceTier>,
     l2: BTreeMap<u32, Vec<u8>>,
     cold: Box<dyn ColdStore>,
     heat: HashMap<u32, (f32, u32)>,
@@ -407,10 +447,14 @@ pub struct WaterfallCache {
 
 impl WaterfallCache {
     pub fn new(cap_l1: usize, cap_l2: usize, cold: Box<dyn ColdStore>) -> Result<Self> {
+        Self::with_device_tier(cap_l1, cap_l2, cold, Box::new(HostTier::default()))
+    }
+    /// Same cache with a caller-chosen L1 tier (for example a GPU page pool on the PC).
+    pub fn with_device_tier(cap_l1: usize, cap_l2: usize, cold: Box<dyn ColdStore>, l1: Box<dyn DeviceTier>) -> Result<Self> {
         if cap_l1 == 0 || cap_l2 == 0 || cap_l1 > 1 << 20 || cap_l2 > 1 << 22 {
             return Err(bad("tier capacities must be 1..=limits"));
         }
-        Ok(Self { cap_l1, cap_l2, l1: BTreeMap::new(), l2: BTreeMap::new(), cold, heat: HashMap::new(), known: BTreeMap::new() })
+        Ok(Self { cap_l1, cap_l2, l1, l2: BTreeMap::new(), cold, heat: HashMap::new(), known: BTreeMap::new() })
     }
     fn score(&self, id: u32) -> f32 {
         let (v, f) = self.heat.get(&id).copied().unwrap_or((0.0, 0));
@@ -423,7 +467,7 @@ impl WaterfallCache {
         e.1 = e.1.saturating_add(1);
     }
     pub fn tier_of(&self, id: u32) -> Option<Tier> {
-        if self.l1.contains_key(&id) {
+        if self.l1.contains(id) {
             Some(Tier::L1Device)
         } else if self.l2.contains_key(&id) {
             Some(Tier::L2Dram)
@@ -443,7 +487,7 @@ impl WaterfallCache {
     pub fn get(&mut self, id: u32) -> Result<Vec<u8>> {
         match self.tier_of(id) {
             None => Err(bad("unknown cell")),
-            Some(Tier::L1Device) => Ok(self.l1[&id].clone()),
+            Some(Tier::L1Device) => self.l1.read(id),
             Some(Tier::L2Dram) => {
                 let b = self.l2[&id].clone();
                 self.maybe_promote_l2(id)?;
@@ -473,15 +517,16 @@ impl WaterfallCache {
     }
     fn maybe_promote_l2(&mut self, id: u32) -> Result<()> {
         if self.l1.len() >= self.cap_l1 {
-            let victim = *self.l1.keys().min_by(|a, c| self.score(**a).total_cmp(&self.score(**c)).then(a.cmp(c))).unwrap();
+            let ids = self.l1.ids();
+            let victim = *ids.iter().min_by(|a, c| self.score(**a).total_cmp(&self.score(**c)).then(a.cmp(c))).ok_or_else(|| bad("empty L1"))?;
             if self.score(victim) >= self.score(id) {
                 return Ok(());
             }
-            let vb = self.l1.remove(&victim).unwrap();
+            let vb = self.l1.take(victim)?;
             self.l2.insert(victim, vb);
         }
         if let Some(b) = self.l2.remove(&id) {
-            self.l1.insert(id, b);
+            self.l1.write(id, &b)?;
         }
         Ok(())
     }

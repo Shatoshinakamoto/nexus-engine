@@ -75,7 +75,7 @@ Components (one module each):
 | `anchor` | ridge (Cholesky) maps to the 512-d universal anchor space for cross-width skill transfer | 229 |
 | `branch` | git-branch overlays (`.git/HEAD`, worktrees) and merge recording | 234 |
 | `leaderboard` | signed score entries against a pinned suite hash; team trajectories | 235 |
-| `hwkey` | TPM 2.0 sealed master key (feature `tpm`, Windows) | 236 (PC check) |
+| `hwkey` | TPM 2.0 sealed master key (feature `tpm`, Windows): ECDH P-384/P-256 on the TPM + HKDF-SHA-384 + AES-256-GCM wrap (RSA-3072 dropped 2026-12-12: the owner's firmware TPM refuses it) | 236 (PC check) |
 | `mesh_routes.rs` | `/v1/nexus/mesh/{config,peers,sync,audit}`, `/v1/nexus/skills/{export,import,inspect}` | 537, 538 |
 
 Sync model: every item id is the SHA-256 of (kind, namespace, plaintext), so the same fact from two
@@ -126,9 +126,14 @@ construction on a fixed public calibration corpus and then trained online on eve
 changes a run output. `DeepMesh::surprise(probe)` reports how unexpected a probe is to the node, and quality is the
 peer verdict times `exp(-max(0, r - 1))`, r = surprise / surprise of a zero-weight meter, so a healthy meter costs
 nothing and a corrupted one lowers quality (canary and quarantine columns). The meter is advisory: no mesh decision
-reads it yet. The SSM coupling column (3) stays DiLoCo-only: the other four engines frame (Noise), version (sync,
-bundle) or package (skill) their output per call, so a chunked run cannot equal one pass; those 32 ids stay open on
-purpose. Columns 2 (io_uring prefetch), 12 (Airlock interception) and 13 (512-D anchor)
+reads it yet. The SSM coupling column (3): DiLoCo uses the plain check. The Noise transport is a true stream
+with O(1) carried state (session key, frame counter, meter accumulator), but it seals each call's bytes into its own
+frames, so it uses the stream form `check_ssm_coupling_stream` (added 2026-12-12): the two-chunk run re-frames
+differently, yet decrypting each call's frames from the state it started with gives exactly the one-pass plaintext,
+and the meter accumulator is bit-identical (8 ids). Sync, skill and bundle stay open (24 ids) because no fair reading
+exists: what they carry between calls is their item set, which grows with the input (not O(1) state), and the skill
+engine replaces its capsule on every call. Column 16 (GPU co-execution) is written (`deep_vi_gpu_*`, `#[ignore]`d,
+shared module `fourth_mode_gpu_coexec`) and runs only on the owner's PC (FM-PC-VI-15). Columns 2 (io_uring prefetch), 12 (Airlock interception) and 13 (512-D anchor)
 use the generic checks in `nexus_runtime::fourth_mode_world_swe_deep` (shared with Domains XII-XIII, added
 2026-12-08). For column 12 the sync and bundle engines (JSON output) use the shared check: a small output passes
 through and a >250-token output is intercepted and archived byte-exact. The Noise, skill and DiLoCo engines emit
@@ -272,6 +277,9 @@ curl -H "Authorization: Bearer $TOKEN" -d '{"capsule_b64":"...","bench":{"heldou
 | `approval_required` / `approver_not_allowed` | publication needs an Ed25519 approval from a listed approver |
 | `memorisation_detected` | the capsule copies private workspace text or a canary; regenerate it |
 | `hardware_key_unavailable` | `key_protection = "tpm"` on a build without `--features tpm` or without a TPM |
+| `tpm_ecdh_unsupported` | the TPM refused both ECDH P-384 and P-256 keys |
+| `tpm_kdf_unsupported` | the TPM's provider could not derive the wrap secret (neither raw secret nor SP 800-56A concat); nothing is written |
+| `tpm_unseal` | `master.key.tpm` was made by another TPM key (copied folder, other PC, changed `label`) or was altered |
 | `audit_chain_broken` | the database was edited outside NEXUS; restore from `.nxbrain` |
 
 ## 8. Test evidence

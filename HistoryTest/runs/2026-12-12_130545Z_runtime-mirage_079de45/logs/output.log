@@ -1,0 +1,10 @@
+PASS native-with-masks (HTTP 200)
+PASS native-bitmap (HTTP 200)
+PASS official-off-by-default (HTTP 403)
+PASS bad-model-name (HTTP 422)
+PASS bad-threshold (HTTP 400)
+PASS bad-mask-format (HTTP 400)
+PASS not-an-image (HTTP 422)
+PASS unknown-field-refused (HTTP 422)
+PASS opt-in-both-keeps-native (HTTP 200)
+passed=9 failed=0

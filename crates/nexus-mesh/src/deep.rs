@@ -490,6 +490,34 @@ impl DeepMesh {
         Ok(buf)
     }
 
+    /// Noise engine only: decodes one `run` output (2-byte BE length + ChaCha20-Poly1305 frame,
+    /// repeated) back to its plaintext, starting from the session key and frame counter stored in
+    /// `state_before` (the state that run started from). Used by the stream form of the SSM
+    /// column. Errors: `deep_topic` (other engines), state errors, `deep_frame`, `deep_open`.
+    pub fn open_frames(&self, state_before: &[u8], out: &[u8]) -> Result<Vec<u8>> {
+        if self.topic != DeepTopic::NoiseTransport {
+            return Err(MeshError("deep_topic"));
+        }
+        let mut probe = self.clone();
+        probe.load_state(state_before)?;
+        let (key, mut ctr) = (probe.st.key, probe.st.count);
+        let (mut i, mut pt) = (0usize, Vec::new());
+        while i < out.len() {
+            // SECURITY: bounds-checked framing (CWE-125).
+            if i + 2 > out.len() {
+                return Err(MeshError("deep_frame"));
+            }
+            let n = u16::from_be_bytes([out[i], out[i + 1]]) as usize;
+            if i + 2 + n > out.len() {
+                return Err(MeshError("deep_frame"));
+            }
+            pt.extend(Self::noise_open(&key, ctr, &out[i + 2..i + 2 + n])?);
+            i += 2 + n;
+            ctr += 1;
+        }
+        Ok(pt)
+    }
+
     /// Opens one Noise transport message.
     fn noise_open(key: &[u8; 32], counter: u64, ct: &[u8]) -> Result<Vec<u8>> {
         let k = LessSafeKey::new(UnboundKey::new(&CHACHA20_POLY1305, key).map_err(|_| MeshError("deep_key"))?);

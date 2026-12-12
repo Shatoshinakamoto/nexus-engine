@@ -260,7 +260,7 @@ pub fn texture_to_tensor_cpu(job: &TextureJob, rgba: &[u8]) -> Result<TextureTen
 }
 
 const SHADER: &str = r#"
-struct Params { w: u32, h: u32, patch: u32, dim: u32, m0: u32, m1: u32, m2: u32, pad: u32,
+struct Params { w: u32, h: u32, psz: u32, dim: u32, m0: u32, m1: u32, m2: u32, pad: u32,
                 k0: f32, k1: f32, k2: f32, ks: f32 };
 @group(0) @binding(0) var tex: texture_2d<u32>;
 @group(0) @binding(1) var<storage, read_write> ten_out: array<f32>;
@@ -288,20 +288,20 @@ fn to_tensor(@builtin(global_invocation_id) g: vec3<u32>) {
 // Pass 2: SEG 6 patch projection, integer accumulator (exact), one output per invocation.
 @compute @workgroup_size(64)
 fn embed_patches(@builtin(global_invocation_id) g: vec3<u32>) {
-    let pw = p.w / p.patch;
-    let total = pw * (p.h / p.patch) * p.dim;
+    let pw = p.w / p.psz;
+    let total = pw * (p.h / p.psz) * p.dim;
     if (g.x >= total) { return; }
     let pi = g.x / p.dim;
     let j = g.x % p.dim;
-    let bx = (pi % pw) * p.patch;
-    let by = (pi / pw) * p.patch;
-    let pp = p.patch * p.patch;
+    let bx = (pi % pw) * p.psz;
+    let by = (pi / pw) * p.psz;
+    let pp = p.psz * p.psz;
     let k = pp * 3u;
     var acc: i32 = 0;
-    for (var dy: u32 = 0u; dy < p.patch; dy = dy + 1u) {
-        for (var dx: u32 = 0u; dx < p.patch; dx = dx + 1u) {
+    for (var dy: u32 = 0u; dy < p.psz; dy = dy + 1u) {
+        for (var dx: u32 = 0u; dx < p.psz; dx = dx + 1u) {
             let d = px(bx + dx, by + dy);
-            let o = j * k + dy * p.patch + dx;
+            let o = j * k + dy * p.psz + dx;
             acc = acc + d.x * wts[o] + d.y * wts[o + pp] + d.z * wts[o + 2u * pp];
         }
     }
@@ -509,19 +509,35 @@ pub fn ingest(input: &Value) -> Result<Value> {
     Ok(summary(&job, &cpu))
 }
 
+/// `path` text of records produced by the Linux DMA-BUF import path (`fourth_mode_dmabuf`).
+pub const DMABUF_PATH: &str = "dma-buf fd imported into Vulkan memory, compute reads it in place (no host copy)";
+
+/// `path` text of records produced by the WebGPU texture path.
+pub const PATH: &str = "texture->storage on one device (no host round trip)";
+
 /// The deterministic summary of a verified result (also what the gate re-derives on the CPU).
 pub fn summary(job: &TextureJob, r: &TextureTensor) -> Value {
+    summary_with_path(job, r, PATH)
+}
+
+/// [`summary`] with the ingestion path named (WebGPU texture or Linux DMA-BUF import).
+pub fn summary_with_path(job: &TextureJob, r: &TextureTensor, path: &str) -> Value {
     json!({"w": job.w, "h": job.h, "patch": job.patch, "dim": job.dim, "patches": job.patches(),
            "tensor_len": r.tensor.len(), "tensor_sha256": r.tensor_sha256(), "embed_sha256": r.embed_sha256(),
-           "gpu_equals_cpu": true, "path": "texture->storage on one device (no host round trip)"})
+           "gpu_equals_cpu": true, "path": path})
 }
 
 /// The gate's independent check: recompute the summary on the CPU only and compare (no GPU needed).
 pub fn verify_summary(input: &Value, output: &Value) -> Result<()> {
+    verify_summary_path(input, output, PATH)
+}
+
+/// [`verify_summary`] for a named ingestion path.
+pub fn verify_summary_path(input: &Value, output: &Value, path: &str) -> Result<()> {
     let job = TextureJob::from_json(input)?;
     let seed: u64 = input.get("seed").and_then(Value::as_u64).ok_or_else(|| bad("gpu texture: `seed` missing"))?;
     let cpu = texture_to_tensor_cpu(&job, &seeded_rgba(job.w, job.h, seed))?;
-    if &summary(&job, &cpu) != output {
+    if &summary_with_path(&job, &cpu, path) != output {
         return Err(sec("gpu texture: recorded summary does not match the CPU reference"));
     }
     Ok(())
@@ -553,6 +569,17 @@ mod tests {
         let mut big = fixture_job(0);
         big["w"] = json!(2048);
         assert!(TextureJob::from_json(&big).is_err());
+    }
+
+    /// The WGSL compiles and validates (naga, the same front end wgpu uses) without any GPU, so shader
+    /// mistakes are caught in the cloud before the PC run (a reserved word slipped through once).
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn shader_validates_without_a_gpu() {
+        let m = naga::front::wgsl::parse_str(SHADER).unwrap_or_else(|e| panic!("{e}"));
+        naga::valid::Validator::new(naga::valid::ValidationFlags::all(), naga::valid::Capabilities::default()).validate(&m).unwrap();
+        let names: Vec<&str> = m.entry_points.iter().map(|e| e.name.as_str()).collect();
+        assert_eq!(names, ["to_tensor", "embed_patches"]);
     }
 
     #[test]

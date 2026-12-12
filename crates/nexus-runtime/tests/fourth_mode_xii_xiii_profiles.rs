@@ -695,70 +695,44 @@ fn xii_xiii_ext_q9_divergence() {
     }
 }
 
+
 // -----------------------------------------------------------------------------
 // XII topic 7: GPU texture-to-tensor + SEG 6 patch projection (added 2026-12-12 with the owner's GPU yes).
-// Every test below runs real GPU work, so each is `#[ignore]`d: in the cloud they show as ignored and tick
-// nothing; on the owner's PC run them with `NEXUS_GPU_CELLS=1 ... -- --include-ignored` (FM-PC-XII-6).
-// The pre-execution gate (`verify_record`) re-runs the GPU job AND re-derives the summary on the CPU.
+// Each quality body is a generic fn run on two ingestion paths:
+//  * ProfileTopic::XiiGpuTexture: WebGPU texture path (any OS). Engineering check only: by the lead's ruling
+//    (2026-12-12) DMA-BUF-titled ids do not tick on it, so these tests carry the ids on a "Related" line.
+//  * ProfileTopic::XiiDmabufTexture: Linux DMA-BUF fd imported into Vulkan (fourth_mode_dmabuf). These tests
+//    claim the ids; they compile only on Linux and refuse the software-Vulkan self-check switch.
+// All are `#[ignore]`d: run them with NEXUS_GPU_CELLS=1 ... -- --include-ignored (FM-PC-XII-6 / FM-PC-XII-7).
 // -----------------------------------------------------------------------------
 
 const GPU_T: ProfileTopic = ProfileTopic::XiiGpuTexture;
-const GPU_IGNORE: &str = "GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)";
+const GPU_IGNORE: &str = "GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU";
 
-fn gpu_record(seed: u64) -> TopicRecord {
+/// Guard for the id-claiming DMA-BUF tests: opted in, and NOT the software-Vulkan self-check.
+#[cfg(target_os = "linux")]
+fn dmabuf_topic() -> ProfileTopic {
     assert!(nexus_runtime::fourth_mode_gpu_texture::gpu_cells_enabled(), "{GPU_IGNORE}");
-    record(GPU_T, fixture(GPU_T, seed)).unwrap_or_else(|e| panic!("GPU texture record: {e}"))
+    assert!(!nexus_runtime::fourth_mode_dmabuf::software_allowed(), "evidence runs must not set NEXUS_DMABUF_ALLOW_SOFTWARE");
+    ProfileTopic::XiiDmabufTexture
 }
 
-#[ignore = "GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-3)"]
-/// CAP-470: zero-copy GPU texture-to-tensor sharing for SEG 6 patch projection.
-/// A frame is uploaded once into a WGPU texture; on the same device one pass turns the texture into a
-/// normalized CHW tensor in a storage buffer and a second pass projects 16x16 patches through a ternary
-/// matrix (SEG 6), with no host round trip between texture and tensor. Both results equal the CPU
-/// reference bit for bit for several frames and sizes; different frames give different embeddings;
-/// oversized jobs, wrong frame lengths and a cancelled job are refused before any GPU submit.
-/// (Related, NOT verified by this test: import of OS window surfaces through Linux DMA-BUF fds or
-/// Windows DXGI shared handles; wgpu 30 has no portable API for that.)
-#[test]
-fn xii_cap470_gpu_texture_to_tensor() {
-    use nexus_runtime::fourth_mode_gpu_texture::*;
-    assert!(gpu_cells_enabled(), "{GPU_IGNORE}");
-    let mut embeds = std::collections::BTreeSet::new();
-    for (seed, w, h, patch, dim) in [(0u64, 64u32, 48u32, 16u32, 16u32), (1, 128, 64, 8, 32), (2, 256, 256, 16, 64), (3, 1024, 512, 16, 64)] {
-        let job = TextureJob { w, h, patch, dim, mean: [128, 120, 110], scale_log2: -7, embed_log2: -10, weight_seed: 11 + seed };
-        let rgba = seeded_rgba(w, h, seed);
-        let (gpu, info) = texture_to_tensor_gpu(&job, &rgba).unwrap();
-        let cpu = texture_to_tensor_cpu(&job, &rgba).unwrap();
-        assert!(!info.adapter.is_empty(), "adapter named");
-        assert_eq!(gpu.tensor.len(), 3 * (w * h) as usize);
-        assert_eq!(gpu.embed.len(), job.patches() * dim as usize);
-        assert!(gpu.tensor.iter().zip(&cpu.tensor).all(|(a, b)| a.to_bits() == b.to_bits()), "tensor bit-exact ({w}x{h})");
-        assert!(gpu.embed.iter().zip(&cpu.embed).all(|(a, b)| a.to_bits() == b.to_bits()), "embeddings bit-exact ({w}x{h})");
-        assert!(gpu.embed.iter().any(|x| *x != 0.0));
-        embeds.insert(gpu.embed_sha256());
-        eprintln!("CAP-470 {w}x{h} patch {patch} dim {dim}: {:.2} ms on {} ({})", info.millis, info.adapter, info.backend);
-    }
-    assert_eq!(embeds.len(), 4, "different frames give different embeddings");
-    let job = TextureJob { w: 64, h: 48, patch: 16, dim: 16, mean: [0, 0, 0], scale_log2: 0, embed_log2: 0, weight_seed: 1 };
-    assert!(texture_to_tensor_gpu(&job, &[0u8; 10]).is_err(), "wrong frame length refused");
-    let big = TextureJob { w: 2048, ..job.clone() };
-    assert!(texture_to_tensor_gpu(&big, &vec![0u8; 2048 * 48 * 4]).is_err(), "side over cap refused");
-    cancel();
-    let r = texture_to_tensor_gpu(&job, &seeded_rgba(64, 48, 0));
-    resume();
-    assert!(r.unwrap_err().to_string().contains("cancelled"));
+fn gpu_topic() -> ProfileTopic {
+    assert!(nexus_runtime::fourth_mode_gpu_texture::gpu_cells_enabled(), "{GPU_IGNORE}");
+    GPU_T
 }
 
-#[ignore = "GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)"]
-/// CAP-1638: XII topic 7 GPU texture-to-tensor records on the zero-copy wire: 64-byte aligned binary frame (CBOR, no JSON), payload borrowed from the buffer, exact round trip, every flip/truncation/padding refused.
-#[test]
-fn xii_ext_t7_q0_gpu_binary_frames() {
+fn trec(t: ProfileTopic, seed: u64) -> TopicRecord {
+    record(t, fixture(t, seed)).unwrap_or_else(|e| panic!("{t:?} record: {e}"))
+}
+
+fn t7_q0(t: ProfileTopic) {
     for seed in 0..3 {
-        let r = gpu_record(seed);
+        let r = trec(t, seed);
         let f = encode_record_frame(&r).unwrap();
         assert_eq!(f.len() % WS_FRAME_ALIGN, 0);
         let v = view_record_frame(&f).unwrap();
-        assert_eq!(v.kind, GPU_T.code());
+        assert_eq!(v.kind, t.code());
         assert_eq!(v.payload.as_ptr() as usize, f.as_ptr() as usize + WS_FRAME_ALIGN);
         assert!(v.payload.first() != Some(&b'{'));
         assert_eq!(decode_record_frame(&f).unwrap(), r);
@@ -772,42 +746,40 @@ fn xii_ext_t7_q0_gpu_binary_frames() {
         k[6..8].copy_from_slice(&ProfileTopic::XiiPtyBinary.code().to_le_bytes());
         assert!(decode_record_frame(&k).is_err());
     }
-    assert_eq!(GPU_T.cap_id(0), 1638);
+    assert_eq!(t.cap_id(0), 1638);
 }
 
-#[ignore = "GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)"]
-/// CAP-1646: XII topic 7 deterministic pre-execution gate: the GPU job is re-run and its summary re-derived on the CPU before a record is acted on; forged summaries and hostile inputs never execute.
-#[test]
-fn xii_ext_t7_q1_gpu_pre_execution_gate() {
+fn t7_q1(t: ProfileTopic) {
     for seed in 0..3 {
-        let r = gpu_record(seed);
-        assert_eq!(gated_execute(&r, |x| verify_record(x), |x| x.topic).unwrap(), GPU_T);
+        let r = trec(t, seed);
+        assert_eq!(gated_execute(&r, |x| verify_record(x), |x| x.topic).unwrap(), t);
         let mut executed = false;
         assert!(gated_execute(&forge(&r), |x| verify_record(x), |_| executed = true).is_err() && !executed);
         let mut d = r.clone();
         d.output["embed_sha256"] = json!("00");
         assert!(verify_record(&d).is_err());
+        // A record of the other ingestion path does not pass as this one (path is bound in the summary).
+        let mut other = r.clone();
+        other.output["path"] = json!("something else");
+        assert!(verify_record(&other).is_err());
     }
     for hostile in [json!({"w": 4096, "h": 48, "patch": 16, "dim": 8, "mean": [0, 0, 0], "scale_log2": 0, "embed_log2": 0, "weight_seed": 1, "seed": 0}),
                     json!({"w": 64, "h": 48, "patch": 12, "dim": 8, "mean": [0, 0, 0], "scale_log2": 0, "embed_log2": 0, "weight_seed": 1, "seed": 0}),
                     json!({"w": 64, "h": 48, "patch": 16, "dim": 999, "mean": [0, 0, 0], "scale_log2": 0, "embed_log2": 0, "weight_seed": 1, "seed": 0}),
                     json!({"w": "64"})] {
-        assert!(record(GPU_T, hostile).is_err());
+        assert!(record(t, hostile).is_err());
     }
-    assert_eq!(GPU_T.cap_id(1), 1646);
+    assert_eq!(t.cap_id(1), 1646);
 }
 
-#[ignore = "GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)"]
-/// CAP-1654: XII topic 7 cryptographic provenance: each GPU texture-to-tensor record is bound to a SHA-256 digest and an Ed25519 signature; changed input, output or topic, another signer and a swapped signature are detected.
-#[test]
-fn xii_ext_t7_q2_gpu_provenance() {
+fn t7_q2(t: ProfileTopic) {
     use ring::rand::SystemRandom;
     use ring::signature::{Ed25519KeyPair, KeyPair};
     let rng = SystemRandom::new();
     let (k1, k2) = (Ed25519KeyPair::generate_pkcs8(&rng).unwrap(), Ed25519KeyPair::generate_pkcs8(&rng).unwrap());
     let pub1 = hex::encode(Ed25519KeyPair::from_pkcs8(k1.as_ref()).unwrap().public_key().as_ref());
     let pub2 = hex::encode(Ed25519KeyPair::from_pkcs8(k2.as_ref()).unwrap().public_key().as_ref());
-    let (r, other) = (gpu_record(0), gpu_record(1));
+    let (r, other) = (trec(t, 0), trec(t, 1));
     let b = bind_provenance(&r, k1.as_ref()).unwrap();
     verify_provenance(&r, &b, &pub1).unwrap();
     assert!(verify_provenance(&forge(&r), &b, &pub1).is_err());
@@ -821,15 +793,12 @@ fn xii_ext_t7_q2_gpu_provenance() {
     let mut swapped = b.clone();
     swapped.signature_hex = bind_provenance(&other, k1.as_ref()).unwrap().signature_hex;
     assert!(verify_provenance(&r, &swapped, &pub1).is_err());
-    assert_eq!(GPU_T.cap_id(2), 1654);
+    assert_eq!(t.cap_id(2), 1654);
 }
 
-#[ignore = "GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)"]
-/// CAP-1662: XII topic 7 bounded SLA: GPU records fit a memory bound and a step/deadline budget (each GPU job is also bounded by the GPU safety cap and a 1.5 s wait); oversized records, step overruns and inputs over 256 KiB are refused.
-#[test]
-fn xii_ext_t7_q3_gpu_bounded_sla() {
+fn t7_q3(t: ProfileTopic) {
     let sla = BoundedSla { max_state_bytes: 64 * 1024, max_steps: 100, deadline_ms: 20_000 };
-    let r = gpu_record(0);
+    let r = trec(t, 0);
     assert!(sla.admit(&r).unwrap() <= 64 * 1024);
     let mut n = 0usize;
     assert_eq!(sla.run(&mut n, 5, |c| {
@@ -840,19 +809,16 @@ fn xii_ext_t7_q3_gpu_bounded_sla() {
     let mut big = r.clone();
     big.input["pad"] = json!("x".repeat(70 * 1024));
     assert!(sla.admit(&big).is_err());
-    assert!(run_topic(GPU_T, &json!({"pad": "y".repeat(300 * 1024)})).is_err());
-    assert_eq!(GPU_T.cap_id(3), 1662);
+    assert!(run_topic(t, &json!({"pad": "y".repeat(300 * 1024)})).is_err());
+    assert_eq!(t.cap_id(3), 1662);
 }
 
-#[ignore = "GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)"]
-/// CAP-1670: XII topic 7 savepoints: a verified GPU record is savepointed, rolled back exactly after newer work, persisted atomically and recovered after a simulated crash, and still passes the gate.
-#[test]
-fn xii_ext_t7_q4_gpu_savepoints() {
+fn t7_q4(t: ProfileTopic) {
     let dir = scratch_dir("xii_gpu_sp").unwrap();
     let mut sp: Savepoints<TopicRecord> = Savepoints::new();
-    let r0 = gpu_record(0);
+    let r0 = trec(t, 0);
     let id0 = sp.savepoint(&r0).unwrap();
-    sp.savepoint(&gpu_record(1)).unwrap();
+    sp.savepoint(&trec(t, 1)).unwrap();
     assert_eq!(sp.rollback_to(id0).unwrap(), r0);
     assert!(sp.rollback_to(id0 + 1).is_err());
     let path = dir.join("gpu.sp");
@@ -862,62 +828,253 @@ fn xii_ext_t7_q4_gpu_savepoints() {
     assert_eq!(rec, r0);
     verify_record(&rec).unwrap();
     let _ = std::fs::remove_dir_all(&dir);
-    assert_eq!(GPU_T.cap_id(4), 1670);
+    assert_eq!(t.cap_id(4), 1670);
 }
 
-#[ignore = "GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)"]
-/// CAP-1678: XII topic 7 real-time telemetry: a GPU texture-to-tensor run publishes its progress event on the shared bus and a subscriber receives it over the management-protected SSE route (401 without the token, 400 for a bad filter, 60 Hz limiting).
-#[test]
-fn xii_ext_t7_q5_gpu_telemetry() {
-    assert!(nexus_runtime::fourth_mode_gpu_texture::gpu_cells_enabled(), "{GPU_IGNORE}");
-    let topic: &'static str = Box::leak(GPU_T.telemetry_topic().into_boxed_str());
-    let v = xi_check_telemetry(topic, Box::new(|| {
-        record(GPU_T, fixture(GPU_T, 0)).unwrap();
+fn t7_q5(t: ProfileTopic) {
+    let topic: &'static str = Box::leak(t.telemetry_topic().into_boxed_str());
+    let v = xi_check_telemetry(topic, Box::new(move || {
+        record(t, fixture(t, 0)).unwrap();
     }), |_| true);
     assert_eq!((v["kind"].as_str(), v["done"].as_bool()), (Some("progress"), Some(true)));
-    let r = gpu_record(0);
-    assert_eq!(v["value"].as_f64().unwrap(), r.output.as_object().unwrap().len() as f64);
-    assert_eq!(GPU_T.cap_id(5), 1678);
+    assert_eq!(v["value"].as_f64().unwrap(), trec(t, 0).output.as_object().unwrap().len() as f64);
+    assert_eq!(t.cap_id(5), 1678);
 }
 
-#[ignore = "GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)"]
-/// CAP-1686: XII topic 7 multi-tenant isolation: a GPU record stored by two tenants under one key stays separate (HMAC-namespaced keys, AES-256-GCM sealing, cross-tenant opens fail) and tenant B's copy still passes the gate.
-#[test]
-fn xii_ext_t7_q6_gpu_tenant_isolation() {
-    let r = gpu_record(1);
+fn t7_q6(t: ProfileTopic) {
+    let r = trec(t, 1);
     xi_check_tenant(r.clone(), |x: &mut TopicRecord| x.output = json!({"tenant_a": "changed"}));
     verify_record(&r).unwrap();
-    assert_eq!(GPU_T.cap_id(6), 1686);
+    assert_eq!(t.cap_id(6), 1686);
 }
 
-#[ignore = "GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)"]
-/// CAP-1694: XII topic 7 canary fallback: a regressed GPU-topic candidate that is wrong on one held-out frame is refused, the failing canary is named and the verified version keeps serving; a candidate with full parity is promoted.
-#[test]
-fn xii_ext_t7_q7_gpu_canary() {
-    assert!(nexus_runtime::fourth_mode_gpu_texture::gpu_cells_enabled(), "{GPU_IGNORE}");
+fn t7_q7(t: ProfileTopic) {
     let (current, bad): (Impl, Impl) = (run_topic, regressed);
     let canaries: Vec<(Value, Option<Value>)> = (0..4).map(|s| {
-        let i = fixture(GPU_T, s);
-        let o = run_topic(GPU_T, &i).unwrap();
+        let i = fixture(t, s);
+        let o = run_topic(t, &i).unwrap();
         (i, Some(o))
     }).collect();
-    let eval = |f: &Impl, i: &Value| f(GPU_T, i).ok();
+    let eval = |f: &Impl, i: &Value| f(t, i).ok();
     let (active, rep) = canary_guard(&current, &bad, &canaries, eval);
     assert!(!rep.accepted);
     assert_eq!(rep.failed_canaries, vec![2]);
     for (i, o) in &canaries {
-        assert_eq!(Some(active(GPU_T, i).unwrap()), *o);
+        assert_eq!(Some(active(t, i).unwrap()), *o);
     }
     let (_, ok) = canary_guard(&current, &current, &canaries, eval);
     assert!(ok.accepted && ok.failed_canaries.is_empty());
-    assert_eq!(GPU_T.cap_id(7), 1694);
+    assert_eq!(t.cap_id(7), 1694);
+}
+
+fn t7_q8(t: ProfileTopic) {
+    xi_check_power(4, &|n| (0..n as u64).filter(|s| record(t, fixture(t, *s)).map(|r| verify_record(&r).is_ok()).unwrap_or(false)).count());
+    assert_eq!(t.cap_id(8), 1702);
+}
+
+/// CAP-470 body on any ingestion path: `run` returns (gpu result, device name, hardware?).
+fn cap470_body(run: &dyn Fn(&nexus_runtime::fourth_mode_gpu_texture::TextureJob, &[u8]) -> (nexus_runtime::fourth_mode_gpu_texture::TextureTensor, String, bool)) {
+    use nexus_runtime::fourth_mode_gpu_texture::*;
+    let mut embeds = std::collections::BTreeSet::new();
+    for (seed, w, h, patch, dim) in [(0u64, 64u32, 48u32, 16u32, 16u32), (1, 128, 64, 8, 32), (2, 256, 256, 16, 64), (3, 1024, 512, 16, 64)] {
+        let job = TextureJob { w, h, patch, dim, mean: [128, 120, 110], scale_log2: -7, embed_log2: -10, weight_seed: 11 + seed };
+        let rgba = seeded_rgba(w, h, seed);
+        let t0 = std::time::Instant::now();
+        let (gpu, dev, hw) = run(&job, &rgba);
+        let cpu = texture_to_tensor_cpu(&job, &rgba).unwrap();
+        assert!(hw && !dev.is_empty(), "hardware device named");
+        assert_eq!(gpu.tensor.len(), 3 * (w * h) as usize);
+        assert_eq!(gpu.embed.len(), job.patches() * dim as usize);
+        assert!(gpu.tensor.iter().zip(&cpu.tensor).all(|(a, b)| a.to_bits() == b.to_bits()), "tensor bit-exact ({w}x{h})");
+        assert!(gpu.embed.iter().zip(&cpu.embed).all(|(a, b)| a.to_bits() == b.to_bits()), "embeddings bit-exact ({w}x{h})");
+        assert!(gpu.embed.iter().any(|x| *x != 0.0));
+        embeds.insert(gpu.embed_sha256());
+        eprintln!("CAP-470 {w}x{h} patch {patch} dim {dim}: {:.2} ms on {dev}", t0.elapsed().as_secs_f64() * 1e3);
+    }
+    assert_eq!(embeds.len(), 4, "different frames give different embeddings");
 }
 
 #[ignore = "GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)"]
-/// CAP-1702: XII topic 7 adaptive hardware proprioception and power-budget scaling: the number of GPU texture jobs per pass follows the shared power policy on fake sysfs trees and exactly that many verified GPU records are produced.
+/// Zero-copy GPU texture-to-tensor on the WebGPU path: a frame is uploaded once into a WGPU texture; on the same device one pass builds the CHW tensor in a storage buffer and a second projects 16x16 patches through a ternary matrix (SEG 6), bit-exact against the CPU; oversized jobs, wrong frame lengths and a cancelled job are refused before any submit.
+/// (Related, NOT verified by this test: CAP-470. The lead ruled on 2026-12-12 that DMA-BUF rows do not tick on the WebGPU texture path; the Linux DMA-BUF variant of this test claims them.)
+#[test]
+fn xii_cap470_gpu_texture_to_tensor() {
+    use nexus_runtime::fourth_mode_gpu_texture::*;
+    gpu_topic();
+    cap470_body(&|job, rgba| {
+        let (g, info) = texture_to_tensor_gpu(job, rgba).unwrap();
+        (g, format!("{} ({})", info.adapter, info.backend), true)
+    });
+    let job = TextureJob { w: 64, h: 48, patch: 16, dim: 16, mean: [0, 0, 0], scale_log2: 0, embed_log2: 0, weight_seed: 1 };
+    assert!(texture_to_tensor_gpu(&job, &[0u8; 10]).is_err(), "wrong frame length refused");
+    let big = TextureJob { w: 2048, ..job.clone() };
+    assert!(texture_to_tensor_gpu(&big, &vec![0u8; 2048 * 48 * 4]).is_err(), "side over cap refused");
+    cancel();
+    let r = texture_to_tensor_gpu(&job, &seeded_rgba(64, 48, 0));
+    resume();
+    assert!(r.unwrap_err().to_string().contains("cancelled"));
+}
+
+#[cfg(target_os = "linux")]
+#[ignore = "GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)"]
+/// CAP-470: zero-copy GPU texture-to-tensor sharing through a Linux DMA-BUF: the frame sits in a DMA-BUF fd that is imported into Vulkan memory (VK_EXT_external_memory_dma_buf); the compute shader reads the pixels in place and writes the CHW tensor and the SEG 6 ternary patch embeddings, bit-exact against the CPU for four frame sizes up to 1024x512 on a hardware GPU; an fd smaller than the frame is refused before import.
+#[test]
+fn xii_cap470_dmabuf_texture_to_tensor() {
+    use nexus_runtime::fourth_mode_dmabuf::*;
+    use nexus_runtime::fourth_mode_gpu_texture::*;
+    dmabuf_topic();
+    cap470_body(&|job, rgba| {
+        let (g, info) = export_frame_dmabuf(job, rgba).unwrap();
+        (g, info.device.clone(), info.hardware)
+    });
+    let path = std::env::temp_dir().join(format!("nexus_cap470_small_{}", std::process::id()));
+    std::fs::write(&path, [0u8; 16]).unwrap();
+    let job = TextureJob::from_json(&fixture_job(0)).unwrap();
+    let e = import_and_project(&job, std::os::fd::OwnedFd::from(std::fs::File::open(&path).unwrap())).unwrap_err().to_string();
+    let _ = std::fs::remove_file(&path);
+    assert!(e.contains("fd has 16 bytes"), "{e}");
+}
+
+#[ignore = "GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)"]
+/// XII topic 7 on the WebGPU texture path, zero-copy wire: 64-byte aligned binary frame (CBOR, no JSON), payload borrowed from the buffer, exact round trip, every flip/truncation/kind swap refused.
+/// (Related, NOT verified by this test: CAP-1638. The lead ruled on 2026-12-12 that DMA-BUF rows do not tick on the WebGPU texture path; the Linux DMA-BUF variant of this test claims them.)
+#[test]
+fn xii_ext_t7_q0_gpu_binary_frames() {
+    t7_q0(gpu_topic());
+}
+
+#[cfg(target_os = "linux")]
+#[ignore = "GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)"]
+/// CAP-1638: Zero-copy DMA-BUF texture-to-tensor SEG 6 ingestion (Linux DMA-BUF fd imported into Vulkan, compute reads it in place), zero-copy wire: 64-byte aligned binary frame (CBOR, no JSON), payload borrowed from the buffer, exact round trip, every flip/truncation/kind swap refused.
+#[test]
+fn xii_ext_t7_q0_dmabuf_binary_frames() {
+    t7_q0(dmabuf_topic());
+}
+
+#[ignore = "GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)"]
+/// XII topic 7 on the WebGPU texture path, deterministic pre-execution gate: the GPU job is re-run and its summary (including the ingestion path) re-derived on the CPU before a record is acted on; forged summaries and hostile inputs never execute.
+/// (Related, NOT verified by this test: CAP-1646. The lead ruled on 2026-12-12 that DMA-BUF rows do not tick on the WebGPU texture path; the Linux DMA-BUF variant of this test claims them.)
+#[test]
+fn xii_ext_t7_q1_gpu_pre_execution_gate() {
+    t7_q1(gpu_topic());
+}
+
+#[cfg(target_os = "linux")]
+#[ignore = "GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)"]
+/// CAP-1646: Zero-copy DMA-BUF texture-to-tensor SEG 6 ingestion (Linux DMA-BUF fd imported into Vulkan, compute reads it in place), deterministic pre-execution gate: the GPU job is re-run and its summary (including the ingestion path) re-derived on the CPU before a record is acted on; forged summaries and hostile inputs never execute.
+#[test]
+fn xii_ext_t7_q1_dmabuf_pre_execution_gate() {
+    t7_q1(dmabuf_topic());
+}
+
+#[ignore = "GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)"]
+/// XII topic 7 on the WebGPU texture path, cryptographic provenance: each record is bound to a SHA-256 digest and an Ed25519 signature; changed input, output or topic, another signer and a swapped signature are detected.
+/// (Related, NOT verified by this test: CAP-1654. The lead ruled on 2026-12-12 that DMA-BUF rows do not tick on the WebGPU texture path; the Linux DMA-BUF variant of this test claims them.)
+#[test]
+fn xii_ext_t7_q2_gpu_provenance() {
+    t7_q2(gpu_topic());
+}
+
+#[cfg(target_os = "linux")]
+#[ignore = "GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)"]
+/// CAP-1654: Zero-copy DMA-BUF texture-to-tensor SEG 6 ingestion (Linux DMA-BUF fd imported into Vulkan, compute reads it in place), cryptographic provenance: each record is bound to a SHA-256 digest and an Ed25519 signature; changed input, output or topic, another signer and a swapped signature are detected.
+#[test]
+fn xii_ext_t7_q2_dmabuf_provenance() {
+    t7_q2(dmabuf_topic());
+}
+
+#[ignore = "GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)"]
+/// XII topic 7 on the WebGPU texture path, bounded SLA: records fit a memory bound and a step/deadline budget (each GPU job also bounded by the GPU safety cap and a 1.5 s wait); oversized records, step overruns and inputs over 256 KiB are refused.
+/// (Related, NOT verified by this test: CAP-1662. The lead ruled on 2026-12-12 that DMA-BUF rows do not tick on the WebGPU texture path; the Linux DMA-BUF variant of this test claims them.)
+#[test]
+fn xii_ext_t7_q3_gpu_bounded_sla() {
+    t7_q3(gpu_topic());
+}
+
+#[cfg(target_os = "linux")]
+#[ignore = "GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)"]
+/// CAP-1662: Zero-copy DMA-BUF texture-to-tensor SEG 6 ingestion (Linux DMA-BUF fd imported into Vulkan, compute reads it in place), bounded SLA: records fit a memory bound and a step/deadline budget (each GPU job also bounded by the GPU safety cap and a 1.5 s wait); oversized records, step overruns and inputs over 256 KiB are refused.
+#[test]
+fn xii_ext_t7_q3_dmabuf_bounded_sla() {
+    t7_q3(dmabuf_topic());
+}
+
+#[ignore = "GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)"]
+/// XII topic 7 on the WebGPU texture path, savepoints: a verified record is savepointed, rolled back exactly after newer work, persisted atomically and recovered after a simulated crash, and still passes the gate.
+/// (Related, NOT verified by this test: CAP-1670. The lead ruled on 2026-12-12 that DMA-BUF rows do not tick on the WebGPU texture path; the Linux DMA-BUF variant of this test claims them.)
+#[test]
+fn xii_ext_t7_q4_gpu_savepoints() {
+    t7_q4(gpu_topic());
+}
+
+#[cfg(target_os = "linux")]
+#[ignore = "GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)"]
+/// CAP-1670: Zero-copy DMA-BUF texture-to-tensor SEG 6 ingestion (Linux DMA-BUF fd imported into Vulkan, compute reads it in place), savepoints: a verified record is savepointed, rolled back exactly after newer work, persisted atomically and recovered after a simulated crash, and still passes the gate.
+#[test]
+fn xii_ext_t7_q4_dmabuf_savepoints() {
+    t7_q4(dmabuf_topic());
+}
+
+#[ignore = "GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)"]
+/// XII topic 7 on the WebGPU texture path, real-time telemetry: a run publishes its progress event on the shared bus and a subscriber receives it over the management-protected SSE route (401 without the token, 400 for a bad filter, 60 Hz limiting).
+/// (Related, NOT verified by this test: CAP-1678. The lead ruled on 2026-12-12 that DMA-BUF rows do not tick on the WebGPU texture path; the Linux DMA-BUF variant of this test claims them.)
+#[test]
+fn xii_ext_t7_q5_gpu_telemetry() {
+    t7_q5(gpu_topic());
+}
+
+#[cfg(target_os = "linux")]
+#[ignore = "GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)"]
+/// CAP-1678: Zero-copy DMA-BUF texture-to-tensor SEG 6 ingestion (Linux DMA-BUF fd imported into Vulkan, compute reads it in place), real-time telemetry: a run publishes its progress event on the shared bus and a subscriber receives it over the management-protected SSE route (401 without the token, 400 for a bad filter, 60 Hz limiting).
+#[test]
+fn xii_ext_t7_q5_dmabuf_telemetry() {
+    t7_q5(dmabuf_topic());
+}
+
+#[ignore = "GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)"]
+/// XII topic 7 on the WebGPU texture path, multi-tenant isolation: a record stored by two tenants under one key stays separate (HMAC-namespaced keys, AES-256-GCM sealing, cross-tenant opens fail) and tenant B's copy still passes the gate.
+/// (Related, NOT verified by this test: CAP-1686. The lead ruled on 2026-12-12 that DMA-BUF rows do not tick on the WebGPU texture path; the Linux DMA-BUF variant of this test claims them.)
+#[test]
+fn xii_ext_t7_q6_gpu_tenant_isolation() {
+    t7_q6(gpu_topic());
+}
+
+#[cfg(target_os = "linux")]
+#[ignore = "GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)"]
+/// CAP-1686: Zero-copy DMA-BUF texture-to-tensor SEG 6 ingestion (Linux DMA-BUF fd imported into Vulkan, compute reads it in place), multi-tenant isolation: a record stored by two tenants under one key stays separate (HMAC-namespaced keys, AES-256-GCM sealing, cross-tenant opens fail) and tenant B's copy still passes the gate.
+#[test]
+fn xii_ext_t7_q6_dmabuf_tenant_isolation() {
+    t7_q6(dmabuf_topic());
+}
+
+#[ignore = "GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)"]
+/// XII topic 7 on the WebGPU texture path, canary fallback: a regressed candidate wrong on one held-out frame is refused, the failing canary is named and the verified version keeps serving; a candidate with full parity is promoted.
+/// (Related, NOT verified by this test: CAP-1694. The lead ruled on 2026-12-12 that DMA-BUF rows do not tick on the WebGPU texture path; the Linux DMA-BUF variant of this test claims them.)
+#[test]
+fn xii_ext_t7_q7_gpu_canary() {
+    t7_q7(gpu_topic());
+}
+
+#[cfg(target_os = "linux")]
+#[ignore = "GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)"]
+/// CAP-1694: Zero-copy DMA-BUF texture-to-tensor SEG 6 ingestion (Linux DMA-BUF fd imported into Vulkan, compute reads it in place), canary fallback: a regressed candidate wrong on one held-out frame is refused, the failing canary is named and the verified version keeps serving; a candidate with full parity is promoted.
+#[test]
+fn xii_ext_t7_q7_dmabuf_canary() {
+    t7_q7(dmabuf_topic());
+}
+
+#[ignore = "GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)"]
+/// XII topic 7 on the WebGPU texture path, power-budget scaling: the number of GPU jobs per pass follows the shared power policy on fake sysfs trees and exactly that many verified records are produced.
+/// (Related, NOT verified by this test: CAP-1702. The lead ruled on 2026-12-12 that DMA-BUF rows do not tick on the WebGPU texture path; the Linux DMA-BUF variant of this test claims them.)
 #[test]
 fn xii_ext_t7_q8_gpu_power_budget() {
-    assert!(nexus_runtime::fourth_mode_gpu_texture::gpu_cells_enabled(), "{GPU_IGNORE}");
-    xi_check_power(4, &|n| (0..n as u64).filter(|s| record(GPU_T, fixture(GPU_T, *s)).map(|r| verify_record(&r).is_ok()).unwrap_or(false)).count());
-    assert_eq!(GPU_T.cap_id(8), 1702);
+    t7_q8(gpu_topic());
+}
+
+#[cfg(target_os = "linux")]
+#[ignore = "GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)"]
+/// CAP-1702: Zero-copy DMA-BUF texture-to-tensor SEG 6 ingestion (Linux DMA-BUF fd imported into Vulkan, compute reads it in place), power-budget scaling: the number of GPU jobs per pass follows the shared power policy on fake sysfs trees and exactly that many verified records are produced.
+#[test]
+fn xii_ext_t7_q8_dmabuf_power_budget() {
+    t7_q8(dmabuf_topic());
 }

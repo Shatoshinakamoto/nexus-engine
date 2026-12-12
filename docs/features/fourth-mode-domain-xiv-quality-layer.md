@@ -118,6 +118,14 @@ Security: a hook may not import anything, so it has no WASI or host function at 
 deny (fail closed). Idempotent replays are keyed by the selected hooks, so a cached unfiltered answer is never replayed to a hooked call.
 Limits: post-hooks cannot hold back SSE/octet streams (labelled `x-nexus-hook-post: skipped-streaming`); only the first 60 KiB of a body is shown.
 
+## Profile rows: verifier gate and binary frames (2026-12-12)
+- `x-nexus-verify: 1` runs `verify_request` before any handler work: GET must have no body; a POST body is empty or a JSON object/array (<= 1 MiB,
+  no NUL, depth <= 32, <= 100,000 values). Refusals are 422 with `verifier_get_body`, `verifier_body_too_large`, `verifier_nul_byte`, `verifier_not_json`,
+  `verifier_not_container`, `verifier_too_deep` or `verifier_too_many_values`. Rows CAP-1793..1800.
+- `x-nexus-bin: 1` returns `application/x-nexus-bin`: bytes 0..4 `NXB1`, 4 version 1, 5 flags, 6..8 status (BE), 8..16 body length (BE u64), 16..48
+  SHA-256 of the body, 48 content-type code (0 other, 1 json, 2 text, 3 octet-stream), 49..64 zero, then the body and zero padding to a multiple of 64.
+  Streamed answers are not framed. Rows CAP-1785, 1787, 1788, 1790..1792.
+- Evidence: HistoryTest/runs/2026-12-12_122645Z_fourth-mode-caps_8ba8583, 2026-12-12_124415Z_fourth-mode-caps_76b1814.
 ## Quality 10: pre-egress airlock scrubbing of answers (2026-12-12)
 Send `x-nexus-scrub: 1`, or set `NEXUS_XIV_SCRUB_ALWAYS=1` (operator) to scrub every `/v1/nexus/*` answer.
 The answer body passes `nexus_mesh::scrubber::scrub` (the mesh's pre-egress airlock, CAP-207): private-key blocks, cloud/Git/chat/model-hub
@@ -147,3 +155,39 @@ Verify an event at the sink: check the signature over the raw body with the publ
 `finished_unix_ms` is outside your window and dedupe on `event_id` (replay defence). Security: no caller-supplied URL (CWE-918), no
 redirects, bounded queue/timeouts (CWE-400), events hold hashes and metadata only, never bodies (CWE-532), signatures NIST AU-10.
 Limits: the log and pending deliveries are in memory (a restart drops undelivered events); the key is per process (republish after restart).
+
+## Quality 12: `as_of_utc` point-in-time reads of recorded answers (2026-12-12)
+- Record: send `x-nexus-history: 1`, or set `NEXUS_XIV_HISTORY=1` (operator) to record every layer-covered answer. Each recorded answer
+  gets a transaction time (unix ms, kept non-decreasing per key) returned as `x-nexus-history-tx`. Keyed by tenant namespace, method,
+  path and SHA-256 of the request body; 512 keys x 64 versions, answers up to 1 MiB, never 5xx.
+- Read: `?as_of_utc=<unix ms | YYYY-MM-DDTHH:MM:SS[.fff]Z>` or `x-nexus-as-of`. The layer returns the latest version whose transaction
+  time is at or before that instant (same status, content type and bytes) with `x-nexus-history: hit` and `x-nexus-as-of-tx`; the
+  handler does not run. Nothing recorded by then: `404 no_history_at_as_of`. Malformed time: `400 as_of_invalid`.
+- Bitemporal meaning here: transaction time = when the layer served the answer; the answer itself is the endpoint's state as served.
+  This is a history of API answers, not a rewind of the engine's internal stores (those have their own as-of APIs, e.g. `db/bitemporal`).
+
+Security: tenant namespaces separate histories (one tenant cannot read another's past answers, NIST AC-4); bounded memory (SC-5);
+point-in-time reads still pass the management guard and every other layer quality (receipts sign what is returned).
+Limits: in memory only (restart forgets history); only recorded requests can be read back.
+
+## Profile rows: live telemetry (2026-12-12)
+`x-nexus-telemetry: 1` publishes one `progress` event per call (topic `api.<segment>`, id = span id, value = latency ms, done = true). The runtime
+installs its telemetry bus (served at `/v1/nexus/telemetry/stream` and `/recent`, read by the desktop Live panel and `telemetry tail`); nexus-proxy
+installs the nexus-store bus (`/v1/nexus/db/telemetry/stream` and `/recent`). No bus installed: 501 `telemetry_not_configured`. Rows CAP-1825..1832.
+Evidence: HistoryTest/runs/2026-12-12_130410Z_fourth-mode-caps_6c3edaf.
+
+## Quality 25: instant cancellation and preemptive QoS yield (2026-12-12)
+- `x-nexus-priority: background` (optional `x-nexus-request-id: <id>`) registers the call as cancellable background work (at most 256 in flight;
+  more get `429 background_full`). The layer + handler future runs under a cancellation signal.
+- `x-nexus-priority: interactive`: every background call of the same tenant namespace is signalled, the interactive call yields once so the
+  preempted calls answer first, then runs normally; its answer carries `x-nexus-preempted: <n>`.
+- `POST /v1/nexus/layer/cancel {"request_id": "<id>"}` (management token) cancels background calls with that id in the caller's namespace.
+- A preempted call answers `503 preempted` with `retry-after: 1`; a cancelled one `409 cancelled`; both carry `x-nexus-cancel-latency-us`
+  (signal to answer). Measured on the grid endpoints: median 61 us, max 128 us (runtime), median 61-63 us (proxy), debug build.
+- Any other priority value: `400`.
+
+Security: preemption is scoped to the caller's tenant namespace, so one tenant cannot stall another's work (NIST AC-4, SC-6); the cancel route
+needs the management token (CWE-306); the in-flight table is bounded and entries are removed however the call ends (client disconnect
+included, CWE-400/CWE-401).
+Limits: cancellation drops the async future, so work stops at its next await point; CPU-bound work already handed to a blocking thread
+(`spawn_blocking`) finishes in the background and its result is discarded.

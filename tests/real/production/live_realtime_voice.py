@@ -188,6 +188,10 @@ with H.Server(args.bin, args.port, token=TOKEN, models_dir=args.models_dir) as S
     created = ws.recv(timeout=30)
     H.check("RT-010", ws.status == 101 and created and created.get("type") == "session.created",
             {"status": ws.status, "event": created})
+    # NNS-8 (2026-12-12): with NEXUS_REALTIME_THALAMUS=1 in the environment the socket reports its mux session.
+    want_mux = os.environ.get("NEXUS_REALTIME_THALAMUS") == "1"
+    H.check("RT-010b", bool((created or {}).get("session", {}).get("thalamus")) == want_mux,
+            {"thalamus": (created or {}).get("session", {}).get("thalamus"), "expected": want_mux})
     t_send = time.time()
     stream(ws, silence(400) + q1 + silence(900))
     evs, ts = collect(ws, lambda e: e.get("type") == "response.done")

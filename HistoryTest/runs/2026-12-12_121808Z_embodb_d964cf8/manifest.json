@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0a2aedffaba975ba3bf01127177a5043130dbfa1c8079b9196f4c98ac35a879e",
+   "size": 2531
+  },
+  "command.txt": {
+   "sha256": "c42462e2301f70ba367937996869674319ca6ff263acca62b03ce9cedd109042",
+   "size": 125
+  },
+  "environment.md": {
+   "sha256": "de3c6e33efe6946deb132d8452717612c8afac9a0860a3f6d9c0828c48f34a64",
+   "size": 127
+  },
+  "logs/emb-pc-11-acl.txt": {
+   "sha256": "1acc33c191be64c76b52fdeb07c56ac7451882b828cd527459cf57ed8f253bf0",
+   "size": 198
+  },
+  "logs/emb-pc-11-bench.err": {
+   "sha256": "44811d677845679d7464f8f4a6d7b5a2e884efe3e06dc7788ed26e77e7dc7a36",
+   "size": 516
+  },
+  "logs/emb-pc-11-tests-release.log": {
+   "sha256": "5127c65406cea5a05cf9cb5bff3228898a757779a37dd793ddb4e6da6d9a33f8",
+   "size": 2049
+  },
+  "logs/emb-pc-11-tests.log": {
+   "sha256": "33f5b8835cc35ef96429dadd08a0dcd98ab1561d9c6c2bb27f49677e317c9c47",
+   "size": 3340
+  },
+  "logs/emb-pc-11-vault.log": {
+   "sha256": "28133aff40340b71b5fd75bbb27428d8c4e6ff4c0b4ff115ff0bd8491f5d80f1",
+   "size": 1063
+  },
+  "results/emb-pc-11-bench-release.json": {
+   "sha256": "995706f3d839468e16a5fb5d04dbe41f6a71a780f124d404d364b24499f8a259",
+   "size": 435
+  },
+  "results/summary.txt": {
+   "sha256": "84ee2795f72f0f832f1e9260cdc53700e1448ad77c468ea4ed8e8fa5fc959d9a",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d4a3c7bddb84d2fa8190eb066d9377ab3d33eea3a75f952d795f4c3b62e98f4e",
+  "run_id": "2026-12-12_121256Z_nti-link-check_ddef509"
+ },
+ "run": {
+  "area": "embodb",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-12T12:18:08Z",
+  "commit": "d964cf803",
+  "count_unit": "",
+  "date_utc": "2026-12-12T12:18:08Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 2,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_121808Z_embodb_d964cf8",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 12,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "single PC pass",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "EMB-PC-11 vault and file journal on Windows",
+  "verdict": "partial",
+  "verdict_reason": "Release benchmark meets the target, but the specified debug test command fails."
+ },
+ "schema": 1
+}

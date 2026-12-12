@@ -17,12 +17,35 @@ then builds:
 Nothing goes back to the host between the texture and the tensor. The results are read back only to prove
 them, bit for bit, against an independent CPU reference.
 
-It closes these Domain XII rows once the owner's PC run passes:
+**Lead's ruling 2026-12-12:** rows whose titles promise DMA-BUF (or DXGI shared-handle) import do NOT tick on
+this WebGPU texture path. CAP-470, CAP-1638..1702 (step 8) and every CAP-13661..13860 cell (210 ids) stay open
+with that reason: a true DMA-BUF fd import needs Linux and a Vulkan GPU (`VK_EXT_external_memory_dma_buf`).
+wgpu 30 has no API for it, and the owner's Windows PC cannot verify it. Their tests still run on the PC as
+engineering checks, with the ids moved to a "Related, NOT verified" line. Only the 32 column-16 cells of XII deep
+topics 0-3 (CAP-12877+25n, n = 0..31) tick after the PC run.
+
+**Update 2026-12-12 (later): true DMA-BUF import built.** `crates/nexus-runtime/src/fourth_mode_dmabuf.rs`
+(Linux only, opt-in `NEXUS_GPU_CELLS=1`) imports a DMA-BUF fd into Vulkan memory through ash
+(`VK_EXT_external_memory_dma_buf` + `VK_KHR_external_memory_fd`). The compute shader (WGSL compiled to SPIR-V by
+naga, with `ReadZeroSkipWrite` bounds checks) reads the pixels in place and writes the tensor and SEG 6 embeddings,
+proved bit-exact against the CPU. Safety follows the same rules: GPU lock, `check_submission`, a fence wait bounded
+by 1.5 s (the device is leaked on purpose on timeout, never destroyed with work in flight), hardware devices only,
+the fd's real size checked before import, and the fd closed on a failed import. Each id-claiming test has a Linux
+DMA-BUF variant (`*_dmabuf_*`) that claims the 210 ids. The WebGPU variants keep them on a "Related" line. Software
+Vulkan (llvmpipe) is allowed only with `NEXUS_DMABUF_ALLOW_SOFTWARE=1` for a developer self-check, and the CAP
+tests refuse that switch. Cloud self-check on llvmpipe passed: run `2026-12-12_131510Z_fourth-mode-caps_a5048f0`. Evidence needs a Linux machine with a
+hardware Vulkan GPU (FM-PC-XII-7). The Windows PC cannot run it.
+
+Shader fix: the first PC run (2026-12-12_131236Z_gpu_001c0d2) found that `patch` is a reserved WGSL word. It is
+renamed `psz`, and a cloud test (`shader_validates_without_a_gpu`) now validates the WGSL with naga.
+
+The rows and their tests:
 
 | Rows | What | Test file |
 |---|---|---|
 | CAP-470 | Zero-copy GPU texture-to-tensor sharing for SEG 6 patch projection | `crates/nexus-runtime/tests/fourth_mode_xii_xiii_profiles.rs` (`xii_cap470_gpu_texture_to_tensor`) |
 | CAP-1638, 1646, 1654, 1662, 1670, 1678, 1686, 1694, 1702 | XII topic 7 with qualities 0-8 (binary frames, pre-execution gate, provenance, SLA, savepoints, telemetry, tenant isolation, canary, power budget) | same file, `xii_ext_t7_q0..q8_*` |
+| CAP-12877+25n (40 ids, column 16 of XII deep topics 0-4) | WebGPU / Vulkan host-visible buffer co-execution | `crates/nexus-runtime/tests/fourth_mode_xii_xiii_deep.rs` (`xii_gpu_col16_*`) |
 | CAP-13661..13860 except the column-16 cells | Deep topic 4 "ANSI 2D PTY grid, ELF/DWARF/PCAP & GPU ingestor" engines #1-8 x 24 harness columns | `crates/nexus-runtime/tests/fourth_mode_xii_xiii_deep.rs` (`xii_deep_t4_pty_gpu_copy1..8`) |
 
 ## 2. How it works
@@ -95,8 +118,8 @@ bumps nothing.
   whose wording needs true OS-surface import should be judged with this in mind. The tests' "Related, NOT
   verified" lines say so.
 - Contract scale only: frames up to 1024x1024. No claim on per-frame latency at 4K.
-- Column 16 (GPU co-execution) of every XII deep cell is a separate row set (FM-PC-XII-5). It uses the shared
-  GPU co-execution check from the GPU-column thread.
+- Column 16 (GPU co-execution, CAP-12877+25n, 40 ids) of the XII deep topics 0-4 is tested by `xii_gpu_col16_*`
+  in `tests/fourth_mode_xii_xiii_deep.rs` on the shared `fourth_mode_gpu_coexec::check_gpu_coexec` (FM-PC-XII-5).
 
 ## 7. Troubleshooting
 
