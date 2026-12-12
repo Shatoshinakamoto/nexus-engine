@@ -1,0 +1,11 @@
+id: 2026-12-12_150527Z_catdb-docs-cli_a8d93e7
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 6
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.3
+commit: a8d93e7f87dc7f1469c2153fcd474ee7ba6c92fc
+machine: cloud

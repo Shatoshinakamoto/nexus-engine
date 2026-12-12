@@ -1,3 +1,25 @@
+## 2026-12-12 — Documents reach catdb and site learning only through the isolated converter (NTI-71)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-426, CWE-427, CWE-434, CWE-209, CWE-117, CWE-532, CWE-611 addressed
+- **Severity:** n/a (new input path; no known vulnerability fixed)
+- **Affected:** `crates/nexus-catdb/src/{docs.rs,chunk.rs,bin/nexus_catdb.rs}`, `crates/nexus-sitelearn/src/{fetch.rs,learner.rs,scope.rs,config.rs,bundle.rs,bin/nexus_sitelearn.rs}`,
+  `crates/nexus-runtime/src/{catdb_routes.rs,sitelearn_routes.rs,doc_convert.rs}`
+- **What changed:** office/PDF/e-book bytes are parsed only inside the imprisoned `nexus-docconv` helper (seccomp
+  CPU-parser profile, rlimits, timeout, no network, empty environment); catdb, site learning and the runtime never
+  parse them. The helper is found only at an absolute `NEXUS_DOCCONV_BIN` or next to the program (a relative value is
+  ignored, `PATH` never searched). The runtime refuses a document teach before any conversion unless catdb is on and
+  the named database exists, converts outside the catdb lock, and decodes base64 with a 32 MiB cap. Site learning
+  queues document links only with a converter hook and `learn_documents` on, accepts documents only for an allow-list
+  of media types (octet-stream only by document extension; archives, executables and media still refused) and caps
+  the raw download at `max_document_bytes` (≤ 32 MiB). Helper output is capped (16 MiB Markdown, 4 KiB stderr);
+  refusals are fixed codes sanitised to `[a-z0-9:=,>_-]` and never carry document text.
+- **Why it is secure now:** least privilege and isolation of the risky parser (UNX-SR-07, NIST SC-39, AC-6),
+  untrusted search path closed (CWE-426), allow-listed input types and size limits (CWE-434, CWE-400, NIST SI-10),
+  fixed error codes and no content in logs (CWE-209, CWE-532, NIST AU-9). No dependency added (`Cargo.lock`
+  unchanged); the parser crate is NTI-45's `anydoc` =0.2.5 (OSV check in its 2026-12-12 entry).
+- **Verification:** `cargo test -p nexus-catdb -p nexus-sitelearn` and the runtime route tests with feature `docconv`
+  (incl. the NTI-71 gate with the real helper): 122/122 pass, `HistoryTest/runs/2026-12-12_150127Z_catdb-docs_a8d93e7`; CLI smoke with the real
+  helper 6/6, `HistoryTest/runs/2026-12-12_150527Z_catdb-docs-cli_a8d93e7`; gitleaks on both runs and the new test files: no leaks.
 ## 2026-12-12 — Decision primitives treat question and option text as untrusted (NXDB-27)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-117, CWE-150, CWE-400, CWE-532, CWE-682

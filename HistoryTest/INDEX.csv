@@ -2076,3 +2076,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_142515Z_nexus-pack_8dc80f2,2026-12-12T14:25:15Z,nexus-pack,8dc80f2,,cloud container,pass,,,,NTI-5 gate: nexus pack vs Repomix 1.19.0 on planted fake secrets and on the whole nexus-engine tree
 2026-12-12_142801Z_nexus-pack_8dc80f2,2026-12-12T14:28:01Z,nexus-pack,8dc80f2,,cloud container,pass,,,,NTI-5: nexus pack vs Repomix 1.19.0 on planted fake secrets and on crates/nexus-runtime
 2026-12-12_142816Z_docs_8dc80f2,2026-12-12T14:28:16Z,docs,8dc80f2,,cloud container,pass,5,0,0,Master roadmap check after linking the NTI pages; vendored code and fixtures optional
+2026-12-12_150127Z_catdb-docs_a8d93e7,2026-12-12T15:01:27Z,catdb-docs,a8d93e7,,cloud container,pass,122,0,0,"NTI-71: office/PDF files into catdb (teach op, CLI, site learning) with the real isolated helper"
+2026-12-12_150527Z_catdb-docs-cli_a8d93e7,2026-12-12T15:05:27Z,catdb-docs-cli,a8d93e7,,cloud container,pass,6,0,0,"NTI-71: nexus-catdb teach converts PDF/DOCX through the real nexus-docconv helper (CLI smoke, 6 checks)"

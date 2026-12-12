@@ -1,3 +1,22 @@
+## 2026-12-12 - Office files, PDFs and e-books into the category database (NTI-71)
+### Added
+- `nexus-catdb teach` takes office files, PDFs and e-books (by extension, or `--format`; `--chunk-chars`): the file is
+  converted to Markdown by the isolated `nexus-docconv` helper and taught as heading-aware passages (up to 1,024),
+  each citing the file. New `crates/nexus-catdb/src/docs.rs` (converter hook type `DocConverter`,
+  `ExternalConverter`, `teach_markdown`).
+- Runtime `POST /v1/nexus/catdb/op` `teach` accepts `document` (base64) + `name` (+ `chunk_chars`); the answer adds
+  `format`, `converter` and `input_sha256`. New codes: `docconv_unavailable` (503), `unsupported_format`,
+  `bad_document`, `document_not_converted`, `document_needs_ocr`, `document_too_large`.
+- Site learning follows PDF / office / e-book links when the helper is installed and the new `sitelearn.json` key
+  `learn_documents` (default `true`) is on; new key `max_document_bytes` (16 MiB default, 32 MiB ceiling). The runtime
+  (`doc_convert::catdb_hook`) and the `nexus-sitelearn` CLI install the converter.
+- Tests: `crates/nexus-runtime/tests/nti71_documents_in_catdb.rs` (real helper), `crates/nexus-sitelearn/tests/site_learning_documents.rs`,
+  new unit tests in `docs.rs` / `chunk.rs` / `scope.rs`; `scripts/research/nti71_cli_smoke.sh`.
+### Changed
+- The heading-aware chunker moved from `nexus-sitelearn` to `nexus-catdb` (`nexus_sitelearn::chunk` re-exports it)
+  and gained `chunk_capped`.
+- Plan rows: `NTI-71` done; `NTI-75` (desktop "Teach a file" picker) added.
+- Evidence: `HistoryTest/runs/2026-12-12_150127Z_catdb-docs_a8d93e7` (122/122), `HistoryTest/runs/2026-12-12_150527Z_catdb-docs-cli_a8d93e7` (6/6).
 ## 2026-12-12 - Decision primitives: `nexus-runtime decide` (NXDB-27)
 ### Added
 - `crates/nexus-runtime/src/decision.rs` and `nexus-runtime decide`: choice (2..255 options), score (2..11 levels)

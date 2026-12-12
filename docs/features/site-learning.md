@@ -339,6 +339,11 @@ No new third-party crate was downloaded; all were already in `Cargo.lock`.
 
 ## 8. Test evidence
 
+- `NTI-71` document links (2026-12-12): `site_learning_documents` (fake converter hook: PDF + octet-stream DOCX
+  learned and cited by URL, scan / malformed / oversized skipped with fixed codes, archives and executables never
+  fetched, nothing fetched without a hook or with `learn_documents` off) and the runtime gate
+  `nti71_documents_in_catdb::crawled_pdf_is_learned_in_the_runtime` (real `nexus-docconv` helper): 122/122 tests pass
+  in [`2026-12-12_150127Z_catdb-docs_a8d93e7`](../../HistoryTest/runs/2026-12-12_150127Z_catdb-docs_a8d93e7/RUN.md).
 - `cargo test -p nexus-sitelearn`: 22 unit + 5 end-to-end tests against a local test site, 27/27 pass:
   [`2026-12-08_215143Z_sitelearn_9649fba`](../../HistoryTest/runs/2026-12-08_215143Z_sitelearn_9649fba/RUN.md).
 - Runtime routes (`sitelearn_http`) + catdb/dbrt regression (`convert_dbrt_catdb_http`), 3/3 pass:

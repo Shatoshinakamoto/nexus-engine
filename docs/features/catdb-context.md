@@ -218,4 +218,8 @@ is in `docs/SECURITY-LOG.md`. Checked 2026-12-07.
   ([report](../research/dba12-server-runtime-study.md)).
 - DBA-1..8, 11 `.dbrt` architecture suite: [`2026-12-09_105449Z_dbrt-architecture_bc70582`](../../HistoryTest/runs/2026-12-09_105449Z_dbrt-architecture_bc70582/RUN.md) (71 passed, 0 failed).
 - Runtime HTTP tests: see the CHANGELOG entry of 2026-12-07 ("Desktop `.dbrt` conversion and category database").
+- `NTI-71` documents (2026-12-12): runtime gate `nti71_documents_in_catdb` (a taught DOCX answers and cites
+  `report.docx`; refusals: catdb off 409, unknown database 404 before any conversion, unsupported name, bad base64,
+  corrupt file, no helper 503) with the crate and route suites, 122/122 pass: [`2026-12-12_150127Z_catdb-docs_a8d93e7`](../../HistoryTest/runs/2026-12-12_150127Z_catdb-docs_a8d93e7/RUN.md). CLI smoke with the real
+  helper (`scripts/research/nti71_cli_smoke.sh`), 6/6: [`2026-12-12_150527Z_catdb-docs-cli_a8d93e7`](../../HistoryTest/runs/2026-12-12_150527Z_catdb-docs-cli_a8d93e7/RUN.md).
 - PC checks DBC-PC-1..4 in [`qa/single-pc-pass-2026-12.md`](../qa/single-pc-pass-2026-12.md).
