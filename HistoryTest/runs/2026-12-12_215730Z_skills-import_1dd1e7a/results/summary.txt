@@ -1,0 +1,11 @@
+id: 2026-12-12_215730Z_skills-import_1dd1e7a
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 16.6
+commit: 1dd1e7a6a756ca88563cd277f88385200b806c66
+machine: cloud

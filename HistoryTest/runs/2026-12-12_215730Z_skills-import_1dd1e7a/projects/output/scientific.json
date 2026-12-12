@@ -1,0 +1,15 @@
+{
+  "collection": "scientific",
+  "errors": [],
+  "files_seen": 177,
+  "flagged": [],
+  "imported": 177,
+  "kind": "nexus-skills-v1",
+  "resources": 1848,
+  "taught": 177,
+  "teach_skipped": [],
+  "tools_requested_by": 99,
+  "unchanged": 0,
+  "upstream": "K-Dense-AI/claude-scientific-skills.git@06ce43d",
+  "with_scripts": 122
+}

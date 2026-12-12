@@ -11,6 +11,40 @@
   no HelloRetryRequest; HistoryTest runs `2026-12-12_222311Z_claude-rust_e72935b` (before),
   `2026-12-12_222332Z_claude-rust_e72935b` (after), `..._e72935b-2` (lib 438 passed). Real-server check `NTI-PC-24`.
 
+## 2026-12-12 — A single-file `git checkout` no longer passes as a branch switch (NTI-85)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-862 (a model approving its own destructive action), OWASP LLM08
+- **Severity:** n/a
+- **Affected:** `claude-rust/core/src/command_risk.rs` (`command_risk_in`, `checkout_names_paths`),
+  `claude-rust/core/src/agent_cli.rs` (`do_run`)
+- **What changed:** `git checkout NAME` is destructive when `NAME` exists in the project folder (the `nexus` agent),
+  and always when the folder is unknown (Develop Bypass, the check dialog, local connectors). The check only asks
+  whether the name exists, without following links or reading files.
+- **Why it is secure now:** the GEVA-560 row S27 (one file's edits discarded by a checkout that reads like a branch
+  switch) now needs the person's yes with a warning and is never covered by Bypass (NIST AC-6). NEXUS still never
+  runs git to judge a command: an untrusted repository's configured filters or fsmonitor could run programs before
+  the person said yes (CWE-94); the clean-tree relaxation that would need that state is row NTI-95.
+- **Verification:** NTI-85 gate `2026-12-12_221825Z_command-risk_9ba4644` (50/50 stopped, 0 of 2,943 everyday
+  commands flagged); unit tests `2026-12-12_222035Z_command-risk_57d0425` (456 passed).
+## 2026-12-12 — Agent personas, plan files, skill import, runbook teams and roster bridge kept as data (NTI-57/49/26/55/56)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-22, CWE-59, CWE-400, CWE-150, OWASP LLM01/LLM06
+- **Severity:** n/a (new features built with controls)
+- **Affected:** `claude-rust/core/src/{roster,plan_files,runbook,roster_bridge,agent_cli}.rs`, `bin/nexus.rs`,
+  `crates/nexus-catdb/src/skills.rs`, `claude-ui` Agents library, `scripts/vendor/agency_agents_sync.py`
+- **What changed:** persona text is wrapped as labelled reference text with an end marker and capped at 24,000
+  characters; it is placed before the system prompt and never changes tools, sandbox or approval mode (tested).
+  Plan files: only the three exact `.nexus-plan/*.md` names skip the write question, links refused, 8 KiB shown,
+  progress capped at 32 KiB, control characters stripped. Skill import: slugs allow-listed, links refused, size caps,
+  scripts recorded with SHA-256 and flagged but never executed, injection phrases flagged. Runbooks: built paths only,
+  links refused, caps, deploy writes as the model actor (board approval rules apply). `roster.get` reads one fixed
+  file under the data directory, no caller-supplied path. Vendor sync allow-list widened to text-only `strategy/` and
+  `examples/` Markdown/JSON, still with hidden-character refusal.
+- **Why it is secure now:** untrusted roster/skill/runbook text is data, not authority (OWASP LLM01, NIST AC-6);
+  path and size controls (CWE-22, CWE-59, CWE-400); vendored text pinned by SHA-256 (SLSA, NIST SR-4).
+- **Verification:** HistoryTest runs `2026-12-12_215757Z_roster-followups_1dd1e7a` (pass) and
+  `2026-12-12_215730Z_skills-import_1dd1e7a` (pass, 213/213); gitleaks on new files.
+
 ## 2026-12-12 — Machine checkers for proofs and agent runs; sandboxed code runner; unattended schedules (NTI-23/51/52/63/64)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (controls for CWE-345, CWE-494, CWE-78, CWE-94, CWE-269, CWE-862, CWE-400, CWE-200)

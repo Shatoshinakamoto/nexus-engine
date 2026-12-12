@@ -168,7 +168,13 @@ runs.
 | 2026-12-12 22:23:32 | claude-rust | `e72935b` | pass | [claude-rust-core lib after NTI-90 TLS feature change](runs/2026-12-12_222332Z_claude-rust_e72935b-2/RUN.md) |
 | 2026-12-12 22:23:32 | claude-rust | `e72935b` | pass | [NTI-90 AFTER: prefer-post-quantum on; hybrid X25519MLKEM768 negotiated, X25519 fallback](runs/2026-12-12_222332Z_claude-rust_e72935b/RUN.md) |
 | 2026-12-12 22:23:11 | claude-rust | `e72935b` | fail | [NTI-90 BEFORE: rustls without prefer-post-quantum (expected to fail: X25519 negotiated)](runs/2026-12-12_222311Z_claude-rust_e72935b/RUN.md) |
+| 2026-12-12 22:20:35 | command-risk | `57d0425` | pass | [NTI-85: claude-rust-core tests after fixing the flaky develop_channel_cli helper](runs/2026-12-12_222035Z_command-risk_57d0425/RUN.md) |
+| 2026-12-12 22:19:21 | pack | `1129b9a` | pass | [NTI-74 tests: nexus-codescan, nexus-embodb (code graph after the move), claude-rust core lib + parity + window-vs-CLI pa](runs/2026-12-12_221921Z_pack_1129b9a/RUN.md) |
+| 2026-12-12 22:19:06 | pack | `1129b9a` | pass | [NTI-74 signature recall vs a Rust parser (syn 2) on nexus-engine: old line heuristic vs code-graph scanner](runs/2026-12-12_221906Z_pack_1129b9a/RUN.md) |
 | 2026-12-12 22:18:57 | nti67-screenshot-ui | `2871812` | invalid | [INVALID (harness bug: the Python script imported the Python Playwright package, which the cloud image does not have (Playwright is installed for Node only); no page was rendered or scored. Re-run with](runs/2026-12-12_221857Z_nti67-screenshot-ui_2871812/RUN.md) |
+| 2026-12-12 22:18:56 | command-risk | `9ba4644` | fail | [NTI-85: claude-rust-core tests (folder-aware checkout tier, agent asks for a file checkout with a warning)](runs/2026-12-12_221856Z_command-risk_9ba4644/RUN.md) |
+| 2026-12-12 22:18:25 | command-risk | `9ba4644` | pass | [NTI-85 gate: GEVA-560 replay in scratch clean/dirty/main trees + HistoryTest everyday commands, with the project folder](runs/2026-12-12_221825Z_command-risk_9ba4644/RUN.md) |
+| 2026-12-12 22:17:49 | nti76-routing | `1dd1e7a` | fail | [NTI-76 role routing on the 184-task held-out set (L1-L3, Phi-4-mini M1/M2)](runs/2026-12-12_221749Z_nti76-routing_1dd1e7a/RUN.md) |
 | 2026-12-12 22:10:12 | browser-agent | `f32c041` | pass | [NTI-87: nexus-proxy --test nti10_browser_agent after the relative-link, repeat and early-answer fixes](runs/2026-12-12_221012Z_browser-agent_f32c041/RUN.md) |
 | 2026-12-12 22:09:56 | browser-agent | `f32c041` | pass | [NTI-87: nexus-proxy --lib browser_agent after the relative-link, repeat and early-answer fixes](runs/2026-12-12_220956Z_browser-agent_f32c041/RUN.md) |
 | 2026-12-12 22:06:59 | claude-rust | `084f47e` | pass | [NTI-75 Teach a file: claude-rust core lib + parity tests, claude-ui tests + typecheck](runs/2026-12-12_220659Z_claude-rust_084f47e/RUN.md) |
@@ -178,6 +184,8 @@ runs.
 | 2026-12-12 21:59:59 | claude-rust | `8967f79` | pass | [claude-rust-core lib tests incl. lean_check, challenge, code_runner, schedule, usage](runs/2026-12-12_215959Z_claude-rust_8967f79/RUN.md) |
 | 2026-12-12 21:59:42 | claude-rust | `8967f79` | pass | [NTI-23/51/52/63/64/20 end-to-end gate (real nexus binary, Lean 4.22.0, bubblewrap)](runs/2026-12-12_215942Z_claude-rust_8967f79/RUN.md) |
 | 2026-12-12 21:58:03 | approval-surfaces | `ac3b553` | pass | [NTI-69 after merging main: claude-rust-core tests (write approval diff + plan-file auto-approval from NTI-49 combined)](runs/2026-12-12_215803Z_approval-surfaces_ac3b553/RUN.md) |
+| 2026-12-12 21:57:57 | roster-followups | `1dd1e7a` | pass | [NTI-57/49/55/56/26 unit, gate and UI tests](runs/2026-12-12_215757Z_roster-followups_1dd1e7a/RUN.md) |
+| 2026-12-12 21:57:30 | skills-import | `1dd1e7a` | pass | [NTI-26 skill import gate: 4 real collections at pinned commits](runs/2026-12-12_215730Z_skills-import_1dd1e7a/RUN.md) |
 | 2026-12-12 21:56:12 | security-scan | `db12455` | fail | [NTI-2 close-out: OSV check of the whole Cargo.lock (PDF crates pdf-inspector 1.27.2, lopdf 0.45.0, ttf-parser 0.25.1)](runs/2026-12-12_215612Z_security-scan_db12455/RUN.md) |
 | 2026-12-12 21:56:01 | docconv-recall | `db12455` | pass | [NTI-45 recall compare re-run after NTI-72 (PDF table shape)](runs/2026-12-12_215601Z_docconv-recall_db12455/RUN.md) |
 | 2026-12-12 21:55:52 | docconv | `db12455` | pass | [NTI-72 repair unit tests + NTI-45/NTI-71 docconv integration tests](runs/2026-12-12_215552Z_docconv_db12455/RUN.md) |

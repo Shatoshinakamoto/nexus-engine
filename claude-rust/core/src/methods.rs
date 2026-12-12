@@ -11,7 +11,7 @@
 //! Dependencies: none.
 
 /// Every bridge method the window may call, in the TypeScript order.
-pub const BRIDGE_METHODS: [&str; 88] = [
+pub const BRIDGE_METHODS: [&str; 89] = [
     "app.info",
     "app.openExternal",
     "app.diagnostics",
@@ -60,6 +60,8 @@ pub const BRIDGE_METHODS: [&str; 88] = [
     "workspace.search",
     "workspace.diff",
     "workspace.apply",
+    // Develop tab Pack button (NTI-74): `nexus pack` of an attached folder, same bytes as the command line.
+    "workspace.pack",
     // Connections (desktop plan P26, 2026-11-24): other services, behind their own switch.
     "connections.list",
     "connections.save",

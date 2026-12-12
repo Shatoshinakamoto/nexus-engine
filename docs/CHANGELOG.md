@@ -8,6 +8,55 @@
   (before, fail as expected), `..._222332Z_claude-rust_e72935b` (after, pass), `..._222332Z_claude-rust_e72935b-2`
   (lib 438 passed).
 
+## 2026-12-12 - `nexus pack` signatures from the code graph, and a Pack button in Develop (NTI-74)
+### Added
+- Crate `crates/nexus-codescan`: the EMB-3 code graph scanners (`clean`, `scan`, `Lang`, `Symbol`) moved out of
+  `nexus-embodb` (which re-exports them unchanged), plus `signature_pieces` (whole multi-line headers, doc comments,
+  attributes, imports). Gate example `examples/nti74_signature_gate.rs` (syn 2 as the oracle).
+- Develop › Docs & summaries › **Pack for a model** (bridge method `workspace.pack`, `pack::pack_folder`): the same
+  bytes as `nexus pack FOLDER [--signatures] [--format xml]`, at most 8 MiB, Copy / Save….
+### Changed
+- `nexus pack --signatures` uses the code graph scanner: 100% of 37,462 Rust item headers kept vs 94.6% before
+  (multi-line parameter lists were cut), output 6% smaller.
+
+## 2026-12-12 - `git checkout <file>` asks as destructive in the `nexus` agent (NTI-85)
+### Changed
+- `command_risk::command_risk_in(argv, folder)`: with the project folder known, `git checkout NAME` is destructive
+  when `NAME` exists there and normal when it does not; `command_risk` (folder unknown) treats every named checkout
+  as a file checkout. The `nexus` agent's `RUN:` uses the folder-aware check.
+- `scripts/research/nti81_command_risk_gate.py` judges each fixture row in a fresh scratch git tree of its kind and
+  each HistoryTest command with its repository as the folder; summary gains `gate_nti85`.
+- Plan row `NTI-85` done; new row `NTI-95` (clean-tree relaxation by reading `.git/index`, no git process).
+### Fixed
+- `claude-rust/core/tests/develop_channel_cli.rs`: a broken pipe when a command exits before reading stdin no longer
+  fails the test (it failed 1 run in 5).
+### Tests
+- `HistoryTest/runs/2026-12-12_221825Z_command-risk_9ba4644`: NTI-85 gate pass (50/50 stopped under Bypass and by the
+  agent, 0 of 2,943 everyday commands flagged; twins 18/51).
+- `HistoryTest/runs/2026-12-12_222035Z_command-risk_57d0425`: claude-rust-core 456 passed, 0 failed.
+## 2026-12-12 - Agent roster follow-ups: `nexus --agent`, plan files, skill import, runbook teams, Agents library (NTI-57/49/26/55/56/76)
+
+- **Added** `nexus --agent SLUG [--roster FILE]` and `nexus agents [list|show]` (NTI-57,
+  `claude-rust/core/src/roster.rs`): a roster persona is put in front of the system prompt as labelled reference
+  text with an end marker; it cannot change tools, the sandbox or approvals (gate test
+  `persona_cannot_widen_tools_or_skip_approvals`).
+- **Added** `nexus --plan-files` (NTI-49, `plan_files.rs`): `.nexus-plan/{plan,progress,findings}.md` shown at the
+  top of every step, so a run keeps its plan after compaction and `--resume`. Page
+  [plan-files](features/plan-files.md).
+- **Added** `nexus-catdb skills import|pick` (NTI-26, `crates/nexus-catdb/src/skills.rs`): Agent Skills folders
+  (`SKILL.md` + resources) into catdb `skills/<collection>/<name>`, scripts listed with SHA-256 but never run.
+  Gate 213/213 from four public collections (`scripts/research/nti26_skill_import_gate.sh`). Page
+  [skill-import](features/skill-import.md).
+- **Added** `nexus team list|show|deploy` (NTI-55, `runbook.rs`): agency-agents runbooks as `nexus-team-v1`
+  templates and ordered Develop plan items with gate checklists (three tries, then the person). The vendored copy now
+  also holds `strategy/` and `examples/` text (23 files; sync allow-list widened). Page
+  [runbook-team-templates](features/runbook-team-templates.md).
+- **Added** Develop › Agents & swarm › Agents library (NTI-56): bridge method `roster.get` (87 methods), roster grouped
+  by division, persona preview, "Use in Develop plan".
+- **Added** NTI-76 held-out routing set (184 tasks written by an author who had not seen the picker) and
+  `scripts/research/nti76_llm_picker.py`. Result in [nti76-role-routing-study](research/nti76-role-routing-study.md):
+  80% gate not met, picks stay suggestions.
+
 ## 2026-12-12 - Verification tools and misc rows: `nexus lean`, `--challenge`, `run-code`, `schedule`, `usage` (NTI-15/16/20/23/24/25/50/51/52/63/64)
 ### Added
 - `nexus lean check|mcp` (`claude-rust/core/src/lean_check.rs`, trusted script `lean/NexusLeanCheck.lean`): Lean 4

@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ff5b71671b282f1f738bdd8006c17607553cb11934c6fca288052589c75fc095",
+   "size": 2449
+  },
+  "command.txt": {
+   "sha256": "360693e7b11b2bcdec23135c0c45f1397a12fbed4256b4cb50e4ad75f928d018",
+   "size": 69
+  },
+  "environment.md": {
+   "sha256": "5a26c971ac26c8b97a11d7b76f4353ed9b99a4936364a8457612a6cbed5fedcf",
+   "size": 132
+  },
+  "logs/progress.log": {
+   "sha256": "f49d8a70b9fe16657673437446de0b78c6a53fe6c17ef1d4713ecd97618a76ca",
+   "size": 41226
+  },
+  "results/nti76art/dev-M.json": {
+   "sha256": "317f659da308c4e4e081546f4484f169d36f97e85cf55be640cae2cf86b7a254",
+   "size": 53113
+  },
+  "results/nti76art/dev-M.txt": {
+   "sha256": "9b4c210eb31270a099c002c5d0c2733379c1b3bcb2ad478f373bfc2b8dcba397",
+   "size": 75
+  },
+  "results/nti76art/heldout-M.json": {
+   "sha256": "21a7cc03eab2ecf149ca92f8fef7fe6854f65d89c0d4bf91356fc6bca3556595",
+   "size": 178785
+  },
+  "results/nti76art/heldout-M.txt": {
+   "sha256": "1845f426705727a83f501ce08d05eb167a82fcff2ef18b84d5f9d4165577a84c",
+   "size": 84
+  },
+  "results/nti76art/progress.log": {
+   "sha256": "f49d8a70b9fe16657673437446de0b78c6a53fe6c17ef1d4713ecd97618a76ca",
+   "size": 41226
+  },
+  "results/summary.txt": {
+   "sha256": "f4bed70769ad7008b7566b9f780e15b06b99fcbbb4a5b781b4ad7e322943d485",
+   "size": 268
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b1e136cecce03921b938c714612f3d4d88a126fccc2a5df708df461047b6159b",
+  "run_id": "2026-12-12_215757Z_roster-followups_1dd1e7a"
+ },
+ "run": {
+  "area": "nti76-routing",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-12T22:17:49Z",
+  "commit": "1dd1e7a6a756ca88563cd277f88385200b806c66",
+  "count_unit": "",
+  "date_utc": "2026-12-12T22:17:49Z",
+  "dirty": true,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 5,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_221749Z_nti76-routing_1dd1e7a",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 0,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Finish agent roster follow-ups",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-76 role routing on the 184-task held-out set (L1-L3, Phi-4-mini M1/M2)",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

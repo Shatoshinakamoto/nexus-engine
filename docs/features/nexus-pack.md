@@ -48,9 +48,14 @@ Code: `claude-rust/core/src/pack.rs` (`PackOptions`, `collect`, `render`) and `p
   `testdata/`, `__snapshots__/`, `vendor/`, `third_party/`, `HistoryTest/`; tier 1 = `docs/`, `doc/`, `tests/`,
   `test/`, `examples/`, `*.md`, `*.txt`, `*.rst`; tier 2 = everything else (source). Tier 0 goes first, then tier 1;
   within a tier the biggest file goes first.
-- **Signatures mode** keeps declarations and doc comments of Rust, Python, JavaScript/TypeScript and Go files, and
-  cuts a body that starts on the declaration line to `{ ... }`. It is a line heuristic, not a parser (`NTI-74`
-  moves it to the EMB-3 code graph). Other files are packed whole.
+- **Signatures mode** (since `NTI-74`, 2026-12-12) uses the EMB-3 code graph's scanner (crate `nexus-codescan`, shared
+  with `nexus-embodb`): strings and comments are blanked first, then every declaration (functions, methods, types,
+  traits, impls, modules, classes, consts, macros) keeps its doc comments/attributes and its **whole header**, also
+  when it spans several lines (parameters, return type, `where` clause), with the body replaced by `{ ... }` and a
+  Rust const/static value by `= ...;`; import lines stay. Rust, Python, JavaScript/TypeScript and Go; other files
+  are packed whole. Measured against a real Rust parser (syn 2) on all 1,314 `.rs` files of nexus-engine: 37,462 of
+  37,462 item headers kept (100%), against 94.6% for the old line heuristic (multi-line functions lost their
+  parameters), and the output is 6% smaller.
 - **Token counts** are an estimate by default: 4 characters per token. Measured with Repomix's tokenizer (o200k):
   3.75 characters per token on `crates/nexus-runtime` (estimate 6% low) and 3.38 on the whole nexus-engine tree (16%
   low, many hashes and numbers). With `--tokenizer MODEL` the counts are exact for that model: the NEXUS runtime
@@ -102,6 +107,12 @@ in [`commands/nexus.md`](../commands/nexus.md#nexus-pack-nti-5) and in `nexus pa
 A `repomix.config.json` in the folder is read first (`include`, `ignore.customPatterns`, `ignore.useGitignore`,
 `output.style`, `output.compress`); flags on the command line win over it.
 
+**NEXUS Desktop (`NTI-74`).** Develop › Docs & summaries › **Pack for a model**: pick an attached folder, switch
+"Signatures only" and/or "XML", press **Pack**; then **Copy** or **Save…**. The app core runs the same function as
+`nexus pack FOLDER [--signatures] [--format xml]` (`pack::pack_folder`, bridge method `workspace.pack`), so the
+window's file has exactly the command line's bytes (tested for Markdown/XML, whole/signatures). Only folders you
+attached can be packed; Activity records the folder name and counts, never the text.
+
 ## 5. Dependencies
 
 No new crates. `regex` (already a direct dependency of `claude-rust-core`), `serde_json`, `sha2` (through
@@ -115,13 +126,15 @@ dependency changed, so `Cargo.lock` is unchanged (2026-12-12).
   model, but another model's tokenizer can give different numbers: count with the model that will read the pack.
 - `--tokenizer` sends the packed (already redacted) text to the runtime. Keep the runtime on this computer, or use
   https to one you trust.
-- Signatures mode is a line heuristic: multi-line declarations keep only their first line, and macros or nested
-  items can be missed (`NTI-74`).
+- Signatures mode is measured on Rust only (100% vs syn 2); Python, JavaScript/TypeScript and Go use the same
+  scanner as the code graph but have no parser oracle yet. Items the scanner does not know (for example Rust
+  `extern` blocks, JS object-literal methods) are left out of the signature form.
 - Redaction is pattern based (section 3). Files whose name looks harmless but which hold secrets in an unusual
   shape are packed with those secrets.
 - The pack holds the project's text; anyone you give it to can read it. Files are written owner-only on Unix; on
   Windows they inherit the folder's permissions.
-- No Develop tab button yet (`NTI-74`); the command line only.
+- The Develop tab's Pack button returns at most 8 MiB of text (bigger packs: the command line with `--include`,
+  `--max-tokens` or `-o FILE`), and offers only the signatures and XML switches.
 
 ## 7. Troubleshooting
 
@@ -159,6 +172,8 @@ dependency changed, so `Cargo.lock` is unchanged (2026-12-12).
 | `HistoryTest/runs/2026-12-12_202921Z_nexus-pack_c8b35af` | NTI-73: `pack::tests` 23/23 (3 new), runtime `token_count` + `api_surface` 10/10, HTTP test `nti73_token_count` 1/1 | pass |
 | `HistoryTest/runs/2026-12-12_203534Z_nexus-pack_c8b35af` | NTI-73 gate, first try: two pack folders named `research` collided in the report (note in the run); superseded | pass (superseded) |
 | `HistoryTest/runs/2026-12-12_203612Z_nexus-pack_da37df9` | NTI-73 gate: 3 of 3 models, 16/16 probes each, 0 pack mismatches on 79 unchanged files per model (section 9) | pass |
+| `HistoryTest/runs/2026-12-12_221906Z_pack_1129b9a` | NTI-74 gate: signature recall vs syn 2 on 1,314 `.rs` files: code-graph scanner 37,462/37,462 (100%), old heuristic 35,443 (94.6%); output 6.85 MB vs 7.30 MB | pass |
+| `HistoryTest/runs/2026-12-12_221921Z_pack_1129b9a` | NTI-74 tests: nexus-codescan 3, nexus-embodb all (code graph after the move), claude-rust-core lib 439 + parity 13 + window-vs-CLI 2, claude-ui 482 | pass |
 
 ## 9. Exact token counts (`NTI-73`)
 
