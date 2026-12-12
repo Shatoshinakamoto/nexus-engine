@@ -84,6 +84,24 @@ class SafeExtractTests(unittest.TestCase):
                                  'engineering/sub/deep-agent.md', 'marketing/marketing-social.md'])
         self.assertEqual(n, 5)
 
+    def test_strategy_and_examples_text_only(self):
+        # NTI-55: runbooks, playbooks, templates and examples come in as Markdown (+ runbooks.json); scripts never.
+        extra = [
+            ('strategy/runbooks.json', b'{"runbooks": []}', 'file'),
+            ('strategy/runbooks/scenario-x.md', b'# x\n', 'file'),
+            ('strategy/run.sh', b'#!/bin/sh\n', 'file'),
+            ('strategy/a/b/too-deep.md', b'# x\n', 'file'),
+            ('examples/workflow-x.md', b'# x\n', 'file'),
+            ('examples/sub/nested.md', b'# x\n', 'file'),
+            ('examples/data.json', b'{}', 'file'),
+        ]
+        _, files = self.extract(base() + extra)
+        self.assertIn('strategy/runbooks.json', files)
+        self.assertIn('strategy/runbooks/scenario-x.md', files)
+        self.assertIn('examples/workflow-x.md', files)
+        for no in ('strategy/run.sh', 'strategy/a/b/too-deep.md', 'examples/sub/nested.md', 'examples/data.json'):
+            self.assertNotIn(no, files)
+
     def test_bidi_override_refused(self):
         bad = base() + [('engineering/evil.md', ('---\nname: x\n---\nok \u202e txt.exe\n').encode(), 'file')]
         with self.assertRaisesRegex(ValueError, 'hidden'):

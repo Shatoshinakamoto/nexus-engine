@@ -149,6 +149,12 @@ def wanted(rel: str, divisions: set[str]) -> bool:
     parts = rel.split('/')
     if len(parts) == 1:
         return rel in TOP_FILES
+    # NTI-55: the runbooks, phase playbooks, coordination templates (strategy/) and worked examples (examples/) are
+    # text the team templates read; only Markdown plus the one runbooks.json roster file, never scripts.
+    if parts[0] == 'strategy':
+        return (rel.endswith('.md') and len(parts) <= 3) or rel == 'strategy/runbooks.json'
+    if parts[0] == 'examples':
+        return rel.endswith('.md') and len(parts) == 2
     return parts[0] in divisions and rel.endswith('.md') and len(parts) <= 5
 
 
@@ -252,7 +258,8 @@ def cmd_apply(args: argparse.Namespace) -> int:
         'commit': commit,
         'commit_date': date,
         'licence': 'MIT (LICENSE in the vendored tree)',
-        'included': '<division>/**/*.md for divisions in divisions.json, plus ' + ', '.join(TOP_FILES),
+        'included': '<division>/**/*.md for divisions in divisions.json, strategy/**/*.md (2 levels) + '
+                    'strategy/runbooks.json, examples/*.md, plus ' + ', '.join(TOP_FILES),
         'synced_at': datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace('+00:00', 'Z'),
         'files': new_manifest,
     }

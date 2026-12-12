@@ -46,6 +46,9 @@ fn usage() -> &'static str {
      \x20 nexus fast ARGS...       run fast-anything (pinned fork, third_party/fast-anything) with ARGS; see\n\
      \x20                         docs/features/fast-anything.md. As its agent: --agent \"nexus --endpoint URL --model NAME\n\
      \x20                         --mode auto-edit -\" (task on standard input; commands are then always refused)\n\
+     \x20 nexus agents [DIVISION] [--roster FILE]   list the imported agent roster (one JSON line per agent)\n\
+     \x20 nexus team list | show SLUG [--format md|json] | deploy SLUG --project ID  [--from DIR] [--roster FILE]\n\
+     \x20                         runbook team templates from The Agency's playbook (third_party/agency-agents)\n\
      \x20 nexus pack [FOLDER] [-o FILE] [--format md|xml] [--include GLOB] [--exclude GLOB] [--signatures]\n\
      \x20       [--max-tokens N]   pack a project folder into one model-ready file, secrets kept out (nexus pack --help)\n\
      \x20 nexus image|music|voice|video \"PROMPT\" [--out FILE] [--endpoint URL] [--size WxH] [--steps N] [--seconds S]\n\
@@ -469,6 +472,94 @@ fn agents_cmd(args: &[String], data_dir: Option<&std::path::Path>) -> ExitCode {
     ExitCode::SUCCESS
 }
 
+/// NTI-55: `nexus team list [--from DIR]`, `nexus team show SLUG [--format md|json] [--from DIR] [--roster FILE]`,
+/// `nexus team deploy SLUG --project ID [--from DIR] [--roster FILE]`. `--from` defaults to ./third_party/agency-agents.
+/// Deploy adds one board item per stage as the MODEL actor (every board rule applies; no checks are created), each
+/// depending on the one before (crate::runbook::board_items).
+fn team_cmd(args: &[String], data_dir: Option<&std::path::Path>) -> ExitCode {
+    use claude_rust_core::runbook;
+    let fail = |m: &str| {
+        eprintln!("nexus team: {m}");
+        ExitCode::from(2)
+    };
+    let mut pos: Vec<&str> = Vec::new();
+    let mut opt: std::collections::HashMap<&str, String> = Default::default();
+    let mut i = 0;
+    while i < args.len() {
+        let a = args[i].as_str();
+        if ["--from", "--roster", "--format", "--project"].contains(&a) {
+            let Some(v) = args.get(i + 1) else { return fail(&format!("{a} needs a value")) };
+            opt.insert(a, v.clone());
+            i += 2;
+            continue;
+        }
+        if a.starts_with("--nexus-data-dir=") {
+        } else if a.starts_with('-') {
+            return fail(&format!("unknown option {a}"));
+        } else {
+            pos.push(a);
+        }
+        i += 1;
+    }
+    let from = PathBuf::from(opt.get("--from").cloned().unwrap_or_else(|| "third_party/agency-agents".into()));
+    // The roster is optional for list/show (names stay unresolved without it).
+    let roster = load_roster(opt.get("--roster"), data_dir).ok();
+    match pos.as_slice() {
+        ["list"] => match runbook::load(&from) {
+            Ok(rbs) => {
+                for r in rbs {
+                    println!("{}", serde_json::json!({"slug": r.slug, "title": roster::clean(&r.title, 200), "mode": roster::clean(&r.mode, 60),
+                        "duration": roster::clean(&r.duration, 60), "agents": r.roster.iter().map(|g| g.agents.len()).sum::<usize>()}));
+                }
+                ExitCode::SUCCESS
+            }
+            Err(e) => fail(&e),
+        },
+        ["show", slug] => match runbook::build(&from, slug, roster.as_ref()) {
+            Ok(t) => {
+                match opt.get("--format").map_or("md", String::as_str) {
+                    "md" => print!("{}", runbook::outline_md(&t)),
+                    "json" => println!("{}", serde_json::to_string_pretty(&t).unwrap_or_default()),
+                    _ => return fail("--format is md or json"),
+                }
+                ExitCode::SUCCESS
+            }
+            Err(e) => fail(&e),
+        },
+        ["deploy", slug] => {
+            let Some(project) = opt.get("--project") else { return fail("deploy needs --project ID") };
+            if !develop::is_id(project) {
+                return fail("--project needs a board project id");
+            }
+            let Some(d) = data_dir else { return fail("cannot tell where the NEXUS data folder is; pass --nexus-data-dir=PATH") };
+            let t = match runbook::build(&from, slug, roster.as_ref()) {
+                Ok(t) => t,
+                Err(e) => return fail(&e),
+            };
+            let store = DevelopStore::new(d.join("develop"));
+            let mut prev: Option<String> = None;
+            let mut added = Vec::new();
+            for mut item in runbook::board_items(&t) {
+                item["projectId"] = serde_json::json!(project);
+                if let Some(p) = &prev {
+                    item["dependsOn"] = serde_json::json!([p]);
+                }
+                // SECURITY: as the model actor, through the board's own validation (NIST AC-6).
+                match store.act(develop::Actor::Model, "itemAdd", &item) {
+                    Ok((v, _)) => {
+                        prev = v.get("id").and_then(serde_json::Value::as_str).map(str::to_string);
+                        added.push(v.get("title").cloned().unwrap_or_default());
+                    }
+                    Err(e) => return fail(&format!("the board refused a stage: {e}")),
+                }
+            }
+            println!("{}", serde_json::json!({"team": t.slug, "items": added, "members": t.members.len()}));
+            ExitCode::SUCCESS
+        }
+        _ => fail("use: nexus team list | show SLUG [--format md|json] | deploy SLUG --project ID  [--from DIR] [--roster FILE]"),
+    }
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     // CLI-9: the installer packaging checks that each bundled program names itself (scripts/package.mjs).
@@ -507,6 +598,10 @@ fn main() -> ExitCode {
         let Some(st) = &sessions else { return fail("cannot tell where the NEXUS Desktop data folder is; pass --nexus-data-dir=PATH") };
         let rest: Vec<String> = args[1..].iter().filter(|a| !a.starts_with("--nexus-data-dir=")).cloned().collect();
         return sessions_cmd(st, &rest);
+    }
+    // NTI-55: `nexus team list|show|deploy` turns The Agency's runbooks into team templates.
+    if args.first().map(String::as_str) == Some("team") {
+        return team_cmd(&args[1..], data_dir.as_deref());
     }
     // NTI-57: `nexus agents [DIVISION] [--roster FILE]` lists the imported roster.
     if args.first().map(String::as_str) == Some("agents") {

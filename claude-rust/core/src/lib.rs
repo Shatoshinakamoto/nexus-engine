@@ -100,6 +100,7 @@ pub mod paths;
 pub mod plan_files;
 pub mod rng;
 pub mod roster;
+pub mod runbook;
 pub mod secrets;
 pub mod service_logs;
 pub mod setup_host;
