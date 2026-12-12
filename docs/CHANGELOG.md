@@ -1,3 +1,21 @@
+## 2026-12-12 - Native browser agent and `nexus-browse` (NTI-10)
+### Added
+- `nexus_proxy::mcp_nx::browser_agent`: a local model drives a throw-away headless Chromium on the CAP-306 broker. Each step shows the
+  task, recent steps and a numbered page state (at most 150 elements); the model answers with one JSON action (click, type, select,
+  scroll, back, open_tab, switch_tab, navigate, extract, done). Step, time and failure budgets. Form posts, log-ins, purchases,
+  downloads, password typing and page-script writes need a signed one-use approval card (`DenyAll` by default). Feature page
+  [browser-agent.md](features/browser-agent.md).
+- Broker (`mcp_nx/browser.rs`): tabs (at most 8), back, settle wait, an isolated JavaScript world for the agent's compile-time page
+  functions, a browser-level write gate (non-GET requests paused and refused unless approved), pop-ups closed while paused, stray tabs
+  closed, downloads refused or stored under the browser's random id (64 MiB cap, SHA-256 reported).
+- `nexus-browse` command ([nexus-browse.md](commands/nexus-browse.md)): allow-listed hosts, `--private HOST=IP:PORT` for dev servers,
+  approvals typed on `/dev/tty`, `--deny-all`, JSON report, `--report` file (0600, never overwritten).
+- Tests `crates/nexus-proxy/tests/nti10_browser_agent.rs` (11 with real headless Chromium plus the 20-task gate, ignored by default)
+  and 8 unit tests. Plan rows `NTI-77` (screen atlas) and `NTI-78` (runtime/desktop wiring), PC check `NTI-PC-6`.
+### Fixed
+- Broker: `wait_event` now matches the tab session and keeps unrelated events, so one tab's load event is never taken by another tab's
+  wait; stale load events are dropped before a navigation.
+
 ## 2026-12-12 - Domain XIV engine columns on slices/pin and convert/linearize-ssm
 ### Added
 - The engine grid test now covers endpoints 3 (`POST /v1/nexus/slices/pin`) and 39 (`POST /v1/nexus/convert/linearize-ssm`): columns
