@@ -242,6 +242,11 @@ CPU only, no GPU. Page: `docs/features/fourth-mode-world-state-and-software-agen
   1686, 1694, 1702) and deep topic 4 ("ANSI 2D PTY Grid, ELF/DWARF/PCAP & DMA-BUF GPU Ingestor", CAP-13661..13860)
   are NOT built: both need GPU buffer import, which is GPU work (owner's yes, GPU safety rules). The PTY, DWARF and
   PCAP parts are built and tested in the cloud; only the DMA-BUF GPU part is missing.
+- [ ] FM-PC-XII-5: deep-grid column 16 (WebGPU / Vulkan host-visible buffer co-execution) for Domain XII: 40 ids
+  CAP-12877+25n (n = 0..39) plus the matching column cells of the other XII/XIII deep rows, 72 ids in all (census
+  2026-12-12: 242 XII ids open = CAP-470 + 9 topic-7 + 200 deep topic 4 + 32 more col-16 cells beyond the 40 listed
+  here; every one is GPU work). Needs the owner's yes, `nexus_ternary_kernels::gpu_safety`, and a run on the owner's
+  Windows PC. Nothing else in Domain XII is open.
 - [ ] FM-PC-XIII-2 (optional): run the static auditors over the real nexus-engine tree with a small scratch binary
   (`audit_alloc_arithmetic`, `audit_toctou`, `redos_findings`, `audit_crypto_misuse`) and record the finding counts
   and false positives seen; write nothing outside `A:\nexus-tests\fmv\`.
