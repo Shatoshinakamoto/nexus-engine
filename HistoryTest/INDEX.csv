@@ -2244,3 +2244,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_232258Z_front-matter-study_a54c17c,2026-12-12T23:22:58Z,front-matter-study,a54c17c,,cloud container,pass,,,,NTI-60 front matter: rules vs local Qwen2.5-1.5B vs model+grounding
 2026-12-12_233514Z_pq-tls_607ec5c,2026-12-12T23:35:14Z,pq-tls,607ec5c,,cloud container,pass,386,0,,NTI-91/92 targeted suites on the aws-lc-rs provider and .nxu v2
 2026-12-12_233522Z_pq-tls_607ec5c,2026-12-12T23:35:22Z,pq-tls,607ec5c,,cloud container,pass,,,,OSV.dev check of the root Cargo.lock after NTI-92 (aws-lc-rs added)
+2026-12-12_233627Z_pq-tls_607ec5c,2026-12-12T23:36:27Z,pq-tls,607ec5c,,cloud container,pass,142,0,,NTI-92: nexus-proxy library tests on nexus_tls clients

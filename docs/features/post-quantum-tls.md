@@ -131,7 +131,11 @@ claude-rust apps already build it on Windows; the root workspace's Windows NSIS 
 
 ## 8. Test evidence
 
-See the CHANGELOG entry of 2026-12-12 (NTI-91/92) for the `HistoryTest/runs/...` folders: in-memory handshake
+- [`HistoryTest/runs/2026-12-12_233514Z_pq-tls_607ec5c`](../../HistoryTest/runs/2026-12-12_233514Z_pq-tls_607ec5c/RUN.md): 386 passed, 0 failed.
+- [`HistoryTest/runs/2026-12-12_233627Z_pq-tls_607ec5c`](../../HistoryTest/runs/2026-12-12_233627Z_pq-tls_607ec5c/RUN.md): nexus-proxy library, 142 passed.
+- [`HistoryTest/runs/2026-12-12_233522Z_pq-tls_607ec5c`](../../HistoryTest/runs/2026-12-12_233522Z_pq-tls_607ec5c/RUN.md): OSV.dev scan, new packages clean.
+
+What they cover: in-memory handshake
 (hybrid negotiated; classical-only peer falls back to X25519), `.nxu` v2 unit tests (round trip, tamper either
 signature, strip-to-v1 downgrade, key swap, pinned keys), CLI test, and the swarm / P2P core / stage / proxy suites
 on the new provider.

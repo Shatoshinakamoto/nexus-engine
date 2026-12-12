@@ -1,3 +1,27 @@
+## 2026-12-12 — Post-quantum key exchange for all workspace TLS and hybrid ML-DSA-65 `.nxu` signatures (NTI-92, NTI-91)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-327, CWE-347, CWE-757, CWE-636, CWE-732, CWE-20, CWE-400
+- **Severity:** no CVSS scored (no vulnerability found). Risk reduced: "harvest now, decrypt later" against recorded
+  NEXUS TLS traffic, and future forgery of long-lived `.nxu` updates once Ed25519 can be broken.
+- **Affected:** `Cargo.toml` (rustls/quinn/reqwest features, aws-lc-rs =1.20.0), `crates/nexus-tls/` (new),
+  `crates/nexus-p2p-core/src/{tls,account,admin,master_list}.rs`, `crates/nexus-swarm/{Cargo.toml,src/transport.rs,src/relay.rs}`,
+  `crates/nexus-runtime/src/{p2pg_tls,pq_signing,nxu,media_signing,network_training,main}.rs`,
+  `crates/nexus-federation/Cargo.toml`, 100 source/test files whose reqwest clients moved to `nexus_tls`.
+- **What changed:** one aws-lc-rs provider with X25519MLKEM768 (FIPS 203 hybrid) offered first for every TLS client
+  and server in the workspace; classical X25519/P-256/P-384 kept so old peers still connect. reqwest and ureq no longer
+  carry a ring fallback: a client without the provider fails closed. `.nxu` v2 carries Ed25519 AND ML-DSA-65
+  (FIPS 204) signatures over the same domain-separated bytes; per-version prefix and exact key sets stop
+  strip-to-v1 downgrades; both signatures cover both public keys; ML-DSA keys can be pinned (`trusted_pq_keys`);
+  `require_pq` refuses v1. ML-DSA key file 0600 in a 0700 folder, atomic create, never replaced.
+- **Why it is secure now:** NIST SC-8/SC-13 and SP 800-52r2 with a FIPS 203 hybrid group; NIST SI-7 / CWE-347 with a
+  FIPS 204 signature that must also verify; CNSA 2.0 direction. Not FIPS 140-3 validated (default aws-lc-rs build);
+  formal validation needs the `fips` build and an assessment.
+- **Verification:** `HistoryTest/runs/2026-12-12_233514Z_pq-tls_607ec5c` (386 passed: in-memory handshake negotiates
+  X25519MLKEM768, classical-only peer X25519; v2 tamper/downgrade/key-swap/pin tests; CLI; swarm, stage, network
+  training labs), `..._233627Z_pq-tls_607ec5c` (proxy 142 passed), `..._233522Z_pq-tls_607ec5c` (OSV.dev: aws-lc-rs
+  1.20.0, aws-lc-sys 0.48.0, cmake, dunce have no advisories; 7 older advisories in the lock are pre-existing).
+  `cargo tree -e normal,features -i rustls`: no `ring` feature. Real-server group and Windows build: `NTI-PC-92`.
+
 ## 2026-12-12 — Site learning renders JavaScript only in a locked-down helper (NTI-11)
 - **Type:** hardening (new opt-in feature built with controls)
 - **CVE / CWE / advisory:** none; controls for CWE-918, CWE-94, CWE-400, CWE-601, CWE-214, CWE-209, CWE-426

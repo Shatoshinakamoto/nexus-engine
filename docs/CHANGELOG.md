@@ -1,3 +1,31 @@
+## 2026-12-12 - Post-quantum TLS everywhere in the workspace and hybrid `.nxu` signatures (NTI-92, NTI-91)
+### Added
+- Crate `crates/nexus-tls`: the one TLS crypto provider of the root workspace (aws-lc-rs 1.20.0 with
+  `prefer-post-quantum`: X25519MLKEM768 offered first, classical groups kept) plus `http_client()`,
+  `http_client_builder()`, `http_get()` and `install_default_provider()`. Test `tests/handshake.rs`.
+- `crates/nexus-p2p-core/src/tls.rs`: ureq TLS settings with the aws-lc-rs provider.
+- `crates/nexus-runtime/src/pq_signing.rs`: ML-DSA-65 (FIPS 204) keys (`mldsa65.pk8`, owner-only) and verification.
+- `.nxu` format **v2**: hybrid Ed25519 + ML-DSA-65 (`pq_alg`, `pq_peer`, `pq_sig`; prefix `NEXUS-NXU-V2`), both
+  signatures required; `nxu::load_update_key`; verify policy `require_pq` and `trusted_pq_keys`; refusal `pq_required`.
+- `update sign --classical` (write v1 for old peers), `update verify --require-pq`, `pq_key_id` in verify/inspect
+  output, `require_pq` in `network-training.json`.
+- Feature page [`features/post-quantum-tls.md`](features/post-quantum-tls.md); plan row `NTI-106`; PC checks
+  `NTI-PC-91`, `NTI-PC-92`.
+### Changed
+- rustls provider ring → aws-lc-rs for reqwest (no ring fallback: `rustls-tls-webpki-roots-no-provider`), quinn
+  (`rustls-aws-lc-rs`), tokio-rustls, the stage gateway (`p2pg_tls.rs`), the swarm transport/relay, ureq in
+  `nexus-p2p-core` and mysql in `nexus-federation`. 218 `reqwest::Client::new()/builder()/get()` call sites now use the
+  `nexus_tls` helpers; TLS-using binaries install the provider first in `main`.
+- Every `.nxu` NEXUS writes (update sign, passive training, aggregate, train-lora, network rounds) is format v2.
+### Fixed
+- `nexus-federation`: missing `DirBuilderExt` import in `artifacts.rs` and an undefined symlink path in
+  `tests/fourth_mode_federation.rs` (both stopped `cargo check --workspace --all-targets`).
+### Tests
+- `HistoryTest/runs/2026-12-12_233514Z_pq-tls_607ec5c`: 386 passed, 0 failed (nexus-tls, p2p-core, swarm, router9,
+  sitelearn, runtime nxu/pq/network-training/stage suites, proxy HTTP tests).
+- `HistoryTest/runs/2026-12-12_233627Z_pq-tls_607ec5c`: nexus-proxy library, 142 passed, 0 failed.
+- `HistoryTest/runs/2026-12-12_233522Z_pq-tls_607ec5c`: OSV.dev scan of Cargo.lock: new packages clean.
+
 ## 2026-12-12 - Front matter study for converted documents (NTI-60)
 ### Added
 - `docs/research/nti60-front-matter-study.md`, `scripts/research/nti60_front_matter_study.py` and held-out fixtures `tests/fixtures/nti60/heldout/`: rules vs a local Qwen2.5-1.5B on the native runtime vs model with grounding. Held-out field accuracy 51% (rules) vs 83% (model, grounded: 0 made-up values). New plan row NTI-105 builds the opt-in grounded version. Run `HistoryTest/runs/2026-12-12_232258Z_front-matter-study_a54c17c`.
