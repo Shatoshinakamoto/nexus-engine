@@ -1,0 +1,4 @@
+
+thread 'main' (31720) panicked at C:\Users\[REDACTED:username]\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\axum-0.7.9\src\routing\path_router.rs:70:22:
+Overlapping method route. Handler for `GET /v1/nexus/layer/events` already exists
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

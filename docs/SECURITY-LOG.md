@@ -49,6 +49,30 @@
   tenant-scoped; the shared Ollama store is refused for tenants.
 - **Why it is secure now:** no model file, dataset row, student cell, cached engine or job result crosses tenants (NIST AC-4, SC-4).
 - **Verification:** HistoryTest/runs/2026-12-12_160553Z_fourth-mode-caps_dc493b0 (profile rows 6/6, layer 30/30, cap contracts 8/8, lib 1/1).
+## 2026-12-12 - Ministral 3 vision merger, attention temperature and chat format (PRC-18b)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-20, CWE-400, CWE-74, CWE-754, CWE-94 controls)
+- **Severity:** n/a (new code path, no known vulnerability)
+- **Affected:** `crates/nexus-ollama/src/{arch.rs,compiler.rs}`, `crates/nexus-runtime/src/{vision_pixtral.rs,engine.rs,tokenizer.rs}`
+- **What changed:**
+  - The `pixtral` layout accepts a 2 x 2 merge only, with an exact tensor list (merger and norm, no projector
+    biases).
+  - The attention temperature is read only when it is finite and in (0, 10], with a positive window.
+  - The template's default system text is read as a bounded string literal (64 KiB) and never evaluated.
+  - The rotary-offset test hook refuses a used state or an offset above 2^24.
+- **Why it is secure now:**
+  - Crafted files cannot add unknown tensors (CWE-754) or push NaN or unbounded scales into attention (CWE-20).
+  - Template text is data, not code (CWE-94), and is bounded (CWE-400).
+  - Message text still cannot forge `[INST]`, `[SYSTEM_PROMPT]`, tool or picture markers (CWE-74, OWASP LLM01).
+  - No new dependencies.
+- **Verification:** `tests/ministral3_real.rs` (run `2026-12-12_175042Z_runtime-vision_7cfac75`, pass). Regressions
+  in `2026-12-12_175120Z_runtime_7cfac75` all pass:
+  - Pixtral 12B real test
+  - runtime lib: 104
+  - vision_native: 4
+  - mpi_inject_image: 5
+  - nexus-ollama lib: 173
+
 ## 2026-12-12 - Pixtral projector and picture span (PRC-18)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-20, CWE-129, CWE-400, CWE-74, CWE-754 controls)

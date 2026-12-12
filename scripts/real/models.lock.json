@@ -1696,6 +1696,115 @@
         }
       ],
       "large": true
+    },
+    "ministral-3-3b-gguf": {
+      "repo": "ggml-org/Ministral-3-3B-Instruct-2512-GGUF",
+      "revision": "742ab8db17d5c8ee5dc8f5afb5acfc2da1c33b26",
+      "licence": "apache-2.0",
+      "licence_note": "",
+      "role": "Ministral 3 3B Instruct (mistral3 text: YaRN + attention temperature; pixtral projector with patch merger) as GGUF Q8_0 + Q8_0 mmproj (PRC-18b)",
+      "files": [
+        {
+          "path": "Ministral-3-3B-Instruct-2512-Q8_0.gguf",
+          "size": 3651679744,
+          "sha256": "70c6e5b77435062a46bfa3f0b9fa21744a10161ed23eabe9fdc47b3fb6711ad3"
+        },
+        {
+          "path": "mmproj-Ministral-3-3B-Instruct-2512-Q8_0.gguf",
+          "size": 448285088,
+          "sha256": "57af826536cde496dde1e8343b8e72c89fdbd89084d58e18eb391ef34c39c9f2"
+        }
+      ]
+    },
+    "gemma-3n-e2b-it-gguf": {
+      "repo": "ggml-org/gemma-3n-E2B-it-GGUF",
+      "revision": "989cffaba23976934324f5e3abfabe31b30eb73b",
+      "licence": "gemma",
+      "licence_note": "",
+      "role": "Gemma 3n E2B instruct text model (gemma3n family) as GGUF Q8_0 for the native gemma3n tests (PRC-21b); 4.5 GiB",
+      "files": [
+        {
+          "path": "gemma-3n-E2B-it-Q8_0.gguf",
+          "size": 4788112064,
+          "sha256": "038a47c482e7af3009c462b56a7592e1ade3c7862540717aa1d9dee1760c337b"
+        }
+      ],
+      "large": true
+    },
+    "gemma-3n-e2b-it-hf": {
+      "repo": "unsloth/gemma-3n-E2B-it",
+      "revision": "c4291af6285b4f90d88bdf6f9a634a8d2f262cc8",
+      "licence": "gemma",
+      "licence_note": "",
+      "role": "Gemma 3n E2B instruct safetensors (text + USM Conformer audio + MobileNet vision) for the float64 reference and the local gemma3na mmproj conversion (PRC-21b); 10.1 GiB",
+      "files": [
+        {
+          "path": "config.json",
+          "size": 4299,
+          "git_blob": "21f35f33053f8fc1631291b8c5ecc97f096d2012"
+        },
+        {
+          "path": "generation_config.json",
+          "size": 210,
+          "git_blob": "25e51dcd008996b8095b667c89017b6164ad9949"
+        },
+        {
+          "path": "model.safetensors.index.json",
+          "size": 159374,
+          "git_blob": "2f3e54110a0ad1964a835889d17bd67794673843"
+        },
+        {
+          "path": "model-00001-of-00003.safetensors",
+          "size": 3077103824,
+          "sha256": "1af26e1fd61af0dc067252c907bf52900c7cd5864893e29970e6ea87320322a6"
+        },
+        {
+          "path": "model-00002-of-00003.safetensors",
+          "size": 4981242176,
+          "sha256": "f53ec36e9b34a1dda547103f7371eaf4dcce40a9e85ef2a04dfa12f30e1146ff"
+        },
+        {
+          "path": "model-00003-of-00003.safetensors",
+          "size": 2820739840,
+          "sha256": "28e11f2029b8d13aa3fde2a948808baa01d8bee0fd184c4faedbd09065e7fd0b"
+        },
+        {
+          "path": "preprocessor_config.json",
+          "size": 1091,
+          "git_blob": "cc3a977b04dec9ef24dc156538f363852b007d64"
+        },
+        {
+          "path": "processor_config.json",
+          "size": 98,
+          "git_blob": "2ffcf33a70b7f8f18caa71940a459bd47db4704e"
+        },
+        {
+          "path": "special_tokens_map.json",
+          "size": 777,
+          "git_blob": "801435eacf33f500a89c3b482ac0f1c91275e096"
+        },
+        {
+          "path": "tokenizer.json",
+          "size": 33442553,
+          "sha256": "b6c35ee648c07754b44cd9e371c75d4caa05c4504910b7ad29b1847ee9d8ba5d"
+        },
+        {
+          "path": "tokenizer.model",
+          "size": 4696020,
+          "sha256": "ea5f0cc48abfbfc04d14562270a32e02149a3e7035f368cc5a462786f4a59961"
+        },
+        {
+          "path": "tokenizer_config.json",
+          "size": 1204020,
+          "git_blob": "44b57705582ae369c41a10758d3bdca4a41a0507"
+        },
+        {
+          "path": "chat_template.jinja",
+          "size": 1626,
+          "git_blob": "a0405ea9c2eb8f0c6ea0dd8975f0272714d88011"
+        }
+      ],
+      "large": true
     }
   }
 }

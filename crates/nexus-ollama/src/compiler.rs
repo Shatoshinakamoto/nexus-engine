@@ -295,7 +295,8 @@ pub fn vision_spec_from_mmproj(mm: &GgufFile, text_hidden: usize) -> Result<Visi
     let scale = if qwen {
         2
     } else if projector == "pixtral" {
-        1
+        // Mistral 3 / Ministral 3 (PRC-18b) merge 2 x 2 patches (`clip.vision.spatial_merge_size`).
+        u("spatial_merge_size").unwrap_or(1).max(1)
     } else {
         u("projector.scale_factor").unwrap_or(4).max(1)
     };
@@ -512,16 +513,24 @@ pub fn expected_vision_tensors(spec: &VisionSpec) -> Vec<(String, Vec<Vec<usize>
             // Pixtral (PRC-18): a bias-free patch convolution, no learned positions (axial 2-D RoPE inside
             // attention), the RMSNorm `v.pre_ln`, RMSNorm blocks with bias-free attention and a SwiGLU MLP, the
             // two-layer Llava projector with biases, and the text model's `[IMG_BREAK]` embedding.
+            // Mistral 3 (PRC-18b, merge 2): an RMSNorm and a bias-free 2 x 2 patch merger before a bias-free
+            // projector instead of the projector biases.
             let (h, f, p, t) = (spec.hidden, spec.ff, spec.patch_size, spec.projection_dim);
+            let m = spec.merge_factor();
             let mut v = vec![
                 ("v.patch_embd.weight".to_string(), vec![vec![h, 3, p, p]]),
                 ("v.pre_ln.weight".to_string(), vec![vec![h]]),
                 ("mm.1.weight".to_string(), vec![vec![t, h]]),
-                ("mm.1.bias".to_string(), vec![vec![t]]),
                 ("mm.2.weight".to_string(), vec![vec![t, t]]),
-                ("mm.2.bias".to_string(), vec![vec![t]]),
                 ("v.token_embd.img_break".to_string(), vec![vec![t]]),
             ];
+            if m > 1 {
+                v.push(("mm.input_norm.weight".to_string(), vec![vec![h]]));
+                v.push(("mm.patch_merger.weight".to_string(), vec![vec![h, h * m * m]]));
+            } else {
+                v.push(("mm.1.bias".to_string(), vec![vec![t]]));
+                v.push(("mm.2.bias".to_string(), vec![vec![t]]));
+            }
             for i in 0..spec.layers {
                 let b = |s: &str| format!("v.blk.{i}.{s}");
                 for (n, shape) in [

@@ -1,0 +1,11 @@
+id: 2026-12-12_180611Z_runtime-gemma3n_a206420
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 472.3
+commit: a2064205088637293de7ac10ff08ef3a96262c33
+machine: cloud

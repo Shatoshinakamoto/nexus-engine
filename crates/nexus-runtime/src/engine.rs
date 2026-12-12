@@ -36,6 +36,11 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::time::Instant;
 
+// PRC-21b: the Gemma 3n text graph (AltUp, Laurel, Gaussian top-k) lives in its own file as a child module, so it can
+// use the engine's private helpers without widening their visibility.
+#[path = "gemma3n.rs"]
+mod gemma3n;
+
 /// Maximum UTF-8 prompt size accepted by `NexusEngine::generate` (`128 KiB`, `CWE-400`).
 pub const MAX_PROMPT_BYTES: usize = 128 * 1024;
 
@@ -1000,6 +1005,9 @@ pub struct InferenceState {
     /// by [`NexusEngine::prepare_ple`] before its layers run. Layers check the position, so a stale vector is never
     /// used for another token (fail closed).
     pub(crate) ple: Option<(usize, Vec<f32>)>,
+    /// PRC-21b Gemma 3n AltUp: the residual copies (`inputs x hidden`) of the token at the given cache position while
+    /// its layers run (`gemma3n::altup_*`). Layers check the position, so copies of another token are never mixed in.
+    pub(crate) altup: Option<(usize, Vec<f32>)>,
     /// SWM-17: this state's own activation gate; when set it replaces the engine-wide gate for this state only, so
     /// a peer stage can run the gate the requesting node chose without changing the engine for anyone else. Set
     /// only by crate code for states that never use the prefix cache (cached KV pages assume the engine gate).
@@ -1080,6 +1088,22 @@ impl InferenceState {
     ///
     /// # Security
     /// Checked arithmetic: a shift that would give a negative or overflowing position is an error (CWE-190).
+    /// Starts this state's rotary positions at `offset` instead of 0 (cache positions are unchanged). For reference
+    /// checks of position-dependent rules (PRC-18b: the Ministral 3 attention temperature only acts past the YaRN
+    /// original context, 16384 positions, which a float64 reference cannot reach with a real prompt). Only valid on a
+    /// fresh state; the KV cache still holds what was fed.
+    ///
+    /// # Errors
+    /// The state already has a rotary shift (a picture was fed) or `offset` is above 2^24 (CWE-20, CWE-190).
+    #[doc(hidden)]
+    pub fn start_rotary_positions_at(&mut self, offset: usize) -> Result<()> {
+        if self.rope_shift != 0 || self.mrope_block.is_some() || offset > (1 << 24) {
+            return Err(RuntimeError::InvalidInput("rotary offset only on a fresh state, at most 2^24".into()));
+        }
+        self.rope_shift = offset as i64;
+        Ok(())
+    }
+
     pub(crate) fn rope_pos(&self, pos: usize) -> Result<usize> {
         i64::try_from(pos)
             .ok()
@@ -1143,6 +1167,7 @@ impl InferenceState {
         self.rope_shift = 0;
         self.mrope_block = None;
         self.ple = None;
+        self.altup = None;
     }
 }
 
@@ -1851,6 +1876,8 @@ impl NexusEngine {
             }
         }
 
+        // PRC-21b: Gemma 3n AltUp geometry and every per-layer tensor shape, checked before any token runs.
+        gemma3n::validate_altup(&file)?;
         let mut ssm_weights = HashMap::new();
         let mut mamba2_weights = HashMap::new();
         let mut gdn_weights = HashMap::new();
@@ -1884,6 +1911,12 @@ impl NexusEngine {
                 "pre_ffn_norm_2",
                 "post_ffn_norm_1",
                 "post_ffn_norm_2",
+                // PRC-21b Gemma 3n: AltUp router norm, correction scale and 4x4 / 16x4 coefficient tables, Laurel norm.
+                "altup_router_norm",
+                "altup_correct_scale",
+                "altup_predict_coef",
+                "altup_correct_coef",
+                "laurel_post_norm",
             ] {
                 if let Some(tname) = layer.tensors.get(role) {
                     if !norm_cache.contains_key(tname) {
@@ -2958,6 +2991,7 @@ impl NexusEngine {
             mrope_block: None,
             deepstack_block: None,
             ple: None,
+            altup: None,
             gate: None,
             gate_profile: None,
             expert_offload: None,
@@ -3090,6 +3124,10 @@ impl NexusEngine {
         }
         // AR-07: free sliding-window pages before this step appends (no-op unless NEXUS_KV_SWA_RECLAIM=1).
         state.reclaim_sliding(layers.clone());
+        // PRC-21b Gemma 3n: the AltUp graph keeps several residual copies per token; it has its own layer loop.
+        if manifest.architecture.variant.altup.is_some() {
+            return self.gemma3n_token_layers(pos, state, hidden, layers);
+        }
         let mut norm_buf = vec![0.0f32; hidden_size];
         let mut proj_buf = vec![0.0f32; hidden_size];
         // Iterate the heterogeneous layer graph (`AttentionMlp`, `AttentionMoe`, `MambaSsm`, `Mamba2`) inside the
@@ -4215,6 +4253,15 @@ impl NexusEngine {
             return Err(RuntimeError::InvalidInput("per-layer input projection has the wrong length".into()));
         }
         let mut table = vec![0.0f32; lp];
+        // PRC-21b Gemma 3n: ids past the per-layer table (the audio / vision soft-token ids) read row 0, the padding
+        // row (Hugging Face `get_per_layer_inputs`). Other families keep the strict bound (an error).
+        let token_id = if arch.variant.altup.is_some()
+            && self.file.tensor_entry("per_layer_token_embd.weight").is_some_and(|e| e.shape.first().is_some_and(|&r| token_id as usize >= r))
+        {
+            0
+        } else {
+            token_id
+        };
         embed_lookup_named(&self.file, "per_layer_token_embd.weight", token_id, &mut table)?;
         let norm_w = self.get_norm("per_layer_proj_norm.weight")?;
         let proj_scale = 1.0 / (arch.hidden_size as f32).sqrt();
@@ -4363,7 +4410,9 @@ impl NexusEngine {
         // in order (`mla_project` + `mla_attend_token`).
         // NRT-4 (2026-12-07): Gemma 4 per-layer embeddings and KV-shared layers batch too (`batch_apply_ple`, and
         // shared layers attend with the cache lengths their source layer recorded for each item).
+        // PRC-21b: Gemma 3n's AltUp copies run on the token path only (no batched AltUp yet).
         self.gpu_q8.is_none()
+            && self.file.manifest().architecture.variant.altup.is_none()
             && self.file.manifest().layers.iter().all(|l| {
                 // RCR-3: sparse MoE layers batch too (expert-major, `batch_moe_block`). NRT-4 (2026-12-07): the
                 // Gemma 4 26B-A4B dense + expert layer (`pre_ffn_norm_2`) batches via `batch_gemma4_moe_ffn`.
@@ -5395,6 +5444,16 @@ impl NexusEngine {
                         rope_apply(&mut k, n_kv, rp, &spec)?;
                     }
                 }
+            }
+        }
+        // PRC-18b Llama-4 style attention temperature (Ministral 3): queries at rotary position p are scaled by
+        // 1 + beta * ln(1 + floor(p / floor)); exactly 1 inside the first window, so short prompts are untouched.
+        // SECURITY: beta was bounded to (0, 10] and floor > 0 at load (CWE-20); the factor is finite for any p.
+        if let Some((beta, floor)) = variant.attn_temperature.filter(|(_, f)| *f > 0) {
+            let windows = (state.rope_pos(pos)? / floor) as f64;
+            if windows > 0.0 {
+                let s = (1.0 + beta as f64 * (1.0 + windows).ln()) as f32;
+                q.iter_mut().for_each(|x| *x *= s);
             }
         }
         if shared {
@@ -6429,6 +6488,8 @@ impl NexusEngine {
             crate::neuro_gate::GateMode::TrainedPredict(k) => Some((k, PredKind::Trained)),
             _ => None,
         };
+        // PRC-21b: the predicted-neuron path has no Gaussian top-k step, so sparse Gemma 3n layers stay dense here.
+        let predict = predict.filter(|_| gemma3n::sparsity_multiplier(arch, layer.index).is_none());
         if let Some((keep, kind)) = predict {
             let gelu = arch.variant.ffn_activation.as_deref() == Some("gelu_tanh");
             if self.nns_predicted_ffn(layer, norm_buf, keep, gelu, kind, proj_buf, state)? {
@@ -6457,6 +6518,10 @@ impl NexusEngine {
         // SECURITY: add_bias checks each length against the projection width (CWE-787).
         self.add_bias(layer, "gate_bias", &mut gate)?;
         self.add_bias(layer, "up_bias", &mut up)?;
+        // PRC-21b Gemma 3n: Gaussian top-k on the gate of the first layers (before GeGLU), exactly as Hugging Face.
+        if let Some(mult) = gemma3n::sparsity_multiplier(arch, layer.index) {
+            gemma3n::gaussian_topk(&mut gate, mult);
+        }
         if arch.variant.ffn_activation.as_deref() == Some("gelu_tanh") {
             geglu_elementwise(&gate, &up, &mut swiglu)?;
         } else {
@@ -11003,6 +11068,7 @@ mod mrope_tests {
             mrope_block: Some((10, vec![[10, 10, 10], [10, 10, 11]])),
             deepstack_block: None,
             ple: None,
+            altup: None,
             gate: None,
             gate_profile: None,
             expert_offload: None,

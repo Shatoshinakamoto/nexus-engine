@@ -8151,6 +8151,7 @@
     "CAP-2357": "2026-12-12_123947Z_fourth-mode-caps_4de8d81",
     "CAP-2358": "2026-12-12_123947Z_fourth-mode-caps_4de8d81",
     "CAP-2359": "2026-12-12_123947Z_fourth-mode-caps_4de8d81",
+    "CAP-236": "2026-12-12_133525Z_fourth-mode-caps_b8e8264",
     "CAP-2360": "2026-12-12_123947Z_fourth-mode-caps_4de8d81",
     "CAP-2361": "2026-12-12_123947Z_fourth-mode-caps_4de8d81",
     "CAP-2362": "2026-12-12_123947Z_fourth-mode-caps_4de8d81",
@@ -24680,6 +24681,7 @@
     "CAP-2357": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-2358": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-2359": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
+    "CAP-236": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-2360": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-2361": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-2362": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
@@ -57520,6 +57522,9 @@
     ],
     "CAP-2359": [
       "deep_d1_t2_tombstone"
+    ],
+    "CAP-236": [
+      "cap236_tpm_sealed_master_key"
     ],
     "CAP-2360": [
       "deep_d1_t2_telemetry"

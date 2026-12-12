@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3c8530e2389dc30b88af0380496da17ba1f58cd66fcf3fb82d1563d299a0195f",
+   "size": 1526
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "faf15dac83a5a9053eed7c7469b1014251386d352f399f83ad9ae9caec174c13",
+   "size": 135
+  },
+  "logs/route.txt": {
+   "sha256": "9cb101158bf0ee62b8af0e4ea29bebf07e1c60a679e3b88287e9d210ca77c974",
+   "size": 333
+  },
+  "results/summary.txt": {
+   "sha256": "e0bcc7156707521ef27310a84c11774abef89c24a665d7fb34aba577f9dce73b",
+   "size": 271
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7864cc0348db7eeb04d7c5ccbf2d7f41b937d768b70bde451d6bd66b28a1100a",
+  "run_id": "2026-12-12_134431Z_runtime-mirage_b8e8264"
+ },
+ "run": {
+  "area": "runtime-mirage",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-12T13:44:36Z",
+  "commit": "b8e8264d7",
+  "count_unit": "",
+  "date_utc": "2026-12-12T13:44:36Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_134436Z_runtime-mirage_b8e8264",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 9,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "single PC pass",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC-MRG-6 Mirage HTTP route on Windows (native part)",
+  "verdict": "partial",
+  "verdict_reason": "All native route checks pass; the official half is open."
+ },
+ "schema": 1
+}

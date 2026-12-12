@@ -1,0 +1,13 @@
+
+running 1 test
+layers 30, AltUp copies 4, sparse layers 10, ple_dim Some(256), kv_shared_from Some(20), window Some(512)/Some(5)
+chat prompt "<bos><start_of_turn>user\nWhat is the capital of France? Answer in one short sentence.<end_of_turn>\n<start_of_turn>model\n"
+31 positions in 5.9 s
+reference: same argmax 31/31; worst top-16 |diff| 4.682e-5; last position all-vocab |diff| 1.595e-5 (logits soft-capped at 30)
+test gemma3n_matches_reference_and_answers has been running for over 60 seconds
+691 positions in 108.5 s
+reference: same argmax 691/691; worst top-16 |diff| 9.636e-4; last position all-vocab |diff| 2.176e-5 (logits soft-capped at 30)
+chat: "The capital of France is Paris. \n" (9 tokens, 4.2 s)
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 123.47s
+
