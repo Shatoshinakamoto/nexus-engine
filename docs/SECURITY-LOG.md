@@ -1,3 +1,22 @@
+## 2026-12-12 - P2P-AI Network Account routes: tokens stay in the runtime, home address allow-listed
+
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-522, CWE-532, CWE-200, CWE-20, CWE-918, CWE-601, CWE-352, CWE-330, CWE-362, CWE-613, CWE-22, CWE-915
+- **Severity:** n/a (new owner-local routes behind the existing guard); KEV: no
+- **Affected:** `crates/nexus-runtime/src/p2p_account.rs`, `server.rs`; `claude-ui/src/shared/endpoints.ts`, `claude-rust/core/src/{endpoints,methods}.rs`, `claude-ui/src/p2p/*`
+- **What changed:** the account sign-in runs in the runtime with the recorded P2P-AI core. The refresh token is kept only
+  in process memory and is never returned, logged, written or put in an error; answers carry the profile, session rows and
+  fixed texts. The home address passes the core's allow-list before a listener or a request exists; the loopback listener
+  accepts one matching state and gives up after 5 minutes or on cancel; a cancelled or replaced attempt cannot store a
+  sign-in (generation counter); an ended sign-in is forgotten. Begin, sign-out and end-session need native confirmation and
+  are audited. The sign-in address is shown to copy, never opened by the app (the shell's external-link allow-list is unchanged).
+- **Why it is secure now:** RFC 8252 and RFC 7636 native-app flow (NIST IA-2, IA-5, SC-8, SC-23), deny by default (AC-3, CM-7),
+  least privilege (no gateway-secret or operator scope is requested here).
+- **Accepted risk:** the sign-in does not survive a runtime restart (no keychain adapter yet; `TODO(security)` in the module).
+  An owner-typed https home may be an internal address (the core allows IP literals over https); the routes are management-guarded
+  and owner-only, as P2P-AI's own app.
+- **Verification:** `cargo test -p nexus-runtime --test p2p_account_routes` ok; `cd claude-ui && npm test`.
+
 ## 2026-12-12 - P2P-AI Network Files route: closed query, names only
 
 - **Type:** hardening

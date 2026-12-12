@@ -874,6 +874,12 @@ export function createMockBridge(): Bridge {
       case "p2pGatewayKeyUpdate":
       case "p2pGatewayKeyDelete":
       case "p2pGatewayJoinFile":
+      case "p2pAccountStatus":
+      case "p2pAccountBegin":
+      case "p2pAccountCancel":
+      case "p2pAccountSignOut":
+      case "p2pAccountSessions":
+      case "p2pAccountEndSession":
       case "p2pFilesList":
       case "p2pSplitStatus":
       case "toolShareStatus":

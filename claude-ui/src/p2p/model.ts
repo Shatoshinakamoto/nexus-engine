@@ -49,7 +49,7 @@ export const P2P_PAGES: readonly P2pPageDef[] = [
   { id: "insight", label: "Insight", gatewayOnly: true, built: true, sub: "Tokens and requests per API key this month." },
   { id: "files", label: "Files", gatewayOnly: false, built: true, sub: "What is in the node's folder, the handed-out key and join files, and the gateway setup folder: names and sizes only, never contents." },
   { id: "security", label: "Security", gatewayOnly: false, built: true, sub: "Whether the control routes are on, the options list pin, and certificate warnings." },
-  { id: "account", label: "Account", gatewayOnly: false, built: false, sub: "Sign in with a P2P-AI account.", needs: "Account routes in the owner-local control routes (the core's account module is copied but not served yet)." },
+  { id: "account", label: "Account", gatewayOnly: false, built: true, sub: "Sign in with a P2P-AI account in your browser, see where it is signed in, and sign out." },
   { id: "other", label: "Other", gatewayOnly: false, built: true, sub: "Share this computer's tools with a gateway project (tool share)." },
 ];
 

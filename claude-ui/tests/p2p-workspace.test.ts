@@ -11,7 +11,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { P2P_PAGES, builtCount, isP2pPage, p2pPaletteEntries, pagesForRole, readRole, resolveP2pPage, statusPillText } from "../src/p2p/model";
-import { FILES_AREA_TEXT, bytesText, commandLine, engineName, filesAreas, filesView, keyTotals, keyUseRows, nodeView, p2pAuditRows, splitView } from "../src/p2p/rows";
+import { FILES_AREA_TEXT, accountView, clientName, isSignInUrl, sessionRows, bytesText, commandLine, engineName, filesAreas, filesView, keyTotals, keyUseRows, nodeView, p2pAuditRows, splitView } from "../src/p2p/rows";
 import { RUNTIME_ENDPOINTS, resolveEndpoint } from "../src/shared/endpoints";
 import { getState, navigate, openP2pPage, setP2pRole, setWorkspace } from "../src/lib/store";
 
@@ -21,7 +21,7 @@ test("there are 15 pages, in the order of the P2P-AI app", () => {
     ["setup", "models", "split", "nodes", "keys", "gateway", "network", "connectivity", "containers", "activity", "insight", "files", "security", "account", "other"],
   );
   assert.equal(P2P_PAGES.length, 15);
-  assert.equal(builtCount(), 14);
+  assert.equal(builtCount(), 15);
   for (const p of P2P_PAGES) if (!p.built) assert.ok(p.needs && p.needs.length > 10, `${p.id} says what it waits for`);
 });
 
@@ -171,4 +171,49 @@ test("files view: roles pick folders, rows are bounded and shaped", () => {
   const odd = filesView({ exists: true, entries: [{ name: "n".repeat(500), kind: "device", bytes: -5, modified_unix: "x" }] });
   assert.deepEqual([odd.rows[0].name.length, odd.rows[0].kind, odd.rows[0].bytes, odd.rows[0].modified], [120, "other", 0, 0]);
   assert.deepEqual(filesView("garbage"), { exists: false, truncated: false, rows: [] });
+});
+
+test("account view: bounded, no token fields read, only plain http(s) sign-in URLs (Account page)", () => {
+  const v = accountView({
+    signed_in: true, home: "https://a.example", host: "a.example", must_change: true, waiting: true, notice: "n".repeat(500), suggested_home: "https://s.example",
+    sign_in_url: "https://a.example/authorize?x=1", refresh_token: "must-not-be-read", access_token: "nor-this",
+    profile: { id: "i", email: "e".repeat(400), name: "n", totp: true, passkeys: 2, refresh: "x" },
+  });
+  assert.equal(v.signedIn, true);
+  assert.equal(v.profile?.email.length, 200);
+  assert.equal(v.notice.length, 300);
+  assert.equal(v.signInUrl, "https://a.example/authorize?x=1");
+  assert.equal(JSON.stringify(v).includes("must-not-be-read"), false);
+  assert.equal(JSON.stringify(v).includes("nor-this"), false);
+  for (const bad of ["javascript:alert(1)", "data:text/html,x", "file:///etc/passwd", "https://user:pw@evil.example/", "ftp://x", "//x", "", 5, null, "https://a.example/" + "x".repeat(3000)]) {
+    assert.equal(isSignInUrl(bad), false, String(bad));
+    assert.equal(accountView({ sign_in_url: bad }).signInUrl, "");
+  }
+  const none = accountView("garbage");
+  assert.deepEqual([none.signedIn, none.waiting, none.profile, none.signInUrl], [false, false, null, ""]);
+});
+
+test("session rows keep only well-formed ids and map client names", () => {
+  const rows = sessionRows({ sessions: [{ id: "s1", client: "p2p-desktop", device: "d".repeat(300), created: 1, last_used: 2, current: true }, { id: "../x" }, { id: "a/b" }, { id: 5 }, null, { id: "s_2-3", client: "weird" }] });
+  assert.deepEqual(rows.map((r) => r.id), ["s1", "s_2-3"]);
+  assert.equal(rows[0].device.length, 80);
+  assert.equal(clientName("p2p-desktop"), "P2P-AI desktop app");
+  assert.equal(clientName("__proto__"), "__proto__");
+  assert.equal(clientName("toString"), "toString");
+  assert.deepEqual(sessionRows(null), []);
+  assert.equal(sessionRows({ sessions: Array.from({ length: 300 }, (_, i) => ({ id: `s${i}` })) }).length, 100);
+});
+
+test("account actions pass only their documented keys and are confirmed when they change state", async () => {
+  const { SENSITIVE_RUNTIME_ACTIONS } = await import("../src/bridge/types");
+  for (const a of ["p2pAccountBegin", "p2pAccountSignOut", "p2pAccountEndSession"]) assert.ok((SENSITIVE_RUNTIME_ACTIONS as readonly string[]).includes(a), a);
+  for (const a of ["p2pAccountStatus", "p2pAccountSessions", "p2pAccountCancel"]) assert.ok(!(SENSITIVE_RUNTIME_ACTIONS as readonly string[]).includes(a), a);
+  const b = resolveEndpoint(RUNTIME_ENDPOINTS, "p2pAccountBegin", { home: "https://a.example", refresh_token: "x", path: "/etc" });
+  assert.deepEqual(b.body, { home: "https://a.example" });
+  assert.equal(b.path, "/v1/nexus/p2p/control/account/begin");
+  assert.deepEqual(resolveEndpoint(RUNTIME_ENDPOINTS, "p2pAccountSignOut", { all: true }).body, {});
+  assert.deepEqual(resolveEndpoint(RUNTIME_ENDPOINTS, "p2pAccountCancel", { x: 1 }).body, {});
+  assert.deepEqual(resolveEndpoint(RUNTIME_ENDPOINTS, "p2pAccountEndSession", { id: "s2", x: 1 }).body, { id: "s2" });
+  // The id is a body value, never a path segment, so a hostile id cannot change the route.
+  assert.equal(resolveEndpoint(RUNTIME_ENDPOINTS, "p2pAccountEndSession", { id: "../../x" }).path, "/v1/nexus/p2p/control/account/sessions/end");
 });

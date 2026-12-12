@@ -1,6 +1,6 @@
 # NEXUS Desktop "P2P-AI Network" workspace (roadmap E6 and E7)
 
-Status: **built 2026-12-12** (P2P-AI roadmap rows PRC-F-16 and PRC-F-17; plan
+Status: **built 2026-12-12; all 15 pages built the same day** (P2P-AI roadmap rows PRC-F-16 and PRC-F-17; plan
 `nexus-network-runtime-plan.md` section 5 in the P2P-AI repository). Code: `claude-ui/src/p2p/` (`model.ts`, `rows.ts`,
 `P2pWorkspace.tsx`), wired in `claude-ui/src/layout/Shell.tsx`, `App.tsx`, `layout/CommandPalette.tsx` and
 `lib/store.ts`. Tests: `claude-ui/tests/p2p-workspace.test.ts`.
@@ -50,10 +50,10 @@ flowchart LR
 | Insight | gateway, both | built | `p2pGatewayKeys` (tokens and requests per key, keys at their cap) |
 | Files | all | built | `p2pFilesList` (names, kinds, sizes, dates of the node folder, the handed-out files and the gateway setup folder; never contents) |
 | Security | all | built | `p2pControlStatus`, `p2pGatewayStatus` (routes on, options list pin, certificates) |
-| Account | all | planned | needs account routes (the core's `account` module is copied but not served) |
+| Account | all | built | `p2pAccountStatus`, `...Begin`, `...Cancel`, `...SignOut`, `...Sessions`, `...EndSession` (browser sign-in with PKCE; the runtime keeps the token in memory, never sends it) |
 | Other | all | built | tool share connector (`toolShare*`) |
 
-14 of 15 pages work today; the planned page (Account) says what it waits for on screen.
+All 15 pages work today. (The planned-page screen and the `needs` text stay in the code for any future page.)
 
 **Sidecars in the installers (E7).** `node claude-rust/scripts/package.mjs --out <dir> --services target/release --p2p
 <folder>` packs `bin/p2p-node`, `bin/p2p-gateway` and `share/p2p/options.json` into the installer resources
@@ -88,7 +88,7 @@ installed 31 packages from the existing lockfile; no `npm audit` was run in this
 
 ## 6. Limitations and known risks
 
-* Account is a planned page (BUILD item: account routes). Files lists names only and one level deep; P2P-AI's own Files page (the node's change history from the node container) needs the container loopback and is not ported. Split is read-only: Start and Stop of the split helper fill both GPUs, which is GPU work needing the person's yes on the owner's PC (owner rule 2026-12-01), so they stay in P2P-AI's own app.
+* Account keeps the sign-in in the runtime's memory only (ends at a runtime restart; an OS keychain adapter is a `TODO(security)`); change password, the gateway check ("use for my gateway") and the operator and contributor sign-ins stay in P2P-AI's own app. The sign-in address is shown to copy, not opened by the app, because the shell opens only an allow-listed host list. Files lists names only and one level deep; P2P-AI's own Files page (the node's change history from the node container) needs the container loopback and is not ported. Split is read-only: Start and Stop of the split helper fill both GPUs, which is GPU work needing the person's yes on the owner's PC (owner rule 2026-12-01), so they stay in P2P-AI's own app.
 * The pages are NEXUS-native, not P2P-AI's own components; a `@p2p-ai/setup-ui` package would have to be cut in the
   P2P-AI repository first (P2P-AI-side BUILD item).
 * Not run in the real desktop shell here (no display); the logic and routes are covered by tests, the screens need a PC check.

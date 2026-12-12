@@ -16,7 +16,7 @@
  *          GatewayAdmin and ToolShare.
  */
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Icon, type IconName } from "../components/Icon";
 import { GatewayAdmin, certWarning, nodeRows, parseCap } from "../components/GatewayAdmin";
 import { ShareCompute, isolationText, liveLines } from "../components/ShareCompute";
@@ -25,7 +25,7 @@ import { Badge, Button, Callout, Card, Dot, Field, KeyValues, Segmented, Select,
 import { asLoad, useBridge } from "../lib/bridge-context";
 import { openP2pPage, setP2pRole, setWorkspace, useApp, useAsync } from "../lib/store";
 import { P2P_PAGES, P2P_ROLES, p2pPage, pagesForRole, roleLabel, statusPillText, type P2pPageId, type P2pRole } from "./model";
-import { FILES_AREA_TEXT, bytesText, commandLine, engineName, filesAreas, filesView, keyTotals, keyUseRows, nodeView, p2pAuditRows, splitView, type FilesArea } from "./rows";
+import { FILES_AREA_TEXT, accountView, bytesText, clientName, sessionRows, commandLine, engineName, filesAreas, filesView, keyTotals, keyUseRows, nodeView, p2pAuditRows, splitView, type FilesArea } from "./rows";
 
 const PAGE_ICON: Record<P2pPageId, IconName> = {
   setup: "settings", models: "cube", split: "layers", nodes: "users", keys: "key", gateway: "globe", network: "link",
@@ -238,6 +238,126 @@ function FilesPage() {
         <p className="muted small">Names, sizes and dates only. A link is shown as a link and never followed. Nothing here opens or changes a file.</p>
       </div>
     </Card>
+  );
+}
+
+/** Account: sign in at the account service in the browser (PKCE); no token ever reaches this page. */
+function AccountPage() {
+  const bridge = useBridge();
+  const [home, setHome] = useState("");
+  const [fast, setFast] = useState(false);
+  const [problem, setProblem] = useState("");
+  const [note, setNote] = useState("");
+  const [copied, setCopied] = useState(false);
+  const [sessions, setSessions] = useState<ReturnType<typeof sessionRows> | null>(null);
+  // While a browser sign-in waits, ask every 2 s; otherwise once a minute.
+  const acct = useAsync(() => asLoad(bridge.runtime.call<unknown>("p2pAccountStatus")), [fast], fast ? 2_000 : 60_000);
+  const v = accountView(acct.data);
+  useEffect(() => {
+    if (fast && acct.data && !v.waiting) setFast(false);
+    if (!home && v.suggestedHome) setHome(v.suggestedHome);
+  }, [fast, acct.data, v.waiting, v.suggestedHome, home]);
+  if (acct.error) return <Off error={acct.error} />;
+  const begin = async () => {
+    setProblem("");
+    setNote("");
+    // SECURITY: the runtime checks the address (https, or http only for 127.0.0.1 / [::1] with a port) before anything starts.
+    const r = await bridge.runtime.call<unknown>("p2pAccountBegin", { home: home.trim() });
+    if (!r.ok) return setProblem(r.error);
+    setFast(true);
+    acct.refresh();
+  };
+  const cancel = async () => {
+    await bridge.runtime.call<unknown>("p2pAccountCancel", {});
+    setFast(false);
+    acct.refresh();
+  };
+  const signOut = async () => {
+    setProblem("");
+    const r = await bridge.runtime.call<unknown>("p2pAccountSignOut", {});
+    if (!r.ok) return setProblem(r.error);
+    setSessions(null);
+    setNote("Signed out.");
+    acct.refresh();
+  };
+  const loadSessions = async () => {
+    setProblem("");
+    const r = await bridge.runtime.call<unknown>("p2pAccountSessions");
+    if (!r.ok) return setProblem(r.error);
+    setSessions(sessionRows(r.data));
+  };
+  const end = async (id: string) => {
+    setProblem("");
+    const r = await bridge.runtime.call<unknown>("p2pAccountEndSession", { id });
+    if (!r.ok) return setProblem(r.error);
+    await loadSessions();
+  };
+  const copy = () => {
+    void navigator.clipboard?.writeText(v.signInUrl).then(() => setCopied(true), () => setProblem("The clipboard is not available. Select the address and copy it."));
+  };
+  return (
+    <div className="stack">
+      {v.notice ? <Callout tone="warn">{v.notice}</Callout> : null}
+      {v.signedIn ? (
+        <Card title="Signed in" subtitle={`At ${v.host}`} actions={<Button onClick={signOut}>Sign out</Button>}>
+          <KeyValues
+            items={[
+              ["E-mail", v.profile?.email || "not loaded (the account service did not answer)"],
+              ["Name", v.profile?.name || "none"],
+              ["Second factor", v.profile ? (v.profile.totp || v.profile.passkeys > 0 ? "on" : "off") : "unknown"],
+            ]}
+          />
+          {v.mustChange ? <Callout tone="warn">The operator gave you a one-time password. Pick your own at your account service before you use the account elsewhere.</Callout> : null}
+          <div className="stack">
+            <div><Button onClick={loadSessions}>Where am I signed in?</Button></div>
+            {sessions && sessions.length === 0 ? <div className="muted small">No sessions listed.</div> : null}
+            {sessions && sessions.length > 0 ? (
+              <TableWrap label="Sessions">
+                <table>
+                  <thead><tr><th>App</th><th>Device</th><th>Last used</th><th /></tr></thead>
+                  <tbody>
+                    {sessions.map((s) => (
+                      <tr key={s.id}>
+                        <td>{clientName(s.client)}{s.current ? " (this one)" : ""}</td>
+                        <td>{s.device || "unknown"}</td>
+                        <td>{s.lastUsed > 0 ? new Date(s.lastUsed * 1000).toLocaleString() : "never"}</td>
+                        <td>{s.current ? null : <Button onClick={() => end(s.id)}>End</Button>}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </TableWrap>
+            ) : null}
+          </div>
+        </Card>
+      ) : (
+        <Card title="Sign in with a P2P-AI account" subtitle="You sign in at your account service in your own browser; this app never sees your password.">
+          <div className="stack">
+            <Field label="Account service address" htmlFor="p2p-account-home" hint="https://host[:port][/path]">
+              <Input id="p2p-account-home" value={home} onChange={(e) => setHome(e.target.value)} placeholder="https://accounts.example.org" disabled={v.waiting} />
+            </Field>
+            {v.waiting ? (
+              <div className="stack">
+                <Callout tone="info" title="Finish the sign-in in your browser">
+                  Open this address in your browser and sign in. The page below updates by itself. It waits up to 5 minutes.
+                </Callout>
+                {v.signInUrl ? <pre className="mono small" aria-label="Sign-in address" style={{ whiteSpace: "pre-wrap", wordBreak: "break-all" }}>{v.signInUrl}</pre> : null}
+                <div>
+                  <Button onClick={copy}>{copied ? "Copied" : "Copy the address"}</Button> <Button onClick={cancel}>Cancel</Button>
+                </div>
+              </div>
+            ) : (
+              <div><Button variant="primary" onClick={begin} disabled={home.trim() === ""}>Sign in</Button></div>
+            )}
+          </div>
+        </Card>
+      )}
+      {note ? <Callout tone="ok">{note}</Callout> : null}
+      {problem ? <Callout tone="danger">{problem}</Callout> : null}
+      <Card title="Done in P2P-AI's own app">
+        <p className="muted small">Changing your password, filling in your gateway's account sign-in option, the gateway check, and the operator and contributor sign-ins stay in P2P-AI's desktop app. The sign-in kept here lives in this runtime's memory only and ends when the runtime restarts.</p>
+      </Card>
+    </div>
   );
 }
 
@@ -455,7 +575,7 @@ function PlannedPage({ id }: { id: P2pPageId }) {
 }
 
 const BUILT: Partial<Record<P2pPageId, () => ReactNode>> = {
-  setup: () => <SetupPage />, models: () => <ModelsPage />, split: () => <SplitPage />, files: () => <FilesPage />, nodes: () => <NodesPage />, keys: () => <KeysPage />,
+  setup: () => <SetupPage />, models: () => <ModelsPage />, split: () => <SplitPage />, files: () => <FilesPage />, account: () => <AccountPage />, nodes: () => <NodesPage />, keys: () => <KeysPage />,
   gateway: () => <GatewayPage />, network: () => <NetworkPage />, connectivity: () => <ConnectivityPage />,
   containers: () => <ContainersPage />, activity: () => <ActivityPage />, insight: () => <InsightPage />,
   security: () => <SecurityPage />, other: () => <OtherPage />,

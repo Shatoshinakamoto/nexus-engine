@@ -198,3 +198,70 @@ export function filesView(v: unknown): { exists: boolean; truncated: boolean; ro
     }));
   return { exists: o.exists === true, truncated: o.truncated === true, rows };
 }
+
+/** The account answer, bounded. The runtime never sends a token; nothing named like one is read here. */
+export interface AccountView {
+  signedIn: boolean;
+  home: string;
+  host: string;
+  profile: { id: string; email: string; name: string; totp: boolean; passkeys: number } | null;
+  mustChange: boolean;
+  waiting: boolean;
+  /** The sign-in page to open in a browser; only an http(s) URL is kept, anything else reads as none. */
+  signInUrl: string;
+  notice: string;
+  suggestedHome: string;
+}
+
+/** True for a plain http(s) URL without user info (the runtime builds it from a checked home; this is a second check). */
+export function isSignInUrl(v: unknown): v is string {
+  if (typeof v !== "string" || v.length > 2048) return false;
+  try {
+    const u = new URL(v);
+    return (u.protocol === "https:" || u.protocol === "http:") && u.username === "" && u.password === "";
+  } catch {
+    return false;
+  }
+}
+
+export function accountView(v: unknown): AccountView {
+  const o = (typeof v === "object" && v !== null ? v : {}) as Record<string, unknown>;
+  const p = (typeof o.profile === "object" && o.profile !== null ? o.profile : null) as Record<string, unknown> | null;
+  return {
+    signedIn: o.signed_in === true,
+    home: str(o.home, 300),
+    host: str(o.host, 260),
+    profile: p ? { id: str(p.id, 80), email: str(p.email, 200), name: str(p.name, 120), totp: p.totp === true, passkeys: whole(p.passkeys) } : null,
+    mustChange: o.must_change === true,
+    waiting: o.waiting === true,
+    signInUrl: isSignInUrl(o.sign_in_url) ? o.sign_in_url : "",
+    notice: str(o.notice, 300),
+    suggestedHome: str(o.suggested_home, 300),
+  };
+}
+
+/** One signed-in app install of the account. */
+export interface SessionRow {
+  id: string;
+  client: string;
+  device: string;
+  created: number;
+  lastUsed: number;
+  current: boolean;
+}
+
+/** Well-formed session rows only (a session id is `[A-Za-z0-9_-]{1,80}`, the runtime's own rule), at most 100. */
+export function sessionRows(v: unknown): SessionRow[] {
+  const list = (v as { sessions?: unknown } | null)?.sessions;
+  if (!Array.isArray(list)) return [];
+  return list
+    .filter((s): s is Record<string, unknown> => typeof s === "object" && s !== null && typeof (s as { id?: unknown }).id === "string" && /^[A-Za-z0-9_-]{1,80}$/.test((s as { id: string }).id))
+    .slice(0, 100)
+    .map((s) => ({ id: str(s.id, 80), client: str(s.client, 64), device: str(s.device, 80), created: whole(s.created), lastUsed: whole(s.last_used), current: s.current === true }));
+}
+
+/** "Name of the app" for the account service's built-in client ids; anything else is shown as sent. */
+export function clientName(c: string): string {
+  const known: Record<string, string> = { "p2p-desktop": "P2P-AI desktop app", "p2p-ai-ide": "P2P-AI IDE", tandemforge: "TandemForge", "p2pai-cli": "p2pai command line" };
+  return Object.hasOwn(known, c) ? known[c] : c;
+}

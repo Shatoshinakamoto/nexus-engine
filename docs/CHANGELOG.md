@@ -1,3 +1,18 @@
+## 2026-12-12 - P2P-AI Network: Account page and the `/v1/nexus/p2p/control/account*` routes (all 15 pages built)
+
+- **Added** `crates/nexus-runtime/src/p2p_account.rs`: the P2P-AI desktop app's "Sign in with a P2P-AI account" on the
+  runtime, using the recorded core (`nexus_p2p_core::account`): browser sign-in (authorization code + PKCE S256, one-shot
+  127.0.0.1 listener, 5 minutes), profile, sessions with End, cancel and sign-out. Six bridge actions
+  (`p2pAccountStatus`, `...Begin`, `...Cancel`, `...SignOut`, `...Sessions`, `...EndSession`; Begin, SignOut and EndSession
+  are `SENSITIVE_RUNTIME_ACTIONS`: native confirmation and an audit entry), `accountView`/`sessionRows`/`isSignInUrl` in
+  `p2p/rows.ts`, `AccountPage` in `P2pWorkspace.tsx`. All 15 pages are now built.
+- **Not built, on purpose:** change password, "use for my gateway" and the gateway check, operator and contributor sign-ins
+  (they stay in P2P-AI's own app); an OS keychain (the sign-in lives in runtime memory and ends at a restart).
+- **Tests:** `cargo test -p nexus-runtime --test p2p_account_routes` (against a fake account service on 127.0.0.1: off 404,
+  ten hostile home addresses 400 with no request reaching the service, unknown field, 70 KiB body, wrong-state and stray
+  callbacks ignored, full sign-in, name text cleaned, second begin 409, session id allow-list, end session, sign-out revokes,
+  cancel closes the listener, foreign Origin 403, no token or code in any answer) and 2 unit tests; `p2p-workspace.test.ts` (+3 tests).
+
 ## 2026-12-12 - P2P-AI Network: Files page and `GET /v1/nexus/p2p/control/files`
 
 - **Added** `crates/nexus-runtime/src/p2p_files.rs`: a read-only, one-level folder listing (names, kinds, sizes, dates,

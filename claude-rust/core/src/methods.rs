@@ -177,7 +177,7 @@ pub const PROXY_ACTIONS: [&str; 51] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 142] = [
+pub const RUNTIME_ACTIONS: [&str; 148] = [
     "health",
     "models",
     "safeguardsGet",
@@ -297,6 +297,12 @@ pub const RUNTIME_ACTIONS: [&str; 142] = [
     "p2pGatewayKeyUpdate",
     "p2pGatewayKeyDelete",
     "p2pGatewayJoinFile",
+    "p2pAccountStatus",
+    "p2pAccountBegin",
+    "p2pAccountCancel",
+    "p2pAccountSignOut",
+    "p2pAccountSessions",
+    "p2pAccountEndSession",
     "p2pFilesList",
     "p2pSplitStatus",
     // Phase 10: share local MCP tools into a P2P-AI project (tool share connector).
@@ -363,7 +369,7 @@ pub const SENSITIVE_PROXY_ACTIONS: [&str; 13] = [
 ];
 
 /// Runtime actions that change state: confirmed natively and audited.
-pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 53] = [
+pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 56] = [
     "safeguardsToggle",
     "safeguardsProfile",
     "governorSet",
@@ -378,6 +384,9 @@ pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 53] = [
     "p2pGatewayKeyUpdate",
     "p2pGatewayKeyDelete",
     "p2pGatewayJoinFile",
+    "p2pAccountBegin",
+    "p2pAccountSignOut",
+    "p2pAccountEndSession",
     // Phase 10: starting or stopping a tool share and deciding a waiting call.
     "toolShareStart",
     "toolShareStop",
