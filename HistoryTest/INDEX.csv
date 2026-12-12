@@ -2134,3 +2134,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_184306Z_runtime-diffusion_4885b55,2026-12-12T18:43:06Z,runtime-diffusion,4885b55,main,cloud container,pass,,,,"PRC-20 real SDXL base 512 x 512, 20 Euler steps, guidance 5 vs diffusers float32"
 2026-12-12_185229Z_runtime-diffusion_4885b55,2026-12-12T18:52:29Z,runtime-diffusion,4885b55,main,cloud container,pass,,,,PRC-20 live route: native SDXL through /v1/nexus/image/generate with the safety gate
 2026-12-12_185934Z_runtime-diffusion_4885b55,2026-12-12T18:59:34Z,runtime-diffusion,4885b55,main,cloud container,fail,8,1,0,PRC-20 fetch_models lock tests after adding sdxl-base
+2026-12-12_190223Z_runtime-diffusion_8113d61,2026-12-12T19:02:23Z,runtime-diffusion,8113d61,main,cloud container,pass,9,0,0,PRC-20 fetch_models lock tests after the licence-note fix
