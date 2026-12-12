@@ -68,11 +68,14 @@ nexus-mesh.workspace = true
 # crate, no new third-party code.
 nexus-runtime = { path = "../nexus-runtime" }
 [target.'cfg(windows)'.dependencies]
-# SECURITY-WARNING (Windows only): wasmi 2.0.5 "auto-dispatch" picks tail-call dispatch, and in debug builds
-# on x86_64-pc-windows-msvc the WASM tests aborted with STATUS_ACCESS_VIOLATION (release passed). The
-# "portable-dispatch" feature forces wasmi's loop dispatch (same semantics, fuel limits and memory caps).
-# Features are additive, so this only changes the Windows build. Remove once upstream fixes it.
-wasmi = { version = "=2.0.5", default-features = false, features = ["std", "validate", "portable-dispatch"] }
+# SECURITY: wasmi pinned to 2.0.6 (2026-12-12). Root cause of the Windows debug STATUS_ACCESS_VIOLATION in the
+# MCP-NX WASM tests: wasmi <= 2.0.5 let the generic `Caller::get_export` (called by our WASI host functions) be
+# compiled inside OUR crate at opt-level 0 while wasmi itself is built at opt-level 3 (root Cargo.toml), and
+# LLVM FastISel miscompiles its `Inst` decode on x86 (wasmi #2102, llvm-project#242844). 2.0.6 keeps that
+# decode out of line on x86. Release builds never used FastISel, hence release passed. OSV 2026-12-12: no
+# advisories for wasmi 2.0.6. "portable-dispatch" is kept on Windows from the earlier workaround: it is the same
+# loop dispatch auto-dispatch already selects in debug builds, so it costs nothing; review after the PC rerun.
+wasmi = { version = "=2.0.6", default-features = false, features = ["std", "validate", "portable-dispatch"] }
 # CAP-314 Job Object (kill-on-close process trees). 0.61.2 is already in Cargo.lock.
 windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading", "Win32_System_Diagnostics_ToolHelp"] }
 [target.'cfg(unix)'.dependencies]
@@ -83,4 +86,4 @@ nexus-fm-sys.workspace = true
 # wasmi auto-dispatch (tail-call dispatch) only off Windows: Cargo unifies features, so keeping it in the common
 # [dependencies] table also enabled it on Windows and the debug-build access violation returned (2026-12-09 PC pass).
 [target.'cfg(not(windows))'.dependencies]
-wasmi = { version = "=2.0.5", default-features = false, features = ["std", "validate", "auto-dispatch"] }
+wasmi = { version = "=2.0.6", default-features = false, features = ["std", "validate", "auto-dispatch"] }

@@ -149,16 +149,24 @@ memmap2 = "0.9"
 bytemuck = { version = "1.18", features = ["derive"] }
 clap = { version = "4.5", features = ["derive", "env"] }
 
-# MCP-NX micro-tools (CAP-296/1352): the wasmi interpreter is built optimised even in dev/test
+# MCP-NX micro-tools (CAP-296/1352): the wasmi interpreter is built with some optimisation even in dev/test
 # builds so the in-process latency budget (< 0.2 ms per call) is measured on realistic code.
 # This changes only how these third-party crates are compiled, not what they do.
+# SECURITY (2026-12-12): opt-level 1, not 3. Mixing wasmi at opt-level 2/3 with our crates at opt-level 0
+# crashed every WASM tool on Windows debug with STATUS_ACCESS_VIOLATION (debug-assertions off still crashed;
+# release fine). Root cause: LLVM FastISel miscompiles wasmi's generic `Caller::get_export` (used by our WASI
+# host functions) when it is instantiated in an opt-level 0 crate (wasmi #2102, llvm-project#242844); fixed
+# in wasmi 2.0.6, which crates/nexus-proxy and nexus-runtime now pin. opt-level 1 was measured on the PC
+# pass as crash-free with all MCP-NX latency budgets met, so it stays as a second guard. Raise to 3 again
+# only after a Windows debug run on wasmi >= 2.0.6 passes with `--config profile.dev.package.wasmi.opt-level=3`.
 [profile.dev.package.wasmi]
-opt-level = 3
+opt-level = 1
 [profile.dev.package.wasmi_core]
-opt-level = 3
+opt-level = 1
 [profile.dev.package.wasmi_ir]
-opt-level = 3
+opt-level = 1
 [profile.dev.package.wasmi_collections]
-opt-level = 3
+opt-level = 1
+# wasmparser (validation only, no generic host-call path) keeps opt-level 3: not implicated in the crash.
 [profile.dev.package.wasmparser]
 opt-level = 3
