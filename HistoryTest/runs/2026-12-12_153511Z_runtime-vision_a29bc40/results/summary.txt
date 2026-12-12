@@ -1,0 +1,11 @@
+id: 2026-12-12_153511Z_runtime-vision_a29bc40
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 258
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 1.5
+commit: a29bc401c3a6fb26f117828c77ef0ac52617e194
+machine: cloud

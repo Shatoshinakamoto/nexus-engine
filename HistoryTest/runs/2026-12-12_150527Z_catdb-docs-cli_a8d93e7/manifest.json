@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c4395e56d589ccb3f7bd23d0c8935a82481f48a2c7b8b52fe771010cea1f8977",
+   "size": 2045
+  },
+  "command.txt": {
+   "sha256": "d2f7f5e0891f59792e8fbdb97ffe4b43bd53ea4e932dcc442e4fb856cd57b416",
+   "size": 156
+  },
+  "environment.md": {
+   "sha256": "514ced3a18d6a448b4c0e88bae49cb4f08a62efa96427b7ecd37c8c691a259ce",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "0f4cc7d32977cded0d4401e80878c96f9049d9c831af32fe7eb9922dd70c117f",
+   "size": 379
+  },
+  "results/summary.txt": {
+   "sha256": "b4fdb0019150483824896fe4c9a6ec680309e10a19e2964d6c7e711370be0866",
+   "size": 261
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bf3f2c0c70cf6b6f8de9395f9d69fa3a8ca4236ab34551863c7b879bc5d00ca5",
+  "run_id": "2026-12-12_150127Z_catdb-docs_a8d93e7"
+ },
+ "run": {
+  "area": "catdb-docs-cli",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "a8d93e7f87dc7f1469c2153fcd474ee7ba6c92fc",
+  "count_unit": "",
+  "date_utc": "2026-12-12T15:05:27Z",
+  "dirty": false,
+  "duration_s": 0.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_150527Z_catdb-docs-cli_a8d93e7",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Plan native tools and integrations for NEXUS (NTI-71)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-71: nexus-catdb teach converts PDF/DOCX through the real nexus-docconv helper (CLI smoke, 6 checks)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

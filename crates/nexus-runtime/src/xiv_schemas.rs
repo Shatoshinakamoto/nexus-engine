@@ -217,6 +217,7 @@ pub fn runtime_routes() -> Vec<RouteSpec> {
         post_custom("/v1/nexus/slices/configure", "configure M x B active slices and the quorum topology", check_json::<srv::SlicesConfigureInput>, slices_configure_schema), // 0
         get("/v1/nexus/slices/telemetry", "live per-slice RAM / page-fault / token velocity"), // 1
         post::<r4::ResizeRequest>("/v1/nexus/slices/resize-inflight", "resize a running sweep's concurrency between steps"), // 2
+        post::<crate::xiv_pin::PinRequest>("/v1/nexus/slices/pin", "pin, unpin or list DRAM-locked Micro-Cell clusters"), // 3
         post::<fma::CarveRequest>("/v1/nexus/models/carve", "carve a sub-model"), // 4
         post::<fma::MergeDeltaRequest>("/v1/nexus/models/merge-delta", "merge a weight delta"), // 5
         get_q::<ManifestQuery>("/v1/nexus/models/manifest", "cell manifest of a carved model"), // 6
@@ -252,6 +253,7 @@ pub fn runtime_routes() -> Vec<RouteSpec> {
         post::<mdl::ConvertStream>("/v1/nexus/convert/stream", "SSE model conversion"), // 36
         get("/v1/nexus/convert/:job_id/scorecard", "conversion scorecard"), // 37
         post::<mdl::ExportLegacyRequest>("/v1/nexus/convert/export-legacy", "export to a legacy format"), // 38
+        post::<crate::xiv_linearize::LinearizeRequest>("/v1/nexus/convert/linearize-ssm", "distil attention layers into O(1)-state SSM blocks"), // 39
         post::<gro::HarvestRequest>("/v1/nexus/harvest/teacher", "harvest from a teacher"), // 40
         post::<r4::MultiTeacherRequest>("/v1/nexus/harvest/multi-teacher", "multi-teacher consensus harvest"), // 41
         post::<mdl::GraftRequest>("/v1/nexus/chimera/graft", "graft layers"), // 42

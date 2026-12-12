@@ -1414,6 +1414,7 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     "/v1/nexus/growth/mitosis",
     "/v1/nexus/growth/compile-rules",
     "/v1/nexus/slices/resize-inflight",
+    "/v1/nexus/slices/pin",
     "/v1/nexus/growth/apoptosis",
     "/v1/nexus/growth/bisect",
     "/v1/nexus/growth/respond",
@@ -1424,6 +1425,7 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     "/v1/nexus/harvest/",
     "/v1/nexus/convert/stream",
     "/v1/nexus/convert/export-legacy",
+    "/v1/nexus/convert/linearize-ssm",
     "/v1/nexus/chimera/",
     // SECURITY: changing the growth limits is a policy change (CWE-306).
     "/v1/nexus/growth/limits",
@@ -2803,6 +2805,9 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/growth/compile-rules", post(crate::xiv_routes4::handle_compile_rules))
         .route("/v1/nexus/contracts/grammar", post(crate::xiv_routes4::handle_grammar))
         .route("/v1/nexus/convert/export-legacy", post(crate::xiv_models::handle_export_legacy))
+        // Grid endpoints 3 and 39 (2026-12-12): DRAM pinning of Micro-Cell clusters; attention -> O(1) SSM distillation.
+        .route("/v1/nexus/slices/pin", post(crate::xiv_pin::handle_slices_pin))
+        .route("/v1/nexus/convert/linearize-ssm", post(crate::xiv_linearize::handle_linearize_ssm))
         .route("/v1/nexus/harvest/multi-teacher", post(crate::xiv_routes4::handle_multi_teacher))
         .route("/v1/nexus/state/suspend-idle", post(crate::xiv_routes3::handle_suspend_idle))
         .route("/v1/nexus/models/manifest", get(crate::fourth_mode_api::handle_models_manifest))

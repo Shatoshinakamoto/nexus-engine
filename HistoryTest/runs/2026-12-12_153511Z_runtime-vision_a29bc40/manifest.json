@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "915caf39beea798495707d6657d54a7e1ebe88ccc2fd13628526257850426740",
+   "size": 1557
+  },
+  "command.txt": {
+   "sha256": "e4174ba96132b9d7c5da03f71c833f553c65fd6fd0c816e5b37e032961e7f1ae",
+   "size": 295
+  },
+  "environment.md": {
+   "sha256": "29011969d74dfd75b5286725b13fd600e9e5a83a1c9e46f124d76f1b140c9470",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "447b71fd1eeeab81b3ab7b7094151ec266ad61c8eaf7d994fb3744d8ad4b6c5e",
+   "size": 294
+  },
+  "results/summary.txt": {
+   "sha256": "801517f162d7206e9ce2c785b037a7bfea89abfc3ec68bb70f51fe4c530eed9d",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6e16efa000114c7182b1fe44d21a17bd5c02734d72d60b8919df641def5ee891",
+  "run_id": "2026-12-12_153506Z_runtime-vision_a29bc40-2"
+ },
+ "run": {
+  "area": "runtime-vision",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "a29bc401c3a6fb26f117828c77ef0ac52617e194",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T15:35:11Z",
+  "dirty": false,
+  "duration_s": 1.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_153511Z_runtime-vision_a29bc40",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 258,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PRC-13/18 regressions: nexus-ollama lib, runtime tokenizer/vision/mid_prompt unit tests, vision_native",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

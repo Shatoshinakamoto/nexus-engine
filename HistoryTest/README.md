@@ -168,6 +168,16 @@ runs.
 | 2026-12-12 15:35:39 | claude-rust | `7833d31` | pass | [claude-rust parity test with the new bridge actions](runs/2026-12-12_153539Z_claude-rust_7833d31/RUN.md) |
 | 2026-12-12 15:35:23 | claude-ui | `7833d31` | partial | [claude-ui suite with the Split, Files and Account pages](runs/2026-12-12_153523Z_claude-ui_7833d31/RUN.md) |
 | 2026-12-12 15:35:14 | runtime | `7833d31` | pass | [P2P-AI Network Split, Files and Account control routes (nexus-runtime p2p tests)](runs/2026-12-12_153514Z_runtime_7833d31/RUN.md) |
+| 2026-12-12 15:35:11 | runtime-vision | `a29bc40` | pass | [PRC-13/18 regressions: nexus-ollama lib, runtime tokenizer/vision/mid_prompt unit tests, vision_native](runs/2026-12-12_153511Z_runtime-vision_a29bc40/RUN.md) |
+| 2026-12-12 15:35:06 | runtime-vision | `a29bc40` | pass | [PRC-18: Qwen2.5-VL 7B native vision tower vs float64 Hugging Face, plus grounded answers](runs/2026-12-12_153506Z_runtime-vision_a29bc40-2/RUN.md) |
+| 2026-12-12 15:35:06 | runtime-vision | `a29bc40` | pass | [PRC-13: Gemma 3 pan-and-scan on real Gemma 3 4B (prompt ids vs HF Gemma3Processor, wide pictures)](runs/2026-12-12_153506Z_runtime-vision_a29bc40/RUN.md) |
+| 2026-12-12 15:07:43 | fourth-mode-caps | `ea6744a` | pass | [fourth-mode-caps](runs/2026-12-12_150743Z_fourth-mode-caps_ea6744a/RUN.md) |
+| 2026-12-12 15:05:27 | catdb-docs-cli | `a8d93e7` | pass | [NTI-71: nexus-catdb teach converts PDF/DOCX through the real nexus-docconv helper (CLI smoke, 6 checks)](runs/2026-12-12_150527Z_catdb-docs-cli_a8d93e7/RUN.md) |
+| 2026-12-12 15:01:27 | catdb-docs | `a8d93e7` | pass | [NTI-71: office/PDF files into catdb (teach op, CLI, site learning) with the real isolated helper](runs/2026-12-12_150127Z_catdb-docs_a8d93e7/RUN.md) |
+| 2026-12-12 14:57:51 | fourth-mode-caps | `e56dc7e` | pass | [XIV proxy savepoints incl. MCP grid state](runs/2026-12-12_145751Z_fourth-mode-caps_e56dc7e/RUN.md) |
+| 2026-12-12 14:49:50 | fourth-mode-caps | `25858a0` | pass | [fourth-mode-caps](runs/2026-12-12_144950Z_fourth-mode-caps_25858a0/RUN.md) |
+| 2026-12-12 14:41:39 | fourth-mode-caps | `5842af1` | pass | [fourth-mode-caps](runs/2026-12-12_144139Z_fourth-mode-caps_5842af1/RUN.md) |
+| 2026-12-12 14:41:22 | fourth-mode-caps | `41fe451` | pass | [XIV engine columns on nexus-proxy](runs/2026-12-12_144122Z_fourth-mode-caps_41fe451/RUN.md) |
 | 2026-12-12 14:36:49 | claude-ui | `231337a` | pass | [P2P-AI Network workspace: claude-ui test suite](runs/2026-12-12_143649Z_claude-ui_231337a/RUN.md) |
 | 2026-12-12 14:28:16 | docs | `8dc80f2` | pass | [Master roadmap check after linking the NTI pages; vendored code and fixtures optional](runs/2026-12-12_142816Z_docs_8dc80f2/RUN.md) |
 | 2026-12-12 14:28:01 | nexus-pack | `8dc80f2` | pass | [NTI-5: nexus pack vs Repomix 1.19.0 on planted fake secrets and on crates/nexus-runtime](runs/2026-12-12_142801Z_nexus-pack_8dc80f2/RUN.md) |

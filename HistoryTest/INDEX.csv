@@ -2079,6 +2079,16 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_142801Z_nexus-pack_8dc80f2,2026-12-12T14:28:01Z,nexus-pack,8dc80f2,,cloud container,pass,,,,NTI-5: nexus pack vs Repomix 1.19.0 on planted fake secrets and on crates/nexus-runtime
 2026-12-12_142816Z_docs_8dc80f2,2026-12-12T14:28:16Z,docs,8dc80f2,,cloud container,pass,5,0,0,Master roadmap check after linking the NTI pages; vendored code and fixtures optional
 2026-12-12_143649Z_claude-ui_231337a,2026-12-12T14:36:49Z,claude-ui,231337a,,cloud container,pass,468,0,2,P2P-AI Network workspace: claude-ui test suite
+2026-12-12_144122Z_fourth-mode-caps_41fe451,2026-12-12T14:41:22Z,fourth-mode-caps,41fe451,,cloud container,pass,59,0,0,XIV engine columns on nexus-proxy
+2026-12-12_144139Z_fourth-mode-caps_5842af1,2026-12-12T14:41:39Z,fourth-mode-caps,5842af1,,cloud container,pass,8,0,0,fourth-mode-caps
+2026-12-12_144950Z_fourth-mode-caps_25858a0,2026-12-12T14:49:50Z,fourth-mode-caps,25858a0,,cloud container,pass,101,0,1,fourth-mode-caps
+2026-12-12_145751Z_fourth-mode-caps_e56dc7e,2026-12-12T14:57:51Z,fourth-mode-caps,e56dc7e,,cloud container,pass,29,0,0,XIV proxy savepoints incl. MCP grid state
+2026-12-12_150127Z_catdb-docs_a8d93e7,2026-12-12T15:01:27Z,catdb-docs,a8d93e7,,cloud container,pass,122,0,0,"NTI-71: office/PDF files into catdb (teach op, CLI, site learning) with the real isolated helper"
+2026-12-12_150527Z_catdb-docs-cli_a8d93e7,2026-12-12T15:05:27Z,catdb-docs-cli,a8d93e7,,cloud container,pass,6,0,0,"NTI-71: nexus-catdb teach converts PDF/DOCX through the real nexus-docconv helper (CLI smoke, 6 checks)"
+2026-12-12_150743Z_fourth-mode-caps_ea6744a,2026-12-12T15:07:43Z,fourth-mode-caps,ea6744a,,cloud container,pass,32,0,0,fourth-mode-caps
+2026-12-12_153506Z_runtime-vision_a29bc40,2026-12-12T15:35:06Z,runtime-vision,a29bc40,,cloud container,pass,1,0,,"PRC-13: Gemma 3 pan-and-scan on real Gemma 3 4B (prompt ids vs HF Gemma3Processor, wide pictures)"
+2026-12-12_153506Z_runtime-vision_a29bc40-2,2026-12-12T15:35:06Z,runtime-vision,a29bc40,,cloud container,pass,1,0,,"PRC-18: Qwen2.5-VL 7B native vision tower vs float64 Hugging Face, plus grounded answers"
+2026-12-12_153511Z_runtime-vision_a29bc40,2026-12-12T15:35:11Z,runtime-vision,a29bc40,,cloud container,pass,258,0,0,"PRC-13/18 regressions: nexus-ollama lib, runtime tokenizer/vision/mid_prompt unit tests, vision_native"
 2026-12-12_153514Z_runtime_7833d31,2026-12-12T15:35:14Z,runtime,7833d31,,cloud container,pass,26,0,1,"P2P-AI Network Split, Files and Account control routes (nexus-runtime p2p tests)"
 2026-12-12_153523Z_claude-ui_7833d31,2026-12-12T15:35:23Z,claude-ui,7833d31,,cloud container,partial,474,1,2,"claude-ui suite with the Split, Files and Account pages"
 2026-12-12_153539Z_claude-rust_7833d31,2026-12-12T15:35:39Z,claude-rust,7833d31,,cloud container,pass,13,0,0,claude-rust parity test with the new bridge actions

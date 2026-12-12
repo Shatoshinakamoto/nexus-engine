@@ -11,7 +11,10 @@
 //! - `GET  /v1/nexus/catdb/list`: databases with their stats
 //! - `POST /v1/nexus/catdb/op` `{op, db, ...}` with `op` one of `create`, `stats`, `categories`,
 //!   `add_category`, `teach`, `forget`, `passages`, `classify`, `context`, `research_lookup`,
-//!   `research_remember`, `bind`.
+//!   `research_remember`, `bind`. NTI-71: `teach` also takes `{document, name}` (an office file, PDF or
+//!   e-book as base64 or a data URL); it is converted to Markdown in the isolated `nexus-docconv`
+//!   helper (doc_convert.rs) BEFORE the catdb lock is taken, then taught as one passage per section,
+//!   each citing `name` (`name#part-N`).
 //! - Chat: `nexus_catdb: "<db>"` on `POST /v1/chat/completions` adds that database's routed context
 //!   as a separate system message; with `auto_bound` on, a database bound to the chat's model is
 //!   used without the field.
@@ -181,6 +184,8 @@ pub(crate) fn open_existing(models_dir: &Path, name: &str) -> Result<CatDb, CatD
 fn status_of(code: &str) -> StatusCode {
     match code {
         "catdb_disabled" => StatusCode::CONFLICT,
+        // NTI-71: no converter helper on this machine (not installed, or not Linux x86_64 yet: NTI-70).
+        "docconv_unavailable" => StatusCode::SERVICE_UNAVAILABLE,
         "not_found" => StatusCode::NOT_FOUND,
         "io" | "store" | "encode" | "internal" | "corrupt_tree" => {
             StatusCode::INTERNAL_SERVER_ERROR
@@ -283,7 +288,7 @@ pub async fn handle_list(State(state): State<Arc<RuntimeAppState>>) -> Response 
 }
 
 /// Body of `POST /v1/nexus/catdb/op`.
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct OpRequest {
     /// Operation name (see the file header).
@@ -325,6 +330,91 @@ pub struct OpRequest {
     /// `context`: optional probability margin threshold for `gated` routing.
     #[serde(default)]
     pub confidence_margin: Option<f64>,
+    /// NTI-71 `teach`: a document (base64 or a `data:...;base64,` URL) to convert and teach instead of `text`.
+    #[serde(default)]
+    pub document: Option<String>,
+    /// NTI-71 `teach`: the document's file name (its extension picks the format; it becomes the source).
+    #[serde(default)]
+    pub name: Option<String>,
+    /// NTI-71 `teach`: passage size for a document, in characters (500..=64000, default 4000).
+    #[serde(default)]
+    pub chunk_chars: Option<usize>,
+    /// Filled by `handle_op` after the isolated conversion; never read from the request body.
+    #[serde(skip)]
+    pub converted: Option<ConvertedDoc>,
+}
+
+/// A document already converted by the isolated helper (NTI-71).
+#[derive(Debug, Clone)]
+pub struct ConvertedDoc {
+    /// Source name (the file name the caller gave).
+    pub name: String,
+    /// The Markdown.
+    pub markdown: String,
+    /// Converter id (`anydoc-0.2.5`).
+    pub converter: &'static str,
+    /// SHA-256 of the original bytes (provenance).
+    pub input_sha256: String,
+    /// Format label.
+    pub label: &'static str,
+}
+
+/// Maps a helper refusal code to a fixed catdb error code (CWE-209: the detail stays in the log).
+fn docconv_error(code: &str) -> CatDbError {
+    CatDbError(match code {
+        c if c.starts_with("docconv-unsupported-format") => "unsupported_format",
+        c if c.starts_with("docconv-needs-ocr") => "document_needs_ocr",
+        c if c.starts_with("docconv-too-large") || c.starts_with("document-too-large") => {
+            "document_too_large"
+        }
+        c if c.starts_with("docconv-unavailable") => "docconv_unavailable",
+        c if c.starts_with("document-invalid-base64") => "bad_document",
+        c if c.starts_with("docconv-empty") => "empty_text",
+        _ => "document_not_converted",
+    })
+}
+
+/// NTI-71: converts `req.document` in the isolated helper (blocking; call on the blocking pool, outside the
+/// catdb lock).
+///
+/// # Security
+/// The parser runs only in `nexus-docconv` under the CPU-parser seccomp profile with rlimits and no network
+/// (doc_convert.rs); this process only decodes base64 with an output cap (CWE-400) and reads the helper's checked
+/// JSON answer. The helper is found at an absolute `NEXUS_DOCCONV_BIN` or next to this program, never on PATH.
+pub fn convert_document(req: &OpRequest) -> Result<ConvertedDoc, CatDbError> {
+    let document = need(req.document.as_deref())?;
+    let name = need(req.name.as_deref())?;
+    let label = crate::doc_convert::label_for_name(name).ok_or(CatDbError("unsupported_format"))?;
+    let helper =
+        crate::doc_convert::locate_helper_from_env().ok_or(CatDbError("docconv_unavailable"))?;
+    let raw = document
+        .split_once(";base64,")
+        .map(|(_, b)| b)
+        .unwrap_or(document);
+    // SECURITY: decode with an output cap (CWE-400); the route body limit (4 MiB) bounds it further.
+    let bytes = crate::image_codec::base64_decode(raw, crate::doc_convert::MAX_INPUT_BYTES)
+        .map_err(|_| CatDbError("bad_document"))?;
+    let c = crate::doc_convert::convert_isolated(
+        &helper,
+        &bytes,
+        label,
+        crate::doc_convert::DEFAULT_TIMEOUT,
+    )
+    .map_err(|code| {
+        // NIST AU-2: the refusal is logged as its fixed code only (never document text, CWE-532).
+        eprintln!(
+            "[nexus-runtime] catdb teach: document refused: {}",
+            nexus_catdb::docs::safe_code(&code)
+        );
+        docconv_error(&code)
+    })?;
+    Ok(ConvertedDoc {
+        name: name.to_string(),
+        markdown: c.markdown,
+        converter: c.converter,
+        input_sha256: c.input_sha256,
+        label: c.label,
+    })
 }
 
 fn need<T>(v: Option<T>) -> Result<T, CatDbError> {
@@ -361,6 +451,34 @@ pub fn run_op(models_dir: &Path, req: OpRequest) -> Result<Value, CatDbError> {
         "stats" => to_json(db.stats()?),
         "categories" => to_json(db.categories()?),
         "add_category" => to_json(json!({"category": db.add_category(&need(req.category)?)?})),
+        // NTI-71: a converted document is taught as heading-aware passages citing its name.
+        "teach" if req.converted.is_some() => {
+            let c = need(req.converted)?;
+            let chunk_chars = req
+                .chunk_chars
+                .unwrap_or(nexus_catdb::docs::DEFAULT_CHUNK_CHARS);
+            let taught = nexus_catdb::docs::teach_markdown(
+                &mut db,
+                &need(req.category)?,
+                &c.name,
+                &c.markdown,
+                chunk_chars,
+            )?;
+            to_json(json!({
+                "category": taught.category,
+                "source": taught.source,
+                "passage_ids": taught.passage_ids,
+                "passages": taught.passage_ids.len(),
+                "new": taught.new,
+                "truncated": taught.truncated,
+                "format": c.label,
+                "converter": c.converter,
+                "input_sha256": c.input_sha256,
+                "markdown_bytes": c.markdown.len(),
+            }))
+        }
+        // A document that was not converted never reaches the text path.
+        "teach" if req.document.is_some() => Err(CatDbError("document_not_converted")),
         "teach" => to_json(db.teach(
             &need(req.category)?,
             &need(req.text)?,
@@ -431,6 +549,35 @@ pub async fn handle_op(
     Json(req): Json<OpRequest>,
 ) -> Response {
     let models_dir = state.models_dir.clone();
+    let mut req = req;
+    // NTI-71: convert a taught document first, outside the catdb lock (a slow conversion must not stall other
+    // catdb operations), and only when catdb is enabled (no parser work for a disabled feature).
+    if req.op == "teach" && req.document.is_some() {
+        match load_config(&models_dir) {
+            Ok(c) if c.enabled => {}
+            Ok(_) => return err(CatDbError("catdb_disabled")),
+            Err(e) => return err(e),
+        }
+        // SECURITY: validate the database name and require the database to exist BEFORE any parser work, so a
+        // bad or unknown name cannot make the helper run (CWE-400 resource use, CWE-22 name checked by db_path).
+        match db_path(&models_dir, &req.db) {
+            Ok(p) if p.is_file() => {}
+            Ok(_) => return err(CatDbError("not_found")),
+            Err(e) => return err(e),
+        }
+        let r = req.clone();
+        let conv = tokio::task::spawn_blocking(move || convert_document(&r))
+            .await
+            .unwrap_or(Err(CatDbError("internal")));
+        match conv {
+            Ok(c) => {
+                req.converted = Some(c);
+                // The base64 text is not needed any more; free it before the lock.
+                req.document = None;
+            }
+            Err(e) => return err(e),
+        }
+    }
     let _g = CATDB_LOCK.lock().await;
     let r = tokio::task::spawn_blocking(move || run_op(&models_dir, req))
         .await

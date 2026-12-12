@@ -6,7 +6,9 @@ It uses the same library as the runtime's `/v1/nexus/catdb/*` routes, so a file 
 it is placed at `<models_dir>/.nexus-catdb/<name>.catdb`.
 
 **Privileges:** an ordinary user; never root, no GPU, no network (links are never fetched). The database file is
-created mode 0600 on Unix.
+created mode 0600 on Unix. Teaching an office file, PDF or e-book (`NTI-71`) runs the separate `nexus-docconv`
+helper ([nexus-docconv.md](nexus-docconv.md)), which parses it in an isolated child process; `nexus-catdb` never
+parses documents itself.
 
 **Synopsis**
 
@@ -27,7 +29,7 @@ nexus-catdb --db <FILE> <COMMAND> [ARGS]
 | `stats` | none | Counts: categories, passages, vocabulary, research entries, bound model, file size |
 | `categories` | none | Every category with passage and token counts |
 | `add-category <PATH>` | `PATH`: `a/b/c`, segments `[a-z0-9_-]{1,48}` (upper case folded), ≤ 6 levels | Creates the path and missing parents |
-| `teach` | `--category PATH` (required), `--file FILE` (required; `-` = stdin), `--source TEXT` (default `cli`, ≤ 2,048 chars, no control characters) | Teaches the file's text (≤ 256 KiB UTF-8) to the category; the same text twice changes nothing |
+| `teach` | `--category PATH` (required), `--file FILE` (required; `-` = stdin), `--source TEXT` (default `cli`, ≤ 2,048 chars, no control characters; for a document the default becomes the file name), `--format LABEL` (optional: `pdf`, `docx`, `docm`, `pptx`, `xlsx`, `odt`, `ods`, `odp`, `doc`, `ppt`, `xls`, `rtf`, `epub`, `csv`; needed for stdin documents), `--chunk-chars N` (documents only; 500..=64,000, default 4,000) | Text: teaches the file's text (≤ 256 KiB UTF-8) to the category; the same text twice changes nothing. Documents (`NTI-71`; by extension, except `.csv` which is read as text, or by `--format`): the file (≤ 32 MiB) is converted to Markdown by `nexus-docconv` and taught as heading-aware passages (≤ 1,024), each citing the source name (`name`, then `name#part-2`, ...) |
 | `forget <ID>` | `ID`: passage id (integer) | Forgets the passage exactly (counts and text removed) |
 | `passages` | `--category PATH` (optional subtree), `--limit N` (default 50, 1..=500) | Lists passages, newest first, with a 200-character preview |
 | `classify <PROMPT>` | `--beam N` (default 3, 1..=8) | Routes the prompt; prints paths with log-probabilities |
@@ -61,7 +63,8 @@ nexus-catdb --db <FILE> <COMMAND> [ARGS]
 Text is read from a file or stdin, never from a flag, so private text does not appear in process lists (CWE-214).
 Input files are read up to 256 KiB + 1 byte; larger text is refused (`text_too_large`).
 
-**Security implications:** no flag weakens a control. `--file -` reads stdin, which may be a pipe from another tool;
+**Security implications:** no flag weakens a control. `--format` only picks the converter's format label from an
+allow-list; a wrong label makes the helper refuse the file (`document_not_converted`), it never runs anything else. `--file -` reads stdin, which may be a pipe from another tool;
 treat that text as untrusted like any other passage. `lessons-import --trust` is the only flag that widens trust: list
 only keys you received over a channel you trust; a trusted key's fixes still start at low confidence and are never run. `research-remember` stores the text you give it as what the link
 says; it does not check the page.
@@ -69,7 +72,16 @@ says; it does not check the page.
 ## Output and exit codes
 
 JSON on stdout. Errors: one line `{"error":"<code>"}` on stderr (codes listed in `crates/nexus-catdb/src/lib.rs`).
-Exit code 0 = ok, 1 = error, 2 = usage error. Environment variables: none.
+Exit code 0 = ok, 1 = error, 2 = usage error.
+
+Document teach output: `{"category", "source", "passage_ids", "new", "truncated", "format", "markdown_bytes"}`.
+Document errors: `unsupported_format` (label not on the list), `converter_not_found` (no helper; a hint line is
+printed first), `document_not_converted` (the helper refused; its fixed code, such as `docconv-needs-ocr:...`, is
+printed on the line before), `too_large` (over 32 MiB), `empty_text` (nothing to teach).
+
+Environment variables: `NEXUS_DOCCONV_BIN` (documents only): the **absolute** path of the `nexus-docconv` helper.
+When unset, the helper must sit in the same folder as `nexus-catdb`. A relative value is ignored and `PATH` is never
+searched (CWE-426). The helper runs with an empty environment.
 
 ## Examples
 
@@ -87,4 +99,10 @@ nexus-catdb --db notes.catdb research-lookup "https://example.org/launch?utm_sou
 curl -s https://example.org/launch | nexus-catdb --db notes.catdb research-remember \
   https://example.org/launch --category science/space --file - --title "Launch" --ttl-days 30
 nexus-catdb --db notes.catdb bind qwen && cp notes.catdb "$MODELS/.nexus-catdb/notes.catdb"
+
+# Documents (NTI-71): a PDF and a Word file, each passage citing the file.
+nexus-catdb --db notes.catdb teach --category reports --file annual-report.pdf
+nexus-catdb --db notes.catdb teach --category specs --file spec.docx --source "spec v3.docx" --chunk-chars 2000
+NEXUS_DOCCONV_BIN=/opt/nexus/bin/nexus-docconv \
+  nexus-catdb --db notes.catdb teach --category reports --format pdf --file - < download.bin
 ```

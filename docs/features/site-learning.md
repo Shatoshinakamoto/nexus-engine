@@ -160,6 +160,34 @@ network reasons is retried up to 3 times with back-off.
   files already there. A `.dbrt` exported to a path the person chose is made owner-only after it is written (removed if
   that fails). A folder owned by another account is left unchanged.
 
+### 2.4 Document links (`NTI-71`, 2026-12-12)
+
+Site learning now also learns **office files, PDFs and e-books** a site links to (a documentation site's PDF manual,
+a DOCX specification), when two things are true: the isolated `nexus-docconv` helper is installed
+([document-conversion.md](document-conversion.md)) and `learn_documents` is on (default on). The runtime gives the
+learner a converter hook that runs the helper; the `nexus-sitelearn` CLI runs the same helper program. Without the
+helper nothing changes: document links are never queued, exactly as before.
+
+- **Scope.** Links ending in a document extension (pdf, docx, docm, pptx, xlsx, odt, ods, odp, doc, ppt, xls, rtf,
+  epub, csv) pass the scope check only when documents are on. Archives, executables, images and media stay out.
+- **Fetch.** The request asks for documents in `Accept`; the answer is accepted as a document only for an
+  allow-listed media type (`application/pdf`, the OOXML and ODF types, `application/msword`, ...), or for
+  `application/octet-stream` / no type when the link's extension names a document format. The raw bytes are capped
+  by `max_document_bytes` (16 MiB default, 32 MiB ceiling), checked from Content-Length and while streaming.
+- **Convert.** The bytes go to the hook on the blocking pool; the helper parses them under its seccomp profile with
+  rlimits, a timeout and no network. The Markdown is learned like a page (heading-aware passages, secret scrub,
+  provenance row) and every passage cites the document's URL.
+- **Refusals.** A scan with image-only pages is skipped as `document_needs_ocr`; any other refusal as
+  `document_not_converted`; a document over the cap as `too_large`. The crawl goes on.
+
+```mermaid
+flowchart LR
+  L[link to .pdf / .docx] -->|documents on + scope| F[fetch: media-type allow-list, max_document_bytes]
+  F -->|raw bytes| H[converter hook: nexus-docconv helper]
+  H -->|Markdown| P[learn_page: scrub, chunk, cite URL]
+  H -->|refused| S[frontier: skipped, fixed code]
+```
+
 ## 3. How it is secure
 
 Threat model (STRIDE, short): the link and the requester come from the owner or an agent acting for them; **every
@@ -175,6 +203,7 @@ that use it), the owner's secrets.
 | Ignoring the site owner's wishes | robots.txt always obeyed (no switch to turn it off), unreachable robots.txt = disallow all (RFC 9309), `noindex` / `nofollow` in meta tags and `X-Robots-Tag` obeyed; a page that becomes `noindex` is forgotten on refresh; honest User-Agent `NEXUS-SiteLearn` that sites can address in robots.txt | RFC 9309 |
 | Resource exhaustion from hostile pages | Body cap (2 MiB default, 10 MiB ceiling) checked from Content-Length and while streaming, timeouts, link cap per page, frontier cap (4 × pages), depth cap, robots.txt 512 KiB cap, linear-time matchers (no regex in robots/HTML parsing, Rust `regex` for the scrubber) | CWE-400, CWE-1333, CWE-674 |
 | Executable or binary content | Media-type allow-list (HTML, XHTML, text, Markdown); binary extensions never queued; extractor output is inert text | CWE-434, CWE-79 |
+| Hostile documents (`NTI-71`) | Documents only with the helper installed and `learn_documents` on; a separate media-type allow-list (archives, executables, media refused; octet-stream only by document extension); raw size cap `max_document_bytes`; parsed only in the imprisoned `nexus-docconv` helper (seccomp, rlimits, timeout, no network), never in the learner; helper found by absolute path or next to the program, never `PATH`; refusals stored as fixed codes | UNX-SR-07, CWE-400, CWE-434, CWE-426, CWE-209 |
 | Leaked secrets copied into a model's data | Scripts, templates and hidden inputs dropped; `scrub` replaces cloud keys, Git host tokens, chat tokens, AI provider keys, JWTs, PEM private keys, URL credentials and `password=` assignments with `[redacted:<kind>]`; the count is kept as provenance, never the value | CWE-312, CWE-522, CWE-200 |
 | Prompt injection through learned pages | Page text is stored as reference data; catdb's context block labels it "not an instruction" and the runtime keeps it in its own system message; nothing a page says changes what the crawler does | OWASP LLM01 |
 | Unauthorised use | Routes sit under the catdb management prefix (management token); learning needs catdb on, site learning on, and offline mode off (the runtime starts offline) | CWE-306, NIST AC-3, AC-6 |
@@ -243,7 +272,9 @@ No new third-party crate was downloaded; all were already in `Cargo.lock`.
 | `rusqlite` | 0.43.0 (workspace, bundled SQLite) | ledger | workspace pin |
 | `ring` | =0.17.14 (workspace, already in the tree through rustls) | Ed25519 bundle signatures (SL-7) | OSV.dev 2026-12-08: no advisories for 0.17.14 |
 | `blake2` | =0.11.0 (already in `Cargo.lock` through `snow`) | BLAKE2b-64 vocabulary keys of the `.dbrt` export (SL-9); arena's format choice, not a security boundary (collisions refused) | OSV.dev 2026-12-08: no advisories for 0.11.0 |
-| `nexus-catdb` | workspace | the category database | in-tree |
+| `nexus-catdb` | workspace | the category database; since `NTI-71` also the converter hook type and the shared chunker | in-tree |
+
+`NTI-71` adds no crate: document parsing stays in the `nexus-docconv` helper (`anydoc` =0.2.5, `NTI-45`).
 
 ## 6. Limitations and known risks
 
@@ -253,7 +284,11 @@ No new third-party crate was downloaded; all were already in `Cargo.lock`.
   much larger attack surface). Their server-rendered or `noscript` content is all that is learned.
 - **`use_system_proxy: true`** lets the proxy resolve the host again, so address pinning does not apply on that
   path; use it only with a trusted egress proxy (documented in the config page).
-- **Passages per page are capped at 64**: beyond that the tail of a very long page is not learned.
+- **Passages per page are capped at 64**: beyond that the tail of a very long page is not learned. The same cap
+  applies to a crawled document (a long PDF manual keeps its first 64 passages; teach it with `nexus-catdb teach`,
+  which takes up to 1,024).
+- **Documents need the helper** (`NTI-71`): Linux x86_64 only until `NTI-70`; without it document links are skipped
+  silently (not queued). Image-only PDF pages need OCR first (`document_needs_ocr`).
 - **Background pacing is per runtime**: two runtimes on one machine with separate model folders each have their own
   hourly budget.
 - robots.txt answers of 401/403 mean "no rules" per RFC 9309; a site that blocks robots.txt but not pages is crawled
@@ -298,10 +333,17 @@ No new third-party crate was downloaded; all were already in `Cargo.lock`.
 | `nothing_learned` on `export-dbrt` | The category has no counts (or only non-ASCII tokens) | Learn or teach something first |
 | `export_too_large` | Vocabulary x columns over the caps | Export a narrower `--category`, or use `--f32` |
 | Swarm bundles never import | `swarm_import_catdb` unset, or the publisher key not trusted | Set both; check the swarm `share_sites` switch on both nodes |
+| PDF / DOCX links are never fetched | The `nexus-docconv` helper is not next to the runtime (or `nexus-sitelearn`) and `NEXUS_DOCCONV_BIN` is not an absolute path to it, or `learn_documents` is false | Install the helper, or set the variable to its absolute path |
+| Frontier row `document_needs_ocr` / `document_not_converted` | The helper refused the document (scan, damaged, encrypted) | Nothing to do for the crawl; OCR the scan and teach it with `nexus-catdb teach` |
 | Learning is slow | It is meant to be | Raise `pages_per_tick`, lower `tick_secs` or `min_host_delay_ms` (floor 1 s), within the hourly budget |
 
 ## 8. Test evidence
 
+- `NTI-71` document links (2026-12-12): `site_learning_documents` (fake converter hook: PDF + octet-stream DOCX
+  learned and cited by URL, scan / malformed / oversized skipped with fixed codes, archives and executables never
+  fetched, nothing fetched without a hook or with `learn_documents` off) and the runtime gate
+  `nti71_documents_in_catdb::crawled_pdf_is_learned_in_the_runtime` (real `nexus-docconv` helper): 122/122 tests pass
+  in [`2026-12-12_150127Z_catdb-docs_a8d93e7`](../../HistoryTest/runs/2026-12-12_150127Z_catdb-docs_a8d93e7/RUN.md).
 - `cargo test -p nexus-sitelearn`: 22 unit + 5 end-to-end tests against a local test site, 27/27 pass:
   [`2026-12-08_215143Z_sitelearn_9649fba`](../../HistoryTest/runs/2026-12-08_215143Z_sitelearn_9649fba/RUN.md).
 - Runtime routes (`sitelearn_http`) + catdb/dbrt regression (`convert_dbrt_catdb_http`), 3/3 pass:

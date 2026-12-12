@@ -41,15 +41,23 @@ enum Cmd {
     Categories,
     /// Add a category path such as science/space (missing parents are created).
     AddCategory { path: String },
-    /// Teach a passage to a category (text from --file, `-` = stdin).
+    /// Teach a passage to a category (text from --file, `-` = stdin). Office files, PDFs and e-books
+    /// (by extension, or --format) are converted to Markdown first by the isolated `nexus-docconv`
+    /// helper and taught as one passage per section, each citing the file (NTI-71).
     Teach {
         #[arg(long)]
         category: String,
         #[arg(long)]
         file: String,
-        /// Where the text came from (a link, a file name).
+        /// Where the text came from (a link, a file name). Documents default to the file name.
         #[arg(long, default_value = "cli")]
         source: String,
+        /// Document format when the extension does not say it (or for stdin): pdf, docx, xlsx, epub, ...
+        #[arg(long)]
+        format: Option<String>,
+        /// Passage size for documents, in characters (500..=64000).
+        #[arg(long, default_value_t = nexus_catdb::docs::DEFAULT_CHUNK_CHARS)]
+        chunk_chars: usize,
     },
     /// Forget one passage exactly (its counts and text leave the database).
     Forget { id: i64 },
@@ -317,6 +325,33 @@ fn serve_mcp(db: &mut CatDb, o: &nexus_catdb::mcp::McpOptions) -> Result<(), Cat
 }
 
 /// Reads text from a file or stdin with a size cap (CWE-400).
+/// Reads at most `cap` bytes of a document (`-` = stdin); refuses a larger one (CWE-400).
+fn read_bytes(file: &str, cap: usize) -> Result<Vec<u8>, CatDbError> {
+    let mut buf = Vec::new();
+    let lim = cap as u64 + 1;
+    if file == "-" {
+        std::io::stdin()
+            .take(lim)
+            .read_to_end(&mut buf)
+            .map_err(|_| CatDbError("io"))?;
+    } else {
+        // SECURITY: only a regular file (no device or FIFO that never ends).
+        match std::fs::metadata(file) {
+            Ok(m) if m.is_file() => {}
+            _ => return Err(CatDbError("io")),
+        }
+        std::fs::File::open(file)
+            .map_err(|_| CatDbError("io"))?
+            .take(lim)
+            .read_to_end(&mut buf)
+            .map_err(|_| CatDbError("io"))?;
+    }
+    if buf.len() > cap {
+        return Err(CatDbError("too_large"));
+    }
+    Ok(buf)
+}
+
 fn read_text(file: &str) -> Result<String, CatDbError> {
     let mut buf = Vec::new();
     let cap = (MAX_TEXT_BYTES + 1) as u64;
@@ -375,9 +410,46 @@ fn run(cli: Cli) -> Result<serde_json::Value, CatDbError> {
             category,
             file,
             source,
+            format,
+            chunk_chars,
         } => {
-            let text = read_text(&file)?;
-            enc(serde_json::to_value(db.teach(&category, &text, &source)?))
+            use nexus_catdb::docs;
+            // NTI-71: a document format (explicit --format, or a non-text extension) goes through the converter.
+            let label = match format.as_deref() {
+                Some(f) => Some(docs::canonical_label(f).ok_or(CatDbError("unsupported_format"))?),
+                None if file != "-" => docs::label_for_name(&file).filter(|l| *l != "csv"),
+                None => None,
+            };
+            let Some(label) = label else {
+                let text = read_text(&file)?;
+                return enc(serde_json::to_value(db.teach(&category, &text, &source)?));
+            };
+            let bytes = read_bytes(&file, docs::MAX_DOC_INPUT_BYTES)?;
+            // SECURITY: the parser never runs in this process; nexus-docconv runs it in its isolated helper
+            // (seccomp CPU-parser profile, rlimits, no network). Found only next to this program or at the
+            // absolute NEXUS_DOCCONV_BIN path, never on PATH (CWE-426).
+            let Some(conv) = docs::ExternalConverter::from_env() else {
+                eprintln!("nexus-catdb: nexus-docconv was not found next to nexus-catdb; set NEXUS_DOCCONV_BIN to its absolute path");
+                return Err(CatDbError("converter_not_found"));
+            };
+            let markdown = conv.convert(&bytes, label).map_err(|code| {
+                // The code is sanitised by docs::safe_code ([a-z0-9:=,>_-] only; CWE-117), never document text.
+                eprintln!("nexus-catdb: the document was not converted: {code}");
+                CatDbError("document_not_converted")
+            })?;
+            let name = if source == "cli" {
+                std::path::Path::new(&file)
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_else(|| format!("document.{label}"))
+            } else {
+                source
+            };
+            let taught = docs::teach_markdown(&mut db, &category, &name, &markdown, chunk_chars)?;
+            let mut v = serde_json::to_value(&taught).map_err(|_| CatDbError("encode"))?;
+            v["format"] = serde_json::json!(label);
+            v["markdown_bytes"] = serde_json::json!(markdown.len());
+            Ok(v)
         }
         Cmd::Forget { id } => Ok(serde_json::json!({"forgotten": id, "category": db.forget(id)?})),
         Cmd::Passages { category, limit } => enc(serde_json::to_value(db.passages(

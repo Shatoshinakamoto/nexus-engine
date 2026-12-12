@@ -45,6 +45,32 @@
   `secret_key` field is dropped in the test).
 - **Verification:** `cargo test -p nexus-runtime --test p2p_split_routes` ok; `cd claude-ui && npm test`.
 
+## 2026-12-12 — Bounded store-and-forward for SSE answers; DRAM pinning and attention linearisation routes
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-400, CWE-22, CWE-59, CWE-73, CWE-129, CWE-306 addressed by design)
+- **Severity:** n/a (new opt-in behaviour, no vulnerability fixed)
+- **Affected:** `crates/nexus-runtime/src/xiv_layer.rs` (also compiled into nexus-proxy), `xiv_pin.rs`, `xiv_linearize.rs`, `server.rs`
+- **What changed:** SSE answers are buffered only when a quality needs the whole answer, with a 16 MiB and a time limit (504, nothing cached
+  on timeout). Before this, those qualities were skipped for streams, and scrub refused them with 502. `slices/pin` locks read-only maps
+  within a byte cap and keeps nothing when the OS refuses the lock. VRAM is refused under the GPU safety rule. `linearize-ssm` bounds model
+  shape, layers and calibration size, runs one job at a time, and never overwrites an existing file.
+- **Why it is secure now:** every new buffer, lock and computation has a hard bound (NIST SC-5). Paths are canonicalised inside the models
+  folder (OWASP ASVS V12.3). Both routes are management routes behind the bearer token (NIST AC-3).
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_xiv_layer` (28/28) and the evidence run `HistoryTest/runs/2026-12-12_150743Z_fourth-mode-caps_ea6744a`.
+
+## 2026-12-12 — Domain XIV savepoints on nexus-proxy (SQLite-NX + store images)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-312 (images kept in memory only), CWE-400 (256 MiB cap per image, fail closed), CWE-362 (connection lock held
+  for the whole copy), CWE-306 (journal route behind the management token)
+- **Severity:** n/a (new opt-in feature; only with `x-nexus-savepoint: 1`)
+- **Affected:** crates/nexus-proxy/src/xiv_proxy_host.rs, server.rs (db_service, layer routes), crates/nexus-store/src/sqlite_nx/xiv_savepoint.rs
+- **What changed:** a proxy call with `x-nexus-savepoint: 1` captures the SQLite-NX database and the proxy store before the handler and restores
+  both when the call fails (handler error or operator-enabled fault injection); the layer checks the restored digest equals the pre-image.
+- **Why it is secure now:** writes are all-or-nothing per call (NIST SI-7, SC-24); the journal is an audit record (AU-2) readable only with the token (AC-3).
+- **Verification:** `cargo test -p nexus-proxy --test fourth_mode_xiv_proxy_engine` 5/5, router_builds 1/1 (now also checks the journal route refuses
+  callers without the token), proxy layer 22/22, runtime engine 6/6 + layer 25/25; run `HistoryTest/runs/2026-12-12_144122Z_fourth-mode-caps_41fe451` (pass).
+
+
 ## 2026-12-12 - P2P-AI Network workspace: allow-listed ids and bounded rows
 
 - **Type:** hardening
@@ -84,6 +110,28 @@
   run `HistoryTest/runs/2026-12-12_135018Z_fourth-mode-caps_c0ca68d` (pass, 44/44).
 
 
+## 2026-12-12 — Documents reach catdb and site learning only through the isolated converter (NTI-71)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-426, CWE-427, CWE-434, CWE-209, CWE-117, CWE-532, CWE-611 addressed
+- **Severity:** n/a (new input path; no known vulnerability fixed)
+- **Affected:** `crates/nexus-catdb/src/{docs.rs,chunk.rs,bin/nexus_catdb.rs}`, `crates/nexus-sitelearn/src/{fetch.rs,learner.rs,scope.rs,config.rs,bundle.rs,bin/nexus_sitelearn.rs}`,
+  `crates/nexus-runtime/src/{catdb_routes.rs,sitelearn_routes.rs,doc_convert.rs}`
+- **What changed:** office/PDF/e-book bytes are parsed only inside the imprisoned `nexus-docconv` helper (seccomp
+  CPU-parser profile, rlimits, timeout, no network, empty environment); catdb, site learning and the runtime never
+  parse them. The helper is found only at an absolute `NEXUS_DOCCONV_BIN` or next to the program (a relative value is
+  ignored, `PATH` never searched). The runtime refuses a document teach before any conversion unless catdb is on and
+  the named database exists, converts outside the catdb lock, and decodes base64 with a 32 MiB cap. Site learning
+  queues document links only with a converter hook and `learn_documents` on, accepts documents only for an allow-list
+  of media types (octet-stream only by document extension; archives, executables and media still refused) and caps
+  the raw download at `max_document_bytes` (≤ 32 MiB). Helper output is capped (16 MiB Markdown, 4 KiB stderr);
+  refusals are fixed codes sanitised to `[a-z0-9:=,>_-]` and never carry document text.
+- **Why it is secure now:** least privilege and isolation of the risky parser (UNX-SR-07, NIST SC-39, AC-6),
+  untrusted search path closed (CWE-426), allow-listed input types and size limits (CWE-434, CWE-400, NIST SI-10),
+  fixed error codes and no content in logs (CWE-209, CWE-532, NIST AU-9). No dependency added (`Cargo.lock`
+  unchanged); the parser crate is NTI-45's `anydoc` =0.2.5 (OSV check in its 2026-12-12 entry).
+- **Verification:** `cargo test -p nexus-catdb -p nexus-sitelearn` and the runtime route tests with feature `docconv`
+  (incl. the NTI-71 gate with the real helper): 122/122 pass, `HistoryTest/runs/2026-12-12_150127Z_catdb-docs_a8d93e7`; CLI smoke with the real
+  helper 6/6, `HistoryTest/runs/2026-12-12_150527Z_catdb-docs-cli_a8d93e7`; gitleaks on both runs and the new test files: no leaks.
 ## 2026-12-12 — Decision primitives treat question and option text as untrusted (NXDB-27)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-117, CWE-150, CWE-400, CWE-532, CWE-682
@@ -109,6 +157,21 @@
   form only when no Authorization header is present, then removed.
 - **Why it is secure now:** allow-list validation (ASVS V5.1, NIST SI-10); resource limits (SC-5); unchanged access decisions (AC-3).
 - **Verification:** run `HistoryTest/runs/2026-12-12_140615Z_fourth-mode-caps_4930d06` (runtime 24/24, proxy 21/21, router_builds 1/1).
+## 2026-12-12 — PRC-13 / PRC-18: bounded pan-and-scan crops and a checked Qwen2.5-VL layout
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-20, CWE-125, CWE-190, CWE-400, CWE-754 controls)
+- **Severity:** n/a (new opt-in input paths)
+- **Affected:** `crates/nexus-runtime/src/vision_pan_scan.rs`, `engine.rs`, `tokenizer.rs`, `vision_qwen2vl.rs`; `crates/nexus-ollama/src/{arch,compiler}.rs`
+- **What changed:** pan-and-scan adds at most 4 crops per picture (so at most 5 x the 8-picture cap), checks the pixel
+  buffer size before any index and every crop box against the picture, with overflow-free arithmetic; it is off unless
+  `NEXUS_GEMMA3_PAN_AND_SCAN=1`. Picture markers stay control ids written by the renderer, never parsed from client
+  text. Qwen2.5-VL: the projector name is on the allow-list, every mmproj tensor must belong to the declared layout,
+  `window_pattern` is accepted only for that projector and within `1..=layers` (no division by zero).
+- **Why it is secure now:** client pictures cannot raise the work beyond fixed caps (NIST SP 800-53 SC-5) and a
+  crafted projector file fails closed (SI-10).
+- **Verification:** crop and layout unit tests, real runs `2026-12-12_153506Z_runtime-vision_a29bc40` (and `-2`),
+  regressions `2026-12-12_153511Z_runtime-vision_a29bc40`.
+
 ## 2026-12-12 — SLA header contract in the dev API layer (rows CAP-1810/1812/1815)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-400, CWE-20, CWE-532 addressed)
