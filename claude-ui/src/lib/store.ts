@@ -12,6 +12,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { AuditEntry, Bridge, ChatMessage, DesktopConfig, LogEntry, PendingApproval, PullProgress, ServiceStatus } from "../bridge/types";
 import type { Receipt } from "../shared/stream";
+import { isP2pPage, readRole, resolveP2pPage, type P2pPageId, type P2pRole } from "../p2p/model";
 
 export type ViewId =
   | "home"
@@ -76,6 +77,12 @@ export interface LedgerDay {
 
 export interface AppState {
   view: ViewId;
+  /** X5 option A: which menu the window shows. "p2p" swaps the sidebar for the P2P-AI Network menu. */
+  workspace: "nexus" | "p2p";
+  /** The P2P-AI Network page shown while `workspace` is "p2p". */
+  p2pPage: P2pPageId;
+  /** What this computer does in the P2P-AI network (node first). */
+  p2pRole: P2pRole;
   services: ServiceStatus[];
   config: DesktopConfig | null;
   toasts: Toast[];
@@ -110,6 +117,9 @@ function readCollapsed(): boolean {
 
 let state: AppState = {
   view: "home",
+  workspace: "nexus",
+  p2pPage: "setup",
+  p2pRole: "node",
   services: [],
   config: null,
   toasts: [],
@@ -197,7 +207,31 @@ export function dismissToast(id: number): void {
 }
 
 export function navigate(view: ViewId): void {
-  setState({ view, paletteOpen: false });
+  // Going to a NEXUS view always returns to the NEXUS workspace (X5), so a palette entry or shell link never lands
+  // on a hidden menu.
+  setState({ view, workspace: "nexus", paletteOpen: false });
+}
+
+/** Opens a P2P-AI Network page (X5). SECURITY: the id is allow-listed and must exist for the current role (CWE-20). */
+export function openP2pPage(page: unknown): void {
+  setState((s) => ({
+    workspace: "p2p",
+    p2pPage: isP2pPage(page) ? resolveP2pPage(s.p2pRole, page) : "setup",
+    paletteOpen: false,
+  }));
+}
+
+/** Switches between the NEXUS and P2P-AI Network menus. */
+export function setWorkspace(workspace: "nexus" | "p2p"): void {
+  setState({ workspace: workspace === "p2p" ? "p2p" : "nexus", paletteOpen: false });
+}
+
+/** Changes the P2P-AI role; the page stays when the new role still has it, otherwise Setup. */
+export function setP2pRole(role: unknown): void {
+  setState((s) => {
+    const p2pRole = readRole(role);
+    return { p2pRole, p2pPage: resolveP2pPage(p2pRole, s.p2pPage) };
+  });
 }
 
 /** Shows the first-run wizard again (it saves nothing until its last step). */

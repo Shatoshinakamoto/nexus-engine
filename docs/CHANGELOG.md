@@ -1,3 +1,17 @@
+## 2026-12-12 - NEXUS Desktop "P2P-AI Network" workspace (P2P-AI roadmap E6 and E7)
+
+- **Added** the P2P-AI Network workspace (`claude-ui/src/p2p/`): a NEXUS / P2P-AI Network switch above the sidebar
+  (choice X5 option A), the role switch Node / Both / Gateway (node first), 15 pages of which 12 are real pages over the
+  existing `/v1/nexus/p2p/control/*` routes (Setup, Models, Nodes, Keys, Gateway, Network, Connectivity, Containers,
+  Activity, Insight, Security, Other) and 3 say what they wait for (Split, Files, Account); palette entries and a
+  status-bar pill (role, node running). Choices X3 (share code, Go sidecars) and X5 decided 2026-12-12 under the
+  owner's auto-decide rule; see [features/p2p-ai-network-workspace.md](./features/p2p-ai-network-workspace.md).
+- **Changed** `store.ts` (`workspace`, `p2pPage`, `p2pRole`, `openP2pPage`, `setWorkspace`, `setP2pRole`; `navigate`
+  returns to the NEXUS workspace), `Shell.tsx`, `App.tsx`, `CommandPalette.tsx`.
+- **Tests:** `claude-ui/tests/p2p-workspace.test.ts` (10 tests); full `claude-ui` suite 467 pass, 0 fail, 3 skipped (before
+  the HistoryTest record: see the feature page); `tsc --noEmit` and `vite build` clean; `check:i18n` OK.
+- **Sidecars in installers:** already packaged by `package.mjs --p2p` (2026-12-07); documented as E7's packaging config.
+
 ## 2026-12-11 - MDC-9 execution scaffolding (parity-gated, advisory-only; no device creation)
 
 - **MDC-9 multi-device executor scaffolding (planning-only, deny-by-default).** Added

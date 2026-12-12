@@ -16,6 +16,7 @@ import { CommandPalette } from "./layout/CommandPalette";
 import { NAV } from "./layout/nav";
 import { Shell } from "./layout/Shell";
 import { HomeView } from "./views/Home";
+import { P2pWorkspace } from "./p2p/P2pWorkspace";
 import { HubStrip } from "./layout/HubStrip";
 import { Skeleton } from "./components/ui";
 import { ErrorBoundary } from "./components/ErrorBoundary";
@@ -93,6 +94,7 @@ function useTheme() {
 export function App() {
   const bridge = useBridge();
   const view = useApp((s) => s.view);
+  const workspace = useApp((s) => s.workspace);
   const setupDone = useApp((s) => s.config?.setupDone);
   const setupOpen = useApp((s) => s.setupOpen);
   useTheme();
@@ -184,12 +186,19 @@ export function App() {
     <>
       <Shell onNewChat={onNewChat}>
         {/* SECURITY: a crashing view shows a short message instead of a blank window (CWE-209, availability). */}
-        <ErrorBoundary key={view}>
-          {/* App-wide hubs (plan QAH-8): related views show one strip of sub-panel tabs. */}
-          <HubStrip view={view} />
-          <Suspense fallback={<Skeleton lines={6} />}>
-            <View />
-          </Suspense>
+        <ErrorBoundary key={workspace === "p2p" ? "p2p" : view}>
+          {workspace === "p2p" ? (
+            // X5 option A: the P2P-AI Network workspace (its own menu, 15 pages) replaces the NEXUS view.
+            <P2pWorkspace />
+          ) : (
+            <>
+              {/* App-wide hubs (plan QAH-8): related views show one strip of sub-panel tabs. */}
+              <HubStrip view={view} />
+              <Suspense fallback={<Skeleton lines={6} />}>
+                <View />
+              </Suspense>
+            </>
+          )}
         </ErrorBoundary>
       </Shell>
       <CommandPalette onNewChat={onNewChat} onTheme={onTheme} />
