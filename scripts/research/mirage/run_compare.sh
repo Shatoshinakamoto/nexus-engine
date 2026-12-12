@@ -6,7 +6,7 @@ set -uo pipefail
 BIN=target/release/nexus-mirage; M="${MIRAGE_DIR:?set MIRAGE_DIR}"; E="${MIRAGE_EVIDENCE:?set MIRAGE_EVIDENCE (folder with synth1.png, gray.png, official/*.json)}"; mkdir -p "$E/native"; rc=0
 for x in "synth1.png $E/synth1.png" "gray.png $E/gray.png" "coco_231049.jpg ${COCO_JPG:?}"; do
   set -- $x
-  "$BIN" describe --model "$M" --image "$2" > "$E/native/$1.json" || rc=1
+  "$BIN" describe --model "$M" --image "$2" --masks polygons > "$E/native/$1.json" || rc=1
   python3 -I scripts/research/mirage/compare_native.py "$E/native/$1.json" "$E/official/$1.json" "$1" > "$E/compare_$1.json"; r=$?
   echo "$1: compare exit $r"; python3 -c "import json;d=json.load(open('$E/compare_$1.json'));[print(' ',r['kind'],r.get('official_string') or '',r['official_score'],'->',r['native_score'],'iou',r['iou'],'OK' if r['match'] else 'DIFF') for r in d['rows']];print('  native extra boxes:',d['native_extra_boxes'])"
   [ $r -ne 0 ] && rc=1

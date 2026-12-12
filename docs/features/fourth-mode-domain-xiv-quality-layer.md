@@ -175,3 +175,19 @@ Limits: in memory only (restart forgets history); only recorded requests can be 
 installs its telemetry bus (served at `/v1/nexus/telemetry/stream` and `/recent`, read by the desktop Live panel and `telemetry tail`); nexus-proxy
 installs the nexus-store bus (`/v1/nexus/db/telemetry/stream` and `/recent`). No bus installed: 501 `telemetry_not_configured`. Rows CAP-1825..1832.
 Evidence: HistoryTest/runs/2026-12-12_130410Z_fourth-mode-caps_6c3edaf.
+
+## Quality 25: instant cancellation and preemptive QoS yield (2026-12-12)
+- `x-nexus-priority: background` (optional `x-nexus-request-id: <id>`) registers the call as cancellable background work (at most 256 in flight;
+  more get `429 background_full`). The layer + handler future runs under a cancellation signal.
+- `x-nexus-priority: interactive`: every background call of the same tenant namespace is signalled, the interactive call yields once so the
+  preempted calls answer first, then runs normally; its answer carries `x-nexus-preempted: <n>`.
+- `POST /v1/nexus/layer/cancel {"request_id": "<id>"}` (management token) cancels background calls with that id in the caller's namespace.
+- A preempted call answers `503 preempted` with `retry-after: 1`; a cancelled one `409 cancelled`; both carry `x-nexus-cancel-latency-us`
+  (signal to answer). Measured on the grid endpoints: median 61 us, max 128 us (runtime), median 61-63 us (proxy), debug build.
+- Any other priority value: `400`.
+
+Security: preemption is scoped to the caller's tenant namespace, so one tenant cannot stall another's work (NIST AC-4, SC-6); the cancel route
+needs the management token (CWE-306); the in-flight table is bounded and entries are removed however the call ends (client disconnect
+included, CWE-400/CWE-401).
+Limits: cancellation drops the async future, so work stops at its next await point; CPU-bound work already handed to a blocking thread
+(`spawn_blocking`) finishes in the background and its result is discarded.
