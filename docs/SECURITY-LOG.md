@@ -6,7 +6,7 @@
 - **What changed:** opt-in or operator-always answer scrubbing; reports counts only; refuses non-text, residue and streamed answers when
   requested; idempotency cache keys include the flag so an unscrubbed cached answer is never replayed to a scrubbing caller.
 - **Why it is secure now:** information flow enforcement at egress (NIST AC-4, SC-7(10)); fail closed.
-- **Verification:** runtime `fourth_mode_xiv_layer` 13/13, proxy `fourth_mode_xiv_proxy_layer` 12/12; HistoryTest run in the changelog.
+- **Verification:** runtime `fourth_mode_xiv_layer` 13/13, proxy `fourth_mode_xiv_proxy_layer` 12/12; HistoryTest run `2026-12-12_124318Z_fourth-mode-caps_e5daa7c`.
 
 ## 2026-12-12 — XIV quality 22 policy hooks run with zero capabilities
 - **Type:** hardening

@@ -44829,7 +44829,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14869. [x] **`CAP-14869` — `POST /v1/nexus/slices/configure` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for dynamic M x #B active slice size and quorum topology configuration with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/slices/configure` for dynamic M x #B active slice size and quorum topology configuration and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-14870. [ ] **`CAP-14870` — `POST /v1/nexus/slices/configure` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+14870. [x] **`CAP-14870` — `POST /v1/nexus/slices/configure` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for dynamic M x #B active slice size and quorum topology configuration with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/slices/configure` for dynamic M x #B active slice size and quorum topology configuration and redacts credentials and high-entropy secrets from all API payloads and logs.
 14871. [x] **`CAP-14871` — `POST /v1/nexus/slices/configure` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -44904,7 +44904,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14894. [x] **`CAP-14894` — `GET /v1/nexus/slices/telemetry` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for live per-slice RAM, VRAM, NVMe page-fault, and token velocity metrics with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/slices/telemetry` for live per-slice RAM, VRAM, NVMe page-fault, and token velocity metrics and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-14895. [ ] **`CAP-14895` — `GET /v1/nexus/slices/telemetry` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+14895. [x] **`CAP-14895` — `GET /v1/nexus/slices/telemetry` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for live per-slice RAM, VRAM, NVMe page-fault, and token velocity metrics with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/slices/telemetry` for live per-slice RAM, VRAM, NVMe page-fault, and token velocity metrics and redacts credentials and high-entropy secrets from all API payloads and logs.
 14896. [x] **`CAP-14896` — `GET /v1/nexus/slices/telemetry` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -44979,7 +44979,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14919. [x] **`CAP-14919` — `POST /v1/nexus/slices/resize-inflight` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for mid-generation token-boundary #B slice upscaling and downscaling with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/slices/resize-inflight` for mid-generation token-boundary #B slice upscaling and downscaling and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-14920. [ ] **`CAP-14920` — `POST /v1/nexus/slices/resize-inflight` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+14920. [x] **`CAP-14920` — `POST /v1/nexus/slices/resize-inflight` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for mid-generation token-boundary #B slice upscaling and downscaling with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/slices/resize-inflight` for mid-generation token-boundary #B slice upscaling and downscaling and redacts credentials and high-entropy secrets from all API payloads and logs.
 14921. [x] **`CAP-14921` — `POST /v1/nexus/slices/resize-inflight` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -45129,7 +45129,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14969. [x] **`CAP-14969` — `POST /v1/nexus/models/carve` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for standalone bootable #B miniature `.safetensors-nx` sub-model extraction with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/models/carve` for standalone bootable #B miniature `.safetensors-nx` sub-model extraction and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-14970. [ ] **`CAP-14970` — `POST /v1/nexus/models/carve` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+14970. [x] **`CAP-14970` — `POST /v1/nexus/models/carve` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for standalone bootable #B miniature `.safetensors-nx` sub-model extraction with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/models/carve` for standalone bootable #B miniature `.safetensors-nx` sub-model extraction and redacts credentials and high-entropy secrets from all API payloads and logs.
 14971. [x] **`CAP-14971` — `POST /v1/nexus/models/carve` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -45204,7 +45204,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14994. [x] **`CAP-14994` — `POST /v1/nexus/models/merge-delta` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for re-integration of carved edge-model `.nxdelta` cells into the 600B parent with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/models/merge-delta` for re-integration of carved edge-model `.nxdelta` cells into the 600B parent and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-14995. [ ] **`CAP-14995` — `POST /v1/nexus/models/merge-delta` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+14995. [x] **`CAP-14995` — `POST /v1/nexus/models/merge-delta` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for re-integration of carved edge-model `.nxdelta` cells into the 600B parent with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/models/merge-delta` for re-integration of carved edge-model `.nxdelta` cells into the 600B parent and redacts credentials and high-entropy secrets from all API payloads and logs.
 14996. [x] **`CAP-14996` — `POST /v1/nexus/models/merge-delta` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -45279,7 +45279,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15019. [x] **`CAP-15019` — `GET /v1/nexus/models/manifest` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for cryptographic SEG 0 capability manifest and Merkle root inspection with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/models/manifest` for cryptographic SEG 0 capability manifest and Merkle root inspection and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-15020. [ ] **`CAP-15020` — `GET /v1/nexus/models/manifest` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+15020. [x] **`CAP-15020` — `GET /v1/nexus/models/manifest` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for cryptographic SEG 0 capability manifest and Merkle root inspection with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/models/manifest` for cryptographic SEG 0 capability manifest and Merkle root inspection and redacts credentials and high-entropy secrets from all API payloads and logs.
 15021. [x] **`CAP-15021` — `GET /v1/nexus/models/manifest` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -45354,7 +45354,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15044. [x] **`CAP-15044` — `POST /v1/nexus/models/verify-merkle` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for on-demand 4KB Micro-Cell page integrity verification against SEG 7 with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/models/verify-merkle` for on-demand 4KB Micro-Cell page integrity verification against SEG 7 and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-15045. [ ] **`CAP-15045` — `POST /v1/nexus/models/verify-merkle` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+15045. [x] **`CAP-15045` — `POST /v1/nexus/models/verify-merkle` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for on-demand 4KB Micro-Cell page integrity verification against SEG 7 with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/models/verify-merkle` for on-demand 4KB Micro-Cell page integrity verification against SEG 7 and redacts credentials and high-entropy secrets from all API payloads and logs.
 15046. [x] **`CAP-15046` — `POST /v1/nexus/models/verify-merkle` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -45429,7 +45429,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15069. [x] **`CAP-15069` — `POST /v1/nexus/sweeps/start` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for launching incremental_turns or exhaustive_sweep 600B progressive cycling with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/sweeps/start` for launching incremental_turns or exhaustive_sweep 600B progressive cycling and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-15070. [ ] **`CAP-15070` — `POST /v1/nexus/sweeps/start` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+15070. [x] **`CAP-15070` — `POST /v1/nexus/sweeps/start` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for launching incremental_turns or exhaustive_sweep 600B progressive cycling with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/sweeps/start` for launching incremental_turns or exhaustive_sweep 600B progressive cycling and redacts credentials and high-entropy secrets from all API payloads and logs.
 15071. [x] **`CAP-15071` — `POST /v1/nexus/sweeps/start` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -45504,7 +45504,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15094. [x] **`CAP-15094` — `POST /v1/nexus/sweeps/{id}/pause` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for atomic sub-slice boundary suspension of an active 600B sweep with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/sweeps/{id}/pause` for atomic sub-slice boundary suspension of an active 600B sweep and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-15095. [ ] **`CAP-15095` — `POST /v1/nexus/sweeps/{id}/pause` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+15095. [x] **`CAP-15095` — `POST /v1/nexus/sweeps/{id}/pause` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for atomic sub-slice boundary suspension of an active 600B sweep with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/sweeps/{id}/pause` for atomic sub-slice boundary suspension of an active 600B sweep and redacts credentials and high-entropy secrets from all API payloads and logs.
 15096. [x] **`CAP-15096` — `POST /v1/nexus/sweeps/{id}/pause` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -45579,7 +45579,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15119. [x] **`CAP-15119` — `POST /v1/nexus/sweeps/{id}/resume` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for lossless continuation of a paused or rebooted 600-slice audit with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/sweeps/{id}/resume` for lossless continuation of a paused or rebooted 600-slice audit and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-15120. [ ] **`CAP-15120` — `POST /v1/nexus/sweeps/{id}/resume` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+15120. [x] **`CAP-15120` — `POST /v1/nexus/sweeps/{id}/resume` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for lossless continuation of a paused or rebooted 600-slice audit with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/sweeps/{id}/resume` for lossless continuation of a paused or rebooted 600-slice audit and redacts credentials and high-entropy secrets from all API payloads and logs.
 15121. [x] **`CAP-15121` — `POST /v1/nexus/sweeps/{id}/resume` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -45729,7 +45729,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15169. [x] **`CAP-15169` — `POST /v1/nexus/sweeps/{id}/export-checkpoint` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for exporting `<16MB` portable sweep state for cross-device migration with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/sweeps/{id}/export-checkpoint` for exporting `<16MB` portable sweep state for cross-device migration and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-15170. [ ] **`CAP-15170` — `POST /v1/nexus/sweeps/{id}/export-checkpoint` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+15170. [x] **`CAP-15170` — `POST /v1/nexus/sweeps/{id}/export-checkpoint` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for exporting `<16MB` portable sweep state for cross-device migration with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/sweeps/{id}/export-checkpoint` for exporting `<16MB` portable sweep state for cross-device migration and redacts credentials and high-entropy secrets from all API payloads and logs.
 15171. [x] **`CAP-15171` — `POST /v1/nexus/sweeps/{id}/export-checkpoint` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -45804,7 +45804,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15194. [x] **`CAP-15194` — `POST /v1/nexus/sweeps/{id}/import-checkpoint` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for importing and verifying a `<16MB` sweep checkpoint on a new node with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/sweeps/{id}/import-checkpoint` for importing and verifying a `<16MB` sweep checkpoint on a new node and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-15195. [ ] **`CAP-15195` — `POST /v1/nexus/sweeps/{id}/import-checkpoint` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+15195. [x] **`CAP-15195` — `POST /v1/nexus/sweeps/{id}/import-checkpoint` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for importing and verifying a `<16MB` sweep checkpoint on a new node with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/sweeps/{id}/import-checkpoint` for importing and verifying a `<16MB` sweep checkpoint on a new node and redacts credentials and high-entropy secrets from all API payloads and logs.
 15196. [x] **`CAP-15196` — `POST /v1/nexus/sweeps/{id}/import-checkpoint` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -45879,7 +45879,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15219. [x] **`CAP-15219` — `POST /v1/nexus/sweeps/{id}/steer` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for interactive mid-sweep priority re-ranking toward target AST/CWE modules with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/sweeps/{id}/steer` for interactive mid-sweep priority re-ranking toward target AST/CWE modules and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-15220. [ ] **`CAP-15220` — `POST /v1/nexus/sweeps/{id}/steer` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+15220. [x] **`CAP-15220` — `POST /v1/nexus/sweeps/{id}/steer` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for interactive mid-sweep priority re-ranking toward target AST/CWE modules with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/sweeps/{id}/steer` for interactive mid-sweep priority re-ranking toward target AST/CWE modules and redacts credentials and high-entropy secrets from all API payloads and logs.
 15221. [x] **`CAP-15221` — `POST /v1/nexus/sweeps/{id}/steer` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -45954,7 +45954,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15244. [x] **`CAP-15244` — `GET /v1/nexus/sweeps/{id}/certificate` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for cryptographic 600B Proof-of-Coverage attestation certificate download with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/sweeps/{id}/certificate` for cryptographic 600B Proof-of-Coverage attestation certificate download and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-15245. [ ] **`CAP-15245` — `GET /v1/nexus/sweeps/{id}/certificate` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+15245. [x] **`CAP-15245` — `GET /v1/nexus/sweeps/{id}/certificate` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for cryptographic 600B Proof-of-Coverage attestation certificate download with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/sweeps/{id}/certificate` for cryptographic 600B Proof-of-Coverage attestation certificate download and redacts credentials and high-entropy secrets from all API payloads and logs.
 15246. [x] **`CAP-15246` — `GET /v1/nexus/sweeps/{id}/certificate` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -46029,7 +46029,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15269. [x] **`CAP-15269` — `POST /v1/nexus/state/fork` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<1ms` Cognitive Git branching of O(1) SSM state and SQLite savepoints with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/fork` for `<1ms` Cognitive Git branching of O(1) SSM state and SQLite savepoints and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-15270. [ ] **`CAP-15270` — `POST /v1/nexus/state/fork` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+15270. [x] **`CAP-15270` — `POST /v1/nexus/state/fork` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<1ms` Cognitive Git branching of O(1) SSM state and SQLite savepoints with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/fork` for `<1ms` Cognitive Git branching of O(1) SSM state and SQLite savepoints and redacts credentials and high-entropy secrets from all API payloads and logs.
 15271. [x] **`CAP-15271` — `POST /v1/nexus/state/fork` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -46104,7 +46104,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15294. [x] **`CAP-15294` — `POST /v1/nexus/state/revert` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for zero-pollution rollback to a clean pre-hallucination neural checkpoint with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/revert` for zero-pollution rollback to a clean pre-hallucination neural checkpoint and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-15295. [ ] **`CAP-15295` — `POST /v1/nexus/state/revert` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+15295. [x] **`CAP-15295` — `POST /v1/nexus/state/revert` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for zero-pollution rollback to a clean pre-hallucination neural checkpoint with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/revert` for zero-pollution rollback to a clean pre-hallucination neural checkpoint and redacts credentials and high-entropy secrets from all API payloads and logs.
 15296. [x] **`CAP-15296` — `POST /v1/nexus/state/revert` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -46179,7 +46179,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15319. [x] **`CAP-15319` — `POST /v1/nexus/state/checkout` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for switching active inference context between named neural state branches with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/checkout` for switching active inference context between named neural state branches and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-15320. [ ] **`CAP-15320` — `POST /v1/nexus/state/checkout` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+15320. [x] **`CAP-15320` — `POST /v1/nexus/state/checkout` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for switching active inference context between named neural state branches with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/checkout` for switching active inference context between named neural state branches and redacts credentials and high-entropy secrets from all API payloads and logs.
 15321. [x] **`CAP-15321` — `POST /v1/nexus/state/checkout` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -46254,7 +46254,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15344. [x] **`CAP-15344` — `POST /v1/nexus/state/diff` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for structural diffing of entity bindings, task graphs, and epistemic scores with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/diff` for structural diffing of entity bindings, task graphs, and epistemic scores and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-15345. [ ] **`CAP-15345` — `POST /v1/nexus/state/diff` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+15345. [x] **`CAP-15345` — `POST /v1/nexus/state/diff` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for structural diffing of entity bindings, task graphs, and epistemic scores with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/diff` for structural diffing of entity bindings, task graphs, and epistemic scores and redacts credentials and high-entropy secrets from all API payloads and logs.
 15346. [x] **`CAP-15346` — `POST /v1/nexus/state/diff` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -46329,7 +46329,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15369. [x] **`CAP-15369` — `POST /v1/nexus/state/merge` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Fisher-weighted SSM state and Merkle-CRDT evidence ledger branch union with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/merge` for Fisher-weighted SSM state and Merkle-CRDT evidence ledger branch union and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-15370. [ ] **`CAP-15370` — `POST /v1/nexus/state/merge` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+15370. [x] **`CAP-15370` — `POST /v1/nexus/state/merge` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Fisher-weighted SSM state and Merkle-CRDT evidence ledger branch union with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/merge` for Fisher-weighted SSM state and Merkle-CRDT evidence ledger branch union and redacts credentials and high-entropy secrets from all API payloads and logs.
 15371. [x] **`CAP-15371` — `POST /v1/nexus/state/merge` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -46404,7 +46404,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15394. [x] **`CAP-15394` — `GET /v1/nexus/state/commits` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for bitemporal commit log of neural and database savepoint checkpoints with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/state/commits` for bitemporal commit log of neural and database savepoint checkpoints and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-15395. [ ] **`CAP-15395` — `GET /v1/nexus/state/commits` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+15395. [x] **`CAP-15395` — `GET /v1/nexus/state/commits` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for bitemporal commit log of neural and database savepoint checkpoints with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/state/commits` for bitemporal commit log of neural and database savepoint checkpoints and redacts credentials and high-entropy secrets from all API payloads and logs.
 15396. [x] **`CAP-15396` — `GET /v1/nexus/state/commits` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -46479,7 +46479,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15419. [x] **`CAP-15419` — `POST /v1/nexus/state/registers` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for direct read/write inspection of the 8 cross-turn 512-D latent scratchpad slots with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/registers` for direct read/write inspection of the 8 cross-turn 512-D latent scratchpad slots and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-15420. [ ] **`CAP-15420` — `POST /v1/nexus/state/registers` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+15420. [x] **`CAP-15420` — `POST /v1/nexus/state/registers` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for direct read/write inspection of the 8 cross-turn 512-D latent scratchpad slots with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/registers` for direct read/write inspection of the 8 cross-turn 512-D latent scratchpad slots and redacts credentials and high-entropy secrets from all API payloads and logs.
 15421. [x] **`CAP-15421` — `POST /v1/nexus/state/registers` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -46554,7 +46554,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15444. [x] **`CAP-15444` — `POST /v1/nexus/state/suspend-idle` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for forcing 0MB clean-mmap weight suspension while preserving <16MB state with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/suspend-idle` for forcing 0MB clean-mmap weight suspension while preserving <16MB state and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-15445. [ ] **`CAP-15445` — `POST /v1/nexus/state/suspend-idle` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+15445. [x] **`CAP-15445` — `POST /v1/nexus/state/suspend-idle` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for forcing 0MB clean-mmap weight suspension while preserving <16MB state with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/suspend-idle` for forcing 0MB clean-mmap weight suspension while preserving <16MB state and redacts credentials and high-entropy secrets from all API payloads and logs.
 15446. [x] **`CAP-15446` — `POST /v1/nexus/state/suspend-idle` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -46629,7 +46629,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15469. [x] **`CAP-15469` — `GET /v1/nexus/datasets/ledger` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for paginated query access to the content-addressed `.nxdataset` training ledger with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/datasets/ledger` for paginated query access to the content-addressed `.nxdataset` training ledger and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-15470. [ ] **`CAP-15470` — `GET /v1/nexus/datasets/ledger` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+15470. [x] **`CAP-15470` — `GET /v1/nexus/datasets/ledger` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for paginated query access to the content-addressed `.nxdataset` training ledger with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/datasets/ledger` for paginated query access to the content-addressed `.nxdataset` training ledger and redacts credentials and high-entropy secrets from all API payloads and logs.
 15471. [x] **`CAP-15471` — `GET /v1/nexus/datasets/ledger` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -46704,7 +46704,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15494. [x] **`CAP-15494` — `POST /v1/nexus/datasets/append` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Verifier-gated insertion of positive and contrastive DPO trajectory pairs with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/datasets/append` for Verifier-gated insertion of positive and contrastive DPO trajectory pairs and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-15495. [ ] **`CAP-15495` — `POST /v1/nexus/datasets/append` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+15495. [x] **`CAP-15495` — `POST /v1/nexus/datasets/append` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Verifier-gated insertion of positive and contrastive DPO trajectory pairs with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/datasets/append` for Verifier-gated insertion of positive and contrastive DPO trajectory pairs and redacts credentials and high-entropy secrets from all API payloads and logs.
 15496. [x] **`CAP-15496` — `POST /v1/nexus/datasets/append` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -46779,7 +46779,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15519. [x] **`CAP-15519` — `POST /v1/nexus/datasets/export-eval` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for packaging secret-scrubbed `.nxdataset` failure clusters as an eval suite with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/datasets/export-eval` for packaging secret-scrubbed `.nxdataset` failure clusters as an eval suite and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-15520. [ ] **`CAP-15520` — `POST /v1/nexus/datasets/export-eval` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+15520. [x] **`CAP-15520` — `POST /v1/nexus/datasets/export-eval` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for packaging secret-scrubbed `.nxdataset` failure clusters as an eval suite with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/datasets/export-eval` for packaging secret-scrubbed `.nxdataset` failure clusters as an eval suite and redacts credentials and high-entropy secrets from all API payloads and logs.
 15521. [x] **`CAP-15521` — `POST /v1/nexus/datasets/export-eval` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -46854,7 +46854,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15544. [x] **`CAP-15544` — `POST /v1/nexus/datasets/compact` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for storage-quota bounded distillation of old dataset rows into 1.58-bit cells with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/datasets/compact` for storage-quota bounded distillation of old dataset rows into 1.58-bit cells and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-15545. [ ] **`CAP-15545` — `POST /v1/nexus/datasets/compact` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+15545. [x] **`CAP-15545` — `POST /v1/nexus/datasets/compact` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for storage-quota bounded distillation of old dataset rows into 1.58-bit cells with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/datasets/compact` for storage-quota bounded distillation of old dataset rows into 1.58-bit cells and redacts credentials and high-entropy secrets from all API payloads and logs.
 15546. [x] **`CAP-15546` — `POST /v1/nexus/datasets/compact` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -46929,7 +46929,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15569. [x] **`CAP-15569` — `POST /v1/nexus/growth/consolidate` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for in-process `<64MB` RAM self-training and System-2 to System-1 compilation with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/consolidate` for in-process `<64MB` RAM self-training and System-2 to System-1 compilation and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-15570. [ ] **`CAP-15570` — `POST /v1/nexus/growth/consolidate` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+15570. [x] **`CAP-15570` — `POST /v1/nexus/growth/consolidate` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for in-process `<64MB` RAM self-training and System-2 to System-1 compilation with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/consolidate` for in-process `<64MB` RAM self-training and System-2 to System-1 compilation and redacts credentials and high-entropy secrets from all API payloads and logs.
 15571. [x] **`CAP-15571` — `POST /v1/nexus/growth/consolidate` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -47004,7 +47004,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15594. [x] **`CAP-15594` — `POST /v1/nexus/growth/mitosis` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for surprise-driven expert Micro-Cell splitting and orthogonal initialization with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/mitosis` for surprise-driven expert Micro-Cell splitting and orthogonal initialization and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-15595. [ ] **`CAP-15595` — `POST /v1/nexus/growth/mitosis` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+15595. [x] **`CAP-15595` — `POST /v1/nexus/growth/mitosis` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for surprise-driven expert Micro-Cell splitting and orthogonal initialization with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/mitosis` for surprise-driven expert Micro-Cell splitting and orthogonal initialization and redacts credentials and high-entropy secrets from all API payloads and logs.
 15596. [x] **`CAP-15596` — `POST /v1/nexus/growth/mitosis` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -47079,7 +47079,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15619. [x] **`CAP-15619` — `POST /v1/nexus/growth/apoptosis` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for garbage collection and merging of low-utility dormant `.nxdelta` cells with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/apoptosis` for garbage collection and merging of low-utility dormant `.nxdelta` cells and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-15620. [ ] **`CAP-15620` — `POST /v1/nexus/growth/apoptosis` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+15620. [x] **`CAP-15620` — `POST /v1/nexus/growth/apoptosis` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for garbage collection and merging of low-utility dormant `.nxdelta` cells with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/apoptosis` for garbage collection and merging of low-utility dormant `.nxdelta` cells and redacts credentials and high-entropy secrets from all API payloads and logs.
 15621. [x] **`CAP-15621` — `POST /v1/nexus/growth/apoptosis` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -47154,7 +47154,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15644. [x] **`CAP-15644` — `POST /v1/nexus/growth/unlearn` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<5ms` surgical unlearning and cell unmounting by Merkle lineage digest with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/unlearn` for `<5ms` surgical unlearning and cell unmounting by Merkle lineage digest and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-15645. [ ] **`CAP-15645` — `POST /v1/nexus/growth/unlearn` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+15645. [x] **`CAP-15645` — `POST /v1/nexus/growth/unlearn` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<5ms` surgical unlearning and cell unmounting by Merkle lineage digest with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/unlearn` for `<5ms` surgical unlearning and cell unmounting by Merkle lineage digest and redacts credentials and high-entropy secrets from all API payloads and logs.
 15646. [x] **`CAP-15646` — `POST /v1/nexus/growth/unlearn` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -47229,7 +47229,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15669. [x] **`CAP-15669` — `GET /v1/nexus/growth/stacktrace/{id}` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Neural Stack-Trace attribution of Micro-Cells, Engrams, and TracIn rows with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/growth/stacktrace/{id}` for Neural Stack-Trace attribution of Micro-Cells, Engrams, and TracIn rows and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-15670. [ ] **`CAP-15670` — `GET /v1/nexus/growth/stacktrace/{id}` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+15670. [x] **`CAP-15670` — `GET /v1/nexus/growth/stacktrace/{id}` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Neural Stack-Trace attribution of Micro-Cells, Engrams, and TracIn rows with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/growth/stacktrace/{id}` for Neural Stack-Trace attribution of Micro-Cells, Engrams, and TracIn rows and redacts credentials and high-entropy secrets from all API payloads and logs.
 15671. [x] **`CAP-15671` — `GET /v1/nexus/growth/stacktrace/{id}` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -47304,7 +47304,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15694. [x] **`CAP-15694` — `POST /v1/nexus/growth/bisect` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for automated binary search across `.nxdelta` generations to isolate regressions with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/bisect` for automated binary search across `.nxdelta` generations to isolate regressions and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-15695. [ ] **`CAP-15695` — `POST /v1/nexus/growth/bisect` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+15695. [x] **`CAP-15695` — `POST /v1/nexus/growth/bisect` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for automated binary search across `.nxdelta` generations to isolate regressions with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/bisect` for automated binary search across `.nxdelta` generations to isolate regressions and redacts credentials and high-entropy secrets from all API payloads and logs.
 15696. [x] **`CAP-15696` — `POST /v1/nexus/growth/bisect` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -47379,7 +47379,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15719. [x] **`CAP-15719` — `POST /v1/nexus/growth/compile-rules` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for context-distilling natural-language project rules into 64KB Micro-Cells with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/compile-rules` for context-distilling natural-language project rules into 64KB Micro-Cells and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-15720. [ ] **`CAP-15720` — `POST /v1/nexus/growth/compile-rules` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+15720. [x] **`CAP-15720` — `POST /v1/nexus/growth/compile-rules` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for context-distilling natural-language project rules into 64KB Micro-Cells with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/compile-rules` for context-distilling natural-language project rules into 64KB Micro-Cells and redacts credentials and high-entropy secrets from all API payloads and logs.
 15721. [x] **`CAP-15721` — `POST /v1/nexus/growth/compile-rules` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -47454,7 +47454,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15744. [x] **`CAP-15744` — `GET /v1/nexus/growth/certificate` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Ed25519-signed hash-chain audit trail of all model self-training events with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/growth/certificate` for Ed25519-signed hash-chain audit trail of all model self-training events and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-15745. [ ] **`CAP-15745` — `GET /v1/nexus/growth/certificate` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+15745. [x] **`CAP-15745` — `GET /v1/nexus/growth/certificate` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Ed25519-signed hash-chain audit trail of all model self-training events with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/growth/certificate` for Ed25519-signed hash-chain audit trail of all model self-training events and redacts credentials and high-entropy secrets from all API payloads and logs.
 15746. [x] **`CAP-15746` — `GET /v1/nexus/growth/certificate` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -47604,7 +47604,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15794. [x] **`CAP-15794` — `GET /v1/nexus/convert/{job_id}/scorecard` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for compile-time KL fidelity, SNR, and smoke-test capability scorecard with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/convert/{job_id}/scorecard` for compile-time KL fidelity, SNR, and smoke-test capability scorecard and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-15795. [ ] **`CAP-15795` — `GET /v1/nexus/convert/{job_id}/scorecard` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+15795. [x] **`CAP-15795` — `GET /v1/nexus/convert/{job_id}/scorecard` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for compile-time KL fidelity, SNR, and smoke-test capability scorecard with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/convert/{job_id}/scorecard` for compile-time KL fidelity, SNR, and smoke-test capability scorecard and redacts credentials and high-entropy secrets from all API payloads and logs.
 15796. [x] **`CAP-15796` — `GET /v1/nexus/convert/{job_id}/scorecard` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -47679,7 +47679,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15819. [x] **`CAP-15819` — `POST /v1/nexus/convert/export-legacy` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for reverse de-transposition from `.nxm` v2 back to vanilla HF `.safetensors` or `.gguf` with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/convert/export-legacy` for reverse de-transposition from `.nxm` v2 back to vanilla HF `.safetensors` or `.gguf` and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-15820. [ ] **`CAP-15820` — `POST /v1/nexus/convert/export-legacy` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+15820. [x] **`CAP-15820` — `POST /v1/nexus/convert/export-legacy` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for reverse de-transposition from `.nxm` v2 back to vanilla HF `.safetensors` or `.gguf` with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/convert/export-legacy` for reverse de-transposition from `.nxm` v2 back to vanilla HF `.safetensors` or `.gguf` and redacts credentials and high-entropy secrets from all API payloads and logs.
 15821. [x] **`CAP-15821` — `POST /v1/nexus/convert/export-legacy` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -47829,7 +47829,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15869. [x] **`CAP-15869` — `POST /v1/nexus/harvest/teacher` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for failure-driven on-demand capability harvesting from mounted teacher models with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/harvest/teacher` for failure-driven on-demand capability harvesting from mounted teacher models and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-15870. [ ] **`CAP-15870` — `POST /v1/nexus/harvest/teacher` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+15870. [x] **`CAP-15870` — `POST /v1/nexus/harvest/teacher` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for failure-driven on-demand capability harvesting from mounted teacher models with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/harvest/teacher` for failure-driven on-demand capability harvesting from mounted teacher models and redacts credentials and high-entropy secrets from all API payloads and logs.
 15871. [x] **`CAP-15871` — `POST /v1/nexus/harvest/teacher` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -47904,7 +47904,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15894. [x] **`CAP-15894` — `POST /v1/nexus/harvest/multi-teacher` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for consensus verification harvesting across 5 heterogeneous open-source teachers with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/harvest/multi-teacher` for consensus verification harvesting across 5 heterogeneous open-source teachers and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-15895. [ ] **`CAP-15895` — `POST /v1/nexus/harvest/multi-teacher` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+15895. [x] **`CAP-15895` — `POST /v1/nexus/harvest/multi-teacher` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for consensus verification harvesting across 5 heterogeneous open-source teachers with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/harvest/multi-teacher` for consensus verification harvesting across 5 heterogeneous open-source teachers and redacts credentials and high-entropy secrets from all API payloads and logs.
 15896. [x] **`CAP-15896` — `POST /v1/nexus/harvest/multi-teacher` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -47979,7 +47979,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15919. [x] **`CAP-15919` — `POST /v1/nexus/chimera/graft` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for cross-architecture grafting of specialist cells via Universal Anchor Subspace with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/chimera/graft` for cross-architecture grafting of specialist cells via Universal Anchor Subspace and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-15920. [ ] **`CAP-15920` — `POST /v1/nexus/chimera/graft` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+15920. [x] **`CAP-15920` — `POST /v1/nexus/chimera/graft` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for cross-architecture grafting of specialist cells via Universal Anchor Subspace with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/chimera/graft` for cross-architecture grafting of specialist cells via Universal Anchor Subspace and redacts credentials and high-entropy secrets from all API payloads and logs.
 15921. [x] **`CAP-15921` — `POST /v1/nexus/chimera/graft` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -48054,7 +48054,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15944. [x] **`CAP-15944` — `POST /v1/nexus/chimera/align-vocab` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Sinkhorn Optimal-Transport cross-tokenizer vocabulary projection with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/chimera/align-vocab` for Sinkhorn Optimal-Transport cross-tokenizer vocabulary projection and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-15945. [ ] **`CAP-15945` — `POST /v1/nexus/chimera/align-vocab` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+15945. [x] **`CAP-15945` — `POST /v1/nexus/chimera/align-vocab` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Sinkhorn Optimal-Transport cross-tokenizer vocabulary projection with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/chimera/align-vocab` for Sinkhorn Optimal-Transport cross-tokenizer vocabulary projection and redacts credentials and high-entropy secrets from all API payloads and logs.
 15946. [x] **`CAP-15946` — `POST /v1/nexus/chimera/align-vocab` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -48129,7 +48129,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15969. [x] **`CAP-15969` — `GET /v1/nexus/mesh/config` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for inspecting active `nexus-mesh.toml` zero-trust private network topology with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/mesh/config` for inspecting active `nexus-mesh.toml` zero-trust private network topology and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-15970. [ ] **`CAP-15970` — `GET /v1/nexus/mesh/config` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+15970. [x] **`CAP-15970` — `GET /v1/nexus/mesh/config` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for inspecting active `nexus-mesh.toml` zero-trust private network topology with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/mesh/config` for inspecting active `nexus-mesh.toml` zero-trust private network topology and redacts credentials and high-entropy secrets from all API payloads and logs.
 15971. [x] **`CAP-15971` — `GET /v1/nexus/mesh/config` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -48204,7 +48204,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15994. [x] **`CAP-15994` — `POST /v1/nexus/mesh/peers` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for mutually attested Ed25519 peer registration and namespace ACL assignment with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/peers` for mutually attested Ed25519 peer registration and namespace ACL assignment and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-15995. [ ] **`CAP-15995` — `POST /v1/nexus/mesh/peers` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+15995. [x] **`CAP-15995` — `POST /v1/nexus/mesh/peers` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for mutually attested Ed25519 peer registration and namespace ACL assignment with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/peers` for mutually attested Ed25519 peer registration and namespace ACL assignment and redacts credentials and high-entropy secrets from all API payloads and logs.
 15996. [x] **`CAP-15996` — `POST /v1/nexus/mesh/peers` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -48279,7 +48279,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16019. [x] **`CAP-16019` — `POST /v1/nexus/mesh/sync` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Merkle-CRDT delta synchronization of `.nxdataset` and SEG 4 Engram graphs with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/sync` for Merkle-CRDT delta synchronization of `.nxdataset` and SEG 4 Engram graphs and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-16020. [ ] **`CAP-16020` — `POST /v1/nexus/mesh/sync` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+16020. [x] **`CAP-16020` — `POST /v1/nexus/mesh/sync` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Merkle-CRDT delta synchronization of `.nxdataset` and SEG 4 Engram graphs with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/sync` for Merkle-CRDT delta synchronization of `.nxdataset` and SEG 4 Engram graphs and redacts credentials and high-entropy secrets from all API payloads and logs.
 16021. [x] **`CAP-16021` — `POST /v1/nexus/mesh/sync` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -48354,7 +48354,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16044. [x] **`CAP-16044` — `POST /v1/nexus/mesh/consult` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for zero-retention federated epistemic consultation across private mesh peers with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/consult` for zero-retention federated epistemic consultation across private mesh peers and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-16045. [ ] **`CAP-16045` — `POST /v1/nexus/mesh/consult` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+16045. [x] **`CAP-16045` — `POST /v1/nexus/mesh/consult` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for zero-retention federated epistemic consultation across private mesh peers with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/consult` for zero-retention federated epistemic consultation across private mesh peers and redacts credentials and high-entropy secrets from all API payloads and logs.
 16046. [x] **`CAP-16046` — `POST /v1/nexus/mesh/consult` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -48429,7 +48429,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16069. [x] **`CAP-16069` — `POST /v1/nexus/mesh/tombstone` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for broadcasting signed peer or document lineage revocation across the mesh with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/tombstone` for broadcasting signed peer or document lineage revocation across the mesh and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-16070. [ ] **`CAP-16070` — `POST /v1/nexus/mesh/tombstone` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+16070. [x] **`CAP-16070` — `POST /v1/nexus/mesh/tombstone` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for broadcasting signed peer or document lineage revocation across the mesh with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/tombstone` for broadcasting signed peer or document lineage revocation across the mesh and redacts credentials and high-entropy secrets from all API payloads and logs.
 16071. [x] **`CAP-16071` — `POST /v1/nexus/mesh/tombstone` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -48504,7 +48504,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16094. [x] **`CAP-16094` — `GET /v1/nexus/mesh/audit` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for immutable cryptographic log of all mesh ingress, egress, and Quarantine verdicts with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/mesh/audit` for immutable cryptographic log of all mesh ingress, egress, and Quarantine verdicts and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-16095. [ ] **`CAP-16095` — `GET /v1/nexus/mesh/audit` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+16095. [x] **`CAP-16095` — `GET /v1/nexus/mesh/audit` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for immutable cryptographic log of all mesh ingress, egress, and Quarantine verdicts with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/mesh/audit` for immutable cryptographic log of all mesh ingress, egress, and Quarantine verdicts and redacts credentials and high-entropy secrets from all API payloads and logs.
 16096. [x] **`CAP-16096` — `GET /v1/nexus/mesh/audit` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -48579,7 +48579,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16119. [x] **`CAP-16119` — `POST /v1/nexus/skills/export` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for packaging and Airlock-scrubbing 5–50MB signed `.nxskill` domain capsules with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/skills/export` for packaging and Airlock-scrubbing 5–50MB signed `.nxskill` domain capsules and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-16120. [ ] **`CAP-16120` — `POST /v1/nexus/skills/export` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+16120. [x] **`CAP-16120` — `POST /v1/nexus/skills/export` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for packaging and Airlock-scrubbing 5–50MB signed `.nxskill` domain capsules with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/skills/export` for packaging and Airlock-scrubbing 5–50MB signed `.nxskill` domain capsules and redacts credentials and high-entropy secrets from all API payloads and logs.
 16121. [x] **`CAP-16121` — `POST /v1/nexus/skills/export` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -48654,7 +48654,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16144. [x] **`CAP-16144` — `POST /v1/nexus/skills/import` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Quarantine-gated ingestion and Canary testing of `.nxskill` capsules with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/skills/import` for Quarantine-gated ingestion and Canary testing of `.nxskill` capsules and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-16145. [ ] **`CAP-16145` — `POST /v1/nexus/skills/import` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+16145. [x] **`CAP-16145` — `POST /v1/nexus/skills/import` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Quarantine-gated ingestion and Canary testing of `.nxskill` capsules with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/skills/import` for Quarantine-gated ingestion and Canary testing of `.nxskill` capsules and redacts credentials and high-entropy secrets from all API payloads and logs.
 16146. [x] **`CAP-16146` — `POST /v1/nexus/skills/import` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -48729,7 +48729,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16169. [x] **`CAP-16169` — `POST /v1/nexus/skills/compose` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for task-vector linear algebra (`Cell_A + lambda*Cell_B`) across skill capsules with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/skills/compose` for task-vector linear algebra (`Cell_A + lambda*Cell_B`) across skill capsules and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-16170. [ ] **`CAP-16170` — `POST /v1/nexus/skills/compose` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+16170. [x] **`CAP-16170` — `POST /v1/nexus/skills/compose` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for task-vector linear algebra (`Cell_A + lambda*Cell_B`) across skill capsules with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/skills/compose` for task-vector linear algebra (`Cell_A + lambda*Cell_B`) across skill capsules and redacts credentials and high-entropy secrets from all API payloads and logs.
 16171. [x] **`CAP-16171` — `POST /v1/nexus/skills/compose` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -48804,7 +48804,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16194. [x] **`CAP-16194` — `POST /v1/nexus/db/twin/index` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for incremental `<15ms` Tree-Sitter/AST/Call-Graph/Taint Codebase Twin indexing with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/db/twin/index` for incremental `<15ms` Tree-Sitter/AST/Call-Graph/Taint Codebase Twin indexing and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-16195. [ ] **`CAP-16195` — `POST /v1/nexus/db/twin/index` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+16195. [x] **`CAP-16195` — `POST /v1/nexus/db/twin/index` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for incremental `<15ms` Tree-Sitter/AST/Call-Graph/Taint Codebase Twin indexing with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/db/twin/index` for incremental `<15ms` Tree-Sitter/AST/Call-Graph/Taint Codebase Twin indexing and redacts credentials and high-entropy secrets from all API payloads and logs.
 16196. [x] **`CAP-16196` — `POST /v1/nexus/db/twin/index` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -48879,7 +48879,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16219. [x] **`CAP-16219` — `POST /v1/nexus/db/twin/impact` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for transitive blast-radius cone calculation for proposed struct/function edits with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/db/twin/impact` for transitive blast-radius cone calculation for proposed struct/function edits and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-16220. [ ] **`CAP-16220` — `POST /v1/nexus/db/twin/impact` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+16220. [x] **`CAP-16220` — `POST /v1/nexus/db/twin/impact` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for transitive blast-radius cone calculation for proposed struct/function edits with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/db/twin/impact` for transitive blast-radius cone calculation for proposed struct/function edits and redacts credentials and high-entropy secrets from all API payloads and logs.
 16221. [x] **`CAP-16221` — `POST /v1/nexus/db/twin/impact` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -48954,7 +48954,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16244. [x] **`CAP-16244` — `POST /v1/nexus/db/query` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for single-transaction hybrid SQL + FTS5 BM25 + Float32 Vector + CSR Graph query with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/db/query` for single-transaction hybrid SQL + FTS5 BM25 + Float32 Vector + CSR Graph query and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-16245. [ ] **`CAP-16245` — `POST /v1/nexus/db/query` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+16245. [x] **`CAP-16245` — `POST /v1/nexus/db/query` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for single-transaction hybrid SQL + FTS5 BM25 + Float32 Vector + CSR Graph query with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/db/query` for single-transaction hybrid SQL + FTS5 BM25 + Float32 Vector + CSR Graph query and redacts credentials and high-entropy secrets from all API payloads and logs.
 16246. [x] **`CAP-16246` — `POST /v1/nexus/db/query` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -49029,7 +49029,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16269. [x] **`CAP-16269` — `POST /v1/nexus/db/bitemporal` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for point-in-time `as_of_utc` valid-time and transaction-time evidence query with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/db/bitemporal` for point-in-time `as_of_utc` valid-time and transaction-time evidence query and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-16270. [ ] **`CAP-16270` — `POST /v1/nexus/db/bitemporal` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+16270. [x] **`CAP-16270` — `POST /v1/nexus/db/bitemporal` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for point-in-time `as_of_utc` valid-time and transaction-time evidence query with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/db/bitemporal` for point-in-time `as_of_utc` valid-time and transaction-time evidence query and redacts credentials and high-entropy secrets from all API payloads and logs.
 16271. [x] **`CAP-16271` — `POST /v1/nexus/db/bitemporal` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -49104,7 +49104,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16294. [x] **`CAP-16294` — `POST /v1/nexus/db/migrate-dryrun` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for copy-on-write ephemeral SQLite fork verification for proposed DDL/DML with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/db/migrate-dryrun` for copy-on-write ephemeral SQLite fork verification for proposed DDL/DML and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-16295. [ ] **`CAP-16295` — `POST /v1/nexus/db/migrate-dryrun` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+16295. [x] **`CAP-16295` — `POST /v1/nexus/db/migrate-dryrun` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for copy-on-write ephemeral SQLite fork verification for proposed DDL/DML with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/db/migrate-dryrun` for copy-on-write ephemeral SQLite fork verification for proposed DDL/DML and redacts credentials and high-entropy secrets from all API payloads and logs.
 16296. [x] **`CAP-16296` — `POST /v1/nexus/db/migrate-dryrun` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -49179,7 +49179,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16319. [x] **`CAP-16319` — `POST /v1/nexus/airlock/ingest` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for lossless binary/text SHA-256 archival and ~30-token Concept Map generation with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/airlock/ingest` for lossless binary/text SHA-256 archival and ~30-token Concept Map generation and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-16320. [ ] **`CAP-16320` — `POST /v1/nexus/airlock/ingest` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+16320. [x] **`CAP-16320` — `POST /v1/nexus/airlock/ingest` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for lossless binary/text SHA-256 archival and ~30-token Concept Map generation with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/airlock/ingest` for lossless binary/text SHA-256 archival and ~30-token Concept Map generation and redacts credentials and high-entropy secrets from all API payloads and logs.
 16321. [x] **`CAP-16321` — `POST /v1/nexus/airlock/ingest` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -49254,7 +49254,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16344. [x] **`CAP-16344` — `GET /v1/nexus/artifacts/{id}/slice` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for zero-copy 4-mode (`jsonpath`, `lines`, `regex`, `bbox`) Airlock slicing with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/artifacts/{id}/slice` for zero-copy 4-mode (`jsonpath`, `lines`, `regex`, `bbox`) Airlock slicing and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-16345. [ ] **`CAP-16345` — `GET /v1/nexus/artifacts/{id}/slice` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+16345. [x] **`CAP-16345` — `GET /v1/nexus/artifacts/{id}/slice` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for zero-copy 4-mode (`jsonpath`, `lines`, `regex`, `bbox`) Airlock slicing with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/artifacts/{id}/slice` for zero-copy 4-mode (`jsonpath`, `lines`, `regex`, `bbox`) Airlock slicing and redacts credentials and high-entropy secrets from all API payloads and logs.
 16346. [x] **`CAP-16346` — `GET /v1/nexus/artifacts/{id}/slice` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -49329,7 +49329,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16369. [x] **`CAP-16369` — `GET /v1/nexus/artifacts/{id}/exists` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<20us` zero-BLOB metadata and TTL provenance existence verification with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/artifacts/{id}/exists` for `<20us` zero-BLOB metadata and TTL provenance existence verification and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-16370. [ ] **`CAP-16370` — `GET /v1/nexus/artifacts/{id}/exists` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+16370. [x] **`CAP-16370` — `GET /v1/nexus/artifacts/{id}/exists` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<20us` zero-BLOB metadata and TTL provenance existence verification with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/artifacts/{id}/exists` for `<20us` zero-BLOB metadata and TTL provenance existence verification and redacts credentials and high-entropy secrets from all API payloads and logs.
 16371. [x] **`CAP-16371` — `GET /v1/nexus/artifacts/{id}/exists` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -49404,7 +49404,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16394. [x] **`CAP-16394` — `POST /v1/nexus/mcp/tools/route` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Top-k hybrid BM25 + vector `ToolCard` routing and lazy schema expansion with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mcp/tools/route` for Top-k hybrid BM25 + vector `ToolCard` routing and lazy schema expansion and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-16395. [ ] **`CAP-16395` — `POST /v1/nexus/mcp/tools/route` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+16395. [x] **`CAP-16395` — `POST /v1/nexus/mcp/tools/route` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Top-k hybrid BM25 + vector `ToolCard` routing and lazy schema expansion with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mcp/tools/route` for Top-k hybrid BM25 + vector `ToolCard` routing and lazy schema expansion and redacts credentials and high-entropy secrets from all API payloads and logs.
 16396. [x] **`CAP-16396` — `POST /v1/nexus/mcp/tools/route` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -49479,7 +49479,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16419. [x] **`CAP-16419` — `POST /v1/nexus/mcp/tools/pin` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for canonical SHA-256 `ToolCard` input-schema fingerprinting and drift lock with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mcp/tools/pin` for canonical SHA-256 `ToolCard` input-schema fingerprinting and drift lock and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-16420. [ ] **`CAP-16420` — `POST /v1/nexus/mcp/tools/pin` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+16420. [x] **`CAP-16420` — `POST /v1/nexus/mcp/tools/pin` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for canonical SHA-256 `ToolCard` input-schema fingerprinting and drift lock with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mcp/tools/pin` for canonical SHA-256 `ToolCard` input-schema fingerprinting and drift lock and redacts credentials and high-entropy secrets from all API payloads and logs.
 16421. [x] **`CAP-16421` — `POST /v1/nexus/mcp/tools/pin` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -49554,7 +49554,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16444. [x] **`CAP-16444` — `POST /v1/nexus/mcp/tools/pipe` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for direct zero-token `$ref: art_<hash12>` tool-to-tool pipeline execution with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mcp/tools/pipe` for direct zero-token `$ref: art_<hash12>` tool-to-tool pipeline execution and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-16445. [ ] **`CAP-16445` — `POST /v1/nexus/mcp/tools/pipe` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+16445. [x] **`CAP-16445` — `POST /v1/nexus/mcp/tools/pipe` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for direct zero-token `$ref: art_<hash12>` tool-to-tool pipeline execution with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mcp/tools/pipe` for direct zero-token `$ref: art_<hash12>` tool-to-tool pipeline execution and redacts credentials and high-entropy secrets from all API payloads and logs.
 16446. [x] **`CAP-16446` — `POST /v1/nexus/mcp/tools/pipe` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -49629,7 +49629,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16469. [x] **`CAP-16469` — `POST /v1/nexus/mcp/wasi/synthesize` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for autonomous verified WASI micro-tool compilation and session mounting with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mcp/wasi/synthesize` for autonomous verified WASI micro-tool compilation and session mounting and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-16470. [ ] **`CAP-16470` — `POST /v1/nexus/mcp/wasi/synthesize` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+16470. [x] **`CAP-16470` — `POST /v1/nexus/mcp/wasi/synthesize` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for autonomous verified WASI micro-tool compilation and session mounting with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mcp/wasi/synthesize` for autonomous verified WASI micro-tool compilation and session mounting and redacts credentials and high-entropy secrets from all API payloads and logs.
 16471. [x] **`CAP-16471` — `POST /v1/nexus/mcp/wasi/synthesize` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -49704,7 +49704,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16494. [x] **`CAP-16494` — `POST /v1/nexus/contracts/trap` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for registering custom deterministic `<COMPUTE_TRAP>` mid-pass solvers with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/contracts/trap` for registering custom deterministic `<COMPUTE_TRAP>` mid-pass solvers and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-16495. [ ] **`CAP-16495` — `POST /v1/nexus/contracts/trap` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+16495. [x] **`CAP-16495` — `POST /v1/nexus/contracts/trap` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for registering custom deterministic `<COMPUTE_TRAP>` mid-pass solvers with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/contracts/trap` for registering custom deterministic `<COMPUTE_TRAP>` mid-pass solvers and redacts credentials and high-entropy secrets from all API payloads and logs.
 16496. [x] **`CAP-16496` — `POST /v1/nexus/contracts/trap` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -49779,7 +49779,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16519. [x] **`CAP-16519` — `POST /v1/nexus/contracts/grammar` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for compiling JSON-Schema / CFG grammars into `<15us` `Tokenizer-NX` bitmasks with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/contracts/grammar` for compiling JSON-Schema / CFG grammars into `<15us` `Tokenizer-NX` bitmasks and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-16520. [ ] **`CAP-16520` — `POST /v1/nexus/contracts/grammar` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+16520. [x] **`CAP-16520` — `POST /v1/nexus/contracts/grammar` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for compiling JSON-Schema / CFG grammars into `<15us` `Tokenizer-NX` bitmasks with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/contracts/grammar` for compiling JSON-Schema / CFG grammars into `<15us` `Tokenizer-NX` bitmasks and redacts credentials and high-entropy secrets from all API payloads and logs.
 16521. [x] **`CAP-16521` — `POST /v1/nexus/contracts/grammar` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -49854,7 +49854,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16544. [x] **`CAP-16544` — `POST /v1/nexus/verify/proof` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for standalone deterministic math, AST, taint, and sandbox test oracle service with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/verify/proof` for standalone deterministic math, AST, taint, and sandbox test oracle service and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-16545. [ ] **`CAP-16545` — `POST /v1/nexus/verify/proof` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+16545. [x] **`CAP-16545` — `POST /v1/nexus/verify/proof` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for standalone deterministic math, AST, taint, and sandbox test oracle service with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/verify/proof` for standalone deterministic math, AST, taint, and sandbox test oracle service and redacts credentials and high-entropy secrets from all API payloads and logs.
 16546. [x] **`CAP-16546` — `POST /v1/nexus/verify/proof` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -49929,7 +49929,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16569. [x] **`CAP-16569` — `POST /v1/nexus/latent/exchange` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for binary `application/x-nexus-latent-v1` Latent Thought Packet exchange (100x text speed) with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/latent/exchange` for binary `application/x-nexus-latent-v1` Latent Thought Packet exchange (100x text speed) and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-16570. [ ] **`CAP-16570` — `POST /v1/nexus/latent/exchange` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+16570. [x] **`CAP-16570` — `POST /v1/nexus/latent/exchange` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for binary `application/x-nexus-latent-v1` Latent Thought Packet exchange (100x text speed) with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/latent/exchange` for binary `application/x-nexus-latent-v1` Latent Thought Packet exchange (100x text speed) and redacts credentials and high-entropy secrets from all API payloads and logs.
 16571. [x] **`CAP-16571` — `POST /v1/nexus/latent/exchange` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -50004,7 +50004,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16594. [x] **`CAP-16594` — `POST /v1/nexus/pipe/execute` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for multi-slice Unix-pipe choreography (`1b:parse | 1b:audit | 1b:patch`) over Latent Bus with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/pipe/execute` for multi-slice Unix-pipe choreography (`1b:parse | 1b:audit | 1b:patch`) over Latent Bus and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-16595. [ ] **`CAP-16595` — `POST /v1/nexus/pipe/execute` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+16595. [x] **`CAP-16595` — `POST /v1/nexus/pipe/execute` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for multi-slice Unix-pipe choreography (`1b:parse | 1b:audit | 1b:patch`) over Latent Bus with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/pipe/execute` for multi-slice Unix-pipe choreography (`1b:parse | 1b:audit | 1b:patch`) over Latent Bus and redacts credentials and high-entropy secrets from all API payloads and logs.
 16596. [x] **`CAP-16596` — `POST /v1/nexus/pipe/execute` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -50154,7 +50154,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16644. [x] **`CAP-16644` — `POST /v1/nexus/workspaces/create` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for cryptographically isolated multi-tenant neural workspace provisioning with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/workspaces/create` for cryptographically isolated multi-tenant neural workspace provisioning and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-16645. [ ] **`CAP-16645` — `POST /v1/nexus/workspaces/create` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+16645. [x] **`CAP-16645` — `POST /v1/nexus/workspaces/create` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for cryptographically isolated multi-tenant neural workspace provisioning with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/workspaces/create` for cryptographically isolated multi-tenant neural workspace provisioning and redacts credentials and high-entropy secrets from all API payloads and logs.
 16646. [x] **`CAP-16646` — `POST /v1/nexus/workspaces/create` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -50229,7 +50229,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16669. [x] **`CAP-16669` — `POST /v1/nexus/daemon/subscribe` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for event-driven `1x0.5B` Sentinel subscription to inotify, git, and SQLite triggers with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/daemon/subscribe` for event-driven `1x0.5B` Sentinel subscription to inotify, git, and SQLite triggers and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-16670. [ ] **`CAP-16670` — `POST /v1/nexus/daemon/subscribe` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+16670. [x] **`CAP-16670` — `POST /v1/nexus/daemon/subscribe` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for event-driven `1x0.5B` Sentinel subscription to inotify, git, and SQLite triggers with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/daemon/subscribe` for event-driven `1x0.5B` Sentinel subscription to inotify, git, and SQLite triggers and redacts credentials and high-entropy secrets from all API payloads and logs.
 16671. [x] **`CAP-16671` — `POST /v1/nexus/daemon/subscribe` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -50304,7 +50304,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16694. [x] **`CAP-16694` — `GET /v1/nexus/epistemic/calibration` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for empirical ECE, Brier reliability curves, and abstention telemetry with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/epistemic/calibration` for empirical ECE, Brier reliability curves, and abstention telemetry and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-16695. [ ] **`CAP-16695` — `GET /v1/nexus/epistemic/calibration` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+16695. [x] **`CAP-16695` — `GET /v1/nexus/epistemic/calibration` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for empirical ECE, Brier reliability curves, and abstention telemetry with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/epistemic/calibration` for empirical ECE, Brier reliability curves, and abstention telemetry and redacts credentials and high-entropy secrets from all API payloads and logs.
 16696. [x] **`CAP-16696` — `GET /v1/nexus/epistemic/calibration` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -50379,7 +50379,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16719. [x] **`CAP-16719` — `POST /v1/nexus/debug/breakpoint` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for interactive WebSocket step-through debugger on neural traps and cell firings with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/debug/breakpoint` for interactive WebSocket step-through debugger on neural traps and cell firings and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-16720. [ ] **`CAP-16720` — `POST /v1/nexus/debug/breakpoint` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+16720. [x] **`CAP-16720` — `POST /v1/nexus/debug/breakpoint` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for interactive WebSocket step-through debugger on neural traps and cell firings with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/debug/breakpoint` for interactive WebSocket step-through debugger on neural traps and cell firings and redacts credentials and high-entropy secrets from all API payloads and logs.
 16721. [x] **`CAP-16721` — `POST /v1/nexus/debug/breakpoint` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -50454,7 +50454,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16744. [x] **`CAP-16744` — `POST /v1/nexus/eval/canary` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for in-process execution of the 128-prompt SEG 5 Canary Regression Suite with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/eval/canary` for in-process execution of the 128-prompt SEG 5 Canary Regression Suite and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-16745. [ ] **`CAP-16745` — `POST /v1/nexus/eval/canary` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+16745. [x] **`CAP-16745` — `POST /v1/nexus/eval/canary` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for in-process execution of the 128-prompt SEG 5 Canary Regression Suite with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/eval/canary` for in-process execution of the 128-prompt SEG 5 Canary Regression Suite and redacts credentials and high-entropy secrets from all API payloads and logs.
 16746. [x] **`CAP-16746` — `POST /v1/nexus/eval/canary` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -50529,7 +50529,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16769. [x] **`CAP-16769` — `POST /v1/nexus/tuner/profile` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for adaptive device-performance & target-`tok/s` hardware trial auto-tuner with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/tuner/profile` for adaptive device-performance & target-`tok/s` hardware trial auto-tuner and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-16770. [ ] **`CAP-16770` — `POST /v1/nexus/tuner/profile` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+16770. [x] **`CAP-16770` — `POST /v1/nexus/tuner/profile` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for adaptive device-performance & target-`tok/s` hardware trial auto-tuner with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/tuner/profile` for adaptive device-performance & target-`tok/s` hardware trial auto-tuner and redacts credentials and high-entropy secrets from all API payloads and logs.
 16771. [x] **`CAP-16771` — `POST /v1/nexus/tuner/profile` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -50604,7 +50604,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16794. [x] **`CAP-16794` — `POST /v1/nexus/repro/pack` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for one-click secret-scrubbed `.nxrepro` deterministic bug-reproduction bundler with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/repro/pack` for one-click secret-scrubbed `.nxrepro` deterministic bug-reproduction bundler and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-16795. [ ] **`CAP-16795` — `POST /v1/nexus/repro/pack` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+16795. [x] **`CAP-16795` — `POST /v1/nexus/repro/pack` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for one-click secret-scrubbed `.nxrepro` deterministic bug-reproduction bundler with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/repro/pack` for one-click secret-scrubbed `.nxrepro` deterministic bug-reproduction bundler and redacts credentials and high-entropy secrets from all API payloads and logs.
 16796. [x] **`CAP-16796` — `POST /v1/nexus/repro/pack` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -50679,7 +50679,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16819. [x] **`CAP-16819` — `GET /v1/nexus/atlas/map` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for interactive 3D Cortical Atlas and 64-D Concept Centroid topology export with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/atlas/map` for interactive 3D Cortical Atlas and 64-D Concept Centroid topology export and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-16820. [ ] **`CAP-16820` — `GET /v1/nexus/atlas/map` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+16820. [x] **`CAP-16820` — `GET /v1/nexus/atlas/map` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for interactive 3D Cortical Atlas and 64-D Concept Centroid topology export with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/atlas/map` for interactive 3D Cortical Atlas and 64-D Concept Centroid topology export and redacts credentials and high-entropy secrets from all API payloads and logs.
 16821. [x] **`CAP-16821` — `GET /v1/nexus/atlas/map` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
@@ -50754,7 +50754,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16844. [x] **`CAP-16844` — `POST /v1/nexus/engrams/mount` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<10ms` hot-swapping of memory-mapped SEG 4 non-parametric Domain Engram Packs with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/engrams/mount` for `<10ms` hot-swapping of memory-mapped SEG 4 non-parametric Domain Engram Packs and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
-16845. [ ] **`CAP-16845` — `POST /v1/nexus/engrams/mount` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
+16845. [x] **`CAP-16845` — `POST /v1/nexus/engrams/mount` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<10ms` hot-swapping of memory-mapped SEG 4 non-parametric Domain Engram Packs with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/engrams/mount` for `<10ms` hot-swapping of memory-mapped SEG 4 non-parametric Domain Engram Packs and redacts credentials and high-entropy secrets from all API payloads and logs.
 16846. [x] **`CAP-16846` — `POST /v1/nexus/engrams/mount` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
