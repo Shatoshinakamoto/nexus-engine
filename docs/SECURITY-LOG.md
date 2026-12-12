@@ -1,3 +1,11 @@
+## 2026-12-12 — ARTEX desktop panel is a thin, gated surface (ARX-10)
+- **Type:** hardening (new opt-in UI; off by default — no live surface unless NEXUS_ARTEX=1 on the proxy)
+- **CVE / CWE / advisory:** none. CWE-862 (sensitive create needs a native approval dialog), CWE-522/CWE-200 (`/status` returns no token; the renderer never holds it), CWE-22/CWE-918 (action→fixed path; no window input in the path), CWE-915 (only name/goal/scope_targets forwarded).
+- **Severity:** n/a (preventive).
+- **Affected:** `claude-ui/src/views/Artex.tsx` (new), `claude-ui/src/bridge/{types,mock}.ts`, `claude-ui/src/shared/endpoints.ts`, `claude-ui/src/layout/nav.ts`, `claude-ui/src/App.tsx`, `claude-rust/core/src/{methods,endpoints}.rs`, `claude-rust/parity/{generate-fixtures.ts,fixtures.json}`.
+- **What changed:** a desktop tab that drives the existing `/v1/nexus/artex/*` routes. `artexCreateEngagement` is added to `SENSITIVE_PROXY_ACTIONS` (native approval dialog before the outbound call); the view also refuses to send until the operator ticks an explicit authorization confirmation (defence in depth over the proxy's `NEXUS_ARTEX_AUTHORIZED` gate and ARTEX's own scope/approval gates).
+- **Why it is secure now:** deny-by-default (NIST AC-3); the allow-list is enforced in both shells and checked by the parity test; the panel holds no policy and no secret; the browser preview shows honest demo data (mock-audit rule). The ARTEX AGPL boundary is unchanged — this adds no ARTEX code, only a UI over NEXUS's own clean-room adapter.
+- **Verification:** `claude-ui` `tsc --noEmit` clean; `tests/endpoints.test.ts` ARTEX routes pass (one unrelated pre-existing `firingCapture` failure remains, tracked separately); `cargo test -p claude-rust-core` 363 pass incl. parity 13/13; HistoryTest run `2026-12-12_<ts>_desktop-artex_<commit>`.
 ## 2026-12-12 — Embodied database files owner-only on Windows (EMB-PC-11 finding)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-732)

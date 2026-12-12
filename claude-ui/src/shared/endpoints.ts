@@ -185,6 +185,14 @@ export const PROXY_ENDPOINTS: Record<ProxyAction, Builder> = {
   // read from nexus-proxy's /v1/nexus/db/telemetry/recent (management read; NEXUS_SQLITE_NX=1 on the proxy).
   // SECURITY: same allow-list for `topics` and whole-number rule for `after` (CWE-20, CWE-74); no body (CWE-915).
   dbTelemetryRecent: (b) => ({ method: "GET", path: telemetryRecentPath("/v1/nexus/db/telemetry/recent", b) }),
+  // ARTEX agent-security panel (ARX-10): fixed paths under /v1/nexus/artex, only live when NEXUS_ARTEX=1 on the
+  // proxy (else the proxy answers 404 artex_off). The proxy adds the loopback management gate and never returns the
+  // ARTEX token. SECURITY: only the three documented keys are forwarded on create (CWE-915); no window input reaches
+  // the path, so no traversal or host retarget is possible (CWE-22, CWE-918).
+  artexStatus: () => ({ method: "GET", path: "/v1/nexus/artex/status" }),
+  artexHealth: () => ({ method: "POST", path: "/v1/nexus/artex/health", body: {} }),
+  artexCreateEngagement: (b) => ({ method: "POST", path: "/v1/nexus/artex/engagements", body: pick(obj(b), ["name", "goal", "scope_targets"]) }),
+  artexFindings: () => ({ method: "GET", path: "/v1/nexus/artex/findings" }),
 };
 
 /** catdb operations the window may run (the same list as CATDB_OPS in claude-rust core/src/endpoints.rs). */

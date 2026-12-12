@@ -33,7 +33,8 @@ export type ViewId =
   | "research"
   | "studio"
   | "develop"
-  | "ide";
+  | "ide"
+  | "artex";
 
 export interface Toast {
   id: number;

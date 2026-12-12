@@ -1,3 +1,18 @@
+## 2026-12-12 - ARTEX "Agent security" desktop panel (ARX-10)
+
+### Added
+- NEXUS Desktop **Agent security** tab (`claude-ui/src/views/Artex.tsx`, Engine group, Experimental): an opt-in,
+  thin surface over the proxy's clean-room ARTEX adapter. Shows adapter status (no secrets), pings the developer's
+  own ARTEX, creates an authorized engagement, and lists findings. Shows how to enable it when the proxy reports
+  `artex_off`. Honest "Demo data" in the browser preview (no real ARTEX connected).
+- Four allow-listed proxy actions wired through both endpoint tables (`claude-ui/src/shared/endpoints.ts`,
+  `claude-rust/core/src/endpoints.rs`) and both action lists (`claude-ui/src/bridge/types.ts`,
+  `claude-rust/core/src/methods.rs`): `artexStatus`, `artexHealth`, `artexCreateEngagement` (sensitive — native
+  approval dialog), `artexFindings`. Parity fixtures regenerated. No new native capability or dependency; the
+  adapter and its routes already shipped (ARX-1..9). AGPL boundary unchanged (clean-room, our licence).
+
+### Changed
+- `claude-ui` mock (`src/bridge/mock.ts`) answers the four ARTEX actions with honest off/empty demo shapes.
 ## 2026-12-12 - nexus-embodb Windows fixes from EMB-PC-11
 ### Fixed
 - `nexus-embodb.exe` debug builds overflowed the 1 MiB Windows main-thread stack on every command (0xC00000FD). The
