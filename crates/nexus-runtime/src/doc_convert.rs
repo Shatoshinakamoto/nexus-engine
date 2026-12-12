@@ -84,20 +84,112 @@ pub const LABELS: &[&str] = &[
     "rtf", "epub", "xlsx", "xlsm", "xlsb", "xls", "ods", "odp", "csv",
 ];
 
-/// Returns the canonical (static) label for `label` when it is on the allow-list, compared case-insensitively.
-/// Labels longer than 8 bytes or with non-ASCII bytes are refused before any comparison.
-pub fn canonical_label(label: &str) -> Option<&'static str> {
+/// NTI-1: text formats converted natively in THIS process by [`crate::html_markdown`] (std-only, memory-safe, one
+/// bounded forward pass), on every platform and without the helper. They are text, not structured binary formats,
+/// so `UNX-SR-07` (binary parsers only in the isolated helper) does not apply; see [`convert_native`].
+pub const NATIVE_LABELS: &[&str] = &["html", "htm", "xhtml", "json"];
+/// Converter id recorded next to HTML converted natively (bump when the output changes, plan section 8).
+pub const HTML_CONVERTER_ID: &str = "nexus-html-1";
+/// Converter id recorded next to JSON converted natively.
+pub const JSON_CONVERTER_ID: &str = "nexus-json-1";
+
+/// Finds `label` in `list`, compared case-insensitively. Labels longer than 8 bytes or with non-ASCII bytes are
+/// refused before any comparison (CWE-20).
+fn pick_label(list: &'static [&'static str], label: &str) -> Option<&'static str> {
     if label.is_empty() || label.len() > 8 || !label.is_ascii() {
         return None;
     }
     let lower = label.to_ascii_lowercase();
-    LABELS.iter().copied().find(|l| *l == lower)
+    list.iter().copied().find(|l| *l == lower)
+}
+
+/// Returns the canonical (static) label for `label` when it is on the helper's allow-list, compared
+/// case-insensitively. Labels longer than 8 bytes or with non-ASCII bytes are refused before any comparison.
+pub fn canonical_label(label: &str) -> Option<&'static str> {
+    pick_label(LABELS, label)
 }
 
 /// The label a file name implies (its extension), if the helper accepts it.
 pub fn label_for_name(name: &str) -> Option<&'static str> {
     let (_, ext) = name.rsplit_once('.')?;
     canonical_label(ext)
+}
+
+/// NTI-1: the canonical label for `label` when it is a natively converted text format ([`NATIVE_LABELS`]).
+pub fn native_label(label: &str) -> Option<&'static str> {
+    pick_label(NATIVE_LABELS, label)
+}
+
+/// NTI-1: the native label a file name implies (its extension), if any.
+pub fn native_label_for_name(name: &str) -> Option<&'static str> {
+    let (_, ext) = name.rsplit_once('.')?;
+    native_label(ext)
+}
+
+/// NTI-1: converts an HTML or JSON document to Markdown in this process (no helper, every platform).
+///
+/// # Parameters
+/// - `bytes`: the untrusted document, at most [`MAX_INPUT_BYTES`] (UTF-8; invalid sequences are replaced, a
+///   leading byte-order mark is dropped).
+/// - `label`: one of [`NATIVE_LABELS`] (case-insensitive).
+///
+/// # Returns
+/// The Markdown with its provenance ([`HTML_CONVERTER_ID`] or [`JSON_CONVERTER_ID`]), or a display-safe refusal
+/// code starting with `docconv-` (the same codes the helper path uses).
+///
+/// # Security
+/// Why in-process is acceptable here (`UNX-SR-07` reviewed): the converter is our own std-only Rust code with no
+/// `unsafe`, no recursion, no regex and no allocation that is not bounded by the input (html_markdown.rs header);
+/// JSON goes through serde_json, which the runtime already runs on every request body. Input is capped before any
+/// parse (CWE-400); a panic becomes `docconv-parser-panic`, never a crashed request (CWE-248); control characters
+/// are stripped (CWE-150/CWE-117); an over-size result is refused by name, never cut. Hidden page text never reaches
+/// the Markdown (indirect prompt injection, OWASP LLM01).
+pub fn convert_native(bytes: &[u8], label: &str) -> Result<Converted, String> {
+    let label = native_label(label).ok_or_else(|| "docconv-unsupported-format".to_string())?;
+    // SECURITY: size checks before any parse (CWE-400).
+    if bytes.is_empty() {
+        return Err("docconv-empty-input".into());
+    }
+    if bytes.len() > MAX_INPUT_BYTES {
+        return Err(format!(
+            "docconv-too-large:{}>{}",
+            bytes.len(),
+            MAX_INPUT_BYTES
+        ));
+    }
+    let input_sha256 = sha256_hex(bytes);
+    // A UTF-8 byte-order mark is not content (and serde_json refuses it).
+    let body = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(bytes);
+    // SECURITY: a converter panic must become a refusal, not a crashed request (CWE-248).
+    let result = std::panic::catch_unwind(|| {
+        if label == "json" {
+            crate::html_markdown::json_to_markdown(body).map(|md| (md, JSON_CONVERTER_ID))
+        } else {
+            let text = String::from_utf8_lossy(body);
+            crate::html_markdown::html_to_markdown(&text).map(|md| (md, HTML_CONVERTER_ID))
+        }
+    });
+    let (md, converter) = match result {
+        Err(_) => return Err("docconv-parser-panic".into()),
+        // The converter's codes are fixed words (`malformed`), never document text (CWE-209).
+        Ok(Err(code)) => return Err(format!("docconv-{}", safe_code(code))),
+        Ok(Ok(v)) => v,
+    };
+    // SECURITY: no terminal escapes or forged log lines in what is stored and shown (CWE-150, CWE-117).
+    let clean = strip_controls(&md);
+    if clean.trim().is_empty() {
+        return Err("docconv-empty".into());
+    }
+    if clean.len() > MAX_MARKDOWN_BYTES {
+        // Nothing silently disappears: an over-size result is refused by name, not cut.
+        return Err("docconv-output-too-large".into());
+    }
+    Ok(Converted {
+        markdown: clean,
+        label,
+        converter,
+        input_sha256,
+    })
 }
 
 /// The helper's file name on this platform.
@@ -170,7 +262,7 @@ pub struct Converted {
     pub markdown: String,
     /// The canonical format label.
     pub label: &'static str,
-    /// The converter id ([`CONVERTER_ID`]).
+    /// The converter id ([`CONVERTER_ID`] for the helper; [`HTML_CONVERTER_ID`] / [`JSON_CONVERTER_ID`] native).
     pub converter: &'static str,
     /// SHA-256 (hex) of the input document.
     pub input_sha256: String,
@@ -536,6 +628,61 @@ mod tests {
         assert_eq!(label_for_name("Report.Final.PPTX"), Some("pptx"));
         assert_eq!(label_for_name("notes.md"), None);
         assert_eq!(label_for_name("noext"), None);
+    }
+
+    #[test]
+    fn native_labels_are_separate_from_helper_labels() {
+        // NTI-1: HTML/JSON are native only; the helper never receives them (it would refuse them anyway).
+        assert_eq!(native_label("HTML"), Some("html"));
+        assert_eq!(native_label_for_name("page.XHTML"), Some("xhtml"));
+        assert_eq!(native_label_for_name("data.json"), Some("json"));
+        assert_eq!(native_label("docx"), None);
+        assert_eq!(native_label("html\u{0}"), None);
+        for l in NATIVE_LABELS {
+            assert_eq!(canonical_label(l), None, "{l} must not reach the helper");
+        }
+    }
+
+    #[test]
+    fn native_conversion_is_bounded_and_refuses_by_code() {
+        let c = convert_native(
+            b"\xEF\xBB\xBF<h2>Seeds</h2><p>Plant in <b>May</b>.\x1b[31m</p>",
+            "html",
+        )
+        .unwrap();
+        assert_eq!(c.markdown, "## Seeds\n\nPlant in **May**.[31m");
+        assert_eq!((c.label, c.converter), ("html", HTML_CONVERTER_ID));
+        assert_eq!(c.input_sha256.len(), 64);
+        let j = convert_native(b"{\"a\":[1,2]}", "JSON").unwrap();
+        assert_eq!(
+            j.markdown,
+            "```json\n{\n  \"a\": [\n    1,\n    2\n  ]\n}\n```"
+        );
+        assert_eq!(j.converter, JSON_CONVERTER_ID);
+        // SECURITY: fixed refusal codes, never document text (CWE-209).
+        assert_eq!(
+            convert_native(b"{\"a\":", "json").unwrap_err(),
+            "docconv-malformed"
+        );
+        assert_eq!(
+            convert_native(b"", "html").unwrap_err(),
+            "docconv-empty-input"
+        );
+        assert_eq!(
+            convert_native(b"<script>only()</script><div hidden>x</div>", "html").unwrap_err(),
+            "docconv-empty"
+        );
+        assert_eq!(
+            convert_native(b"<p>x</p>", "pdf").unwrap_err(),
+            "docconv-unsupported-format"
+        );
+        let big = vec![b'a'; MAX_INPUT_BYTES + 1];
+        assert!(convert_native(&big, "html")
+            .unwrap_err()
+            .starts_with("docconv-too-large:"));
+        // Invalid UTF-8 is replaced, not refused.
+        let lossy = convert_native(b"<p>caf\xe9</p>", "htm").unwrap();
+        assert_eq!(lossy.markdown, "caf\u{fffd}");
     }
 
     #[test]

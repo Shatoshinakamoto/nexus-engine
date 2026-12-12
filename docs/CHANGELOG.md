@@ -1,3 +1,23 @@
+## 2026-12-12 - HTML and JSON to Markdown natively, hidden page text left out (NTI-1)
+### Added
+- `crates/nexus-runtime/src/html_markdown.rs`: std-only HTML -> Markdown (headings, nested lists, links, images, emphasis,
+  code, block quotes, tables) and JSON -> Markdown (validated, re-indented with key order and numbers kept verbatim).
+  Hidden content (`hidden`, `aria-hidden`, inline `display:none` / `visibility:hidden`, templates, comments, scripts)
+  never reaches the text; output capped at 16 MiB, JSON nesting at 128.
+- `doc_convert::NATIVE_LABELS` (`html htm xhtml json`), `native_label`, `native_label_for_name`, `convert_native`
+  (converter ids `nexus-html-1`, `nexus-json-1`): no helper, every platform.
+- `crates/nexus-runtime/tests/nti1_html_json.rs` (4 tests) and 15 unit tests; fixtures `report.html`, `page.html` +
+  `page.md`, `data.json` (`scripts/research/nti45_make_fixtures.py --only-nti1`); `nti45_recall_compare.py` scores
+  them and counts hidden-text leaks.
+### Changed
+- `POST /v1/nexus/documents/ingest` (`document`, and `text` under an .html/.htm/.xhtml/.json name), the runtime catdb
+  `teach` op and `nexus-docconv FILE` convert HTML and JSON natively (they were refused as `helper-required:html`).
+- `nexus-sitelearn` page extractor drops elements hidden from readers, counting same-name nesting (it kept their
+  text before).
+- Docs: [features/document-conversion.md](features/document-conversion.md) section 9,
+  [commands/nexus-docconv.md](commands/nexus-docconv.md), [features/site-learning.md](features/site-learning.md),
+  plan row NTI-1 (done).
+
 ## 2026-12-12 - LM Studio SDK WebSocket protocol subset on the native runtime (NTI-79)
 ### Added
 - `crates/nexus-runtime/src/lmstudio_ws.rs`: opt-in (same switch, `NEXUS_LMSTUDIO_API=1`) WebSocket namespaces `/llm`,

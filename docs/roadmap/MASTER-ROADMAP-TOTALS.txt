@@ -4,15 +4,15 @@ Reachable Markdown documents: 556
 
 SOURCE_ENTRIES_TOTAL = 18474
 SOURCE_CHECKED_CHECKBOXES = 16897
-SOURCE_CLAIMS_DONE_ROWS = 798
-SOURCE_PARTIAL_ROWS = 27
+SOURCE_CLAIMS_DONE_ROWS = 799
+SOURCE_PARTIAL_ROWS = 26
 SOURCE_UNCHECKED_CHECKBOXES = 643
 SOURCE_UNMARKED_ENTRIES = 109
-SOURCE_CHECKED_OR_CLAIMED_DONE = 17695
-SOURCE_PARTIAL_UNCHECKED_OR_UNMARKED = 779
+SOURCE_CHECKED_OR_CLAIMED_DONE = 17696
+SOURCE_PARTIAL_UNCHECKED_OR_UNMARKED = 778
 FEATURE_PLAN_TASK_ROWS = 554
-FEATURE_PLAN_ROWS_CLAIMED_DONE = 414
-FEATURE_PLAN_ROWS_PARTIAL = 16
+FEATURE_PLAN_ROWS_CLAIMED_DONE = 415
+FEATURE_PLAN_ROWS_PARTIAL = 15
 FEATURE_PLAN_ROWS_NOT_STARTED = 124
 INDEPENDENTLY_VERIFIED = 3
 NOT_INDEPENDENTLY_VERIFIED = 18471
@@ -26,7 +26,7 @@ cannot yet be inferred without deduplication and individual acceptance checks.
 
 BY CATEGORY (states sum to the category total)
 Contributor template checkboxes: total=13; checked=0; claims-done=0; partial=0; unchecked=13; unmarked=0; independently-verified=0
-Feature-plan task rows: total=554; checked=0; claims-done=414; partial=16; unchecked=107; unmarked=17; independently-verified=0
+Feature-plan task rows: total=554; checked=0; claims-done=415; partial=15; unchecked=107; unmarked=17; independently-verified=0
 Fourth Mode CAP catalog: total=16860; checked=16528; claims-done=0; partial=0; unchecked=332; unmarked=0; independently-verified=0
 Historical/deprecated checkboxes: total=27; checked=27; claims-done=0; partial=0; unchecked=0; unmarked=0; independently-verified=0
 Other linked document checkboxes: total=446; checked=270; claims-done=0; partial=0; unchecked=176; unmarked=0; independently-verified=0
@@ -66,7 +66,7 @@ docs/roadmap/MID-PROMPT-INJECTION-PLAN.md: total=13; checked-or-claimed=13; part
 docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md: total=20; checked-or-claimed=3; partial-unchecked-or-unmarked=17
 docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md: total=10; checked-or-claimed=6; partial-unchecked-or-unmarked=4
 docs/roadmap/NATIVE-RUNTIME-PLAN.md: total=11; checked-or-claimed=11; partial-unchecked-or-unmarked=0
-docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md: total=80; checked-or-claimed=14; partial-unchecked-or-unmarked=66
+docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md: total=80; checked-or-claimed=15; partial-unchecked-or-unmarked=65
 docs/roadmap/NETWORK-TRAINING-ROADMAP.md: total=18; checked-or-claimed=18; partial-unchecked-or-unmarked=0
 docs/roadmap/NEURO-SYNAPTIC-PLAN.md: total=18; checked-or-claimed=18; partial-unchecked-or-unmarked=0
 docs/roadmap/NXLLM-ROADMAP.md: total=63; checked-or-claimed=60; partial-unchecked-or-unmarked=3

@@ -1,3 +1,26 @@
+## 2026-12-12 — HTML/JSON conversion in the runtime and hidden page text (NTI-1)
+- **Type:** hardening (new in-process converter with its controls; site-learning extractor hardened)
+- **CVE / CWE / advisory:** none (OWASP LLM01, CWE-79, CWE-400, CWE-674, CWE-770, CWE-1333, CWE-248, CWE-150, CWE-117,
+  CWE-209, CWE-20 considered)
+- **Severity:** n/a (no known vulnerability fixed). Finding: before this change site learning kept text from elements
+  hidden with `hidden`, `aria-hidden` or inline `display:none` and fed it to catdb context (indirect prompt injection
+  surface). For comparison, MarkItDown 0.1.10 copied the same hidden marker into its Markdown 4 times on the fixture.
+- **Affected:** crates/nexus-runtime/src/{html_markdown.rs,doc_convert.rs,documents.rs,catdb_routes.rs,unx_routes.rs,
+  lib.rs,bin/nexus_docconv.rs}; crates/nexus-sitelearn/src/extract.rs.
+- **What changed:** HTML/JSON are converted in the runtime by our own std-only code instead of being refused. Reviewed
+  against `UNX-SR-07` (structured binary parsers only in the helper): this is a text format, no `unsafe`, no recursion,
+  no regex, no third-party parser; serde_json (already on every request) only validates JSON. Hidden and active
+  content is dropped (nesting counted); decoded `<` that could start a tag or autolink is written `\<`; link targets
+  keep http(s)/mailto/relative only; code fences outgrow any backtick run; 32 MiB input and 16 MiB output caps (the
+  parse stops and refuses, nothing is cut); nesting, table and JSON-depth caps; one forward pass; `catch_unwind`;
+  control characters stripped; fixed refusal codes. Site learning's extractor drops hidden elements the same way.
+- **Why it is secure now:** text a reader cannot see no longer reaches the index, catdb or model context through
+  either path (OWASP LLM01); the converter's work and memory are bounded by its input and output caps (CWE-400) and
+  its output is inert Markdown (CWE-79).
+- **Dependencies:** none added; Cargo.lock unchanged. MarkItDown 0.1.10 (MIT) used only for the comparison, in a
+  throwaway venv; nothing from it ships.
+- **Verification:** see the NTI-1 CHANGELOG entry for the HistoryTest runs (unit, integration, hostile shapes, recall).
+
 ## 2026-12-12 — LM Studio SDK WebSocket subset (NTI-79), opt-in
 - **Type:** hardening (new opt-in surface with its controls); accepted risk for gate tooling (below)
 - **CVE / CWE / advisory:** none in NEXUS (CWE-1385, CWE-346, CWE-350, CWE-306, CWE-208, CWE-209, CWE-532, CWE-20, CWE-22,

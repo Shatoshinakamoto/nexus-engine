@@ -1,0 +1,13 @@
+{
+  "cooperative": "Willow Lane",
+  "season": 3,
+  "members": {"active": 42, "waiting": 7},
+  "crops": ["tomatoes", "runner beans", "squash", "raspberries"],
+  "budget": [
+    {"item": "Seeds", "planned": 320, "spent": 295},
+    {"item": "Rainwater tank", "planned": 900, "spent": 948},
+    {"item": "Tools", "planned": 150, "spent": 120}
+  ],
+  "next_swap": "last Saturday of February",
+  "notes": "Rotate the tomato beds away from the blight area."
+}

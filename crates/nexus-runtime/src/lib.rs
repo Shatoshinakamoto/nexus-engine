@@ -76,6 +76,8 @@ pub mod lmstudio_api;
 pub mod lmstudio_ws;
 // NTI-45: office/PDF/EPUB -> Markdown in the isolated `nexus-docconv` helper (parser side behind feature `docconv`).
 pub mod doc_convert;
+// NTI-1: native HTML/JSON -> Markdown (std only, all platforms); docs/features/document-conversion.md
+pub mod html_markdown;
 pub mod documents;
 pub mod embed_rerank;
 pub mod engine;
