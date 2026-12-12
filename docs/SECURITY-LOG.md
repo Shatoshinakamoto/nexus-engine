@@ -32,6 +32,24 @@
   against the Jinja output for 8 cases, validation caps, category parsing, digest). The token-level handling of a
   turn that contains `<|im_end|>` holds by construction and is not yet covered by its own test: TODO(security).
 
+## 2026-12-12 - Basalt upstream tracking (pinned, licence-checked, no code imported)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-78, CWE-117, CWE-377, CWE-400, CWE-20 controls; NIST SP 800-161 supply chain)
+- **Severity:** n/a (plan and tooling only; no runtime change)
+- **Affected:** `third_party/basalt.UPSTREAM.json`, `scripts/upstream/basalt_upstream.py`, `docs/roadmap/BASALT-OPTIMIZATIONS-PLAN.md`
+- **What changed:** NEXUS plans to take techniques from Basalt (MIT). Basalt is pinned to an exact commit with the
+  SHA-256 of `LICENSE` and `THIRD_PARTY_LICENSES`. The upstream tool has these controls:
+  - It clones a constant URL into a fresh temp folder, runs `git` without a shell, prompts or credentials, and keeps
+    TLS verification on.
+  - It strips control characters from commit subjects and caps its output.
+  - It refuses to move the pin when a licence file changed.
+  - It never copies code, commits or pushes.
+- **Why it is secure now:** future ports start from a reviewed, pinned commit. Licence changes are caught before
+  anything is taken (SA-4, CM-3). The plan's section 7 lists the controls each port must add (untrusted
+  conversation-store files, bounded drafter tables, aligned unbuffered I/O).
+- **Verification:** `python3 -I -m unittest discover -s scripts/upstream` passed 4 of 4. Live `status` worked;
+  run `HistoryTest/runs/2026-12-12_192519Z_basalt-upstream_68f3f37`.
+
 ## 2026-12-12 - Native SDXL loader, add-embedding and opt-in route (PRC-20)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-502, CWE-119, CWE-190, CWE-20, CWE-59, CWE-400, CWE-754, CWE-532 controls)

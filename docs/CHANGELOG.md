@@ -23,6 +23,23 @@
   4/4: `HistoryTest/runs/2026-12-12_173719Z_guard-model_81e6453`. The public-set F1 measurement is running and will
   be recorded in its own run.
 
+## 2026-12-12 - Basalt speed optimizations plan (BSL, plan only)
+
+- **Added** `docs/roadmap/BASALT-OPTIMIZATIONS-PLAN.md`: study of [Basalt](https://github.com/jesdga95/basalt) (MIT)
+  at commit `2b9ba7f`. It covers the licence and reuse rules (MIT core; Apache-2.0 and ggml parts carry their own
+  notices) and 21 candidate items (`BSL-0`..`BSL-20`). Each item is mapped to the NEXUS file it would change: suffix
+  drafter, cost-aware draft policy, CPU pool claim protocol and spin-then-yield, physical-core affinity and cgroup
+  quota, multi-token CPU row kernels, window time parts, expert tier policy and profile, direct expert reads,
+  conversation disk store, K8V5 KV, and screened head argmax. The rollout is benchmark-gated: same greedy tokens on
+  the LiveCodeBench standard set plus at least +5 % tokens/s on cloud and PC, extra quality gates for lossy items,
+  and PC checks `BSL-PC-1..4`. No runtime code changed.
+- **Added** `third_party/basalt.UPSTREAM.json` (pin, licence hashes, watched paths, `taken` list) and
+  `scripts/upstream/basalt_upstream.py` (`status`, `pin`), with tests in `scripts/upstream/test_basalt_upstream.py`.
+- **Docs:** `commands/basalt-upstream.md`, `files/basalt-upstream-pin.md`, and index rows. Basalt is credited in
+  `CREDITS.md` §2, `CITATION.cff`, `references.bib` and `files/credits-and-citations.md`.
+- **Tests:** the upstream tool's tests pass, 4 of 4 (local throw-away repository, no network). Run `HistoryTest/runs/2026-12-12_192519Z_basalt-upstream_68f3f37` (exit 1 there means
+  upstream had already moved one commit past the pin, touching no watched path; see its NOTES).
+
 ## 2026-12-12 - Native SDXL text-to-image (PRC-20)
 
 - **Added** `crates/nexus-runtime/src/image_diffusion_sdxl.rs`: SDXL base 1.0 runs natively. It has both CLIP text
