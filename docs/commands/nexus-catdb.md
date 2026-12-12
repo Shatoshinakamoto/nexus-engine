@@ -43,6 +43,7 @@ nexus-catdb --db <FILE> <COMMAND> [ARGS]
 | `lessons list` | `--tool`, `--status open\|learned\|verified\|regressed\|unresolved`, `--limit N` (default 50, ≤ 500) | Lessons, newest first |
 | `lessons compact` | `--days N` (default 30) | Settles old open/unverified lessons and clears their raw errors |
 | `lessons delete <SIG>` / `lessons stats` | none | Delete one lesson (and its passage, fix candidates) / counts and stored bytes |
+| `lessons summarize` | `--endpoint URL` (plain `http://` to 127.0.0.1, localhost or [::1], optional port, no path; required), `--model NAME` (`[A-Za-z0-9_.:/-]{1,128}`; required), `--limit N` (default 20, ≤ 200), `--timeout SECS` (default 120, 5..600) | Asks a local OpenAI-compatible model to rewrite verified lessons' summaries; stores only answers whose technical tokens all appear in the lesson; prints `summarized`, `rejected` (signature + reason), `failed`, `remaining` (LRN-7). Lesson text never leaves the machine |
 | `lessons fixes <SIG>` | none | Candidate fixes with success/failure counts and score `(s+1)/(s+f+2)`, best first (LRN-5) |
 | `lessons similar` | `--tool LABEL`, `--file FILE`, `--k N` (default 5, 1..20) | Lessons of the same tool with a near shape (`one_slot` or Jaccard ≥ 0.5), as weaker hints (LRN-10) |
 | `lessons import-history` | `--runs DIR` (the `HistoryTest/runs` folder) | Failed runs become `test:<area>` lessons; later passes verify them; idempotent (LRN-4) |

@@ -642,6 +642,28 @@ pub(crate) async fn stage_generate_checked(state: &RuntimeAppState, req: StageGe
     }
 }
 
+/// The node-wide ring scheduler (PRC-33), when the operator turned it on with `NEXUS_SWARM_RING=1`: one tile per
+/// peer at a time, tiles of `NEXUS_SWARM_RING_TILE` rows (1..=512, default 64).
+///
+/// # Security
+/// Env values are parsed strictly and out-of-range tile sizes fall back to the default (CWE-20); the ring bounds
+/// sessions and peers (CWE-400).
+fn node_ring() -> Option<std::sync::Arc<nexus_swarm::ring::RingScheduler>> {
+    static RING: std::sync::OnceLock<Option<std::sync::Arc<nexus_swarm::ring::RingScheduler>>> = std::sync::OnceLock::new();
+    RING.get_or_init(|| {
+        if std::env::var("NEXUS_SWARM_RING").ok().as_deref() != Some("1") {
+            return None;
+        }
+        let tile = std::env::var("NEXUS_SWARM_RING_TILE")
+            .ok()
+            .and_then(|v| v.parse::<usize>().ok())
+            .filter(|t| (1..=nexus_swarm::stage::MAX_STAGE_ITEMS).contains(t))
+            .unwrap_or(nexus_swarm::ring::DEFAULT_TILE_ROWS);
+        nexus_swarm::ring::RingScheduler::new(1, tile).ok()
+    })
+    .clone()
+}
+
 async fn stage_generate(models_dir: &Path, req: StageGenerateRequest, handle: nexus_swarm::manager::FetchHandle, require_grant: bool, mut sink: Option<TokenSink>) -> Result<Value, String> {
     let path = models_dir.join(&req.model);
     if !path.is_file() {
@@ -736,6 +758,12 @@ async fn stage_generate(models_dir: &Path, req: StageGenerateRequest, handle: ne
             })
         }));
     }
+    // PRC-33 (SWM-16 ring scheduler, opt-in `NEXUS_SWARM_RING=1`): every split run of this node joins one ring, so
+    // concurrent runs take turns tile by tile on shared stage peers instead of each holding a peer for a whole pass.
+    let ring = node_ring();
+    if let Some(r) = &ring {
+        g.set_ring(r.session().map_err(|_| "too many split runs on this node".to_string())?);
+    }
     let mut stopped = false;
     g.set_slow_limit(STAGE_SLOW_STEP);
     let toks = {
@@ -763,6 +791,7 @@ async fn stage_generate(models_dir: &Path, req: StageGenerateRequest, handle: ne
         "plan": shown,
         "failovers": failovers,
         "migrations": migrations,
+        "ring": ring.map(|r| r.stats()),
         "prompt_tokens": ids.len(),
         "seconds": t.elapsed().as_secs_f64(),
     }))

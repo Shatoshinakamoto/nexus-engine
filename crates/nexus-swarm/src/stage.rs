@@ -22,6 +22,11 @@
 //!   gradient at its input), op 3 apply (no body; the optimiser steps on the summed gradients), op 4 save (no
 //!   body; the serving node keeps its range's trained adapters for its owner, who may sign and share them). Activations and
 //!   gradients travel compressed and encrypted like residuals (`SWM-D11`).
+//! - experts (`SWM-17`, PRC-35 expert-sharded MoE stages): on an inference stage whose range holds a sparse MoE
+//!   layer, `[VERSION, TYPE_STAGE_EXPERTS, id u64, layer u32, k u8 (1..=16), k x expert u16, dim x f32]` asks for the
+//!   unweighted outputs of routed experts of that layer for one normed row; answer `ok + k x dim x f32`. The
+//!   requester keeps attention, the router and the weighting, and asks only the peers that hold a selected expert.
+//!   Expert calls carry no position and touch no KV cache (experts are stateless).
 //!
 //! Inputs/outputs: requests from authenticated peers (untrusted content), the user's switches and trusted set, a
 //! [`StageBackend`] supplied by the runtime (which owns the engine). Output: residuals.
@@ -65,6 +70,10 @@ pub const TYPE_STAGE_RUN: u8 = 41;
 pub const TYPE_STAGE_CLOSE: u8 = 42;
 /// A training operation on a training stage (`SWM-19`).
 pub const TYPE_STAGE_TRAIN: u8 = 43;
+/// Expert call on an inference stage (`SWM-17` / PRC-35 expert-sharded MoE stages).
+pub const TYPE_STAGE_EXPERTS: u8 = 44;
+/// Most routed experts one expert call may name (CWE-400).
+pub const MAX_STAGE_EXPERTS: usize = 16;
 /// The open setting that asks for a LoRA training stage.
 pub const TRAIN_SETTING: &str = "train";
 /// Most examples kept between forward and backward in one training step.
@@ -199,6 +208,14 @@ pub trait StageRun: Send {
         let _ = op;
         Err(Status::BadRequest)
     }
+
+    /// The unweighted outputs of routed experts `experts` of MoE layer `layer` for one normed row `x`
+    /// (`experts.len() x x.len()` values; `SWM-17` expert-sharded stages). `layer` is already checked to lie in the
+    /// stage's range and `x` to have the stage's width. The default refuses (a backend without experts).
+    fn experts(&mut self, layer: u32, x: &[f32], experts: &[u16]) -> Result<Vec<f32>, Status> {
+        let _ = (layer, x, experts);
+        Err(Status::BadRequest)
+    }
 }
 
 /// What the runtime provides: opens stages of models it can run.
@@ -251,6 +268,8 @@ impl std::fmt::Debug for StageHooks {
 }
 
 struct OpenStage {
+    /// Layers the stage was opened for (expert calls must name one of them).
+    layers: Range<u32>,
     peer: [u8; 32],
     /// The swarm the stage belongs to (grant checks on every later request).
     swarm: [u8; 32],
@@ -365,7 +384,7 @@ impl StageServer {
         // The swarm this request is about: named in an open, or the swarm of the stage it runs or closes.
         let (swarm, train): (Option<[u8; 32]>, bool) = match req[1] {
             TYPE_STAGE_OPEN => (req.get(2..34).and_then(|b| b.try_into().ok()), req.get(47..) == Some(TRAIN_SETTING.as_bytes()) && req.get(46) == Some(&(TRAIN_SETTING.len() as u8))),
-            TYPE_STAGE_RUN | TYPE_STAGE_CLOSE | TYPE_STAGE_TRAIN => read_u64(&req[2..], 0)
+            TYPE_STAGE_RUN | TYPE_STAGE_CLOSE | TYPE_STAGE_TRAIN | TYPE_STAGE_EXPERTS => read_u64(&req[2..], 0)
                 .and_then(|id| {
                     let st = self.stages.lock().unwrap_or_else(|p| p.into_inner());
                     st.get(&id).filter(|s| s.peer == *peer).map(|s| (Some(s.swarm), s.train))
@@ -380,6 +399,7 @@ impl StageServer {
             // SECURITY: a training stage takes only training requests, an inference stage only runs (CWE-664).
             TYPE_STAGE_RUN if !train => self.run(peer, &req[2..]).await,
             TYPE_STAGE_TRAIN if train => self.train(peer, &req[2..]).await,
+            TYPE_STAGE_EXPERTS if !train => self.experts(peer, &req[2..]).await,
             TYPE_STAGE_CLOSE => {
                 let id = read_u64(&req[2..], 0).ok_or(Status::BadRequest)?;
                 if req.len() != 10 {
@@ -444,7 +464,7 @@ impl StageServer {
         if st.len() >= MAX_STAGES || st.contains_key(&id) {
             return Err(Status::Busy);
         }
-        st.insert(id, OpenStage { peer: *peer, swarm, dim: dim as usize, last_pos: None, used: Instant::now(), run: Arc::new(Mutex::new(run)), train });
+        st.insert(id, OpenStage { layers: start..end, peer: *peer, swarm, dim: dim as usize, last_pos: None, used: Instant::now(), run: Arc::new(Mutex::new(run)), train });
         Ok(id.to_le_bytes().to_vec())
     }
 
@@ -499,6 +519,50 @@ impl StageServer {
 }
 
 impl StageServer {
+    /// Expert call (`SWM-17` expert-sharded stages): see the module header for the format.
+    ///
+    /// # Security
+    /// Only the opener may call (CWE-639); the layer must lie in the opened range; exact length with checked
+    /// arithmetic, at most [`MAX_STAGE_EXPERTS`] distinct experts, finite values (CWE-20, CWE-190, CWE-400).
+    async fn experts(&self, peer: &[u8; 32], b: &[u8]) -> Result<Vec<u8>, Status> {
+        let id = read_u64(b, 0).ok_or(Status::BadRequest)?;
+        let (dim, layers, run) = {
+            let st = self.stages.lock().unwrap_or_else(|p| p.into_inner());
+            match st.get(&id) {
+                Some(s) if s.peer == *peer && !s.train => (s.dim, s.layers.clone(), Arc::clone(&s.run)),
+                _ => return Err(Status::NotHave),
+            }
+        };
+        let layer = read_u32(b, 8).ok_or(Status::BadRequest)?;
+        let k = *b.get(12).ok_or(Status::BadRequest)? as usize;
+        if !layers.contains(&layer) || k == 0 || k > MAX_STAGE_EXPERTS {
+            return Err(Status::BadRequest);
+        }
+        let want = 13usize.checked_add(k * 2).and_then(|v| v.checked_add(dim.checked_mul(4)?)).ok_or(Status::TooLarge)?;
+        if b.len() != want {
+            return Err(Status::BadRequest);
+        }
+        let mut ids = Vec::with_capacity(k);
+        for i in 0..k {
+            let e = read_u16(b, 13 + 2 * i).ok_or(Status::BadRequest)?;
+            if ids.contains(&e) {
+                return Err(Status::BadRequest);
+            }
+            ids.push(e);
+        }
+        let x = decode_f32s(&b[13 + 2 * k..]).ok_or(Status::BadRequest)?;
+        let out = tokio::task::spawn_blocking(move || run.lock().unwrap_or_else(|p| p.into_inner()).experts(layer, &x, &ids))
+            .await
+            .map_err(|_| Status::Busy)??;
+        if out.len() != k * dim {
+            return Err(Status::Busy);
+        }
+        if let Some(s) = self.stages.lock().unwrap_or_else(|p| p.into_inner()).get_mut(&id) {
+            s.used = Instant::now();
+        }
+        Ok(encode_f32s(&out))
+    }
+
     async fn train(&self, peer: &[u8; 32], b: &[u8]) -> Result<Vec<u8>, Status> {
         let id = read_u64(b, 0).ok_or(Status::BadRequest)?;
         let (dim, run) = {
@@ -652,6 +716,34 @@ impl RemoteStage {
         let out = decode_f32s(decode_answer(&ans)?).ok_or(Status::BadRequest)?;
         // SECURITY: the peer's answer is untrusted: exact length, finite values (CWE-20).
         if out.len() != want {
+            return Err(Status::BadRequest);
+        }
+        Ok(out)
+    }
+
+    /// Ask the peer for the unweighted outputs of routed experts `experts` of MoE layer `layer` (inside this
+    /// stage's range) for the normed row `x` (`SWM-17` expert-sharded stages). Answers `experts.len() x dim` values.
+    ///
+    /// # Errors
+    /// [`Status::BadRequest`] for a bad request (checked here first) or an answer of the wrong length; the peer's
+    /// [`Status`] otherwise.
+    pub async fn experts(&self, layer: u32, x: &[f32], experts: &[u16]) -> Result<Vec<f32>, Status> {
+        if !self.layers.contains(&layer) || experts.is_empty() || experts.len() > MAX_STAGE_EXPERTS || x.len() != self.dim {
+            return Err(Status::BadRequest);
+        }
+        let mut req = Vec::with_capacity(15 + experts.len() * 2 + x.len() * 4);
+        req.extend_from_slice(&[VERSION, TYPE_STAGE_EXPERTS]);
+        req.extend_from_slice(&self.id.to_le_bytes());
+        req.extend_from_slice(&layer.to_le_bytes());
+        req.push(experts.len() as u8);
+        for e in experts {
+            req.extend_from_slice(&e.to_le_bytes());
+        }
+        req.extend_from_slice(&encode_f32s(x));
+        let ans = self.session.request(&req).await.map_err(|_| Status::Busy)?;
+        let out = decode_f32s(decode_answer(&ans)?).ok_or(Status::BadRequest)?;
+        // SECURITY: the peer's answer is untrusted: exact length, finite values (CWE-20).
+        if out.len() != experts.len() * self.dim {
             return Err(Status::BadRequest);
         }
         Ok(out)

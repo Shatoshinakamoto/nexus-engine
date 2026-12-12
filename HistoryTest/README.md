@@ -168,24 +168,50 @@ runs.
 | 2026-12-12 13:13:22 | runtime-fitroute | `adea6b0` | pass | [RTM-2 fit route basis labels](runs/2026-12-12_131322Z_runtime-fitroute_adea6b0/RUN.md) |
 | 2026-12-12 13:09:57 | runtime-fitfacts | `31341e8` | pass | [RTM-2 header facts vs engine on real SmolLM2-135M (BF16 safetensors + q8_0 .nexus)](runs/2026-12-12_130957Z_runtime-fitfacts_31341e8/RUN.md) |
 | 2026-12-12 13:09:00 | runtime-fitfacts | `31341e8` | pass | [RTM-2 fit facts for safetensors and .nexus (synthetic)](runs/2026-12-12_130900Z_runtime-fitfacts_31341e8/RUN.md) |
+| 2026-12-12 13:08:39 | swarm | `ca1a408` | pass | [PRC-33/35/37: ring scheduler, expert-sharded MoE stages, robust aggregation of several trainers](runs/2026-12-12_130839Z_swarm_ca1a408/RUN.md) |
+| 2026-12-12 13:04:10 | fourth-mode-caps | `6c3edaf` | pass | [fourth-mode-caps](runs/2026-12-12_130410Z_fourth-mode-caps_6c3edaf/RUN.md) |
+| 2026-12-12 13:02:37 | mcp-nx-wasmi-release | `d18d389` | pass | [MCP-NX more_caps in release after wasmi 2.0.6 (CAP-1358 1 ms bound unchanged)](runs/2026-12-12_130237Z_mcp-nx-wasmi-release_d18d389/RUN.md) |
+| 2026-12-12 13:02:01 | mcp-nx-wasmi | `d18d389` | pass | [MCP-NX WASM tests after wasmi 2.0.6 + dev opt-level 1 (Linux debug)](runs/2026-12-12_130201Z_mcp-nx-wasmi_d18d389/RUN.md) |
+| 2026-12-12 12:58:59 | fourth-mode-caps | `ca93f2d` | pass | [XIV quality 12 as_of_utc reads on every grid endpoint (runtime + proxy)](runs/2026-12-12_125859Z_fourth-mode-caps_ca93f2d/RUN.md) |
+| 2026-12-12 12:56:48 | fourth-mode-caps | `49644bd` | pass | [Domains I-II: DeviceTier refactor + PC-only tests (cloud: CPU tests pass, GPU tests ignored)](runs/2026-12-12_125648Z_fourth-mode-caps_49644bd/RUN.md) |
+| 2026-12-12 12:51:38 | proxy | `fbf1ea7` | partial | [Runtime integration rerun and MCP-NX debug crash isolation](runs/2026-12-12_125138Z_proxy_fbf1ea7/RUN.md) |
+| 2026-12-12 12:51:37 | proxy | `4173e44` | pass | [MCP-NX deep grid with wasmi at dev opt-level 1](runs/2026-12-12_125137Z_proxy_4173e44/RUN.md) |
+| 2026-12-12 12:51:36 | gpu | `4173e44` | partial | [FM-PC-GPU-1..3 and FM-PC-33 grid_781 on the RX 7900 XT](runs/2026-12-12_125136Z_gpu_4173e44/RUN.md) |
+| 2026-12-12 12:49:57 | fourth-mode-caps | `19aea8f` | pass | [Domain XII column-16 cells + GPU texture tests compile; cloud shows them ignored](runs/2026-12-12_124957Z_fourth-mode-caps_19aea8f/RUN.md) |
+| 2026-12-12 12:49:48 | fourth-mode-caps | `3159c43` | pass | [Domain VI: Noise stream SSM column + GPU cells ignored in cloud](runs/2026-12-12_124948Z_fourth-mode-caps_3159c43/RUN.md) |
 | 2026-12-12 12:49:31 | fourth-mode-caps | `0193bcb` | pass | [XIV quality 21 signed webhooks on every grid endpoint (runtime + proxy)](runs/2026-12-12_124931Z_fourth-mode-caps_0193bcb/RUN.md) |
+| 2026-12-12 12:49:13 | claude-rust | `74b5306` | pass | [claude-rust-core lib tests + clippy after adding agent_fast (nexus fast, stdin task)](runs/2026-12-12_124913Z_claude-rust_74b5306/RUN.md) |
 | 2026-12-12 12:47:43 | runtime-rtm6 | `bc2acae` | pass | [RTM-6 shared width costs across sessions](runs/2026-12-12_124743Z_runtime-rtm6_bc2acae/RUN.md) |
+| 2026-12-12 12:45:58 | catdb | `5c7a5f0` | pass | [LRN-7 final: all catdb tests + real lessons summarized by Qwen2.5-Coder-1.5B and Qwen2.5-0.5B on the native NEXUS runtim](runs/2026-12-12_124558Z_catdb_5c7a5f0/RUN.md) |
+| 2026-12-12 12:44:15 | fourth-mode-caps | `76b1814` | pass | [fourth-mode-caps](runs/2026-12-12_124415Z_fourth-mode-caps_76b1814/RUN.md) |
 | 2026-12-12 12:44:03 | twil-dbrt | `3589a9e` | pass | [TwIL-8B Q4_K_M runs natively on NEXUS (gguf-direct, CPU) and packs to .dbrt](runs/2026-12-12_124403Z_twil-dbrt_3589a9e/RUN.md) |
 | 2026-12-12 12:43:48 | twil-dbrt | `3589a9e` | pass | [TwIL-8B: GGUF-direct vs .dbrt full-vocabulary logits are bit-identical (24 positions)](runs/2026-12-12_124348Z_twil-dbrt_3589a9e/RUN.md) |
+| 2026-12-12 12:43:42 | fast-anything-vendor | `74b5306` | fail | [fast-anything fork with serde_json 1.0.157 lock patch: verify, upstream tests, OSV, nexus e2e (mock model)](runs/2026-12-12_124342Z_fast-anything-vendor_74b5306/RUN.md) |
 | 2026-12-12 12:43:34 | lcb | `3589a9e` | pass | [LiveCodeBench smoke (v6 easy 20, seed 1): Qwen2.5-Coder-1.5B Q4_K_M on native NEXUS runtime](runs/2026-12-12_124334Z_lcb_3589a9e/RUN.md) |
 | 2026-12-12 12:43:18 | fourth-mode-caps | `e5daa7c` | pass | [XIV quality 10 answer scrubbing on every grid endpoint (runtime + proxy)](runs/2026-12-12_124318Z_fourth-mode-caps_e5daa7c/RUN.md) |
+| 2026-12-12 12:42:07 | security-scan | `74b5306` | fail | [OSV.dev check of the vendored fast-anything Cargo.lock (52 crates)](runs/2026-12-12_124207Z_security-scan_74b5306/RUN.md) |
+| 2026-12-12 12:41:26 | security-scan | `74b5306` | pass | [advisory + KEV + secret scan of all lockfiles incl. vendored fast-anything Cargo.lock](runs/2026-12-12_124126Z_security-scan_74b5306/RUN.md) |
+| 2026-12-12 12:41:07 | catdb | `ac40f1c` | pass | [LRN-7 after the copy check: all catdb tests + real lessons summarized by Qwen2.5-Coder-1.5B and Qwen2.5-0.5B on the nati](runs/2026-12-12_124107Z_catdb_ac40f1c/RUN.md) |
 | 2026-12-12 12:39:47 | fourth-mode-caps | `4de8d81` | pass | [Domains I-II GPU rows in the cloud: topic 11 + deep column 16 (GPU tests ignored)](runs/2026-12-12_123947Z_fourth-mode-caps_4de8d81/RUN.md) |
+| 2026-12-12 12:39:46 | fast-anything-nexus-e2e | `74b5306` | pass | [nexus fast + nexus as fast-anything's agent (task on stdin), MOCK scripted model: plumbing only](runs/2026-12-12_123946Z_fast-anything-nexus-e2e_74b5306/RUN.md) |
 | 2026-12-12 12:38:41 | fourth-mode-caps | `6ef8e56` | pass | [Domain XII GPU texture-to-tensor: CPU side + XII/XIII profile and deep suites (GPU tests ignored in cloud)](runs/2026-12-12_123841Z_fourth-mode-caps_6ef8e56/RUN.md) |
 | 2026-12-12 12:37:49 | fourth-mode-caps | `05559b8` | pass | [Domain VI: novelty-meter ternary column + CAP-225 zk receipts](runs/2026-12-12_123749Z_fourth-mode-caps_05559b8/RUN.md) |
 | 2026-12-12 12:37:47 | runtime-nns8 | `58407e1` | pass | [NNS-8 realtime socket mux wiring](runs/2026-12-12_123747Z_runtime-nns8_58407e1/RUN.md) |
+| 2026-12-12 12:37:02 | embodb | `04fb5da` | pass | [EMB-PC-11 rerun on Windows after fix 051bd481](runs/2026-12-12_123702Z_embodb_04fb5da/RUN.md) |
+| 2026-12-12 12:36:41 | catdb | `65971a6` | pass | [LRN-7 live smoke (re-run): real lessons summarized by Qwen2.5-Coder-1.5B and Qwen2.5-0.5B (Q8 GGUF) on the native NEXUS](runs/2026-12-12_123641Z_catdb_65971a6/RUN.md) |
+| 2026-12-12 12:36:28 | catdb | `65971a6` | fail | [LRN-7 live smoke: real lessons summarized by Qwen2.5-Coder-1.5B and Qwen2.5-0.5B (Q8 GGUF) on the native NEXUS runtime](runs/2026-12-12_123628Z_catdb_65971a6/RUN.md) |
 | 2026-12-12 12:35:41 | fourth-mode-caps | `a0a3f10` | pass | [XIV quality 22 policy hooks + proxy quality 20 on every grid endpoint](runs/2026-12-12_123541Z_fourth-mode-caps_a0a3f10/RUN.md) |
 | 2026-12-12 12:34:34 | fourth-mode-gpu-col | `250df00` | pass | [GPU column 16 module unit tests + cell tests compile and stay ignored in the cloud](runs/2026-12-12_123434Z_fourth-mode-gpu-col_250df00/RUN.md) |
 | 2026-12-12 12:32:52 | swarm-fitroute | `fee4345` | pass | [RTM-19 manager sends fit facts behind advert_fit](runs/2026-12-12_123252Z_swarm-fitroute_fee4345/RUN.md) |
+| 2026-12-12 12:32:05 | fast-anything-vendor | `74b5306` | fail | [fast-anything 1.8.2 pinned fork: verify manifest + upstream build and tests (corrected tree)](runs/2026-12-12_123205Z_fast-anything-vendor_74b5306/RUN.md) |
 | 2026-12-12 12:29:32 | runtime-nfl5 | `94dcd67` | pass | [NFL-5 extra folders and HF hub cache listing](runs/2026-12-12_122932Z_runtime-nfl5_94dcd67/RUN.md) |
+| 2026-12-12 12:28:15 | fast-anything-vendor | `102b0e5` | fail | [NTI-39: vendored fast-anything builds and its own tests run](runs/2026-12-12_122815Z_fast-anything-vendor_102b0e5/RUN.md) |
+| 2026-12-12 12:26:45 | fourth-mode-caps | `8ba8583` | pass | [fourth-mode-caps](runs/2026-12-12_122645Z_fourth-mode-caps_8ba8583/RUN.md) |
 | 2026-12-12 12:26:45 | fourth-mode-caps | `0893dd8` | pass | [Fourth mode Domains I-II: PCIe valve, placement map, waterfall topic, LAN swarm](runs/2026-12-12_122645Z_fourth-mode-caps_0893dd8/RUN.md) |
 | 2026-12-12 12:26:44 | drive-safeguards | `b5926e8` | pass | [DRV-14 GPU source, DIAG-2 GPU power, DRV-9 reclaimable RAM fix](runs/2026-12-12_122644Z_drive-safeguards_b5926e8/RUN.md) |
 | 2026-12-12 12:24:46 | fourth-mode-caps | `e3f10ef` | pass | [XIV quality 20 Merkle ETag on every grid endpoint (runtime + proxy layer suites)](runs/2026-12-12_122446Z_fourth-mode-caps_e3f10ef/RUN.md) |
 | 2026-12-12 12:19:07 | desktop-artex | `77f42fc` | pass | [ARTEX desktop panel (ARX-10): shell parity after adding artex proxy actions](runs/2026-12-12_121907Z_desktop-artex_77f42fc/RUN.md) |
+| 2026-12-12 12:18:08 | embodb | `d964cf8` | partial | [EMB-PC-11 vault and file journal on Windows](runs/2026-12-12_121808Z_embodb_d964cf8/RUN.md) |
 | 2026-12-12 12:18:02 | catdb | `ceede49` | pass | [LRN re-check on main before resolve (after runtime build fix ceede49): catdb, proxy lessons, lessons swarm lab](runs/2026-12-12_121802Z_catdb_ceede49/RUN.md) |
 | 2026-12-12 12:14:11 | catdb | `b9fe105` | fail | [LRN re-check on main before resolve: catdb, proxy lessons, lessons swarm lab](runs/2026-12-12_121411Z_catdb_b9fe105/RUN.md) |
 | 2026-12-12 12:12:56 | nti-link-check | `ddef509` | pass | [NTI-0: all GitHub repos in the owner's tool list exist](runs/2026-12-12_121256Z_nti-link-check_ddef509/RUN.md) |

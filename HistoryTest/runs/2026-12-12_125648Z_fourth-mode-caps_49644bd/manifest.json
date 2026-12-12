@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c81f971700f5b4e95bd5c6bbee554fc0a466efad215c332c7b828e8d1bbb56a7",
+   "size": 1540
+  },
+  "command.txt": {
+   "sha256": "87b74316783facf7acb37889367f71bf440d4adf244b2e10b53e04af3c65948d",
+   "size": 191
+  },
+  "environment.md": {
+   "sha256": "286c2b5b40f5dcba83de75467500bd49a622b999fd2cbc438f323017ad2b5ead",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "880ccca167f0cfeafef6b87f0d446dd06de25a5506049ab09771472902223b3b",
+   "size": 5512
+  },
+  "results/summary.txt": {
+   "sha256": "038a34bd9da85e49b043db6486dcd3ac8191ff5f4cce1161ca389752dd9587c3",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bd19a66b1bc77926190ff96afd9209e88577920db3ac5378bfb75320d385f83c",
+  "run_id": "2026-12-12_123947Z_fourth-mode-caps_4de8d81"
+ },
+ "run": {
+  "area": "fourth-mode-caps",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "49644bdf3c3e77f20e53acad4818d838c6f4dece",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T12:56:48Z",
+  "dirty": false,
+  "duration_s": 1.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_125648Z_fourth-mode-caps_49644bd",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 102,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 4,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Domains I-II: DeviceTier refactor + PC-only tests (cloud: CPU tests pass, GPU tests ignored)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

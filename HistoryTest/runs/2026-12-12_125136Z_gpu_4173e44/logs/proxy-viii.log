@@ -1,0 +1,7 @@
+
+running 5 tests
+test deep_mcpnx_gpu_coexec_t0 ... ok
+test deep_mcpnx_gpu_coexec_t1 ... ok
+test deep_mcpnx_gpu_coexec_t2 ... ok
+test deep_mcpnx_gpu_coexec_t3 ... ok
+test deep_mcpnx_gpu_coexec_t4 ... 

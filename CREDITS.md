@@ -157,6 +157,15 @@ npm ls --all --json
 Missed someone? Open an issue or a pull request against this file. Credits are
 added, never removed, except to correct a mistake.
 
+### fast-anything (vendored upstream fork, 2026-12-12)
+
+[fast-anything](https://github.com/EL4CTEO/fast-anything) by EL4CTEO (MIT OR Apache-2.0) is included as a pinned,
+unmodified fork in `third_party/fast-anything/` (only its `Cargo.lock` carries a recorded security bump). NEXUS adds
+`nexus fast` and lets the local NEXUS model act as its porting agent; see
+[`docs/features/fast-anything.md`](docs/features/fast-anything.md). Licence texts:
+[`third_party/licenses/fast-anything-MIT.txt`](third_party/licenses/fast-anything-MIT.txt),
+[`third_party/licenses/fast-anything-Apache-2.0.txt`](third_party/licenses/fast-anything-Apache-2.0.txt).
+
 ### ARTEX (safety-pattern inspiration; arm's-length runtime dependency, 2026-12-08)
 
 NEXUS's run-level **agent guardrail** (`crates/nexus-proxy/src/mcp_nx/guardrail.rs`:

@@ -421,6 +421,8 @@ pub mod swarm_node;
 pub mod swarm_chat;
 pub mod swarm_profile;
 pub mod swarm_stage;
+pub mod swarm_experts;
+pub mod swarm_train_agg;
 pub mod swarm_manifest;
 pub mod vision;
 pub mod vision_gemma3;

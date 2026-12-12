@@ -1,0 +1,38 @@
+   Compiling wasmi_ir v2.0.5
+   Compiling wasmi_core v2.0.5
+   Compiling wasmi v2.0.5
+   Compiling wasmi_collections v2.0.5
+   Compiling nexus-proxy v0.1.0 (A:\nexus-tests\pcpass-e79c9bb\wt4\crates\nexus-proxy)
+   Compiling nexus-runtime v0.1.0 (A:\nexus-tests\pcpass-e79c9bb\wt4\crates\nexus-runtime)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2m 57s
+     Running tests\fourth_mode_mcp_nx_more_caps.rs (A:\nexus-tests\pcpass-e79c9bb\target4\debug\deps\fourth_mode_mcp_nx_more_caps-7606ef5def21a2db.exe)
+
+running 12 tests
+test cap1328_1329_wasi_binary_frames ... ok
+test cap1336_1337_wasi_pre_execution_gate ... ok
+test cap1344_1345_wasi_provenance_receipts ... ok
+test cap1352_1353_wasi_bounded_memory_and_latency ... ok
+test cap1358_validator_savepoint_rollback_and_recovery ... FAILED
+test cap1360_1361_wasi_rollback_and_crash_recovery ... ok
+test cap291_failure_memory_blocks_identical_retry_with_hint ... ok
+test cap295_speculative_readonly_prefetch ... ok
+test cap296_inprocess_wasi_micro_tool_sandbox ... ok
+test cap297_verified_ephemeral_tool_synthesis ... ok
+test cap310_tool_competence_self_calibration ... ok
+test cap313_resource_and_prompt_subscription_sync ... ok
+
+failures:
+
+---- cap1358_validator_savepoint_rollback_and_recovery stdout ----
+
+thread 'cap1358_validator_savepoint_rollback_and_recovery' (5204) panicked at crates\nexus-proxy\tests\fourth_mode_mcp_nx_more_caps.rs:1749:5:
+median rollback 1.1175ms (first [752.3µs, 814.8µs])
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    cap1358_validator_savepoint_rollback_and_recovery
+
+test result: FAILED. 11 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.56s
+
+error: test failed, to rerun pass `-p nexus-proxy --test fourth_mode_mcp_nx_more_caps`

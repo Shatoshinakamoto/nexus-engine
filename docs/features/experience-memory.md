@@ -1,7 +1,7 @@
-# Experience memory: the database learns from failures (LRN-1..6, LRN-8..11)
+# Experience memory: the database learns from failures (LRN-1..11)
 
 Plan and brainstorm: [DB-SELF-LEARNING-PLAN](../roadmap/DB-SELF-LEARNING-PLAN.md). Measurements:
-[lrn-studies](../research/lrn-studies.md). Code: `crates/nexus-catdb/src/{lessons,mcp,insights,feedback,lesson_bundle}.rs`,
+[lrn-studies](../research/lrn-studies.md). Code: `crates/nexus-catdb/src/{lessons,mcp,insights,feedback,lesson_bundle,model_summary}.rs`,
 `crates/nexus-proxy/src/failure_memory.rs` (LRN-3); CLI `nexus-catdb lessons …`, `nexus-catdb mcp`,
 `nexus-catdb feedback`, `nexus-catdb lessons-export/-import` ([command page](../commands/nexus-catdb.md)).
 
@@ -33,6 +33,7 @@ between nodes as signed bundles; and a person's thumbs-up/down on routed answers
 | HistoryTest (LRN-4) | `lessons import-history --runs HistoryTest/runs`: each failed run becomes a lesson `test:<area>`; a later passing run of the same area records "passed again in run X" (source `test`) and verifies it. Idempotent. On this repo: 1,903 runs gave 93 lessons, 66 verified, 42 raw samples (13 KB) left. |
 | Feedback (LRN-8) | `nexus-catdb feedback --good/--bad [--category c]` (person only): a good vote teaches the question to the category it routed to; a named category gets it instead, and earlier feedback copies elsewhere are forgotten; `feedback-undo <id>` reverses one vote. Synthetic held-out routing accuracy 0.23 to 1.00 after 60 votes. |
 | Share (LRN-9) | `lessons-export` signs this node's **verified** lessons (tool, shape, shown fix, counts; never raw errors, contexts or summaries) with an Ed25519 key; `lessons-import --trust <key>` accepts them only from listed keys. Peer fixes arrive at confidence 0.2 as `learned`, never `verified`, and are not taught to categories until they work on this node. |
+| Model summaries (LRN-7, opt-in) | `lessons summarize --endpoint http://127.0.0.1:<port> --model <name>` asks a **local** OpenAI-compatible model (NEXUS runtime, llama.cpp server, LM Studio) to rewrite verified lessons' summaries in plain words. An answer is stored as `model_summary` only if every technical token in it (anything with a digit or `/ \ = _ $ : @`, flags, dotted names) appears in the lesson; otherwise it is refused as `ungrounded`. The extractive summary stays the checked source and the taught passage; a model summary older than the last consolidation is hidden. MCP `lesson_lookup` shows it with its model name. |
 | Inspect (LRN-11) | `explain "<question>"` (chosen vs runner-up per level and the deciding tokens), `at <time>` (what the database knew then, replayed from the operation log), `views` (read-only SQL views `v_categories`, `v_lessons_by_tool`, `v_regressions`, `v_top_failures`, `v_recent_ops`). |
 
 MCP tools (`nexus-catdb --db <file> mcp`): read-only, always on: `lesson_lookup` (with up to 3 ranked `fixes`, or
@@ -61,6 +62,7 @@ flowchart LR
 | Failure storms or bundle floods filling the disk | Per-lesson and global sample caps, lesson cap with eviction (imports count too), at most 8 fix candidates, bundle at most 8 MiB / 2,000 lessons, feedback rows at most 100k, text caps (error 2 KiB, context 2 KiB, fix 4 KiB) | CWE-400, CWE-770 |
 | SQL injection | Bound parameters only; views are read-only | CWE-89, NIST AC-6 |
 | Bad labels | Tool `[A-Za-z0-9_.:/-]{1,64}`, signature 32 lower-case hex, fixed status names, category syntax as `teach` | CWE-20 |
+| Model output (LRN-7) inventing commands, relaying an injection or echoing a secret | Local endpoint only (loopback, no proxy, no redirects, bounded time and size); grounding check refuses unknown technical tokens; scrub; control characters refused; CLI-only (not an MCP tool) | OWASP LLM01, LLM09, CWE-918, CWE-312, CWE-117 |
 | Signing key theft | `lessons-signing.key` next to the catdb file, created 0600, no links, never printed (only the public key is) | CWE-522, CWE-732, NIST SC-12 |
 | File tampering | catdb file is owner-only, no links, `secure_delete` | CWE-732, CWE-59 |
 
@@ -93,7 +95,8 @@ tools in the gateway's approval list if a person should confirm each write.
 
 ## 5. Dependencies
 
-No new crate. rusqlite, sha2, hex, serde, serde_json (workspace pins); `ring =0.17.14` (workspace pin, already in the
+No new crate. rusqlite, sha2, hex, serde, serde_json (workspace pins); `ureq =3.5.2` without default features (plain
+HTTP to loopback for LRN-7; already in Cargo.lock through nexus-p2p-core; no TLS stack pulled in); `ring =0.17.14` (workspace pin, already in the
 tree through rustls and nexus-sitelearn) for Ed25519 bundle signatures. Status as recorded in this repo
 ([nxm-segment-encryption](nxm-segment-encryption.md)): no advisories for ring 0.17.14 (RUSTSEC-2025-0009 affected
 versions before 0.17.12). Re-check with `cargo audit` on the PC pass.
@@ -104,7 +107,8 @@ versions before 0.17.12). Re-check with `cargo audit` on the PC pass.
   synthetic, labelled data; real error logs may score lower).
 - Verification is reported by the caller; a careless agent can verify a wrong fix. Regressions halve its trust and
   debit that fix when the failure returns.
-- Summaries are extractive (no model); readable but terse (model-written summaries are LRN-7, PC).
+- Model summaries (LRN-7) are opt-in and checked only for grounding of technical tokens (versions, flags, paths,
+  commands); a model can still word a plain-language sentence misleadingly. The extractive summary stays the source.
 - Feedback stores the voted question as a passage (source `feedback`); undo forgets it. The LRN-8 accuracy gain is
   on a synthetic set where the voted questions share vocabulary with the held-out ones.
 - Swarm sharing (`LRN-9b`): verified lesson bundles can now sync automatically across trusted swarm peers on the
@@ -123,6 +127,8 @@ versions before 0.17.12). Re-check with `cargo audit` on the PC pass.
 | `unknown argument` (MCP) | Extra field, e.g. `source` | Only the listed arguments are accepted |
 | `untrusted_publisher` | Bundle key not passed with `--trust` | Get the peer's key from its `lessons-key` over a channel you trust |
 | `bad_bundle` | Signature, format, caps or time check failed | Re-export on the peer; check both clocks |
+| `bad_endpoint` (summarize) | Endpoint is not plain HTTP to 127.0.0.1, localhost or [::1] (with an optional port, no path) | Point it at the local server's base URL; remote endpoints are refused on purpose |
+| `failed` > 0 in a summarize report | Model unreachable or answered in an unexpected shape | Start the local server; check it serves `/v1/chat/completions` |
 | `need_good_or_bad` | `feedback` without `--good` or `--bad` | Give exactly one |
 
 ## 8. Test evidence
@@ -136,4 +142,9 @@ versions before 0.17.12). Re-check with `cargo audit` on the PC pass.
   [`2026-12-09_203453Z_lrn9b-lessons-swarm_25e7a17`](../../HistoryTest/runs/2026-12-09_203453Z_lrn9b-lessons-swarm_25e7a17/RUN.md).
 - Re-check on main 2026-12-12 before resolving (50 catdb tests, proxy lesson test, two-node lessons swarm lab, all pass):
   [`2026-12-12_121802Z_catdb_ceede49`](../../HistoryTest/runs/2026-12-12_121802Z_catdb_ceede49/RUN.md).
+- LRN-7 live on the native NEXUS runtime (CPU, Q8 GGUF), 12 real lessons from this repo's HistoryTest per model, all 56
+  catdb tests passing: Qwen2.5-Coder-1.5B stored 8 (4 refused as `ungrounded`, ~13 s per lesson), Qwen2.5-0.5B stored
+  11 (1 word-for-word copy refused as `copy`, ~6 s per lesson):
+  [`2026-12-12_124558Z_catdb_5c7a5f0`](../../HistoryTest/runs/2026-12-12_124558Z_catdb_5c7a5f0/RUN.md). Earlier
+  runs `123641Z` and `124107Z` found the copy problem that led to the `copy` check; `123628Z` is a script error (noted).
 - PC checks: LRN-PC-1..6 in [single-pc-pass-2026-12](../qa/single-pc-pass-2026-12.md).

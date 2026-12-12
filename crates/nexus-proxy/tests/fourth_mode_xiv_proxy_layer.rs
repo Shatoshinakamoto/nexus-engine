@@ -184,7 +184,7 @@ async fn xiv_proxy_layer_dry_run_every_post_endpoint() {
     assert!(bad.is_empty(), "{bad:?}");
 }
 
-/// CAP-16189 CAP-16214 CAP-16239 CAP-16314 CAP-16339 CAP-16264 CAP-16289 CAP-16364 CAP-16389 CAP-16414 CAP-16439 CAP-16464: Proof-carrying execution receipt header on every existing grid endpoint: with `x-nexus-receipt-request: 1` the answer carries an Ed25519 signature over method, path, status and the SHA-256 of the exact request and response bytes; the signature verifies against the advertised public key (checked here with an independent verifier) and fails for a changed response byte.
+/// CAP-16189 CAP-16214 CAP-16239 CAP-16314 CAP-16339 CAP-16264 CAP-16289 CAP-16364 CAP-16389 CAP-16414 CAP-16439 CAP-16464 CAP-1807: Proof-carrying execution receipt header on every existing grid endpoint: with `x-nexus-receipt-request: 1` the answer carries an Ed25519 signature over method, path, status and the SHA-256 of the exact request and response bytes; the signature verifies against the advertised public key (checked here with an independent verifier) and fails for a changed response byte.
 #[tokio::test]
 async fn xiv_proxy_layer_receipt_every_endpoint() {
     let (base, _dir) = server("receipt").await;
@@ -278,7 +278,7 @@ async fn xiv_proxy_layer_trace_every_endpoint() {
 }
 
 
-/// CAP-16194 CAP-16219 CAP-16244 CAP-16319 CAP-16344 CAP-16269 CAP-16294 CAP-16369 CAP-16394 CAP-16419 CAP-16444 CAP-16469: Multi-tenant `(tenant_id, workspace_id)` isolation on every existing grid endpoint: the same idempotency key under tenant A replays A's answer (handler not re-run) but is a fresh call for tenant B and for the same tenant's other workspace, the three namespaces differ, budgets of two tenants with the same budget name are independent (A exhausted, B still admitted), and a malformed tenant or workspace id is refused (400).
+/// CAP-16194 CAP-16219 CAP-16244 CAP-16319 CAP-16344 CAP-16269 CAP-16294 CAP-16369 CAP-16394 CAP-16419 CAP-16444 CAP-16469 CAP-1839: Multi-tenant `(tenant_id, workspace_id)` isolation on every existing grid endpoint: the same idempotency key under tenant A replays A's answer (handler not re-run) but is a fresh call for tenant B and for the same tenant's other workspace, the three namespaces differ, budgets of two tenants with the same budget name are independent (A exhausted, B still admitted), and a malformed tenant or workspace id is refused (400).
 #[tokio::test]
 async fn xiv_proxy_layer_tenant_isolation_every_endpoint() {
     let (base, _dir) = server("tenant").await;
@@ -669,4 +669,127 @@ async fn xiv_proxy_layer_webhook_every_endpoint() {
     assert!(bad.is_empty(), "{bad:?}");
     let log: serde_json::Value = serde_json::from_slice(&call(&base, "GET", "/v1/nexus/layer/events", b"", &[], "", true).await.body).unwrap();
     assert!(log["events"].as_array().unwrap().len() >= ENDPOINTS.len());
+}
+
+/// CAP-1799: Deterministic pre-execution verifier gate (opt-in `x-nexus-verify: 1`) on every proxy-served grid endpoint: a well-formed request passes to the
+/// real handler and the answer carries `x-nexus-verified: 1`; a GET with a body, a non-JSON body and a 40-level-deep body are refused with 422 and a
+/// stable `verifier_*` code before the handler runs (the handler counter does not move); a malformed header value is refused with 400.
+#[tokio::test]
+async fn xiv_proxy_layer_verifier_gate_every_endpoint() {
+    let (base, _x) = server("verify").await;
+    let mut bad = Vec::new();
+    for (idx, m, p) in ENDPOINTS {
+        let body = body_for(m);
+        let before = runs(&base).await;
+        let ok = call(&base, m, p, &body, &[("x-nexus-verify", "1")], "", true).await;
+        let after_ok = runs(&base).await;
+        let deep = format!("{}{}", "[".repeat(40), "]".repeat(40));
+        let (refuse_body, expect_code, deep_body): (Vec<u8>, &str, Vec<u8>) =
+            if *m == "GET" { (b"{}".to_vec(), "verifier_get_body", Vec::new()) } else { (b"[1,2".to_vec(), "verifier_not_json", deep.into_bytes()) };
+        let c = reqwest::Client::new();
+        let raw = |b: Vec<u8>| {
+            let u = url(&base, p);
+            let c = c.clone();
+            let m = m.to_string();
+            async move {
+                let r = if m == "POST" { c.post(u).header("content-type", "application/json") } else { c.get(u) };
+                let r = r.bearer_auth(TOKEN).header("x-nexus-verify", "1").body(b).send().await.unwrap();
+                (r.status().as_u16(), String::from_utf8_lossy(&r.bytes().await.unwrap()).to_string())
+            }
+        };
+        let (s1, b1) = raw(refuse_body).await;
+        let deep_ok = if *m == "POST" { let (s2, b2) = raw(deep_body).await; s2 == 422 && b2.contains("verifier_too_deep") } else { true };
+        let after_bad = runs(&base).await;
+        let hdr_bad = call(&base, m, p, &body, &[("x-nexus-verify", "2")], "", true).await;
+        let good = h(&ok, "x-nexus-verified") == Some("1") && after_ok - before == 1;
+        if !(good && s1 == 422 && b1.contains(expect_code) && deep_ok && after_bad == after_ok && hdr_bad.status == 400) {
+            bad.push(format!("{idx} {p}: ok {} verified {:?} refuse {s1} {b1}", ok.status, h(&ok, "x-nexus-verified")));
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
+}
+
+/// CAP-1791: Zero-copy binary frame encoding (opt-in `x-nexus-bin: 1`) on every proxy-served grid endpoint: the answer is a 64-byte descriptor (magic `NXB1`, version, HTTP
+/// status, body length, SHA-256 of the body, content-type code) followed by the unchanged body and zero padding to a multiple of 64 bytes; the body inside the frame equals
+/// the plain JSON answer byte for byte (checked through an idempotent replay), the descriptor hash matches it, and a malformed header value is refused with 400.
+#[tokio::test]
+async fn xiv_proxy_layer_binary_frame_every_endpoint() {
+    let (base, _x) = server("bin").await;
+    let mut bad = Vec::new();
+    for (idx, m, p) in ENDPOINTS {
+        let body = body_for(m);
+        let key = format!("bin-{idx}");
+        let a = call(&base, m, p, &body, &[("x-nexus-bin", "1"), ("idempotency-key", &key)], "", true).await;
+        let plain = call(&base, m, p, &body, &[("idempotency-key", &key)], "", true).await;
+        let f = &a.body;
+        let len = if f.len() >= 16 { u64::from_be_bytes(f[8..16].try_into().unwrap()) as usize } else { usize::MAX };
+        let ok = f.len() >= 64 && f.len() % 64 == 0 && &f[0..4] == b"NXB1" && f[4] == 1
+            && u16::from_be_bytes([f[6], f[7]]) == plain.status && a.status == plain.status
+            && len <= f.len() - 64 && f.len() - 64 - len < 64
+            && f[64..64 + len] == plain.body[..] && f[16..48] == Sha256::digest(&plain.body)[..]
+            && f[64 + len..].iter().all(|b| *b == 0) && f[49..64].iter().all(|b| *b == 0)
+            && h(&a, "content-type") == Some("application/x-nexus-bin") && h(&a, "x-nexus-bin") == Some("NXB1");
+        let hdr_bad = call(&base, m, p, &body, &[("x-nexus-bin", "yes")], "", true).await;
+        if !(ok && hdr_bad.status == 400) {
+            bad.push(format!("{idx} {p}: status {} frame {} bytes", a.status, f.len()));
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
+}
+
+/// CAP-16197 CAP-16222 CAP-16247 CAP-16272 CAP-16297 CAP-16322 CAP-16347 CAP-16372 CAP-16397 CAP-16422 CAP-16447 CAP-16472: Bitemporal `as_of_utc` point-in-time historical query support on every proxy-served grid endpoint: answers recorded with
+/// `x-nexus-history: 1` carry their transaction time; `?as_of_utc=` / `x-nexus-as-of` returns exactly the answer current at that instant without
+/// running the handler, picks the right version among two, answers 404 before the first record and for another tenant, and 400 for a bad timestamp.
+#[tokio::test]
+async fn xiv_proxy_layer_as_of_every_endpoint() {
+    let (base, _dir) = server("asof").await;
+    let mut bad = Vec::new();
+    for (idx, m, p) in ENDPOINTS {
+        let body = body_for(m);
+        let t0 = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as u64 - 5;
+        let v1 = call(&base, m, p, &body, &[("x-nexus-history", "1"), ("x-nexus-tenant", "t1")], "", true).await;
+        let tx1: u64 = h(&v1, "x-nexus-history-tx").and_then(|v| v.parse().ok()).unwrap_or(0);
+        tokio::time::sleep(std::time::Duration::from_millis(3)).await;
+        let v2 = call(&base, m, p, &body, &[("x-nexus-history", "1"), ("x-nexus-tenant", "t1")], "", true).await;
+        let tx2: u64 = h(&v2, "x-nexus-history-tx").and_then(|v| v.parse().ok()).unwrap_or(0);
+        let before = runs(&base).await;
+        let q1 = call(&base, m, p, &body, &[("x-nexus-tenant", "t1")], &format!("?as_of_utc={tx1}"), true).await;
+        let q2 = call(&base, m, p, &body, &[("x-nexus-tenant", "t1"), ("x-nexus-as-of", &tx2.to_string())], "", true).await;
+        let early = call(&base, m, p, &body, &[("x-nexus-tenant", "t1")], &format!("?as_of_utc={t0}"), true).await;
+        let other = call(&base, m, p, &body, &[("x-nexus-tenant", "t2")], &format!("?as_of_utc={tx2}"), true).await;
+        let malformed = call(&base, m, p, &body, &[], "?as_of_utc=2026-99-99T00:00:00Z", true).await;
+        let ok = tx2 > tx1 && tx1 > 0 && q1.body == v1.body && q1.status == v1.status && q2.body == v2.body && h(&q2, "x-nexus-as-of-tx") == Some(tx2.to_string().as_str())
+            && early.status == 404 && other.status == 404 && malformed.status == 400 && runs(&base).await == before;
+        if !ok {
+            bad.push(format!("{idx} {m} {p}: {tx1}/{tx2} {} {} {} {} {}", q1.status, q2.status, early.status, other.status, malformed.status));
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
+}
+
+
+/// CAP-1831: Real-time desktop UI and CLI telemetry stream on every proxy-served grid endpoint: with `x-nexus-telemetry: 1` each call publishes one structured
+/// `progress` event (topic `api.<group>`, id = the call's span id, value = handler latency in ms, done) to the live bus the desktop Live panel and
+/// `telemetry tail` read; the answer names the event (`x-nexus-telemetry-id` / `-topic`) and `GET /v1/nexus/db/telemetry/recent?topics=<topic>` returns it; a malformed header is 400.
+#[tokio::test]
+async fn xiv_proxy_layer_telemetry_stream_every_endpoint() {
+    let (base, _x) = server("telemetry").await;
+    let mut bad = Vec::new();
+    for (idx, m, p) in ENDPOINTS {
+        let body = body_for(m);
+        let a = call(&base, m, p, &body, &[("x-nexus-telemetry", "1")], "", true).await;
+        let (Some(id), Some(topic)) = (h(&a, "x-nexus-telemetry-id").map(str::to_string), h(&a, "x-nexus-telemetry-topic").map(str::to_string)) else {
+            bad.push(format!("{idx} {p}: no telemetry headers (status {})", a.status));
+            continue;
+        };
+        let want_topic = format!("api.{}", p.trim_start_matches("/v1/nexus/").split('/').next().unwrap());
+        let r = call(&base, "GET", "/v1/nexus/db/telemetry/recent", b"", &[], &format!("?topics={topic}"), true).await;
+        let v: serde_json::Value = serde_json::from_slice(&r.body).unwrap_or_default();
+        let found = v["events"].as_array().map_or(false, |es| es.iter().any(|e| e["id"] == id.as_str() && e["topic"] == topic.as_str() && e["kind"] == "progress" && e["done"] == true && e["value"].as_f64().map_or(false, |x| x >= 0.0)));
+        let hdr_bad = call(&base, m, p, &body, &[("x-nexus-telemetry", "on")], "", true).await;
+        if !(found && topic == want_topic && hdr_bad.status == 400) {
+            bad.push(format!("{idx} {p}: found {found} topic {topic} recent {} {}", r.status, String::from_utf8_lossy(&r.body).chars().take(200).collect::<String>()));
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
 }
