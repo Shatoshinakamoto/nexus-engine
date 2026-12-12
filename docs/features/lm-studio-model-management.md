@@ -156,9 +156,9 @@ unchanged from the last `cargo audit` / OSV check of the existing lockfiles (see
   (`register_all`), which an AppImage path change can break until the next start.
 - **The first badge still uses file size.** The exact header fit runs on click only (header reads are about 6 MB
   per Qwen file); safetensors variants have no header check yet.
-- **The runtime's own fit route reads only the first shard of a split GGUF set** (found by the `NTI-97` gate: for
-  Qwen2.5-7B Q4_K_M split, shard 1 alone gives 6.93 GB resident, the set 8.09 GB). The desktop sums every shard;
-  the runtime fix is row `NTI-102`.
+- **Split GGUF sets (fixed by `NTI-102`).** The `NTI-97` gate found that the runtime's fit read only shard 1 of a
+  split set (Qwen2.5-7B Q4_K_M: 6.93 GB resident instead of 8.09 GB). The runtime now reads every shard, so
+  `nexus-fit`, Estimate memory and Discover agree; an incomplete set gives an error and the size-based verdict.
 - **Shelf is "signed" by a pinned digest**, not a separate signature: its trust is the app's code signature. A
   shelf update ships as an app update.
 - **Non-LFS files** (config.json, tokenizer files) have no Hub hash; they are fetched over TLS and capped at 16 MiB.

@@ -441,3 +441,63 @@ fn split_sets_are_listed_once_and_a_linked_shard_hides_the_set() {
         assert!(folder(&models).is_empty());
     }
 }
+
+// ----------------------------------------------------------------------------------------------------------------
+// NTI-102 (2026-12-12): the fit facts of a split set count every shard, so `nexus-fit`, the `/v1/nexus/fit` route
+// and the desktop's header fit (`hub.fit`, which sums shards) agree. Before, only shard 1 was read.
+// ----------------------------------------------------------------------------------------------------------------
+
+#[test]
+fn nti102_split_set_fit_facts_equal_the_single_file() {
+    use nexus_runtime::fit_facts::{model_facts, RuntimeLayout};
+    let s = Scratch::new("nti102_sum");
+    let src = s.path().join("model.gguf");
+    build_synthetic_transformer_gguf(&src).unwrap();
+    let shards = write_split(&src, s.path(), "model-split", 3, None);
+    for layout in [RuntimeLayout::Nexus, RuntimeLayout::AsStored] {
+        let one = model_facts(&src, layout).unwrap();
+        let set = model_facts(&shards[0], layout).unwrap();
+        assert_eq!(set.params, one.params, "params");
+        assert_eq!(set.resident_bytes, one.resident_bytes, "resident");
+        assert_eq!(set.kv_bytes_per_token, one.kv_bytes_per_token, "kv");
+        assert_eq!(set.active_bytes_per_token, one.active_bytes_per_token, "active");
+        assert_eq!(set.file_tensor_bytes, one.file_tensor_bytes, "file bytes");
+        assert_eq!(set.arch, one.arch);
+        // A later shard alone is still read as itself (no set lookup from shard 2).
+        assert!(model_facts(&shards[1], layout).unwrap().params < one.params);
+    }
+}
+
+#[test]
+fn nti102_incomplete_split_set_is_refused_without_a_path() {
+    use nexus_runtime::fit_facts::{model_facts, RuntimeLayout};
+    let s = Scratch::new("nti102_missing");
+    let src = s.path().join("model.gguf");
+    build_synthetic_transformer_gguf(&src).unwrap();
+    let shards = write_split(&src, s.path(), "model-split", 3, None);
+    fs::remove_file(&shards[2]).unwrap();
+    let e = model_facts(&shards[0], RuntimeLayout::Nexus).unwrap_err();
+    assert!(e.contains("shard 3 of 3 missing"), "{e}");
+    // SECURITY: CWE-209: the message names only the base file name, never the folder.
+    assert!(!e.contains(&s.path().display().to_string()), "{e}");
+}
+
+#[cfg(unix)]
+#[test]
+fn nti102_shard_linked_from_another_folder_is_refused() {
+    use nexus_runtime::fit_facts::{model_facts, RuntimeLayout};
+    let s = Scratch::new("nti102_link");
+    let models = s.path().join("models");
+    let outside = s.path().join("outside");
+    fs::create_dir_all(&models).unwrap();
+    fs::create_dir_all(&outside).unwrap();
+    let src = s.path().join("model.gguf");
+    build_synthetic_transformer_gguf(&src).unwrap();
+    let shards = write_split(&src, &models, "model-split", 2, None);
+    let moved = outside.join("model-split-00002-of-00002.gguf");
+    fs::rename(&shards[1], &moved).unwrap();
+    // SECURITY: CWE-59: a shard symlinked from outside the model's folder is not read.
+    std::os::unix::fs::symlink(&moved, &shards[1]).unwrap();
+    let e = model_facts(&shards[0], RuntimeLayout::Nexus).unwrap_err();
+    assert!(e.contains("outside the model folder"), "{e}");
+}

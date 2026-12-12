@@ -166,6 +166,13 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-12 23:22:58 | front-matter-study | `a54c17c` | pass | [NTI-60 front matter: rules vs local Qwen2.5-1.5B vs model+grounding](runs/2026-12-12_232258Z_front-matter-study_a54c17c/RUN.md) |
+| 2026-12-12 23:17:14 | nexus-runtime-fit | `8f51951` | pass | [NTI-102: runtime lib fit unit tests](runs/2026-12-12_231714Z_nexus-runtime-fit_8f51951/RUN.md) |
+| 2026-12-12 23:17:13 | nexus-runtime-fit | `8f51951` | pass | [NTI-102: direct_load split tests (incl. nti102_*)](runs/2026-12-12_231713Z_nexus-runtime-fit_8f51951/RUN.md) |
+| 2026-12-12 23:16:58 | nti102-split-fit | `8f51951` | pass | [NTI-102 gate: runtime fit of real Qwen2.5-7B split set equals sum of shards (header prefixes as sparse files)](runs/2026-12-12_231658Z_nti102-split-fit_8f51951/RUN.md) |
+| 2026-12-12 23:15:02 | nexus-runtime-fit | `8f51951` | invalid | [INVALID (Disk full in the cloud container: the linker failed (cc exit 1) before any test ran; no test result. Re-run after freeing space.): NTI-102: runtime lib fit unit tests](runs/2026-12-12_231502Z_nexus-runtime-fit_8f51951/RUN.md) |
+| 2026-12-12 23:14:54 | nexus-runtime-fit | `8f51951` | invalid | [INVALID (Disk full in the cloud container: the linker failed (cc exit 1) before any test ran; no test result. Re-run after freeing space.): NTI-102: direct_load split tests (incl. nti102_*)](runs/2026-12-12_231454Z_nexus-runtime-fit_8f51951/RUN.md) |
+| 2026-12-12 23:13:53 | render-javascript | `75d4ebb` | pass | [NTI-11 gate: a JavaScript-only site learned with render JavaScript](runs/2026-12-12_231353Z_render-javascript_75d4ebb/RUN.md) |
+| 2026-12-12 23:11:14 | nti102-split-fit | `8f51951` | invalid | [INVALID (Disk full in the cloud container: the linker failed (cc exit 1) before any test ran; no test result. Re-run after freeing space.): NTI-102 gate: runtime fit of real Qwen2.5-7B split set equal](runs/2026-12-12_231114Z_nti102-split-fit_8f51951/RUN.md) |
 | 2026-12-12 22:58:48 | ocr-study | `51fa454` | pass | [NTI-47 study: OCR CER, tesseract 5.3.4 vs ocrs 0.14.0 (Rust), 8 repo docs x 2 pages, clean 300 dpi and scan-like 200 dpi](runs/2026-12-12_225848Z_ocr-study_51fa454/RUN.md) |
 | 2026-12-12 22:57:09 | approval-desktop | `b1281ff` | pass | [NTI-86 desktop after merging main: claude-ui suite, typecheck, i18n](runs/2026-12-12_225709Z_approval-desktop_b1281ff/RUN.md) |
 | 2026-12-12 22:56:08 | approval-desktop | `b1281ff` | pass | [NTI-86 desktop after merging main: claude-rust-core full suite](runs/2026-12-12_225608Z_approval-desktop_b1281ff/RUN.md) |
