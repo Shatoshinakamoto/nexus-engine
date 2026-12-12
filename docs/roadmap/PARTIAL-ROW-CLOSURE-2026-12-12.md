@@ -1,0 +1,493 @@
+# Partial-row closure and residual tracker (2026-12-12)
+
+Owner, 2026-12-12: get every idle thread to finish so it can be resolved, without skipping any PC test run that is
+required. This page is the result for the feature-plan rows that were marked partial in the master roadmap census
+(`scripts/master-roadmap-inventory.py`).
+
+**What "closed" means here.** Each row below is marked `[x]` because the work the row itself describes is built and
+archived. It does **not** mean everything near it is finished: every piece that is still missing is listed here as
+its own unchecked item with an id (`PRC-nn`). So a closed row never hides work: the open item is counted by the
+census as an unchecked checkbox and stays here until it is really done.
+
+Kinds: **PC** = needs the owner's Windows PC (goes into the single full PC pass, see
+[single-pc-pass-2026-12.md](../qa/single-pc-pass-2026-12.md)); **BUILD** = engineering that is not written yet;
+**HW** = needs hardware the project does not have; **OWNER** = needs an owner decision, deployment or credential.
+
+Not touched on purpose: the GPU rows `MDC-4`..`MDC-19`, `DRV-14` and the GPU remediation item (GPU work is parked and
+needs the owner's yes), the fourth-mode ids (other threads), and the UNX rows `UNX-RUN-09` / `UNX-RUN-21` (PC only).
+
+## DEV-8
+
+Delivered: desktop routing sub-tab, board storage and JSON export are built and tested. Source: `docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:65`.
+
+- [ ] PRC-01 (BUILD) P2P-AI gateway reads the exported routing policy (gateway side, P2P-AI NR rows)
+
+## DEV-10
+
+Delivered: work loop, project map, warm resume and delta repair are built and measured; a 1.5B model passes a two-file task. Source: `docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:67`.
+
+- [ ] PRC-02 (BUILD) a 0.5B-3B model passes the large-project (40-module) acceptance in the allowed rounds; today it is 4x faster and reuses the helper but does not pass in 2 rounds
+
+## DEV-11
+
+Delivered: cloud click-through passes (9/10) and the PC runs found and fixed the harness and Windows path faults. Source: `docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:68`.
+
+- [ ] PRC-03 (PC) npx connector rerun, low-integrity start with a data folder under the user profile, read aloud and dictation (needs speech models on the PC), phone QR scan, second-computer LAN import
+
+## DEV-29
+
+Delivered: dictation and read aloud are built with archived tests. Source: `docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:86`.
+
+- [ ] PRC-04 (PC) dictated message and read aloud in the PC window (shares the DEV-11 PC pass)
+
+## DEV-36
+
+Delivered: Linux bubblewrap sandbox, macOS Seatbelt, Windows Job Object and opt-in low-integrity start are built and tested. Source: `docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:93`.
+
+- [ ] PRC-05 (PC) Windows low-integrity start check on the PC
+- [ ] PRC-06 (HW) macOS sandbox run needs a Mac
+
+## EMB-9
+
+Delivered: studied with a measured result (board3 24/24 vs best-of-3 23/24, noise); decision: not built. Source: `docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:245`.
+
+- No remaining work.
+
+## EMB-12
+
+Delivered: studied with a measured result (forced patterns cost 0/8 vs 8/8 elsewhere); decision: not built. Source: `docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:248`.
+
+- No remaining work.
+
+## EMB-16
+
+Delivered: studied (recall 0.987, precision 0.997 after the scanner fix); decision: tree-sitter not needed. Source: `docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:253`.
+
+- No remaining work.
+
+## LAT-9
+
+Delivered: MLA heads on the pool (+23 % real decode, same tokens); the MoE grouping was tried and rejected with an archived A/B. Source: `docs/roadmap/LATENCY-PLAN.md:54`.
+
+- No remaining work.
+
+## LAT-16
+
+Delivered: audit list published and round 1 measured; only changes that measured faster stayed on. Source: `docs/roadmap/LATENCY-PLAN.md:58`.
+
+- No remaining work.
+
+## LAT-18
+
+Delivered: merged on main and the PC A/B is archived. Source: `docs/roadmap/LATENCY-PLAN.md:64`.
+
+- No remaining work.
+
+## MPI-2
+
+Delivered: fixture families, real Qwen, Granite 4, Gemma 3, DeepSeek-V2-Lite-Chat and mamba-130m equal the longer prompt token for token. Source: `docs/roadmap/MID-PROMPT-INJECTION-PLAN.md:104`.
+
+- No remaining work.
+
+## MPI-10
+
+Delivered: the cortex speech loop already takes mailbox edits between sentences (`ogec_speech.rs`, MPI-9); mailbox and route done. Source: `docs/roadmap/MID-PROMPT-INJECTION-PLAN.md:112`.
+
+- No remaining work.
+
+## MDC-1
+
+Delivered: topology probe built for Linux, Windows and macOS with fixtures and cloud values. Source: `docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:190`.
+
+- [ ] PRC-07 (PC) owner PC topology values archived
+
+## MDC-2
+
+Delivered: cap lifted to 64, `NEXUS_MATVEC_THREADS=topology`, cloud curve archived, tokens equal. Source: `docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:191`.
+
+- [ ] PRC-08 (PC) owner PC thread curve 1..N, then decide the default (stays min(CPUs, 8) until then)
+- [ ] PRC-09 (HW) a machine with more than 64 logical CPUs for the processor-group check
+
+## NFL-2
+
+Delivered: Q4_K, Q5_K, Q6_K and BF16 native kernels (portable + AVX2, same bits) behind `NEXUS_KQUANT_NATIVE=1`; Q3_K / Q2_K deliberately not planned until demand. Source: `docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md:144`.
+
+- [ ] PRC-10 (PC) default-on decision for `NEXUS_KQUANT_NATIVE` after the PC pass
+- [ ] PRC-11 (BUILD) multi-input K-quant kernel for prompts
+
+## NFL-5
+
+Delivered: split GGUF done (`GgufFile::open_split`, direct loader, converter). Source: `docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md:148`.
+
+- [ ] PRC-12 (BUILD) HF hub cache listing (symlinks resolved inside the cache root only), llamafile, and the `NEXUS_DIRECT_DIRS` extra folders
+
+## NRT-1
+
+Delivered: Gemma 3 describes PNG and JPEG pictures natively (7/7 camera-size). Source: `docs/roadmap/NATIVE-RUNTIME-PLAN.md:52`.
+
+- [ ] PRC-13 (BUILD) Gemma 3 pan-and-scan
+
+## NRT-2
+
+Delivered: EmbeddingGemma, Qwen3-Embedding and the BERT family run natively and beat the mean-row baseline. Source: `docs/roadmap/NATIVE-RUNTIME-PLAN.md:53`.
+
+- [ ] PRC-14 (BUILD) cross-encoder rerank; nomic-bert-moe, Jina and ModernBERT
+
+## NRT-3
+
+Delivered: every family the row names is native and archived: DeepSeek-V2/V3 MLA + MoE (671B on the PC), Qwen3.5 Gated DeltaNet, LFM2 short-conv, Gemma 4 E2B/E4B and 26B-A4B. Source: `docs/roadmap/NATIVE-RUNTIME-PLAN.md:54`.
+
+- No remaining work.
+
+## NRT-4
+
+Delivered: batched MLA and Gemma 4 prefill and the Q4_0 multi-input AVX2 kernel are built and measured. Source: `docs/roadmap/NATIVE-RUNTIME-PLAN.md:55`.
+
+- [ ] PRC-15 (BUILD) SIMD dequant on load
+- [ ] PRC-16 (BUILD) streaming `.nxm` v2 compile (fix F5) and a 70B-class compile within the RAM budget
+- [ ] PRC-17 (PC) real 26B prefill timing
+
+## NRT-5
+
+Delivered: SmolVLM (`idefics3`) and Qwen2-VL (dynamic resolution, M-RoPE) are native with float64-matched references. Source: `docs/roadmap/NATIVE-RUNTIME-PLAN.md:56`.
+
+- [ ] PRC-18 (BUILD) Qwen2.5-VL and Qwen3-VL, Pixtral / Ministral 3, and LLaVA-style CLIP projectors
+
+## NRT-6
+
+Delivered: native call parsing for all four syntaxes, OpenAI tool-loop history and Hermes / Mistral rendering; task set run on four families. Source: `docs/roadmap/NATIVE-RUNTIME-PLAN.md:57`.
+
+- [ ] PRC-19 (PC) Llama 3.x, Mistral 7B and gpt-oss tool scores (PC pass item 6)
+
+## NRT-7
+
+Delivered: SD 2.1-base multi-step schedulers wired into the image routes; LoRA for SD 2.1 shipped with UNX-RUN-09 (`image_lora.rs`). Source: `docs/roadmap/NATIVE-RUNTIME-PLAN.md:58`.
+
+- [ ] PRC-20 (BUILD) SDXL schedulers (candle lacks the add-embedding step); SD 1.5 stays off the licence allow-list
+
+## NRT-8
+
+Delivered: Voxtral Mini 3B listens natively (`input_audio`, `run --audio`). Source: `docs/roadmap/NATIVE-RUNTIME-PLAN.md:59`.
+
+- [ ] PRC-21 (BUILD) Qwen2-Audio, Ultravox, Gemma 3n audio and non-WAV formats
+
+## NRT-9
+
+Delivered: dense models and DeepSeek-V2/V3 train natively with archived runs. Source: `docs/roadmap/NATIVE-RUNTIME-PLAN.md:60`.
+
+- [ ] PRC-22 (BUILD) backward pass for other MoE families and Gemma layers
+
+## NRT-10
+
+Delivered: one machine trains an adapter on Qwen 2.5 7B under a 2.8 GB heap; the two-node split training runs are archived under SWM-19. Source: `docs/roadmap/NATIVE-RUNTIME-PLAN.md:61`.
+
+- [ ] PRC-23 (PC) two-node slice-swept pipeline run on a model larger than free RAM
+
+## NT-10
+
+Delivered: Sybil controls, proof-of-work on adverts, trusted-signers mode and the adversarial lab are built and archived; cloud + PC dual run done. Source: `docs/roadmap/NETWORK-TRAINING-ROADMAP.md:24`.
+
+- [ ] PRC-24 (OWNER) project directory entry: needs the public rendezvous server deployed (server step)
+
+## NNS-8
+
+Delivered: `ThalamusMux` with typed packets and a full-duplex voice test on real models. Source: `docs/roadmap/NEURO-SYNAPTIC-PLAN.md:219`.
+
+- [ ] PRC-25 (BUILD) wire the mux into the realtime socket route (`realtime_ws.rs` now exists)
+
+## NNS-9
+
+Delivered: 4-bit and 2-bit copies, `.q2a` sidecar, faster 2-bit kernel and opt-in cold start built and measured. Source: `docs/roadmap/NEURO-SYNAPTIC-PLAN.md:220`.
+
+- [ ] PRC-26 (PC) 671B timing on its new `.nexus` file (section 7.20)
+
+## NNS-10
+
+Delivered: prompt-lookup drafts and early-exit self-speculation exist; fused kernels measured at most 3 % so not built. Source: `docs/roadmap/NEURO-SYNAPTIC-PLAN.md:221`.
+
+- No remaining work.
+
+## NNS-11
+
+Delivered: frame reuse and streaming audio window reuse built and measured; patch-level reuse measured negative. Source: `docs/roadmap/NEURO-SYNAPTIC-PLAN.md:222`.
+
+- No remaining work.
+
+## NNS-13
+
+Delivered: runtime routes and the Speed tab are built. Source: `docs/roadmap/NEURO-SYNAPTIC-PLAN.md:224`.
+
+- [ ] PRC-27 (PC) desktop click-through of the gate level and `.nxn` profile (section 7.20)
+
+## OGEC-5
+
+Delivered: barge-in end to end measured over 20 trials (section 9.9); the realtime socket exists (`realtime_ws.rs`) and the desktop side is OGEC-14. Source: `docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:179`.
+
+- No remaining work.
+
+## OGEC-9
+
+Delivered: video loop built and measured (clips 7.7x, pan 2.3x, steadier than per-frame). Source: `docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:185`.
+
+- [ ] PRC-28 (PC) video loop run on A:
+
+## OGEC-9b
+
+Delivered: occlusion-aware loop built; refine boxes cut the trail (14.8 -> 17.6 dB). Source: `docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:186`.
+
+- [ ] PRC-29 (PC) moving-object clip run on A: and visual check that faint traces are gone
+
+## OGEC-14
+
+Delivered: Studio speech, barge-in and the Quick preview / Full quality toggle are built in the cloud. Source: `docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:191`.
+
+- [ ] PRC-30 (PC) desktop click-through (section 9.18)
+
+## SWM-11
+
+Delivered: stage protocol, split generation, batched stage rows, chat route, desktop form and failover are built; same tokens as local on real Qwen3-0.6B. Source: `docs/roadmap/PEER-SWARM-PLAN.md:173`.
+
+- [ ] PRC-31 (PC) two machines with a real model (section 8a)
+
+## SWM-13
+
+Delivered: cloud and PC runs archived: relayed 676 MB GGUF byte-identical, two-NAT run, desktop click-through 3 of 3. Source: `docs/roadmap/PEER-SWARM-PLAN.md:175`.
+
+- [ ] PRC-32 (HW) a run between two separate sites or routers (true cross-internet hole punching)
+
+## SWM-16
+
+Delivered: stage failover, slow-peer re-placement and shared stage peers built with archived runs. Source: `docs/roadmap/PEER-SWARM-PLAN.md:178`.
+
+- [ ] PRC-33 (BUILD) ring scheduler that interleaves many sessions' tiles per peer
+- [ ] PRC-34 (PC) throughput per extra peer on real separate machines
+
+## SWM-17
+
+Delivered: profile sharing, gated stages and per-state `profile=<id>` gates built; real Qwen3-0.6B split equals one profiled node. Source: `docs/roadmap/PEER-SWARM-PLAN.md:179`.
+
+- [ ] PRC-35 (BUILD) ask only the peers a gate needs (needs expert-sharded MoE stages)
+
+## SWM-18
+
+Delivered: gate prompts are refused before any peer is dialed, answers are checked, and media generator stages open on the swarm card. Source: `docs/roadmap/PEER-SWARM-PLAN.md:180`.
+
+- [ ] PRC-36 (PC) media stages across two real machines (shares the SWM-11 two-machine pass)
+
+## SWM-19
+
+Delivered: training stages (type 43) built; split loss and peer adapters equal one node on real Qwen2.5-0.5B and Qwen3-0.6B. Source: `docs/roadmap/PEER-SWARM-PLAN.md:181`.
+
+- [ ] PRC-37 (BUILD) robust per-target aggregation of several trainers
+
+## RCR-2
+
+Delivered: cube scheduler part 1 merged; benchmark shows no single-socket gain so serving wiring is folded into RCR-4. Source: `docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:84`.
+
+- No remaining work.
+
+## RCR-3
+
+Delivered: batched MoE, Gemma 2/3/4, Phi, Granite variants, NNS gate on batched prefill and image blocks through layer slices are done. Source: `docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:85`.
+
+- No remaining work.
+
+## RCR-11
+
+Delivered: measured (1.12-1.13x for two guided requests, bit-identical) and parked as below the bar for a single-user desktop; step-boundary prompt switch done (MPI-7). Source: `docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:93`.
+
+- No remaining work.
+
+## RTM-1
+
+Delivered: bandwidth probe and knee rule built and unit-tested; cloud 38.9 GB/s knee 4 of 4. Source: `docs/roadmap/RUNTIME-METHODS-PLAN.md:47`.
+
+- [ ] PRC-38 (PC) PC bandwidth value archived
+
+## RTM-2
+
+Delivered: bar met for GGUF: resident and KV bytes equal the engine on 9 files. Source: `docs/roadmap/RUNTIME-METHODS-PLAN.md:48`.
+
+- [ ] PRC-39 (BUILD) same facts for `.nexus`, `.nxm` and safetensors, and move the function into `nexus-detect`
+
+## RTM-3
+
+Delivered: posterior, recommender and frozen confirmation built; cloud 19/21 inside the 80 % interval; PC eta calibration within 5.2 %. Source: `docs/roadmap/RUNTIME-METHODS-PLAN.md:49`.
+
+- [ ] PRC-40 (PC) pick-equals-best check on 8 models x 3 knob settings
+
+## RTM-4
+
+Delivered: fit cards (`--card`, `--sign`, `--verify-card`), schema and tamper refusal built with 6 tests. Source: `docs/roadmap/RUNTIME-METHODS-PLAN.md:50`.
+
+- [ ] PRC-41 (PC) a PC-made card verifies in the cloud
+- [ ] PRC-42 (BUILD) `.nxm` model card
+
+## RTM-5
+
+Delivered: exact kernel 1.03-1.48x, opt-in `fast` 1.55x with identical tokens, per-machine pick `auto` built. Source: `docs/roadmap/RUNTIME-METHODS-PLAN.md:51`.
+
+- [ ] PRC-43 (PC) `NEXUS_EXACT_TRANSPOSED_HSUM=auto` pick on the PC and the `fast` default decision
+- [ ] PRC-44 (BUILD) NEON / VNNI kernels
+
+## RTM-6
+
+Delivered: batched Q8_0 kernel and the adaptive draft scheduler (`NEXUS_SPEC_ADAPTIVE=1`, 1.28-1.36x) built. Source: `docs/roadmap/RUNTIME-METHODS-PLAN.md:52`.
+
+- [ ] PRC-45 (BUILD) store `c(W)` in the fit profile and choose batch width for parallel chats
+
+## RTM-9
+
+Delivered: residency manager with budget, LRU idle unload and pins built with integration tests. Source: `docs/roadmap/RUNTIME-METHODS-PLAN.md:55`.
+
+- [ ] PRC-46 (PC) RSS versus budget on real models
+
+## RTM-11
+
+Delivered: gate lab done on SmolLM2-135M (KL 0.055 at 1.02 bits per delta weight). Source: `docs/roadmap/RUNTIME-METHODS-PLAN.md:57`.
+
+- [ ] PRC-47 (BUILD) same check on a 0.5-1.5B pair, then the loader overlay if it holds
+
+## RTM-12
+
+Delivered: measured 3.0 % identical across the cloud catalog; below the 5 % bar so loader dedup is deliberately not built. Source: `docs/roadmap/RUNTIME-METHODS-PLAN.md:58`.
+
+- [ ] PRC-48 (PC) dedup ratio over the owner's model folders; build only if above 5 %
+
+## RTM-14
+
+Delivered: powercap reader, `bench` energy fields and `NEXUS_ECO=1` built. Source: `docs/roadmap/RUNTIME-METHODS-PLAN.md:60`.
+
+- [ ] PRC-49 (PC) PC curve (Windows energy counter needs a driver IOCTL)
+
+## RTM-16
+
+Delivered: CLI `nexus-fit --auto` built with reasons; cloud A/B 0.99-1.20x same tokens. Source: `docs/roadmap/RUNTIME-METHODS-PLAN.md:62`.
+
+- [ ] PRC-50 (BUILD) desktop Auto switch
+- [ ] PRC-51 (PC) PC A/B
+
+## RTM-19
+
+Delivered: NEXUS swarm side built (signed `fit` key in adverts, heavy/light rank). Source: `docs/roadmap/RUNTIME-METHODS-PLAN.md:65`.
+
+- [ ] PRC-52 (BUILD) send the fit key from `manager.rs` behind a setting
+- [ ] PRC-53 (BUILD) P2P-AI gateway side (P2P restructure thread)
+
+## BENCH-6
+
+Delivered: checklist written in `HistoryTest/benchmarks/README.md`; nothing left to build in the cloud. Source: `docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:36`.
+
+- [ ] PRC-54 (PC) first two uses: PC-DRV-5 and PC-DRV-6 comparisons
+
+## DRV-5
+
+Delivered: hot expert cache built (`NEXUS_HOT_EXPERT_CACHE`); hot slices for sweeps dropped on purpose. Source: `docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:50`.
+
+- [ ] PRC-55 (PC) PC-DRV-5: 671B decode reads at least 30 % fewer bytes per token
+
+## DRV-6
+
+Delivered: ordered reader built (`NEXUS_ORDERED_READER`). Source: `docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:51`.
+
+- [ ] PRC-56 (PC) 671B time to first token timing
+
+## DRV-9
+
+Delivered: paging guard built, on by default. Source: `docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:54`.
+
+- [ ] PRC-57 (PC) the 30B "page file too small" case fails early or fits
+
+## DRV-13
+
+Delivered: throttle code and tests done; read half run on the PC. Source: `docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:58`.
+
+- [ ] PRC-58 (PC) PC-DRV-13: fuse half, speed holding where DRV-12 collapsed
+
+## DRV-16
+
+Delivered: cause investigated on the PC with archived runs; the reader is cleared and `determinism_rechecks` separates one-off from changed reads. Source: `docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:61`.
+
+- [ ] PRC-59 (OWNER) settle the memory suspicion: overnight MemTest86 / TestMem5, or one 4-worker run with XMP off
+
+## DIAG-2
+
+Delivered: Linux RAPL energy, drive temperature via DRV-8; each sensor reports not available or not permitted plainly. Source: `docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:80`.
+
+- [ ] PRC-60 (HW) Windows CPU energy needs a driver IOCTL; GPU power waits for the owner's yes (GPU safety rules)
+
+## DIAG-3
+
+Delivered: `energy-measure`, `bench_archive.py` units and `--energy` wall-meter entry built. Source: `docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:81`.
+
+- [ ] PRC-61 (PC) PC-DIAG-3: two archived benchmarks with energy
+
+## DIAG-5
+
+Delivered: Diagnostics page built with claude-ui tests. Source: `docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:83`.
+
+- [ ] PRC-62 (PC) real-window run in the full PC pass
+
+## SWP-R9
+
+Delivered: rule router shipped opt-in (SWP-C8). Source: `docs/roadmap/SWEEP-MODES-ROADMAP.md:67`.
+
+- [ ] PRC-63 (BUILD) learned router: needs labelled questions from the B4 runs first
+
+## SWP-W4
+
+Delivered: hot-expert RAM copies are DRV-5 and cold experts NNS-9. Source: `docs/roadmap/SWEEP-MODES-ROADMAP.md:94`.
+
+- [ ] PRC-64 (BUILD) LRU eviction needs ref-counted handouts first
+
+## redesign phase 5
+
+Delivered: unsigned installers with bundled services, fuses, SBOM and the release workflow are built; NSIS and MSI recorded on the PC. Source: `docs/architecture/claude-desktop-redesign-plan.md:948`.
+
+- [ ] PRC-65 (OWNER) CI build part: GitHub Actions is ignored by owner decision 2026-12-07; optional local CI on the PC during the PC pass
+- [ ] PRC-66 (OWNER) signing certificates (see N4)
+
+## redesign phase 9
+
+Delivered: Missions with acceptance checks are done (`84c67bb`). Source: `docs/architecture/claude-desktop-redesign-plan.md:977`.
+
+- [ ] PRC-67 (BUILD) Sandboxed runs card stays off until a sandbox adapter exists (`Workflows.tsx`)
+
+## redesign N2
+
+Delivered: bundle id, program name and settings import built and tested on Linux. Source: `docs/architecture/claude-desktop-redesign-plan.md:1018`.
+
+- [ ] PRC-68 (PC) Windows import check (PC pass list)
+- [ ] PRC-69 (OWNER) vault import, when the owner asks for it
+
+## redesign N3
+
+Delivered: Windows NSIS and MSI recorded on the owner's PC. Source: `docs/architecture/claude-desktop-redesign-plan.md:1019`.
+
+- [ ] PRC-70 (HW) macOS installer needs a Mac
+
+## redesign N4
+
+Delivered: signing (`signing.mjs`) and the updater (`update-signing.mjs`) built and tested with throwaway keys. Source: `docs/architecture/claude-desktop-redesign-plan.md:1020`.
+
+- [ ] PRC-71 (OWNER) release certificate and the update feed host
+
+## redesign U2
+
+Delivered: same scope as N2: id, settings import built; see N2. Source: `docs/architecture/claude-desktop-redesign-plan.md:1081`.
+
+- [ ] PRC-72 (PC) Windows import check (see N2)
+- [ ] PRC-73 (OWNER) vault import, when the owner asks for it
+
+## remediation item 8
+
+Delivered: Gemma 4 dense runs natively, unsupported variants are refused and per-layer reference tests exist; the remaining families are the NRT rows and their own residuals (PRC items under NRT-1..NRT-10). Source: `docs/reports/20261120-remediation-brainstorm-and-build-plan.md:171`.
+
+- No remaining work.
+
+## remediation item 10
+
+Delivered: gateway approvals, management token, AppContainer / S2 sandboxes and confined workspaces exist. Source: `docs/reports/20261120-remediation-brainstorm-and-build-plan.md:173`.
+
+- [ ] PRC-74 (OWNER) principal-scoped multi-user authorization (AUD-NEX-05): the design is single-user today; owner decides whether multi-user is wanted
+

@@ -927,7 +927,27 @@ fn serve(srv: &mut Server) -> Result<(), EmbError> {
     }
 }
 
+/// Stack for the worker thread that parses arguments and runs the command. Windows gives the main thread 1 MiB;
+/// in debug builds the large command enum and the `run` dispatch frame overflow it (EMB-PC-11, 0xC00000FD on
+/// `--help`). 16 MiB is ample and only reserved address space until touched.
+const MAIN_STACK: usize = 16 * 1024 * 1024;
+
 fn main() -> ExitCode {
+    match std::thread::Builder::new()
+        .name("nexus-embodb".into())
+        .stack_size(MAIN_STACK)
+        .spawn(real_main)
+        .map(|h| h.join())
+    {
+        Ok(Ok(code)) => code,
+        _ => {
+            eprintln!("error: internal");
+            ExitCode::from(1)
+        }
+    }
+}
+
+fn real_main() -> ExitCode {
     let cli = Cli::parse();
     match run(cli) {
         Ok(Value::Null) => ExitCode::SUCCESS,
