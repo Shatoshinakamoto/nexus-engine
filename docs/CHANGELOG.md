@@ -5,6 +5,20 @@
   removes `CACTUS_TELEMETRY_URL`. The cactus-compute package sends usage telemetry to a third-party server by default
   (found during the owner's PC pass, PC-MRG-2). A unit test covers it, and the docs are updated.
 
+## 2026-12-12 - NTI-68: a refusal is final for the run in the `nexus` agent
+
+### Changed
+- The `nexus` terminal agent remembers the person's refusals for the whole run (`StickyApprover` in
+  `claude-rust/core/src/agent_cli.rs`): the identical request (same question and detail) is never asked again, and
+  after 3 refusals nothing more is asked; later requests are refused without a prompt. The model is told the refusal
+  is final and not to do the same thing another way. Covers `RUN` commands, `FILE`/`EDIT` approvals in ask mode and
+  MCP tool calls. Lesson from the AI-debate review (item 07: approval fatigue and route-around).
+  [commands/nexus.md](commands/nexus.md).
+
+### Evidence
+- [`2026-12-12_135019Z_claude-rust_6a92883`](../HistoryTest/runs/2026-12-12_135019Z_claude-rust_6a92883/RUN.md):
+  claude-rust-core lib 373/373, including the two new NTI-68 tests.
+
 ## 2026-12-12 - Fourth mode Domain XIV batch 14: tenant-scoped sweep ids (Domain XIV 1,282 / 2,116 verified)
 ### Security
 - With `x-nexus-tenant` (and optional `x-nexus-workspace`) the quality layer scopes sweep ids to that namespace: body ids of `sweeps/start`, `sweeps/step`

@@ -1,3 +1,18 @@
+## 2026-12-12 — NTI-68: refusals stick for the run in the `nexus` agent
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; OWASP LLM06 (excessive agency), NIST AC-3; counters approval fatigue (repeated
+  prompts until a person gives in) and route-around (re-asking the same action in another form)
+- **Severity:** n/a (behaviour hardening of an existing approval flow)
+- **Affected:** claude-rust/core/src/agent_cli.rs (`StickyApprover`, `no_text`, `run_state_tools`), agent_tools.rs
+- **What changed:** before, a refused command could be proposed again and the person was asked again each time.
+  Now a refusal is keyed by the SHA-256 of the exact question and detail and is never re-asked in the run; after 3
+  refusals the run stops asking and refuses every further request without a prompt; the model gets text saying the
+  refusal is final. Yes answers are not widened (commands still need their own digest-bound yes).
+- **Why it is secure now:** deny by default after the person has said no (NIST AC-3), fewer prompts to tire a person
+  into a yes (NIST SSDF PW.1 secure design for human approval), and no new persistence (memory only, per run).
+- **Verification:** HistoryTest `2026-12-12_135019Z_claude-rust_6a92883` (373/373), tests
+  `sticky_approver_remembers_refusals_and_goes_quiet` and `a_refused_command_is_not_asked_again_in_the_run`.
+
 ## 2026-12-12 — Mirage official engine: third-party telemetry disabled
 - **Type:** hardening (privacy)
 - **CVE / CWE / advisory:** none; CWE-359 (exposure of private information), NIST SP 800-53 PT-2 / SC-7
