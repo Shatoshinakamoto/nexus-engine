@@ -60,7 +60,7 @@ pub const MAX_JOURNAL_ROWS: i64 = 4096;
 pub type BoxFut<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 
 /// Opaque host snapshot.
-pub type Snapshot = Box<dyn std::any::Any + Send + Sync>;
+pub type Snapshot = Box<dyn std::any::Any + Send>;
 
 /// The host's mutable state that a savepoint captures and restores (`cognitive_revert`).
 pub trait SavepointHost: Send + Sync {

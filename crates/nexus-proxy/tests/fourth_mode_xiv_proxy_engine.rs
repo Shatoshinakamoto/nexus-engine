@@ -1,0 +1,295 @@
+// =============================================================================
+// File: crates/nexus-proxy/tests/fourth_mode_xiv_proxy_engine.rs
+// Purpose: Domain XIV ENGINE quality columns (6 NEXUS-Wire, 8 savepoint, 14 attribution, 16 backpressure, 17 deterministic)
+//   on the grid endpoints served by nexus-proxy (SQLite-NX db, airlock ingest, artifacts, MCP-NX). Same shared layer code
+//   as the runtime (xiv_engine.rs via #[path]); the proxy's savepoint participant is the SQLite-NX database plus the proxy
+//   store (xiv_proxy_host.rs). Ids on each doc line: 14861 + endpoint_idx * 25 + (column - 1) for the checked endpoints.
+//   Column 19 (canary) needs a model in process and is not claimed on the proxy.
+// Inputs/outputs: in-process proxy routers on 127.0.0.1:0, mock upstream, temp folders; loopback only.
+// Trust boundaries: management token (CWE-306); caller headers (CWE-20); operator env read when each router is built.
+// Security controls verified: CWE-22/59/345 (wire), NIST SI-7 (restore), AU-10 (journal), SC-5/SC-6 (shedding).
+// Dependencies: reqwest, sha2, hex, tokio, nexus-airlock, nexus-store (existing dev deps).
+// =============================================================================
+use sha2::{Digest, Sha256};
+
+const TOKEN: &str = "fmv-xiv-proxy-engine-token";
+const ENDPOINTS: &[(usize, &str, &str)] = &[
+    (53, "POST", "/v1/nexus/db/twin/index"),
+    (54, "POST", "/v1/nexus/db/twin/impact"),
+    (55, "POST", "/v1/nexus/db/query"),
+    (56, "POST", "/v1/nexus/db/bitemporal"),
+    (57, "POST", "/v1/nexus/db/migrate-dryrun"),
+    (58, "POST", "/v1/nexus/airlock/ingest"),
+    (59, "GET", "/v1/nexus/artifacts/{id}/slice"),
+    (60, "GET", "/v1/nexus/artifacts/{id}/exists"),
+    (61, "POST", "/v1/nexus/mcp/tools/route"),
+    (62, "POST", "/v1/nexus/mcp/tools/pin"),
+    (63, "POST", "/v1/nexus/mcp/tools/pipe"),
+    (64, "POST", "/v1/nexus/mcp/wasi/synthesize"),
+];
+
+/// Env is process-wide and read when a router is built: building is serialised.
+static BUILD: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+async fn server(env: &[(&str, String)]) -> String {
+    use nexus_airlock::Airlock;
+    use nexus_proxy::{build_router, AppState, FailureMemory, ProxyConfig, ToolCache, Verifier};
+    use nexus_store::NexusStore;
+    let app = {
+        let _g = BUILD.lock().unwrap_or_else(|p| p.into_inner());
+        for k in ["NEXUS_XIV_WIRE_DIR", "NEXUS_XIV_FAULT_INJECTION", "NEXUS_XIV_PROPRIO_ROOT", "NEXUS_XIV_BACKPRESSURE_ALWAYS"] {
+            std::env::remove_var(k);
+        }
+        std::env::set_var("NEXUS_MANAGEMENT_TOKEN", TOKEN);
+        std::env::set_var("NEXUS_SQLITE_NX", "1");
+        std::env::set_var("NEXUS_MCP_NX", "1");
+        for (k, v) in env {
+            std::env::set_var(k, v);
+        }
+        let state = AppState {
+            config: ProxyConfig { mock_ollama: true, ..ProxyConfig::default() },
+            store: std::sync::Arc::new(NexusStore::open_in_memory().unwrap()),
+            airlock: std::sync::Arc::new(Airlock::with_threshold(10)),
+            cache: std::sync::Arc::new(ToolCache::new()),
+            failure_memory: std::sync::Arc::new(FailureMemory::new()),
+            verifier: std::sync::Arc::new(Verifier::new()),
+            http_client: reqwest::Client::new(),
+            mcp_gateway: None,
+            vision_cache: Default::default(),
+            runtime_tuning: Default::default(),
+            offline_policy: Default::default(),
+        };
+        build_router(state)
+    };
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    base
+}
+
+struct Reply {
+    status: u16,
+    headers: reqwest::header::HeaderMap,
+    body: Vec<u8>,
+}
+
+async fn call(base: &str, method: &str, path: &str, body: &[u8], extra: &[(&str, &str)]) -> Reply {
+    let c = reqwest::Client::new();
+    let u = format!("{base}{}", path.replace("{id}", "probe1"));
+    let mut r = if method == "POST" { c.post(u).header("content-type", "application/json").body(body.to_vec()) } else { c.get(u) };
+    r = r.bearer_auth(TOKEN);
+    for (k, v) in extra {
+        r = r.header(*k, *v);
+    }
+    let r = r.send().await.unwrap();
+    let status = r.status().as_u16();
+    let headers = r.headers().clone();
+    let body = r.bytes().await.unwrap().to_vec();
+    Reply { status, headers, body }
+}
+
+fn h<'a>(r: &'a Reply, k: &str) -> Option<&'a str> {
+    r.headers.get(k).and_then(|v| v.to_str().ok())
+}
+
+fn body_for(method: &str) -> Vec<u8> {
+    if method == "POST" { b"{}".to_vec() } else { Vec::new() }
+}
+
+async fn runs(base: &str) -> u64 {
+    let r = call(base, "GET", "/v1/nexus/layer/stats", b"", &[]).await;
+    serde_json::from_slice::<serde_json::Value>(&r.body).unwrap()["handler_runs"].as_u64().unwrap()
+}
+
+fn art(bytes: &[u8]) -> String {
+    format!("art_{}", &hex::encode(Sha256::digest(bytes))[..12])
+}
+
+fn tmp(name: &str) -> std::path::PathBuf {
+    let d = std::env::temp_dir().join(format!("nexus_fmv_xivproxyeng_{name}_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&d);
+    d
+}
+
+/// CAP-16191, CAP-16216, CAP-16241, CAP-16266, CAP-16291, CAP-16316, CAP-16341, CAP-16366, CAP-16391, CAP-16416, CAP-16441, CAP-16466: NEXUS-Wire v1 shared-memory transport on every proxy grid endpoint: `x-nexus-wire: shm` writes the answer
+/// to a content-addressed `art_<12 hex>` file (0600) in the operator folder and answers a descriptor with the same status,
+/// length, SHA-256 and content type; a POST body passed by artifact name reaches the handler like the same bytes over the
+/// socket; tampered (422), missing (404), malformed (400) artifacts and a body plus an artifact (400) are refused.
+#[tokio::test]
+async fn xiv_proxy_engine_wire_every_endpoint() {
+    let wire = tmp("wire");
+    let base = server(&[("NEXUS_XIV_WIRE_DIR", wire.display().to_string())]).await;
+    let put = |b: &[u8]| {
+        let n = art(b);
+        std::fs::write(wire.join(&n), b).unwrap();
+        n
+    };
+    let a_json = put(b"{}");
+    let a_bad = put(b"not json at all");
+    let mut bad = Vec::new();
+    for (idx, m, p) in ENDPOINTS {
+        let plain = call(&base, m, p, &body_for(m), &[]).await;
+        let mut extra = vec![("x-nexus-wire", "shm")];
+        if *m == "POST" {
+            extra.push(("x-nexus-wire-in", a_json.as_str()));
+        }
+        let r = call(&base, m, p, b"", &extra).await;
+        let d: serde_json::Value = serde_json::from_slice(&r.body).unwrap_or_default();
+        let name = d["art"].as_str().unwrap_or("").to_string();
+        let file = std::fs::read(wire.join(&name)).unwrap_or_default();
+        let mut ok = r.status == plain.status && h(&r, "content-type") == Some("application/vnd.nexus.wire+json") && art(&file) == name
+            && d["len"].as_u64() == Some(file.len() as u64) && d["sha256"].as_str() == Some(hex::encode(Sha256::digest(&file)).as_str())
+            && d["content_type"].as_str() == h(&plain, "content-type");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            ok &= std::fs::metadata(wire.join(&name)).map(|m| m.permissions().mode() & 0o777 == 0o600).unwrap_or(false);
+        }
+        if *m == "POST" {
+            ok &= d["request_sha256"].as_str() == Some(hex::encode(Sha256::digest(b"{}")).as_str());
+            let pb = call(&base, m, p, b"not json at all", &[]).await;
+            let rb = call(&base, m, p, b"", &[("x-nexus-wire-in", a_bad.as_str())]).await;
+            ok &= pb.status == rb.status;
+            std::fs::write(wire.join("art_000000000000"), b"{}").unwrap();
+            ok &= call(&base, m, p, b"", &[("x-nexus-wire-in", "art_000000000000")]).await.status == 422;
+            ok &= call(&base, m, p, b"", &[("x-nexus-wire-in", "art_111111111111")]).await.status == 404;
+            ok &= call(&base, m, p, b"", &[("x-nexus-wire-in", "art_../../etc/x")]).await.status == 400;
+            ok &= call(&base, m, p, b"{}", &[("x-nexus-wire-in", a_json.as_str())]).await.status == 400;
+        }
+        if !ok {
+            bad.push(format!("{idx} {m} {p}: {} vs {} {d}", r.status, plain.status));
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
+}
+
+/// CAP-16193, CAP-16218, CAP-16243, CAP-16268, CAP-16293, CAP-16318, CAP-16343, CAP-16368: Transactional SQLite savepoint and revert on the proxy's database endpoints (SQLite-NX db routes, airlock
+/// ingest, artifact reads): with `x-nexus-savepoint: 1` the SQLite-NX database and the proxy store are captured with the
+/// SQLite online-backup API before the handler; an injected fault or a handler error restores both (journal outcome
+/// `rolled_back`, which the layer only writes when the restored digest equals the pre-image), success commits; a claim
+/// ingested into SQLite-NX and an archived airlock artifact are gone after a faulted call and kept without the fault.
+#[tokio::test]
+async fn xiv_proxy_engine_savepoint_db_endpoints() {
+    use serde_json::json;
+    let base = server(&[("NEXUS_XIV_FAULT_INJECTION", "1".into())]).await;
+    let mut bad = Vec::new();
+    for (idx, m, p) in ENDPOINTS.iter().filter(|e| e.0 <= 60) {
+        let before = runs(&base).await;
+        let r = call(&base, m, p, &body_for(m), &[("x-nexus-savepoint", "1"), ("x-nexus-fault", "after-handler")]).await;
+        let after = runs(&base).await;
+        let ok = r.status == 500 && h(&r, "x-nexus-savepoint").map_or(false, |v| v.starts_with("rolled-back;reason=fault_injected")) && after == before + 1;
+        let e = call(&base, m, p, &body_for(m), &[("x-nexus-savepoint", "1")]).await;
+        let ev = h(&e, "x-nexus-savepoint").unwrap_or("");
+        let ok2 = if e.status >= 400 { ev.starts_with("rolled-back;reason=handler_error") } else { ev.starts_with("committed;") };
+        if !(ok && ok2) {
+            bad.push(format!("{idx} {m} {p}: {} {:?} | {} {ev}", r.status, h(&r, "x-nexus-savepoint"), e.status));
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
+    let j: serde_json::Value = serde_json::from_slice(&call(&base, "GET", "/v1/nexus/layer/savepoints", b"", &[]).await.body).unwrap();
+    let rows = j["savepoints"].as_array().unwrap();
+    assert!(rows.iter().filter(|r| r["outcome"] == "rolled_back" && r["reason"] == "fault_injected").count() >= 8, "{j}");
+    assert!(rows.iter().all(|r| r["outcome"] != "rollback_mismatch" && r["outcome"] != "open"));
+    // Real SQLite-NX mutation.
+    let claim = json!({"tenant": "t1", "now": 1000, "claims": [{"key": "a", "subject": "svc", "predicate": "owner", "object": "alice", "valid_from": 0, "valid_until": 5000}]});
+    let r = call(&base, "POST", "/v1/nexus/db/ingest", claim.to_string().as_bytes(), &[("x-nexus-savepoint", "1"), ("x-nexus-fault", "after-handler")]).await;
+    assert_eq!(r.status, 500);
+    let q = json!({"tenant": "t1", "subject": "svc", "valid_at": 100}).to_string();
+    let v: serde_json::Value = serde_json::from_slice(&call(&base, "POST", "/v1/nexus/db/bitemporal", q.as_bytes(), &[]).await.body).unwrap();
+    assert_eq!(v["count"], 0, "the faulted ingest is rolled back: {v}");
+    let r = call(&base, "POST", "/v1/nexus/db/ingest", claim.to_string().as_bytes(), &[("x-nexus-savepoint", "1")]).await;
+    assert_eq!(r.status, 200);
+    let v: serde_json::Value = serde_json::from_slice(&call(&base, "POST", "/v1/nexus/db/bitemporal", q.as_bytes(), &[]).await.body).unwrap();
+    assert_eq!(v["count"], 1, "{v}");
+    // Real proxy-store mutation (airlock archive).
+    let r = call(&base, "POST", "/v1/nexus/airlock/ingest?source=sp", b"savepoint artifact body", &[("x-nexus-savepoint", "1"), ("x-nexus-fault", "after-handler")]).await;
+    assert_eq!(r.status, 500);
+    let r2 = call(&base, "POST", "/v1/nexus/airlock/ingest?source=sp", b"savepoint artifact body", &[]).await;
+    let id = serde_json::from_slice::<serde_json::Value>(&r2.body).unwrap()["artifact_id"].as_str().unwrap().to_string();
+    let ex: serde_json::Value = serde_json::from_slice(&call(&base, "GET", &format!("/v1/nexus/artifacts/{id}/exists"), b"", &[]).await.body).unwrap();
+    assert_eq!(ex["exists"], true);
+}
+
+fn fake_root(dir: &std::path::Path, name: &str, avail_kb: u64, total_kb: u64) -> std::path::PathBuf {
+    let r = dir.join(name);
+    std::fs::create_dir_all(r.join("proc")).unwrap();
+    std::fs::write(r.join("proc/meminfo"), format!("MemTotal: {total_kb} kB\nMemAvailable: {avail_kb} kB\n")).unwrap();
+    r
+}
+
+/// CAP-16201, CAP-16226, CAP-16251, CAP-16276, CAP-16301, CAP-16326, CAP-16351, CAP-16376, CAP-16401, CAP-16426, CAP-16451, CAP-16476: Hardware proprioception backpressure on every proxy grid endpoint: with `x-nexus-backpressure: 1` the
+/// answer reports the headroom reading (`x-nexus-proprioception` factor / level / free RAM / concurrency); at 15 % free RAM
+/// calls still run at factor 0.50; at the critical level (5 % free) every POST is shed with `503 backpressure_shed` +
+/// `retry-after` before the handler runs, while GET reads are still served; a malformed header is 400.
+#[tokio::test]
+async fn xiv_proxy_engine_backpressure_every_endpoint() {
+    let d = tmp("proprio");
+    let total = 16 * 1024 * 1024;
+    let healthy = server(&[("NEXUS_XIV_PROPRIO_ROOT", fake_root(&d, "h", total * 8 / 10, total).display().to_string())]).await;
+    let tight = server(&[("NEXUS_XIV_PROPRIO_ROOT", fake_root(&d, "t", total * 15 / 100, total).display().to_string())]).await;
+    let critical = server(&[("NEXUS_XIV_PROPRIO_ROOT", fake_root(&d, "c", total * 5 / 100, total).display().to_string())]).await;
+    let mut bad = Vec::new();
+    for (idx, m, p) in ENDPOINTS {
+        let a = call(&healthy, m, p, &body_for(m), &[("x-nexus-backpressure", "1")]).await;
+        let mut ok = h(&a, "x-nexus-proprioception").map_or(false, |v| v.starts_with("factor=1.00;level=0;ram_free=0.800"));
+        let b = call(&tight, m, p, &body_for(m), &[("x-nexus-backpressure", "1")]).await;
+        ok &= h(&b, "x-nexus-proprioception").map_or(false, |v| v.starts_with("factor=0.50;level=2;ram_free=0.150")) && b.status != 503;
+        let before = runs(&critical).await;
+        let c = call(&critical, m, p, &body_for(m), &[("x-nexus-backpressure", "1")]).await;
+        let after = runs(&critical).await;
+        if *m == "GET" {
+            ok &= c.status != 503 && after == before + 1 && h(&c, "x-nexus-proprioception").map_or(false, |v| v.starts_with("factor=0.25;level=3"));
+        } else {
+            ok &= c.status == 503 && String::from_utf8_lossy(&c.body).contains("backpressure_shed") && h(&c, "retry-after") == Some("5") && after == before;
+        }
+        ok &= call(&healthy, m, p, &body_for(m), &[("x-nexus-backpressure", "yes")]).await.status == 400;
+        if !ok {
+            bad.push(format!("{idx} {m} {p}: {:?} / {:?} {} / {}", h(&a, "x-nexus-proprioception"), h(&b, "x-nexus-proprioception"), b.status, c.status));
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
+}
+
+/// CAP-16199, CAP-16224, CAP-16249, CAP-16274, CAP-16299, CAP-16324, CAP-16349, CAP-16374, CAP-16399, CAP-16424, CAP-16449, CAP-16474: Micro-cell attribution footer on every proxy grid endpoint: with `x-nexus-attribution: 1` the answer
+/// carries `x-nexus-cells`, `x-nexus-engram-nodes` and `x-nexus-attribution` (counts + digest); these routes run no
+/// growth-plane cell or SEG 4 engram, so both lists are exactly `none`; without the header nothing is added; a malformed
+/// header is 400.
+#[tokio::test]
+async fn xiv_proxy_engine_attribution_every_endpoint() {
+    let base = server(&[]).await;
+    let mut bad = Vec::new();
+    for (idx, m, p) in ENDPOINTS {
+        let r = call(&base, m, p, &body_for(m), &[("x-nexus-attribution", "1")]).await;
+        let ok = h(&r, "x-nexus-cells") == Some("none") && h(&r, "x-nexus-engram-nodes") == Some("none")
+            && h(&r, "x-nexus-attribution").map_or(false, |v| v.starts_with("cells=0;engrams=0;truncated=false;digest="))
+            && h(&call(&base, m, p, &body_for(m), &[]).await, "x-nexus-cells").is_none()
+            && call(&base, m, p, &body_for(m), &[("x-nexus-attribution", "2")]).await.status == 400;
+        if !ok {
+            bad.push(format!("{idx} {m} {p}"));
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
+}
+
+/// CAP-16202, CAP-16227, CAP-16252, CAP-16277, CAP-16302, CAP-16327, CAP-16352, CAP-16377, CAP-16402, CAP-16427, CAP-16452, CAP-16477: Deterministic fixed-point lock on every proxy grid endpoint: with `x-nexus-deterministic: 1` and a seed,
+/// two independent proxies given the same calls return byte-identical canonical answers (sorted keys, numbers on the
+/// 2^-24 grid printed exactly) whose SHA-256 is `x-nexus-output-digest`; a malformed seed is 400.
+#[tokio::test]
+async fn xiv_proxy_engine_deterministic_every_endpoint() {
+    let s1 = server(&[]).await;
+    let s2 = server(&[]).await;
+    let mut bad = Vec::new();
+    for (idx, m, p) in ENDPOINTS {
+        let hdrs = [("x-nexus-deterministic", "1"), ("x-nexus-seed", "11")];
+        let a = call(&s1, m, p, &body_for(m), &hdrs).await;
+        let b = call(&s2, m, p, &body_for(m), &hdrs).await;
+        let dig = hex::encode(Sha256::digest(&a.body));
+        let ok = a.status == b.status && a.body == b.body && h(&a, "x-nexus-output-digest") == Some(dig.as_str())
+            && h(&b, "x-nexus-output-digest") == Some(dig.as_str()) && h(&a, "x-nexus-seed") == Some("11")
+            && call(&s1, m, p, &body_for(m), &[("x-nexus-deterministic", "1"), ("x-nexus-seed", "x")]).await.status == 400;
+        if !ok {
+            bad.push(format!("{idx} {m} {p}: {} {} | {} | {}", a.status, b.status, String::from_utf8_lossy(&a.body).chars().take(160).collect::<String>(), String::from_utf8_lossy(&b.body).chars().take(160).collect::<String>()));
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
+}

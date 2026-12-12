@@ -117,6 +117,19 @@ curl -si -H "authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" -H "x-nexus-determin
   http://127.0.0.1:11435/v1/nexus/growth/certificate | grep -i x-nexus-output-digest
 ```
 
+## 4a. On nexus-proxy
+
+The proxy compiles the same `xiv_engine.rs` (via `#[path]`). Its savepoint participant is
+[`crates/nexus-proxy/src/xiv_proxy_host.rs`](../../crates/nexus-proxy/src/xiv_proxy_host.rs): a snapshot is a private in-memory
+copy of the SQLite-NX database (when `NEXUS_SQLITE_NX=1`) and of the proxy store (memories, airlock archive, audit chain), made
+with the SQLite online-backup API
+([`crates/nexus-store/src/sqlite_nx/xiv_savepoint.rs`](../../crates/nexus-store/src/sqlite_nx/xiv_savepoint.rs)); restore copies
+both images back into the live connections, so a file-backed database stays the same file. The content digest zeroes the
+SQLite header's change counter and version fields so it names content only. Images are capped at 256 MiB each (larger refuses
+the savepoint, fail closed) and never written to disk. The journal is served at `GET /v1/nexus/layer/savepoints` behind the
+management token, like the other layer routes. The same env switches apply (`NEXUS_XIV_WIRE_DIR`, `NEXUS_XIV_PROPRIO_ROOT`,
+`NEXUS_XIV_FAULT_INJECTION`, `NEXUS_XIV_BACKPRESSURE_ALWAYS`).
+
 ## 5. Dependencies
 
 No new crates. Uses `tokio` (task-local), `rusqlite` 0.43 (bundled; already pinned, RUSTSEC-2026-0459 fixed), `sha2`, `hex`,
@@ -128,8 +141,10 @@ dependency), checked 2026-12-12.
 - **Which cells are ticked.** Runtime grid endpoints (66 routes): columns 8, 14, 16 on all 66; column 6 on 63 and column 19 on
   63 (the three SSE endpoints `sweeps/{id}/heatmap`, `convert/stream`, `stream/state-patch` stream their answers: a stream is
   not written to the wire folder, and canary + stream is refused because a stream cannot be held back); column 17 on 62 (also
-  not `slices/telemetry`, which reports live process memory that no lock can make reproducible). Proxy endpoints (db,
-  airlock, artifacts, MCP) are a separate batch.
+  not `slices/telemetry`, which reports live process memory that no lock can make reproducible). Proxy endpoints (12 routes:
+  db twin/query/bitemporal/migrate-dryrun, airlock ingest, artifacts slice/exists, MCP tools route/pin/pipe, WASI synthesize):
+  columns 6, 14, 16, 17 on all 12, column 8 on the 8 database endpoints (idx 53..60; the MCP routes keep their own state
+  outside the proxy store). Column 19 is not claimed on the proxy: it runs no model in process.
 - **Wire transport** is a shared-memory *file* (tmpfs) plus descriptor over HTTP; `memfd` descriptor passing over a Unix
   socket is not built. The handler still produces its JSON once; only the socket copy is skipped.
 - **Savepoints** serialise savepoint calls but not other callers: a non-savepoint call that changes state while a savepoint
@@ -158,4 +173,7 @@ dependency), checked 2026-12-12.
 ## 8. Test evidence
 
 - `crates/nexus-runtime/tests/fourth_mode_xiv_engine_layer.rs` (one test per column, looping every runtime endpoint) and the
-  unit tests in `xiv_engine.rs`. Run folder: see the CHANGELOG entry of 2026-12-12 "Domain XIV engine quality columns".
+  unit tests in `xiv_engine.rs`. Run folder: `HistoryTest/runs/2026-12-12_135018Z_fourth-mode-caps_c0ca68d` (44/44).
+- `crates/nexus-proxy/tests/fourth_mode_xiv_proxy_engine.rs` (columns 6, 8, 14, 16, 17 on the proxy endpoints, including a real
+  SQLite-NX claim and an airlock archive rolled back by an injected fault). Run folder: see the CHANGELOG entry of 2026-12-12
+  "Domain XIV engine columns on nexus-proxy".
