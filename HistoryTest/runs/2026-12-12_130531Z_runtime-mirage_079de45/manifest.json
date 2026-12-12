@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e56baf609810c757617f2e4c9d65d3f8ba317e89caecaab2b145afd793e972e6",
+   "size": 2703
+  },
+  "artifacts/official/coco_231049.jpg.json": {
+   "sha256": "02c87597c9110d5cf8e6193ba068b7a1c4719af6f9d66267433d138488aad29f",
+   "size": 10303
+  },
+  "artifacts/official/gray.png.json": {
+   "sha256": "06a86a55364b99e59d794e522bf323fa093ff475c523a0053bd8c4c130b3bc68",
+   "size": 6788
+  },
+  "artifacts/official/synth1.png.json": {
+   "sha256": "91ddec58a27d756645a5f731454162e1964135705c80d33ad0d990988d7e9840",
+   "size": 5585
+  },
+  "command.txt": {
+   "sha256": "69b16d8694fe8b9f2205dc22ff3b50997b7133df54f5d5d99fee0eba4270560a",
+   "size": 266
+  },
+  "environment.md": {
+   "sha256": "5a11f6613e69a64380e467e30e8c6a7b26fbad4f7a680ebbd89541657afbcb96",
+   "size": 943
+  },
+  "logs/output.log": {
+   "sha256": "ade965fc8a987772db1c1b7c861c00a0ea6e47ab7e074071de480d207967d62e",
+   "size": 978
+  },
+  "results/summary.txt": {
+   "sha256": "4154478b0aae95d7513b8ea2294131c8666a88a2863da271b9b523aa88e6b6c1",
+   "size": 298
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6dac384f977cf5a22f7bd58dece3134c025d57504e7ea9b3ce527810ba804f7d",
+  "run_id": "2026-12-12_130108Z_runtime-mirage_079de45"
+ },
+ "run": {
+  "area": "runtime-mirage",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "079de451f9980d1575ce08335c207b2bf32ab689",
+  "count_unit": "",
+  "date_utc": "2026-12-12T13:05:31Z",
+  "dirty": true,
+  "duration_s": 13.4,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_130531Z_runtime-mirage_079de45",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Mirage vision thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Mirage native vs official engine with masks (FP16 deploy weights)",
+  "verdict": "partial",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

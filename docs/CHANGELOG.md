@@ -7,6 +7,123 @@
 ### Fixed
 - WebGPU texture shader used the reserved WGSL word `patch` (found by PC run 2026-12-12_131236Z_gpu_001c0d2); renamed,
   plus a naga validation test so shader errors are caught in the cloud. Run [`2026-12-12_131510Z_fourth-mode-caps_a5048f0`](../HistoryTest/runs/2026-12-12_131510Z_fourth-mode-caps_a5048f0/RUN.md).
+## 2026-12-12 — Mirage: native masks, HTTP route, FP16 deploy weights; CQ3 cold-expert copies (MRG-R1)
+
+### Added
+- Native Mirage instance masks (`vision_mirage_mask.rs`, `--masks largest|polygons|bitmap`). They follow the
+  published shared-prototype head. On the test sign they match the official masks at IoU 0.88-0.99.
+- `POST /v1/nexus/vision/mirage` on the runtime server (`vision_mirage_route.rs`). The official engine is off unless
+  `NEXUS_MIRAGE_OFFICIAL=1` is set.
+- `NEXUS_NNS_ELASTIC=...,bits=3`: CQ3 cold-expert copies (Hadamard-128, f16 norm, 3-bit Lloyd-Max levels,
+  3.125 bpw). On Qwen2.5 0.5B with Q4_0 MLP copies, perplexity is 45.9 against 341 with Q2A.
+  [Run](../HistoryTest/runs/2026-12-12_130559Z_runtime-elastic_079de45/RUN.md).
+- Scripts `scripts/research/mirage/{route_check.sh,cq_ppl_measure.py}`; `compare_native.py` now also scores masks.
+
+### Changed
+- Mirage deploy precision rounds every non-CQ tensor to FP16, as the released file stores them (MRG-6). The grey
+  test picture now matches the official engine's boxes.
+  [Run](../HistoryTest/runs/2026-12-12_130531Z_runtime-mirage_079de45/RUN.md).
+- MRG-5 closed: object names and scene text stay with the official engine, because the decoder's prompt and
+  box-reference format are unpublished.
+
+## 2026-12-12 - Fourth mode XIV quality 25: preemption and cancellation
+- **Added** `x-nexus-priority: background|interactive`, `x-nexus-request-id` and `POST /v1/nexus/layer/cancel` in the Domain XIV quality layer
+  (runtime + nexus-proxy); the route is in the runtime's management prefixes and API surface table. See
+  [feature page](features/fourth-mode-domain-xiv-quality-layer.md#quality-25-instant-cancellation-and-preemptive-qos-yield-2026-12-12).
+  Run [`2026-12-12_131504Z_fourth-mode-caps_1f3be4d`](../HistoryTest/runs/2026-12-12_131504Z_fourth-mode-caps_1f3be4d/RUN.md), runtime and proxy layer suites all ok.
+- **Archived** owner PC runs `2026-12-12_131235Z_fourth-mode-caps_001c0d2` (pass 67/67, GPU cells ticked), `2026-12-12_131236Z_gpu_001c0d2` (fail: XII texture shader does not compile) and `2026-12-12_131236Z_catdb_6ef782c` (LRN-PC-4 pass).
+
+## 2026-12-12 - Peer swarm: ring scheduler, expert-sharded MoE stages, robust aggregation of trainers (PRC-33/35/37)
+
+### Added
+- `nexus_swarm::ring` (`SWM-16`, PRC-33): ring scheduler with FIFO tile slots per peer; `StagedGeneration::set_ring`;
+  opt-in node-wide ring on the split routes with `NEXUS_SWARM_RING=1` / `NEXUS_SWARM_RING_TILE`, `ring` statistics in
+  the answer. 4 sessions on a 2-peer ring: same tokens, 2.0x total throughput of one session.
+- Expert-sharded MoE stages (`SWM-17`, PRC-35): stage request type 44 (expert calls), engine `ExpertOffload` hook and
+  `moe_expert_outputs`, `swarm_experts::{shard_experts, RemoteExperts}`, `StagedGeneration::set_expert_offload`.
+  Only peers holding a selected expert are asked; tokens equal one node.
+- `swarm_train_agg::aggregate_slice` (`SWM-19`, PRC-37): robust per-target aggregation of several trainers of one
+  slice (median-norm clip, trimmed mean / median / Multi-Krum), result loads at the trainers' rank and alpha.
+- Lab tests `crates/nexus-runtime/tests/swarm_shard_ring_lab.rs`; feature page sections in
+  [features/peer-swarm.md](features/peer-swarm.md); PC checks 13-15 in `roadmap/PEER-SWARM-PLAN.md` section 8a.
+- Evidence: [`2026-12-12_130839Z_swarm_ca1a408`](../HistoryTest/runs/2026-12-12_130839Z_swarm_ca1a408/RUN.md), 123 passed.
+
+### Changed
+- `run_sparse_moe_block`'s per-expert work moved into `moe_expert_forward` (shared by the local and the peer path;
+  no numeric change: `nns_moe` and `cube_moe_batch` unchanged).
+## 2026-12-12 - Fourth mode Domain XIV batch 12: live telemetry for the API profile rows (Domain XIV 1,216 / 2,116 verified)
+### Added
+- Quality layer opt-in `x-nexus-telemetry: 1`: each call publishes one `progress` event (topic `api.<first path segment>`, id = span id, value = latency in
+  ms, done) to the host's live bus: the runtime bus (`/v1/nexus/telemetry/stream`, `/recent`, NEXUS Desktop Live panel, `telemetry tail`) or, in
+  nexus-proxy, the nexus-store bus (`/v1/nexus/db/telemetry/stream`, `/recent`). Answers name the event (`x-nexus-telemetry-id`, `-topic`). Without an
+  installed bus the header answers 501. Events carry numbers and route names only (CWE-200). Profile rows CAP-1825..1832.
+  Run `HistoryTest/runs/2026-12-12_130410Z_fourth-mode-caps_6c3edaf`.
+
+## 2026-12-12 - Fixed: MCP-NX WASM tools crashed in Windows debug builds
+### Fixed
+- Every WASM tool run in `fourth_mode_mcp_nx_more_caps` / `fourth_mode_mcp_nx_deep_grid` aborted with `0xC0000005` on
+  Windows debug builds (release passed). Root cause: LLVM FastISel miscompiles wasmi's generic `Caller::get_export`
+  (used by the WASI host functions) when it is compiled in an opt-level 0 crate while wasmi itself is at opt-level 2/3
+  (wasmi #2102, llvm-project#242844). wasmi pinned `=2.0.5` -> `=2.0.6` (the upstream fix) in nexus-proxy and
+  nexus-runtime, and the root dev-profile override for wasmi/wasmi_core/wasmi_ir/wasmi_collections lowered 3 -> 1
+  (measured crash-free on the PC pass) as a second guard.
+- CAP-1358 rollback timing: release keeps the < 1 ms median bound; debug builds use 10 ms (unoptimised SQLite wrapper on
+  Windows measured just over 1 ms). Correctness asserts unchanged.
+- Runs [`2026-12-12_130201Z_mcp-nx-wasmi_d18d389`](../HistoryTest/runs/2026-12-12_130201Z_mcp-nx-wasmi_d18d389/RUN.md)
+  (Linux debug 171/0, 5 ignored) and [`2026-12-12_130237Z_mcp-nx-wasmi-release_d18d389`](../HistoryTest/runs/2026-12-12_130237Z_mcp-nx-wasmi-release_d18d389/RUN.md)
+  (release 16/0). Windows rerun pending on the PC pass.
+
+## 2026-12-12 - NTI second pass: the AI debate lessons, seven angles and database tie-ins (item 07)
+
+### Added
+- [research/nti-items/07-debate-and-angles.md](research/nti-items/07-debate-and-angles.md): the model-debate transcript
+  read as eight agent failure patterns (approval fatigue, route-around, hallucinated self-improvement...) each mapped to
+  a NEXUS counter, and the whole list seen from seven angles (end user, developer, P2P, database model, security,
+  licensing, research). Rows `NTI-68` (refusals stick for the run) and `NTI-69` (approval-surface audit).
+
+### Changed
+- `NTI-52` and `NTI-66` gates gain the sycophancy rule: checkers and model judges never see who wrote the work.
+- Plan §8/§9: database tie-ins for `NTI-44/45/46/51/52/58/66/68`; arena page gains E-NTI-45/46/44.
+
+## 2026-12-12 - NTI second pass: the video list, full-app features and licence check (item 06)
+
+### Added
+- [research/nti-items/06-video-list.md](research/nti-items/06-video-list.md): what the full apps in the video list
+  offer (Jan, AnythingLLM, LibreChat, Open Notebook, Khoj, Odysseus, Strata, LocalAI, workflow builders, web
+  builders) against NEXUS Desktop, and a licence check of all 145 licence files: 11 AGPL projects (first pass found 4),
+  source-available, open-core, Commons Clause and non-commercial repositories, 13 without a root LICENSE.
+  Rows `NTI-63`..`NTI-67` (scheduled agent tasks, chat code runner, notebook view, blind model compare,
+  screenshot-to-code study); `NTI-33` gains memory-sized model packs.
+
+## 2026-12-12 - Fourth mode XIV quality 12: as_of_utc point-in-time reads
+- **Added** `x-nexus-history: 1` / `NEXUS_XIV_HISTORY=1` recording and `?as_of_utc=` / `x-nexus-as-of` point-in-time reads in the Domain XIV
+  quality layer (runtime + nexus-proxy). See
+  [feature page](features/fourth-mode-domain-xiv-quality-layer.md#quality-12-as_of_utc-point-in-time-reads-of-recorded-answers-2026-12-12).
+  Run [`2026-12-12_125859Z_fourth-mode-caps_ca93f2d`](../HistoryTest/runs/2026-12-12_125859Z_fourth-mode-caps_ca93f2d/RUN.md), all layer tests ok on runtime and proxy.
+
+## 2026-12-12 - NTI second pass: headline tools second look and agency-agents in full (items 04, 05)
+
+### Added
+- [research/nti-items/04-headline-tools.md](research/nti-items/04-headline-tools.md): per-tool changes after re-reading
+  every README, licence and privacy section; finds default telemetry in TokenSave, the Caveman CLI and browser-use
+  (`NTI-59` rule: off in studies), Rust crates to depend on (`anydoc`, `tokensave-core`), rows `NTI-59`..`NTI-62`.
+- [research/nti-items/05-agency-agents.md](research/nti-items/05-agency-agents.md): all 283 agents in 18 divisions, the
+  Agency's own seven-phase playbook (named "NEXUS" by them; shown with credit, not as a NEXUS feature), gates,
+  handoffs, runbooks, memory contract and app; rows `NTI-55`..`NTI-58`.
+
+### Changed
+- Duplicate rows merged: `NTI-51` builds on `NTI-23` (Lean checker); `NTI-54` merged into `NTI-24` (post-quantum).
+
+## 2026-12-12 - NTI second pass: the 2026 math results from primary sources (item 03)
+
+### Added
+- [research/nti-items/03-math-results.md](research/nti-items/03-math-results.md): the zeta-zero bound (Aug), the
+  RH/GRH-for-Dirichlet Lean proof (Nov 20; kernel reports, axioms, size, expositions, expert views) and the abc/Vojta
+  statements (Dec 7, `sorry` only), with how NEXUS uses the method today. Rows `NTI-51`..`NTI-54` (Lean checker
+  verifier for Cogentic, challenge + multiple checkers, explain layer, post-quantum TLS check).
+
+### Changed
+- Plan §3.1 RH row updated: machine-verified by several independent kernels, not yet understood or peer reviewed.
 
 ## 2026-12-12 - Domain XII DMA-BUF rows stay open (lead's ruling)
 
@@ -49,6 +166,14 @@ Runs `HistoryTest/runs/2026-12-12_122645Z_fourth-mode-caps_8ba8583` and post-mer
 - PC check LRN-PC-6 is now required.
 ### Tests
 - Live on the native runtime with Qwen2.5-Coder-1.5B / 0.5B: [`2026-12-12_124558Z_catdb_5c7a5f0`](../HistoryTest/runs/2026-12-12_124558Z_catdb_5c7a5f0/RUN.md) (56 catdb tests pass; 8/12 and 11/12 stored).
+
+## 2026-12-12 - RTM-2: fit facts for safetensors and .nexus models
+- **Added** header-only fit facts (resident bytes, active bytes per token, KV bytes per token) for safetensors files
+  and folders and for compiled `.nexus` files in `crates/nexus-runtime/src/fit_facts.rs` (`model_facts` picks the
+  reader by content); `fit_facts::facts_basis` names the reader. `GET /v1/nexus/fit` now answers `basis`
+  `safetensors-header` or `nexus-manifest` for those models instead of `file-size`. `.nxm` v2 stays file-size (PRC-39b).
+  Runs [`2026-12-12_130900Z_runtime-fitfacts_31341e8`](../HistoryTest/runs/2026-12-12_130900Z_runtime-fitfacts_31341e8/RUN.md) (3/3) and
+  [`2026-12-12_130957Z_runtime-fitfacts_31341e8`](../HistoryTest/runs/2026-12-12_130957Z_runtime-fitfacts_31341e8/RUN.md) (real SmolLM2-135M: 0 % error vs the engine).
 
 ## 2026-12-12 - Fourth mode XIV quality 21: signed webhooks and sentinel event log
 - **Added** `x-nexus-webhook: <sink>` with operator sinks (`NEXUS_XIV_WEBHOOKS`) and `GET /v1/nexus/layer/events` in the Domain XIV
@@ -111,6 +236,11 @@ Runs `HistoryTest/runs/2026-12-12_122645Z_fourth-mode-caps_8ba8583` and post-mer
   airlock scrubber before signing, caching or sending; fail closed on non-text or residue. See
   [feature page](features/fourth-mode-domain-xiv-quality-layer.md#quality-10-pre-egress-airlock-scrubbing-of-answers-2026-12-12).
   Run [`2026-12-12_124318Z_fourth-mode-caps_e5daa7c`](../HistoryTest/runs/2026-12-12_124318Z_fourth-mode-caps_e5daa7c/RUN.md): runtime 13/13 + proxy 12/12, +75 CAP ids.
+## 2026-12-12 - Fourth mode: PC tests for CAP-021, CAP-022 and the VRAM-backed waterfall tier
+### Added
+- `WaterfallCache` gained a `DeviceTier` L1 trait, with `HostTier` for the cloud and `GpuTier`, a GPU page pool, for
+  the PC.
+- `tests/fourth_mode_pcie_pc.rs` holds three PC-only tests. FM-PC-33 now lists the exact commands.
 
 ## 2026-12-12 - Fourth mode XIV quality 22: WebAssembly policy hooks
 - **Added** operator-installed, import-free WebAssembly pre/post policy hooks in the Domain XIV quality layer (`x-nexus-hook`,

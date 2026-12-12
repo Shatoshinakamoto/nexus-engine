@@ -133,17 +133,23 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
   - O_DIRECT vectored reads and the io_uring / IoRing arena throughput;
   - `.nxwarm` cold open time for the real hot trunk;
   - `/proc/self/io` write bytes during eviction (Linux VM).
-- [ ] FM-PC-33 (GPU, needs the owner's yes per docs/security/gpu-safety-rules.md):
-  - CAP-021 hybrid placement: run `plan_placement` on the real adapter list (list adapters only, then one job);
-  - CAP-022 / grid column 6 PCIe congestion valve: feed `CongestionValve` the driver's real DMA queue latency and
-    check the host fallback keeps token latency bounded (cloud stand-in: `fourth_mode_pcie_caps.rs`);
-  - grid topic 9 waterfall: back the L1 tier with real VRAM through `gpu_safety` (cloud stand-in: host memory);
-  - grid topic 11 WebGPU storage-buffer paging (CAP-781..800, built 2026-12-12):
-    `set NEXUS_GPU_CELLS=1` then `cargo test -p nexus-runtime --test fourth_mode_swarm_sweep_caps grid_781 -- --ignored --test-threads=1`
-    (watch the display; any flicker = stop and report);
-  - deep-grid column 16 for Domains I-II (CAP-1877+25n, 2877+25n): `cargo test -p nexus-runtime --test fourth_mode_deep_i_ii_caps -- --ignored --test-threads=1`
-    (10 tests, 80 ids, built 2026-12-12 on the shared `fourth_mode_gpu_coexec` ingestor).
-  The logic is built and ticked in the cloud first; this check runs it on the PC.
+- [ ] FM-PC-33 (GPU; owner said yes 2026-12-12; rules in docs/security/gpu-safety-rules.md). Use a commit at or after
+  the one that adds `tests/fourth_mode_pcie_pc.rs`. Run in PowerShell from the repo, one test at a time, watching the display
+  (any flicker or freeze = stop and report):
+  ```
+  $env:NEXUS_GPU_CELLS = "1"
+  cargo test -p nexus-runtime --test fourth_mode_swarm_sweep_caps grid_781_webgpu_paging -- --ignored --test-threads=1 --nocapture
+  cargo test -p nexus-runtime --test fourth_mode_deep_i_ii_caps gpu_coexec -- --ignored --test-threads=1 --nocapture
+  cargo test -p nexus-runtime --test fourth_mode_pcie_pc -- --ignored --test-threads=1 --nocapture
+  ```
+  - `grid_781_webgpu_paging`: grid topic 11 (CAP-781..800), the ids tick from this run.
+  - `deep_d1_t0..t4_gpu_coexec` and `deep_d2_t0..t4_gpu_coexec`: 10 tests, deep column 16 (CAP-1877+25n and
+    2877+25n, 80 ids), the ids tick from this run.
+  - `pc_cap021_placement_from_real_adapters`: placement on the real adapter list (listing only, no device).
+  - `pc_cap022_valve_on_real_round_trip_latency`: the valve reads real GPU round-trip latency; it records p50, p95 and max.
+  - `pc_topic9_waterfall_with_vram_l1`: waterfall cache with its L1 tier in a GPU storage buffer (real VRAM).
+  The last three confirm ids that are already ticked on stand-ins (CAP-021, 022, 741..760). They add no ticks.
+  Archive the run with `history_test.py run --machine pc`, then run `fourth_mode_cap_evidence.py --run <run>` in the cloud.
 - [ ] FM-PC-35: CAP-057 on two real LAN machines: run `plan_lan_partition` + `serve_export` / `fetch_export` between
   the PC and a second machine, compare the merged ledger root with a single-machine sweep, record the bytes on the wire.
 - [ ] FM-PC-34: hardware-key tenant isolation (grid B CAP-909..916) against the PC's TPM 2.0 / Windows CNG key
@@ -381,6 +387,8 @@ Feature page `docs/features/mirage-vision.md`. CPU only, no GPU. Model folder: `
 | PC-MRG-2 | Windows build + timing | `cargo build --release -p nexus-runtime --bin nexus-mirage`; `describe` timing (encode_ms/read_ms) and `verify-cact` (expect match_fraction >= 0.9999) |
 | PC-MRG-3 | Real camera pictures | 5 own photos with signs/labels (no faces or private documents); native vs official; note misses |
 | PC-MRG-4 | MRG-6 pole/tree gap | if PC-MRG-1 shows the same gap on COCO 231049, dump the official package's intermediate tensors if it exposes them; otherwise record the gap |
+| PC-MRG-5 | CQ3 elastic copies on a real MoE (MRG-R1, added 2026-12-12) | Granite 4 Tiny (or another Q4_0 MoE on A:): NNS-9 harness with `NEXUS_NNS_ELASTIC=budget=<GiB>,bits=2` vs `bits=3` at the same budget; perplexity and tok/s; if bits=3 wins on both quality and acceptable speed, propose making it the default for Q4_0 experts |
+| PC-MRG-6 | HTTP route on Windows (added 2026-12-12) | `nexus-runtime serve` with a `mirage` folder in `--models-dir`; `scripts/research/mirage/route_check.sh` from Git Bash (or the same requests with curl.exe); then with `NEXUS_MIRAGE_OFFICIAL=1` and the PC-MRG-1 venv, `engine: both` returns both answers |
 
 ## Site learning (SL, added 2026-12-08)
 

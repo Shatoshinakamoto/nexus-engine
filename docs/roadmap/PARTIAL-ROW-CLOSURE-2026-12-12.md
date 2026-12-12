@@ -261,14 +261,15 @@ Delivered: cloud and PC runs archived: relayed 676 MB GGUF byte-identical, two-N
 
 Delivered: stage failover, slow-peer re-placement and shared stage peers built with archived runs. Source: `docs/roadmap/PEER-SWARM-PLAN.md:178`.
 
-- [ ] PRC-33 (BUILD) ring scheduler that interleaves many sessions' tiles per peer
+- [x] PRC-33 (BUILD) ring scheduler that interleaves many sessions' tiles per peer. Built 2026-12-12 (`nexus_swarm::ring`, `StagedGeneration::set_ring`, `NEXUS_SWARM_RING=1` on the split routes); run [`2026-12-12_130839Z_swarm_ca1a408`](../../HistoryTest/runs/2026-12-12_130839Z_swarm_ca1a408/RUN.md).
 - [ ] PRC-34 (PC) throughput per extra peer on real separate machines
 
 ## SWM-17
 
 Delivered: profile sharing, gated stages and per-state `profile=<id>` gates built; real Qwen3-0.6B split equals one profiled node. Source: `docs/roadmap/PEER-SWARM-PLAN.md:179`.
 
-- [ ] PRC-35 (BUILD) ask only the peers a gate needs (needs expert-sharded MoE stages)
+- [x] PRC-35 (BUILD) ask only the peers a gate needs (needs expert-sharded MoE stages). Built 2026-12-12 (stage type 44, `ExpertOffload`, `swarm_experts`); run [`2026-12-12_130839Z_swarm_ca1a408`](../../HistoryTest/runs/2026-12-12_130839Z_swarm_ca1a408/RUN.md).
+- [ ] PRC-35b (PC) expert shards of a real MoE model across two real machines (`PEER-SWARM-PLAN.md` section 8a item 14)
 
 ## SWM-18
 
@@ -280,7 +281,8 @@ Delivered: gate prompts are refused before any peer is dialed, answers are check
 
 Delivered: training stages (type 43) built; split loss and peer adapters equal one node on real Qwen2.5-0.5B and Qwen3-0.6B. Source: `docs/roadmap/PEER-SWARM-PLAN.md:181`.
 
-- [ ] PRC-37 (BUILD) robust per-target aggregation of several trainers
+- [x] PRC-37 (BUILD) robust per-target aggregation of several trainers. Built 2026-12-12 (`swarm_train_agg::aggregate_slice`); run [`2026-12-12_130839Z_swarm_ca1a408`](../../HistoryTest/runs/2026-12-12_130839Z_swarm_ca1a408/RUN.md).
+- [ ] PRC-37b (PC) several trainers on separate machines share signed slice `.nxu` and one combines them (section 8a item 15)
 
 ## RCR-2
 
@@ -310,7 +312,8 @@ Delivered: bandwidth probe and knee rule built and unit-tested; cloud 38.9 GB/s 
 
 Delivered: bar met for GGUF: resident and KV bytes equal the engine on 9 files. Source: `docs/roadmap/RUNTIME-METHODS-PLAN.md:48`.
 
-- [ ] PRC-39 (BUILD) same facts for `.nexus`, `.nxm` and safetensors, and move the function into `nexus-detect`
+- [x] PRC-39 (BUILD) same facts for `.nexus`, `.nxm` and safetensors, and move the function into `nexus-detect`. Done 2026-12-12 for safetensors and `.nexus` ([run](../HistoryTest/runs/2026-12-12_130957Z_runtime-fitfacts_31341e8/RUN.md)); the move was decided against (crate cycle: `nexus-ollama` depends on `nexus-detect`).
+- [ ] PRC-39b (BUILD) header facts for `.nxm` v2 containers (today they fall back to file size)
 
 ## RTM-3
 

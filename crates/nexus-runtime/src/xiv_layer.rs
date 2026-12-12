@@ -15,6 +15,8 @@
 //! | `x-nexus-hook: <name>[,<name>]` (+ operator `NEXUS_XIV_HOOKS_ALWAYS`) | column 22 | operator-installed WebAssembly policy hooks run before the handler (`pre`) and on the answer (`post`); a hook has no imports at all (no WASI or host function, so no file, clock, network or env access), a fuel limit and a 1 MiB memory cap; a non-zero verdict refuses the call with `403 hook_denied` (pre: handler never runs) or replaces the answer with `403 hook_denied_post`; time spent in hooks is reported in `x-nexus-hook-micros`. |
 //! | `x-nexus-scrub: 1` (or operator `NEXUS_XIV_SCRUB_ALWAYS=1`) | column 10 | the answer passes the mesh pre-egress airlock scrubber (`nexus_mesh::scrubber`: private keys, cloud/Git/chat/model-hub tokens, JWTs, URL credentials, password assignments, e-mail, phone, SSN, card numbers, IPv4, home paths, trojan Unicode, high-entropy tokens) before it is signed, cached or sent; counts per kind (never the text) are reported in `x-nexus-scrub`; a non-text answer or a residue after redaction is refused with `502 scrub_failed` (fail closed). |
 //! | `x-nexus-webhook: <name>` | column 21 | when the call completes, a signed event (`nexus.api.completed`: method, path, status, SHA-256 of request and answer, namespace, time) is recorded in the local sentinel log (`GET /v1/nexus/layer/events`) and POSTed asynchronously to the operator-registered sink `<name>` (`NEXUS_XIV_WEBHOOKS=name=https://...`) with `x-nexus-event-sig: nxe1.<Ed25519 hex>`; 3 attempts, 3 s timeout, no redirects; the answer carries `x-nexus-event-id` and never waits for delivery. Callers name a sink, never a URL (no SSRF). |
+//! | `x-nexus-history: 1` (or operator `NEXUS_XIV_HISTORY=1`) to record; `?as_of_utc=<RFC 3339 UTC or unix ms>` or `x-nexus-as-of` to read | column 12 | recorded answers are kept per (tenant namespace, method, path, request body hash) with their transaction time; a point-in-time request returns the answer that was current at that instant (`x-nexus-as-of-tx`, `x-nexus-history: hit`) without running the handler, or `404 no_history_at_as_of`. |
+//! | `x-nexus-priority: background\|interactive` (+ `x-nexus-request-id`) | column 25 | a background call is registered as in flight; when an interactive call arrives (or `POST /v1/nexus/layer/cancel {"request_id"}` names it) its whole layer + handler future is dropped at the next await point and it answers `503 preempted` / `409 cancelled` with `x-nexus-cancel-latency-us`; the interactive answer reports how many were preempted in `x-nexus-preempted`. |
 //! | `traceparent` (W3C) or `x-nexus-trace: 1` | column 18 | the answer carries a `traceparent` with the same trace id and a fresh span id; the span is recorded and exported at `GET /v1/nexus/layer/spans` (OTLP-shaped JSON) and `GET /v1/nexus/layer/metrics` (Prometheus text). |
 //!
 //! Without any of these the request passes through byte-for-byte untouched (nothing is buffered).
@@ -129,6 +131,115 @@ pub struct LayerState {
     webhooks: Mutex<HashMap<String, String>>,
     /// Quality 21: local sentinel event log (newest last, bounded).
     events: Arc<Mutex<VecDeque<serde_json::Value>>>,
+    /// Profile rows 1825..1832: where `x-nexus-telemetry: 1` publishes (set by the host: runtime bus or nexus-store bus).
+    telemetry: Mutex<Option<TelemetrySink>>,
+    /// Quality 12: answer history for point-in-time reads.
+    history: Mutex<History>,
+    history_always: std::sync::atomic::AtomicBool,
+    /// Quality 25: background calls in flight (bounded).
+    inflight: Mutex<Vec<Arc<InFlight>>>,
+}
+
+/// Most background calls tracked at once (more are refused with 429, CWE-400).
+pub const MAX_BACKGROUND_INFLIGHT: usize = 256;
+
+/// One cancellable background call.
+pub struct InFlight {
+    namespace: String,
+    request_id: String,
+    notify: tokio::sync::Notify,
+    /// 1 = preempted by an interactive call, 2 = cancelled by id.
+    reason: std::sync::atomic::AtomicU8,
+    signalled_at: Mutex<Option<Instant>>,
+}
+
+impl InFlight {
+    fn signal(&self, reason: u8) {
+        if self.reason.compare_exchange(0, reason, std::sync::atomic::Ordering::SeqCst, std::sync::atomic::Ordering::SeqCst).is_ok() {
+            *self.signalled_at.lock().unwrap() = Some(Instant::now());
+            // notify_one keeps a permit, so a signal that lands before the select starts waiting is not lost.
+            self.notify.notify_one();
+        }
+    }
+}
+
+/// Keys (caller + request) kept in the answer history.
+pub const MAX_HISTORY_KEYS: usize = 512;
+/// Versions kept per key (oldest dropped first).
+pub const MAX_HISTORY_VERSIONS: usize = 64;
+/// Largest answer recorded.
+pub const MAX_HISTORY_ANSWER_BYTES: usize = 1024 * 1024;
+
+/// One recorded answer version.
+#[derive(Clone)]
+struct Version {
+    tx_ms: u64,
+    status: StatusCode,
+    content_type: Option<HeaderValue>,
+    body: Vec<u8>,
+}
+
+#[derive(Default)]
+struct History {
+    map: HashMap<String, Vec<Version>>,
+    order: VecDeque<String>,
+}
+
+impl History {
+    fn record(&mut self, key: String, v: Version) {
+        if !self.map.contains_key(&key) {
+            while self.order.len() >= MAX_HISTORY_KEYS {
+                if let Some(old) = self.order.pop_front() {
+                    self.map.remove(&old);
+                }
+            }
+            self.order.push_back(key.clone());
+        }
+        let e = self.map.entry(key).or_default();
+        // Transaction times are kept non-decreasing even if the wall clock steps back.
+        let tx = e.last().map_or(v.tx_ms, |l| l.tx_ms.max(v.tx_ms));
+        if e.len() >= MAX_HISTORY_VERSIONS {
+            e.remove(0);
+        }
+        e.push(Version { tx_ms: tx, ..v });
+    }
+    fn as_of(&self, key: &str, t: u64) -> Option<Version> {
+        self.map.get(key)?.iter().rev().find(|v| v.tx_ms <= t).cloned()
+    }
+}
+
+/// Parses `as_of_utc`: unix milliseconds, or RFC 3339 UTC `YYYY-MM-DDTHH:MM:SS[.fff]Z`. Anything else is `None`.
+pub fn parse_as_of(v: &str) -> Option<u64> {
+    if !v.is_empty() && v.len() <= 16 && v.bytes().all(|b| b.is_ascii_digit()) {
+        return v.parse().ok();
+    }
+    let b = v.as_bytes();
+    if b.len() < 20 || b.len() > 24 || b[b.len() - 1] != b'Z' || b[4] != b'-' || b[7] != b'-' || b[10] != b'T' || b[13] != b':' || b[16] != b':' {
+        return None;
+    }
+    let num = |r: std::ops::Range<usize>| -> Option<i64> { std::str::from_utf8(&b[r]).ok().filter(|t| t.bytes().all(|c| c.is_ascii_digit())).and_then(|t| t.parse().ok()) };
+    let (y, mo, d, h, mi, se) = (num(0..4)?, num(5..7)?, num(8..10)?, num(11..13)?, num(14..16)?, num(17..19)?);
+    let ms = if b.len() > 20 {
+        if b[19] != b'.' || b.len() != 24 {
+            return None;
+        }
+        num(20..23)?
+    } else {
+        0
+    };
+    if !(1970..=9999).contains(&y) || !(1..=12).contains(&mo) || !(1..=31).contains(&d) || h > 23 || mi > 59 || se > 60 {
+        return None;
+    }
+    // Days from civil (Howard Hinnant's algorithm), proleptic Gregorian.
+    let yy = if mo <= 2 { y - 1 } else { y };
+    let era = yy.div_euclid(400);
+    let yoe = yy - era * 400;
+    let mp = (mo + 9) % 12;
+    let doy = (153 * mp + 2) / 5 + d - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    let days = era * 146_097 + doe - 719_468;
+    let total = ((days * 24 + h) * 60 + mi) * 60 + se;
+    u64::try_from(total * 1000 + ms).ok()
 }
 
 /// Most webhook sinks one server holds.
@@ -311,6 +422,15 @@ impl DeltaMemory {
 /// Freshness window of a signed client request (milliseconds either side of the server clock).
 pub const CLIENT_SIG_WINDOW_MS: i64 = 120_000;
 
+/// Telemetry sink for layered calls: `(topic, id, value_ms, done)`. Topic is `api.<first path segment>`, id the call's span id.
+pub type TelemetrySink = fn(&str, &str, f64, bool);
+
+/// Topic for a `/v1/nexus/<seg>/...` path: `api.<seg>`, reduced to `[a-z0-9_-]` (CWE-117).
+pub fn telemetry_topic(path: &str) -> String {
+    let seg: String = path.trim_start_matches("/v1/nexus/").split('/').next().unwrap_or("").chars().filter(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == '_' || *c == '-').take(48).collect();
+    format!("api.{}", if seg.is_empty() { "root" } else { &seg })
+}
+
 impl LayerState {
     /// Builds the state; budget parameters come from the environment (defaults 600 tokens, 10 per second).
     pub fn from_env() -> Arc<Self> {
@@ -345,12 +465,16 @@ impl LayerState {
                 .unwrap_or_default(),
             seen_client_sigs: Mutex::new(HashMap::new()),
             audit: Mutex::new(None),
+            telemetry: Mutex::new(None),
             deltas: Mutex::new(DeltaMemory::default()),
             hooks: Mutex::new(HashMap::new()),
             hooks_always: Mutex::new(Vec::new()),
             scrub_always: std::sync::atomic::AtomicBool::new(std::env::var("NEXUS_XIV_SCRUB_ALWAYS").map_or(false, |v| v == "1")),
             webhooks: Mutex::new(HashMap::new()),
             events: Arc::new(Mutex::new(VecDeque::new())),
+            history: Mutex::new(History::default()),
+            history_always: std::sync::atomic::AtomicBool::new(std::env::var("NEXUS_XIV_HISTORY").map_or(false, |v| v == "1")),
+            inflight: Mutex::new(Vec::new()),
         })
     }
 
@@ -487,9 +611,36 @@ impl LayerState {
         id
     }
 
+    /// Cancels background calls of `namespace` whose request id is `id`. Returns how many were signalled.
+    pub fn cancel_request(&self, namespace: &str, id: &str) -> usize {
+        let list = self.inflight.lock().unwrap();
+        let mut n = 0;
+        for f in list.iter().filter(|f| f.namespace == namespace && f.request_id == id) {
+            f.signal(2);
+            n += 1;
+        }
+        n
+    }
+
+    /// Records every layer-covered answer for point-in-time reads (quality 12).
+    pub fn set_history_always(&self, on: bool) {
+        self.history_always.store(on, std::sync::atomic::Ordering::SeqCst);
+    }
+
     /// Turns answer scrubbing on (or off) for every layer-covered call.
     pub fn set_scrub_always(&self, on: bool) {
         self.scrub_always.store(on, std::sync::atomic::Ordering::SeqCst);
+    }
+
+    /// Installs the telemetry sink (the host's dashboard bus). Without one, `x-nexus-telemetry: 1` is refused with 501.
+    pub fn set_telemetry(&self, sink: Option<TelemetrySink>) {
+        *self.telemetry.lock().unwrap() = sink;
+    }
+
+    fn publish_call(&self, path: &str, span_id: &str, started: Instant) {
+        if let Some(sink) = *self.telemetry.lock().unwrap() {
+            sink(&telemetry_topic(path), span_id, started.elapsed().as_secs_f64() * 1000.0, true);
+        }
     }
 
     /// Turns the audit chain on with a store and a MAC key (at least 16 bytes). Returns false for a short key.
@@ -730,7 +881,9 @@ fn is_dry_run(req: &Request) -> bool {
 
 fn wants_layer(req: &Request, always: bool) -> bool {
     let h = req.headers();
-    if always || h.contains_key("x-nexus-hook") || h.contains_key("x-nexus-scrub") || h.contains_key("x-nexus-webhook") {
+    if always || h.contains_key("x-nexus-hook") || h.contains_key("x-nexus-scrub") || h.contains_key("x-nexus-webhook") || h.contains_key("x-nexus-history") || h.contains_key("x-nexus-as-of")
+        || req.uri().query().map_or(false, |q| q.split('&').any(|kv| kv.starts_with("as_of_utc=")))
+    {
         return true;
     }
     h.contains_key("idempotency-key")
@@ -743,6 +896,7 @@ fn wants_layer(req: &Request, always: bool) -> bool {
         || h.contains_key("x-nexus-client-sig")
         || h.contains_key("x-nexus-audit")
         || h.contains_key("x-nexus-verify")
+        || h.contains_key("x-nexus-telemetry")
         || h.contains_key("x-nexus-bin")
         || h.contains_key("x-nexus-delta")
         || h.contains_key("x-nexus-delta-base")
@@ -754,8 +908,100 @@ fn wants_layer(req: &Request, always: bool) -> bool {
 /// Security: untouched pass-through when no opt-in is present; every opt-in input is validated before use.
 pub async fn layer_middleware(State(st): State<Arc<LayerState>>, request: Request, next: Next) -> Response {
     let path = request.uri().path().to_string();
+    if !path.starts_with("/v1/nexus/") || path.starts_with("/v1/nexus/layer/") || !request.headers().contains_key("x-nexus-priority") {
+        return layer_inner(st, request, next).await;
+    }
+    // --- quality 25: priority classes, preemption and cancellation ---
+    let rid = match hdr(request.headers(), "x-nexus-request-id") {
+        None => rand_hex(8),
+        Some(v) if token_ok(v) => v.to_string(),
+        Some(_) => return refuse(StatusCode::BAD_REQUEST, "request_id_invalid", "x-nexus-request-id must be 1..128 chars of [A-Za-z0-9._:-]"),
+    };
+    let namespace = tenant_namespace(&st, request.headers());
+    match hdr(request.headers(), "x-nexus-priority") {
+        Some("interactive") => {
+            // SECURITY: an interactive call preempts background work of its own namespace only, so one tenant cannot stall another (NIST AC-4, SC-6).
+            let n = {
+                let list = st.inflight.lock().unwrap();
+                let mut n = 0;
+                for f in list.iter().filter(|f| f.namespace == namespace) {
+                    f.signal(1);
+                    n += 1;
+                }
+                n
+            };
+            if n > 0 {
+                // Let the preempted tasks finish first: a woken task can sit in this worker's LIFO slot (not stealable) and would
+                // otherwise wait until this interactive handler yields, e.g. behind a CPU-heavy scan.
+                tokio::task::yield_now().await;
+            }
+            let mut r = layer_inner(st, request, next).await;
+            set(&mut r, "x-nexus-preempted", &n.to_string());
+            r
+        }
+        Some("background") => {
+            let flight = Arc::new(InFlight { namespace, request_id: rid.clone(), notify: tokio::sync::Notify::new(), reason: std::sync::atomic::AtomicU8::new(0), signalled_at: Mutex::new(None) });
+            {
+                let mut list = st.inflight.lock().unwrap();
+                if list.len() >= MAX_BACKGROUND_INFLIGHT {
+                    return refuse(StatusCode::TOO_MANY_REQUESTS, "background_full", "too many background calls in flight");
+                }
+                list.push(Arc::clone(&flight));
+            }
+            // Removes the entry however this future ends (answer, preemption, or the client going away), so the table never leaks.
+            struct Unregister(Arc<LayerState>, Arc<InFlight>);
+            impl Drop for Unregister {
+                fn drop(&mut self) {
+                    if let Ok(mut l) = self.0.inflight.lock() {
+                        l.retain(|f| !Arc::ptr_eq(f, &self.1));
+                    }
+                }
+            }
+            let _unregister = Unregister(Arc::clone(&st), Arc::clone(&flight));
+            let st2 = Arc::clone(&st);
+            let out = tokio::select! {
+                biased;
+                _ = flight.notify.notified() => None,
+                r = layer_inner(st2, request, next) => Some(r),
+            };
+            let mut r = match out {
+                Some(r) => r,
+                None => {
+                    // The layer + handler future was dropped here: async work stops at its next await point.
+                    let lat = flight.signalled_at.lock().unwrap().map_or(0, |t| t.elapsed().as_micros());
+                    let mut r = if flight.reason.load(std::sync::atomic::Ordering::SeqCst) == 2 {
+                        refuse(StatusCode::CONFLICT, "cancelled", "the call was cancelled by request id")
+                    } else {
+                        let mut r = refuse(StatusCode::SERVICE_UNAVAILABLE, "preempted", "an interactive call preempted this background call; retry later");
+                        set(&mut r, "retry-after", "1");
+                        r
+                    };
+                    set(&mut r, "x-nexus-cancel-latency-us", &lat.to_string());
+                    r
+                }
+            };
+            set(&mut r, "x-nexus-request-id", &rid);
+            r
+        }
+        _ => refuse(StatusCode::BAD_REQUEST, "priority_invalid", "x-nexus-priority must be background or interactive"),
+    }
+}
+
+/// Tenant namespace id for a request (same derivation as the layer's column 9); empty without `x-nexus-tenant`.
+fn tenant_namespace(st: &LayerState, h: &HeaderMap) -> String {
+    match hdr(h, "x-nexus-tenant") {
+        Some(t) if token_ok(t) => {
+            let w = hdr(h, "x-nexus-workspace").filter(|w| token_ok(w)).unwrap_or("");
+            hex::encode(&ring::hmac::sign(&st.ns_key, format!("{t}\0{w}").as_bytes()).as_ref()[..16])
+        }
+        _ => String::new(),
+    }
+}
+
+async fn layer_inner(st: Arc<LayerState>, request: Request, next: Next) -> Response {
+    let path = request.uri().path().to_string();
     // The layer's own read routes are served by their handlers.
-    if !path.starts_with("/v1/nexus/") || path.starts_with("/v1/nexus/layer/") || !wants_layer(&request, !st.hooks_always.lock().unwrap().is_empty() || st.scrub_always.load(std::sync::atomic::Ordering::SeqCst)) {
+    if !path.starts_with("/v1/nexus/") || path.starts_with("/v1/nexus/layer/") || !wants_layer(&request, !st.hooks_always.lock().unwrap().is_empty() || st.scrub_always.load(std::sync::atomic::Ordering::SeqCst) || st.history_always.load(std::sync::atomic::Ordering::SeqCst)) {
         return next.run(request).await;
     }
     let started = Instant::now();
@@ -796,6 +1042,13 @@ pub async fn layer_middleware(State(st): State<Arc<LayerState>>, request: Reques
         None => false,
         Some("1") => true,
         Some(_) => return refuse(StatusCode::BAD_REQUEST, "bin_header_invalid", "x-nexus-bin must be 1"),
+    };
+    // Profile rows 1825..1832: `x-nexus-telemetry: 1` publishes one structured event per call to the host's live dashboard bus.
+    let want_tel = match hdr(request.headers(), "x-nexus-telemetry") {
+        None => false,
+        Some("1") if st.telemetry.lock().unwrap().is_some() => true,
+        Some("1") => return refuse(StatusCode::NOT_IMPLEMENTED, "telemetry_not_configured", "no telemetry bus is installed on this server"),
+        Some(_) => return refuse(StatusCode::BAD_REQUEST, "telemetry_header_invalid", "x-nexus-telemetry must be 1"),
     };
     // Quality 24: `x-nexus-audit: 1` records this call in the NexusStore hash chain; fail closed if audit is not configured.
     let want_audit = match hdr(request.headers(), "x-nexus-audit") {
@@ -851,6 +1104,24 @@ pub async fn layer_middleware(State(st): State<Arc<LayerState>>, request: Reques
         Some(n) if token_ok(n) && st.webhooks.lock().unwrap().contains_key(n) => Some(n.to_string()),
         Some(n) if token_ok(n) => return refuse(StatusCode::BAD_REQUEST, "webhook_unknown", "no webhook sink with this name is registered"),
         Some(_) => return refuse(StatusCode::BAD_REQUEST, "webhook_header_invalid", "x-nexus-webhook must be 1..128 chars of [A-Za-z0-9._:-]"),
+    };
+    // Quality 12: record (`x-nexus-history: 1` / operator always) and point-in-time read (`as_of_utc` / `x-nexus-as-of`).
+    let want_history = match hdr(request.headers(), "x-nexus-history") {
+        None => st.history_always.load(std::sync::atomic::Ordering::SeqCst),
+        Some("1") => true,
+        Some(_) => return refuse(StatusCode::BAD_REQUEST, "history_header_invalid", "x-nexus-history must be 1"),
+    };
+    let as_of_raw: Option<String> = request
+        .uri()
+        .query()
+        .and_then(|q| q.split('&').find_map(|kv| kv.strip_prefix("as_of_utc=").map(|v| v.replace("%3A", ":").replace("%3a", ":"))))
+        .or_else(|| hdr(request.headers(), "x-nexus-as-of").map(str::to_string));
+    let as_of: Option<u64> = match as_of_raw {
+        None => None,
+        Some(v) => match parse_as_of(&v) {
+            Some(t) => Some(t),
+            None => return refuse(StatusCode::BAD_REQUEST, "as_of_invalid", "as_of_utc must be unix milliseconds or RFC 3339 UTC like 2026-12-12T10:00:00Z"),
+        },
     };
     // Quality 10: answer scrubbing (opt-in per request, or always-on by the operator).
     let want_scrub = match hdr(request.headers(), "x-nexus-scrub") {
@@ -936,6 +1207,11 @@ pub async fn layer_middleware(State(st): State<Arc<LayerState>>, request: Reques
         if want_verify {
             set(&mut resp, "x-nexus-verified", "1");
         }
+        if want_tel {
+            st.publish_call(&path, &span_id, started);
+            set(&mut resp, "x-nexus-telemetry-id", &span_id);
+            set(&mut resp, "x-nexus-telemetry-topic", &telemetry_topic(&path));
+        }
         if want_bin {
             resp = bin_frame(resp, status, resp_bytes);
         }
@@ -977,6 +1253,24 @@ pub async fn layer_middleware(State(st): State<Arc<LayerState>>, request: Reques
         }
         resp
     };
+
+    // --- point-in-time read (quality 12): served from the answer history, never reaches the handler ---
+    let history_key = hex::encode(Sha256::digest(format!("{namespace}\n{method}\n{path}\n{}", hex::encode(req_sha)).as_bytes()));
+    if let Some(t) = as_of {
+        let found = st.history.lock().unwrap().as_of(&history_key, t);
+        return match found {
+            Some(v) => {
+                let mut r = (v.status, v.body.clone()).into_response();
+                if let Some(ct) = v.content_type {
+                    r.headers_mut().insert(header::CONTENT_TYPE, ct);
+                }
+                set(&mut r, "x-nexus-history", "hit");
+                set(&mut r, "x-nexus-as-of-tx", &v.tx_ms.to_string());
+                finish(r, v.status.as_u16(), &v.body)
+            }
+            None => refuse(StatusCode::NOT_FOUND, "no_history_at_as_of", "no recorded answer for this request at or before as_of_utc"),
+        };
+    }
 
     // --- dry run: never reaches the handler ---
     if dry {
@@ -1034,6 +1328,12 @@ pub async fn layer_middleware(State(st): State<Arc<LayerState>>, request: Reques
         }
         let mut r = Response::from_parts(rparts, rbody);
         set(&mut r, "x-nexus-layer", "bypass-streaming");
+        if want_tel {
+            // Streams publish when the answer starts (headers sent); the stream's own engine publishes its progress.
+            st.publish_call(&path, &span_id, started);
+            set(&mut r, "x-nexus-telemetry-id", &span_id);
+            set(&mut r, "x-nexus-telemetry-topic", &telemetry_topic(&path));
+        }
         if let Some(sink) = &webhook {
             let id = st.fire_event(sink, &namespace, &method, &path, r.status().as_u16(), &req_sha, None);
             set(&mut r, "x-nexus-event-id", &id);
@@ -1174,6 +1474,13 @@ pub async fn layer_middleware(State(st): State<Arc<LayerState>>, request: Reques
             );
         }
     }
+    // Quality 12: record this answer version (never 5xx, never above 1 MiB, never a 304 without a body).
+    let mut rparts = rparts;
+    if want_history && !status.is_server_error() && status != StatusCode::NOT_MODIFIED && rbytes.len() <= MAX_HISTORY_ANSWER_BYTES {
+        let tx_ms = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0);
+        st.history.lock().unwrap().record(history_key.clone(), Version { tx_ms, status, content_type: rparts.headers.get(header::CONTENT_TYPE).cloned(), body: rbytes.to_vec() });
+        rparts.headers.insert(HeaderName::from_static("x-nexus-history-tx"), HeaderValue::from_str(&tx_ms.to_string()).unwrap());
+    }
     let r = Response::from_parts(rparts, Body::from(rbytes.clone()));
     finish(r, status.as_u16(), &rbytes)
 }
@@ -1246,6 +1553,16 @@ pub async fn handle_metrics(State(st): State<Arc<LayerState>>) -> Response {
 pub async fn handle_stats(State(st): State<Arc<LayerState>>) -> Response {
     let j = serde_json::json!({"handler_runs": st.handler_runs(), "receipt_public_key": st.public_key_hex()});
     (StatusCode::OK, [(header::CONTENT_TYPE, "application/json")], j.to_string()).into_response()
+}
+
+/// `POST /v1/nexus/layer/cancel` (management): `{"request_id": "..."}` cancels background calls with that id in the caller's namespace.
+pub async fn handle_cancel(State(st): State<Arc<LayerState>>, headers: HeaderMap, body: axum::body::Bytes) -> Response {
+    let id = serde_json::from_slice::<serde_json::Value>(&body).ok().and_then(|v| v["request_id"].as_str().map(str::to_string));
+    let Some(id) = id.filter(|i| token_ok(i)) else {
+        return refuse(StatusCode::BAD_REQUEST, "request_id_invalid", "body must be {\"request_id\": \"<1..128 chars of [A-Za-z0-9._:-]>\"}");
+    };
+    let n = st.cancel_request(&tenant_namespace(&st, &headers), &id);
+    (StatusCode::OK, [(header::CONTENT_TYPE, "application/json")], serde_json::json!({"request_id": id, "cancelled": n}).to_string()).into_response()
 }
 
 /// `GET /v1/nexus/layer/events` (management): the local sentinel event log with delivery state.

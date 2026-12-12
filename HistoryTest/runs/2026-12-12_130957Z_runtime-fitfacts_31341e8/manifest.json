@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "19364cba0d2791cc71ce525487a719c10dca1a2e95971071063ece0dc36f897e",
+   "size": 1488
+  },
+  "command.txt": {
+   "sha256": "b70182c6a95ecdbc5be758ff1e2c501b87bfe2ac79bf1ce18a2487fda25f4eaf",
+   "size": 187
+  },
+  "environment.md": {
+   "sha256": "b631b8f45fdc3a4d28289bb374bca2d125bd1434b946bc8cae422a1cfa9fd069",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "41f489013e93e1e5df19dce7c2fa30606cbe042ad7d27f3299f29df89e36b351",
+   "size": 684
+  },
+  "results/summary.txt": {
+   "sha256": "41896649c3e8cb77d7399034d8477ad5fe51b31ed707826f71863ee8af068d2d",
+   "size": 296
+  }
+ },
+ "previous": {
+  "manifest_sha256": "420fdcced7a982d55187b32d439a8391665e455a4af139855076339e1f1bea04",
+  "run_id": "2026-12-12_130900Z_runtime-fitfacts_31341e8"
+ },
+ "run": {
+  "area": "runtime-fitfacts",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "31341e858187260a88db0bdb5c4c7ef1a6993d15",
+  "count_unit": "",
+  "date_utc": "2026-12-12T13:09:57Z",
+  "dirty": false,
+  "duration_s": 1.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_130957Z_runtime-fitfacts_31341e8",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RTM-2 header facts vs engine on real SmolLM2-135M (BF16 safetensors + q8_0 .nexus)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -58,6 +58,13 @@ GPU safety (docs/security/gpu-safety-rules.md):
 This is not a DMA-BUF import (wgpu cannot do one). The test `grid_781_webgpu_paging` is `#[ignore]` in the cloud and
 runs on the PC (FM-PC-33). `webgpu_page_table_logic_and_opt_in` checks the table and the opt-in without a GPU.
 
+## 6c. Real-hardware checks (PC)
+`tests/fourth_mode_pcie_pc.rs` holds three PC-only tests:
+- CAP-021 runs the placement on the real adapter list.
+- CAP-022 runs the valve on real GPU round-trip latency.
+- Grid topic 9 runs the waterfall cache with a VRAM L1 tier. That tier is `GpuTier`, which implements the cache's
+  `DeviceTier` trait; `HostTier` is the cloud stand-in.
+
 ## 7. Troubleshooting
 A hang in `cap021_...` means engines are not running concurrently (the test waits 2 s for all four, then fails).
 

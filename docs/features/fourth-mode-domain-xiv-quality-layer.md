@@ -155,3 +155,23 @@ Verify an event at the sink: check the signature over the raw body with the publ
 `finished_unix_ms` is outside your window and dedupe on `event_id` (replay defence). Security: no caller-supplied URL (CWE-918), no
 redirects, bounded queue/timeouts (CWE-400), events hold hashes and metadata only, never bodies (CWE-532), signatures NIST AU-10.
 Limits: the log and pending deliveries are in memory (a restart drops undelivered events); the key is per process (republish after restart).
+
+## Quality 12: `as_of_utc` point-in-time reads of recorded answers (2026-12-12)
+- Record: send `x-nexus-history: 1`, or set `NEXUS_XIV_HISTORY=1` (operator) to record every layer-covered answer. Each recorded answer
+  gets a transaction time (unix ms, kept non-decreasing per key) returned as `x-nexus-history-tx`. Keyed by tenant namespace, method,
+  path and SHA-256 of the request body; 512 keys x 64 versions, answers up to 1 MiB, never 5xx.
+- Read: `?as_of_utc=<unix ms | YYYY-MM-DDTHH:MM:SS[.fff]Z>` or `x-nexus-as-of`. The layer returns the latest version whose transaction
+  time is at or before that instant (same status, content type and bytes) with `x-nexus-history: hit` and `x-nexus-as-of-tx`; the
+  handler does not run. Nothing recorded by then: `404 no_history_at_as_of`. Malformed time: `400 as_of_invalid`.
+- Bitemporal meaning here: transaction time = when the layer served the answer; the answer itself is the endpoint's state as served.
+  This is a history of API answers, not a rewind of the engine's internal stores (those have their own as-of APIs, e.g. `db/bitemporal`).
+
+Security: tenant namespaces separate histories (one tenant cannot read another's past answers, NIST AC-4); bounded memory (SC-5);
+point-in-time reads still pass the management guard and every other layer quality (receipts sign what is returned).
+Limits: in memory only (restart forgets history); only recorded requests can be read back.
+
+## Profile rows: live telemetry (2026-12-12)
+`x-nexus-telemetry: 1` publishes one `progress` event per call (topic `api.<segment>`, id = span id, value = latency ms, done = true). The runtime
+installs its telemetry bus (served at `/v1/nexus/telemetry/stream` and `/recent`, read by the desktop Live panel and `telemetry tail`); nexus-proxy
+installs the nexus-store bus (`/v1/nexus/db/telemetry/stream` and `/recent`). No bus installed: 501 `telemetry_not_configured`. Rows CAP-1825..1832.
+Evidence: HistoryTest/runs/2026-12-12_130410Z_fourth-mode-caps_6c3edaf.

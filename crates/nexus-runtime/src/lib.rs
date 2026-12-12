@@ -310,6 +310,8 @@ pub mod vision_clip;
 // opt-in adapter that drives Cactus's own engine side by side (docs/features/mirage-vision.md).
 pub mod vision_mirage;
 pub mod vision_mirage_cq;
+pub mod vision_mirage_mask;
+pub mod vision_mirage_route;
 pub mod vision_mirage_official;
 pub mod unet_deepcache;
 pub mod neuro_thalamus;
@@ -424,6 +426,8 @@ pub mod swarm_node;
 pub mod swarm_chat;
 pub mod swarm_profile;
 pub mod swarm_stage;
+pub mod swarm_experts;
+pub mod swarm_train_agg;
 pub mod swarm_manifest;
 pub mod vision;
 pub mod vision_gemma3;

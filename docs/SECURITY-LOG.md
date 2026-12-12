@@ -7,6 +7,63 @@
 - **Why it is secure now:** owner GPU rule GS-1..GS-6 equivalents for raw Vulkan; NIST SI-7 (bit-exact proof), SC-5.
 - **Verification:** run [`2026-12-12_131510Z_fourth-mode-caps_a5048f0`](../HistoryTest/runs/2026-12-12_131510Z_fourth-mode-caps_a5048f0/RUN.md): llvmpipe self-check bit-exact, naga validation ok, XII/XIII suites 87 passed, 42 GPU tests ignored. Hardware evidence pending FM-PC-XII-7 (Linux).
 
+## 2026-12-12 — Mirage HTTP route, mask geometry and CQ3 copies
+- **Type:** hardening (new HTTP input surface + new parsers)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-59, CWE-78, CWE-125, CWE-209, CWE-377, CWE-400, CWE-835 addressed by design
+- **Severity:** n/a (no known vulnerability)
+- **Affected:** `crates/nexus-runtime/src/vision_mirage_route.rs`, `vision_mirage_mask.rs`, `vision_mirage.rs`,
+  `neuro_elastic.rs`, `engine.rs`, `server.rs`
+- **What changed:**
+  - Route input: unknown JSON fields are refused, and every field is allow-listed (engine, masks, 0..1
+    thresholds). The model name must be a single safe path component naming a real directory (no symlink) under
+    `--models-dir`. Heavy work runs on the blocking pool, and one model is cached.
+  - Official engine: deny by default (`NEXUS_MIRAGE_OFFICIAL=1` needed). Its picture goes to a random create-new
+    0600 temp file that is removed afterwards. No command line is ever built from input.
+  - Mask geometry: fixed 128 grid, capped contour and point counts, NaN treated as background, and a hard stop on
+    contour walking.
+  - CQ3 copies: whole groups only, non-finite weights refused, matvec sizes checked before any read.
+- **Why it is secure now:** NIST SP 800-53 AC-3 (deny by default) and SI-10 (input validation), OWASP API4
+  (resource limits), CWE-209 (fixed error codes).
+- **Dependencies:** no new crates (getrandom, axum and serde were already used).
+- **Verification:** route live check 9/9
+  [`2026-12-12_130545Z_runtime-mirage_079de45`](../HistoryTest/runs/2026-12-12_130545Z_runtime-mirage_079de45/RUN.md);
+  unit tests [`2026-12-12_130108Z_runtime-mirage_079de45`](../HistoryTest/runs/2026-12-12_130108Z_runtime-mirage_079de45/RUN.md).
+
+## 2026-12-12 — XIV quality 25: cancel route guarded, preemption tenant-scoped
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-306, CWE-400, CWE-401
+- **Severity:** n/a (new opt-in feature). Found during the work: the new POST route was first reachable without the token because
+  `/v1/nexus/layer/` was only a read prefix; fixed before commit by adding `/v1/nexus/layer/cancel` to MANAGEMENT_PREFIXES.
+- **Affected:** crates/nexus-runtime/src/xiv_layer.rs, server.rs, api_surface.rs; nexus-proxy (layer routes behind its gate)
+- **What changed:** cancel needs the management token; preemption only touches the caller's tenant namespace; bounded in-flight table with
+  drop-guard removal.
+- **Why it is secure now:** NIST AC-3 / AC-4 / SC-5 / SC-6.
+- **Verification:** runtime and proxy layer suites (incl. unauthenticated cancel = 401); HistoryTest run `2026-12-12_131504Z_fourth-mode-caps_1f3be4d`.
+
+## 2026-12-12 — Swarm ring, expert calls and trainer aggregation are bounded and fail closed (PRC-33/35/37)
+- **Type:** hardening (new opt-in features)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-129, CWE-130, CWE-190, CWE-400, CWE-639, CWE-770, CWE-754
+- **Severity:** n/a (preventive)
+- **Affected:** `crates/nexus-swarm/src/{ring.rs,stage.rs,discovery.rs}`, `crates/nexus-runtime/src/{engine.rs,swarm_experts.rs,swarm_train_agg.rs,swarm_stage.rs,swarm_node.rs}`
+- **What changed:** expert calls (stage type 44) are authorized like stage runs (`run.cube.stage`, peer scope, grants,
+  kill switch), only by the stage's opener, only for a layer in the opened range, at most 16 distinct experts, exact
+  length with checked arithmetic, finite values; the engine checks layer kind and expert index again. The requester
+  checks each answer's length and values and ends the token on any failure (never a partial sum). The ring bounds
+  window, tile size, sessions and peers. Trainer aggregation checks every tensor before any math, needs 3 to 64
+  trainers of one range, rank and alpha, keeps one input per signer, and clips + robustly combines (NIST SI-7).
+- **Why it is secure now:** deny by default (NIST AC-3), input validation (ASVS V5), bounded resources (NIST SC-5),
+  poisoning bound per target (network-training design 7.2). Privacy unchanged: an expert peer sees the normed residual
+  rows routed to it (`SWM-D7`, scope `trusted` by default).
+- **Verification:** [`2026-12-12_130839Z_swarm_ca1a408`](../HistoryTest/runs/2026-12-12_130839Z_swarm_ca1a408/RUN.md): 123 passed (malformed expert calls refused;
+  poisoned trainer clipped or dropped).
+## 2026-12-12 — wasmi 2.0.6: fix memory-unsafe crash in Windows debug builds
+- **Type:** patch
+- **CVE / CWE / advisory:** no CVE/GHSA; upstream fix wasmi #2102 (LLVM FastISel miscompile, llvm-project#242844); CWE-119 class symptom (access violation). OSV query 2026-12-12: no advisories for wasmi 2.0.6.
+- **Severity:** not scored; debug/test builds only (release builds never used FastISel and passed)
+- **Affected:** Cargo.toml (dev profile), crates/nexus-proxy and crates/nexus-runtime (wasmi =2.0.5), MCP-NX `wasi_tool` host functions
+- **What changed:** wasmi, wasmi_core, wasmi_ir, wasmi_collections 2.0.5 -> 2.0.6; dev-profile opt-level for those four 3 -> 1. CAP-1358 timing bound is 10 ms in debug, 1 ms in release (unchanged).
+- **Why it is secure now:** the miscompiled inline path is kept out of line upstream, and the opt-level mix that triggered it is removed (NIST SI-2 flaw remediation, SA-11 developer testing).
+- **Verification:** HistoryTest runs `2026-12-12_130201Z_mcp-nx-wasmi_d18d389` (171/0) and `2026-12-12_130237Z_mcp-nx-wasmi-release_d18d389` (16/0) on Linux; Windows debug rerun pending on the PC pass.
 ## 2026-12-12 — Experience memory LRN-7: model summaries checked before storing
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; controls for CWE-918, CWE-601, CWE-400, CWE-312, CWE-117; OWASP LLM01, LLM09

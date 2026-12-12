@@ -736,3 +736,60 @@ async fn xiv_proxy_layer_binary_frame_every_endpoint() {
     }
     assert!(bad.is_empty(), "{bad:?}");
 }
+
+/// CAP-16197 CAP-16222 CAP-16247 CAP-16272 CAP-16297 CAP-16322 CAP-16347 CAP-16372 CAP-16397 CAP-16422 CAP-16447 CAP-16472: Bitemporal `as_of_utc` point-in-time historical query support on every proxy-served grid endpoint: answers recorded with
+/// `x-nexus-history: 1` carry their transaction time; `?as_of_utc=` / `x-nexus-as-of` returns exactly the answer current at that instant without
+/// running the handler, picks the right version among two, answers 404 before the first record and for another tenant, and 400 for a bad timestamp.
+#[tokio::test]
+async fn xiv_proxy_layer_as_of_every_endpoint() {
+    let (base, _dir) = server("asof").await;
+    let mut bad = Vec::new();
+    for (idx, m, p) in ENDPOINTS {
+        let body = body_for(m);
+        let t0 = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as u64 - 5;
+        let v1 = call(&base, m, p, &body, &[("x-nexus-history", "1"), ("x-nexus-tenant", "t1")], "", true).await;
+        let tx1: u64 = h(&v1, "x-nexus-history-tx").and_then(|v| v.parse().ok()).unwrap_or(0);
+        tokio::time::sleep(std::time::Duration::from_millis(3)).await;
+        let v2 = call(&base, m, p, &body, &[("x-nexus-history", "1"), ("x-nexus-tenant", "t1")], "", true).await;
+        let tx2: u64 = h(&v2, "x-nexus-history-tx").and_then(|v| v.parse().ok()).unwrap_or(0);
+        let before = runs(&base).await;
+        let q1 = call(&base, m, p, &body, &[("x-nexus-tenant", "t1")], &format!("?as_of_utc={tx1}"), true).await;
+        let q2 = call(&base, m, p, &body, &[("x-nexus-tenant", "t1"), ("x-nexus-as-of", &tx2.to_string())], "", true).await;
+        let early = call(&base, m, p, &body, &[("x-nexus-tenant", "t1")], &format!("?as_of_utc={t0}"), true).await;
+        let other = call(&base, m, p, &body, &[("x-nexus-tenant", "t2")], &format!("?as_of_utc={tx2}"), true).await;
+        let malformed = call(&base, m, p, &body, &[], "?as_of_utc=2026-99-99T00:00:00Z", true).await;
+        let ok = tx2 > tx1 && tx1 > 0 && q1.body == v1.body && q1.status == v1.status && q2.body == v2.body && h(&q2, "x-nexus-as-of-tx") == Some(tx2.to_string().as_str())
+            && early.status == 404 && other.status == 404 && malformed.status == 400 && runs(&base).await == before;
+        if !ok {
+            bad.push(format!("{idx} {m} {p}: {tx1}/{tx2} {} {} {} {} {}", q1.status, q2.status, early.status, other.status, malformed.status));
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
+}
+
+
+/// CAP-1831: Real-time desktop UI and CLI telemetry stream on every proxy-served grid endpoint: with `x-nexus-telemetry: 1` each call publishes one structured
+/// `progress` event (topic `api.<group>`, id = the call's span id, value = handler latency in ms, done) to the live bus the desktop Live panel and
+/// `telemetry tail` read; the answer names the event (`x-nexus-telemetry-id` / `-topic`) and `GET /v1/nexus/db/telemetry/recent?topics=<topic>` returns it; a malformed header is 400.
+#[tokio::test]
+async fn xiv_proxy_layer_telemetry_stream_every_endpoint() {
+    let (base, _x) = server("telemetry").await;
+    let mut bad = Vec::new();
+    for (idx, m, p) in ENDPOINTS {
+        let body = body_for(m);
+        let a = call(&base, m, p, &body, &[("x-nexus-telemetry", "1")], "", true).await;
+        let (Some(id), Some(topic)) = (h(&a, "x-nexus-telemetry-id").map(str::to_string), h(&a, "x-nexus-telemetry-topic").map(str::to_string)) else {
+            bad.push(format!("{idx} {p}: no telemetry headers (status {})", a.status));
+            continue;
+        };
+        let want_topic = format!("api.{}", p.trim_start_matches("/v1/nexus/").split('/').next().unwrap());
+        let r = call(&base, "GET", "/v1/nexus/db/telemetry/recent", b"", &[], &format!("?topics={topic}"), true).await;
+        let v: serde_json::Value = serde_json::from_slice(&r.body).unwrap_or_default();
+        let found = v["events"].as_array().map_or(false, |es| es.iter().any(|e| e["id"] == id.as_str() && e["topic"] == topic.as_str() && e["kind"] == "progress" && e["done"] == true && e["value"].as_f64().map_or(false, |x| x >= 0.0)));
+        let hdr_bad = call(&base, m, p, &body, &[("x-nexus-telemetry", "on")], "", true).await;
+        if !(found && topic == want_topic && hdr_bad.status == 400) {
+            bad.push(format!("{idx} {p}: found {found} topic {topic} recent {} {}", r.status, String::from_utf8_lossy(&r.body).chars().take(200).collect::<String>()));
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
+}

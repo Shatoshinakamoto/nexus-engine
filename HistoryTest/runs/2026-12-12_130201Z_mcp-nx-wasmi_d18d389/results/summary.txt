@@ -1,0 +1,11 @@
+id: 2026-12-12_130201Z_mcp-nx-wasmi_d18d389
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 171
+failed: 0
+skipped: 5
+count_unit: tests
+exit_code: 0
+duration_s: 11.7
+commit: d18d3892e93336204642b1ee6f66971667d7dd02
+machine: cloud
