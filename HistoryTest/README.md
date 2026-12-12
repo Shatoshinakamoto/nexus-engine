@@ -169,6 +169,8 @@ runs.
 | 2026-12-12 14:11:16 | runtime-batchwidth | `cf8279c` | pass | [PRC-45b batch width + width costs (tests)](runs/2026-12-12_141116Z_runtime-batchwidth_cf8279c/RUN.md) |
 | 2026-12-12 14:10:18 | runtime-lora | `522b63f` | pass | [PRC-22: LoRA trainer vs engine on real Gemma 3 270M (Q8_0), incl. 576-token prompt past the 512 window](runs/2026-12-12_141018Z_runtime-lora_522b63f/RUN.md) |
 | 2026-12-12 14:09:50 | runtime-lora | `522b63f` | pass | [PRC-22: LoRA trainer vs engine on 7 synthetic MoE/Gemma layouts + lora_native/lora_deepseek regressions](runs/2026-12-12_140950Z_runtime-lora_522b63f/RUN.md) |
+| 2026-12-12 14:06:15 | fourth-mode-caps | `4930d06` | pass | [Domain XIV columns 1, 13, 23 (schema validation, SSE/WebSocket progress, SDK compatibility) on every grid route](runs/2026-12-12_140615Z_fourth-mode-caps_4930d06/RUN.md) |
+| 2026-12-12 14:02:31 | fourth-mode-caps | `0dd3138` | fail | [Domain XIV columns 1, 13, 23 (schema validation, SSE/WebSocket progress, SDK compatibility) on every grid route](runs/2026-12-12_140231Z_fourth-mode-caps_0dd3138/RUN.md) |
 | 2026-12-12 13:59:12 | fourth-mode-caps | `bdc614a` | pass | [fourth-mode-caps](runs/2026-12-12_135912Z_fourth-mode-caps_bdc614a/RUN.md) |
 | 2026-12-12 13:55:51 | sitelearn | `5f8904a` | pass | [Site learning PC-finding fixes](runs/2026-12-12_135551Z_sitelearn_5f8904a/RUN.md) |
 | 2026-12-12 13:54:55 | runtime-elastic | `89d7810` | pass | [CQ3 elastic copies from K-quant experts: unit tests](runs/2026-12-12_135455Z_runtime-elastic_89d7810/RUN.md) |
