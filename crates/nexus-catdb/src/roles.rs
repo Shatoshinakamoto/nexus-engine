@@ -137,15 +137,15 @@ pub struct Roster {
 }
 
 /// Parsed front matter + body.
-struct FrontMatter<'a> {
-    fields: BTreeMap<String, String>,
-    body: &'a str,
+pub(crate) struct FrontMatter<'a> {
+    pub(crate) fields: BTreeMap<String, String>,
+    pub(crate) body: &'a str,
 }
 
 /// Reads the `---` front matter block: `key: value` lines; indented continuation lines are joined to the previous
 /// key with one space (covers YAML folded values and `>` / `|` block scalars well enough for display text); list
 /// items under a key are kept as one joined string. No YAML library is used (CWE-502).
-fn parse_front_matter(text: &str) -> Result<FrontMatter<'_>, &'static str> {
+pub(crate) fn parse_front_matter(text: &str) -> Result<FrontMatter<'_>, &'static str> {
     let rest = text
         .strip_prefix("---\n")
         .or_else(|| text.strip_prefix("---\r\n"))
@@ -218,12 +218,12 @@ fn unquote(v: &str) -> String {
 }
 
 /// Truncates to at most `max` characters on a char boundary.
-fn cap_chars(s: &str, max: usize) -> String {
+pub(crate) fn cap_chars(s: &str, max: usize) -> String {
     s.chars().take(max).collect()
 }
 
 /// True for an allow-listed slug / division segment: `[a-z0-9-]`, 1..=96, no leading or trailing `-`.
-fn valid_slug(s: &str) -> bool {
+pub(crate) fn valid_slug(s: &str) -> bool {
     !s.is_empty()
         && s.len() <= 96
         && !s.starts_with('-')

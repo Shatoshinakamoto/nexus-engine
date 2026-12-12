@@ -1,0 +1,17 @@
+{"tiny": "/tmp/tmp.yEL9Al9nfW", "seed": 0}
+{"model_sha256":"94853bf19fbd88cae95cd75a3f3c512a2fb5f982c2f1846b020eed286b7e3b90"}
+{"stage":"full","seconds":0.5}
+{"stage": "eps0", "max_abs": 1.1086463928222656e-05, "rel_range": 3.201904671930093e-06, "cosine": 0.9999999999850069, "ref_range": 3.462459087371826, "pass": true}
+{"stage": "latents", "max_abs": 2.86102294921875e-05, "rel_range": 1.0069390857570413e-06, "cosine": 0.9999999999987983, "ref_range": 28.413068771362305, "pass": true}
+{"stage": "pixels", "max_abs": 1.0, "rel_range": 0.00392156862745098, "cosine": 0.9999999967994812, "ref_range": 255.0, "psnr_db": 88.0565155054729, "mean_abs": 0.00010172526041666667, "pass": true}
+{"model_sha256":"94853bf19fbd88cae95cd75a3f3c512a2fb5f982c2f1846b020eed286b7e3b90"}
+{"stage":"full","seconds":0.7}
+{"stage": "eps0", "max_abs": 1.6123056411743164e-05, "rel_range": 4.945275815491521e-06, "cosine": 0.9999999999577358, "ref_range": 3.2602946758270264, "pass": true}
+{"stage": "latents", "max_abs": 5.626678466796875e-05, "rel_range": 1.5399835320947445e-06, "cosine": 0.999999999998108, "ref_range": 36.53726387023926, "pass": true}
+{"stage": "pixels", "max_abs": 1.0, "rel_range": 0.00392156862745098, "cosine": 0.999999994846293, "ref_range": 255.0, "psnr_db": 86.01531567891365, "mean_abs": 0.00016276041666666666, "pass": true}
+{"model_sha256":"94853bf19fbd88cae95cd75a3f3c512a2fb5f982c2f1846b020eed286b7e3b90"}
+{"stage":"full","seconds":0.5}
+{"stage": "eps0", "max_abs": 2.0265579223632812e-06, "rel_range": 8.031751308254174e-07, "cosine": 0.9999999999990041, "ref_range": 2.5231831073760986, "pass": true}
+{"stage": "latents", "max_abs": 6.67572021484375e-06, "rel_range": 3.4379928761840753e-07, "cosine": 0.9999999999999407, "ref_range": 19.417492866516113, "pass": true}
+{"stage": "pixels", "max_abs": 1.0, "rel_range": 0.00392156862745098, "cosine": 0.9999999993583187, "ref_range": 255.0, "psnr_db": 95.04621554883309, "mean_abs": 2.0345052083333332e-05, "pass": true}
+{"mode":"tiny","out":"/tmp/tmp.WbpbHby7eh"}

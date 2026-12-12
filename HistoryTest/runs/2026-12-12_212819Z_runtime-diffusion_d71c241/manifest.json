@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5647ecff9d324b0b8ba569c773a62510278a3903d9fa621b8def655f966240b0",
+   "size": 1710
+  },
+  "command.txt": {
+   "sha256": "d14dd06fbb2e913eef3ad9a2bc538f0289ed51b1ac011efedceed0e98bdb0b01",
+   "size": 102
+  },
+  "environment.md": {
+   "sha256": "dc73a6f4aeca43ff1829d37dc05bfae93c17291e4e8692d32a1f6eb259eab283",
+   "size": 357
+  },
+  "logs/output.log": {
+   "sha256": "278b7f4ad221f5585c0d23c710cee12740ab57061a1a18fed638e3ebf5df352e",
+   "size": 3606
+  },
+  "results/summary.txt": {
+   "sha256": "6933b616769d4af16341c4251a1e395f45618894ffe962cf2ade6dd0826de3c6",
+   "size": 299
+  }
+ },
+ "previous": {
+  "manifest_sha256": "56c65717ce22b927fb72d66d3be4d2bbbbaa516a7fc0777f9ce43259b270a3e7",
+  "run_id": "2026-12-12_212805Z_runtime-diffusion_d71c241"
+ },
+ "run": {
+  "area": "runtime-diffusion",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "d71c24162c94652dd67b61391d239540dd06b20b",
+  "count_unit": "",
+  "date_utc": "2026-12-12T21:28:19Z",
+  "dirty": false,
+  "duration_s": 331.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_212819Z_runtime-diffusion_d71c241",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PRC-20 speed: SDXL U-Net pass + VAE decode timings before/after fast kernels",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
