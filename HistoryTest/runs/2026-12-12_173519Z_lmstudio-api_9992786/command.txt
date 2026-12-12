@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+nice cargo test -p nexus-runtime --lib -j 2 -- lmstudio_api qos:: api_surface:: management

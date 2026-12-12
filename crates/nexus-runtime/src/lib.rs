@@ -72,6 +72,10 @@ pub mod desktop_tasks;
 pub mod dialects;
 pub mod direct_identity;
 pub mod direct_load;
+// NTI-14: opt-in LM Studio-compatible REST layer (`/api/v1/*`, off unless NEXUS_LMSTUDIO_API=1).
+pub mod lmstudio_api;
+// NTI-79: opt-in LM Studio SDK WebSocket subset (/llm, /embedding, /system); docs/features/lmstudio-api.md
+pub mod lmstudio_ws;
 // NTI-45: office/PDF/EPUB -> Markdown in the isolated `nexus-docconv` helper (parser side behind feature `docconv`).
 pub mod doc_convert;
 pub mod documents;
@@ -116,6 +120,7 @@ pub mod xiv_models;
 pub mod xiv_layer;
 pub mod xiv_api_shape;
 pub mod xiv_epistemic;
+pub mod xiv_tenant_models;
 pub mod xiv_schemas;
 pub mod xiv_engine;
 pub mod xiv_engine_host;
@@ -246,6 +251,8 @@ pub mod image_backend;
 pub mod image_codec;
 pub mod image_diffusion_candle;
 pub mod image_diffusion_sd;
+/// PRC-20 (2026-12-12): native SDXL (NEXUS-owned U-Net with the text_time add-embedding); opt-in, not in the default route.
+pub mod image_diffusion_sdxl;
 pub mod image_instruct_edit;
 pub mod image_lora;
 /// Gated DeltaNet token step (Qwen3.5 linear attention, NRT-3).
@@ -450,6 +457,8 @@ pub mod vision;
 pub mod vision_gemma3;
 pub mod fourth_mode_xiv_api;
 pub mod vision_qwen2vl;
+/// PRC-18: the native Pixtral vision tower (axial 2-D RoPE ViT, no patch merging, `[IMG_BREAK]` rows).
+pub mod vision_pixtral;
 pub mod vision_input;
 /// Gemma 3 pan-and-scan crops (PRC-13, opt-in `NEXUS_GEMMA3_PAN_AND_SCAN=1`).
 pub mod vision_pan_scan;

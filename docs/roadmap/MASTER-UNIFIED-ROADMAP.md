@@ -73,7 +73,7 @@ its author's claim. The status words of [real-run verification](../qa/real-run/R
 | [ARTEX integration and agent safety](ARTEX-INTEGRATION-PLAN.md) (`ARX-*`; 2026-12-08) | - | - | - | - | Artex security hardening, agent guardrails ([agent guardrail](../features/agent-guardrail.md)), `nexus-artex` ([command](../commands/nexus-artex.md)) |
 | [Experience memory and self-learning DB](DB-SELF-LEARNING-PLAN.md) (`LRN-0`..`LRN-11`, `LRN-9b`; 2026-12-09) | 12 | 11 | 0 | 1 | Failure signature deduplication, verified fix recall, signed swarm `share.lessons` bundles ([experience memory](../features/experience-memory.md), [studies](../research/lrn-studies.md)) |
 | [Embodied intelligence databases](EMBODIED-INTELLIGENCE-DB-PLAN.md) (`EMB-0`..`EMB-47`; 2026-12-09) | - | - | - | - | Screen atlas, task ledger, code graph, fact vault, Part 2 embodied faculties & MCP ([embodied databases](../features/embodied-databases.md), [Part 2 studies](../research/emb-part2-studies.md)) |
-| [Native tools and integrations](NATIVE-TOOLS-INTEGRATION-PLAN.md) (`NTI-0`..`NTI-75`; 2026-12-12) | - | - | - | - | Build/study/support/skip decisions for MarkItDown, Repomix, LLMLingua, Caveman, TokenSave, TokenEconomizer, browser-use, agency-agents, REA, LM Studio/Bionic, Inkling 2 Mini and the video tool list |
+| [Native tools and integrations](NATIVE-TOOLS-INTEGRATION-PLAN.md) (`NTI-0`..`NTI-79`; 2026-12-12) | - | - | - | - | Build/study/support/skip decisions for MarkItDown, Repomix, LLMLingua, Caveman, TokenSave, TokenEconomizer, browser-use, agency-agents, REA, LM Studio/Bionic, Inkling 2 Mini and the video tool list |
 
 On 2026-12-02 two plans joined the census: [multi-GPU, CPUs, RAM and GPU backends](MULTI-DEVICE-COMPUTE-PLAN.md)
 (`MDC-*`, including the `wgpu` assessment) and [alternative language runtimes](ALTERNATIVE-RUNTIMES-PLAN.md) (`ALR-*`).
@@ -279,10 +279,14 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Document conversion: office, PDF and e-book files to Markdown in an isolated helper (NTI-45)](../features/document-conversion.md)
 - [fast-anything: the pinned in-repo fork and `nexus fast` (NTI-19, NTI-40)](../features/fast-anything.md)
 - [`nexus pack`: one project folder packed into one model-ready file, secrets kept out (NTI-5)](../features/nexus-pack.md)
+- [Agent roster: specialist roles imported as data, suggested per task (NTI-12)](../features/agent-roster.md)
+- [Browser agent: a local model drives a throw-away browser, risky actions need a yes (NTI-10)](../features/browser-agent.md)
+- [LM Studio-compatible REST API on the native runtime, opt-in (NTI-14)](../features/lmstudio-api.md)
 - [ChatML template fidelity: system turn and thinking prefix from the model's own template (TWL-4b)](../features/chat-template-fidelity.md)
 - [Native rerank: cross-encoder rerankers, Jina v2 and ModernBERT encoders (PRC-14)](../features/native-rerank.md)
 - [Decision primitives (`nexus-runtime decide`, NXDB-27)](../features/decision-primitives.md)
 - [Fourth mode Domain XIV: API-shape columns 1, 13 and 23](../features/fourth-mode-xiv-api-shape.md)
+- [Fourth mode Domain XIV: `slices/pin` and `convert/linearize-ssm` (grid endpoints 3 and 39)](../features/fourth-mode-xiv-pin-linearize.md)
 - [Fourth mode Domain XIV: engine quality columns (6, 8, 14, 16, 17, 19)](../features/fourth-mode-xiv-engine-qualities.md)
 - [NEXUS Desktop "P2P-AI Network" workspace (E6, E7; PRC-F-16/17)](../features/p2p-ai-network-workspace.md)
 
@@ -365,6 +369,8 @@ One page per user-facing command or script: usage, inputs, outputs and the secur
 - [Command reference: `nexus` (terminal coding agent)](../commands/nexus.md)
 - [`nexus-docconv`: convert one document to Markdown in an isolated helper (NTI-45)](../commands/nexus-docconv.md)
 - [`scripts/vendor/fast_anything_sync.py`: keep the fast-anything fork in step with upstream (NTI-19)](../commands/fast-anything-sync.md)
+- [`scripts/vendor/agency_agents_sync.py`: keep the pinned agent roster in step with upstream (NTI-12)](../commands/agency-agents-sync.md)
+- [`nexus-browse`: run the native browser agent from the terminal (NTI-10)](../commands/nexus-browse.md)
 - [`nexus-runtime decide`](../commands/decide.md)
 - [`nexus-runtime stage` (worker, head, print-public-key)](../commands/stage.md)
 - [`scripts/sync_project_memory.py`](../commands/sync-project-memory.md)
@@ -536,6 +542,7 @@ The ten-page universal model format roadmap with its README, the UNX-CON-13 cont
 - [NTI item 05: agency-agents roster](../research/nti-items/05-agency-agents.md)
 - [NTI item 06: the video tool list](../research/nti-items/06-video-list.md)
 - [NTI item 07: the LLM debate's failure patterns and angles](../research/nti-items/07-debate-and-angles.md)
+- [NTI item 08: the LM Studio SDK WebSocket protocol, from the MIT SDK source](../research/nti-items/08-lmstudio-sdk-protocol.md)
 - [Alternative language runtimes and engines beside the Rust engine (`ALR-0`..`ALR-12`, deferred)](ALTERNATIVE-RUNTIMES-PLAN.md)
 - [Peer swarms: what is built (feature page)](../features/peer-swarm.md)
 - [NEXUS STUN server list](../files/nexus-stun-servers.md)

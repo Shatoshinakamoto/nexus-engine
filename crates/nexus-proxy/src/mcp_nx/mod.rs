@@ -58,6 +58,7 @@ pub mod admission;
 pub mod approval;
 pub mod audit;
 pub mod browser;
+pub mod browser_agent;
 pub mod cards;
 pub mod catalog;
 pub mod competence;

@@ -58,6 +58,9 @@ nexus-catdb --db <FILE> <COMMAND> [ARGS]
 | `lessons-key` | none | Prints this node's lesson-bundle public key; creates `lessons-signing.key` (0600) next to the database on first use (LRN-9) |
 | `lessons-export` | `--tool LABEL` (optional), `--limit N` (default 500, ≤ 2,000) | Signed bundle (JSON, stdout) of **verified** lessons: tool, shape, shown fix, counts. Never raw errors, contexts or summaries |
 | `lessons-import` | `--file FILE` (`-` = stdin, ≤ 16 MiB), `--trust HEX` (repeatable; publisher keys you trust) | Verifies the signature, refuses untrusted keys (`untrusted_publisher`), adds peer fixes as candidates at confidence 0.2; never marks anything verified |
+| `roles import` | `--from DIR` (required; a roster folder such as `third_party/agency-agents`), `--upstream LABEL` (provenance, e.g. `msitarzewski/agency-agents@dca2ec4`; default empty), `--out FILE` (optional; roster JSON `nexus-roster-v1`, must not exist, created 0600) | `NTI-12`: reads every agent file (Markdown with front matter) in the division folders listed by `divisions.json`, teaches each profile to `roles/<division>/[<group>/]<slug>`, prints imported/error counts, the profiles that ask for tools (informational only) and the profiles flagged by the injection scan. Links are skipped (never followed); files over 256 KiB, non-UTF-8 files, bad slugs and duplicate slugs become per-file errors; over 5,000 files or 64 MiB in total stops the import ([agent roster](../features/agent-roster.md)) |
+| `roles pick <TASK>` | `--mode search\|tree` (default `search`), `--k N` (default 5, 1..=50; roles that vote in `search`) | Suggests specialists for the task, best first, with the voted division. **A suggestion list for a person to choose from**: measured 64% top-1 division on the labelled set (below the 80% gate) and 88% with a right-division role among the 5 suggestions, so nothing auto-assigns a role |
+| `roles eval` | `--tasks FILE` (JSONL lines `{"task": ..., "division": ...}`), `--mode`, `--k` as for `pick` | Scores the picker: `accuracy` (top-1 division), `in_suggestions_rate` (right division anywhere in the suggestions), per-division counts, misses with line numbers |
 | `mcp` | `--allow-write` (off by default: **lets agents write lessons**), `--similar-hints` (off by default: adds `similar` hints to `lesson_lookup`; measured precision 0.06 on real errors) | MCP stdio server (protocol 2025-06-18, 1 MiB per line): `lesson_lookup` (+ ranked `fixes` or `similar` hints), `lessons_list`, `lessons_digest`, `catdb_context`, `catdb_explain`, and with the flag `lesson_record_failure`, `lesson_record_fix`, `lesson_verify` |
 
 Text is read from a file or stdin, never from a flag, so private text does not appear in process lists (CWE-214).
@@ -65,7 +68,9 @@ Input files are read up to 256 KiB + 1 byte; larger text is refused (`text_too_l
 
 **Security implications:** no flag weakens a control. `--format` only picks the converter's format label from an
 allow-list; a wrong label makes the helper refuse the file (`document_not_converted`), it never runs anything else. `--file -` reads stdin, which may be a pipe from another tool;
-treat that text as untrusted like any other passage. `lessons-import --trust` is the only flag that widens trust: list
+treat that text as untrusted like any other passage. `roles import` reads third-party text: a profile's `tools` list is
+recorded but never grants anything, and its persona is only ever shown wrapped as reference text (see the feature
+page). `lessons-import --trust` is the only flag that widens trust: list
 only keys you received over a channel you trust; a trusted key's fixes still start at low confidence and are never run. `research-remember` stores the text you give it as what the link
 says; it does not check the page.
 
@@ -105,4 +110,10 @@ nexus-catdb --db notes.catdb teach --category reports --file annual-report.pdf
 nexus-catdb --db notes.catdb teach --category specs --file spec.docx --source "spec v3.docx" --chunk-chars 2000
 NEXUS_DOCCONV_BIN=/opt/nexus/bin/nexus-docconv \
   nexus-catdb --db notes.catdb teach --category reports --format pdf --file - < download.bin
+
+# Agent roster (NTI-12): import the pinned roster, suggest specialists, score the picker.
+nexus-catdb --db roles.catdb roles import --from third_party/agency-agents \
+  --upstream msitarzewski/agency-agents@dca2ec4 --out roster.json
+nexus-catdb --db roles.catdb roles pick "plan our TikTok content calendar for the launch"
+nexus-catdb --db roles.catdb roles eval --tasks crates/nexus-catdb/tests/fixtures/nti12_role_tasks.jsonl --mode search --k 5
 ```

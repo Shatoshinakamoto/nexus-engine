@@ -193,6 +193,63 @@ static ROUTE_TABLE: &[RoutePolicy] = &[
         output: RouteOutput::Json,
         media_passthrough: false,
     },
+    // NTI-14 LM Studio-compatible layer (runtime only; opt-in). Chat carries text and image data URLs.
+    RoutePolicy {
+        method: "POST",
+        path: "/api/v1/chat",
+        placement: RoutePlacement::Runtime,
+        modality: RouteModality::Text,
+        body_limit_bytes: Some(LIMIT_TEXT_BYTES),
+        streamed_upload: false,
+        output: RouteOutput::Json,
+        media_passthrough: true,
+    },
+    RoutePolicy {
+        method: "ANY",
+        path: "/api/v1/models",
+        placement: RoutePlacement::Runtime,
+        modality: RouteModality::Control,
+        body_limit_bytes: Some(LIMIT_CONTROL_BYTES),
+        streamed_upload: false,
+        output: RouteOutput::Json,
+        media_passthrough: false,
+    },
+    // NTI-79 LM Studio SDK WebSocket namespace (chat models: load, predict, tokenize); opt-in. The upgrade has no body; frames are capped
+    // at 4 MiB inside the socket (lmstudio_ws::MAX_FRAME_BYTES).
+    RoutePolicy {
+        method: "GET",
+        path: "/llm",
+        placement: RoutePlacement::Runtime,
+        modality: RouteModality::Text,
+        body_limit_bytes: None,
+        streamed_upload: false,
+        output: RouteOutput::Json,
+        media_passthrough: false,
+    },
+    // NTI-79 LM Studio SDK WebSocket namespace (embedding models: load, embedString, tokenize); opt-in. The upgrade has no body; frames are capped
+    // at 4 MiB inside the socket (lmstudio_ws::MAX_FRAME_BYTES).
+    RoutePolicy {
+        method: "GET",
+        path: "/embedding",
+        placement: RoutePlacement::Runtime,
+        modality: RouteModality::Text,
+        body_limit_bytes: None,
+        streamed_upload: false,
+        output: RouteOutput::Json,
+        media_passthrough: false,
+    },
+    // NTI-79 LM Studio SDK WebSocket namespace (model list, version); opt-in. The upgrade has no body; frames are capped
+    // at 4 MiB inside the socket (lmstudio_ws::MAX_FRAME_BYTES).
+    RoutePolicy {
+        method: "GET",
+        path: "/system",
+        placement: RoutePlacement::Runtime,
+        modality: RouteModality::Control,
+        body_limit_bytes: None,
+        streamed_upload: false,
+        output: RouteOutput::Json,
+        media_passthrough: false,
+    },
     RoutePolicy {
         method: "GET",
         path: "/api/tags",

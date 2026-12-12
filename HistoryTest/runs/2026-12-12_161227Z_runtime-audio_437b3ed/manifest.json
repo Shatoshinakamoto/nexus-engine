@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c59ffc5befa3b146da990338fedc864df714bc064cb376c42a37df1bf60353f9",
+   "size": 2110
+  },
+  "artifacts/q2a-probe-nomask.log": {
+   "sha256": "c3c6e31177f9e92bc864bed1a9a77e8e949276835b01c0444afc0ab42bfec6bd",
+   "size": 934
+  },
+  "artifacts/qwen2a_ref.py": {
+   "sha256": "d6d0c305d09030acfc80b8f651d12768500418f079796d5ce20c61801dd00442",
+   "size": 4628
+  },
+  "command.txt": {
+   "sha256": "825593cb42eb2e0200a92c5f2fa1b9d4d65f1b7f0152ce19447f43f922798ffa",
+   "size": 140
+  },
+  "environment.md": {
+   "sha256": "55bba0635b895da392ea46084cd362a6665344a9db407e5884e86935201b34a8",
+   "size": 279
+  },
+  "logs/output.log": {
+   "sha256": "d89311e1e8b420f8a654d05b573fa56f76c2ea11cad8ed19261bfd0c6c978fa9",
+   "size": 775
+  },
+  "results/summary.txt": {
+   "sha256": "4e6ba68edf656ffa88ec0f8289b3b022f1e10d4ca3b9e577285cf1e19f7ba52d",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "eda702f5b4547e3eae3d298cfda21236f7edd4ffe97d59145f3b9f95bec23c1f",
+  "run_id": "2026-12-12_153539Z_claude-rust_7833d31"
+ },
+ "run": {
+  "area": "runtime-audio",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "437b3ed16f780fcdb210786d2ee247da493b2b99",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T16:12:27Z",
+  "dirty": false,
+  "duration_s": 94.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_161227Z_runtime-audio_437b3ed",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {
+   "artifacts/qwen2a_ref.py": {
+    "secret": 1
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PRC-21 Qwen2-Audio 7B native audio vs float64 Hugging Face reference + real chat",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

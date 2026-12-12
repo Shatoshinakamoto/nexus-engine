@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "187e21fe06a27f37a2e9dda976740b096695668f12b6b73d8c054ba5f5d7eb07",
+   "size": 1680
+  },
+  "command.txt": {
+   "sha256": "020b473cf466472df2ba778d0c1d88640e273abaea4a18d881acd68765790a5b",
+   "size": 181
+  },
+  "environment.md": {
+   "sha256": "bb3a976ec45891b2d7a196d0f92ffd44f9ee6f06b375045ded548aa827ceeb44",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "54685b410735d0eb25dac9e5e7a3dffaaf567093c3635ef45e347c937caee304",
+   "size": 2324
+  },
+  "results/summary.txt": {
+   "sha256": "7eb51aeb1f1b876f3d8d908955d48738c506fac2785c3141a97f99dc3a246ca7",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f6418ade2f6e1fecf9463e43ebb302f24e5f2dce916427d1a25fa1834eccc1e4",
+  "run_id": "2026-12-12_180611Z_runtime-gemma3n_a206420"
+ },
+ "run": {
+  "area": "runtime-diffusion",
+  "branch_or_pr": "main",
+  "collected_utc": "",
+  "commit": "4885b550397c8fa44b6e1a3dc6dce77d89b885cd",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T18:37:29Z",
+  "dirty": false,
+  "duration_s": 259.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_183729Z_runtime-diffusion_4885b55",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 24,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "PRC-20",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PRC-20 SDXL unit tests (sdxl, deep-cache U-Net, SD 2, image route)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

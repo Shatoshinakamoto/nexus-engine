@@ -1,0 +1,17 @@
+test_allow_list_only (test_agency_agents_sync.SafeExtractTests.test_allow_list_only) ... ok
+test_bad_ref_refused (test_agency_agents_sync.SafeExtractTests.test_bad_ref_refused) ... bad --ref
+bad --ref
+ok
+test_bidi_override_refused (test_agency_agents_sync.SafeExtractTests.test_bidi_override_refused) ... ok
+test_dotdot_refused (test_agency_agents_sync.SafeExtractTests.test_dotdot_refused) ... ok
+test_link_refused (test_agency_agents_sync.SafeExtractTests.test_link_refused) ... ok
+test_missing_divisions_refused (test_agency_agents_sync.SafeExtractTests.test_missing_divisions_refused) ... ok
+test_oversize_refused (test_agency_agents_sync.SafeExtractTests.test_oversize_refused) ... ok
+test_tag_characters_refused (test_agency_agents_sync.SafeExtractTests.test_tag_characters_refused) ... ok
+test_unsafe_division_name_refused (test_agency_agents_sync.SafeExtractTests.test_unsafe_division_name_refused) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.088s
+
+OK
+285 files pinned at dca2ec4dfad6; 0 mismatched

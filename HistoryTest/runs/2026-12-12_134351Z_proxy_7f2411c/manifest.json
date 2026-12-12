@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "581cd1ac9e424af987a311be796cc4e134fa50eed47705d460136153b84d0653",
+   "size": 1635
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "5ec0fd18909dee7e4c308f03104bebb91d2d5e11ce492276dd9ab3042c432a2d",
+   "size": 126
+  },
+  "logs/lrn-pc-4r.txt": {
+   "sha256": "9524ed89a73a4a61f856e2b967b5332df8fb1f387d273b8959513b78a389a4e8",
+   "size": 340
+  },
+  "logs/proxy.err": {
+   "sha256": "4ddb0977977d1fa4c2ce4ae3fd2d3018c4253de4a3280aaf8f7fabb35ee4e8db",
+   "size": 322
+  },
+  "results/summary.txt": {
+   "sha256": "7e9735732b0917df2394a717a53dff3c59ce6a0b832043cfe178114a3725a575",
+   "size": 241
+  }
+ },
+ "previous": {
+  "manifest_sha256": "aebfcb344fe3390155f392bbd68919315b1c736eafef184101ce80df92b8b46e",
+  "run_id": "2026-12-12_134342Z_catdb_7f2411c"
+ },
+ "run": {
+  "area": "proxy",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-12T13:43:51Z",
+  "commit": "7f2411c55",
+  "count_unit": "",
+  "date_utc": "2026-12-12T13:43:51Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_134351Z_proxy_7f2411c",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 0,
+  "record": "imported",
+  "redactions": {
+   "logs/proxy.err": {
+    "username": 1
+   }
+  },
+  "requested_by": "single PC pass",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LRN-PC-4 rerun blocked: nexus-proxy panics at start-up",
+  "verdict": "fail",
+  "verdict_reason": "The program under test does not start."
+ },
+ "schema": 1
+}

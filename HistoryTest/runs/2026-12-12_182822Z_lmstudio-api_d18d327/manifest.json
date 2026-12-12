@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "841122c17b614b89bfae4cf6c9004ea0fc7872c65949599c5eb1f191c8190f69",
+   "size": 1869
+  },
+  "command.txt": {
+   "sha256": "09274e21149d39670ad3579001d5a21bba8a8020a837ebc5baf65e39294fce8d",
+   "size": 133
+  },
+  "environment.md": {
+   "sha256": "fbe0cd4bbc22d640eeafd7ce9ba076100c3615ce59d57beed59c91b2c9daab98",
+   "size": 296
+  },
+  "logs/output.log": {
+   "sha256": "251d797649965a925895864111fbecffbe988e5e18ade447a566761df7315346",
+   "size": 1459
+  },
+  "results/summary.txt": {
+   "sha256": "a294bc2e7fe30dccf31c93018d8aa39a48252242fdbd727a4f89858e7a16a3aa",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4b6bdc63daf665b0441c2b7c145194aac7a5fad8b88e1b6bf61ac56bf71e3c05",
+  "run_id": "2026-12-12_174140Z_lmstudio-api_9992786"
+ },
+ "run": {
+  "area": "lmstudio-api",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "d18d327e7032420b51dc1bd70099d25616ddb489",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T18:28:22Z",
+  "dirty": false,
+  "duration_s": 0.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_182822Z_lmstudio-api_d18d327",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 16,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Plan native tools and integrations for NEXUS (NTI-79)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-79 unit tests: LM Studio SDK WebSocket subset + NTI-14 REST layer + API surface table",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

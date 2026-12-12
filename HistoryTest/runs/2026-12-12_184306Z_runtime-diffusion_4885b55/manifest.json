@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "45794cca4a3c951cb4ce8fceaee76ad14ef0f41be8db7f3ea7fd92b66d59a233",
+   "size": 1775
+  },
+  "artifacts/full.safetensors.png": {
+   "sha256": "897fffc00e1a8989355b19e99aca332e6a576ac5f6995787840497b2009a878b",
+   "size": 787072
+  },
+  "artifacts/full_diffusers.png": {
+   "sha256": "138c4970652e98482219632f3305b14d6ec997542da68c406a84bd15ea084039",
+   "size": 313629
+  },
+  "command.txt": {
+   "sha256": "df0ea97d007d1dd05b6f647e063b36fc502b1e79f8e2da1dd9ee396cb26b6197",
+   "size": 106
+  },
+  "environment.md": {
+   "sha256": "5d1d9b29274e4bbe5f3429e345c3cc79ec740ef3a61370c02b69d9daded6e9d0",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "65d8bb042cf3a3e99b0506c9cbba38a74f232d338373352184139094a69232d6",
+   "size": 700
+  },
+  "results/summary.txt": {
+   "sha256": "809a58396cdd8c2c46f5622ab0b7ccb2a9757d855c4a0c5e850285e1515af0e8",
+   "size": 299
+  }
+ },
+ "previous": {
+  "manifest_sha256": "72364bc1e70d7a82731156fa629c52b0c8d4cda8a51dbad9d43f4d8595365a2f",
+  "run_id": "2026-12-12_184210Z_runtime-diffusion_4885b55"
+ },
+ "run": {
+  "area": "runtime-diffusion",
+  "branch_or_pr": "main",
+  "collected_utc": "",
+  "commit": "4885b550397c8fa44b6e1a3dc6dce77d89b885cd",
+  "count_unit": "",
+  "date_utc": "2026-12-12T18:43:06Z",
+  "dirty": false,
+  "duration_s": 562.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_184306Z_runtime-diffusion_4885b55",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "PRC-20",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PRC-20 real SDXL base 512 x 512, 20 Euler steps, guidance 5 vs diffusers float32",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

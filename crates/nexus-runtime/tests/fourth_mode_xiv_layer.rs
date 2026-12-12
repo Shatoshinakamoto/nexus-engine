@@ -2053,6 +2053,15 @@ async fn xiv_layer_streamed_endpoints_qualities() {
         let s = call(&base, "POST", "/v1/nexus/sweeps/start", start, &hs, "", true).await;
         assert_eq!(s.status, 200, "{hs:?}: {}", String::from_utf8_lossy(&s.body));
     }
+    // Conversions are tenant-scoped too (row 1837): each tenant converts from its own folder under `.tenants/`. A first call
+    // creates every namespace's folder (source not there yet: 404), then the same source is placed in each one.
+    for hs in [vec![("x-nexus-tenant", "tenantA"), ("x-nexus-workspace", "w1")], vec![("x-nexus-tenant", "tenantB"), ("x-nexus-workspace", "w1")], vec![("x-nexus-tenant", "tenantA"), ("x-nexus-workspace", "w2")], vec![("x-nexus-tenant", "t1")], vec![("x-nexus-tenant", "t2")]] {
+        let s = call(&base, "POST", "/v1/nexus/convert/stream", br#"{"source": "t.gguf", "out": "r.nxm"}"#, &hs, "", true).await;
+        assert_eq!(s.status, 404, "{hs:?}");
+    }
+    for e in std::fs::read_dir(dir.join(".tenants")).unwrap().flatten() {
+        std::fs::copy(dir.join("t.gguf"), e.path().join("t.gguf")).unwrap();
+    }
     // A state-patch stream to continue: every later call sends a whole `next` state (diffed into a patch by the server).
     let sp_new = serde_json::json!({"stream_id": "sp-grid", "schema": {"type": "object", "required": ["step"], "properties": {"step": {"type": "integer", "minimum": 0, "maximum": 100}}}, "base": {"step": 0}, "batches": [{"ops": [{"op": "replace", "path": "/step", "value": 1}]}]}).to_string();
     let s = call(&base, "POST", "/v1/nexus/stream/state-patch", sp_new.as_bytes(), &[], "", true).await;

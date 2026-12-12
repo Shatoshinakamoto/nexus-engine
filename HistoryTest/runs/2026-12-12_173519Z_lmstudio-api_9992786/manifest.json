@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "87ede362dcd5fe795692bad670e205cfff202aecedf9910eb2e54b9d9c116223",
+   "size": 1704
+  },
+  "command.txt": {
+   "sha256": "940115679c7de79d4007111a1900cfd0c06d081394d53bc36878f4ac31a74e8c",
+   "size": 154
+  },
+  "environment.md": {
+   "sha256": "776a3ef31a165e2fd9dade2b819e2940149f65c8f2c3c0a45d18f3381318705d",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "d68cca6e5fd960478e852081cc65fc56eb8bb951af104ddff736278b1a837f85",
+   "size": 1414
+  },
+  "results/summary.txt": {
+   "sha256": "edb3f7f1b358115606f67850061a59827f790ecbccd8787d58b556da46911421",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4c76a4baf0e272bc02d12a707d3858ac783592f8245ca35250f1a51ddd2ed84f",
+  "run_id": "2026-12-12_173512Z_lmstudio-api_9992786"
+ },
+ "run": {
+  "area": "lmstudio-api",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "9992786f6c9650cc58d3f14b5dfa107ba0b8743e",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T17:35:19Z",
+  "dirty": false,
+  "duration_s": 0.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_173519Z_lmstudio-api_9992786",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 16,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI-14 native tools plan",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-14 unit tests + touched route lists (qos, api_surface, management predicate)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

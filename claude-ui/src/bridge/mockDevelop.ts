@@ -420,6 +420,7 @@ export function mockDevelopAct(action: DevelopAction, p: Record<string, unknown>
         }
       }
       it.state = state;
+      if (typeof p.order === "number" && Number.isFinite(p.order)) it.order = Math.max(-1e12, Math.min(1e12, p.order));
       it.updatedAt = t;
       x.activity.unshift({ at: t, actor: model ? "model" : "person", text: `${it.kind} → ${state}: ${it.title}` });
       return done({ item: it, note, unblocked: [] });

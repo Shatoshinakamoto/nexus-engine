@@ -279,6 +279,17 @@ the model a compact list, and runs a plan→act→observe loop with tabs, memory
   the agent finishes ≥ 18 with a 7B local model within budgets. The browser-use benchmark tasks are a later,
   optional comparison.
 
+**Built 2026-12-12** ([feature page](../features/browser-agent.md), command [`nexus-browse`](../commands/nexus-browse.md)).
+`crates/nexus-proxy/src/mcp_nx/browser_agent.rs` adds the agent layer on the CAP-306 broker; `browser.rs` gained tabs,
+back, a settle wait, an isolated JavaScript world for the agent's own page functions, a browser-level write gate
+(every non-GET request of every agent tab is paused and refused unless the current action was approved), pop-ups
+closed while paused, and downloads refused or stored under the browser's random id. Approvals are signed one-use
+cards from `approval.rs`. GET forms (searches) need no approval; everything that posts does, and the write gate also
+stops a page script's own POST. The 20-task local site and gate test are in
+`crates/nexus-proxy/tests/nti10_browser_agent.rs`. Not built yet: screenshots in the screen atlas (`NTI-77`) and the
+runtime/desktop wiring (`NTI-78`). The gate is open: a 1.5B model is too weak (0 of 3 tasks tried); the 7B run is
+next.
+
 ### 5.8 agency-agents → specialist roster import (`NTI-12`) — Native-import
 
 **What it is.** A large MIT collection of specialist agent definitions (one markdown file each: identity, mission,
@@ -290,6 +301,15 @@ profiles for the Develop tab and the `nexus` CLI: name, division, system prompt,
 "roles/<division>/<agent>" lets the router pick a specialist for a task. Profiles are text only; tool access still
 comes from NEXUS's own allow-lists, never from the imported file. Credit in `CREDITS.md`. Pass when 100% of the
 upstream files import, and the picker chooses the expected division on a 50-task labelled set ≥ 80% of the time.
+
+**Built 2026-12-12** ([feature page](../features/agent-roster.md)). A pinned copy of the roster (commit `dca2ec4`,
+283 agent files, 18 divisions, `divisions.json`, `LICENSE`) lives in `third_party/agency-agents/` with a per-file
+SHA-256 manifest and a sync script that refuses hidden bidi/tag characters. `nexus-catdb roles import` imports all 283
+files with no errors (one profile flagged for an override-instructions phrase; 17 ask for tools, recorded only).
+Routing on the 50-task set written before any result: tree 54%, search 64% top-1, 88% with a right-division role
+among 5 suggestions; an embedding picker (nomic-embed-text-v1.5 on the native runtime) reached 56% top-1, so it was
+not built. Misses are mostly upstream taxonomy overlap. Picks ship as suggestions a person chooses from; the 80% gate
+moves to `NTI-76` with a held-out set.
 
 Second pass (2026-12-12, [item 05](../research/nti-items/05-agency-agents.md)): the repository also has its own
 multi-agent playbook (seven phases, gates, handoff forms, runbooks with rosters), an MCP memory contract and a desktop
@@ -391,9 +411,12 @@ copying. So this plan does **not** decompile them. Instead:
    (clean-room, same rule as ARTEX).
 
 **Rows.**
-- `NTI-14`: an opt-in LM Studio-compatible API on `nexus-proxy` (model list/load/unload and chat endpoints in
-  LM Studio's REST shape, alongside the OpenAI-compatible routes) so `lms` and `lmstudio-js` clients can use NEXUS.
-  Endpoint list taken from the MIT SDK sources. Pass: the SDK's own example scripts run unchanged against NEXUS.
+- `NTI-14`: an opt-in LM Studio-compatible API (model list/load/unload and chat endpoints in LM Studio's REST
+  shape, alongside the OpenAI-compatible routes). Built 2026-12-12 on `nexus-runtime serve` from LM Studio's public
+  REST docs ([feature page](../features/lmstudio-api.md)). Reading the docs showed that `lms` and the `lmstudio-js` /
+  `lmstudio-python` SDKs do not use this REST API but a WebSocket protocol, so the gate became "the documented REST
+  examples answer in the documented shapes", and the SDK protocol moved to its own row (`NTI-79`, from the MIT SDK
+  sources only).
 - `NTI-15`: a Bionic parity map (feature → NEXUS equivalent → gap): parallel sessions (Develop threads), checkpoints
   (Develop Changes review/keep), sandboxed work projects (`nexus` jail), voice keyboard (dictation, native ASR), web
   search (site learning + browser agent), LM Link (peer swarm). Gaps become rows in the owning plans.
@@ -460,11 +483,11 @@ A pointer page with these experiments is in `arena-nexus-engine` at
 | NTI-7 | "Say less" answer-style mid-prompt extension | Study | not started | ≥ 25% fewer output tokens, no accuracy loss |
 | NTI-8 | Query-aware tool-output folding as an Airlock mode | Study | not started | fewer tokens per solved task than concept map |
 | NTI-9 | Tool pruning by usage + 3-confirmation micro-skills + judge redirect | Study → Native | not started | ≥ 10% fewer tokens, no pass-rate loss |
-| NTI-10 | Native browser agent on the CAP-306 broker (indexed elements, action loop, approvals) | Native | not started | ≥ 18/20 local tasks with a 7B model |
-| NTI-11 | Site learning "render JavaScript" option through the broker | Native | blocked by NTI-10 | JS-only fixture site learned |
-| NTI-12 | Agent roster importer (agency-agents and same-shape files) + role routing | Native-import | not started | 100% import; ≥ 80% division picks |
+| NTI-10 | Native browser agent on the CAP-306 broker (indexed elements, action loop, approvals) | Native | partly done 2026-12-12: `mcp_nx::browser_agent` + broker tabs/back/settle/isolated world/write gate/pop-up closing/downloads + `nexus-browse` command ([feature page](../features/browser-agent.md)); 11 deterministic browser tests pass (approvals refused and approved through signed cards, a page script's POST blocked, injection cannot leave the allow-list, element swap refused, typed passwords never in the report); quality gate open: Qwen2.5-1.5B failed 0/3 tasks tried, the 7B run is next (cloud, once memory is free) and PC check `NTI-PC-6`; screen atlas `NTI-77`, runtime/desktop wiring `NTI-78` | ≥ 18/20 local tasks with a 7B model |
+| NTI-11 | Site learning "render JavaScript" option through the broker | Native | not started (unblocked 2026-12-12: the broker now settles pages, reads text in an isolated world and keeps writes gated) | JS-only fixture site learned |
+| NTI-12 | Agent roster importer (agency-agents and same-shape files) + role routing | Native-import | partly done 2026-12-12: pinned roster `third_party/agency-agents` + `nexus-catdb roles import/pick/eval` ([feature page](../features/agent-roster.md)); import gate passed (283 of 283); routing gate **not met**: 64% top-1 division (88% with a right-division role among 5 suggestions), embedding picker 56% (not built), so picks are suggestions only; gate moves to `NTI-76` | 100% import; ≥ 80% division picks |
 | NTI-13 | Orchestration comparison (agentic-flow, oh-my-claudecode, superpowers, spec-kit, BMAD, Taskmaster) vs CWF/Develop | Study | not started | written gap table, then one measured study |
-| NTI-14 | LM Studio-compatible API on nexus-proxy (opt-in) | Native | not started | `lmstudio-js` examples run unchanged |
+| NTI-14 | LM Studio-compatible REST API (opt-in, `NEXUS_LMSTUDIO_API=1`), built on `nexus-runtime serve` (where the models live) instead of the proxy | Native | done 2026-12-12 (REST): `/api/v1/models` list/load/unload/download answers and `/api/v1/chat` (stateful `response_id`, LM Studio streaming events) in `lmstudio_api.rs` ([feature page](../features/lmstudio-api.md)); gate re-scoped because `lms` and `lmstudio-js` use a WebSocket protocol, not REST (that part is `NTI-79`); documented MCP/plugin examples refused by design (CWE-918); gate met: 16/16 documented-example shape checks with Qwen2.5-1.5B on the release runtime; PC check `NTI-PC-3` | LM Studio's documented REST examples answer in its documented shapes (MCP examples refused) |
 | NTI-15 | Bionic feature parity map, gaps handed to owning plans | Plan | not started | doc |
 | NTI-16 | REA as a supported developer MCP tool, with usage rules | Support | not started | docs page |
 | NTI-17 | Inkling 2 Mini: looped-layer schedule, NVFP4/MXFP8 decode, local/global attention (handed to NRT/NFL) | Native | not started | logits match reference; PC check |
@@ -505,9 +528,9 @@ A pointer page with these experiments is in `arena-nexus-engine` at
 | NTI-52 | Challenge + several independent checkers for agent runs (`nexus --challenge`): hashed frozen spec, every checker must pass, each verdict recorded | Native | not started | tampered challenge refused; one failing checker fails the run; checkers never see which model or person wrote the work (sycophancy rule, item 07) |
 | NTI-53 | Explain layer for large machine-made artifacts: dependency outline marking checked / assumed / unexplained parts (documenter + code graph) | Study | not started | outline of a real large diff reviewed by the owner |
 | NTI-54 | Merged into `NTI-24` (2026-12-12 second pass): the same inventory, now also checking that hybrid X25519+ML-KEM-768 TLS key exchange is offered wherever the TLS stack supports it | Study | merged | see `NTI-24` |
-| NTI-55 | Agency runbook team templates: phases, gates (3 re-attempts then escalate), handoff and QA-feedback card templates, activation prompts, `runbooks.json` rosters → one-click team on the Develop board / coordinator ([item 05](../research/nti-items/05-agency-agents.md)) | Native-import | blocked by NTI-12 | startup-MVP runbook reproduces the example deliverable outline |
-| NTI-56 | NEXUS Desktop **Agents** library view: 283 agents by 18 divisions (icons/colours from `divisions.json`), preview, "use in chat / `nexus` / Develop", pinned commit + per-file hash, credit | Native | blocked by NTI-12 | UI test; imported text never changes tool permissions |
-| NTI-57 | `nexus --agent SLUG`: run the terminal agent with an imported persona (system-prompt prefix only) | Native | blocked by NTI-12 | persona text cannot widen tools or skip approvals |
+| NTI-55 | Agency runbook team templates: phases, gates (3 re-attempts then escalate), handoff and QA-feedback card templates, activation prompts, `runbooks.json` rosters → one-click team on the Develop board / coordinator ([item 05](../research/nti-items/05-agency-agents.md)) | Native-import | not started (unblocked 2026-12-12: roster JSON `nexus-roster-v1` from `NTI-12`) | startup-MVP runbook reproduces the example deliverable outline |
+| NTI-56 | NEXUS Desktop **Agents** library view: 283 agents by 18 divisions (icons/colours from `divisions.json`), preview, "use in chat / `nexus` / Develop", pinned commit + per-file hash, credit | Native | not started (unblocked 2026-12-12: roster JSON `nexus-roster-v1` from `NTI-12`) | UI test; imported text never changes tool permissions |
+| NTI-57 | `nexus --agent SLUG`: run the terminal agent with an imported persona (system-prompt prefix only) | Native | not started (unblocked 2026-12-12: roster JSON `nexus-roster-v1` from `NTI-12`) | persona text cannot widen tools or skip approvals |
 | NTI-58 | MCP memory contract on `nexus-catdb mcp`: `remember`, `recall`, `rollback`, `search` over lessons/research cache, so Agency agents with memory work on NEXUS | Native | not started | the Agency `workflow-with-memory` example runs against NEXUS |
 | NTI-59 | Rule: third-party tools in studies run with telemetry off (TokenSave, Caveman CLI, browser-use send usage data by default) and limited network ([item 04](../research/nti-items/04-headline-tools.md)) | Support | done (rule) | stated in each study run's RUN.md |
 | NTI-60 | Optional structured-field front matter for converted documents (MarkItDown/Azure Content Understanding idea), local model only | Study | blocked by NTI-45 | field accuracy on a fixture set |
@@ -526,11 +549,15 @@ A pointer page with these experiments is in `arena-nexus-engine` at
 | NTI-73 | Exact per-model token counts for `nexus pack` (`--tokenizer MODEL`: the runtime's own tokenizer for that model) instead of the 4-characters estimate | Native | not started | counts match the runtime's prompt token count on 3 models |
 | NTI-74 | `nexus pack` signatures from the EMB-3 code graph (multi-line declarations, nested items) and a Pack button on the Develop tab | Native | not started | signature recall vs a parser on nexus-engine ≥ 99%; button writes the same bytes as the CLI |
 | NTI-75 | Desktop "Teach a file" picker on the catdb view: the proxy allow-lists (`claude-rust/core/src/endpoints.rs` catdbOp keys, `claude-ui/src/shared/endpoints.ts`) pass `document`/`name`/`chunk_chars`, with parity fixtures regenerated | Native | not started | a DOCX picked in the window is taught and cited; parity 13/13; the traversal test body gets the new keys |
+| NTI-76 | Role routing to the 80% gate: a held-out labelled set of ≥ 150 tasks written by someone other than the picker's author, per-division priors from `divisions.json` labels, and a division-description pass before the role vote; automatic role assignment only after the gate passes | Study → Native | not started | ≥ 80% top-1 division on the held-out set; no drop on the 50-task set |
+| NTI-77 | Browser agent screenshots in the screen atlas (`EMB-1`): one capped JPEG per step keyed by URL + layout hash, so a repeat visit can skip the model step that only finds the same button again | Native | not started | ≥ 30% fewer model calls on a repeated 10-task set, no pass loss |
+| NTI-78 | Browser agent in the runtime and the desktop: an opt-in route and MCP-NX tool (`NEXUS_BROWSER_AGENT=1`) whose approvals are the existing signed desktop cards, a "Browse" view showing steps and refused writes, and a per-run host allow-list picked by the person | Native | not started | a desktop click-through: one approved form submit, one refused, report shown |
+| NTI-79 | LM Studio SDK protocol: the WebSocket protocol `lms` and `lmstudio-js` / `lmstudio-python` speak, written down from the MIT SDK sources only (no app inspection), then a decision whether NEXUS serves it | Study → Native | done 2026-12-12: study ([item 08](../research/nti-items/08-lmstudio-sdk-protocol.md)) then the opt-in subset in `lmstudio_ws.rs` ([feature page §9](../features/lmstudio-api.md#9-sdk-websocket-protocol-subset-nti-79)): `/llm`, `/embedding`, `/system` on the same switch; load/unload/list/info/context length, predict with cancel, tokenize, countTokens, applyPromptTemplate, embedString, version; plugins/repository/files/runtime/tools refused; no `/lmstudio-greeting`; Origin refused before the upgrade; token as passkey or `sk-lm` apiToken; gate met: the real `@lmstudio/sdk` 2.1.0 ran the README and docs examples, 21/21 counted (1 docs example excluded: it calls `model.getInfo()`, which the SDK does not have); Python SDK and `lms` untested (PC check `NTI-PC-3`) | the SDK's own example scripts run unchanged against NEXUS, or a written reason not to |
 
 A one-item-at-a-time review of every listed tool lives in [`docs/research/nti-items/`](../research/nti-items/README.md) (2026-12-12 onward); it adds rows from `NTI-31`. The second-pass inventory ([item 00](../research/nti-items/00-inventory.md)) found that `firecrawl/anydoc` (MIT, Rust) already does most of `NTI-1`/`NTI-2`, so those start with `NTI-45`.
 
 **Suggested order** (auto-decided, owner prefers moving on the recommended option): `NTI-45` (done 2026-12-12) →
-`NTI-68` (done 2026-12-12) → `NTI-5` (done 2026-12-12) → `NTI-71` (done 2026-12-12) → `NTI-3` study → `NTI-12` → `NTI-10` → `NTI-14`; `NTI-70` with the next PC
+`NTI-68` (done 2026-12-12) → `NTI-5` (done 2026-12-12) → `NTI-71` (done 2026-12-12) → `NTI-3` study → `NTI-12` (import done 2026-12-12; routing gate in `NTI-76`) → `NTI-10` (agent built 2026-12-12; 7B gate open) → `NTI-14` (REST done 2026-12-12) → `NTI-79` (SDK WebSocket subset done 2026-12-12); `NTI-70` with the next PC
 pass; studies `NTI-6`/`NTI-9` in parallel in the cloud; `NTI-17` handed to the native runtime thread.
 
 ## 11. Security, dependencies and risks
@@ -559,8 +586,14 @@ pass; studies `NTI-6`/`NTI-9` in parallel in the cloud; `NTI-17` handed to the n
 - PC checks for later rows: `NTI-PC-1` Inkling 2 Mini native run on A: (CPU), `NTI-PC-2` coding-agent client matrix
   (`NTI-28`), `NTI-PC-3` LM Studio wire-compatibility run with a local LM Studio server (`NTI-14`), `NTI-PC-4`
 fast-anything porting eval with real local coder models on A: (`NTI-44`; also checks Java 22+, .NET and the Windows
-`cmd /C` agent shim), `NTI-PC-5` the `nexus-docconv` helper inside the Windows AppContainer (`NTI-70`).
+`cmd /C` agent shim), `NTI-PC-5` the `nexus-docconv` helper inside the Windows AppContainer (`NTI-70`), `NTI-PC-6` the
+`NTI-10` browser-agent gate (20 tasks) with a 7B instruct model on the native runtime, CPU, on A:, using WSL or a Linux
+host (the broker needs the DevTools pipe).
 - Document conversion (`NTI-45`): runs listed in [`features/document-conversion.md`](../features/document-conversion.md#8-test-evidence).
 - Repository packer (`NTI-5`): runs listed in [`features/nexus-pack.md`](../features/nexus-pack.md#8-test-evidence).
 - Documents into catdb and site learning (`NTI-71`): runs listed in [`features/catdb-context.md`](../features/catdb-context.md) and [`features/site-learning.md`](../features/site-learning.md) (HistoryTest areas `catdb-docs`, `catdb-docs-cli`).
 - fast-anything (`NTI-39`/`NTI-40`): runs listed in [`features/fast-anything.md`](../features/fast-anything.md#8-test-evidence).
+- Agent roster (`NTI-12`): runs listed in [`features/agent-roster.md`](../features/agent-roster.md#8-test-evidence) (HistoryTest areas `roster`, `roster-routing`).
+- Browser agent (`NTI-10`): runs listed in [`features/browser-agent.md`](../features/browser-agent.md#8-test-evidence) (HistoryTest areas `browser-agent`, `browser-agent-gate`).
+- LM Studio-compatible API (`NTI-14`): runs listed in [`features/lmstudio-api.md`](../features/lmstudio-api.md#8-test-evidence) (HistoryTest area `lmstudio-api`).
+- LM Studio SDK protocol subset (`NTI-79`): runs listed in [`features/lmstudio-api.md`](../features/lmstudio-api.md#97-test-evidence) (HistoryTest areas `lmstudio-api`, `lmstudio-sdk`).

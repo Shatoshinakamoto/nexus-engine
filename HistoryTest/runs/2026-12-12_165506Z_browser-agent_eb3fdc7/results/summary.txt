@@ -1,0 +1,11 @@
+id: 2026-12-12_165506Z_browser-agent_eb3fdc7
+verdict: fail
+verdict_reason: The command ended with exit code 101.
+passed: 15
+failed: 1
+skipped: 0
+count_unit: tests
+exit_code: 101
+duration_s: 4.6
+commit: eb3fdc7416460e83acafc59493b68cc75993876d
+machine: cloud

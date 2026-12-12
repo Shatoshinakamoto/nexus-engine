@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "93887513fcedc090435b41237c1971bd55c37e23b2c233c3e3266efd43e5adb9",
+   "size": 1645
+  },
+  "command.txt": {
+   "sha256": "572a369b1b0d32f53b310443c5d81ddb65c8786291aea9bd2bb247e700519ea6",
+   "size": 215
+  },
+  "environment.md": {
+   "sha256": "529027dd0ea29020a663eca2e0cf79d328bba86ddb5f8b0cfd4dd3449368a3f3",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "b950a071d46e201b8e9b2394c2b645068fee324cfe14433ba666c40b5cdaa32a",
+   "size": 14527
+  },
+  "results/summary.txt": {
+   "sha256": "8f2814fa05bc217ad7da5edaeaf5d9a4c76371d0dd06af872708dd220aceb90f",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3776327f0d8f9e9823a26d3827b1cf1d088272e2fedf3cb494b260dd38563b21",
+  "run_id": "2026-12-12_164458Z_runtime-vision_c592568"
+ },
+ "run": {
+  "area": "runtime-vision",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "c592568f90b49111046af5ab1a5751016d6ea0b4",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T16:45:23Z",
+  "dirty": false,
+  "duration_s": 21.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_164523Z_runtime-vision_c592568",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 182,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "hostname": 1
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PRC-18 Qwen3-VL regressions: vision_native, mpi_inject_image, nexus-ollama lib (without the disk-floor-bound lora_native",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -36,6 +36,11 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::time::Instant;
 
+// PRC-21b: the Gemma 3n text graph (AltUp, Laurel, Gaussian top-k) lives in its own file as a child module, so it can
+// use the engine's private helpers without widening their visibility.
+#[path = "gemma3n.rs"]
+mod gemma3n;
+
 /// Maximum UTF-8 prompt size accepted by `NexusEngine::generate` (`128 KiB`, `CWE-400`).
 pub const MAX_PROMPT_BYTES: usize = 128 * 1024;
 
@@ -1120,10 +1125,15 @@ pub struct InferenceState {
     /// NRT-5: while a picture block is fed, its first cache position and the `[t, h, w]` rotary position of each of
     /// its tokens.
     pub(crate) mrope_block: Option<(usize, Vec<[usize; 3]>)>,
+    /// PRC-18 Qwen3-VL: while a picture block is fed, its DeepStack features (per text layer, per picture token).
+    pub(crate) deepstack_block: Option<Vec<Vec<Vec<f32>>>>,
     /// NRT-3 Gemma 4 PLE: the per-layer inputs (`layers x ple_dim`) of the token at the given cache position, built
     /// by [`NexusEngine::prepare_ple`] before its layers run. Layers check the position, so a stale vector is never
     /// used for another token (fail closed).
     pub(crate) ple: Option<(usize, Vec<f32>)>,
+    /// PRC-21b Gemma 3n AltUp: the residual copies (`inputs x hidden`) of the token at the given cache position while
+    /// its layers run (`gemma3n::altup_*`). Layers check the position, so copies of another token are never mixed in.
+    pub(crate) altup: Option<(usize, Vec<f32>)>,
     /// SWM-17: this state's own activation gate; when set it replaces the engine-wide gate for this state only, so
     /// a peer stage can run the gate the requesting node chose without changing the engine for anyone else. Set
     /// only by crate code for states that never use the prefix cache (cached KV pages assume the engine gate).
@@ -1204,6 +1214,22 @@ impl InferenceState {
     ///
     /// # Security
     /// Checked arithmetic: a shift that would give a negative or overflowing position is an error (CWE-190).
+    /// Starts this state's rotary positions at `offset` instead of 0 (cache positions are unchanged). For reference
+    /// checks of position-dependent rules (PRC-18b: the Ministral 3 attention temperature only acts past the YaRN
+    /// original context, 16384 positions, which a float64 reference cannot reach with a real prompt). Only valid on a
+    /// fresh state; the KV cache still holds what was fed.
+    ///
+    /// # Errors
+    /// The state already has a rotary shift (a picture was fed) or `offset` is above 2^24 (CWE-20, CWE-190).
+    #[doc(hidden)]
+    pub fn start_rotary_positions_at(&mut self, offset: usize) -> Result<()> {
+        if self.rope_shift != 0 || self.mrope_block.is_some() || offset > (1 << 24) {
+            return Err(RuntimeError::InvalidInput("rotary offset only on a fresh state, at most 2^24".into()));
+        }
+        self.rope_shift = offset as i64;
+        Ok(())
+    }
+
     pub(crate) fn rope_pos(&self, pos: usize) -> Result<usize> {
         i64::try_from(pos)
             .ok()
@@ -1267,6 +1293,7 @@ impl InferenceState {
         self.rope_shift = 0;
         self.mrope_block = None;
         self.ple = None;
+        self.altup = None;
     }
 }
 
@@ -1498,6 +1525,8 @@ pub(crate) enum VisionTower {
     Siglip(crate::vision_gemma3::Gemma3Vision),
     /// Qwen2-VL: dynamic resolution, a `rows x cols` token grid per picture.
     Qwen2Vl(crate::vision_qwen2vl::Qwen2VlVision),
+    /// Pixtral (PRC-18): one token per patch of a size-dependent grid, `[IMG_BREAK]` after every row but the last.
+    Pixtral(crate::vision_pixtral::PixtralVision),
 }
 
 /// NRT-5 multimodal RoPE for one token: rotary pair `i` (NeoX split-half pairing over `spec.rope_dim`) takes its
@@ -1508,7 +1537,17 @@ pub(crate) enum VisionTower {
 /// # Security
 /// Section sizes must add up to the rotary pairs (checked here as well as at conversion, CWE-129); lengths are
 /// checked by `rope_apply` (CWE-125).
-fn mrope_apply(vec: &mut [f32], heads: usize, p: [usize; 3], sections: [usize; 3], spec: &RopeSpec<'_>) -> Result<()> {
+///
+/// `interleaved` (Qwen3-VL, PRC-18): pair `i` takes axis `h` when `i % 3 == 1 && i < 3 * sections[1]`, axis `w` when
+/// `i % 3 == 2 && i < 3 * sections[2]`, axis `t` otherwise (Hugging Face `apply_interleaved_mrope`).
+fn mrope_apply(
+    vec: &mut [f32],
+    heads: usize,
+    p: [usize; 3],
+    sections: [usize; 3],
+    interleaved: bool,
+    spec: &RopeSpec<'_>,
+) -> Result<()> {
     if p[0] == p[1] && p[1] == p[2] {
         return Ok(rope_apply(vec, heads, p[0], spec)?);
     }
@@ -1525,7 +1564,15 @@ fn mrope_apply(vec: &mut [f32], heads: usize, p: [usize; 3], sections: [usize; 3
     for h in 0..heads {
         let base = h * spec.head_dim;
         for i in 0..half {
-            let axis = if i < sections[0] {
+            let axis = if interleaved {
+                if i % 3 == 1 && i < 3 * sections[1] {
+                    1
+                } else if i % 3 == 2 && i < 3 * sections[2] {
+                    2
+                } else {
+                    0
+                }
+            } else if i < sections[0] {
                 0
             } else if i < sections[0] + sections[1] {
                 1
@@ -1548,6 +1595,9 @@ pub struct ImageSpan {
     /// NRT-5: the merged token grid `(rows, cols)` of a dynamic-resolution picture (Qwen2-VL), which gives its
     /// tokens their M-RoPE positions. `None` for fixed-size encoders.
     pub grid: Option<(usize, usize)>,
+    /// PRC-18 Qwen3-VL DeepStack: for text layer `k` (`k < deepstack.len()`), one vector per picture token, added to
+    /// that token's residual stream after layer `k`. Empty for every other model.
+    pub deepstack: Vec<Vec<Vec<f32>>>,
 }
 
 /// Weight verification at load is ON unless `NEXUS_VERIFY_WEIGHTS` is `0`, `off` or `false`.
@@ -1952,6 +2002,8 @@ impl NexusEngine {
             }
         }
 
+        // PRC-21b: Gemma 3n AltUp geometry and every per-layer tensor shape, checked before any token runs.
+        gemma3n::validate_altup(&file)?;
         let mut ssm_weights = HashMap::new();
         let mut mamba2_weights = HashMap::new();
         let mut gdn_weights = HashMap::new();
@@ -1985,6 +2037,12 @@ impl NexusEngine {
                 "pre_ffn_norm_2",
                 "post_ffn_norm_1",
                 "post_ffn_norm_2",
+                // PRC-21b Gemma 3n: AltUp router norm, correction scale and 4x4 / 16x4 coefficient tables, Laurel norm.
+                "altup_router_norm",
+                "altup_correct_scale",
+                "altup_predict_coef",
+                "altup_correct_coef",
+                "laurel_post_norm",
             ] {
                 if let Some(tname) = layer.tensors.get(role) {
                     if !norm_cache.contains_key(tname) {
@@ -3057,7 +3115,9 @@ impl NexusEngine {
             adapter: None,
             rope_shift: 0,
             mrope_block: None,
+            deepstack_block: None,
             ple: None,
+            altup: None,
             gate: None,
             gate_profile: None,
             expert_offload: None,
@@ -3190,6 +3250,10 @@ impl NexusEngine {
         }
         // AR-07: free sliding-window pages before this step appends (no-op unless NEXUS_KV_SWA_RECLAIM=1).
         state.reclaim_sliding(layers.clone());
+        // PRC-21b Gemma 3n: the AltUp graph keeps several residual copies per token; it has its own layer loop.
+        if manifest.architecture.variant.altup.is_some() {
+            return self.gemma3n_token_layers(pos, state, hidden, layers);
+        }
         let mut norm_buf = vec![0.0f32; hidden_size];
         let mut proj_buf = vec![0.0f32; hidden_size];
         // Iterate the heterogeneous layer graph (`AttentionMlp`, `AttentionMoe`, `MambaSsm`, `Mamba2`) inside the
@@ -3650,13 +3714,14 @@ impl NexusEngine {
         if suffix == 0 || prefix + suffix >= a.len().min(b.len()) || start_a < a.len() - suffix {
             return Err(no_markers());
         }
-        let tail = a[a.len() - suffix..].to_vec();
+        let mut tail = a[a.len() - suffix..].to_vec();
         let offset = start_a - (a.len() - suffix);
         if start_b - (b.len() - suffix) != offset || offset + n_tokens > tail.len() {
             return Err(no_markers());
         }
-        let (embeds, grid) = self.encode_image_span(image)?;
-        Ok((tail, vec![ImageSpan { start: offset, embeds, grid }]))
+        let (embeds, grid, deepstack) = self.encode_image_full(image)?;
+        self.pixtral_mark_breaks(&mut tail, offset, image)?;
+        Ok((tail, vec![ImageSpan { start: offset, embeds, grid, deepstack }]))
     }
 
     /// Encodes one picture with the model's native vision encoder into soft-token embeddings of the text width
@@ -3668,6 +3733,28 @@ impl NexusEngine {
         Ok(self.encode_image_span(img)?.0)
     }
 
+    /// Pixtral (PRC-18): writes `[IMG_BREAK]` at the end of every patch row but the last inside the placeholder run
+    /// that starts at `start`, so the prompt ids are exactly the reference processor's. The span's embeddings already
+    /// carry the break vectors; this only makes the ids (and anything that reads them) agree. A no-op for every other
+    /// tower.
+    ///
+    /// # Security
+    /// Every index is checked against the run length and `ids` (CWE-129); a mismatch is refused, not skipped.
+    fn pixtral_mark_breaks(&self, ids: &mut [u32], start: usize, img: &crate::image_codec::Rgb) -> Result<()> {
+        let (VisionTower::Pixtral(v), Some(brk)) = (self.vision_tower()?, self.tokenizer.pixtral_break_id()) else {
+            return Ok(());
+        };
+        let (rows, cols) = v.grid_for(img.width as usize, img.height as usize)?;
+        let n = rows * cols + rows - 1;
+        if start.checked_add(n).is_none_or(|end| end > ids.len()) {
+            return Err(RuntimeError::Format("picture placeholders do not fit the prompt".into()));
+        }
+        for r in 0..rows.saturating_sub(1) {
+            ids[start + r * (cols + 1) + cols] = brk;
+        }
+        Ok(())
+    }
+
     /// The vision tower, built on first use (NRT-1, NRT-5).
     fn vision_tower(&self) -> Result<&VisionTower> {
         let arch = &self.file.manifest().architecture;
@@ -3676,7 +3763,9 @@ impl NexusEngine {
         })?;
         let enc = self.vision.get_or_init(|| {
             // SECURITY: the projector type is one of the validated allow-list; each tower checks its own tensors.
-            let tower = if spec.dynamic_resolution() {
+            let tower = if spec.projector == "pixtral" {
+                crate::vision_pixtral::PixtralVision::load(&self.file, spec, arch.hidden_size).map(VisionTower::Pixtral)
+            } else if spec.dynamic_resolution() {
                 crate::vision_qwen2vl::Qwen2VlVision::load(&self.file, spec, arch.hidden_size).map(VisionTower::Qwen2Vl)
             } else {
                 crate::vision_gemma3::Gemma3Vision::load(&self.file, spec, arch.hidden_size).map(VisionTower::Siglip)
@@ -3695,6 +3784,7 @@ impl NexusEngine {
                 let (r, c) = v.grid_for(img.width as usize, img.height as usize)?;
                 Ok(r * c)
             }
+            VisionTower::Pixtral(v) => v.span_len(img.width as usize, img.height as usize),
         }
     }
 
@@ -3708,8 +3798,17 @@ impl NexusEngine {
         img: &crate::image_codec::Rgb,
     ) -> Result<(Vec<Vec<f32>>, Option<(usize, usize)>)> {
         let tower = self.vision_tower()?;
+        // Qwen3-VL (PRC-18): the DeepStack features are part of the result, so the token-only reuse caches are not
+        // used for it; everything else goes through them as before.
+        if let VisionTower::Qwen2Vl(v) = tower {
+            if v.has_deepstack() {
+                let (t, g, _) = v.encode_full(img)?;
+                return Ok((t, Some(g)));
+            }
+        }
         let grid = match tower {
-            VisionTower::Siglip(_) => None,
+            // Pixtral's span is fed as plain 1-D positions (its text model is Mistral Nemo, no M-RoPE).
+            VisionTower::Siglip(_) | VisionTower::Pixtral(_) => None,
             VisionTower::Qwen2Vl(v) => Some(v.grid_for(img.width as usize, img.height as usize)?),
         };
         // NNS-11: a near-duplicate of a recent frame (every 32 x 32 patch within the tolerance, same size, so the
@@ -3730,12 +3829,28 @@ impl NexusEngine {
             || match tower {
                 VisionTower::Siglip(v) => v.encode(img).map(std::sync::Arc::new),
                 VisionTower::Qwen2Vl(v) => v.encode(img).map(|(t, _)| std::sync::Arc::new(t)),
+                VisionTower::Pixtral(v) => v.encode(img).map(|(t, _)| std::sync::Arc::new(t)),
             },
         )?;
         if let Ok(mut f) = self.nns_frames.lock() {
             f.store(img, tokens.clone());
         }
         Ok(((*tokens).clone(), grid))
+    }
+
+    /// [`Self::encode_image_span`] plus the Qwen3-VL DeepStack token lists (PRC-18; empty for other towers).
+    ///
+    /// # Errors
+    /// As [`Self::encode_image_span`].
+    pub fn encode_image_full(&self, img: &crate::image_codec::Rgb) -> Result<crate::vision_qwen2vl::EncodedPictureOpt> {
+        if let VisionTower::Qwen2Vl(v) = self.vision_tower()? {
+            if v.has_deepstack() {
+                let (t, g, d) = v.encode_full(img)?;
+                return Ok((t, Some(g), d));
+            }
+        }
+        let (t, g) = self.encode_image_span(img)?;
+        Ok((t, g, Vec::new()))
     }
 
     /// Feeds one picture span at cache position `start` (NRT-1, NRT-5): bidirectionally for Gemma 3, causally
@@ -3762,9 +3877,19 @@ impl NexusEngine {
         let base = state.rope_pos(start)?;
         let positions: Vec<[usize; 3]> =
             (0..rows).flat_map(|r| (0..cols).map(move |c| [base, base + r, base + c])).collect();
+        // PRC-18 DeepStack: at most one list per text layer, each exactly one vector per picture token (CWE-20).
+        let layers = self.file.manifest().layers.len();
+        let hs = self.file.manifest().architecture.hidden_size;
+        if sp.deepstack.len() > layers
+            || sp.deepstack.iter().any(|d| d.len() != n || d.iter().any(|v| v.len() != hs || v.iter().any(|x| !x.is_finite())))
+        {
+            return Err(RuntimeError::InvalidInput("picture DeepStack features do not match its tokens".into()));
+        }
         state.mrope_block = Some((start, positions));
+        state.deepstack_block = (!sp.deepstack.is_empty()).then(|| sp.deepstack.clone());
         let out = self.forward_embeddings_block(&sp.embeds, start, state, both_ways);
         state.mrope_block = None;
+        state.deepstack_block = None;
         let out = out?;
         // The next text token sits at rotary position base + max(rows, cols), cache position start + n.
         state.rope_shift = state
@@ -3799,7 +3924,7 @@ impl NexusEngine {
     pub fn set_token_reuse(&self, tolerance: Option<f32>) -> Result<()> {
         match self.vision_tower()? {
             VisionTower::Siglip(v) => v.set_token_reuse(tolerance),
-            VisionTower::Qwen2Vl(_) => {
+            VisionTower::Qwen2Vl(_) | VisionTower::Pixtral(_) => {
                 Err(RuntimeError::InvalidInput("patch-level reuse covers SigLIP encoders only".into()))
             }
         }
@@ -4082,6 +4207,13 @@ impl NexusEngine {
                 }
                 hidden.iter_mut().flatten().for_each(|h| *h *= scale[0]);
             }
+            // PRC-18 Qwen3-VL DeepStack: the picture's features for this layer join the residual stream after the
+            // layer (Hugging Face `_deepstack_process`). Shapes were checked by `forward_image_span`.
+            if let Some(ds) = state.deepstack_block.as_ref().and_then(|d| d.get(layer_pos)) {
+                for (h, add) in hidden.iter_mut().zip(ds) {
+                    h.iter_mut().zip(add).for_each(|(a, b)| *a += b);
+                }
+            }
         }
         Ok(())
     }
@@ -4247,6 +4379,15 @@ impl NexusEngine {
             return Err(RuntimeError::InvalidInput("per-layer input projection has the wrong length".into()));
         }
         let mut table = vec![0.0f32; lp];
+        // PRC-21b Gemma 3n: ids past the per-layer table (the audio / vision soft-token ids) read row 0, the padding
+        // row (Hugging Face `get_per_layer_inputs`). Other families keep the strict bound (an error).
+        let token_id = if arch.variant.altup.is_some()
+            && self.file.tensor_entry("per_layer_token_embd.weight").is_some_and(|e| e.shape.first().is_some_and(|&r| token_id as usize >= r))
+        {
+            0
+        } else {
+            token_id
+        };
         embed_lookup_named(&self.file, "per_layer_token_embd.weight", token_id, &mut table)?;
         let norm_w = self.get_norm("per_layer_proj_norm.weight")?;
         let proj_scale = 1.0 / (arch.hidden_size as f32).sqrt();
@@ -4395,7 +4536,9 @@ impl NexusEngine {
         // in order (`mla_project` + `mla_attend_token`).
         // NRT-4 (2026-12-07): Gemma 4 per-layer embeddings and KV-shared layers batch too (`batch_apply_ple`, and
         // shared layers attend with the cache lengths their source layer recorded for each item).
+        // PRC-21b: Gemma 3n's AltUp copies run on the token path only (no batched AltUp yet).
         self.gpu_q8.is_none()
+            && self.file.manifest().architecture.variant.altup.is_none()
             && self.file.manifest().layers.iter().all(|l| {
                 // RCR-3: sparse MoE layers batch too (expert-major, `batch_moe_block`). NRT-4 (2026-12-07): the
                 // Gemma 4 26B-A4B dense + expert layer (`pre_ffn_norm_2`) batches via `batch_gemma4_moe_ffn`.
@@ -5417,8 +5560,8 @@ impl NexusEngine {
             match (variant.mrope_sections, state.mrope_pos(pos)) {
                 // NRT-5: a Qwen2-VL picture token rotates each section by its own axis position.
                 (Some(secs), Some(p3)) => {
-                    mrope_apply(&mut q, n_q, p3, secs, &spec)?;
-                    mrope_apply(&mut k, n_kv, p3, secs, &spec)?;
+                    mrope_apply(&mut q, n_q, p3, secs, variant.mrope_interleaved, &spec)?;
+                    mrope_apply(&mut k, n_kv, p3, secs, variant.mrope_interleaved, &spec)?;
                 }
                 _ => {
                     let rp = state.rope_pos(pos)?;
@@ -5427,6 +5570,16 @@ impl NexusEngine {
                         rope_apply(&mut k, n_kv, rp, &spec)?;
                     }
                 }
+            }
+        }
+        // PRC-18b Llama-4 style attention temperature (Ministral 3): queries at rotary position p are scaled by
+        // 1 + beta * ln(1 + floor(p / floor)); exactly 1 inside the first window, so short prompts are untouched.
+        // SECURITY: beta was bounded to (0, 10] and floor > 0 at load (CWE-20); the factor is finite for any p.
+        if let Some((beta, floor)) = variant.attn_temperature.filter(|(_, f)| *f > 0) {
+            let windows = (state.rope_pos(pos)? / floor) as f64;
+            if windows > 0.0 {
+                let s = (1.0 + beta as f64 * (1.0 + windows).ln()) as f32;
+                q.iter_mut().for_each(|x| *x *= s);
             }
         }
         if shared {
@@ -6461,6 +6614,8 @@ impl NexusEngine {
             crate::neuro_gate::GateMode::TrainedPredict(k) => Some((k, PredKind::Trained)),
             _ => None,
         };
+        // PRC-21b: the predicted-neuron path has no Gaussian top-k step, so sparse Gemma 3n layers stay dense here.
+        let predict = predict.filter(|_| gemma3n::sparsity_multiplier(arch, layer.index).is_none());
         if let Some((keep, kind)) = predict {
             let gelu = arch.variant.ffn_activation.as_deref() == Some("gelu_tanh");
             if self.nns_predicted_ffn(layer, norm_buf, keep, gelu, kind, proj_buf, state)? {
@@ -6489,6 +6644,10 @@ impl NexusEngine {
         // SECURITY: add_bias checks each length against the projection width (CWE-787).
         self.add_bias(layer, "gate_bias", &mut gate)?;
         self.add_bias(layer, "up_bias", &mut up)?;
+        // PRC-21b Gemma 3n: Gaussian top-k on the gate of the first layers (before GeGLU), exactly as Hugging Face.
+        if let Some(mult) = gemma3n::sparsity_multiplier(arch, layer.index) {
+            gemma3n::gaussian_topk(&mut gate, mult);
+        }
         if arch.variant.ffn_activation.as_deref() == Some("gelu_tanh") {
             geglu_elementwise(&gate, &up, &mut swiglu)?;
         } else {
@@ -7936,7 +8095,7 @@ impl NexusEngine {
         } else {
             self.tokenizer.encode_chat_with_images(messages, &counts, &n_tokens)
         };
-        let (ids, starts) = encoded.ok_or_else(|| {
+        let (mut ids, starts) = encoded.ok_or_else(|| {
             RuntimeError::InvalidInput("this model's chat format has no image markers".into())
         })?;
         if starts.len() != expanded.len() {
@@ -7944,12 +8103,13 @@ impl NexusEngine {
         }
         let mut spans = Vec::with_capacity(expanded.len());
         for ((start, img), n) in starts.into_iter().zip(expanded).zip(n_tokens) {
-            let (embeds, grid) = self.encode_image_span(&img)?;
+            let (embeds, grid, deepstack) = self.encode_image_full(&img)?;
             // SECURITY: the placeholder run and the encoder output must agree exactly (CWE-20).
             if embeds.len() != n {
                 return Err(RuntimeError::Format("picture token count does not match its placeholders".into()));
             }
-            spans.push(ImageSpan { start, embeds, grid });
+            self.pixtral_mark_breaks(&mut ids, start, &img)?;
+            spans.push(ImageSpan { start, embeds, grid, deepstack });
         }
         Ok((ids, spans))
     }
@@ -8088,7 +8248,7 @@ impl NexusEngine {
             if embeds.len() != n {
                 return Err(RuntimeError::Format("audio token count does not match its placeholders".into()));
             }
-            spans.push(ImageSpan { start, embeds, grid: None });
+            spans.push(ImageSpan { start, embeds, grid: None, deepstack: Vec::new() });
         }
         Ok((ids, spans))
     }
@@ -9539,7 +9699,7 @@ impl<'e> GenSession<'e> {
         // offered only up to the prompt, which holds no injected picture).
         self.prefix_offered = true;
         self.pending_inject_images
-            .extend(spans.into_iter().map(|sp| ImageSpan { start: base + sp.start, embeds: sp.embeds, grid: sp.grid }));
+            .extend(spans.into_iter().map(|sp| ImageSpan { start: base + sp.start, embeds: sp.embeds, grid: sp.grid, deepstack: sp.deepstack }));
         Ok(())
     }
 
@@ -11063,7 +11223,7 @@ mod mrope_tests {
     #[test]
     fn equal_positions_are_ordinary_rope() {
         let (mut a, mut b) = (input(), input());
-        mrope_apply(&mut a, 2, [7, 7, 7], [2, 3, 3], &spec()).unwrap();
+        mrope_apply(&mut a, 2, [7, 7, 7], [2, 3, 3], false, &spec()).unwrap();
         rope_apply(&mut b, 2, 7, &spec()).unwrap();
         assert_eq!(a, b);
     }
@@ -11073,7 +11233,7 @@ mod mrope_tests {
     fn sections_pick_their_axis() {
         let p = [3usize, 11, 20];
         let mut got = input();
-        mrope_apply(&mut got, 2, p, [2, 3, 3], &spec()).unwrap();
+        mrope_apply(&mut got, 2, p, [2, 3, 3], false, &spec()).unwrap();
         let by_axis: Vec<Vec<f32>> = p
             .iter()
             .map(|&q| {
@@ -11091,7 +11251,33 @@ mod mrope_tests {
             }
         }
         // Sections that do not cover the rotary pairs are refused (CWE-129).
-        assert!(mrope_apply(&mut input(), 2, p, [2, 3, 2], &spec()).is_err());
+        assert!(mrope_apply(&mut input(), 2, p, [2, 3, 2], false, &spec()).is_err());
+    }
+
+    /// PRC-18 Qwen3-VL interleaved M-RoPE: pair i takes h when i % 3 == 1 and i < 3 * h, w when i % 3 == 2 and
+    /// i < 3 * w, t otherwise (Hugging Face `apply_interleaved_mrope`).
+    #[test]
+    fn interleaved_sections_pick_their_axis() {
+        let p = [3usize, 11, 20];
+        let mut got = input();
+        mrope_apply(&mut got, 2, p, [4, 2, 2], true, &spec()).unwrap();
+        let by_axis: Vec<Vec<f32>> = p
+            .iter()
+            .map(|&q| {
+                let mut v = input();
+                rope_apply(&mut v, 2, q, &spec()).unwrap();
+                v
+            })
+            .collect();
+        // Pairs 0..8 with sections h = 2, w = 2: pair 1, 4 -> h; 2, 5 -> w; 0, 3, 6, 7 -> t.
+        let want = [0, 1, 2, 0, 1, 2, 0, 0];
+        for h in 0..2 {
+            for (i, &axis) in want.iter().enumerate() {
+                for k in [h * 16 + i, h * 16 + i + 8] {
+                    assert_eq!(got[k], by_axis[axis][k], "head {h} pair {i}");
+                }
+            }
+        }
     }
 
     /// The text-position shift after a picture is checked arithmetic.
@@ -11108,7 +11294,9 @@ mod mrope_tests {
             adapter: None,
             rope_shift: -5,
             mrope_block: Some((10, vec![[10, 10, 10], [10, 10, 11]])),
+            deepstack_block: None,
             ple: None,
+            altup: None,
             gate: None,
             gate_profile: None,
             expert_offload: None,

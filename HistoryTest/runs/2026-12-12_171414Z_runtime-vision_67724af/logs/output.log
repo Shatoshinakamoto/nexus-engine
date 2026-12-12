@@ -1,0 +1,18 @@
+    Finished `release` profile [optimized] target(s) in 0.35s
+     Running tests/vision_pixtral_real.rs (target/release/deps/vision_pixtral_real-030983e37f78bd52)
+
+running 1 test
+
+thread 'pixtral_matches_reference_and_reads_a_picture' (29613) panicked at crates/nexus-runtime/tests/vision_pixtral_real.rs:48:49:
+called `Result::unwrap()` on an `Err` value: Container(Io(Os { code: 2, kind: NotFound, message: "No such file or directory" }))
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test pixtral_matches_reference_and_reads_a_picture ... FAILED
+
+failures:
+
+failures:
+    pixtral_matches_reference_and_reads_a_picture
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p nexus-runtime --test vision_pixtral_real`

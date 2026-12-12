@@ -1,0 +1,11 @@
+id: 2026-12-12_155753Z_roster-routing_6451bb0
+verdict: partial
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 164.5
+commit: 6451bb0dfb703249d4145014d922065d298ccdf8
+machine: cloud

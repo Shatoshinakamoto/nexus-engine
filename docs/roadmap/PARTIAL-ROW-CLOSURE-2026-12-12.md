@@ -153,7 +153,10 @@ Delivered: batched MLA and Gemma 4 prefill and the Q4_0 multi-input AVX2 kernel 
 
 Delivered: SmolVLM (`idefics3`) and Qwen2-VL (dynamic resolution, M-RoPE) are native with float64-matched references. Source: `docs/roadmap/NATIVE-RUNTIME-PLAN.md:56`.
 
-- [ ] PRC-18 (BUILD) Qwen2.5-VL and Qwen3-VL, Pixtral / Ministral 3, and LLaVA-style CLIP projectors. Progress 2026-12-12: Qwen2.5-VL done (commit a29bc401, real 7B within 9.6e-4 of float64 Hugging Face, run [`153506Z-2`](../../HistoryTest/runs/2026-12-12_153506Z_runtime-vision_a29bc40-2/RUN.md)); Qwen3-VL, Pixtral / Ministral 3 and LLaVA open. Scoping notes for the next builder: Pixtral needs a new tower (2D RoPE over patch rows/columns, RMSNorm, SwiGLU, `ln_pre`, two-layer projector), `[IMG_BREAK]` after each patch row and `[IMG_END]` from the mmproj `v.token_embd.img_break` row, and the Mistral image chat layout; `ggml-org/pixtral-12b-GGUF` is Apache-2.0 and fits the cloud box only through direct Q4_K load (`NEXUS_KQUANT_NATIVE=1`). Ministral 3 also needs the `mistral3` text architecture. LLaVA 1.5 weights are under the Llama 2 licence, which is not on the accepted list (owner opt-in needed).
+- [x] PRC-18 (BUILD) Qwen2.5-VL and Qwen3-VL, Pixtral / Ministral 3, and LLaVA-style CLIP projectors. Progress 2026-12-12: Qwen2.5-VL done (commit a29bc401, real 7B within 9.6e-4 of float64 Hugging Face, run [`153506Z-2`](../../HistoryTest/runs/2026-12-12_153506Z_runtime-vision_a29bc40-2/RUN.md)); Qwen3-VL done 2026-12-12 (commit c592568f): the real 2B gives the same greedy answer as Hugging Face float32, run [`163419Z`](../../HistoryTest/runs/2026-12-12_163419Z_runtime-vision_c592568/RUN.md). Pixtral done 2026-12-12 (commit 67724af9): the real 12B (direct Q4_K_M load) has prompt ids equal to Hugging Face `PixtralProcessor`, a vision span within 3e-4 (relative) of float64 Hugging Face, and the same greedy answer as llama.cpp, run [`171427Z`](../../HistoryTest/runs/2026-12-12_171427Z_runtime-vision_67724af/RUN.md). Leftovers: PRC-18b (BUILD) Ministral 3 / Mistral Small 3.1 (Pixtral tower + a 2 x 2 patch merger + llama.cpp's `mistral3` text architecture; the Ministral 3 3B GGUF should fit the cloud box once its licence is checked, while Mistral Small 3.1 24B (Apache-2.0, ~14 GB at Q4) is a PC run); PRC-18c (OWNER) LLaVA 1.5, whose weights are under the Llama 2 licence, which is not on the accepted list (owner opt-in needed).
+  - [x] PRC-18b (BUILD) Ministral 3 / Mistral Small 3.1 vision. Done 2026-12-12 (commit 7cfac756). On the real Ministral 3 3B, text logits are within 1e-6 of float64 Hugging Face, also past 16384 positions where the attention temperature acts. The picture span is within 3e-4 of float64 Hugging Face, and the greedy picture answer equals llama.cpp's. Run [`175042Z`](../../HistoryTest/runs/2026-12-12_175042Z_runtime-vision_7cfac75/RUN.md). Leftover: PRC-18d (PC) a Mistral Small 3.1 24B real run, which is the same layout but needs a check of whether its mmproj has projector biases.
+  - [ ] PRC-18d (PC) Mistral Small 3.1 24B (Apache-2.0, ~14 GB at Q4) through the Ministral 3 path on the owner's PC.
+  - [ ] PRC-18c (OWNER) LLaVA 1.5: Llama 2 licence opt-in needed before any fetch.
 
 ## NRT-6
 
@@ -165,13 +168,16 @@ Delivered: native call parsing for all four syntaxes, OpenAI tool-loop history a
 
 Delivered: SD 2.1-base multi-step schedulers wired into the image routes; LoRA for SD 2.1 shipped with UNX-RUN-09 (`image_lora.rs`). Source: `docs/roadmap/NATIVE-RUNTIME-PLAN.md:58`.
 
-- [ ] PRC-20 (BUILD) SDXL schedulers (candle lacks the add-embedding step); SD 1.5 stays off the licence allow-list
+- [x] PRC-20 (BUILD) SDXL schedulers (candle lacks the add-embedding step); SD 1.5 stays off the licence allow-list Scoping note 2026-12-12 (thread "Add more native model families"): confirmed in candle-transformers 0.11.1 that `UNet2DConditionModel` has no `addition_embed_type = "text_time"` path (no `add_time_proj` / `add_embedding`), so SDXL ignores the pooled text embedding and the six size/crop ids. The build needs a NEXUS-owned U-Net (copy of candle's `unet_2d.rs` plus the sinusoidal time-id projection, the 2816 -> 1280 add-embedding MLP added to the time embedding) and the second CLIP's pooled `text_projection` output. Verification: a one-step U-Net comparison at a small latent against diffusers float32; the full 2.6B U-Net in float32 is ~10 GB, so the reference and a full 1024 x 1024 run are a PC job, while a 512 x 512 smoke run fits the cloud box (~7 GB download). Licence: SDXL base is CreativeML Open RAIL++-M, the same family as the SD 2.1 base already in use; confirm it on the allow-list before fetching. DONE 2026-12-12 (thread "Add SDXL image generation natively", commits 63da68db, 4885b550): NEXUS-owned SDXL U-Net with the text_time add-embedding, both CLIP encoders, Euler/DDIM/UniPC, streaming loader, low-memory mode, opt-in route `NEXUS_SDXL=1` ([feature page](../features/native-sdxl.md)). The float32 reference fit the cloud box after all (run one side at a time): real SDXL text 2.6e-7, one U-Net pass 5.1e-7 of range, 512 x 512 20-step pixels max 1/255 vs diffusers float32 (runs [`184210Z`](../../HistoryTest/runs/2026-12-12_184210Z_runtime-diffusion_4885b55/RUN.md), [`184306Z`](../../HistoryTest/runs/2026-12-12_184306Z_runtime-diffusion_4885b55/RUN.md)); live route [`2026-12-12_185229Z_runtime-diffusion_4885b55`](../../HistoryTest/runs/2026-12-12_185229Z_runtime-diffusion_4885b55/RUN.md). Leftover PRC-20b below.
+  - [ ] PRC-20b (PC) SDXL at 1024 x 1024: full-pipeline parity vs diffusers float32, resident mode (`fullres`) pixels equal to low-memory mode, timing; CPU only (steps sent to the coordinator 2026-12-12)
 
 ## NRT-8
 
 Delivered: Voxtral Mini 3B listens natively (`input_audio`, `run --audio`). Source: `docs/roadmap/NATIVE-RUNTIME-PLAN.md:59`.
 
-- [ ] PRC-21 (BUILD) Qwen2-Audio, Ultravox, Gemma 3n audio and non-WAV formats. Note 2026-12-12: non-WAV chat audio is already done (2026-12-08, `audio_decode.rs`); Ultravox uses the Llama licence (owner opt-in needed); Qwen2-Audio (Apache-2.0, llama.cpp projector `qwen2a`: Whisper encoder, average pool, one linear) is the next cloud build.
+- [x] PRC-21 (BUILD) Qwen2-Audio, Ultravox, Gemma 3n audio and non-WAV formats. Note 2026-12-12: non-WAV chat audio is already done (2026-12-08, `audio_decode.rs`); Ultravox uses the Llama licence (owner opt-in needed); Qwen2-Audio DONE 2026-12-12 (commit 437b3ed1, real 7B prompt ids equal Hugging Face, soft tokens cosine 0.999986 vs float64, run [`161227Z`](../../HistoryTest/runs/2026-12-12_161227Z_runtime-audio_437b3ed/RUN.md)). Open: Gemma 3n audio (PRC-21b below); Ultravox needs owner licence opt-in (PRC-21c).
+  - [ ] PRC-21b (BUILD) Gemma 3n audio. Scoping note 2026-12-12: NEXUS has no `gemma3n` text architecture yet (AltUp streams, Laurel blocks, per-layer embeddings, gaussian top-k activation sparsity, KV sharing; PLE and KV sharing already exist for Gemma 4 E2B), and the audio side is llama.cpp's `gemma3na` projector (a USM Conformer encoder, `tools/mtmd/models/conformer.cpp`). Two builds: the text architecture first (checked against float64 Hugging Face `Gemma3nForCausalLM`), then the Conformer audio tower. Gemma 3n E2B fits the cloud box; Gemma terms are accepted for testing (2026-11-29 decision).
+  - [ ] PRC-21c (OWNER) Ultravox: Llama licence opt-in needed before any fetch.
 
 ## NRT-9
 
@@ -418,6 +424,16 @@ Delivered: throttle code and tests done; read half run on the PC. Source: `docs/
 Delivered: cause investigated on the PC with archived runs; the reader is cleared and `determinism_rechecks` separates one-off from changed reads. Source: `docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:61`.
 
 - [ ] PRC-59 (OWNER) settle the memory suspicion: overnight MemTest86 / TestMem5, or one 4-worker run with XMP off
+
+2026-12-12 PC finding: the 4 TB NVMe holding A: and C: reports healthy but paused I/O for about 5 s (reads) and 7 s
+(writes), against 0.02 s on the other SSD, and the day's 0xBE crash dump failed to write to it (file systems on A:,
+C:, E: clean). That fits the stalled sweep (~11 MB/s, 2026-12-07) and makes the drive or its path (firmware, power
+states, PCIe link, driver) a second suspect next to RAM: the wrong reads were never proven to be RAM. New tools
+(`HistoryTest/runs/2026-12-12_184533Z_drive-safeguards_331c775`): `nexus-ollama drive-latency` (per-read time and SHA-256, stalls re-read, `--compare`
+splits wrong blocks into with-stall and without-stall) and `nexus-ollama mem-soak` (RAM-only pattern check, same
+buffer sizes as slice-run).
+
+- [ ] PRC-63 (PC) PC-DRV-16b: `drive-latency` twice over the 671B shards on A: with `--compare`, `mem-soak` at slice-run's load, and the NVMe stornvme/disk events (129 reset, 153 retried I/O) for the same hours. Wrong blocks only with stalls = drive path; wrong blocks at normal speed or soak errors = RAM
 
 ## DIAG-2
 

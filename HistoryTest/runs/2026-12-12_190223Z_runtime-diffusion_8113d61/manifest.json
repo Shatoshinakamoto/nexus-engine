@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "74e0be5266d95d79efff52ab428e01c9ec74789594e0c87c07c6da855b59bcb7",
+   "size": 1446
+  },
+  "command.txt": {
+   "sha256": "77c369a545a7f052eb87b7a86e74b39f497cbab60681fc15eab29f0328df0af3",
+   "size": 114
+  },
+  "environment.md": {
+   "sha256": "5a611db0845612ef94695b7038c3bed138d5e056ed9fe68c74524639af68d120",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "d5d8920422370ec08e7b63d60677a001b8b066107b8a66988dec692014afab2b",
+   "size": 1119
+  },
+  "results/summary.txt": {
+   "sha256": "84396daec651a3e9985d601c841663b8fe4446e5b6a0561a8bedb63d99f8a29f",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "40a73f5f5cb603bb6c93cbb8c33499566e094fa8bf94126c6a8c9fe7e326f126",
+  "run_id": "2026-12-12_185934Z_runtime-diffusion_4885b55"
+ },
+ "run": {
+  "area": "runtime-diffusion",
+  "branch_or_pr": "main",
+  "collected_utc": "",
+  "commit": "8113d61b1be6543c51ee7e91c663406b5b41121c",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T19:02:23Z",
+  "dirty": false,
+  "duration_s": 0.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_190223Z_runtime-diffusion_8113d61",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 9,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "PRC-20",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PRC-20 fetch_models lock tests after the licence-note fix",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

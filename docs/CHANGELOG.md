@@ -23,6 +23,161 @@
   4/4: `HistoryTest/runs/2026-12-12_173719Z_guard-model_81e6453`. The public-set F1 measurement is running and will
   be recorded in its own run.
 
+## 2026-12-12 - Native SDXL text-to-image (PRC-20)
+
+- **Added** `crates/nexus-runtime/src/image_diffusion_sdxl.rs`: SDXL base 1.0 runs natively. It has both CLIP text
+  encoders (penultimate hidden states concatenated to 2048, plus the pooled and projected bigG output), the Euler
+  discrete scheduler SDXL ships with (DDIM and UniPC too), a streaming safetensors reader (one tensor at a time,
+  half precision to f32), allow-listed config parsers, `SdxlPipeline` with everything in memory, and
+  `generate_low_memory`, which loads one component at a time (10.5 GB peak).
+- **Added** SDXL's `text_time` add-embedding to the NEXUS-owned U-Net (`unet_deepcache.rs`: `with_text_time`,
+  `forward_pass_added`, `AddedCond`); candle-transformers 0.11.1 lacks it. The SD 2 path is unchanged (the
+  bit-identity test against candle still passes).
+- **Added** an opt-in image route backend: with `NEXUS_SDXL=1`, plain text-to-image on `/v1/nexus/image/generate`
+  goes to an installed `sdxl*` folder (sides up to 1024, default cfg 5, Euler). `NEXUS_SDXL_LOW_MEMORY=1` turns on
+  low-memory mode. Fetch id `sdxl-base` (CreativeML Open RAIL++-M, `--allow-large`).
+- **Added** test tooling: `examples/sdxl_probe.rs`, `tests/real/runtime/sdxl_ref.py` (reduced-size random SDXL maker
+  plus a diffusers float32 comparison that fails on a miss), `tests/real/runtime/run_sdxl_parity.sh`, and
+  `tests/real/production/live_sdxl_route.py`.
+- **Changed** `sd_blocks/clip.rs`: `Config::custom` (the model's own config). `image_diffusion_candle.rs`:
+  `build_tokenizer_in` (SDXL's second tokenizer folder).
+- **Docs:** `features/native-sdxl.md`, two new variables in `configuration/environment-variables.md`, and a
+  cross-link from `features/native-multistep-diffusion.md`.
+- **Tests:** these runs pass.
+  - Unit tests, 24 of 24: `2026-12-12_183729Z_runtime-diffusion_4885b55`.
+  - Reduced-size full pipeline against diffusers float32, 3 requests: latents within 1.9e-6 of range, pixels at
+    most 1/255 apart. Run `184150Z`.
+  - Real SDXL text encoders (2.6e-7) and one guided U-Net pass at 512 x 512 (5.1e-7 of range): `184210Z`.
+  - Real 512 x 512, 20 Euler steps, cfg 5: pixels at most 1/255 apart, PSNR 77 dB. NEXUS took 412 s; diffusers
+    float32 on the same box took about 150 s. Run `184306Z`.
+  - Live route, 7 of 7: the route's pixels are identical to the probe's, and the output gate and provenance ran.
+    Run `185229Z`.
+
+## 2026-12-12 - Embodied pack v2 (ENW-11, EMB-45, ENW-14)
+### Added
+- `nexus-embodb-pack-v2` (`src/pack_v2.rs`):
+  - signed app version fingerprints in the head;
+  - `recipes` segment (no values);
+  - `sounds` and `vocal` segments, where voice-derived items need the speaker's signed consent with the new `share`
+    use.
+- v1 packs are still read. CLI `pack-export --app-fp/--recipes/--sounds/--vocal`; `pack-verify` prints the format,
+  the fingerprints and the v2 counts. Cross-language vector `crates/nexus-embodb/testdata/pack-v2-vector.json`.
+### Tests
+- [`2026-12-12_190359Z_embodb_74354a9`](../HistoryTest/runs/2026-12-12_190359Z_embodb_74354a9/RUN.md).
+
+## 2026-12-12 - Drive stall probe and RAM soak (DRV-16 follow-up)
+
+### Added
+- `nexus-ollama drive-latency`: reads files in blocks, timing and hashing each one. It lists stalls and re-reads
+  each stalled block once. `--compare` matches two passes block by block and splits wrong blocks into "with a
+  stall" (drive path) and "at normal speed" (memory).
+- `nexus-ollama mem-soak`: a pattern check of RAM from several threads, with no drive involved. It refuses a size
+  that would page.
+- Plan: the owner's NVMe was seen pausing I/O for 5-7 s, so the drive path is now a second suspect next to RAM for
+  the wrong-read sweeps. The new PC check is PC-DRV-16b (PRC-63).
+
+### Evidence
+- `HistoryTest/runs/2026-12-12_184533Z_drive-safeguards_331c775` (cloud: unit tests, two-pass compare, 2 GiB soak with 0 errors).
+## 2026-12-12 - LM Studio SDK WebSocket protocol subset on the native runtime (NTI-79)
+### Added
+- `crates/nexus-runtime/src/lmstudio_ws.rs`: opt-in (same switch, `NEXUS_LMSTUDIO_API=1`) WebSocket namespaces `/llm`,
+  `/embedding` and `/system` speaking the frames `@lmstudio/sdk` sends (auth packet, `rpcCall`/`rpcResult`/`rpcError`,
+  `channelCreate`/`channelSend`/`channelClose`/`channelError`, `keepAlive`). Serves `getOrLoad`, `loadModel`, `unloadModel`,
+  `listLoaded`, `getModelInfo` (also the "any loaded model" query), `getLoadConfig` (context length), `getBasePredictionConfig`,
+  `applyPromptTemplate`, `predict` (fragments, stats, `cancel`), `tokenize`, `countTokens`, `embedString`,
+  `listDownloadedModels`, `version`; everything else answers "not supported by NEXUS".
+- `crates/nexus-runtime/tests/nti79_lmstudio_ws.rs` (6 end-to-end tests) and 4 unit tests.
+- `scripts/research/nti79_sdk_examples.mjs`: runs the SDK README and LM Studio's TypeScript docs examples with the real SDK.
+- Docs: [features/lmstudio-api.md](features/lmstudio-api.md) section 9; plan row NTI-79 (built); gitleaks ignore entry for the gate
+  report's `modelKey` line ([files/gitleaks-ignore.md](files/gitleaks-ignore.md)).
+### Changed
+- The REST chat stream (`/api/v1/chat`) and `predict` share `lmstudio_api::openai_stream`; `api_surface` has rows for the three
+  namespaces; `server::constant_time_eq` is `pub(crate)`.
+
+## 2026-12-12 - LM Studio-compatible REST API on the native runtime (NTI-14)
+### Added
+- `crates/nexus-runtime/src/lmstudio_api.rs`: opt-in (`NEXUS_LMSTUDIO_API=1`) LM Studio REST shape on `nexus-runtime serve`:
+  `GET /api/v1/models`, `POST /api/v1/models/load|unload|download`, `GET /api/v1/models/download/status/{job_id}` and
+  `POST /api/v1/chat` (stateful `response_id` / `previous_response_id`, `store`, think-tag split into reasoning items,
+  LM Studio streaming events `chat.start` ... `chat.end`). Chat runs through the runtime's own OpenAI chat handler.
+- `crates/nexus-runtime/tests/nti14_lmstudio_api.rs` (4 end-to-end tests) and 4 unit tests.
+- `scripts/research/nti14_rest_examples.py`: sends LM Studio's documented REST examples to a runtime and checks the shapes.
+- Docs: [features/lmstudio-api.md](features/lmstudio-api.md); `NEXUS_LMSTUDIO_API` in
+  [configuration/environment-variables.md](configuration/environment-variables.md); plan rows NTI-14 (done, REST) and NTI-79 (SDK
+  WebSocket protocol study).
+### Changed
+- The last chunk of a streamed `/v1/chat/completions` answer now carries `nexus_usage` (prompt and completion tokens, ttft, total ms);
+  OpenAI clients ignore unknown keys.
+- `/api/v1/models/` POSTs are management routes; `/api/v1/chat` is an interactive QoS path; `api_surface` has rows for `/api/v1/*`.
+
+## 2026-12-12 - Domain XIV rows 1837 (tenant model folders) and 1857 (slicer uncertainty)
+### Added
+- `crates/nexus-runtime/src/xiv_tenant_models.rs`: per-tenant model folders, ledger and growth plane for convert/stream, harvest/teacher and
+  chimera/graft under a tenant namespace; convert job ids scoped per tenant.
+- `xiv_epistemic::plan_hop` (slices/configure) and `carve_hop` / `carve_gaps` (models/carve) behind `x-nexus-epistemic: 1`.
+- Tests `xiv_profile_tenant_convert_harvest_graft`, `xiv_profile_epistemic_slicer`. Rows CAP-1837 and CAP-1857 verified. Run `HistoryTest/runs/2026-12-12_160553Z_fourth-mode-caps_dc493b0` (45/45).
+### Changed
+- `xiv_layer_streamed_endpoints_qualities` places its convert source in each tenant folder (conversions are tenant-scoped now).
+## 2026-12-12 - Native Ministral 3 (PRC-18b)
+
+- **Added** Ministral 3 support: the `pixtral` projector with a 2 x 2 patch merger (`vision_pixtral.rs`,
+  `compiler.rs`), the Llama-4 style attention temperature (`ArchVariant.attn_temperature`, `engine.rs`), the Mistral 3
+  chat format (`tokenizer.rs`; default system text from the template, tools after the system turn, pictures) and
+  `InferenceState::start_rotary_positions_at` (hidden test hook). Fetch id `ministral-3-3b-gguf` (Apache-2.0).
+- **Fixed** the YaRN magnitude for llama.cpp files that write `rope.scaling.yarn_log_multiplier` (Hugging Face
+  `mscale_all_dim`) on the generic path. `mistral3` cos/sin were scaled by 1 + 0.1 ln 16 before, which Hugging Face
+  does not do. The converter also reads the `yarn_beta_fast` / `yarn_beta_slow` key names.
+- **Tests:** `tests/ministral3_real.rs` checks text logits against float64 Hugging Face at two position ranges,
+  prompt ids and the picture span against Hugging Face, and the greedy answer against llama.cpp. Runs `175042Z` and
+  `175120Z`.
+
+## 2026-12-12 - Native Pixtral vision (PRC-18)
+
+- **Added** projector `pixtral` (`vision_pixtral.rs`, `arch.rs`, `compiler.rs`, `engine.rs` `VisionTower::Pixtral`):
+  an axial 2-D RoPE vision tower with RMSNorm/SwiGLU blocks, the Llava projector and `[IMG_BREAK]` rows. Also the
+  Pixtral chat format in `tokenizer.rs` (also used for text-only chats with that template) and the `pixtral`
+  pre-tokenizer name (Tekken split). Fetch id `pixtral-12b-gguf` (Apache-2.0, large).
+- **Tests:** `tests/vision_pixtral_real.rs` checks prompt ids and the vision span against float64 Hugging Face, and
+  checks that the greedy answer equals llama.cpp's. There is also a grid unit test. Runs `171427Z` and `171729Z`.
+
+## 2026-12-12 - Native Qwen3-VL (PRC-18)
+
+- **Added** projector `qwen3vl_merger` (`vision_qwen2vl.rs`, `arch.rs`, `compiler.rs`), which brings a learned position
+  grid resized bilinearly, a fused QKV, a tanh-GELU MLP and DeepStack mergers. `ImageSpan.deepstack` and
+  `InferenceState.deepstack_block` add the DeepStack features after the first text layers. `ArchVariant.mrope_interleaved`
+  adds interleaved M-RoPE for the `qwen3vl` text model. Fetch id `qwen3-vl-2b-gguf` (Apache-2.0).
+- **Tests:** `tests/vision_qwen3vl_real.rs` covers prompt ids, soft tokens and DeepStack against float64 Hugging Face,
+  and checks that the 48-token greedy answer is identical to Hugging Face float32. There is also a unit test for
+  interleaved M-RoPE. Runs `163419Z` and `164523Z`.
+
+## 2026-12-12 - Develop tab: editable goal, task and roadmap boards (G-17, D25/D26, PRC-H-10)
+
+- **Added** an opt-in **Edit boards** switch on Develop > Plan (off at every start, not remembered). On, each card gets
+  Up/Down reorder inside its column, a title and detail editor, and **Move to board** (Planning, Todos, Goals, Roadmap).
+  Off, the tab behaves exactly as before. `reorderValue` in `claude-ui/src/lib/develop.ts`; `DevelopQueue.tsx`; the demo
+  shell's `itemMove` now stores `order` like the real one. No new route or action: it uses `itemUpdate` and `itemMove`.
+- **Already existed:** the board store (`claude-rust/core/src/develop.rs`), `nexus-develop` and its MCP, the FocusQueue-style
+  queue (Today's focus, rest, review, blocked) with the four boards, add, state, priority, checklist, links and remove (DEV-1, DEV-4).
+- **Tests:** `claude-ui/tests/develop.test.ts` (+4); `npm test` 479 pass, 2 skipped; `tsc` and `vite build` clean.
+
+## 2026-12-12 - Native browser agent and `nexus-browse` (NTI-10)
+### Added
+- `nexus_proxy::mcp_nx::browser_agent`: a local model drives a throw-away headless Chromium on the CAP-306 broker. Each step shows the
+  task, recent steps and a numbered page state (at most 150 elements); the model answers with one JSON action (click, type, select,
+  scroll, back, open_tab, switch_tab, navigate, extract, done). Step, time and failure budgets. Form posts, log-ins, purchases,
+  downloads, password typing and page-script writes need a signed one-use approval card (`DenyAll` by default). Feature page
+  [browser-agent.md](features/browser-agent.md).
+- Broker (`mcp_nx/browser.rs`): tabs (at most 8), back, settle wait, an isolated JavaScript world for the agent's compile-time page
+  functions, a browser-level write gate (non-GET requests paused and refused unless approved), pop-ups closed while paused, stray tabs
+  closed, downloads refused or stored under the browser's random id (64 MiB cap, SHA-256 reported).
+- `nexus-browse` command ([nexus-browse.md](commands/nexus-browse.md)): allow-listed hosts, `--private HOST=IP:PORT` for dev servers,
+  approvals typed on `/dev/tty`, `--deny-all`, JSON report, `--report` file (0600, never overwritten).
+- Tests `crates/nexus-proxy/tests/nti10_browser_agent.rs` (11 with real headless Chromium plus the 20-task gate, ignored by default)
+  and 8 unit tests. Plan rows `NTI-77` (screen atlas) and `NTI-78` (runtime/desktop wiring), PC check `NTI-PC-6`.
+### Fixed
+- Broker: `wait_event` now matches the tab session and keeps unrelated events, so one tab's load event is never taken by another tab's
+  wait; stale load events are dropped before a navigation.
+
 ## 2026-12-12 - Domain XIV engine columns on slices/pin and convert/linearize-ssm
 ### Added
 - The engine grid test now covers endpoints 3 (`POST /v1/nexus/slices/pin`) and 39 (`POST /v1/nexus/convert/linearize-ssm`): columns
@@ -43,6 +198,15 @@
 - Windows DRAM pinning for `POST /v1/nexus/slices/pin` (was 501): `VirtualLock`, one bounded working-set raise on `ERROR_WORKING_SET_QUOTA`
   (undone on unpin), residency via `QueryWorkingSetEx`. OS code moved to `crates/nexus-runtime/src/xiv_pin_os.rs`; windows-sys feature
   `Win32_System_ProcessStatus` enabled (no new crate). New test `xiv_grid_slices_pin_large_region_bounded`. PC check FM-PC-XIV-PIN-1.
+## 2026-12-12 - Native Qwen2-Audio (PRC-21)
+
+- **Added** projector `qwen2a` to the native audio path (`audio_voxtral.rs`, `arch.rs`, `compiler.rs`): the shared
+  Whisper encoder with Hugging Face `Qwen2AudioModel`'s padding key mask, a stride-2 average pool, the final LayerNorm and
+  one linear projector. Only the soft tokens of real frames are kept. ChatML audio turns (`Audio k: <|audio_bos|>`,
+  `<|AUDIO|>` placeholders, `<|audio_eos|>`) in `tokenizer.rs`. Fetch id `qwen2-audio-7b-gguf` (Apache-2.0).
+- **Tests:** `tests/qwen2_audio_real.rs` (real 7B: prompt ids equal `Qwen2AudioProcessor`, soft tokens worst cosine
+  0.999986 vs float64 Hugging Face, JFK clip transcribed), a token-count unit test. Runs `161227Z`, `161408Z`.
+
 ## 2026-12-12 - P2P-AI Network: test evidence for the Split, Files and Account pages
 
 - Archived under `HistoryTest/runs/`: [runtime](../HistoryTest/runs/2026-12-12_153514Z_runtime_7833d31/RUN.md) (pass),
@@ -102,6 +266,30 @@
   when idempotency, scrub, Merkle ETag, history, webhook or post-hook qualities need the whole answer (was: bypass).
   Evidence run `HistoryTest/runs/2026-12-12_150743Z_fourth-mode-caps_ea6744a` (+62 ids).
   Evidence run `HistoryTest/runs/2026-12-12_150743Z_fourth-mode-caps_ea6744a` (+62 ids).
+
+## 2026-12-12 - Agent roster imported as data (NTI-12)
+### Added
+- `third_party/agency-agents/`: pinned, unmodified copy of the agency-agents roster (MIT, commit `dca2ec4`: 283 agent
+  files in 18 divisions, `divisions.json`, `LICENSE`), with a per-file SHA-256 manifest in
+  `third_party/agency-agents.UPSTREAM.json` and the sync tool `scripts/vendor/agency_agents_sync.py`
+  (status/apply/verify; allow-listed files only; refuses hidden bidi/tag characters).
+- `crates/nexus-catdb/src/roles.rs` and `nexus-catdb roles import|pick|eval`: role profiles taught to
+  `roles/<division>/[<group>/]<slug>`, roster JSON `nexus-roster-v1`, injection-phrase flags, personas wrapped as
+  reference text that cannot grant tools. Import: 283 of 283 files, no errors.
+- Tests: `crates/nexus-catdb/tests/nti12_roster.rs` (real pinned roster), 6 unit tests in `roles.rs`,
+  `scripts/vendor/test_agency_agents_sync.py` (9 tests for the sync tool's refusals); labelled set
+  `crates/nexus-catdb/tests/fixtures/nti12_role_tasks.jsonl` (50 tasks); study script
+  `scripts/research/nti12_embed_picker.py`.
+- Docs: [features/agent-roster.md](features/agent-roster.md), [commands/agency-agents-sync.md](commands/agency-agents-sync.md),
+  roles rows in [commands/nexus-catdb.md](commands/nexus-catdb.md); `CREDITS.md`, `NOTICE`, `third_party/README.md`,
+  `third_party/licenses/agency-agents-MIT.txt`. Plan: `NTI-12` partly done, new row `NTI-76`; `NTI-55..57` unblocked.
+### Measured
+- Routing on the 50-task set: 64% top-1 division (plan gate 80%: **not met**), 88% with a right-division role among
+  5 suggestions; tree routing 54%; an embedding picker 56% top-1 (not built). Picks ship as suggestions only.
+- Evidence: `HistoryTest/runs/2026-12-12_155600Z_roster_4df7426` (catdb suite 73/73),
+  `HistoryTest/runs/2026-12-12_155718Z_roster_4df7426` (sync tool 9/9 + verify),
+  `HistoryTest/runs/2026-12-12_155753Z_roster-routing_6451bb0` (routing study, partial: gate not met).
+
 ## 2026-12-12 - Domain XIV engine columns on nexus-proxy
 ### Added
 - nexus-proxy now runs the engine quality columns on its 12 grid endpoints (db, airlock, artifacts, MCP): wire (q6), attribution (q14),

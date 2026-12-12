@@ -1,0 +1,11 @@
+{"stage":"text","seconds":4.4}
+{"stage": "context", "max_abs": 0.00042724609375, "rel_range": 2.569065471605918e-07, "cosine": 0.9999999999996648, "ref_range": 1663.0408935546875, "pass": true}
+{"stage": "pooled", "max_abs": 6.4373016357421875e-06, "rel_range": 6.425085666619058e-07, "cosine": 0.999999999998569, "ref_range": 10.019012928009033, "pass": true}
+{"stage": "time_ids", "max_abs": 0.0, "rel_range": 0.0, "cosine": 0.9999999999999998, "ref_range": 512.0, "pass": true}
+{"unet_load_s":13.3}
+{"unet_pass_s":18.8,"t":951}
+{"stage":"unet1","seconds":32.3}
+{"stage": "unet_in", "max_abs": 4.76837158203125e-07, "rel_range": 5.4328011125942055e-08, "cosine": 0.9999999999999878, "ref_range": 8.777003765106201, "pass": true}
+{"stage": "unet_out", "max_abs": 4.5299530029296875e-06, "rel_range": 5.116794055987314e-07, "cosine": 0.999999999999869, "ref_range": 8.853107929229736, "pass": true}
+{"stage": "eps0_guided", "max_abs": 3.123283386230469e-05, "rel_range": 3.5113374115953795e-06, "cosine": 0.9999999999953424, "ref_range": 8.894854068756104, "pass": true}
+{"mode":"stages","out":"/tmp/tmp.8D6GFyuegl"}

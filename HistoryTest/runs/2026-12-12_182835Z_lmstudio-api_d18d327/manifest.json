@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ba7582a353d86e623bf8432411601ebf3aa6b2ed0c7aa409763e4490f9c78397",
+   "size": 2271
+  },
+  "command.txt": {
+   "sha256": "df1736edfae3435134f104e4869272548b2451cb1670c36cef73b1ae70516217",
+   "size": 179
+  },
+  "environment.md": {
+   "sha256": "d306f2fe9e222eab0123455f298e9c9b893fff39eae4d0a829d535d334e7292b",
+   "size": 296
+  },
+  "logs/output.log": {
+   "sha256": "4912cf639b71ff7a396bd536555bcdd49e8058022e0cbe2a8598b21650ec3058",
+   "size": 6341
+  },
+  "results/summary.txt": {
+   "sha256": "461a83e88930b90e6973fe9efda11f5845b9ad903297b706d081342646921102",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e28079ad0bb52cf1599005da331d2532bf728816aeb43dd0d505879e085a3a91",
+  "run_id": "2026-12-12_182822Z_lmstudio-api_d18d327"
+ },
+ "run": {
+  "area": "lmstudio-api",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "d18d327e7032420b51dc1bd70099d25616ddb489",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T18:28:35Z",
+  "dirty": false,
+  "duration_s": 212.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_182835Z_lmstudio-api_d18d327",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 75,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Plan native tools and integrations for NEXUS (NTI-79)",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-79 WebSocket end-to-end tests + NTI-14 REST rerun + runtime_integration regression (synthetic model, loopback)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

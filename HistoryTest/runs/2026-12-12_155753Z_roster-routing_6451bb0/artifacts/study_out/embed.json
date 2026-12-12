@@ -1,0 +1,285 @@
+{
+ "n": 50,
+ "roles": 283,
+ "model": "nomic-embed-text-v1.5.Q8_0",
+ "pickers": {
+  "top1": {
+   "correct": 28,
+   "misses": [
+    {
+     "line": 2,
+     "expected": "engineering",
+     "got": "game-development",
+     "nearest": "blender-addon-engineer"
+    },
+    {
+     "line": 3,
+     "expected": "engineering",
+     "got": "game-development",
+     "nearest": "blender-addon-engineer"
+    },
+    {
+     "line": 7,
+     "expected": "marketing",
+     "got": "engineering",
+     "nearest": "engineering-mobile-release-engineer"
+    },
+    {
+     "line": 20,
+     "expected": "design",
+     "got": "specialized",
+     "nearest": "hr-onboarding"
+    },
+    {
+     "line": 21,
+     "expected": "design",
+     "got": "marketing",
+     "nearest": "marketing-bilibili-content-strategist"
+    },
+    {
+     "line": 23,
+     "expected": "sales",
+     "got": "specialized",
+     "nearest": "sales-outreach"
+    },
+    {
+     "line": 24,
+     "expected": "sales",
+     "got": "specialized",
+     "nearest": "government-digital-presales-consultant"
+    },
+    {
+     "line": 31,
+     "expected": "project-management",
+     "got": "specialized",
+     "nearest": "specialized-fedramp-rmf-compliance"
+    },
+    {
+     "line": 32,
+     "expected": "project-management",
+     "got": "product",
+     "nearest": "product-sprint-prioritizer"
+    },
+    {
+     "line": 33,
+     "expected": "project-management",
+     "got": "engineering",
+     "nearest": "engineering-mobile-release-engineer"
+    },
+    {
+     "line": 34,
+     "expected": "academic",
+     "got": "marketing",
+     "nearest": "marketing-ai-citation-strategist"
+    },
+    {
+     "line": 36,
+     "expected": "product",
+     "got": "project-management",
+     "nearest": "project-manager-senior"
+    },
+    {
+     "line": 37,
+     "expected": "product",
+     "got": "engineering",
+     "nearest": "engineering-finops-engineer"
+    },
+    {
+     "line": 38,
+     "expected": "support",
+     "got": "specialized",
+     "nearest": "legal-billing-time-tracking"
+    },
+    {
+     "line": 39,
+     "expected": "support",
+     "got": "specialized",
+     "nearest": "healthcare-customer-service"
+    },
+    {
+     "line": 41,
+     "expected": "spatial-computing",
+     "got": "game-development",
+     "nearest": "roblox-experience-designer"
+    },
+    {
+     "line": 42,
+     "expected": "finance",
+     "got": "support",
+     "nearest": "support-finance-tracker"
+    },
+    {
+     "line": 44,
+     "expected": "healthcare",
+     "got": "engineering",
+     "nearest": "engineering-section-508-specialist"
+    },
+    {
+     "line": 45,
+     "expected": "healthcare",
+     "got": "specialized",
+     "nearest": "specialized-fedramp-rmf-compliance"
+    },
+    {
+     "line": 46,
+     "expected": "research",
+     "got": "marketing",
+     "nearest": "marketing-app-store-optimizer"
+    },
+    {
+     "line": 47,
+     "expected": "research",
+     "got": "gis",
+     "nearest": "gis-drone-reality-mapping"
+    },
+    {
+     "line": 48,
+     "expected": "specialized",
+     "got": "engineering",
+     "nearest": "engineering-prompt-engineer"
+    }
+   ],
+   "accuracy": 0.56
+  },
+  "vote5": {
+   "correct": 28,
+   "misses": [
+    {
+     "line": 2,
+     "expected": "engineering",
+     "got": "game-development",
+     "nearest": "blender-addon-engineer"
+    },
+    {
+     "line": 3,
+     "expected": "engineering",
+     "got": "game-development",
+     "nearest": "blender-addon-engineer"
+    },
+    {
+     "line": 7,
+     "expected": "marketing",
+     "got": "engineering",
+     "nearest": "engineering-mobile-release-engineer"
+    },
+    {
+     "line": 20,
+     "expected": "design",
+     "got": "specialized",
+     "nearest": "hr-onboarding"
+    },
+    {
+     "line": 21,
+     "expected": "design",
+     "got": "marketing",
+     "nearest": "marketing-bilibili-content-strategist"
+    },
+    {
+     "line": 23,
+     "expected": "sales",
+     "got": "specialized",
+     "nearest": "sales-outreach"
+    },
+    {
+     "line": 24,
+     "expected": "sales",
+     "got": "specialized",
+     "nearest": "government-digital-presales-consultant"
+    },
+    {
+     "line": 27,
+     "expected": "testing",
+     "got": "engineering",
+     "nearest": "testing-api-tester"
+    },
+    {
+     "line": 31,
+     "expected": "project-management",
+     "got": "specialized",
+     "nearest": "specialized-fedramp-rmf-compliance"
+    },
+    {
+     "line": 32,
+     "expected": "project-management",
+     "got": "product",
+     "nearest": "product-sprint-prioritizer"
+    },
+    {
+     "line": 33,
+     "expected": "project-management",
+     "got": "engineering",
+     "nearest": "engineering-mobile-release-engineer"
+    },
+    {
+     "line": 34,
+     "expected": "academic",
+     "got": "marketing",
+     "nearest": "marketing-ai-citation-strategist"
+    },
+    {
+     "line": 36,
+     "expected": "product",
+     "got": "project-management",
+     "nearest": "project-manager-senior"
+    },
+    {
+     "line": 37,
+     "expected": "product",
+     "got": "engineering",
+     "nearest": "engineering-finops-engineer"
+    },
+    {
+     "line": 38,
+     "expected": "support",
+     "got": "specialized",
+     "nearest": "legal-billing-time-tracking"
+    },
+    {
+     "line": 39,
+     "expected": "support",
+     "got": "specialized",
+     "nearest": "healthcare-customer-service"
+    },
+    {
+     "line": 41,
+     "expected": "spatial-computing",
+     "got": "game-development",
+     "nearest": "roblox-experience-designer"
+    },
+    {
+     "line": 42,
+     "expected": "finance",
+     "got": "support",
+     "nearest": "support-finance-tracker"
+    },
+    {
+     "line": 44,
+     "expected": "healthcare",
+     "got": "engineering",
+     "nearest": "engineering-section-508-specialist"
+    },
+    {
+     "line": 45,
+     "expected": "healthcare",
+     "got": "specialized",
+     "nearest": "specialized-fedramp-rmf-compliance"
+    },
+    {
+     "line": 46,
+     "expected": "research",
+     "got": "marketing",
+     "nearest": "marketing-app-store-optimizer"
+    },
+    {
+     "line": 47,
+     "expected": "research",
+     "got": "gis",
+     "nearest": "gis-drone-reality-mapping"
+    }
+   ],
+   "accuracy": 0.56
+  }
+ },
+ "in_suggestions_top5": 44,
+ "roster_sha256": "33b69664685c3817191bdad88c85cde0c1965fbbad42e53cf7b21769550c0f02"
+}

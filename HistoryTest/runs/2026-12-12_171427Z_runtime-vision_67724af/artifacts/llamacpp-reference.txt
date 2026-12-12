@@ -1,0 +1,3 @@
+llama.cpp e3473aa (2026-12-12), built CPU-only (cmake -DCMAKE_BUILD_TYPE=Release -DLLAMA_CURL=OFF; target llama-mtmd-cli)
+llama-mtmd-cli -m pixtral-12b-Q4_K_M.gguf --mmproj mmproj-pixtral-12b-Q8_0.gguf --image shapes-384x256.png -p "Name each shape in this picture with its colour." --temp 0 -n 48 -t 4 -ngl 0 -c 2048 --no-warmup
+output: The shape is red, the shape is blue, the shape is green.

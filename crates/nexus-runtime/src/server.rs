@@ -1449,6 +1449,9 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
 
 /// The POST management route families (`UNX-API-06`).
 const MANAGEMENT_PREFIXES: &[&str] = &[
+    // SECURITY: LM Studio-compatible load, unload and download (NTI-14) change which models sit in memory or
+    // on disk (CWE-306, CWE-400). `/api/v1/chat` is inference and stays outside this list, like /v1/chat/completions.
+    "/api/v1/models/",
     // SECURITY: cancelling background calls is a control action (quality 25, CWE-306).
     "/v1/nexus/layer/cancel",
     // SECURITY: switching neural firing capture on or off changes what the runtime records (fourth mode CAP-114,
@@ -1631,7 +1634,7 @@ pub async fn body_limit_middleware(request: Request, next: Next) -> Response {
 }
 
 /// Constant-time comparison for token checks (`UNX-API-06`).
-fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
+pub(crate) fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
     if a.len() != b.len() {
         return false;
     }
@@ -2053,6 +2056,30 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/api/tags", get(handle_api_tags))
         .route("/api/embed", post(handle_api_embed))
         .route("/api/ps", get(handle_api_ps))
+        // NTI-14: LM Studio-compatible REST layer. Every route answers 404 `not_enabled` unless the operator sets
+        // NEXUS_LMSTUDIO_API=1 (NIST CM-7). Load, unload and download are management routes (MANAGEMENT_PREFIXES).
+        .route("/api/v1/models", get(crate::lmstudio_api::handle_models))
+        .route(
+            "/api/v1/models/load",
+            post(crate::lmstudio_api::handle_load),
+        )
+        .route(
+            "/api/v1/models/unload",
+            post(crate::lmstudio_api::handle_unload),
+        )
+        .route(
+            "/api/v1/models/download",
+            post(crate::lmstudio_api::handle_download),
+        )
+        .route(
+            "/api/v1/models/download/status/:job_id",
+            get(crate::lmstudio_api::handle_download_status),
+        )
+        .route("/api/v1/chat", post(crate::lmstudio_api::handle_chat))
+        // NTI-79: the LM Studio SDK / `lms` WebSocket namespaces (same switch; Origin and token checked at the upgrade).
+        .route("/llm", get(crate::lmstudio_ws::handle_llm))
+        .route("/embedding", get(crate::lmstudio_ws::handle_embedding))
+        .route("/system", get(crate::lmstudio_ws::handle_system))
         // Loopback graceful stop for platforms without SIGTERM (Windows); management-guarded.
         .route("/v1/nexus/shutdown", post(shutdown_handler))
         // RCR-4 part 3: add a user turn to a running streamed chat (capability id from the stream's first chunk).
@@ -4002,6 +4029,16 @@ pub(crate) async fn handle_v1_chat_completions(
                 }
             }
 
+            // NTI-14: token counts and timings for clients that need them after a stream (the LM Studio REST layer
+            // reports them as `stats`); numbers only.
+            let usage = result.as_ref().ok().map(|r| {
+                serde_json::json!({
+                    "prompt_tokens": r.prompt_tokens,
+                    "completion_tokens": r.generated_tokens,
+                    "ttft_ms": r.ttft_ms,
+                    "total_ms": r.total_ms,
+                })
+            });
             let finish = if blocked.is_some() {
                 "content_filter".to_string()
             } else {
@@ -4023,6 +4060,9 @@ pub(crate) async fn handle_v1_chat_completions(
             });
             if let Some(v) = &vision_json {
                 final_chunk["nexus_vision"] = v.clone();
+            }
+            if let Some(u) = usage {
+                final_chunk["nexus_usage"] = u;
             }
             if let Some(r) = &blocked {
                 final_chunk["nexus_content_blocked"] = serde_json::Value::String(r.clone());
@@ -9474,6 +9514,7 @@ pub(crate) struct SlicesConfigureInput {
 
 async fn handle_v1_nexus_slices_configure(
     State(state): State<Arc<RuntimeAppState>>,
+    ep: Option<axum::Extension<crate::xiv_layer::EpistemicSlot>>,
     Json(req): Json<SlicesConfigureInput>,
 ) -> std::result::Result<(axum::http::HeaderMap, Json<crate::fourth_mode::SliceSwarmAllocation>), ApiError> {
     // CAP-423: the plan must fit under 70% of the RAM available now; #B (then M) is scaled down, or
@@ -9486,6 +9527,13 @@ async fn handle_v1_nexus_slices_configure(
         "requested_ram_mb": fit.requested_ram_mb.round(),
     }).to_string()) {
         headers.insert("x-nexus-ram-ceiling", v);
+    }
+    // Profile row 1857: the granted plan's one-cycle variance bound when the caller asked for it (x-nexus-epistemic).
+    if let Some(axum::Extension(slot)) = ep {
+        let g = &fit.granted;
+        if let Some(h) = crate::xiv_epistemic::plan_hop(g.total_model_b, g.core_trunk_b, g.slice_size_b, g.concurrency_m) {
+            slot.record(h);
+        }
     }
     let mut alloc = fit.allocation;
     if let Some(qid) = req
@@ -12558,6 +12606,7 @@ mod tests {
         };
         let (_, Json(alloc)) = handle_v1_nexus_slices_configure(
             State(Arc::clone(&state)),
+            None,
             Json(SlicesConfigureInput {
                 config: cfg.clone(),
                 custom_quorum_id: None,

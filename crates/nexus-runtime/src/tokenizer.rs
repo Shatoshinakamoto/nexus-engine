@@ -184,6 +184,19 @@ pub struct RuntimeTokenizer {
     /// `</s>`; audio as `[BEGIN_AUDIO]` + `[AUDIO]*n` ahead of the text), chosen by the `voxtral` renderer the
     /// converter sets for a model loaded with its audio projector (NRT-8).
     uses_voxtral_turns: bool,
+    /// Pixtral instruct turns (PRC-18): `<s>`, each user turn `[INST]` (the system text + a blank line on the last
+    /// user turn) + pictures + text + `[/INST]`, each reply its text then `</s>`; a picture is its `[IMG]` rows with
+    /// `[IMG_BREAK]` between rows and `[IMG_END]` after. Chosen from the GGUF's own template (it writes `"[IMG]"`
+    /// chunks and has no `[SYSTEM_PROMPT]`) with every marker in the vocabulary.
+    uses_pixtral_turns: bool,
+    /// Ministral 3 / Mistral Small 3.x instruct turns (PRC-18b): the Voxtral layout (`[SYSTEM_PROMPT]`, `[INST]`,
+    /// `</s>`, Mistral tool tokens) as the GGUF's own template writes it: the template's default system text when the
+    /// chat has none, tool definitions right after the system turn, and pictures as `[IMG]` rows + `[IMG_END]`
+    /// ahead of the user text. Chosen from the template (`[SYSTEM_PROMPT]` + `default_system_message`).
+    uses_mistral3_turns: bool,
+    /// The template's `default_system_message`, unescaped, kept literally (`{today}` stays as written, as Hugging
+    /// Face `apply_chat_template` and llama.cpp render it).
+    mistral3_default_system: Option<String>,
     bos_token_id: Option<u32>,
     eos_token_id: Option<u32>,
     unk_token_id: u32,
@@ -237,6 +250,34 @@ fn build_wordpiece(vocab: &[String], unk_id: u32) -> Option<tokenizers::Tokenize
     tok.with_normalizer(Some(BertNormalizer::new(true, true, None, true))).ok()?;
     tok.with_pre_tokenizer(Some(BertPreTokenizer));
     Some(tok)
+}
+
+/// The `default_system_message` string literal of a Ministral 3 / Mistral Small 3.x template (PRC-18b), with the Jinja
+/// single-quoted escapes undone (`\n`, `\'`, `\"`, `\\`). `None` when the template has no such literal.
+///
+/// # Security
+/// The template comes from the model file; only a bounded literal (64 KiB) is read, nothing is evaluated (CWE-94,
+/// CWE-400).
+fn mistral3_default_system_from_template(template: &str) -> Option<String> {
+    const KEY: &str = "set default_system_message = '";
+    let start = template.find(KEY)? + KEY.len();
+    let mut out = String::new();
+    let mut chars = template[start..].chars();
+    while let Some(c) = chars.next() {
+        if out.len() > 64 * 1024 {
+            return None;
+        }
+        match c {
+            '\'' => return Some(out),
+            '\\' => match chars.next()? {
+                'n' => out.push('\n'),
+                't' => out.push('\t'),
+                other => out.push(other),
+            },
+            other => out.push(other),
+        }
+    }
+    None
 }
 
 /// Pre-tokenizer names (`tokenizer.ggml.pre`) of BPE encoder tokenizers built with the Hugging Face library
@@ -505,6 +546,31 @@ impl RuntimeTokenizer {
             && eos_token_id.is_some()
             && ["[INST]", "[/INST]", "[BEGIN_AUDIO]", "[AUDIO]"].iter().all(|t| token_to_id.contains_key(*t));
 
+        // Pixtral (PRC-18): its template's own picture chunk and system placement; Mistral Small 3.x templates (which
+        // use `[SYSTEM_PROMPT]`) are not matched.
+        let uses_pixtral_turns = spec.chat_renderer.is_none()
+            && bos_token_id.is_some()
+            && eos_token_id.is_some()
+            && spec.chat_template.as_deref().is_some_and(|t| {
+                t.contains("{{- \"[IMG]\" }}")
+                    && t.contains("loop.last and system_message is defined")
+                    && !t.contains("[SYSTEM_PROMPT]")
+            })
+            && ["[INST]", "[/INST]", "[IMG]", "[IMG_BREAK]", "[IMG_END]"].iter().all(|t| token_to_id.contains_key(*t));
+
+        // Ministral 3 / Mistral Small 3.x (PRC-18b): the template writes `[SYSTEM_PROMPT]` and a default system text.
+        let mistral3_default_system = spec
+            .chat_template
+            .as_deref()
+            .filter(|t| t.contains("'[SYSTEM_PROMPT]'") && t.contains("'[INST]'"))
+            .and_then(mistral3_default_system_from_template);
+        let uses_mistral3_turns = spec.chat_renderer.is_none()
+            && !uses_voxtral_turns
+            && bos_token_id.is_some()
+            && eos_token_id.is_some()
+            && mistral3_default_system.is_some()
+            && ["[INST]", "[/INST]", "[SYSTEM_PROMPT]", "[/SYSTEM_PROMPT]"].iter().all(|t| token_to_id.contains_key(*t));
+
         // SmolVLM's template starts with `<|im_start|>` but is not ChatML: matched on its own role expression and
         // utterance marker, and on the picture tokens its processor inserts (NRT-5).
         let uses_smolvlm_turns = spec.chat_renderer.is_none()
@@ -610,7 +676,9 @@ impl RuntimeTokenizer {
             uses_deepseek_llm_pretokenizer: uses_gpt2_byte_encoding
                 && spec.pre_tokenizer.as_deref() == Some("deepseek-llm"),
             uses_smollm_pretokenizer: uses_gpt2_byte_encoding && spec.pre_tokenizer.as_deref() == Some("smollm"),
-            uses_tekken_pretokenizer: uses_gpt2_byte_encoding && spec.pre_tokenizer.as_deref() == Some("tekken"),
+            // llama.cpp maps the `pixtral` pre-type to the same Tekken split (llama-vocab.cpp).
+            uses_tekken_pretokenizer: uses_gpt2_byte_encoding
+                && matches!(spec.pre_tokenizer.as_deref(), Some("tekken" | "pixtral")),
             uses_codestral_template,
             uses_scored_spm: spec.kind.eq_ignore_ascii_case("llama")
                 && spec.add_space_prefix == Some(true)
@@ -637,6 +705,9 @@ impl RuntimeTokenizer {
             uses_deepseek_turns,
             uses_smolvlm_turns,
             uses_voxtral_turns,
+            uses_pixtral_turns,
+            uses_mistral3_turns,
+            mistral3_default_system,
             chatml_default_system: match chatml_probe_for_spec {
                 // TWL-4b: the rendered template is the ground truth for the default system turn; the literal scan
                 // stays as the fallback for templates minijinja cannot render.
@@ -1179,8 +1250,11 @@ impl RuntimeTokenizer {
         if self.uses_smolvlm_turns {
             return self.encode_smolvlm_chat(messages, None).0;
         }
-        if self.uses_voxtral_turns {
+        if self.uses_voxtral_turns || self.uses_mistral3_turns {
             return self.encode_voxtral_chat(messages, None).0;
+        }
+        if self.uses_pixtral_turns {
+            return self.encode_pixtral_chat(messages, None).0;
         }
         // MPX-8: `tool` messages stay in ChatML too (Hermes templates write them as `<tool_response>` user turns,
         // others as a `tool` turn) instead of falling back to the free-text format.
@@ -1428,7 +1502,7 @@ impl RuntimeTokenizer {
         if self.supports_hermes_tools() {
             return ToolPromptFormat::Hermes;
         }
-        if self.uses_voxtral_turns
+        if (self.uses_voxtral_turns || self.uses_mistral3_turns)
             && ["[AVAILABLE_TOOLS]", "[/AVAILABLE_TOOLS]", "[TOOL_CALLS]", "[TOOL_RESULTS]", "[/TOOL_RESULTS]"]
                 .iter()
                 .all(|t| self.token_to_id.contains_key(*t))
@@ -1507,6 +1581,7 @@ impl RuntimeTokenizer {
             || self.uses_gemma_turns
             || self.uses_smolvlm_turns
             || self.uses_voxtral_turns
+            || self.uses_mistral3_turns
             || self.uses_granite_turns
             || self.uses_gemma4_turns
             || self.uses_glm_turns
@@ -2066,6 +2141,14 @@ impl RuntimeTokenizer {
             return None;
         }
         let images = Some((image_counts, image_tokens));
+        if self.uses_pixtral_turns {
+            return Some(self.encode_pixtral_chat(messages, images));
+        }
+        if self.uses_mistral3_turns
+            && ["[IMG]", "[IMG_BREAK]", "[IMG_END]"].iter().all(|t| self.token_to_id.contains_key(*t))
+        {
+            return Some(self.encode_voxtral_chat(messages, images));
+        }
         if self.uses_smolvlm_turns {
             return Some(self.encode_smolvlm_chat(messages, images));
         }
@@ -2117,7 +2200,7 @@ impl RuntimeTokenizer {
         Some(self.encode_gemma_chat_inner(messages, Some((image_counts, image_tokens)), Some(crops)))
     }
 
-    /// Encodes a chat whose user turns carry audio clips (NRT-8, Voxtral). `audio_counts[i]` is the number of clips
+    /// Encodes a chat whose user turns carry audio clips (NRT-8 Voxtral, PRC-21 Qwen2-Audio). `audio_counts[i]` is the number of clips
     /// of the `i`-th non-system message and `audio_tokens[k]` the placeholder count of the `k`-th clip overall.
     /// Returns the ids and the start of every placeholder run, or `None` when the chat format has no audio markers
     /// (the caller refuses the request).
@@ -2135,10 +2218,146 @@ impl RuntimeTokenizer {
         if audio_counts.iter().sum::<usize>() != audio_tokens.len() || audio_tokens.contains(&0) {
             return None;
         }
+        if self.uses_chatml
+            && ["<|audio_bos|>", "<|AUDIO|>", "<|audio_eos|>"].iter().all(|t| self.token_to_id.contains_key(*t))
+        {
+            return Some(self.encode_chatml_chat_audio(messages, audio_counts, audio_tokens));
+        }
         if !self.uses_voxtral_turns {
             return None;
         }
         Some(self.encode_voxtral_chat(messages, Some((audio_counts, audio_tokens))))
+    }
+
+    /// Qwen2-Audio chat (PRC-21), as the model's Hugging Face template writes it: ChatML turns (default system turn
+    /// when the chat has none), and each clip of a turn as `Audio k: <|audio_bos|>` + `n` `<|AUDIO|>` +
+    /// `<|audio_eos|>\n` ahead of the message text, `k` counting clips across the whole chat. Text between two
+    /// control ids is tokenized as one piece, as the reference tokenizer does.
+    ///
+    /// # Security
+    /// The audio markers and turn tokens are control ids emitted here only; message text is encoded as text and
+    /// cannot forge them (CWE-74, OWASP LLM01). Counts were checked by the caller.
+    fn encode_chatml_chat_audio(
+        &self,
+        messages: &[ChatMessageInput],
+        audio_counts: &[usize],
+        audio_tokens: &[usize],
+    ) -> (Vec<u32>, Vec<usize>) {
+        let t = |name: &str| self.token_to_id[name];
+        let (start, end) = (t("<|im_start|>"), t("<|im_end|>"));
+        let (bos, pad, eos) = (t("<|audio_bos|>"), t("<|AUDIO|>"), t("<|audio_eos|>"));
+        let mut ids = Vec::new();
+        let mut spans = Vec::new();
+        if !messages.iter().any(|m| m.role.eq_ignore_ascii_case("system")) {
+            let sys = self.system_prompt.as_deref().or(self.chatml_default_system.as_deref());
+            if let Some(sys) = sys.filter(|t| !t.is_empty()) {
+                ids.push(start);
+                ids.extend(self.encode(&format!("system\n{sys}"), false));
+                ids.push(end);
+                ids.extend(self.encode("\n", false));
+            }
+        }
+        let (mut ordinal, mut clip) = (0usize, 0usize);
+        for m in messages {
+            let role = m.role.to_ascii_lowercase();
+            let count = if role == "system" {
+                0
+            } else {
+                ordinal += 1;
+                audio_counts.get(ordinal - 1).copied().unwrap_or(0)
+            };
+            ids.push(start);
+            // The text since the last control id, tokenized as one piece when the next control id is reached.
+            let mut buf = format!("{role}\n");
+            for _ in 0..count {
+                clip += 1;
+                buf.push_str(&format!("Audio {clip}: "));
+                ids.extend(self.encode(&buf, false));
+                ids.push(bos);
+                spans.push(ids.len());
+                ids.extend(std::iter::repeat_n(pad, audio_tokens.get(clip - 1).copied().unwrap_or(0)));
+                ids.push(eos);
+                buf = "\n".to_string();
+            }
+            buf.push_str(&m.content);
+            ids.extend(self.encode(&buf, false));
+            ids.push(end);
+            ids.extend(self.encode("\n", false));
+        }
+        ids.push(start);
+        ids.extend(self.encode("assistant\n", false));
+        (ids, spans)
+    }
+
+    /// Pixtral chat (PRC-18), as the model's own template and Hugging Face `PixtralProcessor` write it: `<s>`, each
+    /// user turn `[INST]` (preceded inside the turn by the system text and a blank line when it is the last user
+    /// turn), its pictures, its text, `[/INST]`; each reply its text then `</s>`. Each picture is `n` `[IMG]`
+    /// placeholders then `[IMG_END]`; the caller turns the row ends inside the run into `[IMG_BREAK]` once it knows
+    /// the picture's grid ([`Self::pixtral_break_id`]). Text between two control ids is one piece, as the reference
+    /// tokenizes it.
+    ///
+    /// # Security
+    /// Control ids are inserted here only; message text is encoded as text and cannot forge `[INST]`, `</s>` or a
+    /// picture marker (CWE-74, OWASP LLM01). Counts were checked by the caller.
+    fn encode_pixtral_chat(
+        &self,
+        messages: &[ChatMessageInput],
+        images: Option<(&[usize], &[usize])>,
+    ) -> (Vec<u32>, Vec<usize>) {
+        let t = |name: &str| self.token_to_id[name];
+        let (inst, inst_end, img, img_end) = (t("[INST]"), t("[/INST]"), t("[IMG]"), t("[IMG_END]"));
+        let eos = self.eos_token_id.expect("validated EOS");
+        let mut ids = vec![self.bos_token_id.expect("validated BOS")];
+        let mut spans = Vec::new();
+        let system: Vec<&str> = messages
+            .iter()
+            .filter(|m| m.role.eq_ignore_ascii_case("system"))
+            .map(|m| m.content.as_str())
+            .collect();
+        let sys_text = if system.is_empty() {
+            self.system_prompt.clone().filter(|s| !s.is_empty())
+        } else {
+            Some(system.join("\n\n"))
+        };
+        let last_user = messages.iter().rposition(|m| m.role.eq_ignore_ascii_case("user"));
+        let (mut ordinal, mut picture) = (0usize, 0usize);
+        for (index, m) in messages.iter().enumerate() {
+            if m.role.eq_ignore_ascii_case("system") {
+                continue;
+            }
+            ordinal += 1;
+            if !m.role.eq_ignore_ascii_case("user") {
+                ids.extend(self.encode(&m.content, false));
+                ids.push(eos);
+                continue;
+            }
+            ids.push(inst);
+            let mut buf = match (&sys_text, Some(index) == last_user) {
+                (Some(sys), true) => format!("{sys}\n\n"),
+                _ => String::new(),
+            };
+            let count = images.and_then(|(c, _)| c.get(ordinal - 1).copied()).unwrap_or(0);
+            for _ in 0..count {
+                ids.extend(self.encode(&buf, false));
+                buf.clear();
+                spans.push(ids.len());
+                let n = images.and_then(|(_, n)| n.get(picture).copied()).unwrap_or(0);
+                ids.extend(std::iter::repeat_n(img, n));
+                ids.push(img_end);
+                picture += 1;
+            }
+            buf.push_str(&m.content);
+            ids.extend(self.encode(&buf, false));
+            ids.push(inst_end);
+        }
+        (ids, spans)
+    }
+
+    /// The `[IMG_BREAK]` id of a Pixtral chat format (PRC-18), `None` for every other format.
+    pub fn pixtral_break_id(&self) -> Option<u32> {
+        (self.uses_pixtral_turns || self.uses_mistral3_turns)
+            .then(|| self.token_to_id.get("[IMG_BREAK]").copied())
+            .flatten()
     }
 
     /// Voxtral chat (NRT-8), the Mistral instruct format of the model's own tokenizer (`mistral_common`): `<s>`, the
@@ -2146,16 +2365,28 @@ impl RuntimeTokenizer {
     /// assistant turn its text then `</s>`. A clip is `[BEGIN_AUDIO]` and `n` `[AUDIO]` placeholders, ahead of the
     /// message text. Message text is not trimmed or prefixed with a space (Tekken has no space prefix).
     ///
+    /// Ministral 3 / Mistral Small 3.x (PRC-18b, `uses_mistral3_turns`) use the same layout with three differences
+    /// taken from their template: the template's default system text when the chat has none, tool definitions right
+    /// after the system turn, and `media` being pictures, each `n` `[IMG]` placeholders + `[IMG_END]` (the engine
+    /// then marks the row ends `[IMG_BREAK]`).
+    ///
     /// # Security
     /// Control ids are inserted here only, by exact vocabulary name; message text is encoded as text, so it cannot
-    /// forge `[INST]`, `</s>` or an audio marker (CWE-74, OWASP LLM01).
+    /// forge `[INST]`, `</s>` or an audio or picture marker (CWE-74, OWASP LLM01).
     fn encode_voxtral_chat(
         &self,
         messages: &[ChatMessageInput],
         audio: Option<(&[usize], &[usize])>,
     ) -> (Vec<u32>, Vec<usize>) {
         let t = |name: &str| self.token_to_id[name];
-        let (inst, inst_end, begin_audio, placeholder) = (t("[INST]"), t("[/INST]"), t("[BEGIN_AUDIO]"), t("[AUDIO]"));
+        let m3 = self.uses_mistral3_turns;
+        let (begin_audio, placeholder) = if m3 {
+            (None, self.token_to_id.get("[IMG]").copied().unwrap_or(0))
+        } else {
+            (Some(t("[BEGIN_AUDIO]")), t("[AUDIO]"))
+        };
+        let img_end = self.token_to_id.get("[IMG_END]").copied();
+        let (inst, inst_end) = (t("[INST]"), t("[/INST]"));
         let eos = self.eos_token_id.expect("validated EOS");
         let mut ids = vec![self.bos_token_id.expect("validated BOS")];
         let mut spans = Vec::new();
@@ -2167,7 +2398,10 @@ impl RuntimeTokenizer {
             .map(|m| m.content.as_str())
             .collect();
         let sys_text = if system.is_empty() {
-            self.system_prompt.clone().filter(|s| !s.is_empty())
+            self.system_prompt
+                .clone()
+                .filter(|s| !s.is_empty())
+                .or_else(|| self.mistral3_default_system.clone().filter(|s| m3 && !s.is_empty()))
         } else {
             Some(system.join("\n\n"))
         };
@@ -2187,6 +2421,12 @@ impl RuntimeTokenizer {
             .find(|m| m.role == TOOLS_DEFINITION_ROLE)
             .map(|m| m.content.as_str())
             .filter(|_| native_tools);
+        // Ministral 3's template writes the definitions once, right after the system turn.
+        if let (true, Some(json)) = (m3, tools_json) {
+            ids.push(t("[AVAILABLE_TOOLS]"));
+            ids.extend(self.encode(json, false));
+            ids.push(t("[/AVAILABLE_TOOLS]"));
+        }
         let last_user = messages.iter().rposition(|m| m.role.eq_ignore_ascii_case("user"));
         for (index, m) in messages.iter().enumerate() {
             if m.role.eq_ignore_ascii_case("system") || m.role == TOOLS_DEFINITION_ROLE {
@@ -2232,7 +2472,7 @@ impl RuntimeTokenizer {
                 ids.push(t("[/TOOL_RESULTS]"));
                 continue;
             }
-            if let (Some(json), Some(last)) = (tools_json, last_user) {
+            if let (false, Some(json), Some(last)) = (m3, tools_json, last_user) {
                 if index == last {
                     ids.push(t("[AVAILABLE_TOOLS]"));
                     ids.extend(self.encode(json, false));
@@ -2243,9 +2483,14 @@ impl RuntimeTokenizer {
             let count = audio.and_then(|(c, _)| c.get(ordinal - 1).copied()).unwrap_or(0);
             if let Some((_, sizes)) = audio {
                 for _ in 0..count {
-                    ids.push(begin_audio);
+                    if let Some(b) = begin_audio {
+                        ids.push(b);
+                    }
                     spans.push(ids.len());
                     ids.extend(std::iter::repeat_n(placeholder, sizes.get(next_clip).copied().unwrap_or(0)));
+                    if let (true, Some(e)) = (m3, img_end) {
+                        ids.push(e);
+                    }
                     next_clip += 1;
                 }
             }

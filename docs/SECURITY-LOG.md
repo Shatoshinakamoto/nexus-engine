@@ -31,6 +31,202 @@
 - **Verification:** `HistoryTest/runs/2026-12-12_173719Z_guard-model_81e6453` (4/4 unit tests: template rendering
   against the Jinja output for 8 cases, validation caps, category parsing, digest). The token-level handling of a
   turn that contains `<|im_end|>` holds by construction and is not yet covered by its own test: TODO(security).
+
+## 2026-12-12 - Native SDXL loader, add-embedding and opt-in route (PRC-20)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-502, CWE-119, CWE-190, CWE-20, CWE-59, CWE-400, CWE-754, CWE-532 controls)
+- **Severity:** n/a (new opt-in code path, no known vulnerability)
+- **Affected:** `crates/nexus-runtime/src/{image_diffusion_sdxl.rs,unet_deepcache.rs,image_produce.rs,sd_blocks/clip.rs,image_diffusion_candle.rs}`, `scripts/real/{fetch_models.py,models.lock.json}`
+- **What changed:** SDXL weights are read by our own safetensors parser:
+  - The dtype comes from an allow-list (F16/BF16/F32).
+  - Checked shape times width must equal the byte length.
+  - The tensors must tile the data section with no gap or overlap.
+  - The header and the tensor count have caps, and symlinked files are refused.
+  - The SHA-256 is hashed while the file streams.
+
+  Every U-Net, text encoder, VAE and scheduler config value that builds the graph comes from an allow-list. Unknown
+  features are refused instead of ignored. The add-embedding U-Net refuses a pass without its conditioning and
+  checks shapes. The route backend is off unless `NEXUS_SDXL` is exactly `1`. Sides are capped at 1024, steps at 100
+  and guidance at 20 (NaN refused). Pictures go through the same prompt gate, classifier requirement, output gate
+  and provenance mark as every image backend. `sdxl-base` is pinned by revision and SHA-256, and fetched only with
+  `--allow-large`.
+- **Why it is secure now:** crafted weight files cannot cause out-of-bounds reads, huge allocations or silent misuse
+  (CWE-119, CWE-190, CWE-400, CWE-754). Models this graph does not run exactly are refused (CWE-20). A PC-sized load
+  never starts unless the operator turns it on (CWE-400). Pictures are never returned unchecked (NIST SC-24), and
+  prompts are not logged (CWE-532). There are no new dependencies.
+- **Verification:** `HistoryTest/runs/2026-12-12_183729Z_runtime-diffusion_4885b55` (unit, including reader and
+  shape refusals), `184150Z` / `184210Z` / `184306Z` (parity), `185229Z` (live route, size refusal, off-switch).
+
+## 2026-12-12 — Pack v2: signed app fingerprints, value guard, consent for voice-derived items
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-345, CWE-359, CWE-400)
+- **Severity:** n/a (new opt-in format)
+- **Affected:** `crates/nexus-embodb/src/pack.rs`, `pack_v2.rs`, `voice.rs` (new consent use `share`)
+- **What changed:**
+  - The app version fingerprint is inside the signed head, so a gateway can't relabel it.
+  - Recipe text that looks like a value is refused.
+  - Sounds and gestures made from a voice need an unexpired consent, signed by the speaker, that allows sharing.
+  - All lists and strings are capped, and JSON is strict.
+  - A v1 head can't smuggle v2 content.
+- **Why it is secure now:** NIST SI-7 for integrity; NIST AC-3 because consent is checked; the value guard limits
+  leaks of personal data. The guard is heuristic, so the commons also applies k-anonymity.
+- **Verification:** `tests/pack_v2.rs` in [`2026-12-12_190359Z_embodb_74354a9`](../HistoryTest/runs/2026-12-12_190359Z_embodb_74354a9/RUN.md).
+
+## 2026-12-12 — Drive stall probe and RAM soak are read-only and bounded
+- **Type:** hardening (new diagnostic tools)
+- **CVE / CWE / advisory:** none; CWE-400, CWE-770, CWE-20, CWE-200, CWE-59
+- **Severity:** n/a
+- **Affected:** `crates/nexus-ollama/src/stall_probe.rs` (new), `paging_guard.rs` (`decide_now`), `main.rs`
+- **What changed:**
+  - `drive-latency` only reads regular files (links resolve to their target), never writes them, and names files by
+    file name only.
+  - Block size, stall limit, block count (262,144), stall records (1,000) and the size of a compared report
+    (256 MiB, schema-checked) are all capped.
+  - `mem-soak` checks its size against free RAM and the commit limit before allocating, using fallible
+    allocations. Time, size and worker limits are range-checked.
+- **Why it is secure now:** resources are bounded (CWE-400/770, NIST SC-5), input is validated (CWE-20), and no
+  user paths reach the reports (CWE-200).
+- **Verification:** `HistoryTest/runs/2026-12-12_184533Z_drive-safeguards_331c775` (pass).
+## 2026-12-12 — LM Studio SDK WebSocket subset (NTI-79), opt-in
+- **Type:** hardening (new opt-in surface with its controls); accepted risk for gate tooling (below)
+- **CVE / CWE / advisory:** none in NEXUS (CWE-1385, CWE-346, CWE-350, CWE-306, CWE-208, CWE-209, CWE-532, CWE-20, CWE-22,
+  CWE-248, CWE-400, CWE-770, CWE-918, CWE-200 considered). Gate tooling only: GHSA-mrhx-c7xc-m3w5 (zod < 4.6.6, memory exhaustion
+  while validating oversized constrained collections; CVSS 7.5 per the npm advisory feed) via `@lmstudio/sdk` 2.1.0's zod 3.25.76.
+- **Severity:** n/a for NEXUS (off unless `NEXUS_LMSTUDIO_API=1`; loopback bind by default). The zod finding affects the test client
+  only; KEV/EPSS not checked for it (no CVE id in the npm audit output).
+- **Affected:** crates/nexus-runtime/src/{lmstudio_ws.rs,lmstudio_api.rs,server.rs,api_surface.rs,lib.rs}; test-only throwaway SDK
+  folder (not in the repository, not shipped).
+- **What changed:** `/llm`, `/embedding`, `/system` answer 404 until switched on (NIST CM-7). A browser `Origin` that is not a local
+  app origin is refused before the upgrade (cross-site WebSocket hijacking) and recorded; without a token the `Host` must be local.
+  With a management token the first frame must carry it (`clientPasskey`, or the SDK's `sk-lm-<id>:<passkey>` split), compared in
+  constant time, failures recorded without the value. Strict frames (unknown types close the socket), validated model names, text-only
+  chat parts, tool/schema settings refused; caps: 4 MiB frames, 8 channels, 16 RPCs, 10 s auth, 60 s idle, 512 messages, 32,768
+  tokens. Nothing downloads, installs plugins or connects out. `serde_json::Map` indexing (panics on a missing key) replaced by
+  `Value` indexing in the request parser.
+- **Why it is secure now:** the socket only translates shapes; every prediction runs through the existing OpenAI chat handler and its
+  gates; management actions need the token when one is set. Accepted risk: the SDK's zod finding is in a client we run against our own
+  loopback server for tests; it never ships with NEXUS.
+- **Dependencies:** none added; Cargo.lock unchanged. `@lmstudio/sdk` 2.1.0 (MIT) installed with `npm install --ignore-scripts` in a
+  throwaway folder; `npm audit` 2026-12-12: 2 high (both the zod advisory above), 0 critical.
+- **Verification:** unit 16/16 (HistoryTest/runs/2026-12-12_182822Z_lmstudio-api_d18d327), end-to-end + regression 75/75
+  (_182835Z_lmstudio-api_d18d327), real-SDK gate 21/21 counted, 1 docs example excluded (_183929Z_lmstudio-sdk_d18d327); gitleaks: no
+  leaks after one reviewed ignore entry (a public model file name under `modelKey`); the token never appears in a run folder.
+
+## 2026-12-12 — LM Studio-compatible REST API (NTI-14), opt-in
+- **Type:** hardening (new opt-in surface with its controls)
+- **CVE / CWE / advisory:** none (CWE-306, CWE-346, CWE-918, CWE-20, CWE-400, CWE-312, CWE-330, CWE-248 considered)
+- **Severity:** n/a (off unless `NEXUS_LMSTUDIO_API=1`; loopback bind by default)
+- **Affected:** crates/nexus-runtime/src/{lmstudio_api.rs,server.rs,qos.rs,api_surface.rs,lib.rs}
+- **What changed:** new `/api/v1/*` routes answer 404 `not_enabled` until switched on (NIST CM-7). Load/unload/download are management
+  routes (token, local Host, same-origin). Chat requests are allow-listed (unknown keys refused), model names validated, response ids must
+  be `resp_` + 32 hex; client-named MCP servers and plugins (`integrations`) and remote image URLs are refused (CWE-918); download never
+  fetches. Stored chats: memory only, at most 256 chats / 4 MiB, 1 h lifetime, one chat over 1 MiB not stored; ids from the OS CSPRNG.
+  The think-tag splitter checks char boundaries before slicing (no panic on multi-byte text).
+- **Why it is secure now:** the layer only translates shapes; every chat goes through the existing OpenAI handler and its gates.
+- **Dependencies:** none added; Cargo.lock unchanged.
+- **Verification:** unit tests (with qos/api_surface/management predicate) 16/16, end-to-end 4/4, existing streamed chat suites 95/95,
+  documented-example gate 16/16 with a real model: HistoryTest/runs/2026-12-12_173512Z_lmstudio-api_9992786, _173519Z_, _173528Z_,
+  _174140Z_ (gitleaks: no leaks; the management token never appears in a run folder).
+
+## 2026-12-12 — Tenant isolation for model conversion, teacher harvest and grafting
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-639 cross-tenant object access, CWE-22 path traversal, CWE-367 ledger write race considered)
+- **Severity:** n/a (opt-in tenant headers on management routes)
+- **Affected:** crates/nexus-runtime/src/{xiv_tenant_models.rs,xiv_models.rs,xiv_growth.rs,xiv_layer.rs}
+- **What changed:** under a tenant namespace these routes read and write only `<models>/.tenants/t-<16 hex>/` (0700); harvested rows go to
+  the tenant's own ledger file and growth plane; the teacher engine is not shared through the engine cache; convert job scorecards are
+  tenant-scoped; the shared Ollama store is refused for tenants.
+- **Why it is secure now:** no model file, dataset row, student cell, cached engine or job result crosses tenants (NIST AC-4, SC-4).
+- **Verification:** HistoryTest/runs/2026-12-12_160553Z_fourth-mode-caps_dc493b0 (profile rows 6/6, layer 30/30, cap contracts 8/8, lib 1/1).
+## 2026-12-12 - Ministral 3 vision merger, attention temperature and chat format (PRC-18b)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-20, CWE-400, CWE-74, CWE-754, CWE-94 controls)
+- **Severity:** n/a (new code path, no known vulnerability)
+- **Affected:** `crates/nexus-ollama/src/{arch.rs,compiler.rs}`, `crates/nexus-runtime/src/{vision_pixtral.rs,engine.rs,tokenizer.rs}`
+- **What changed:**
+  - The `pixtral` layout accepts a 2 x 2 merge only, with an exact tensor list (merger and norm, no projector
+    biases).
+  - The attention temperature is read only when it is finite and in (0, 10], with a positive window.
+  - The template's default system text is read as a bounded string literal (64 KiB) and never evaluated.
+  - The rotary-offset test hook refuses a used state or an offset above 2^24.
+- **Why it is secure now:**
+  - Crafted files cannot add unknown tensors (CWE-754) or push NaN or unbounded scales into attention (CWE-20).
+  - Template text is data, not code (CWE-94), and is bounded (CWE-400).
+  - Message text still cannot forge `[INST]`, `[SYSTEM_PROMPT]`, tool or picture markers (CWE-74, OWASP LLM01).
+  - No new dependencies.
+- **Verification:** `tests/ministral3_real.rs` (run `2026-12-12_175042Z_runtime-vision_7cfac75`, pass). Regressions
+  in `2026-12-12_175120Z_runtime_7cfac75` all pass:
+  - Pixtral 12B real test
+  - runtime lib: 104
+  - vision_native: 4
+  - mpi_inject_image: 5
+  - nexus-ollama lib: 173
+
+## 2026-12-12 - Pixtral projector and picture span (PRC-18)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-20, CWE-129, CWE-400, CWE-74, CWE-754 controls)
+- **Severity:** n/a (new code path, no known vulnerability)
+- **Affected:** `crates/nexus-ollama/src/{arch.rs,compiler.rs}`, `crates/nexus-runtime/src/{vision_pixtral.rs,engine.rs,tokenizer.rs}`
+- **What changed:** `pixtral` was added to the vision allow-list with an exact tensor layout. Its geometry must have
+  no patch merging and a head width that splits into four rotary quarters. A picture's longest edge is capped at the
+  file's `image_size` (1024), and the span is capped at 4096 positions by lowering the edge one patch at a time.
+  Aspect ratios above 200 are refused. The `[IMG_BREAK]` ids are written only inside the checked placeholder run.
+  Picture markers are control ids written by the encoder, never parsed from message text.
+- **Why it is secure now:** crafted files cannot add unknown tensors or shapes (CWE-754). Client pictures cannot ask
+  for unbounded attention memory or positions (CWE-400). Index writes are bounds-checked (CWE-129), and message text
+  cannot forge `[INST]`, `</s>` or picture markers (CWE-74, OWASP LLM01). No new dependencies.
+- **Verification:** `tests/vision_pixtral_real.rs` (run `2026-12-12_171427Z_runtime-vision_67724af`, pass) and the
+  regression run `2026-12-12_171729Z_runtime_67724af` (runtime lib 104, vision_native 4, mpi_inject_image 5,
+  nexus-ollama lib 173, all pass).
+
+## 2026-12-12 - Qwen3-VL projector and DeepStack input (PRC-18)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-20, CWE-754, CWE-400 controls)
+- **Severity:** n/a (new code path, no known vulnerability)
+- **Affected:** `crates/nexus-ollama/src/{arch.rs,compiler.rs}`, `crates/nexus-runtime/src/{vision_qwen2vl.rs,engine.rs}`
+- **What changed:** `qwen3vl_merger` was added to the vision allow-list with an exact tensor layout. DeepStack layers
+  are taken from the file's merger tensors, then bounded: at most 8, strictly ascending, inside the block count, and
+  only on this projector. Before the text model reads any DeepStack features, `forward_image_span` checks that there is
+  at most one list per text layer, exactly one vector per picture token, the model width and finite values.
+- **Why it is secure now:** crafted files cannot add unknown tensors or unbounded extra layers (CWE-754, CWE-400).
+  Malformed features fail closed before any arithmetic (CWE-20). Pictures stay within the 768 x 768 pixel budget
+  (CWE-400). No new dependencies.
+- **Verification:** `HistoryTest/runs/2026-12-12_163419Z_runtime-vision_c592568`, `2026-12-12_164523Z_runtime-vision_c592568`.
+
+## 2026-12-12 - Develop board editing is opt-in and uses existing allow-listed actions
+
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-79, CWE-117
+- **Severity:** n/a (UI feature, no new route); KEV: no
+- **Affected:** `claude-ui/src/components/develop/DevelopQueue.tsx`, `claude-ui/src/lib/develop.ts`, `claude-ui/src/bridge/mockDevelop.ts`
+- **What changed:** editing, moving and reordering cards sit behind an **Edit boards** switch that is off at each start. They
+  call only `itemUpdate` and `itemMove` as the person.
+- **Why it is secure now:** the shell still validates title/detail length and control characters, clamps `order` to +-1e12 and
+  keeps the done and dependency gates; a reorder keeps the state, so no gate is skipped. Card text renders as React text only.
+  No new dependency, route or network call (NIST AC-3, SI-10).
+- **Verification:** `npm test` in `claude-ui` (479 pass, 2 skipped), `tsc --noEmit`, `vite build`.
+
+## 2026-12-12 — Browser agent: approvals, a write gate in the browser, and display-safe questions (NTI-10)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (designed against OWASP LLM01/LLM06, CWE-918, CWE-367, CWE-22, CWE-451, CWE-150, CWE-532, CWE-400)
+- **Severity:** n/a (new opt-in library and command; nothing on the default request path)
+- **Affected:** `crates/nexus-proxy/src/mcp_nx/{browser.rs,browser_agent.rs,mod.rs}`, `crates/nexus-proxy/src/bin/nexus-browse.rs`, `crates/nexus-proxy/Cargo.toml`
+- **What changed:** a model-driven browser agent on the CAP-306 broker. Risky actions (non-GET form submits, log-ins, purchases, downloads,
+  password typing) need a signed single-use card (HMAC-SHA256, 5 minutes, bound to the URL, element and detail); the default approver refuses.
+  Every agent tab and cross-site frame has a write gate in the browser (`Fetch` interception): requests other than GET/HEAD/OPTIONS fail with
+  `BlockedByClient` unless the current action was approved, which also stops a page script's own POST. Elements are re-probed just before
+  acting (refused if the tag or caption changed). Agent page code runs in an isolated world and only compile-time functions are sent. Pop-ups
+  are closed while paused; downloads are refused unless approved and a 0700 folder is set, and are named by a random id. Page text in approval
+  questions and in the prompt loses control, zero-width, bidirectional and tag characters. Typed passwords show as `***`. The model endpoint
+  must be plain HTTP on loopback (no proxy, no redirects). `nexus-browse` reads approvals from `/dev/tty` only, refuses everything without a
+  terminal, and writes its report with create-new 0600. A broker fix: auto-attach handling only touches targets paused by a tab's own
+  auto-attach, so the session's own tabs are never closed as pop-ups.
+- **Why it is secure now:** no unattended path to a state-changing request (NIST AC-3, AC-6; OWASP LLM06), the allow-list and private-address
+  refusal still decide every connection (CWE-918), and what a person approves is what runs (CWE-367, CWE-451).
+- **Verification:** `cargo test -p nexus-proxy --test nti10_browser_agent` (11 pass with real headless Chromium), `--lib browser_agent` (8),
+  `--test fourth_mode_mcp_nx_more_caps` (16, CAP-306 unchanged). Runs: see [features/browser-agent.md](features/browser-agent.md#8-test-evidence).
+  ureq 3.5.2 (already in the lock file): OSV query 2026-12-12, no advisories. Chromium's sandbox is turned off only in the root-run test
+  container (INSECURE — DEV ONLY).
 ## 2026-12-12 — Faster savepoint restore keeps the state file consistent; latent bus covered
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-367 race / torn state considered; CWE-755 failure handling)
@@ -54,6 +250,21 @@
   maps stay read-only.
 - **Verification:** Linux `cargo test -p nexus-runtime --test fourth_mode_xiv_layer xiv_grid_slices` (2/2). Windows code type-checked with
   `--target x86_64-pc-windows-gnu`. The Windows run is pending as PC check FM-PC-XIV-PIN-1.
+## 2026-12-12 - Qwen2-Audio projector added to the native audio allow-list (PRC-21)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-20, CWE-754, CWE-400, CWE-345 controls)
+- **Severity:** n/a (new code path, no known vulnerability)
+- **Affected:** `crates/nexus-ollama/src/{arch.rs,compiler.rs}`, `crates/nexus-runtime/src/{audio_voxtral.rs,tokenizer.rs}`
+- **What changed:** `SUPPORTED_AUDIO_PROJECTORS` gains `qwen2a`, with an exact tensor layout (`mm.a.fc` weight and bias)
+  and a fixed pool factor of 2, checked at conversion and again at load. The number of real frames is part of the
+  per-window audio cache key, so a masked window cannot reuse an unmasked result. Audio markers are control ids the
+  renderer emits itself, never parsed from message text.
+- **Why it is secure now:** unknown tensors or shapes still fail closed (CWE-754); the clip cap (120 s) and one-head-at-a-
+  time attention bound the work (CWE-400); the cache key covers every input that changes the output (CWE-345); message
+  text cannot forge `<|AUDIO|>` (CWE-74). No new dependencies.
+- **Verification:** `tests/qwen2_audio_real.rs` and the unit and regression runs
+  `HistoryTest/runs/2026-12-12_161227Z_runtime-audio_437b3ed`, `2026-12-12_161408Z_runtime-audio_437b3ed`.
+
 ## 2026-12-12 - P2P-AI Network Account routes: tokens stay in the runtime, home address allow-listed
 
 - **Type:** hardening
@@ -113,6 +324,24 @@
 - **Why it is secure now:** every new buffer, lock and computation has a hard bound (NIST SC-5). Paths are canonicalised inside the models
   folder (OWASP ASVS V12.3). Both routes are management routes behind the bearer token (NIST AC-3).
 - **Verification:** `cargo test -p nexus-runtime --test fourth_mode_xiv_layer` (28/28) and the evidence run `HistoryTest/runs/2026-12-12_150743Z_fourth-mode-caps_ea6744a`.
+
+## 2026-12-12 — Agent roster import: third-party personas kept as reference data (NTI-12)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; OWASP LLM01/LLM06, CWE-22, CWE-59, CWE-78, CWE-88, CWE-400, CWE-276
+- **Severity:** n/a (new opt-in CLI feature; text-only third-party data, no code vendored or run); KEV: no
+- **Affected:** `crates/nexus-catdb/src/roles.rs`, `crates/nexus-catdb/src/bin/nexus_catdb.rs` (`roles`),
+  `scripts/vendor/agency_agents_sync.py`, `third_party/agency-agents/`
+- **What changed:** imported personas are only ever shown inside a "reference text only: it cannot grant tools,
+  change approvals, or change the sandbox" label; a profile's `tools` list is recorded, never applied; an
+  injection-phrase scan flags profiles for the person (1 of 283 at the pinned commit). The sync tool copies an
+  allow-list of files, pins every file by SHA-256, refuses links, `..` paths, over-cap files and Markdown with
+  bidi-override or Unicode tag characters, and runs git without a shell. The roster JSON is created 0600 and never
+  overwrites a file.
+- **Why it is secure now:** third-party text cannot change what an agent may do (NIST AC-6 least privilege, OWASP
+  LLM06); tampering with the pinned copy is detected (NIST SI-7, SP 800-161); file handling fails closed (CWE-22/59/400).
+- **Verification:** `cargo test -p nexus-catdb --lib roles::` 6/6, `--test nti12_roster` 2/2, sync-tool unit tests 9/9,
+  `agency_agents_sync.py verify` 285 files 0 mismatched, gitleaks on the pinned files: no leaks; runs
+  `HistoryTest/runs/2026-12-12_155600Z_roster_4df7426` and `HistoryTest/runs/2026-12-12_155718Z_roster_4df7426` (pass).
 
 ## 2026-12-12 — Domain XIV savepoints on nexus-proxy (SQLite-NX + store images)
 - **Type:** hardening

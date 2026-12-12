@@ -35,6 +35,7 @@ pub mod auto_throttle;
 pub mod storage_guard;
 pub mod write_guard;
 pub mod resource_monitor;
+pub mod stall_probe;
 pub mod compile_nxm_v2;
 pub mod compiler;
 pub mod composite_sbom;
@@ -75,7 +76,7 @@ pub mod universal;
 pub use arch::{
     canonicalize_tensor_name, classify_gguf, classify_safetensors, is_sensitive_tensor,
     ArchitectureConfig, LayerDescriptor, LayerKind, ModelArchitectureKind, VisionSpec, AudioSpec, SUPPORTED_AUDIO_PROJECTORS, EmbeddingSpec, gguf_embedding_spec, NATIVE_EMBEDDING_FAMILIES,
-    MlaSpec, MoeRouting, GatedDeltaSpec,
+    MlaSpec, MoeRouting, GatedDeltaSpec, AltUpSpec,
 };
 pub use encoder::{classify_encoder_gguf, encoder_spec_from_gguf, expected_encoder_tensors, EncoderSpec, RankHead, RANK_HEAD_ACTIVATIONS, SUPPORTED_ENCODER_FAMILIES};
 pub use compile_nxm_v2::{
