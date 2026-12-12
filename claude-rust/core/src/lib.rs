@@ -98,6 +98,7 @@ pub mod model_intake;
 pub mod models;
 pub mod paths;
 pub mod rng;
+pub mod roster;
 pub mod secrets;
 pub mod service_logs;
 pub mod setup_host;
