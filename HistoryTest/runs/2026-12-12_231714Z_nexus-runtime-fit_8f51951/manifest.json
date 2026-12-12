@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "be17182457ee3b35ad33e1dbf102748685ab199657dd220be61ee88397e15c77",
+   "size": 1355
+  },
+  "command.txt": {
+   "sha256": "a9e1600000a9a711805ffd4392e3cae731f7d614a05e6e4d73f4092c7106fd36",
+   "size": 124
+  },
+  "environment.md": {
+   "sha256": "e70aa72990bddc6891537a4fd7903f2fbbccda2b15214c7372f8dec3e123a307",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "f5a8e3c2e599243161be5a9d4ff8245434c151373a1f89f9e7c82e6da9ed3f6f",
+   "size": 141
+  },
+  "results/summary.txt": {
+   "sha256": "efcf00b21330134f715dc9be023e00d9bfa26951d0fcb5fcdb03cf2d6331c084",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "39fd0709d76f0f8a9dc11e0012a940ebcaf34587196eb30a2ff2fad5c2711148",
+  "run_id": "2026-12-12_231713Z_nexus-runtime-fit_8f51951"
+ },
+ "run": {
+  "area": "nexus-runtime-fit",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "8f51951504c7ce2d1ce4dcc6f8031f4656c8095e",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T23:17:14Z",
+  "dirty": false,
+  "duration_s": 214.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_231714Z_nexus-runtime-fit_8f51951",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 23,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-102: runtime lib fit unit tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

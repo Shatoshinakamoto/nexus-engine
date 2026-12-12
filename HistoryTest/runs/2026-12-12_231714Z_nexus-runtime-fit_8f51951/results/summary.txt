@@ -1,0 +1,11 @@
+id: 2026-12-12_231714Z_nexus-runtime-fit_8f51951
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 23
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 214.9
+commit: 8f51951504c7ce2d1ce4dcc6f8031f4656c8095e
+machine: cloud
