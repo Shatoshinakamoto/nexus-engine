@@ -42,6 +42,10 @@ is printed when the run starts and is also in the JSON report.
 - `--resume ID` continues a stopped run, for example after a step limit, Ctrl-C, or a restart of the computer or
   runtime. The task, folder, endpoint, model, mode and check come from the session unless you give them again. Text
   you add goes into the task as "MORE FROM THE PERSON". Approvals are never saved, so commands ask again.
+- **A no is final for the run** (NTI-68, 2026-12-12). When you refuse a command, a file change or a tool call, the
+  exact same request is never asked again in that run, and the model is told not to do the same thing another way.
+  After 3 refusals in one run nothing more is asked: every later request is refused without a prompt, and the model
+  is told to finish with what it has. Refusals are kept in memory only; a new run or `--resume` asks again.
 - `sessions list` shows id, steps, done/open, mode and the start of the task, newest first. `sessions show ID`
   prints the session's settings, summary and report as JSON. `sessions rm ID` deletes it.
 - `sessions compact ID` is `/compact`: the model summarizes all but the last 2 steps and the summary replaces

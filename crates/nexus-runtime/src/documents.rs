@@ -356,6 +356,42 @@ impl DocumentIndex {
         self.store(name, page_bytes, text.to_string(), vec![format!("ocr:{engine}")], Vec::new())
     }
 
+    /// NTI-45: stores an office/PDF/e-book document under its own name with the Markdown the isolated
+    /// `nexus-docconv` helper produced from it (`crate::doc_convert::convert_isolated`). The original bytes are the
+    /// identity (digest, dedupe); the Markdown is what is chunked, searched and cited. `converter` names the
+    /// converter for the notes (`converted:<id>`), so a document converted by an older converter is detectable.
+    ///
+    /// # Security
+    /// Only names whose extension is a helper format are accepted (CWE-20); the original is capped at the helper's
+    /// input cap and the Markdown at the index's per-document cap (CWE-400, refused by name, never cut); the
+    /// converter id is reduced to `[A-Za-z0-9._-]` (CWE-117). This function never parses the original bytes.
+    pub fn ingest_converted(
+        &mut self,
+        name: &str,
+        original: &[u8],
+        markdown: &str,
+        converter: &str,
+    ) -> Result<ExtractionOutcome, String> {
+        if crate::doc_convert::label_for_name(name).is_none() {
+            return Err("docconv-needs-a-document-name".to_string());
+        }
+        if original.len() > crate::doc_convert::MAX_INPUT_BYTES {
+            return Err(format!("document-too-large:{}>{}", original.len(), crate::doc_convert::MAX_INPUT_BYTES));
+        }
+        if markdown.len() > MAX_DOCUMENT_BYTES {
+            return Err(format!("converted-too-large:{}>{}", markdown.len(), MAX_DOCUMENT_BYTES));
+        }
+        if markdown.trim().is_empty() {
+            return Err("empty-document".to_string());
+        }
+        let converter: String = converter
+            .chars()
+            .filter(|c| c.is_ascii_alphanumeric() || "-_.".contains(*c))
+            .take(64)
+            .collect();
+        self.store(name, original, markdown.to_string(), vec![format!("converted:{converter}")], Vec::new())
+    }
+
     fn store(
         &mut self,
         name: &str,
@@ -852,6 +888,27 @@ mod tests {
         // With the backend declared the page queues for recognition instead.
         let outcome = index.ingest("scan.png", b"\x89PNG", true).expect("queued");
         assert!(outcome.notes.iter().any(|n| n == "ocr-queued"));
+    }
+
+    #[test]
+    fn converted_documents_are_stored_with_provenance_and_bounded() {
+        let mut index = DocumentIndex::default();
+        let original = b"PK\x03\x04 fake docx bytes";
+        let md = "# Quarterly report\n\nRevenue grew in the northern region.\n";
+        let out = index
+            .ingest_converted("report.docx", original, md, "anydoc-0.2.5\u{1b}[31m")
+            .expect("stored");
+        // Identity is the original document, provenance names the converter (control bytes removed).
+        assert_eq!(out.digest, sha256_hex(original));
+        assert!(out.notes.iter().any(|n| n == "converted:anydoc-0.2.531m"), "{:?}", out.notes);
+        // The Markdown is what gets searched and cited.
+        let hits = index.search_text("northern region", 4, "documents");
+        assert!(!hits.is_empty());
+        // Only helper formats, bounded Markdown, no empty text.
+        assert!(index.ingest_converted("notes.txt", original, md, "x").is_err());
+        let big = "a".repeat(MAX_DOCUMENT_BYTES + 1);
+        assert!(index.ingest_converted("big.pdf", original, &big, "x").unwrap_err().starts_with("converted-too-large:"));
+        assert_eq!(index.ingest_converted("e.pdf", original, " \n", "x").unwrap_err(), "empty-document");
     }
 
     #[test]

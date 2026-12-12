@@ -167,8 +167,20 @@ runs.
 |---|---|---|---|---|
 | 2026-12-12 14:10:18 | runtime-lora | `522b63f` | pass | [PRC-22: LoRA trainer vs engine on real Gemma 3 270M (Q8_0), incl. 576-token prompt past the 512 window](runs/2026-12-12_141018Z_runtime-lora_522b63f/RUN.md) |
 | 2026-12-12 14:09:50 | runtime-lora | `522b63f` | pass | [PRC-22: LoRA trainer vs engine on 7 synthetic MoE/Gemma layouts + lora_native/lora_deepseek regressions](runs/2026-12-12_140950Z_runtime-lora_522b63f/RUN.md) |
+| 2026-12-12 13:59:12 | fourth-mode-caps | `bdc614a` | pass | [fourth-mode-caps](runs/2026-12-12_135912Z_fourth-mode-caps_bdc614a/RUN.md) |
+| 2026-12-12 13:55:51 | sitelearn | `5f8904a` | pass | [Site learning PC-finding fixes](runs/2026-12-12_135551Z_sitelearn_5f8904a/RUN.md) |
+| 2026-12-12 13:54:55 | runtime-elastic | `89d7810` | pass | [CQ3 elastic copies from K-quant experts: unit tests](runs/2026-12-12_135455Z_runtime-elastic_89d7810/RUN.md) |
+| 2026-12-12 13:50:19 | claude-rust | `6a92883` | pass | [NTI-68 refusals stick for the run: claude-rust-core lib suite](runs/2026-12-12_135019Z_claude-rust_6a92883/RUN.md) |
+| 2026-12-12 13:49:17 | proxy | `a341b73` | pass | [nexus-proxy router builds (duplicate layer route fix)](runs/2026-12-12_134917Z_proxy_a341b73/RUN.md) |
+| 2026-12-12 13:44:08 | runtime-mirage | `7506919` | pass | [Mirage official adapter: vendor telemetry off in child processes](runs/2026-12-12_134408Z_runtime-mirage_7506919/RUN.md) |
+| 2026-12-12 13:42:00 | security-scan | `c439687` | pass | [OSV.dev check of the workspace Cargo.lock after adding anydoc 0.2.5 (18 new crates)](runs/2026-12-12_134200Z_security-scan_c439687/RUN.md) |
+| 2026-12-12 13:41:43 | docconv-recall | `c439687` | partial | [NTI-1/NTI-2 recall gate re-run with converted outputs archived (nexus-docconv vs MarkItDown 0.1.10)](runs/2026-12-12_134143Z_docconv-recall_c439687/RUN.md) |
+| 2026-12-12 13:40:55 | docconv-recall | `c439687` | partial | [NTI-1/NTI-2 recall gate: nexus-docconv vs MarkItDown 0.1.10 on 11 self-written fixtures](runs/2026-12-12_134055Z_docconv-recall_c439687/RUN.md) |
+| 2026-12-12 13:39:45 | docconv | `c439687` | pass | [NTI-45 isolated document converter: full suite with NTI45_FUZZ_ITERS=400 (4,400 mutated documents)](runs/2026-12-12_133945Z_docconv_c439687/RUN.md) |
+| 2026-12-12 13:39:16 | docconv | `c439687` | pass | [NTI-45 isolated document converter: integration tests, hostile files, 400-per-fixture mutation fuzz](runs/2026-12-12_133916Z_docconv_c439687/RUN.md) |
 | 2026-12-12 13:39:04 | runtime-llamafile-real | `9bd34dd` | pass | [PRC-12b real llamafile vs its GGUF](runs/2026-12-12_133904Z_runtime-llamafile-real_9bd34dd/RUN.md) |
 | 2026-12-12 13:39:02 | runtime-llamafile | `9bd34dd` | pass | [PRC-12b llamafile direct load (synthetic + unit)](runs/2026-12-12_133902Z_runtime-llamafile_9bd34dd/RUN.md) |
+| 2026-12-12 13:38:18 | fourth-mode-caps | `6dca6ef` | pass | [fourth-mode-caps](runs/2026-12-12_133818Z_fourth-mode-caps_6dca6ef/RUN.md) |
 | 2026-12-12 13:37:59 | twil-thinking | `6239385` | pass | [TwIL-8B answers with its reasoning after the TWL-4b template fix](runs/2026-12-12_133759Z_twil-thinking_6239385/RUN.md) |
 | 2026-12-12 13:34:25 | mcp-nx-wasmi-opt3 | `0b41c42` | pass | [MCP-NX tests with wasmi 2.0.6 back at dev opt-level 3 (Linux debug), after E0062 fix](runs/2026-12-12_133425Z_mcp-nx-wasmi-opt3_0b41c42/RUN.md) |
 | 2026-12-12 13:30:26 | mcp-nx-wasmi-opt3 | `259afd0` | invalid | [INVALID (Build failed before any test ran: main at 259afd0e had a merge-duplicated history_always field in nexus-runtime xiv_layer.rs (E0062), unrelated to the wasmi change. Rerun after the one-line f](runs/2026-12-12_133026Z_mcp-nx-wasmi-opt3_259afd0/RUN.md) |

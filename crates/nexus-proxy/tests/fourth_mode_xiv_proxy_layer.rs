@@ -1558,3 +1558,43 @@ fn xiv_proxy_layer_cancel_preempt_every_post_endpoint() {
         assert_eq!(call(&base, "POST", "/v1/nexus/layer/cancel", b"{\"request_id\":\"x\"}", &[], "", false).await.status, 401);
     });
 }
+
+/// CAP-1815: Bounded memory and worst-case latency for the proxy half of the co-processor group (`POST /v1/nexus/db/twin/index`, `/db/twin/impact`,
+/// `/db/query`; `/latent/exchange` is in the runtime layer test) through the `x-nexus-sla-contract` header: each route answers with
+/// `x-nexus-sla-verdict: met`, a report whose byte count matches the answer and whose RAM reading is present, and an `nxsla_` receipt that recomputes
+/// from SHA-256(request), SHA-256(answer) and the exact report bytes; `max_response_bytes` smaller than the answer is refused (`503
+/// sla_response_too_large`); `max_ram_mb` below the process's current memory is refused before the handler (`503 sla_ram_exceeded`, handler not run);
+/// malformed contracts get `400 sla_contract_invalid`.
+#[tokio::test]
+async fn xiv_proxy_layer_sla_header_bounds_db_group() {
+    let (base, _) = server("slahdr").await;
+    let full = r#"{"max_latency_ms":60000,"max_ram_mb":1048576,"max_response_bytes":16777216,"require_proof_receipt":true}"#;
+    for p in ["/v1/nexus/db/twin/index", "/v1/nexus/db/twin/impact", "/v1/nexus/db/query"] {
+        let body = b"{}".to_vec();
+        let a = call(&base, "POST", p, &body, &[("x-nexus-sla-contract", full)], "", true).await;
+        assert_eq!(h(&a, "x-nexus-sla-verdict"), Some("met"), "{p}: {} {:?}", a.status, h(&a, "x-nexus-sla-report"));
+        let rep = h(&a, "x-nexus-sla-report").unwrap().to_string();
+        let v: serde_json::Value = serde_json::from_str(&rep).unwrap();
+        assert_eq!(v["response_bytes"].as_u64(), Some(a.body.len() as u64), "{p}");
+        assert!(v["ram_mb_after"].as_u64().is_some(), "{p}");
+        let mut x = Sha256::new();
+        x.update(b"NXSLA_HEADER_RECEIPT_V1:");
+        x.update(Sha256::digest(&body));
+        x.update(Sha256::digest(&a.body));
+        x.update((rep.len() as u64).to_le_bytes());
+        x.update(rep.as_bytes());
+        assert_eq!(h(&a, "x-nexus-sla-receipt").unwrap(), format!("nxsla_{}", hex::encode(x.finalize())), "{p}");
+        let small = call(&base, "POST", p, &body, &[("x-nexus-sla-contract", r#"{"max_response_bytes":1}"#)], "", true).await;
+        assert_eq!((small.status, h(&small, "x-nexus-sla-verdict")), (503, Some("violated")), "{p}");
+        assert!(String::from_utf8_lossy(&small.body).contains("sla_response_too_large"));
+        let r0 = runs(&base).await;
+        let ram = call(&base, "POST", p, &body, &[("x-nexus-sla-contract", r#"{"max_ram_mb":16}"#), ("x-nexus-trace", "1")], "", true).await;
+        assert_eq!(ram.status, 503, "{p}");
+        assert!(String::from_utf8_lossy(&ram.body).contains("sla_ram_exceeded"));
+        assert_eq!(runs(&base).await, r0, "{p}: refused before the handler");
+        for bad in [r#"{"bogus":1}"#, r#"{"max_response_bytes":0}"#, "{}"] {
+            let b = call(&base, "POST", p, &body, &[("x-nexus-sla-contract", bad)], "", true).await;
+            assert_eq!(b.status, 400, "{p} {bad}");
+        }
+    }
+}

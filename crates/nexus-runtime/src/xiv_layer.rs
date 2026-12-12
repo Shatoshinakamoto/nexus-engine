@@ -488,6 +488,18 @@ impl DeltaMemory {
 /// Freshness window of a signed client request (milliseconds either side of the server clock).
 pub const CLIENT_SIG_WINDOW_MS: i64 = 120_000;
 
+/// Request extension set by the layer when a tenant namespace is present: the prefix that scopes sweep ids (`t-<16 hex>-`).
+/// Handlers that take a sweep id from the path apply it with [`TenantScope::scope`].
+#[derive(Clone, Debug)]
+pub struct TenantScope(pub String);
+
+impl TenantScope {
+    /// Scopes `id` (the caller's own sweep id) to this tenant.
+    pub fn scope(&self, id: &str) -> String {
+        format!("{}{id}", self.0)
+    }
+}
+
 /// Telemetry sink for layered calls: `(topic, id, value_ms, done)`. Topic is `api.<first path segment>`, id the call's span id.
 pub type TelemetrySink = fn(&str, &str, f64, bool);
 
@@ -1204,6 +1216,17 @@ pub async fn layer_middleware(
     next: Next,
 ) -> Response {
     let path = request.uri().path().to_string();
+    // Profile rows 1809..1816 (SLA block): the header form of the contract wraps everything below, so its deadline and
+    // byte bound also cover the layer's own work (receipts, hooks, history) and streamed answers.
+    if path.starts_with("/v1/nexus/") && !path.starts_with("/v1/nexus/layer/") && request.headers().contains_key(SLA_HEADER) {
+        return sla_header_run(st, request, next).await;
+    }
+    layer_dispatch(st, request, next).await
+}
+
+/// Priority classes (quality 25) and then the rest of the layer.
+async fn layer_dispatch(st: Arc<LayerState>, request: Request, next: Next) -> Response {
+    let path = request.uri().path().to_string();
     if !path.starts_with("/v1/nexus/") || path.starts_with("/v1/nexus/layer/") || !request.headers().contains_key("x-nexus-priority") {
         return layer_inner(st, request, next).await;
     }
@@ -1627,7 +1650,7 @@ async fn layer_inner(st: Arc<LayerState>, request: Request, next: Next) -> Respo
     }
 
     // --- buffer the request (bounded) ---
-    let (parts, body) = request.into_parts();
+    let (mut parts, body) = request.into_parts();
     let Ok(bytes) = to_bytes(body, MAX_LAYER_BUFFER_BYTES).await else {
         return refuse(
             StatusCode::PAYLOAD_TOO_LARGE,
@@ -1676,6 +1699,27 @@ async fn layer_inner(st: Arc<LayerState>, request: Request, next: Next) -> Respo
             set(&mut r, "x-nexus-hook-micros", &hook_micros.to_string());
             return r;
         }
+    }
+
+    // Profile row 1834: with a tenant namespace, sweep ids are scoped to `(tenant, workspace)`: the layer maps the caller's id to
+    // `t-<16 hex of the namespace>-<id>` in the path and in a start/step body, so two tenants can both use `s1` and neither can see,
+    // pause, steer, export or stream the other's sweep (an unknown id answers 404 as usual: no existence oracle, CWE-639).
+    let sweep_prefix = (!namespace.is_empty() && (path.starts_with("/v1/nexus/sweeps/") || path == "/v1/nexus/slices/resize-inflight")).then(|| format!("t-{}-", &namespace[..16]));
+    let mut bytes = bytes;
+    if let Some(pre) = &sweep_prefix {
+        // Body ids (start, step, resize-inflight) are rewritten here; path ids are scoped by the handlers from the `TenantScope`
+        // extension (the route and its path parameters are fixed before this middleware runs).
+        if let Ok(serde_json::Value::Object(mut o)) = serde_json::from_slice::<serde_json::Value>(&bytes) {
+            if let Some(serde_json::Value::String(id)) = o.get("sweep_id").cloned() {
+                if pre.len() + id.len() > 128 {
+                    return refuse(StatusCode::BAD_REQUEST, "tenant_sweep_id_too_long", "with a tenant, sweep_id may be at most 109 characters");
+                }
+                o.insert("sweep_id".into(), serde_json::Value::String(format!("{pre}{id}")));
+                bytes = serde_json::to_vec(&serde_json::Value::Object(o)).unwrap_or_default().into();
+                parts.headers.remove(header::CONTENT_LENGTH);
+            }
+        }
+        parts.extensions.insert(TenantScope(pre.clone()));
     }
 
     let finish = |mut resp: Response, status: u16, resp_bytes: &[u8]| -> Response {
@@ -1942,6 +1986,18 @@ async fn layer_inner(st: Arc<LayerState>, request: Request, next: Next) -> Respo
     };
     let mut rparts = rparts;
     let mut rbytes = rbytes;
+    // Row 1834: answers name the caller's own sweep id, never the scoped internal one (signed bundles keep theirs).
+    if let Some(pre) = &sweep_prefix {
+        if let Ok(serde_json::Value::Object(mut o)) = serde_json::from_slice::<serde_json::Value>(&rbytes) {
+            if let Some(serde_json::Value::String(id)) = o.get("sweep_id").cloned() {
+                if let Some(plain) = id.strip_prefix(pre.as_str()) {
+                    o.insert("sweep_id".into(), serde_json::Value::String(plain.to_string()));
+                    rbytes = serde_json::to_vec(&serde_json::Value::Object(o)).unwrap_or_default().into();
+                    rparts.headers.remove(header::CONTENT_LENGTH);
+                }
+            }
+        }
+    }
     // Quality 15 (opt-in `x-nexus-error-envelope: 1`): every 4xx/5xx answer leaves as one fixed, sanitised envelope.
     if want_envelope && (rparts.status.is_client_error() || rparts.status.is_server_error()) {
         rbytes = error_envelope(rparts.status, &rbytes, &span_id).into();
@@ -2487,4 +2543,323 @@ fn stream_wrap(st: Arc<LayerState>, body: Body, receipt: bool, bin: bool, method
         Ok::<axum::body::Bytes, axum::Error>(axum::body::Bytes::from(out))
     });
     Body::from_stream(data.chain(tail))
+}
+
+
+// =====================================================================================================================
+// Profile rows CAP-1809..1816 (SLA block): `x-nexus-sla-contract` header — bounded memory and worst-case latency for
+// every method, streamed answers included, on the runtime and on nexus-proxy.
+//
+// The body form (`"sla_contract"` in a JSON POST, `sla_envelope.rs`, runtime only) cannot reach GET routes, SSE
+// answers or the proxy. This header form carries a smaller contract that the layer can enforce for any answer:
+//
+// | Field | Enforcement |
+// |---|---|
+// | `max_latency_ms` (1..=3,600,000) | one deadline for the whole call. Before the answer head: `504 sla_latency_exceeded`. During a streamed (SSE) answer: the stream is cut and ends with `event: nexus-sla` (verdict `violated`). |
+// | `max_ram_mb` (16..=1,048,576) | process memory is measured before the call (`503 sla_ram_exceeded` when already above) and after it (reported, `violated` when above). Unmeasurable here: `503 sla_ram_unmeasurable` (fail closed). |
+// | `max_response_bytes` (1..=1 GiB) | the answer may not grow past it: buffered answers get `503 sla_response_too_large`; streams are cut with a `violated` trailer. Buffered answers are never held past 16 MiB. |
+// | `require_proof_receipt` | `nxsla_` SHA-256 binding of request body, answer bytes and the report (header for buffered answers, in the trailer event for streams). |
+//
+// Security: the header is caller input: length-capped (1 KiB), parsed with `deny_unknown_fields`, every number
+// range-checked (CWE-20); all buffering is bounded (CWE-400); a clause that cannot be checked is refused, never
+// skipped (NIST SI-10, SC-5); reports hold numbers only (CWE-532).
+// =====================================================================================================================
+
+/// Request header that carries the contract as compact JSON.
+pub const SLA_HEADER: &str = "x-nexus-sla-contract";
+/// Longest accepted contract header.
+pub const SLA_HEADER_MAX: usize = 1024;
+/// Largest `max_response_bytes` (streams may be this long; buffered answers stop at [`MAX_LAYER_BUFFER_BYTES`]).
+pub const SLA_MAX_RESPONSE_BYTES: u64 = 1 << 30;
+
+/// The header contract (see the table above).
+#[derive(Debug, Clone, Default, PartialEq, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HeaderSla {
+    /// Wall-clock deadline for the whole call, ms.
+    #[serde(default)]
+    pub max_latency_ms: Option<u64>,
+    /// Process memory cap, MiB.
+    #[serde(default)]
+    pub max_ram_mb: Option<u64>,
+    /// Largest answer body, bytes.
+    #[serde(default)]
+    pub max_response_bytes: Option<u64>,
+    /// Attach an `nxsla_` receipt.
+    #[serde(default)]
+    pub require_proof_receipt: bool,
+}
+
+impl HeaderSla {
+    /// Parses and range-checks a header value (CWE-20).
+    pub fn parse(v: &str) -> Result<Self, String> {
+        if v.len() > SLA_HEADER_MAX {
+            return Err("x-nexus-sla-contract is longer than 1024 bytes".into());
+        }
+        let c: HeaderSla = serde_json::from_str(v).map_err(|e| format!("x-nexus-sla-contract: {e}"))?;
+        if let Some(l) = c.max_latency_ms {
+            if !(1..=3_600_000).contains(&l) {
+                return Err("max_latency_ms must be 1..=3600000".into());
+            }
+        }
+        if let Some(m) = c.max_ram_mb {
+            if !(16..=1_048_576).contains(&m) {
+                return Err("max_ram_mb must be 16..=1048576".into());
+            }
+        }
+        if let Some(b) = c.max_response_bytes {
+            if !(1..=SLA_MAX_RESPONSE_BYTES).contains(&b) {
+                return Err("max_response_bytes must be 1..=1073741824".into());
+            }
+        }
+        if c.max_latency_ms.is_none() && c.max_ram_mb.is_none() && c.max_response_bytes.is_none() && !c.require_proof_receipt {
+            return Err("x-nexus-sla-contract names no clause".into());
+        }
+        Ok(c)
+    }
+}
+
+/// Measured values for one call (numbers only).
+#[derive(Debug, Clone, Default, PartialEq, serde::Serialize)]
+pub struct HeaderSlaReport {
+    /// `met` or `violated`.
+    pub verdict: String,
+    /// Wall time until the last answer byte, ms.
+    pub latency_ms: u64,
+    /// Answer bytes delivered.
+    pub response_bytes: u64,
+    /// Process memory after the call, MiB (when a RAM cap was set).
+    pub ram_mb_after: Option<u64>,
+    /// Violated clauses.
+    pub violations: Vec<String>,
+    /// True when the answer was a stream.
+    pub streamed: bool,
+}
+
+/// Process memory probe (bytes). The runtime installs its cross-platform sampler; the default reads Linux `VmRSS`.
+pub type RamProbe = fn() -> Option<u64>;
+static RAM_PROBE: std::sync::OnceLock<RamProbe> = std::sync::OnceLock::new();
+
+/// Installs the host's process-memory probe (first call wins).
+pub fn set_ram_probe(f: RamProbe) {
+    let _ = RAM_PROBE.set(f);
+}
+
+fn default_ram_probe() -> Option<u64> {
+    // Linux only; elsewhere the host must install a probe or RAM clauses are refused (fail closed).
+    let s = std::fs::read_to_string("/proc/self/status").ok()?;
+    let line = s.lines().find(|l| l.starts_with("VmRSS:"))?;
+    let kib: u64 = line.split_whitespace().nth(1)?.parse().ok()?;
+    Some(kib.saturating_mul(1024))
+}
+
+fn process_ram() -> Option<u64> {
+    RAM_PROBE.get().copied().unwrap_or(default_ram_probe)()
+}
+
+/// `nxsla_` + SHA-256 over a domain tag, the request body SHA-256, the answer SHA-256 and the exact report JSON.
+pub fn header_sla_receipt(req_sha: &[u8; 32], resp_sha: &[u8; 32], report_json: &[u8]) -> String {
+    let mut h = Sha256::new();
+    h.update(b"NXSLA_HEADER_RECEIPT_V1:");
+    h.update(req_sha);
+    h.update(resp_sha);
+    h.update((report_json.len() as u64).to_le_bytes());
+    h.update(report_json);
+    format!("nxsla_{}", hex::encode(h.finalize()))
+}
+
+fn sla_refuse(status: StatusCode, code: &str, msg: &str, report: Option<&HeaderSlaReport>) -> Response {
+    let mut r = refuse(status, code, msg);
+    if let Some(rep) = report {
+        if let Ok(v) = HeaderValue::from_str(&serde_json::to_string(rep).unwrap_or_default()) {
+            r.headers_mut().insert("x-nexus-sla-report", v);
+        }
+    }
+    set(&mut r, "x-nexus-sla-verdict", "violated");
+    r
+}
+
+fn is_sse(h: &HeaderMap) -> bool {
+    hdr(h, "content-type").map_or(false, |v| v.trim_start().to_ascii_lowercase().starts_with("text/event-stream"))
+}
+
+/// Runs one call under a header contract (see the section docs).
+async fn sla_header_run(st: Arc<LayerState>, request: Request, next: Next) -> Response {
+    let Some(raw) = request.headers().get(SLA_HEADER).and_then(|v| v.to_str().ok()).map(str::to_string) else {
+        return sla_refuse(StatusCode::BAD_REQUEST, "sla_contract_invalid", "x-nexus-sla-contract must be visible ASCII JSON", None);
+    };
+    let c = match HeaderSla::parse(&raw) {
+        Ok(c) => c,
+        Err(m) => return sla_refuse(StatusCode::BAD_REQUEST, "sla_contract_invalid", &m, None),
+    };
+    let started = Instant::now();
+    let deadline = c.max_latency_ms.map(|ms| tokio::time::Instant::now() + Duration::from_millis(ms));
+    let cap = c.max_ram_mb.map(|mb| mb.saturating_mul(1024 * 1024));
+    if let Some(cap) = cap {
+        match process_ram() {
+            // SECURITY: fail closed when the cap cannot be checked on this platform (NIST SI-10).
+            None => return sla_refuse(StatusCode::SERVICE_UNAVAILABLE, "sla_ram_unmeasurable", "process memory cannot be measured here", None),
+            Some(now) if now > cap => {
+                let rep = HeaderSlaReport { verdict: "violated".into(), ram_mb_after: Some(now >> 20), violations: vec!["max_ram_mb".into()], ..Default::default() };
+                return sla_refuse(StatusCode::SERVICE_UNAVAILABLE, "sla_ram_exceeded", "process memory is already above max_ram_mb", Some(&rep));
+            }
+            Some(_) => {}
+        }
+    }
+    // The request body is hashed for the receipt only (bounded, CWE-400); otherwise it streams through untouched.
+    let (request, req_sha) = if c.require_proof_receipt {
+        let (parts, body) = request.into_parts();
+        let Ok(b) = to_bytes(body, MAX_LAYER_BUFFER_BYTES).await else {
+            return sla_refuse(StatusCode::PAYLOAD_TOO_LARGE, "sla_body_too_large", "request body exceeds 16 MiB", None);
+        };
+        let sha: [u8; 32] = Sha256::digest(&b).into();
+        (Request::from_parts(parts, Body::from(b)), sha)
+    } else {
+        (request, [0u8; 32])
+    };
+    let late = |started: Instant| HeaderSlaReport {
+        verdict: "violated".into(),
+        latency_ms: started.elapsed().as_millis() as u64,
+        violations: vec!["max_latency_ms".into()],
+        ..Default::default()
+    };
+    // Worst-case latency, part 1: the answer head. Dropping the future cancels the handler at its next await point.
+    let fut = layer_dispatch(st, request, next);
+    let resp = match deadline {
+        Some(d) => match tokio::time::timeout_at(d, fut).await {
+            Ok(r) => r,
+            Err(_) => return sla_refuse(StatusCode::GATEWAY_TIMEOUT, "sla_latency_exceeded", "the call did not answer within max_latency_ms", Some(&late(started))),
+        },
+        None => fut.await,
+    };
+    let (mut parts, body) = resp.into_parts();
+    let byte_cap = c.max_response_bytes;
+    if is_sse(&parts.headers) {
+        parts.headers.remove(header::CONTENT_LENGTH);
+        parts.headers.insert("x-nexus-sla-verdict", HeaderValue::from_static("trailer"));
+        let body = sla_stream(body, c.clone(), deadline, started, cap, req_sha);
+        return Response::from_parts(parts, body);
+    }
+    // Buffered answer: read under the remaining deadline and the byte cap (never past 16 MiB).
+    let limit = byte_cap.map_or(MAX_LAYER_BUFFER_BYTES, |b| (b as usize).min(MAX_LAYER_BUFFER_BYTES));
+    let read = async {
+        use futures_util::StreamExt;
+        let mut s = body.into_data_stream();
+        let mut out: Vec<u8> = Vec::new();
+        while let Some(chunk) = s.next().await {
+            let Ok(chunk) = chunk else { return Err("read") };
+            if out.len() + chunk.len() > limit {
+                return Err("size");
+            }
+            out.extend_from_slice(&chunk);
+        }
+        Ok(out)
+    };
+    let bytes = match deadline {
+        Some(d) => match tokio::time::timeout_at(d, read).await {
+            Ok(r) => r,
+            Err(_) => return sla_refuse(StatusCode::GATEWAY_TIMEOUT, "sla_latency_exceeded", "the answer was not complete within max_latency_ms", Some(&late(started))),
+        },
+        None => read.await,
+    };
+    let bytes = match bytes {
+        Ok(b) => b,
+        Err("size") => {
+            let rep = HeaderSlaReport { verdict: "violated".into(), latency_ms: started.elapsed().as_millis() as u64, violations: vec!["max_response_bytes".into()], ..Default::default() };
+            let msg = if byte_cap.map_or(false, |b| b as usize <= MAX_LAYER_BUFFER_BYTES) { "the answer is larger than max_response_bytes" } else { "the answer is larger than the 16 MiB layer buffer" };
+            return sla_refuse(StatusCode::SERVICE_UNAVAILABLE, "sla_response_too_large", msg, Some(&rep));
+        }
+        Err(_) => return sla_refuse(StatusCode::BAD_GATEWAY, "sla_answer_unreadable", "the answer body could not be read", None),
+    };
+    let mut rep = HeaderSlaReport { latency_ms: started.elapsed().as_millis() as u64, response_bytes: bytes.len() as u64, ..Default::default() };
+    if let Some(cap) = cap {
+        let after = process_ram();
+        rep.ram_mb_after = after.map(|b| b >> 20);
+        if after.map_or(true, |a| a > cap) {
+            rep.violations.push("max_ram_mb".into());
+        }
+    }
+    rep.verdict = if rep.violations.is_empty() { "met" } else { "violated" }.into();
+    let rep_json = serde_json::to_string(&rep).unwrap_or_default();
+    parts.headers.remove(header::CONTENT_LENGTH);
+    let h = &mut parts.headers;
+    h.insert("x-nexus-sla-verdict", HeaderValue::from_static(if rep.violations.is_empty() { "met" } else { "violated" }));
+    if let Ok(v) = HeaderValue::from_str(&rep_json) {
+        h.insert("x-nexus-sla-report", v);
+    }
+    if c.require_proof_receipt {
+        let resp_sha: [u8; 32] = Sha256::digest(&bytes).into();
+        if let Ok(v) = HeaderValue::from_str(&header_sla_receipt(&req_sha, &resp_sha, rep_json.as_bytes())) {
+            h.insert("x-nexus-sla-receipt", v);
+        }
+    }
+    Response::from_parts(parts, Body::from(bytes))
+}
+
+/// Streams an SSE answer under the contract: chunks pass through until the deadline or byte cap is reached; the stream
+/// then ends with one `event: nexus-sla` trailer carrying the report (and receipt when asked).
+fn sla_stream(body: Body, c: HeaderSla, deadline: Option<tokio::time::Instant>, started: Instant, cap: Option<u64>, req_sha: [u8; 32]) -> Body {
+    use futures_util::StreamExt;
+    struct S {
+        inner: axum::body::BodyDataStream,
+        sent: u64,
+        hasher: Sha256,
+        done: bool,
+    }
+    let st = S { inner: body.into_data_stream(), sent: 0, hasher: Sha256::new(), done: false };
+    let byte_cap = c.max_response_bytes;
+    let s = futures_util::stream::unfold(st, move |mut st| {
+        let c = c.clone();
+        async move {
+            if st.done {
+                return None;
+            }
+            let next = match deadline {
+                Some(d) => match tokio::time::timeout_at(d, st.inner.next()).await {
+                    Ok(n) => Ok(n),
+                    Err(_) => Err("max_latency_ms"),
+                },
+                None => Ok(st.inner.next().await),
+            };
+            let violation = match next {
+                Ok(Some(Ok(chunk))) => {
+                    if byte_cap.map_or(false, |b| st.sent + chunk.len() as u64 > b) {
+                        Some("max_response_bytes")
+                    } else {
+                        st.sent += chunk.len() as u64;
+                        st.hasher.update(&chunk);
+                        return Some((Ok::<axum::body::Bytes, axum::Error>(chunk), st));
+                    }
+                }
+                Ok(Some(Err(e))) => return Some((Err(e), S { done: true, ..st })),
+                Ok(None) => None,
+                Err(v) => Some(v),
+            };
+            // Stream end (natural or cut): emit the trailer once. Dropping `inner` here stops the producer.
+            let mut rep = HeaderSlaReport { latency_ms: started.elapsed().as_millis() as u64, response_bytes: st.sent, streamed: true, ..Default::default() };
+            if let Some(v) = violation {
+                rep.violations.push(v.into());
+            }
+            if let Some(cap) = cap {
+                let after = process_ram();
+                rep.ram_mb_after = after.map(|b| b >> 20);
+                if after.map_or(true, |a| a > cap) {
+                    rep.violations.push("max_ram_mb".into());
+                }
+            }
+            rep.verdict = if rep.violations.is_empty() { "met" } else { "violated" }.into();
+            let rep_json = serde_json::to_string(&rep).unwrap_or_default();
+            let mut ev = serde_json::json!({"sla_report": serde_json::from_str::<serde_json::Value>(&rep_json).unwrap_or_default()});
+            if c.require_proof_receipt {
+                let resp_sha: [u8; 32] = st.hasher.clone().finalize().into();
+                ev["sla_receipt"] = serde_json::Value::String(header_sla_receipt(&req_sha, &resp_sha, rep_json.as_bytes()));
+                ev["stream_sha256"] = serde_json::Value::String(hex::encode(resp_sha));
+                ev["report_json"] = serde_json::Value::String(rep_json.clone());
+            }
+            let out = format!("event: nexus-sla\ndata: {ev}\n\n");
+            let empty = Body::empty().into_data_stream();
+            Some((Ok(axum::body::Bytes::from(out)), S { inner: empty, sent: st.sent, hasher: Sha256::new(), done: true }))
+        }
+    });
+    Body::from_stream(s)
 }

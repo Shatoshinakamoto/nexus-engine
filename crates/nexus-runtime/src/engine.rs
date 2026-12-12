@@ -2367,15 +2367,22 @@ impl NexusEngine {
         let mut file_backed = true;
         // All three projections share one source type: `Q8_0` (4- or 2-bit copies) or `Q4_0` (2-bit copies).
         let mut source = None;
+        let mut dtypes = [NexusTensorDtype::F32; 3];
+        // MRG-R1 follow-up: `bits=3` (CQ3 copies) also takes K-quant experts, mixed per projection (`Q4_K_M` files
+        // keep `down` in `Q6_K`); their widths must be multiples of 128 (K-quant blocks are 256 wide).
+        let cq3 = el.bits == 3;
         for (i, n) in names.iter().enumerate() {
             let Some(e) = self.file.tensor_entry(n) else { return Ok(None) };
-            if !matches!(e.dtype, NexusTensorDtype::Q8_0 | NexusTensorDtype::Q4_0)
-                || source.is_some_and(|d| d != e.dtype)
+            let kq = matches!(e.dtype, NexusTensorDtype::Q4_K | NexusTensorDtype::Q5_K | NexusTensorDtype::Q6_K);
+            if !(matches!(e.dtype, NexusTensorDtype::Q8_0 | NexusTensorDtype::Q4_0) || (cq3 && kq))
+                || (!cq3 && source.is_some_and(|d| d != e.dtype))
                 || e.shape.len() != 2
                 || e.shape[1] % 32 != 0
+                || (cq3 && kq && e.shape[1] % 128 != 0)
             {
                 return Ok(None);
             }
+            dtypes[i] = e.dtype;
             source = Some(e.dtype);
             cols[i] = e.shape[1];
             file_backed &= self.file.tensor_is_file_backed(e);
@@ -2411,7 +2418,13 @@ impl NexusEngine {
             return Ok(Some(c));
         }
         // MRG-R1: `bits=3` builds CQ3 copies (needs the input widths; falls back to 2-bit when not 128-aligned).
-        let copy = crate::neuro_elastic::build_copy_shaped(source == Some(NexusTensorDtype::Q8_0), el.bits, slices, cols)
+        let mixed_or_k = dtypes.iter().any(|d| !matches!(d, NexusTensorDtype::Q8_0 | NexusTensorDtype::Q4_0))
+            || dtypes.iter().any(|d| *d != dtypes[0]);
+        let copy = if cq3 && mixed_or_k {
+            crate::neuro_elastic::build_copy_cq3_mixed(dtypes, slices, cols)
+        } else {
+            crate::neuro_elastic::build_copy_shaped(source == Some(NexusTensorDtype::Q8_0), el.bits, slices, cols)
+        }
             .map_err(RuntimeError::Format)?;
         let released: u64 =
             if file_backed { slices.iter().map(|s| crate::neuro_elastic::release_pages(s)).sum() } else { 0 };

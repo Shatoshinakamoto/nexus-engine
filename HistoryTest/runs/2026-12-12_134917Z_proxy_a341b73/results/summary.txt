@@ -1,0 +1,11 @@
+id: 2026-12-12_134917Z_proxy_a341b73
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 19
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 3.4
+commit: a341b734a1cac405acbeb452edce78d6e348af86
+machine: cloud

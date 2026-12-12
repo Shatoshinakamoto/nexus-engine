@@ -37,6 +37,7 @@ pub mod chunk;
 pub mod config;
 pub mod extract;
 pub mod fetch;
+pub mod github;
 pub mod intent;
 pub mod learner;
 pub mod ledger;

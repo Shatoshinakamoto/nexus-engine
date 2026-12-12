@@ -157,6 +157,16 @@ npm ls --all --json
 Missed someone? Open an issue or a pull request against this file. Credits are
 added, never removed, except to correct a mistake.
 
+### anydoc and pdf-inspector (document conversion dependency, 2026-12-12)
+
+[anydoc](https://github.com/firecrawl/anydoc) and [pdf-inspector](https://github.com/firecrawl/pdf-inspector) by
+Firecrawl (both MIT) convert office files, e-books and PDF text layers to Markdown inside NEXUS's isolated
+`nexus-docconv` helper (`NTI-45`, [`docs/features/document-conversion.md`](docs/features/document-conversion.md)).
+They are crates.io dependencies (exact pin `anydoc =0.2.5`, feature `docconv`), not copied code. pdf-inspector uses
+[lopdf](https://github.com/J-F-Liu/lopdf) (MIT) for PDF objects. Microsoft's
+[MarkItDown](https://github.com/microsoft/markitdown) (MIT) was the idea and the comparison baseline; none of its
+code is used.
+
 ### fast-anything (vendored upstream fork, 2026-12-12)
 
 [fast-anything](https://github.com/EL4CTEO/fast-anything) by EL4CTEO (MIT OR Apache-2.0) is included as a pinned,

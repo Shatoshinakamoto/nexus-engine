@@ -1,0 +1,11 @@
+id: 2026-12-12_134408Z_runtime-mirage_7506919
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 4
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 0.6
+commit: 75069194e8614a4c9999e32e0794dfc667af563c
+machine: cloud
