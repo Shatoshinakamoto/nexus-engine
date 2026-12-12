@@ -185,6 +185,10 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
       5. Optional clean-up of the test keys (owner's choice): `certutil -csp "Microsoft Platform Crypto Provider" -key`
          lists them (`NEXUS-Mesh-fmpc13*`, `NEXUS-Mesh-fmpc13-a/b-ecdh*`); `-delkey <name>` removes one.
       If `Get-Tpm` shows no TPM, record `hardware_key_unavailable`. Code: `crates/nexus-mesh/src/hwkey.rs`.
+      Result 2026-12-12: PASS (run `2026-12-12_132813Z_mesh_561ffa6`): P-384, raw KDF,
+      196 B blob. Evidence for the FM-V tick (lib tests cannot tick): FM-PC-13b below.
+- [ ] FM-PC-13b (added 2026-12-12, CAP-236 tick evidence, ~1 min, TPM only): `cargo test -p nexus-mesh --features tpm --test
+      fourth_mode_mesh_tpm -- --nocapture --test-threads=1` (1 test). Archive it with `--area fourth-mode-caps`.
 - [ ] FM-PC-VI-14 (added 2026-12-12, CAP-225 zk branch): on Windows, `cargo test --release -p nexus-mesh --features zk
       --test fourth_mode_mesh_zk` (Groth16 setup ~25 s, prove ~2 s, verify a few ms in the cloud). CPU only, no GPU.
 - [ ] FM-PC-VI-15 (added 2026-12-12): Domain VI deep-grid column 16 (WebGPU / Vulkan host-visible buffer
