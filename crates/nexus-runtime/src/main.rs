@@ -966,7 +966,7 @@ fn run_passive(policy: Option<PathBuf>, state: Option<PathBuf>, action: PassiveA
         PassiveAction::RunOnce { id, growth_limits, key } => {
             let (limits, _) = nexus_runtime::growth_limits::resolve(growth_limits.as_deref(), &Default::default())?;
             let key_path = key.or_else(nexus_runtime::nxu::default_key_path).ok_or("no key location: pass --key or set NEXUS_UPDATE_KEY")?;
-            let signing = nexus_runtime::media_signing::SigningKey::load_or_create_at(&key_path)?;
+            let signing = nexus_runtime::nxu::load_update_key(&key_path)?;
             let rep = pt::run_once(&pol, &limits, &state_root, &signing, &id, nexus_runtime::nxu::unix_now())?;
             serde_json::json!({"report": rep, "growth_limits": limits.summary()})
         }
@@ -1689,8 +1689,12 @@ enum UpdateAction {
         lifetime_days: i64,
         /// Signing key file (default: NEXUS_UPDATE_KEY or the per-user
         /// nexus/update-signing/ed25519.pk8; created on first use, owner-only).
+        /// The ML-DSA-65 key `mldsa65.pk8` next to it is created/used too (NTI-91).
         #[arg(long)]
         key: Option<PathBuf>,
+        /// Write format v1 (Ed25519 only) for peers older than NTI-91. Default: v2 (Ed25519 + ML-DSA-65).
+        #[arg(long)]
+        classical: bool,
     },
     /// Run every verifier check of a `.nxu` against a base model. Exit code 1
     /// and a reason code on refusal.
@@ -1709,6 +1713,9 @@ enum UpdateAction {
         /// Largest accepted file in MiB (default 256).
         #[arg(long)]
         max_mib: Option<u64>,
+        /// Refuse files without a post-quantum (ML-DSA-65) signature, i.e. format v1 (`pq_required`, NTI-91).
+        #[arg(long)]
+        require_pq: bool,
     },
     /// Robustly combine the verified `.nxu` updates in a folder into one new
     /// signed `.nxu` for the same base (roadmap NT-04). Files that fail the
@@ -1859,7 +1866,7 @@ fn run_update(action: UpdateAction) -> Result<(), String> {
         }
     };
     match action {
-        UpdateAction::Sign { adapter, base, out, arch, alpha, rows, steps, dp_epsilon, clip_norm, parent, lifetime_days, key } => {
+        UpdateAction::Sign { adapter, base, out, arch, alpha, rows, steps, dp_epsilon, clip_norm, parent, lifetime_days, key, classical } => {
             // SECURITY: range-check every number before converting to the
             // manifest's integer fields (CWE-20, CWE-681).
             let milli = |v: f64, max: f64, what: &str| -> Result<u64, String> {
@@ -1880,7 +1887,12 @@ fn run_update(action: UpdateAction) -> Result<(), String> {
             use nxu::BaseView;
             let tensors = nxu::read_adapter(&adapter)?;
             let key_path = key.or_else(nxu::default_key_path).ok_or("no key location: pass --key or set NEXUS_UPDATE_KEY")?;
-            let signing = nexus_runtime::media_signing::SigningKey::load_or_create_at(&key_path)?;
+            // NTI-91: hybrid (v2) by default; `--classical` keeps the Ed25519-only v1 format for old peers.
+            let signing = if classical {
+                nexus_runtime::media_signing::SigningKey::load_or_create_at(&key_path)?
+            } else {
+                nexus_runtime::nxu::load_update_key(&key_path)?
+            };
             let req = nxu::SignRequest {
                 base: nxu::BaseRef { sha256: st.sha256().to_string(), arch, params: st.params().unwrap_or(0) },
                 alpha_milli,
@@ -1901,8 +1913,9 @@ fn run_update(action: UpdateAction) -> Result<(), String> {
             println!("{}", serde_json::to_string_pretty(&serde_json::json!({"ok": true, "written": out.display().to_string(), "update": verified})).unwrap_or_default());
             Ok(())
         }
-        UpdateAction::Verify { file, base, arch, max_rel_norm, max_mib } => {
+        UpdateAction::Verify { file, base, arch, max_rel_norm, max_mib, require_pq } => {
             let mut policy = nxu::VerifyPolicy::at(nxu::unix_now());
+            policy.require_pq = require_pq;
             policy.max_update_bytes = cap(max_mib)?;
             if let Some(r) = max_rel_norm {
                 if !(r.is_finite() && r > 0.0 && r <= 1.0) {
@@ -1979,7 +1992,7 @@ fn run_update(action: UpdateAction) -> Result<(), String> {
             let labels: Vec<String> =
                 files.iter().map(|f| f.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default()).collect();
             let key_path = key.or_else(nxu::default_key_path).ok_or("no key location: pass --key or set NEXUS_UPDATE_KEY")?;
-            let signing = nexus_runtime::media_signing::SigningKey::load_or_create_at(&key_path)?;
+            let signing = nexus_runtime::nxu::load_update_key(&key_path)?;
             let combined = aj::combine_updates(&st, &arch, &files, &labels, reference.as_deref(), &settings, &signing)?;
             nxu::write_update_file(&out, &combined.bytes)?;
             let mut report = combined.report;
@@ -2084,6 +2097,8 @@ fn run_update(action: UpdateAction) -> Result<(), String> {
                             "checked": "structure, canonical form, manifest, signature, validity, body hash (NOT checked against a base: use `update verify`)",
                             "update_id": p.update_id,
                             "key_id": p.key_id,
+                            // NTI-91: ML-DSA-65 key id for v2 (hybrid) files, null for v1.
+                            "pq_key_id": p.pq_key_id,
                             "manifest": p.manifest,
                             "tensors": tensors,
                         }))
@@ -2462,7 +2477,7 @@ fn train_lora_command(
         None => nxu::default_key_path()
             .ok_or_else(|| RuntimeError::InvalidInput("no signing key path: pass --key".into()))?,
     };
-    let signing = nexus_runtime::media_signing::SigningKey::load_or_create_at(&key_path)
+    let signing = nexus_runtime::nxu::load_update_key(&key_path)
         .map_err(|_| RuntimeError::Security("signing key could not be loaded or created".into()))?;
     // NRT-10: choose how the base is held. SECURITY: the budget check happens before any weight is dequantised, so
     // a too-large model is refused instead of exhausting memory (CWE-400, CWE-770).

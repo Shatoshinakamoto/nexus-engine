@@ -56,6 +56,9 @@ pub struct MarkSignature {
 /// This installation's signing key.
 pub struct SigningKey {
     pair: Ed25519KeyPair,
+    /// NTI-91: optional ML-DSA-65 companion. Only `.nxu` update keys get one (`nxu::load_update_key`); a media
+    /// provenance key never does, so marks stay Ed25519-only.
+    pq: Option<crate::pq_signing::PqSigningKey>,
 }
 
 impl std::fmt::Debug for SigningKey {
@@ -103,7 +106,7 @@ impl SigningKey {
             let bytes = std::fs::read(&path).map_err(|_| "signing-key-unreadable".to_string())?;
             let pair = Ed25519KeyPair::from_pkcs8(&bytes)
                 .map_err(|_| "signing-key-malformed".to_string())?;
-            return Ok(Self { pair });
+            return Ok(Self { pair, pq: None });
         }
         // A bare file name ("k.pk8") has an empty parent: it means the current folder (it failed before 2026-12-07).
         let dir = match path.parent() {
@@ -138,11 +141,23 @@ impl SigningKey {
         let bytes = std::fs::read(&path).map_err(|_| "signing-key-unreadable".to_string())?;
         let pair =
             Ed25519KeyPair::from_pkcs8(&bytes).map_err(|_| "signing-key-malformed".to_string())?;
-        Ok(Self { pair })
+        Ok(Self { pair, pq: None })
     }
 
     pub fn public_key_hex(&self) -> String {
         hex::encode(self.pair.public_key().as_ref())
+    }
+
+    /// Attaches an ML-DSA-65 companion key (NTI-91): `.nxu` files signed with the result are format v2, carrying
+    /// both an Ed25519 and an ML-DSA-65 signature that must both verify.
+    pub fn with_pq(mut self, pq: crate::pq_signing::PqSigningKey) -> Self {
+        self.pq = Some(pq);
+        self
+    }
+
+    /// The ML-DSA-65 companion key, if any.
+    pub fn pq(&self) -> Option<&crate::pq_signing::PqSigningKey> {
+        self.pq.as_ref()
     }
 
     pub fn key_id(&self) -> String {

@@ -34,7 +34,13 @@ mod tests {
     #[test]
     fn provider_is_set_and_hybrid_first() {
         let cfg = tls_builder().build();
-        let p = cfg.unversioned_rustls_crypto_provider().clone().expect("provider set");
-        assert_eq!(p.kx_groups.first().map(|g| g.name()), Some(rustls::NamedGroup::X25519MLKEM768));
+        let p = cfg
+            .unversioned_rustls_crypto_provider()
+            .clone()
+            .expect("provider set");
+        assert_eq!(
+            p.kx_groups.first().map(|g| g.name()),
+            Some(rustls::NamedGroup::X25519MLKEM768)
+        );
     }
 }

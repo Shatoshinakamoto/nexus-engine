@@ -149,13 +149,13 @@ tracing = "=0.1.44"
 # (SSDF PW.4). OSV checked 2026-12-01: quinn 0.11.12, quinn-proto 0.11.19, quinn-udp 0.5.16, rustls 0.23.46 have no open
 # advisories (RUSTSEC-2026-0538 affects quinn-udp < 0.5.16 only). Default features off: no platform verifier,
 # no TLS 1.2 (NIST SC-8, SC-13; SP 800-52r2).
-# NTI-92 (2026-12-12): provider moved ring -> aws-lc-rs (aws-lc-rs 1.19.0, same as claude-rust) so X25519MLKEM768
+# NTI-92 (2026-12-12): provider moved ring -> aws-lc-rs (aws-lc-rs 1.20.0, latest stable; claude-rust has 1.19.0) so X25519MLKEM768
 # (FIPS 203 hybrid) is offered first via `prefer-post-quantum`; classical groups stay as fallback. One provider for
 # the whole workspace: crates/nexus-tls.
 quinn = { version = "=0.11.12", default-features = false, features = ["runtime-tokio", "rustls-aws-lc-rs"] }
 rustls = { version = "=0.23.46", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum", "std"] }
-# Same aws-lc-rs as claude-rust; also the ML-DSA-65 library for hybrid .nxu signatures (NTI-91). OSV checked 2026-12-12.
-aws-lc-rs = { version = "=1.19.0", default-features = false, features = ["aws-lc-sys", "prebuilt-nasm"] }
+# aws-lc-rs latest stable (claude-rust: 1.19.0, same API); also the ML-DSA-65 library for hybrid .nxu signatures (NTI-91). OSV checked 2026-12-12.
+aws-lc-rs = { version = "=1.20.0", default-features = false, features = ["aws-lc-sys", "prebuilt-nasm"] }
 # Workspace TLS provider crate (NTI-92): docs/features/post-quantum-tls.md
 nexus-tls = { path = "crates/nexus-tls" }
 # LAN discovery (SWM-7): SO_REUSEADDR before bind so several NEXUS processes can listen on the swarm multicast port.

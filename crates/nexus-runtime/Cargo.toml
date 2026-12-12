@@ -39,6 +39,8 @@ path = "src/bin/nexus_docconv.rs"
 required-features = ["docconv"]
 
 [dependencies]
+# NTI-91: ML-DSA-65 (FIPS 204) for hybrid .nxu signatures (src/pq_signing.rs); same aws-lc-rs as the TLS provider.
+aws-lc-rs.workspace = true
 # NTI-92: workspace TLS provider (aws-lc-rs, post-quantum hybrid key exchange first) and reqwest client helpers.
 nexus-tls.workspace = true
 nexus-p2p-profile.workspace = true

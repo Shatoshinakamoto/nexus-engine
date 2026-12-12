@@ -23,7 +23,9 @@
 
 use std::path::{Path, PathBuf};
 
-use aws_lc_rs::signature::{KeyPair, PqdsaKeyPair, UnparsedPublicKey, ML_DSA_65, ML_DSA_65_SIGNING};
+use aws_lc_rs::signature::{
+    KeyPair, PqdsaKeyPair, UnparsedPublicKey, ML_DSA_65, ML_DSA_65_SIGNING,
+};
 use sha2::{Digest, Sha256};
 
 /// Algorithm label written into signed manifests.
@@ -43,7 +45,9 @@ pub struct PqSigningKey {
 impl std::fmt::Debug for PqSigningKey {
     // SECURITY: the private key never prints (CWE-532).
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("PqSigningKey").field("key_id", &self.key_id()).finish()
+        f.debug_struct("PqSigningKey")
+            .field("key_id", &self.key_id())
+            .finish()
     }
 }
 
@@ -73,7 +77,8 @@ impl PqSigningKey {
     /// # Errors
     /// `pq-key-generation-failed` if the library cannot generate a key.
     pub fn generate() -> Result<Self, String> {
-        let pair = PqdsaKeyPair::generate(&ML_DSA_65_SIGNING).map_err(|_| "pq-key-generation-failed".to_string())?;
+        let pair = PqdsaKeyPair::generate(&ML_DSA_65_SIGNING)
+            .map_err(|_| "pq-key-generation-failed".to_string())?;
         Ok(Self { pair })
     }
 
@@ -100,14 +105,23 @@ impl PqSigningKey {
             // SECURITY: a folder created here is owner-only; a folder the user chose keeps its own permissions.
             restrict(dir, 0o700).map_err(|_| "pq-key-folder-permissions".to_string())?;
         }
-        let pair = PqdsaKeyPair::generate(&ML_DSA_65_SIGNING).map_err(|_| "pq-key-generation-failed".to_string())?;
-        let pkcs8 = pair.to_pkcs8v1().map_err(|_| "pq-key-generation-failed".to_string())?;
-        let file_name = path.file_name().and_then(|n| n.to_str()).ok_or("pq-key-path-invalid")?;
+        let pair = PqdsaKeyPair::generate(&ML_DSA_65_SIGNING)
+            .map_err(|_| "pq-key-generation-failed".to_string())?;
+        let pkcs8 = pair
+            .to_pkcs8v1()
+            .map_err(|_| "pq-key-generation-failed".to_string())?;
+        let file_name = path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .ok_or("pq-key-path-invalid")?;
         let tmp = dir.join(format!("{file_name}.tmp-{}", std::process::id()));
         // SECURITY: create_new never follows or reuses an existing entry (CWE-59); 0600 before the key is linked in.
         let wrote = (|| -> std::io::Result<()> {
             use std::io::Write;
-            let mut f = std::fs::OpenOptions::new().write(true).create_new(true).open(&tmp)?;
+            let mut f = std::fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(&tmp)?;
             restrict(&tmp, 0o600)?;
             f.write_all(pkcs8.as_ref())?;
             f.sync_all()
@@ -136,7 +150,8 @@ impl PqSigningKey {
             return Err("pq-key-malformed".into());
         }
         let bytes = std::fs::read(path).map_err(|_| "pq-key-unreadable".to_string())?;
-        let pair = PqdsaKeyPair::from_pkcs8(&ML_DSA_65_SIGNING, &bytes).map_err(|_| "pq-key-malformed".to_string())?;
+        let pair = PqdsaKeyPair::from_pkcs8(&ML_DSA_65_SIGNING, &bytes)
+            .map_err(|_| "pq-key-malformed".to_string())?;
         Ok(Self { pair })
     }
 
@@ -156,7 +171,10 @@ impl PqSigningKey {
     /// `pq-sign-failed` if the library refuses (should not happen for a loaded key).
     pub fn sign_hex(&self, msg: &[u8]) -> Result<String, String> {
         let mut sig = vec![0u8; SIGNATURE_BYTES];
-        let n = self.pair.sign(msg, &mut sig).map_err(|_| "pq-sign-failed".to_string())?;
+        let n = self
+            .pair
+            .sign(msg, &mut sig)
+            .map_err(|_| "pq-sign-failed".to_string())?;
         if n != SIGNATURE_BYTES {
             return Err("pq-sign-failed".into());
         }
@@ -171,12 +189,16 @@ pub fn key_id(public: &[u8]) -> String {
 
 /// Key id of a hex public key (empty string when the hex is not valid).
 pub fn key_id_hex(public_hex: &str) -> String {
-    hex::decode(public_hex).map(|b| key_id(&b)).unwrap_or_default()
+    hex::decode(public_hex)
+        .map(|b| key_id(&b))
+        .unwrap_or_default()
 }
 
 /// True when `s` is lowercase hex of exactly `len` characters.
 fn is_lower_hex(s: &str, len: usize) -> bool {
-    s.len() == len && s.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    s.len() == len
+        && s.bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
 /// True when `s` has the shape of an ML-DSA-65 public key in lowercase hex.
@@ -200,7 +222,9 @@ pub fn verify_hex(public_hex: &str, msg: &[u8], sig_hex: &str) -> bool {
     let (Ok(pk), Ok(sig)) = (hex::decode(public_hex), hex::decode(sig_hex)) else {
         return false;
     };
-    UnparsedPublicKey::new(&ML_DSA_65, &pk).verify(msg, &sig).is_ok()
+    UnparsedPublicKey::new(&ML_DSA_65, &pk)
+        .verify(msg, &sig)
+        .is_ok()
 }
 
 #[cfg(test)]
@@ -226,16 +250,30 @@ mod tests {
         let pk = k.public_key_hex();
         let sig = k.sign_hex(b"NEXUS-NXU-V2\nhello").unwrap();
         assert!(verify_hex(&pk, b"NEXUS-NXU-V2\nhello", &sig));
-        assert!(!verify_hex(&pk, b"NEXUS-NXU-V2\nhellO", &sig), "changed message must fail");
+        assert!(
+            !verify_hex(&pk, b"NEXUS-NXU-V2\nhellO", &sig),
+            "changed message must fail"
+        );
         let mut bad = sig.clone().into_bytes();
         bad[10] = if bad[10] == b'0' { b'1' } else { b'0' };
-        assert!(!verify_hex(&pk, b"NEXUS-NXU-V2\nhello", &String::from_utf8(bad).unwrap()));
+        assert!(!verify_hex(
+            &pk,
+            b"NEXUS-NXU-V2\nhello",
+            &String::from_utf8(bad).unwrap()
+        ));
         let other = PqSigningKey::generate().unwrap().public_key_hex();
-        assert!(!verify_hex(&other, b"NEXUS-NXU-V2\nhello", &sig), "other key must fail");
+        assert!(
+            !verify_hex(&other, b"NEXUS-NXU-V2\nhello", &sig),
+            "other key must fail"
+        );
         // Malformed shapes never reach the library.
         assert!(!verify_hex(&pk[..100], b"x", &sig));
         assert!(!verify_hex(&pk, b"x", &sig[..100]));
-        assert!(!verify_hex(&pk.to_uppercase(), b"NEXUS-NXU-V2\nhello", &sig));
+        assert!(!verify_hex(
+            &pk.to_uppercase(),
+            b"NEXUS-NXU-V2\nhello",
+            &sig
+        ));
     }
 
     #[test]
@@ -248,19 +286,38 @@ mod tests {
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            assert_eq!(std::fs::metadata(&p).unwrap().permissions().mode() & 0o777, 0o600);
-            assert_eq!(std::fs::metadata(p.parent().unwrap()).unwrap().permissions().mode() & 0o777, 0o700);
+            assert_eq!(
+                std::fs::metadata(&p).unwrap().permissions().mode() & 0o777,
+                0o600
+            );
+            assert_eq!(
+                std::fs::metadata(p.parent().unwrap())
+                    .unwrap()
+                    .permissions()
+                    .mode()
+                    & 0o777,
+                0o700
+            );
         }
         // A damaged key is an error and is never replaced.
         std::fs::write(&p, b"not a key").unwrap();
-        assert_eq!(PqSigningKey::load_or_create_at(&p).unwrap_err(), "pq-key-malformed");
+        assert_eq!(
+            PqSigningKey::load_or_create_at(&p).unwrap_err(),
+            "pq-key-malformed"
+        );
         assert_eq!(std::fs::read(&p).unwrap(), b"not a key");
         let _ = std::fs::remove_dir_all(&d);
     }
 
     #[test]
     fn beside_path() {
-        assert_eq!(key_path_beside(Path::new("/a/b/ed25519.pk8")), PathBuf::from("/a/b").join(KEY_FILE));
-        assert_eq!(key_path_beside(Path::new("ed25519.pk8")), PathBuf::from(KEY_FILE));
+        assert_eq!(
+            key_path_beside(Path::new("/a/b/ed25519.pk8")),
+            PathBuf::from("/a/b").join(KEY_FILE)
+        );
+        assert_eq!(
+            key_path_beside(Path::new("ed25519.pk8")),
+            PathBuf::from(KEY_FILE)
+        );
     }
 }

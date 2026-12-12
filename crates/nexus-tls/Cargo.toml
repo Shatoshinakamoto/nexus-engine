@@ -8,7 +8,7 @@
 #   - NIST SC-8 / SC-13, SP 800-52r2: rustls TLS with the aws-lc-rs provider (FIPS 203 ML-KEM-768 hybrid group
 #     offered first through rustls `prefer-post-quantum`; classical X25519 stays as fallback).
 #   - CWE-327: vetted libraries only (rustls + aws-lc-rs); no TLS or key-exchange code is written here.
-#   - NIST SSDF PW.4: exact pins; aws-lc-rs 1.19.0 is the version claude-rust already ships on Windows.
+#   - NIST SSDF PW.4: exact pins; aws-lc-rs 1.20.0 (claude-rust ships 1.19.0 on Windows; same build).
 # =============================================================================
 
 [package]
@@ -23,3 +23,8 @@ rust-version.workspace = true
 rustls.workspace = true
 # reqwest 0.12 built WITHOUT its ring fallback: clients made here always use the installed aws-lc-rs provider.
 reqwest.workspace = true
+
+[dev-dependencies]
+# TEST ONLY: a throw-away self-signed certificate for the in-memory handshake test (same rcgen pin as nexus-runtime's
+# tests; already in Cargo.lock). Never used outside tests; no private key is committed.
+rcgen = { version = "=0.14.12", default-features = false, features = ["crypto", "ring", "pem"] }

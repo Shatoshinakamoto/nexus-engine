@@ -15,7 +15,7 @@
 //   - Fail closed (CWE-636): reqwest 0.12 is built without its ring fallback, so a client built without a
 //     provider panics with "No provider set" instead of silently using a classical-only provider. The helpers
 //     below install the provider first, so library code and tests never hit that panic.
-// Dependencies: rustls 0.23.46 (aws_lc_rs + prefer-post-quantum features), aws-lc-rs 1.19.0 through rustls,
+// Dependencies: rustls 0.23.46 (aws_lc_rs + prefer-post-quantum features), aws-lc-rs 1.20.0 through rustls,
 //               reqwest 0.12 (`rustls-tls-webpki-roots-no-provider`). See docs/SECURITY-LOG.md 2026-12-12 NTI-92.
 // =============================================================================
 
@@ -68,7 +68,11 @@ pub fn install_default_provider() -> Arc<CryptoProvider> {
 /// True when the process-default provider offers [`HYBRID_GROUP`] first.
 pub fn default_is_post_quantum() -> bool {
     CryptoProvider::get_default()
-        .and_then(|p| p.kx_groups.first().map(|g| g.name() == rustls::NamedGroup::X25519MLKEM768))
+        .and_then(|p| {
+            p.kx_groups
+                .first()
+                .map(|g| g.name() == rustls::NamedGroup::X25519MLKEM768)
+        })
         .unwrap_or(false)
 }
 
@@ -106,8 +110,15 @@ mod tests {
     fn hybrid_group_first_classical_kept() {
         let p = provider();
         let names: Vec<NamedGroup> = p.kx_groups.iter().map(|g| g.name()).collect();
-        assert_eq!(names.first(), Some(&NamedGroup::X25519MLKEM768), "groups: {names:?}");
-        assert!(names.contains(&NamedGroup::X25519), "classical fallback missing: {names:?}");
+        assert_eq!(
+            names.first(),
+            Some(&NamedGroup::X25519MLKEM768),
+            "groups: {names:?}"
+        );
+        assert!(
+            names.contains(&NamedGroup::X25519),
+            "classical fallback missing: {names:?}"
+        );
     }
 
     /// Installing twice is harmless and the default afterwards is post-quantum.
@@ -117,7 +128,9 @@ mod tests {
         install_default_provider();
         assert!(default_is_post_quantum());
         let _ = http_client();
-        let _ = http_client_builder().build().expect("client builds with the installed provider");
+        let _ = http_client_builder()
+            .build()
+            .expect("client builds with the installed provider");
     }
 
     /// TLS 1.3 suites are present (the gateway and swarm configs are TLS 1.3 only).

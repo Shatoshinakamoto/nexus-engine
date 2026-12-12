@@ -5432,6 +5432,7 @@ dependencies = [
  "aes 0.8.4",
  "anydoc",
  "ash",
+ "aws-lc-rs",
  "axum",
  "base64 0.22.1",
  "blake3",
@@ -5577,6 +5578,7 @@ dependencies = [
 name = "nexus-tls"
 version = "0.1.0"
 dependencies = [
+ "rcgen",
  "reqwest",
  "rustls",
 ]
