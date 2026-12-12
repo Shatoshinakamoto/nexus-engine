@@ -1,3 +1,8 @@
+## 2026-12-12 - Domain XIV engine columns on slices/pin and convert/linearize-ssm
+### Added
+- The engine grid test now covers endpoints 3 (`POST /v1/nexus/slices/pin`) and 39 (`POST /v1/nexus/convert/linearize-ssm`): columns
+  6/8/14/16/17/19 on both (12 ids). The grid sends the generic body, so no cell depends on a real memory pin. Run `HistoryTest/runs/2026-12-12_153641Z_fourth-mode-caps_72220a6` (pass).
+
 ## 2026-12-12 - Domain XIV grid endpoints 3 and 39, streamed-answer qualities
 ### Added
 - `POST /v1/nexus/slices/pin` (grid endpoint 3): DRAM pinning (mlock) of 4 KiB Micro-Cell clusters of a model file, with mincore residency,
