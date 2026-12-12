@@ -1,3 +1,9 @@
+## 2026-12-12 - P2P-AI Network: test evidence for the Split, Files and Account pages
+
+- Archived under `HistoryTest/runs/`: [runtime](../HistoryTest/runs/2026-12-12_153514Z_runtime_7833d31/RUN.md) (pass),
+  [claude-ui](../HistoryTest/runs/2026-12-12_153523Z_claude-ui_7833d31/RUN.md) (partial: 474/477, one existing nav-count test fails),
+  [claude-rust parity](../HistoryTest/runs/2026-12-12_153539Z_claude-rust_7833d31/RUN.md) (13 pass). `tsc --noEmit`, `vite build`, `check:i18n` clean.
+
 ## 2026-12-12 - P2P-AI Network: Account page and the `/v1/nexus/p2p/control/account*` routes (all 15 pages built)
 
 - **Added** `crates/nexus-runtime/src/p2p_account.rs`: the P2P-AI desktop app's "Sign in with a P2P-AI account" on the

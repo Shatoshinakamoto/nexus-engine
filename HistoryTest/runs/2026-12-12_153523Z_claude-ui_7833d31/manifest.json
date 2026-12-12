@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "619840e5134b535743c3c52ff85b467e65cf5cbb1a3eacb9dedfaef5dd728e11",
+   "size": 1715
+  },
+  "command.txt": {
+   "sha256": "1657c2c8ce18fc06efd3e355d45005096aa1a47080f40e1f595421a3184fcf4e",
+   "size": 80
+  },
+  "environment.md": {
+   "sha256": "dd38f4be070613a213191ba54cc60d927e020bc4ab9f15066133e674c135063f",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "76936ab4564f011e9e06ce2f204e077f0cd93cfdac2bd64fd194fcc487e5b50d",
+   "size": 98348
+  },
+  "results/summary.txt": {
+   "sha256": "0975768e2da70750e4fffcbdb8cf9833ab2d9a5b464e84e08f30828281ea41ab",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c1935e22220880cd37f757260efa415819619f73544aae94b37dd3dc62fa4746",
+  "run_id": "2026-12-12_153514Z_runtime_7833d31"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "7833d317b233f2f6c5308100f2b0f54b8f43a48d",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T15:35:23Z",
+  "dirty": false,
+  "duration_s": 15.8,
+  "exit_code": 1,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_153523Z_claude-ui_7833d31",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 474,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "P2P-AI Network remaining pages thread",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-ui suite with the Split, Files and Account pages",
+  "verdict": "partial",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

@@ -102,3 +102,8 @@ set `NEXUS_P2P_GATEWAY_SETUP_DIR`. A role does not show a page: it is gateway-on
 ## 8. Test evidence
 
 [`HistoryTest/runs/2026-12-12_143649Z_claude-ui_231337a`](../../HistoryTest/runs/2026-12-12_143649Z_claude-ui_231337a/RUN.md): `claude-ui` suite, exit 0.
+
+Split, Files and Account pages (2026-12-12), commit 7833d31:
+[`runtime`](../../HistoryTest/runs/2026-12-12_153514Z_runtime_7833d31/RUN.md) (five p2p integration files and the p2p unit tests, pass),
+[`claude-ui`](../../HistoryTest/runs/2026-12-12_153523Z_claude-ui_7833d31/RUN.md) (474 of 477 pass, 2 skipped, 1 fail in `ui-port-gaps` nav count, not from this work: partial),
+[`claude-rust` parity](../../HistoryTest/runs/2026-12-12_153539Z_claude-rust_7833d31/RUN.md) (13 pass).

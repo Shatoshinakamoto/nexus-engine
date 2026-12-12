@@ -2079,3 +2079,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_142801Z_nexus-pack_8dc80f2,2026-12-12T14:28:01Z,nexus-pack,8dc80f2,,cloud container,pass,,,,NTI-5: nexus pack vs Repomix 1.19.0 on planted fake secrets and on crates/nexus-runtime
 2026-12-12_142816Z_docs_8dc80f2,2026-12-12T14:28:16Z,docs,8dc80f2,,cloud container,pass,5,0,0,Master roadmap check after linking the NTI pages; vendored code and fixtures optional
 2026-12-12_143649Z_claude-ui_231337a,2026-12-12T14:36:49Z,claude-ui,231337a,,cloud container,pass,468,0,2,P2P-AI Network workspace: claude-ui test suite
+2026-12-12_153514Z_runtime_7833d31,2026-12-12T15:35:14Z,runtime,7833d31,,cloud container,pass,26,0,1,"P2P-AI Network Split, Files and Account control routes (nexus-runtime p2p tests)"
+2026-12-12_153523Z_claude-ui_7833d31,2026-12-12T15:35:23Z,claude-ui,7833d31,,cloud container,partial,474,1,2,"claude-ui suite with the Split, Files and Account pages"
+2026-12-12_153539Z_claude-rust_7833d31,2026-12-12T15:35:39Z,claude-rust,7833d31,,cloud container,pass,13,0,0,claude-rust parity test with the new bridge actions

@@ -1,0 +1,65 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.67s
+     Running tests/p2p_account_routes.rs (target/debug/deps/p2p_account_routes-afae6a5404bdd63b)
+
+running 1 test
+test account_sign_in_flow_keeps_tokens_inside_and_refuses_hostile_input ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.52s
+
+     Running tests/p2p_control_routes.rs (target/debug/deps/p2p_control_routes-9e5ec6896fa49717)
+
+running 1 test
+test p2p_control_is_off_by_default_then_checks_choices_and_join_files ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+
+     Running tests/p2p_files_routes.rs (target/debug/deps/p2p_files_routes-4acdb47cebfcde39)
+
+running 1 test
+test files_listing_is_closed_names_only_and_bounded ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+     Running tests/p2p_node_routes.rs (target/debug/deps/p2p_node_routes-d32a96e28d021821)
+
+running 1 test
+test node_routes_are_off_by_default_then_prepare_without_echoing_the_token ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests/p2p_split_routes.rs (target/debug/deps/p2p_split_routes-0d440b0d7abfe594)
+
+running 1 test
+test split_status_is_read_only_bounded_and_deny_by_default ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.37s
+     Running unittests src/lib.rs (target/debug/deps/nexus_runtime-9f850e6ad78df5d0)
+
+running 22 tests
+test p2p_control::tests::args_body_refuses_unknown_fields ... ok
+test p2p_account::tests::memory_store_round_trips_and_forgets ... ok
+test p2p_account::tests::bodies_refuse_unknown_fields ... ok
+test p2p_files::tests::area_query_is_closed ... ok
+test p2p_gateway_admin::tests::bodies_refuse_unknown_fields ... ok
+test p2p_files::tests::listing_is_sorted_cut_and_never_follows_links ... ok
+test p2p_gateway_admin::tests::labels_are_safe_file_name_parts ... ok
+test fourth_mode::tests::test_p2p_sweep_peer_validation_and_parallel_speedup ... ok
+test p2p_node_setup::tests::a_symlinked_node_folder_is_refused ... ok
+test p2p_gateway_admin::tests::cert_expiry_reads_real_certificates_and_refuses_the_rest ... ok
+test p2p_node_setup::tests::body_refuses_unknown_fields ... ok
+test p2p_node_setup::tests::config_is_loopback_only_never_pulls_and_never_serves_master ... ok
+test p2p_node_setup::tests::expired_nat_and_orchestrator_join_files_are_refused_and_write_nothing ... ok
+test p2p_node_setup::tests::names_models_role_and_port_are_allow_listed_before_the_join_file ... ok
+test p2p_node_setup::tests::a_gateway_behind_nat_gets_the_reach_block_from_its_join_file ... ok
+test p2p_node_setup::tests::backend_choices_are_checked_and_tokens_only_go_to_files ... ok
+test p2p_node_setup::tests::the_go_node_accepts_the_written_config ... ignored, needs a built P2P-AI Go node (NEXUS_P2P_NODE_GO_BIN)
+test p2p_split::tests::missing_or_foreign_state_is_not_configured ... ok
+test p2p_node_setup::tests::prepare_writes_an_owner_only_folder_without_the_token_in_the_config ... ok
+test p2p_split::tests::log_lines_keep_the_last_twelve_clean_lines ... ok
+test p2p_control::tests::compiled_options_list_passes_its_checks_and_matches_the_recorded_copy ... ok
+test server::tests::test_governor_p2p_sweep_and_format_verify_endpoints ... ok
+
+test result: ok. 21 passed; 0 failed; 1 ignored; 0 measured; 1246 filtered out; finished in 0.18s
+
