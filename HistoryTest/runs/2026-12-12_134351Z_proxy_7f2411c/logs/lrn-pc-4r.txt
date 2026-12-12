@@ -1,0 +1,7 @@
+A first failure
+Invoke-RestMethod: A:\nexus-tests\pcpass-e79c9bb\lrn4.ps1:9
+Line |
+   9 |  … ,$path){ $r=Invoke-RestMethod $u -Method Post -ContentType 'applicati …
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | No connection could be made because the target machine actively refused it.
+

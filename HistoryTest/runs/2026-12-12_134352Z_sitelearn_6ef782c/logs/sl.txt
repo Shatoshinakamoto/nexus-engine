@@ -1,0 +1,116 @@
+Ask to learn a site. Inside its refresh window this answers `already_learned` and fetches nothing
+
+Usage: nexus-sitelearn.exe --dir <DIR> learn [OPTIONS] --catdb <CATDB> <URL>
+
+Arguments:
+  <URL>  Any page of the site (its folder is the scope; GitHub links are scoped to the repository)
+
+Options:
+      --catdb <CATDB>                Target catdb database name
+      --by <BY>                      Who is asking (provenance + daily quota) [default: cli]
+      --category <CATEGORY>          Category path (default web/<host>/<scope>)
+      --whole-host                   Learn the whole host, not only the link's folder
+      --max-pages <MAX_PAGES>        
+      --max-depth <MAX_DEPTH>        
+      --refresh-days <REFRESH_DAYS>  Refresh window in days (1..=365)
+      --no-auto-refresh              Do not refresh in the background
+  -h, --help                         Print help
+Run background ticks: once (default) or forever (`--forever`)
+
+Usage: nexus-sitelearn.exe --dir <DIR> run [OPTIONS]
+
+Options:
+      --forever  
+  -h, --help     Print help
+=== SL-PC-4
+http://ROUTER/ exit 1 in 204 ms: sitelearn: scheme_not_allowed
+https://ROUTER/ exit 1 in 40 ms: sitelearn: private_address
+https://localhost/ exit 1 in 24 ms: sitelearn: host_denied
+https://127.0.0.1/ exit 1 in 24 ms: sitelearn: private_address
+https://[::1]/ exit 1 in 23 ms: sitelearn: private_address
+https://169.254.169.254/ exit 1 in 24 ms: sitelearn: private_address
+=== SL-PC-2
+{
+  "catdb": "code",
+  "category": "web/github-com/livecodebench-livecodebench",
+  "estimated_minutes": 8,
+  "max_pages": 30,
+  "outcome": "accepted",
+  "refresh_days": 30,
+  "scope": "https://github.com:443/LiveCodeBench/LiveCodeBench",
+  "site_id": 1
+}
+=== SL-PC-6
+{
+  "catdb": "code",
+  "category": "web/docs-astral-sh/uv",
+  "estimated_minutes": 4,
+  "max_pages": 15,
+  "outcome": "accepted",
+  "refresh_days": 30,
+  "scope": "https://docs.astral.sh:443/uv",
+  "site_id": 2
+}
+tick 1 08:39:13 { "budget_exhausted": false, "bytes": 446243, "completed_sites": 0, "disabled": false, "failed": 0, "finished": [], "learned": 2, "refreshes_started": 0, "requests": 6, "sitemaps_read": 1, "skipped": 0, "skipped_by_lastmod": 0, "unchanged": 0, "user_quota_reached": false } 
+tick 2 08:39:30 { "budget_exhausted": false, "bytes": 719474, "completed_sites": 0, "disabled": false, "failed": 0, "finished": [], "learned": 6, "refreshes_started": 0, "requests": 6, "sitemaps_read": 0, "skipped": 2, "skipped_by_lastmod": 0, "unchanged": 0, "user_quota_reached": false } 
+tick 3 08:39:47 { "budget_exhausted": false, "bytes": 845380, "completed_sites": 0, "disabled": false, "failed": 0, "finished": [], "learned": 6, "refreshes_started": 0, "requests": 6, "sitemaps_read": 0, "skipped": 0, "skipped_by_lastmod": 0, "unchanged": 0, "user_quota_reached": false } 
+tick 4 08:40:05 { "budget_exhausted": false, "bytes": 2206998, "completed_sites": 0, "disabled": false, "failed": 0, "finished": [], "learned": 6, "refreshes_started": 0, "requests": 6, "sitemaps_read": 0, "skipped": 0, "skipped_by_lastmod": 0, "unchanged": 0, "user_quota_reached": false } 
+tick 5 08:40:23 { "budget_exhausted": false, "bytes": 1285221, "completed_sites": 0, "disabled": false, "failed": 0, "finished": [], "learned": 6, "refreshes_started": 0, "requests": 6, "sitemaps_read": 0, "skipped": 0, "skipped_by_lastmod": 0, "unchanged": 0, "user_quota_reached": false } 
+tick 6 08:40:46 { "budget_exhausted": false, "bytes": 844116, "completed_sites": 1, "disabled": false, "failed": 1, "finished": [ { "changes": { "changed": 0, "generation": 1, "new": 15, "removed": 0 }, "pages_learned": 15, "scope": "https://docs.astral.sh:443/uv", "site_id": 2, "status": "idle" } ], "learned": 5, "refreshes_started": 0, "requests": 6, "sitemaps_read": 0, "skipped": 0, "skipped_by_lastmod": 0, "unchanged": 0, "user_quota_reached": false } 
+=== after
+[
+  {
+    "auto_refresh": true,
+    "catdb": "code",
+    "category": "web/docs-astral-sh/uv",
+    "created_at": 1797082741428,
+    "generation": 1,
+    "id": 2,
+    "last_completed_at": 1797082840641,
+    "last_error": null,
+    "last_requested_at": 1797082741428,
+    "last_started_at": 1797082741428,
+    "max_depth": 3,
+    "max_pages": 15,
+    "next_refresh_at": 1799674840641,
+    "origin": null,
+    "pages_learned": 15,
+    "queued": 0,
+    "refresh_days": 30,
+    "requested_by": "pc-pass",
+    "scope": "https://docs.astral.sh:443/uv",
+    "seed_url": "https://docs.astral.sh/uv/",
+    "status": "idle"
+  },
+  {
+    "auto_refresh": true,
+    "catdb": "code",
+    "category": "web/github-com/livecodebench-livecodebench",
+    "created_at": 1797082741367,
+    "generation": 1,
+    "id": 1,
+    "last_completed_at": null,
+    "last_error": null,
+    "last_requested_at": 1797082741367,
+    "last_started_at": 1797082741367,
+    "max_depth": 3,
+    "max_pages": 30,
+    "next_refresh_at": null,
+    "origin": null,
+    "pages_learned": 16,
+    "queued": 3,
+    "refresh_days": 30,
+    "requested_by": "pc-pass",
+    "scope": "https://github.com:443/LiveCodeBench/LiveCodeBench",
+    "seed_url": "https://github.com/LiveCodeBench/LiveCodeBench",
+    "status": "crawling"
+  }
+]
+{
+  "outcome": "in_progress",
+  "pages_learned": 16,
+  "queued": 3,
+  "scope": "https://github.com:443/LiveCodeBench/LiveCodeBench",
+  "site_id": 1
+}
+extra tick 1 08:42:57 { "budget_exhausted": false, "bytes": 0, "completed_sites": 1, "disabled": false, "failed": 0, "finished": [ { "changes": { "changed": 0, "generation": 1, "new": 16, "removed": 0 }, "pages_learned": 16, "scope": "https://github.com:443/LiveCodeBench/LiveCodeBench", "site_id": 1, "status": "idle" } ], "learned": 0, "refreshes_started": 0, "requests": 0, "sitemaps_read": 0, "skipped": 3, "skipped_by_lastmod": 0, "unchanged": 0, "user_quota_reached": false } 
