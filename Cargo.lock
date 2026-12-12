@@ -5151,6 +5151,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "nexus-codescan"
+version = "0.1.0"
+dependencies = [
+ "quote",
+ "regex",
+ "serde",
+ "sha2 0.10.9",
+ "syn 2.0.119",
+]
+
+[[package]]
 name = "nexus-detect"
 version = "0.1.0"
 dependencies = [
@@ -5170,6 +5181,7 @@ dependencies = [
  "clap",
  "getrandom 0.2.17",
  "hex",
+ "nexus-codescan",
  "ring",
  "rusqlite",
  "serde",

@@ -602,6 +602,7 @@ impl Bridge {
                 self.workspace_read_only(method, &p).await
             }
             "workspace.apply" => self.workspace_apply(&p).await,
+            "workspace.pack" => self.workspace_pack(&p).await,
 
             // The Develop tab (owner 2026-12-05, plan DEV-1..DEV-9): board read and allow-listed actions.
             "settings.bundleExport" => self.settings_bundle_export(&p).await,
@@ -1218,6 +1219,68 @@ impl Bridge {
                 json!({ "ok": false, "error": "At most 8 folders can be attached. Remove one first.", "code": "E_BUSY" }),
             ),
         }
+    }
+
+    /// `workspace.pack {id, signatures?, format?}` (NTI-74, the Develop tab's Pack button): packs an attached
+    /// folder exactly as `nexus pack FOLDER [--signatures] [--format md|xml]` does (crate::pack::pack_folder) and
+    /// returns the text for the page to copy or save.
+    /// Security: only folders the person attached (CWE-639); read-only; the pack's own rules apply (gitignore,
+    /// secret files left out, secret-looking lines redacted, links never followed); the text is capped at
+    /// MAX_WINDOW_PACK_BYTES (CWE-400); Activity records the folder name and counts, never content (AU-2, CWE-532).
+    async fn workspace_pack(&self, p: &Value) -> Result<Value, BridgeError> {
+        let w = match self.workspace_of(p) {
+            Ok(w) => w,
+            Err(v) => return Ok(v),
+        };
+        let signatures = field(p, "signatures")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+        let format = match field(p, "format").and_then(Value::as_str) {
+            None => None,
+            Some(f) => match crate::pack::PackFormat::parse(f) {
+                Some(f) => Some(f),
+                None => {
+                    return Ok(
+                        json!({ "ok": false, "error": "Format is md or xml.", "code": "E_BAD_REQUEST" }),
+                    )
+                }
+            },
+        };
+        let root = w.root.clone();
+        let done =
+            blocking(move || Ok(crate::pack::pack_folder(&root, signatures, format))).await?;
+        let (text, packed) = match done {
+            Ok(x) => x,
+            Err(e) => {
+                return Ok(
+                    json!({ "ok": false, "error": clean_text(&e, 300), "code": "E_BAD_REQUEST" }),
+                )
+            }
+        };
+        if text.len() > crate::pack::MAX_WINDOW_PACK_BYTES {
+            return Ok(
+                json!({ "ok": false, "error": "The pack is larger than 8 MiB. Use `nexus pack` with --include, --max-tokens or -o FILE.", "code": "E_TOO_LARGE" }),
+            );
+        }
+        let redactions: usize = packed.files.iter().map(|f| f.redactions).sum();
+        self.audit(NewAuditEntry {
+            action: "workspace.pack".into(),
+            target: w.name.clone(),
+            decision: "allowed".into(),
+            detail: format!(
+                "{} files, {} left out, {} redactions",
+                packed.files.len(),
+                packed.left_out.len(),
+                redactions
+            ),
+            digest: NO_DIGEST.into(),
+        })
+        .await;
+        Ok(json!({
+            "ok": true, "text": text, "files": packed.files.len(), "leftOut": packed.left_out.len(),
+            "tokens": packed.total_tokens, "redactions": redactions, "sha256": packed.sha256,
+            "signatures": signatures, "bytes": text.len(),
+        }))
     }
 
     /// `workspace.files`, `.read`, `.search` and `.diff`: read-only calls inside an attached folder.
@@ -3959,6 +4022,67 @@ mod tests {
         assert!(r["error"].as_str().unwrap().contains("no speech backend"), "{r}");
         let log: String = s.audit.list(20).await.unwrap().iter().map(|e| e.to_value().to_string()).collect();
         assert!(log.contains("voice.arm") && log.contains("voice.transcribe") && !log.contains("hello from the mic"), "{log}");
+    }
+
+    /// Develop Pack button (NTI-74): `workspace.pack` packs only attached folders and returns exactly what
+    /// crate::pack::pack_folder (the `nexus pack` code path) returns; a bad format is refused; Activity has counts only.
+    #[tokio::test]
+    async fn workspace_pack_returns_the_command_line_bytes_for_attached_folders_only() {
+        let s = setup("bridge-pack", vec![]);
+        let project = s.dir.join("proj");
+        std::fs::create_dir_all(&project).unwrap();
+        std::fs::write(
+            project.join("a.rs"),
+            "/// A.\npub fn a(\n    x: u8,\n) -> u8 {\n    x\n}\n",
+        )
+        .unwrap();
+        let not = s
+            .ok("workspace.pack", json!({"id": "ws_0123456789abcdef"}))
+            .await;
+        assert_eq!(code(&not), "E_BAD_REQUEST");
+        s.answers(Some(true));
+        let ws = s
+            .ok(
+                "workspace.attach",
+                json!({"path": project.to_string_lossy()}),
+            )
+            .await["workspace"]["id"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        assert_eq!(
+            code(
+                &s.ok("workspace.pack", json!({"id": ws, "format": "pdf"}))
+                    .await
+            ),
+            "E_BAD_REQUEST"
+        );
+        let r = s
+            .ok("workspace.pack", json!({"id": ws, "signatures": true}))
+            .await;
+        let root = std::fs::canonicalize(&project).unwrap();
+        let (want, _) = crate::pack::pack_folder(&root, true, None).unwrap();
+        assert_eq!(r["text"].as_str().unwrap(), want);
+        assert_eq!(
+            (r["files"].clone(), r["signatures"].clone()),
+            (json!(1), json!(true))
+        );
+        assert!(
+            want.contains("pub fn a(\n    x: u8,\n) -> u8 { ... }"),
+            "{want}"
+        );
+        let log: String = s
+            .audit
+            .list(20)
+            .await
+            .unwrap()
+            .iter()
+            .map(|e| e.to_value().to_string())
+            .collect();
+        assert!(
+            log.contains("workspace.pack") && !log.contains("pub fn a"),
+            "{log}"
+        );
     }
 
     /// Teach a file (NTI-75): a picked document goes to the runtime's catdb `teach` with `document` + `name`; bad

@@ -107,6 +107,7 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
       search: (id, query) => c("workspace.search", { id, query }),
       diff: (id, path, content) => c("workspace.diff", { id, path, content }),
       apply: (id, path, content, expectedSha256) => c("workspace.apply", { id, path, content, expectedSha256 }),
+      pack: (id, opts) => c("workspace.pack", { id, ...opts }),
     },
     connections: {
       list: () => c("connections.list"),

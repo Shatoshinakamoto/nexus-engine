@@ -1662,6 +1662,16 @@ export function createMockBridge(): Bridge {
         addAudit("workspace.apply", `${DEMO_WS.path}/${path}`, "allowed", "Allowed in the confirmation dialog (demo)");
         return delay({ ok: true as const, sha256: await webSha256Hex(content) }, 200);
       },
+      async pack(id, opts) {
+        // Preview (mock audit rule): a small Markdown pack of the demo folder's in-memory files, clearly labelled;
+        // the real pack (gitignore, secret rules, code-graph signatures) is built by the app core.
+        if (!demoWorkspace.attached || id !== DEMO_WS.id) return delay(notAttached());
+        const paths = [...demoWorkspace.files.keys()].sort();
+        const body = paths.map((p) => `## ${p}\n\n\`\`\`\n${demoWorkspace.files.get(p) ?? ""}\n\`\`\`\n`).join("\n");
+        const text = `# Pack of ${DEMO_WS.name} (browser preview: not a real pack)\n\n${body}`;
+        const tokens = Math.ceil(text.length / 4);
+        return delay({ ok: true as const, text, files: paths.length, leftOut: 0, tokens, redactions: 0, sha256: await webSha256Hex(text), signatures: !!opts.signatures, bytes: text.length }, 200);
+      },
     },
     // Connections in the demo: kept in memory; "save" and "setEnabled" stand in for the native dialogs.
     connections: {

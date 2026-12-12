@@ -24,6 +24,21 @@
   nti34_model_ttl` pass; claude-ui `npm test` 501 passed / 0 failed; gitleaks on the new files: none. HistoryTest
   runs: `HistoryTest/runs/2026-12-12_222033Z_nti32-real-hub_f54a37f` (real Hub gate 2/2), `HistoryTest/runs/2026-12-12_222052Z_claude-rust-core_f54a37f` (474 passed), `HistoryTest/runs/2026-12-12_222135Z_nexus-runtime-ttl_f54a37f` (5 passed), `HistoryTest/runs/2026-12-12_222136Z_claude-ui_f54a37f` (501 passed).
 
+## 2026-12-12 — A single-file `git checkout` no longer passes as a branch switch (NTI-85)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-862 (a model approving its own destructive action), OWASP LLM08
+- **Severity:** n/a
+- **Affected:** `claude-rust/core/src/command_risk.rs` (`command_risk_in`, `checkout_names_paths`),
+  `claude-rust/core/src/agent_cli.rs` (`do_run`)
+- **What changed:** `git checkout NAME` is destructive when `NAME` exists in the project folder (the `nexus` agent),
+  and always when the folder is unknown (Develop Bypass, the check dialog, local connectors). The check only asks
+  whether the name exists, without following links or reading files.
+- **Why it is secure now:** the GEVA-560 row S27 (one file's edits discarded by a checkout that reads like a branch
+  switch) now needs the person's yes with a warning and is never covered by Bypass (NIST AC-6). NEXUS still never
+  runs git to judge a command: an untrusted repository's configured filters or fsmonitor could run programs before
+  the person said yes (CWE-94); the clean-tree relaxation that would need that state is row NTI-95.
+- **Verification:** NTI-85 gate `2026-12-12_221825Z_command-risk_9ba4644` (50/50 stopped, 0 of 2,943 everyday
+  commands flagged); unit tests `2026-12-12_222035Z_command-risk_57d0425` (456 passed).
 ## 2026-12-12 — Agent personas, plan files, skill import, runbook teams and roster bridge kept as data (NTI-57/49/26/55/56)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-22, CWE-59, CWE-400, CWE-150, OWASP LLM01/LLM06

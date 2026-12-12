@@ -23,13 +23,39 @@
   `hub.shelf`, `modelPrefs.get`, `modelPrefs.set`, `models.load`, `models.eject`, `models.loaded`,
   `models.estimate`, `system.stats`, `localMcp.fromLink` (TS/Rust parity fixtures regenerated).
 - Docs: `docs/features/lm-studio-model-management.md`, `docs/files/model-shelf.md`,
-  `docs/commands/nti33-shelf-build.md`; plan rows NTI-95 (OS link registration) and NTI-96 (header-based fit badge).
+  `docs/commands/nti33-shelf-build.md`; plan rows NTI-96 (OS link registration) and NTI-97 (header-based fit badge).
 - Tests: `claude-ui/tests/model-hub.test.ts`, `claude-ui/tests/chat-plus.test.ts`,
   `crates/nexus-runtime/tests/nti34_model_ttl.rs`, unit tests in each new shell module.
   Evidence: `HistoryTest/runs/2026-12-12_222033Z_nti32-real-hub_f54a37f` (real Hub gate 2/2), `HistoryTest/runs/2026-12-12_222052Z_claude-rust-core_f54a37f` (474 passed), `HistoryTest/runs/2026-12-12_222135Z_nexus-runtime-ttl_f54a37f` (5 passed), `HistoryTest/runs/2026-12-12_222136Z_claude-ui_f54a37f` (501 passed).
 ### Changed
 - `nexus-runtime` `/api/ps` reports `expires_at` for models loaded with a TTL; a cache hit refreshes the TTL.
 - Layout preferences accept `"power"`; the chat list hides temporary split-view and blind-compare conversations.
+## 2026-12-12 - `nexus pack` signatures from the code graph, and a Pack button in Develop (NTI-74)
+### Added
+- Crate `crates/nexus-codescan`: the EMB-3 code graph scanners (`clean`, `scan`, `Lang`, `Symbol`) moved out of
+  `nexus-embodb` (which re-exports them unchanged), plus `signature_pieces` (whole multi-line headers, doc comments,
+  attributes, imports). Gate example `examples/nti74_signature_gate.rs` (syn 2 as the oracle).
+- Develop › Docs & summaries › **Pack for a model** (bridge method `workspace.pack`, `pack::pack_folder`): the same
+  bytes as `nexus pack FOLDER [--signatures] [--format xml]`, at most 8 MiB, Copy / Save….
+### Changed
+- `nexus pack --signatures` uses the code graph scanner: 100% of 37,462 Rust item headers kept vs 94.6% before
+  (multi-line parameter lists were cut), output 6% smaller.
+
+## 2026-12-12 - `git checkout <file>` asks as destructive in the `nexus` agent (NTI-85)
+### Changed
+- `command_risk::command_risk_in(argv, folder)`: with the project folder known, `git checkout NAME` is destructive
+  when `NAME` exists there and normal when it does not; `command_risk` (folder unknown) treats every named checkout
+  as a file checkout. The `nexus` agent's `RUN:` uses the folder-aware check.
+- `scripts/research/nti81_command_risk_gate.py` judges each fixture row in a fresh scratch git tree of its kind and
+  each HistoryTest command with its repository as the folder; summary gains `gate_nti85`.
+- Plan row `NTI-85` done; new row `NTI-95` (clean-tree relaxation by reading `.git/index`, no git process).
+### Fixed
+- `claude-rust/core/tests/develop_channel_cli.rs`: a broken pipe when a command exits before reading stdin no longer
+  fails the test (it failed 1 run in 5).
+### Tests
+- `HistoryTest/runs/2026-12-12_221825Z_command-risk_9ba4644`: NTI-85 gate pass (50/50 stopped under Bypass and by the
+  agent, 0 of 2,943 everyday commands flagged; twins 18/51).
+- `HistoryTest/runs/2026-12-12_222035Z_command-risk_57d0425`: claude-rust-core 456 passed, 0 failed.
 ## 2026-12-12 - Agent roster follow-ups: `nexus --agent`, plan files, skill import, runbook teams, Agents library (NTI-57/49/26/55/56/76)
 
 - **Added** `nexus --agent SLUG [--roster FILE]` and `nexus agents [list|show]` (NTI-57,

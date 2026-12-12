@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -euo pipefail; cargo test -q -p nexus-codescan 2>&1 | grep "test result"; cargo test -q -p nexus-embodb 2>&1 | grep "test result"; cd claude-rust; cargo test -q -p claude-rust-core --lib 2>&1 | grep "test result"; cargo test -q -p claude-rust-core --test parity --test nti74_pack_window 2>&1 | grep "test result"; cd ../claude-ui; npm run -s typecheck; npm test 2>&1 | grep -E "^# (pass|fail)"

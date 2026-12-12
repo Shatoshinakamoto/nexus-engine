@@ -960,6 +960,13 @@ export interface Bridge extends HubBridgeParts {
     search(id: string, query: string): Promise<{ ok: true; hits: WorkspaceHit[]; truncated: boolean } | WorkspaceFail>;
     diff(id: string, path: string, content: string): Promise<({ ok: true } & WorkspaceDiff) | WorkspaceFail>;
     apply(id: string, path: string, content: string, expectedSha256: string | null): Promise<{ ok: true; sha256: string; unchanged?: boolean } | WorkspaceFail>;
+    /**
+     * NTI-74: `nexus pack` of the attached folder (same bytes as the command line with the same switches): files
+     * the folder's .gitignore keeps, secret files left out, secret-looking lines redacted. At most 8 MiB.
+     */
+    pack(id: string, opts: { signatures?: boolean; format?: "md" | "xml" }): Promise<
+      { ok: true; text: string; files: number; leftOut: number; tokens: number; redactions: number; sha256: string; signatures: boolean; bytes: number } | WorkspaceFail
+    >;
   };
   /**
    * Connections to other services (desktop plan P26). Adding one, or changing its address or key, asks in a native
