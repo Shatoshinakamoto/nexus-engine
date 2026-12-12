@@ -1,3 +1,11 @@
+## 2026-12-12 - NTI second pass: inventory of every ask and link (item 00)
+
+### Added
+- [research/nti-items/00-inventory.md](research/nti-items/00-inventory.md): every ask in the owner's `Additionals.txt`
+  mapped to where the plan answers it, and the items the first pass missed after reading all 158 READMEs. Biggest
+  find: `firecrawl/anydoc` (MIT, Rust) converts Office/ODF/RTF/EPUB/CSV/PDF to Markdown, so `NTI-1`/`NTI-2` start
+  from it (`NTI-45`). New rows `NTI-45`..`NTI-50`; suggested order updated.
+
 ## 2026-12-12 - Fourth mode Domain XIV batch 11: verifier gate and binary frames for the API profile rows (Domain XIV 1,133 / 2,116 verified after merging qualities 10 and 21)
 ### Added
 - Quality layer (runtime and nexus-proxy), opt-in `x-nexus-verify: 1`: deterministic pre-execution verifier gate. A GET carries no body; a POST body is

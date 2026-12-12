@@ -6,6 +6,7 @@ can offer the same. Plan and status table: [NATIVE-TOOLS-INTEGRATION-PLAN.md](..
 
 | # | Item | Page | Rows added |
 |---|---|---|---|
+| 00 | Inventory of every ask and link; what the first pass missed | [00-inventory.md](00-inventory.md) | NTI-45..NTI-50 |
 | 01 | LM Studio and LM Studio Bionic | [01-lmstudio-and-bionic.md](01-lmstudio-and-bionic.md) | NTI-31..NTI-38 |
 | 02 | fast-anything (built natively: pinned fork + `nexus fast`) | [02-fast-anything.md](02-fast-anything.md) | NTI-39..NTI-44 |
 

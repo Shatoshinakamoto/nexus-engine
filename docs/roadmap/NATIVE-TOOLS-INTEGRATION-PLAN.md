@@ -459,11 +459,17 @@ A pointer page with these experiments is in `arena-nexus-engine` at
 | NTI-42 | Register `fast-anything mcp` in the MCP gateway catalog (off by default, per-tool side-effect levels: scan/port/verify = write in `.fast/`, enable = write to the app) | Native | not started | gateway policy test: `fast_enable` held for approval |
 | NTI-43 | Ship the fast-anything program next to `nexus` in the installers (deb/NSIS/MSI) built from the pinned fork | Native | not started | `nexus fast --version` from PATH after install |
 | NTI-44 | Real-model porting eval: NEXUS coder models as the agent on upstream's 15 example apps, scored like LiveCodeBench (pass@1 = verified port), vs the reference ports | Study | not started | archived eval; PC run `NTI-PC-4` |
+| NTI-45 | Use the `anydoc` crate (MIT, Rust, crates.io 0.2.5) as the converter behind `NTI-1`/`NTI-2`, wrapped with NEXUS size/ratio caps ([item 00](../research/nti-items/00-inventory.md)) | Native | not started | CVE/OSV check of its tree; fuzz with NEXUS caps; recall vs MarkItDown on fixtures |
+| NTI-46 | Opt-in import of local coding-agent session logs into experience memory (deja-vu pattern), secrets scrubbed | Study | not started | redaction tests; lessons recalled in a later run |
+| NTI-47 | Scanned-PDF OCR study (Unlimited-OCR and smaller OCR models), GPU only under the GPU safety rule | Study | not started | owner yes for GPU; CER on a fixture set |
+| NTI-48 | "Learn this site as a skill" on top of site learning (Skill_Seekers pattern) | Study | not started | a generated skill passes the skill-import checks |
+| NTI-49 | `nexus --plan-files`: keep plan/progress/findings Markdown files so a run resumes after a context reset (planning-with-files pattern) | Native-import | not started | resume test after compaction |
+| NTI-50 | diffusers as the correctness oracle for native diffusion (like llama.cpp for text); Audio8 TTS 0.6B noted for the native voice path | Support | not started | oracle comparison in native runtime tests |
 
-A one-item-at-a-time review of every listed tool lives in [`docs/research/nti-items/`](../research/nti-items/README.md) (2026-12-12 onward); it adds rows from `NTI-31`.
+A one-item-at-a-time review of every listed tool lives in [`docs/research/nti-items/`](../research/nti-items/README.md) (2026-12-12 onward); it adds rows from `NTI-31`. The second-pass inventory ([item 00](../research/nti-items/00-inventory.md)) found that `firecrawl/anydoc` (MIT, Rust) already does most of `NTI-1`/`NTI-2`, so those start with `NTI-45`.
 
-**Suggested order** (auto-decided, owner prefers moving on the recommended option): `NTI-1` (biggest capability gap,
-no benchmark needed) → `NTI-5` → `NTI-3` study → `NTI-12` → `NTI-10` → `NTI-14`; studies `NTI-6`/`NTI-9` in
+**Suggested order** (auto-decided, owner prefers moving on the recommended option): `NTI-45` → `NTI-1`/`NTI-2`
+(biggest capability gap, no benchmark needed; built on `anydoc`) → `NTI-5` → `NTI-3` study → `NTI-12` → `NTI-10` → `NTI-14`; studies `NTI-6`/`NTI-9` in
 parallel in the cloud; `NTI-17` handed to the native runtime thread.
 
 ## 11. Security, dependencies and risks
