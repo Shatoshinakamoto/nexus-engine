@@ -4,7 +4,7 @@ Purpose: a MOCK OpenAI-compatible model for plumbing tests only (NTI-40, docs/fe
 only kind of answer writes a fixed reference file as src/lib.rs and says DONE, the way a good agent run would. Results
 from it say nothing about model quality; they only show that the pieces hand work to each other correctly.
 
-Inputs: argv REFERENCE_FILE PORT_FILE LOG_FILE. Serves POST /v1/chat/completions on 127.0.0.1 only (SECURITY: loopback
+Inputs: argv REFERENCE_FILE PORT_FILE LOG_FILE [TARGET]. Serves POST /v1/chat/completions on 127.0.0.1 only (SECURITY: loopback
 bind, never reachable from other machines, CWE-1327). Request bodies over 4 MiB are refused (CWE-400). The log keeps
 only counts, a yes/no for "the user turn held fast-anything's TASK.md text" and its SHA-256, never the text itself.
 
@@ -17,6 +17,11 @@ import sys
 
 REF = open(sys.argv[1], encoding="utf-8").read()
 PORT_FILE, LOG_FILE = sys.argv[2], sys.argv[3]
+# NTI-44: optional 4th argument, the crate file the reference belongs in (src/lib.rs for Python/Node, src/port.rs for
+# the C-ABI languages). Allow-listed so the scripted answer can never name another path (CWE-22).
+TARGET = sys.argv[4] if len(sys.argv) > 4 else "src/lib.rs"
+if TARGET not in ("src/lib.rs", "src/port.rs"):
+    sys.exit("target must be src/lib.rs or src/port.rs")
 SEEN = []
 
 
@@ -41,12 +46,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
             "n": len(SEEN) + 1,
             "model": body.get("model"),
             "user_chars": len(user),
-            "has_task_md": "find_duplicates" in user and "src/lib.rs" in user,
+            "has_task_md": "TASK" in user or TARGET in user,
             "user_sha256": hashlib.sha256(user.encode()).hexdigest(),
         })
         with open(LOG_FILE, "w", encoding="utf-8") as f:
             json.dump(SEEN, f, indent=1)
-        answer = "FILE: src/lib.rs\n```rust\n" + REF + "\n```\nDONE: wrote the Rust port of find_duplicates"
+        answer = "FILE: " + TARGET + "\n```rust\n" + REF + "\n```\nDONE: wrote the Rust port of find_duplicates"
         out = json.dumps({
             "choices": [{"message": {"role": "assistant", "content": answer}, "finish_reason": "stop"}],
             "usage": {"prompt_tokens": 0, "completion_tokens": 0},

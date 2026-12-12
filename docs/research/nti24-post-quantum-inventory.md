@@ -16,7 +16,7 @@ that are trusted for years.
 |---|---|---|---|
 | Root workspace HTTPS clients (`reqwest` 0.12, rustls 0.23.46) | rustls with the **ring** provider only (features `ring, std, tls12, log`) | **no**: ring has no ML-KEM | switch the provider to `aws-lc-rs` (rustls offers `X25519MLKEM768`); costs a C/cmake build of `aws-lc-sys`, a larger binary, and a FIPS question (aws-lc-rs has a FIPS build) |
 | P2P gateway TLS (`nexus-runtime` `p2pg_tls.rs`), swarm relay/transport TLS (`nexus-swarm` `relay.rs`, `transport.rs`, quinn 0.11.12 `rustls-ring`) | ring | **no** | same provider switch; both peers must be updated before hybrid is used, classical stays as fallback |
-| `claude-rust` (the `nexus` CLI and desktop backend, `reqwest` 0.13.5) | rustls with **aws-lc-rs** | **offered, last**: `X25519MLKEM768` is in the default groups but is not preferred because the `prefer-post-quantum` feature is off | turn on `prefer-post-quantum` (one feature flag, no new crate); a server that supports it then negotiates hybrid |
+| `claude-rust` (the `nexus` CLI and desktop backend, `reqwest` 0.13.5) | rustls with **aws-lc-rs** | **offered first since `NTI-90`** (2026-12-12): before, `X25519MLKEM768` was in the default groups but last because `prefer-post-quantum` was off | done: one feature flag, no new crate; a hybrid-capable server now negotiates X25519MLKEM768 (measured in memory, see `NTI-90` in the plan) |
 | Noise channels (`snow` 0.10.3): `nexus-mesh` `transport.rs`, `nexus-runtime` `notify_push.rs` | X25519 | **no** | snow has no ML-KEM; a hybrid needs a PQ-Noise pattern (e.g. an ML-KEM step mixed into the handshake hash) or a move to TLS; design work, not a flag |
 | Self-signed certificates (`rcgen`, runtime `p2p_gateway_admin`, `c2pa_manifest`) | ring keys | n/a (certificate signatures, see §2) | follows the signature decision |
 
@@ -43,7 +43,7 @@ pure-Rust option is RustCrypto `ml-dsa` (pre-1.0, needs its own advisory check a
 
 ## 3. Recommended order
 
-1. `claude-rust`: enable `prefer-post-quantum` (smallest change, protects the CLI's model-provider traffic now).
+1. `claude-rust`: enable `prefer-post-quantum` (smallest change, protects the CLI's model-provider traffic now). **Done 2026-12-12 (`NTI-90`).**
 2. Hybrid Ed25519 + ML-DSA-65 for `.nxu` and model artifact signatures, with a version bump in each format.
 3. Root workspace: move rustls to the `aws-lc-rs` provider (gateway, swarm, clients) once the build cost is accepted
    on Windows (NSIS build on the PC).

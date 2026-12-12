@@ -1,0 +1,11 @@
+id: 2026-12-12_222311Z_claude-rust_e72935b
+verdict: fail
+verdict_reason: The command ended with exit code 101.
+passed: 0
+failed: 2
+skipped: 0
+count_unit: tests
+exit_code: 101
+duration_s: 15.4
+commit: e72935bd11ec6cad0b2d411f31ee5bd7c561eaae
+machine: cloud

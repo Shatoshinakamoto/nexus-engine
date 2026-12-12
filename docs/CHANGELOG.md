@@ -12,6 +12,76 @@
 ### Tests
 - `HistoryTest/runs/2026-12-12_223207Z_agent-memory_8439687`: gate 22/22.
 - `HistoryTest/runs/2026-12-12_223214Z_agent-memory_8439687`: nexus-catdb 82 passed, 0 failed.
+## 2026-12-12 - Long approvals are paged on the `nexus` terminal, never cut (NTI-86, terminal part)
+### Changed
+- `agent_cli::ask_paged`: the `nexus` terminal shows a long approval detail whole, 40 lines a page, lines over 160
+  characters wrapped. Enter shows the next page, `q` or end of input declines, and the yes/no question is asked only
+  after the last page. `TerminalApprover` uses it for every question.
+- `agent_tools`: a tool call's approval shows its arguments whole (up to the 16 KiB argument cap) instead of cutting
+  them at 2,000 characters.
+- Plan row `NTI-86` partly done (desktop Approvals view still open); NTI-69 audit row 12 fixed.
+### Tests
+- `HistoryTest/runs/2026-12-12_222635Z_approval-pager_4efaec8`: claude-rust-core 457 passed, 0 failed (new test
+  `long_approval_details_are_paged_not_cut`).
+## 2026-12-12 - LM Studio-style model management in NEXUS Desktop (NTI-31..37, NTI-66)
+### Added
+- Models › Discover (`claude-rust/core/src/hub.rs`, `hub_bridge.rs`, `claude-ui/src/components/ModelDiscover.tsx`):
+  Hugging Face search and pasted `huggingface.co` addresses, README as text, variants with size and a fit badge that
+  uses the `nexus-fit` formula (shared fixture `claude-rust/parity/fit-verdict-cases.json`, 59 cases, tested in the
+  shell and in `nexus-runtime`).
+- Download manager (`hub_downloads.rs`): resumable (HTTP Range) after pause, crash or restart; SHA-256 checked
+  against the Hub before a file is kept; mismatch deletes; disk-space floor; pause/resume/cancel/retry/remove; every
+  download asks in a native dialog and is audited. Real-Hub gate `claude-rust/core/tests/nti32_real_hub.rs` (ignored).
+- Curated model shelf (`claude-rust/core/model-shelf/model-shelf.json`, `hub_shelf.rs`): 15 Apache-2.0/MIT models
+  at pinned commits and hashes, compiled in with a pinned digest; recommended-for-this-PC and 8/16/32/64 GiB packs;
+  builder `scripts/research/nti33_shelf_build.py`.
+- My Models (`model_prefs.rs`, `MyModels.tsx`): Load/Eject, setting chips, per-model context length, idle unload
+  TTL, temperature, top-p and system prompt; Estimate memory. Runtime `crates/nexus-runtime/src/model_ttl.rs`:
+  NEXUS-only `nexus_ttl_secs` on `/api/generate`, `expires_at` in `/api/ps`, 5 s unload sweep.
+- Experience levels Simple / Power / Developer and a RAM/CPU/next-unload status bar (`sysstats.rs`, `StatusBar.tsx`).
+- "Add from link" for `nexus://add_mcp` / `lmstudio://add_mcp` links (`mcp_link.rs`, `AddFromLink.tsx`): fills the
+  local-connector form only; env values dropped; Save still asks natively.
+- Chat (`claude-ui/src/lib/chatPlus.ts`, `components/ChatPlus.tsx`): two-model split view, Branch, Edit and resend /
+  edit an answer, tok/s per answer, presets with import/export, and Blind compare (names hidden until the vote,
+  votes and local Elo scores on this computer, blinded third-model judge).
+- 15 bridge methods: `hub.search`, `hub.repo`, `hub.card`, `hub.download`, `hub.downloads`, `hub.control`,
+  `hub.shelf`, `modelPrefs.get`, `modelPrefs.set`, `models.load`, `models.eject`, `models.loaded`,
+  `models.estimate`, `system.stats`, `localMcp.fromLink` (TS/Rust parity fixtures regenerated).
+- Docs: `docs/features/lm-studio-model-management.md`, `docs/files/model-shelf.md`,
+  `docs/commands/nti33-shelf-build.md`; plan rows NTI-96 (OS link registration) and NTI-97 (header-based fit badge).
+- Tests: `claude-ui/tests/model-hub.test.ts`, `claude-ui/tests/chat-plus.test.ts`,
+  `crates/nexus-runtime/tests/nti34_model_ttl.rs`, unit tests in each new shell module.
+  Evidence: `HistoryTest/runs/2026-12-12_222033Z_nti32-real-hub_f54a37f` (real Hub gate 2/2), `HistoryTest/runs/2026-12-12_222052Z_claude-rust-core_f54a37f` (474 passed), `HistoryTest/runs/2026-12-12_222135Z_nexus-runtime-ttl_f54a37f` (5 passed), `HistoryTest/runs/2026-12-12_222136Z_claude-ui_f54a37f` (501 passed).
+### Changed
+- `nexus-runtime` `/api/ps` reports `expires_at` for models loaded with a TTL; a cache hit refreshes the TTL.
+- Layout preferences accept `"power"`; the chat list hides temporary split-view and blind-compare conversations.
+## 2026-12-12 - fast-anything in the Develop tab, MCP catalog and installers (NTI-41/42/43/44)
+### Added
+- Develop › Quality › Speed up card (`claude-ui/src/components/develop/DevelopFast.tsx`, bridge
+  `claude-rust/core/src/fast_bridge.rs` + pure helpers `fast_kit.rs`): scan → ranked hot spots → port with the local
+  NEXUS model → verify → Switch on / Disable; person-only actions, native dialogs, enable bound to the port's SHA-256
+  (NTI-41).
+- `fast-anything` entry in `registry/mcp-toolkits.json` with per-tool side-effect levels and `requires_approval`
+  (`fast_scan`, `fast_cuda_trace`, `fast_enable`); `nexus tools add` emits `NEXUS_MCP_APPROVAL_TOOLS`; gate test
+  `scripts/fast-anything-gateway.test.mjs` (NTI-42).
+- `claude-rust/scripts/package.mjs --fast-anything <folder>`: ships the pinned fast-anything next to `nexus`
+  (verified vendored tree, exact version, licences, SHA-256 in the package manifest) (NTI-43).
+- `scripts/research/nti44_porting_eval.py`: LiveCodeBench-style pass@1 porting eval on upstream's example apps (NTI-44).
+### Fixed
+- `package.mjs` applied the Linux `/usr/bin` CLI file map to Windows targets too (it would have failed on `.exe` names).
+### Tests
+- `HistoryTest/runs/2026-12-12_213225Z_fast-anything-mcp_9d3d124` (gateway gate pass),
+  `..._214351Z_develop-fast-card_c53961a` (real card flow pass), `..._214530Z_claude-ui-develop-preview_c53961a`
+  (click-through 10/10), `..._221744Z_claude-rust-package_b8a8bbf` (real .deb gate pass).
+## 2026-12-12 - Post-quantum-first TLS in the claude-rust apps (NTI-90)
+### Changed
+- `claude-rust/Cargo.toml`: `rustls` 0.23.46 (already reqwest's TLS stack) named with `prefer-post-quantum`, so the
+  `nexus` CLI and desktop backend offer the hybrid X25519MLKEM768 key exchange first; X25519 stays the fallback.
+### Tests
+- `claude-rust/core/tests/nti90_post_quantum_tls.rs`: provider order + in-memory handshake (hybrid negotiated with no
+  retry; classical-only server still X25519). Runs `HistoryTest/runs/2026-12-12_222311Z_claude-rust_e72935b`
+  (before, fail as expected), `..._222332Z_claude-rust_e72935b` (after, pass), `..._222332Z_claude-rust_e72935b-2`
+  (lib 438 passed).
 
 ## 2026-12-12 - `nexus pack` signatures from the code graph, and a Pack button in Develop (NTI-74)
 ### Added

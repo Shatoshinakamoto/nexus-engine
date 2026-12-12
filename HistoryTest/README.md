@@ -167,12 +167,23 @@ runs.
 |---|---|---|---|---|
 | 2026-12-12 22:32:14 | agent-memory | `8439687` | pass | [NTI-58: nexus-catdb tests (memory unit, nti58 MCP contracts, lessons, all targets)](runs/2026-12-12_223214Z_agent-memory_8439687/RUN.md) |
 | 2026-12-12 22:32:07 | agent-memory | `8439687` | pass | [NTI-58 gate: Agency workflow-with-memory against nexus-catdb mcp (official MCP Python SDK 2.3.0)](runs/2026-12-12_223207Z_agent-memory_8439687/RUN.md) |
+| 2026-12-12 22:26:35 | approval-pager | `4efaec8` | pass | [NTI-86 terminal pager: claude-rust-core suite](runs/2026-12-12_222635Z_approval-pager_4efaec8/RUN.md) |
+| 2026-12-12 22:23:32 | claude-rust | `e72935b` | pass | [claude-rust-core lib after NTI-90 TLS feature change](runs/2026-12-12_222332Z_claude-rust_e72935b-2/RUN.md) |
+| 2026-12-12 22:23:32 | claude-rust | `e72935b` | pass | [NTI-90 AFTER: prefer-post-quantum on; hybrid X25519MLKEM768 negotiated, X25519 fallback](runs/2026-12-12_222332Z_claude-rust_e72935b/RUN.md) |
+| 2026-12-12 22:23:11 | claude-rust | `e72935b` | fail | [NTI-90 BEFORE: rustls without prefer-post-quantum (expected to fail: X25519 negotiated)](runs/2026-12-12_222311Z_claude-rust_e72935b/RUN.md) |
+| 2026-12-12 22:22:16 | claude-rust | `6c6047f` | pass | [fast card tests after merging origin/main](runs/2026-12-12_222216Z_claude-rust_6c6047f/RUN.md) |
+| 2026-12-12 22:21:36 | claude-ui | `f54a37f` | pass | [claude-ui full test suite after NTI-31..37/66](runs/2026-12-12_222136Z_claude-ui_f54a37f/RUN.md) |
+| 2026-12-12 22:21:35 | nexus-runtime-ttl | `f54a37f` | pass | [nexus-runtime per-model TTL (NTI-34) and shared fit fixture (NTI-31)](runs/2026-12-12_222135Z_nexus-runtime-ttl_f54a37f/RUN.md) |
+| 2026-12-12 22:20:52 | claude-rust-core | `f54a37f` | pass | [claude-rust-core unit + parity tests after NTI-31..37/66](runs/2026-12-12_222052Z_claude-rust-core_f54a37f/RUN.md) |
 | 2026-12-12 22:20:35 | command-risk | `57d0425` | pass | [NTI-85: claude-rust-core tests after fixing the flaky develop_channel_cli helper](runs/2026-12-12_222035Z_command-risk_57d0425/RUN.md) |
+| 2026-12-12 22:20:33 | nti32-real-hub | `f54a37f` | pass | [NTI-32 gate against the real Hugging Face Hub: resume after restart, hash mismatch refused](runs/2026-12-12_222033Z_nti32-real-hub_f54a37f/RUN.md) |
 | 2026-12-12 22:19:21 | pack | `1129b9a` | pass | [NTI-74 tests: nexus-codescan, nexus-embodb (code graph after the move), claude-rust core lib + parity + window-vs-CLI pa](runs/2026-12-12_221921Z_pack_1129b9a/RUN.md) |
 | 2026-12-12 22:19:06 | pack | `1129b9a` | pass | [NTI-74 signature recall vs a Rust parser (syn 2) on nexus-engine: old line heuristic vs code-graph scanner](runs/2026-12-12_221906Z_pack_1129b9a/RUN.md) |
+| 2026-12-12 22:18:57 | nti67-screenshot-ui | `2871812` | invalid | [INVALID (harness bug: the Python script imported the Python Playwright package, which the cloud image does not have (Playwright is installed for Node only); no page was rendered or scored. Re-run with](runs/2026-12-12_221857Z_nti67-screenshot-ui_2871812/RUN.md) |
 | 2026-12-12 22:18:56 | command-risk | `9ba4644` | fail | [NTI-85: claude-rust-core tests (folder-aware checkout tier, agent asks for a file checkout with a warning)](runs/2026-12-12_221856Z_command-risk_9ba4644/RUN.md) |
 | 2026-12-12 22:18:25 | command-risk | `9ba4644` | pass | [NTI-85 gate: GEVA-560 replay in scratch clean/dirty/main trees + HistoryTest everyday commands, with the project folder](runs/2026-12-12_221825Z_command-risk_9ba4644/RUN.md) |
 | 2026-12-12 22:17:49 | nti76-routing | `1dd1e7a` | fail | [NTI-76 role routing on the 184-task held-out set (L1-L3, Phi-4-mini M1/M2)](runs/2026-12-12_221749Z_nti76-routing_1dd1e7a/RUN.md) |
+| 2026-12-12 22:17:44 | claude-rust-package | `b8a8bbf` | pass | [NTI-43 real deb: fast-anything ships next to nexus; nexus fast --version from PATH after install](runs/2026-12-12_221744Z_claude-rust-package_b8a8bbf/RUN.md) |
 | 2026-12-12 22:10:12 | browser-agent | `f32c041` | pass | [NTI-87: nexus-proxy --test nti10_browser_agent after the relative-link, repeat and early-answer fixes](runs/2026-12-12_221012Z_browser-agent_f32c041/RUN.md) |
 | 2026-12-12 22:09:56 | browser-agent | `f32c041` | pass | [NTI-87: nexus-proxy --lib browser_agent after the relative-link, repeat and early-answer fixes](runs/2026-12-12_220956Z_browser-agent_f32c041/RUN.md) |
 | 2026-12-12 22:06:59 | claude-rust | `084f47e` | pass | [NTI-75 Teach a file: claude-rust core lib + parity tests, claude-ui tests + typecheck](runs/2026-12-12_220659Z_claude-rust_084f47e/RUN.md) |
@@ -191,6 +202,12 @@ runs.
 | 2026-12-12 21:55:07 | approval-surfaces | `9f1508a` | pass | [NTI-69: claude-rust-core tests after the approval-surface fixes (terminal escapes dropped, write diffs, full commands in](runs/2026-12-12_215507Z_approval-surfaces_9f1508a/RUN.md) |
 | 2026-12-12 21:54:25 | browser-agent-gate | `c4216de` | fail | [NTI-10 quality gate: 20 local browser tasks with Qwen2.5-7B-Instruct on the native runtime (14/20, gate needs 18)](runs/2026-12-12_215425Z_browser-agent-gate_c4216de/RUN.md) |
 | 2026-12-12 21:49:36 | guard-model | `81e6453` | pass | [NXDB-9c: native Qwen3Guard-Gen-0.6B on 4,158 public guard prompts (F1 vs technical report, token parity, CPU latency)](runs/2026-12-12_214936Z_guard-model_81e6453/RUN.md) |
+| 2026-12-12 21:45:30 | claude-ui-develop-preview | `c53961a` | pass | [NTI-41 click-through: Develop › Quality › Speed up in the browser preview (demo bridge)](runs/2026-12-12_214530Z_claude-ui-develop-preview_c53961a/RUN.md) |
+| 2026-12-12 21:44:43 | claude-rust | `c53961a` | pass | [claude-rust-core lib tests after NTI-41 (fast_kit + bridge fast card)](runs/2026-12-12_214443Z_claude-rust_c53961a/RUN.md) |
+| 2026-12-12 21:44:26 | claude-ui | `c53961a` | pass | [claude-ui suite after NTI-41 Speed up card](runs/2026-12-12_214426Z_claude-ui_c53961a/RUN.md) |
+| 2026-12-12 21:43:51 | develop-fast-card | `c53961a` | pass | [NTI-41 real flow: Speed up card scan, port (MOCK model writes upstream reference port), verify, enable, disable through](runs/2026-12-12_214351Z_develop-fast-card_c53961a/RUN.md) |
+| 2026-12-12 21:32:32 | nexus-cli | `9d3d124` | partial | [nexus-cli suite after NTI-42 preset approval tools (1 pre-existing benchmark failure)](runs/2026-12-12_213232Z_nexus-cli_9d3d124/RUN.md) |
+| 2026-12-12 21:32:25 | fast-anything-mcp | `9d3d124` | pass | [NTI-42 gate: fast-anything MCP from the catalog behind the real gateway; fast_enable held for approval](runs/2026-12-12_213225Z_fast-anything-mcp_9d3d124/RUN.md) |
 | 2026-12-12 21:28:19 | runtime-diffusion | `d71c241` | pass | [PRC-20 speed: SDXL U-Net pass + VAE decode timings before/after fast kernels](runs/2026-12-12_212819Z_runtime-diffusion_d71c241/RUN.md) |
 | 2026-12-12 21:28:05 | runtime-diffusion | `d71c241` | invalid | [INVALID (Harness mistake: SDXL_DIR and BASELINE_BIN were passed only as --env documentation lines, not set in the process environment, so the script stopped before timing anything. Rerun follows.): PR](runs/2026-12-12_212805Z_runtime-diffusion_d71c241/RUN.md) |
 | 2026-12-12 21:21:59 | command-risk | `7b4eba4` | pass | [NTI-81 unit tests: claude-rust-core (whole crate) + claude-ui develop tests](runs/2026-12-12_212159Z_command-risk_7b4eba4/RUN.md) |

@@ -220,6 +220,72 @@ pub fn terminal_safe(s: &str) -> String {
 /// Asks on the terminal (stderr for the question, stdin for the answer). Without a terminal the answer is no.
 pub struct TerminalApprover;
 
+/// Lines shown per page of a long approval detail (NTI-86).
+pub const APPROVAL_PAGE_LINES: usize = 40;
+/// Longest shown line; longer lines (a one-line JSON argument) are wrapped, never cut (NTI-86).
+pub const APPROVAL_LINE_CHARS: usize = 160;
+
+/// Splits an approval detail into display lines of at most [`APPROVAL_LINE_CHARS`] characters, keeping every
+/// character (wrapping, not cutting).
+pub fn approval_lines(detail: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    for line in detail.split('\n') {
+        let chars: Vec<char> = line.chars().collect();
+        if chars.is_empty() {
+            out.push(String::new());
+        }
+        for chunk in chars.chunks(APPROVAL_LINE_CHARS) {
+            out.push(chunk.iter().collect());
+        }
+    }
+    out
+}
+
+/// NTI-86: one terminal approval, with a pager for long details. Shows `detail` whole, [`APPROVAL_PAGE_LINES`] lines
+/// at a time; between pages the person presses Enter for more or `q` to decline. Only after the last page is the
+/// question asked, so a yes is never given to a part of the action that was not shown.
+///
+/// `input` and `out` are the terminal (stdin and stderr) in [`TerminalApprover`], and buffers in tests. Both texts
+/// must already be [`terminal_safe`]. Returns true only for `y` or `yes`.
+///
+/// Security: CWE-451 (the raw action shown whole before the decision), NIST AC-3 (deny on `q`, on end of input or on
+/// a read error).
+pub fn ask_paged(question: &str, detail: &str, input: &mut dyn BufRead, out: &mut dyn Write) -> bool {
+    let lines = approval_lines(detail);
+    let total = lines.len();
+    let _ = writeln!(out);
+    for (k, page) in lines.chunks(APPROVAL_PAGE_LINES).enumerate() {
+        for l in page {
+            let _ = writeln!(out, "{l}");
+        }
+        let shown = (k * APPROVAL_PAGE_LINES + page.len()).min(total);
+        if shown < total {
+            let _ = write!(
+                out,
+                "-- {shown} of {total} lines shown: Enter for more, q to decline -- "
+            );
+            let _ = out.flush();
+            let mut line = String::new();
+            // SECURITY: end of input or a read error declines (NIST AC-3).
+            match input.take_line(&mut line) {
+                Ok(0) | Err(_) => return false,
+                Ok(_) if line.trim().eq_ignore_ascii_case("q") => {
+                    let _ = writeln!(out, "declined (not read to the end)");
+                    return false;
+                }
+                Ok(_) => {}
+            }
+        }
+    }
+    let _ = write!(out, "{question} [y/N] ");
+    let _ = out.flush();
+    let mut line = String::new();
+    if input.take_line(&mut line).is_err() {
+        return false;
+    }
+    matches!(line.trim().to_ascii_lowercase().as_str(), "y" | "yes")
+}
+
 impl Approver for TerminalApprover {
     fn ask(&mut self, question: &str, detail: &str) -> bool {
         // SECURITY: deny by default when nobody can answer (piped stdin, CI): a script cannot pre-feed "y" lines to
@@ -230,13 +296,8 @@ impl Approver for TerminalApprover {
             eprintln!("nexus: {question} -> no (no terminal to ask on)");
             return false;
         }
-        eprintln!("\n{detail}\n{question} [y/N] ");
-        let _ = std::io::stderr().flush();
-        let mut line = String::new();
-        if std::io::stdin().lock().take_line(&mut line).is_err() {
-            return false;
-        }
-        matches!(line.trim().to_ascii_lowercase().as_str(), "y" | "yes")
+        // NTI-86: long details are paged, never cut.
+        ask_paged(&question, &detail, &mut std::io::stdin().lock(), &mut std::io::stderr())
     }
 }
 
@@ -244,7 +305,7 @@ impl Approver for TerminalApprover {
 trait TakeLine {
     fn take_line(&mut self, out: &mut String) -> std::io::Result<usize>;
 }
-impl<R: BufRead> TakeLine for R {
+impl<R: BufRead + ?Sized> TakeLine for R {
     fn take_line(&mut self, out: &mut String) -> std::io::Result<usize> {
         let mut buf = Vec::new();
         let n = std::io::Read::take(self, 256).read_until(b'\n', &mut buf)?;
@@ -1836,6 +1897,44 @@ mod tests {
         let left = std::fs::read(r.join("log.txt")).unwrap();
         assert!(left.is_empty(), "the approved truncate ran");
         let _ = std::fs::remove_dir_all(&r);
+    }
+
+    #[test]
+    fn long_approval_details_are_paged_not_cut() {
+        // NTI-86: a long tool argument is shown whole, page by page; q or end of input declines; the question comes
+        // only after the last page.
+        let long = format!("Tool: fs:write (write)\nArguments: {}", "x".repeat(16 * 1024));
+        let lines = approval_lines(&long);
+        assert!(lines.iter().all(|l| l.chars().count() <= APPROVAL_LINE_CHARS));
+        assert_eq!(
+            lines.concat().len(),
+            long.len() - 1,
+            "every character kept (only the newline is a break)"
+        );
+        let pages = lines.len().div_ceil(APPROVAL_PAGE_LINES);
+        assert!(pages >= 3, "{pages}");
+        // Enter through every page, then yes.
+        let answers = format!("{}y\n", "\n".repeat(pages - 1));
+        let mut out = Vec::new();
+        assert!(ask_paged("Call this tool?", &long, &mut answers.as_bytes(), &mut out));
+        let shown = String::from_utf8(out).unwrap();
+        assert_eq!(shown.matches('x').count(), 16 * 1024, "every character shown once");
+        assert!(shown.contains(&"x".repeat(APPROVAL_LINE_CHARS)));
+        assert_eq!(shown.matches("Enter for more").count(), pages - 1);
+        assert!(shown.trim_end().ends_with("Call this tool? [y/N]"));
+        // q on the first page declines before the question is shown.
+        let mut out = Vec::new();
+        assert!(!ask_paged("Call this tool?", &long, &mut "q\ny\n".as_bytes(), &mut out));
+        let shown = String::from_utf8(out).unwrap();
+        assert!(!shown.contains("[y/N]") && shown.contains("declined (not read to the end)"));
+        // End of input in the middle declines too.
+        let mut sink = Vec::new();
+        assert!(!ask_paged("Call this tool?", &long, &mut "".as_bytes(), &mut sink));
+        // A short detail is one page: no pager line, just the question.
+        let mut out = Vec::new();
+        let short = "[\"ls\"]";
+        assert!(ask_paged("Run this command?", short, &mut "yes\n".as_bytes(), &mut out));
+        assert!(!String::from_utf8(out).unwrap().contains("Enter for more"));
     }
 
     #[test]

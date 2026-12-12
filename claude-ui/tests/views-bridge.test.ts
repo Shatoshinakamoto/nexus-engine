@@ -386,6 +386,22 @@ test("the typed bridge only sends allow-listed method names and drops malformed 
     bridge.quality.findings("ws_0123456789abcdef"),
     bridge.quality.head("ws_0123456789abcdef"),
     bridge.quality.gitignore("ws_0123456789abcdef"),
+    // NTI-31..37 (LM Studio-style model management).
+    bridge.hub.search("qwen"),
+    bridge.hub.repo("Qwen/Qwen2.5-0.5B-Instruct-GGUF"),
+    bridge.hub.card("Qwen/Qwen2.5-0.5B-Instruct-GGUF"),
+    bridge.hub.download({ shelf: "qwen2.5-0.5b-instruct-q4km" }),
+    bridge.hub.downloads(),
+    bridge.hub.control("dl_0123456789abcdef", "pause"),
+    bridge.hub.shelf(),
+    bridge.modelPrefs.get(),
+    bridge.modelPrefs.set("qwen2.5:0.5b", { ttlSeconds: 600 }),
+    bridge.runtimeModels.load("qwen2.5:0.5b"),
+    bridge.runtimeModels.eject("qwen2.5:0.5b"),
+    bridge.runtimeModels.loaded(),
+    bridge.runtimeModels.estimate("/models/x.gguf", 4096),
+    bridge.system.stats(),
+    bridge.localMcp.fromLink("nexus://add_mcp?name=x&config=e30"),
   ]);
   assert.deepEqual([...sent].sort(), [...BRIDGE_METHODS].sort(), "each method is used once and only allow-listed names are sent");
 

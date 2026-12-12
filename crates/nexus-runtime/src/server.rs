@@ -751,6 +751,8 @@ impl RuntimeAppState {
             if let Some(eng) = guard.get(&clean) {
                 self.residency.touch(&clean);
                 self.arbiter_touch(&clean);
+                // NTI-34: a use resets the model's idle TTL clock.
+                crate::model_ttl::touch(&clean);
                 return Ok(Arc::clone(eng));
             }
         }
@@ -3277,6 +3279,8 @@ pub async fn serve_runtime(config: ServerConfig) -> Result<()> {
     tokio::spawn(crate::diagnostics_public::run_loop(Arc::clone(&state)));
     // CAP-421: hands idle models' weight pages back to the OS (NEXUS_IDLE_SUSPEND_SECS, default 60, 0 = off).
     crate::idle_suspend::spawn_idle_task(Arc::clone(&state));
+    // NTI-34: unloads models whose idle TTL (set by a NEXUS load request) has passed.
+    crate::model_ttl::spawn_sweep(Arc::clone(&state));
     let router = build_router_with_limit(state, config.max_body_bytes);
     // CAP-435: opt-in ring listener (NEXUS_IPC_RING_DIR) answering through this same router; kept alive until exit.
     #[cfg(unix)]
@@ -4297,8 +4301,8 @@ async fn handle_api_embed(
     .into_response())
 }
 
-/// `GET /api/ps` (Ollama shape): the models currently loaded in this process. `expires_at` is empty because the
-/// runtime keeps engines until restart; `size_vram` is 0 (CPU path).
+/// `GET /api/ps` (Ollama shape): the models currently loaded in this process. `expires_at` is empty unless a NEXUS
+/// client loaded the model with an idle TTL (`nexus_ttl_secs`, NTI-34); `size_vram` is 0 (CPU path).
 async fn handle_api_ps(State(state): State<Arc<RuntimeAppState>>) -> impl IntoResponse {
     let guard = state.engines.read().await;
     let mut names: Vec<&String> = guard.keys().collect();
@@ -4314,7 +4318,8 @@ async fn handle_api_ps(State(state): State<Arc<RuntimeAppState>>) -> impl IntoRe
                 "size": size,
                 "digest": eng.manifest().payload_sha256.clone().unwrap_or_default(),
                 "details": { "format": "nexus", "family": eng.manifest().architecture.family },
-                "expires_at": "",
+                // NTI-34: set when a NEXUS client loaded the model with an idle TTL.
+                "expires_at": crate::model_ttl::expires_at(name).unwrap_or_default(),
                 "size_vram": 0,
                 // Serving counters (RRW1-09): batching scheduler and row-sharded matvec activity.
                 "nexus_serving": {
@@ -5330,6 +5335,10 @@ struct OllamaGenerateRequest {
     /// is acted on, and only for a request without a prompt; other values are accepted and ignored.
     #[serde(default)]
     keep_alive: Option<serde_json::Value>,
+    /// NTI-34: idle TTL for a load request (no prompt): unload after this many seconds without use (0 = none,
+    /// 60..=604,800). Only NEXUS clients send it, so Ollama's habitual `keep_alive: "5m"` keeps its old meaning.
+    #[serde(default)]
+    nexus_ttl_secs: Option<u64>,
     #[serde(default)]
     stream: Option<bool>,
     #[serde(default)]
@@ -5391,12 +5400,22 @@ async fn handle_api_generate(
     // "unload it". Nothing is generated, matching Ollama, so clients that pre-load models do not start a generation.
     if req.prompt.is_empty() {
         let unload = req.keep_alive.as_ref().is_some_and(keep_alive_is_zero);
+        // NTI-34: check the TTL before anything loads (CWE-20).
+        let ttl = match req.nexus_ttl_secs.map(crate::model_ttl::check) {
+            Some(Err(e)) => return Err(ApiError(RuntimeError::InvalidInput(e))),
+            Some(Ok(t)) => Some(t),
+            None => None,
+        };
         if unload {
             // SECURITY: only the validated name is used as the cache key (CWE-20); a model that is not loaded is a
             // no-op, not an error, as in Ollama.
             state.unload_engine(&clean_model).await;
+            crate::model_ttl::forget(&clean_model);
         } else {
             state.get_or_load_engine(&clean_model).await?;
+            if let Some(t) = ttl {
+                crate::model_ttl::set(&clean_model, t);
+            }
         }
         return Ok(Json(serde_json::json!({
             "model": clean_model,

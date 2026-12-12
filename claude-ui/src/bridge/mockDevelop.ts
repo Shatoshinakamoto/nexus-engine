@@ -275,6 +275,43 @@ export function mockDevelopAct(action: DevelopAction, p: Record<string, unknown>
       if (why) return fail(why);
     }
   }
+  // NTI-41 (fast_bridge.rs): the browser preview runs nothing; it shows the card's flow with demo data. Only the
+  // person may scan, port, verify, enable or disable; the model may read status.
+  if (action.startsWith("fast")) {
+    if (model && action !== "fastStatus") return fail("Only the person can do that.");
+    if (!p.workspaceId) return fail("Attach the project's folder first (Chat › Workspace).");
+    const fx = (x as unknown as { fast?: { scanned: boolean; ports: Record<string, { verified: boolean; enabled: boolean }> } });
+    fx.fast ??= { scanned: false, ports: {} };
+    const f = fx.fast;
+    const fid = str(p.id);
+    const portsView = () => Object.entries(f.ports).map(([pid, q]) => ({ id: pid, lang: "python", recorded: 160, enabled: q.enabled, verified: q.verified, built: q.verified, total: q.verified ? 34 : null, speedup: q.verified ? 42 : null }));
+    switch (action) {
+      case "fastStatus":
+        return { ok: true, value: { scanned: f.scanned, lang: f.scanned ? "python" : null, command: f.scanned ? ["python3", "app.py"] : [], ports: portsView() } } as unknown as DevelopActResult;
+      case "fastScan":
+        if (!Array.isArray(p.command) || !p.command.length) return fail("Say how your app runs, for example python3 app.py.");
+        f.scanned = true;
+        return { ok: true, value: { wallSeconds: 1.2, hotspots: [
+          { id: "fuzzy.find_duplicates", file: "fuzzy.py", line: 21, share: 0.995, selfShare: 0.004, calls: 1, worth: true, whyNot: null },
+          { id: "app.py:main", file: "app.py", line: 28, share: 0.997, selfShare: 0, calls: 1, worth: false, whyNot: "does I/O: print" },
+          { id: "fuzzy.levenshtein", file: "fuzzy.py", line: 4, share: 0.99, selfShare: 0.6, calls: 12720, worth: false, whyNot: "covered by fuzzy.find_duplicates" },
+        ] } } as unknown as DevelopActResult;
+      case "fastPort":
+        if (!fid) return fail("Pick a function from the scan.");
+        f.ports[fid] = { verified: true, enabled: false };
+        return { ok: true, value: { id: fid, verified: true, fix: null } } as unknown as DevelopActResult;
+      case "fastVerify":
+        if (!f.ports[fid]) return fail("No such port.");
+        return { ok: true, value: { id: fid, verified: f.ports[fid].verified, fix: null } } as unknown as DevelopActResult;
+      case "fastEnable":
+        if (!f.ports[fid]?.verified) return fail("Verify this port first: only a port that passed every recorded call can be switched on.");
+        f.ports[fid].enabled = true;
+        return { ok: true, value: { id: fid, enabled: true, sha256: "0".repeat(64) } } as unknown as DevelopActResult;
+      case "fastDisable":
+        if (f.ports[fid]) f.ports[fid].enabled = false;
+        return { ok: true, value: { id: fid, verified: true, fix: null } } as unknown as DevelopActResult;
+    }
+  }
   switch (action) {
     case "projectCreate": {
       if (model && ("instructions" in p || "knowledge" in p || "repos" in p)) return fail("Only the person can set project instructions, knowledge and repositories.");

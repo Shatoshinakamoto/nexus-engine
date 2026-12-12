@@ -23,7 +23,7 @@
 #   - CWE-78: the model runs through an argument list, never a shell.
 #   - CWE-400: model answer capped (--max-tokens), HTML extracted and capped at 64 KiB, per-run timeout.
 #   - CWE-22: output files are written only under --out with fixed names derived from fixture names.
-# Dependencies: Playwright (pre-installed in the cloud image) and Pillow (already used by other research scripts);
+# Dependencies: Node + Playwright (pre-installed in the cloud image, via nti67_render.mjs) and Pillow (already used by other research scripts);
 #               no new package.
 # =============================================================================
 """NTI-67 screenshot-to-UI-code study harness. See the header for what it measures and how it is secured."""
@@ -33,6 +33,7 @@ from __future__ import annotations
 import argparse
 import collections
 import json
+import os
 import re
 import subprocess
 import sys
@@ -47,6 +48,7 @@ PROMPT = (
     "reproduces it as closely as you can: same text, same layout, same colours. No JavaScript, no images, no "
     "external links. Reply with the HTML only."
 )
+RENDER = Path(__file__).with_name("nti67_render.mjs")
 KINDS = ("h1", "h2", "h3", "button", "input", "table", "tr", "li", "nav", "aside")
 
 
@@ -95,18 +97,18 @@ def extract_html(answer: str) -> str:
 
 
 def shoot(browser, html: str, png: Path) -> None:
-    """Render HTML to a PNG with JavaScript off and all sub-requests aborted (the HTML may be untrusted)."""
-    ctx = browser.new_context(viewport={"width": WIDTH, "height": HEIGHT}, java_script_enabled=False,
-                              device_scale_factor=1)
-    try:
-        page = ctx.new_page()
-        # SECURITY: abort every request the page makes (images, fonts, CSS, beacons): no network from model HTML
-        # (CWE-918) and no dependence on the outside world for the score.
-        page.route("**/*", lambda route: route.abort())
-        page.set_content(html, wait_until="load", timeout=15000)
-        page.screenshot(path=str(png), clip={"x": 0, "y": 0, "width": WIDTH, "height": HEIGHT})
-    finally:
-        ctx.close()
+    """Render HTML to a PNG through nti67_render.mjs (JavaScript off, all sub-requests aborted; HTML may be untrusted).
+
+    `browser` is unused (kept so callers stay the same); the Node helper starts a fresh Chromium per page.
+    """
+    src = png.with_suffix(".src.html")
+    src.write_text(html, encoding="utf-8")
+    env = dict(os.environ, NODE_PATH="/opt/node-tools/node_modules")
+    # SECURITY: argument list, no shell (CWE-78); bounded time (CWE-400).
+    r = subprocess.run(["node", str(RENDER), str(src), str(png)], capture_output=True, text=True, timeout=120,
+                       env=env, check=False)
+    if r.returncode != 0:
+        raise RuntimeError(f"render failed: {r.stderr[-400:]}")
 
 
 def text_f1(want: list[str], got: list[str]) -> float:
@@ -178,8 +180,6 @@ def main() -> int:
     if not 16 <= a.max_tokens <= 4096:
         ap.error("--max-tokens must be 16..4096")
 
-    from playwright.sync_api import sync_playwright
-
     out = Path(a.out)
     for d in ("shots", "answers"):
         (out / d).mkdir(parents=True, exist_ok=True)
@@ -188,29 +188,25 @@ def main() -> int:
         print("no pages found", file=sys.stderr)
         return 2
     rows = []
-    with sync_playwright() as pw:
-        browser = pw.chromium.launch()
-        try:
-            for page in pages:
-                name = page.stem
-                orig = page.read_text(encoding="utf-8")
-                shot = out / "shots" / f"{name}.png"
-                shoot(browser, orig, shot)
-                words = " ".join(visible(orig).words)
-                base_empty = score(browser, orig, shot, "<html><body></body></html>", out / "shots" / f"{name}.empty.png")
-                base_text = score(browser, orig, shot, f"<html><body><p>{words}</p></body></html>",
-                                  out / "shots" / f"{name}.textonly.png")
-                answer, secs = ask(a.runtime, a.model, shot, a.max_tokens, a.timeout)
-                (out / "answers" / f"{name}.raw.txt").write_text(answer, encoding="utf-8")
-                html = extract_html(answer)
-                (out / "answers" / f"{name}.html").write_text(html, encoding="utf-8")
-                model_score = score(browser, orig, shot, html, out / "shots" / f"{name}.model.png")
-                row = {"page": name, "seconds": round(secs, 1), "answer_chars": len(answer), "model": model_score,
-                       "baseline_empty": base_empty, "baseline_text_only": base_text}
-                print(json.dumps(row), flush=True)
-                rows.append(row)
-        finally:
-            browser.close()
+    browser = None  # rendering goes through the Node helper (see shoot)
+    for page in pages:
+        name = page.stem
+        orig = page.read_text(encoding="utf-8")
+        shot = out / "shots" / f"{name}.png"
+        shoot(browser, orig, shot)
+        words = " ".join(visible(orig).words)
+        base_empty = score(browser, orig, shot, "<html><body></body></html>", out / "shots" / f"{name}.empty.png")
+        base_text = score(browser, orig, shot, f"<html><body><p>{words}</p></body></html>",
+                          out / "shots" / f"{name}.textonly.png")
+        answer, secs = ask(a.runtime, a.model, shot, a.max_tokens, a.timeout)
+        (out / "answers" / f"{name}.raw.txt").write_text(answer, encoding="utf-8")
+        html = extract_html(answer)
+        (out / "answers" / f"{name}.html").write_text(html, encoding="utf-8")
+        model_score = score(browser, orig, shot, html, out / "shots" / f"{name}.model.png")
+        row = {"page": name, "seconds": round(secs, 1), "answer_chars": len(answer), "model": model_score,
+               "baseline_empty": base_empty, "baseline_text_only": base_text}
+        print(json.dumps(row), flush=True)
+        rows.append(row)
 
     def avg(key: str, part: str) -> float:
         return round(sum(r[key][part] for r in rows) / len(rows), 4)
