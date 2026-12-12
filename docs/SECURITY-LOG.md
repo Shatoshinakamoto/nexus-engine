@@ -10,6 +10,31 @@
 - **Verification:** `cargo test -p nexus-proxy --test fourth_mode_xiv_proxy_engine` 5/5, router_builds 1/1 (now also checks the journal route refuses
   callers without the token), proxy layer 22/22, runtime engine 6/6 + layer 25/25; run `HistoryTest/runs/2026-12-12_144122Z_fourth-mode-caps_41fe451` (pass).
 
+
+## 2026-12-12 - P2P-AI Network workspace: allow-listed ids and bounded rows
+
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-79, CWE-400, CWE-915
+- **Severity:** n/a (new UI over owner-local routes that were already guarded); KEV: no
+- **Affected:** `claude-ui/src/p2p/*`, `claude-ui/src/lib/store.ts`, `Shell.tsx`, `App.tsx`, `CommandPalette.tsx`
+- **What changed:** new workspace whose page and role ids are allow-listed, whose rows from other people's nodes are
+  capped and rendered as text, and whose writes reuse the confirmed `SENSITIVE_RUNTIME_ACTIONS`. No new bridge action,
+  route, dependency or secret path.
+- **Why it is secure now:** deny-by-default (a role cannot reach a page it lacks), no secret in the webview, no command
+  run from the UI (NIST AC-3, AU-2, SI-10).
+- **Verification:** `cd claude-ui && npm test` (see the changelog entry for counts); `npx tsc --noEmit`.
+
+## 2026-12-12 — Epistemic uncertainty headers in the dev API layer (rows CAP-1858..1860)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-20, CWE-400, CWE-532, CWE-682 addressed)
+- **Severity:** n/a (new opt-in feature)
+- **Affected:** `crates/nexus-runtime/src/xiv_layer.rs`, `xiv_epistemic.rs`, `xiv_growth.rs`, `fourth_mode_api.rs`, `server.rs`
+- **What changed:** opt-in `x-nexus-epistemic` uncertainty reporting and propagation on the sweep, state and growth routes.
+- **Why it is secure now:** caller numbers in `x-nexus-uncertainty-in` are length-capped (256 bytes), must be finite, variances >= 0 and <= 1e12,
+  hop counts 1..63 (CWE-20); estimators read bounded engine state only (at most 64 voting cells and 256 rows per reading, CWE-400); non-finite
+  results are dropped and the answer says `unavailable` rather than a made-up value (CWE-682); headers carry numbers only (CWE-532).
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_xiv_layer` 23/23, proxy layer 19/19, HistoryTest/runs/2026-12-12_141934Z_fourth-mode-caps_edb3c64; lib tests
+  `test_fourth_mode_developer_api_endpoints_end_to_end` and `test_fourth_mode_snapshot_persistence_roundtrip` pass.
 ## 2026-12-12 — Domain XIV engine qualities (wire, savepoint, backpressure, seed lock, canary) added opt-in
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-22/CWE-59 (wire file names are server-chosen hashes in a 0700 directory, files 0600), CWE-400 (size caps

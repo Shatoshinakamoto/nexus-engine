@@ -7503,8 +7503,16 @@
     "CAP-1839": "2026-12-12_144122Z_fourth-mode-caps_41fe451",
     "CAP-184": "2026-12-08_070859Z_fourth-mode-caps_0e6e76c",
     "CAP-1840": "2026-12-12_144122Z_fourth-mode-caps_41fe451",
+    "CAP-1841": "2026-12-12_144139Z_fourth-mode-caps_5842af1",
+    "CAP-1843": "2026-12-12_144139Z_fourth-mode-caps_5842af1",
+    "CAP-1844": "2026-12-12_144139Z_fourth-mode-caps_5842af1",
+    "CAP-1846": "2026-12-12_144139Z_fourth-mode-caps_5842af1",
+    "CAP-1848": "2026-12-12_144139Z_fourth-mode-caps_5842af1",
     "CAP-185": "2026-12-12_132734Z_fourth-mode-caps_a07b630",
+    "CAP-1858": "2026-12-12_141934Z_fourth-mode-caps_edb3c64",
+    "CAP-1859": "2026-12-12_141934Z_fourth-mode-caps_edb3c64",
     "CAP-186": "2026-12-08_070859Z_fourth-mode-caps_0e6e76c",
+    "CAP-1860": "2026-12-12_141934Z_fourth-mode-caps_edb3c64",
     "CAP-1861": "2026-12-12_123947Z_fourth-mode-caps_4de8d81",
     "CAP-1862": "2026-12-12_123947Z_fourth-mode-caps_4de8d81",
     "CAP-1863": "2026-12-12_123947Z_fourth-mode-caps_4de8d81",
@@ -23934,8 +23942,16 @@
     "CAP-1839": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-184": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-1840": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
+    "CAP-1841": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
+    "CAP-1843": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
+    "CAP-1844": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
+    "CAP-1846": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
+    "CAP-1848": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-185": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
+    "CAP-1858": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
+    "CAP-1859": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-186": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
+    "CAP-1860": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-1861": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-1862": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-1863": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
@@ -55379,11 +55395,35 @@
     "CAP-1840": [
       "xiv_layer_tenant_isolation_every_endpoint"
     ],
+    "CAP-1841": [
+      "xiv_profile_canary_per_group"
+    ],
+    "CAP-1843": [
+      "xiv_profile_canary_per_group"
+    ],
+    "CAP-1844": [
+      "xiv_profile_canary_per_group"
+    ],
+    "CAP-1846": [
+      "xiv_profile_canary_per_group"
+    ],
+    "CAP-1848": [
+      "xiv_profile_canary_per_group"
+    ],
     "CAP-185": [
       "cap170_172_185_assimilation_kernels"
     ],
+    "CAP-1858": [
+      "xiv_layer_epistemic_sweep_state_growth"
+    ],
+    "CAP-1859": [
+      "xiv_layer_epistemic_sweep_state_growth"
+    ],
     "CAP-186": [
       "cap186_teacher_guided_router_distillation"
+    ],
+    "CAP-1860": [
+      "xiv_layer_epistemic_sweep_state_growth"
     ],
     "CAP-1861": [
       "deep_d1_t0_zero_copy"

@@ -646,15 +646,18 @@ impl EngineState {
             }
             Some(why) => {
                 let snap = sp.snap.take().expect("snapshot taken once");
+                // Profile rows 1817..1824: the recovery time is measured and reported (`restore_us`), not assumed.
+                let t_restore = std::time::Instant::now();
                 match sp.host.restore(snap).await {
                     Ok(()) => {
+                        let restore_us = t_restore.elapsed().as_micros();
                         let after = sp.host.digest().await;
                         let ok = after == sp.before;
                         self.journal_close(sp.row, if ok { "rolled_back" } else { "rollback_mismatch" }, &after, Some(why));
                         if !ok {
                             return Err(refuse(StatusCode::INTERNAL_SERVER_ERROR, "savepoint_restore_failed", "the state could not be restored exactly"));
                         }
-                        Ok(format!("rolled-back;reason={why};state={}", short(&after)))
+                        Ok(format!("rolled-back;reason={why};state={};restore_us={restore_us}", short(&after)))
                     }
                     Err(_) => {
                         self.journal_close(sp.row, "restore_failed", "", Some(why));

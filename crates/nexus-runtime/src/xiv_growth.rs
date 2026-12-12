@@ -189,6 +189,9 @@ struct Trace {
     activated_cells: Vec<serde_json::Value>,
     engram_citations: Vec<serde_json::Value>,
     tracin: Vec<serde_json::Value>,
+    /// Profile row 1860: cell-vote uncertainty measured when the answer was produced (served as a header, not in the body).
+    #[serde(skip)]
+    uncertainty: Option<crate::xiv_layer::HopUncertainty>,
 }
 
 #[derive(Default)]
@@ -243,6 +246,63 @@ fn save_overlay(models_dir: &Path, ov: &NxDeltaOverlay) -> crate::Result<()> {
 
 /// The plane's answer to `prompt`: route to the best cell by centroid similarity, apply it, pick the
 /// answer whose features are closest to the cell output. Returns (answer, ordered activations).
+/// Most cells that vote in one uncertainty reading and most training rows averaged for a plane reading (CWE-400).
+const EPI_MAX_CELLS: usize = 64;
+const EPI_MAX_ROWS: usize = 256;
+
+/// Profile row 1860: BALD split over the answer votes of the `k` most activated cells for input `x`. Each cell's vote is a
+/// distribution over the plane's answers, proportional to max(0, cos(W_cell x, answer features)) (uniform when no answer
+/// is positively aligned). Returns (probability of the top answer under the mean vote, aleatoric, epistemic) in nats.
+fn cells_bald(cells: &BTreeMap<String, PlaneCell>, answers: &[Answer], x: &[f32], k: usize) -> Option<(f64, f64, f64, usize)> {
+    if answers.is_empty() || cells.is_empty() {
+        return None;
+    }
+    let mut acts: Vec<(f32, &PlaneCell)> = cells
+        .values()
+        .map(|c| {
+            let y = matvec(&c.weights, x);
+            let norm = y.iter().map(|v| v * v).sum::<f32>().sqrt();
+            (cos(x, &c.centroid) * norm, c)
+        })
+        .collect();
+    acts.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
+    let k = k.clamp(1, EPI_MAX_CELLS).min(acts.len());
+    let dists: Vec<Vec<f32>> = acts[..k]
+        .iter()
+        .map(|(_, c)| {
+            let y = matvec(&c.weights, x);
+            let raw: Vec<f64> = answers.iter().map(|a| (cos(&y, &a.feat) as f64).max(0.0)).collect();
+            let sum: f64 = raw.iter().sum();
+            if sum > 0.0 && sum.is_finite() {
+                raw.iter().map(|v| (v / sum) as f32).collect()
+            } else {
+                vec![1.0 / answers.len() as f32; answers.len()]
+            }
+        })
+        .collect();
+    let u = crate::uncertainty::decompose_categorical(&dists).ok()?;
+    let top = u.mean_distribution.iter().cloned().fold(0.0f64, f64::max);
+    Some((top, u.aleatoric, u.epistemic, k))
+}
+
+/// Profile row 1860: the plane's uncertainty averaged over (at most 256 of) its own training rows, after a consolidation
+/// or an unlearning pass. `None` when the plane has no cells, answers or rows.
+fn plane_epistemic(p: &Plane, k: usize) -> Option<crate::xiv_layer::HopUncertainty> {
+    let mut n = 0usize;
+    let (mut m, mut a, mut e) = (0.0, 0.0, 0.0);
+    let mut votes = 0usize;
+    for (_, x, _) in p.cells.values().flat_map(|c| c.rows.iter()).take(EPI_MAX_ROWS) {
+        if let Some((tm, ta, te, kk)) = cells_bald(&p.cells, &p.answers, x, k) {
+            m += tm;
+            a += ta;
+            e += te;
+            votes = kk;
+            n += 1;
+        }
+    }
+    (n > 0).then(|| crate::xiv_layer::HopUncertainty { mean: m / n as f64, aleatoric: a / n as f64, epistemic: e / n as f64, slices: votes, model: "cell-bald" })
+}
+
 fn plane_answer(cells: &BTreeMap<String, PlaneCell>, answers: &[Answer], prompt: &str) -> (String, Vec<(String, f32, f32)>, Vec<f32>) {
     let x = trigram_features(prompt, D);
     let mut acts: Vec<(String, f32, f32)> = cells
@@ -498,7 +558,7 @@ pub fn consolidate(models_dir: &Path, rows: Vec<crate::fourth_mode::NxDatasetRow
 }
 
 /// `POST /v1/nexus/growth/consolidate`.
-pub async fn handle_consolidate(State(state): State<Arc<RuntimeAppState>>, Json(req): Json<ConsolidateRequest>) -> Response {
+pub async fn handle_consolidate(State(state): State<Arc<RuntimeAppState>>, ep: Option<axum::Extension<crate::xiv_layer::EpistemicSlot>>, Json(req): Json<ConsolidateRequest>) -> Response {
     if let Some(s) = req.every_secs {
         if !(1..=86_400).contains(&s) {
             return refuse(StatusCode::BAD_REQUEST, "every_secs 1..=86400");
@@ -555,7 +615,17 @@ pub async fn handle_consolidate(State(state): State<Arc<RuntimeAppState>>, Json(
         });
         body["schedule_id"] = json!(id);
     }
+    record_plane_hop(&state, ep.as_ref());
     Json(body).into_response()
+}
+
+/// Profile row 1860: records the plane's cell-vote uncertainty (top 5 cells per row) when the layer asked for it.
+fn record_plane_hop(state: &RuntimeAppState, ep: Option<&axum::Extension<crate::xiv_layer::EpistemicSlot>>) {
+    if let Some(axum::Extension(slot)) = ep {
+        if let Some(h) = with_plane(&state.models_dir, |p| plane_epistemic(p, 5)) {
+            slot.record(h);
+        }
+    }
 }
 
 /// `GET /v1/nexus/growth/schedules`.
@@ -598,7 +668,7 @@ pub struct UnlearnRequest {
 }
 
 /// `POST /v1/nexus/growth/unlearn`: lineage revocation over cells, engrams and dataset rows.
-pub async fn handle_unlearn(State(state): State<Arc<RuntimeAppState>>, Json(req): Json<UnlearnRequest>) -> Response {
+pub async fn handle_unlearn(State(state): State<Arc<RuntimeAppState>>, ep: Option<axum::Extension<crate::xiv_layer::EpistemicSlot>>, Json(req): Json<UnlearnRequest>) -> Response {
     let t0 = Instant::now();
     let n = req.merkle_lineage_hashes.len() + req.source_doc_ids.len() + req.peer_pubkeys.len();
     if n > 4096 || req.merkle_lineage_hashes.iter().chain(&req.source_doc_ids).chain(&req.peer_pubkeys).chain(req.lineage_or_peer.iter()).any(|s| s.is_empty() || s.len() > 256) {
@@ -674,6 +744,7 @@ pub async fn handle_unlearn(State(state): State<Arc<RuntimeAppState>>, Json(req)
     if removed_rows > 0 {
         let _ = state.persist_fourth_mode_state().await;
     }
+    record_plane_hop(&state, ep.as_ref());
     Json(json!({
         "removed_rows": removed_rows,
         "merkle_root": merkle_root,
@@ -770,6 +841,7 @@ pub async fn handle_respond(State(state): State<Arc<RuntimeAppState>>, Json(req)
         p.trace_seq += 1;
         let response_id = format!("resp_{}", &sha_hex(&[req.prompt.as_bytes(), &p.trace_seq.to_le_bytes()])[..24]);
         let cites = engram_hits(p, &req.prompt, None);
+        let uncertainty = cells_bald(&p.cells, &p.answers, &x, k).map(|(m, a, e, kk)| crate::xiv_layer::HopUncertainty { mean: m, aleatoric: a, epistemic: e, slices: kk, model: "cell-bald" });
         for (pk, key, _, _) in &cites {
             crate::xiv_engine::touch_engram(&format!("{pk}#{key:016x}"));
         }
@@ -779,6 +851,7 @@ pub async fn handle_respond(State(state): State<Arc<RuntimeAppState>>, Json(req)
             activated_cells: acts.iter().take(k).map(|(id, a, s)| json!({"cell_id": id, "activation": a, "centroid_similarity": s})).collect(),
             engram_citations: cites.iter().map(|(pk, key, _, m)| json!({"pack": pk, "key": format!("{key:016x}"), "key_text": m.key_text, "doc_id": m.doc_id})).collect(),
             tracin: infl.iter().take(k).map(|(id, s)| json!({"row_id": id, "influence": s})).collect(),
+            uncertainty,
         };
         if p.traces.len() >= MAX_TRACES {
             p.traces.pop_front();
@@ -793,12 +866,16 @@ pub async fn handle_respond(State(state): State<Arc<RuntimeAppState>>, Json(req)
 }
 
 /// `GET /v1/nexus/growth/stacktrace/{response_id}`.
-pub async fn handle_stacktrace(State(state): State<Arc<RuntimeAppState>>, AxPath(id): AxPath<String>) -> Response {
+pub async fn handle_stacktrace(State(state): State<Arc<RuntimeAppState>>, ep: Option<axum::Extension<crate::xiv_layer::EpistemicSlot>>, AxPath(id): AxPath<String>) -> Response {
     if !(id.starts_with("resp_") && id.len() <= 64 && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')) {
         return refuse(StatusCode::BAD_REQUEST, "bad response id");
     }
     match with_plane(&state.models_dir, |p| p.traces.iter().find(|t| t.response_id == id).cloned()) {
         Some(t) => {
+            // Profile row 1860: the cell-vote uncertainty of the traced answer.
+            if let (Some(axum::Extension(slot)), Some(u)) = (ep.as_ref(), t.uncertainty) {
+                slot.record(u);
+            }
             for c in &t.activated_cells {
                 if let Some(id) = c["cell_id"].as_str() {
                     crate::xiv_engine::touch_cell(id);
