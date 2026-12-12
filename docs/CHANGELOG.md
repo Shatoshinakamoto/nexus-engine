@@ -1,3 +1,8 @@
+## 2026-12-12 - Fourth mode XIV quality 10: pre-egress scrubbing of API answers
+- **Added** `x-nexus-scrub: 1` / `NEXUS_XIV_SCRUB_ALWAYS=1` in the Domain XIV quality layer (runtime + nexus-proxy): answers pass the mesh
+  airlock scrubber before signing, caching or sending; fail closed on non-text or residue. See
+  [feature page](features/fourth-mode-domain-xiv-quality-layer.md#quality-10-pre-egress-airlock-scrubbing-of-answers-2026-12-12).
+
 ## 2026-12-12 - Fourth mode XIV quality 22: WebAssembly policy hooks
 - **Added** operator-installed, import-free WebAssembly pre/post policy hooks in the Domain XIV quality layer (`x-nexus-hook`,
   `NEXUS_XIV_HOOKS`, `NEXUS_XIV_HOOKS_ALWAYS`; runtime and nexus-proxy). Proxy layer tests also cover quality 20 (Merkle ETag).
