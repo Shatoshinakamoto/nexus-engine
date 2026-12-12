@@ -1,3 +1,11 @@
+## 2026-12-12 - RTM-4: fit model card inside .nxm files
+- **Added** `nexus-ollama compile-nxm --fit-card CARD.json` embeds a `nexus-fit --card model` card in SEG 0 (`fit_card`),
+  `fit_card::nxm_model_card` reads it from Page 0 + SEG 0 only, `nexus-fit --verify-card model.nxm` checks it, and fit
+  facts / `GET /v1/nexus/fit` use it for `.nxm` files (`basis: nxm-card`). New API:
+  `compile_{gguf,safetensors}_to_nxm_v2_with_card`, `read_nxm_v2_seg0_json`, `check_fit_card_shape`.
+  Runs [`2026-12-12_132624Z_runtime-nxmcard_3b0ff79`](../HistoryTest/runs/2026-12-12_132624Z_runtime-nxmcard_3b0ff79/RUN.md) (10/10) and
+  [`2026-12-12_132634Z_runtime-nxmcard-cli_3b0ff79`](../HistoryTest/runs/2026-12-12_132634Z_runtime-nxmcard-cli_3b0ff79/RUN.md) (CLI, 3 checks).
+
 ## 2026-12-12 - Peer swarm: ring scheduler, expert-sharded MoE stages, robust aggregation of trainers (PRC-33/35/37)
 
 ### Added

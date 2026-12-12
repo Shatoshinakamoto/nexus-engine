@@ -1,3 +1,19 @@
+## 2026-12-12 — Embedded .nxm fit cards are bounded and verified like card files (RTM-4)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-20, CWE-125, CWE-400, CWE-345 addressed)
+- **Severity:** n/a (new feature, built with controls)
+- **Affected:** `crates/nexus-ollama/src/compile_nxm_v2.rs` (`check_fit_card_shape`, `read_nxm_v2_seg0_json`,
+  `compile-nxm --fit-card`), `crates/nexus-runtime/src/fit_card.rs` (`nxm_model_card`), `fit_facts.rs`, `nexus-fit`.
+- **What changed:** a fit model card can be embedded in `.nxm` SEG 0. Compile refuses anything that is not a
+  `nexus-fit-card-v1` object or is over 64 KiB; the reader reads only Page 0 + SEG 0 with checked, in-file, 16 MiB-capped
+  offsets from regular files, then applies the normal card size cap, `deny_unknown_fields` schema and Ed25519 check.
+  A card that fails is not used (fit answers fall back to file size).
+- **Why it is secure now:** untrusted container bytes never size an allocation beyond the caps (CWE-400, CWE-125);
+  forged or edited signed cards are refused (NIST SI-7, CWE-345); SEG 0 stays covered by the Merkle root and preimage
+  SHA-256. Residual risk (accepted): an unsigned embedded card is advisory only and only steers a fit verdict.
+- **Verification:** `HistoryTest/runs/2026-12-12_132624Z_runtime-nxmcard_3b0ff79` (10/10) and
+  `HistoryTest/runs/2026-12-12_132634Z_runtime-nxmcard-cli_3b0ff79` (CLI, pass).
+
 ## 2026-12-12 — Swarm ring, expert calls and trainer aggregation are bounded and fail closed (PRC-33/35/37)
 - **Type:** hardening (new opt-in features)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-129, CWE-130, CWE-190, CWE-400, CWE-639, CWE-770, CWE-754

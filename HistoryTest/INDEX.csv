@@ -2020,3 +2020,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_130900Z_runtime-fitfacts_31341e8,2026-12-12T13:09:00Z,runtime-fitfacts,31341e8,,cloud container,pass,5,0,0,RTM-2 fit facts for safetensors and .nexus (synthetic)
 2026-12-12_130957Z_runtime-fitfacts_31341e8,2026-12-12T13:09:57Z,runtime-fitfacts,31341e8,,cloud container,pass,,,,RTM-2 header facts vs engine on real SmolLM2-135M (BF16 safetensors + q8_0 .nexus)
 2026-12-12_131322Z_runtime-fitroute_adea6b0,2026-12-12T13:13:22Z,runtime-fitroute,adea6b0,,cloud container,pass,4,0,0,RTM-2 fit route basis labels
+2026-12-12_132624Z_runtime-nxmcard_3b0ff79,2026-12-12T13:26:24Z,runtime-nxmcard,3b0ff79,,cloud container,pass,10,0,0,RTM-4 .nxm embedded model card
+2026-12-12_132634Z_runtime-nxmcard-cli_3b0ff79,2026-12-12T13:26:34Z,runtime-nxmcard-cli,3b0ff79,,cloud container,pass,,,,RTM-4 .nxm card CLI end to end
