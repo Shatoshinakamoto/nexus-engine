@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7de219e719be044c243447e426d60d950c23c1eea0187e936ca368ea63dc9d5a",
+   "size": 1833
+  },
+  "command.txt": {
+   "sha256": "cb0fc89f1bb1fa26bf91ba1ea82aa5b67172d1dad865f30c59a1bd7d816c9473",
+   "size": 145
+  },
+  "environment.md": {
+   "sha256": "171c72b58c432e3ee16f663813f71e5e946b4d25c5d6d1b4024de01ae8d0536d",
+   "size": 212
+  },
+  "logs/output.log": {
+   "sha256": "c1d8a1971802b5b99a4bb733a93be8493d1c5175294e934064b8393b028e36da",
+   "size": 837
+  },
+  "results/summary.txt": {
+   "sha256": "ddca907986d6befcd1061db5ccc98dae2dadbd4f6a27bcdfa0b977c0ffd80f0d",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "de876e5736ff3e6805c3f1856ab9f6044f57b04cea2aec291977bf89ecfeb11b",
+  "run_id": "2026-12-12_133902Z_runtime-llamafile_9bd34dd"
+ },
+ "run": {
+  "area": "runtime-llamafile-real",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "9bd34ddc5a69dfe918cd5253a0d01e4012997cff",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T13:39:04Z",
+  "dirty": false,
+  "duration_s": 1.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_133904Z_runtime-llamafile-real_9bd34dd",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PRC-12b real llamafile vs its GGUF",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,3 +1,17 @@
+## 2026-12-12 — llamafile weights read without running the program (PRC-12b)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-125, CWE-190, CWE-400, CWE-20, CWE-59 addressed)
+- **Severity:** n/a (new input format, built with controls)
+- **Affected:** `crates/nexus-ollama/src/llamafile.rs`, `gguf.rs` (`open_member`), `direct.rs`; `crates/nexus-runtime/src/direct_load.rs`.
+- **What changed:** a `*.llamafile` loads by mapping only its stored GGUF member. The ZIP end records, central directory
+  (capped 16 MiB / 65,536 entries) and one local header are parsed with checked arithmetic against the real file length;
+  compressed, encrypted or size-mismatched members are refused; the member must begin with `GGUF`; only that range is
+  mapped. Listing llamafiles in model folders is opt-in (`NEXUS_DIRECT_LLAMAFILE=1`).
+- **Why it is secure now:** no byte of the program part is executed or interpreted (the file is data); out-of-range
+  offsets fail closed (CWE-125); GGUF bounds checks apply inside the member exactly as for a `.gguf` file.
+- **Verification:** `HistoryTest/runs/2026-12-12_133902Z_runtime-llamafile_9bd34dd` (pass) and
+  `HistoryTest/runs/2026-12-12_133904Z_runtime-llamafile-real_9bd34dd` (real llamafile, pass).
+
 ## 2026-12-12 — Chat templates rendered at load in a bounded sandbox (TWL-4b)
 - **Type:** hardening (new use of an existing dependency)
 - **CVE / CWE / advisory:** none. CWE-94 (template is untrusted code), CWE-400 / CWE-835 (resource exhaustion),

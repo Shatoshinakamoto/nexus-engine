@@ -2035,3 +2035,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_132127Z_fourth-mode-caps_fc6e9b6,2026-12-12T13:21:27Z,fourth-mode-caps,fc6e9b6,,cloud container,pass,36,0,0,fourth-mode-caps
 2026-12-12_132624Z_runtime-nxmcard_3b0ff79,2026-12-12T13:26:24Z,runtime-nxmcard,3b0ff79,,cloud container,pass,10,0,0,RTM-4 .nxm embedded model card
 2026-12-12_132634Z_runtime-nxmcard-cli_3b0ff79,2026-12-12T13:26:34Z,runtime-nxmcard-cli,3b0ff79,,cloud container,pass,,,,RTM-4 .nxm card CLI end to end
+2026-12-12_133902Z_runtime-llamafile_9bd34dd,2026-12-12T13:39:02Z,runtime-llamafile,9bd34dd,,cloud container,pass,176,0,0,PRC-12b llamafile direct load (synthetic + unit)
+2026-12-12_133904Z_runtime-llamafile-real_9bd34dd,2026-12-12T13:39:04Z,runtime-llamafile-real,9bd34dd,,cloud container,pass,1,0,0,PRC-12b real llamafile vs its GGUF

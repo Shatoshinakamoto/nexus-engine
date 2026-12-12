@@ -120,7 +120,7 @@ Delivered: Q4_K, Q5_K, Q6_K and BF16 native kernels (portable + AVX2, same bits)
 Delivered: split GGUF done (`GgufFile::open_split`, direct loader, converter). Source: `docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md:148`.
 
 - [x] PRC-12 (BUILD) HF hub cache listing (symlinks resolved inside the cache root only) and the `NEXUS_DIRECT_DIRS` extra folders: built 2026-12-12 ([run](../../HistoryTest/runs/2026-12-12_122932Z_runtime-nfl5_94dcd67/RUN.md))
-- [ ] PRC-12b (BUILD) llamafile: find the stored GGUF member in the APE zip and map it at its offset
+- [x] PRC-12b (BUILD) llamafile: find the stored GGUF member in the APE zip and map it at its offset. Done 2026-12-12 ([tests](../../HistoryTest/runs/2026-12-12_133902Z_runtime-llamafile_9bd34dd/RUN.md), [real llamafile](../../HistoryTest/runs/2026-12-12_133904Z_runtime-llamafile-real_9bd34dd/RUN.md)).
 
 ## NRT-1
 

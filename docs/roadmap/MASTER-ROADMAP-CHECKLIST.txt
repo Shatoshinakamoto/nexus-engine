@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 16891.
+      field: only 3 item(s) are marked independently verified, not 16892.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -519,7 +519,7 @@ docs/roadmap/NETWORK-TRAINING-ROADMAP.md | checkboxes + feature-plan task rows |
 docs/roadmap/NEURO-SYNAPTIC-PLAN.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=18 | needs review=0 | independently verified=0 | not independently verified=18
 docs/roadmap/NXLLM-ROADMAP.md | checkboxes + registered plan section | total=63 | source-claimed complete=60 | needs review=3 | independently verified=0 | not independently verified=63
 docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md | checkboxes + feature-plan task rows | total=19 | source-claimed complete=15 | needs review=4 | independently verified=0 | not independently verified=19
-docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md | checkbox-only | total=80 | source-claimed complete=9 | needs review=71 | independently verified=0 | not independently verified=80
+docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md | checkbox-only | total=80 | source-claimed complete=10 | needs review=70 | independently verified=0 | not independently verified=80
 docs/roadmap/PEER-SWARM-PLAN.md | checkboxes + feature-plan task rows | total=20 | source-claimed complete=20 | needs review=0 | independently verified=0 | not independently verified=20
 docs/roadmap/QUALITY-HUB-PLAN.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=18 | needs review=0 | independently verified=0 | not independently verified=18
 docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md | checkboxes + feature-plan task rows | total=42 | source-claimed complete=35 | needs review=7 | independently verified=0 | not independently verified=42
@@ -2653,7 +2653,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] DR-52 | A contract test per requirement group above: approvals (one test per gated action, covering dialog shape, timeout decline and the audit entry), storage (delete warnings), link handler (off until enabled, read-only proposal) and first-run (read-only, no benchmark); the desktop core runs them headlessly on every change
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:310 | source-claims-done | independently-verified=no
 
-===== Other linked document checkboxes | total=437 | source-claimed complete=262 | needs review=175 | independently verified=0 | not independently verified=437 =====
+===== Other linked document checkboxes | total=437 | source-claimed complete=263 | needs review=174 | independently verified=0 | not independently verified=437 =====
 [x] docs/architecture/claude-desktop-redesign-plan.md:748 | Unit tests (shared UI logic, Electron main, Rust core) pass; Rust `clippy -D warnings` and TypeScript strict
     source=docs/architecture/claude-desktop-redesign-plan.md:748 | source-checked | independently-verified=no | section=9.1 Definition of "ready for production release"
 [x] docs/architecture/claude-desktop-redesign-plan.md:750 | UI smoke on every view with the mock bridge, zero console errors, `axe-core` with no serious or critical issues,
@@ -3120,8 +3120,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:116 | source-unchecked | independently-verified=no | section=NFL-2
 [x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:122 | PRC-12 (BUILD) HF hub cache listing (symlinks resolved inside the cache root only) and the `NEXUS_DIRECT_DIRS` extra folders: built 2026-12-12 ([run](../../HistoryTest/runs/2026-12-12_122932Z_runtime-nfl5_94dcd67/RUN.md))
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:122 | source-checked | independently-verified=no | section=NFL-5
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:123 | PRC-12b (BUILD) llamafile: find the stored GGUF member in the APE zip and map it at its offset
-    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:123 | source-unchecked | independently-verified=no | section=NFL-5
+[x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:123 | PRC-12b (BUILD) llamafile: find the stored GGUF member in the APE zip and map it at its offset. Done 2026-12-12 ([tests](../../HistoryTest/runs/2026-12-12_133902Z_runtime-llamafile_9bd34dd/RUN.md), [real llamafile](../../HistoryTest/runs/2026-12-12_133904Z_runtime-llamafile-real_9bd34dd/RUN.md)).
+    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:123 | source-checked | independently-verified=no | section=NFL-5
 [ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:129 | PRC-13 (BUILD) Gemma 3 pan-and-scan
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:129 | source-unchecked | independently-verified=no | section=NRT-1
 [ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:135 | PRC-14 (BUILD) cross-encoder rerank; nomic-bert-moe, Jina and ModernBERT
