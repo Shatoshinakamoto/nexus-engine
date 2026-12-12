@@ -117,6 +117,8 @@ pub mod xiv_epistemic;
 pub mod xiv_schemas;
 pub mod xiv_engine;
 pub mod xiv_engine_host;
+pub mod xiv_pin;
+pub mod xiv_linearize;
 pub mod xiv_routes3;
 pub mod xiv_routes4;
 /// Fourth mode CAP-439: end-to-end encrypted status push to the tray and companion devices (Noise N).

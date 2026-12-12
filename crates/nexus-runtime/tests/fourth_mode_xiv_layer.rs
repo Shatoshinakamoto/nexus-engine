@@ -19,6 +19,7 @@ const ENDPOINTS: &[(usize, &str, &str)] = &[
     (0, "POST", "/v1/nexus/slices/configure"),
     (1, "GET", "/v1/nexus/slices/telemetry"),
     (2, "POST", "/v1/nexus/slices/resize-inflight"),
+    (3, "POST", "/v1/nexus/slices/pin"),
     (4, "POST", "/v1/nexus/models/carve"),
     (5, "POST", "/v1/nexus/models/merge-delta"),
     (6, "GET", "/v1/nexus/models/manifest"),
@@ -55,6 +56,7 @@ const ENDPOINTS: &[(usize, &str, &str)] = &[
     (37, "GET", "/v1/nexus/convert/{job_id}/scorecard"),
     (40, "POST", "/v1/nexus/harvest/teacher"),
     (38, "POST", "/v1/nexus/convert/export-legacy"),
+    (39, "POST", "/v1/nexus/convert/linearize-ssm"),
     (41, "POST", "/v1/nexus/harvest/multi-teacher"),
     (42, "POST", "/v1/nexus/chimera/graft"),
     (43, "POST", "/v1/nexus/chimera/align-vocab"),
@@ -175,7 +177,7 @@ async fn runs(base: &str) -> u64 {
     serde_json::from_slice::<serde_json::Value>(&r.body).unwrap()["handler_runs"].as_u64().unwrap()
 }
 
-/// CAP-14865 CAP-14890 CAP-14965 CAP-14990 CAP-15015 CAP-15040 CAP-15065 CAP-15090 CAP-15115 CAP-15165 CAP-15190 CAP-15215 CAP-15240 CAP-15265 CAP-15290 CAP-15315 CAP-15340 CAP-15365 CAP-15390 CAP-15415 CAP-15440 CAP-15465 CAP-15490 CAP-15515 CAP-15540 CAP-15565 CAP-15590 CAP-15615 CAP-15640 CAP-15665 CAP-15690 CAP-15740 CAP-15790 CAP-15865 CAP-15915 CAP-15940 CAP-15965 CAP-15990 CAP-16015 CAP-16090 CAP-16115 CAP-16140 CAP-16165 CAP-16490 CAP-16540 CAP-16565 CAP-16590 CAP-16640 CAP-16665 CAP-16690 CAP-16715 CAP-16740 CAP-16765 CAP-16790 CAP-16815 CAP-16840 CAP-14915 CAP-15715 CAP-16515 CAP-16040 CAP-16065 CAP-15815 CAP-15890: Idempotency-Key deduplication and atomic replay cache on every existing grid endpoint: a retry with the same key and body returns the same status and bytes with `x-nexus-idempotent-replay: true` and the handler does not run a second time; POST endpoints refuse the same key with a different body (422); a malformed key is refused (400); without the key nothing is cached.
+/// CAP-14865 CAP-14890 CAP-14965 CAP-14990 CAP-15015 CAP-15040 CAP-15065 CAP-15090 CAP-15115 CAP-15165 CAP-15190 CAP-15215 CAP-15240 CAP-15265 CAP-15290 CAP-15315 CAP-15340 CAP-15365 CAP-15390 CAP-15415 CAP-15440 CAP-15465 CAP-15490 CAP-15515 CAP-15540 CAP-15565 CAP-15590 CAP-15615 CAP-15640 CAP-15665 CAP-15690 CAP-15740 CAP-15790 CAP-15865 CAP-15915 CAP-15940 CAP-15965 CAP-15990 CAP-16015 CAP-16090 CAP-16115 CAP-16140 CAP-16165 CAP-16490 CAP-16540 CAP-16565 CAP-16590 CAP-16640 CAP-16665 CAP-16690 CAP-16715 CAP-16740 CAP-16765 CAP-16790 CAP-16815 CAP-16840 CAP-14915 CAP-15715 CAP-16515 CAP-16040 CAP-16065 CAP-15815 CAP-15890 CAP-14940 CAP-15840: Idempotency-Key deduplication and atomic replay cache on every existing grid endpoint: a retry with the same key and body returns the same status and bytes with `x-nexus-idempotent-replay: true` and the handler does not run a second time; POST endpoints refuse the same key with a different body (422); a malformed key is refused (400); without the key nothing is cached.
 #[tokio::test]
 async fn xiv_layer_idempotency_every_endpoint() {
     let (base, _dir) = server("idem").await;
@@ -205,7 +207,7 @@ async fn xiv_layer_idempotency_every_endpoint() {
     assert!(bad.is_empty(), "{bad:?}");
 }
 
-/// CAP-14867 CAP-14967 CAP-14992 CAP-15042 CAP-15067 CAP-15092 CAP-15117 CAP-15167 CAP-15192 CAP-15217 CAP-15267 CAP-15292 CAP-15317 CAP-15342 CAP-15367 CAP-15417 CAP-15442 CAP-15492 CAP-15517 CAP-15542 CAP-15567 CAP-15592 CAP-15617 CAP-15642 CAP-15692 CAP-15767 CAP-15867 CAP-15917 CAP-15942 CAP-15992 CAP-16017 CAP-16117 CAP-16142 CAP-16167 CAP-16492 CAP-16542 CAP-16567 CAP-16592 CAP-16617 CAP-16642 CAP-16667 CAP-16717 CAP-16742 CAP-16767 CAP-16792 CAP-16842 CAP-14917 CAP-15717 CAP-16517 CAP-16042 CAP-16067 CAP-15817 CAP-15892: Dry-run preview mode (`?dry_run=true`) on every existing POST grid endpoint: the authenticated request is answered `200 {dry_run:true, executed:false}` with its size and SHA-256, the handler does not run (the handler counter does not change), invalid JSON is refused (400), and an unauthenticated dry run is refused (401) exactly when the real call is.
+/// CAP-14867 CAP-14967 CAP-14992 CAP-15042 CAP-15067 CAP-15092 CAP-15117 CAP-15167 CAP-15192 CAP-15217 CAP-15267 CAP-15292 CAP-15317 CAP-15342 CAP-15367 CAP-15417 CAP-15442 CAP-15492 CAP-15517 CAP-15542 CAP-15567 CAP-15592 CAP-15617 CAP-15642 CAP-15692 CAP-15767 CAP-15867 CAP-15917 CAP-15942 CAP-15992 CAP-16017 CAP-16117 CAP-16142 CAP-16167 CAP-16492 CAP-16542 CAP-16567 CAP-16592 CAP-16617 CAP-16642 CAP-16667 CAP-16717 CAP-16742 CAP-16767 CAP-16792 CAP-16842 CAP-14917 CAP-15717 CAP-16517 CAP-16042 CAP-16067 CAP-15817 CAP-15892 CAP-14942 CAP-15842: Dry-run preview mode (`?dry_run=true`) on every existing POST grid endpoint: the authenticated request is answered `200 {dry_run:true, executed:false}` with its size and SHA-256, the handler does not run (the handler counter does not change), invalid JSON is refused (400), and an unauthenticated dry run is refused (401) exactly when the real call is.
 #[tokio::test]
 async fn xiv_layer_dry_run_every_post_endpoint() {
     let (base, _dir) = server("dry").await;
@@ -232,7 +234,7 @@ async fn xiv_layer_dry_run_every_post_endpoint() {
     assert!(bad.is_empty(), "{bad:?}");
 }
 
-/// CAP-14864 CAP-14889 CAP-14964 CAP-14989 CAP-15014 CAP-15039 CAP-15064 CAP-15089 CAP-15114 CAP-15164 CAP-15189 CAP-15214 CAP-15239 CAP-15264 CAP-15289 CAP-15314 CAP-15339 CAP-15364 CAP-15389 CAP-15414 CAP-15439 CAP-15464 CAP-15489 CAP-15514 CAP-15539 CAP-15564 CAP-15589 CAP-15614 CAP-15639 CAP-15664 CAP-15689 CAP-15739 CAP-15789 CAP-15864 CAP-15914 CAP-15939 CAP-15964 CAP-15989 CAP-16014 CAP-16089 CAP-16114 CAP-16139 CAP-16164 CAP-16489 CAP-16539 CAP-16564 CAP-16589 CAP-16639 CAP-16664 CAP-16689 CAP-16714 CAP-16739 CAP-16764 CAP-16789 CAP-16814 CAP-16839 CAP-1801 CAP-1803 CAP-1804 CAP-1806 CAP-1808 CAP-14914 CAP-15714 CAP-16514 CAP-16039 CAP-16064 CAP-15814 CAP-15889 CAP-1807: Proof-carrying execution receipt header on every existing grid endpoint: with `x-nexus-receipt-request: 1` the answer carries an Ed25519 signature over method, path, status and the SHA-256 of the exact request and response bytes; the signature verifies against the advertised public key (checked here with an independent verifier) and fails for a changed response byte.
+/// CAP-14864 CAP-14889 CAP-14964 CAP-14989 CAP-15014 CAP-15039 CAP-15064 CAP-15089 CAP-15114 CAP-15164 CAP-15189 CAP-15214 CAP-15239 CAP-15264 CAP-15289 CAP-15314 CAP-15339 CAP-15364 CAP-15389 CAP-15414 CAP-15439 CAP-15464 CAP-15489 CAP-15514 CAP-15539 CAP-15564 CAP-15589 CAP-15614 CAP-15639 CAP-15664 CAP-15689 CAP-15739 CAP-15789 CAP-15864 CAP-15914 CAP-15939 CAP-15964 CAP-15989 CAP-16014 CAP-16089 CAP-16114 CAP-16139 CAP-16164 CAP-16489 CAP-16539 CAP-16564 CAP-16589 CAP-16639 CAP-16664 CAP-16689 CAP-16714 CAP-16739 CAP-16764 CAP-16789 CAP-16814 CAP-16839 CAP-1801 CAP-1803 CAP-1804 CAP-1806 CAP-1808 CAP-14914 CAP-15714 CAP-16514 CAP-16039 CAP-16064 CAP-15814 CAP-15889 CAP-1807 CAP-14939 CAP-15839: Proof-carrying execution receipt header on every existing grid endpoint: with `x-nexus-receipt-request: 1` the answer carries an Ed25519 signature over method, path, status and the SHA-256 of the exact request and response bytes; the signature verifies against the advertised public key (checked here with an independent verifier) and fails for a changed response byte.
 #[tokio::test]
 async fn xiv_layer_receipt_every_endpoint() {
     let (base, _dir) = server("receipt").await;
@@ -261,7 +263,7 @@ async fn xiv_layer_receipt_every_endpoint() {
     assert!(bad.is_empty(), "{bad:?}");
 }
 
-/// CAP-14871 CAP-14896 CAP-14971 CAP-14996 CAP-15021 CAP-15046 CAP-15071 CAP-15096 CAP-15121 CAP-15146 CAP-15171 CAP-15196 CAP-15221 CAP-15246 CAP-15271 CAP-15296 CAP-15321 CAP-15346 CAP-15371 CAP-15396 CAP-15421 CAP-15446 CAP-15471 CAP-15496 CAP-15521 CAP-15546 CAP-15571 CAP-15596 CAP-15621 CAP-15646 CAP-15671 CAP-15696 CAP-15746 CAP-15771 CAP-15796 CAP-15871 CAP-15921 CAP-15946 CAP-15971 CAP-15996 CAP-16021 CAP-16096 CAP-16121 CAP-16146 CAP-16171 CAP-16496 CAP-16546 CAP-16571 CAP-16596 CAP-16621 CAP-16646 CAP-16671 CAP-16696 CAP-16721 CAP-16746 CAP-16771 CAP-16796 CAP-16821 CAP-16846 CAP-14921 CAP-15721 CAP-16521 CAP-16046 CAP-16071 CAP-15821 CAP-15896: Token-bucket budget accounting on every existing grid endpoint: a named budget (5 tokens, no refill in this test) admits exactly five calls with `x-nexus-budget-remaining` falling 4,3,2,1,0, refuses the sixth with 429 `budget_exhausted` and a `retry-after`, a call costing more than what is left is refused, budgets are independent per name, and an invalid cost is refused (400).
+/// CAP-14871 CAP-14896 CAP-14971 CAP-14996 CAP-15021 CAP-15046 CAP-15071 CAP-15096 CAP-15121 CAP-15146 CAP-15171 CAP-15196 CAP-15221 CAP-15246 CAP-15271 CAP-15296 CAP-15321 CAP-15346 CAP-15371 CAP-15396 CAP-15421 CAP-15446 CAP-15471 CAP-15496 CAP-15521 CAP-15546 CAP-15571 CAP-15596 CAP-15621 CAP-15646 CAP-15671 CAP-15696 CAP-15746 CAP-15771 CAP-15796 CAP-15871 CAP-15921 CAP-15946 CAP-15971 CAP-15996 CAP-16021 CAP-16096 CAP-16121 CAP-16146 CAP-16171 CAP-16496 CAP-16546 CAP-16571 CAP-16596 CAP-16621 CAP-16646 CAP-16671 CAP-16696 CAP-16721 CAP-16746 CAP-16771 CAP-16796 CAP-16821 CAP-16846 CAP-14921 CAP-15721 CAP-16521 CAP-16046 CAP-16071 CAP-15821 CAP-15896 CAP-14946 CAP-15846: Token-bucket budget accounting on every existing grid endpoint: a named budget (5 tokens, no refill in this test) admits exactly five calls with `x-nexus-budget-remaining` falling 4,3,2,1,0, refuses the sixth with 429 `budget_exhausted` and a `retry-after`, a call costing more than what is left is refused, budgets are independent per name, and an invalid cost is refused (400).
 #[tokio::test]
 async fn xiv_layer_budget_every_endpoint() {
     let (base, _dir) = server("budget").await;
@@ -287,7 +289,7 @@ async fn xiv_layer_budget_every_endpoint() {
     assert!(bad.is_empty(), "{bad:?}");
 }
 
-/// CAP-14878 CAP-14903 CAP-14978 CAP-15003 CAP-15028 CAP-15053 CAP-15078 CAP-15103 CAP-15128 CAP-15153 CAP-15178 CAP-15203 CAP-15228 CAP-15253 CAP-15278 CAP-15303 CAP-15328 CAP-15353 CAP-15378 CAP-15403 CAP-15428 CAP-15453 CAP-15478 CAP-15503 CAP-15528 CAP-15553 CAP-15578 CAP-15603 CAP-15628 CAP-15653 CAP-15678 CAP-15703 CAP-15753 CAP-15778 CAP-15803 CAP-15878 CAP-15928 CAP-15953 CAP-15978 CAP-16003 CAP-16028 CAP-16103 CAP-16128 CAP-16153 CAP-16178 CAP-16503 CAP-16553 CAP-16578 CAP-16603 CAP-16628 CAP-16653 CAP-16678 CAP-16703 CAP-16728 CAP-16753 CAP-16778 CAP-16803 CAP-16828 CAP-16853 CAP-14928 CAP-15728 CAP-16528 CAP-16053 CAP-16078 CAP-15828 CAP-15903: W3C trace propagation and span export on every existing grid endpoint: an incoming `traceparent` is answered with the same trace id and a new span id, the span (method, path, status, parent) appears in the OTLP-shaped export `GET /v1/nexus/layer/spans` and in the Prometheus text `GET /v1/nexus/layer/metrics`, `x-nexus-trace: 1` starts a trace, and a malformed traceparent is refused (400).
+/// CAP-14878 CAP-14903 CAP-14978 CAP-15003 CAP-15028 CAP-15053 CAP-15078 CAP-15103 CAP-15128 CAP-15153 CAP-15178 CAP-15203 CAP-15228 CAP-15253 CAP-15278 CAP-15303 CAP-15328 CAP-15353 CAP-15378 CAP-15403 CAP-15428 CAP-15453 CAP-15478 CAP-15503 CAP-15528 CAP-15553 CAP-15578 CAP-15603 CAP-15628 CAP-15653 CAP-15678 CAP-15703 CAP-15753 CAP-15778 CAP-15803 CAP-15878 CAP-15928 CAP-15953 CAP-15978 CAP-16003 CAP-16028 CAP-16103 CAP-16128 CAP-16153 CAP-16178 CAP-16503 CAP-16553 CAP-16578 CAP-16603 CAP-16628 CAP-16653 CAP-16678 CAP-16703 CAP-16728 CAP-16753 CAP-16778 CAP-16803 CAP-16828 CAP-16853 CAP-14928 CAP-15728 CAP-16528 CAP-16053 CAP-16078 CAP-15828 CAP-15903 CAP-14953 CAP-15853: W3C trace propagation and span export on every existing grid endpoint: an incoming `traceparent` is answered with the same trace id and a new span id, the span (method, path, status, parent) appears in the OTLP-shaped export `GET /v1/nexus/layer/spans` and in the Prometheus text `GET /v1/nexus/layer/metrics`, `x-nexus-trace: 1` starts a trace, and a malformed traceparent is refused (400).
 #[tokio::test]
 async fn xiv_layer_trace_every_endpoint() {
     let (base, _dir) = server("trace").await;
@@ -325,7 +327,7 @@ async fn xiv_layer_trace_every_endpoint() {
     assert!(bad.is_empty(), "{bad:?}");
 }
 
-/// CAP-14863 CAP-14963 CAP-14988 CAP-15038 CAP-15063 CAP-15088 CAP-15113 CAP-15163 CAP-15188 CAP-15213 CAP-15263 CAP-15288 CAP-15313 CAP-15338 CAP-15363 CAP-15413 CAP-15438 CAP-15488 CAP-15513 CAP-15538 CAP-15563 CAP-15588 CAP-15613 CAP-15638 CAP-15688 CAP-15763 CAP-15863 CAP-15913 CAP-15938 CAP-15988 CAP-16013 CAP-16113 CAP-16138 CAP-16163 CAP-16488 CAP-16538 CAP-16563 CAP-16588 CAP-16613 CAP-16638 CAP-16663 CAP-16713 CAP-16738 CAP-16763 CAP-16788 CAP-16838 CAP-1809 CAP-1811 CAP-1813 CAP-1814 CAP-1816 CAP-14913 CAP-15713 CAP-16513 CAP-16038 CAP-16063 CAP-15813 CAP-15888: Per-request `sla_contract` enforcement on every existing POST grid endpoint (the CAP-545 envelope): a contract with `max_latency_ms` is stripped before the handler and the answer carries `x-nexus-sla-verdict` and `x-nexus-sla-report`, `require_proof_receipt` adds an `nxsla_` receipt, and an unknown contract field is refused (400 `sla_contract_invalid`).
+/// CAP-14863 CAP-14963 CAP-14988 CAP-15038 CAP-15063 CAP-15088 CAP-15113 CAP-15163 CAP-15188 CAP-15213 CAP-15263 CAP-15288 CAP-15313 CAP-15338 CAP-15363 CAP-15413 CAP-15438 CAP-15488 CAP-15513 CAP-15538 CAP-15563 CAP-15588 CAP-15613 CAP-15638 CAP-15688 CAP-15763 CAP-15863 CAP-15913 CAP-15938 CAP-15988 CAP-16013 CAP-16113 CAP-16138 CAP-16163 CAP-16488 CAP-16538 CAP-16563 CAP-16588 CAP-16613 CAP-16638 CAP-16663 CAP-16713 CAP-16738 CAP-16763 CAP-16788 CAP-16838 CAP-1809 CAP-1811 CAP-1813 CAP-1814 CAP-1816 CAP-14913 CAP-15713 CAP-16513 CAP-16038 CAP-16063 CAP-15813 CAP-15888 CAP-14938 CAP-15838: Per-request `sla_contract` enforcement on every existing POST grid endpoint (the CAP-545 envelope): a contract with `max_latency_ms` is stripped before the handler and the answer carries `x-nexus-sla-verdict` and `x-nexus-sla-report`, `require_proof_receipt` adds an `nxsla_` receipt, and an unknown contract field is refused (400 `sla_contract_invalid`).
 #[tokio::test]
 async fn xiv_layer_sla_contract_every_post_endpoint() {
     let (base, _dir) = server("sla").await;
@@ -342,7 +344,7 @@ async fn xiv_layer_sla_contract_every_post_endpoint() {
     assert!(bad.is_empty(), "{bad:?}");
 }
 
-/// CAP-14869 CAP-14894 CAP-14969 CAP-14994 CAP-15019 CAP-15044 CAP-15069 CAP-15094 CAP-15119 CAP-15169 CAP-15194 CAP-15219 CAP-15244 CAP-15269 CAP-15294 CAP-15319 CAP-15344 CAP-15369 CAP-15394 CAP-15419 CAP-15444 CAP-15469 CAP-15494 CAP-15519 CAP-15544 CAP-15569 CAP-15594 CAP-15619 CAP-15644 CAP-15669 CAP-15694 CAP-15744 CAP-15794 CAP-15869 CAP-15919 CAP-15944 CAP-15969 CAP-15994 CAP-16019 CAP-16094 CAP-16119 CAP-16144 CAP-16169 CAP-16494 CAP-16544 CAP-16569 CAP-16594 CAP-16644 CAP-16669 CAP-16694 CAP-16719 CAP-16744 CAP-16769 CAP-16794 CAP-16819 CAP-16844 CAP-1833 CAP-1835 CAP-1836 CAP-1838 CAP-1840 CAP-14919 CAP-15719 CAP-16519 CAP-16044 CAP-16069 CAP-15819 CAP-15894 CAP-1839: Multi-tenant `(tenant_id, workspace_id)` isolation on every existing grid endpoint: the same idempotency key under tenant A replays A's answer (handler not re-run) but is a fresh call for tenant B and for the same tenant's other workspace, the three namespaces differ, budgets of two tenants with the same budget name are independent (A exhausted, B still admitted), and a malformed tenant or workspace id is refused (400).
+/// CAP-14869 CAP-14894 CAP-14969 CAP-14994 CAP-15019 CAP-15044 CAP-15069 CAP-15094 CAP-15119 CAP-15169 CAP-15194 CAP-15219 CAP-15244 CAP-15269 CAP-15294 CAP-15319 CAP-15344 CAP-15369 CAP-15394 CAP-15419 CAP-15444 CAP-15469 CAP-15494 CAP-15519 CAP-15544 CAP-15569 CAP-15594 CAP-15619 CAP-15644 CAP-15669 CAP-15694 CAP-15744 CAP-15794 CAP-15869 CAP-15919 CAP-15944 CAP-15969 CAP-15994 CAP-16019 CAP-16094 CAP-16119 CAP-16144 CAP-16169 CAP-16494 CAP-16544 CAP-16569 CAP-16594 CAP-16644 CAP-16669 CAP-16694 CAP-16719 CAP-16744 CAP-16769 CAP-16794 CAP-16819 CAP-16844 CAP-1833 CAP-1835 CAP-1836 CAP-1838 CAP-1840 CAP-14919 CAP-15719 CAP-16519 CAP-16044 CAP-16069 CAP-15819 CAP-15894 CAP-1839 CAP-14944 CAP-15844: Multi-tenant `(tenant_id, workspace_id)` isolation on every existing grid endpoint: the same idempotency key under tenant A replays A's answer (handler not re-run) but is a fresh call for tenant B and for the same tenant's other workspace, the three namespaces differ, budgets of two tenants with the same budget name are independent (A exhausted, B still admitted), and a malformed tenant or workspace id is refused (400).
 #[tokio::test]
 async fn xiv_layer_tenant_isolation_every_endpoint() {
     let (base, _dir) = server("tenant").await;
@@ -405,7 +407,7 @@ async fn envelope_trigger(base: &str, m: &str, p: &str) -> Reply {
     }
 }
 
-/// CAP-14875 CAP-14925 CAP-14975 CAP-15000 CAP-15025 CAP-15050 CAP-15075 CAP-15100 CAP-15125 CAP-15150 CAP-15175 CAP-15200 CAP-15225 CAP-15250 CAP-15275 CAP-15300 CAP-15325 CAP-15350 CAP-15375 CAP-15425 CAP-15500 CAP-15525 CAP-15550 CAP-15575 CAP-15600 CAP-15625 CAP-15650 CAP-15675 CAP-15700 CAP-15725 CAP-15775 CAP-15800 CAP-15825 CAP-15875 CAP-15900 CAP-15925 CAP-15950 CAP-16000 CAP-16025 CAP-16050 CAP-16075 CAP-16100 CAP-16125 CAP-16150 CAP-16175 CAP-16500 CAP-16525 CAP-16550 CAP-16575 CAP-16600 CAP-16625 CAP-16650 CAP-16675 CAP-16725 CAP-16750 CAP-16775 CAP-16800 CAP-16825 CAP-16850: Fail-closed sanitised error envelope (opt-in `x-nexus-error-envelope: 1`) on every existing grid endpoint that has a deterministic error trigger (an invalid JSON body, or a bogus query on GET): the answer keeps its status but its body becomes one fixed envelope (`code`, fixed `message`, `status`, 16-hex `request_id`), a marker planted in the bad input never appears in the answer, the original text and any 5xx detail are dropped, and without the header nothing is rewritten.
+/// CAP-14875 CAP-14925 CAP-14975 CAP-15000 CAP-15025 CAP-15050 CAP-15075 CAP-15100 CAP-15125 CAP-15150 CAP-15175 CAP-15200 CAP-15225 CAP-15250 CAP-15275 CAP-15300 CAP-15325 CAP-15350 CAP-15375 CAP-15425 CAP-15500 CAP-15525 CAP-15550 CAP-15575 CAP-15600 CAP-15625 CAP-15650 CAP-15675 CAP-15700 CAP-15725 CAP-15775 CAP-15800 CAP-15825 CAP-15875 CAP-15900 CAP-15925 CAP-15950 CAP-16000 CAP-16025 CAP-16050 CAP-16075 CAP-16100 CAP-16125 CAP-16150 CAP-16175 CAP-16500 CAP-16525 CAP-16550 CAP-16575 CAP-16600 CAP-16625 CAP-16650 CAP-16675 CAP-16725 CAP-16750 CAP-16775 CAP-16800 CAP-16825 CAP-16850 CAP-14950 CAP-15850: Fail-closed sanitised error envelope (opt-in `x-nexus-error-envelope: 1`) on every existing grid endpoint that has a deterministic error trigger (an invalid JSON body, or a bogus query on GET): the answer keeps its status but its body becomes one fixed envelope (`code`, fixed `message`, `status`, 16-hex `request_id`), a marker planted in the bad input never appears in the answer, the original text and any 5xx detail are dropped, and without the header nothing is rewritten.
 #[tokio::test]
 async fn xiv_layer_error_envelope_every_endpoint() {
     let (base, _dir) = server("envelope").await;
@@ -440,11 +442,11 @@ async fn xiv_layer_error_envelope_every_endpoint() {
     assert!(bad.is_empty(), "{bad:?}");
     let mut sorted = checked.clone();
     sorted.sort();
-    assert_eq!(sorted, [0, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 22, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 36, 37, 38, 40, 41, 42, 43, 45, 46, 47, 48, 49, 50, 51, 52, 65, 66, 67, 68, 69, 70, 71, 72, 74, 75, 76, 77, 78, 79], "the doc line ids must match the checked routes exactly");
+    assert_eq!(sorted, [0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 22, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 36, 37, 38, 39, 40, 41, 42, 43, 45, 46, 47, 48, 49, 50, 51, 52, 65, 66, 67, 68, 69, 70, 71, 72, 74, 75, 76, 77, 78, 79], "the doc line ids must match the checked routes exactly");
 }
 
 
-/// CAP-14862 CAP-14887 CAP-14912 CAP-14962 CAP-14987 CAP-15012 CAP-15037 CAP-15062 CAP-15087 CAP-15112 CAP-15137 CAP-15162 CAP-15187 CAP-15212 CAP-15237 CAP-15262 CAP-15287 CAP-15312 CAP-15337 CAP-15362 CAP-15387 CAP-15412 CAP-15437 CAP-15462 CAP-15487 CAP-15512 CAP-15537 CAP-15562 CAP-15587 CAP-15612 CAP-15637 CAP-15662 CAP-15687 CAP-15712 CAP-15737 CAP-15762 CAP-15787 CAP-15862 CAP-15812 CAP-15887 CAP-15912 CAP-15937 CAP-15962 CAP-15987 CAP-16012 CAP-16037 CAP-16062 CAP-16087 CAP-16112 CAP-16137 CAP-16162 CAP-16487 CAP-16512 CAP-16537 CAP-16562 CAP-16587 CAP-16612 CAP-16637 CAP-16662 CAP-16687 CAP-16712 CAP-16737 CAP-16762 CAP-16787 CAP-16812 CAP-16837: Mutual-Ed25519 request authentication (opt-in headers `x-nexus-client-key` / `-sig` / `-ts`) on every existing grid
+/// CAP-14862 CAP-14887 CAP-14912 CAP-14962 CAP-14987 CAP-15012 CAP-15037 CAP-15062 CAP-15087 CAP-15112 CAP-15137 CAP-15162 CAP-15187 CAP-15212 CAP-15237 CAP-15262 CAP-15287 CAP-15312 CAP-15337 CAP-15362 CAP-15387 CAP-15412 CAP-15437 CAP-15462 CAP-15487 CAP-15512 CAP-15537 CAP-15562 CAP-15587 CAP-15612 CAP-15637 CAP-15662 CAP-15687 CAP-15712 CAP-15737 CAP-15762 CAP-15787 CAP-15862 CAP-15812 CAP-15887 CAP-15912 CAP-15937 CAP-15962 CAP-15987 CAP-16012 CAP-16037 CAP-16062 CAP-16087 CAP-16112 CAP-16137 CAP-16162 CAP-16487 CAP-16512 CAP-16537 CAP-16562 CAP-16587 CAP-16612 CAP-16637 CAP-16662 CAP-16687 CAP-16712 CAP-16737 CAP-16762 CAP-16787 CAP-16812 CAP-16837 CAP-14937 CAP-15837: Mutual-Ed25519 request authentication (opt-in headers `x-nexus-client-key` / `-sig` / `-ts`) on every existing grid
 /// endpoint: a request signed by a trusted client key over method, path, time and body hash passes to the real handler, and a tampered
 /// body or path, a stale timestamp, a replayed signature, an untrusted key, a missing key and malformed hex are each refused with 401
 /// before the handler runs (the handler counter does not move); with a receipt request the answer is signed in return (mutual).
@@ -498,7 +500,7 @@ async fn xiv_layer_mutual_ed25519_every_endpoint() {
 }
 
 
-/// CAP-14884 CAP-14909 CAP-14934 CAP-14984 CAP-15009 CAP-15034 CAP-15059 CAP-15084 CAP-15109 CAP-15134 CAP-15159 CAP-15184 CAP-15209 CAP-15234 CAP-15259 CAP-15284 CAP-15309 CAP-15334 CAP-15359 CAP-15384 CAP-15409 CAP-15434 CAP-15459 CAP-15484 CAP-15509 CAP-15534 CAP-15559 CAP-15584 CAP-15609 CAP-15634 CAP-15659 CAP-15684 CAP-15709 CAP-15734 CAP-15759 CAP-15784 CAP-15809 CAP-15884 CAP-15834 CAP-15909 CAP-15934 CAP-15959 CAP-15984 CAP-16009 CAP-16034 CAP-16059 CAP-16084 CAP-16109 CAP-16134 CAP-16159 CAP-16184 CAP-16509 CAP-16534 CAP-16559 CAP-16584 CAP-16609 CAP-16634 CAP-16659 CAP-16684 CAP-16709 CAP-16734 CAP-16759 CAP-16784 CAP-16809 CAP-16834 CAP-16859: Audit-log hash-chain recording in NexusStore on every existing grid endpoint: with `x-nexus-audit: 1` the call is appended to a
+/// CAP-14884 CAP-14909 CAP-14934 CAP-14984 CAP-15009 CAP-15034 CAP-15059 CAP-15084 CAP-15109 CAP-15134 CAP-15159 CAP-15184 CAP-15209 CAP-15234 CAP-15259 CAP-15284 CAP-15309 CAP-15334 CAP-15359 CAP-15384 CAP-15409 CAP-15434 CAP-15459 CAP-15484 CAP-15509 CAP-15534 CAP-15559 CAP-15584 CAP-15609 CAP-15634 CAP-15659 CAP-15684 CAP-15709 CAP-15734 CAP-15759 CAP-15784 CAP-15809 CAP-15884 CAP-15834 CAP-15909 CAP-15934 CAP-15959 CAP-15984 CAP-16009 CAP-16034 CAP-16059 CAP-16084 CAP-16109 CAP-16134 CAP-16159 CAP-16184 CAP-16509 CAP-16534 CAP-16559 CAP-16584 CAP-16609 CAP-16634 CAP-16659 CAP-16684 CAP-16709 CAP-16734 CAP-16759 CAP-16784 CAP-16809 CAP-16834 CAP-16859 CAP-14959 CAP-15859: Audit-log hash-chain recording in NexusStore on every existing grid endpoint: with `x-nexus-audit: 1` the call is appended to a
 /// MAC-chained table inside NexusStore and the answer carries the sequence number and MAC (`x-nexus-audit-seq`, `-mac`); the sequence grows by
 /// one per audited call, a call without the header writes nothing, `GET /v1/nexus/layer/audit/verify` re-verifies the whole chain, and editing a
 /// row or deleting one in the middle is reported as broken; a server with no audit store refuses the header with 501 before the handler runs.
@@ -551,7 +553,7 @@ async fn xiv_layer_audit_chain_every_endpoint() {
     assert_eq!(r.status, 400);
 }
 
-/// CAP-14880 CAP-14905 CAP-14930 CAP-14980 CAP-15005 CAP-15030 CAP-15055 CAP-15080 CAP-15105 CAP-15130 CAP-15180 CAP-15205 CAP-15230 CAP-15255 CAP-15280 CAP-15305 CAP-15330 CAP-15355 CAP-15380 CAP-15405 CAP-15430 CAP-15455 CAP-15480 CAP-15505 CAP-15530 CAP-15555 CAP-15580 CAP-15605 CAP-15630 CAP-15655 CAP-15680 CAP-15705 CAP-15730 CAP-15755 CAP-15805 CAP-15880 CAP-15830 CAP-15905 CAP-15930 CAP-15955 CAP-15980 CAP-16005 CAP-16030 CAP-16055 CAP-16080 CAP-16105 CAP-16130 CAP-16155 CAP-16180 CAP-16505 CAP-16530 CAP-16555 CAP-16580 CAP-16605 CAP-16655 CAP-16680 CAP-16705 CAP-16730 CAP-16755 CAP-16780 CAP-16805 CAP-16830 CAP-16855: Merkle ETag and differential page answer on every existing non-streaming grid endpoint: with `x-nexus-delta: 1` the answer is cut into 4 KiB
+/// CAP-14880 CAP-14905 CAP-14930 CAP-14980 CAP-15005 CAP-15030 CAP-15055 CAP-15080 CAP-15105 CAP-15130 CAP-15180 CAP-15205 CAP-15230 CAP-15255 CAP-15280 CAP-15305 CAP-15330 CAP-15355 CAP-15380 CAP-15405 CAP-15430 CAP-15455 CAP-15480 CAP-15505 CAP-15530 CAP-15555 CAP-15580 CAP-15605 CAP-15630 CAP-15655 CAP-15680 CAP-15705 CAP-15730 CAP-15755 CAP-15805 CAP-15880 CAP-15830 CAP-15905 CAP-15930 CAP-15955 CAP-15980 CAP-16005 CAP-16030 CAP-16055 CAP-16080 CAP-16105 CAP-16130 CAP-16155 CAP-16180 CAP-16505 CAP-16530 CAP-16555 CAP-16580 CAP-16605 CAP-16655 CAP-16680 CAP-16705 CAP-16730 CAP-16755 CAP-16780 CAP-16805 CAP-16830 CAP-16855 CAP-14955 CAP-15855: Merkle ETag and differential page answer on every existing non-streaming grid endpoint: with `x-nexus-delta: 1` the answer is cut into 4 KiB
 /// pages and carries `etag: "nxm1-<root>"`, `x-nexus-merkle-root` and `x-nexus-pages`, the root equal to an independently computed Merkle root of the page hashes; a
 /// request whose `if-none-match` is the current root gets `304` with no body, a request with `x-nexus-delta-base: <root>` of a remembered answer gets
 /// `application/vnd.nexus.delta+json` holding only the pages whose hash changed (rebuilding the base from them reproduces the new root, and a changed page in a
@@ -668,7 +670,7 @@ async fn server_hooks(tag: &str, always: &[&str]) -> String {
     base
 }
 
-/// CAP-14882 CAP-14907 CAP-14932 CAP-14982 CAP-15007 CAP-15032 CAP-15057 CAP-15082 CAP-15107 CAP-15132 CAP-15182 CAP-15207 CAP-15232 CAP-15257 CAP-15282 CAP-15307 CAP-15332 CAP-15357 CAP-15382 CAP-15407 CAP-15432 CAP-15457 CAP-15482 CAP-15507 CAP-15532 CAP-15557 CAP-15582 CAP-15607 CAP-15632 CAP-15657 CAP-15682 CAP-15707 CAP-15732 CAP-15757 CAP-15807 CAP-15882 CAP-15832 CAP-15907 CAP-15932 CAP-15957 CAP-15982 CAP-16007 CAP-16032 CAP-16057 CAP-16082 CAP-16107 CAP-16132 CAP-16157 CAP-16182 CAP-16507 CAP-16532 CAP-16557 CAP-16582 CAP-16607 CAP-16657 CAP-16682 CAP-16707 CAP-16732 CAP-16757 CAP-16782 CAP-16807 CAP-16832 CAP-16857: WASI-style plugin pre-hook and post-hook policy extension point on every existing non-streaming grid endpoint: operator-installed
+/// CAP-14882 CAP-14907 CAP-14932 CAP-14982 CAP-15007 CAP-15032 CAP-15057 CAP-15082 CAP-15107 CAP-15132 CAP-15182 CAP-15207 CAP-15232 CAP-15257 CAP-15282 CAP-15307 CAP-15332 CAP-15357 CAP-15382 CAP-15407 CAP-15432 CAP-15457 CAP-15482 CAP-15507 CAP-15532 CAP-15557 CAP-15582 CAP-15607 CAP-15632 CAP-15657 CAP-15682 CAP-15707 CAP-15732 CAP-15757 CAP-15807 CAP-15882 CAP-15832 CAP-15907 CAP-15932 CAP-15957 CAP-15982 CAP-16007 CAP-16032 CAP-16057 CAP-16082 CAP-16107 CAP-16132 CAP-16157 CAP-16182 CAP-16507 CAP-16532 CAP-16557 CAP-16582 CAP-16607 CAP-16657 CAP-16682 CAP-16707 CAP-16732 CAP-16757 CAP-16782 CAP-16807 CAP-16832 CAP-16857 CAP-14957 CAP-15857: WASI-style plugin pre-hook and post-hook policy extension point on every existing non-streaming grid endpoint: operator-installed
 /// WebAssembly hooks with no imports (no WASI or host capability), fuel and a 1 MiB memory cap run before the handler and on the answer; a pre-hook
 /// deny is `403 hook_denied` and the handler never runs, a post-hook sees the real status and its deny replaces the answer with `403 hook_denied_post`,
 /// a runaway hook is stopped by fuel and refused, unknown hooks are 400, always-on hooks apply without a header, modules with imports or without
@@ -731,7 +733,7 @@ async fn xiv_layer_policy_hooks_every_endpoint() {
     assert!(t[100] < 200, "median {} us", t[100]);
 }
 
-/// CAP-14870 CAP-14895 CAP-14920 CAP-14970 CAP-14995 CAP-15020 CAP-15045 CAP-15070 CAP-15095 CAP-15120 CAP-15170 CAP-15195 CAP-15220 CAP-15245 CAP-15270 CAP-15295 CAP-15320 CAP-15345 CAP-15370 CAP-15395 CAP-15420 CAP-15445 CAP-15470 CAP-15495 CAP-15520 CAP-15545 CAP-15570 CAP-15595 CAP-15620 CAP-15645 CAP-15670 CAP-15695 CAP-15720 CAP-15745 CAP-15795 CAP-15870 CAP-15820 CAP-15895 CAP-15920 CAP-15945 CAP-15970 CAP-15995 CAP-16020 CAP-16045 CAP-16070 CAP-16095 CAP-16120 CAP-16145 CAP-16170 CAP-16495 CAP-16520 CAP-16545 CAP-16570 CAP-16595 CAP-16645 CAP-16670 CAP-16695 CAP-16720 CAP-16745 CAP-16770 CAP-16795 CAP-16820 CAP-16845: Pre-egress airlock secret, token and PII scrubbing filter on every existing non-streaming grid endpoint: with `x-nexus-scrub: 1`
+/// CAP-14870 CAP-14895 CAP-14920 CAP-14970 CAP-14995 CAP-15020 CAP-15045 CAP-15070 CAP-15095 CAP-15120 CAP-15170 CAP-15195 CAP-15220 CAP-15245 CAP-15270 CAP-15295 CAP-15320 CAP-15345 CAP-15370 CAP-15395 CAP-15420 CAP-15445 CAP-15470 CAP-15495 CAP-15520 CAP-15545 CAP-15570 CAP-15595 CAP-15620 CAP-15645 CAP-15670 CAP-15695 CAP-15720 CAP-15745 CAP-15795 CAP-15870 CAP-15820 CAP-15895 CAP-15920 CAP-15945 CAP-15970 CAP-15995 CAP-16020 CAP-16045 CAP-16070 CAP-16095 CAP-16120 CAP-16145 CAP-16170 CAP-16495 CAP-16520 CAP-16545 CAP-16570 CAP-16595 CAP-16645 CAP-16670 CAP-16695 CAP-16720 CAP-16745 CAP-16770 CAP-16795 CAP-16820 CAP-16845 CAP-14945 CAP-15845: Pre-egress airlock secret, token and PII scrubbing filter on every existing non-streaming grid endpoint: with `x-nexus-scrub: 1`
 /// the real answer passes the mesh airlock scrubber before it is signed, cached or sent; planted credentials (AWS key id, GitHub token, e-mail)
 /// that a route echoes never leave, every scrubbed answer is clean under the scrubber's own residue detectors, the redaction counts (never the
 /// text) are reported in `x-nexus-scrub`, idempotent replays never cross the scrub flag, an always-on operator setting scrubs without a header,
@@ -847,7 +849,7 @@ async fn sink(status: u16) -> (String, Inbox) {
     (url, inbox)
 }
 
-/// CAP-14881 CAP-14906 CAP-14931 CAP-14981 CAP-15006 CAP-15031 CAP-15056 CAP-15081 CAP-15106 CAP-15131 CAP-15181 CAP-15206 CAP-15231 CAP-15256 CAP-15281 CAP-15306 CAP-15331 CAP-15356 CAP-15381 CAP-15406 CAP-15431 CAP-15456 CAP-15481 CAP-15506 CAP-15531 CAP-15556 CAP-15581 CAP-15606 CAP-15631 CAP-15656 CAP-15681 CAP-15706 CAP-15731 CAP-15756 CAP-15806 CAP-15881 CAP-15831 CAP-15906 CAP-15931 CAP-15956 CAP-15981 CAP-16006 CAP-16031 CAP-16056 CAP-16081 CAP-16106 CAP-16131 CAP-16156 CAP-16181 CAP-16506 CAP-16531 CAP-16556 CAP-16581 CAP-16606 CAP-16656 CAP-16681 CAP-16706 CAP-16731 CAP-16756 CAP-16781 CAP-16806 CAP-16831 CAP-16856: Asynchronous webhook and reactive sentinel event trigger on every existing non-streaming grid endpoint: with `x-nexus-webhook: <sink>`
+/// CAP-14881 CAP-14906 CAP-14931 CAP-14981 CAP-15006 CAP-15031 CAP-15056 CAP-15081 CAP-15106 CAP-15131 CAP-15181 CAP-15206 CAP-15231 CAP-15256 CAP-15281 CAP-15306 CAP-15331 CAP-15356 CAP-15381 CAP-15406 CAP-15431 CAP-15456 CAP-15481 CAP-15506 CAP-15531 CAP-15556 CAP-15581 CAP-15606 CAP-15631 CAP-15656 CAP-15681 CAP-15706 CAP-15731 CAP-15756 CAP-15806 CAP-15881 CAP-15831 CAP-15906 CAP-15931 CAP-15956 CAP-15981 CAP-16006 CAP-16031 CAP-16056 CAP-16081 CAP-16106 CAP-16131 CAP-16156 CAP-16181 CAP-16506 CAP-16531 CAP-16556 CAP-16581 CAP-16606 CAP-16656 CAP-16681 CAP-16706 CAP-16731 CAP-16756 CAP-16781 CAP-16806 CAP-16831 CAP-16856 CAP-14956 CAP-15856: Asynchronous webhook and reactive sentinel event trigger on every existing non-streaming grid endpoint: with `x-nexus-webhook: <sink>`
 /// the completed call is recorded in the local sentinel log (`GET /v1/nexus/layer/events`) and POSTed in the background to the operator-registered sink
 /// with an Ed25519 signature (`x-nexus-event-sig`) that verifies against the server's receipt key and fails on a tampered body; the event carries the
 /// real status and the SHA-256 of the exact answer bytes, the answer carries `x-nexus-event-id`; a failing sink is retried 3 times and marked failed
@@ -1013,7 +1015,7 @@ async fn xiv_layer_binary_frame_every_endpoint() {
     assert!(bad.is_empty(), "{bad:?}");
 }
 
-/// CAP-14872 CAP-14897 CAP-14922 CAP-14972 CAP-14997 CAP-15022 CAP-15047 CAP-15072 CAP-15097 CAP-15122 CAP-15172 CAP-15197 CAP-15222 CAP-15247 CAP-15272 CAP-15297 CAP-15322 CAP-15347 CAP-15372 CAP-15397 CAP-15422 CAP-15447 CAP-15472 CAP-15497 CAP-15522 CAP-15547 CAP-15572 CAP-15597 CAP-15622 CAP-15647 CAP-15672 CAP-15697 CAP-15722 CAP-15747 CAP-15797 CAP-15872 CAP-15822 CAP-15897 CAP-15922 CAP-15947 CAP-15972 CAP-15997 CAP-16022 CAP-16047 CAP-16072 CAP-16097 CAP-16122 CAP-16147 CAP-16172 CAP-16497 CAP-16522 CAP-16547 CAP-16572 CAP-16597 CAP-16647 CAP-16672 CAP-16697 CAP-16722 CAP-16747 CAP-16772 CAP-16797 CAP-16822 CAP-16847: Bitemporal `as_of_utc` point-in-time historical query support on every existing non-streaming grid endpoint: answers recorded with
+/// CAP-14872 CAP-14897 CAP-14922 CAP-14972 CAP-14997 CAP-15022 CAP-15047 CAP-15072 CAP-15097 CAP-15122 CAP-15172 CAP-15197 CAP-15222 CAP-15247 CAP-15272 CAP-15297 CAP-15322 CAP-15347 CAP-15372 CAP-15397 CAP-15422 CAP-15447 CAP-15472 CAP-15497 CAP-15522 CAP-15547 CAP-15572 CAP-15597 CAP-15622 CAP-15647 CAP-15672 CAP-15697 CAP-15722 CAP-15747 CAP-15797 CAP-15872 CAP-15822 CAP-15897 CAP-15922 CAP-15947 CAP-15972 CAP-15997 CAP-16022 CAP-16047 CAP-16072 CAP-16097 CAP-16122 CAP-16147 CAP-16172 CAP-16497 CAP-16522 CAP-16547 CAP-16572 CAP-16597 CAP-16647 CAP-16672 CAP-16697 CAP-16722 CAP-16747 CAP-16772 CAP-16797 CAP-16822 CAP-16847 CAP-14947 CAP-15847: Bitemporal `as_of_utc` point-in-time historical query support on every existing non-streaming grid endpoint: answers recorded with
 /// `x-nexus-history: 1` carry their transaction time (`x-nexus-history-tx`); a later request with `?as_of_utc=` (unix ms or RFC 3339 UTC) or
 /// `x-nexus-as-of` returns, without running the handler, exactly the answer that was current at that instant (status and bytes), picking the right
 /// version among several; an instant before the first record is `404 no_history_at_as_of`; another tenant never sees the history; malformed
@@ -1109,7 +1111,7 @@ async fn slow_post(base: &str, path: &str, extra: &[(&str, &str)]) -> tokio::tas
     })
 }
 
-/// CAP-14885 CAP-14935 CAP-14985 CAP-15010 CAP-15060 CAP-15085 CAP-15110 CAP-15135 CAP-15185 CAP-15210 CAP-15235 CAP-15285 CAP-15310 CAP-15335 CAP-15360 CAP-15385 CAP-15435 CAP-15460 CAP-15510 CAP-15535 CAP-15560 CAP-15585 CAP-15610 CAP-15635 CAP-15660 CAP-15710 CAP-15735 CAP-15885 CAP-15835 CAP-15910 CAP-15935 CAP-15960 CAP-16010 CAP-16035 CAP-16060 CAP-16085 CAP-16135 CAP-16160 CAP-16185 CAP-16510 CAP-16535 CAP-16560 CAP-16585 CAP-16610 CAP-16660 CAP-16685 CAP-16735 CAP-16760 CAP-16785 CAP-16810 CAP-16860: Instant cancellation and preemptive QoS yield on every existing POST grid endpoint: a `x-nexus-priority: background` call still in
+/// CAP-14885 CAP-14935 CAP-14985 CAP-15010 CAP-15060 CAP-15085 CAP-15110 CAP-15135 CAP-15185 CAP-15210 CAP-15235 CAP-15285 CAP-15310 CAP-15335 CAP-15360 CAP-15385 CAP-15435 CAP-15460 CAP-15510 CAP-15535 CAP-15560 CAP-15585 CAP-15610 CAP-15635 CAP-15660 CAP-15710 CAP-15735 CAP-15885 CAP-15835 CAP-15910 CAP-15935 CAP-15960 CAP-16010 CAP-16035 CAP-16060 CAP-16085 CAP-16135 CAP-16160 CAP-16185 CAP-16510 CAP-16535 CAP-16560 CAP-16585 CAP-16610 CAP-16660 CAP-16685 CAP-16735 CAP-16760 CAP-16785 CAP-16810 CAP-16860 CAP-14960 CAP-15860: Instant cancellation and preemptive QoS yield on every existing POST grid endpoint: a `x-nexus-priority: background` call still in
 /// flight is dropped (layer + handler future) when an interactive call of the same tenant arrives and answers `503 preempted` with `retry-after` and a
 /// measured median signal-to-answer latency under 2 ms (`x-nexus-cancel-latency-us`, each call under 20 ms), the interactive answer reports `x-nexus-preempted`, the background handler
 /// never runs, another tenant's interactive call does not preempt it, `POST /v1/nexus/layer/cancel {"request_id"}` cancels a named call with `409 cancelled`,
@@ -1302,7 +1304,7 @@ fn json_of(r: &Reply) -> serde_json::Value {
 /// The layer refuses a malformed idempotency key on every route before anything else: a universal error trigger.
 const BAD_IDEM: (&str, &str) = ("idempotency-key", "bad key!");
 
-/// CAP-14883 CAP-14908 CAP-14933 CAP-14983 CAP-15008 CAP-15033 CAP-15058 CAP-15083 CAP-15108 CAP-15133 CAP-15158 CAP-15183 CAP-15208 CAP-15233 CAP-15258 CAP-15283 CAP-15308 CAP-15333 CAP-15358 CAP-15383 CAP-15408 CAP-15433 CAP-15458 CAP-15483 CAP-15508 CAP-15533 CAP-15558 CAP-15583 CAP-15608 CAP-15633 CAP-15658 CAP-15683 CAP-15708 CAP-15733 CAP-15758 CAP-15783 CAP-15808 CAP-15883 CAP-15833 CAP-15908 CAP-15933 CAP-15958 CAP-15983 CAP-16008 CAP-16033 CAP-16058 CAP-16083 CAP-16108 CAP-16133 CAP-16158 CAP-16183 CAP-16508 CAP-16533 CAP-16558 CAP-16583 CAP-16608 CAP-16633 CAP-16658 CAP-16683 CAP-16708 CAP-16733 CAP-16758 CAP-16783 CAP-16808 CAP-16833 CAP-16858: Cross-SDK polyglot compatibility (OpenAI / Ollama / MCP headers) on every existing grid endpoint: an OpenAI-SDK
+/// CAP-14883 CAP-14908 CAP-14933 CAP-14983 CAP-15008 CAP-15033 CAP-15058 CAP-15083 CAP-15108 CAP-15133 CAP-15158 CAP-15183 CAP-15208 CAP-15233 CAP-15258 CAP-15283 CAP-15308 CAP-15333 CAP-15358 CAP-15383 CAP-15408 CAP-15433 CAP-15458 CAP-15483 CAP-15508 CAP-15533 CAP-15558 CAP-15583 CAP-15608 CAP-15633 CAP-15658 CAP-15683 CAP-15708 CAP-15733 CAP-15758 CAP-15783 CAP-15808 CAP-15883 CAP-15833 CAP-15908 CAP-15933 CAP-15958 CAP-15983 CAP-16008 CAP-16033 CAP-16058 CAP-16083 CAP-16108 CAP-16133 CAP-16158 CAP-16183 CAP-16508 CAP-16533 CAP-16558 CAP-16583 CAP-16608 CAP-16633 CAP-16658 CAP-16683 CAP-16708 CAP-16733 CAP-16758 CAP-16783 CAP-16808 CAP-16833 CAP-16858 CAP-14958 CAP-15858: Cross-SDK polyglot compatibility (OpenAI / Ollama / MCP headers) on every existing grid endpoint: an OpenAI-SDK
 /// request (`x-stainless-*`, `OpenAI-Organization`, `x-request-id`) is answered with the same request id, `openai-version`,
 /// a numeric `openai-processing-ms` and the tenant namespace of its organisation; `x-api-key` works as the bearer credential
 /// (a wrong key is the guard's 401 in OpenAI's `authentication_error` shape); errors come back in the shape each SDK parses
@@ -1407,7 +1409,7 @@ fn wrong_type(schema: &serde_json::Value) -> Option<serde_json::Value> {
     }
 }
 
-/// CAP-14861 CAP-14886 CAP-14911 CAP-14961 CAP-14986 CAP-15011 CAP-15036 CAP-15061 CAP-15086 CAP-15111 CAP-15136 CAP-15161 CAP-15186 CAP-15211 CAP-15236 CAP-15261 CAP-15286 CAP-15311 CAP-15336 CAP-15361 CAP-15386 CAP-15411 CAP-15436 CAP-15461 CAP-15486 CAP-15511 CAP-15536 CAP-15561 CAP-15586 CAP-15611 CAP-15636 CAP-15661 CAP-15686 CAP-15711 CAP-15736 CAP-15761 CAP-15786 CAP-15861 CAP-15811 CAP-15886 CAP-15911 CAP-15936 CAP-15961 CAP-15986 CAP-16011 CAP-16036 CAP-16061 CAP-16086 CAP-16111 CAP-16136 CAP-16161 CAP-16486 CAP-16511 CAP-16536 CAP-16561 CAP-16586 CAP-16611 CAP-16636 CAP-16661 CAP-16686 CAP-16711 CAP-16736 CAP-16761 CAP-16786 CAP-16811 CAP-16836: OpenAPI 3.1 and canonical JSON-Schema request validation on every existing grid endpoint: the route is published in
+/// CAP-14861 CAP-14886 CAP-14911 CAP-14961 CAP-14986 CAP-15011 CAP-15036 CAP-15061 CAP-15086 CAP-15111 CAP-15136 CAP-15161 CAP-15186 CAP-15211 CAP-15236 CAP-15261 CAP-15286 CAP-15311 CAP-15336 CAP-15361 CAP-15386 CAP-15411 CAP-15436 CAP-15461 CAP-15486 CAP-15511 CAP-15536 CAP-15561 CAP-15586 CAP-15611 CAP-15636 CAP-15661 CAP-15686 CAP-15711 CAP-15736 CAP-15761 CAP-15786 CAP-15861 CAP-15811 CAP-15886 CAP-15911 CAP-15936 CAP-15961 CAP-15986 CAP-16011 CAP-16036 CAP-16061 CAP-16086 CAP-16111 CAP-16136 CAP-16161 CAP-16486 CAP-16511 CAP-16536 CAP-16561 CAP-16586 CAP-16611 CAP-16636 CAP-16661 CAP-16686 CAP-16711 CAP-16736 CAP-16761 CAP-16786 CAP-16811 CAP-16836 CAP-14936 CAP-15836: OpenAPI 3.1 and canonical JSON-Schema request validation on every existing grid endpoint: the route is published in
 /// `GET /v1/nexus/layer/openapi.json` with the JSON Schema traced from its handler's own request type (closed objects, a generated
 /// example the handler type accepts); with `x-nexus-schema: strict` that example passes to the handler, while an unknown field
 /// (`400 schema_unknown_field`), a body nested deeper than 16 (`400 schema_too_deep`), a value of the wrong type (`400 schema_type`),
@@ -1619,7 +1621,7 @@ fn check_progress(text: &str, first: bool, prev: &serde_json::Value) -> Result<s
     Ok(result["body"].clone())
 }
 
-/// CAP-14873 CAP-14898 CAP-14923 CAP-14973 CAP-14998 CAP-15023 CAP-15048 CAP-15073 CAP-15098 CAP-15123 CAP-15148 CAP-15173 CAP-15198 CAP-15223 CAP-15248 CAP-15273 CAP-15298 CAP-15323 CAP-15348 CAP-15373 CAP-15398 CAP-15423 CAP-15448 CAP-15473 CAP-15498 CAP-15523 CAP-15548 CAP-15573 CAP-15598 CAP-15623 CAP-15648 CAP-15673 CAP-15698 CAP-15723 CAP-15748 CAP-15773 CAP-15798 CAP-15873 CAP-15823 CAP-15898 CAP-15923 CAP-15948 CAP-15973 CAP-15998 CAP-16023 CAP-16048 CAP-16073 CAP-16098 CAP-16123 CAP-16148 CAP-16173 CAP-16498 CAP-16523 CAP-16548 CAP-16573 CAP-16598 CAP-16623 CAP-16648 CAP-16673 CAP-16698 CAP-16723 CAP-16748 CAP-16773 CAP-16798 CAP-16823 CAP-16848: Streaming SSE and multiplexed WebSocket frames on every existing grid endpoint: with `x-nexus-progress: 1` the call
+/// CAP-14873 CAP-14898 CAP-14923 CAP-14973 CAP-14998 CAP-15023 CAP-15048 CAP-15073 CAP-15098 CAP-15123 CAP-15148 CAP-15173 CAP-15198 CAP-15223 CAP-15248 CAP-15273 CAP-15298 CAP-15323 CAP-15348 CAP-15373 CAP-15398 CAP-15423 CAP-15448 CAP-15473 CAP-15498 CAP-15523 CAP-15548 CAP-15573 CAP-15598 CAP-15623 CAP-15648 CAP-15673 CAP-15698 CAP-15723 CAP-15748 CAP-15773 CAP-15798 CAP-15873 CAP-15823 CAP-15898 CAP-15923 CAP-15948 CAP-15973 CAP-15998 CAP-16023 CAP-16048 CAP-16073 CAP-16098 CAP-16123 CAP-16148 CAP-16173 CAP-16498 CAP-16523 CAP-16548 CAP-16573 CAP-16598 CAP-16623 CAP-16648 CAP-16673 CAP-16698 CAP-16723 CAP-16748 CAP-16773 CAP-16798 CAP-16823 CAP-16848 CAP-14948 CAP-15848: Streaming SSE and multiplexed WebSocket frames on every existing grid endpoint: with `x-nexus-progress: 1` the call
 /// is answered as `text/event-stream` whose `progress` events carry a monotonic stage bitmap that seals at 0xFF, a streamed answer is
 /// relayed live as `chunk` events, the `patch` event is an RFC 6902 patch that an independent applier turns from the previous answer
 /// (or null) into this answer, `epistemic` lists the answer's confidence signals (or says there are none) and `result` / `done` close
@@ -2218,4 +2220,165 @@ async fn xiv_layer_streamed_endpoints_qualities() {
     assert_eq!(r.status, 504, "{}", String::from_utf8_lossy(&r.body));
     assert!(String::from_utf8_lossy(&r.body).contains("stream_buffer_timeout"));
     assert!(t0.elapsed() < std::time::Duration::from_secs(10));
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Behaviour of grid endpoints 3 (`POST /slices/pin`) and 39 (`POST /convert/linearize-ssm`), added 2026-12-12. Their
+// quality cells are proven by the per-quality loops above (both are in ENDPOINTS); these tests prove the routes do the work.
+// ---------------------------------------------------------------------------------------------------------------------
+
+/// Server over `dir` (the models folder) with the test token.
+async fn server_in(dir: &std::path::Path) -> String {
+    use nexus_runtime::server::{build_router, RuntimeAppState};
+    let mut st = RuntimeAppState::new(dir, Some(512));
+    st.management_token = Some(TOKEN.into());
+    let app = build_router(std::sync::Arc::new(st));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    base
+}
+
+/// `POST /v1/nexus/slices/pin` pins 4 KiB cell clusters of a model file in RAM (mlock), proves residency (mincore) and the
+/// pinned bytes (SHA-256), lists and unpins them, and refuses traversal, out-of-range cells, duplicate ids, VRAM (GPU rule)
+/// and anything above the byte cap, keeping nothing on refusal.
+#[tokio::test]
+async fn xiv_grid_slices_pin_locks_cells_in_ram() {
+    let dir = std::env::temp_dir().join(format!("nexus_fmv_xivpin_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let data: Vec<u8> = (0..16 * 4096u32).map(|i| (i.wrapping_mul(2654435761) >> 13) as u8).collect();
+    std::fs::write(dir.join("cells.nxm"), &data).unwrap();
+    let base = server_in(&dir).await;
+    let post = |b: serde_json::Value| {
+        let base = base.clone();
+        async move {
+            let r = call(&base, "POST", "/v1/nexus/slices/pin", b.to_string().as_bytes(), &[], "", true).await;
+            (r.status, serde_json::from_slice::<serde_json::Value>(&r.body).unwrap_or_default())
+        }
+    };
+    let (s, v) = post(serde_json::json!({"pin_id": "law-cells", "file": "cells.nxm", "domain": "law", "cells": [[0, 1], [4, 4]]})).await;
+    assert_eq!(s, 200, "{v}");
+    let mut want = Sha256::new();
+    want.update(&data[0..8192]);
+    want.update(&data[4 * 4096..5 * 4096]);
+    assert_eq!(v["pin"]["bytes"], 3 * 4096);
+    assert_eq!(v["pin"]["sha256"], hex::encode(want.finalize()));
+    assert!(v["pin"]["resident_bytes"].as_u64().unwrap() >= 3 * 4096, "locked pages are resident: {v}");
+    assert_eq!(v["pin"]["tier"], "dram");
+    // Listed; a second pin under the same id is refused.
+    let (_, l) = post(serde_json::json!({"action": "list"})).await;
+    assert!(l["pins"].as_array().unwrap().iter().any(|p| p["pin_id"] == "law-cells" && p["domain"] == "law"), "{l}");
+    assert_eq!(post(serde_json::json!({"pin_id": "law-cells", "file": "cells.nxm", "cells": [[2, 2]]})).await.0, 409);
+    // Refusals: traversal, missing file, past the end, reversed range, bad id, VRAM, unknown field, unauthenticated.
+    assert_eq!(post(serde_json::json!({"pin_id": "x", "file": "../etc/passwd", "cells": [[0, 0]]})).await.0, 404);
+    assert_eq!(post(serde_json::json!({"pin_id": "x", "file": "nope.nxm", "cells": [[0, 0]]})).await.0, 404);
+    assert_eq!(post(serde_json::json!({"pin_id": "x", "file": "cells.nxm", "cells": [[16, 17]]})).await.0, 400);
+    assert_eq!(post(serde_json::json!({"pin_id": "x", "file": "cells.nxm", "cells": [[3, 2]]})).await.0, 400);
+    assert_eq!(post(serde_json::json!({"pin_id": "bad id", "file": "cells.nxm", "cells": [[0, 0]]})).await.0, 400);
+    assert_eq!(post(serde_json::json!({"pin_id": "x", "file": "cells.nxm", "cells": [[0, 0]], "tier": "vram"})).await.0, 501);
+    assert!(post(serde_json::json!({"pin_id": "x", "file": "cells.nxm", "cells": [[0, 0]], "extra": 1})).await.0 >= 400);
+    assert_eq!(call(&base, "POST", "/v1/nexus/slices/pin", br#"{"action":"list"}"#, &[], "", false).await.status, 401);
+    // Byte cap: with a 16 KiB cap and 12 KiB pinned, another 8 KiB is refused and nothing is kept.
+    std::env::set_var("NEXUS_PIN_MAX_BYTES", "16384");
+    let (s, v) = post(serde_json::json!({"pin_id": "over", "file": "cells.nxm", "cells": [[8, 9]]})).await;
+    std::env::remove_var("NEXUS_PIN_MAX_BYTES");
+    assert_eq!(s, 507, "{v}");
+    let (_, l) = post(serde_json::json!({"action": "list"})).await;
+    assert!(!l["pins"].as_array().unwrap().iter().any(|p| p["pin_id"] == "over"));
+    // Unpin releases it; a second unpin is 404.
+    let (s, v) = post(serde_json::json!({"action": "unpin", "pin_id": "law-cells"})).await;
+    assert_eq!((s, v["bytes"].as_u64()), (200, Some(3 * 4096)));
+    assert_eq!(post(serde_json::json!({"action": "unpin", "pin_id": "law-cells"})).await.0, 404);
+}
+
+/// Writes a tiny random Llama-style HF folder (hidden 16, 2 heads sharing 1 KV head, head_dim 8, 2 layers, vocab 64).
+fn tiny_llama(dir: &std::path::Path) {
+    use std::collections::BTreeMap;
+    std::fs::create_dir_all(dir).unwrap();
+    let mut seed = 0x1234_5678_9abc_def0u64;
+    let mut rnd = |n: usize, scale: f32| -> Vec<f32> {
+        (0..n).map(|_| {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            ((seed >> 11) as f64 / (1u64 << 53) as f64 * 2.0 - 1.0) as f32 * scale
+        }).collect()
+    };
+    let (d, h, kv, dh, v) = (16usize, 2usize, 1usize, 8usize, 64usize);
+    let mut t: BTreeMap<String, (Vec<usize>, Vec<f32>)> = BTreeMap::new();
+    t.insert("model.embed_tokens.weight".into(), (vec![v, d], rnd(v * d, 1.0)));
+    for l in 0..2 {
+        let p = |n: &str| format!("model.layers.{l}.{n}");
+        t.insert(p("input_layernorm.weight"), (vec![d], vec![1.0; d]));
+        t.insert(p("self_attn.q_proj.weight"), (vec![h * dh, d], rnd(h * dh * d, 1.0)));
+        t.insert(p("self_attn.k_proj.weight"), (vec![kv * dh, d], rnd(kv * dh * d, 1.0)));
+        t.insert(p("self_attn.v_proj.weight"), (vec![kv * dh, d], rnd(kv * dh * d, 0.5)));
+        t.insert(p("self_attn.o_proj.weight"), (vec![d, h * dh], rnd(d * h * dh, 0.5)));
+    }
+    nexus_runtime::fourth_mode_assimilation::export_safetensors(&dir.join("model.safetensors"), &t, &Default::default()).unwrap();
+    let cfg = serde_json::json!({"architectures": ["LlamaForCausalLM"], "hidden_size": d, "num_attention_heads": h, "num_key_value_heads": kv,
+        "num_hidden_layers": 2, "vocab_size": v, "rms_norm_eps": 1e-6, "rope_theta": 10000.0});
+    std::fs::write(dir.join("config.json"), cfg.to_string()).unwrap();
+}
+
+/// `POST /v1/nexus/convert/linearize-ssm` distils each attention layer of a real (tiny) Llama safetensors model into an
+/// O(1)-state linear-attention block with a per-head decay and output map: on HELD-OUT calibration sequences the distilled
+/// block is closer to the true softmax attention than the raw linear block, the student tensors are written as a loadable
+/// safetensors delta, the fixed state size is reported against the growing KV cache, and bad inputs are refused.
+#[tokio::test]
+async fn xiv_grid_convert_linearize_ssm_distils_attention() {
+    let dir = std::env::temp_dir().join(format!("nexus_fmv_xivlin_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    tiny_llama(&dir.join("tiny-llama"));
+    let base = server_in(&dir).await;
+    let post = |b: serde_json::Value| {
+        let base = base.clone();
+        async move {
+            let r = call(&base, "POST", "/v1/nexus/convert/linearize-ssm", b.to_string().as_bytes(), &[], "", true).await;
+            (r.status, serde_json::from_slice::<serde_json::Value>(&r.body).unwrap_or_default())
+        }
+    };
+    let (s, v) = post(serde_json::json!({"source": "tiny-llama", "out": "tiny-ssm.safetensors", "calib_seqs": 16, "seq_len": 48, "seed": 7})).await;
+    assert_eq!(s, 200, "{v}");
+    println!("linearize report: {}", serde_json::to_string_pretty(&v).unwrap());
+    let layers = v["layers"].as_array().unwrap();
+    assert_eq!(layers.len(), 2);
+    for l in layers {
+        let (raw, dist) = (l["heldout_layer_cosine_raw"].as_f64().unwrap(), l["heldout_layer_cosine_distilled"].as_f64().unwrap());
+        assert!(dist > raw + 0.02, "layer {}: raw {raw} distilled {dist}", l["layer"]);
+        for hd in l["heads"].as_array().unwrap() {
+            let g = hd["decay"].as_f64().unwrap();
+            assert!(g > 0.0 && g <= 1.0);
+            assert!(hd["heldout_cosine_distilled"].as_f64().unwrap() >= hd["heldout_cosine_raw"].as_f64().unwrap() - 1e-6, "{hd}");
+        }
+    }
+    // The delta loads and has the promised tensors and metadata.
+    let m = nexus_ollama::SafetensorsModel::open(&dir.join("tiny-ssm.safetensors")).unwrap();
+    for l in 0..2 {
+        let dec = m.tensors.iter().find(|t| t.name == format!("model.layers.{l}.ssm.decay")).unwrap();
+        assert_eq!(dec.shape, vec![2]);
+        let map = m.tensors.iter().find(|t| t.name == format!("model.layers.{l}.ssm.out_map")).unwrap();
+        assert_eq!(map.shape, vec![2, 9, 8]);
+    }
+    assert_eq!(m.metadata.get("format").map(String::as_str), Some("nexus-linear-ssm/v1"));
+    let file_sha = hex::encode(Sha256::digest(std::fs::read(dir.join("tiny-ssm.safetensors")).unwrap()));
+    assert_eq!(v["sha256"], file_sha);
+    // State is fixed: 2 heads x (73 x 8 + 73) floats; dense KV grows 2 x 1 x 8 floats per token.
+    assert_eq!(v["memory_per_layer"]["ssm_state_bytes"], 2 * (73 * 8 + 73) * 4);
+    assert_eq!(v["memory_per_layer"]["dense_kv_bytes_per_token"], 2 * 8 * 4);
+    // Deterministic for the same seed (other output name).
+    let (_, v2) = post(serde_json::json!({"source": "tiny-llama", "out": "tiny-ssm2.safetensors", "calib_seqs": 16, "seq_len": 48, "seed": 7})).await;
+    assert_eq!(v2["sha256"], v["sha256"]);
+    // Refusals: existing output, traversal, unknown feature, taylor-1 accepted, layer out of range, unknown field, no token.
+    assert_eq!(post(serde_json::json!({"source": "tiny-llama", "out": "tiny-ssm.safetensors"})).await.0, 409);
+    assert_eq!(post(serde_json::json!({"source": "../tiny-llama", "out": "a.safetensors"})).await.0, 404);
+    assert_eq!(post(serde_json::json!({"source": "tiny-llama", "out": "a.safetensors", "feature": "softmax"})).await.0, 400);
+    assert_eq!(post(serde_json::json!({"source": "tiny-llama", "out": "a.nxm"})).await.0, 400);
+    assert_eq!(post(serde_json::json!({"source": "tiny-llama", "out": "b.safetensors", "layers": [5]})).await.0, 400);
+    assert!(post(serde_json::json!({"source": "tiny-llama", "out": "c.safetensors", "bogus": 1})).await.0 >= 400);
+    let (s, t1) = post(serde_json::json!({"source": "tiny-llama", "out": "t1.safetensors", "feature": "taylor1", "layers": [1]})).await;
+    assert_eq!((s, t1["layers"].as_array().map(Vec::len)), (200, Some(1)), "{t1}");
+    assert_eq!(call(&base, "POST", "/v1/nexus/convert/linearize-ssm", b"{}", &[], "", false).await.status, 401);
 }
