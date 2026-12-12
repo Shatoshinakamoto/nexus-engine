@@ -1,3 +1,53 @@
+## 2026-12-12 - Decision primitives: `nexus-runtime decide` (NXDB-27)
+### Added
+- `crates/nexus-runtime/src/decision.rs` and `nexus-runtime decide`: choice (2..255 options), score (2..11 levels)
+  and yes/no probabilities from one prefill, without generating text. Label mode reads the next-token probability
+  of each option's letter (or yes/no); sequence mode scores each option's text on a copy of the prefill state.
+  `--items` JSONL batches and `--compare-generate N` for measuring against generation. 4 unit tests and 1 ignored
+  real-model test (`NEXUS_DECISION_GGUF`).
+- `scripts/decision/prepare_sets.py`: seeded ARC-Easy and BoolQ samples as decision items (stdlib only).
+- Docs: `docs/commands/decide.md`, `docs/features/decision-primitives.md`.
+- Measurement (Qwen2.5-0.5B Q8_0, 200 items each): same accuracy as generating the answer (ARC-Easy 63.5 %, BoolQ
+  71 %), 1.34x / 1.06x faster, no unparseable answers, held-out calibration error halved by one fitted temperature
+  (scored with nexus-database `nxdb decide-eval`). HistoryTest run `2026-12-12_141805Z_decision-primitives_3d006f9`.
+## 2026-12-12 - Domain XIV API-shape columns 1, 13, 23
+### Added
+- Opt-in on every Domain XIV grid route (66 runtime, 12 proxy): `x-nexus-schema: strict` validation against JSON Schemas traced from each
+  handler's serde type + `GET /v1/nexus/layer/openapi.json` (OpenAPI 3.1); `x-nexus-progress: 1` SSE progress (stage bitmap, live chunks,
+  RFC 6902 patch, epistemic signals) and a multiplexed WebSocket `GET /v1/nexus/layer/ws`; OpenAI / Ollama / MCP header compatibility
+  and SDK-shaped errors. New `xiv_api_shape.rs`, `xiv_schemas.rs`, `nexus-proxy/src/xiv_proxy_schemas.rs`; page
+  `docs/features/fourth-mode-xiv-api-shape.md`. FM-V 15,984 / 16,860 (+234). Run `HistoryTest/runs/2026-12-12_140615Z_fourth-mode-caps_4930d06`.
+## 2026-12-12 - Fourth mode Domain XIV batch 15: SLA header contract for GET, streams and the proxy (Domain XIV 1,285 / 2,116 verified)
+### Added
+- `x-nexus-sla-contract: {"max_latency_ms":..,"max_ram_mb":..,"max_response_bytes":..,"require_proof_receipt":true}` in the Domain XIV
+  quality layer (`crates/nexus-runtime/src/xiv_layer.rs`, shared with nexus-proxy). Unlike the body `sla_contract` (runtime JSON POST only) it
+  works on every method, on streamed (SSE) answers and on the proxy: one deadline for the whole call (504 before the answer head; a stream is cut
+  and ends with an `event: nexus-sla` trailer), a process-memory cap checked before (503 `sla_ram_exceeded`, handler not run) and after the call,
+  an answer-size bound (503 `sla_response_too_large`, streams cut at the bound) and an `nxsla_` SHA-256 receipt. The runtime installs its
+  cross-platform memory sampler; the proxy uses Linux `VmRSS` and refuses RAM clauses where memory cannot be measured.
+- Tests `xiv_layer_sla_header_bounds_sweep_growth_latent` (runtime) and `xiv_proxy_layer_sla_header_bounds_db_group` (proxy). Profile rows
+  CAP-1810, CAP-1812, CAP-1815. FM-V 15,753 / 16,860. Evidence: `HistoryTest/runs/2026-12-12_135912Z_fourth-mode-caps_bdc614a` (runtime 22/22, proxy 19/19).
+
+## 2026-12-12 — CQ3 copies from K-quant experts; Windows rustc stack
+
+### Added
+- `NEXUS_NNS_ELASTIC=...,bits=3` also builds CQ3 copies from `Q4_K` / `Q5_K` / `Q6_K` experts, with types mixed
+  per projection (`Q4_K_M` files). New functions: `neuro_elastic::{dequant_source, build_copy_cq3_mixed}`. This
+  unblocks PC-MRG-5, because the PC has only `Q4_K_M` MoE files.
+- `.cargo/config.toml` sets `RUST_MIN_STACK=64 MiB` for rustc (`force = false`). It fixes the repeatable Windows
+  rustc `0xC0000005` crash on `candle-transformers` 0.11.1 found on the PC pass. See
+  `docs/configuration/cargo-config.md`.
+## 2026-12-12 - Site learning: GitHub folders as categories, GitHub tabs skipped, owner-only files on Windows
+### Fixed
+- PC run SL-PC-2 learned a whole GitHub repository into one category: folder links live in the page's embedded JSON,
+  which the HTML extractor drops. New `crates/nexus-sitelearn/src/github.rs` turns those entries into `tree`/`blob`
+  links (same scope and SSRF checks), so pages land in `web/github-com/<owner>-<repo>/<folder>`.
+- GitHub repository scope is now an allow-list (front page, `tree/`, `blob/`, wiki); tabs like `community`,
+  `custom-properties` and `insights` are no longer fetched.
+### Security
+- On Windows the site-learning data folder (ledger, `.catdb` files, exports) is made owner-only when the learner
+  opens it, and a `.dbrt` exported elsewhere is made owner-only after it is written (they inherited `Authenticated
+  Users: Modify` on the owner's A: drive). New PC check SL-PC-2b.
 ## 2026-12-12 - NTI-5: `nexus pack` (repository packed into one model-ready file); roadmap check skips vendored code and fixtures
 ### Added
 - `nexus pack [FOLDER]` (`claude-rust/core/src/pack.rs`, `pack_cmd` in `claude-rust/core/src/bin/nexus.rs`): one Markdown or XML file of a
@@ -55,6 +105,23 @@
   are mapped by the handlers from the `TenantScope` request extension, and answers name the caller's own id. Two tenants can both use `s1`; another
   tenant, another workspace or an untenanted caller gets 404 for a tenant's sweep (CWE-639). Profile row CAP-1834.
   Run `HistoryTest/runs/2026-12-12_133818Z_fourth-mode-caps_6dca6ef`.
+## 2026-12-12 - PRC-22 (NRT-9): native LoRA training for more MoE families and Gemma layers
+### Added
+- `lora_train.rs` trains Qwen2-MoE, Qwen3-MoE, Mixtral, Granite-MoE and Gemma / Gemma 2 / Gemma 3 bases: sliding
+  windows, local RoPE base, linear RoPE scaling, attention and final soft-caps, sandwich post-norms, Granite residual /
+  logit scales, sigmoid-gated shared expert. `tests/lora_moe_gemma.rs` (synthetic gemma3 / qwen3moe / qwen2moe variants
+  added to `build_synthetic_variant_gguf`). Runs `2026-12-12_140950Z_runtime-lora_522b63f`, `2026-12-12_141018Z_runtime-lora_522b63f`.
+### Fixed
+- The engine renormalised Qwen2-MoE expert weights; llama.cpp and Hugging Face do not (`norm_topk_prob = false`).
+  Qwen2-MoE GGUFs now record `moe_routing.norm_topk = false` and their scale.
+
+## 2026-12-12 - PRC-45b: width costs in fit cards and batch-width search
+- **Added** `crates/nexus-runtime/src/batch_width.rs` (measured c(W), batch decode step timing, Fibonacci/golden-section
+  `fibonacci_argmax`, `choose_batch_width`), `nexus-fit --batch-width [--max-batch N] [--exhaustive]`,
+  `nexus-fit --card measured --measure-widths`, optional measured-card fields `width_cost_us` / `batch_width` (schema
+  updated; absent when not measured, so older cards and signatures are unchanged), `fit_card::width_cost_table` and
+  `NexusEngine::seed_width_costs`. Runs [`2026-12-12_141116Z_runtime-batchwidth_cf8279c`](../HistoryTest/runs/2026-12-12_141116Z_runtime-batchwidth_cf8279c/RUN.md) (pass) and
+  [`2026-12-12_141214Z_runtime-batchwidth-real_cf8279c`](../HistoryTest/runs/2026-12-12_141214Z_runtime-batchwidth-real_cf8279c/RUN.md) (SmolLM2-135M, cloud).
 
 ## 2026-12-12 - wasmi dev opt-level back to 3 after the Windows PC pass
 ### Changed

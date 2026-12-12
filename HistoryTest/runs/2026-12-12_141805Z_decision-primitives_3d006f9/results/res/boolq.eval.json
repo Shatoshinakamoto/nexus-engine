@@ -1,0 +1,42 @@
+{
+  "report": {
+    "agreement_with_decision": 1.0,
+    "decision": {
+      "accuracy": 0.71,
+      "brier": 0.4293556798554918,
+      "ece": 0.1490284513990716,
+      "mean_confidence": 0.824309562194658,
+      "n": 200,
+      "nll": 0.6783316682768731
+    },
+    "decision_ms_mean": 1440.6466362850003,
+    "decision_ms_median": 1329.4881355,
+    "generate_accuracy": 0.71,
+    "generate_ms_median": 1414.769572,
+    "generate_n": 200,
+    "generate_unparsed": 0,
+    "holdout_after": {
+      "accuracy": 0.72,
+      "brier": 0.3869144776834613,
+      "ece": 0.07083553818295348,
+      "mean_confidence": 0.6579499401050564,
+      "n": 100,
+      "nll": 0.5678008624877602
+    },
+    "holdout_before": {
+      "accuracy": 0.72,
+      "brier": 0.41174832449862564,
+      "ece": 0.1363132039477242,
+      "mean_confidence": 0.8018058219196545,
+      "n": 100,
+      "nll": 0.6134866530078567
+    },
+    "invalid_records": 0,
+    "mean_label_mass": 0.9987358145767072,
+    "records": 200,
+    "speedup_median": 1.064146068116604,
+    "temperature": 2.7342878670218873,
+    "with_answer": 200
+  },
+  "unparsed_lines": 0
+}

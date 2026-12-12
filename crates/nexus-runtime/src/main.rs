@@ -655,6 +655,84 @@ enum Commands {
         #[arg(long, default_value_t = false)]
         json: bool,
     },
+    /// NXDB-27 decision primitives: choice / score / yes-no probabilities from one prefill, without generating text.
+    /// One question from flags, or a JSONL file of items; prints one JSON line per decision (see
+    /// docs/commands/nexus-runtime-decide.md).
+    Decide {
+        /// Model path (GGUF, `.nexus`, safetensors folder, `ollama:` / `lmstudio:` reference).
+        model: PathBuf,
+        /// JSONL file: one `{"id", "kind", "question", "options", "answer"?, "mode"?, "chat"?}` object per line.
+        #[arg(long)]
+        items: Option<PathBuf>,
+        /// Single question (instead of --items).
+        #[arg(long)]
+        question: Option<String>,
+        /// One option (repeat for each option; not used with --kind yes-no).
+        #[arg(long = "option")]
+        options: Vec<String>,
+        /// choice, score or yes-no (single question only).
+        #[arg(long, default_value = "choice")]
+        kind: String,
+        /// label or sequence (default: label up to 26 options, else sequence).
+        #[arg(long)]
+        mode: Option<String>,
+        /// Use the plain prompt with an "Answer:" cue instead of the chat template (single question only).
+        #[arg(long, default_value_t = false)]
+        no_chat: bool,
+        /// Also generate the answer greedily (at most N tokens, 1..=64) and time it, for comparison.
+        #[arg(long)]
+        compare_generate: Option<usize>,
+        /// Stop after this many items.
+        #[arg(long)]
+        limit: Option<usize>,
+        /// Optional RAM budget in MiB for hardware-adaptive layer tiering.
+        #[arg(long)]
+        ram_budget_mb: Option<u64>,
+    },
+}
+
+/// NXDB-27: one line of a `decide --items` file.
+#[derive(Debug, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct DecideItem {
+    id: String,
+    #[serde(flatten)]
+    req: nexus_runtime::decision::DecisionRequest,
+    /// Index of the correct option, when known (kept for scoring; never shown to the model).
+    #[serde(default)]
+    answer: Option<usize>,
+}
+
+/// NXDB-27: runs decisions and prints one JSON line each. Items file capped at 64 MiB and 100,000 lines; ids at 128
+/// bytes of `[A-Za-z0-9._:-]` (CWE-400, CWE-117). Question text is not echoed to the output.
+fn run_decide(
+    engine: &NexusEngine,
+    items: Vec<(String, nexus_runtime::decision::DecisionRequest, Option<usize>)>,
+    compare_generate: Option<usize>,
+) -> nexus_runtime::Result<()> {
+    use nexus_runtime::decision as dc;
+    let mut out = io::stdout().lock();
+    // Warm-up: one untimed decision (and generation) on the first item, so the first timed item does not pay for
+    // paging the weights in.
+    if let Some((_, req, _)) = items.first() {
+        dc::decide(engine, req)?;
+        if let Some(n) = compare_generate {
+            dc::generate_for_comparison(engine, req, n)?;
+        }
+    }
+    for (id, req, answer) in items {
+        let mut gen = serde_json::Value::Null;
+        if let Some(n) = compare_generate {
+            // Generation first, so neither path benefits from work the other did.
+            let (choice, tokens, ms) = dc::generate_for_comparison(engine, &req, n)?;
+            gen = serde_json::json!({ "choice": choice, "generated_tokens": tokens, "total_ms": ms });
+        }
+        let r = dc::decide(engine, &req)?;
+        let line = serde_json::json!({ "id": id, "answer": answer, "result": r, "generate": gen });
+        writeln!(out, "{}", serde_json::to_string(&line)?)?;
+        out.flush()?;
+    }
+    Ok(())
 }
 
 /// `nexus-runtime telemetry ...` actions (see docs/commands/telemetry-tail.md).
@@ -3431,6 +3509,68 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             Ok(())
         }
 
+        Commands::Decide {
+            model,
+            items,
+            question,
+            options,
+            kind,
+            mode,
+            no_chat,
+            compare_generate,
+            limit,
+            ram_budget_mb,
+        } => {
+            use nexus_runtime::decision::{DecisionKind, DecisionRequest, ScoringMode};
+            let bad = |m: &str| nexus_runtime::RuntimeError::InvalidInput(m.to_string());
+            if compare_generate.is_some_and(|n| !(1..=64).contains(&n)) {
+                return Err(bad("--compare-generate must be 1..=64"));
+            }
+            let limit = limit.unwrap_or(usize::MAX);
+            let list: Vec<(String, DecisionRequest, Option<usize>)> = match (items, question) {
+                (Some(path), None) => {
+                    // SECURITY: cap the file before reading it (CWE-400).
+                    if std::fs::metadata(&path)?.len() > 64 * 1024 * 1024 {
+                        return Err(bad("items file is larger than 64 MiB"));
+                    }
+                    let text = std::fs::read_to_string(&path)?;
+                    let mut v = Vec::new();
+                    for (n, line) in text.lines().filter(|l| !l.trim().is_empty()).enumerate() {
+                        if n >= 100_000 {
+                            return Err(bad("items file has more than 100,000 lines"));
+                        }
+                        let it: DecideItem = serde_json::from_str(line)
+                            .map_err(|_| bad(&format!("items line {} is not a valid decision item", n + 1)))?;
+                        let id_ok = !it.id.is_empty()
+                            && it.id.len() <= 128
+                            && it.id.bytes().all(|c| c.is_ascii_alphanumeric() || b"._:-".contains(&c));
+                        if !id_ok {
+                            return Err(bad(&format!("items line {}: id must be 1..=128 of [A-Za-z0-9._:-]", n + 1)));
+                        }
+                        v.push((it.id, it.req, it.answer));
+                    }
+                    v.into_iter().take(limit).collect()
+                }
+                (None, Some(q)) => {
+                    let kind = match kind.as_str() {
+                        "choice" => DecisionKind::Choice,
+                        "score" => DecisionKind::Score,
+                        "yes-no" | "yes_no" => DecisionKind::YesNo,
+                        _ => return Err(bad("--kind must be choice, score or yes-no")),
+                    };
+                    let mode = match mode.as_deref() {
+                        None => None,
+                        Some("label") => Some(ScoringMode::Label),
+                        Some("sequence") => Some(ScoringMode::Sequence),
+                        Some(_) => return Err(bad("--mode must be label or sequence")),
+                    };
+                    vec![("q".to_string(), DecisionRequest { kind, question: q, options, mode, chat: !no_chat }, None)]
+                }
+                _ => return Err(bad("give either --items or --question")),
+            };
+            let engine = NexusEngine::load(&model, ram_budget_mb)?;
+            run_decide(&engine, list, compare_generate)
+        }
         Commands::Bench {
             model,
             tokens,

@@ -1,0 +1,11 @@
+id: 2026-12-12_141214Z_runtime-batchwidth-real_cf8279c
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 37.2
+commit: cf8279c175acd6f5bced667995f894aa3557fc5b
+machine: cloud

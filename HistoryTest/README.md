@@ -169,6 +169,16 @@ runs.
 | 2026-12-12 14:28:01 | nexus-pack | `8dc80f2` | pass | [NTI-5: nexus pack vs Repomix 1.19.0 on planted fake secrets and on crates/nexus-runtime](runs/2026-12-12_142801Z_nexus-pack_8dc80f2/RUN.md) |
 | 2026-12-12 14:25:15 | nexus-pack | `8dc80f2` | pass | [NTI-5 gate: nexus pack vs Repomix 1.19.0 on planted fake secrets and on the whole nexus-engine tree](runs/2026-12-12_142515Z_nexus-pack_8dc80f2/RUN.md) |
 | 2026-12-12 14:24:29 | claude-rust | `8dc80f2` | pass | [NTI-5 nexus pack: claude-rust-core lib tests (pack::tests 9 + whole lib)](runs/2026-12-12_142429Z_claude-rust_8dc80f2/RUN.md) |
+| 2026-12-12 14:18:05 | decision-primitives | `3d006f9` | pass | [NXDB-27 decision primitives: accuracy, calibration and speed vs generation (Qwen2.5-0.5B, ARC-Easy + BoolQ)](runs/2026-12-12_141805Z_decision-primitives_3d006f9/RUN.md) |
+| 2026-12-12 14:12:14 | runtime-batchwidth-real | `cf8279c` | pass | [PRC-45b batch width on SmolLM2-135M Q8 (cloud 4 vCPU)](runs/2026-12-12_141214Z_runtime-batchwidth-real_cf8279c/RUN.md) |
+| 2026-12-12 14:11:16 | runtime-batchwidth | `cf8279c` | pass | [PRC-45b batch width + width costs (tests)](runs/2026-12-12_141116Z_runtime-batchwidth_cf8279c/RUN.md) |
+| 2026-12-12 14:10:18 | runtime-lora | `522b63f` | pass | [PRC-22: LoRA trainer vs engine on real Gemma 3 270M (Q8_0), incl. 576-token prompt past the 512 window](runs/2026-12-12_141018Z_runtime-lora_522b63f/RUN.md) |
+| 2026-12-12 14:09:50 | runtime-lora | `522b63f` | pass | [PRC-22: LoRA trainer vs engine on 7 synthetic MoE/Gemma layouts + lora_native/lora_deepseek regressions](runs/2026-12-12_140950Z_runtime-lora_522b63f/RUN.md) |
+| 2026-12-12 14:06:15 | fourth-mode-caps | `4930d06` | pass | [Domain XIV columns 1, 13, 23 (schema validation, SSE/WebSocket progress, SDK compatibility) on every grid route](runs/2026-12-12_140615Z_fourth-mode-caps_4930d06/RUN.md) |
+| 2026-12-12 14:02:31 | fourth-mode-caps | `0dd3138` | fail | [Domain XIV columns 1, 13, 23 (schema validation, SSE/WebSocket progress, SDK compatibility) on every grid route](runs/2026-12-12_140231Z_fourth-mode-caps_0dd3138/RUN.md) |
+| 2026-12-12 13:59:12 | fourth-mode-caps | `bdc614a` | pass | [fourth-mode-caps](runs/2026-12-12_135912Z_fourth-mode-caps_bdc614a/RUN.md) |
+| 2026-12-12 13:55:51 | sitelearn | `5f8904a` | pass | [Site learning PC-finding fixes](runs/2026-12-12_135551Z_sitelearn_5f8904a/RUN.md) |
+| 2026-12-12 13:54:55 | runtime-elastic | `89d7810` | pass | [CQ3 elastic copies from K-quant experts: unit tests](runs/2026-12-12_135455Z_runtime-elastic_89d7810/RUN.md) |
 | 2026-12-12 13:50:19 | claude-rust | `6a92883` | pass | [NTI-68 refusals stick for the run: claude-rust-core lib suite](runs/2026-12-12_135019Z_claude-rust_6a92883/RUN.md) |
 | 2026-12-12 13:49:17 | proxy | `a341b73` | pass | [nexus-proxy router builds (duplicate layer route fix)](runs/2026-12-12_134917Z_proxy_a341b73/RUN.md) |
 | 2026-12-12 13:44:08 | runtime-mirage | `7506919` | pass | [Mirage official adapter: vendor telemetry off in child processes](runs/2026-12-12_134408Z_runtime-mirage_7506919/RUN.md) |

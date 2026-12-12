@@ -178,6 +178,62 @@ pub fn build_copy_shaped(source_q8: bool, bits: u8, slices: [&[u8]; 3], cols: [u
     Ok(ExpertCopy::owned(CopyKind::Cq3, g, u, d))
 }
 
+/// Dequantises one expert projection stored as `Q8_0`, `Q4_0`, `Q4_K`, `Q5_K` or `Q6_K` (whole blocks only).
+///
+/// # Errors
+/// Another type, or bytes that are not whole blocks (`CWE-125`); non-finite values are caught by the quantiser.
+pub fn dequant_source(dtype: nexus_ollama::NexusTensorDtype, src: &[u8]) -> Result<Vec<f32>, String> {
+    use nexus_ollama::NexusTensorDtype as T;
+    use nexus_ternary_kernels::kquant as k;
+    fn blocks<const B: usize>(src: &[u8], f: fn(&[u8; B], &mut [f32; k::QK_K])) -> Result<Vec<f32>, String> {
+        if !src.len().is_multiple_of(B) {
+            return Err("elastic: K-quant data is not whole blocks".into());
+        }
+        let mut out = Vec::with_capacity(src.len() / B * k::QK_K);
+        let mut y = [0f32; k::QK_K];
+        for b in src.chunks_exact(B) {
+            let b: &[u8; B] = b.try_into().map_err(|_| "elastic: block size")?;
+            f(b, &mut y);
+            out.extend_from_slice(&y);
+        }
+        Ok(out)
+    }
+    match dtype {
+        T::Q8_0 => dequant_q8_0(src),
+        T::Q4_0 => dequant_q4_0(src),
+        T::Q4_K => blocks::<{ k::Q4_K_BLOCK_BYTES }>(src, k::dequant_block_q4_k),
+        T::Q5_K => blocks::<{ k::Q5_K_BLOCK_BYTES }>(src, k::dequant_block_q5_k),
+        T::Q6_K => blocks::<{ k::Q6_K_BLOCK_BYTES }>(src, k::dequant_block_q6_k),
+        _ => Err("elastic: unsupported expert type for a CQ3 copy".into()),
+    }
+}
+
+/// A `CQ3` copy of an expert whose projections may each use a different source type (as in llama.cpp `Q4_K_M`
+/// files, where `down` is often `Q6_K`). Used for `bits = 3` only.
+///
+/// # Errors
+/// A column count that is not a multiple of 128, an unsupported type, a size that does not match `cols`, or a
+/// non-finite weight.
+pub fn build_copy_cq3_mixed(
+    dtypes: [nexus_ollama::NexusTensorDtype; 3],
+    slices: [&[u8]; 3],
+    cols: [usize; 3],
+) -> Result<ExpertCopy, String> {
+    let mut parts: [Vec<u8>; 3] = Default::default();
+    for i in 0..3 {
+        if cols[i] == 0 || !cols[i].is_multiple_of(CQ3_GROUP) {
+            return Err("elastic: CQ3 needs input widths that are multiples of 128".into());
+        }
+        let w = dequant_source(dtypes[i], slices[i])?;
+        if !w.len().is_multiple_of(cols[i]) {
+            return Err("elastic: expert size does not match its columns".into());
+        }
+        parts[i] = quantize_cq3(&w)?;
+    }
+    let [g, u, d] = parts;
+    Ok(ExpertCopy::owned(CopyKind::Cq3, g, u, d))
+}
+
 /// Weights per `CQ3` group (one Hadamard rotation).
 pub const CQ3_GROUP: usize = 128;
 /// Bytes of one `CQ3` group: f16 L2 norm, then 128 three-bit codes (48 bytes, little-endian bit stream).
@@ -994,6 +1050,38 @@ mod tests {
         assert!(matvec_cq3(rows, cols, &c3.gate()[..10], &x, &mut out).is_err());
         assert!(matvec_cq3(rows, 100, c3.gate(), &x[..100], &mut out).is_err());
         assert!(quantize_cq3(&[f32::NAN; 128]).is_err());
+    }
+
+    #[test]
+    fn cq3_from_k_quant_sources() {
+        use nexus_ollama::NexusTensorDtype as T;
+        use nexus_ternary_kernels::kquant as k;
+        // One 256-weight row per projection: random-ish Q4_K and Q6_K blocks with small finite scales.
+        let mut q4k = vec![0u8; k::Q4_K_BLOCK_BYTES];
+        q4k[..2].copy_from_slice(&f32_to_f16(0.01).to_le_bytes());
+        for (i, b) in q4k.iter_mut().enumerate().skip(4) {
+            *b = (i * 37 % 251) as u8;
+        }
+        let mut q6k = vec![0u8; k::Q6_K_BLOCK_BYTES];
+        for (i, b) in q6k.iter_mut().enumerate() {
+            *b = (i * 53 % 241) as u8;
+        }
+        let n = q6k.len();
+        q6k[n - 2..].copy_from_slice(&f32_to_f16(0.001).to_le_bytes());
+        let c = build_copy_cq3_mixed([T::Q4_K, T::Q4_K, T::Q6_K], [&q4k, &q4k, &q6k], [256; 3]).unwrap();
+        assert_eq!(c.kind, CopyKind::Cq3);
+        assert_eq!(c.down().len(), 2 * CQ3_GROUP_BYTES);
+        // The copy reproduces the dequantised row closely.
+        let w = dequant_source(T::Q6_K, &q6k).unwrap();
+        let x: Vec<f32> = (0..256).map(|i| ((i * 13 % 7) as f32 - 3.0) / 3.0).collect();
+        let exact: f32 = w.iter().zip(&x).map(|(a, b)| a * b).sum();
+        let mut out = [0f32; 1];
+        copy_matvec(CopyKind::Cq3, 1, 256, c.down(), &x, &mut out).unwrap();
+        let scale: f32 = w.iter().zip(&x).map(|(a, b)| (a * b).abs()).sum();
+        assert!((out[0] - exact).abs() < 0.2 * scale, "{} vs {exact}", out[0]);
+        assert!(build_copy_cq3_mixed([T::Q4_K, T::Q4_K, T::Q6_K], [&q4k[..100], &q4k, &q6k], [256; 3]).is_err());
+        assert!(build_copy_cq3_mixed([T::F32, T::Q4_K, T::Q6_K], [&q4k, &q4k, &q6k], [256; 3]).is_err());
+        assert!(build_copy_cq3_mixed([T::Q4_K; 3], [&q4k, &q4k, &q4k], [96; 3]).is_err());
     }
 
     #[test]

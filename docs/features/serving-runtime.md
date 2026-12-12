@@ -212,6 +212,22 @@ pass. Prefill chunks of different requests still run one request at a time. Spec
 Prefix sharing is section 8 (opt-in). Recompute preemption wastes the work done so far. The budget
 is counted in tokens, not bytes; set it from the model's KV bytes per token and the memory you can spare.
 
+### Choosing the batch width (RTM-6 / PRC-45b, 2026-12-12)
+`nexus-fit --batch-width --model F [--max-batch N] [--exhaustive] [--json]` loads the model and measures one decode
+step of B parallel sequences (16-token contexts, fastest of 5 after a warm-up step) at the widths a Fibonacci
+(golden-section) search over `1..=N` picks, then prints the best `B` as `NEXUS_BATCH_MAX_RUNNING=B` (or use it as
+`serve --max-sessions B`). It also prints c(W), the time of one W-token pass of one sequence, which the adaptive draft
+scheduler uses. `nexus-fit --card measured ... --measure-widths` stores both in the measured fit card
+(`width_cost_us`, `batch_width`), and `NexusEngine::seed_width_costs(&fit_card::width_cost_table(..))` starts the
+adaptive scheduler from a stored table. Code: `crates/nexus-runtime/src/batch_width.rs`; CPU only, widths and
+repetitions capped (CWE-400), out-of-range values refused (CWE-20).
+
+Cloud result (SmolLM2-135M Q8_0, 4 vCPU, [run](../../HistoryTest/runs/2026-12-12_141214Z_runtime-batchwidth-real_cf8279c/RUN.md)): throughput is flat and noisy above about 8 chats
+(about 280 to 350 tok/s); the search used 6 to 7 measurements instead of 16 and its pick measured 81 to 84 % of the
+exhaustive best in the same run. c(1) was 7.7 to 11.7 ms but c(2) 24 to 35 ms, so a two-token verify pass costs about 3x
+one token on this machine (the batched path's fixed cost); the adaptive scheduler already prices that. The
+"8 chats >= fixed-width baseline" bar is a PC check.
+
 ### Troubleshooting
 `400` "does not fit the batching KV budget": raise `NEXUS_BATCH_KV_TOKENS` or shorten the prompt. Many `preempted`
 with low `peak_running`: the budget is too small for the load.
@@ -223,6 +239,7 @@ concurrent chat requests against a 192-token budget, replies equal the plain ser
 R9 admission: `batch::tests::shortest_first_admission_is_bounded` and the whole suite
 [`2026-12-07_081245Z_runtime-admission_777042b`](../../HistoryTest/runs/2026-12-07_081245Z_runtime-admission_777042b/RUN.md)
 (lib batch 13 + decode_loop 4 + runtime_integration 65 passed, 0 failed); probe `scripts/real/admission_order_probe.py`.
+Batch width (PRC-45b): tests [`2026-12-12_141116Z_runtime-batchwidth_cf8279c`](../../HistoryTest/runs/2026-12-12_141116Z_runtime-batchwidth_cf8279c/RUN.md), cloud measurement [`2026-12-12_141214Z_runtime-batchwidth-real_cf8279c`](../../HistoryTest/runs/2026-12-12_141214Z_runtime-batchwidth-real_cf8279c/RUN.md).
 
 Runs: [`2026-11-28_155610Z_runtime-batching_7c2f9b9`](../../HistoryTest/runs/2026-11-28_155610Z_runtime-batching_7c2f9b9/RUN.md), [`2026-11-28_155801Z_runtime-batching-real_7c2f9b9`](../../HistoryTest/runs/2026-11-28_155801Z_runtime-batching-real_7c2f9b9/RUN.md), [`2026-11-28_155945Z_runtime-server-batching_7c2f9b9`](../../HistoryTest/runs/2026-11-28_155945Z_runtime-server-batching_7c2f9b9/RUN.md), [`2026-11-28_160022Z_runtime-greedy-after-batching_7c2f9b9`](../../HistoryTest/runs/2026-11-28_160022Z_runtime-greedy-after-batching_7c2f9b9/RUN.md) (cargo 631 passed; real batching 4 passed; W1 real-server suite with batching on 11 passed; HF greedy and speculative 11 passed).
 

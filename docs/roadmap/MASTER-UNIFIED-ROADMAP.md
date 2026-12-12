@@ -281,6 +281,8 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [`nexus pack`: one project folder packed into one model-ready file, secrets kept out (NTI-5)](../features/nexus-pack.md)
 - [ChatML template fidelity: system turn and thinking prefix from the model's own template (TWL-4b)](../features/chat-template-fidelity.md)
 - [Native rerank: cross-encoder rerankers, Jina v2 and ModernBERT encoders (PRC-14)](../features/native-rerank.md)
+- [Decision primitives (`nexus-runtime decide`, NXDB-27)](../features/decision-primitives.md)
+- [Fourth mode Domain XIV: API-shape columns 1, 13 and 23](../features/fourth-mode-xiv-api-shape.md)
 
 ## Command reference
 
@@ -361,6 +363,7 @@ One page per user-facing command or script: usage, inputs, outputs and the secur
 - [Command reference: `nexus` (terminal coding agent)](../commands/nexus.md)
 - [`nexus-docconv`: convert one document to Markdown in an isolated helper (NTI-45)](../commands/nexus-docconv.md)
 - [`scripts/vendor/fast_anything_sync.py`: keep the fast-anything fork in step with upstream (NTI-19)](../commands/fast-anything-sync.md)
+- [`nexus-runtime decide`](../commands/decide.md)
 - [`nexus-runtime stage` (worker, head, print-public-key)](../commands/stage.md)
 - [`scripts/sync_project_memory.py`](../commands/sync-project-memory.md)
 - [`scripts/sync-p2p-core.py`](../commands/sync-p2p-core.md)
@@ -371,6 +374,7 @@ CI workflows, desktop configuration files, Tauri configuration, MCP servers and 
 
 - [retrieval-settings.json (2026-11-30)](../configuration/retrieval-settings.md)
 - [direct-load.json (2026-11-30)](../configuration/direct-load-json.md)
+- [`.cargo/config.toml`: workspace build settings (rustc stack for Windows release builds, 2026-12-12)](../configuration/cargo-config.md)
 - [growth-limits.json (2026-11-30)](../configuration/growth-limits.md)
 - [`.github/workflows/ci.yml` - continuous integration for the engine, NEXUS Desktop and the deprecated desktop apps](../configuration/ci-workflow.md)
 - [`claude-desktop.json`: NEXUS Desktop (redesign) settings](../configuration/claude-desktop-json.md)

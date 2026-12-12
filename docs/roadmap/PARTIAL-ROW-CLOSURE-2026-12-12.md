@@ -177,7 +177,8 @@ Delivered: Voxtral Mini 3B listens natively (`input_audio`, `run --audio`). Sour
 
 Delivered: dense models and DeepSeek-V2/V3 train natively with archived runs. Source: `docs/roadmap/NATIVE-RUNTIME-PLAN.md:60`.
 
-- [ ] PRC-22 (BUILD) backward pass for other MoE families and Gemma layers
+- [x] PRC-22 (BUILD) backward pass for other MoE families and Gemma layers. Done 2026-12-12 (commit 522b63f0): Qwen2-MoE, Qwen3-MoE, Mixtral, Granite-MoE, Gemma / Gemma 2 / Gemma 3; runs [`140950Z`](../../HistoryTest/runs/2026-12-12_140950Z_runtime-lora_522b63f/RUN.md), [`141018Z`](../../HistoryTest/runs/2026-12-12_141018Z_runtime-lora_522b63f/RUN.md) (real Gemma 3 270M). Leftover PRC-22b.
+- [ ] PRC-22b (PC) real MoE training check: a real Qwen3-MoE / Mixtral-class GGUF (Qwen3-30B-A3B Q4_K_M) trainer logits vs engine, swept, on the owner's PC; plus Gemma 4 / SSM layers in the trainer (BUILD)
 
 ## NRT-10
 
@@ -341,7 +342,8 @@ Delivered: exact kernel 1.03-1.48x, opt-in `fast` 1.55x with identical tokens, p
 Delivered: batched Q8_0 kernel and the adaptive draft scheduler (`NEXUS_SPEC_ADAPTIVE=1`, 1.28-1.36x) built. Source: `docs/roadmap/RUNTIME-METHODS-PLAN.md:52`.
 
 - [x] PRC-45 (BUILD) keep the measured `c(W)` per loaded model so new sessions start from it: done 2026-12-12 ([run](../../HistoryTest/runs/2026-12-12_124743Z_runtime-rtm6_bc2acae/RUN.md))
-- [ ] PRC-45b (BUILD) write the `c(W)` table into the fit card on disk, and choose batch width for parallel chats (Fibonacci search on measured throughput)
+- [x] PRC-45b (BUILD) write the `c(W)` table into the fit card on disk, and choose batch width for parallel chats (Fibonacci search on measured throughput). Done 2026-12-12 ([tests](../../HistoryTest/runs/2026-12-12_141116Z_runtime-batchwidth_cf8279c/RUN.md), [cloud run](../../HistoryTest/runs/2026-12-12_141214Z_runtime-batchwidth-real_cf8279c/RUN.md): search pick 81-84 % of the exhaustive best with 6-7 of 16 measurements on a flat, noisy 4 vCPU curve)
+- [ ] PRC-45c (PC) `nexus-fit --batch-width --model <Qwen2.5 0.5B Q8_0> --max-batch 32 --exhaustive --json` on 12 cores, then 8 parallel chats with `serve --max-sessions <pick>` vs `--max-sessions 1`: throughput with the pick >= the fixed-width baseline
 
 ## RTM-9
 

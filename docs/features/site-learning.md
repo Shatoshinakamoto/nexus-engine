@@ -143,6 +143,23 @@ network reasons is retried up to 3 times with back-off.
   non-root, sandboxed browser process whose every request goes through a local proxy that applies the same SSRF and
   scope checks, off by default. It is a PC item (SL-PC-10).
 
+### 2.3 PC-pass fixes (2026-12-12, SL-PC-2 / SL-PC-4 findings)
+
+- **GitHub folders now get their own categories.** GitHub draws a repository's file list with a script, so the
+  `<a href>` links the extractor follows did not reach the folders and every page landed in the repository's base
+  category. `src/github.rs` reads the folder and file entries (`"path"` + `"contentType"`, branch from `"refInfo"`
+  or `"defaultBranch"`) from the page's `<script type="application/json">` blocks and turns them into
+  `tree/<branch>/<folder>` and `blob/<branch>/<file>` links. Those go through the same scope, SSRF and page-budget
+  checks as any other link, and `page_category` files them under `web/github-com/<owner>-<repo>/<folder>`.
+- **GitHub repository tabs are no longer learned.** Scope for a GitHub repository is now an allow-list: the front
+  page, `tree/...`, `blob/<branch>/<file>` and the wiki. Tabs such as `community`, `custom-properties`, `insights`,
+  `pulse`, issues, pull requests and settings are refused, including tabs GitHub adds later (the old skip list missed
+  them and they used the page budget).
+- **Owner-only files on Windows.** The site-learning data folder (ledger, `.catdb` files with their SQLite `-wal` /
+  `-shm` files, `exports/`) gets one inheritable owner-only ACE when the learner opens it, which also re-applies to the
+  files already there. A `.dbrt` exported to a path the person chose is made owner-only after it is written (removed if
+  that fails). A folder owned by another account is left unchanged.
+
 ## 3. How it is secure
 
 Threat model (STRIDE, short): the link and the requester come from the owner or an agent acting for them; **every
@@ -252,6 +269,12 @@ No new third-party crate was downloaded; all were already in `Cargo.lock`.
   exact. Sites in non-Latin scripts route worse from the `.dbrt` file than from catdb itself.
 - **The `export_dbrt` op runs inside the request**: the size caps (32 M cells, 1 GiB file) bound it, but a large
   category makes that one request slow.
+- **Windows data-folder ACL**: the learner makes its data folder owner-only. If the runtime runs under a different
+  account than the desktop or CLI that shares the folder, give that account its own folder. A folder owned by another
+  account is not tightened, so check its ACL yourself (`icacls <folder>`).
+- **GitHub folder links depend on GitHub's page JSON** (`"path"`, `"contentType"`, `"refInfo"`). If GitHub changes
+  that shape, crawls fall back to plain links (front page, README, wiki) and folders share one category again; the
+  SL-PC-2 check shows it.
 - **Swarm sharing publishes what you crawled** to every swarm peer that subscribes (public pages only, secrets
   refused by the wire check). Leave `share_sites` off if your crawl list itself is private.
 
@@ -302,6 +325,8 @@ No new third-party crate was downloaded; all were already in `Cargo.lock`.
   [`2026-12-08_225308Z_sitelearn_8b539a4`](../../HistoryTest/runs/2026-12-08_225308Z_sitelearn_8b539a4/RUN.md); `.dbrt` parity with arena's Python builder: 0 tensor
   mismatches on two exports (f8 whole tree, f4 sub-tree), arena `Runtime` greedy routing 8/8 on the taught categories
   [`2026-12-08_225352Z_sitelearn_8b539a4`](../../HistoryTest/runs/2026-12-08_225352Z_sitelearn_8b539a4/RUN.md).
+- 2026-12-12 PC-finding fixes (section 2.3): `cargo test -p nexus-sitelearn` 43/43
+  [`2026-12-12_135551Z_sitelearn_5f8904a`](../../HistoryTest/runs/2026-12-12_135551Z_sitelearn_5f8904a/RUN.md). The Windows ACL path is checked on the PC (SL-PC-2b).
 - The cloud proxy answers 403 for github.com, so a live GitHub crawl is a PC check (SL-PC-2). That attempt ended
   `failed` (not `idle`), which is why failed sites are not locked for a window.
 

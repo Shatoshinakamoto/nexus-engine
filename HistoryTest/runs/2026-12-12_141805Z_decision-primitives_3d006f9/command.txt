@@ -1,0 +1,1 @@
+nexus-runtime decide qwen2.5-0.5b-instruct-q8_0.gguf --items {arc-easy,boolq}.jsonl --compare-generate 8; nxdb decide-eval; cargo test --release -p nexus-runtime --lib decision:: -- --include-ignored

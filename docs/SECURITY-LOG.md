@@ -1,3 +1,58 @@
+## 2026-12-12 — Decision primitives treat question and option text as untrusted (NXDB-27)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-117, CWE-150, CWE-400, CWE-532, CWE-682
+- **Severity:** n/a (new code)
+- **Affected:** `crates/nexus-runtime/src/decision.rs`, `src/main.rs` (`decide`), `scripts/decision/prepare_sets.py`
+- **What changed:** question (64 KiB), options (2..255, score 2..11, one line, 1..1024 bytes, distinct, no control
+  characters except newline/tab) and sequence-mode option tokens (64) are capped before tokenising; the items file is
+  capped at 64 MiB and 100,000 lines with allow-listed ids and unknown fields refused; log-probabilities use
+  log-sum-exp and a non-finite logit fails the decision; the question is not echoed or logged. The set builder
+  contacts only two fixed Hugging Face API hosts, caps every response at 16 MiB, parses JSON only and writes new
+  files only.
+- **Why it is secure now:** input validation at the trust boundary and fail-closed numerics (NIST SI-10, SC-5;
+  OWASP ASVS V5.1); no deserialisation of network data beyond JSON (CWE-502).
+- **Verification:** `cargo test --release -p nexus-runtime --lib decision:: -- --include-ignored` 5/5 pass (HistoryTest
+  run `2026-12-12_141805Z_decision-primitives_3d006f9`); gitleaks on the run: no leaks.
+## 2026-12-12 — Domain XIV strict request validation, progress streams and SDK compatibility (opt-in)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-1284, CWE-674, CWE-400, CWE-770, CWE-22, CWE-113, CWE-532 addressed
+- **Severity:** none known (new opt-in surface)
+- **Affected:** crates/nexus-runtime/src/xiv_api_shape.rs, xiv_schemas.rs, server.rs; crates/nexus-proxy/src/{lib.rs,server.rs,xiv_proxy_schemas.rs}
+- **What changed:** strict mode refuses unknown fields, wrong types and bodies deeper than 16 before handlers; SSE/WebSocket progress with
+  bounded buffers and per-socket limits, frames re-dispatched with the upgrade's credential only; `x-api-key`/`api-key` mapped to the bearer
+  form only when no Authorization header is present, then removed.
+- **Why it is secure now:** allow-list validation (ASVS V5.1, NIST SI-10); resource limits (SC-5); unchanged access decisions (AC-3).
+- **Verification:** run `HistoryTest/runs/2026-12-12_140615Z_fourth-mode-caps_4930d06` (runtime 24/24, proxy 21/21, router_builds 1/1).
+## 2026-12-12 — SLA header contract in the dev API layer (rows CAP-1810/1812/1815)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-400, CWE-20, CWE-532 addressed)
+- **Severity:** n/a (new opt-in control)
+- **Affected:** `crates/nexus-runtime/src/xiv_layer.rs` (runtime and nexus-proxy), `crates/nexus-runtime/src/server.rs`
+- **What changed:** callers can bound a call's wall time, process memory and answer size with `x-nexus-sla-contract` on any `/v1/nexus/*` route,
+  including GET and streamed answers, on the runtime and on the proxy.
+- **Why it is secure now:** the header is length-capped (1 KiB), parsed with `deny_unknown_fields` and range-checked (CWE-20, ASVS V5.1); buffered
+  answers never exceed 16 MiB and streams are cut at the caller's bound (CWE-400, NIST SC-5); a memory clause that cannot be measured is refused,
+  not skipped (fail closed, NIST SI-10); the RAM check runs before the handler; reports carry numbers only (CWE-532). The `nxsla_` receipt is an
+  integrity binding (SHA-256), not a signature (use `x-nexus-receipt-request` for an Ed25519 signature).
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_xiv_layer` 22/22 and `cargo test -p nexus-proxy --test fourth_mode_xiv_proxy_layer`
+  19/19, HistoryTest/runs/2026-12-12_135912Z_fourth-mode-caps_bdc614a.
+
+## 2026-12-12 — Elastic CQ3 copies read K-quant expert bytes
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-125, CWE-190 considered)
+- **Severity:** none known; new input path into an existing loader
+- **Affected:** crates/nexus-runtime/src/neuro_elastic.rs (`dequant_source`, `build_copy_cq3_mixed`), engine.rs elastic source check; .cargo/config.toml (build only)
+- **What changed:** `NEXUS_NNS_ELASTIC` bits=3 now accepts Q4_K/Q5_K/Q6_K experts. Source bytes are decoded only in whole blocks (`chunks_exact` after a whole-block length check), and the decoded size must divide evenly by the tensor's columns; widths must be multiples of 128 (CQ3 group), otherwise the copy is refused and the model loads without copies. `.cargo/config.toml` only raises the rustc thread stack (no network, no code change).
+- **Why it is secure now:** lengths are validated before any block is read (no out-of-bounds read, CWE-125); the existing loader's size checks use checked multiplication (CWE-190); failure is closed to "no copy" (NIST SI-10, SI-11).
+- **Verification:** `cargo test -p nexus-runtime --lib neuro_elastic` 9 passed, 1 ignored; HistoryTest/runs/2026-12-12_135455Z_runtime-elastic_89d7810.
+## 2026-12-12 — Site learning: owner-only data files on Windows; GitHub scope allow-list
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-732 (incorrect permission assignment), CWE-183 (permissive deny-list), CWE-22/CWE-20 for the new link builder
+- **Severity:** medium (local: another standard account on the PC could change or replace learned databases and exported models); no CVSS (not a published flaw)
+- **Affected:** crates/nexus-sitelearn (`learner.rs` open + `export_dbrt`, `scope.rs`, new `github.rs`)
+- **What changed:** the PC pass found `.catdb`, `.ledger` and exported `.dbrt` files inheriting a drive ACL that let `Authenticated Users` modify them (only the signing key was owner-only). The learner now sets one inheritable owner-only ACE on its data folder (re-applied to existing files) and an owner-only ACL on an exported `.dbrt` (file removed on failure). GitHub repository scope moved from a skip list to an allow-list. Folder links from GitHub's embedded JSON are bounded (16 blocks, 8 MiB each, depth 48, 2,000 links), allow-listed (no `..`/empty/control segments) and percent-encoded before the usual scope and SSRF checks.
+- **Why it is secure now:** NIST AC-3/AC-6 (only the owner can change the learned data); allow-list scope per CWE-183; untrusted JSON parsed as data only with size caps (CWE-400).
+- **Verification:** `cargo test -p nexus-sitelearn` (new tests `github::tests::*`, extended `scope::tests::github_repo_scope`); the Windows ACL path needs the PC check SL-PC-2b. 43/43 in run `HistoryTest/runs/2026-12-12_135551Z_sitelearn_5f8904a`.
 ## 2026-12-12 — NTI-5: `nexus pack` keeps secrets and break-out text out of repository packs
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-200, CWE-312, CWE-538, CWE-798 (secrets in packed text), CWE-59/CWE-22 (links, paths), CWE-150 (escape sequences), CWE-116/CWE-91 (block break-out), CWE-400/CWE-1333 (resources), CWE-367/CWE-276 (output file), OWASP LLM01
@@ -55,6 +110,20 @@
   override cannot redirect it.
 - **Verification:** unit test `children_get_telemetry_off` (`cargo test -p nexus-runtime --lib vision_mirage_official`,
   4/4, `HistoryTest/runs/2026-12-12_134408Z_runtime-mirage_7506919`). Live confirmation on the PC (no outbound telemetry connection during `--engine official`) is part of PC-MRG-1.
+## 2026-12-12 — PRC-22: trainer layouts widened with fail-closed checks; Qwen2-MoE routing fidelity
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-20, CWE-369, CWE-754 controls)
+- **Severity:** n/a (no vulnerability; correctness of trained adapters)
+- **Affected:** `crates/nexus-runtime/src/lora_train.rs`, `crates/nexus-ollama/src/arch.rs`
+- **What changed:** the trainer now accepts MoE families and Gemma layers it computes exactly; every scalar it
+  multiplies or divides by (soft-caps, residual / logit / embedding scales, local RoPE base, RoPE scale) must be finite
+  and positive and a window non-empty, else the model is refused (CWE-369, CWE-20). Unknown layer tensors, SSM layers
+  and Gemma 4 geometry stay refused by name (CWE-754). The engine's Qwen2-MoE routing now matches the reference
+  (no renormalisation), so adapters and inference compute the published model.
+- **Why it is secure now:** a model that would be computed differently from inference fails closed before any weight
+  is read; tests prove trainer = engine on each layout (NIST SP 800-53 SI-10, SSDF PW.8).
+- **Verification:** `cargo test --release -p nexus-runtime --test lora_moe_gemma --test lora_native --test lora_deepseek`
+  (16 passed) and the real Gemma 3 run; HistoryTest `2026-12-12_140950Z_runtime-lora_522b63f`, `2026-12-12_141018Z_runtime-lora_522b63f`.
 
 ## 2026-12-12 — Experience memory: wrong-lesson fixes no longer offered across different tests
 - **Type:** patch

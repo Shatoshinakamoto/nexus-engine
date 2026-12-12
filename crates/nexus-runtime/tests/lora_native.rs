@@ -209,8 +209,20 @@ fn swept_training_equals_resident_training() {
 
 #[test]
 fn unsupported_models_and_settings_are_refused() {
+    // Packed MoE layers are trainable since PRC-22 (tests/lora_moe_gemma.rs); Gated DeltaNet layers are not.
     let (moe, _) = synthetic("moe", true);
-    let e = check_trainable(&moe).unwrap_err().to_string();
+    check_trainable(&moe).unwrap();
+    let d = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("lora_q35_{}", std::process::id()));
+    std::fs::create_dir_all(&d).unwrap();
+    nexus_ollama::build_synthetic_qwen35_gguf(&d.join("s.gguf"), false, false).unwrap();
+    nexus_ollama::compile_gguf(
+        &d.join("s.gguf"),
+        &d.join("m.nexus"),
+        &nexus_ollama::CompileOptions { policy: nexus_ollama::QuantPolicy::F16, group_size: 32, verify_digest: false },
+    )
+    .unwrap();
+    let q35 = NexusEngine::load(d.join("m.nexus"), None).unwrap();
+    let e = check_trainable(&q35).unwrap_err().to_string();
     assert!(e.contains("does not support"), "{e}");
     let (engine, _) = synthetic("cfg", false);
     for cfg in [
