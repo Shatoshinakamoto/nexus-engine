@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4157f40c0777df22fa815c2c28a7f681d830d49ad0f4d42fec7060901ecf1291",
+   "size": 1657
+  },
+  "command.txt": {
+   "sha256": "a2ccef3f74b822b35c8b1265b3e73659f7396e98d85582f6e3e75d60ecf2e1ce",
+   "size": 225
+  },
+  "environment.md": {
+   "sha256": "4e9a7ac2fc34d46f3e98656831ae7063560419184b9ad2b70eba867552d14f70",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "c3bee4b29ca980fa4f7d429daba73c11a071f2f3b414c8034d8c0e2606e45c40",
+   "size": 1311
+  },
+  "results/summary.txt": {
+   "sha256": "85f072d2f54f7aa982463d0d0b6de12a80ba652b812720a1e17a881178b2c5ee",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f556fa5e5699c4085ec9939d0e83abce12d23eaa9e15289cbcc140d1be8be121",
+  "run_id": "2026-12-12_121206Z_embodb_673435f"
+ },
+ "run": {
+  "area": "embodb-study",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "673435fd2843938095540f7300135e72a07c1c76",
+  "count_unit": "",
+  "date_utc": "2026-12-12T12:12:47Z",
+  "dirty": false,
+  "duration_s": 37.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_121247Z_embodb-study_673435f",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "EMB-18b journal bench: 300 scripted organise/edit/settings actions x 3 seeds, undo, conflict run",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

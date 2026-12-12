@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a51585fc1831dbc7ef1435065699ca6f52d48e9bbeb04ad06e8809bc9e0e2ce6",
+   "size": 1566
+  },
+  "command.txt": {
+   "sha256": "d14756493818c558c0cb6fa12448a820c47bc9f31e93dbbfe000eda82f1f8408",
+   "size": 114
+  },
+  "environment.md": {
+   "sha256": "04052d87a9d0c77ff8fee1ea8cb9dacdca4b883b4267ca02bfa3d0dc38f67c7d",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "d1c7bc41779a9bb8736b4dabe71426ea74904aa5a2042c0d70abbbf42726a0b9",
+   "size": 5931
+  },
+  "results/summary.txt": {
+   "sha256": "7bf9da9f2e7b6587da47821bfa2e9d88124389ccd1b8416fa9d1554f5feb47c8",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9a11763db100a996a6fca7ce2808fe23539fe6a4fb435c886507cb949ff7e729",
+  "run_id": "2026-12-11_211643Z_runtime_6457b11"
+ },
+ "run": {
+  "area": "embodb",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "673435fd2843938095540f7300135e72a07c1c76",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T12:12:06Z",
+  "dirty": false,
+  "duration_s": 35.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_121206Z_embodb_673435f",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 73,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-embodb full suite after EMB-18b file journal + saga_record approval fix",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

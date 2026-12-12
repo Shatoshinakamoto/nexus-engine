@@ -1,3 +1,16 @@
+## 2026-12-12 — Model could approve its own irreversible saga step (EMB-18)
+- **Type:** patch
+- **CVE / CWE / advisory:** none (CWE-862, OWASP LLM06 excessive agency)
+- **Severity:** not scored; opt-in feature, needs `mcp --saga --allow-write`. No release shipped it.
+- **Affected:** `crates/nexus-embodb/src/mcp.rs` `saga_record` (added 2026-12-09 in f3eeb992)
+- **What changed:** the tool took `approved_by_person` from its own arguments, so the model calling it could set the
+  bit and record a send/pay/delete as approved. It now refuses that argument (`approval_not_from_model`), and
+  irreversible steps answer `needs_approval`. The new file journal (EMB-18b) binds approvals to the exact intent and
+  grants them only in the person's CLI (`journal-approve`). That approval is used once and is not a tool.
+- **Why it is secure now:** the approval comes from outside the model's tool surface (NIST AC-3, AC-6).
+- **Verification:** `mcp_saga_record_refuses_model_self_approval`, `mcp_journal_tools_never_include_approval` in
+  [`2026-12-12_121206Z_embodb_673435f`](../HistoryTest/runs/2026-12-12_121206Z_embodb_673435f/RUN.md) 73/73.
+
 ## 2026-12-11 — MDC-7 wgpu 0.20 → 30 upgrade: API migration, no new supply chain
 
 - **Type:** hardening + dependency upgrade (API migration `wgpu` 0.20.1 → 30.0.2 / `naga` 0.20.0 → 30.0.2;

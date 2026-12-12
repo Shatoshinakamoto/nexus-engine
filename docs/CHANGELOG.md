@@ -1,3 +1,15 @@
+## 2026-12-12 - EMB-18b file journal with exact undo; saga approval fix
+### Added
+- `nexus-embodb` `saga_fs.rs`: a journal that performs file, folder, move, delete and JSON-key actions and undoes
+  them exactly. Undo stops at the person's later change. Irreversible steps need an approval of the exact intent that
+  only the person grants (CLI `journal-status` / `journal-approve` / `journal-undo` / `journal-bench`; MCP
+  `journal_*`, flags `mcp --journal --journal-root`). Bench: 900/900 undone exactly
+  ([report](research/emb18b-file-journal-study.md)).
+### Security
+- MCP `saga_record` refuses `approved_by_person: true` from a model (`approval_not_from_model`).
+### Tests
+- [`2026-12-12_121206Z_embodb_673435f`](../HistoryTest/runs/2026-12-12_121206Z_embodb_673435f/RUN.md) 73/73; bench [`2026-12-12_121247Z_embodb-study_673435f`](../HistoryTest/runs/2026-12-12_121247Z_embodb-study_673435f/RUN.md).
+
 ## 2026-12-11 - MDC-9 execution scaffolding (parity-gated, advisory-only; no device creation)
 
 - **MDC-9 multi-device executor scaffolding (planning-only, deny-by-default).** Added

@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-517 reachable local Markdown documents traced recursively from
+519 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -456,6 +456,7 @@ docs/research/dbrt-store-benchmark.md | checkbox-only | total=0 | source-claimed
 docs/research/emb-part2-studies.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/emb16-treesitter-study.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/emb17-vault-study.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/research/emb18b-file-journal-study.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/emb9-emb12-studies.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/ggml-ternary-bridge-study.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/go-no-go-by-component-kind.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -489,6 +490,7 @@ docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md | checkboxes + feature-plan task r
 docs/roadmap/LATENCY-IDEAS.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/LATENCY-PLAN.md | checkboxes + feature-plan task rows | total=23 | source-claimed complete=17 | needs review=6 | independently verified=0 | not independently verified=23
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/roadmap/MDC-18-HARDWARE-GAPS.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md | checkboxes + feature-plan task rows | total=14 | source-claimed complete=14 | needs review=0 | independently verified=0 | not independently verified=14
 docs/roadmap/MID-PROMPT-INJECTION-PLAN.md | checkboxes + feature-plan task rows | total=13 | source-claimed complete=11 | needs review=2 | independently verified=0 | not independently verified=13
 docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md | checkboxes + feature-plan task rows | total=20 | source-claimed complete=1 | needs review=19 | independently verified=0 | not independently verified=20
@@ -1411,17 +1413,17 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] MDC-3 | **NUMA-aware pools**: one worker pool per NUMA node, weights first-touched by the node that reads them, row shards kept on their node; P-cores preferred for decode, E-cores for background work.
     source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:192 | source-unchecked | independently-verified=no | status=`[ ]`
 [ ] MDC-4 | **Compute backend interface** in `nexus-runtime`: one trait for buffers, matvec/matmul, attention and copies, with CPU and `wgpu` implementations first; each backend reports its capabilities (dtypes, max buffer, matrix units).
-    source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:193 | source-unchecked | independently-verified=no | status=`[ ]`
+    source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:193 | source-partial | independently-verified=no | status=`[~]` built 2026-12-10 (this PR): `crates/nexus-runtime/src/compute.rs` with the `Compute` trait (matvec f32/f16/q8_0/q4_0/ternary-grouped, GQA attention step),
 [ ] MDC-5 | **Per-device GPU safety** (needs owner approval of `MDC-D5`): `gpu_safety` gains a device registry, per-device locks and caps, a global concurrent-device cap, display-GPU detection (DXGI outputs, DRM connectors, macOS main display). Update [GPU safety rules](../security/gpu-safety-rules.md).
     source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:194 | source-unchecked | independently-verified=no | status=`[ ]` blocked on owner approval
 [ ] MDC-6 | **Device enumeration and inventory** (listing only): every adapter on every allowed backend, VRAM, driver, display flag, PCI address; exposed at a read-only runtime route and the desktop Hardware page.
-    source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:195 | source-unchecked | independently-verified=no | status=`[ ]`
+    source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:195 | source-partial | independently-verified=no | status=`[~]` built 2026-12-10 (this PR): `crates/nexus-runtime/src/device_inventory.rs` walks every compiled-in backend via `nexus_gpu_backends::BackendKind::ALL` with
 [ ] MDC-7 | **Upgrade `wgpu` 0.20 → current** in `nexus-ternary-kernels` and `nexus-runtime`, keeping every `gpu_safety` rule; re-check OSV/RustSec; use new features (subgroups, f16) only behind capability checks.
-    source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:196 | source-unchecked | independently-verified=no | status=`[ ]`
+    source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:196 | source-partial | independently-verified=no | status=`[~]` built 2026-12-11 (this PR): both crates move to `wgpu 30.0.2` and `naga 30.0.2` — the same versions cubecl already locks, so the upgrade adds **no new cra
 [ ] MDC-8 | **Whole model on one GPU (`wgpu`)**: run every layer of a Q8_0 / Q4 text model on one GPU in bounded submissions, KV cache in VRAM, cancellable, CPU fallback only by the person's choice.
     source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:197 | source-unchecked | independently-verified=no | status=`[ ]`
 [ ] MDC-9 | **Placement planner for N devices**: replaces the single 512 MiB budget with per-device budgets from measured VRAM and throughput; chooses pipeline (layers), expert placement (MoE), replicas (batching) or CPU+GPU split; explains its choice. Uses `nns_moe` / `neuro_elastic` expert heat to put hot experts on the fastest GPU.
-    source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:198 | source-unchecked | independently-verified=no | status=`[ ]`
+    source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:198 | source-partial | independently-verified=no | status=`[~]` built 2026-12-11 (2 PRs): `crates/nexus-runtime/src/placement.rs` (pure planning, no device created) with `plan_placement(devices, model, ram_budget_bytes
 [ ] MDC-10 | **CUDA backend** in Rust: our kernels through `cubecl-cuda` (if `MDC-19` says go), cuBLAS GEMM through `cudarc`, streams; candle media models with `cuda` on. Separate build (`MDC-D3`).
     source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:199 | source-unchecked | independently-verified=no | status=`[ ]`
 [ ] MDC-11 | **ROCm/HIP backend** in Rust through `cubecl-hip` (if `MDC-19` says go); Linux first (ROCm on Windows has narrower GPU support; check AMD's current support matrix at build time).
@@ -1441,7 +1443,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] MDC-19 | **CubeCL spike**: port the Q8_0 matvec and one attention kernel to CubeCL; run them through `cubecl-wgpu` on both owner GPUs (under `gpu_safety` rules: bounded submissions, deadline, consent) and through `cubecl-hip` on Linux if a ROCm machine is available; compare parity and speed with our WGSL kernels; check how CubeCL's runtime creates devices and waits, so it can follow the GPU safety rules. Go / no-go recorded as decision `MDC-D9`.
     source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:207 | source-partial | independently-verified=no | status=`[~]` 2026-12-02: crate `nexus-gpu-backends` built; RX 7900 XT passes on Vulkan and DX12 (DX12 fastest); RX 580 blocked by a Vulkan driver fault; go/no-go waits
 [ ] MDC-18 | **Test hardware gaps**: list what is needed for CUDA, Apple, NUMA and NPU evidence (for example a short rented GPU or multi-socket cloud instance), with cost, and ask the owner.
-    source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:208 | source-unchecked | independently-verified=no | status=`[ ]`
+    source=docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:208 | source-partial | independently-verified=no | status=`[~]` decision card written 2026-12-11: [MDC-18-HARDWARE-GAPS.md](MDC-18-HARDWARE-GAPS.md) lists each gap (7900 XT consented parity run, RX 580 Vulkan fault, NV
 [x] NFL-1 | Direct loader
     source=docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md:142 | source-claims-done | independently-verified=no | status=**done in this PR**
 [x] NFL-1b | Desktop
@@ -1869,29 +1871,29 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] SWP-R9 | Automatic mode selection
     source=docs/roadmap/SWEEP-MODES-ROADMAP.md:67 | source-partial | independently-verified=no | status=Partial
 [ ] SWP-R10 | Answer-relevance check on grounded evidence (two-hop bridge stops)
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:68 | source-unchecked | independently-verified=no | status=Research (found 2026-12-07 by SWP-B4: on a two-hop question, auto, two-level and map-merge stopped with the bridge sentence as verbatim evidence and the wrong a
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:68 | source-unmarked | independently-verified=no | status=Built (opt-in, default off) (2026-12-10: `sweep_exec` rejects a reply whose cited slice does not support the answer on the BARE NLI hypothesis, with a 1-4 word
 [ ] SWP-W1 | CALM-style early exit with calibrated confidence
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:74 | source-unchecked | independently-verified=no | status=Research (EXP-SWP-09: per-layer top-1 agreement with the last layer on real prompts; needs the PC pass)
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:91 | source-unchecked | independently-verified=no | status=Research (EXP-SWP-09: per-layer top-1 agreement with the last layer on real prompts; needs the PC pass)
 [ ] SWP-W2 | LayerSkip early exit + self-speculative verification (for models trained with it)
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:75 | source-unchecked | independently-verified=no | status=Research (needs a LayerSkip-trained checkpoint; none is converted yet)
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:92 | source-unchecked | independently-verified=no | status=Research (needs a LayerSkip-trained checkpoint; none is converted yet)
 [ ] SWP-W3 | Mixture-of-Depths routing at inference (for MoD-trained models)
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:76 | source-unchecked | independently-verified=no | status=Research (no public MoD-trained checkpoint to convert; kept as research)
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:93 | source-unchecked | independently-verified=no | status=Research (no public MoD-trained checkpoint to convert; kept as research)
 [ ] SWP-W4 | MoE expert offloading with LRU cache, joined to `big_model.rs` sliced loading
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:77 | source-partial | independently-verified=no | status=Partial (2026-12-07 review: RAM copies of hot experts are DRV-5 `NEXUS_HOT_EXPERT_CACHE`, cold experts NNS-9 elastic precision; copies are never evicted while l
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:94 | source-partial | independently-verified=no | status=Partial (2026-12-07 review: RAM copies of hot experts are DRV-5 `NEXUS_HOT_EXPERT_CACHE`, cold experts NNS-9 elastic precision; copies are never evicted while l
 [ ] SWP-W5 | Next-layer expert prefetch (pre-gating heuristic)
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:78 | source-unchecked | independently-verified=no | status=Research (same-layer prefetch NRT-4 measured a net loss on the 671B PC run, 2026-12-01: 472 s vs 346 s to first token; a next-layer guess ships only if a PC A/B
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:95 | source-unchecked | independently-verified=no | status=Research (same-layer prefetch NRT-4 measured a net loss on the 671B PC run, 2026-12-01: 472 s vs 346 s to first token; a next-layer guess ships only if a PC A/B
 [x] SWP-B1 | `tests/real/runtime/sweep_bench.py` (seeded planted-fact corpus, 7 configurations)
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:84 | source-claims-done | independently-verified=no | status=Done
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:101 | source-claims-done | independently-verified=no | status=Done
 [x] SWP-B2 | Cloud run, Phi-4-mini Q4
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:85 | source-claims-done | independently-verified=no | status=Done (1 question × 4 configs, 4/4, `HistoryTest/runs/2026-11-30_093455Z_runtime_9cc115a`)
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:102 | source-claims-done | independently-verified=no | status=Done (1 question × 4 configs, 4/4, `HistoryTest/runs/2026-11-30_093455Z_runtime_9cc115a`)
 [x] SWP-B3 | PC run on A: with a larger local model (dual verification)
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:86 | source-claims-done | independently-verified=no | status=Done (Llama 3.1 8B q4_0, 4 × 7, 26/28, `HistoryTest/runs/2026-11-30_092102Z_runtime_9cc115a`)
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:103 | source-claims-done | independently-verified=no | status=Done (Llama 3.1 8B q4_0, 4 × 7, 26/28, `HistoryTest/runs/2026-11-30_092102Z_runtime_9cc115a`)
 [x] SWP-B4 | Paraphrased questions (EXP-SWP-04) and two-hop questions (EXP-SWP-03)
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:87 | source-claims-done | independently-verified=no | status=Done (cloud, Qwen2.5 1.5B: `sweep_bench.py --set paraphrase
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:104 | source-claims-done | independently-verified=no | status=Done (cloud, Qwen2.5 1.5B: `sweep_bench.py --set paraphrase
 [x] SWP-B5 | Desktop end-to-end: Runtime → Retrieval "Try a sweep" against a real runtime (cloud Xvfb + PC)
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:88 | source-claims-done | independently-verified=no | status=Done (PC click-through 4/4 incl. "Try a sweep" on Gemma 4 E2B, `HistoryTest/runs/2026-12-07_114551Z_runtime-pc-pass_ec2e41a`; cloud HTTP route runs in the featu
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:105 | source-claims-done | independently-verified=no | status=Done (PC click-through 4/4 incl. "Try a sweep" on Gemma 4 E2B, `HistoryTest/runs/2026-12-07_114551Z_runtime-pc-pass_ec2e41a`; cloud HTTP route runs in the featu
 [x] SWP-B6 | Windows: pre-existing `voice_clone_worker::tests::the_arguments_hold_only_runtime_made_paths` fails on a path separator (`/s\\reference.wav`)
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:89 | source-claims-done | independently-verified=no | status=Done (2026-12-02: fixed `crates/nexus-runtime/src/voice_clone_worker.rs:272` + `#[cfg(unix)]`/`#[cfg(windows)]` symlink guard in `crates/nexus-runtime/src/image
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:106 | source-claims-done | independently-verified=no | status=Done (2026-12-02: fixed `crates/nexus-runtime/src/voice_clone_worker.rs:272` + `#[cfg(unix)]`/`#[cfg(windows)]` symlink guard in `crates/nexus-runtime/src/image
 
 ===== Unmarked plan actions and milestones | total=115 | source-claimed complete=20 | needs review=95 | independently verified=0 | not independently verified=115 =====
 [x] docs/architecture/claude-desktop-redesign-plan.md:944 | **1** | This plan and the whole shared UI: design system, layout, command palette, every view on the mock bridge, Help center with the bundled docs (P29, section 5.7), browser preview, screenshots | Builds, unit tests, UI smoke + a11y + contrast pass, screenshots in `docs/screenshots/claude-desktop/`

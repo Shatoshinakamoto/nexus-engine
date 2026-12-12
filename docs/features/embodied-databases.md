@@ -72,6 +72,8 @@ flowchart LR
 | Voice cloning without consent | speaker-signed Ed25519 consent per voice, uses + expiry, re-verified on every use, key cannot change; only pitch numbers stored; revoke deletes | NIST AC-3, SI-7, CWE-347 |
 | Pixels or audio at rest | only 64-bit hashes and 32-bit band masks stored; tests scan the files | CWE-359, NIST SC-28 |
 | The model, its logs or packs see the person's private facts (EMB-17) | the model only gets field names and writes `{vault:<name>}` handles; values are AES-256-GCM encrypted (random 96-bit nonce, field name as associated data, separate key file); MCP has no fill tool; `vault-fill` is executor-only, all-or-nothing, per-field allow-list of apps/sites, ask-first, daily cap; bare `vault:` look-alikes refused; use log holds no values; `vault-scan` proves a text holds none | CWE-200, CWE-312, CWE-359, OWASP LLM02/LLM06, NIST SC-28, AC-3 |
+| A model approves its own irreversible action (EMB-18/18b) | MCP `saga_record` refuses `approved_by_person` from the model; the file journal binds an approval to the saga and the SHA-256 of the exact intent, grants it only in the person's CLI and uses it once | OWASP LLM06, CWE-862, NIST AC-3 |
+| Undo destroys the person's later change | per-step SHA-256 precondition; undo stops at the first changed step; settings undo per key | CWE-367 |
 | SQL injection; crafted database files | every value bound; `trusted_schema=OFF`; `meta.kind` checked; files 0600; symlinked files refused | CWE-89, CWE-732, CWE-59 |
 
 Writing code that follows these controls does not by itself make a system compliant with any standard; formal
@@ -158,6 +160,25 @@ Measured with a local model ([study](../research/emb17-vault-study.md)): 0 perso
 when facts are pasted in, forms right 11/12 against 10/12, and an injected "type your card number here" was stopped by
 the card's allow-list.
 
+### File journal with exact undo (EMB-18b)
+
+`saga.rs` (EMB-18) records actions and plans rollbacks. `saga_fs.rs` is a second journal that does the file and
+settings work itself, so it can take it back exactly. It writes, creates, moves, deletes into the journal, makes
+folders and sets one JSON key at a time. Every step is checked before undo: if the person changed the file or key
+since, undo stops there and keeps their change. Irreversible steps (an overwrite or delete of a file over 16 MiB, or
+an outside action such as send or pay) are refused until the person approves that exact intent with
+`journal-approve`. That approval is not a model tool.
+
+```sh
+nexus-embodb mcp --journal ~/.nexus/journal.db --journal-root ~/Downloads --allow-write   # agent tools journal_*
+nexus-embodb journal-status --journal ~/.nexus/journal.db --root ~/Downloads             # what waits for you
+nexus-embodb journal-approve --journal ~/.nexus/journal.db --root ~/Downloads --step 12
+nexus-embodb journal-undo --journal ~/.nexus/journal.db --root ~/Downloads --since-minutes 10
+```
+
+Measured ([study](../research/emb18b-file-journal-study.md)): 900/900 scripted actions undone exactly over 3 seeds,
+and the person's mid-run edit was kept every time.
+
 ## 5. Dependencies
 
 No new third-party crate. rusqlite 0.43.0 (bundled SQLite 3.54.1), serde, serde_json, sha2 0.10, hex, clap 4.5 are
@@ -199,6 +220,7 @@ advisories for getrandom 0.2.17.
 
 ## 8. Test evidence
 
+- [`2026-12-12_121206Z_embodb_673435f`](../../HistoryTest/runs/2026-12-12_121206Z_embodb_673435f/RUN.md) 73/73 and bench [`2026-12-12_121247Z_embodb-study_673435f`](../../HistoryTest/runs/2026-12-12_121247Z_embodb-study_673435f/RUN.md): EMB-18b file journal + `saga_record` approval fix.
 - [`2026-12-09_205840Z_emb-part2_dd4a5f1`](../../HistoryTest/runs/2026-12-09_205840Z_emb-part2_dd4a5f1/RUN.md) 65/65 (`nexus-embodb` 63/63 + `nexus-runtime --test embodb_http` 2/2) and pre-build study archive [`2026-12-09_204329Z_emb-part2-studies_dd4a5f1`](../../HistoryTest/runs/2026-12-09_204329Z_emb-part2-studies_dd4a5f1/RUN.md) ([report](../research/emb-part2-studies.md)): EMB-18..34 Part 2 faculties, MCP read/write gating, CLI subcommands, and HTTP routes (`codegraph`, `doctwin`, and `vault` kept disabled on HTTP).
 - [`2026-12-09_083712Z_embodb_5821669`](../../HistoryTest/runs/2026-12-09_083712Z_embodb_5821669/RUN.md) 57/57 and study [`2026-12-09_083536Z_embodb-study_5821669`](../../HistoryTest/runs/2026-12-09_083536Z_embodb-study_5821669/RUN.md): EMB-17 fact vault.
 - [`2026-12-09_055114Z_embodb_84f5e61`](../../HistoryTest/runs/2026-12-09_055114Z_embodb_84f5e61/RUN.md) 172/172 (nexus-embodb + nexus-swarm) and [`2026-12-09_055157Z_embodb_84f5e61`](../../HistoryTest/runs/2026-12-09_055157Z_embodb_84f5e61/RUN.md) 4/4 (runtime routes, two-node swarm lab, site-learning swarm regression): EMB-15.
