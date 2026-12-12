@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c python3 -I -m unittest discover -s scripts/upstream -v && python3 -I scripts/upstream/basalt_upstream.py status

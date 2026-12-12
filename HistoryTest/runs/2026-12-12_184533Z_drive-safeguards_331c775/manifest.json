@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b50187c95f1134f449c95d513f24ab3e8dd96a6801d4bae1bd1ba67ad5b265f7",
+   "size": 1644
+  },
+  "command.txt": {
+   "sha256": "c8a040ee0d42bd4305147b44da9182b70fb07e5d7a14b45d81c4fb7597940bec",
+   "size": 152
+  },
+  "environment.md": {
+   "sha256": "e5161e7f5a050908761f8f5bf83f4ee249851228c97e93a06f9e58e8e7a9dd5b",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "d1813c0eb413e89bcdc0896950223e1ff966dab09a88f40c91db2ce426c6300b",
+   "size": 1027
+  },
+  "results/summary.txt": {
+   "sha256": "2d5651b34d87ac16e7a7c3af93d3f5e5cdb41dc02d9f0d79db56513a17c1106d",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f6418ade2f6e1fecf9463e43ebb302f24e5f2dce916427d1a25fa1834eccc1e4",
+  "run_id": "2026-12-12_180611Z_runtime-gemma3n_a206420"
+ },
+ "run": {
+  "area": "drive-safeguards",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "331c7756b06300d9bf319a66791dca2972ca1ee8",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T18:45:33Z",
+  "dirty": true,
+  "duration_s": 67.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_184533Z_drive-safeguards_331c775",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 179,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DRV-16 follow-up: drive-latency stall probe and mem-soak RAM check",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -23,6 +23,103 @@
 - `HistoryTest/runs/2026-12-12_195523Z_docconv-html_90c4c5a`: recall gate PASS (NEXUS 1.0000 on 3 fixtures, 0 hidden leaks; MarkItDown
   0.1.10 1.0000, 4 hidden leaks).
 
+## 2026-12-12 - Prompt-prefix KV kept on disk across restarts (NXDB-32)
+### Added
+- Opt-in `NEXUS_PREFIX_DISK_DIR`: reused prompt prefixes (system prompt, tool list, template) are also written to disk
+  (`crates/nexus-runtime/src/prefix_disk.rs`, format `nxkv-prefix-v1`), and the first matching request after a restart
+  reads them instead of recomputing them. Written after the RAM prefix cache served a prefix once (or at first sight
+  with `NEXUS_PREFIX_DISK_ADMIT=always`); byte cap, daily write budget, minimum length (`NEXUS_PREFIX_DISK_MIB`,
+  `_WRITE_MIB_DAY`, `_MIN_TOKENS`). Every file is hash-checked and its first KV page recomputed and compared bit for
+  bit before use. Refused in the `p2p-ai` profile. `/api/ps` shows `nexus_serving.prefix_disk` counters.
+- `NexusEngine::attach_prefix_disk`, `prefix_disk_stats`, `prefix_cache_enabled`; `KvLayerCache::export_rows` /
+  `from_rows`. Tests: `prefix_disk::tests` (3), `tests/nxdb32_prefix_disk.rs` (3). Bench
+  `tests/real/runtime/prefix_disk_bench.py`.
+- Measured (cloud, 4 vCPU, ~2,430-token agent template, 24-token answers): first request after a restart, Qwen2.5
+  0.5B Q8_0 22.9 s cold vs 1.38 s from disk; Qwen2.5 7B Q4_K_M (`NEXUS_KQUANT_NATIVE=1`) 531 s vs 6.5 s; answers
+  identical to a cold run. Feature page `docs/features/prefix-disk-cache.md`.
+
+## 2026-12-12 - Native guard model: `nexus-runtime guard` (NXDB-9c)
+### Added
+- `crates/nexus-runtime/src/guard_model.rs` and `nexus-runtime guard <model> --prompt|--items`: runs Qwen3Guard-Gen
+  natively (Apache-2.0), rebuilds its chat template string for string (8 template cases in
+  `tests/fixtures/qwen3guard_template_cases.json`), reads the safety label probabilities from one prefill, generates
+  the category line, and prints `qwen3guard/<slug>` scores that the NXDB guard registry (nexus-database) reads as
+  classifier scores. Docs `docs/commands/nexus-runtime-guard.md`, `docs/features/native-guard-model.md`. Unit tests
+  4/4: `HistoryTest/runs/2026-12-12_173719Z_guard-model_81e6453`. The public-set F1 measurement is running and will
+  be recorded in its own run.
+
+## 2026-12-12 - Basalt speed optimizations plan (BSL, plan only)
+
+- **Added** `docs/roadmap/BASALT-OPTIMIZATIONS-PLAN.md`: study of [Basalt](https://github.com/jesdga95/basalt) (MIT)
+  at commit `2b9ba7f`. It covers the licence and reuse rules (MIT core; Apache-2.0 and ggml parts carry their own
+  notices) and 21 candidate items (`BSL-0`..`BSL-20`). Each item is mapped to the NEXUS file it would change: suffix
+  drafter, cost-aware draft policy, CPU pool claim protocol and spin-then-yield, physical-core affinity and cgroup
+  quota, multi-token CPU row kernels, window time parts, expert tier policy and profile, direct expert reads,
+  conversation disk store, K8V5 KV, and screened head argmax. The rollout is benchmark-gated: same greedy tokens on
+  the LiveCodeBench standard set plus at least +5 % tokens/s on cloud and PC, extra quality gates for lossy items,
+  and PC checks `BSL-PC-1..4`. No runtime code changed.
+- **Added** `third_party/basalt.UPSTREAM.json` (pin, licence hashes, watched paths, `taken` list) and
+  `scripts/upstream/basalt_upstream.py` (`status`, `pin`), with tests in `scripts/upstream/test_basalt_upstream.py`.
+- **Docs:** `commands/basalt-upstream.md`, `files/basalt-upstream-pin.md`, and index rows. Basalt is credited in
+  `CREDITS.md` §2, `CITATION.cff`, `references.bib` and `files/credits-and-citations.md`.
+- **Tests:** the upstream tool's tests pass, 4 of 4 (local throw-away repository, no network). Run `HistoryTest/runs/2026-12-12_192519Z_basalt-upstream_68f3f37` (exit 1 there means
+  upstream had already moved one commit past the pin, touching no watched path; see its NOTES).
+
+## 2026-12-12 - Native SDXL text-to-image (PRC-20)
+
+- **Added** `crates/nexus-runtime/src/image_diffusion_sdxl.rs`: SDXL base 1.0 runs natively. It has both CLIP text
+  encoders (penultimate hidden states concatenated to 2048, plus the pooled and projected bigG output), the Euler
+  discrete scheduler SDXL ships with (DDIM and UniPC too), a streaming safetensors reader (one tensor at a time,
+  half precision to f32), allow-listed config parsers, `SdxlPipeline` with everything in memory, and
+  `generate_low_memory`, which loads one component at a time (10.5 GB peak).
+- **Added** SDXL's `text_time` add-embedding to the NEXUS-owned U-Net (`unet_deepcache.rs`: `with_text_time`,
+  `forward_pass_added`, `AddedCond`); candle-transformers 0.11.1 lacks it. The SD 2 path is unchanged (the
+  bit-identity test against candle still passes).
+- **Added** an opt-in image route backend: with `NEXUS_SDXL=1`, plain text-to-image on `/v1/nexus/image/generate`
+  goes to an installed `sdxl*` folder (sides up to 1024, default cfg 5, Euler). `NEXUS_SDXL_LOW_MEMORY=1` turns on
+  low-memory mode. Fetch id `sdxl-base` (CreativeML Open RAIL++-M, `--allow-large`).
+- **Added** test tooling: `examples/sdxl_probe.rs`, `tests/real/runtime/sdxl_ref.py` (reduced-size random SDXL maker
+  plus a diffusers float32 comparison that fails on a miss), `tests/real/runtime/run_sdxl_parity.sh`, and
+  `tests/real/production/live_sdxl_route.py`.
+- **Changed** `sd_blocks/clip.rs`: `Config::custom` (the model's own config). `image_diffusion_candle.rs`:
+  `build_tokenizer_in` (SDXL's second tokenizer folder).
+- **Docs:** `features/native-sdxl.md`, two new variables in `configuration/environment-variables.md`, and a
+  cross-link from `features/native-multistep-diffusion.md`.
+- **Tests:** these runs pass.
+  - Unit tests, 24 of 24: `2026-12-12_183729Z_runtime-diffusion_4885b55`.
+  - Reduced-size full pipeline against diffusers float32, 3 requests: latents within 1.9e-6 of range, pixels at
+    most 1/255 apart. Run `184150Z`.
+  - Real SDXL text encoders (2.6e-7) and one guided U-Net pass at 512 x 512 (5.1e-7 of range): `184210Z`.
+  - Real 512 x 512, 20 Euler steps, cfg 5: pixels at most 1/255 apart, PSNR 77 dB. NEXUS took 412 s; diffusers
+    float32 on the same box took about 150 s. Run `184306Z`.
+  - Live route, 7 of 7: the route's pixels are identical to the probe's, and the output gate and provenance ran.
+    Run `185229Z`.
+
+## 2026-12-12 - Embodied pack v2 (ENW-11, EMB-45, ENW-14)
+### Added
+- `nexus-embodb-pack-v2` (`src/pack_v2.rs`):
+  - signed app version fingerprints in the head;
+  - `recipes` segment (no values);
+  - `sounds` and `vocal` segments, where voice-derived items need the speaker's signed consent with the new `share`
+    use.
+- v1 packs are still read. CLI `pack-export --app-fp/--recipes/--sounds/--vocal`; `pack-verify` prints the format,
+  the fingerprints and the v2 counts. Cross-language vector `crates/nexus-embodb/testdata/pack-v2-vector.json`.
+### Tests
+- [`2026-12-12_190359Z_embodb_74354a9`](../HistoryTest/runs/2026-12-12_190359Z_embodb_74354a9/RUN.md).
+
+## 2026-12-12 - Drive stall probe and RAM soak (DRV-16 follow-up)
+
+### Added
+- `nexus-ollama drive-latency`: reads files in blocks, timing and hashing each one. It lists stalls and re-reads
+  each stalled block once. `--compare` matches two passes block by block and splits wrong blocks into "with a
+  stall" (drive path) and "at normal speed" (memory).
+- `nexus-ollama mem-soak`: a pattern check of RAM from several threads, with no drive involved. It refuses a size
+  that would page.
+- Plan: the owner's NVMe was seen pausing I/O for 5-7 s, so the drive path is now a second suspect next to RAM for
+  the wrong-read sweeps. The new PC check is PC-DRV-16b (PRC-63).
+
+### Evidence
+- `HistoryTest/runs/2026-12-12_184533Z_drive-safeguards_331c775` (cloud: unit tests, two-pass compare, 2 GiB soak with 0 errors).
 ## 2026-12-12 - LM Studio SDK WebSocket protocol subset on the native runtime (NTI-79)
 ### Added
 - `crates/nexus-runtime/src/lmstudio_ws.rs`: opt-in (same switch, `NEXUS_LMSTUDIO_API=1`) WebSocket namespaces `/llm`,

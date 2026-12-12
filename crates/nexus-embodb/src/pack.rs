@@ -15,6 +15,12 @@
 //!
 //! Segments: `atlas` ([`AtlasSegment`]: state ids, picture hashes, node counts, edges with counts; labels only when
 //! the publisher opts in) and `skills` (skill exports with their digests).
+//!
+//! Version 2 (`nexus-embodb-pack-v2`, see `pack_v2.rs`): the head may add `app_fps` (a signed app version
+//! fingerprint per app: SHA-256 of the main binary or a package id, next to the version label, ENW-11) and three
+//! optional segments: `recipes` (errand step lists, no values, EMB-45), `sounds` and `vocal` (sound event band masks
+//! and vocal gesture programs; voice-derived items carry the speaker's signed consent with the `share` use, ENW-14 /
+//! EMB-47). Readers accept v1 and v2; a v1 head may not carry `app_fps` or v2 segments.
 //! Competence, trails, tasks, episodes and voices are never packed: they describe this person and this agent, not
 //! the app.
 //!
@@ -61,8 +67,12 @@ pub const MAX_PACK_SKILLS: usize = 5_000;
 pub const PEER_COUNT_CAP: i64 = 3;
 /// Signing key file name.
 pub const KEY_FILE: &str = "embodb-signing.key";
-/// Segment names a pack may carry, in Merkle order.
+/// Segment names a v1 pack may carry, in Merkle order.
 pub const SEGMENTS: &[&str] = &["atlas", "skills"];
+/// Format label of version 2.
+pub const FORMAT_V2: &str = "nexus-embodb-pack-v2";
+/// Segment names a v2 pack may carry, in Merkle (name) order.
+pub const SEGMENTS_V2: &[&str] = &["atlas", "recipes", "skills", "sounds", "vocal"];
 /// Allowed clock skew for the "not in the future" check.
 const SKEW_MS: i64 = 5 * 60 * 1000;
 
@@ -91,6 +101,9 @@ pub struct Head {
     pub segments: Vec<SegmentRef>,
     pub merkle_scheme: String,
     pub merkle_root: String,
+    /// v2 only: signed app version fingerprints (at most one per app in `apps`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub app_fps: Vec<crate::pack_v2::AppFp>,
 }
 
 /// One segment entry in the head.
@@ -119,6 +132,9 @@ pub struct ImportReport {
     pub skills_added: Vec<String>,
     /// Skills not added, with the reason code (e.g. `skill_exists`).
     pub skills_skipped: Vec<(String, String)>,
+    /// v2 segments that were present and passed their checks (counts only; they are served by the commons, not
+    /// stored in the local atlas or skills).
+    pub v2: crate::pack_v2::V2Counts,
 }
 
 /// Loads this machine's signing key from `dir`, creating the folder and the key on first use (0600 on Unix,
@@ -221,7 +237,7 @@ pub fn merkle_root(leaves: &[(String, [u8; 32])]) -> [u8; 32] {
     tree(&hashed)
 }
 
-fn digest_bytes(hex_s: &str) -> Option<[u8; 32]> {
+pub(crate) fn digest_bytes(hex_s: &str) -> Option<[u8; 32]> {
     let v = hex::decode(hex_s).ok()?;
     v.try_into().ok()
 }
@@ -293,6 +309,7 @@ pub fn export(
         segments: refs,
         merkle_scheme: MERKLE_SCHEME.into(),
         merkle_root: hex::encode(merkle_root(&leaves)),
+        app_fps: Vec::new(),
     };
     let head_text = serde_json::to_string(&head).map_err(|_| EmbError("store"))?;
     let total: u64 = head_text.len() as u64 + segs.values().map(|t| t.len() as u64).sum::<u64>();
@@ -331,9 +348,15 @@ pub fn verify_head(p: &Pack, trusted: &[String], own_key: Option<&str>) -> Resul
         return Err(EmbError("untrusted_publisher"));
     }
     let h: Head = serde_json::from_str(&p.head).map_err(|_| BAD)?;
-    if h.format != FORMAT || h.merkle_scheme != MERKLE_SCHEME || h.created_at > now_ms() + SKEW_MS {
+    let names: &[&str] = match h.format.as_str() {
+        FORMAT if h.app_fps.is_empty() => SEGMENTS,
+        FORMAT_V2 => SEGMENTS_V2,
+        _ => return Err(BAD),
+    };
+    if h.merkle_scheme != MERKLE_SCHEME || h.created_at > now_ms() + SKEW_MS {
         return Err(BAD);
     }
+    crate::pack_v2::check_app_fps(&h.apps, &h.app_fps)?;
     if h.apps.is_empty() || h.apps.len() > 64 {
         return Err(BAD);
     }
@@ -341,7 +364,7 @@ pub fn verify_head(p: &Pack, trusted: &[String], own_key: Option<&str>) -> Resul
     let mut last: Option<usize> = None;
     let mut leaves = Vec::new();
     for r in &h.segments {
-        let pos = SEGMENTS.iter().position(|n| *n == r.name).ok_or(BAD)?;
+        let pos = names.iter().position(|n| *n == r.name).ok_or(BAD)?;
         if last.is_some_and(|l| pos <= l) || r.bytes > MAX_PACK_BYTES {
             return Err(BAD);
         }
@@ -430,8 +453,11 @@ pub fn import(
     }
     let wanted =
         |n: &str| p.segments.contains_key(n) && only.is_none_or(|o| o.iter().any(|x| x == n));
+    // v2 segments are checked in full (values guard, consents) even when they are not stored locally.
+    let v2 = crate::pack_v2::check_segments(p)?;
     let mut rep = ImportReport {
         publisher: p.public_key.to_ascii_lowercase(),
+        v2,
         ..Default::default()
     };
     if wanted("atlas") {

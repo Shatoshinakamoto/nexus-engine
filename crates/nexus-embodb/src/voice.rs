@@ -54,7 +54,8 @@ pub const HUMAN_HIGH_HZ: f64 = 1050.0;
 /// Allowed techniques.
 pub const TECHNIQUES: &[&str] = &["sing", "hum", "whistle", "breath", "click"];
 /// Allowed consent uses.
-pub const USES: &[&str] = &["speech", "singing", "measure"];
+/// `share` lets a voice-derived item (vocal gesture, sound) travel in a pack (pack v2, ENW-14 / EMB-47).
+pub const USES: &[&str] = &["speech", "singing", "measure", "share"];
 
 // ---------------------------------------------------------------------------------------------------------
 // Score
@@ -537,6 +538,13 @@ impl Consent {
             "granted_to": self.granted_to, "uses": self.uses, "expires_ms": self.expires_ms, "public_key": self.public_key})
         .to_string()
         .into_bytes()
+    }
+
+    /// Verifies the speaker's signature, the fields and the expiry at `now` (used by pack v2 for voice-derived items).
+    ///
+    /// Errors: `bad_consent`, `consent_expired`, `bad_signature`.
+    pub fn verify(&self, sig_hex: &str, now: i64) -> Result<(), EmbError> {
+        self.check(sig_hex, now)
     }
 
     fn check(&self, sig_hex: &str, now: i64) -> Result<(), EmbError> {

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e02997f3a93bf578bd74f717a66ac108608c1d1d84de04c768427ef8f26e02ff",
+   "size": 1915
+  },
+  "command.txt": {
+   "sha256": "93167ebdeaf3966963d1a764ee9d153476adb322cd85d91b774fee7db11097f6",
+   "size": 128
+  },
+  "environment.md": {
+   "sha256": "01cbb9ce2cffc1a3cdffb56eab3308c7ef9b05f2652450bcdeda24a1f7ef3491",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "f07a394f3d9f73f3aea87e66f0e2cb041651db59a6c821cf33800850432588e2",
+   "size": 353
+  },
+  "results/summary.txt": {
+   "sha256": "71082194a76b48873a2ded46e50eb17dbdb585d4bccb83c68a89f3624dd82cbc",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ce7d444661519567c1acf646c6a94788c9679c6b276c46dde89a86fb29c72c45",
+  "run_id": "2026-12-12_153641Z_fourth-mode-caps_72220a6"
+ },
+ "run": {
+  "area": "guard-model",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "81e645326d3867b2b2e5354a395d7ea564dfff95",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T17:37:19Z",
+  "dirty": true,
+  "duration_s": 0.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_173719Z_guard-model_81e6453",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design the new database LLM architecture (NXDB-9c)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NXDB-9c guard_model unit tests (Qwen3Guard template, category parse, caps, digest)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

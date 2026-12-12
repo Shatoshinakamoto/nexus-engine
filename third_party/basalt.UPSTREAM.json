@@ -1,0 +1,120 @@
+{
+ "schema": "nexus-upstream-pin/v1",
+ "name": "basalt",
+ "repository": "https://github.com/jesdga95/basalt",
+ "branch": "main",
+ "licence": "MIT",
+ "copyright": "Copyright (c) 2026 Jesús Gulfo",
+ "commit": "2b9ba7fdab2bb7a40b72f200caa8006355ed7b76",
+ "commit_date": "2026-12-12T19:15:49+00:00",
+ "checked_on": "2026-12-12",
+ "licence_files": {
+  "LICENSE": "93e7240a1399b9cea1a65918ea14baea87d4f1fea60262afaaefca081a80df15",
+  "THIRD_PARTY_LICENSES": "c3d7e349342a79f57183e089bde45e73e35cedc6b661950b3c59282b2ecc070e"
+ },
+ "plan": "docs/roadmap/BASALT-OPTIMIZATIONS-PLAN.md",
+ "watch": {
+  "BSL-1": [
+   "include/basalt/spec/suffix_drafter.hpp",
+   "src/spec/suffix_drafter.cpp"
+  ],
+  "BSL-2": [
+   "include/basalt/spec/draft_policy.hpp",
+   "src/spec/draft_policy.cpp",
+   "include/basalt/spec/controller.hpp",
+   "src/spec/controller.cpp"
+  ],
+  "BSL-3": [
+   "include/basalt/spec/draft_policy.hpp"
+  ],
+  "BSL-4": [
+   "include/basalt/models/qwen4exp/decode/",
+   "src/models/qwen35/"
+  ],
+  "BSL-5": [
+   "include/basalt/kernels/cpu/pool.hpp",
+   "src/kernels/cpu/pool.cpp",
+   "include/basalt/core/spin_wait.hpp"
+  ],
+  "BSL-6": [
+   "include/basalt/kernels/cpu/cpu_quota.hpp",
+   "src/kernels/cpu/cpu_quota.cpp",
+   "src/platform/cpu.cpp",
+   "src/platform/affinity_linux.hpp"
+  ],
+  "BSL-7": [
+   "include/basalt/kernels/cpu/",
+   "src/kernels/cpu/"
+  ],
+  "BSL-8": [
+   "include/basalt/core/window_clock.hpp",
+   "include/basalt/core/window_parts.hpp"
+  ],
+  "BSL-9": [
+   "include/basalt/core/tier_policy.hpp",
+   "include/basalt/core/expert_tier.hpp",
+   "src/core/expert_tier.cpp",
+   "src/core/expert_tier_lookup.cpp",
+   "src/core/expert_tier_plan.cpp",
+   "src/core/expert_tier_ram.cpp",
+   "include/basalt/core/expert_cache.hpp",
+   "src/core/expert_cache.cpp",
+   "docs/configuration/adaptive.md"
+  ],
+  "BSL-10": [
+   "include/basalt/core/shipped_profiles.hpp",
+   "include/basalt/core/expert_cache.hpp"
+  ],
+  "BSL-11": [
+   "include/basalt/core/file_reads.hpp",
+   "src/core/file_reads.cpp",
+   "src/platform/direct_file.cpp",
+   "src/platform/memory_advise.cpp",
+   "src/platform/mapped_file.cpp"
+  ],
+  "BSL-12": [
+   "docs/architecture/batching.md",
+   "docs/architecture/continuous.md"
+  ],
+  "BSL-13": [
+   "include/basalt/kernels/route_lossy.hpp",
+   "src/kernels/cuda/route_tail_skip.cu",
+   "src/model/route_flags.cpp"
+  ],
+  "BSL-14": [
+   "include/basalt/core/conversation_store.hpp",
+   "src/core/conversation_store.cpp",
+   "src/core/conversation_store_format.cpp",
+   "src/core/conversation_store_format.hpp",
+   "src/core/conversation_store_load.cpp",
+   "src/core/conversation_store_write.cpp",
+   "include/basalt/core/conversation_cache.hpp"
+  ],
+  "BSL-15": [
+   "include/basalt/core/conversation_memory.hpp",
+   "src/core/conversation_memory.cpp"
+  ],
+  "BSL-16": [
+   "include/basalt/kernels/kv_k8v5.cuh"
+  ],
+  "BSL-17": [
+   "docs/architecture/serving.md"
+  ],
+  "BSL-18": [
+   "include/basalt/kernels/q80_screen.hpp",
+   "src/kernels/cuda/q80_screen.cu",
+   "include/basalt/kernels/head_proxy.cuh"
+  ],
+  "BSL-19": [
+   "docs/architecture/batching.md",
+   "tools/batch_identity.py",
+   "tools/greedy_identity.py"
+  ],
+  "BSL-20": [
+   "docs/precision/quality-suite.md",
+   "tools/quality_suite/"
+  ]
+ },
+ "release_notes": "docs/changelog/",
+ "taken": []
+}

@@ -64,6 +64,8 @@ pub mod dataset_formats;
 pub mod dataset_intake;
 pub mod dataset_ledger_export;
 pub mod decision;
+pub mod guard_model;
+pub mod prefix_disk;
 pub mod decode_loop;
 /// Long-running desktop tasks (slice runs/fuses, GPU checks, `.nxu` signing, music/speech streams), owner 2026-12-01.
 pub mod desktop_tasks;
@@ -251,6 +253,8 @@ pub mod image_backend;
 pub mod image_codec;
 pub mod image_diffusion_candle;
 pub mod image_diffusion_sd;
+/// PRC-20 (2026-12-12): native SDXL (NEXUS-owned U-Net with the text_time add-embedding); opt-in, not in the default route.
+pub mod image_diffusion_sdxl;
 pub mod image_instruct_edit;
 pub mod image_lora;
 /// Gated DeltaNet token step (Qwen3.5 linear attention, NRT-3).

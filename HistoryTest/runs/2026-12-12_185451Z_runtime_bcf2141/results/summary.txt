@@ -1,0 +1,11 @@
+id: 2026-12-12_185451Z_runtime_bcf2141
+verdict: pass
+verdict_reason: not recorded
+passed: 2
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: bcf214143
+machine: cloud

@@ -130,8 +130,15 @@ pub(crate) fn e2s(e: impl std::fmt::Display) -> String {
 /// rules as the Hugging Face CLIP tokenizer (NFC, whitespace folding, lower case,
 /// the CLIP split pattern, byte-level BPE with `</w>` word ends).
 pub(crate) fn build_tokenizer(dir: &Path) -> Result<(Tokenizer, u32, u32, u32), String> {
-    let vocab_bytes = read_capped(&dir.join("tokenizer/vocab.json"), 5_000_000)?;
-    let merges_text = String::from_utf8(read_capped(&dir.join("tokenizer/merges.txt"), 5_000_000)?)
+    build_tokenizer_in(dir, "tokenizer")
+}
+
+/// [`build_tokenizer`] for the tokenizer in `dir/<sub>` (PRC-20: SDXL has `tokenizer` and `tokenizer_2`). `sub` is a
+/// fixed name from the caller, never request data (CWE-22).
+pub(crate) fn build_tokenizer_in(dir: &Path, sub: &str) -> Result<(Tokenizer, u32, u32, u32), String> {
+    let dir = dir.join(sub);
+    let vocab_bytes = read_capped(&dir.join("vocab.json"), 5_000_000)?;
+    let merges_text = String::from_utf8(read_capped(&dir.join("merges.txt"), 5_000_000)?)
         .map_err(|_| "merges-not-utf8".to_string())?;
     let vocab: serde_json::Value =
         serde_json::from_slice(&vocab_bytes).map_err(|_| "vocab-invalid".to_string())?;
