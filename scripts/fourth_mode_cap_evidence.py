@@ -47,6 +47,7 @@ TEST_FILES = [
     ROOT / "crates/nexus-runtime/tests/fourth_mode_xiv_layer.rs",
     # Domain XIV engine quality columns 6/8/14/16/17/19 (2026-12-12): xiv_engine.rs, own file so layer-test editors do not collide.
     ROOT / "crates/nexus-runtime/tests/fourth_mode_xiv_engine_layer.rs",
+    ROOT / "crates/nexus-runtime/tests/fourth_mode_xiv_profile_rows.rs",
     # Domain IX / X base ids closed 2026-12-08 (CAP-383 in its own binary: process-wide switch).
     ROOT / "crates/nexus-runtime/tests/fourth_mode_ix_x_close.rs",
     ROOT / "crates/nexus-runtime/tests/fourth_mode_ix_x_ephemeral.rs",
