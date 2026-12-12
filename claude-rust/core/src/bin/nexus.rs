@@ -47,6 +47,10 @@ fn usage() -> &'static str {
      \x20                         --mode auto-edit -\" (task on standard input; commands are then always refused)\n\
      \x20 nexus pack [FOLDER] [-o FILE] [--format md|xml] [--include GLOB] [--exclude GLOB] [--signatures]\n\
      \x20       [--max-tokens N]   pack a project folder into one model-ready file, secrets kept out (nexus pack --help)\n\
+     \x20 nexus lean check --challenge FILE --solution FILE | nexus lean mcp   check Lean 4 proofs with the Lean kernel;\n\
+     \x20                         receipts kept as evidence (nexus lean --help)\n\
+     \x20 nexus run-code [FILE|-] [--block N] [--lang L] [--allow-net]   run one chat code block (python, js, sh) in\n\
+     \x20                         the sandbox after your yes (nexus run-code --help)\n\
      \x20 nexus image|music|voice|video \"PROMPT\" [--out FILE] [--endpoint URL] [--size WxH] [--steps N] [--seconds S]\n\
      \x20       [--seed N] [--voice NAME] [--consent ID]   make one file on the native runtime (default\n\
      \x20       http://127.0.0.1:11436); its AI-generated mark and signature are verified; FILE.provenance.json is written\n\
@@ -65,6 +69,9 @@ fn usage() -> &'static str {
      \x20 --command-timeout S     seconds per command, 1..3600 (default 300)\n\
      \x20 --check 'JSON'          your own check, argv as a JSON array (no shell): run when the model says DONE; if it\n\
      \x20                         fails, the output goes back to the model instead of ending\n\
+     \x20 --challenge FILE        a challenge (JSON: frozen files + independent checkers); on DONE the frozen files must\n\
+     \x20                         be unchanged and EVERY checker must pass; each verdict is in the report\n\
+     \x20 --challenge-sha256 HEX  refuse to start unless the challenge file hashes to HEX\n\
      \x20 --sandbox auto|on|off   isolate commands and the check (default auto: Linux bubblewrap, macOS Seatbelt,\n\
      \x20                         Windows job; on: refuse commands without a sandbox; off: no isolation)\n\
      \x20 --allow-net             let sandboxed commands use the network (default: no network)\n\
@@ -416,6 +423,124 @@ fn pack_cmd(rest: &[String]) -> ExitCode {
     ExitCode::SUCCESS
 }
 
+/// NTI-64: `nexus run-code [FILE|-] [options]`: run one code block from a chat answer in the sandbox after a yes.
+///
+/// Security: model code is never run without the person's yes (the terminal question, or `--yes` typed by the
+/// person after reading the block; standard input used for the code means no terminal question, so `--yes` is then
+/// required). The sandbox is on by default (no sandbox = no run, unless `--sandbox off`), no network unless
+/// `--allow-net` (NIST SC-7). Input capped at 1 MiB (CWE-400); output has control characters removed (CWE-150).
+fn run_code_cmd(rest: &[String]) -> ExitCode {
+    use claude_rust_core::agent_cli::Approver;
+    use claude_rust_core::code_runner::{self, Lang, RunRequest};
+    let fail = |m: &str| {
+        eprintln!("nexus run-code: {m}");
+        ExitCode::from(2)
+    };
+    let usage = "nexus run-code: run one code block from a chat answer in the sandbox, after your yes (NTI-64)\n\
+                 \n\
+                 usage: nexus run-code [FILE | -] [options]   FILE: a saved chat answer (Markdown) or a source file\n\
+                 \n\
+                 options:\n\
+                 \x20 --block N            which runnable block (1 = first; default: the only one, else asks for N)\n\
+                 \x20 --lang python|js|sh  the language (default: the block's fence tag, or the file extension)\n\
+                 \x20 --sandbox on|auto|off  on (default): refuse without a sandbox; off: no isolation\n\
+                 \x20 --allow-net          let the code use the network (default: none)\n\
+                 \x20 --timeout S          seconds, 1..3600 (default 60)\n\
+                 \x20 --yes                run without the terminal question (you read the block; needed with -)\n\
+                 \n\
+                 The block runs in a fresh empty folder that is removed afterwards. Exit: the block's result (0 passed,\n\
+                 1 failed), 2 not run.\n";
+    let (mut file, mut block, mut lang, mut net, mut yes) = (None::<String>, None::<usize>, None::<Lang>, false, false);
+    let (mut sandbox, mut timeout) = (Sandbox::On, 60u64);
+    let mut it = rest.iter();
+    while let Some(a) = it.next() {
+        let mut value = |n: &str| it.next().cloned().ok_or_else(|| format!("{n} needs a value"));
+        match a.as_str() {
+            "-h" | "--help" => {
+                print!("{usage}");
+                return ExitCode::SUCCESS;
+            }
+            "--allow-net" => net = true,
+            "--yes" => yes = true,
+            "--block" => match value(a).map(|v| v.parse::<usize>()) {
+                Ok(Ok(n)) if n >= 1 => block = Some(n),
+                _ => return fail("--block is a number from 1"),
+            },
+            "--lang" => match value(a).map(|v| Lang::parse(&v)) {
+                Ok(Some(l)) => lang = Some(l),
+                _ => return fail("--lang is python, js or sh"),
+            },
+            "--sandbox" => match value(a).map(|v| Sandbox::parse(&v)) {
+                Ok(Some(s)) => sandbox = s,
+                _ => return fail("--sandbox is on, auto or off"),
+            },
+            "--timeout" => match value(a).map(|v| v.parse::<u64>()) {
+                Ok(Ok(n)) if (1..=3600).contains(&n) => timeout = n,
+                _ => return fail("--timeout is 1..3600 seconds"),
+            },
+            x if x.starts_with("--") => return fail(&format!("unknown option {x} (see --help)")),
+            x if file.is_none() => file = Some(x.to_string()),
+            _ => return fail("give one FILE (or -)"),
+        }
+    }
+    let Some(file) = file else { return fail("give a FILE, or - for standard input (see --help)") };
+    let text = if file == "-" {
+        if !yes {
+            return fail("with code on standard input there is no terminal to ask; read the block and add --yes");
+        }
+        let mut b = Vec::new();
+        if io::Read::read_to_end(&mut io::Read::take(io::stdin().lock(), 1 << 20), &mut b).is_err() {
+            return fail("standard input could not be read");
+        }
+        String::from_utf8_lossy(&b).into_owned()
+    } else {
+        match claude_rust_core::fsutil::read_text_capped(std::path::Path::new(&file), 1 << 20) {
+            Ok(Some(t)) => t,
+            Ok(None) => return fail("the file is larger than 1 MiB"),
+            Err(_) => return fail("the file could not be read"),
+        }
+    };
+    let found = code_runner::blocks(&text);
+    let (lang, code) = if found.is_empty() {
+        // A bare source file: the language from --lang or the extension.
+        let ext = std::path::Path::new(&file).extension().map(|e| e.to_string_lossy().into_owned()).unwrap_or_default();
+        match lang.or_else(|| Lang::parse(&ext)) {
+            Some(l) => (l, text),
+            None => return fail("no fenced code block found and no --lang given"),
+        }
+    } else {
+        let runnable: Vec<(Lang, String)> = found.into_iter().filter_map(|(t, c)| lang.or_else(|| Lang::parse(&t)).map(|l| (l, c))).collect();
+        match (block, runnable.len()) {
+            (_, 0) => return fail("no python, js or sh block found (or give --lang)"),
+            (None, 1) => runnable.into_iter().next().unwrap_or((Lang::Shell, String::new())),
+            (None, n) => return fail(&format!("{n} runnable blocks found; pick one with --block 1..{n}")),
+            (Some(i), n) if i <= n => runnable.into_iter().nth(i - 1).unwrap_or((Lang::Shell, String::new())),
+            (Some(_), n) => return fail(&format!("there are only {n} runnable blocks")),
+        }
+    };
+    struct Yes;
+    impl Approver for Yes {
+        fn ask(&mut self, q: &str, d: &str) -> bool {
+            eprintln!("{d}\n{q} yes (--yes)");
+            true
+        }
+    }
+    let req = RunRequest { lang, code, sandbox, allow_net: net, timeout_secs: timeout };
+    let res = if yes { code_runner::run(&req, &mut Yes) } else { code_runner::run(&req, &mut TerminalApprover) };
+    match res {
+        Ok(r) => {
+            print!("{}", r.output);
+            eprintln!("nexus run-code: exit {} ({}; sandbox: {})", r.exit.map_or("none".into(), |c| c.to_string()), if r.passed { "passed" } else { "failed" }, r.sandbox);
+            if r.passed {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::from(1)
+            }
+        }
+        Err(e) => fail(&e),
+    }
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     // CLI-9: the installer packaging checks that each bundled program names itself (scripts/package.mjs).
@@ -427,6 +552,16 @@ fn main() -> ExitCode {
     // argument vector with no shell (CWE-78); the program is found only at absolute locations (agent_fast::locate).
     if args.first().map(String::as_str) == Some("fast") {
         return fast_cmd(&args[1..]);
+    }
+    // NTI-23/NTI-51: `nexus lean check|mcp` (Lean kernel proof checker; claude_rust_core::lean_check).
+    if args.first().map(String::as_str) == Some("lean") {
+        let data_dir = args.iter().rev().find_map(|a| a.strip_prefix("--nexus-data-dir=")).map(PathBuf::from).or_else(default_data_dir);
+        let rest: Vec<String> = args[1..].iter().filter(|a| !a.starts_with("--nexus-data-dir=")).cloned().collect();
+        return ExitCode::from(claude_rust_core::lean_check::cli_main(&rest, data_dir.filter(|d| d.is_absolute())));
+    }
+    // NTI-64: `nexus run-code` (one chat code block in the sandbox after a yes).
+    if args.first().map(String::as_str) == Some("run-code") {
+        return run_code_cmd(&args[1..]);
     }
     // NTI-5: `nexus pack` handles its own --help, so it is dispatched before the agent's help check.
     if args.first().map(String::as_str) == Some("pack") {
@@ -456,7 +591,7 @@ fn main() -> ExitCode {
         return sessions_cmd(st, &rest);
     }
     // Flags with a value; the one argument left over is the task.
-    let valued = ["--resume", "--sandbox", "--check", "--endpoint", "--model", "--mode", "--root", "--project", "--max-steps", "--max-tokens", "--command-timeout", "--tools"];
+    let valued = ["--resume", "--sandbox", "--check", "--challenge", "--challenge-sha256", "--endpoint", "--model", "--mode", "--root", "--project", "--max-steps", "--max-tokens", "--command-timeout", "--tools"];
     let mut opts: std::collections::HashMap<&str, String> = Default::default();
     let mut task: Option<String> = None;
     let (mut warm, mut show, mut net, mut no_save, mut auto, mut auto_refresh, mut live) = (false, false, false, false, false, false, false);
@@ -593,7 +728,20 @@ fn main() -> ExitCode {
     let Some(sandbox) = Sandbox::parse(opts.get("--sandbox").map_or("auto", String::as_str)) else {
         return fail("--sandbox is auto, on or off");
     };
+    // NTI-52: --challenge FILE (frozen files + independent checkers), optionally pinned with --challenge-sha256.
+    let challenge = match opts.get("--challenge") {
+        None if opts.contains_key("--challenge-sha256") => return fail("--challenge-sha256 needs --challenge FILE"),
+        None => None,
+        Some(p) => match claude_rust_core::challenge::Challenge::load(std::path::Path::new(p), &root, opts.get("--challenge-sha256").map(String::as_str), &model) {
+            Ok(c) => {
+                eprintln!("challenge {} ({} checkers, {} frozen files)", c.sha256, c.checkers.len(), c.frozen.len());
+                Some(c)
+            }
+            Err(e) => return fail(&e),
+        },
+    };
     let spec = AgentSpec {
+        challenge,
         task: task.clone(),
         root: root.clone(),
         mode,

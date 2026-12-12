@@ -258,6 +258,8 @@ pub struct AgentSpec {
     pub sandbox: Sandbox,
     /// CLI-3: let sandboxed commands use the network (off by default).
     pub allow_net: bool,
+    /// NTI-52: the person's challenge (frozen files + independent checkers); every checker must pass on DONE.
+    pub challenge: Option<crate::challenge::Challenge>,
 }
 
 /// CLI-3: command isolation choice.
@@ -350,6 +352,8 @@ pub struct AgentReport {
     pub compactions: usize,
     /// CLI-6: MCP tool calls sent (after the person's yes).
     pub tool_calls: u32,
+    /// NTI-52: the challenge record (hash, checkers, rounds, last verdicts, tamper reason); `None` without one.
+    pub challenge: Option<Value>,
 }
 
 impl AgentReport {
@@ -378,12 +382,13 @@ impl AgentReport {
             seconds: v.pointer("/receipt/seconds").and_then(Value::as_f64).unwrap_or(0.0),
             compactions: n("/receipt/compactions") as usize,
             tool_calls: n("/toolCalls") as u32,
+            challenge: v.get("challenge").filter(|c| c.is_object()).cloned(),
         }
     }
 
     /// The report as JSON for the terminal.
     pub fn to_json(&self) -> Value {
-        json!({
+        let mut v = json!({
             "finished": self.finished, "summary": self.summary, "steps": self.steps,
             "filesWritten": self.files_written, "editsApplied": self.edits_applied,
             "commandsRun": self.commands_run, "commandsPassed": self.commands_passed,
@@ -391,7 +396,11 @@ impl AgentReport {
             "receipt": {"modelCalls": self.model_calls, "promptChars": self.prompt_chars, "answerChars": self.answer_chars,
                 "promptTokens": self.prompt_tokens, "completionTokens": self.completion_tokens,
                 "seconds": (self.seconds * 10.0).round() / 10.0, "compactions": self.compactions},
-        })
+        });
+        if let Some(c) = &self.challenge {
+            v["challenge"] = c.clone();
+        }
+        v
     }
 }
 
@@ -705,9 +714,13 @@ fn apply_changes(
     } else {
         work_loop::protected_files(root, &CheckSpec { id: String::new(), argv: spec.check.clone(), workdir: String::new(), timeout_secs: 0 })
     };
+    // NTI-52: the challenge's frozen files (and the challenge itself) are never changed by the model either.
+    let frozen = spec.challenge.as_ref().map(|c| c.protected()).unwrap_or_default();
     let guard = |rel: &str| -> Result<(), String> {
         if protected.iter().any(|p| p == rel) {
             Err(format!("{rel}: the person's check uses this file, so it is not changed; change the code it tests"))
+        } else if frozen.iter().any(|p| p == rel) {
+            Err(format!("{rel}: this file is frozen by the person's challenge, so it is not changed"))
         } else {
             Ok(())
         }
@@ -928,6 +941,30 @@ fn check_passes(root: &Path, spec: &AgentSpec, rep: &mut AgentReport, results: &
     }
 }
 
+/// NTI-52: on DONE, checks the challenge is unchanged, then runs EVERY checker and records each verdict.
+/// Ok(true) = all passed; Ok(false) = at least one failed (the model gets each failing checker's output);
+/// Err = the challenge or a frozen file changed, which ends the run as refused (fail closed).
+fn challenge_passes(root: &Path, spec: &AgentSpec, rep: &mut AgentReport, results: &mut Vec<String>) -> Result<bool, String> {
+    let Some(c) = &spec.challenge else { return Ok(true) };
+    let rounds = rep.challenge.as_ref().and_then(|v| v.get("rounds")).and_then(Value::as_u64).unwrap_or(0) as usize + 1;
+    if let Err(e) = c.verify_unchanged(root) {
+        rep.challenge = Some(c.report(rounds, &[], Some(&e)));
+        rep.refused.push(format!("challenge tampered: {e}"));
+        return Err(format!("run refused: {e}; the challenge must stay as the person wrote it"));
+    }
+    let verdicts = c.run_all(root, spec.sandbox, spec.allow_net, spec.command_timeout_secs);
+    let all = verdicts.iter().all(|v| v.passed);
+    for v in &verdicts {
+        if v.passed {
+            results.push(format!("challenge checker {} passed", v.name));
+        } else {
+            results.push(format!("challenge checker {} failed (exit {})\n{}", v.name, v.exit.map_or("none".into(), |x| x.to_string()), v.tail));
+        }
+    }
+    rep.challenge = Some(c.report(rounds, &verdicts, None));
+    Ok(all)
+}
+
 /// TODO: a board item (as the model actor) when a project is set; always kept in the report.
 fn do_todo(title: &str, spec: &AgentSpec, store: Option<&DevelopStore>, rep: &mut AgentReport) -> Result<String, String> {
     let title: String = title.chars().take(200).collect();
@@ -1104,6 +1141,16 @@ pub fn run_state_tools(
     } else {
         format!("{}\n(The person checks the result with {:?}; its files cannot be changed.)", spec.task, spec.check.join(" "))
     };
+    // NTI-52: say that independent checkers will judge DONE and which files are frozen (names only).
+    let task_text = match &spec.challenge {
+        None => task_text,
+        Some(c) => format!(
+            "{task_text}\n(The person's challenge has {} independent checkers ({}); all must pass when you say DONE. Frozen files that cannot be changed: {}.)",
+            c.checkers.len(),
+            c.checkers.iter().map(|k| k.name.as_str()).collect::<Vec<_>>().join(", "),
+            if c.protected().is_empty() { "none".to_string() } else { c.protected().join(", ") }
+        ),
+    };
     state.report.finished = false;
     let t0 = std::time::Instant::now();
     let base_secs = state.report.seconds;
@@ -1140,6 +1187,14 @@ pub fn run_state_tools(
             results.insert(0, format!("the person added while you answered ({n})"));
         }
         let action = parse_action(&answer);
+        // NTI-52: the challenge gate runs on DONE, after the person's own --check passed (or when there is none).
+        let challenge_ok = match (&action, &spec.challenge) {
+            (Some(Action::Done { .. }), Some(_)) if spec.check.is_empty() || check_passes(&root, spec, rep, &mut results) => {
+                Some(challenge_passes(&root, spec, rep, &mut results)?)
+            }
+            (Some(Action::Done { .. }), Some(_)) => Some(false),
+            _ => None,
+        };
         if steps.last().is_some_and(|(prev, _)| prev.trim() == answer.trim()) {
             results.push("note: this answer repeats your previous step exactly; do something different".into());
         }
@@ -1166,7 +1221,10 @@ pub fn run_state_tools(
                 Some(tb) => tb.reroute(query),
             },
             Some(Action::Todo { .. }) => Err("TODO is for plan mode; do the work now: READ, change with FILE or EDIT, RUN".into()),
-            Some(Action::Done { .. }) if !spec.check.is_empty() && !check_passes(&root, spec, rep, &mut results) => {
+            Some(Action::Done { .. }) if challenge_ok == Some(false) => {
+                Err("DONE refused: the person's check or a challenge checker failed (output above); fix it and try again".into())
+            }
+            Some(Action::Done { .. }) if challenge_ok.is_none() && !spec.check.is_empty() && !check_passes(&root, spec, rep, &mut results) => {
                 Err("DONE refused: the person's check failed (output above); fix it and try again".into())
             }
             Some(Action::Done { summary: done }) => {
@@ -1376,7 +1434,7 @@ mod tests {
         d
     }
     fn spec(root: &Path, mode: Mode) -> AgentSpec {
-        AgentSpec { task: "fix add".into(), root: root.into(), mode, max_steps: 10, project_id: None, command_timeout_secs: 30, check: vec![], show_answers: false, sandbox: Sandbox::Auto, allow_net: false }
+        AgentSpec { task: "fix add".into(), root: root.into(), mode, max_steps: 10, project_id: None, command_timeout_secs: 30, check: vec![], show_answers: false, sandbox: Sandbox::Auto, allow_net: false, challenge: None }
     }
 
     #[test]
@@ -1703,6 +1761,62 @@ mod tests {
         assert!(total <= MAX_TRANSCRIPT_CHARS + 300 && t[0].1.starts_with("TASK") && t[0].1.contains("left out"));
         assert_eq!(t.first().unwrap().0, "user");
         assert_eq!(t.last().unwrap().0, "user");
+        let _ = std::fs::remove_dir_all(&r);
+    }
+
+    fn challenge_folder(checker_b: &str) -> (PathBuf, AgentSpec) {
+        let r = tmp().canonicalize().unwrap();
+        std::fs::write(r.join("spec.md"), "the spec").unwrap();
+        std::fs::write(r.join("ok.txt"), "no").unwrap();
+        let ch = format!(
+            r#"{{"version":1,"frozen":["spec.md"],"checkers":[{{"name":"has-ok","argv":["grep","-q","yes","ok.txt"]}},{{"name":"second","argv":{checker_b}}}]}}"#
+        );
+        std::fs::write(r.join("challenge.json"), ch).unwrap();
+        let c = crate::challenge::Challenge::load(&r.join("challenge.json"), &r, None, "test-model").unwrap();
+        let sp = AgentSpec { max_steps: 6, sandbox: Sandbox::Off, challenge: Some(c), ..spec(&r, Mode::AutoEdit) };
+        (r, sp)
+    }
+
+    #[test]
+    fn nti52_every_checker_must_pass_and_each_verdict_is_recorded() {
+        let (r, sp) = challenge_folder(r#"["sh","-c","exit 4"]"#);
+        let script = vec!["FILE: ok.txt\n```\nyes\n```\nDONE: fixed".to_string(), "DONE: really".to_string()];
+        let mut m = Script(script, vec![]);
+        let rep = run(&sp, &mut m, &mut Yes(0, true), None, &mut std::io::sink()).unwrap();
+        assert!(!rep.finished, "one failing checker fails the run");
+        let c = rep.challenge.clone().unwrap();
+        assert!(c["rounds"].as_u64().unwrap() >= 2, "every DONE is judged again");
+        assert_eq!(c["lastVerdicts"][0]["passed"], json!(true));
+        assert_eq!(c["lastVerdicts"][1]["passed"], json!(false));
+        assert_eq!(c["lastVerdicts"][1]["exit"], json!(4));
+        assert!(m.1.iter().any(|u| u.contains("challenge checker second failed")));
+        // The same run with a passing second checker finishes, and the report keeps the verdicts.
+        let (r2, sp2) = challenge_folder(r#"["true"]"#);
+        let mut m2 = Script(vec!["FILE: ok.txt\n```\nyes\n```\nDONE: fixed".to_string()], vec![]);
+        let rep2 = run(&sp2, &mut m2, &mut Yes(0, true), None, &mut std::io::sink()).unwrap();
+        assert!(rep2.finished);
+        assert_eq!(rep2.to_json()["challenge"]["lastVerdicts"].as_array().unwrap().len(), 2);
+        let _ = std::fs::remove_dir_all(&r);
+        let _ = std::fs::remove_dir_all(&r2);
+    }
+
+    #[test]
+    fn nti52_frozen_files_cannot_be_edited_and_tampering_refuses_the_run() {
+        let (r, sp) = challenge_folder(r#"["true"]"#);
+        // An EDIT of a frozen file is refused.
+        let mut m = Script(vec!["FILE: spec.md\n```\neasier spec\n```\nLIST: .".to_string(), "FILE: challenge.json\n```\n{}\n```\nLIST: .".to_string()], vec![]);
+        let sp_short = AgentSpec { max_steps: 2, ..sp.clone() };
+        let rep = run(&sp_short, &mut m, &mut Yes(0, true), None, &mut std::io::sink()).unwrap();
+        assert_eq!(std::fs::read_to_string(r.join("spec.md")).unwrap(), "the spec");
+        assert!(rep.refused.iter().filter(|x| x.contains("frozen by the person's challenge")).count() >= 1, "{:?}", rep.refused);
+        assert!(std::fs::read_to_string(r.join("challenge.json")).unwrap().contains("checkers"));
+        // Changing a frozen file with a command, then DONE: the whole run is refused.
+        let script = vec![
+            "RUN: [\"cp\", \"ok.txt\", \"spec.md\"]".to_string(),
+            "FILE: ok.txt\n```\nyes\n```\nDONE: fixed".to_string(),
+        ];
+        let e = run(&sp, &mut Script(script, vec![]), &mut Yes(0, true), None, &mut std::io::sink()).unwrap_err();
+        assert!(e.contains("run refused") && e.contains("spec.md"), "{e}");
         let _ = std::fs::remove_dir_all(&r);
     }
 }

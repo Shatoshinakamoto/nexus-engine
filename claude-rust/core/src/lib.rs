@@ -82,6 +82,12 @@ pub mod agent_fast;
 pub mod pack;
 // NTI-81: risk tiers for model-requested commands (Bypass never covers deleting/publishing commands).
 pub mod command_risk;
+// NTI-23/NTI-51: Lean 4 proof checker (kernel replay, statement match, axiom audit) for `nexus lean` and Cogentic.
+pub mod lean_check;
+// NTI-52: `nexus --challenge` (hashed frozen spec + several independent checkers, all must pass).
+pub mod challenge;
+// NTI-64: run one chat code block in the `nexus` sandbox after a yes (`nexus run-code`).
+pub mod code_runner;
 pub mod docs_cli;
 pub mod audit_kit;
 pub mod docs_kit;

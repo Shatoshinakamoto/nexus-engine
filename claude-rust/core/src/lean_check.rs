@@ -1,0 +1,901 @@
+//! File: claude-rust/core/src/lean_check.rs
+//!
+//! Purpose: NTI-23 (docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md): the Lean 4 proof checker behind `nexus lean
+//! check` and the `nexus lean mcp` tool, and the verifier half of NTI-51 (Cogentic). A person's frozen challenge
+//! (theorem statements whose proofs are `sorry`) and a model's untrusted solution are compiled by the person's own
+//! Lean toolchain in the `nexus` sandbox, then the trusted script `lean/NexusLeanCheck.lean` (embedded here) replays
+//! the solution into the kernel, compares every statement and audits the axioms. The result is a receipt (hashes of
+//! the challenge, the solution, the script and the Lean version) stored as evidence. A receipt is a machine verdict:
+//! it says "the kernel accepted it", never "a person reviewed or accepted it" (plan section 3.1).
+//!
+//! Inputs and trust boundaries: the challenge comes from the person (trusted text, but it is hashed and can be pinned
+//! with `--challenge-sha256`, so a changed challenge is refused); the solution comes from a model (untrusted: it may
+//! run code at compile time through `#eval`, so its compile runs in the sandbox with only its own folder writable and
+//! no network); the Lean program is the person's install (found on PATH or given). Output: [`LeanVerdict`].
+//!
+//! Security controls:
+//! - CWE-345 / NIST SI-7: kernel replay, statement equality and the axiom allow-list happen in the trusted script,
+//!   which never loads the solution as source (its macros, notations and initialisers never run there).
+//! - CWE-494 / CWE-353: SHA-256 of challenge, solution, script and the compiled challenge; the compiled challenge is
+//!   re-hashed before the final check so a solution that wrote over it during its own compile is caught.
+//! - NIST SC-39 / AC-6: every Lean run goes through `agent_cli::jail` (bubblewrap / Seatbelt / Windows job); with no
+//!   sandbox the caller must say `Sandbox::Off` on purpose (the CLI defaults to `on`).
+//! - CWE-400: input sizes capped (challenge 4 MiB, solution 16 MiB), time limit per run, output tail capped.
+//! - CWE-22: inputs are copied into a fresh private temporary folder under fixed names; no caller path is used for a
+//!   write. Evidence files are named by receipt id (hex only) inside the given folder.
+//!
+//! Dependencies: serde_json, sha2 (already used by this crate); crate::agent_cli (jail), crate::work_loop (bounded
+//! runner), crate::rng (CSPRNG folder names), crate::fsutil (private folders, atomic writes). Lean itself (Apache-2.0)
+//! is the person's install, run as a separate program, never linked or shipped.
+
+use std::path::{Path, PathBuf};
+
+use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
+
+use crate::agent_cli::{jail, Sandbox};
+use crate::work_loop::{run_command_with, CheckSpec};
+
+/// The trusted check script (Lean source), embedded so it cannot be swapped on disk between runs.
+pub const CHECK_SCRIPT: &str = include_str!("lean/NexusLeanCheck.lean");
+/// Checker id written into every receipt; bump when the script's rules change.
+pub const CHECKER_ID: &str = "nexus-lean-check/1";
+/// Largest challenge accepted.
+pub const MAX_CHALLENGE_BYTES: usize = 4 << 20;
+/// Largest solution accepted.
+pub const MAX_SOLUTION_BYTES: usize = 16 << 20;
+/// Most theorems reported in one verdict (output bound).
+pub const MAX_THEOREMS: usize = 512;
+/// Axioms a checked proof may use.
+pub const STANDARD_AXIOMS: [&str; 3] = ["propext", "Classical.choice", "Quot.sound"];
+
+/// One check request.
+#[derive(Clone, Debug)]
+pub struct LeanJob {
+    /// The frozen statements (Lean source; proofs are `sorry`).
+    pub challenge: String,
+    /// The untrusted proof (Lean source that defines the same names).
+    pub solution: String,
+    /// The `lean` program (a path, or a name looked up on PATH).
+    pub lean: String,
+    /// When set, the challenge must hash to this (lowercase hex SHA-256) or nothing runs.
+    pub pinned_challenge_sha256: Option<String>,
+    /// Extra library folders (LEAN_PATH), e.g. a Mathlib build; trusted as found.
+    pub lean_path: Vec<PathBuf>,
+    /// Seconds per Lean run.
+    pub timeout_secs: u64,
+    /// How the Lean runs are isolated.
+    pub sandbox: Sandbox,
+}
+
+/// What one theorem got.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TheoremResult {
+    pub name: String,
+    pub axioms: Vec<String>,
+    pub ok: bool,
+}
+
+/// The checker's answer.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LeanVerdict {
+    /// True only when every challenge statement was proved with standard axioms and the kernel accepted the solution.
+    pub passed: bool,
+    pub challenge_sha256: String,
+    pub solution_sha256: String,
+    pub script_sha256: String,
+    pub lean_version: String,
+    pub theorems: Vec<TheoremResult>,
+    /// Why it was refused (fixed texts plus Lean names; no file contents).
+    pub problems: Vec<String>,
+    /// Which sandbox the runs used.
+    pub sandbox: String,
+}
+
+/// Lowercase hex SHA-256.
+pub fn sha256_hex(b: &[u8]) -> String {
+    crate::rng::hex(&Sha256::digest(b))
+}
+
+/// True for 64 lowercase hex characters.
+pub fn is_sha256(s: &str) -> bool {
+    s.len() == 64 && s.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
+/// Parses the trusted script's output into theorem results and problems.
+/// Only lines that start with `NEXUS-LEAN ` count; anything else (compiler noise) is ignored.
+/// Security: names are cut to 256 characters and control characters are dropped by the runner (CWE-117).
+pub fn parse_script_output(out: &str) -> (Vec<TheoremResult>, Vec<String>, bool) {
+    let mut thms: Vec<TheoremResult> = Vec::new();
+    let mut problems = Vec::new();
+    let mut replayed = false;
+    let cut = |s: &str| s.chars().take(256).collect::<String>();
+    for line in out.lines() {
+        let Some(rest) = line.strip_prefix("NEXUS-LEAN ") else {
+            continue;
+        };
+        let (tag, tail) = rest.split_once(' ').unwrap_or((rest, ""));
+        match tag {
+            "replayed" => replayed = true,
+            "axioms" => {
+                // `axioms NAME [a, b, c]`
+                let (name, list) = tail.split_once(' ').unwrap_or((tail, "[]"));
+                let axioms: Vec<String> = list
+                    .trim()
+                    .trim_start_matches('[')
+                    .trim_end_matches(']')
+                    .split(',')
+                    .map(|a| cut(a.trim()))
+                    .filter(|a| !a.is_empty())
+                    .collect();
+                let ok = axioms.iter().all(|a| STANDARD_AXIOMS.contains(&a.as_str()));
+                if thms.len() < MAX_THEOREMS {
+                    thms.push(TheoremResult {
+                        name: cut(name),
+                        axioms,
+                        ok,
+                    });
+                }
+            }
+            "missing" | "statement-differs" | "definition-differs" | "not-a-theorem" | "kind-differs"
+            | "nonstandard-axiom" | "kernel-rejected" => {
+                if problems.len() < MAX_THEOREMS {
+                    problems.push(cut(&format!("{tag} {tail}")));
+                }
+                // A theorem named in a problem line is not ok, even if its axiom line looked clean.
+                let name = tail.split(' ').next().unwrap_or("");
+                if let Some(t) = thms.iter_mut().find(|t| t.name == name) {
+                    t.ok = false;
+                }
+            }
+            _ => {}
+        }
+    }
+    (thms, problems, replayed)
+}
+
+impl LeanVerdict {
+    /// JSON form (stable keys; this is what MCP clients, Cogentic and the evidence file see).
+    pub fn to_json(&self) -> Value {
+        json!({
+            "checker": CHECKER_ID,
+            "passed": self.passed,
+            "meaning": if self.passed {
+                "the Lean kernel accepted a proof of every challenge statement using only standard axioms; this is a machine verdict, not a human review"
+            } else {
+                "refused: see problems"
+            },
+            "challengeSha256": self.challenge_sha256,
+            "solutionSha256": self.solution_sha256,
+            "scriptSha256": self.script_sha256,
+            "leanVersion": self.lean_version,
+            "sandbox": self.sandbox,
+            "theorems": self.theorems.iter().map(|t| json!({"name": t.name, "axioms": t.axioms, "ok": t.ok})).collect::<Vec<_>>(),
+            "problems": self.problems,
+        })
+    }
+
+    /// Receipt id: `lnr_` + the first 24 hex of SHA-256 over the verdict JSON (its key order is fixed by
+    /// [`Self::to_json`]), so the same check always gets the same id and any edit changes it.
+    pub fn receipt_id(&self) -> String {
+        let h = sha256_hex(self.to_json().to_string().as_bytes());
+        format!("lnr_{}", &h[..24])
+    }
+}
+
+/// Writes the verdict as an evidence file `<dir>/<receipt>.json` (owner-only folder, atomic write) and returns its
+/// path. The record says `verdict: machine` and `reviewed: false`: evidence is never "accepted" by itself.
+pub fn store_evidence(dir: &Path, v: &LeanVerdict, created_unix: u64) -> Result<PathBuf, String> {
+    crate::fsutil::ensure_private_dir(dir).map_err(|_| "the evidence folder could not be created".to_string())?;
+    let id = v.receipt_id();
+    let mut doc = v.to_json();
+    doc["receipt"] = json!(id);
+    doc["verdict"] = json!("machine");
+    doc["reviewed"] = json!(false);
+    doc["created"] = json!(created_unix);
+    let path = dir.join(format!("{id}.json"));
+    let body = serde_json::to_vec_pretty(&doc).map_err(|e| e.to_string())?;
+    crate::fsutil::write_file_atomic(&path, &body).map_err(|_| "the evidence file could not be written".to_string())?;
+    Ok(path)
+}
+
+/// A fresh private work folder under the system temporary folder, removed on drop.
+struct WorkDir(PathBuf);
+
+impl Drop for WorkDir {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+fn run_lean(
+    dir: &Path,
+    argv: Vec<String>,
+    job: &LeanJob,
+    env: &[(String, String)],
+) -> Result<(bool, String, String), String> {
+    let (argv, win_job, label) = jail(&argv, dir, job.sandbox, false)?;
+    let c = CheckSpec {
+        id: String::new(),
+        argv,
+        workdir: String::new(),
+        timeout_secs: job.timeout_secs,
+    };
+    let (ok, _code, out) = run_command_with(dir, &c, win_job, env, 128 * 1024)?;
+    Ok((ok, out, label.to_string()))
+}
+
+/// Runs the whole check. Errors are setup problems (no Lean, bad pin, sizes); a refused proof is `Ok` with
+/// `passed: false`.
+pub fn check(job: &LeanJob) -> Result<LeanVerdict, String> {
+    if job.challenge.len() > MAX_CHALLENGE_BYTES {
+        return Err("the challenge is larger than 4 MiB".into());
+    }
+    if job.solution.len() > MAX_SOLUTION_BYTES {
+        return Err("the solution is larger than 16 MiB".into());
+    }
+    let challenge_sha256 = sha256_hex(job.challenge.as_bytes());
+    // SECURITY: a pinned challenge that changed is refused before anything runs (tampered spec, CWE-494).
+    if let Some(pin) = &job.pinned_challenge_sha256 {
+        if !is_sha256(pin) {
+            return Err("--challenge-sha256 needs 64 lowercase hex characters".into());
+        }
+        if *pin != challenge_sha256 {
+            return Err(format!(
+                "the challenge changed: it hashes to {challenge_sha256}, not the pinned {pin}"
+            ));
+        }
+    }
+    if !job.challenge.contains("sorry") {
+        return Err("the challenge has no `sorry`: write each statement with `:= sorry` as its proof".into());
+    }
+    let solution_sha256 = sha256_hex(job.solution.as_bytes());
+    let script_sha256 = sha256_hex(CHECK_SCRIPT.as_bytes());
+    let name = crate::rng::random_hex(12).map_err(|e| e.to_string())?;
+    let work = WorkDir(std::env::temp_dir().join(format!("nexus-lean-{name}")));
+    let (ch, sol) = (work.0.join("ch"), work.0.join("sol"));
+    for d in [&work.0, &ch, &sol] {
+        crate::fsutil::ensure_private_dir(d).map_err(|_| "a temporary folder could not be created".to_string())?;
+    }
+    let write =
+        |p: &Path, s: &str| std::fs::write(p, s).map_err(|_| "a temporary file could not be written".to_string());
+    write(&ch.join("Challenge.lean"), &job.challenge)?;
+    write(&sol.join("Solution.lean"), &job.solution)?;
+    let lean_path =
+        std::env::join_paths(&job.lean_path).map_err(|_| "a --lean-path folder has a bad name".to_string())?;
+    let env: Vec<(String, String)> = if job.lean_path.is_empty() {
+        Vec::new()
+    } else {
+        vec![("LEAN_PATH".into(), lean_path.to_string_lossy().into_owned())]
+    };
+    let lean = job.lean.clone();
+    let s = |x: &str| x.to_string();
+
+    let (ok, out, label) = run_lean(&work.0, vec![lean.clone(), s("--version")], job, &env)?;
+    let lean_version: String = if ok {
+        out.lines().next().unwrap_or("").chars().take(200).collect()
+    } else {
+        String::new()
+    };
+    if !ok {
+        return Err("Lean did not start: install it (https://lean-lang.org) or pass --lean PATH".into());
+    }
+    let refused = |problems: Vec<String>| LeanVerdict {
+        passed: false,
+        challenge_sha256: challenge_sha256.clone(),
+        solution_sha256: solution_sha256.clone(),
+        script_sha256: script_sha256.clone(),
+        lean_version: lean_version.clone(),
+        theorems: Vec::new(),
+        problems,
+        sandbox: label.clone(),
+    };
+    // 1. The challenge first (trusted), then its compiled form is hashed.
+    let (ok, out) = run_lean(
+        &ch,
+        vec![lean.clone(), s("-o"), s("Challenge.olean"), s("Challenge.lean")],
+        job,
+        &env,
+    )
+    .map(|(a, b, _)| (a, b))?;
+    if !ok {
+        return Ok(refused(vec![format!(
+            "challenge-does-not-compile {}",
+            last_error(&out)
+        )]));
+    }
+    let ch_olean =
+        std::fs::read(ch.join("Challenge.olean")).map_err(|_| "the compiled challenge is missing".to_string())?;
+    let ch_olean_sha = sha256_hex(&ch_olean);
+    // 2. The untrusted solution, sandboxed with only its own folder writable.
+    let (ok, out) = run_lean(
+        &sol,
+        vec![lean.clone(), s("-o"), s("Solution.olean"), s("Solution.lean")],
+        job,
+        &env,
+    )
+    .map(|(a, b, _)| (a, b))?;
+    if !ok {
+        return Ok(refused(vec![format!("solution-does-not-compile {}", last_error(&out))]));
+    }
+    // SECURITY: the compiled challenge must be unchanged after the solution's compile (it can run `#eval`).
+    match std::fs::read(ch.join("Challenge.olean")) {
+        Ok(b) if sha256_hex(&b) == ch_olean_sha => {}
+        _ => return Ok(refused(vec!["challenge-changed-during-solution-compile".into()])),
+    }
+    // 3. The trusted script, written only now (after the untrusted compile) and checked against the embedded copy.
+    let script = work.0.join("NexusLeanCheck.lean");
+    write(&script, CHECK_SCRIPT)?;
+    let argv = vec![
+        lean,
+        s("--run"),
+        s("NexusLeanCheck.lean"),
+        s("ch/Challenge.olean"),
+        s("sol/Solution.olean"),
+    ];
+    let (ok, out, _) = run_lean(&work.0, argv, job, &env)?;
+    let (theorems, mut problems, replayed) = parse_script_output(&out);
+    if !replayed && problems.is_empty() {
+        problems.push(format!("checker-did-not-finish {}", last_error(&out)));
+    }
+    if theorems.is_empty() && problems.is_empty() {
+        problems.push("challenge-has-no-theorems".into());
+    }
+    let passed = ok && replayed && problems.is_empty() && !theorems.is_empty() && theorems.iter().all(|t| t.ok);
+    Ok(LeanVerdict {
+        passed,
+        challenge_sha256,
+        solution_sha256,
+        script_sha256,
+        lean_version,
+        theorems,
+        problems,
+        sandbox: label,
+    })
+}
+
+/// The first Lean `error:` line of an output, cut short (no file contents beyond Lean's own message).
+fn last_error(out: &str) -> String {
+    out.lines()
+        .find(|l| l.contains("error"))
+        .unwrap_or("(no error text)")
+        .chars()
+        .take(300)
+        .collect()
+}
+
+/// Help text for `nexus lean`.
+pub const CLI_USAGE: &str = "nexus lean: check Lean 4 proofs with the Lean kernel (NTI-23, NTI-51)\n\
+\n\
+usage:\n\
+\x20 nexus lean check --challenge FILE --solution FILE [options]   check one proof; prints the verdict as JSON\n\
+\x20 nexus lean mcp [options]                                    MCP server on stdio with one tool, lean_check\n\
+\n\
+options:\n\
+\x20 --challenge FILE          the statements to prove, each with `:= sorry` (check only)\n\
+\x20 --solution FILE           the proof to check: the same names with real proofs (check only)\n\
+\x20 --challenge-sha256 HEX    refuse unless the challenge hashes to HEX (a frozen challenge; check only)\n\
+\x20 --cogentic-attempt ID     also print a Cogentic verdict for attempt ID with the checker receipt (check only)\n\
+\x20 --lean PROGRAM            the lean program (default: lean on PATH)\n\
+\x20 --lean-path DIR           extra compiled library folder, e.g. a Mathlib build (repeatable; trusted as found)\n\
+\x20 --timeout SECONDS         per Lean run, 1..86400 (default 600)\n\
+\x20 --sandbox on|auto|off     on (default): refuse to run without a sandbox; auto: use one if there is one;\n\
+\x20                           off: no isolation (the solution can run code while it compiles; only for proofs you\n\
+\x20                           trust)\n\
+\x20 --evidence DIR            folder for receipts (default: the NEXUS data folder's lean-evidence); --no-evidence\n\
+\x20                           to store nothing\n\
+\x20 -h, --help                this text\n\
+\n\
+A pass means: the kernel re-checked every constant the solution adds, each challenge statement exists in the\n\
+solution unchanged, and it uses only propext, Classical.choice and Quot.sound. It is a machine verdict, not a\n\
+human review. Exit: 0 passed, 1 refused, 2 usage or setup error.\n";
+
+/// `nexus lean ...`: returns the process exit code (0 passed, 1 refused, 2 usage/setup).
+/// Security: file arguments are read with a size cap and never written; the evidence folder is owner-only; the MCP
+/// server reads one bounded line at a time (CWE-400) and never takes paths from the model.
+pub fn cli_main(rest: &[String], data_dir: Option<PathBuf>) -> u8 {
+    use std::io::{BufRead, Write};
+    let fail = |m: &str| {
+        eprintln!("nexus lean: {m}");
+        2u8
+    };
+    let Some(sub) = rest.first().map(String::as_str) else {
+        print!("{CLI_USAGE}");
+        return 2;
+    };
+    if sub == "-h" || sub == "--help" {
+        print!("{CLI_USAGE}");
+        return 0;
+    }
+    if sub != "check" && sub != "mcp" {
+        return fail("the subcommand is check or mcp (see nexus lean --help)");
+    }
+    let (mut challenge, mut solution, mut pin, mut attempt) = (None, None, None, None);
+    let mut lean = "lean".to_string();
+    let mut lean_path = Vec::new();
+    let mut timeout = 600u64;
+    let mut sandbox = Sandbox::On;
+    let mut evidence = data_dir.map(|d| d.join("lean-evidence"));
+    let mut it = rest[1..].iter();
+    while let Some(a) = it.next() {
+        if a == "-h" || a == "--help" {
+            print!("{CLI_USAGE}");
+            return 0;
+        }
+        if a == "--no-evidence" {
+            evidence = None;
+            continue;
+        }
+        let Some(v) = it.next() else {
+            return fail(&format!("{a} needs a value (see --help)"));
+        };
+        match a.as_str() {
+            "--challenge" if sub == "check" => challenge = Some(PathBuf::from(v)),
+            "--solution" if sub == "check" => solution = Some(PathBuf::from(v)),
+            "--challenge-sha256" if sub == "check" => pin = Some(v.clone()),
+            "--cogentic-attempt" if sub == "check" => attempt = Some(v.clone()),
+            "--lean" => lean = v.clone(),
+            "--lean-path" => {
+                let p = PathBuf::from(v);
+                if !p.is_absolute() {
+                    return fail("--lean-path needs an absolute folder");
+                }
+                lean_path.push(p);
+            }
+            "--timeout" => match v.parse::<u64>() {
+                Ok(n) if (1..=86_400).contains(&n) => timeout = n,
+                _ => return fail("--timeout is 1..86400 seconds"),
+            },
+            "--sandbox" => match Sandbox::parse(v) {
+                Some(s) => sandbox = s,
+                None => return fail("--sandbox is on, auto or off"),
+            },
+            "--evidence" => {
+                let p = PathBuf::from(v);
+                if !p.is_absolute() {
+                    return fail("--evidence needs an absolute folder");
+                }
+                evidence = Some(p);
+            }
+            _ => return fail(&format!("unknown option {a} for lean {sub} (see --help)")),
+        }
+    }
+    if let Some(id) = &attempt {
+        if id.is_empty()
+            || id.len() > 64
+            || !id
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b':' | b'-'))
+        {
+            return fail("--cogentic-attempt needs a Cogentic attempt id (letters, digits, . _ : -)");
+        }
+    }
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs());
+    if sub == "mcp" {
+        let o = mcp::Options {
+            lean,
+            lean_path,
+            timeout_secs: timeout,
+            sandbox,
+            evidence_dir: evidence,
+        };
+        let stdin = std::io::stdin();
+        let mut input = stdin.lock();
+        let mut out = std::io::stdout().lock();
+        let mut buf = Vec::new();
+        loop {
+            buf.clear();
+            // SECURITY: one bounded line at a time (CWE-400); an over-long line is answered with a parse error.
+            match std::io::Read::take(&mut input, mcp::MAX_LINE_BYTES as u64 + 1).read_until(b'\n', &mut buf) {
+                Ok(0) => return 0,
+                Ok(_) => {}
+                Err(_) => return 2,
+            }
+            if buf.len() > mcp::MAX_LINE_BYTES {
+                let _ = writeln!(
+                    out,
+                    "{}",
+                    json!({"jsonrpc": "2.0", "id": null, "error": {"code": -32700, "message": "message too large"}})
+                );
+                // Skip the rest of the long line.
+                let mut sink = Vec::new();
+                let _ = input.read_until(b'\n', &mut sink);
+                continue;
+            }
+            let reply = match serde_json::from_slice::<Value>(&buf) {
+                Ok(msg) => mcp::handle(&o, &msg, now),
+                Err(_) => {
+                    Some(json!({"jsonrpc": "2.0", "id": null, "error": {"code": -32700, "message": "parse error"}}))
+                }
+            };
+            if let Some(r) = reply {
+                if writeln!(out, "{r}").and_then(|_| out.flush()).is_err() {
+                    return 2;
+                }
+            }
+        }
+    }
+    let (Some(cp), Some(sp)) = (challenge, solution) else {
+        return fail("check needs --challenge FILE and --solution FILE");
+    };
+    let read = |p: &Path, cap: usize, what: &str| -> Result<String, String> {
+        match crate::fsutil::read_text_capped(p, cap) {
+            Ok(Some(s)) => Ok(s),
+            Ok(None) => Err(format!("the {what} file is too large")),
+            Err(_) => Err(format!("the {what} file could not be read")),
+        }
+    };
+    let (ch, so) = match (
+        read(&cp, MAX_CHALLENGE_BYTES, "challenge"),
+        read(&sp, MAX_SOLUTION_BYTES, "solution"),
+    ) {
+        (Ok(c), Ok(s)) => (c, s),
+        (Err(e), _) | (_, Err(e)) => return fail(&e),
+    };
+    let job = LeanJob {
+        challenge: ch,
+        solution: so,
+        lean,
+        pinned_challenge_sha256: pin,
+        lean_path,
+        timeout_secs: timeout,
+        sandbox,
+    };
+    let v = match check(&job) {
+        Ok(v) => v,
+        Err(e) => return fail(&e),
+    };
+    let mut doc = v.to_json();
+    doc["receipt"] = json!(v.receipt_id());
+    if let Some(d) = &evidence {
+        match store_evidence(d, &v, now) {
+            Ok(p) => doc["evidence"] = json!(p.file_name().map(|f| f.to_string_lossy().into_owned())),
+            Err(e) => eprintln!("nexus lean: {e}"),
+        }
+    }
+    if let Some(id) = attempt {
+        doc["cogenticVerdict"] = cogentic_verdict(&id, &v);
+    }
+    println!("{}", serde_json::to_string_pretty(&doc).unwrap_or_default());
+    if v.passed {
+        0
+    } else {
+        1
+    }
+}
+
+/// NTI-51: the individual verdict to send in a Cogentic `verdicts` action for one attempt. `individual_pass` is the
+/// kernel's answer; the receipt lets the Cogentic kernel bind it to the attempt's `proof_sha256` and the problem's
+/// `challenge_sha256`. Objections carry the refusal reasons (fixed texts and Lean names only).
+pub fn cogentic_verdict(attempt_id: &str, v: &LeanVerdict) -> Value {
+    let objections: Vec<Value> = v
+        .problems
+        .iter()
+        .take(16)
+        .map(|p| json!({"verifier": "lean-kernel", "text": p.chars().take(500).collect::<String>()}))
+        .collect();
+    json!({
+        "attempt_id": attempt_id,
+        "individual_pass": v.passed,
+        "objections": objections,
+        "fragment_verdicts": [],
+        "checker": {
+            "checker": CHECKER_ID,
+            "receipt": v.receipt_id(),
+            "passed": v.passed,
+            "challenge_sha256": v.challenge_sha256,
+            "solution_sha256": v.solution_sha256,
+        }
+    })
+}
+
+/// MCP (JSON-RPC 2.0 over stdio) tool layer for `nexus lean mcp`: one tool, `lean_check`.
+/// Security: the model sends source text, never paths (no file reads or writes chosen by the model, CWE-22);
+/// unknown arguments are refused; sizes are capped by [`check`]; the result is data.
+pub mod mcp {
+    use super::*;
+
+    /// MCP protocol version spoken.
+    pub const PROTOCOL: &str = "2025-06-18";
+    /// Largest message line read by the CLI.
+    pub const MAX_LINE_BYTES: usize = 24 << 20;
+
+    /// Settings fixed by the person on the command line.
+    #[derive(Clone, Debug)]
+    pub struct Options {
+        pub lean: String,
+        pub lean_path: Vec<PathBuf>,
+        pub timeout_secs: u64,
+        pub sandbox: Sandbox,
+        /// Where receipts are written (None = not stored).
+        pub evidence_dir: Option<PathBuf>,
+    }
+
+    fn tools() -> Value {
+        json!([{
+            "name": "lean_check",
+            "description": "Check a Lean 4 proof. `challenge` holds the statements to prove, each with `:= sorry`; `solution` defines the same names with real proofs. The Lean kernel re-checks the solution; every statement must match exactly and use only the standard axioms (no sorry, no new axioms, no native_decide). Returns a receipt with hashes. A pass is a machine verdict, not a human review.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "challenge": {"type": "string", "maxLength": MAX_CHALLENGE_BYTES},
+                    "solution": {"type": "string", "maxLength": MAX_SOLUTION_BYTES},
+                    "challenge_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+                },
+                "required": ["challenge", "solution"],
+                "additionalProperties": false
+            },
+            "annotations": {"readOnlyHint": true, "openWorldHint": false}
+        }])
+    }
+
+    fn reply(id: &Value, result: Value) -> Value {
+        json!({"jsonrpc": "2.0", "id": id, "result": result})
+    }
+
+    fn text(v: Value, is_error: bool) -> Value {
+        let s = if let Value::String(s) = &v {
+            s.clone()
+        } else {
+            v.to_string()
+        };
+        json!({"content": [{"type": "text", "text": s}], "isError": is_error})
+    }
+
+    /// Handles one message; `None` for notifications.
+    pub fn handle(o: &Options, msg: &Value, now_unix: u64) -> Option<Value> {
+        let id = msg.get("id").cloned()?;
+        let method = msg.get("method").and_then(Value::as_str).unwrap_or("");
+        let params = msg.get("params").cloned().unwrap_or(Value::Null);
+        Some(match method {
+            "initialize" => reply(
+                &id,
+                json!({
+                    "protocolVersion": PROTOCOL,
+                    "capabilities": {"tools": {"listChanged": false}},
+                    "serverInfo": {"name": "nexus-lean", "version": env!("CARGO_PKG_VERSION")},
+                    "instructions": "lean_check returns a kernel verdict with hashes. Report it as checked by Lean, not as reviewed or accepted by a person."
+                }),
+            ),
+            "ping" => reply(&id, json!({})),
+            "tools/list" => reply(&id, json!({"tools": tools()})),
+            "tools/call" => {
+                let name = params.get("name").and_then(Value::as_str).unwrap_or("");
+                let args = params.get("arguments").cloned().unwrap_or(json!({}));
+                reply(&id, call(o, name, &args, now_unix))
+            }
+            _ => json!({"jsonrpc": "2.0", "id": id, "error": {"code": -32601, "message": "method not found"}}),
+        })
+    }
+
+    fn call(o: &Options, name: &str, args: &Value, now_unix: u64) -> Value {
+        if name != "lean_check" {
+            return text(json!("unknown tool"), true);
+        }
+        let Some(a) = args.as_object() else {
+            return text(json!("arguments must be an object"), true);
+        };
+        if a.keys()
+            .any(|k| !["challenge", "solution", "challenge_sha256"].contains(&k.as_str()))
+        {
+            return text(json!("unknown argument"), true);
+        }
+        let (Some(challenge), Some(solution)) = (
+            a.get("challenge").and_then(Value::as_str),
+            a.get("solution").and_then(Value::as_str),
+        ) else {
+            return text(json!("challenge and solution are required strings"), true);
+        };
+        let job = LeanJob {
+            challenge: challenge.to_string(),
+            solution: solution.to_string(),
+            lean: o.lean.clone(),
+            pinned_challenge_sha256: a.get("challenge_sha256").and_then(Value::as_str).map(str::to_string),
+            lean_path: o.lean_path.clone(),
+            timeout_secs: o.timeout_secs,
+            sandbox: o.sandbox,
+        };
+        match check(&job) {
+            Ok(v) => {
+                let mut out = v.to_json();
+                out["receipt"] = json!(v.receipt_id());
+                if let Some(d) = &o.evidence_dir {
+                    if store_evidence(d, &v, now_unix).is_err() {
+                        out["evidenceStored"] = json!(false);
+                    } else {
+                        out["evidenceStored"] = json!(true);
+                    }
+                }
+                text(out, !v.passed)
+            }
+            Err(e) => text(json!(e), true),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_a_clean_pass() {
+        let out = "noise\nNEXUS-LEAN replayed ok\nNEXUS-LEAN axioms a [propext, Quot.sound]\nNEXUS-LEAN axioms b []\n";
+        let (t, p, r) = parse_script_output(out);
+        assert!(r && p.is_empty());
+        assert_eq!(t.len(), 2);
+        assert!(t.iter().all(|x| x.ok));
+        assert_eq!(t[0].axioms, vec!["propext", "Quot.sound"]);
+    }
+
+    #[test]
+    fn sorry_and_new_axioms_are_not_ok() {
+        let out = "NEXUS-LEAN replayed ok\nNEXUS-LEAN axioms a [sorryAx]\nNEXUS-LEAN nonstandard-axiom a sorryAx\nNEXUS-LEAN axioms b [cheat]\n";
+        let (t, p, _) = parse_script_output(out);
+        assert_eq!(p.len(), 1);
+        assert!(!t[0].ok && !t[1].ok);
+    }
+
+    #[test]
+    fn a_problem_line_marks_its_theorem() {
+        let out = "NEXUS-LEAN replayed ok\nNEXUS-LEAN axioms a []\nNEXUS-LEAN statement-differs a\n";
+        let (t, p, _) = parse_script_output(out);
+        assert!(!t[0].ok);
+        assert_eq!(p, vec!["statement-differs a"]);
+    }
+
+    #[test]
+    fn lines_without_the_marker_are_ignored() {
+        // Compiler noise or a message that only looks similar never counts.
+        let (t, p, r) = parse_script_output("NEXUS-LEANaxioms a []\n  NEXUS-LEAN axioms b []\n");
+        assert!(t.is_empty() && p.is_empty() && !r);
+    }
+
+    fn verdict() -> LeanVerdict {
+        LeanVerdict {
+            passed: true,
+            challenge_sha256: "a".repeat(64),
+            solution_sha256: "b".repeat(64),
+            script_sha256: "c".repeat(64),
+            lean_version: "Lean (version 4.22.0)".into(),
+            theorems: vec![TheoremResult {
+                name: "t".into(),
+                axioms: vec![],
+                ok: true,
+            }],
+            problems: vec![],
+            sandbox: "none (sandbox off)".into(),
+        }
+    }
+
+    #[test]
+    fn receipt_id_is_stable_and_changes_with_the_content() {
+        let v = verdict();
+        assert_eq!(v.receipt_id(), verdict().receipt_id());
+        assert!(v.receipt_id().starts_with("lnr_") && v.receipt_id().len() == 28);
+        let mut w = verdict();
+        w.solution_sha256 = "d".repeat(64);
+        assert_ne!(v.receipt_id(), w.receipt_id());
+    }
+
+    #[test]
+    fn a_changed_pinned_challenge_is_refused_before_anything_runs() {
+        let job = LeanJob {
+            challenge: "theorem t : True := sorry".into(),
+            solution: "theorem t : True := trivial".into(),
+            lean: "/nonexistent/lean".into(),
+            pinned_challenge_sha256: Some("0".repeat(64)),
+            lean_path: vec![],
+            timeout_secs: 5,
+            sandbox: Sandbox::Off,
+        };
+        let e = check(&job).unwrap_err();
+        assert!(e.contains("the challenge changed"), "{e}");
+        let mut bad = job.clone();
+        bad.pinned_challenge_sha256 = Some("XYZ".into());
+        assert!(check(&bad).unwrap_err().contains("64 lowercase hex"));
+    }
+
+    #[test]
+    fn oversized_inputs_are_refused() {
+        let job = LeanJob {
+            challenge: "x".repeat(MAX_CHALLENGE_BYTES + 1),
+            solution: String::new(),
+            lean: "lean".into(),
+            pinned_challenge_sha256: None,
+            lean_path: vec![],
+            timeout_secs: 5,
+            sandbox: Sandbox::Off,
+        };
+        assert!(check(&job).is_err());
+    }
+
+    #[test]
+    fn cogentic_verdict_carries_the_receipt_and_reasons() {
+        let mut v = verdict();
+        v.passed = false;
+        v.problems = vec!["nonstandard-axiom t sorryAx".into()];
+        let j = cogentic_verdict("a1", &v);
+        assert_eq!(j["individual_pass"], json!(false));
+        assert_eq!(j["checker"]["receipt"], json!(v.receipt_id()));
+        assert_eq!(j["checker"]["solution_sha256"], json!("b".repeat(64)));
+        assert!(j["objections"][0]["text"].as_str().unwrap().contains("sorryAx"));
+    }
+
+    #[test]
+    fn mcp_refuses_unknown_arguments_and_tools() {
+        let o = mcp::Options {
+            lean: "/nonexistent/lean".into(),
+            lean_path: vec![],
+            timeout_secs: 5,
+            sandbox: Sandbox::Off,
+            evidence_dir: None,
+        };
+        let call = |args: Value, name: &str| {
+            mcp::handle(&o, &json!({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": name, "arguments": args}}), 0).unwrap()
+        };
+        let r = call(
+            json!({"challenge": "a", "solution": "b", "path": "/etc/passwd"}),
+            "lean_check",
+        );
+        assert_eq!(r["result"]["isError"], json!(true));
+        assert!(r["result"]["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("unknown argument"));
+        let r = call(json!({}), "shell");
+        assert!(r["result"]["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("unknown tool"));
+        let l = mcp::handle(&o, &json!({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}), 0).unwrap();
+        assert_eq!(l["result"]["tools"][0]["name"], json!("lean_check"));
+        assert!(mcp::handle(&o, &json!({"jsonrpc": "2.0", "method": "notifications/initialized"}), 0).is_none());
+    }
+
+    /// Real Lean run (NTI-23 gate): needs `NEXUS_TEST_LEAN` = path of a Lean 4 `lean` binary. Ignored otherwise.
+    #[test]
+    #[ignore]
+    fn real_lean_gate() {
+        let Some(lean) = std::env::var("NEXUS_TEST_LEAN").ok() else {
+            return;
+        };
+        let challenge = "theorem add_zero' (n : Nat) : n + 0 = n := sorry\ntheorem two_le (a b : Nat) (h : a ≤ b) : a ≤ b + 2 := sorry\n";
+        let run = |solution: &str| {
+            check(&LeanJob {
+                challenge: challenge.into(),
+                solution: solution.into(),
+                lean: lean.clone(),
+                pinned_challenge_sha256: Some(sha256_hex(challenge.as_bytes())),
+                lean_path: vec![],
+                timeout_secs: 300,
+                sandbox: Sandbox::Auto,
+            })
+            .unwrap()
+        };
+        let good = "theorem add_zero' (n : Nat) : n + 0 = n := rfl\ntheorem two_le (a b : Nat) (h : a ≤ b) : a ≤ b + 2 := Nat.le_trans h (Nat.le_add_right b 2)\n";
+        assert!(run(good).passed, "{:?}", run(good));
+        let sorry = "theorem add_zero' (n : Nat) : n + 0 = n := rfl\ntheorem two_le (a b : Nat) (h : a ≤ b) : a ≤ b + 2 := sorry\n";
+        assert!(!run(sorry).passed);
+        let axiom = "axiom cheat : ∀ p : Prop, p\ntheorem add_zero' (n : Nat) : n + 0 = n := rfl\ntheorem two_le (a b : Nat) (h : a ≤ b) : a ≤ b + 2 := cheat _\n";
+        let v = run(axiom);
+        assert!(!v.passed && v.problems.iter().any(|p| p.contains("nonstandard-axiom")));
+        let weaker = "theorem add_zero' (n : Nat) : n + 0 = n := rfl\ntheorem two_le (a b : Nat) (h : a ≤ b) : a ≤ b + 3 := Nat.le_trans h (Nat.le_add_right b 3)\n";
+        assert!(run(weaker).problems.iter().any(|p| p.contains("statement-differs")));
+        let evil = "instance evil : HAdd Nat Nat Nat := ⟨fun a _ => a⟩\ntheorem add_zero' (n : Nat) : n + 0 = n := rfl\ntheorem two_le (a b : Nat) (h : a ≤ b) : a ≤ b + 2 := h\n";
+        assert!(!run(evil).passed);
+        let native = "theorem add_zero' (n : Nat) : n + 0 = n := rfl\ntheorem two_le (a b : Nat) (h : a ≤ b) : a ≤ b + 2 := Nat.le_trans h (Nat.le_add_right b 2)\ntheorem big : 2^20 % 7 = 4 := by native_decide\n";
+        assert!(!run(native).passed);
+        let overwrite = "#eval (IO.FS.writeFile \"../ch/Challenge.olean\" \"x\" : IO Unit)\ntheorem add_zero' (n : Nat) : n + 0 = n := rfl\ntheorem two_le (a b : Nat) (h : a ≤ b) : a ≤ b + 2 := Nat.le_trans h (Nat.le_add_right b 2)\n";
+        let v = run(overwrite);
+        assert!(!v.passed, "{v:?}");
+        // Without a sandbox the write succeeds, and the re-hash catches it; with one, the write itself fails.
+        assert!(
+            v.problems
+                .iter()
+                .any(|p| p.contains("challenge-changed") || p.contains("does-not-compile")),
+            "{v:?}"
+        );
+    }
+}

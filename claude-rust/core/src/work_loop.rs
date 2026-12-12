@@ -882,6 +882,21 @@ pub fn run_check(root: &Path, c: &CheckSpec) -> Result<(bool, Option<i32>, Strin
 /// Like [`run_check`]; with `job` on Windows the process is put in a capped Job Object right after it starts
 /// (kill on close, process and memory caps; CLI-3). Elsewhere `job` changes nothing (the caller wraps argv).
 pub fn run_command(root: &Path, c: &CheckSpec, job: bool) -> Result<(bool, Option<i32>, String), String> {
+    run_command_with(root, c, job, &[], MAX_CHECK_TAIL)
+}
+
+/// Like [`run_command`], with extra environment variables (on top of the small fixed set; the rest of the parent's
+/// environment is still cleared) and a chosen output tail size (capped at 256 KiB).
+/// NTI-23: the Lean checker passes LEAN_PATH this way and needs the whole verdict output.
+/// Security: callers pass only fixed names they own (never model-chosen names), so no LD_PRELOAD-style injection
+/// (CWE-426/CWE-15); the output cap bounds memory (CWE-400).
+pub fn run_command_with(
+    root: &Path,
+    c: &CheckSpec,
+    job: bool,
+    extra_env: &[(String, String)],
+    tail_cap: usize,
+) -> Result<(bool, Option<i32>, String), String> {
     let dir = if c.workdir.is_empty() {
         root.to_path_buf()
     } else {
@@ -905,6 +920,9 @@ pub fn run_command(root: &Path, c: &CheckSpec, job: bool) -> Result<(bool, Optio
     // Workers rewrite files within the same second at the same size; Python would then trust its cached bytecode
     // (mtime + size) and judge the OLD code. No bytecode is written, so every round checks what is on disk.
     cmd.env("PYTHONDONTWRITEBYTECODE", "1");
+    for (k, v) in extra_env {
+        cmd.env(k, v);
+    }
     let mut child = cmd
         .spawn()
         .map_err(|e| format!("The check did not start: {e}"))?;
@@ -955,7 +973,7 @@ pub fn run_command(root: &Path, c: &CheckSpec, job: bool) -> Result<(bool, Optio
     };
     let mut out = t_out.join().unwrap_or_default();
     out.extend(t_err.join().unwrap_or_default());
-    let tail = develop::tail_text(&out, MAX_CHECK_TAIL);
+    let tail = develop::tail_text(&out, tail_cap.clamp(1, 256 * 1024));
     Ok(match status {
         Some(st) => (st.success(), st.code(), tail),
         None => (
