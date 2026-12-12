@@ -85,8 +85,8 @@ jinja2 3.1.6 and tokenizers 0.23.3, both checked on OSV 2026-12-12 with no advis
   precision was used.
 * A guard model makes mistakes both ways; switchable guards should use thresholds picked from the measured F1, and
   over-blocking of safe prompts that look unsafe (XSTest) is reported alongside.
-* Cloud CPU speed is about 1.5 s per short prompt on four cores with the template head reused; long conversations
-  cost proportionally more.
+* Cloud CPU speed: p50 1.74 s, p95 4.16 s per prompt (mean 374 prompt tokens, 199 of them the reused template head)
+  on four cores; long conversations cost proportionally more. GPU speed is not measured yet (PC check).
 
 ## 7. Troubleshooting
 
@@ -103,5 +103,8 @@ jinja2 3.1.6 and tokenizers 0.23.3, both checked on OSV 2026-12-12 with no advis
 
 * Unit tests in `guard_model.rs`: `render_matches_jinja_template`, `validation_caps_and_targets`,
   `categories_parse_known_names_only`, `digest_is_stable`.
-* Tokenizer parity, F1 measurement and latency: the HistoryTest run linked in the CHANGELOG entry of 2026-12-12
-  (NXDB-9c) and nexus-database `docs/research/nxdb9c-guard-model.md`.
+* Tokenizer parity, F1 measurement and latency: `HistoryTest/runs/2026-12-12_214936Z_guard-model_81e6453` (4,158
+  prompts from four public sets; F1 within 1.0 point of the technical report on every set it covers; 4,158 / 4,158
+  prompts token-identical to the reference tokenizer; pass) and nexus-database
+  `docs/research/nxdb9c-guard-model.md`. For a general switchable guard use `qwen3guard/unsafe-loose` (XSTest
+  look-alike safe prompts blocked 5.6 % vs 20.8 % for strict `qwen3guard/unsafe`).
