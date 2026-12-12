@@ -6,7 +6,7 @@
  *          REAL NEXUS MCP gateway service, and the gateway holds `fast_enable` (and `fast_scan`) for the owner's
  *          approval while read-only tools run at once.
  * Inputs: the registry file; the fast-anything program from FAST_ANYTHING_BIN (absolute) or
- *         third_party/fast-anything/target/release/fast-anything (the test is skipped when neither exists);
+ *         target/fast-anything/release/fast-anything (CARGO_TARGET_DIR=target/fast-anything, so the pinned tree stays clean; skipped when neither exists);
  *         packages/mcp-gateway/dist (npm run build in packages/mcp-gateway first).
  * Outputs: node:test results only; a temporary project folder and gateway database, both removed afterwards.
  * Security: tokens are random per run (CWE-798); the gateway binds to 127.0.0.1 only; the test checks that the
@@ -31,9 +31,9 @@ const service = join(repo, "packages", "mcp-gateway", "dist", "host", "service.j
 const exe = process.platform === "win32" ? "fast-anything.exe" : "fast-anything";
 // SECURITY: only an absolute override is accepted, so a relative name cannot pick a program from the working folder (CWE-426).
 const envBin = process.env.FAST_ANYTHING_BIN;
-const faBin = envBin && isAbsolute(envBin) ? envBin : join(repo, "third_party", "fast-anything", "target", "release", exe);
+const faBin = envBin && isAbsolute(envBin) ? envBin : join(repo, "target", "fast-anything", "release", exe);
 const skip = !existsSync(faBin)
-  ? "fast-anything is not built (cargo build --release --locked --manifest-path third_party/fast-anything/Cargo.toml)"
+  ? "fast-anything is not built (CARGO_TARGET_DIR=target/fast-anything cargo build --release --locked --manifest-path third_party/fast-anything/Cargo.toml)"
   : !existsSync(service)
     ? "the gateway is not built (npm run build in packages/mcp-gateway)"
     : false;

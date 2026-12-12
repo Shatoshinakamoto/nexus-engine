@@ -3716,7 +3716,7 @@ mod tests {
         }
         let _one = DEVELOP_RUNS.lock().await;
         let repo = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").canonicalize().unwrap();
-        let fa = repo.join("third_party/fast-anything/target/release/fast-anything");
+        let fa = repo.join("target/fast-anything/release/fast-anything");
         let nexus_dir = repo.join("claude-rust/target/debug");
         assert!(fa.is_file() && nexus_dir.join("nexus").is_file(), "build fast-anything (release) and nexus (debug) first");
         std::env::set_var("NEXUS_FAST_ANYTHING_BIN", &fa);
