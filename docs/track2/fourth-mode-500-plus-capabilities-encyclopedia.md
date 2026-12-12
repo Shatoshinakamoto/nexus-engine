@@ -20771,7 +20771,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 6863. [x] **`CAP-6863` — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #1 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in noise_ik_x25519_chacha20poly1305 private mesh transport #1 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #1` under Mode 4 governance.
-6864. [ ] **`CAP-6864` — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #1 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+6864. [x] **`CAP-6864` — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #1 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in noise_ik_x25519_chacha20poly1305 private mesh transport #1 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #1` under Mode 4 governance.
 6865. [x] **`CAP-6865` — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #1 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
@@ -20846,7 +20846,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 6888. [x] **`CAP-6888` — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #2 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in noise_ik_x25519_chacha20poly1305 private mesh transport #2 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #2` under Mode 4 governance.
-6889. [ ] **`CAP-6889` — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #2 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+6889. [x] **`CAP-6889` — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #2 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in noise_ik_x25519_chacha20poly1305 private mesh transport #2 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #2` under Mode 4 governance.
 6890. [x] **`CAP-6890` — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #2 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
@@ -20921,7 +20921,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 6913. [x] **`CAP-6913` — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #3 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in noise_ik_x25519_chacha20poly1305 private mesh transport #3 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #3` under Mode 4 governance.
-6914. [ ] **`CAP-6914` — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #3 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+6914. [x] **`CAP-6914` — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #3 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in noise_ik_x25519_chacha20poly1305 private mesh transport #3 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #3` under Mode 4 governance.
 6915. [x] **`CAP-6915` — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #3 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
@@ -20996,7 +20996,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 6938. [x] **`CAP-6938` — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #4 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in noise_ik_x25519_chacha20poly1305 private mesh transport #4 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #4` under Mode 4 governance.
-6939. [ ] **`CAP-6939` — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #4 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+6939. [x] **`CAP-6939` — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #4 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in noise_ik_x25519_chacha20poly1305 private mesh transport #4 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #4` under Mode 4 governance.
 6940. [x] **`CAP-6940` — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #4 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
@@ -21071,7 +21071,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 6963. [x] **`CAP-6963` — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #5 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in noise_ik_x25519_chacha20poly1305 private mesh transport #5 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #5` under Mode 4 governance.
-6964. [ ] **`CAP-6964` — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #5 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+6964. [x] **`CAP-6964` — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #5 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in noise_ik_x25519_chacha20poly1305 private mesh transport #5 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #5` under Mode 4 governance.
 6965. [x] **`CAP-6965` — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #5 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
@@ -21146,7 +21146,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 6988. [x] **`CAP-6988` — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #6 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in noise_ik_x25519_chacha20poly1305 private mesh transport #6 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #6` under Mode 4 governance.
-6989. [ ] **`CAP-6989` — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #6 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+6989. [x] **`CAP-6989` — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #6 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in noise_ik_x25519_chacha20poly1305 private mesh transport #6 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #6` under Mode 4 governance.
 6990. [x] **`CAP-6990` — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #6 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
@@ -21221,7 +21221,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 7013. [x] **`CAP-7013` — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #7 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in noise_ik_x25519_chacha20poly1305 private mesh transport #7 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #7` under Mode 4 governance.
-7014. [ ] **`CAP-7014` — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #7 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+7014. [x] **`CAP-7014` — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #7 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in noise_ik_x25519_chacha20poly1305 private mesh transport #7 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #7` under Mode 4 governance.
 7015. [x] **`CAP-7015` — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #7 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
@@ -21296,7 +21296,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 7038. [x] **`CAP-7038` — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #8 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in noise_ik_x25519_chacha20poly1305 private mesh transport #8 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #8` under Mode 4 governance.
-7039. [ ] **`CAP-7039` — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #8 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+7039. [x] **`CAP-7039` — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #8 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in noise_ik_x25519_chacha20poly1305 private mesh transport #8 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #8` under Mode 4 governance.
 7040. [x] **`CAP-7040` — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #8 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
