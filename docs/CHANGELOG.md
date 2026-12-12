@@ -20,6 +20,14 @@
   (`nexus-catdb mcp --similar-hints` to turn on).
 ### Fixed
 - Proxy loop blocker: a fix recorded after a session's first failure now shows on that session's blocked retry.
+
+## 2026-12-12 - PRC-12b: llamafiles load directly
+- **Added** `crates/nexus-ollama/src/llamafile.rs` (stored `.gguf` member finder: absolute or relative ZIP offsets,
+  ZIP64), `GgufFile::open_member`, `open_llamafile_direct` and `DirectSourceKind::Llamafile`. `NexusEngine::load` on a
+  `*.llamafile` maps its GGUF member in place; the program part is never run. Runtime listing is opt-in
+  (`NEXUS_DIRECT_LLAMAFILE=1`). Runs [`2026-12-12_133902Z_runtime-llamafile_9bd34dd`](../HistoryTest/runs/2026-12-12_133902Z_runtime-llamafile_9bd34dd/RUN.md) (173 + 3 pass) and
+  [`2026-12-12_133904Z_runtime-llamafile-real_9bd34dd`](../HistoryTest/runs/2026-12-12_133904Z_runtime-llamafile-real_9bd34dd/RUN.md) (real llamafile: 75/75 tensors identical, same tokens).
+
 ## 2026-12-12 - ChatML prompts follow the model's own template: thinking prefix, empty system turn (TWL-4b)
 
 ### Fixed
