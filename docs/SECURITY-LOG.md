@@ -6,6 +6,7 @@
 - **What changed:** the model client accepts only plain-HTTP loopback endpoints (no proxy, no redirects, bounded time and 256 KiB answers); a model answer is stored only if every technical token (versions, flags, paths, commands, URLs) appears in the lesson, has no control characters, and is scrubbed and capped; the extractive summary is never replaced; feature is CLI-only.
 - **Why it is secure now:** NIST SC-7 / CWE-918 (no outbound or internal-service calls), OWASP LLM09 (no invented commands stored), AU-9 (no secrets stored via a model answer).
 - **Verification:** `cargo test -p nexus-catdb --test model_summary` 4/4 + unit tests 2/2 (invented curl command, token-like string, control characters, non-loopback and path/userinfo URLs all refused); live run HistoryTest/runs/2026-12-12_124558Z_catdb_5c7a5f0 (4 real ungrounded answers and 1 copy refused).
+
 ## 2026-12-12 — XIV quality 21 webhooks: operator sinks only, signed, no redirects
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-918 (SSRF), CWE-400, CWE-532, CWE-345
@@ -24,6 +25,7 @@
 - **What changed:** the GPU job uses `nexus_ternary_kernels::gpu_safety` (Vulkan/DX12/Metal only, hardware adapters, process-wide lock, `check_submission` cap, `wait_for_map` 1.5 s with device drop on timeout). Every job field is allow-listed, and `cancel()` refuses before upload and before submit. A GPU result that is not bit-identical to the CPU reference fails closed.
 - **Why it is secure now:** the owner GPU rule (2026-12-01) and docs/security/gpu-safety-rules.md GS-1..GS-6; NIST SI-7, SC-5, CM-7.
 - **Verification:** cloud run [`HistoryTest/runs/2026-12-12_123841Z_fourth-mode-caps_6ef8e56`](../HistoryTest/runs/2026-12-12_123841Z_fourth-mode-caps_6ef8e56/RUN.md): 89 passed, 0 failed, 18 GPU tests ignored. The GPU path still has to run on the owner's PC (FM-PC-XII-6).
+
 ## 2026-12-12 — LiveCodeBench grader runs untrusted model code in a sandbox (LCB-1)
 - **Type:** hardening (new test tooling; development only, not shipped)
 - **CVE / CWE / advisory:** none. CWE-94 / CWE-78 (model-written code is untrusted), CWE-502 (private tests are a
@@ -57,6 +59,7 @@
 - **Why it is secure now:** licence compliance (NIST SA-4 acquisition terms; SSDF PO.1). LIC routing keeps
   non-commercial models out of shared pools.
 - **Verification:** `git ls-files | grep -i twil` lists only the test file and evidence runs, no weights.
+
 ## 2026-12-12 — Zero-knowledge verifier receipts for public-mesh rows (CAP-225)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-345, CWE-20, CWE-400)
@@ -72,6 +75,7 @@
   does not depend on parameters from the submitter.
 - **Verification:** `cargo test --release -p nexus-mesh --features zk --test fourth_mode_mesh_zk` (1/1; lying proof,
   foreign setup, other row, swapped key and artifact all refused); run folder in the CHANGELOG entry.
+
 ## 2026-12-12 — XIV quality 10: answers can be scrubbed of secrets and PII before egress
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-200, CWE-312, CWE-359, CWE-532, CWE-636
@@ -102,6 +106,7 @@
 - **Why it is secure now:** owner rule 2026-12-01 (display never starved; TDR-bounded); NIST SC-5 (resource limits), SI-10; a
   mismatch fails closed. Ignored tests cannot produce a false pass in the cloud (NIST SA-11).
 - **Verification:** cloud compile + unit tests only; PC run pending (FM-PC-GPU-1..3).
+
 ## 2026-12-12 — Direct loader reads extra folders and the HF cache (NFL-5)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-22, CWE-59 controls)
@@ -137,6 +142,7 @@
   - The display GPU is never given work, so the readings cannot stall the screen.
 - **Verification:** `HistoryTest/runs/2026-12-12_122644Z_drive-safeguards_b5926e8`. Windows type-check of
   `gpu_telemetry.rs` for `x86_64-pc-windows-gnu`. Real readings wait for PC-DRV-14 and PC-DRV-5.
+
 ## 2026-12-12 — XIV quality 20 Merkle ETag / page deltas: bounded, tenant-keyed
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-400, CWE-20, CWE-327 class (hash domain separation)
@@ -148,6 +154,7 @@
 - **Why it is secure now:** bounded memory (NIST SC-5), input validation (SI-10), tenant isolation of cached state (AC-4).
   The ETag root is not an authenticity proof; signed receipts (quality 4) remain the authenticity control.
 - **Verification:** `cargo test -p nexus-runtime --test fourth_mode_xiv_layer` 11/11 + nexus-proxy fourth_mode_xiv_proxy_layer 9/9, HistoryTest run `2026-12-12_122446Z_fourth-mode-caps_e3f10ef`.
+
 ## 2026-12-12 — GPU page pool for fourth mode topic 11 follows the GPU safety rules
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-400, CWE-835, CWE-129, CWE-787)
@@ -660,6 +667,7 @@
 - **Verification:** `HistoryTest/runs/2026-12-08_204305Z_tool-share_f4441f6` (runtime 9 + flow 1 pass),
   `HistoryTest/runs/2026-12-08_204506Z_tool-share_f4441f6` (UI 429, core 363, parity 13 pass),
   `HistoryTest/runs/2026-12-08_204620Z_tool-share_f4441f6` (real gateway e2e 25/25); gitleaks clean on all three.
+
 ## 2026-12-08 — Mirage vision: untrusted weights, pictures and an external engine
 - **Type:** hardening (new untrusted-input parsers + external-process adapter)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-59, CWE-78, CWE-94, CWE-125, CWE-209, CWE-400, CWE-427 addressed by design
@@ -715,6 +723,7 @@
   The live-readings probe only calls 127.0.0.1 with no proxy, a 2 s timeout and a 1 MiB cap (CWE-918, CWE-400).
 - **Verification:** runs `HistoryTest/runs/2026-12-08_193928Z_p2p-gateway-admin_4c6aaac` through
   `..._194350Z_p2p-gateway-admin_4c6aaac` (all pass; e2e 19/19 with a real gateway and node; gitleaks clean).
+
 ## 2026-12-08 — Pre-quantised safetensors decoders (NFL-4)
 - **Type:** hardening (new untrusted-input parser)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-125, CWE-129, CWE-190, CWE-400, CWE-694, CWE-754 addressed by design
@@ -747,6 +756,7 @@
   non-zero length (overlapping page 0), unaligned and past-the-end extents fail closed as before.
 - **Verification:** `HistoryTest/runs/2026-12-08_110000Z_nxm-v21-reader_fa2ceb9`: new test 2/2 incl. five refused bad extents (fails without the fix); container tests
   pass; golden corpus failure is pre-existing and identical without the fix.
+
 ## 2026-12-08 - LAN discovery socket degrades instead of failing when multicast join is refused
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-703 improper handling of exceptional conditions)
@@ -767,6 +777,7 @@
 - **Why it is secure now:** a split run spends peers' compute and exposes residuals to stage peers, so it is never
   anonymous (NIST AC-3, ASVS V4.1); no request data picks the destination (CWE-918).
 - **Verification:** `HistoryTest/runs/2026-12-08_112000Z_nxllm-n4-proxy-swarm_85867d8` (no token at the proxy refused with 401; 10/10), `cargo test -p nexus-proxy --lib swarm` 1/1.
+
 ## 2026-12-08 - wasmi portable dispatch on Windows
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-119 symptom: STATUS_ACCESS_VIOLATION in debug builds)
@@ -806,6 +817,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** adapter names are allow-listed and resolved only inside `<models>/image-adapters/`; symlinks refused; safetensors only; 1 GiB file cap, 8 adapters, rank cap 256, all shapes checked before arithmetic, non-finite deltas refused; one SD 2 pipeline in memory (the old one is dropped before a merged one loads); adapters on any other task/backend and unserved part roles are refused by name; outside pictures for editing need a face-identity consent; every output keeps the prompt gate, pixel classifier and mark, and lists the merged adapters' SHA-256.
 - **Why it is secure now:** NIST SI-10 (input validation), SI-7 (adapter digests), AC-3 (consent scope), OWASP ASVS V5.
 - **Verification:** unit 22/22 (`2026-12-08_094700Z_unx-run09-unit_2d35387`); live 6/6 incl. eight named refusals (`2026-12-08_095052Z_unx-run09-lora-live_2d35387`); edit live 5/5 (`2026-12-08_090645Z_unx-run09-instruct-live_a444fed`). Test-only venv: peft 0.22.0 OSV-clean; diffusers 0.35.2 had GHSA-7wx4-6vff-v64p (CVE-2026-45804) and GHSA-98h9-4798-4q5v (CVE-2026-44513), both HIGH, `trust_remote_code` bypass, fixed in 0.38.0 - upgraded the reference venv to 0.38.0 (OSV clean) and re-ran the LoRA comparison with identical numbers (`2026-12-08_101356Z_unx-run09-lora-reference_2d35387`). Not shipped; the tools never use custom pipelines or remote code.
+
 ## 2026-12-08 — ARTEX adapter fails closed on non-2xx upstream responses (ARX-7)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. CWE-703 (fail closed on upstream error status), CWE-209 / CWE-200 (error carries only the numeric status, never the upstream body), CWE-522 (token sent only as a bearer header), CWE-400 (response byte cap).
@@ -887,6 +899,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** exposed the existing arm's-length adapter through an opt-in loopback route and a CLI so developers can use it without writing Rust. Both only forward to the developer's own ARTEX; both fail closed unless `NEXUS_ARTEX=1` and the endpoint/token/authorization env are set; ARTEX keeps its own scope and human-approval gate. No ARTEX code added; no new third-party dependency. Not exposed in the P2P-AI network.
 - **Why it is secure now:** off by default (CM-7); loopback + management gate (AC-3, CWE-306/352); secrets only from env and never echoed (CWE-522/532); download integrity-verified and host/path-locked, never executed (SI-7, CWE-494). Following these standards is not a compliance certification; authorized engagements only.
 - **Verification:** `cargo test -p nexus-proxy --lib routes::artex` 2/2 pass; `nexus-artex` smoke test shows fail-closed on each missing env (2026-12-08); `cargo clippy` clean for the new files. Live run vs a real ARTEX is PC-pass item ARX-PC-1 (needs the external tool).
+
 ## 2026-12-08 — Clean-room gated pentest orchestrator + verified ARTEX installer
 - **Type:** hardening (gated capability with controls) + supply-chain integrity + clean-room/licence boundary
 - **CVE / CWE / advisory:** none. Controls for OWASP LLM08 (excessive agency), NIST AC-3/AC-6 (authorized, deny-by-default), NIST AU-9/AU-10 (audit integrity), NIST SC-5 / CWE-400 / CWE-770 (budgets/caps), CWE-494 / NIST SI-7 (download integrity), CWE-918 / CWE-22 (fixed-host, path-validated download URL), CWE-532 (no secret in errors).
@@ -940,6 +953,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** new harness. Dataset SHA-256 pinned and read in memory with member caps; all SQL parameterized, identifiers allow-listed; PostgreSQL started as the unprivileged `postgres` user with `listen_addresses=''`, client is a non-superuser role owning only the `bench` database; work dirs 0700 (traversal-only 0711 for the cluster path); pickle only for self-written files in the 0700 work dir. Python packages audited with `pip-audit` 2026-12-08: no known vulnerabilities (duckdb 2.0.1, rocksdict 0.3.29, lmdb 3.0.0, lancedb 0.42.1, pyarrow 26.0.1, tantivy 0.27.0, sqlite-vec 0.1.9, psycopg 3.3.9, numpy 2.5.5, scikit-learn 1.9.1, scipy 1.18.1, psutil 7.2.2).
 - **Why it is secure now:** least privilege (NIST AC-6), no network listener (SC-7), integrity pin (SI-7), parameterized queries (CWE-89). The plan records that any server use of pgvector needs a release with the CVE-2026-3172 fix (NIST RA-5, SI-2).
 - **Verification:** `pip-audit -l` (no known vulnerabilities); benchmark runs archived in HistoryTest (see `docs/research/dbrt-store-benchmark.md` §7).
+
 ## 2026-12-08 — Realtime voice channel over WebSocket (UNX-RUN-11)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-306, CWE-346, CWE-400, CWE-20, CWE-22, CWE-209, CWE-532 (none assigned); no new crates
@@ -1021,6 +1035,7 @@ This log records every security control, hardening change, vulnerability check, 
   mode above measured RAM and its evidence tier uses parameterised FTS5.
 - **Why it is secure now:** NIST AC-3/AC-6, SI-7, SC-5; OWASP ASVS V5 input validation.
 - **Verification:** `cargo test -p nexus-runtime --test fourth_mode_cap_contracts cap429 cap432 cap434 cap438 cap440` (5 passed); archived in the fourth mode evidence run.
+
 ## 2026-12-08 — Fourth mode IX-X deep-grid engines validate every record field
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-20, CWE-400, CWE-94, CWE-209 addressed by design)
@@ -1034,6 +1049,7 @@ This log records every security control, hardening change, vulnerability check, 
   verdicts ("unsupported" / "unknown" prover answers are errors, never proofs).
 - **Verification:** `cargo test -p nexus-runtime --test fourth_mode_ix_x_deep` 82/82; evidence run named in the
   CHANGELOG / checklist.
+
 ## 2026-12-08 — Video decoding for chat input (UNX-RUN-17)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-400, CWE-409, CWE-125, CWE-787, CWE-20, CWE-209 (none assigned); new dependency `gif =0.14.2`: OSV.dev query 2026-12-08 returned no advisories
@@ -1051,6 +1067,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** a draft model can be attached to a loaded target; both routes are management-guarded (the GET was found unguarded by the live test DM-014 before commit and added to the exact read list); names validated; attach refused on vocabulary mismatch, SSM drafts, self-drafts and chains; draft KV cut back on every path; a draft error disables drafting for that session instead of failing the answer.
 - **Why it is secure now:** NIST AC-3 / CWE-306 for both routes; CWE-22 name validation; vocabulary equality keeps draft ids inside the target table (CWE-125) and the target verifies each one; bounded draft length (CWE-400).
 - **Verification:** `cargo test -p nexus-runtime --test draft_model_speculation` 3/3; live `tests/real/production/live_draft_model.py` 15/15 on Qwen2.5-0.5B + Coder-0.5B; HistoryTest runs below.
+
 ## 2026-12-08 — Fourth mode Domain XIV endpoints (CAP-544/550/552/554/559/560) and WebSocket support
 - **Type:** hardening (new attack surface added with controls)
 - **CVE / CWE / advisory:** none; CWE-306, CWE-346, CWE-350, CWE-89, CWE-117, CWE-20, CWE-22, CWE-330, CWE-345, CWE-400, CWE-209
@@ -1060,6 +1077,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **Dependencies:** axum `ws` adds tokio-tungstenite 0.24.0, tungstenite 0.24.0, utf-8 0.7.6 (sha1 0.10.7 and data-encoding 2.11.1 already locked); OSV queried 2026-12-08: no advisories. `sha1` is only the RFC 6455 handshake hash, not a security use. Test-only `tokio-tungstenite =0.24.0` dev-dependency is the same lock entry.
 - **Why it is secure now:** deny by default (NIST AC-3, CM-7), input validation at the boundary (ASVS V5), bounded resources (NIST SC-5), integrity checks on stored history (NIST SI-7).
 - **Verification:** `cargo test -p nexus-runtime --test fourth_mode_xiv_api` 6/6 (each checks the 401 without a token and malformed input), lib `dialects`/`api_surface`/`is_management` 13/13, `runtime_integration dialect_adapters` 1/1; evidence run listed in `docs/features/fourth-mode-verification.md`.
+
 ## 2026-12-08 — Live neural firing capture (CAP-114): management-only routes, bounded ring, checked frames
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-200, CWE-209, CWE-306, CWE-345, CWE-400, CWE-770, CWE-915
@@ -1086,6 +1104,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** `/api/chat` confidence colours are opt-in (`nexus_confidence`), carry positions/colours/numbers only (no context text echoed, CWE-200), cap the searched context at 1 MiB, copy runs at 64 KiB and queued tokens at 65,536 (CWE-400), and fail closed to red for unknown or non-finite probabilities (CWE-754); the proxy refuses the field for Ollama upstreams; the desktop shell allow-lists colours/origins, bounds numbers and spans per line (512) and the UI re-validates and renders text nodes only (CWE-79, CWE-20). New crate `nexus-zk-audit` uses vetted zkcrypto libraries pinned exactly (bellman =0.15.0, groth16 =0.2.2, bls12_381 =0.9.2, pairing =0.24.2, ff/group =0.14.0; transitive ff_derive 0.14.0, addchain 0.3.1, blake2s_simd 1.0.5, constant_time_eq 0.4.2), CSPRNG proving randomness, verifier-run setup with a verifying-key digest check, curve/subgroup checks on proof points, fixed-size field checks and 4 KiB / 16-pattern caps. NLI safetensors loader: bounds-checked header and offsets, relative-path-only citations with symlinks refused and 4 MiB / 200-line caps (CWE-22, CWE-59, CWE-400). Profile journal: SHA-256 per record, fsync on savepoint, symlink refused.
 - **Why it is secure now:** NIST SC-13 (vetted cryptography), SI-10 (input validation), SC-5 (resource bounds), AC-21 (selective disclosure), OWASP ASVS V5.1; zero-knowledge proofs disclose only length, digest and verdict.
 - **Verification:** OSV querybatch 2026-12-08 for every new Cargo.lock entry: no advisories. Tests: `fourth_mode_ix_x_slices` (confidence span rules), `fourth_mode_ix_x_real` (CAP-358 real-model stream), `nexus-zk-audit` forgery tests (flipped verdict, moved digest, false claim, foreign key, damaged proof, malformed fields all refused), claude-rust core and claude-ui malformed-span tests. Runs listed in the CHANGELOG entry of the same date.
+
 ## 2026-12-08 — Native CLIP vision encoder input handling (UNX-RUN-16)
 - **Type:** hardening (new input surface)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-59, CWE-400, CWE-409, CWE-502, CWE-209
@@ -1114,6 +1133,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** eight sweep code paths publish to `telemetry_bus`. Events carry counts and ids passed through `id_of` (lower-case allow-list, 64 chars) only; no findings text, file names, coverage bitmaps or query activations. Migration publishes `done` only after signature and findings-root checks pass.
 - **Why it is secure now:** the stream stays behind the management token (`/v1/nexus/telemetry/stream`, NIST AC-3); the bus's 60 Hz limit and bounded ring cap the cost of hot loops (CWE-400); minimal data leaves the process (NIST SC-8 data minimisation intent, CWE-200).
 - **Verification:** `cargo test -p nexus-runtime --test fourth_mode_swarm_sweep_caps gridb_90` (9 passed: 401 without token, 400 on bad topic, own event over SSE, 60 Hz burst); evidence run listed in the checklist banner.
+
 ## 2026-12-08 — Generic deep record engine and III-V deep topics (input bounds, allow-listed ops)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-94, CWE-190, CWE-400, CWE-502, CWE-770
@@ -1139,6 +1159,7 @@ This log records every security control, hardening change, vulnerability check, 
   slot release, no-leak checks per topic), `cargo test -p nexus-store --features sqlite-nx --lib telemetry`,
   claude-ui `npm test` (399 passed), `cargo test -p claude-rust-core` (parity 13 passed). Archived in the FM-V
   evidence run named in docs/track2/fourth-mode-cap-evidence.json.
+
 ## 2026-12-08 — Embedding-space guard on the document index (UNX-RUN-26)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-400, CWE-209
@@ -1149,6 +1170,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** retrieval can no longer silently mix incompatible vectors (UNX-SR-11), and the new route
   has the same input validation and bounds as the other model routes (ASVS V5).
 - **Verification:** run `HistoryTest/runs/2026-12-08_044540Z_documents-embed_0c596b1` (14/14).
+
 ## 2026-12-08 — Fourth mode III-V profile qualities (tenant, telemetry auth, power, divergence)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-200, CWE-284, CWE-345, CWE-400
@@ -1168,6 +1190,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** fail closed on unknown architectures (UNX-INV-10); untrusted superblock text is bounded
   to 64 printable ASCII characters before it reaches the desktop.
 - **Verification:** run `HistoryTest/runs/2026-12-08_044500Z_doc07-visible-changes_f5d52e9` (1106 passed; 1 pre-existing unrelated failure).
+
 ## 2026-12-08 — Publish-preview approval in CLI, runtime and desktop (CAP-215)
 - **Type:** hardening (default-deny publication gate made usable)
 - **CVE / CWE / advisory:** none; CWE-345, CWE-359, CWE-150, CWE-79, CWE-400, CWE-915
@@ -1197,6 +1220,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** no new input surface; weights still come size-capped and hashed; the copied code can be
   diffed against upstream when candle is updated.
 - **Verification:** 6/6 unit tests; QA-05 reference match max 1/255, SSIM 0.99999 (run `HistoryTest/runs/2026-12-08_035000Z_qa05-sd-drift_db478fd`).
+
 ## 2026-12-08 — Domain VI deep-grid engines and harness telemetry column
 - **Type:** hardening (new opt-in test-grade engines built with their controls)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-200, CWE-323, CWE-345, CWE-400
@@ -1262,6 +1286,7 @@ This log records every security control, hardening change, vulnerability check, 
   (NIST SI-10, ASVS V5.1); decompression bombs are capped (CWE-409); nothing from telemetry reaches logs unescaped.
 - **Verification:** `HistoryTest/runs/2026-12-08_034427Z_fourth-mode-caps_01416fd` (every FM-V test file, 0 failed,
   including the gcc + llvm-dwarfdump cross-check).
+
 ## 2026-12-08 — SQLite-NX transitions, SLA handler composition, frames, provenance, tenant scopes
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-362, CWE-400, CWE-125, CWE-190, CWE-639, CWE-276, CWE-532 addressed)
@@ -1281,6 +1306,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **Verification:** `cargo test -p nexus-store --features sqlite-nx --test fourth_mode_vii_profiles` (70 passed,
   including a child process that aborts mid-transition) and the whole nexus-store suite with and without the
   feature; evidence run in `HistoryTest/runs/` (2026-12-08, fourth-mode-caps).
+
 ## 2026-12-08 — Dream verifier child sandbox (CAP-410)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-250, CWE-636, CWE-862, CWE-345, CWE-400, CWE-20 (no CVE)
@@ -1301,6 +1327,7 @@ This log records every security control, hardening change, vulnerability check, 
   the modulation can only reduce work; no GPU probing (GPU safety rule); telemetry carries one number.
 - **Why it is secure now:** NIST SI-10 input validation, SC-5 resource limits; fail-closed on bad readings.
 - **Verification:** `cargo test -p nexus-runtime --test fourth_mode_cap_contracts proprio` (6 passed), archived in the fourth mode evidence run.
+
 ## 2026-12-08 — Mesh telemetry events
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-200, CWE-532 considered
@@ -1343,6 +1370,7 @@ This log records every security control, hardening change, vulnerability check, 
   when the test process runs as root (cloud containers, where Chromium refuses to start sandboxed). Product code
   never sets it by default; `BrowserConfig::no_sandbox` is documented as dev-only. Windows Job Object behaviour is
   verified on the owner's PC (FM-PC-VIII-4).
+
 ## 2026-12-08 — Compressed audio decoding (new dependency) and streamed transcripts
 - **Type:** hardening (new parser surface, new dependency)
 - **CVE / CWE / advisory:** CWE-409, CWE-400, CWE-20, CWE-209, CWE-200 (none filed); OSV.dev: no advisories for
@@ -1397,6 +1425,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **Verification:** `cargo test -p nexus-runtime --test fourth_mode_xii_xiii_more` (18 tests) inside the FM-V
   evidence run listed in `docs/features/fourth-mode-world-state-and-software-agents.md` §8; dependencies unchanged
   (no new crates).
+
 ## 2026-12-08 — Private mesh: Noise transport, threshold cells, DP, publication gates, TPM key
 - **Type:** hardening
 - **CVE / CWE / advisory:** none open; RUSTSEC-2024-0011 and RUSTSEC-2026-0626 (snow) avoided by pinning =0.10.3;
@@ -1444,6 +1473,7 @@ This log records every security control, hardening change, vulnerability check, 
   - `cargo test -p nexus-fm-sys` passed 8/8.
   - `cargo check -p nexus-fm-sys --target x86_64-pc-windows-msvc` is clean.
   - The fourth mode evidence run is listed in `docs/track2/FOURTH-MODE-IMPLEMENTATION-CHECKLIST.md`.
+
 ## 2026-12-08 — Live telemetry stream (shared fourth mode quality)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-200, CWE-306, CWE-346, CWE-400, CWE-117, CWE-20 (no CVE)
@@ -1455,6 +1485,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** NIST AC-3/SC-5 (access enforcement, resource limits), OWASP API4 (rate limiting), ASVS V5 input validation.
 - **Verification:** `cargo test -p nexus-runtime --test fourth_mode_cap_contracts grid_xi_telemetry` (5 passed:
   401 without token, 400 bad filter, burst limit); archived in the fourth mode evidence run.
+
 ## 2026-12-08 — SQLite-NX part 2: new zstd dependency and hardening of new modules
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-89, CWE-22, CWE-78, CWE-200, CWE-338, CWE-400, CWE-409, CWE-532
@@ -1483,6 +1514,7 @@ This log records every security control, hardening change, vulnerability check, 
   authenticated encryption with approved algorithms (ring; not a FIPS-validated module). Residual risk: root key is a
   file until TPM sealing (FM-PC-XI-11).
 - **Verification:** `grid_xi_tenant_*` and lib unit tests; run folder in `docs/features/fourth-mode-verification.md`.
+
 ## 2026-12-08 — Schema-constrained output and the silently ignored Ollama `format`
 - **Type:** hardening (new input surface) + patch (ignored security-relevant field)
 - **CVE / CWE / advisory:** CWE-20, CWE-400, CWE-674, CWE-1333, CWE-74 (none filed)
@@ -1549,6 +1581,7 @@ This log records every security control, hardening change, vulnerability check, 
   or responses (CWE-532), no SQL built from input (CWE-89). Same proxy auth/bind rules as every other route.
 - **Verification:** `cap556_raw_airlock_ingest_is_lossless_with_concept_map` in
   `crates/nexus-proxy/tests/fourth_mode_cap_contracts.rs`; run folder in `docs/features/fourth-mode-verification.md`.
+
 ## 2026-12-07 — Fill-in-the-middle `suffix` on /v1/completions
 - **Type:** hardening (new input field)
 - **CVE / CWE / advisory:** CWE-74, CWE-400 (none filed)
@@ -1574,6 +1607,7 @@ This log records every security control, hardening change, vulnerability check, 
   (CWE-400), nothing is logged (CWE-532), refusal text is fixed (CWE-209).
 - **Verification:** `cargo test -p nexus-proxy --test fourth_mode_cap_contracts` (cap430) and the lib unit
   tests; run folder in `docs/features/fourth-mode-verification.md`.
+
 ## 2026-12-07 — Fourth mode Domains XII-XIII world-state and software-agent modules
 - **Type:** hardening (new opt-in code)
 - **CVE / CWE / advisory:** none; controls for CWE-20, CWE-22, CWE-78, CWE-94, CWE-125, CWE-190, CWE-200, CWE-345,
@@ -1609,6 +1643,7 @@ This log records every security control, hardening change, vulnerability check, 
   OSV.dev 2026-12-07: no advisories.
 - **Verification:** `cargo test -p nexus-proxy --test fourth_mode_mcp_nx_caps` 35 pass; FM-V evidence run listed in
   `docs/features/fourth-mode-verification.md`.
+
 ## 2026-12-07 — Category database (catdb) and `.dbrt` conversion jobs
 - **Type:** hardening (new opt-in feature) and accepted risk
 - **CVE / CWE / advisory:** none; controls for CWE-89, CWE-74, CWE-22, CWE-20, CWE-400, CWE-918, CWE-522, CWE-436,
@@ -1634,6 +1669,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **Verification:** `HistoryTest/runs/2026-12-07_230747Z_catdb_b98b2dd`, `HistoryTest/runs/2026-12-07_230759Z_runtime-dbrt-catdb_b98b2dd`,
   `HistoryTest/runs/2026-12-07_230759Z_claude-ui_b98b2dd` (all pass); hostile-input tests listed in
   `docs/features/catdb-context.md` section 3.
+
 ## 2026-12-07 — First full-history secret scan of this repository
 - **Type:** accepted risk (no real secret found)
 - **CVE / CWE / advisory:** CWE-312, CWE-540, CWE-798 (none assigned)
@@ -1665,6 +1701,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** sigmoid now computes `exp(-|x|)` only, so neither values nor gradients can overflow for finite inputs.
 - **Why it is secure now:** gradients stay finite, so the existing non-finite-loss guard no longer has to refuse training on models with large activations, and NaN can never reach adapter weights from this path.
 - **Verification:** regression unit test plus the trainer's integration tests and real Qwen3-0.6B / Qwen2.5-0.5B split training; run linked in the changelog.
+
 ## 2026-12-07 — NNS-7 DeepCache U-Net (opt-in)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; controls for CWE-20, CWE-400, CWE-200
@@ -1680,6 +1717,7 @@ This log records every security control, hardening change, vulnerability check, 
   change.
 - **Verification:** `cargo test --release -p nexus-runtime --lib -- unet_deepcache neuro_step_cache` (5 passed);
   `HistoryTest/runs/2026-12-07_225346Z_runtime-nns-deepcache-real_50c8359` (off == generate check passed).
+
 ## 2026-12-07 — Workspace saves may make inner folders; thread notes in the model prompt (DEV-3, DEV-7)
 - **Type:** hardening (behaviour change with controls)
 - **CVE / CWE / advisory:** none; controls for CWE-22, CWE-59, CWE-367, CWE-400, OWASP LLM01 (prompt injection)
@@ -1697,6 +1735,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **Verification:** `cargo test -p claude-rust-core --lib` 359 pass (new `save_makes_missing_folders_inside_only`
   covers too many folders, hidden folders and a link to outside), claude-ui 375 pass, real window run
   `HistoryTest/runs/2026-12-07_225349Z_develop-native-clickthrough_88a9b50-2`.
+
 ## 2026-12-07 — Interrupts roll back half-done tool writes (CAP-411)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-460, CWE-662, CWE-89, CWE-400, CWE-362
@@ -1741,6 +1780,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** each model mount runs exact known-answer vectors through the active kernels; a SIMD mismatch disables SIMD for the process, a scalar mismatch refuses the mount; GPU Q8 offload is probed before use and kept on the CPU on a mismatch.
 - **Why it is secure now:** wrong kernels fail closed instead of producing plausible wrong answers; the reference is pinned by SHA-256 (SI-7); fallbacks are logged (AU-3).
 - **Verification:** `cargo test -p nexus-runtime --test fourth_mode_cap_contracts cap436` with fault injection; run folder in `docs/features/fourth-mode-verification.md`.
+
 ## 2026-12-07 — Supervised P2P-AI node from the desktop (P2P porting B2)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-78, CWE-88, CWE-426, CWE-522, CWE-59, CWE-367, CWE-532, CWE-668, CWE-918 (none filed)
@@ -1837,6 +1877,7 @@ This log records every security control, hardening change, vulnerability check, 
   stay labelled as predictions (`RTM-D1`).
 - **Verification:** `cargo test --release -p nexus-runtime --lib fit_recommend` 4/4; real check with tamper cases
   (short pair set, reused discovery card, edited plan, swapped models) all `keep-baseline` (`HistoryTest/runs/2026-12-07_223442Z_runtime-recommend_5eb6b2d`).
+
 ## 2026-12-07 — Agent coordination: atomic CAS, deadlock-free leases, fix gate (CAP-418..420)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-362, CWE-367, CWE-833, CWE-89, CWE-22, CWE-400, CWE-532
@@ -1848,6 +1889,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** concurrent agents cannot lose updates, deadlock, or obtain write leases for a fix
   without a confirmed hypothesis (NIST SC-5, SI-10, SA-11; ASVS V5).
 - **Verification:** `cargo test -p nexus-store --test fourth_mode_coordination_caps` (3 passed); evidence run in `docs/features/fourth-mode-verification.md`.
+
 ## 2026-12-07 — One wire-side secret check for every outbound peer text path
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-798, CWE-200, CWE-532 (none filed)
@@ -1867,6 +1909,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** the split routes skipped the content gate the local chat routes run. Prompts (each chat message) are now gated before any peer is dialed, whole answers before they are returned, and streamed text is released only after the stream gate's window checks, with `content_filter` on a block.
 - **Why it is secure now:** the locked rule applies on every generation route of the node, a refused prompt is never sent to peers as residuals, and classifier failure refuses (fail closed).
 - **Verification:** `swarm_node::tests::a_gated_prompt_is_refused_before_any_peer_is_asked` (labelled stand-in marker); run linked in the changelog.
+
 ## 2026-12-07 — SWM-19: LoRA training stages across peers
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-190, CWE-400, CWE-664, CWE-754, NIST AC-3
@@ -1875,6 +1918,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** new request type 43 for LoRA training on a peer's layer range. Training stages need the training switch and its scope (capability `train.lora.slice`), checked separately from inference; a training stage takes only training requests and an inference stage none; every field is range-checked before the runtime sees it (rank 1..64, alpha, lr, weight decay, known role bits, example index below 64, exact row lengths with checked arithmetic, finite values); non-finite losses and gradients stop a step; each stage's trainer lives on its own worker thread.
 - **Why it is secure now:** a peer without the owner's training opt-in is refused (AC-3); malformed or oversized training messages are refused before any allocation or compute (CWE-20, CWE-190, CWE-400); NaN or infinite values never reach the adapters (CWE-754). Residuals of training data are visible to the training peer: documented, default scope `trusted`.
 - **Verification:** `swarm_stage_lab` split training tests; run linked in the changelog.
+
 ## 2026-12-07 — Latent thought bus and SLA contract envelope hardening (CAP-543, CAP-545)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-130, CWE-306, CWE-345, CWE-400, CWE-532
@@ -1887,6 +1931,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** deny by default and bounded resources (NIST AC-3, SC-5, SI-10, SI-7; ASVS V5).
 - **Dependencies:** `half` 2.7.1 added directly; OSV query 2026-12-07 returned no advisories.
 - **Verification:** contract tests `cap543_latent_thought_bus_exchange_http`, `cap545_sla_contract_envelope`; evidence run in `docs/features/fourth-mode-verification.md`.
+
 ## 2026-12-07 — Fourth mode sweep lifecycle, carve and migration routes
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-20, CWE-22, CWE-89, CWE-306, CWE-345, CWE-347, CWE-362, CWE-367, CWE-400, CWE-770
@@ -1912,6 +1957,7 @@ This log records every security control, hardening change, vulnerability check, 
   and allow-listed.
 - **Why it is secure now:** bounded memory across models (NIST SC-5) without unloading a model mid-answer.
 - **Verification:** 6 unit + 3 integration tests, `HistoryTest/runs/2026-12-07_220732Z_runtime-residency_e24cdee`.
+
 ## 2026-12-07 — `nexus` media commands verify provenance (CLI-5)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-73, CWE-319, CWE-400, CWE-434
@@ -1926,6 +1972,7 @@ This log records every security control, hardening change, vulnerability check, 
   verified (NIST SI-7, AU-10; EU AI Act Art. 50(2)).
 - **Verification:** unit tests `agent_media` (3); real cloud run: image (SD 2.1) and voice (VITS) signature `valid`,
   image refused without the image classifier, overwrite refused; HistoryTest run listed on docs/features/nexus-agent-cli.md.
+
 ## 2026-12-07 — SQLite-NX database engine controls (fourth mode Domain VII)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (new feature); CWE-89, CWE-22, CWE-73, CWE-209, CWE-306, CWE-345, CWE-352, CWE-400, CWE-835
@@ -1955,6 +2002,7 @@ This log records every security control, hardening change, vulnerability check, 
   valid range (else no value); never writes power limits. `NEXUS_ECO` parsed against an allow-list.
 - **Why it is secure now:** read-only telemetry, bounded input (NIST SI-10, SC-5); unknown energy stays null (no estimate).
 - **Verification:** `cargo test --release -p nexus-runtime --lib energy` (3 pass), `HistoryTest/runs/2026-12-07_220100Z_runtime-eco_4b9792b`.
+
 ## 2026-12-07 — Cognitive workspace SQL and snapshot hardening (CAP-527..529)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-89, CWE-73, CWE-400, CWE-345, CWE-285
@@ -1966,6 +2014,7 @@ This log records every security control, hardening change, vulnerability check, 
   SHA-256 before it is restored (CWE-345); every route needs the management token (CWE-285, NIST AC-3).
 - **Why it is secure now:** deny-by-default SQL surface and bounded resources (ASVS V5, NIST SC-5, SI-7).
 - **Verification:** `HistoryTest/runs/2026-12-07_215434Z_fourth-mode-caps_23d808b` (contract tests + runtime lib, pass).
+
 ## 2026-12-07 — Tool-call parsing per family and OpenAI tool history (NRT-6)
 - **Type:** hardening
 - **CVE / CWE / advisory:** OWASP LLM07 / LLM01, CWE-20, CWE-74, CWE-400, CWE-1333 (none filed)
@@ -2080,6 +2129,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **Verification:** runs `2026-12-07_214318Z_nxllm-n3-decode_b15044d`, `2026-12-07_214230Z_qa05-sd-reference_b15044d`;
   dependency check: llama.cpp b13055 is a local build used only as a baseline; torch 2.9.1, diffusers 0.35.2,
   transformers 4.57.3 live in a scratch virtual environment outside the repository (not shipped).
+
 ## 2026-12-07 — Private knowledge mesh (fourth mode Domain VI)
 - **Type:** hardening (new opt-in feature, secure by default) and accepted risk (see last bullets)
 - **CVE / CWE / advisory:** none; controls for CWE-20, CWE-22, CWE-89, CWE-200, CWE-209, CWE-294, CWE-306, CWE-312, CWE-345, CWE-347, CWE-359, CWE-400, CWE-532, CWE-916, CWE-1007, CWE-1333
@@ -2098,6 +2148,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** a peer may name a gate profile only by id (`profile=` + exactly 16 lowercase hex); the stage runs it only if this node holds that profile for that swarm, verified (trusted signer, model base digest) from the exact bytes whose SHA-256 is the id; ambiguous references are refused; at most 16 profiles per swarm; bare `profile` refused. The profile is per stage state, so the shared engine and other users are unchanged.
 - **Why it is secure now:** a peer cannot make this node run an unverified or arbitrary profile (CWE-345); read-once-then-verify-then-hash avoids a check/use gap (CWE-367); bounded store (CWE-400).
 - **Verification:** `swarm_stage_lab` profile tests (synthetic + real); run linked in the changelog.
+
 ## 2026-12-07 — Airlock JPEG/WEBP header parsing (CAP-441)
 - **Type:** hardening (new parser of untrusted bytes, reviewed and fuzzed)
 - **CVE / CWE / advisory:** none; CWE-125, CWE-835, CWE-20 considered
@@ -2106,6 +2157,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** new dimension readers for JPEG and WEBP tool outputs. All reads go through bounds-checked `get`; the JPEG marker walk is capped at 1,024 segments and advances with checked addition; WEBP chunk signatures are verified before sizes are read.
 - **Why it is secure now:** no out-of-bounds read or endless loop on hostile files (CWE-125, CWE-835); malformed headers give no dimensions instead of an error path (fail safe).
 - **Verification:** `HistoryTest/runs/2026-12-07_213751Z_fourth-mode-caps_1e4cf3b`: every prefix (up to 400 bytes) and 192 single-byte corruptions of each of 8 real image/PDF fixtures, no panic; sizes match the encoder's.
+
 ## 2026-12-07 — Signed fit cards (RTM-4)
 - **Type:** hardening (new feature, secure by default)
 - **CVE / CWE / advisory:** CWE-20, CWE-200, CWE-338, CWE-400, CWE-532, CWE-1286
@@ -2163,6 +2215,7 @@ This log records every security control, hardening change, vulnerability check, 
   (refusals for unapproved folder, `..`, two sources, unknown extras, overwrite); HistoryTest
   `2026-12-07_212114Z_runtime-sweep_772f8d4`.
 - **Accepted risk:** files under an approved root are shown to the model as is; the operator chooses the roots.
+
 ## 2026-12-07 — New dependency zune-jpeg for JPEG pictures (NRT-1)
 - **Type:** hardening (new dependency at a trust boundary)
 - **CVE / CWE / advisory:** none known; CWE-400, CWE-409, CWE-190, CWE-787, CWE-248, CWE-209
@@ -2199,6 +2252,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** the one-run lock became a counter capped at 4 runs, released by a drop guard even when a client disconnects mid-run; slow-peer moves share the 4-per-generation cap with failovers and must cover the same layer range. Accepted risk: up to 4 runs each load the model (memory-mapped GGUF, shared pages) and hold their own KV state; a moved stage's new peer sees the run's residuals so far, as the first peer did (SWM-D7).
 - **Why it is secure now:** bounded concurrency and moves (CWE-770, CWE-400); each layer still once, in order (CWE-664).
 - **Verification:** `swarm_stage_lab` slow-peer and sessions tests; run linked in the changelog.
+
 ## 2026-12-07 — Matvec thread cap raised to 64 (MDC-2)
 - **Type:** hardening (bounded limit change)
 - **CVE / CWE / advisory:** CWE-20, CWE-400
@@ -2210,6 +2264,7 @@ This log records every security control, hardening change, vulnerability check, 
   environment can raise it.
 - **Verification:** thread curve on two real models, tokens equal for 1/2/4/8/topology
   (`HistoryTest/runs/2026-12-07_211926Z_runtime-threads_4d154e7`).
+
 ## 2026-12-07 — `nexus` sessions, live typing and auto pick (CLI-8, CLI-4, CLI-7)
 - **Type:** hardening (new features)
 - **CVE / CWE / advisory:** CWE-22, CWE-150, CWE-312, CWE-400, CWE-502, CWE-639, CWE-732; NIST AC-3
@@ -2236,6 +2291,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** new route under the management prefix `/v1/nexus/swarm/` (token required). Field allow-list; features that would not run (tools, response formats, logprobs, `n` > 1) are refused, never silently ignored; at most 4 stop strings of 1..=64 bytes; all other bounds from `parse_stage_generate`; one staged run at a time; a streaming client that disconnects ends the run; fixed error texts. The e2e script's `--lab` / `NEXUS_SWARM_PRIVATE_SERVERS=1` are marked INSECURE — DEV ONLY.
 - **Why it is secure now:** NIST AC-3 (management token), CWE-20 allow-lists, CWE-400 bounds.
 - **Verification:** unit tests `swarm_chat::tests`, end-to-end `tests/real/runtime/swarm_chat_e2e.sh` (no token 401, tools 422); runs linked in the changelog.
+
 ## 2026-12-07 — Fourth mode FM-V: integrity and parser defects found by contract tests
 - **Type:** patch
 - **CVE / CWE / advisory:** CWE-345, CWE-190, CWE-400, CWE-125, CWE-150, CWE-1007 (Trojan Source class, CVE-2021-42574)
@@ -2258,6 +2314,7 @@ This log records every security control, hardening change, vulnerability check, 
   failure falls back to the logical CPU count.
 - **Verification:** `cargo test --release -p nexus-runtime --lib -- cpu_topology mem_bandwidth hardware` (22 pass);
   Windows and macOS targets compile-checked with clippy (no warnings). `HistoryTest/runs/2026-12-07_210652Z_runtime-topology_8a315ea`.
+
 ## 2026-12-07 — NEON attention bodies (LAT-15): new unsafe SIMD code, opt-in
 - **Type:** hardening (review of new unsafe code)
 - **CVE / CWE / advisory:** none; CWE-125, CWE-787 considered
@@ -2284,6 +2341,7 @@ This log records every security control, hardening change, vulnerability check, 
   drive is bounded (CWE-400, NIST SC-5). Input comes only from trusted settings (CWE-20, NIST SI-10).
 - **Verification:** `HistoryTest/runs/2026-12-07_210050Z_drive-safeguards_d4791e0` (pass). The macOS branch was
   type-checked for `x86_64-apple-darwin` but has not run on a Mac.
+
 ## 2026-12-07 — Optional proof-of-work on swarm adverts (NT-10)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-770 (Sybil flooding of peer tables), CWE-345, CWE-400
@@ -2296,6 +2354,7 @@ This log records every security control, hardening change, vulnerability check, 
   body (cannot be moved to another key); both settings are range-checked. Accepted risk: older NEXUS versions refuse
   adverts that carry a stamp, so it is off by default.
 - **Verification:** HistoryTest/runs/2026-12-07_205931Z_nt08-nt10-relay-pow_d4791e0.
+
 ## 2026-12-07 — Native K-quant / BF16 kernels read untrusted GGUF blocks in place (NFL-2)
 - **Type:** hardening (new opt-in code path)
 - **CVE / CWE / advisory:** CWE-20, CWE-125, CWE-190, CWE-369, CWE-704, CWE-787
@@ -2324,6 +2383,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **Accepted risk:** Windows has no file isolation for these commands, and the low-integrity start is not used
   because it needs a labelled data folder (DEV-36c). Children started before the job assignment escape it. macOS
   needs a check on a real Mac.
+
 ## 2026-12-07 — Batched Gemma 4 26B layer and adapter export checks (NRT-4, NRT-11)
 - **Type:** hardening (new code path and tests)
 - **CVE / CWE / advisory:** CWE-125, CWE-129, CWE-20, CWE-345, CWE-362, CWE-400, CWE-409, CWE-73
@@ -2339,6 +2399,7 @@ This log records every security control, hardening change, vulnerability check, 
   same bytes; this is harmless because the decoded `.nxu` is SHA-256 checked and then signature-verified.
 - **Why it is secure now:** input validation and bounded resources (NIST SI-10, SC-5); integrity of updates (SI-7).
 - **Verification:** `HistoryTest/runs/2026-12-07_205929Z_runtime-gemma4-batched_d763703` (pass), `HistoryTest/runs/2026-12-07_205935Z_runtime-adapter-export_d763703` (pass, real Qwen 2.5 0.5B).
+
 ## 2026-12-07 — serde_json, cookie and pin-project-lite advisories fixed (AUD-NEX-02)
 - **Type:** CVE remediation
 - **CVE / CWE / advisory:** RUSTSEC-2026-0650 (serde_json: stack overflow parsing `Value` through a RawValue key,
@@ -2395,6 +2456,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **Verification:** `cargo test -p claude-rust-core --lib -- agent_cli` (8 tests, including escapes, shells,
   secrets and links); real runs in HistoryTest/runs/*_nexus-cli-agent_*.
 - **Accepted risk:** approved commands are not sandboxed yet (CLI-3). They run with the person's rights.
+
 ## 2026-12-07 — Head-only swarm runs need the owner's opt-in on top of grants (P2P-AI ADR-039 M6 option B)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-636, CWE-863
@@ -2464,6 +2526,7 @@ This log records every security control, hardening change, vulnerability check, 
   privilege per swarm (CWE-269), audit events for accepted, refused and revoked grants (NIST AU-2).
 - **Verification:** `cargo test -p nexus-swarm` (grant, stage, topic tests), `cargo test -p nexus-runtime --lib swarm`,
   `cargo test -p nexus-runtime --test p2p_profile`; HistoryTest runs listed in `docs/CHANGELOG.md`.
+
 ## 2026-12-07 — Desktop memory export writes only into the project's own folder after a dialog
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-22, CWE-59, CWE-1021 (none filed)
@@ -2493,6 +2556,7 @@ This log records every security control, hardening change, vulnerability check, 
   the folder (network, clock) is replayed when files are unchanged; documented in the feature page.
 - **Verification:** `cargo test -p claude-rust-core --lib work_loop` + `scripts/work_loop_e2e.py` 11/11
   (`HistoryTest/runs/2026-12-07_095145Z_work-loop_43bc1e0`).
+
 ## 2026-12-07 — `.dbrt` container reader and writer (DBRT-NX-1)
 - **Type:** hardening (new parser for untrusted model files)
 - **CVE / CWE / advisory:** none; addresses CWE-20, CWE-125, CWE-190, CWE-209, CWE-345, CWE-367, CWE-377, CWE-400, CWE-436, CWE-459, CWE-732, CWE-754, CWE-787
@@ -2514,6 +2578,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** bounded resource use (CWE-400) and no link traversal (CWE-59).
 - **Verification:** `cargo test work_loop` (project map test includes a link to /etc that must not appear):
   HistoryTest/runs/2026-12-07_093520Z_work-loop_8884b84.
+
 ## 2026-12-07 — Patch-level reuse in the vision encoder: off by default, bounded state
 - **Type:** accepted risk
 - **CVE / CWE / advisory:** none; CWE-20, CWE-200, CWE-208, CWE-400
@@ -2539,6 +2604,7 @@ This log records every security control, hardening change, vulnerability check, 
   (NIST SC-13); a shared data file cannot read files outside its folder (OWASP ASVS V12.3).
 - **Verification:** HistoryTest/runs/2026-12-07_080657Z_nt17-receipt-media_20168fe (replay_receipt 2, media_tests 3,
   lora_native 10 passed).
+
 ## 2026-12-07 — Load-only model request through the proxy (LC-43)
 - **Type:** hardening (new input path reviewed)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-918, CWE-209
@@ -2559,6 +2625,7 @@ This log records every security control, hardening change, vulnerability check, 
   prefixes, so answers do not change and no other client can reach the conversation (MPX-10 controls).
 - **Why it is secure now:** input validation of server-provided ids (CWE-20); no cross-client reuse (CWE-639).
 - **Verification:** `cargo test work_loop` and `scripts/work_loop_e2e.py` 9/9: HistoryTest/runs/2026-12-07_082842Z_work-loop_fb09590.
+
 ## 2026-12-07 — SWM-16: bounded stage failover
 - **Type:** hardening + accepted risk
 - **CVE / CWE / advisory:** none; CWE-400, CWE-664
@@ -2594,6 +2661,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** the batching scheduler admits the shortest waiting prompt first. A request passed over 8 times, or a preempted one, is admitted first in queue order, so a stream of short requests cannot starve a long one and a preemption victim cannot loop until it is failed. The benchmark archive gained an allow-listed provenance label.
 - **Why it is secure now:** bounded delay per request (NIST SC-5, CWE-400); `NEXUS_BATCH_ADMIT` is matched against a fixed value and `--provenance` against an allow-list (CWE-20). The bypass counters are bounded by the queue cap and removed on admission.
 - **Verification:** `shortest_first_admission_is_bounded`, `serving_batching::tight_kv_budget_preempts_and_still_matches_serial` (it caught the preemption loop before the fix) and the whole suite: [`2026-12-07_081245Z_runtime-admission_777042b`](../HistoryTest/runs/2026-12-07_081245Z_runtime-admission_777042b/RUN.md) (82 passed, 0 failed); `bench_archive.py verify` 93 entries, 0 problems.
+
 ## 2026-12-07 — BENCH-4: standard benchmark metrics file
 - **Type:** hardening (new result file format and readers)
 - **CVE / CWE / advisory:** none; controls for CWE-20, CWE-117, CWE-400, CWE-73, CWE-200
@@ -2611,6 +2679,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** the sensor reads only top-level RAPL zones with bounded reads (64 bytes, 64 zones), reports a refused read as `not_permitted` and never requests elevation; docs tell people not to loosen the counter's permissions. The CLI runs the measured command without a shell, writes its report only to a new file (`create_new`) and passes the command's failure on. Nothing runs unless the person calls the command.
 - **Why it is secure now:** least privilege (NIST SP 800-53 AC-6), no command injection surface (CWE-78), no overwrite (CWE-73), bounded input (CWE-400).
 - **Verification:** nexus-ollama lib 146, CLI smoke, bench_archive 19 passed; Windows type-check clean: `HistoryTest/runs/2026-12-07_081254Z_diagnostics_a37aedc`.
+
 ## 2026-12-07 — SWM-17: gate settings on stage open
 - **Type:** hardening + accepted risk
 - **CVE / CWE / advisory:** none; CWE-20, CWE-400
@@ -2656,6 +2725,7 @@ This log records every security control, hardening change, vulnerability check, 
   the matrix (square, 21..177, only 0/1) and draws it as an SVG path, never as HTML.
 - **Why it is secure now:** pinned and reviewed dependency (SSDF PW.4, SP 800-161); output encoding (CWE-79).
 - **Verification:** decode check [`2026-12-07_073600Z_settings-qr-scan_30f9538`](../HistoryTest/runs/2026-12-07_073600Z_settings-qr-scan_30f9538/RUN.md).
+
 ## 2026-12-07 — New unsafe AVX2 kernel: Q4_0 matrix times several vectors
 - **Type:** hardening (new unsafe code, bounds checked before entry)
 - **CVE / CWE / advisory:** none; CWE-125, CWE-787, CWE-190
@@ -2673,6 +2743,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** new runtime action `swarmGenerate` for split generation from the window.
 - **Why it is secure now:** listed in `SENSITIVE_RUNTIME_ACTIONS` on both sides, so the shell asks the person (native dialog) and audits it before a prompt's residuals leave the computer (`SWM-D7`); only documented body keys pass (CWE-915); the model name is allow-listed in the page and again in the runtime (CWE-22); the answer is rendered as React text (CWE-79); the layer plan carries no peer addresses (CWE-200).
 - **Verification:** [`2026-12-07_075503Z_swarm_35e957e`](../HistoryTest/runs/2026-12-07_075503Z_swarm_35e957e/RUN.md); `claude-ui` desktop-tasks tests; `claude-rust/core` tests (parity).
+
 ## 2026-12-07 — DRV-9: paging guard for optional weight copies
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; control for CWE-400 (uncontrolled resource consumption) and CWE-770
@@ -2690,6 +2761,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** a cold request may skip prefill ticks while an earlier request computes the same prompt prefix, then attach the published pages through the existing late lookup.
 - **Why it is secure now:** a session waits only for a flight with a smaller id, so waits cannot form a cycle (CWE-833); waits are capped at 4096 ticks, flights expire after 600 s and are removed when their session ends or is dropped (guard type), and at most 64 are tracked (CWE-400, NIST SC-6). A forked session owns no flight. Prefix tokens are kept in memory only and never logged (CWE-532, NIST AU-9). Output is unchanged because pages are attached only through the late lookup's gates (NIST SI-7). The timing signal of a shared cache (CWE-208) is the same accepted single-tenant risk as `NEXUS_PREFIX_CACHE`, which stays off by default.
 - **Verification:** `prefix_flight_counters_see_cold_duplicate_fills`, `prefix_flight_follower_waits_then_reuses_pages` and the whole `runtime_integration` suite: [`2026-12-07_075221Z_runtime-prefix-flights_e2383b9`](../HistoryTest/runs/2026-12-07_075221Z_runtime-prefix-flights_e2383b9/RUN.md) (65 passed, 0 failed, 3 ignored).
+
 ## 2026-12-07 — Reading a project's commit without running git; append-only .gitignore line (QAH-15, QAH-16)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-22, CWE-59, CWE-78, CWE-367, CWE-400
@@ -2698,6 +2770,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** the after-commit re-audit reads the commit from `.git/HEAD`, the ref file or `packed-refs` instead of running `git` (a cloned repository's config and hooks can start programs). Ref names are allow-listed (`refs/` + `[A-Za-z0-9._/-]`, no `..`) before becoming paths; every folder on the way and the file itself must not be links; reads are capped (4 KiB, packed-refs 8 MiB). The `.gitignore` action appends one constant line, refuses a linked or non-regular `.gitignore`, creates a missing one with O_EXCL, and is reachable only from the person's window or terminal. Re-audits still run only checks the person approved (bound to the command digest).
 - **Why it is secure now:** no program runs on repository input (NIST CM-7, CWE-78); path and link controls (CWE-22, CWE-59); append-only, person-only write (NIST AC-6, CM-3).
 - **Verification:** `git_head_and_gitignore_reports` test (hostile ref names, linked refs folder, linked `.gitignore`), bridge test, preview click-through 10/10 — [`2026-12-07_073914Z_claude-rust_c8e809d`](../HistoryTest/runs/2026-12-07_073914Z_claude-rust_c8e809d/RUN.md), [`2026-12-07_074039Z_claude-ui-develop-preview_c8e809d`](../HistoryTest/runs/2026-12-07_074039Z_claude-ui-develop-preview_c8e809d/RUN.md).
+
 ## 2026-12-07 — CWF-14: background runner applies model output only as its own thread
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-20, CWE-400, CWE-117, CWE-214; OWASP LLM01/LLM06/LLM08)
@@ -2711,6 +2784,7 @@ This log records every security control, hardening change, vulnerability check, 
   work (CWE-400).
 - **Verification:** `cargo test -p claude-rust-core --lib coord_runner` (2 passed) and `scripts/coord_runner_e2e.py`
   7/7 incl. forged-sender and person-only refusals: HistoryTest/runs/2026-12-07_074446Z_coord-runner_f776a54.
+
 ## 2026-12-07 — P2P-AI stage worker: signed plans, mutual TLS, sealed frames, replay ledger (ADR-038 E4)
 - **Type:** hardening (new network-facing command)
 - **CVE / CWE / advisory:** none; CWE-295, CWE-287, CWE-294 (replay), CWE-345, CWE-20, CWE-400, CWE-74, CWE-532
@@ -2730,6 +2804,7 @@ This log records every security control, hardening change, vulnerability check, 
   (signed and validated inputs), AU-9 (no secrets in logs), ASVS V9 (TLS), CWE controls above.
 - **Verification:** unit, vector and mutual-TLS tests plus the real-model run with every NEXUS/C++ pairing:
   `HistoryTest/runs/2026-12-07_073333Z_p2pg-stage_9198954`, `HistoryTest/runs/2026-12-07_073727Z_p2pg-stage-e2e_9198954`.
+
 ## 2026-12-07 — DIAG-5: desktop Diagnostics tab
 - **Type:** hardening (new desktop view over a privacy-sensitive log)
 - **CVE / CWE / advisory:** none; controls for CWE-20, CWE-22, CWE-79, CWE-915
@@ -2747,6 +2822,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** new `max_steps` / `max_steps_per_run` cap, validated to 1-1,000,000; DP runs record the steps taken, not the planned count.
 - **Why it is secure now:** the recorded privacy budget matches what really ran; no unbounded loop counts from config.
 - **Verification:** `cargo test --lib train_native` and `--lib passive`, HistoryTest/runs/2026-12-07_073931Z_passive-max-steps_5ecfc13.
+
 ## 2026-12-07 — DIAG-1 / DIAG-4: opt-in local diagnostics log
 - **Type:** hardening (new privacy-sensitive feature, off by default)
 - **CVE / CWE / advisory:** none; controls for CWE-20, CWE-200, CWE-306, CWE-346, CWE-359, CWE-400, CWE-502, CWE-532
@@ -2755,6 +2831,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** the runtime can keep a local log of run numbers and serve, export and delete it.
 - **Why it is secure now:** collection is off by default and stops when switched off (NIST PT-2/PT-4); records hold numbers only, the model as a SHA-256 pseudonym, no text, paths or names (CWE-359, CWE-200); the routes are management routes (token, local Origin and Host; CWE-306, CWE-346); memory and file are bounded and compacted atomically (CWE-400); the file is parsed through a typed `deny_unknown_fields` struct with plausibility checks (CWE-20, CWE-502); contents are never logged (CWE-532); no upload exists.
 - **Verification:** [`2026-12-07_073607Z_diagnostics_e64a958`](../HistoryTest/runs/2026-12-07_073607Z_diagnostics_e64a958/RUN.md): 964 passed, 0 failed (incl. 401/403 on every route and export redaction).
+
 ## 2026-12-07 — Credit comparison fetches only allow-listed raw files, robots-aware (DEV-12)
 - **Type:** hardening (new outbound fetch, person only)
 - **CVE / CWE / advisory:** none; addresses CWE-918 (SSRF), CWE-400, CWE-601, CWE-1333 (robots pattern matching)
@@ -2808,6 +2885,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** `run_rows` refuses positions at or past `max_seq_len` or the RoPE limit before any compute, and caps each batched call at `MAX_BATCH_ITEMS` rows.
 - **Why it is secure now:** with the swarm layer's strictly-growing positions, a stage holds at most one context of KV per sequence (CWE-400); bad positions fail closed (CWE-20).
 - **Verification:** [`2026-12-07_072240Z_swarm_726be87`](../HistoryTest/runs/2026-12-07_072240Z_swarm_726be87/RUN.md) (`batched_stage_rows_equal_rows_one_at_a_time`).
+
 ## 2026-12-07 — Local-model work loop: approved check only, confined writes
 - **Type:** hardening (new command surface)
 - **CVE / CWE / advisory:** none; CWE-78, CWE-22, CWE-59, CWE-73, CWE-400, CWE-319, CWE-214, OWASP LLM01/LLM02
@@ -2831,6 +2909,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** a peer holding the claimed data can now prove an update is exactly honest training: the file is authenticated, the base hash checked, then training is re-run in an owner-only temp folder with a throw-away key and the tensor body hashes compared. Any mismatch exits 1.
 - **Why it is secure now:** adds integrity verification of the training computation itself where data is shared (NIST SI-7); cheap checks (signature, base hash, DP refusal) run before any compute (CWE-400). Limits: same-machine reproducibility only so far; private-data and DP updates still rely on the verifier, robust aggregation and DP.
 - **Verification:** `cargo test --release -p nexus-runtime --test lora_native` (10 passed) and real-model replays, run [`HistoryTest/runs/2026-12-07_071511Z_nt16-update-replay_024bf12`](../HistoryTest/runs/2026-12-07_071511Z_nt16-update-replay_024bf12/RUN.md).
+
 ## 2026-12-07 — DRV-5: RAM copies of hot experts behind the tensor reader
 - **Type:** hardening (new opt-in feature)
 - **CVE / CWE / advisory:** none; controls for CWE-119, CWE-125, CWE-400, CWE-416, CWE-20
@@ -2839,6 +2918,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** `tensor_bytes` may now return an identical RAM copy of a hot expert tensor.
 - **Why it is secure now:** code that hands pages back to the OS (NNS-9 elastic, Q2A sidecar build) now reads `tensor_file_bytes`, which never returns a heap copy, so `MADV_DONTNEED` can never zero weights (CWE-119); copies sit in `OnceLock`s owned by the file and are never replaced or freed while it is loaded, so every borrowed slice stays valid (CWE-416); the byte budget is reserved by compare-and-swap before any allocation and clamped to half the RAM (CWE-400, NIST SC-5); entry indexes are found by address and confirmed with `ptr::eq` (CWE-125); the env value is digits only and the feature is off by default (CWE-20); DRV-5 and NNS-9 refuse to run together.
 - **Verification:** [`2026-12-07_071150Z_drive-safeguards_2c71a1f`](../HistoryTest/runs/2026-12-07_071150Z_drive-safeguards_2c71a1f/RUN.md): 1,105 passed, 0 failed.
+
 ## 2026-12-07 — Model-written overview prompt treats the project summary as data (DOC-12)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-117, CWE-400, OWASP LLM01 (prompt injection), LLM09 (misinformation)
@@ -2874,6 +2954,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** a background thread pages weights in ahead of use from raw addresses of the engine's own memory map.
 - **Why it is secure now:** the thread holds only addresses taken from bounds-checked `tensor_bytes` slices (CWE-125); `Drop for NexusEngine` joins it before any field (the mapping) is released, and `OrderedReader`'s own `Drop` joins too (CWE-416); the reader only does volatile loads and `MADV_WILLNEED` advice, never writes; range ends use checked addition (CWE-190); queue (2 jobs), job size (4,096 ranges) and stop latency (one 4 MiB piece) are bounded, and a full queue drops work instead of blocking (CWE-400, NIST SC-5); the switch is an allow-list and off by default (CWE-20, fail safe).
 - **Verification:** [`2026-12-07_070305Z_drive-safeguards_f0504e3`](../HistoryTest/runs/2026-12-07_070305Z_drive-safeguards_f0504e3/RUN.md): 15 passed, 0 failed (unit tests incl. shutdown and never-blocking queue; engine test shows bit-identical logits and a clean drop).
+
 ## 2026-12-07 — Fuzz coverage for `.nxn` profile files
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-345, CWE-400
@@ -2897,6 +2978,7 @@ This log records every security control, hardening change, vulnerability check, 
   that thread's inbox; at most 8 messages and 32 KiB per wake (CWE-400); idle threads start a turn only with the
   person's per-thread switch; nothing is taken from the inbox when it cannot be delivered.
 - **Verification:** `HistoryTest/runs/2026-12-07_065848Z_coord-wake-real_f5e5140` (real model), `HistoryTest/runs/2026-12-07_065924Z_claude-rust-coord-e2e_f5e5140` (unit, e2e, UI).
+
 ## 2026-12-07 — LoRA trainer: automatic memory guard and signing-key folder permissions
 - **Type:** patch + hardening
 - **CVE / CWE / advisory:** none; CWE-400, CWE-770 (memory exhaustion), CWE-732 (permissions)
@@ -2905,6 +2987,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** without a memory budget the trainer now sweeps when the resident base would exceed 3/4 of available memory, before any weight is dequantised. The key loader no longer chmods an existing parent folder to 0700 (it did so for any folder the user passed, including the working folder); it still creates new folders 0700 and the key file 0600, atomically and never replaced. A bare file name resolves to the current folder.
 - **Why it is secure now:** memory use is bounded by mode choice (NIST SC-5); the private key keeps owner-only file permissions (NIST SC-12, CWE-732) without side effects on the user's folders.
 - **Verification:** `cargo test --release -p nexus-runtime --lib media_signing` (4 passed) and `--test lora_native` (9 passed), run [`HistoryTest/runs/2026-12-07_065615Z_train-fixes_5957343`](../HistoryTest/runs/2026-12-07_065615Z_train-fixes_5957343/RUN.md); Voxtral swept at 8.6 GB in [`HistoryTest/runs/2026-12-07_065611Z_nt12-vision-audio-adapters_5957343`](../HistoryTest/runs/2026-12-07_065611Z_nt12-vision-audio-adapters_5957343/RUN.md).
+
 ## 2026-12-07 — SWM-11: staged generation route
 - **Type:** hardening (new management route)
 - **CVE / CWE / advisory:** none; controls for CWE-22, CWE-306, CWE-20, CWE-400, CWE-770, CWE-209
@@ -2913,6 +2996,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** `POST /v1/nexus/swarm/generate` splits a shared model across peer stages.
 - **Why it is secure now:** management route under `/v1/nexus/swarm/` (token required, CWE-306, test updated); model is an allow-listed plain `.gguf` name in the models folder (CWE-22); prompt, tokens and stage count bounded, one run at a time (CWE-20, CWE-400, CWE-770); fixed error texts and no peer addresses in the answer (CWE-209, CWE-200); each run is a security event.
 - **Verification:** [`2026-12-07_065628Z_swarm_c6b1f56`](../HistoryTest/runs/2026-12-07_065628Z_swarm_c6b1f56/RUN.md).
+
 ## 2026-12-07 — Develop board reachable from allowed chat channels only (DEV-20)
 - **Type:** hardening (new, opt-in entry point)
 - **CVE / CWE / advisory:** none; addresses CWE-862 (missing authorization), CWE-770 (no rate limit), CWE-532 (log content)
@@ -2937,6 +3021,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** optional "Stop when I start talking" listens to the microphone while generated speech plays; `speechStart` forwards `engine` and `speed`.
 - **Why it is secure now:** off by default; the microphone opens only after the shell's `voice.arm` (native consent, audited, time-limited window, NIST AC-3/AU-2); audio is reduced to one level number per frame and dropped, nothing is recorded, stored or sent (CWE-359); all tracks stop when listening ends; `engine` is an allow-list and `speed` is range-checked in the page and again in the runtime, and the shell forwards documented keys only (CWE-20, CWE-915).
 - **Verification:** [`2026-12-07_065300Z_claude-ui_cc629db`](../HistoryTest/runs/2026-12-07_065300Z_claude-ui_cc629db/RUN.md) (onset detector ignores NaN/negative/Infinity levels; speed refusals; endpoint parity).
+
 ## 2026-12-07 — SWM-11: inference stages across peers
 - **Type:** hardening (new network-facing feature, off by default)
 - **CVE / CWE / advisory:** none; controls for CWE-20, CWE-125, CWE-190, CWE-330, CWE-400, CWE-639, CWE-664, CWE-770
@@ -2945,6 +3030,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** peers can run a layer range of a shared model for another node (residuals in, residuals out over the encrypted, compressed swarm session).
 - **Why it is secure now:** served only with `swarm.inference.enabled`, and every request is authorized against `run.cube.stage` with the current switches and peer scope (`trusted` by default; `all` writes one `stage-served-untrusted-peer` security event per peer, NIST AC-3 / AU-2, `SWM-D7`); the kill switch denies; stage ids come from the CSPRNG and are bound to the peer that opened them (CWE-330, CWE-639); positions must grow so cache rows cannot be rewritten (CWE-664); lengths are checked with checked arithmetic and values must be finite in both directions (CWE-20, CWE-190, CWE-125); stages per peer (4) and in total (32), items per call (512), width (16,384) and idle time are capped (CWE-400, CWE-770); models are loaded only from files the node already shares, one at a time, on the blocking pool. **Accepted risk:** a stage peer sees residuals from which prompt text can be inferred; this is the owner's decision for scope `all` (`SWM-D7`).
 - **Verification:** [`2026-12-07_064044Z_swarm_f203b5c`](../HistoryTest/runs/2026-12-07_064044Z_swarm_f203b5c/RUN.md): 108 passed, 0 failed (incl. `stage` unit tests for scope, refusals, caps and audit; `swarm_stage_lab` same tokens with injection in both scopes and via the manager).
+
 ## 2026-12-07 — External allow-list widened to 33 reference hosts (QAH-11)
 - **Type:** accepted risk
 - **CVE / CWE / advisory:** none; CWE-601 considered
@@ -2974,6 +3060,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** SARIF reports are read only at the catalog's fixed names under planned work folders via `docs_kit::confined` (no `..`, no link components), refused if not a plain file or over 8 MiB, parsed as JSON only, capped at 1,000 findings, every text cleaned. Findings go to the review prompt labelled as data. Scheduled re-audits run only approved checks (same digest rule) and only while the page is open; interval values are allow-listed. gitleaks runs with `--redact`, so its report holds no secret values (checked in the evidence run).
 - **Why it is secure now:** a hostile folder or tool cannot make NEXUS read outside the folder or exhaust memory, and cannot gain execution through the schedule (NIST AC-6, CM-7; OWASP LLM01 for the prompt).
 - **Verification:** [`2026-12-07_063152Z_audit-kit-real-sarif_5cc6059`](../HistoryTest/runs/2026-12-07_063152Z_audit-kit-real-sarif_5cc6059/RUN.md), [`2026-12-07_063015Z_claude-rust-audit-kit_ae0614f`](../HistoryTest/runs/2026-12-07_063015Z_claude-rust-audit-kit_ae0614f/RUN.md); tests `sarif_reports_become_findings_with_cwe`, `collect_reads_only_catalog_reports_inside_the_folder`, `audit_plan_reads_only_attached_folders`; gitleaks on the new runs: no leaks.
+
 ## 2026-12-07 — Gemma 4 chat prompt opens the reply as the model's template does
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-74 context (control tokens in prompts)
@@ -3027,6 +3114,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** the window can read documenter results only for folders attached through the native dialog (workspace id, never a raw path); `scaffold`, `index` and `changesWrite` are refused until the person turns the project's documenter on; models have no route to these methods; values render as React text.
 - **Why it is secure now:** consent before folder access (NIST AC-3), least functionality by default (CM-7), output encoding (ASVS V5.3).
 - **Verification:** bridge test `docs_get_and_act_use_attached_folders_and_opt_in` (unattached refused, writes refused while off, traversal settings refused) in [`2026-12-07_051420Z_claude-rust_9f8d6d6`](../HistoryTest/runs/2026-12-07_051420Z_claude-rust_9f8d6d6/RUN.md); preview click-through 17/17 [`2026-12-07_051356Z_claude-ui-develop-preview_9f8d6d6`](../HistoryTest/runs/2026-12-07_051356Z_claude-ui-develop-preview_9f8d6d6/RUN.md).
+
 ## 2026-12-07 — Memory import is verified first and stays data (CWF-13)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-22, CWE-59, CWE-367, CWE-400, CWE-150, CWE-1007; OWASP LLM01
@@ -3053,6 +3141,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** project memory and settings are now copied into the repo. Public copy: machine and display names (hashed deny list), Windows paths and drive letters, internal thread/session ids, e-mail addresses, UUID-shaped references and hosting deployment ids are replaced by placeholders. Inputs are allow-listed and size-capped, symlinks refused, writes kept inside the destination.
 - **Why it is secure now:** `check` recomputes SHA-256 of every file and fails on any text still matching a redaction rule (NIST SI-7, AC-22); gitleaks runs on the folder before commit. Accepted risk: deny-list words are stored as SHA-256 and can be guessed by dictionary.
 - **Verification:** `python3 -I scripts/test_sync_project_memory.py` (7 passed), `sync_project_memory.py check` ok, `gitleaks detect --no-git --source docs/project-memory` no leaks (HistoryTest run linked in the changelog).
+
 ## 2026-12-07 — Coordinator panel: window acts only as the person (CWF-9)
 - **Type:** hardening (new opt-in panel)
 - **CVE / CWE / advisory:** none; CWE-79, CWE-285, CWE-639; OWASP LLM01
@@ -3070,6 +3159,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** new method to load adapter tensors into a trainer. Every tensor must name a known target, match its shape and byte length, and hold only finite values; duplicates and missing targets are refused, and nothing is written unless all pass.
 - **Why it is secure now:** tensors from another trainer or a verified update cannot resize, partially overwrite or poison the trainer with NaN (ASVS V5.1, NIST SI-10).
 - **Verification:** `cargo test --release -p nexus-runtime --test lora_native` (new test passes); lab run [`HistoryTest/runs/2026-12-07_033510Z_nt12-diloco_1524579`](../HistoryTest/runs/2026-12-07_033510Z_nt12-diloco_1524579/RUN.md).
+
 ## 2026-12-07 — Coordinator workflows: actor binding, provenance and person-only steering (CWF-1..7)
 - **Type:** hardening (new opt-in feature)
 - **CVE / CWE / advisory:** none; CWE-639, CWE-285, CWE-345, CWE-400, CWE-770, CWE-799, CWE-117, CWE-150, CWE-1007, CWE-362, CWE-367, CWE-22, CWE-59, CWE-73; OWASP LLM01, LLM06
@@ -3078,6 +3168,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** models talk to each other and share resources through a new store. A model is bound to one thread by the MCP server's `--thread=` switch and the store refuses any other sender or lease holder. Trust (person/model/system) is set by the store; person words are cited only by copying real person messages by id, and a model's relay is always model trust, so injected text cannot pass as the person's approval. Decisions are answered only by the person; irreversible ones are never auto-decided; auto-decide is off by default. Standing rules, directives, settings, resources and the coordinator role are person-only (persistent prompt-injection guard); memory notes are shown as data. Texts are checked (length, no control/bidi characters), sends are rate-limited (30/min), every list is capped, the file is locked and written atomically. Export writes only generated names into an existing absolute non-link directory and refuses links in place of files; a manifest lists SHA-256 per file.
 - **Why it is secure now:** least privilege and deny by default (NIST AC-3, AC-6), provenance of approvals (OWASP LLM01/LLM06), bounded resources (NIST SC-6), integrity (NIST SI-7, AU-10 via hashed manifest), input validation (ASVS V5.1).
 - **Verification:** `cargo test -p claude-rust-core --lib -- coord:: develop::` 28 passed ([run](../HistoryTest/runs/2026-12-07_043253Z_claude-rust_f682042/RUN.md)); `scripts/coord_e2e.py` 17/17 incl. impersonation, queue-order, rule and decision refusals ([run](../HistoryTest/runs/2026-12-07_043256Z_claude-rust-coord-e2e_f682042/RUN.md)). gitleaks is not installed in this cloud session; the change adds no secrets (no keys, tokens or hosts in code or tests).
+
 ## 2026-12-07 — Sweep parser reads only the reply after a reasoning marker
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-345 (grounded answers), OWASP LLM01 context
@@ -3095,6 +3186,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** an opt-in calibration allocates a synthetic matrix and spawns scoped threads to time kernel variants. The buffer is clamped to 8-256 MiB (64 used), threads to 1-64, it runs once per process, the env value is matched against an allow-list (`0`, `1`, `rows`, `auto`), and the matrix is generated locally (no external input). Every variant is bit-identical, so the pick cannot change answers.
 - **Why it is secure now:** bounded memory and threads (NIST SC-6 resource availability), validated input (ASVS V5.1).
 - **Verification:** unit test `calibration_is_bounded_and_picks_a_variant` (including clamps); [`2026-12-07_032857Z_runtime-cpu-kernels_fbda864`](../HistoryTest/runs/2026-12-07_032857Z_runtime-cpu-kernels_fbda864/RUN.md).
+
 ## 2026-12-07 — SWM-13: operator-only switch for private-address swarm servers
 - **Type:** accepted risk (dev-only switch, off by default)
 - **CVE / CWE / advisory:** none; controls for CWE-918, CWE-295
@@ -3121,6 +3213,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** new loop settings (outlier share, settle radius, memory, painted context) and a settle pass that makes at most one extra refine call per frame.
 - **Why it is secure now:** `VideoSpec::validate` refuses `outlier_share` outside 0..=1 and `settle_radius` over 8 (CWE-20); the memory and the pending list are bounded by the frame size (one entry per patch, CWE-400); memory shifts skip sources outside the frame instead of indexing them (CWE-125); refine results of the wrong size are still refused (`refine-shape`). Test tools take argument lists only (no shell, CWE-78), check frame data sizes before reshaping and never overwrite files (CWE-73). No pixels or prompts are logged (CWE-532).
 - **Verification:** `cargo test -p nexus-runtime --lib ogec_video` (4 passed, incl. `a_moving_object_leaves_no_trail` and the refusal of an out-of-range `outlier_share`); proxy matrix [`2026-12-06_225241Z_runtime-ogec_6c0d66c`](../HistoryTest/runs/2026-12-06_225241Z_runtime-ogec_6c0d66c/RUN.md).
+
 ## 2026-12-06 — `update verify` checks updates against a `.nexus` base
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-345 (insufficient verification of data authenticity), CWE-20
@@ -3166,6 +3259,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** new `unsafe` AVX2 code reads 8 rows or 8 items per step. It runs only behind the existing exact length checks of the entry points (weights, inputs, outputs, block alignment); rows beyond the last full group of 8 go to the old per-row kernel, so no read passes `rows * row_bytes`. The new switch `NEXUS_EXACT_TRANSPOSED_HSUM` is only compared with `0`.
 - **Why it is secure now:** a malformed model still cannot make the kernels read or write outside their slices (ASVS V5.1, NIST SI-10); the output is bit-identical, so answers cannot change silently (NIST SSDF PW.8).
 - **Verification:** `transposed_hsum_is_bit_identical` (row tails, 1-8 items, wide-range inputs) and the suite [`2026-12-06_204815Z_runtime_c2d67a3`](../HistoryTest/runs/2026-12-06_204815Z_runtime_c2d67a3/RUN.md); real models [`2026-12-06_201938Z_runtime-cpu-kernels_c2d67a3`](../HistoryTest/runs/2026-12-06_201938Z_runtime-cpu-kernels_c2d67a3/RUN.md).
+
 ## 2026-12-07 — Windows local connectors: opt-in low-integrity start (DEV-36c)
 - **Type:** hardening (opt-in) + accepted risk (narrowed when on)
 - **CVE / CWE / advisory:** CVE-2024-24576 class avoided (batch files never started); CWE-732, CWE-88, CWE-403,
@@ -3293,6 +3387,7 @@ This log records every security control, hardening change, vulnerability check, 
   of bounds or running a wrong graph (NIST SI-10, fail closed).
 - **Verification:** runs `2026-12-06_104651Z`, `104958Z`, `105016Z` (real E2B) and `110649Z` (synthetic 26B-A4B
   layout), `111942Z` (E2B after the q/k/v merge) and regression `111727Z` under `HistoryTest/runs/`.
+
 ## 2026-12-06 — HistoryTest chain corrections need exact hashes and Git proof
 - **Type:** accepted risk (owner-approved), hardening of the exception path
 - **CVE / CWE / advisory:** none (CWE-88 guarded on the new git call)
@@ -3420,6 +3515,7 @@ This log records every security control, hardening change, vulnerability check, 
   measured sizes).
 - **Why it is secure now:** NIST AC-6, CM-7, SC-7, SI-10; OWASP LLM01/LLM06 mitigations; owner GPU safety rule.
 - **Verification:** Test evidence: HistoryTest/runs/2026-12-06_080955Z_router9_b170001 (unit 620 pass), HistoryTest/runs/2026-12-06_080039Z_router9-bench_b170001 (benchmark pass), HistoryTest/runs/2026-12-06_075800Z_router9-swarm_b170001 (live pool/swarm/router model pass), HistoryTest/runs/2026-12-06_073920Z_router9-bench_b170001 (run 1, fail: found the keep_alive and swarm-lead bugs fixed here)
+
 ## 2026-12-06 — Opt-in compressed KV pages (f16, int8 with centered keys)
 - **Type:** hardening (new opt-in component)
 - **CVE / CWE / advisory:** none; CWE-681, CWE-190, CWE-20, CWE-754, CWE-125, CWE-787, CWE-117 considered
@@ -3476,6 +3572,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** NIST CM-7, AC-3, AC-6, SC-7, SC-8, AU-9; ASVS V2/V4/V5; deny by default.
 - **Verification:** cargo test nexus-router9 20/20, clippy clean, nexus-proxy 79/79, claude-rust-core 220, claude-ui
   292; proxy smoke (off 404, cross-origin 403). Runs: HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0 and -2..-6.
+
 ## 2026-12-06 — Connector sign-in (OAuth 2.1) and connector tool calls asked every time
 - **Type:** hardening + accepted risk
 - **CVE / CWE / advisory:** none; CWE-352, CWE-522, CWE-918, CWE-88, CWE-862, CWE-359, CWE-400, CWE-94 considered; OWASP LLM01/LLM06
@@ -3499,6 +3596,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **Verification:** `cargo test -q` in claude-rust/core (207 + 13 passed, incl. the OAuth sign-in and asks-each-call
   bridge test); `npm test` in claude-ui (293 passed, incl. connector-tools and provider-catalog); preview
   click-through 17/17. Runs: HistoryTest/runs/2026-12-06_062714Z_claude-rust_4473ee7, 2026-12-06_062718Z_claude-ui_4473ee7, 2026-12-06_062735Z_claude-ui-develop-preview_4473ee7.
+
 ## 2026-12-06 — Model-load singleflight, late prefix lookup and the opt-in NXWP weight codec (arena suggestions)
 - **Type:** hardening (singleflight) + new opt-in component with bounded parsers (NXWP)
 - **CVE / CWE / advisory:** none; CWE-400, CWE-362, CWE-22 (singleflight); CWE-20, CWE-125, CWE-190, CWE-354,
@@ -3664,6 +3762,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** `bert` / `nomic-bert` GGUFs, previously refused, are now read. The family is allow-listed; geometry is bounded (48 layers, width 4096, MLP 16384, 8192 positions, 16 token types, heads divide the width); every tensor is matched by name and shape and unknown tensors are refused by name; `[CLS]` / `[SEP]` / `[UNK]` must lie inside the vocabulary; the runtime re-validates the manifest before building the encoder and refuses non-finite hidden states. WordPiece maps words over 100 characters to one `[UNK]` and checks every id against the vocabulary size.
 - **Why it is secure now:** a crafted or mismatched model file fails closed with a fixed message before any allocation sized by it (CWE-20, CWE-400, CWE-754); no out-of-range embedding row can be read (CWE-125); hostile text cannot make the tokenizer do unbounded work per word (CWE-400). No `unsafe`, no new crates (candle 0.11.1 and tokenizers 0.23.2 were already pinned).
 - **Verification:** unit tests `encoder::tests`, `encoder_bert::tests`, `tokenizer::tests::wordpiece_matches_bert_rules`; real runs [`201713Z`](../HistoryTest/runs/2026-12-05_201713Z_runtime-embed_8576f21/RUN.md), [`201728Z`](../HistoryTest/runs/2026-12-05_201728Z_runtime-embed_8576f21/RUN.md), [`201729Z`](../HistoryTest/runs/2026-12-05_201729Z_runtime-embed_8576f21/RUN.md), [`201737Z`](../HistoryTest/runs/2026-12-05_201737Z_runtime-embed_8576f21/RUN.md).
+
 ## 2026-12-05 — Efferent profile section in signed `.nxn` files (OGEC-13)
 - **Type:** hardening (new signed data format section)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-345, CWE-347, CWE-125, CWE-209
@@ -3734,6 +3833,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **Verification:** [`2026-12-05_195640Z_drive-safeguards_e8d0c2b`](../HistoryTest/runs/2026-12-05_195640Z_drive-safeguards_e8d0c2b/RUN.md),
   [`2026-12-05_195643Z_drive-safeguards_e8d0c2b`](../HistoryTest/runs/2026-12-05_195643Z_drive-safeguards_e8d0c2b/RUN.md).
   OSV has no advisory for `windows-sys` 0.61.2 or `libc` 0.2.191 (queried 2026-12-05).
+
 ## 2026-12-05 — Bounds-checked unsafe SIMD kernels (RTM-5, RTM-6, RTM-7)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-125, CWE-787 (out-of-bounds read/write), CWE-758 (illegal instruction), CWE-362 (shared scratch buffers)
@@ -3797,6 +3897,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** One board file per data folder, written with an O_EXCL lock, revision bump and atomic replace (CWE-362). Every action is on a closed allow-list with typed, length-capped fields (CWE-20, ASVS V5.1). Two actors: the model actor is refused person-only actions (approve/run checks, routing, project removal, forced done, credit confirmation) server-side, not only in the UI (CWE-284, CWE-863, NIST AC-3, AC-6). Checks run only after a native approval dialog bound to the SHA-256 of argv + working folder; any change clears it. Runs are argv-only (no shell unless the imported step needs one, then a fixed `bash -eo pipefail -c` / `pwsh -NoProfile -Command`), confined to an attached workspace, with an environment allow-list, a time limit, kill on drop, one run at a time and a 64 KiB control-stripped output tail (CWE-78, CWE-22, CWE-400). Approvals, runs and imports go to the audit log (NIST AU-2, AU-12). The bridge caps `develop.act` bodies; chat blocks are capped at 24 actions and 64 KiB. The MCP server only reaches the board as the model actor.
 - **Why it is secure now:** a model can plan and report but cannot execute commands or change trust settings without the person's approval in a native dialog; tampering with a command after approval voids it.
 - **Verification:** `cargo test -p claude-rust-core` (develop unit tests and the bridge test `develop_checks_need_the_persons_approval_and_an_attached_folder`), `npm test` in `claude-ui`, and an MCP transcript (routingSet refused, malformed JSON answered -32700). Runs archived in `HistoryTest/runs/` (see the plan's DEV-1 row).
+
 ## 2026-12-05 — Licence detection, licence inheritance and runtime licence pools (D31, LIC-1..LIC-5)
 
 - **Type:** hardening
@@ -3807,6 +3908,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** registry-only ids and fail-closed `unknown`/conflict (CWE-20/116, NIST CM-7); no permissive-laundering of restrictive or unknown parts (CWE-863, NIST AC-3); fixed file names, links refused, handles re-checked (CWE-22/59/367); 256 KiB / 32 evidence / 256 component / 64 policy caps (CWE-400/770); pickle never opened (CWE-502, UNX-SR-01); file names only and no licence text in output (CWE-200/532); strict policy JSON and refusals recorded as security events (NIST AC-6, AU-2).
 - **Dependencies:** none added or changed; no new SCA surface.
 - **Verification:** `cargo test -p nexus-detect --lib` 165 passed; `cargo test -p nexus-ollama --lib` 86 passed; `cargo test -p nexus-runtime --lib -- grow_nxm native_work` 9 passed; `cargo test -p nexus-runtime --test grow_native` 9 passed; `scripts/master-roadmap-check.py` pass; real check of 8 Hugging Face model cards (see the feature page). HistoryTest runs: area `licence`, 2026-12-05 (see `HistoryTest/INDEX.csv`).
+
 ## 2026-12-05 — Experimental fit predictor and kernel lab: bounded parsing and probes
 
 - **Type:** hardening (new opt-in tools reviewed before commit)
@@ -3951,6 +4053,7 @@ This log records every security control, hardening change, vulnerability check, 
   ([`2026-12-02_065201Z_runtime-mpx_450ad13`](../HistoryTest/runs/2026-12-02_065201Z_runtime-mpx_450ad13/RUN.md)),
   real models ([`2026-12-02_065124Z_runtime-mpx-real_450ad13`](../HistoryTest/runs/2026-12-02_065124Z_runtime-mpx-real_450ad13/RUN.md)),
   proxy 70 passed ([`2026-12-02_065457Z_proxy-mpx_a6d4acf`](../HistoryTest/runs/2026-12-02_065457Z_proxy-mpx_a6d4acf/RUN.md)).
+
 ## 2026-12-02 — Elastic precision could zero RAM-held expert weights (NNS-9 fix)
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-119 (operation on memory with the wrong assumptions about its backing), CWE-1188
@@ -3983,6 +4086,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **Verification:** [`2026-12-02_063138Z_drive-safeguards_5f4d4bd`](../HistoryTest/runs/2026-12-02_063138Z_drive-safeguards_5f4d4bd/RUN.md),
   [`2026-12-02_063211Z_drive-safeguards_5f4d4bd`](../HistoryTest/runs/2026-12-02_063211Z_drive-safeguards_5f4d4bd/RUN.md);
   `bench_archive.py verify` clean on 81 entries.
+
 ## 2026-12-02 — Selectable GPU backends under the GPU safety rules; LLVM build download accepted (MDC-19)
 - **Type:** hardening + accepted risk
 - **CVE / CWE / advisory:** none found (OSV 2026-12-02: cubecl, cubecl-wgpu/-cuda/-hip 0.11.4, wgpu 30.0.2, cudarc
@@ -4045,6 +4149,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** input validation and resource limits (NIST SP 800-53 SI-10, SC-6).
 - **Verification:** `lora_native::hebbian_write_is_bounded_and_clears_exactly` and the other LoRA tests, 16 passed
   ([`2026-12-02_044000Z_runtime-nns_a4a154f`](../HistoryTest/runs/2026-12-02_044000Z_runtime-nns_a4a154f/RUN.md)).
+
 ## 2026-12-02 — Desktop peer list shows no addresses and needs the token (SWM-10)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-200, CWE-306, CWE-20, CWE-400, CWE-79
@@ -4088,6 +4193,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **Verification:** unit tests `matvec_pool::tests` (disjoint slices, errors and panics reported); full suite 1,117
   passed [`2026-12-02_011000Z_runtime-nns_d71fe0e`](../HistoryTest/runs/2026-12-02_011000Z_runtime-nns_d71fe0e/RUN.md); greedy output identical with and without the pool
   [`2026-12-02_010959Z_runtime-nns-pool-real_d71fe0e`](../HistoryTest/runs/2026-12-02_010959Z_runtime-nns-pool-real_d71fe0e/RUN.md).
+
 ## 2026-12-02 — Audio input is bounded and its projector allow-listed (NRT-8)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-409, CWE-74, CWE-754, CWE-209
