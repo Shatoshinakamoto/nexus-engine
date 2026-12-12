@@ -1,3 +1,10 @@
+## 2026-12-12 - Chat, research and automation apps on the native runtime (NTI-30)
+### Fixed
+- `nexus-runtime` chat route reads `max_completion_tokens` (LangChain apps such as GPT Researcher were cut off at the
+  32-token default) and accepts `presence_penalty` / `frequency_penalty` at 0 (NextChat always sends them).
+### Added
+- App smoke results in `docs/research/nti-items/12-client-matrix.md` §8: n8n, GPT Researcher and NextChat pass.
+
 ## 2026-12-12 - Router cooldown and Responses route, tool catalog, Airlock folding, client matrix (NTI-21/22/61/8/28)
 ### Added
 - `nexus-router9`: rate-limit cooldown (429/503 + `Retry-After` move a member to the end of the order; settings

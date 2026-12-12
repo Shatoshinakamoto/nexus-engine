@@ -1,3 +1,17 @@
+## 2026-12-12 — Runtime OpenAI dialect: `max_completion_tokens` read, neutral penalties accepted (NTI-30)
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-20 (input handling), CWE-400 (the output cap still applies)
+- **Severity:** n/a (functional fix; no vulnerability)
+- **Affected:** `crates/nexus-runtime/src/server.rs` (`OpenAiChatRequest`, `chat_max_tokens`),
+  `crates/nexus-runtime/src/generation_schema.rs`, `registry/unx-generation-params.json`
+- **What changed:** the chat route reads `max_completion_tokens` (wins over `max_tokens`); `presence_penalty` and
+  `frequency_penalty` are accepted only when they are the number 0, refused at any other value or type.
+- **Why it is secure now:** the fail-closed rule of the generation schema is kept (an output-affecting value that
+  is not honoured is still refused, so nothing changes output silently); the 4,096-token safety cap in `GenParams`
+  applies to whichever limit field is used, so the new field cannot raise the cap (NIST SI-10, SC-5).
+- **Verification:** `cargo test -p nexus-runtime --lib` 1,333 pass; `--test runtime_integration` 65 pass; app smoke
+  run `HistoryTest/runs/2026-12-12_234652Z_apps-nti30_1eeb4ea` (n8n, GPT Researcher, NextChat pass).
+
 ## 2026-12-12 — Router cooldown, Responses route, output-token cap, catalog importer and Airlock folding (NTI-21/22/28/8)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-400 (resource use), CWE-20 (input validation), CWE-150 / Trojan-Source (control and bidi characters), CWE-209, CWE-918 (fetch helper), CWE-1333 (ReDoS)
