@@ -119,7 +119,12 @@ pub fn check_answer(source: &str, answer: &str) -> Result<String, &'static str> 
     }
     // A rewrite that is about as long as the source adds nothing (measured 2026-12-12: Qwen2.5-0.5B sometimes
     // copied the extractive summary word for word). Refused as `copy`, so the next run retries it.
-    if a.chars().count() * 10 >= source.chars().count() * 9 {
+    // The copies were cut short by the token limit, so "as long as the source" alone misses them: an answer whose
+    // first 100 characters appear verbatim in the source is a copy too.
+    let head: String = a.chars().take(100).collect();
+    if a.chars().count() * 10 >= source.chars().count() * 9
+        || (head.chars().count() >= 60 && source.contains(&head))
+    {
         return Err("copy");
     }
     // SECURITY: grounding: no technical token the source does not have (OWASP LLM09, LLM01).
@@ -408,5 +413,9 @@ mod tests {
         assert_eq!(check_answer(src, "  "), Err("empty"));
         assert_eq!(check_answer(src, "ok \u{1b}[31m red"), Err("control_chars"));
         assert_eq!(check_answer(src, src), Err("copy"));
+        // A copy cut short by the token limit (seen live, 2026-12-12).
+        let long = format!("{src}. Seen 4 time(s) from 2026-12-01 to 2026-12-09. Example: no matching distribution found for torch");
+        let cut_copy: String = long.chars().take(long.chars().count() / 2 + 20).collect();
+        assert_eq!(check_answer(&long, &cut_copy), Err("copy"));
     }
 }
