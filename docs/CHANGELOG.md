@@ -1,3 +1,9 @@
+## 2026-12-12 - NNS-8 realtime socket wired to the ThalamusMux (opt-in)
+- **Added** `realtime_thalamus.rs`: with `NEXUS_REALTIME_THALAMUS=1` every realtime voice socket opens one mux
+  session that carries its audio chunks and barge-in / cancel signals; capped at the channel limit, closed with the
+  socket ([feature](features/neuro-synaptic-thalamus.md)).
+- **Tests** [`2026-12-12_123747Z_runtime-nns8_58407e1`](../HistoryTest/runs/2026-12-12_123747Z_runtime-nns8_58407e1/RUN.md).
+
 ## 2026-12-12 - RTM-19 fit facts in swarm adverts (opt-in)
 - **Added** swarm setting `advert_fit` (off): the manager reads `<state dir>/fit-summary.json` and adverts carry the
   `fit` key, narrowed to listed swarms ([feature](features/peer-swarm.md), [config](configuration/swarm-json.md)).
