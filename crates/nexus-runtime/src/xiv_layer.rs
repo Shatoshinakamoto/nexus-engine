@@ -1326,6 +1326,28 @@ async fn layer_inner(st: Arc<LayerState>, request: Request, next: Next) -> Respo
             // SECURITY: a stream cannot be scrubbed without buffering it; with scrubbing requested it is refused (fail closed, CWE-200).
             return refuse(StatusCode::BAD_GATEWAY, "scrub_failed", "a streamed answer cannot be scrubbed");
         }
+        // Profile rows 1786/1789 (binary frames) and 1802/1805 (provenance) for streamed answers: the stream is never buffered;
+        // it is hashed chunk by chunk, each chunk can be framed, and a signed receipt event closes an SSE stream.
+        let is_sse = rparts.headers.get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).map_or(false, |v| v.starts_with("text/event-stream"));
+        let stream_receipt = want_receipt && is_sse;
+        let mut rparts = rparts;
+        let ct_code = content_type_code(rparts.headers.get(header::CONTENT_TYPE));
+        let rbody = if stream_receipt || want_bin {
+            rparts.headers.remove(header::CONTENT_LENGTH);
+            stream_wrap(Arc::clone(&st), rbody, stream_receipt, want_bin, method.clone(), path.clone(), rparts.status.as_u16(), req_sha, ct_code)
+        } else {
+            rbody
+        };
+        if want_bin {
+            rparts.headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("application/x-nexus-bin"));
+            rparts.headers.insert(HeaderName::from_static("x-nexus-bin"), HeaderValue::from_static("NXB1-stream"));
+        }
+        if stream_receipt {
+            rparts.headers.insert(HeaderName::from_static("x-nexus-receipt"), HeaderValue::from_static("trailer"));
+            if let Ok(v) = HeaderValue::from_str(&st.public_key_hex()) {
+                rparts.headers.insert(HeaderName::from_static("x-nexus-receipt-key"), v);
+            }
+        }
         let mut r = Response::from_parts(rparts, rbody);
         set(&mut r, "x-nexus-layer", "bypass-streaming");
         if want_tel {
@@ -1631,24 +1653,81 @@ pub const BIN_ALIGN: usize = 64;
 /// The body bytes are untouched, so a receipt over the logical body still verifies against the descriptor hash.
 pub fn bin_frame(resp: Response, status: u16, body: &[u8]) -> Response {
     let (mut parts, _) = resp.into_parts();
-    let ct = match parts.headers.get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()) {
-        Some(v) if v.starts_with("application/json") => 1u8,
-        Some(v) if v.starts_with("text/") => 2,
-        Some(v) if v.starts_with("application/octet-stream") => 3,
-        _ => 0,
-    };
-    let mut out = Vec::with_capacity(BIN_ALIGN + body.len() + BIN_ALIGN);
-    out.extend_from_slice(b"NXB1");
-    out.extend_from_slice(&[1u8, 0u8]);
-    out.extend_from_slice(&status.to_be_bytes());
-    out.extend_from_slice(&(body.len() as u64).to_be_bytes());
-    out.extend_from_slice(&Sha256::digest(body));
-    out.push(ct);
-    out.resize(BIN_ALIGN, 0);
-    out.extend_from_slice(body);
-    out.resize(out.len().div_ceil(BIN_ALIGN) * BIN_ALIGN, 0);
+    let ct = content_type_code(parts.headers.get(header::CONTENT_TYPE));
+    let sha: [u8; 32] = Sha256::digest(body).into();
+    let out = bin_chunk(0, status, body, &sha, ct);
     parts.headers.remove(header::CONTENT_LENGTH);
     parts.headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("application/x-nexus-bin"));
     parts.headers.insert(HeaderName::from_static("x-nexus-bin"), HeaderValue::from_static("NXB1"));
     Response::from_parts(parts, Body::from(out))
+}
+
+/// Content-type code of the binary descriptor: 0 other, 1 json, 2 text (incl. SSE), 3 octet-stream.
+fn content_type_code(v: Option<&HeaderValue>) -> u8 {
+    match v.and_then(|v| v.to_str().ok()) {
+        Some(v) if v.starts_with("application/json") => 1,
+        Some(v) if v.starts_with("text/") => 2,
+        Some(v) if v.starts_with("application/octet-stream") => 3,
+        _ => 0,
+    }
+}
+
+/// One `NXB1` frame: 64-byte descriptor (flags: 0 whole answer, 1 stream chunk, 2 end of stream), payload, zero padding to 64.
+pub fn bin_chunk(flags: u8, status: u16, payload: &[u8], sha: &[u8; 32], ct: u8) -> Vec<u8> {
+    let mut out = Vec::with_capacity(BIN_ALIGN + payload.len() + BIN_ALIGN);
+    out.extend_from_slice(b"NXB1");
+    out.extend_from_slice(&[1u8, flags]);
+    out.extend_from_slice(&status.to_be_bytes());
+    out.extend_from_slice(&(payload.len() as u64).to_be_bytes());
+    out.extend_from_slice(sha);
+    out.push(ct);
+    out.resize(BIN_ALIGN, 0);
+    out.extend_from_slice(payload);
+    out.resize(out.len().div_ceil(BIN_ALIGN) * BIN_ALIGN, 0);
+    out
+}
+
+/// Wraps a streamed answer without buffering it (CWE-400): every chunk is hashed (SHA-256 over the stream bytes) and, with
+/// `bin`, sent as an `NXB1` chunk frame. At the end, with `receipt`, one SSE event `nexus-receipt` carries an Ed25519 signature
+/// over `receipt_message(method, path, status, sha256(request), sha256(stream bytes before the event))`; with `bin`, an end frame
+/// (flags 2, no payload) carries the SHA-256 of the stream bytes.
+#[allow(clippy::too_many_arguments)]
+fn stream_wrap(st: Arc<LayerState>, body: Body, receipt: bool, bin: bool, method: String, path: String, status: u16, req_sha: [u8; 32], ct: u8) -> Body {
+    use futures_util::StreamExt;
+    let hasher = Arc::new(Mutex::new(Sha256::new()));
+    let h1 = Arc::clone(&hasher);
+    let data = body.into_data_stream().map(move |r| {
+        r.map(|b| {
+            h1.lock().unwrap().update(&b);
+            if bin {
+                let sha: [u8; 32] = Sha256::digest(&b).into();
+                axum::body::Bytes::from(bin_chunk(1, status, &b, &sha, ct))
+            } else {
+                b
+            }
+        })
+    });
+    let tail = futures_util::stream::once(async move {
+        let total: [u8; 32] = hasher.lock().unwrap().clone().finalize().into();
+        let mut out = Vec::new();
+        if receipt {
+            let msg = receipt_message(&method, &path, status, &req_sha, &total);
+            let sig = st.key.sign(msg.as_bytes());
+            let ev = format!(
+                "event: nexus-receipt\ndata: {}\n\n",
+                serde_json::json!({"receipt": format!("nxr1.{}", hex::encode(sig.as_ref())), "key": st.public_key_hex(), "stream_sha256": hex::encode(total), "status": status})
+            );
+            if bin {
+                let sha: [u8; 32] = Sha256::digest(ev.as_bytes()).into();
+                out.extend_from_slice(&bin_chunk(1, status, ev.as_bytes(), &sha, ct));
+            } else {
+                out.extend_from_slice(ev.as_bytes());
+            }
+        }
+        if bin {
+            out.extend_from_slice(&bin_chunk(2, status, &[], &total, ct));
+        }
+        Ok::<axum::body::Bytes, axum::Error>(axum::body::Bytes::from(out))
+    });
+    Body::from_stream(data.chain(tail))
 }

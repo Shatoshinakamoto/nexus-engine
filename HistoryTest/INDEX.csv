@@ -2032,3 +2032,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_131834Z_twil-template_4eedb61,2026-12-12T13:18:34Z,twil-template,4eedb61,,cloud container,pass,1217,0,7,"TWL-4b: native ChatML prompt equals the model's own template text (TwIL-8B, Qwen2.5-Coder) + runtime lib suite"
 2026-12-12_132008Z_fourth-mode-caps_d4eda14,2026-12-12T13:20:08Z,fourth-mode-caps,d4eda14,,cloud container,pass,37,0,0,XIV layer suites after merging quality 25 with profile-row telemetry (runtime + proxy)
 2026-12-12_132036Z_mesh_3260b89,2026-12-12T13:20:36Z,mesh,3260b89,,cloud container,pass,4,0,0,CAP-236 ECDH TPM wrap: cloud unit tests + Windows cross-check
+2026-12-12_132127Z_fourth-mode-caps_fc6e9b6,2026-12-12T13:21:27Z,fourth-mode-caps,fc6e9b6,,cloud container,pass,36,0,0,fourth-mode-caps

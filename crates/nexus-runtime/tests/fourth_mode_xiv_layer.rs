@@ -1165,3 +1165,87 @@ fn xiv_layer_cancel_preempt_every_post_endpoint() {
         assert_eq!(call(&base, "POST", "/v1/nexus/layer/cancel", b"{\"request_id\":\"x\"}", &[], "", false).await.status, 401);
     });
 }
+
+
+/// CAP-1786 CAP-1789 CAP-1802 CAP-1805: Streamed answers of the sweep and convert groups (`GET /sweeps/{id}/heatmap` and `POST /convert/stream` SSE) through the layer
+/// without buffering: with `x-nexus-receipt-request: 1` the stream ends with one `nexus-receipt` SSE event whose Ed25519 signature (key in `x-nexus-receipt-key`) covers
+/// method, path, status, the request SHA-256 and the SHA-256 of every streamed byte before it, and a changed byte fails verification; with `x-nexus-bin: 1` every chunk is
+/// a 64-byte-aligned `NXB1` chunk frame whose descriptor hash matches its payload, closed by an end frame carrying the SHA-256 of the whole stream. The other routes of
+/// both groups are covered by the receipt and binary-frame tests in this file, so both groups are now covered on every route.
+#[tokio::test]
+async fn xiv_layer_streamed_answers_frames_and_receipts() {
+    let (base, dir) = server("stream").await;
+    nexus_ollama::build_synthetic_transformer_gguf(&dir.join("t.gguf")).unwrap();
+    let start = br#"{"sweep_id": "s1", "workspace_id": "ws", "config": {"total_model_b": 20.0, "core_trunk_b": 0.5, "slice_size_b": 1.0, "concurrency_m": 2, "quorum_mode": "parallel_sweep"}, "policy": "incremental_turns"}"#;
+    let s = call(&base, "POST", "/v1/nexus/sweeps/start", start, &[], "", true).await;
+    assert_eq!(s.status, 200, "{}", String::from_utf8_lossy(&s.body));
+    let cases: Vec<(&str, &str, &str, Vec<u8>, Vec<u8>)> = vec![
+        ("GET", "/v1/nexus/sweeps/s1/heatmap", "?max_events=1&interval_ms=20", Vec::new(), Vec::new()),
+        ("POST", "/v1/nexus/convert/stream", "", br#"{"source": "t.gguf", "out": "r.nxm"}"#.to_vec(), br#"{"source": "t.gguf", "out": "b.nxm"}"#.to_vec()),
+    ];
+    for (m, p, q, body_r, body_b) in cases {
+        // Signed trailer receipt.
+        let a = call(&base, m, p, &body_r, &[("x-nexus-receipt-request", "1")], q, true).await;
+        assert_eq!(a.status, 200, "{p}");
+        assert!(h(&a, "content-type").unwrap().starts_with("text/event-stream"), "{p}");
+        assert_eq!(h(&a, "x-nexus-receipt"), Some("trailer"), "{p}");
+        let pk = hex::decode(h(&a, "x-nexus-receipt-key").unwrap()).unwrap();
+        let text = String::from_utf8(a.body.clone()).unwrap();
+        let at = text.rfind("event: nexus-receipt\ndata: ").expect("receipt event");
+        let (prefix, ev) = text.split_at(at);
+        assert!(prefix.contains("data:"), "{p}: stream had events before the receipt");
+        let data: serde_json::Value = serde_json::from_str(ev.trim_start_matches("event: nexus-receipt\ndata: ").trim()).unwrap();
+        let stream_sha = Sha256::digest(prefix.as_bytes());
+        assert_eq!(data["stream_sha256"], hex::encode(stream_sha), "{p}");
+        assert_eq!(data["key"], hex::encode(&pk));
+        let sig = hex::decode(data["receipt"].as_str().unwrap().trim_start_matches("nxr1.")).unwrap();
+        let msg = format!("nxr1\n{m}\n{p}\n200\n{}\n{}", hex::encode(Sha256::digest(&body_r)), hex::encode(stream_sha));
+        assert!(UnparsedPublicKey::new(&ED25519, &pk).verify(msg.as_bytes(), &sig).is_ok(), "{p}: receipt must verify");
+        let mut changed = prefix.as_bytes().to_vec();
+        changed[0] ^= 1;
+        let bad = format!("nxr1\n{m}\n{p}\n200\n{}\n{}", hex::encode(Sha256::digest(&body_r)), hex::encode(Sha256::digest(&changed)));
+        assert!(UnparsedPublicKey::new(&ED25519, &pk).verify(bad.as_bytes(), &sig).is_err(), "{p}: a changed byte must fail");
+
+        // Chunked NXB1 frames.
+        let b = call(&base, m, p, &body_b, &[("x-nexus-bin", "1")], q, true).await;
+        assert_eq!(b.status, 200, "{p}");
+        assert_eq!(h(&b, "content-type"), Some("application/x-nexus-bin"));
+        assert_eq!(h(&b, "x-nexus-bin"), Some("NXB1-stream"));
+        assert_eq!(b.body.len() % 64, 0);
+        let frames = nxb1_frames(&b.body).expect("well-formed frames");
+        let (last, chunks) = frames.split_last().unwrap();
+        assert!(!chunks.is_empty(), "{p}");
+        let mut all = Vec::new();
+        for (flags, status, payload, sha) in chunks {
+            assert_eq!((*flags, *status), (1, 200));
+            assert_eq!(&sha[..], &Sha256::digest(payload)[..]);
+            all.extend_from_slice(payload);
+        }
+        assert_eq!((last.0, last.1, last.2.len()), (2, 200, 0));
+        assert_eq!(&last.3[..], &Sha256::digest(&all)[..]);
+        let sse = String::from_utf8(all).unwrap();
+        assert!(sse.contains("data:"), "{p}");
+        if p.ends_with("convert/stream") {
+            assert!(sse.contains("\"phase\":\"done\""), "{sse}");
+        }
+    }
+}
+
+
+/// Splits an `NXB1` frame stream into (flags, status, payload, sha, frame_len) records; `None` when any frame is malformed.
+fn nxb1_frames(mut f: &[u8]) -> Option<Vec<(u8, u16, Vec<u8>, Vec<u8>)>> {
+    let mut out = Vec::new();
+    while !f.is_empty() {
+        if f.len() < 64 || &f[0..4] != b"NXB1" || f[4] != 1 || f[49..64].iter().any(|b| *b != 0) {
+            return None;
+        }
+        let len = u64::from_be_bytes(f[8..16].try_into().ok()?) as usize;
+        let total = (64 + len).div_ceil(64) * 64;
+        if f.len() < total || f[64 + len..total].iter().any(|b| *b != 0) {
+            return None;
+        }
+        out.push((f[5], u16::from_be_bytes([f[6], f[7]]), f[64..64 + len].to_vec(), f[16..48].to_vec()));
+        f = &f[total..];
+    }
+    Some(out)
+}
