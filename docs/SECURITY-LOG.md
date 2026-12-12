@@ -6,6 +6,29 @@
 - **What changed:** `NEXUS_NNS_ELASTIC` bits=3 now accepts Q4_K/Q5_K/Q6_K experts. Source bytes are decoded only in whole blocks (`chunks_exact` after a whole-block length check), and the decoded size must divide evenly by the tensor's columns; widths must be multiples of 128 (CQ3 group), otherwise the copy is refused and the model loads without copies. `.cargo/config.toml` only raises the rustc thread stack (no network, no code change).
 - **Why it is secure now:** lengths are validated before any block is read (no out-of-bounds read, CWE-125); the existing loader's size checks use checked multiplication (CWE-190); failure is closed to "no copy" (NIST SI-10, SI-11).
 - **Verification:** `cargo test -p nexus-runtime --lib neuro_elastic` 9 passed, 1 ignored; HistoryTest/runs/2026-12-12_135455Z_runtime-elastic_89d7810.
+## 2026-12-12 — nexus-proxy refused to start (duplicate layer routes); router-build test added
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-754 (start-up check missing), availability
+- **Severity:** medium (availability: the proxy did not start at 7f2411c5; no data exposure)
+- **Affected:** crates/nexus-proxy/src/server.rs (`xiv_layer_routes`), commits 7f2411c5 and later until this fix
+- **What changed:** removed the duplicate `GET /v1/nexus/layer/events` and `GET /v1/nexus/layer/audit/verify` registrations left by a merge; kept `POST /v1/nexus/layer/cancel` once, behind the same management-token gate.
+- **Why it is secure now:** the router builds again, and a new test builds it in both the default and the all-opt-in configuration and checks the layer management routes return 401 without `NEXUS_MANAGEMENT_TOKEN` (NIST AC-3, CWE-306), so a repeat is caught before push (NIST SSDF PW.8).
+- **Verification:** `cargo test -p nexus-proxy --test router_builds` 1/1 and the proxy layer suite; run `HistoryTest/runs/2026-12-12_134917Z_proxy_a341b73` (router_builds 1/1, proxy layer 18/18).
+
+## 2026-12-12 — NTI-68: refusals stick for the run in the `nexus` agent
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; OWASP LLM06 (excessive agency), NIST AC-3; counters approval fatigue (repeated
+  prompts until a person gives in) and route-around (re-asking the same action in another form)
+- **Severity:** n/a (behaviour hardening of an existing approval flow)
+- **Affected:** claude-rust/core/src/agent_cli.rs (`StickyApprover`, `no_text`, `run_state_tools`), agent_tools.rs
+- **What changed:** before, a refused command could be proposed again and the person was asked again each time.
+  Now a refusal is keyed by the SHA-256 of the exact question and detail and is never re-asked in the run; after 3
+  refusals the run stops asking and refuses every further request without a prompt; the model gets text saying the
+  refusal is final. Yes answers are not widened (commands still need their own digest-bound yes).
+- **Why it is secure now:** deny by default after the person has said no (NIST AC-3), fewer prompts to tire a person
+  into a yes (NIST SSDF PW.1 secure design for human approval), and no new persistence (memory only, per run).
+- **Verification:** HistoryTest `2026-12-12_135019Z_claude-rust_6a92883` (373/373), tests
+  `sticky_approver_remembers_refusals_and_goes_quiet` and `a_refused_command_is_not_asked_again_in_the_run`.
 
 ## 2026-12-12 — Mirage official engine: third-party telemetry disabled
 - **Type:** hardening (privacy)
@@ -153,6 +176,32 @@
   rows routed to it (`SWM-D7`, scope `trusted` by default).
 - **Verification:** [`2026-12-12_130839Z_swarm_ca1a408`](../HistoryTest/runs/2026-12-12_130839Z_swarm_ca1a408/RUN.md): 123 passed (malformed expert calls refused;
   poisoned trainer clipped or dropped).
+
+## 2026-12-12 — NTI-45: document parsers run only in a seccomp-imprisoned helper
+- **Type:** hardening (new opt-in feature) + accepted risk
+- **CVE / CWE / advisory:** no CVE. Controls for CWE-250, CWE-400, CWE-409, CWE-611, CWE-776, CWE-78/88, CWE-150,
+  CWE-117, CWE-209, CWE-59, CWE-426. Accepted: RUSTSEC-2026-0192 (`ttf-parser` 0.25.1 unmaintained, informational).
+- **Severity:** n/a for the hardening; the advisory is informational (no CVSS, not in CISA KEV).
+- **Affected:** crates/nexus-runtime (`doc_convert.rs`, `bin/nexus_docconv.rs`, `documents.rs`, `unx_routes.rs`
+  ingest route, Cargo feature `docconv`); new locked crates anydoc 0.2.5, pdf-inspector 1.27.2, lopdf 0.45.0,
+  ttf-parser 0.25.1 and 14 small helpers.
+- **What changed:** office/PDF/e-book parsing was refused before (`helper-required`); it is now done by
+  `nexus-docconv`, which reads stdin (32 MiB cap), installs the CPU-parser seccomp filter (no open/openat/unlink/
+  execve/network), confirms a file open fails, converts under `catch_unwind`, strips control characters and answers
+  JSON. The parent spawns it with a fixed argv, an empty environment, no-new-privs, die-with-parent and rlimits
+  (2 GiB AS, 600 s CPU, FSIZE 0, 64 files), a wall-clock kill, a capped answer read, and refuses answers from a
+  helper that was not imprisoned. Off Linux x86_64 the spawn is refused (fail closed) until `NTI-70`.
+  `cbc`/`ecb`/`md-5` arrive with lopdf only to read PDF files' own legacy encryption; NEXUS uses none of them for its
+  own security. `ttf-parser` is unmaintained upstream; it is only reached inside the imprisoned helper, so a fault
+  there cannot reach files, network or the runtime. Revisit if pdf-inspector moves to `skrifa`.
+- **Why it is secure now:** untrusted parsers are isolated per UNX-SR-07 (NIST SC-39 process isolation, SC-7, AC-6
+  least privilege), resources are bounded (SC-5), output cannot carry terminal escapes or forged log lines, errors
+  carry fixed codes only (SI-11).
+- **Verification:** HistoryTest `2026-12-12_133945Z_docconv_c439687` (7/7; zip bombs, 100,000-deep XML, entity chain,
+  XXE refused or inert; 4,400 mutated documents, no crash/hang/escape; helper imprisoned even when spawned without
+  the parent hardening), `2026-12-12_134200Z_security-scan_c439687` (OSV.dev, 923 crates), unit tests 14/14 for
+  `doc_convert::` and `documents::`, clippy clean on the new files.
+
 ## 2026-12-12 — wasmi 2.0.6: fix memory-unsafe crash in Windows debug builds
 - **Type:** patch
 - **CVE / CWE / advisory:** no CVE/GHSA; upstream fix wasmi #2102 (LLVM FastISel miscompile, llvm-project#242844); CWE-119 class symptom (access violation). OSV query 2026-12-12: no advisories for wasmi 2.0.6.

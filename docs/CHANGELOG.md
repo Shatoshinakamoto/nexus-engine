@@ -7,6 +7,16 @@
 - `.cargo/config.toml` sets `RUST_MIN_STACK=64 MiB` for rustc (`force = false`). It fixes the repeatable Windows
   rustc `0xC0000005` crash on `candle-transformers` 0.11.1 found on the PC pass. See
   `docs/configuration/cargo-config.md`.
+## 2026-12-12 - nexus-proxy start-up panic fixed (duplicate layer routes) + router-build test
+### Fixed
+- `nexus-proxy` panicked at start-up from 7f2411c5 ("Overlapping method route ... GET /v1/nexus/layer/events"): a merge kept two copies of the
+  layer's events and audit/verify routes in `xiv_layer_routes` (crates/nexus-proxy/src/server.rs). Each layer route is registered once now
+  (spans, metrics, stats, events, audit/verify, cancel).
+### Added
+- `crates/nexus-proxy/tests/router_builds.rs`: builds the proxy router with every opt-in off and with every route-adding opt-in on (SQLite-NX,
+  MCP-NX, 9router, ARTEX), so an overlapping route fails in the cloud instead of on start-up; also checks the layer management routes refuse
+  callers without the token. Run `cargo test -p nexus-proxy --test router_builds` before pushing proxy route changes. Run `HistoryTest/runs/2026-12-12_134917Z_proxy_a341b73` (1/1 + 18/18).
+- PC pass doc: Windows release builds of nexus-runtime need `RUST_MIN_STACK=67108864` (rustc 1.99.1 stack overflow on candle-transformers 0.11.1).
 
 ## 2026-12-12 — Mirage official engine: vendor telemetry turned off
 
@@ -14,6 +24,20 @@
 - `vision_mirage_official.rs` now gives every `cactus` child process `CACTUS_TELEMETRY=0` and `DO_NOT_TRACK=1`, and
   removes `CACTUS_TELEMETRY_URL`. The cactus-compute package sends usage telemetry to a third-party server by default
   (found during the owner's PC pass, PC-MRG-2). A unit test covers it, and the docs are updated.
+
+## 2026-12-12 - NTI-68: a refusal is final for the run in the `nexus` agent
+
+### Changed
+- The `nexus` terminal agent remembers the person's refusals for the whole run (`StickyApprover` in
+  `claude-rust/core/src/agent_cli.rs`): the identical request (same question and detail) is never asked again, and
+  after 3 refusals nothing more is asked; later requests are refused without a prompt. The model is told the refusal
+  is final and not to do the same thing another way. Covers `RUN` commands, `FILE`/`EDIT` approvals in ask mode and
+  MCP tool calls. Lesson from the AI-debate review (item 07: approval fatigue and route-around).
+  [commands/nexus.md](commands/nexus.md).
+
+### Evidence
+- [`2026-12-12_135019Z_claude-rust_6a92883`](../HistoryTest/runs/2026-12-12_135019Z_claude-rust_6a92883/RUN.md):
+  claude-rust-core lib 373/373, including the two new NTI-68 tests.
 
 ## 2026-12-12 - Fourth mode Domain XIV batch 14: tenant-scoped sweep ids (Domain XIV 1,282 / 2,116 verified)
 ### Security
@@ -144,6 +168,37 @@
 ### Changed
 - `run_sparse_moe_block`'s per-expert work moved into `moe_expert_forward` (shared by the local and the peer path;
   no numeric change: `nns_moe` and `cube_moe_batch` unchanged).
+
+## 2026-12-12 - NTI-45: office files, PDFs and e-books to Markdown in an isolated helper
+
+### Added
+- `nexus-docconv` (nexus-runtime feature `docconv`, crate `anydoc` =0.2.5, MIT): converts DOCX/DOC/ODT, PPTX/PPT/ODP,
+  XLSX/XLS/XLSB/ODS, RTF, EPUB, CSV and PDF text layers to Markdown with headings, lists and tables kept. The parser
+  runs only in a child process that imprisons itself with the CPU-parser seccomp profile before reading a byte of
+  the document ([feature page](features/document-conversion.md), [command page](commands/nexus-docconv.md)).
+- `POST /v1/nexus/documents/ingest` takes an optional base64 `document` field; the document index stores the
+  Markdown with `converted:anydoc-0.2.5` provenance (`DocumentIndex::ingest_converted`). Without the helper the
+  answer stays `helper-required:<ext>:docconv-unavailable`.
+- Fixtures and tools: `crates/nexus-runtime/tests/fixtures/docconv/` (self-written), `scripts/research/nti45_make_fixtures.py`,
+  `scripts/research/nti45_recall_compare.py`; 7 integration tests (`tests/nti45_docconv.rs`), 6 unit tests.
+- Plan rows `NTI-70` (Windows AppContainer path + installers, PC check `NTI-PC-5`), `NTI-71` (catdb teach and site
+  learning), `NTI-72` (PDF table structure gap).
+
+### Changed
+- `NTI-45` done; `NTI-1` and `NTI-2` partly done. `text` in the ingest request is now optional (defaults to empty).
+
+### Evidence
+- [`2026-12-12_133945Z_docconv_c439687`](../HistoryTest/runs/2026-12-12_133945Z_docconv_c439687/RUN.md): 7/7 tests,
+  4,400 mutated documents with no crash, hang or broken answer; hostile files refused in under 0.1 s.
+  ([`..._133916Z_docconv_c439687`](../HistoryTest/runs/2026-12-12_133916Z_docconv_c439687/RUN.md) is the same suite
+  with the default 25 mutations per fixture; see its note.)
+- [`2026-12-12_134143Z_docconv-recall_c439687`](../HistoryTest/runs/2026-12-12_134143Z_docconv-recall_c439687/RUN.md)
+  (partial): word recall min 99.25 % on 11 fixtures, every office/e-book/sheet table kept 4 x 3; the PDF table came
+  out 4 x 4 with a list merged in (MarkItDown 0.1.10 kept it), tracked as `NTI-72`. MarkItDown could not open ODT,
+  ODS or DOC.
+- [`2026-12-12_134200Z_security-scan_c439687`](../HistoryTest/runs/2026-12-12_134200Z_security-scan_c439687/RUN.md):
+  OSV.dev over the whole lock; the only new hit is ttf-parser RUSTSEC-2026-0192 (unmaintained).
+
 ## 2026-12-12 - Fourth mode Domain XIV batch 12: live telemetry for the API profile rows (Domain XIV 1,216 / 2,116 verified)
 ### Added
 - Quality layer opt-in `x-nexus-telemetry: 1`: each call publishes one `progress` event (topic `api.<first path segment>`, id = span id, value = latency in

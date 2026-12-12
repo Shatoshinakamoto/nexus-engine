@@ -1,0 +1,302 @@
+[
+ {
+  "fixture": "report.docx",
+  "truth": "source.md",
+  "nexus": {
+   "rc": 0,
+   "bytes": 878,
+   "recall": 1.0,
+   "table": [
+    3,
+    3,
+    3,
+    3
+   ],
+   "table_ok": true,
+   "stderr_tail": ""
+  },
+  "markitdown": {
+   "rc": 0,
+   "bytes": 878,
+   "recall": 1.0,
+   "table": [
+    3,
+    3,
+    3,
+    3
+   ],
+   "table_ok": true,
+   "stderr_tail": ""
+  }
+ },
+ {
+  "fixture": "report.odt",
+  "truth": "source.md",
+  "nexus": {
+   "rc": 0,
+   "bytes": 890,
+   "recall": 1.0,
+   "table": [
+    3,
+    3,
+    3,
+    3
+   ],
+   "table_ok": true,
+   "stderr_tail": ""
+  },
+  "markitdown": {
+   "rc": 1,
+   "bytes": 0,
+   "recall": 0.0,
+   "table": null,
+   "table_ok": false,
+   "stderr_tail": "ot supported.\"\n    )\nmarkitdown._exceptions.UnsupportedFormatException: Could not convert stream to Markdown. No converter attempted a conversion, suggesting that the filetype is simply not supported."
+  }
+ },
+ {
+  "fixture": "report.epub",
+  "truth": "source.md",
+  "nexus": {
+   "rc": 0,
+   "bytes": 908,
+   "recall": 1.0,
+   "table": [
+    3,
+    3,
+    3,
+    3
+   ],
+   "table_ok": true,
+   "stderr_tail": ""
+  },
+  "markitdown": {
+   "rc": 0,
+   "bytes": 1030,
+   "recall": 1.0,
+   "table": [
+    3,
+    3,
+    3,
+    3
+   ],
+   "table_ok": true,
+   "stderr_tail": ""
+  }
+ },
+ {
+  "fixture": "report.rtf",
+  "truth": "source.md",
+  "nexus": {
+   "rc": 0,
+   "bytes": 901,
+   "recall": 1.0,
+   "table": [
+    3,
+    3,
+    3,
+    3
+   ],
+   "table_ok": true,
+   "stderr_tail": ""
+  },
+  "markitdown": {
+   "rc": 0,
+   "bytes": 2640,
+   "recall": 1.0,
+   "table": null,
+   "table_ok": false,
+   "stderr_tail": ""
+  }
+ },
+ {
+  "fixture": "report.doc",
+  "truth": "source.md",
+  "nexus": {
+   "rc": 0,
+   "bytes": 879,
+   "recall": 0.9925,
+   "table": [
+    3,
+    3,
+    3,
+    3
+   ],
+   "table_ok": true,
+   "stderr_tail": ""
+  },
+  "markitdown": {
+   "rc": 1,
+   "bytes": 0,
+   "recall": 0.0,
+   "table": null,
+   "table_ok": false,
+   "stderr_tail": "ot supported.\"\n    )\nmarkitdown._exceptions.UnsupportedFormatException: Could not convert stream to Markdown. No converter attempted a conversion, suggesting that the filetype is simply not supported."
+  }
+ },
+ {
+  "fixture": "report.pdf",
+  "truth": "source.md",
+  "nexus": {
+   "rc": 0,
+   "bytes": 853,
+   "recall": 1.0,
+   "table": [
+    4,
+    4,
+    4,
+    4
+   ],
+   "table_ok": false,
+   "stderr_tail": ""
+  },
+  "markitdown": {
+   "rc": 0,
+   "bytes": 921,
+   "recall": 1.0,
+   "table": [
+    3,
+    3,
+    3,
+    3
+   ],
+   "table_ok": true,
+   "stderr_tail": ""
+  }
+ },
+ {
+  "fixture": "slides.pptx",
+  "truth": "slides.md",
+  "nexus": {
+   "rc": 0,
+   "bytes": 347,
+   "recall": 1.0,
+   "table": null,
+   "table_ok": null,
+   "stderr_tail": ""
+  },
+  "markitdown": {
+   "rc": 0,
+   "bytes": 430,
+   "recall": 1.0,
+   "table": null,
+   "table_ok": null,
+   "stderr_tail": ""
+  }
+ },
+ {
+  "fixture": "table.csv",
+  "truth": "table.csv",
+  "nexus": {
+   "rc": 0,
+   "bytes": 122,
+   "recall": 1.0,
+   "table": [
+    3,
+    3,
+    3,
+    3
+   ],
+   "table_ok": true,
+   "stderr_tail": ""
+  },
+  "markitdown": {
+   "rc": 0,
+   "bytes": 122,
+   "recall": 1.0,
+   "table": [
+    3,
+    3,
+    3,
+    3
+   ],
+   "table_ok": true,
+   "stderr_tail": ""
+  }
+ },
+ {
+  "fixture": "table.xlsx",
+  "truth": "table.csv",
+  "nexus": {
+   "rc": 0,
+   "bytes": 122,
+   "recall": 1.0,
+   "table": [
+    3,
+    3,
+    3,
+    3
+   ],
+   "table_ok": true,
+   "stderr_tail": ""
+  },
+  "markitdown": {
+   "rc": 0,
+   "bytes": 131,
+   "recall": 1.0,
+   "table": [
+    3,
+    3,
+    3,
+    3
+   ],
+   "table_ok": true,
+   "stderr_tail": ""
+  }
+ },
+ {
+  "fixture": "table.ods",
+  "truth": "table.csv",
+  "nexus": {
+   "rc": 0,
+   "bytes": 122,
+   "recall": 1.0,
+   "table": [
+    3,
+    3,
+    3,
+    3
+   ],
+   "table_ok": true,
+   "stderr_tail": ""
+  },
+  "markitdown": {
+   "rc": 1,
+   "bytes": 0,
+   "recall": 0.0,
+   "table": null,
+   "table_ok": false,
+   "stderr_tail": "ot supported.\"\n    )\nmarkitdown._exceptions.UnsupportedFormatException: Could not convert stream to Markdown. No converter attempted a conversion, suggesting that the filetype is simply not supported."
+  }
+ },
+ {
+  "fixture": "table.xls",
+  "truth": "table.csv",
+  "nexus": {
+   "rc": 0,
+   "bytes": 122,
+   "recall": 1.0,
+   "table": [
+    3,
+    3,
+    3,
+    3
+   ],
+   "table_ok": true,
+   "stderr_tail": ""
+  },
+  "markitdown": {
+   "rc": 0,
+   "bytes": 131,
+   "recall": 1.0,
+   "table": [
+    3,
+    3,
+    3,
+    3
+   ],
+   "table_ok": true,
+   "stderr_tail": ""
+  }
+ }
+]

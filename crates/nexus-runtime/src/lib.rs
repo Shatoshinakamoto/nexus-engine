@@ -68,6 +68,8 @@ pub mod desktop_tasks;
 pub mod dialects;
 pub mod direct_identity;
 pub mod direct_load;
+// NTI-45: office/PDF/EPUB -> Markdown in the isolated `nexus-docconv` helper (parser side behind feature `docconv`).
+pub mod doc_convert;
 pub mod documents;
 pub mod embed_rerank;
 pub mod engine;

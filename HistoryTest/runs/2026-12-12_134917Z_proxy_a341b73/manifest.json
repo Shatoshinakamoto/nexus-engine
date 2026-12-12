@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "dd47385958972e3266e1312a16cc9b4f4a68620d03f1de5f28939eaf42ada202",
+   "size": 1442
+  },
+  "command.txt": {
+   "sha256": "dddf78f818feb8f64d7ee6c14a6719b8fa547ee2a392363a6dd4abc17136722a",
+   "size": 182
+  },
+  "environment.md": {
+   "sha256": "fffbfae5146301e14e7fd0cef8366a20c67fb60eb27e47c18838b26fc64a2da2",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "8f4bbfffe95099fb0391d3cf506437fa1cf89ec70dd28986efac8218ce7758f8",
+   "size": 1684
+  },
+  "results/summary.txt": {
+   "sha256": "4905bb7f80f47905fc4a53066220384c5f5639e64a2708a26a78bc238afe07bb",
+   "size": 246
+  }
+ },
+ "previous": {
+  "manifest_sha256": "42ffcdf7a0ba3ef47ca59c283003ddd5361c89dfac86450db9da29c273be5499",
+  "run_id": "2026-12-12_133904Z_runtime-llamafile-real_9bd34dd"
+ },
+ "run": {
+  "area": "proxy",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "a341b734a1cac405acbeb452edce78d6e348af86",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T13:49:17Z",
+  "dirty": false,
+  "duration_s": 3.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_134917Z_proxy_a341b73",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 19,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-proxy router builds (duplicate layer route fix)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

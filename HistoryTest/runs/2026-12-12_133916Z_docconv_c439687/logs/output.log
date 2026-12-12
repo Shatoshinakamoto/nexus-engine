@@ -1,0 +1,34 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 9.93s
+     Running tests/nti45_docconv.rs (target/debug/deps/nti45_docconv-f0a33062d9e498b1)
+
+running 7 tests
+test helper_argv_is_fixed ... ok
+test helper_imprisons_itself_even_when_spawned_without_the_parent_hardening ... ok
+test documents_route_converts_a_docx_in_the_helper ... ok
+NTI45-HOSTILE
+bomb-honest.docx: Err("docconv-resource-limit:max_entry_bytes") in 0.01s
+bomb-lying.docx: Err("docconv-malformed") in 0.01s
+deep-xml.docx: Err("docconv-resource-limit:max_xml_depth") in 0.03s
+entities.docx: Ok(8) in 0.01s
+xxe.docx: Ok(18) in 0.01s
+test hostile_documents_are_refused_or_harmless_and_fast ... ok
+test person_cli_converts_and_never_overwrites ... ok
+NTI45-RECALL
+report.docx: recall 1.0000 (878 bytes md) table Some([3, 3, 3, 3])
+report.odt: recall 1.0000 (890 bytes md) table Some([3, 3, 3, 3])
+report.epub: recall 1.0000 (908 bytes md) table Some([3, 3, 3, 3])
+report.rtf: recall 1.0000 (907 bytes md) table Some([3, 3, 3, 3])
+report.doc: recall 0.9925 (879 bytes md) table Some([3, 3, 3, 3])
+report.pdf: recall 1.0000 (853 bytes md) table None
+slides.pptx: recall 1.0000 (347 bytes md) table None
+table.csv: recall 1.0000 (122 bytes md) table Some([3, 3, 3, 3])
+table.xlsx: recall 1.0000 (122 bytes md) table Some([3, 3, 3, 3])
+table.ods: recall 1.0000 (122 bytes md) table Some([3, 3, 3, 3])
+table.xls: recall 1.0000 (122 bytes md) table Some([3, 3, 3, 3])
+test every_fixture_converts_with_high_recall_and_tables_keep_their_cells ... ok
+NTI45-FUZZ iters/fixture=25 fixtures=11 outcomes=[("docconv-empty", 3), ("docconv-malformed", 151), ("docconv-missing-part", 3), ("docconv-needs-ocr", 2), ("ok", 116)] bad=0
+test seeded_mutation_fuzz_never_crashes_hangs_or_escapes ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.78s
+

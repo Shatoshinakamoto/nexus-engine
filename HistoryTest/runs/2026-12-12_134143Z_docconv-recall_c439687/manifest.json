@@ -1,0 +1,154 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "01a63b7c4f0d706c6c4c1d0e7b70311d49d70820fc6af2637ad0989a80883f04",
+   "size": 3403
+  },
+  "artifacts/nti45_cmp3/md/report.doc.markitdown.md": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "artifacts/nti45_cmp3/md/report.doc.nexus.md": {
+   "sha256": "6e1742df230317a43648408939248946049cdc9b429ac31347a523bc9b4ca74b",
+   "size": 879
+  },
+  "artifacts/nti45_cmp3/md/report.docx.markitdown.md": {
+   "sha256": "de15e3c50693d548866ae3d5255019daccaac94406e3a8e4a2998e7097df65e8",
+   "size": 878
+  },
+  "artifacts/nti45_cmp3/md/report.docx.nexus.md": {
+   "sha256": "5ab07a7e41bc7e7b3a9fbefc27f79cf9d52be707247a85f6f9ed26bfba19da6b",
+   "size": 878
+  },
+  "artifacts/nti45_cmp3/md/report.epub.markitdown.md": {
+   "sha256": "fa37ad72fe26d5cd133b90c1eb050fa76cf231237d70c47d5fd013566c80e84d",
+   "size": 1030
+  },
+  "artifacts/nti45_cmp3/md/report.epub.nexus.md": {
+   "sha256": "50f31166c362c85fe6ccd7e5b8f54b4d8c2baa77ffb93feea411e80110d5eec6",
+   "size": 908
+  },
+  "artifacts/nti45_cmp3/md/report.odt.markitdown.md": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "artifacts/nti45_cmp3/md/report.odt.nexus.md": {
+   "sha256": "072f4010320770fcb50cf794cbbe370f204cdf27d2bdb2b7d01c422b7995e6ff",
+   "size": 890
+  },
+  "artifacts/nti45_cmp3/md/report.pdf.markitdown.md": {
+   "sha256": "39226bef1c415f223eec514b026f11797d6cb5e48aa1171c266edbab5b2d029d",
+   "size": 927
+  },
+  "artifacts/nti45_cmp3/md/report.pdf.nexus.md": {
+   "sha256": "df6886c9d8e1a76389621d53fa48bbc5096f588dc124aa681133e9cef26c3d58",
+   "size": 853
+  },
+  "artifacts/nti45_cmp3/md/report.rtf.markitdown.md": {
+   "sha256": "4cebbbf0ab9fc7a9ac542d90729b3d53ae5e35dab403314a46f2ea9fcbe1ad4b",
+   "size": 2640
+  },
+  "artifacts/nti45_cmp3/md/report.rtf.nexus.md": {
+   "sha256": "2e6614ca4a51e368ed40811d0ef8597d4e25854fdf4944309f9ebc47fbbcab64",
+   "size": 907
+  },
+  "artifacts/nti45_cmp3/md/slides.pptx.markitdown.md": {
+   "sha256": "87ff518ac3a7f6661d5fa90c235632a223ab93102ca82712692c9af47857ac97",
+   "size": 430
+  },
+  "artifacts/nti45_cmp3/md/slides.pptx.nexus.md": {
+   "sha256": "ee92ef9abdcf6876ab909e16c056abd3c2e4137b568e21ccc5facc94e062d5e5",
+   "size": 347
+  },
+  "artifacts/nti45_cmp3/md/table.csv.markitdown.md": {
+   "sha256": "a27cb9965f36567087fea0017941d1bce92b5877ef9c483056797af916e5c3ab",
+   "size": 122
+  },
+  "artifacts/nti45_cmp3/md/table.csv.nexus.md": {
+   "sha256": "a27cb9965f36567087fea0017941d1bce92b5877ef9c483056797af916e5c3ab",
+   "size": 122
+  },
+  "artifacts/nti45_cmp3/md/table.ods.markitdown.md": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "artifacts/nti45_cmp3/md/table.ods.nexus.md": {
+   "sha256": "a27cb9965f36567087fea0017941d1bce92b5877ef9c483056797af916e5c3ab",
+   "size": 122
+  },
+  "artifacts/nti45_cmp3/md/table.xls.markitdown.md": {
+   "sha256": "41b7192fcf54a098f45e72ed4f4aa9c30b499b2c211ff64271c7a053e85ca5ae",
+   "size": 131
+  },
+  "artifacts/nti45_cmp3/md/table.xls.nexus.md": {
+   "sha256": "a27cb9965f36567087fea0017941d1bce92b5877ef9c483056797af916e5c3ab",
+   "size": 122
+  },
+  "artifacts/nti45_cmp3/md/table.xlsx.markitdown.md": {
+   "sha256": "41b7192fcf54a098f45e72ed4f4aa9c30b499b2c211ff64271c7a053e85ca5ae",
+   "size": 131
+  },
+  "artifacts/nti45_cmp3/md/table.xlsx.nexus.md": {
+   "sha256": "a27cb9965f36567087fea0017941d1bce92b5877ef9c483056797af916e5c3ab",
+   "size": 122
+  },
+  "artifacts/nti45_cmp3/recall.json": {
+   "sha256": "af13139789c71ba6fa8f90a80cd476ca6ebd9874be6fc6a1568198b198baaaff",
+   "size": 4511
+  },
+  "artifacts/nti45_cmp3/recall.md": {
+   "sha256": "5cbd606279064b6c6f42d119841f190e24e1ef6391399e7df03c5d677759d9fe",
+   "size": 868
+  },
+  "command.txt": {
+   "sha256": "035c46e59aa0d32569b9ed434a3ad63fad7dd17fbbf009aa01897a6445e558eb",
+   "size": 242
+  },
+  "environment.md": {
+   "sha256": "e607086cfc65a4935b273bbdbc8e00d96a8b6fac8545bb190f291e466fddb21e",
+   "size": 249
+  },
+  "logs/output.log": {
+   "sha256": "5cbd606279064b6c6f42d119841f190e24e1ef6391399e7df03c5d677759d9fe",
+   "size": 868
+  },
+  "results/summary.txt": {
+   "sha256": "206f5879200865e9c02876b1c1c7909cf99a8a60c8e0c1504ce6b3a8bd191337",
+   "size": 298
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ad764d1db6c2560d11e1d7a2797ff4432e8b58ba4fdec49a01d6db0002fc7fdb",
+  "run_id": "2026-12-12_134055Z_docconv-recall_c439687"
+ },
+ "run": {
+  "area": "docconv-recall",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "c4396878da8684c12198bce4a45dbcb458f5e1c4",
+  "count_unit": "",
+  "date_utc": "2026-12-12T13:41:43Z",
+  "dirty": false,
+  "duration_s": 10.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_134143Z_docconv-recall_c439687",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI-45 (thread: Plan native tools and integrations for NEXUS)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-1/NTI-2 recall gate re-run with converted outputs archived (nexus-docconv vs MarkItDown 0.1.10)",
+  "verdict": "partial",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -2054,5 +2054,12 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_133818Z_fourth-mode-caps_6dca6ef,2026-12-12T13:38:18Z,fourth-mode-caps,6dca6ef,,cloud container,pass,39,0,0,fourth-mode-caps
 2026-12-12_133902Z_runtime-llamafile_9bd34dd,2026-12-12T13:39:02Z,runtime-llamafile,9bd34dd,,cloud container,pass,176,0,0,PRC-12b llamafile direct load (synthetic + unit)
 2026-12-12_133904Z_runtime-llamafile-real_9bd34dd,2026-12-12T13:39:04Z,runtime-llamafile-real,9bd34dd,,cloud container,pass,1,0,0,PRC-12b real llamafile vs its GGUF
+2026-12-12_133916Z_docconv_c439687,2026-12-12T13:39:16Z,docconv,c439687,,cloud container,pass,7,0,0,"NTI-45 isolated document converter: integration tests, hostile files, 400-per-fixture mutation fuzz"
+2026-12-12_133945Z_docconv_c439687,2026-12-12T13:39:45Z,docconv,c439687,,cloud container,pass,7,0,0,"NTI-45 isolated document converter: full suite with NTI45_FUZZ_ITERS=400 (4,400 mutated documents)"
+2026-12-12_134055Z_docconv-recall_c439687,2026-12-12T13:40:55Z,docconv-recall,c439687,,cloud container,partial,,,,NTI-1/NTI-2 recall gate: nexus-docconv vs MarkItDown 0.1.10 on 11 self-written fixtures
+2026-12-12_134143Z_docconv-recall_c439687,2026-12-12T13:41:43Z,docconv-recall,c439687,,cloud container,partial,,,,NTI-1/NTI-2 recall gate re-run with converted outputs archived (nexus-docconv vs MarkItDown 0.1.10)
+2026-12-12_134200Z_security-scan_c439687,2026-12-12T13:42:00Z,security-scan,c439687,,cloud container,pass,,,,OSV.dev check of the workspace Cargo.lock after adding anydoc 0.2.5 (18 new crates)
 2026-12-12_134408Z_runtime-mirage_7506919,2026-12-12T13:44:08Z,runtime-mirage,7506919,,cloud container,pass,4,0,0,Mirage official adapter: vendor telemetry off in child processes
+2026-12-12_134917Z_proxy_a341b73,2026-12-12T13:49:17Z,proxy,a341b73,,cloud container,pass,19,0,0,nexus-proxy router builds (duplicate layer route fix)
+2026-12-12_135019Z_claude-rust_6a92883,2026-12-12T13:50:19Z,claude-rust,6a92883,,cloud container,pass,373,0,0,NTI-68 refusals stick for the run: claude-rust-core lib suite
 2026-12-12_135455Z_runtime-elastic_89d7810,2026-12-12T13:54:55Z,runtime-elastic,89d7810,,cloud container,pass,9,0,1,CQ3 elastic copies from K-quant experts: unit tests

@@ -15,6 +15,11 @@ go stale when a thread adds a check.
   on output folders (2026-12-06 finding).
 - Archive each check with `python3 -I scripts/history_test.py add --machine pc ...` and link the run from the
   plan row it closes.
+- Windows release builds of `nexus-runtime` (found 2026-12-12 on rustc 1.99.1): rustc overflows its stack while
+  compiling candle-transformers 0.11.1 and the build crashes. Set `RUST_MIN_STACK=67108864` (64 MiB) for the build
+  shell, e.g. PowerShell `$env:RUST_MIN_STACK = "67108864"; cargo build --release -p nexus-runtime`. That alone was
+  enough (commit b8e8264d7 built in 4m57s). It only raises the compiler thread stack; no code or security setting
+  changes.
 
 ## Checks by thread (coordinator queue order)
 

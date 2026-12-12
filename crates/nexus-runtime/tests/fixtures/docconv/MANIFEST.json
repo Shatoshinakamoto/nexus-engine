@@ -1,0 +1,110 @@
+[
+ {
+  "name": "hostile/bomb-honest.docx",
+  "bytes": 153803,
+  "sha256": "85c26e81da1632e7aabc8a2455de2e7056868e54b5e6d5a4ccdf48f8d84b153c",
+  "made_by": "document.xml inflates to 150 MiB (anydoc per-entry cap is 128 MiB)"
+ },
+ {
+  "name": "hostile/bomb-lying.docx",
+  "bytes": 153803,
+  "sha256": "fe98f4416c21494e9aa69a7625af6bfdaabf229335c6958aef7e023c36bc09b8",
+  "made_by": "same bomb with the declared size rewritten to 4096 bytes"
+ },
+ {
+  "name": "hostile/deep-xml.docx",
+  "bytes": 2505,
+  "sha256": "c0b142c32c324c7eb1030ef3560bd1c766e5aa183714501191b2c5b014fedea9",
+  "made_by": "XML nested 100,000 deep (anydoc depth cap 256)"
+ },
+ {
+  "name": "hostile/entities.docx",
+  "bytes": 991,
+  "sha256": "ef8b3ce2afdd0e76ef482eada467ebd846f53e0086bae9916bc70a5a0f844e7b",
+  "made_by": "billion-laughs entity chain (10^10 bytes if expanded)"
+ },
+ {
+  "name": "hostile/xxe.docx",
+  "bytes": 948,
+  "sha256": "ada33dda8859aa4bbedeb5c7dd09f939c135c3710f2d771110894e818cfe8578",
+  "made_by": "external entity pointing at a local file (CWE-611)"
+ },
+ {
+  "name": "report.doc",
+  "bytes": 20992,
+  "sha256": "9e50d473d2a4244ea49eb87c29878954c52a34dd2dc8baa68791338d458fc6df",
+  "made_by": "soffice --convert-to doc report.docx"
+ },
+ {
+  "name": "report.docx",
+  "bytes": 10848,
+  "sha256": "2997c8e21065a4d7875c133bbdf6436d6931a94c71bf4225e71adb990f5c3c6e",
+  "made_by": "pandoc source.md -o report.docx"
+ },
+ {
+  "name": "report.epub",
+  "bytes": 5631,
+  "sha256": "f7d32ea6fcdf42a0a0e733737674a185a15b448da05ae313a712341ecdad344b",
+  "made_by": "pandoc source.md -o report.epub --metadata title=Willow Lane"
+ },
+ {
+  "name": "report.odt",
+  "bytes": 8146,
+  "sha256": "3b1751fe33a6e12fe372cb57672415d092e1246a0d17717600742512591bc2b6",
+  "made_by": "pandoc source.md -o report.odt"
+ },
+ {
+  "name": "report.pdf",
+  "bytes": 30207,
+  "sha256": "3923deef4fb84767e997a3e23ac1e0ec7723449edc11c813ab95e8db76e128e7",
+  "made_by": "soffice --convert-to pdf report.docx"
+ },
+ {
+  "name": "report.rtf",
+  "bytes": 2639,
+  "sha256": "07ed118656facbdbcdc059dd0a22ab1a9a5b454cb24983c9a21df916244a486b",
+  "made_by": "pandoc -s source.md -o report.rtf"
+ },
+ {
+  "name": "slides.md",
+  "bytes": 346,
+  "sha256": "e52ce1ea91b2ae45a7e9fad0ab91b0c4d376689bfae6ecb13ddf371dfa81ac38",
+  "made_by": "self-written ground truth for slides.pptx"
+ },
+ {
+  "name": "slides.pptx",
+  "bytes": 30357,
+  "sha256": "db865decc201404577e1fcb2379238fbfb9b6f8f6fa78c5ec5d55436fbca7dd9",
+  "made_by": "pandoc slides.md -o slides.pptx"
+ },
+ {
+  "name": "source.md",
+  "bytes": 885,
+  "sha256": "23d98cfafc8e4bc79897302bff51200b3da4fdf803b55d62a45c491de92be912",
+  "made_by": "self-written ground truth"
+ },
+ {
+  "name": "table.csv",
+  "bytes": 70,
+  "sha256": "85816a22eb70e9e6bd0239d2fa3b24e7a8823214ec63017be77adb2bcff76fb4",
+  "made_by": "self-written"
+ },
+ {
+  "name": "table.ods",
+  "bytes": 10646,
+  "sha256": "d49baefb7c3cf7da9497cd8bfbce456df3a5d623a45c452d60b71d9168c626e5",
+  "made_by": "soffice --convert-to ods table.csv"
+ },
+ {
+  "name": "table.xls",
+  "bytes": 5632,
+  "sha256": "4d169d90e04674c2a6ad1aeb69a253cb8b3c81c969247bc0d4d7a4a62b734f9d",
+  "made_by": "soffice --convert-to xls table.csv"
+ },
+ {
+  "name": "table.xlsx",
+  "bytes": 5630,
+  "sha256": "6cc6e6bb34b812ff51cb4cb1929a4c9d9692275b7e073f175b8f0976958b9bdc",
+  "made_by": "soffice --convert-to xlsx table.csv"
+ }
+]

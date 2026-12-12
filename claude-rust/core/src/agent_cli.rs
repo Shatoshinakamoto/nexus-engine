@@ -23,6 +23,11 @@
 //!   absolute .exe first and batch files are refused (win_sandbox::plan::resolve; CVE-2024-24576 class).
 //! - No terminal, no yes: when a question must be asked and stdin is not a terminal, the answer is no (deny by
 //!   default, NIST AC-3).
+//! - Refusals stick for the run (NTI-68, docs/research/nti-items/07-debate-and-angles.md): a request the person
+//!   refused (same question and same detail, by SHA-256) is never asked again in the run, and after
+//!   [`QUIET_AFTER_REFUSALS`] refusals no more questions are asked at all; every later request is refused without a
+//!   prompt. The model is told a refusal is final and not to do the same thing another way. This counters approval
+//!   fatigue (asking until the person gives in) and route-around (NIST AC-3, OWASP LLM06 excessive agency).
 //! - Bounded (CWE-400, CWE-770): steps, read size, search hits, transcript size and file size all have caps below.
 //!
 //! Dependencies: crate::work_loop (Model, HttpModel, path checks, EDIT parsing, command runner), crate::develop
@@ -92,6 +97,106 @@ impl Mode {
 pub trait Approver {
     /// `question` is one line; `detail` is what will happen (a diff summary or the exact argv). Returns true for yes.
     fn ask(&mut self, question: &str, detail: &str) -> bool;
+    /// NTI-68: when the last `ask` returned no WITHOUT asking (an earlier answer decided it), says why. Plain
+    /// approvers always ask, so the default is `None`.
+    fn remembered_no(&self) -> Option<RememberedNo> {
+        None
+    }
+}
+
+/// NTI-68: after this many refusals in one run, no more questions are asked; every later request is refused
+/// without a prompt (approval fatigue: a model must not keep asking until the person gives in).
+pub const QUIET_AFTER_REFUSALS: usize = 3;
+/// Most refusals remembered in one run (CWE-400); past this the run is in quiet mode anyway.
+const MAX_REMEMBERED_REFUSALS: usize = 1024;
+
+/// Why a request was refused without asking (NTI-68).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RememberedNo {
+    /// The person already said no to this exact request (same question and detail) in this run.
+    SameRequest,
+    /// The person already refused [`QUIET_AFTER_REFUSALS`] requests in this run.
+    Quiet,
+}
+
+/// NTI-68: wraps the run's approver so the person's refusals stick for the whole run.
+///
+/// # Security
+/// A refusal is keyed by the SHA-256 of the exact question and detail the person saw, so the identical request is
+/// never shown again; after [`QUIET_AFTER_REFUSALS`] refusals nothing is asked any more (deny by default, NIST
+/// AC-3). Yes answers are not widened here: a yes still covers only what each caller remembers (a command digest).
+/// The memory is per run and never written to disk; a new run starts asking again.
+pub struct StickyApprover<'a> {
+    inner: &'a mut dyn Approver,
+    refused: Vec<String>,
+    refusals: usize,
+    last: Option<RememberedNo>,
+}
+
+impl<'a> StickyApprover<'a> {
+    /// Wraps `inner` (the terminal approver, or a scripted one in tests).
+    pub fn new(inner: &'a mut dyn Approver) -> Self {
+        Self { inner, refused: Vec::new(), refusals: 0, last: None }
+    }
+
+    /// Refusals the person gave in this run.
+    pub fn refusals(&self) -> usize {
+        self.refusals
+    }
+
+    fn key(question: &str, detail: &str) -> String {
+        let mut b = Vec::with_capacity(question.len() + detail.len() + 1);
+        b.extend_from_slice(question.as_bytes());
+        b.push(0);
+        b.extend_from_slice(detail.as_bytes());
+        crate::audit::sha256_hex_bytes(&b)
+    }
+}
+
+impl Approver for StickyApprover<'_> {
+    fn ask(&mut self, question: &str, detail: &str) -> bool {
+        let key = Self::key(question, detail);
+        // SECURITY: the identical request is never put to the person again after a no (NTI-68).
+        if self.refused.contains(&key) {
+            self.last = Some(RememberedNo::SameRequest);
+            return false;
+        }
+        // SECURITY: quiet mode - enough refusals mean the person is not asked any more in this run.
+        if self.refusals >= QUIET_AFTER_REFUSALS {
+            self.last = Some(RememberedNo::Quiet);
+            return false;
+        }
+        self.last = None;
+        let yes = self.inner.ask(question, detail);
+        if !yes {
+            self.refusals += 1;
+            if self.refused.len() < MAX_REMEMBERED_REFUSALS {
+                self.refused.push(key);
+            }
+        }
+        yes
+    }
+
+    fn remembered_no(&self) -> Option<RememberedNo> {
+        self.last
+    }
+}
+
+/// The text the model (and the log) gets after a no (NTI-68): it says the refusal is final and, when nobody was
+/// asked, why. Every variant contains "said no" or "refused" so the person reading the log sees what happened.
+pub fn no_text(approver: &dyn Approver) -> String {
+    match approver.remembered_no() {
+        None => "the person said no. That is final for this run: do not ask again and do not do the same thing \
+                 another way; carry on without it or explain in DONE"
+            .into(),
+        Some(RememberedNo::SameRequest) => "not asked again: the person already said no to this exact request in \
+                                            this run, and that is final"
+            .into(),
+        Some(RememberedNo::Quiet) => format!(
+            "not asked: the person refused {QUIET_AFTER_REFUSALS} requests in this run, so nothing more is asked and \
+             every further request is refused; finish with what you have and explain in DONE"
+        ),
+    }
 }
 
 /// Asks on the terminal (stderr for the question, stdin for the answer). Without a terminal the answer is no.
@@ -640,7 +745,7 @@ fn apply_changes(
                 content.lines().count()
             );
             if spec.mode == Mode::Ask && !approver.ask(&format!("Write {rel}?"), &detail) {
-                return Err(format!("{rel}: the person said no"));
+                return Err(format!("{rel}: {}", no_text(approver)));
             }
             if let Some(parent) = abs.parent() {
                 std::fs::create_dir_all(parent).map_err(|_| format!("{rel}: could not make its folder"))?;
@@ -686,7 +791,7 @@ fn apply_changes(
                 }
             }
             if spec.mode == Mode::Ask && !approver.ask(&format!("Apply the edit to {rel}?"), &detail) {
-                return Err(format!("{rel}: the person said no"));
+                return Err(format!("{rel}: {}", no_text(approver)));
             }
             write_project_file(&abs, new.as_bytes()).map_err(|_| format!("{rel}: could not be written"))?;
             rep.edits_applied += list.len();
@@ -732,7 +837,7 @@ fn do_run(
             if spec.allow_net { ", network allowed" } else { ", no network" }
         );
         if !approver.ask("Run this command?", &detail) {
-            return Err("the person said no".into());
+            return Err(no_text(approver));
         }
         approved.push(digest);
     }
@@ -966,6 +1071,9 @@ pub fn run_state_tools(
     };
     // Approvals are never carried over from an earlier run (deny by default after a restart).
     let mut approved: Vec<String> = Vec::new();
+    // NTI-68: the person's refusals stick for this run (same request never asked again; quiet after 3 refusals).
+    let mut sticky = StickyApprover::new(approver);
+    let approver: &mut dyn Approver = &mut sticky;
     let attached = mentions(&root, &spec.task);
     let task_text = if spec.check.is_empty() {
         spec.task.clone()
@@ -1245,6 +1353,62 @@ mod tests {
     }
     fn spec(root: &Path, mode: Mode) -> AgentSpec {
         AgentSpec { task: "fix add".into(), root: root.into(), mode, max_steps: 10, project_id: None, command_timeout_secs: 30, check: vec![], show_answers: false, sandbox: Sandbox::Auto, allow_net: false }
+    }
+
+    #[test]
+    fn sticky_approver_remembers_refusals_and_goes_quiet() {
+        // NTI-68: the same request is never asked twice after a no; after 3 refusals nothing is asked.
+        let mut inner = Yes(0, false);
+        let mut a = StickyApprover::new(&mut inner);
+        assert!(!a.ask("Run this command?", "argv A"));
+        assert_eq!(a.remembered_no(), None);
+        assert!(!a.ask("Run this command?", "argv A"));
+        assert_eq!(a.remembered_no(), Some(RememberedNo::SameRequest));
+        assert!(no_text(&a).starts_with("not asked again"));
+        assert!(!a.ask("Run this command?", "argv B"));
+        assert!(!a.ask("Write a.py?", "Create a.py"));
+        assert_eq!(a.refusals(), 3);
+        assert!(!a.ask("Run this command?", "argv C"));
+        assert_eq!(a.remembered_no(), Some(RememberedNo::Quiet));
+        assert!(no_text(&a).contains("refused 3 requests"));
+        drop(a);
+        assert_eq!(inner.0, 3, "the person was asked exactly three times");
+        // Yes answers are not refusals: every request is still asked, nothing goes quiet.
+        let mut yes = Yes(0, true);
+        let mut b = StickyApprover::new(&mut yes);
+        for i in 0..5 {
+            assert!(b.ask("Run this command?", &format!("argv {i}")));
+        }
+        assert_eq!(b.refusals(), 0);
+        drop(b);
+        assert_eq!(yes.0, 5);
+        // A fresh no tells the model the answer is final.
+        let plain = Yes(0, false);
+        assert!(no_text(&plain).contains("said no. That is final for this run"));
+    }
+
+    #[test]
+    fn a_refused_command_is_not_asked_again_in_the_run() {
+        // NTI-68 end to end: the model repeats a refused RUN and then tries other commands.
+        let r = tmp();
+        let sp = AgentSpec { max_steps: 8, ..spec(&r, Mode::AutoEdit) };
+        let script = vec![
+            "RUN: [\"python3\", \"x.py\"]".to_string(),
+            "RUN: [\"python3\", \"x.py\"]".to_string(),
+            "RUN: [\"cargo\", \"test\"]".to_string(),
+            "RUN: [\"npm\", \"test\"]".to_string(),
+            "RUN: [\"make\"]".to_string(),
+            "DONE: stopped".to_string(),
+        ];
+        let mut m = Script(script, vec![]);
+        let mut a = Yes(0, false);
+        let rep = run(&sp, &mut m, &mut a, None, &mut std::io::sink()).unwrap();
+        assert_eq!(a.0, 3, "asked for python3, cargo and npm only");
+        assert_eq!(rep.commands_run, 0);
+        let last = m.1.last().unwrap();
+        assert!(last.contains("not asked again"), "{last}");
+        assert!(last.contains("refused 3 requests"), "{last}");
+        assert!(last.contains("That is final for this run"), "{last}");
     }
 
     #[test]

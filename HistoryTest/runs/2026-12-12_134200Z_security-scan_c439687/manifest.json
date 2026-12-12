@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c68547e672c965561eec990da7c2b5e4895e3ffc026cea7ed64705d77c4364f5",
+   "size": 2093
+  },
+  "command.txt": {
+   "sha256": "44fa6c4602e6550e859a2f92dda0bf207746e507ab15c9a173702007c3341d99",
+   "size": 120
+  },
+  "environment.md": {
+   "sha256": "8ebfe3d48c8e608013d542e4286e204481b2d3d617f97906fafc7013dd460fe0",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "24aaa456abe504aed656d84e982362e45f1a7ead28c90c1f9d9de02fb711e6d2",
+   "size": 336
+  },
+  "results/summary.txt": {
+   "sha256": "6f5b233407523dcea8e35fe3f4c83b0e0699684f44d9b707be96c0e2b3ca96fd",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bd32d50d0a6b76900bd592dbcbc6158aa61f8ddd172e94f38076d99b08e0adf5",
+  "run_id": "2026-12-12_134143Z_docconv-recall_c439687"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "c4396878da8684c12198bce4a45dbcb458f5e1c4",
+  "count_unit": "",
+  "date_utc": "2026-12-12T13:42:00Z",
+  "dirty": false,
+  "duration_s": 1.8,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_134200Z_security-scan_c439687",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI-45 (thread: Plan native tools and integrations for NEXUS)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "OSV.dev check of the workspace Cargo.lock after adding anydoc 0.2.5 (18 new crates)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}
