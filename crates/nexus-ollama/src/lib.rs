@@ -75,7 +75,7 @@ pub mod universal;
 pub use arch::{
     canonicalize_tensor_name, classify_gguf, classify_safetensors, is_sensitive_tensor,
     ArchitectureConfig, LayerDescriptor, LayerKind, ModelArchitectureKind, VisionSpec, AudioSpec, SUPPORTED_AUDIO_PROJECTORS, EmbeddingSpec, gguf_embedding_spec, NATIVE_EMBEDDING_FAMILIES,
-    MlaSpec, MoeRouting, GatedDeltaSpec,
+    MlaSpec, MoeRouting, GatedDeltaSpec, AltUpSpec,
 };
 pub use encoder::{classify_encoder_gguf, encoder_spec_from_gguf, expected_encoder_tensors, EncoderSpec, RankHead, RANK_HEAD_ACTIVATIONS, SUPPORTED_ENCODER_FAMILIES};
 pub use compile_nxm_v2::{
