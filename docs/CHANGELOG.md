@@ -8,7 +8,7 @@
   routed catdb passages.
 - CLI `nexus-catdb memory list|history|forget`.
 - Gate `scripts/research/nti58_memory_gate.py` (Agency `workflow-with-memory` over the official MCP Python SDK);
-  feature page `docs/features/agent-memory.md`; plan row `NTI-58` done, PC check `NTI-PC-8` added.
+  feature page `docs/features/agent-memory.md`; plan row `NTI-58` done, PC check `NTI-PC-58` added.
 ### Tests
 - `HistoryTest/runs/2026-12-12_223207Z_agent-memory_8439687`: gate 22/22.
 - `HistoryTest/runs/2026-12-12_223214Z_agent-memory_8439687`: nexus-catdb 82 passed, 0 failed.

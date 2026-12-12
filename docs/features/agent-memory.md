@@ -112,7 +112,7 @@ No new dependency: rusqlite (bundled SQLite with FTS5), serde, serde_json, sha2,
 - Ranking is lexical (FTS5 bm25), not semantic; recall by tags is the reliable path (the upstream tip: tag
   everything with the project name).
 - The gate drives the tools with a scripted client following the example's steps, not with a model interpreting the
-  prompts. A model-driven run is PC check `NTI-PC-8`.
+  prompts. A model-driven run is PC check `NTI-PC-58`.
 - A full store refuses writes; the person frees space with `memory forget`.
 
 ## 7. Troubleshooting

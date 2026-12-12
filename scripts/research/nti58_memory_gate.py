@@ -13,7 +13,7 @@ Purpose
     in one deliverable to check it is redacted before storage.
 
     What it does NOT do: drive the tools with a language model. The example's prompts are interpreted by a
-    model in real use; that run is PC check NTI-PC-8 (a local model with tool calling). This gate proves the
+    model in real use; that run is PC check NTI-PC-58 (a local model with tool calling). This gate proves the
     server side of the contract.
 
 Inputs
