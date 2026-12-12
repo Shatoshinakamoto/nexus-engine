@@ -291,7 +291,14 @@ pub fn vision_spec_from_mmproj(mm: &GgufFile, text_hidden: usize) -> Result<Visi
     // Gemma 3 pools the 64 x 64 patch grid 4 x 4 into 16 x 16 = 256 soft tokens (llama.cpp clip `GEMMA3`).
     // Qwen2-VL merges 2 x 2 patches per token (fixed in the model; the file has no key for it).
     let qwen = matches!(projector.as_str(), "qwen2vl_merger" | "qwen2.5vl_merger" | "qwen3vl_merger");
-    let scale = if qwen { 2 } else { u("projector.scale_factor").unwrap_or(4).max(1) };
+    // Pixtral (PRC-18) keeps every patch as a token (no pooling or merging).
+    let scale = if qwen {
+        2
+    } else if projector == "pixtral" {
+        1
+    } else {
+        u("projector.scale_factor").unwrap_or(4).max(1)
+    };
     let pooled = side / scale;
     // Qwen2-VL files carry the text width as `feed_forward_length`; the MLP width is read from the tensor instead.
     let ff = if qwen {
@@ -499,6 +506,38 @@ pub fn expected_vision_tensors(spec: &VisionSpec) -> Vec<(String, Vec<Vec<usize>
             let k = spec.merge_factor();
             let mut v = siglip_encoder_tensors(spec);
             v.push(("mm.model.fc.weight".to_string(), vec![vec![spec.projection_dim, spec.hidden * k * k]]));
+            v
+        }
+        "pixtral" => {
+            // Pixtral (PRC-18): a bias-free patch convolution, no learned positions (axial 2-D RoPE inside
+            // attention), the RMSNorm `v.pre_ln`, RMSNorm blocks with bias-free attention and a SwiGLU MLP, the
+            // two-layer Llava projector with biases, and the text model's `[IMG_BREAK]` embedding.
+            let (h, f, p, t) = (spec.hidden, spec.ff, spec.patch_size, spec.projection_dim);
+            let mut v = vec![
+                ("v.patch_embd.weight".to_string(), vec![vec![h, 3, p, p]]),
+                ("v.pre_ln.weight".to_string(), vec![vec![h]]),
+                ("mm.1.weight".to_string(), vec![vec![t, h]]),
+                ("mm.1.bias".to_string(), vec![vec![t]]),
+                ("mm.2.weight".to_string(), vec![vec![t, t]]),
+                ("mm.2.bias".to_string(), vec![vec![t]]),
+                ("v.token_embd.img_break".to_string(), vec![vec![t]]),
+            ];
+            for i in 0..spec.layers {
+                let b = |s: &str| format!("v.blk.{i}.{s}");
+                for (n, shape) in [
+                    ("ln1.weight", vec![h]),
+                    ("ln2.weight", vec![h]),
+                    ("attn_q.weight", vec![h, h]),
+                    ("attn_k.weight", vec![h, h]),
+                    ("attn_v.weight", vec![h, h]),
+                    ("attn_out.weight", vec![h, h]),
+                    ("ffn_gate.weight", vec![f, h]),
+                    ("ffn_up.weight", vec![f, h]),
+                    ("ffn_down.weight", vec![h, f]),
+                ] {
+                    v.push((b(n), vec![shape]));
+                }
+            }
             v
         }
         "qwen2vl_merger" => {

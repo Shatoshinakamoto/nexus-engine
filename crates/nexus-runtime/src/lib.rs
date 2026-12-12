@@ -449,6 +449,8 @@ pub mod vision;
 pub mod vision_gemma3;
 pub mod fourth_mode_xiv_api;
 pub mod vision_qwen2vl;
+/// PRC-18: the native Pixtral vision tower (axial 2-D RoPE ViT, no patch merging, `[IMG_BREAK]` rows).
+pub mod vision_pixtral;
 pub mod vision_input;
 /// Gemma 3 pan-and-scan crops (PRC-13, opt-in `NEXUS_GEMMA3_PAN_AND_SCAN=1`).
 pub mod vision_pan_scan;

@@ -1676,6 +1676,26 @@
           "sha256": "69066c8f279ec85ff48ab4059f6ebba0d2932ca57667f2bbdac7d9805bca9e7b"
         }
       ]
+    },
+    "pixtral-12b-gguf": {
+      "repo": "ggml-org/pixtral-12b-GGUF",
+      "revision": "cba1ea4420bc2b4f15f50fdec59e30769880a63c",
+      "licence": "apache-2.0",
+      "licence_note": "",
+      "role": "Pixtral 12B (pixtral projector: 2-D RoPE ViT, [IMG_BREAK] rows; Mistral Nemo text) as GGUF Q4_K_M + Q8_0 mmproj for native vision (PRC-18)",
+      "files": [
+        {
+          "path": "pixtral-12b-Q4_K_M.gguf",
+          "size": 7477204608,
+          "sha256": "8c87eb351c62c4f1d2e98d3d4eed7c1674a4f1869bfb8fa6c9afa0dbbca72147"
+        },
+        {
+          "path": "mmproj-pixtral-12b-Q8_0.gguf",
+          "size": 463091616,
+          "sha256": "5504fe00067629053e6f99abac05f628c653a50394f4929bcc185bc80a10daf4"
+        }
+      ],
+      "large": true
     }
   }
 }

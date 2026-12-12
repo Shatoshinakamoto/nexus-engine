@@ -341,6 +341,12 @@ SPEC = {
                              role="Qwen3-VL-2B-Instruct (qwen3vl_merger projector with DeepStack, qwen3vl text) as GGUF Q8_0 + Q8_0 mmproj for native vision (PRC-18)",
                              # SECURITY: licence taken from the upstream card (checked 2026-12-12), not assumed.
                              licence_override=("apache-2.0", "conversion card has no licence field; upstream Qwen/Qwen3-VL-2B-Instruct card says apache-2.0 (read 2026-12-12)")),
+    # PRC-18 (2026-12-12): Pixtral 12B (Apache-2.0): Pixtral ViT (2-D RoPE, RMSNorm, SwiGLU, no merge) + two-layer
+    # GELU projector, [IMG_BREAK] per row, Mistral Nemo text (tekken). Q4_K_M text (loaded directly with
+    # NEXUS_KQUANT_NATIVE=1, the cloud box cannot hold a Q8_0 conversion) + Q8_0 mmproj, 7.4 GiB.
+    "pixtral-12b-gguf": dict(repo="ggml-org/pixtral-12b-GGUF", large=True,
+                             files=["pixtral-12b-Q4_K_M.gguf", "mmproj-pixtral-12b-Q8_0.gguf"],
+                             role="Pixtral 12B (pixtral projector: 2-D RoPE ViT, [IMG_BREAK] rows; Mistral Nemo text) as GGUF Q4_K_M + Q8_0 mmproj for native vision (PRC-18)"),
     # NRT-8 (2026-12-02): audio-in LLM for the native audio tests. Voxtral Mini 3B (Apache-2.0 on the upstream
     # mistralai/Voxtral-Mini-3B-2507 card; the ggml-org conversion card has no licence field): Whisper-large-v3 style
     # encoder + 4-frame stacking adapter (mmproj Q8_0) feeding a Ministral-style 3B text model (Q4_K_M), 3.1 GB.
