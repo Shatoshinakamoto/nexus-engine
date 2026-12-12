@@ -117,3 +117,7 @@ formatter; the OSV check that day was clean. No new dependency.
   * `chatml_probe_refuses_unexpected_or_hostile_templates`.
 * Real models: TwIL-8B Q4_K_M and Qwen2.5-Coder-1.5B, native prompt equal to the template text. HistoryTest run
   listed in the CHANGELOG entry of 2026-12-12 (TWL-4b).
+* Runs: [`2026-12-12_131834Z_twil-template_4eedb61`](../../HistoryTest/runs/2026-12-12_131834Z_twil-template_4eedb61/RUN.md)
+  (unit suite + real template checks) and
+  [`2026-12-12_133759Z_twil-thinking_6239385`](../../HistoryTest/runs/2026-12-12_133759Z_twil-thinking_6239385/RUN.md)
+  (TwIL-8B with `--chat` now opens with its reasoning: "We need to compute 17 * 23 ..." then 391).
