@@ -2174,3 +2174,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_215601Z_docconv-recall_db12455,2026-12-12T21:56:01Z,docconv-recall,db12455,,cloud container,pass,,,,NTI-45 recall compare re-run after NTI-72 (PDF table shape)
 2026-12-12_215612Z_security-scan_db12455,2026-12-12T21:56:12Z,security-scan,db12455,,cloud container,fail,,,,"NTI-2 close-out: OSV check of the whole Cargo.lock (PDF crates pdf-inspector 1.27.2, lopdf 0.45.0, ttf-parser 0.25.1)"
 2026-12-12_215803Z_approval-surfaces_ac3b553,2026-12-12T21:58:03Z,approval-surfaces,ac3b553,,cloud container,pass,450,0,2,NTI-69 after merging main: claude-rust-core tests (write approval diff + plan-file auto-approval from NTI-49 combined)
+2026-12-12_220956Z_browser-agent_f32c041,2026-12-12T22:09:56Z,browser-agent,f32c041,,cloud container,pass,9,0,0,"NTI-87: nexus-proxy --lib browser_agent after the relative-link, repeat and early-answer fixes"
+2026-12-12_221012Z_browser-agent_f32c041,2026-12-12T22:10:12Z,browser-agent,f32c041,,cloud container,pass,12,0,2,"NTI-87: nexus-proxy --test nti10_browser_agent after the relative-link, repeat and early-answer fixes"

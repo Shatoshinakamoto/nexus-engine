@@ -1,3 +1,20 @@
+## 2026-12-12 — Browser agent resolves relative links, same site only (NTI-87)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (design review against CWE-918, CWE-601)
+- **Severity:** n/a
+- **Affected:** `crates/nexus-proxy/src/mcp_nx/browser_agent.rs` (`resolve_relative`, `run_task`)
+- **What changed:** the agent used to refuse every relative `navigate`; it now resolves plain relative paths against
+  the current page. Text with a scheme, a leading `//`, a backslash (browsers read `/\host` as `//host`), whitespace
+  or control characters is not resolved and is refused by the broker as before; dot segments cannot climb above the
+  root; a base with user info or a non-http(s) scheme gives no result.
+- **Why it is secure now:** a resolved link keeps the current page's scheme and host, so it cannot reach a host the
+  page itself is not on, and it still passes the broker's `check_url` allow-list and the egress proxy on every
+  connection (NIST SC-7, AC-3).
+- **Verification:** `relative_links_resolve_on_the_same_site_only` (10 hostile inputs refused) and the real-Chromium
+  test `relative_links_repeats_and_early_answers_get_feedback` (`//evil.test` refused, evil.test never reached);
+  HistoryTest runs `2026-12-12_220956Z_browser-agent_f32c041` (9/9) and `2026-12-12_221012Z_browser-agent_f32c041`
+  (12/12).
+
 ## 2026-12-12 — Approval prompts showed cut or unfiltered text (NTI-69 audit)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-150 (terminal escape injection), CWE-451 (UI misrepresentation of critical
