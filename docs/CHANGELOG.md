@@ -1,3 +1,15 @@
+## 2026-12-12 - PDF tables keep their shape (NTI-72, closes NTI-2)
+### Fixed
+- PDFs whose table swallowed the following list or paragraph (pdf-inspector 1.27.2 adds a "ghost" column and merges
+  the text into the last row) are repaired inside the `nexus-docconv` helper by
+  `crates/nexus-runtime/src/pdf_table_repair.rs`; the spilled text comes back below the table as a list or paragraph.
+  48 self-made PDFs: table shape kept 48/48 (was 27/48), word recall 100 %; the NTI-45 fixture table is 4 x 3.
+### Changed
+- Converter id `anydoc-0.2.5` -> `anydoc-0.2.5-nexus-1` (documents converted before the repair are detectable).
+### Added
+- `scripts/research/nti72_pdf_table_gate.py`, `docs/research/nti72-pdf-tables.md` (root cause, measurement, draft
+  upstream report), `docs/research/data/nti72-pdf-inspector-tagged-table-gate.patch` (tried, not shipped).
+
 ## 2026-12-12 - Command risk tiers: a model cannot approve its own deleting or publishing command (NTI-81)
 ### Added
 - `claude-rust/core/src/command_risk.rs`: sorts a model's argument list into normal / destructive / catastrophic
