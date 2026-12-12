@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 16110.
+      field: only 3 item(s) are marked independently verified, not 16185.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -549,7 +549,7 @@ docs/track2/FOURTH-MODE-IMPLEMENTATION-CHECKLIST.md | checkbox-only | total=27 |
 docs/track2/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/track2/agent-capability-roadmap.md | checkboxes + registered plan section | total=8 | source-claimed complete=0 | needs review=8 | independently verified=0 | not independently verified=8
 docs/track2/desktop-studio-nextgen-capabilities-brainstorm.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md | CAP checkbox catalog | total=16860 | source-claimed complete=14970 | needs review=1890 | independently verified=0 | not independently verified=16860
+docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md | CAP checkbox catalog | total=16860 | source-claimed complete=15045 | needs review=1815 | independently verified=0 | not independently verified=16860
 docs/track2/fourth-mode-and-nextgen-format-brainstorm.md | checkboxes + registered plan section | total=8 | source-claimed complete=0 | needs review=8 | independently verified=0 | not independently verified=8
 docs/track2/fourth-mode-safeguards-architecture.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/track2/nexus-anti-degradation-and-repair.md | checkboxes + registered plan section | total=6 | source-claimed complete=0 | needs review=6 | independently verified=0 | not independently verified=6
@@ -3709,7 +3709,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] CONTRIBUTING.md:107 | CI is green
     source=CONTRIBUTING.md:107 | source-unchecked | independently-verified=no | section=7. Pull requests
 
-===== Fourth Mode CAP catalog | total=16860 | source-claimed complete=14970 | needs review=1890 | independently verified=0 | not independently verified=16860 =====
+===== Fourth Mode CAP catalog | total=16860 | source-claimed complete=15045 | needs review=1815 | independently verified=0 | not independently verified=16860 =====
 [x] CAP-001 | **`CAP-001` — 4096-Byte OS Page & 64-Byte AVX-512 Cache-Line Header Padding (`SafeTensors-NX`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:31 | source-checked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
 [x] CAP-002 | **`CAP-002` — Native `T2_GROUPED` 1.58-Bit Ternary Dtype with Companion `U8`/`F32` Fallback**:
@@ -33470,8 +33470,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45399 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-14880 | **`CAP-14880` — `POST /v1/nexus/slices/configure` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45402 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-14881 | **`CAP-14881` — `POST /v1/nexus/slices/configure` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45405 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-14881 | **`CAP-14881` — `POST /v1/nexus/slices/configure` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45405 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-14882 | **`CAP-14882` — `POST /v1/nexus/slices/configure` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45408 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-14883 | **`CAP-14883` — `POST /v1/nexus/slices/configure` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -33520,8 +33520,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45474 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-14905 | **`CAP-14905` — `GET /v1/nexus/slices/telemetry` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45477 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-14906 | **`CAP-14906` — `GET /v1/nexus/slices/telemetry` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45480 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-14906 | **`CAP-14906` — `GET /v1/nexus/slices/telemetry` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45480 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-14907 | **`CAP-14907` — `GET /v1/nexus/slices/telemetry` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45483 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-14908 | **`CAP-14908` — `GET /v1/nexus/slices/telemetry` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -33570,8 +33570,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45549 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-14930 | **`CAP-14930` — `POST /v1/nexus/slices/resize-inflight` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45552 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-14931 | **`CAP-14931` — `POST /v1/nexus/slices/resize-inflight` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45555 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-14931 | **`CAP-14931` — `POST /v1/nexus/slices/resize-inflight` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45555 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-14932 | **`CAP-14932` — `POST /v1/nexus/slices/resize-inflight` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45558 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-14933 | **`CAP-14933` — `POST /v1/nexus/slices/resize-inflight` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -33670,8 +33670,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45699 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-14980 | **`CAP-14980` — `POST /v1/nexus/models/carve` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45702 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-14981 | **`CAP-14981` — `POST /v1/nexus/models/carve` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45705 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-14981 | **`CAP-14981` — `POST /v1/nexus/models/carve` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45705 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-14982 | **`CAP-14982` — `POST /v1/nexus/models/carve` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45708 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-14983 | **`CAP-14983` — `POST /v1/nexus/models/carve` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -33720,8 +33720,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45774 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15005 | **`CAP-15005` — `POST /v1/nexus/models/merge-delta` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45777 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15006 | **`CAP-15006` — `POST /v1/nexus/models/merge-delta` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45780 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15006 | **`CAP-15006` — `POST /v1/nexus/models/merge-delta` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45780 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15007 | **`CAP-15007` — `POST /v1/nexus/models/merge-delta` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45783 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15008 | **`CAP-15008` — `POST /v1/nexus/models/merge-delta` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -33770,8 +33770,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45849 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15030 | **`CAP-15030` — `GET /v1/nexus/models/manifest` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45852 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15031 | **`CAP-15031` — `GET /v1/nexus/models/manifest` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45855 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15031 | **`CAP-15031` — `GET /v1/nexus/models/manifest` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45855 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15032 | **`CAP-15032` — `GET /v1/nexus/models/manifest` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45858 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15033 | **`CAP-15033` — `GET /v1/nexus/models/manifest` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -33820,8 +33820,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45924 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15055 | **`CAP-15055` — `POST /v1/nexus/models/verify-merkle` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45927 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15056 | **`CAP-15056` — `POST /v1/nexus/models/verify-merkle` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45930 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15056 | **`CAP-15056` — `POST /v1/nexus/models/verify-merkle` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45930 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15057 | **`CAP-15057` — `POST /v1/nexus/models/verify-merkle` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45933 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15058 | **`CAP-15058` — `POST /v1/nexus/models/verify-merkle` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -33870,8 +33870,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45999 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15080 | **`CAP-15080` — `POST /v1/nexus/sweeps/start` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46002 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15081 | **`CAP-15081` — `POST /v1/nexus/sweeps/start` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46005 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15081 | **`CAP-15081` — `POST /v1/nexus/sweeps/start` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46005 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15082 | **`CAP-15082` — `POST /v1/nexus/sweeps/start` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46008 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15083 | **`CAP-15083` — `POST /v1/nexus/sweeps/start` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -33920,8 +33920,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46074 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15105 | **`CAP-15105` — `POST /v1/nexus/sweeps/{id}/pause` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46077 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15106 | **`CAP-15106` — `POST /v1/nexus/sweeps/{id}/pause` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46080 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15106 | **`CAP-15106` — `POST /v1/nexus/sweeps/{id}/pause` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46080 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15107 | **`CAP-15107` — `POST /v1/nexus/sweeps/{id}/pause` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46083 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15108 | **`CAP-15108` — `POST /v1/nexus/sweeps/{id}/pause` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -33970,8 +33970,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46149 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15130 | **`CAP-15130` — `POST /v1/nexus/sweeps/{id}/resume` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46152 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15131 | **`CAP-15131` — `POST /v1/nexus/sweeps/{id}/resume` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46155 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15131 | **`CAP-15131` — `POST /v1/nexus/sweeps/{id}/resume` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46155 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15132 | **`CAP-15132` — `POST /v1/nexus/sweeps/{id}/resume` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46158 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15133 | **`CAP-15133` — `POST /v1/nexus/sweeps/{id}/resume` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -34070,8 +34070,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46299 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15180 | **`CAP-15180` — `POST /v1/nexus/sweeps/{id}/export-checkpoint` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46302 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15181 | **`CAP-15181` — `POST /v1/nexus/sweeps/{id}/export-checkpoint` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46305 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15181 | **`CAP-15181` — `POST /v1/nexus/sweeps/{id}/export-checkpoint` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46305 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15182 | **`CAP-15182` — `POST /v1/nexus/sweeps/{id}/export-checkpoint` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46308 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15183 | **`CAP-15183` — `POST /v1/nexus/sweeps/{id}/export-checkpoint` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -34120,8 +34120,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46374 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15205 | **`CAP-15205` — `POST /v1/nexus/sweeps/{id}/import-checkpoint` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46377 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15206 | **`CAP-15206` — `POST /v1/nexus/sweeps/{id}/import-checkpoint` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46380 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15206 | **`CAP-15206` — `POST /v1/nexus/sweeps/{id}/import-checkpoint` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46380 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15207 | **`CAP-15207` — `POST /v1/nexus/sweeps/{id}/import-checkpoint` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46383 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15208 | **`CAP-15208` — `POST /v1/nexus/sweeps/{id}/import-checkpoint` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -34170,8 +34170,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46449 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15230 | **`CAP-15230` — `POST /v1/nexus/sweeps/{id}/steer` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46452 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15231 | **`CAP-15231` — `POST /v1/nexus/sweeps/{id}/steer` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46455 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15231 | **`CAP-15231` — `POST /v1/nexus/sweeps/{id}/steer` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46455 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15232 | **`CAP-15232` — `POST /v1/nexus/sweeps/{id}/steer` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46458 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15233 | **`CAP-15233` — `POST /v1/nexus/sweeps/{id}/steer` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -34220,8 +34220,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46524 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15255 | **`CAP-15255` — `GET /v1/nexus/sweeps/{id}/certificate` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46527 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15256 | **`CAP-15256` — `GET /v1/nexus/sweeps/{id}/certificate` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46530 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15256 | **`CAP-15256` — `GET /v1/nexus/sweeps/{id}/certificate` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46530 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15257 | **`CAP-15257` — `GET /v1/nexus/sweeps/{id}/certificate` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46533 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15258 | **`CAP-15258` — `GET /v1/nexus/sweeps/{id}/certificate` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -34270,8 +34270,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46599 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15280 | **`CAP-15280` — `POST /v1/nexus/state/fork` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46602 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15281 | **`CAP-15281` — `POST /v1/nexus/state/fork` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46605 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15281 | **`CAP-15281` — `POST /v1/nexus/state/fork` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46605 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15282 | **`CAP-15282` — `POST /v1/nexus/state/fork` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46608 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15283 | **`CAP-15283` — `POST /v1/nexus/state/fork` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -34320,8 +34320,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46674 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15305 | **`CAP-15305` — `POST /v1/nexus/state/revert` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46677 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15306 | **`CAP-15306` — `POST /v1/nexus/state/revert` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46680 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15306 | **`CAP-15306` — `POST /v1/nexus/state/revert` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46680 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15307 | **`CAP-15307` — `POST /v1/nexus/state/revert` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46683 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15308 | **`CAP-15308` — `POST /v1/nexus/state/revert` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -34370,8 +34370,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46749 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15330 | **`CAP-15330` — `POST /v1/nexus/state/checkout` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46752 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15331 | **`CAP-15331` — `POST /v1/nexus/state/checkout` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46755 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15331 | **`CAP-15331` — `POST /v1/nexus/state/checkout` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46755 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15332 | **`CAP-15332` — `POST /v1/nexus/state/checkout` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46758 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15333 | **`CAP-15333` — `POST /v1/nexus/state/checkout` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -34420,8 +34420,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46824 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15355 | **`CAP-15355` — `POST /v1/nexus/state/diff` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46827 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15356 | **`CAP-15356` — `POST /v1/nexus/state/diff` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46830 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15356 | **`CAP-15356` — `POST /v1/nexus/state/diff` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46830 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15357 | **`CAP-15357` — `POST /v1/nexus/state/diff` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46833 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15358 | **`CAP-15358` — `POST /v1/nexus/state/diff` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -34470,8 +34470,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46899 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15380 | **`CAP-15380` — `POST /v1/nexus/state/merge` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46902 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15381 | **`CAP-15381` — `POST /v1/nexus/state/merge` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46905 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15381 | **`CAP-15381` — `POST /v1/nexus/state/merge` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46905 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15382 | **`CAP-15382` — `POST /v1/nexus/state/merge` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46908 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15383 | **`CAP-15383` — `POST /v1/nexus/state/merge` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -34520,8 +34520,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46974 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15405 | **`CAP-15405` — `GET /v1/nexus/state/commits` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46977 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15406 | **`CAP-15406` — `GET /v1/nexus/state/commits` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46980 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15406 | **`CAP-15406` — `GET /v1/nexus/state/commits` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46980 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15407 | **`CAP-15407` — `GET /v1/nexus/state/commits` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46983 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15408 | **`CAP-15408` — `GET /v1/nexus/state/commits` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -34570,8 +34570,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47049 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15430 | **`CAP-15430` — `POST /v1/nexus/state/registers` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47052 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15431 | **`CAP-15431` — `POST /v1/nexus/state/registers` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47055 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15431 | **`CAP-15431` — `POST /v1/nexus/state/registers` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47055 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15432 | **`CAP-15432` — `POST /v1/nexus/state/registers` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47058 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15433 | **`CAP-15433` — `POST /v1/nexus/state/registers` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -34620,8 +34620,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47124 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15455 | **`CAP-15455` — `POST /v1/nexus/state/suspend-idle` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47127 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15456 | **`CAP-15456` — `POST /v1/nexus/state/suspend-idle` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47130 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15456 | **`CAP-15456` — `POST /v1/nexus/state/suspend-idle` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47130 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15457 | **`CAP-15457` — `POST /v1/nexus/state/suspend-idle` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47133 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15458 | **`CAP-15458` — `POST /v1/nexus/state/suspend-idle` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -34670,8 +34670,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47199 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15480 | **`CAP-15480` — `GET /v1/nexus/datasets/ledger` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47202 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15481 | **`CAP-15481` — `GET /v1/nexus/datasets/ledger` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47205 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15481 | **`CAP-15481` — `GET /v1/nexus/datasets/ledger` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47205 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15482 | **`CAP-15482` — `GET /v1/nexus/datasets/ledger` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47208 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15483 | **`CAP-15483` — `GET /v1/nexus/datasets/ledger` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -34720,8 +34720,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47274 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15505 | **`CAP-15505` — `POST /v1/nexus/datasets/append` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47277 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15506 | **`CAP-15506` — `POST /v1/nexus/datasets/append` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47280 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15506 | **`CAP-15506` — `POST /v1/nexus/datasets/append` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47280 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15507 | **`CAP-15507` — `POST /v1/nexus/datasets/append` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47283 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15508 | **`CAP-15508` — `POST /v1/nexus/datasets/append` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -34770,8 +34770,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47349 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15530 | **`CAP-15530` — `POST /v1/nexus/datasets/export-eval` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47352 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15531 | **`CAP-15531` — `POST /v1/nexus/datasets/export-eval` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47355 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15531 | **`CAP-15531` — `POST /v1/nexus/datasets/export-eval` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47355 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15532 | **`CAP-15532` — `POST /v1/nexus/datasets/export-eval` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47358 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15533 | **`CAP-15533` — `POST /v1/nexus/datasets/export-eval` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -34820,8 +34820,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47424 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15555 | **`CAP-15555` — `POST /v1/nexus/datasets/compact` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47427 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15556 | **`CAP-15556` — `POST /v1/nexus/datasets/compact` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47430 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15556 | **`CAP-15556` — `POST /v1/nexus/datasets/compact` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47430 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15557 | **`CAP-15557` — `POST /v1/nexus/datasets/compact` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47433 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15558 | **`CAP-15558` — `POST /v1/nexus/datasets/compact` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -34870,8 +34870,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47499 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15580 | **`CAP-15580` — `POST /v1/nexus/growth/consolidate` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47502 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15581 | **`CAP-15581` — `POST /v1/nexus/growth/consolidate` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47505 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15581 | **`CAP-15581` — `POST /v1/nexus/growth/consolidate` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47505 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15582 | **`CAP-15582` — `POST /v1/nexus/growth/consolidate` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47508 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15583 | **`CAP-15583` — `POST /v1/nexus/growth/consolidate` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -34920,8 +34920,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47574 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15605 | **`CAP-15605` — `POST /v1/nexus/growth/mitosis` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47577 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15606 | **`CAP-15606` — `POST /v1/nexus/growth/mitosis` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47580 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15606 | **`CAP-15606` — `POST /v1/nexus/growth/mitosis` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47580 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15607 | **`CAP-15607` — `POST /v1/nexus/growth/mitosis` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47583 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15608 | **`CAP-15608` — `POST /v1/nexus/growth/mitosis` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -34970,8 +34970,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47649 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15630 | **`CAP-15630` — `POST /v1/nexus/growth/apoptosis` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47652 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15631 | **`CAP-15631` — `POST /v1/nexus/growth/apoptosis` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47655 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15631 | **`CAP-15631` — `POST /v1/nexus/growth/apoptosis` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47655 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15632 | **`CAP-15632` — `POST /v1/nexus/growth/apoptosis` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47658 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15633 | **`CAP-15633` — `POST /v1/nexus/growth/apoptosis` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -35020,8 +35020,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47724 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15655 | **`CAP-15655` — `POST /v1/nexus/growth/unlearn` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47727 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15656 | **`CAP-15656` — `POST /v1/nexus/growth/unlearn` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47730 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15656 | **`CAP-15656` — `POST /v1/nexus/growth/unlearn` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47730 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15657 | **`CAP-15657` — `POST /v1/nexus/growth/unlearn` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47733 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15658 | **`CAP-15658` — `POST /v1/nexus/growth/unlearn` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -35070,8 +35070,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47799 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15680 | **`CAP-15680` — `GET /v1/nexus/growth/stacktrace/{id}` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47802 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15681 | **`CAP-15681` — `GET /v1/nexus/growth/stacktrace/{id}` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47805 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15681 | **`CAP-15681` — `GET /v1/nexus/growth/stacktrace/{id}` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47805 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15682 | **`CAP-15682` — `GET /v1/nexus/growth/stacktrace/{id}` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47808 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15683 | **`CAP-15683` — `GET /v1/nexus/growth/stacktrace/{id}` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -35120,8 +35120,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47874 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15705 | **`CAP-15705` — `POST /v1/nexus/growth/bisect` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47877 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15706 | **`CAP-15706` — `POST /v1/nexus/growth/bisect` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47880 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15706 | **`CAP-15706` — `POST /v1/nexus/growth/bisect` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47880 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15707 | **`CAP-15707` — `POST /v1/nexus/growth/bisect` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47883 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15708 | **`CAP-15708` — `POST /v1/nexus/growth/bisect` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -35170,8 +35170,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47949 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15730 | **`CAP-15730` — `POST /v1/nexus/growth/compile-rules` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47952 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15731 | **`CAP-15731` — `POST /v1/nexus/growth/compile-rules` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47955 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15731 | **`CAP-15731` — `POST /v1/nexus/growth/compile-rules` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47955 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15732 | **`CAP-15732` — `POST /v1/nexus/growth/compile-rules` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47958 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15733 | **`CAP-15733` — `POST /v1/nexus/growth/compile-rules` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -35220,8 +35220,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48024 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15755 | **`CAP-15755` — `GET /v1/nexus/growth/certificate` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48027 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15756 | **`CAP-15756` — `GET /v1/nexus/growth/certificate` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48030 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15756 | **`CAP-15756` — `GET /v1/nexus/growth/certificate` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48030 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15757 | **`CAP-15757` — `GET /v1/nexus/growth/certificate` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48033 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15758 | **`CAP-15758` — `GET /v1/nexus/growth/certificate` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -35320,8 +35320,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48174 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15805 | **`CAP-15805` — `GET /v1/nexus/convert/{job_id}/scorecard` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48177 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15806 | **`CAP-15806` — `GET /v1/nexus/convert/{job_id}/scorecard` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48180 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15806 | **`CAP-15806` — `GET /v1/nexus/convert/{job_id}/scorecard` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48180 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15807 | **`CAP-15807` — `GET /v1/nexus/convert/{job_id}/scorecard` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48183 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15808 | **`CAP-15808` — `GET /v1/nexus/convert/{job_id}/scorecard` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -35370,8 +35370,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48249 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15830 | **`CAP-15830` — `POST /v1/nexus/convert/export-legacy` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48252 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15831 | **`CAP-15831` — `POST /v1/nexus/convert/export-legacy` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48255 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15831 | **`CAP-15831` — `POST /v1/nexus/convert/export-legacy` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48255 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15832 | **`CAP-15832` — `POST /v1/nexus/convert/export-legacy` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48258 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15833 | **`CAP-15833` — `POST /v1/nexus/convert/export-legacy` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -35470,8 +35470,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48399 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15880 | **`CAP-15880` — `POST /v1/nexus/harvest/teacher` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48402 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15881 | **`CAP-15881` — `POST /v1/nexus/harvest/teacher` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48405 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15881 | **`CAP-15881` — `POST /v1/nexus/harvest/teacher` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48405 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15882 | **`CAP-15882` — `POST /v1/nexus/harvest/teacher` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48408 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15883 | **`CAP-15883` — `POST /v1/nexus/harvest/teacher` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -35520,8 +35520,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48474 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15905 | **`CAP-15905` — `POST /v1/nexus/harvest/multi-teacher` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48477 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15906 | **`CAP-15906` — `POST /v1/nexus/harvest/multi-teacher` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48480 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15906 | **`CAP-15906` — `POST /v1/nexus/harvest/multi-teacher` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48480 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15907 | **`CAP-15907` — `POST /v1/nexus/harvest/multi-teacher` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48483 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15908 | **`CAP-15908` — `POST /v1/nexus/harvest/multi-teacher` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -35570,8 +35570,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48549 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15930 | **`CAP-15930` — `POST /v1/nexus/chimera/graft` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48552 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15931 | **`CAP-15931` — `POST /v1/nexus/chimera/graft` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48555 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15931 | **`CAP-15931` — `POST /v1/nexus/chimera/graft` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48555 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15932 | **`CAP-15932` — `POST /v1/nexus/chimera/graft` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48558 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15933 | **`CAP-15933` — `POST /v1/nexus/chimera/graft` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -35620,8 +35620,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48624 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15955 | **`CAP-15955` — `POST /v1/nexus/chimera/align-vocab` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48627 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15956 | **`CAP-15956` — `POST /v1/nexus/chimera/align-vocab` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48630 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15956 | **`CAP-15956` — `POST /v1/nexus/chimera/align-vocab` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48630 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15957 | **`CAP-15957` — `POST /v1/nexus/chimera/align-vocab` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48633 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15958 | **`CAP-15958` — `POST /v1/nexus/chimera/align-vocab` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -35670,8 +35670,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48699 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15980 | **`CAP-15980` — `GET /v1/nexus/mesh/config` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48702 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15981 | **`CAP-15981` — `GET /v1/nexus/mesh/config` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48705 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15981 | **`CAP-15981` — `GET /v1/nexus/mesh/config` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48705 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15982 | **`CAP-15982` — `GET /v1/nexus/mesh/config` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48708 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15983 | **`CAP-15983` — `GET /v1/nexus/mesh/config` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -35720,8 +35720,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48774 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16005 | **`CAP-16005` — `POST /v1/nexus/mesh/peers` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48777 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16006 | **`CAP-16006` — `POST /v1/nexus/mesh/peers` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48780 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16006 | **`CAP-16006` — `POST /v1/nexus/mesh/peers` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48780 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16007 | **`CAP-16007` — `POST /v1/nexus/mesh/peers` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48783 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16008 | **`CAP-16008` — `POST /v1/nexus/mesh/peers` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -35770,8 +35770,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48849 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16030 | **`CAP-16030` — `POST /v1/nexus/mesh/sync` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48852 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16031 | **`CAP-16031` — `POST /v1/nexus/mesh/sync` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48855 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16031 | **`CAP-16031` — `POST /v1/nexus/mesh/sync` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48855 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16032 | **`CAP-16032` — `POST /v1/nexus/mesh/sync` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48858 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16033 | **`CAP-16033` — `POST /v1/nexus/mesh/sync` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -35820,8 +35820,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48924 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16055 | **`CAP-16055` — `POST /v1/nexus/mesh/consult` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48927 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16056 | **`CAP-16056` — `POST /v1/nexus/mesh/consult` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48930 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16056 | **`CAP-16056` — `POST /v1/nexus/mesh/consult` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48930 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16057 | **`CAP-16057` — `POST /v1/nexus/mesh/consult` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48933 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16058 | **`CAP-16058` — `POST /v1/nexus/mesh/consult` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -35870,8 +35870,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48999 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16080 | **`CAP-16080` — `POST /v1/nexus/mesh/tombstone` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49002 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16081 | **`CAP-16081` — `POST /v1/nexus/mesh/tombstone` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49005 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16081 | **`CAP-16081` — `POST /v1/nexus/mesh/tombstone` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49005 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16082 | **`CAP-16082` — `POST /v1/nexus/mesh/tombstone` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49008 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16083 | **`CAP-16083` — `POST /v1/nexus/mesh/tombstone` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -35920,8 +35920,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49074 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16105 | **`CAP-16105` — `GET /v1/nexus/mesh/audit` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49077 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16106 | **`CAP-16106` — `GET /v1/nexus/mesh/audit` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49080 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16106 | **`CAP-16106` — `GET /v1/nexus/mesh/audit` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49080 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16107 | **`CAP-16107` — `GET /v1/nexus/mesh/audit` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49083 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16108 | **`CAP-16108` — `GET /v1/nexus/mesh/audit` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -35970,8 +35970,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49149 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16130 | **`CAP-16130` — `POST /v1/nexus/skills/export` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49152 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16131 | **`CAP-16131` — `POST /v1/nexus/skills/export` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49155 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16131 | **`CAP-16131` — `POST /v1/nexus/skills/export` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49155 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16132 | **`CAP-16132` — `POST /v1/nexus/skills/export` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49158 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16133 | **`CAP-16133` — `POST /v1/nexus/skills/export` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -36020,8 +36020,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49224 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16155 | **`CAP-16155` — `POST /v1/nexus/skills/import` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49227 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16156 | **`CAP-16156` — `POST /v1/nexus/skills/import` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49230 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16156 | **`CAP-16156` — `POST /v1/nexus/skills/import` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49230 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16157 | **`CAP-16157` — `POST /v1/nexus/skills/import` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49233 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16158 | **`CAP-16158` — `POST /v1/nexus/skills/import` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -36070,8 +36070,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49299 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16180 | **`CAP-16180` — `POST /v1/nexus/skills/compose` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49302 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16181 | **`CAP-16181` — `POST /v1/nexus/skills/compose` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49305 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16181 | **`CAP-16181` — `POST /v1/nexus/skills/compose` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49305 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16182 | **`CAP-16182` — `POST /v1/nexus/skills/compose` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49308 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16183 | **`CAP-16183` — `POST /v1/nexus/skills/compose` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -36120,8 +36120,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49374 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16205 | **`CAP-16205` — `POST /v1/nexus/db/twin/index` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49377 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16206 | **`CAP-16206` — `POST /v1/nexus/db/twin/index` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49380 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16206 | **`CAP-16206` — `POST /v1/nexus/db/twin/index` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49380 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16207 | **`CAP-16207` — `POST /v1/nexus/db/twin/index` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49383 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16208 | **`CAP-16208` — `POST /v1/nexus/db/twin/index` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -36170,8 +36170,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49449 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16230 | **`CAP-16230` — `POST /v1/nexus/db/twin/impact` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49452 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16231 | **`CAP-16231` — `POST /v1/nexus/db/twin/impact` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49455 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16231 | **`CAP-16231` — `POST /v1/nexus/db/twin/impact` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49455 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16232 | **`CAP-16232` — `POST /v1/nexus/db/twin/impact` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49458 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16233 | **`CAP-16233` — `POST /v1/nexus/db/twin/impact` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -36220,8 +36220,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49524 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16255 | **`CAP-16255` — `POST /v1/nexus/db/query` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49527 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16256 | **`CAP-16256` — `POST /v1/nexus/db/query` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49530 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16256 | **`CAP-16256` — `POST /v1/nexus/db/query` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49530 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16257 | **`CAP-16257` — `POST /v1/nexus/db/query` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49533 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16258 | **`CAP-16258` — `POST /v1/nexus/db/query` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -36270,8 +36270,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49599 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16280 | **`CAP-16280` — `POST /v1/nexus/db/bitemporal` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49602 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16281 | **`CAP-16281` — `POST /v1/nexus/db/bitemporal` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49605 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16281 | **`CAP-16281` — `POST /v1/nexus/db/bitemporal` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49605 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16282 | **`CAP-16282` — `POST /v1/nexus/db/bitemporal` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49608 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16283 | **`CAP-16283` — `POST /v1/nexus/db/bitemporal` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -36320,8 +36320,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49674 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16305 | **`CAP-16305` — `POST /v1/nexus/db/migrate-dryrun` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49677 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16306 | **`CAP-16306` — `POST /v1/nexus/db/migrate-dryrun` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49680 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16306 | **`CAP-16306` — `POST /v1/nexus/db/migrate-dryrun` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49680 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16307 | **`CAP-16307` — `POST /v1/nexus/db/migrate-dryrun` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49683 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16308 | **`CAP-16308` — `POST /v1/nexus/db/migrate-dryrun` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -36370,8 +36370,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49749 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16330 | **`CAP-16330` — `POST /v1/nexus/airlock/ingest` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49752 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16331 | **`CAP-16331` — `POST /v1/nexus/airlock/ingest` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49755 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16331 | **`CAP-16331` — `POST /v1/nexus/airlock/ingest` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49755 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16332 | **`CAP-16332` — `POST /v1/nexus/airlock/ingest` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49758 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16333 | **`CAP-16333` — `POST /v1/nexus/airlock/ingest` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -36420,8 +36420,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49824 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16355 | **`CAP-16355` — `GET /v1/nexus/artifacts/{id}/slice` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49827 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16356 | **`CAP-16356` — `GET /v1/nexus/artifacts/{id}/slice` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49830 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16356 | **`CAP-16356` — `GET /v1/nexus/artifacts/{id}/slice` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49830 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16357 | **`CAP-16357` — `GET /v1/nexus/artifacts/{id}/slice` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49833 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16358 | **`CAP-16358` — `GET /v1/nexus/artifacts/{id}/slice` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -36470,8 +36470,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49899 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16380 | **`CAP-16380` — `GET /v1/nexus/artifacts/{id}/exists` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49902 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16381 | **`CAP-16381` — `GET /v1/nexus/artifacts/{id}/exists` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49905 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16381 | **`CAP-16381` — `GET /v1/nexus/artifacts/{id}/exists` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49905 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16382 | **`CAP-16382` — `GET /v1/nexus/artifacts/{id}/exists` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49908 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16383 | **`CAP-16383` — `GET /v1/nexus/artifacts/{id}/exists` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -36520,8 +36520,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49974 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16405 | **`CAP-16405` — `POST /v1/nexus/mcp/tools/route` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49977 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16406 | **`CAP-16406` — `POST /v1/nexus/mcp/tools/route` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49980 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16406 | **`CAP-16406` — `POST /v1/nexus/mcp/tools/route` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49980 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16407 | **`CAP-16407` — `POST /v1/nexus/mcp/tools/route` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49983 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16408 | **`CAP-16408` — `POST /v1/nexus/mcp/tools/route` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -36570,8 +36570,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50049 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16430 | **`CAP-16430` — `POST /v1/nexus/mcp/tools/pin` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50052 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16431 | **`CAP-16431` — `POST /v1/nexus/mcp/tools/pin` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50055 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16431 | **`CAP-16431` — `POST /v1/nexus/mcp/tools/pin` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50055 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16432 | **`CAP-16432` — `POST /v1/nexus/mcp/tools/pin` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50058 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16433 | **`CAP-16433` — `POST /v1/nexus/mcp/tools/pin` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -36620,8 +36620,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50124 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16455 | **`CAP-16455` — `POST /v1/nexus/mcp/tools/pipe` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50127 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16456 | **`CAP-16456` — `POST /v1/nexus/mcp/tools/pipe` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50130 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16456 | **`CAP-16456` — `POST /v1/nexus/mcp/tools/pipe` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50130 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16457 | **`CAP-16457` — `POST /v1/nexus/mcp/tools/pipe` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50133 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16458 | **`CAP-16458` — `POST /v1/nexus/mcp/tools/pipe` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -36670,8 +36670,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50199 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16480 | **`CAP-16480` — `POST /v1/nexus/mcp/wasi/synthesize` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50202 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16481 | **`CAP-16481` — `POST /v1/nexus/mcp/wasi/synthesize` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50205 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16481 | **`CAP-16481` — `POST /v1/nexus/mcp/wasi/synthesize` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50205 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16482 | **`CAP-16482` — `POST /v1/nexus/mcp/wasi/synthesize` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50208 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16483 | **`CAP-16483` — `POST /v1/nexus/mcp/wasi/synthesize` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -36720,8 +36720,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50274 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16505 | **`CAP-16505` — `POST /v1/nexus/contracts/trap` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50277 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16506 | **`CAP-16506` — `POST /v1/nexus/contracts/trap` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50280 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16506 | **`CAP-16506` — `POST /v1/nexus/contracts/trap` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50280 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16507 | **`CAP-16507` — `POST /v1/nexus/contracts/trap` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50283 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16508 | **`CAP-16508` — `POST /v1/nexus/contracts/trap` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -36770,8 +36770,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50349 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16530 | **`CAP-16530` — `POST /v1/nexus/contracts/grammar` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50352 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16531 | **`CAP-16531` — `POST /v1/nexus/contracts/grammar` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50355 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16531 | **`CAP-16531` — `POST /v1/nexus/contracts/grammar` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50355 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16532 | **`CAP-16532` — `POST /v1/nexus/contracts/grammar` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50358 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16533 | **`CAP-16533` — `POST /v1/nexus/contracts/grammar` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -36820,8 +36820,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50424 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16555 | **`CAP-16555` — `POST /v1/nexus/verify/proof` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50427 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16556 | **`CAP-16556` — `POST /v1/nexus/verify/proof` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50430 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16556 | **`CAP-16556` — `POST /v1/nexus/verify/proof` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50430 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16557 | **`CAP-16557` — `POST /v1/nexus/verify/proof` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50433 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16558 | **`CAP-16558` — `POST /v1/nexus/verify/proof` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -36870,8 +36870,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50499 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16580 | **`CAP-16580` — `POST /v1/nexus/latent/exchange` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50502 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16581 | **`CAP-16581` — `POST /v1/nexus/latent/exchange` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50505 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16581 | **`CAP-16581` — `POST /v1/nexus/latent/exchange` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50505 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16582 | **`CAP-16582` — `POST /v1/nexus/latent/exchange` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50508 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16583 | **`CAP-16583` — `POST /v1/nexus/latent/exchange` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -36920,8 +36920,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50574 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16605 | **`CAP-16605` — `POST /v1/nexus/pipe/execute` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50577 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16606 | **`CAP-16606` — `POST /v1/nexus/pipe/execute` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50580 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16606 | **`CAP-16606` — `POST /v1/nexus/pipe/execute` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50580 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16607 | **`CAP-16607` — `POST /v1/nexus/pipe/execute` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50583 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16608 | **`CAP-16608` — `POST /v1/nexus/pipe/execute` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -37020,8 +37020,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50724 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16655 | **`CAP-16655` — `POST /v1/nexus/workspaces/create` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50727 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16656 | **`CAP-16656` — `POST /v1/nexus/workspaces/create` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50730 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16656 | **`CAP-16656` — `POST /v1/nexus/workspaces/create` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50730 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16657 | **`CAP-16657` — `POST /v1/nexus/workspaces/create` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50733 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16658 | **`CAP-16658` — `POST /v1/nexus/workspaces/create` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -37070,8 +37070,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50799 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16680 | **`CAP-16680` — `POST /v1/nexus/daemon/subscribe` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50802 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16681 | **`CAP-16681` — `POST /v1/nexus/daemon/subscribe` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50805 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16681 | **`CAP-16681` — `POST /v1/nexus/daemon/subscribe` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50805 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16682 | **`CAP-16682` — `POST /v1/nexus/daemon/subscribe` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50808 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16683 | **`CAP-16683` — `POST /v1/nexus/daemon/subscribe` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -37120,8 +37120,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50874 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16705 | **`CAP-16705` — `GET /v1/nexus/epistemic/calibration` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50877 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16706 | **`CAP-16706` — `GET /v1/nexus/epistemic/calibration` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50880 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16706 | **`CAP-16706` — `GET /v1/nexus/epistemic/calibration` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50880 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16707 | **`CAP-16707` — `GET /v1/nexus/epistemic/calibration` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50883 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16708 | **`CAP-16708` — `GET /v1/nexus/epistemic/calibration` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -37170,8 +37170,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50949 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16730 | **`CAP-16730` — `POST /v1/nexus/debug/breakpoint` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50952 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16731 | **`CAP-16731` — `POST /v1/nexus/debug/breakpoint` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50955 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16731 | **`CAP-16731` — `POST /v1/nexus/debug/breakpoint` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50955 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16732 | **`CAP-16732` — `POST /v1/nexus/debug/breakpoint` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50958 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16733 | **`CAP-16733` — `POST /v1/nexus/debug/breakpoint` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -37220,8 +37220,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:51024 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16755 | **`CAP-16755` — `POST /v1/nexus/eval/canary` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:51027 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16756 | **`CAP-16756` — `POST /v1/nexus/eval/canary` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:51030 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16756 | **`CAP-16756` — `POST /v1/nexus/eval/canary` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:51030 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16757 | **`CAP-16757` — `POST /v1/nexus/eval/canary` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:51033 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16758 | **`CAP-16758` — `POST /v1/nexus/eval/canary` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -37270,8 +37270,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:51099 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16780 | **`CAP-16780` — `POST /v1/nexus/tuner/profile` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:51102 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16781 | **`CAP-16781` — `POST /v1/nexus/tuner/profile` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:51105 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16781 | **`CAP-16781` — `POST /v1/nexus/tuner/profile` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:51105 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16782 | **`CAP-16782` — `POST /v1/nexus/tuner/profile` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:51108 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16783 | **`CAP-16783` — `POST /v1/nexus/tuner/profile` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -37320,8 +37320,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:51174 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16805 | **`CAP-16805` — `POST /v1/nexus/repro/pack` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:51177 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16806 | **`CAP-16806` — `POST /v1/nexus/repro/pack` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:51180 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16806 | **`CAP-16806` — `POST /v1/nexus/repro/pack` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:51180 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16807 | **`CAP-16807` — `POST /v1/nexus/repro/pack` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:51183 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16808 | **`CAP-16808` — `POST /v1/nexus/repro/pack` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -37370,8 +37370,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:51249 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16830 | **`CAP-16830` — `GET /v1/nexus/atlas/map` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:51252 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16831 | **`CAP-16831` — `GET /v1/nexus/atlas/map` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:51255 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16831 | **`CAP-16831` — `GET /v1/nexus/atlas/map` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:51255 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16832 | **`CAP-16832` — `GET /v1/nexus/atlas/map` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:51258 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16833 | **`CAP-16833` — `GET /v1/nexus/atlas/map` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:
@@ -37420,8 +37420,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:51324 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16855 | **`CAP-16855` — `POST /v1/nexus/engrams/mount` × Merkle-CRDT ETag & Differential Page Delta Response**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:51327 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16856 | **`CAP-16856` — `POST /v1/nexus/engrams/mount` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:51330 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16856 | **`CAP-16856` — `POST /v1/nexus/engrams/mount` × Asynchronous Webhook & Reactive Sentinel Event Trigger**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:51330 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16857 | **`CAP-16857` — `POST /v1/nexus/engrams/mount` × WASI Plugin Pre-Hook & Post-Hook Policy Extension Point**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:51333 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16858 | **`CAP-16858` — `POST /v1/nexus/engrams/mount` × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers)**:

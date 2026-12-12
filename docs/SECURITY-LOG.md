@@ -6,7 +6,7 @@
 - **What changed:** callers pick a registered sink by name; URLs are operator-set http(s) without credentials; reqwest client with
   redirects off and a 3 s timeout; events carry hashes, not bodies; Ed25519 signature over the exact body.
 - **Why it is secure now:** SSRF closed by design (no caller URL), bounded resources (NIST SC-5), non-repudiation (AU-10).
-- **Verification:** runtime `fourth_mode_xiv_layer` 14/14, proxy `fourth_mode_xiv_proxy_layer` 13/13; HistoryTest run in the changelog.
+- **Verification:** runtime `fourth_mode_xiv_layer` 14/14, proxy `fourth_mode_xiv_proxy_layer` 13/13; HistoryTest run `2026-12-12_124931Z_fourth-mode-caps_0193bcb`.
 
 ## 2026-12-12 — Domain XII GPU texture-to-tensor is opt-in and bounded (CAP-470)
 - **Type:** hardening (new opt-in GPU code; nothing runs on a GPU without NEXUS_GPU_CELLS=1)
