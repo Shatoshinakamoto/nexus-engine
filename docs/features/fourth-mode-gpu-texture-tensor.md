@@ -17,7 +17,14 @@ then builds:
 Nothing goes back to the host between the texture and the tensor. The results are read back only to prove
 them, bit for bit, against an independent CPU reference.
 
-It closes these Domain XII rows once the owner's PC run passes:
+**Lead's ruling 2026-12-12:** rows whose titles promise DMA-BUF (or DXGI shared-handle) import do NOT tick on
+this WebGPU texture path. CAP-470, CAP-1638..1702 (step 8) and every CAP-13661..13860 cell (210 ids) stay open
+with that reason: a true DMA-BUF fd import needs Linux and a Vulkan GPU (`VK_EXT_external_memory_dma_buf`).
+wgpu 30 has no API for it, and the owner's Windows PC cannot verify it. Their tests still run on the PC as
+engineering checks, with the ids moved to a "Related, NOT verified" line. Only the 32 column-16 cells of XII deep
+topics 0-3 (CAP-12877+25n, n = 0..31) tick after the PC run.
+
+The rows and their tests:
 
 | Rows | What | Test file |
 |---|---|---|

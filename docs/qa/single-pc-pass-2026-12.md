@@ -264,13 +264,13 @@ CPU only, no GPU. Page: `docs/features/fourth-mode-world-state-and-software-agen
   0-4: 40 ids CAP-12877+25n (n = 0..39). Built 2026-12-12 as `#[ignore]`d tests `xii_gpu_col16_t0..t4_*` in
   `crates/nexus-runtime/tests/fourth_mode_xii_xiii_deep.rs`, on the shared `fourth_mode_gpu_coexec::check_gpu_coexec`.
   On the PC: `$env:NEXUS_GPU_CELLS="1"; cargo test -p nexus-runtime --test fourth_mode_xii_xiii_deep -- --include-ignored xii_gpu_col16 --test-threads=1`.
-  Expect 5 tests `ok`. Together with FM-PC-XII-3/4/6 this covers all 242 open Domain XII ids (census 2026-12-12).
+  Expect 5 tests `ok`. Only the 32 cells of topics 0-3 tick. Topic 4's 8 cells stay open with the other DMA-BUF-titled rows (lead's ruling 2026-12-12).
 - [ ] FM-PC-XII-6: the Domain XII GPU test commands (owner's PC, on the A: drive checkout, PowerShell):
   `$env:NEXUS_GPU_CELLS="1"; cargo test -p nexus-runtime --test fourth_mode_xii_xiii_profiles -- --include-ignored xii_cap470 xii_ext_t7`
   then `cargo test -p nexus-runtime --test fourth_mode_xii_xiii_deep -- --include-ignored xii_deep_t4`. Optional
   `$env:NEXUS_GPU_ADAPTER="<index or name>"` picks the GPU. Archive both logs with
   `python scripts/history_test.py run --area fourth-mode-caps ...`, then `scripts/fourth_mode_cap_evidence.py --run <run>`.
-  Expect 1 + 9 + 8 tests `ok` (192 + 10 ids).
+  Expect 1 + 9 + 8 tests `ok`. These are engineering checks: by the lead's ruling (2026-12-12) their 210 DMA-BUF-titled ids stay open (no wgpu DMA-BUF fd import, and it can't be verified on Windows).
 - [ ] FM-PC-XIII-2 (optional): run the static auditors over the real nexus-engine tree with a small scratch binary
   (`audit_alloc_arithmetic`, `audit_toctou`, `redos_findings`, `audit_crypto_misuse`) and record the finding counts
   and false positives seen; write nothing outside `A:\nexus-tests\fmv\`.

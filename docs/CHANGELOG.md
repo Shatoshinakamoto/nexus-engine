@@ -1,3 +1,10 @@
+## 2026-12-12 - Domain XII DMA-BUF rows stay open (lead's ruling)
+
+### Changed
+- The GPU tests for CAP-470, CAP-1638..1702 (step 8) and CAP-13661..13860 now list those ids as "Related, NOT
+  verified": titles that promise DMA-BUF import do not tick on the WebGPU texture path. Only the 32 Domain XII
+  column-16 cells (CAP-12877+25n, n = 0..31) tick after the PC run. See `docs/features/fourth-mode-gpu-texture-tensor.md`.
+
 ## 2026-12-12 - Fourth mode Domain XIV batch 11: verifier gate and binary frames for the API profile rows (Domain XIV 1,133 / 2,116 verified after merging qualities 10 and 21)
 ### Added
 - Quality layer (runtime and nexus-proxy), opt-in `x-nexus-verify: 1`: deterministic pre-execution verifier gate. A GET carries no body; a POST body is
