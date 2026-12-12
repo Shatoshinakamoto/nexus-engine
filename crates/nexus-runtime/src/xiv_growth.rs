@@ -1156,7 +1156,17 @@ impl WasmVerifier {
 }
 
 /// `POST /v1/nexus/harvest/teacher`.
-pub async fn handle_harvest(State(state): State<Arc<RuntimeAppState>>, Json(req): Json<HarvestRequest>) -> Response {
+pub async fn handle_harvest(State(state): State<Arc<RuntimeAppState>>, scope: Option<axum::Extension<crate::xiv_layer::TenantScope>>, Json(req): Json<HarvestRequest>) -> Response {
+    // Profile row 1837: with a tenant scope the teacher, the harvested ledger rows and the student cells all stay in the
+    // tenant's own folder (own ledger file, own growth plane, engine loaded directly: no shared cache entry).
+    let tenant_dir = match &scope {
+        Some(axum::Extension(t)) => match crate::xiv_tenant_models::models_dir_for(&state.models_dir, Some(t)) {
+            Ok(d) => Some(d),
+            Err(e) => return refuse(StatusCode::INTERNAL_SERVER_ERROR, e),
+        },
+        None => None,
+    };
+    let mdir = tenant_dir.clone().unwrap_or_else(|| state.models_dir.clone());
     let max_tokens = req.max_tokens.unwrap_or(16);
     if req.probes.is_empty() || req.probes.len() > 64 || !(1..=128).contains(&max_tokens) || req.layer > 255 {
         return refuse(StatusCode::BAD_REQUEST, "1..=64 probes, max_tokens 1..=128, layer <= 255");
@@ -1175,12 +1185,21 @@ pub async fn handle_harvest(State(state): State<Arc<RuntimeAppState>>, Json(req)
         None => None,
     };
     // SECURITY: model resolved strictly inside the models folder (CWE-22).
-    if let Err(e) = crate::server::resolve_model_path(&state.models_dir, &req.teacher_model) {
-        return crate::server::api_error_response(e);
-    }
-    let engine = match state.get_or_load_engine(&req.teacher_model).await {
-        Ok(e) => e,
+    let teacher_path = match crate::server::resolve_model_path(&mdir, &req.teacher_model) {
+        Ok(p) => p,
         Err(e) => return crate::server::api_error_response(e),
+    };
+    let engine = match &tenant_dir {
+        None => match state.get_or_load_engine(&req.teacher_model).await {
+            Ok(e) => e,
+            Err(e) => return crate::server::api_error_response(e),
+        },
+        // SECURITY: a tenant's teacher is loaded from its own folder and never enters the shared engine cache (CWE-639, NIST SC-4).
+        Some(_) => match crate::xiv_engine::spawn_blocking(move || crate::NexusEngine::load_universal(&teacher_path, None)).await {
+            Ok(Ok(e)) => std::sync::Arc::new(e),
+            Ok(Err(e)) => return crate::server::api_error_response(e),
+            Err(_) => return refuse(StatusCode::INTERNAL_SERVER_ERROR, "teacher load failed"),
+        },
     };
     let params = crate::GenParams { max_tokens, temperature: 0.0, top_k: 0, top_p: 1.0, seed: req.seed.unwrap_or(0), ..crate::GenParams::default() };
     let probes = req.probes.clone();
@@ -1222,37 +1241,51 @@ pub async fn handle_harvest(State(state): State<Arc<RuntimeAppState>>, Json(req)
     let domain = req.domain.clone().unwrap_or_else(|| "harvest".into());
     let lineage = format!("harvest-{}", &sha_hex(&[req.teacher_model.as_bytes(), &serde_json::to_vec(&results).unwrap_or_default()])[..16]);
     let mut items = Vec::new();
-    {
-        let mut ledger = state.dataset_ledger.write().await;
-        for r in results.iter().filter(|r| r["verified"] == true) {
-            let prompt = r["prompt"].as_str().unwrap_or_default().to_string();
-            let answer = r["teacher_output"].as_str().unwrap_or_default().to_string();
-            let row = crate::fourth_mode::NxDatasetRow {
-                row_id: String::new(),
-                domain_tags: vec![domain.clone(), "teacher-harvest".into()],
-                problem_ast_hash: sha_hex(&[prompt.as_bytes()]),
-                failed_attempt_dpo_negative: None,
-                verified_solution_dpo_positive: answer.clone(),
-                verifier_proof_hash: sha_hex(&[b"harvest-verifier", req.verifier_wasm_hex.as_deref().unwrap_or("checks").as_bytes(), answer.as_bytes()]),
-                origin_trust: crate::fourth_mode::OriginTrustClass::VerifiedSandboxTest,
-                surprise_score: 0.0,
-                spdx_license: "NOASSERTION".into(),
-                merkle_lineage_hash: lineage.clone(),
-                origin_peer_pubkey: format!("teacher:{}", req.teacher_model),
-            };
-            match ledger.append_verified_row(row, true) {
-                Ok(id) => items.push(TrainItem { row_id: id, input: prompt, answer, lineage: lineage.clone(), source_doc: req.teacher_model.clone(), peer: format!("teacher:{}", req.teacher_model) }),
+    let mut rows = Vec::new();
+    for r in results.iter().filter(|r| r["verified"] == true) {
+        let prompt = r["prompt"].as_str().unwrap_or_default().to_string();
+        let answer = r["teacher_output"].as_str().unwrap_or_default().to_string();
+        rows.push((prompt.clone(), answer.clone(), crate::fourth_mode::NxDatasetRow {
+            row_id: String::new(),
+            domain_tags: vec![domain.clone(), "teacher-harvest".into()],
+            problem_ast_hash: sha_hex(&[prompt.as_bytes()]),
+            failed_attempt_dpo_negative: None,
+            verified_solution_dpo_positive: answer.clone(),
+            verifier_proof_hash: sha_hex(&[b"harvest-verifier", req.verifier_wasm_hex.as_deref().unwrap_or("checks").as_bytes(), answer.as_bytes()]),
+            origin_trust: crate::fourth_mode::OriginTrustClass::VerifiedSandboxTest,
+            surprise_score: 0.0,
+            spdx_license: "NOASSERTION".into(),
+            merkle_lineage_hash: lineage.clone(),
+            origin_peer_pubkey: format!("teacher:{}", req.teacher_model),
+        }));
+    }
+    let item = |id: String, prompt: String, answer: String| TrainItem { row_id: id, input: prompt, answer, lineage: lineage.clone(), source_doc: req.teacher_model.clone(), peer: format!("teacher:{}", req.teacher_model) };
+    match &tenant_dir {
+        None => {
+            let mut ledger = state.dataset_ledger.write().await;
+            for (prompt, answer, row) in rows {
+                match ledger.append_verified_row(row, true) {
+                    Ok(id) => items.push(item(id, prompt, answer)),
+                    Err(e) => return crate::server::api_error_response(e),
+                }
+            }
+            drop(ledger);
+            if !items.is_empty() {
+                let _ = state.persist_fourth_mode_state().await;
+            }
+        }
+        Some(dir) => {
+            let texts: Vec<(String, String)> = rows.iter().map(|(p, a, _)| (p.clone(), a.clone())).collect();
+            match crate::xiv_tenant_models::append_rows(dir, rows.into_iter().map(|(_, _, r)| r).collect()).await {
+                Ok(ids) => items.extend(ids.into_iter().zip(texts).map(|(id, (p, a))| item(id, p, a))),
                 Err(e) => return crate::server::api_error_response(e),
             }
         }
     }
-    if !items.is_empty() {
-        let _ = state.persist_fourth_mode_state().await;
-    }
     let mut student = serde_json::Value::Null;
     if items.len() >= 2 {
         let knobs = TrainKnobs { layer: req.layer, epochs: req.epochs.unwrap_or(400), lr: 0.5, mitosis_loss: 0.02, canary: Vec::new(), baseline_pass_rate: 1.0, tolerance: 0.0 };
-        let dir = state.models_dir.clone();
+        let dir = mdir.clone();
         let it = items.clone();
         student = match crate::xiv_engine::spawn_blocking(move || train_items(&dir, &it, &knobs)).await {
             Ok(Ok(v)) => v,
