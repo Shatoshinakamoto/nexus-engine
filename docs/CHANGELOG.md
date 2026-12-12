@@ -9,6 +9,17 @@
 - `xiv_engine::Snapshot` is `Box<dyn Any + Send>` (no `Sync`), so a snapshot can own a SQLite connection.
 
 
+
+## 2026-12-12 - Fourth mode Domain XIV batch 18: proprioception for the slicer and sweep groups (Domain XIV 1,915 / 2,116 verified)
+### Changed
+- `POST /v1/nexus/models/carve` under `x-nexus-backpressure: 1` grants floor(budget_cells x width factor) cells (at least one) and reports
+  `budget_cells_requested` / `budget_cells_granted`; without the header nothing changes (factor 1).
+### Added
+- Test `xiv_profile_proprioception_slicer_and_sweeps` (`tests/fourth_mode_xiv_profile_rows.rs`): configure, carve and sweep start step their
+  width down with the live headroom, every route of both groups reports `x-nexus-proprioception`, concurrency follows the factor, and at the
+  critical level writes are shed while the heatmap read is served. Rows CAP-1849, CAP-1850. Evidence: `HistoryTest/runs/2026-12-12_144950Z_fourth-mode-caps_25858a0` (profile rows 3/3,
+  swarm/sweep caps 98/98 with the carve change).
+
 ## 2026-12-12 - Fourth mode Domain XIV batch 17: canary gate per API group; savepoint recovery time measured (Domain XIV 1,913 / 2,116 verified)
 ### Added
 - `tests/fourth_mode_xiv_profile_rows.rs` (in the evidence TEST_FILES): the 128-prompt canary gate of `xiv_engine.rs` proved on the named routes

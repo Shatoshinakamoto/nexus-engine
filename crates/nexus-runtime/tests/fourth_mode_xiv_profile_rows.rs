@@ -255,3 +255,91 @@ async fn xiv_profile_canary_per_group() {
     }
     assert!(bad.is_empty(), "{bad:?}");
 }
+
+fn fake_root(dir: &std::path::Path, name: &str, avail_kb: u64, total_kb: u64) -> std::path::PathBuf {
+    let r = dir.join(name);
+    nexus_runtime::fourth_mode_deep_grid::write_fake_sysfs(&r, avail_kb, total_kb, 40_000, 95_000, None).unwrap();
+    r
+}
+
+async fn slow_post(base: &str, path: &str, extra: &[(&str, &str)]) -> tokio::task::JoinHandle<String> {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let addr = base.trim_start_matches("http://").to_string();
+    let mut head = format!("POST {path} HTTP/1.1\r\nhost: {addr}\r\nauthorization: Bearer {TOKEN}\r\ncontent-type: application/json\r\ncontent-length: 4096\r\nconnection: close\r\n");
+    for (k, v) in extra {
+        head.push_str(&format!("{k}: {v}\r\n"));
+    }
+    head.push_str("\r\n{\"");
+    tokio::spawn(async move {
+        let mut c = tokio::net::TcpStream::connect(&addr).await.unwrap();
+        c.write_all(head.as_bytes()).await.unwrap();
+        let mut out = Vec::new();
+        let _ = tokio::time::timeout(std::time::Duration::from_secs(10), c.read_to_end(&mut out)).await;
+        String::from_utf8_lossy(&out).to_string()
+    })
+}
+
+/// CAP-1849 CAP-1850: Adaptive hardware proprioception and power-budget scaling for the elastic slicer group (`POST /slices/configure`,
+/// `/models/carve`) and the sweep group (`POST /sweeps/start`, `/sweeps/{id}/pause`, `/resume`, `GET /sweeps/{id}/heatmap`): with
+/// `x-nexus-backpressure: 1` the live RAM headroom (here a fake sysfs: 80 %, 15 %, 5 % free of 16 GiB) sets the width factor; the active
+/// cell width follows it (configure and sweep start step `#B` down through the RAM-ceiling planner, carve grants floor(budget x factor)
+/// cells and returns exactly that many), every route of both groups reports `x-nexus-proprioception`, concurrency is capped by the
+/// factor (2 cores at 0.50 -> 1 call: a held slot sheds the next call with 503 + retry-after 1), and at the critical level state-changing
+/// calls of both groups are shed before the handler while the heatmap read is still served.
+#[tokio::test]
+async fn xiv_profile_proprioception_slicer_and_sweeps() {
+    use serde_json::json;
+    let tmp = std::env::temp_dir().join(format!("nexus_fmv_xivprof_bp_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&tmp);
+    let total = 16 * 1024 * 1024;
+    let healthy = fake_root(&tmp, "healthy", total * 8 / 10, total);
+    let tight = fake_root(&tmp, "tight", total * 15 / 100, total);
+    let critical = fake_root(&tmp, "critical", total * 5 / 100, total);
+    let s = server("bp", false, |_, _| {}).await;
+    let base = &s.base;
+    let bp: &[(&str, &str)] = &[("x-nexus-backpressure", "1")];
+    let plan = json!({"total_model_b": 600.0, "core_trunk_b": 0.5, "slice_size_b": 8.0, "concurrency_m": 4, "quorum_mode": "parallel_sweep"});
+    let (dm, df) = (32usize, 32usize);
+    let vals = |k: u64, n: usize| -> Vec<f32> { (0..n).map(|i| (((i as u64 * 2654435761 + k) % 1000) as f32 / 500.0) - 1.0).collect() };
+    let carve = json!({"d_model": dm, "d_ff": df, "neurons_per_cell": 2, "gate": vals(1, dm * df), "up": vals(2, dm * df), "down": vals(3, dm * df), "domain_query": vals(4, 64), "budget_cells": 8});
+    let start = |id: &str| json!({"sweep_id": id, "workspace_id": "ws", "config": plan.clone(), "policy": "incremental_turns"});
+    let mut out = Vec::new();
+    for (name, root, factor) in [("healthy", &healthy, "1.00"), ("tight", &tight, "0.50")] {
+        s.layer.engine.set_proprio(Some(root.clone()), 4);
+        let (r1, v1) = post_json(base, "/v1/nexus/slices/configure", plan.clone(), bp).await;
+        let (r2, v2) = post_json(base, "/v1/nexus/models/carve", carve.clone(), bp).await;
+        let (r3, v3) = post_json(base, "/v1/nexus/sweeps/start", start(name), bp).await;
+        assert_eq!((r1.status, r2.status, r3.status), (200, 200, 200), "{name}: {v1} {v2} {v3}");
+        for r in [&r1, &r2, &r3] {
+            assert!(h(r, "x-nexus-proprioception").unwrap().starts_with(&format!("factor={factor};")), "{name}");
+        }
+        for (m, p) in [("POST", format!("/v1/nexus/sweeps/{name}/pause")), ("POST", format!("/v1/nexus/sweeps/{name}/resume")), ("GET", format!("/v1/nexus/sweeps/{name}/heatmap?max_events=1&interval_ms=50"))] {
+            let r = call(base, m, &p, if m == "POST" { b"{}" } else { b"" }, bp).await;
+            assert_eq!(r.status, 200, "{name} {p}");
+            assert!(h(&r, "x-nexus-proprioception").unwrap().starts_with(&format!("factor={factor};")), "{name} {p}");
+        }
+        assert_eq!(v2["carved_cell_ids"].as_array().unwrap().len() as u64, v2["budget_cells_granted"].as_u64().unwrap());
+        out.push((v1["config"]["slice_size_b"].as_f64().unwrap(), v2["budget_cells_granted"].as_u64().unwrap(), v3["ram_ceiling"]["granted"]["slice_size_b"].as_f64().unwrap()));
+    }
+    let ((c1, k1, w1), (c2, k2, w2)) = (out[0], out[1]);
+    assert_eq!((k1, k2), (8, 4), "carve width follows the factor");
+    assert!(c2 < c1 && w2 < w1, "#B must step down under pressure: configure {c1}->{c2}, sweep start {w1}->{w2}");
+    // Concurrency follows the factor: 2 cores at 0.50 -> one call at a time.
+    s.layer.engine.set_proprio(Some(tight.clone()), 2);
+    let slow = slow_post(base, "/v1/nexus/sweeps/start", bp).await;
+    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+    let shed = call(base, "GET", "/v1/nexus/sweeps/tight/heatmap?max_events=1&interval_ms=50", b"", bp).await;
+    assert_eq!((shed.status, h(&shed, "retry-after")), (503, Some("1")));
+    slow.abort();
+    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+    // Critical headroom: writes of both groups shed before the handler, the heatmap read still served.
+    s.layer.engine.set_proprio(Some(critical.clone()), 4);
+    for p in ["/v1/nexus/slices/configure", "/v1/nexus/models/carve", "/v1/nexus/sweeps/start", "/v1/nexus/sweeps/tight/pause", "/v1/nexus/sweeps/tight/resume"] {
+        let r = call(base, "POST", p, b"{}", bp).await;
+        assert_eq!(r.status, 503, "{p}");
+        assert!(String::from_utf8_lossy(&r.body).contains("backpressure_shed"), "{p}");
+    }
+    let r = call(base, "GET", "/v1/nexus/sweeps/tight/heatmap?max_events=1&interval_ms=50", b"", bp).await;
+    assert_eq!(r.status, 200);
+    assert!(h(&r, "x-nexus-proprioception").unwrap().starts_with("factor=0.25;level=3"));
+}
