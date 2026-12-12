@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d499217625c298c56bed0bdc909941af6439a381dc417068472d27e99ceadaf4",
+   "size": 1770
+  },
+  "command.txt": {
+   "sha256": "82aa38631fe625de930326a0c01840bc9669a24d96d39ee8cc9655f5eff463b1",
+   "size": 146
+  },
+  "environment.md": {
+   "sha256": "5c6c15787f1fc8559f7ea3bed12d232dbe63b331e00effc6b12b290fab6668f5",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "9b37287cbb39729a4d520b06e0f25a457c9dd65f5e5963aa90ce051d1d96dff0",
+   "size": 6232
+  },
+  "results/summary.txt": {
+   "sha256": "4e81505b11481d4ab302ef4906f668c13597a482ae5ea10f00c6dad43311fd05",
+   "size": 294
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9a11763db100a996a6fca7ce2808fe23539fe6a4fb435c886507cb949ff7e729",
+  "run_id": "2026-12-11_211643Z_runtime_6457b11"
+ },
+ "run": {
+  "area": "nti-link-check",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "ddef5092c28ce77b3bbd335dca93e2763644005d",
+  "count_unit": "",
+  "date_utc": "2026-12-12T12:12:56Z",
+  "dirty": false,
+  "duration_s": 5.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_121256Z_nti-link-check_ddef509",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Plan native tools and integrations for NEXUS",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-0: all GitHub repos in the owner's tool list exist",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

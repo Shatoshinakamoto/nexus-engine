@@ -9,6 +9,20 @@
 - MCP `saga_record` refuses `approved_by_person: true` from a model (`approval_not_from_model`).
 ### Tests
 - [`2026-12-12_121206Z_embodb_673435f`](../HistoryTest/runs/2026-12-12_121206Z_embodb_673435f/RUN.md) 73/73; bench [`2026-12-12_121247Z_embodb-study_673435f`](../HistoryTest/runs/2026-12-12_121247Z_embodb-study_673435f/RUN.md).
+## 2026-12-12 - Native tools and integrations plan (NTI-0..NTI-30, docs + link checker)
+
+- **Added** [`roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md`](roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md): build natively /
+  study first / support / skip decisions for the owner's tool list (MarkItDown, Repomix, LLMLingua, Caveman,
+  TokenSave, TokenEconomizer, browser-use, agency-agents, REA, LM Studio and Bionic, Inkling 2 Mini, ~150 video
+  links), licence findings (four AGPL projects kept to separate programs), the verification state of the math claims,
+  and how the tools feed the database-model work (NXDB plan in `nexus-database`) and `arena-nexus-engine` studies.
+- **Added** `scripts/research/nti_link_check.py` (NTI-0): checks each `owner/repo` with `git ls-remote`, allow-listed
+  names (CWE-20), argument vector without shell (CWE-78), no credential prompt, bounded time (CWE-400); input list
+  `docs/research/data/nti-repo-list.txt`.
+- **Changed** roadmap census: `NTI-*` registered in `scripts/master-roadmap-inventory.py`; checklist/totals regenerated.
+- **No code path changed.** No dependency added.
+- **HistoryTest:** [`2026-12-12_121256Z_nti-link-check_ddef509`](../HistoryTest/runs/2026-12-12_121256Z_nti-link-check_ddef509/RUN.md)
+  (scan, pass: 158 of 158 repositories answered).
 
 ## 2026-12-11 - MDC-9 execution scaffolding (parity-gated, advisory-only; no device creation)
 

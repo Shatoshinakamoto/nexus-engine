@@ -73,6 +73,7 @@ its author's claim. The status words of [real-run verification](../qa/real-run/R
 | [ARTEX integration and agent safety](ARTEX-INTEGRATION-PLAN.md) (`ARX-*`; 2026-12-08) | - | - | - | - | Artex security hardening, agent guardrails ([agent guardrail](../features/agent-guardrail.md)), `nexus-artex` ([command](../commands/nexus-artex.md)) |
 | [Experience memory and self-learning DB](DB-SELF-LEARNING-PLAN.md) (`LRN-0`..`LRN-11`, `LRN-9b`; 2026-12-09) | 12 | 11 | 0 | 1 | Failure signature deduplication, verified fix recall, signed swarm `share.lessons` bundles ([experience memory](../features/experience-memory.md), [studies](../research/lrn-studies.md)) |
 | [Embodied intelligence databases](EMBODIED-INTELLIGENCE-DB-PLAN.md) (`EMB-0`..`EMB-47`; 2026-12-09) | - | - | - | - | Screen atlas, task ledger, code graph, fact vault, Part 2 embodied faculties & MCP ([embodied databases](../features/embodied-databases.md), [Part 2 studies](../research/emb-part2-studies.md)) |
+| [Native tools and integrations](NATIVE-TOOLS-INTEGRATION-PLAN.md) (`NTI-0`..`NTI-30`; 2026-12-12) | - | - | - | - | Build/study/support/skip decisions for MarkItDown, Repomix, LLMLingua, Caveman, TokenSave, TokenEconomizer, browser-use, agency-agents, REA, LM Studio/Bionic, Inkling 2 Mini and the video tool list |
 
 On 2026-12-02 two plans joined the census: [multi-GPU, CPUs, RAM and GPU backends](MULTI-DEVICE-COMPUTE-PLAN.md)
 (`MDC-*`, including the `wgpu` assessment) and [alternative language runtimes](ALTERNATIVE-RUNTIMES-PLAN.md) (`ALR-*`).

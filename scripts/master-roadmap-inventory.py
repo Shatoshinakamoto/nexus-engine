@@ -119,6 +119,8 @@ FEATURE_PLANS = {
  'docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md': r'EMB-\d+[a-z]?',
  # 2026-12-09: experience memory / self-learning DB.
  'docs/roadmap/DB-SELF-LEARNING-PLAN.md': r'LRN-\d+[a-z]?',
+ # 2026-12-12: native tools and integrations (thread "Plan native tools and integrations for NEXUS").
+ 'docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md': r'NTI-\d+[a-z]?',
 }
 FEATURE_ROW = {path: re.compile(r'^\|\s*`?(' + ident + r')`?(?=[\s|])([^|]*)\|(.*)\|\s*$')
                for path, ident in FEATURE_PLANS.items()}
