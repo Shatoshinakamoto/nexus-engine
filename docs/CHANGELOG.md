@@ -1,3 +1,11 @@
+## 2026-12-12 - Runtime fit counts every shard of a split GGUF set (NTI-102)
+### Fixed
+- `nexus_runtime::fit_facts::model_facts` (used by `nexus-fit`, `/v1/nexus/fit` and the desktop's Estimate memory)
+  read only shard 1 of a split GGUF set; it now reads every shard's header and uses shard 1's metadata. Qwen2.5-7B
+  Q4_K_M split: 8.09 GB resident (was 6.93 GB), equal to the desktop's `hub.fit`. Tests in
+  `crates/nexus-runtime/tests/direct_load.rs` (`nti102_*`) and the gate `tests/nti97_header_facts.rs`
+  (`nti102_split_set_equals_sum_of_shards`).
+
 ## 2026-12-12 - Exact GGUF fit and clickable "Add to NEXUS" links in NEXUS Desktop (NTI-96, NTI-97)
 ### Added
 - `hub.fit` bridge method and Discover "Check exact fit" with a context picker (`claude-rust/core/src/gguf_head.rs`,
