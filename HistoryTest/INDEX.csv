@@ -1991,3 +1991,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_124403Z_twil-dbrt_3589a9e,2026-12-12T12:44:03Z,twil-dbrt,3589a9e,,cloud container,pass,2,0,,"TwIL-8B Q4_K_M runs natively on NEXUS (gguf-direct, CPU) and packs to .dbrt"
 2026-12-12_124743Z_runtime-rtm6_bc2acae,2026-12-12T12:47:43Z,runtime-rtm6,bc2acae,,cloud container,pass,7,0,0,RTM-6 shared width costs across sessions
 2026-12-12_124931Z_fourth-mode-caps_0193bcb,2026-12-12T12:49:31Z,fourth-mode-caps,0193bcb,,cloud container,pass,27,0,0,XIV quality 21 signed webhooks on every grid endpoint (runtime + proxy)
+2026-12-12_130900Z_runtime-fitfacts_31341e8,2026-12-12T13:09:00Z,runtime-fitfacts,31341e8,,cloud container,pass,5,0,0,RTM-2 fit facts for safetensors and .nexus (synthetic)
+2026-12-12_130957Z_runtime-fitfacts_31341e8,2026-12-12T13:09:57Z,runtime-fitfacts,31341e8,,cloud container,pass,,,,RTM-2 header facts vs engine on real SmolLM2-135M (BF16 safetensors + q8_0 .nexus)
+2026-12-12_131322Z_runtime-fitroute_adea6b0,2026-12-12T13:13:22Z,runtime-fitroute,adea6b0,,cloud container,pass,4,0,0,RTM-2 fit route basis labels
