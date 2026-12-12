@@ -2048,3 +2048,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_133026Z_mcp-nx-wasmi-opt3_259afd0,2026-12-12T13:30:26Z,mcp-nx-wasmi-opt3,259afd0,,cloud container,invalid,,,,"INVALID (Build failed before any test ran: main at 259afd0e had a merge-duplicated history_always field in nexus-runtime xiv_layer.rs (E0062), unrelated to the wasmi change. Rerun after the one-line f"
 2026-12-12_133425Z_mcp-nx-wasmi-opt3_0b41c42,2026-12-12T13:34:25Z,mcp-nx-wasmi-opt3,0b41c42,,cloud container,pass,171,0,5,"MCP-NX tests with wasmi 2.0.6 back at dev opt-level 3 (Linux debug), after E0062 fix"
 2026-12-12_133759Z_twil-thinking_6239385,2026-12-12T13:37:59Z,twil-thinking,6239385,,cloud container,pass,1,0,,TwIL-8B answers with its reasoning after the TWL-4b template fix
+2026-12-12_134408Z_runtime-mirage_7506919,2026-12-12T13:44:08Z,runtime-mirage,7506919,,cloud container,pass,4,0,0,Mirage official adapter: vendor telemetry off in child processes

@@ -1,3 +1,19 @@
+## 2026-12-12 — Mirage official engine: third-party telemetry disabled
+- **Type:** hardening (privacy)
+- **CVE / CWE / advisory:** none; CWE-359 (exposure of private information), NIST SP 800-53 PT-2 / SC-7
+- **Severity:** n/a (no known vulnerability). Upstream sends anonymous usage events, which leave the machine without
+  the operator's consent.
+- **Affected:** `crates/nexus-runtime/src/vision_mirage_official.rs` (CLI `nexus-mirage --engine official|both`,
+  route `POST /v1/nexus/vision/mirage` with `NEXUS_MIRAGE_OFFICIAL=1`)
+- **What changed:** `privacy_env()` sets `CACTUS_TELEMETRY=0` and `DO_NOT_TRACK=1` and removes
+  `CACTUS_TELEMETRY_URL` on both child commands (availability probe and describe). Both opt-out variables are
+  honoured upstream (`cactus/_telemetry.py`). Python `-I` does not cover them, because it only ignores `PYTHON*`
+  variables.
+- **Why it is secure now:** no usage data leaves through the package by NEXUS's doing, and an inherited endpoint
+  override cannot redirect it.
+- **Verification:** unit test `children_get_telemetry_off` (`cargo test -p nexus-runtime --lib vision_mirage_official`,
+  4/4, `HistoryTest/runs/2026-12-12_134408Z_runtime-mirage_7506919`). Live confirmation on the PC (no outbound telemetry connection during `--engine official`) is part of PC-MRG-1.
+
 ## 2026-12-12 — Experience memory: wrong-lesson fixes no longer offered across different tests
 - **Type:** patch
 - **CVE / CWE / advisory:** none; OWASP LLM09 (misinformation), CWE-200 (paths now keep only a file name)

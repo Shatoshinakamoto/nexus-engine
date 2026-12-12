@@ -1,3 +1,10 @@
+## 2026-12-12 — Mirage official engine: vendor telemetry turned off
+
+### Security
+- `vision_mirage_official.rs` now gives every `cactus` child process `CACTUS_TELEMETRY=0` and `DO_NOT_TRACK=1`, and
+  removes `CACTUS_TELEMETRY_URL`. The cactus-compute package sends usage telemetry to a third-party server by default
+  (found during the owner's PC pass, PC-MRG-2). A unit test covers it, and the docs are updated.
+
 ## 2026-12-12 - wasmi dev opt-level back to 3 after the Windows PC pass
 ### Changed
 - The wasmi 2.0.6 fix passed on the owner's Windows PC at a07b6304 (HistoryTest run
