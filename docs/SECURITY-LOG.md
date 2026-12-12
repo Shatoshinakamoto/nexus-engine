@@ -1,3 +1,14 @@
+## 2026-12-12 — Tenant isolation for model conversion, teacher harvest and grafting
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-639 cross-tenant object access, CWE-22 path traversal, CWE-367 ledger write race considered)
+- **Severity:** n/a (opt-in tenant headers on management routes)
+- **Affected:** crates/nexus-runtime/src/{xiv_tenant_models.rs,xiv_models.rs,xiv_growth.rs,xiv_layer.rs}
+- **What changed:** under a tenant namespace these routes read and write only `<models>/.tenants/t-<16 hex>/` (0700); harvested rows go to
+  the tenant's own ledger file and growth plane; the teacher engine is not shared through the engine cache; convert job scorecards are
+  tenant-scoped; the shared Ollama store is refused for tenants.
+- **Why it is secure now:** no model file, dataset row, student cell, cached engine or job result crosses tenants (NIST AC-4, SC-4).
+- **Verification:** HistoryTest/runs/2026-12-12_160553Z_fourth-mode-caps_dc493b0 (profile rows 6/6, layer 30/30, cap contracts 8/8, lib 1/1).
+
 ## 2026-12-12 - Develop board editing is opt-in and uses existing allow-listed actions
 
 - **Type:** hardening

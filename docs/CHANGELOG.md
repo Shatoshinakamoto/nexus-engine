@@ -1,3 +1,12 @@
+## 2026-12-12 - Domain XIV rows 1837 (tenant model folders) and 1857 (slicer uncertainty)
+### Added
+- `crates/nexus-runtime/src/xiv_tenant_models.rs`: per-tenant model folders, ledger and growth plane for convert/stream, harvest/teacher and
+  chimera/graft under a tenant namespace; convert job ids scoped per tenant.
+- `xiv_epistemic::plan_hop` (slices/configure) and `carve_hop` / `carve_gaps` (models/carve) behind `x-nexus-epistemic: 1`.
+- Tests `xiv_profile_tenant_convert_harvest_graft`, `xiv_profile_epistemic_slicer`. Rows CAP-1837 and CAP-1857 verified. Run `HistoryTest/runs/2026-12-12_160553Z_fourth-mode-caps_dc493b0` (45/45).
+### Changed
+- `xiv_layer_streamed_endpoints_qualities` places its convert source in each tenant folder (conversions are tenant-scoped now).
+
 ## 2026-12-12 - Develop tab: editable goal, task and roadmap boards (G-17, D25/D26, PRC-H-10)
 
 - **Added** an opt-in **Edit boards** switch on Develop > Plan (off at every start, not remembered). On, each card gets
