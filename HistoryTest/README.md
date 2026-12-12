@@ -167,6 +167,8 @@ runs.
 |---|---|---|---|---|
 | 2026-12-12 22:32:14 | agent-memory | `8439687` | pass | [NTI-58: nexus-catdb tests (memory unit, nti58 MCP contracts, lessons, all targets)](runs/2026-12-12_223214Z_agent-memory_8439687/RUN.md) |
 | 2026-12-12 22:32:07 | agent-memory | `8439687` | pass | [NTI-58 gate: Agency workflow-with-memory against nexus-catdb mcp (official MCP Python SDK 2.3.0)](runs/2026-12-12_223207Z_agent-memory_8439687/RUN.md) |
+| 2026-12-12 22:30:47 | claude-ui | `4844f5e` | pass | [NTI-88/89 UI: Usage panel, chat Run button, bridge allow-list](runs/2026-12-12_223047Z_claude-ui_4844f5e/RUN.md) |
+| 2026-12-12 22:29:42 | claude-rust | `4844f5e` | pass | [NTI-88/89 bridge: usage.summary + code.run (native dialog, real bubblewrap run), claude-rust-core lib + parity](runs/2026-12-12_222942Z_claude-rust_4844f5e/RUN.md) |
 | 2026-12-12 22:26:35 | approval-pager | `4efaec8` | pass | [NTI-86 terminal pager: claude-rust-core suite](runs/2026-12-12_222635Z_approval-pager_4efaec8/RUN.md) |
 | 2026-12-12 22:23:32 | claude-rust | `e72935b` | pass | [claude-rust-core lib after NTI-90 TLS feature change](runs/2026-12-12_222332Z_claude-rust_e72935b-2/RUN.md) |
 | 2026-12-12 22:23:32 | claude-rust | `e72935b` | pass | [NTI-90 AFTER: prefer-post-quantum on; hybrid X25519MLKEM768 negotiated, X25519 fallback](runs/2026-12-12_222332Z_claude-rust_e72935b/RUN.md) |

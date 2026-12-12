@@ -190,6 +190,12 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
     roster: {
       get: ((slug?: string) => c("roster.get", slug ? { slug } : {})) as Bridge["roster"]["get"],
     },
+    usage: {
+      summary: (days) => c("usage.summary", days === undefined ? {} : { days }),
+    },
+    code: {
+      run: (lang, code, allowNet) => c("code.run", allowNet ? { lang, code, allowNet: true } : { lang, code }),
+    },
     docs: {
       get: (id, projectId) => c("docs.get", projectId ? { id, projectId } : { id }),
       act: (id, projectId, action, payload) => c("docs.act", { id, projectId, action, payload: payload ?? {} }),

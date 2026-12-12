@@ -15,6 +15,22 @@ import type { DevBoard, DevelopAction, DevelopActResult, DevelopFail } from "./d
 import type { CoordAction, CoordActResult, CoordFail, CoordView } from "./coord-types";
 import type { DocsAction, DocsActResult, DocsFail, DocsView } from "./docs-types";
 import type { RosterFail, RosterList, RosterProfileView } from "./roster-types";
+
+/** One row of the usage summary (plan NTI-88); `cost` is present only when a price is known. */
+export interface UsageRow {
+  model?: string;
+  day?: string;
+  sessions: number;
+  modelCalls: number;
+  promptTokens: number;
+  completionTokens: number;
+  seconds: number;
+  cost?: number;
+}
+/** `usage.summary` answer (plan NTI-88). */
+export type UsageSummaryResult =
+  | { ok: true; days: number; pricesFile: boolean; summary: { currency?: string; total: UsageRow; byModel: UsageRow[]; byDay: UsageRow[] } }
+  | { ok: false; error: string; code?: string };
 import type { AuditFail, AuditFindings, AuditPlan, AuditGitignore, AuditHead } from "./audit-types";
 
 /** Services the desktop app can supervise or detect. */
@@ -1084,6 +1100,18 @@ export interface Bridge extends HubBridgeParts {
   roster: {
     get(): Promise<RosterList | RosterFail>;
     get(slug: string): Promise<RosterProfileView | RosterFail>;
+  };
+  /** Usage panel (plan NTI-88): tokens per model and day from saved `nexus` sessions; read-only, counts only. */
+  usage: {
+    summary(days?: number): Promise<UsageSummaryResult>;
+  };
+  /**
+   * Chat "Run in sandbox" (plan NTI-89): the shell shows the native dialog with the code first; it runs only in the
+   * sandbox, in an empty folder, with no network unless `allowNet` (shown in the dialog). There is no way to skip
+   * the dialog from the window.
+   */
+  code: {
+    run(lang: string, code: string, allowNet?: boolean): Promise<import("../lib/markdown").RunCodeResult>;
   };
   docs: {
     get(id: string, projectId?: string): Promise<DocsView | DocsFail>;

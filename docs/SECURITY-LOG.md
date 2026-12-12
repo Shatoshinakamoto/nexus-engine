@@ -1,3 +1,19 @@
+## 2026-12-12 — Chat code blocks can run from the desktop, behind the native dialog and the sandbox (NTI-89)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (controls for CWE-94, CWE-862, CWE-269, CWE-918, CWE-400, CWE-79, CWE-200)
+- **Severity:** n/a (new feature; no known vulnerability)
+- **Affected:** `claude-rust/core/src/usage_run_bridge.rs`, `bridge.rs`, `methods.rs`; `claude-ui/src/lib/markdown.tsx`, `views/Chat.tsx`, `components/develop/UsagePanel.tsx`
+- **What changed:** new window → shell path for model-written code. Language allow-listed and size/NUL checked before
+  asking; the shell's native approval dialog (default Cancel, audited with the request digest) shows language,
+  network and the code; the window has no way to skip it; the run is forced to `Sandbox::On` (no sandbox = no run),
+  no network unless the payload asks and the dialog says so, 60 s, 16 KiB output tail shown as React text.
+  `usage.summary` is read-only on fixed paths and returns counts, model names and dates only.
+- **Why it is secure now:** deny by default with a person's explicit yes (NIST AC-3), isolation of untrusted code
+  (SC-39, AC-6), boundary protection (SC-7), audit (AU-2), input validation (SI-10), output encoding (CWE-79).
+- **Verification:** `code_run_asks_first_and_runs_only_in_the_sandbox` and
+  `usage_summary_reads_fixed_files_and_refuses_bad_input` (`HistoryTest/runs/2026-12-12_222942Z_claude-rust_4844f5e`);
+  UI test "NTI-89: only python/js/sh blocks get a Run button" (`..._223047Z_claude-ui_4844f5e`).
+
 ## 2026-12-12 — Agent memories: writes gated, secrets scrubbed, rollback never deletes (NTI-58)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (new feature); CWE-532, CWE-20, CWE-74, CWE-89, CWE-362, CWE-400, CWE-770; OWASP LLM01, LLM06
