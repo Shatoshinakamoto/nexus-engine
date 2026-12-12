@@ -1,0 +1,11 @@
+id: 2026-12-12_222052Z_claude-rust-core_f54a37f
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 474
+failed: 0
+skipped: 4
+count_unit: tests
+exit_code: 0
+duration_s: 42.2
+commit: f54a37fe60476ca5b3c395e19a968e8f7193c4f0
+machine: cloud

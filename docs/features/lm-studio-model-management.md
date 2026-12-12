@@ -1,0 +1,163 @@
+# LM Studio-style model management in NEXUS Desktop (`NTI-31`..`NTI-37`, `NTI-66`)
+
+Status: **built 2026-12-12** in NEXUS Desktop (`claude-rust` shell + `claude-ui`) and `nexus-runtime`. Plan rows:
+[`NTI-31`..`NTI-37` and `NTI-66`](../roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md). Written from LM Studio's **public
+documentation** only (model search and downloads, per-model defaults, idle TTL, split view, presets, the
+"Add to LM Studio" MCP link) and Odysseus' public Compare idea; no LM Studio code was read, decompiled or copied
+(the plan's rule for closed apps).
+
+## 1. Overview
+
+| Row | What the person gets | Where |
+|---|---|---|
+| `NTI-31` | **Models › Discover**: search Hugging Face, or paste a `huggingface.co` address (repository, file or `blob/` link); open a repository to see its README as text and every downloadable **variant** (GGUF quant, split GGUF set, safetensors set with its config/tokenizer files) with size and a **fit badge** (fits / tight / won't fit) computed with the same formula as `nexus-fit` | `claude-rust/core/src/hub.rs`, `hub_bridge.rs`; `claude-ui/src/components/ModelDiscover.tsx` |
+| `NTI-32` | **Download manager**: one download at a time, pause / resume / cancel / retry / remove; partial files resume with HTTP Range after a pause, a crash or an app restart; every file's SHA-256 is checked against the Hub's LFS hash before it is kept; disk space is checked first | `claude-rust/core/src/hub_downloads.rs` |
+| `NTI-33` | **Model shelf**: 15 reviewed models (Apache-2.0 / MIT, not gated) pinned to exact commits, files and SHA-256s, shipped inside the app so the shelf shows **with no network**; "recommended for this PC" and memory-sized packs (8 / 16 / 32 / 64 GiB) | `claude-rust/core/model-shelf/model-shelf.json`, `hub_shelf.rs`; builder `scripts/research/nti33_shelf_build.py` |
+| `NTI-34` | **My Models**: Load / Eject per row, chips with the saved settings, per-model defaults (context length, idle unload TTL, temperature, top-p, system prompt) kept per model, "Estimate memory" before loading, and the runtime unloads a model after its TTL of idle time | `claude-rust/core/src/model_prefs.rs`; `claude-ui/src/components/MyModels.tsx`; `crates/nexus-runtime/src/model_ttl.rs` |
+| `NTI-35` | **Chat upgrades**: two-model **split view** (one composer, both answer), **Branch** at any message, **Edit and resend** / edit an answer in place, **per-message speed** (tok/s, tokens, time, prompt tokens), **presets** (system prompt + temperature + top-p) with import/export | `claude-ui/src/lib/chatPlus.ts`, `components/ChatPlus.tsx`, `views/Chat.tsx` |
+| `NTI-36` | **Experience levels** Simple / Power / Developer (Settings strip in the shell) and a **status bar** with RAM, CPU and the next idle unload | `claude-ui/src/lib/layoutPrefs.ts`, `layout/StatusBar.tsx`; `claude-rust/core/src/sysstats.rs` |
+| `NTI-37` | **"Add from link"**: a `nexus://add_mcp?name=...&config=<base64 JSON>` (or LM Studio's `lmstudio://add_mcp`) link is read into the normal local-connector form; nothing is saved until the person presses Save and confirms the native dialog | `claude-rust/core/src/mcp_link.rs`; `claude-ui/src/components/AddFromLink.tsx` |
+| `NTI-66` | **Blind compare**: two local models (picked, or a random pair) answer one prompt as "Model A" / "Model B" in random order; names, model-name mentions and speed stats stay hidden until the vote is stored; votes give local Elo scores; an optional third model can judge with the same blinding | `claude-ui/src/lib/chatPlus.ts`, `components/ChatPlus.tsx` |
+
+## 2. How it works
+
+```mermaid
+flowchart LR
+  UI[claude-ui Models / Chat] -->|bridge: hub.*, modelPrefs.*, models.*, system.stats, localMcp.fromLink| SH[claude-rust shell]
+  SH -->|https GET, fixed host| HF[(huggingface.co API)]
+  SH -->|ApprovalRequest: native dialog| P[Person]
+  SH -->|Range GET, redirects only to *.hf.co / *.huggingface.co| CDN[(Hub CDN)]
+  CDN --> PART[.nexus-partial/*.part]
+  PART -->|SHA-256 == Hub LFS oid| MODELS[~/.cache/nexus/models/hf/owner/name]
+  SH -->|/api/generate empty prompt + nexus_ttl_secs; keep_alive 0| RT[nexus-runtime]
+  RT -->|/api/ps expires_at| SH
+```
+
+- **Search and detail.** `hub.search` builds `https://huggingface.co/api/models?search=...&filter=<format>&sort=...`;
+  `hub.repo` fetches the repository and its file tree (`/tree/<revision>?recursive=true`, which lists each LFS
+  file's SHA-256) and groups files into variants (`hub::variants`). The fit badge uses the free memory now
+  (`agent_auto::memory`) and the file size: `need = size × 1.10 + 256 MiB`; fits at ≤ 70 % of free memory, tight at
+  ≤ 85 %, otherwise won't fit, exactly `nexus_runtime::fit_facts::verdict` for the file-size basis. Both sides test
+  the same 59 cases in `claude-rust/parity/fit-verdict-cases.json`.
+- **Downloads.** `hub.download {repo, revision, variant}` (or `{shelf: id}`) re-reads the tree itself (the page's
+  copy is never trusted), asks the person in a native dialog (repository, variant, size, folder, Offline Mode
+  exception if on), records the decision in the audit log, then queues the job. The worker writes into
+  `.nexus-partial/<file>.part`, asks for `Range: bytes=<partial size>-` when a partial exists (re-hashing the bytes
+  already on disk), restarts from zero when the server ignores the range, and moves the file into place only after
+  its SHA-256 equals the Hub's. A mismatch deletes the partial file and marks the job failed with `mismatch`.
+  Job state is saved to `<data>/hub/downloads.json`; a job that was running when the app closed comes back paused.
+  Progress is read by polling `hub.downloads` once a second while the Discover page is open.
+- **Shelf.** `MODEL_SHELF` is compiled into the shell with `include_str!` and its SHA-256 is pinned
+  (`MODEL_SHELF_SHA256`); an edited file is refused (fail closed). Packs pick the best chat, code and embedding
+  entries that fit each memory size; "recommended" is the largest entry that fits this PC now.
+- **Per-model settings and TTL.** `modelPrefs.set` stores checked settings in `<data>/models/load-settings.json`
+  (at most 500 models). `models.load` sends the runtime an empty Ollama-style `/api/generate` with the saved context
+  length and `nexus_ttl_secs`; `models.eject` sends `keep_alive: 0`. The runtime (`model_ttl.rs`) keeps one expiry
+  per loaded model, refreshes it on every use, shows it as `expires_at` in `/api/ps`, and a sweep every 5 s unloads
+  expired models. Ollama's own `keep_alive` behaviour is unchanged; `nexus_ttl_secs` is a NEXUS-only field.
+- **Chat.** Branch copies the turns up to a message into a new chat with fresh ids. Editing your message drops the
+  turns after it and sends the edited text again (a streaming reply is stopped first); editing an answer replaces
+  its text and clears its stats. Split view creates a second conversation with a copy of the history (not opened,
+  not listed) and sends each message to both. Presets live in the webview's `localStorage`
+  (`nexus.chatPresets.v1`, at most 50).
+- **Blind compare.** `startBlindRound` shuffles the two models into A/B with `crypto.getRandomValues`, asks both
+  the prompt with no history in hidden conversations, and the panel shows only "Model A" / "Model B" with model
+  names masked inside the answers and stats withheld. Voting (A / B / Tie / Both bad) stores
+  `{ts, promptSha256, modelA, modelB, winner, by}` in `localStorage` (`nexus.blindVotes.v1`, at most 2,000), and only
+  then are the names shown. A judge model gets the prompt and the two masked answers as "Answer 1/2" in a second,
+  independent shuffle, at temperature 0, never the person's vote; a model may not judge a round it answered in.
+  Judge verdicts are stored as `by: "judge:<model>"` and scored separately from the person's.
+- **Experience levels.** Simple shows the six everyday views and hides load parameters; Power shows everything
+  except developer-only views (API, routers, swarm, fourth mode, ARTEX, research, IDE); Developer shows all.
+- **Status bar.** `system.stats` reads memory and CPU ticks (`/proc/stat` on Linux, `GetSystemTimes` on Windows)
+  every 3 s; `models.loaded` every 10 s for the next idle unload. GPU memory is **not** probed (GPU rule: creating
+  a device is GPU work).
+
+## 3. How it is secure
+
+| Threat | Control | Standard |
+|---|---|---|
+| The page sends a request to an attacker's host (SSRF) | Hub API calls go only to `https://huggingface.co`, re-checked right before each request; downloads follow at most 5 redirects and only to `huggingface.co`, `hf.co` or their subdomains over https | CWE-918, OWASP API7 |
+| A repository id, revision or file name walks out of the models folder | Allow-list patterns for owner/name, revision and every path part; no `..`, no leading dot/dash, `/` in file names becomes `__` in partial names | CWE-22, CWE-20 |
+| A swapped or corrupt file is kept | Every LFS file is checked against the Hub's SHA-256 before it is moved into place; a mismatch deletes it. Non-LFS files (configs, tokenizers) have no Hub hash: accepted only up to 16 MiB over TLS (accepted risk, SECURITY-LOG) | CWE-494, NIST SI-7 |
+| A download fills the disk or runs forever | Free space checked before each file (needed bytes + 2 GiB floor); a file larger than announced is refused; at most 64 jobs and 256 files per job; one worker | CWE-400 |
+| Pickle weights run code when loaded | `.bin`/`.pt`/`.pth`/`.ckpt`/`.pkl` variants are listed as not loadable and never downloaded | CWE-502 |
+| A web page silently downloads or installs | Every download and every link-added connector needs the person's yes in a native dialog; both are written to the audit log | NIST AC-3, AU-2 |
+| A tampered shelf points at other files | Shelf compiled in with a pinned SHA-256; the app refuses a shelf whose digest differs | NIST SI-7, SLSA |
+| An `add_mcp` link plants secrets or a shell command | Env **values** in a link are dropped (names kept, keys left empty for the person); local commands go through `mcp_stdio::check_local` (no shells, sudo, inline code or destructive tiers); remote servers must be https without credentials; 16 KiB link / 8 KiB config caps; reading a link never saves | CWE-77, CWE-522, ASVS V5 |
+| Preset files carry oversized or hostile JSON | 64 KiB cap before parsing; only `name`, `systemPrompt`, `temperature`, `topP` are copied (no prototype keys); ranges checked; control and bidi characters removed from names | CWE-400, CWE-1321, CWE-451 |
+| Blind compare leaks which model is which | CSPRNG side order (rejection sampling, no modulo bias); names, model-name mentions and stats hidden until the vote is stored; hidden conversations kept out of the chat list and deleted after the round | CWE-330, NTI-66 gate |
+| A judge model flatters the person's choice (sycophancy) | The judge never sees names, the person's vote or the person's side order; independent shuffle; self-judging refused | docs/research/nti-items/07 row 8 |
+| Votes reveal what the person asked | Only the prompt's SHA-256 is stored | CWE-200 |
+| Model text injects HTML | Answers render through `lib/markdown.tsx` as React nodes; README cards are shown as plain text | CWE-79 |
+| A bad TTL keeps a model resident or unloads at once | TTL 0 (never) or 60 s to 7 days, checked in the shell and again in the runtime (400 otherwise) | CWE-20 |
+
+Writing code to these controls does not by itself make the app compliant with any standard; formal compliance needs
+an assessment.
+
+## 4. How to use it
+
+1. **Find a model.** Models › Discover. Type a name (for example `qwen2.5 gguf`) or paste
+   `https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF`. Pick a result to see its card and variants; each
+   variant shows its size and a fit badge.
+2. **Download.** Press Download on a variant (or on a shelf entry), read the dialog, press Allow. The Downloads card
+   shows progress; Pause, Resume, Cancel, Retry and Remove work at any time. Closing the app pauses the job; reopen
+   and press Resume to continue from where it stopped.
+3. **Shelf with no network.** The Shelf section of Discover always shows the pinned list, "Recommended for this
+   PC" and packs, also offline.
+4. **Per-model defaults.** Models › My Models › Settings on a row: context length, "Unload after" minutes,
+   temperature, top-p, system prompt (advanced fields hidden at Simple). Load uses them; Estimate memory asks the
+   runtime's fit check first.
+5. **Chat.** Hover a message for Edit / Branch. The toolbar's split icon opens a second model beside the chat; the
+   eye icon opens Blind compare. Generation parameters (gear) holds temperature, top-p, system prompt and Presets
+   (Save, Apply, Delete, Export, Import).
+6. **Add from link.** Settings › Local connectors › Add from link. Paste the link, read the command and warnings,
+   fill any keys yourself, press Save, then confirm the native dialog.
+
+Example link (a local server started with `npx -y @scope/server`):
+`nexus://add_mcp?name=Files&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsIkBzY29wZS9zZXJ2ZXIiXX0`
+
+## 5. Dependencies
+
+No new third-party dependencies. The shell uses crates it already had (`reqwest` with rustls, `sha2`, `serde_json`,
+`url`, `tokio`); the UI uses WebCrypto (`crypto.subtle`, `crypto.getRandomValues`) and `localStorage`. CVE status:
+unchanged from the last `cargo audit` / OSV check of the existing lockfiles (see SECURITY-LOG); no version changed.
+
+## 6. Limitations and known risks
+
+- **OS link registration is not done.** `nexus://` links work when pasted into "Add from link"; clicking one in a
+  browser needs the desktop to register the scheme (`tauri-plugin-deep-link`) — follow-up, PC check.
+- **Fit badge uses file size.** It does not yet read the GGUF header for the KV cache at the chosen context (the
+  runtime's Estimate memory does); a long context can still fail on a "fits" model.
+- **Shelf is "signed" by a pinned digest**, not a separate signature: its trust is the app's code signature. A
+  shelf update ships as an app update.
+- **Non-LFS files** (config.json, tokenizer files) have no Hub hash; they are fetched over TLS and capped at 16 MiB.
+- **Status bar has no GPU line** (GPU rule). RAM on Windows uses the same memory reader as the agent.
+- **Blind compare is one-shot** (no history) and local-only; votes live in this webview's storage (cleared with the
+  app's site data). Scores are an Elo estimate over few votes, not a benchmark; LiveCodeBench-style evals stay the
+  main measure.
+- **Split view's second pane** is temporary: closing it deletes that conversation.
+
+## 7. Troubleshooting
+
+| Symptom | Cause and fix |
+|---|---|
+| "Model search is off" | Settings › Privacy › allow catalog search (the same switch as the existing catalog search). |
+| Download asks for an Offline Mode exception | Offline Mode is on; the dialog lets this one download through; Offline Mode stays on. |
+| Job failed: "did not match the Hub's SHA-256" | The file was corrupted or swapped in transit and was deleted; press Retry. |
+| Job failed: not enough free space | Free space below the file plus the 2 GiB floor; free space and Retry. |
+| "This repository is gated or private" | NEXUS opens public repositories only; download it on the Hub's terms yourself. |
+| Load returns a TTL error | "Unload after" must be 0 or 1 to 10,080 minutes. |
+| Blind compare: "needs two local models" | Fewer than two local models are served by the proxy; Connection models are never used. |
+
+## 8. Test evidence
+
+- Shell unit tests (`cargo test -p claude-rust-core`): hub parsing, variants, fit fixture, download resume /
+  mismatch / range-ignored restart / oversize / low disk / pause-restart-cancel, shelf digest, model prefs, link
+  reader; parity 13/13.
+- Runtime: `crates/nexus-runtime/tests/nti34_model_ttl.rs`, `fit_facts::verdict_matches_shared_desktop_fixture`.
+- UI: `claude-ui/tests/model-hub.test.ts` (7), `claude-ui/tests/chat-plus.test.ts` (13), bridge allow-list test.
+- Real Hub gate (`claude-rust/core/tests/nti32_real_hub.rs`, ignored by default): Q4_K_M (84 MB) interrupted at
+  10.0 MB, manager re-created from saved state, resumed with Range (resumes 1, restarts 0), SHA-256 equal to the
+  Hub's; Q2_K with a wrong hash ended failed + `mismatch`, no file left.
+- HistoryTest runs: `HistoryTest/runs/2026-12-12_222033Z_nti32-real-hub_f54a37f` (real Hub gate 2/2), `HistoryTest/runs/2026-12-12_222052Z_claude-rust-core_f54a37f` (474 passed), `HistoryTest/runs/2026-12-12_222135Z_nexus-runtime-ttl_f54a37f` (5 passed), `HistoryTest/runs/2026-12-12_222136Z_claude-ui_f54a37f` (501 passed).

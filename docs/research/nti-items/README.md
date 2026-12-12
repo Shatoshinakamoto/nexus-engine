@@ -18,6 +18,6 @@ can offer the same. Plan and status table: [NATIVE-TOOLS-INTEGRATION-PLAN.md](..
 | 09 | Orchestration and method kits (agentic-flow, oh-my-claudecode, superpowers, spec-kit, BMAD, Taskmaster, planning-with-files, gstack, deja-vu) vs CWF and the Develop board | [09-orchestration-comparison.md](09-orchestration-comparison.md) | NTI-80..NTI-84 |
 | 10 | Bionic feature parity map: every visible feature mapped to NEXUS, gaps handed to owners | [10-bionic-parity-map.md](10-bionic-parity-map.md) | NTI-88, NTI-89 (gaps) |
 | 11 | Model routers and free-API tools vs router9: feature diff, the measured cooldown gap built | [11-router-feature-diff.md](11-router-feature-diff.md) | NTI-21 (done) |
-| 12 | Coding-agent clients (Claude Code, Codex, Gemini CLI, Qwen Code, Aider) against the runtime and router9 | [12-client-matrix.md](12-client-matrix.md) | NTI-96, NTI-97 |
+| 12 | Coding-agent clients (Claude Code, Codex, Gemini CLI, Qwen Code, Aider) against the runtime and router9 | [12-client-matrix.md](12-client-matrix.md) | NTI-99, NTI-100 |
 
 Order of the next items: the database tie-ins, then building the plan rows in the suggested order.

@@ -45,8 +45,8 @@ runtime only Aider works.
 
 ## 4. Not fixed here (new rows)
 
-- `NTI-96`: Gemini-API surface (`/v1beta/models/*:streamGenerateContent`) in router9 so Gemini CLI can use NEXUS.
-- `NTI-97`: runtime dialect gaps seen directly: streaming `/v1/messages`, the `developer` role, and an opt-in
+- `NTI-99`: Gemini-API surface (`/v1beta/models/*:streamGenerateContent`) in router9 so Gemini CLI can use NEXUS.
+- `NTI-100`: runtime dialect gaps seen directly: streaming `/v1/messages`, the `developer` role, and an opt-in
   "clamp instead of refuse" for `max_tokens` above the cap. Handed to the runtime / LM Studio API owners; router9
   already covers all three for clients that go through it.
 

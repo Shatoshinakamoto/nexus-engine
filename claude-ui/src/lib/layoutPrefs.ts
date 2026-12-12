@@ -14,7 +14,13 @@ import { NAV, type NavItem } from "../layout/nav";
 import { mergedHidden } from "../layout/hubs";
 import type { ViewId } from "./store";
 
-export type DisplayMode = "simple" | "advanced";
+/**
+ * Experience level (plan NTI-36, LM Studio's User / Power User / Developer switch): `simple` shows the everyday
+ * views and hides advanced panels; `power` adds the engine views but keeps experimental developer tools out;
+ * `advanced` (labelled "Developer") shows everything. Saved values from before NTI-36 ("simple" / "advanced") keep
+ * their meaning.
+ */
+export type DisplayMode = "simple" | "power" | "advanced";
 export type LayoutPreset = "balanced" | "consumer" | "model-lab" | "engineering" | "merged";
 export type AccentId = "indigo" | "emerald" | "cyan" | "amber" | "rose";
 export type UiScale = 95 | 100 | 105 | 110;
@@ -35,6 +41,8 @@ const LAYOUT_KEY = "nexus.layoutPrefs.v1";
 const APPEARANCE_KEY = "nexus.appearanceExtras.v1";
 const LOCKED_VIEWS: ReadonlySet<ViewId> = new Set(["home", "settings"]);
 export const SIMPLE_MODE_VIEWS: ReadonlySet<ViewId> = new Set(["home", "chat", "models", "tools", "help", "settings"]);
+/** Views hidden at the Power level (developer and experimental engine tools; NTI-36). */
+export const DEVELOPER_ONLY_VIEWS: ReadonlySet<ViewId> = new Set(["api", "router", "router9", "swarm", "fourth", "artex", "research", "ide"]);
 
 const DEFAULT_ORDER: ViewId[] = NAV.map((n) => n.id);
 
@@ -93,7 +101,7 @@ export function normalizeLayoutPrefs(raw: unknown): LayoutPrefs {
   const base = defaultLayoutPrefs();
   if (!raw || typeof raw !== "object") return base;
   const o = raw as Record<string, unknown>;
-  const displayMode: DisplayMode = o.displayMode === "simple" ? "simple" : "advanced";
+  const displayMode: DisplayMode = o.displayMode === "simple" ? "simple" : o.displayMode === "power" ? "power" : "advanced";
   const preset: LayoutPreset = typeof o.preset === "string" && Object.hasOwn(PRESET_DEFINITIONS, o.preset) ? (o.preset as LayoutPreset) : "balanced";
   const seen = new Set<ViewId>();
   const order: ViewId[] = [];
@@ -215,6 +223,7 @@ export function visibleNavItems(prefs: LayoutPrefs): NavItem[] {
       if (!item) return false;
       if (hiddenSet.has(item.id)) return false;
       if (prefs.displayMode === "simple" && !SIMPLE_MODE_VIEWS.has(item.id)) return false;
+      if (prefs.displayMode === "power" && DEVELOPER_ONLY_VIEWS.has(item.id) && !SIMPLE_MODE_VIEWS.has(item.id)) return false;
       return true;
     });
 }
@@ -256,4 +265,14 @@ export function useAppearanceExtras(): AppearanceExtras {
     () => appearanceState,
     () => appearanceState,
   );
+}
+
+/** True when advanced panels (load parameters, raw estimates, developer tools) are shown at this level (NTI-36). */
+export function showsAdvanced(mode: DisplayMode): boolean {
+  return mode !== "simple";
+}
+
+/** True when developer-only details (hashes, raw JSON, revision ids) are shown (NTI-36). */
+export function showsDeveloper(mode: DisplayMode): boolean {
+  return mode === "advanced";
 }

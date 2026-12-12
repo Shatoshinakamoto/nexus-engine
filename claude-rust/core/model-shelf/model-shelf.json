@@ -1,0 +1,297 @@
+{
+ "about": "NEXUS curated model shelf (plan NTI-33). Built by scripts/research/nti33_shelf_build.py; pinned by SHA-256 in claude-rust/core/src/hub_shelf.rs. Do not edit by hand.",
+ "version": 1,
+ "built": "2026-12-12",
+ "entries": [
+  {
+   "id": "Qwen/Qwen2.5-0.5B-Instruct-GGUF:Q4_K_M",
+   "repo": "Qwen/Qwen2.5-0.5B-Instruct-GGUF",
+   "revision": "9217f5db79a29953eb74d5343926648285ec7e67",
+   "label": "Q4_K_M",
+   "task": "chat",
+   "family": "qwen2.5",
+   "paramsB": 0.5,
+   "license": "apache-2.0",
+   "why": "Smallest useful chat model; runs on any PC.",
+   "sizeBytes": 491400032,
+   "files": [
+    {
+     "path": "qwen2.5-0.5b-instruct-q4_k_m.gguf",
+     "size": 491400032,
+     "sha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db"
+    }
+   ]
+  },
+  {
+   "id": "HuggingFaceTB/SmolLM2-1.7B-Instruct-GGUF:Q4_K_M",
+   "repo": "HuggingFaceTB/SmolLM2-1.7B-Instruct-GGUF",
+   "revision": "2d4a76a30b4af41ecd395c35725ac11688d4cfe4",
+   "label": "Q4_K_M",
+   "task": "chat",
+   "family": "smollm2",
+   "paramsB": 1.7,
+   "license": "apache-2.0",
+   "why": "Small, fully open chat model.",
+   "sizeBytes": 1055609536,
+   "files": [
+    {
+     "path": "smollm2-1.7b-instruct-q4_k_m.gguf",
+     "size": 1055609536,
+     "sha256": "decd2598bc2c8ed08c19adc3c8fdd461ee19ed5708679d1c54ef54a5a30d4f33"
+    }
+   ]
+  },
+  {
+   "id": "Qwen/Qwen2.5-1.5B-Instruct-GGUF:Q4_K_M",
+   "repo": "Qwen/Qwen2.5-1.5B-Instruct-GGUF",
+   "revision": "91cad51170dc346986eccefdc2dd33a9da36ead9",
+   "label": "Q4_K_M",
+   "task": "chat",
+   "family": "qwen2.5",
+   "paramsB": 1.5,
+   "license": "apache-2.0",
+   "why": "Fast everyday chat on laptops.",
+   "sizeBytes": 1117320736,
+   "files": [
+    {
+     "path": "qwen2.5-1.5b-instruct-q4_k_m.gguf",
+     "size": 1117320736,
+     "sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e"
+    }
+   ]
+  },
+  {
+   "id": "Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF:Q4_K_M",
+   "repo": "Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF",
+   "revision": "f86cb2c1fa58255f8052cc32aeede1b7482d4361",
+   "label": "Q4_K_M",
+   "task": "code",
+   "family": "qwen2.5-coder",
+   "paramsB": 1.5,
+   "license": "apache-2.0",
+   "why": "Small coding helper.",
+   "sizeBytes": 1117320768,
+   "files": [
+    {
+     "path": "qwen2.5-coder-1.5b-instruct-q4_k_m.gguf",
+     "size": 1117320768,
+     "sha256": "cc324af070c2ecbfd324a30884d2f951a7ff756aba85cb811a6ec436933bb046"
+    }
+   ]
+  },
+  {
+   "id": "unsloth/Phi-4-mini-instruct-GGUF:Q4_K_M",
+   "repo": "unsloth/Phi-4-mini-instruct-GGUF",
+   "revision": "78eb92a46fc37e6b524df991ed9aca9bc6aa7b80",
+   "label": "Q4_K_M",
+   "task": "chat",
+   "family": "phi4",
+   "paramsB": 3.8,
+   "license": "mit",
+   "why": "MIT-licensed reasoning-focused small model.",
+   "sizeBytes": 2491874272,
+   "files": [
+    {
+     "path": "Phi-4-mini-instruct-Q4_K_M.gguf",
+     "size": 2491874272,
+     "sha256": "88c00229914083cd112853aab84ed51b87bdf6b9ce42f532d8c85c7c63b1730a"
+    }
+   ]
+  },
+  {
+   "id": "Qwen/Qwen3-4B-GGUF:Q4_K_M",
+   "repo": "Qwen/Qwen3-4B-GGUF",
+   "revision": "bc640142c66e1fdd12af0bd68f40445458f3869b",
+   "label": "Q4_K_M",
+   "task": "chat",
+   "family": "qwen3",
+   "paramsB": 4.0,
+   "license": "apache-2.0",
+   "why": "Thinking and non-thinking modes in 4B.",
+   "sizeBytes": 2497280256,
+   "files": [
+    {
+     "path": "Qwen3-4B-Q4_K_M.gguf",
+     "size": 2497280256,
+     "sha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5"
+    }
+   ]
+  },
+  {
+   "id": "Qwen/Qwen2.5-Coder-7B-Instruct-GGUF:Q4_K_M",
+   "repo": "Qwen/Qwen2.5-Coder-7B-Instruct-GGUF",
+   "revision": "13fb94bfda8c8cf22497dc57b78f391a9acb426a",
+   "label": "Q4_K_M",
+   "task": "code",
+   "family": "qwen2.5-coder",
+   "paramsB": 7.6,
+   "license": "apache-2.0",
+   "why": "Strong local coding model for 16 GB PCs.",
+   "sizeBytes": 4683073536,
+   "files": [
+    {
+     "path": "qwen2.5-coder-7b-instruct-q4_k_m.gguf",
+     "size": 4683073536,
+     "sha256": "509287f78cb4d4cf6b3843734733b914b2c158e43e22a7f4bf5e963800894d3c"
+    }
+   ]
+  },
+  {
+   "id": "Qwen/Qwen2.5-7B-Instruct-GGUF:Q4_K_M",
+   "repo": "Qwen/Qwen2.5-7B-Instruct-GGUF",
+   "revision": "bb5d59e06d9551d752d08b292a50eb208b07ab1f",
+   "label": "Q4_K_M",
+   "task": "chat",
+   "family": "qwen2.5",
+   "paramsB": 7.6,
+   "license": "apache-2.0",
+   "why": "General 7B chat; split GGUF set.",
+   "sizeBytes": 4683073632,
+   "files": [
+    {
+     "path": "qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf",
+     "size": 3993201344,
+     "sha256": "dfce12e3862a5283ccfb88221b48480e58745165de856439950d0f22590580db"
+    },
+    {
+     "path": "qwen2.5-7b-instruct-q4_k_m-00002-of-00002.gguf",
+     "size": 689872288,
+     "sha256": "539cf93f78e887edea1c04e2d7d8cdaca9d01dae9c9025bcb8accbe29df3d72a"
+    }
+   ]
+  },
+  {
+   "id": "Qwen/Qwen3-8B-GGUF:Q4_K_M",
+   "repo": "Qwen/Qwen3-8B-GGUF",
+   "revision": "7c41481f57cb95916b40956ab2f0b139b296d974",
+   "label": "Q4_K_M",
+   "task": "chat",
+   "family": "qwen3",
+   "paramsB": 8.2,
+   "license": "apache-2.0",
+   "why": "General 8B with thinking mode.",
+   "sizeBytes": 5027783488,
+   "files": [
+    {
+     "path": "Qwen3-8B-Q4_K_M.gguf",
+     "size": 5027783488,
+     "sha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785"
+    }
+   ]
+  },
+  {
+   "id": "ibm-granite/granite-3.3-8b-instruct-GGUF:Q4_K_M",
+   "repo": "ibm-granite/granite-3.3-8b-instruct-GGUF",
+   "revision": "e40e9dd739c7be00fa965c16ce167088190ce114",
+   "label": "Q4_K_M",
+   "task": "chat",
+   "family": "granite",
+   "paramsB": 8.2,
+   "license": "apache-2.0",
+   "why": "Apache-licensed 8B tuned for tools and RAG.",
+   "sizeBytes": 4942873344,
+   "files": [
+    {
+     "path": "granite-3.3-8b-instruct-Q4_K_M.gguf",
+     "size": 4942873344,
+     "sha256": "77bcee066a76dcdd10d0d123c87e32c8ec2c74e31b6ffd87ebee49c9ac215dca"
+    }
+   ]
+  },
+  {
+   "id": "Qwen/Qwen3-14B-GGUF:Q4_K_M",
+   "repo": "Qwen/Qwen3-14B-GGUF",
+   "revision": "530227a7d994db8eca5ab5ced2fb692b614357fd",
+   "label": "Q4_K_M",
+   "task": "chat",
+   "family": "qwen3",
+   "paramsB": 14.8,
+   "license": "apache-2.0",
+   "why": "Higher quality for 32 GB PCs.",
+   "sizeBytes": 9001752960,
+   "files": [
+    {
+     "path": "Qwen3-14B-Q4_K_M.gguf",
+     "size": 9001752960,
+     "sha256": "500a8806e85ee9c83f3ae08420295592451379b4f8cf2d0f41c15dffeb6b81f0"
+    }
+   ]
+  },
+  {
+   "id": "Qwen/Qwen2.5-Coder-14B-Instruct-GGUF:Q4_K_M",
+   "repo": "Qwen/Qwen2.5-Coder-14B-Instruct-GGUF",
+   "revision": "d0a692ef765eefbf2fabb130b3cb2e8917e3d225",
+   "label": "Q4_K_M",
+   "task": "code",
+   "family": "qwen2.5-coder",
+   "paramsB": 14.7,
+   "license": "apache-2.0",
+   "why": "Best coding quality for 32 GB PCs.",
+   "sizeBytes": 8988110272,
+   "files": [
+    {
+     "path": "qwen2.5-coder-14b-instruct-q4_k_m.gguf",
+     "size": 8988110272,
+     "sha256": "c1e659736d89ac1065fb495330fb824d94001974a4bfa78e7270e43476a8d940"
+    }
+   ]
+  },
+  {
+   "id": "Qwen/Qwen3-30B-A3B-GGUF:Q4_K_M",
+   "repo": "Qwen/Qwen3-30B-A3B-GGUF",
+   "revision": "e4d4bafdfb96a411a163846265362aceb0b9c63a",
+   "label": "Q4_K_M",
+   "task": "chat",
+   "family": "qwen3-moe",
+   "paramsB": 30.5,
+   "license": "apache-2.0",
+   "why": "Mixture of experts: 3B active, fast for its size.",
+   "sizeBytes": 18556685824,
+   "files": [
+    {
+     "path": "Qwen3-30B-A3B-Q4_K_M.gguf",
+     "size": 18556685824,
+     "sha256": "0d003f6662faee786ed5da3e31b29c978de5ae5d275c8794c606a7f3c01aa8f5"
+    }
+   ]
+  },
+  {
+   "id": "Qwen/Qwen3-32B-GGUF:Q4_K_M",
+   "repo": "Qwen/Qwen3-32B-GGUF",
+   "revision": "938a7432affaec9157f883a87164e2646ae17555",
+   "label": "Q4_K_M",
+   "task": "chat",
+   "family": "qwen3",
+   "paramsB": 32.8,
+   "license": "apache-2.0",
+   "why": "Large dense model for 64 GB PCs.",
+   "sizeBytes": 19762149024,
+   "files": [
+    {
+     "path": "Qwen3-32B-Q4_K_M.gguf",
+     "size": 19762149024,
+     "sha256": "efd971561896866f0e910cce52761ca77b1b138090c7f15fe284676d57d1f689"
+    }
+   ]
+  },
+  {
+   "id": "nomic-ai/nomic-embed-text-v1.5-GGUF:Q8_0",
+   "repo": "nomic-ai/nomic-embed-text-v1.5-GGUF",
+   "revision": "0188c9bf409793f810680a5a431e7b899c46104c",
+   "label": "Q8_0",
+   "task": "embedding",
+   "family": "nomic-bert",
+   "paramsB": 0.14,
+   "license": "apache-2.0",
+   "why": "Embeddings for search and catdb.",
+   "sizeBytes": 146146432,
+   "files": [
+    {
+     "path": "nomic-embed-text-v1.5.Q8_0.gguf",
+     "size": 146146432,
+     "sha256": "3e24342164b3d94991ba9692fdc0dd08e3fd7362e0aacc396a9a5c54a544c3b7"
+    }
+   ]
+  }
+ ]
+}

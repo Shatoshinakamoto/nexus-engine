@@ -371,6 +371,8 @@ pub struct Bridge {
     workspaces: Arc<Workspaces>,
     /// Connections changes run one at a time, so a confirmation always applies to the list it was shown for.
     connections_turn: tokio::sync::Mutex<()>,
+    /// Hugging Face download manager (plan NTI-32), created on first use (crate::hub_bridge).
+    hub: std::sync::OnceLock<Arc<crate::hub_downloads::Downloads>>,
 }
 
 impl Bridge {
@@ -388,6 +390,7 @@ impl Bridge {
             offered: crate::updates::Offered::default(),
             workspaces: Arc::new(Workspaces::default()),
             connections_turn: tokio::sync::Mutex::new(()),
+            hub: std::sync::OnceLock::new(),
         })
     }
 
@@ -619,6 +622,9 @@ impl Bridge {
             "docs.act" => self.docs_act(&p).await,
             // Agents library (NTI-56): the imported roster, read-only data.
             "roster.get" => self.roster_get(&p).await,
+            // NTI-88: usage panel (read-only). NTI-89: chat Run button (native dialog first, sandbox only).
+            "usage.summary" => self.usage_summary(&p).await,
+            "code.run" => self.code_run(&p).await,
             "quality.plan" => self.audit_plan(&p).await,
             "quality.findings" => self.audit_findings(&p).await,
             "quality.head" => self.audit_head(&p).await,
@@ -630,6 +636,22 @@ impl Bridge {
             // Web search and page reading (plan DEV-26): behind the Connections switch.
             "web.search" => self.web_search(&p).await,
             "web.fetch" => self.web_fetch(&p).await,
+            // LM Studio-style model management (plan NTI-31..37, 2026-12-12; crate::hub_bridge).
+            "hub.search" => self.hub_search(&p).await,
+            "hub.repo" => self.hub_repo(&p).await,
+            "hub.card" => self.hub_card(&p).await,
+            "hub.download" => self.hub_download(&p).await,
+            "hub.downloads" => Ok(self.hub_downloads()),
+            "hub.control" => self.hub_control(&p).await,
+            "hub.shelf" => Ok(self.hub_shelf()),
+            "modelPrefs.get" => self.model_prefs_get().await,
+            "modelPrefs.set" => self.model_prefs_set(&p).await,
+            "models.load" => self.models_load(&p).await,
+            "models.eject" => self.models_eject(&p).await,
+            "models.loaded" => self.models_loaded().await,
+            "models.estimate" => self.models_estimate(&p).await,
+            "system.stats" => Ok(crate::sysstats::read()),
+            "localMcp.fromLink" => self.local_mcp_from_link(&p).await,
 
             // Connections (desktop plan P26): other services the person added, behind their own switch.
             "connections.list" => match self.connections_state().await {
@@ -1868,12 +1890,19 @@ impl Bridge {
 #[path = "develop_bridge.rs"]
 mod develop_bridge;
 
+// NTI-41: the Develop "Speed up this project" card (fast-anything); remove with its match arm in develop_bridge.
+#[path = "fast_bridge.rs"]
+mod fast_bridge;
+
 // Coordinator workflows panel (plan CWF-9); remove with its two match arms to drop it.
 #[path = "coord_bridge.rs"]
 mod coord_bridge;
 // NTI-56: Agents library (roster.get), read-only.
 #[path = "roster_bridge.rs"]
 mod roster_bridge;
+// NTI-88 / NTI-89: usage.summary and code.run.
+#[path = "usage_run_bridge.rs"]
+mod usage_run_bridge;
 
 // Documenter panel (plan DOC-10); remove with its two match arms to drop it.
 #[path = "docs_bridge.rs"]
@@ -1888,6 +1917,9 @@ mod github_bridge;
 // Web search and page reading for Develop chats (plan DEV-26); remove with its two match arms to drop it.
 #[path = "web_bridge.rs"]
 mod web_bridge;
+// LM Studio-style model management (plan NTI-31..37, 2026-12-12).
+#[path = "hub_bridge.rs"]
+mod hub_bridge;
 
 // Connectors: remote MCP servers with token or OAuth sign-in (owner request 2026-12-06); remove with its four
 // match arms and the Mcp kind to drop it.
@@ -3714,6 +3746,160 @@ mod tests {
         assert_eq!(s.ok("settings.bundlePreview", json!({"input": share_code})).await["ok"], false);
     }
 
+    /// NTI-41: the "Speed up this project" card. A model may read status only; the person's scan, port and enable
+    /// each need a native dialog; nothing runs when it is declined; bad ids, models and commands are refused first.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn fast_card_is_person_only_and_asks_before_running() {
+        let _one = DEVELOP_RUNS.lock().await;
+        let s = setup("bridge-fast", vec![]);
+        let project = s.dir.join("app");
+        std::fs::create_dir_all(&project).unwrap();
+        std::fs::write(project.join("app.py"), "print(1)\n").unwrap();
+        let act = |a: &str, payload: Value, as_model: bool| {
+            let mut v = json!({"action": a, "payload": payload});
+            if as_model {
+                v["as"] = json!("model");
+            }
+            v
+        };
+        // No folder attached yet.
+        assert_eq!(code(&s.ok("develop.act", act("fastStatus", json!({}), false)).await), "E_BAD_REQUEST");
+        s.answers(Some(true));
+        let ws = s.ok("workspace.attach", json!({"path": project.to_string_lossy()})).await["workspace"]["id"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        let asked = s.asked();
+        // SECURITY: the model actor can never scan, port, verify, enable or disable (AC-6).
+        for a in ["fastScan", "fastPort", "fastVerify", "fastEnable", "fastDisable"] {
+            let r = s.ok("develop.act", act(a, json!({"workspaceId": ws, "id": "app.f", "command": ["python3", "app.py"], "model": "m"}), true)).await;
+            assert_eq!(code(&r), "E_BAD_REQUEST", "{a}: {r}");
+        }
+        // Status before any scan needs no program and says so.
+        let st = s.ok("develop.act", act("fastStatus", json!({"workspaceId": ws}), true)).await;
+        assert_eq!(st["value"]["scanned"], false, "{st}");
+        // Bad input is refused before a dialog.
+        for (a, p) in [
+            ("fastScan", json!({"workspaceId": ws, "command": "python3 app.py"})),
+            ("fastScan", json!({"workspaceId": ws, "command": ["--json"]})),
+            ("fastScan", json!({"workspaceId": ws, "command": ["python3"], "duration": 0})),
+            ("fastPort", json!({"workspaceId": ws, "id": "--force", "model": "m"})),
+            ("fastPort", json!({"workspaceId": ws, "id": "app.f", "model": "two words"})),
+            ("fastEnable", json!({"workspaceId": ws, "id": "../x"})),
+            ("fastVerify", json!({"workspaceId": ws})),
+        ] {
+            assert_eq!(code(&s.ok("develop.act", act(a, p.clone(), false)).await), "E_BAD_REQUEST", "{a} {p}");
+        }
+        assert_eq!(s.asked(), asked, "no dialog for refused input");
+        // Declined dialogs: nothing ran, the project is untouched.
+        s.answers(Some(false));
+        let r = s.ok("develop.act", act("fastScan", json!({"workspaceId": ws, "command": ["python3", "app.py"]}), false)).await;
+        assert_eq!(r["declined"], true, "{r}");
+        let r = s.ok("develop.act", act("fastPort", json!({"workspaceId": ws, "id": "app.f", "model": "qwen2.5-coder-7b"}), false)).await;
+        assert_eq!(r["declined"], true, "{r}");
+        assert_eq!(s.asked(), asked + 2);
+        assert!(!project.join(".fast").exists(), "a declined scan or port ran nothing");
+    }
+
+    /// NTI-41 real flow (needs fast-anything, nexus, python3 and cargo; network for the pyo3 crate):
+    /// `NEXUS_REAL_FAST=1 cargo test --lib fast_card_real_flow -- --ignored --nocapture`. scan (real profile) ->
+    /// port with the NEXUS agent against a MOCK scripted model that writes upstream's reference port -> verify ->
+    /// enable (refused before verify, declined once, then allowed with the source digest) -> the app gives the same
+    /// output -> disable restores the original file byte for byte.
+    #[cfg(unix)]
+    #[tokio::test]
+    #[ignore]
+    async fn fast_card_real_flow() {
+        if std::env::var("NEXUS_REAL_FAST").as_deref() != Ok("1") {
+            return;
+        }
+        let _one = DEVELOP_RUNS.lock().await;
+        let repo = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").canonicalize().unwrap();
+        let fa = repo.join("target/fast-anything/release/fast-anything");
+        let nexus_dir = repo.join("claude-rust/target/debug");
+        assert!(fa.is_file() && nexus_dir.join("nexus").is_file(), "build fast-anything (release) and nexus (debug) first");
+        std::env::set_var("NEXUS_FAST_ANYTHING_BIN", &fa);
+        let path = std::env::var("PATH").unwrap_or_default();
+        std::env::set_var("PATH", format!("{}:{path}", nexus_dir.display()));
+        let s = setup("bridge-fast-real", vec![]);
+        let ex = repo.join("third_party/fast-anything/examples/fuzzy-dedupe");
+        let project = s.dir.join("app");
+        std::fs::create_dir_all(&project).unwrap();
+        let app = std::fs::read_to_string(ex.join("app.py")).unwrap().replace("make_names(700)", "make_names(160)");
+        std::fs::write(project.join("app.py"), app).unwrap();
+        std::fs::copy(ex.join("fuzzy.py"), project.join("fuzzy.py")).unwrap();
+        let original = std::fs::read(project.join("fuzzy.py")).unwrap();
+        let run_app = || {
+            let o = std::process::Command::new("python3").arg("app.py").current_dir(&project).output().unwrap();
+            String::from_utf8_lossy(&o.stdout).to_string()
+        };
+        let expected = run_app();
+        // The MOCK model on loopback stands in for the runtime (it pastes upstream's reference port).
+        let port_file = s.dir.join("mock-port");
+        let mut mock = std::process::Command::new("python3")
+            .arg("-I")
+            .arg(repo.join("scripts/research/scripted_reference_model.py"))
+            .arg(ex.join("reference/lib.rs"))
+            .arg(&port_file)
+            .arg(s.dir.join("mock-log.json"))
+            .spawn()
+            .unwrap();
+        let mut mock_port = 0u16;
+        for _ in 0..100 {
+            if let Some(p) = std::fs::read_to_string(&port_file).ok().and_then(|t| t.trim().parse().ok()) {
+                mock_port = p;
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        assert_ne!(mock_port, 0, "the mock model did not start");
+        for sv in s.services.list.lock().unwrap().iter_mut() {
+            if sv.id == ServiceId::Runtime {
+                sv.port = mock_port;
+            }
+        }
+        s.answers(Some(true));
+        let ws = s.ok("workspace.attach", json!({"path": project.to_string_lossy()})).await["workspace"]["id"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        let act = |a: &str, p: Value| json!({"action": a, "payload": p});
+        let scan = s.ok("develop.act", act("fastScan", json!({"workspaceId": ws, "command": ["python3", "app.py"]}))).await;
+        println!("scan: {scan}");
+        assert_eq!(scan["ok"], true, "{scan}");
+        assert_eq!(scan["value"]["hotspots"][0]["id"], "fuzzy.find_duplicates", "{scan}");
+        assert_eq!(scan["value"]["hotspots"][0]["worth"], true);
+        let id = "fuzzy.find_duplicates";
+        let port = s.ok("develop.act", act("fastPort", json!({"workspaceId": ws, "id": id, "model": "mock-scripted-reference", "attempts": 1}))).await;
+        println!("port: {port}");
+        assert_eq!(port["ok"], true, "{port}");
+        assert_eq!(port["value"]["verified"], true, "{port}");
+        let st = s.ok("develop.act", act("fastStatus", json!({"workspaceId": ws}))).await;
+        println!("status: {st}");
+        assert_eq!(st["value"]["ports"][0]["verified"], true, "{st}");
+        assert_eq!(st["value"]["ports"][0]["enabled"], false);
+        let v = s.ok("develop.act", act("fastVerify", json!({"workspaceId": ws, "id": id}))).await;
+        assert_eq!(v["value"]["verified"], true, "{v}");
+        s.answers(Some(false));
+        let no = s.ok("develop.act", act("fastEnable", json!({"workspaceId": ws, "id": id}))).await;
+        assert_eq!(no["declined"], true, "{no}");
+        assert_eq!(std::fs::read(project.join("fuzzy.py")).unwrap(), original, "declined: app unchanged");
+        s.answers(Some(true));
+        let on = s.ok("develop.act", act("fastEnable", json!({"workspaceId": ws, "id": id}))).await;
+        println!("enable: {on}");
+        assert_eq!(on["ok"], true, "{on}");
+        assert_eq!(on["value"]["sha256"].as_str().unwrap().len(), 64);
+        let st = s.ok("develop.act", act("fastStatus", json!({"workspaceId": ws}))).await;
+        assert_eq!(st["value"]["ports"][0]["enabled"], true, "{st}");
+        assert_eq!(run_app(), expected, "same answers with the Rust port");
+        let off = s.ok("develop.act", act("fastDisable", json!({"workspaceId": ws, "id": id}))).await;
+        assert_eq!(off["ok"], true, "{off}");
+        assert_eq!(std::fs::read(project.join("fuzzy.py")).unwrap(), original, "disable restores the original");
+        assert_eq!(run_app(), expected);
+        let _ = mock.kill();
+    }
+
     /// Develop tab (DEV-4): a model can propose a check but never approve or run it; the person approves the exact
     /// command in a dialog; the run is confined to the attached folder and counts only for the approved command.
     #[cfg(unix)]
@@ -3830,6 +4016,56 @@ mod tests {
         assert!(one["profile"]["wrapped"].as_str().unwrap().contains("cannot grant tools"), "{one}");
         assert_eq!(one["profile"]["command"], "nexus --agent engineering-x");
         assert_eq!(code(&s.ok("roster.get", json!({"slug": "../etc"})).await), "E_BAD_REQUEST");
+    }
+
+    #[tokio::test]
+    async fn usage_summary_reads_fixed_files_and_refuses_bad_input() {
+        // NTI-88: no sessions -> zero totals; bad days and a damaged prices file are refused with fixed texts.
+        let s = setup("bridge-usage", vec![]);
+        let r = s.ok("usage.summary", json!({})).await;
+        assert_eq!(r["ok"], true, "{r}");
+        assert_eq!(r["days"], 30);
+        assert_eq!(r["pricesFile"], false);
+        assert_eq!(code(&s.ok("usage.summary", json!({"days": -1})).await), "E_BAD_REQUEST");
+        assert_eq!(code(&s.ok("usage.summary", json!({"days": "7"})).await), "E_BAD_REQUEST");
+        std::fs::create_dir_all(s.dir.join("cli")).unwrap();
+        std::fs::write(s.dir.join("cli/prices.json"), "{not json").unwrap();
+        let bad = s.ok("usage.summary", json!({"days": 7})).await;
+        assert_eq!(code(&bad), "E_BAD_REQUEST");
+        assert!(!bad["error"].as_str().unwrap().contains(s.dir.to_str().unwrap()), "no paths in errors");
+    }
+
+    #[tokio::test]
+    async fn code_run_asks_first_and_runs_only_in_the_sandbox() {
+        // NTI-89: bad input is refused before the dialog; a declined dialog runs nothing; an allowed block runs in
+        // the sandbox (skipped when this machine has no sandbox: then the run is refused, never run unisolated).
+        let s = setup("bridge-coderun", vec![]);
+        assert_eq!(code(&s.ok("code.run", json!({"lang": "ruby", "code": "puts 1"})).await), "E_BAD_REQUEST");
+        assert_eq!(code(&s.ok("code.run", json!({"lang": "python", "code": "  "})).await), "E_BAD_REQUEST");
+        assert_eq!(code(&s.ok("code.run", json!({"lang": "python", "code": "x", "allowNet": "yes"})).await), "E_BAD_REQUEST");
+        assert_eq!(s.asked(), 0, "nothing asked for refused input");
+        let marker = s.dir.join("ran.txt");
+        let code_text = format!("open({:?}, 'w').write('x')\nprint(6 * 7)", marker.to_string_lossy());
+        s.answers(Some(false));
+        let r = s.ok("code.run", json!({"lang": "python", "code": code_text})).await;
+        assert_eq!(r["ok"], false, "{r}");
+        assert_eq!(s.asked(), 1);
+        assert!(!marker.exists(), "declined = not run");
+        let detail = s.dialog.asked.lock().unwrap()[0].detail.clone();
+        assert!(detail.contains("Network: off") && detail.contains("print(6 * 7)"), "{detail}");
+        s.answers(Some(true));
+        let r = s.ok("code.run", json!({"lang": "python", "code": "print(6 * 7)"})).await;
+        if r["ok"] == false {
+            assert_eq!(code(&r), "E_UNAVAILABLE", "{r}");
+            eprintln!("skipped run: {}", r["error"]);
+            return;
+        }
+        assert_eq!(r["passed"], true, "{r}");
+        assert!(r["output"].as_str().unwrap().contains("42"), "{r}");
+        // The block cannot write into the data folder (outside its own folder).
+        let r = s.ok("code.run", json!({"lang": "python", "code": code_text})).await;
+        assert_eq!(r["passed"], false, "{r}");
+        assert!(!marker.exists(), "sandboxed block wrote outside its folder");
     }
     #[tokio::test]
     async fn docs_get_and_act_use_attached_folders_and_opt_in() {

@@ -19,6 +19,7 @@ import { candidatePaths, checkFolder, checkProgramPath, downloadBytes, parseOlla
 import { mapStudioSettings } from "../shared/studio-import";
 import { teachFileProblem } from "../lib/catdb";
 import { SENSITIVE_PROXY_ACTIONS, SENSITIVE_RUNTIME_ACTIONS } from "./types";
+import { createMockHub, readLinkDemo } from "./mockHub";
 import RT from "./fixtures/runtime.json";
 import { mockDevelopAct, mockDevelopGet } from "./mockDevelop";
 import { localProblem } from "../lib/localConnectors";
@@ -1343,8 +1344,11 @@ export function createMockBridge(): Bridge {
 
   const streams = new Map<string, ReturnType<typeof setInterval>>();
 
+  // LM Studio-style model management demo (plan NTI-31..37).
+  const hubParts = createMockHub((a, t, d, x) => addAudit(a, t, d as AuditEntry["decision"], x));
   const bridge: Bridge = {
     kind: "mock",
+    ...hubParts,
     app: {
       info: () => delay({ name: "NEXUS Desktop", version: "1.0.0", shell: "mock", shellVersion: "browser", platform: "browser", arch: "n/a", configPath: "(in memory)", dataDir: "(in memory)" }),
       openExternal: async (url) => {
@@ -1756,6 +1760,10 @@ export function createMockBridge(): Bridge {
       },
     },
     localMcp: {
+      // NTI-37: reading a link never saves; the card's Add button calls save(), which asks.
+      async fromLink(link) {
+        return delay(readLinkDemo(link));
+      },
       async list() {
         return delay({ ok: true as const, enabled: demoConnections.enabled, isolation: "bubblewrap" as const, items: demoLocal.map((c) => ({ ...c, running: demoLocalRunning.has(c.id) })) });
       },
@@ -1916,6 +1924,23 @@ export function createMockBridge(): Bridge {
     },
     roster: {
       get: ((slug?: string) => delay(mockRosterGet(slug))) as Bridge["roster"]["get"],
+    },
+    // NTI-88 / NTI-89 in the browser preview: sample usage; code never runs here (no shell, no sandbox).
+    usage: {
+      summary: (days) =>
+        delay({
+          ok: true as const,
+          days: days ?? 30,
+          pricesFile: false,
+          summary: {
+            total: { sessions: 3, modelCalls: 14, promptTokens: 41200, completionTokens: 5300, seconds: 96.4, cost: 0 },
+            byModel: [{ model: "qwen2.5-coder:7b", sessions: 3, modelCalls: 14, promptTokens: 41200, completionTokens: 5300, seconds: 96.4, cost: 0 }],
+            byDay: [{ day: "2026-12-12", sessions: 3, modelCalls: 14, promptTokens: 41200, completionTokens: 5300, seconds: 96.4 }],
+          },
+        }),
+    },
+    code: {
+      run: () => delay({ ok: false, error: "The browser preview cannot run code. Use NEXUS Desktop." }),
     },
     docs: {
       async get(id, projectId) {

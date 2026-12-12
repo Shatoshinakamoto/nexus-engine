@@ -1,0 +1,124 @@
+{
+  "gate": "NTI-58 agency workflow-with-memory",
+  "mcp_sdk": "2.3.0",
+  "passed": 22,
+  "total": 22,
+  "checks": [
+    {
+      "check": "contract: remember, recall, rollback, search offered",
+      "pass": true,
+      "tools": [
+        "catdb_context",
+        "catdb_explain",
+        "lesson_lookup",
+        "lesson_record_failure",
+        "lesson_record_fix",
+        "lesson_verify",
+        "lessons_digest",
+        "lessons_list",
+        "recall",
+        "remember",
+        "rollback",
+        "search"
+      ]
+    },
+    {
+      "check": "step 1: sprint plan remembered",
+      "pass": true,
+      "version": 1
+    },
+    {
+      "check": "step 2: research brief remembered",
+      "pass": true
+    },
+    {
+      "check": "step 3: architect recalls sprint plan AND research brief",
+      "pass": true,
+      "recalled": 2
+    },
+    {
+      "check": "step 3: schema remembered, planted secret redacted",
+      "pass": true,
+      "redacted": 1
+    },
+    {
+      "check": "step 3: API spec v1 remembered",
+      "pass": true,
+      "version": 4
+    },
+    {
+      "check": "step 4 (new session): frontend recalls API spec and schema tagged for it",
+      "pass": true,
+      "recalled": 2
+    },
+    {
+      "check": "step 4: planted secret never comes back",
+      "pass": true
+    },
+    {
+      "check": "API spec v2 is a new version of the same key",
+      "pass": true
+    },
+    {
+      "check": "step 5: reality checker sees all 5 deliverables (sprint, brief, schema, API, progress)",
+      "pass": true,
+      "recalled": 5
+    },
+    {
+      "check": "step 5: only the current API version is recalled",
+      "pass": true
+    },
+    {
+      "check": "step 6: growth hacker recalls the reality checker verdict",
+      "pass": true
+    },
+    {
+      "check": "step 7: final check sees everything (7 memories incl. verdict and launch plan)",
+      "pass": true,
+      "recalled": 7
+    },
+    {
+      "check": "rollback: architect finds the reality checker's feedback via search",
+      "pass": true
+    },
+    {
+      "check": "rollback: search shows both API versions with the current one marked",
+      "pass": true
+    },
+    {
+      "check": "rollback: to the known-good checkpoint",
+      "pass": true,
+      "result": {
+        "key": "retroboard/api-spec",
+        "previous": 6,
+        "redacted": 0,
+        "restores": 4,
+        "version": 9
+      }
+    },
+    {
+      "check": "rollback: frontend now recalls API v1 again",
+      "pass": true
+    },
+    {
+      "check": "rollback: updated deliverable stored as the next version",
+      "pass": true
+    },
+    {
+      "check": "rollback is reversible (back to v2 by version id)",
+      "pass": true
+    },
+    {
+      "check": "read-only server does not offer remember/rollback",
+      "pass": true
+    },
+    {
+      "check": "read-only server refuses remember",
+      "pass": true
+    },
+    {
+      "check": "read-only server still recalls (persistence across 4 server processes)",
+      "pass": true
+    }
+  ]
+}

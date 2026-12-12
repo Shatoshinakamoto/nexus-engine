@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d113befa77cc5fb2a05b6f03e12e12dc420dfe7a9d09acd727381b63505212f6",
+   "size": 1776
+  },
+  "command.txt": {
+   "sha256": "0d16ffe03aea69f1907f3db26ddeca3392f1de290b871aba3f9c43b3732142de",
+   "size": 192
+  },
+  "environment.md": {
+   "sha256": "3f015427bfe5ca9e2b23c2b48af2f62a84a6036ad8f77b2a911dfa75ba22da53",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "3e4f9b4e0666195403af384d7b33d92a6e708108eb6dc4985bd30bcd23beec76",
+   "size": 1300
+  },
+  "results/gate.json": {
+   "sha256": "6eb8971081a85cb86bd2a3755fe6ce0c9c1399fe5ecd11fb70962d11b905f5b2",
+   "size": 3004
+  },
+  "results/summary.txt": {
+   "sha256": "4ff91ef78d244598cc9be92e9560fe74d9520032ba9556220b7e9b94a383cfae",
+   "size": 292
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0f668e93f2c34b5b49968df8bf3497a9917460f4f8e7600bb578be07af6734bc",
+  "run_id": "2026-12-12_222035Z_command-risk_57d0425"
+ },
+ "run": {
+  "area": "agent-memory",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "8439687ef26fe91d9c4012ce5e3f52f98b2e6593",
+  "count_unit": "",
+  "date_utc": "2026-12-12T22:32:07Z",
+  "dirty": false,
+  "duration_s": 1.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_223207Z_agent-memory_8439687",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-58 gate: Agency workflow-with-memory against nexus-catdb mcp (official MCP Python SDK 2.3.0)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

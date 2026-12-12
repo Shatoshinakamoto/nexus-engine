@@ -1,0 +1,11 @@
+id: 2026-12-12_221744Z_claude-rust-package_b8a8bbf
+verdict: pass
+verdict_reason: not recorded
+passed: 4
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: b8a8bbf4
+machine: cloud

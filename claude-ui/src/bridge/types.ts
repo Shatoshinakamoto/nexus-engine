@@ -10,10 +10,27 @@
  * Dependencies: none.
  */
 
+import type { HubBridgeParts, LinkDraft } from "./hub-types";
 import type { DevBoard, DevelopAction, DevelopActResult, DevelopFail } from "./develop-types";
 import type { CoordAction, CoordActResult, CoordFail, CoordView } from "./coord-types";
 import type { DocsAction, DocsActResult, DocsFail, DocsView } from "./docs-types";
 import type { RosterFail, RosterList, RosterProfileView } from "./roster-types";
+
+/** One row of the usage summary (plan NTI-88); `cost` is present only when a price is known. */
+export interface UsageRow {
+  model?: string;
+  day?: string;
+  sessions: number;
+  modelCalls: number;
+  promptTokens: number;
+  completionTokens: number;
+  seconds: number;
+  cost?: number;
+}
+/** `usage.summary` answer (plan NTI-88). */
+export type UsageSummaryResult =
+  | { ok: true; days: number; pricesFile: boolean; summary: { currency?: string; total: UsageRow; byModel: UsageRow[]; byDay: UsageRow[] } }
+  | { ok: false; error: string; code?: string };
 import type { AuditFail, AuditFindings, AuditPlan, AuditGitignore, AuditHead } from "./audit-types";
 
 /** Services the desktop app can supervise or detect. */
@@ -838,7 +855,7 @@ export type SettingsShareResult =
 export type SettingsPreviewResult = { ok: true; handle: string; plan: string[]; hasSecrets: boolean } | SettingsFail;
 export type SettingsApplyResult = { ok: true; done: string[] } | SettingsFail;
 
-export interface Bridge {
+export interface Bridge extends HubBridgeParts {
   readonly kind: "tauri" | "mock";
   app: {
     info(): Promise<AppInfo>;
@@ -1008,6 +1025,12 @@ export interface Bridge {
     save(connector: LocalConnectorDraft): Promise<{ ok: true; connector: LocalConnectorInfo } | WorkspaceFail>;
     remove(id: string): Promise<{ ok: true; removed: boolean } | WorkspaceFail>;
     stop(id: string): Promise<{ ok: true; stopped: boolean } | WorkspaceFail>;
+    /** Reads an "Add to NEXUS" link (NTI-37) into a draft for the confirmation card. Never saves anything. */
+    fromLink(link: string): Promise<
+      | { ok: true; kind: "local"; draft: LinkDraft; warnings: string[] }
+      | { ok: true; kind: "remote"; name: string; url: string; host: string; warnings: string[] }
+      | WorkspaceFail
+    >;
   };
   /**
    * Dictation (plan DEV-29): `arm(true)` opens the microphone window (the first time in a run asks in a native
@@ -1077,6 +1100,18 @@ export interface Bridge {
   roster: {
     get(): Promise<RosterList | RosterFail>;
     get(slug: string): Promise<RosterProfileView | RosterFail>;
+  };
+  /** Usage panel (plan NTI-88): tokens per model and day from saved `nexus` sessions; read-only, counts only. */
+  usage: {
+    summary(days?: number): Promise<UsageSummaryResult>;
+  };
+  /**
+   * Chat "Run in sandbox" (plan NTI-89): the shell shows the native dialog with the code first; it runs only in the
+   * sandbox, in an empty folder, with no network unless `allowNet` (shown in the dialog). There is no way to skip
+   * the dialog from the window.
+   */
+  code: {
+    run(lang: string, code: string, allowNet?: boolean): Promise<import("../lib/markdown").RunCodeResult>;
   };
   docs: {
     get(id: string, projectId?: string): Promise<DocsView | DocsFail>;

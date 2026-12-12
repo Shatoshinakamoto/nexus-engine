@@ -25,6 +25,108 @@
   `HistoryTest/runs/2026-12-12_215910Z_router9-nti21_186ebd1`, `2026-12-12_215939Z_catalog-nti22_186ebd1`,
   `2026-12-12_223014Z_airlock-nti8_5c19dcb`, `2026-12-12_223030Z_client-matrix-nti28_5c19dcb`. No new crates were
   added (nothing new to check against RustSec/OSV).
+## 2026-12-12 — Chat code blocks can run from the desktop, behind the native dialog and the sandbox (NTI-89)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (controls for CWE-94, CWE-862, CWE-269, CWE-918, CWE-400, CWE-79, CWE-200)
+- **Severity:** n/a (new feature; no known vulnerability)
+- **Affected:** `claude-rust/core/src/usage_run_bridge.rs`, `bridge.rs`, `methods.rs`; `claude-ui/src/lib/markdown.tsx`, `views/Chat.tsx`, `components/develop/UsagePanel.tsx`
+- **What changed:** new window → shell path for model-written code. Language allow-listed and size/NUL checked before
+  asking; the shell's native approval dialog (default Cancel, audited with the request digest) shows language,
+  network and the code; the window has no way to skip it; the run is forced to `Sandbox::On` (no sandbox = no run),
+  no network unless the payload asks and the dialog says so, 60 s, 16 KiB output tail shown as React text.
+  `usage.summary` is read-only on fixed paths and returns counts, model names and dates only.
+- **Why it is secure now:** deny by default with a person's explicit yes (NIST AC-3), isolation of untrusted code
+  (SC-39, AC-6), boundary protection (SC-7), audit (AU-2), input validation (SI-10), output encoding (CWE-79).
+- **Verification:** `code_run_asks_first_and_runs_only_in_the_sandbox` and
+  `usage_summary_reads_fixed_files_and_refuses_bad_input` (`HistoryTest/runs/2026-12-12_222942Z_claude-rust_4844f5e`);
+  UI test "NTI-89: only python/js/sh blocks get a Run button" (`..._223047Z_claude-ui_4844f5e`).
+
+## 2026-12-12 — Agent memories: writes gated, secrets scrubbed, rollback never deletes (NTI-58)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (new feature); CWE-532, CWE-20, CWE-74, CWE-89, CWE-362, CWE-400, CWE-770; OWASP LLM01, LLM06
+- **Severity:** n/a
+- **Affected:** `crates/nexus-catdb/src/memory.rs` (new), `mcp.rs`, `bin/nexus_catdb.rs`
+- **What changed:** agents can store and roll back memories over MCP. `remember` / `rollback` exist only with
+  `--allow-write`; text is scrubbed of secrets before SQLite sees it and the number of redactions is returned; keys,
+  tags and agent labels are allow-listed; FTS5 queries use allow-listed tokens; each write is one `BEGIN IMMEDIATE`
+  transaction; caps (32 KiB text, 16 tags, 50 results, 50,000 versions; a full store refuses rather than evicting);
+  rollback appends a copy and never deletes; deletion is person-only on the CLI with `secure_delete`; results are
+  labelled as reference data.
+- **Why it is secure now:** deny-by-default writes (NIST AC-6), append-only history with per-version SHA-256 (NIST
+  AU-10), input allow-lists (ASVS V5), no secrets at rest from agent text (CWE-532, best effort, see the feature page).
+- **Verification:** unit tests (hostile inputs, raw file has no planted secret), MCP tests (tools absent and refused
+  without the flag, fixed error codes), gate 22/22 including a planted secret redacted and a read-only server
+  refusing writes: `HistoryTest/runs/2026-12-12_223207Z_agent-memory_8439687`, `HistoryTest/runs/2026-12-12_223214Z_agent-memory_8439687`.
+## 2026-12-12 — Tool arguments are shown whole before a yes on the `nexus` terminal (NTI-86, terminal part)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-451 (user interface misrepresentation of critical information)
+- **Severity:** n/a
+- **Affected:** `claude-rust/core/src/agent_cli.rs` (`ask_paged`, `approval_lines`, `TerminalApprover`),
+  `claude-rust/core/src/agent_tools.rs` (tool approval detail)
+- **What changed:** a tool call's arguments were cut at 2,000 characters in the approval, so the end of a long
+  argument (for example the tail of a file body) was approved unseen. The detail is now shown whole, up to the
+  existing 16 KiB argument cap, through a pager: 40 lines a page, 160-character wrap. `q`, end of input or a read
+  error declines; the question comes only after the last page.
+- **Why it is secure now:** the person sees the exact action before deciding (CWE-451, NTI-69 audit row 12), and
+  every way out of the pager other than a typed `y` after the last page is a no (NIST AC-3, deny by default). Text
+  is still passed through `terminal_safe` first (CWE-150).
+- **Verification:** `HistoryTest/runs/2026-12-12_222635Z_approval-pager_4efaec8` (claude-rust-core 457 passed, 0 failed).
+## 2026-12-12 — Model downloads, shelf, MCP install links and blind compare in NEXUS Desktop (NTI-31..37, NTI-66)
+- **Type:** hardening (new feature built with controls) and accepted risk
+- **CVE / CWE / advisory:** none; controls for CWE-918, CWE-22, CWE-494, CWE-502, CWE-400, CWE-77, CWE-522,
+  CWE-1321, CWE-330, CWE-200, CWE-79
+- **Severity:** no CVSS scored (no vulnerability found; new attack surface reviewed before release)
+- **Affected:** `claude-rust/core/src/{hub,hub_bridge,hub_downloads,hub_shelf,model_prefs,mcp_link,sysstats}.rs`,
+  `bridge.rs`, `methods.rs`, `limits.rs`; `crates/nexus-runtime/src/{model_ttl,server}.rs`;
+  `claude-ui/src/lib/chatPlus.ts`, `components/{ModelDiscover,MyModels,AddFromLink,ChatPlus}.tsx`.
+- **What changed:** Hub calls only to `https://huggingface.co` (re-checked per request) and download redirects only
+  to `huggingface.co` / `hf.co` hosts over https, at most 5 hops; allow-list patterns for repo ids, revisions and
+  file names; SHA-256 of every LFS file checked before it is kept, mismatch deletes; pickle weights never offered;
+  free-space floor, size and job caps; native approval + audit entry for each download and for each link-added
+  connector; shelf compiled in with a pinned digest; link env values dropped and local commands checked by
+  `mcp_stdio::check_local`; preset imports size-capped and field allow-listed; blind compare uses the CSPRNG, hides
+  names until the vote is stored, stores only a SHA-256 of the prompt, and blinds judge models (no names, no vote).
+- **Accepted risk:** non-LFS repository files (config.json, tokenizer files) have no Hub SHA-256; they are fetched
+  over TLS from the fixed hosts and capped at 16 MiB. They are data files read by the loader, not executed.
+  Mitigation: cap, TLS, fixed hosts; revisit if the Hub publishes hashes for them.
+- **Why it is secure now:** least functionality and deny-by-default network targets (NIST SC-7, CM-7, OWASP API7),
+  integrity verification before use (NIST SI-7), user approval and audit for downloads/installs (NIST AC-3, AU-2),
+  input validation at the bridge (ASVS V5).
+- **Verification:** `cargo test -p claude-rust-core` 458 passed, parity 13/13; real-Hub gate
+  `cargo test -p claude-rust-core --test nti32_real_hub -- --ignored` 2/2; `cargo test -p nexus-runtime --test
+  nti34_model_ttl` pass; claude-ui `npm test` 501 passed / 0 failed; gitleaks on the new files: none. HistoryTest
+  runs: `HistoryTest/runs/2026-12-12_222033Z_nti32-real-hub_f54a37f` (real Hub gate 2/2), `HistoryTest/runs/2026-12-12_222052Z_claude-rust-core_f54a37f` (474 passed), `HistoryTest/runs/2026-12-12_222135Z_nexus-runtime-ttl_f54a37f` (5 passed), `HistoryTest/runs/2026-12-12_222136Z_claude-ui_f54a37f` (501 passed).
+## 2026-12-12 — fast-anything: person-only Speed up card, MCP approval holds, pinned installer copy (NTI-41/42/43)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-862 (missing authorization), CWE-367 (TOCTOU), CWE-494 (download of code
+  without integrity check), CWE-798 (hard-coded credentials, avoided)
+- **Severity:** n/a (new feature controls)
+- **Affected:** `claude-rust/core/src/fast_bridge.rs`, `fast_kit.rs`, `develop_bridge.rs`;
+  `registry/mcp-toolkits.json`, `scripts/generate-registry.mjs`, `packages/nexus-cli/src/commands/toolkits.ts`;
+  `claude-rust/scripts/package.mjs`
+- **What changed:** Speed up actions that run code or change the app (scan, port, verify, enable, disable) are
+  person-only; a model can only read status. Scan, port and enable each need a native dialog; enable is refused unless
+  the port verified, the dialog shows the port's files and SHA-256, and the digest is recomputed right before
+  `fast-anything enable` (never `--force`). Child processes get a cleared environment (allow-list only), no stdin,
+  a timeout and one-at-a-time. The MCP catalog marks `fast_scan`, `fast_cuda_trace` and `fast_enable` as needing the
+  approver; `nexus tools add` never writes an approver token (fail closed). Packaging refuses a vendored tree that does
+  not match its SHA-256 manifest or a binary whose version is not the pinned one.
+- **Why it is secure now:** least privilege and deny by default (NIST AC-3, AC-6), integrity checks on shipped code
+  (NIST SI-7, SLSA provenance fields in the manifest), audit entries `develop.fast*` (NIST AU-2).
+- **Verification:** runs `2026-12-12_213225Z_fast-anything-mcp_9d3d124`, `..._214351Z_develop-fast-card_c53961a`,
+  `..._214443Z_claude-rust_c53961a`, `..._221744Z_claude-rust-package_b8a8bbf`.
+## 2026-12-12 — Hybrid post-quantum key exchange offered first in claude-rust TLS (NTI-90)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (harvest-now-decrypt-later risk from the NTI-24 inventory; NIST FIPS 203, SP 800-131A)
+- **Severity:** n/a
+- **Affected:** `claude-rust/Cargo.toml`, `claude-rust/core/Cargo.toml` (reqwest 0.13.5 over rustls 0.23.46 / aws-lc-rs)
+- **What changed:** `prefer-post-quantum` turned on: X25519MLKEM768 (ML-KEM-768 + X25519) is the first key share in
+  every handshake of the `nexus` CLI and desktop backend; X25519 remains offered, so classical servers still connect.
+- **Why it is secure now:** a hybrid stays as strong as X25519 if ML-KEM fails and protects recorded traffic against a
+  future quantum attacker (NIST SC-8, SC-13; FIPS 203). The root workspace (ring provider) is unchanged until `NTI-92`.
+- **Verification:** `nti90_post_quantum_tls` before/after: X25519 → X25519MLKEM768 against a hybrid-capable server,
+  no HelloRetryRequest; HistoryTest runs `2026-12-12_222311Z_claude-rust_e72935b` (before),
+  `2026-12-12_222332Z_claude-rust_e72935b` (after), `..._e72935b-2` (lib 438 passed). Real-server check `NTI-PC-24`.
 
 ## 2026-12-12 — A single-file `git checkout` no longer passes as a branch switch (NTI-85)
 - **Type:** hardening

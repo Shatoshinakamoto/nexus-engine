@@ -208,7 +208,7 @@ audited lockfile. Run `cargo audit` on the PC to confirm.
   named in the status ring, and stored-response features (`previous_response_id`, background mode) are not
   supported. The cooldown is per router process (not shared between replicas) and only reads delta-seconds
   `Retry-After` values.
-- Gemini CLI cannot use router9 yet (no Gemini-API surface, row `NTI-96`).
+- Gemini CLI cannot use router9 yet (no Gemini-API surface, row `NTI-99`).
 - Small models (≤ 3B) often write tool calls as text or malformed JSON; rescue handles only well-formed single
   calls. Use 7B+ models for agents.
 - OAuth/subscription providers from 9router are intentionally not ported.

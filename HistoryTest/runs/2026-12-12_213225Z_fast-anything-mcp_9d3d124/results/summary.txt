@@ -1,0 +1,11 @@
+id: 2026-12-12_213225Z_fast-anything-mcp_9d3d124
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 1.2
+commit: 9d3d124931486abfd5aa5e32c4176841e6d2b71e
+machine: cloud

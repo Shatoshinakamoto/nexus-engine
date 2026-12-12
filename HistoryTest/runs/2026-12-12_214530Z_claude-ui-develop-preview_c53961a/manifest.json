@@ -1,0 +1,86 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6fc259a83a263cadbea7b931d2ba03c56779c295f96454ebc02b62d0586d6352",
+   "size": 2246
+  },
+  "artifacts/shoot.mjs": {
+   "sha256": "43c0fd897c17479754697fdcf928913e00dfac591c683c0f9d2318d14c0c96c0",
+   "size": 4265
+  },
+  "command.txt": {
+   "sha256": "f210a32b597bda49414ab49ff0b5ee1dfb10a939089fd984159ca5b2b83687c3",
+   "size": 113
+  },
+  "environment.md": {
+   "sha256": "45e080e5130caf511c4b822804a0792f0d9d1829cb55d9d67293abcb4a2b3a76",
+   "size": 215
+  },
+  "logs/output.log": {
+   "sha256": "a54740fc3a0f41264a143f49f7f85633e4cd2d20a3bf8b32a28e6273c84765e3",
+   "size": 270
+  },
+  "projects/output/01-speed-up-empty.png": {
+   "sha256": "2bb5ea4529acec75f74a08a734f8bcd723dd976995174212ea17733a11b5a374",
+   "size": 744437
+  },
+  "projects/output/02-ranked.png": {
+   "sha256": "026efaabd0d5e0e17fee033a5a6f667c0f56f1b2b75f15fc0c9edd03e6278115",
+   "size": 753167
+  },
+  "projects/output/03-port-verified.png": {
+   "sha256": "fc93651a8a7a527fe57a0d349438e0f0f4a2af263363a758b113d0c11f173697",
+   "size": 755847
+  },
+  "projects/output/04-switched-on.png": {
+   "sha256": "529d55b12da4c6344d8b9ee4db00483e7c18a3eb96c76a6308f9fd98b752ac8c",
+   "size": 745479
+  },
+  "projects/output/results.json": {
+   "sha256": "975d227161b89248758cad6b2c8490a0370b1e8dd17a9c53c2bfa6c0d52a6e67",
+   "size": 722
+  },
+  "results/summary.txt": {
+   "sha256": "8f5b7339a8d881560abac59b3aff821c9cdaefe1e0ad3eebd210aafa3280c2d2",
+   "size": 306
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3fbfdd1aaab8929b82a09ef9272e81ff735ccc3b339507b279e8d5e747f2d0f1",
+  "run_id": "2026-12-12_214443Z_claude-rust_c53961a"
+ },
+ "run": {
+  "area": "claude-ui-develop-preview",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "c53961a97e11561a391c8fc9ce3730954e341921",
+  "count_unit": "",
+  "date_utc": "2026-12-12T21:45:30Z",
+  "dirty": false,
+  "duration_s": 12.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_214530Z_claude-ui-develop-preview_c53961a",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "artifacts/shoot.mjs": {
+    "username": 1
+   }
+  },
+  "requested_by": "Integrate fast-anything into NEXUS",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-41 click-through: Develop \u203a Quality \u203a Speed up in the browser preview (demo bridge)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

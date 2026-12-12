@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4098d3b19d3155fe6ec60adf02cc08afbb8d5383c561b445ba24ea5e3c6d4014",
+   "size": 1392
+  },
+  "command.txt": {
+   "sha256": "1657c2c8ce18fc06efd3e355d45005096aa1a47080f40e1f595421a3184fcf4e",
+   "size": 80
+  },
+  "environment.md": {
+   "sha256": "e355fa9a1fd635ab345e325a5493942595ee03340c5b74909dfa4eac07893ffa",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "382a85df1c94c2c433665f61f482b749e2c41db045b98cf6762e220ede145e65",
+   "size": 99777
+  },
+  "results/summary.txt": {
+   "sha256": "f8b9f719acd3de5cbdb874cbad77d6fae452644cc0f7b7b28f2292a178bc4634",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9ee82d2abb3e6844c18121ac352274d06ac889274b7bad6aa840f725ff803ff3",
+  "run_id": "2026-12-12_222942Z_claude-rust_4844f5e"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4844f5eb33134fd7b95bc500277657c629ca030a",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T22:30:47Z",
+  "dirty": true,
+  "duration_s": 18.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_223047Z_claude-ui_4844f5e",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 483,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI verification rows",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-88/89 UI: Usage panel, chat Run button, bridge allow-list",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
