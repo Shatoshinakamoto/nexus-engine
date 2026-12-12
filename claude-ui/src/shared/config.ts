@@ -265,7 +265,16 @@ function mcp(v: unknown): DesktopConfig["mcp"] {
     // SECURITY: every allowed tool needs an explicit risk level; missing ones default to the strictest (fail closed).
     toolPolicies[tool] = oneOf<ToolRisk>(rawPolicies[tool], `mcp.toolPolicies.${tool}`, "destructive", ["readonly", "write", "destructive"]);
   }
-  return { servers, allowedTools, toolPolicies };
+  // NTI-86: tools the person approves call by call in NEXUS Desktop. Names that are no longer allowed are dropped,
+  // not refused, so removing a server or tool never makes the saved settings invalid (a dropped name could not run
+  // anyway). Kept in allowedTools order, so equal settings always serialise the same way; an empty list is left out
+  // (settings saved before NTI-86 keep their exact form and digest).
+  const rawApproval = v.approvalTools === undefined ? [] : v.approvalTools;
+  if (!Array.isArray(rawApproval) || rawApproval.length > 512) fail("mcp.approvalTools", "must be a list of at most 512 tools");
+  const wanted = new Set(rawApproval.map((t, i) => str(t, `mcp.approvalTools[${i}]`, "", 193)));
+  // SECURITY: exact names only (no case folding or patterns), so one entry can never cover another tool (CWE-20).
+  const approvalTools = allowedTools.filter((t) => wanted.has(t));
+  return approvalTools.length > 0 ? { servers, allowedTools, toolPolicies, approvalTools } : { servers, allowedTools, toolPolicies };
 }
 
 /** One live proxy tuning key: how the Settings view renders it and the range the proxy enforces. */

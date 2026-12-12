@@ -312,7 +312,8 @@ interface RegistryToolkit {
   default_side_effect_level: string;
   description: string;
   popularity_tier?: string;
-  sample_tools: { name: string; side_effect_level: string; description: string }[];
+  /** `requires_approval` (NTI-42): the catalog asks for every call of this tool to wait for the person's yes. */
+  sample_tools: { name: string; side_effect_level: string; description: string; requires_approval?: boolean }[];
 }
 
 const TEMPLATE_IDS = new Set(["npm-global-custom", "fastmcp-python", "github-docker", "native-binary-template"]);
@@ -340,7 +341,7 @@ export function downloadsAtRuntime(t: { command: string; args: string[] }): bool
 }
 
 /** Builds the gateway server entry for a registry toolkit (exported for tests). */
-export function toolkitToServer(t: RegistryToolkit): { server: McpServerConfig; tools: [string, ToolRisk][]; needsValues: string[] } {
+export function toolkitToServer(t: RegistryToolkit): { server: McpServerConfig; tools: [string, ToolRisk][]; needsValues: string[]; approval: string[] } {
   const env: Record<string, string> = {};
   const needsValues: string[] = [];
   for (const e of t.env_keys) {
@@ -352,6 +353,8 @@ export function toolkitToServer(t: RegistryToolkit): { server: McpServerConfig; 
     server: { name: t.id, type: "stdio", command: t.command, args: [...t.args], env },
     tools: t.sample_tools.map((s) => [`${t.id}:${s.name}`, level(s.side_effect_level)]),
     needsValues,
+    // NTI-86: catalog tools marked requires_approval start with "Ask me first" on (the person can turn it off).
+    approval: t.sample_tools.filter((s) => s.requires_approval === true).map((s) => `${t.id}:${s.name}`),
   };
 }
 
@@ -366,13 +369,14 @@ function Toolkits() {
 
   const add = async (t: RegistryToolkit) => {
     if (!config) return;
-    const { server, tools, needsValues } = toolkitToServer(t);
+    const { server, tools, needsValues, approval } = toolkitToServer(t);
     const next = {
       ...config,
       mcp: {
         servers: [...config.mcp.servers.filter((s) => s.name !== server.name), server],
         allowedTools: [...config.mcp.allowedTools.filter((id) => !id.startsWith(`${t.id}:`)), ...tools.map(([id]) => id)],
         toolPolicies: { ...config.mcp.toolPolicies, ...Object.fromEntries(tools) },
+        approvalTools: [...(config.mcp.approvalTools ?? []).filter((id) => !id.startsWith(`${t.id}:`)), ...approval],
       },
     };
     const check = validateConfig(next);
@@ -480,6 +484,14 @@ function Gateway() {
     const next = { ...config, mcp: { ...config.mcp, toolPolicies: { ...config.mcp.toolPolicies, [tool]: risk } } };
     await saveConfig(bridge, next);
   };
+  // NTI-86: "Ask me first" holds every call of the tool at the gateway until the person approves it in Activity
+  // and then in the native dialog. The gateway and proxy read the list when they start, so both are restarted.
+  const setAsk = async (tool: string, ask: boolean) => {
+    const others = (config.mcp.approvalTools ?? []).filter((t) => t !== tool);
+    const approvalTools = ask ? config.mcp.allowedTools.filter((t) => t === tool || others.includes(t)) : others;
+    const next = { ...config, mcp: { ...config.mcp, approvalTools } };
+    await saveConfig(bridge, next, ask ? `${tool} now waits for your yes (restart the gateway and the proxy to apply)` : `${tool} no longer waits for your yes (restart the gateway and the proxy to apply)`);
+  };
   const remove = async (name: string) => {
     const next = {
       ...config,
@@ -487,6 +499,7 @@ function Gateway() {
         servers: config.mcp.servers.filter((s) => s.name !== name),
         allowedTools: config.mcp.allowedTools.filter((t) => !t.startsWith(`${name}:`)),
         toolPolicies: Object.fromEntries(Object.entries(config.mcp.toolPolicies).filter(([t]) => !t.startsWith(`${name}:`))),
+        approvalTools: (config.mcp.approvalTools ?? []).filter((t) => !t.startsWith(`${name}:`)),
       },
     };
     await saveConfig(bridge, next, `${name} removed from the gateway`);
@@ -508,6 +521,7 @@ function Gateway() {
       >
         <p className="small muted" style={{ marginTop: 0 }}>
           The gateway gets a fresh 32-byte access token from the system random generator every time it starts; the token is passed only to the gateway and the proxy and is never written to disk.
+          {" "}A tool set to <strong>Ask me first</strong> never runs on its own: each call waits in Activity › Held tool calls, where you read its full arguments and approve it in a system dialog. Destructive tools can run only this way.
         </p>
         {config.mcp.servers.length === 0 ? (
           <EmptyState icon="wrench" title="No MCP servers configured">Add one from the Toolkits tab.</EmptyState>
@@ -542,6 +556,16 @@ function Gateway() {
                                   { value: "destructive", label: "Destructive" },
                                 ]}
                               />
+                            </td>
+                            <td style={{ width: 170 }}>
+                              <div className="row">
+                                <Switch
+                                  label={`Ask me first before ${t} runs`}
+                                  checked={(config.mcp.approvalTools ?? []).includes(t)}
+                                  onChange={(next) => void setAsk(t, next)}
+                                />
+                                <span className="small">Ask me first</span>
+                              </div>
                             </td>
                           </tr>
                         ))}
