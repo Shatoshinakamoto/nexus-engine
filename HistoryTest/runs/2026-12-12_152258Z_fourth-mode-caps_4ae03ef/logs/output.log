@@ -1,0 +1,87 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+warning: function `body_for` is never used
+   --> crates/nexus-runtime/tests/fourth_mode_xiv_profile_rows.rs:108:4
+    |
+108 | fn body_for(method: &str) -> Vec<u8> {
+    |    ^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `runs` is never used
+   --> crates/nexus-runtime/tests/fourth_mode_xiv_profile_rows.rs:112:10
+    |
+112 | async fn runs(base: &str) -> u64 {
+    |          ^^^^
+
+warning: `nexus-runtime` (test "fourth_mode_xiv_profile_rows") generated 2 warnings
+    Finished `test` profile [unoptimized] target(s) in 2m 30s
+     Running tests/fourth_mode_xiv_profile_rows.rs (target/debug/deps/fourth_mode_xiv_profile_rows-c12405961761bc27)
+
+running 4 tests
+test xiv_profile_rollback_latent_exchange ... ok
+test xiv_profile_proprioception_slicer_and_sweeps ... ok
+test xiv_profile_rollback_per_group ... ok
+test xiv_profile_canary_per_group ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 27.09s
+
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+warning: unnecessary parentheses around assigned value
+   --> crates/nexus-runtime/tests/fourth_mode_xiv_engine_layer.rs:628:18
+    |
+628 | ... = (v.starts_with("pass;rate=1.0000;baseline=1.0000;prompts=128;sealed=") && r.status == plain.status && h(&r, "x-nexus-savepoint").is_some());
+    |       ^                                                                                                                                         ^
+    |
+    = note: `#[warn(unused_parens)]` (part of `#[warn(unused)]`) on by default
+help: remove these parentheses
+    |
+628 -         let ok = (v.starts_with("pass;rate=1.0000;baseline=1.0000;prompts=128;sealed=") && r.status == plain.status && h(&r, "x-nexus-savepoint").is_some());
+628 +         let ok = v.starts_with("pass;rate=1.0000;baseline=1.0000;prompts=128;sealed=") && r.status == plain.status && h(&r, "x-nexus-savepoint").is_some();
+    |
+
+warning: `nexus-runtime` (test "fourth_mode_xiv_engine_layer") generated 1 warning (run `cargo fix --test "fourth_mode_xiv_engine_layer" -p nexus-runtime` to apply 1 suggestion)
+    Finished `test` profile [unoptimized] target(s) in 4.12s
+     Running tests/fourth_mode_xiv_engine_layer.rs (target/debug/deps/fourth_mode_xiv_engine_layer-4714462e72128d23)
+
+running 6 tests
+test xiv_engine_attribution_every_endpoint ... ok
+test xiv_engine_deterministic_every_endpoint ... ok
+test xiv_engine_backpressure_every_endpoint ... ok
+test xiv_engine_wire_every_endpoint ... ok
+test xiv_engine_savepoint_every_endpoint ... ok
+test xiv_engine_canary_every_endpoint has been running for over 60 seconds
+test xiv_engine_canary_every_endpoint ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 115.50s
+
+   Compiling nexus-store v0.1.0 (/home/user/nexus-engine/crates/nexus-store)
+   Compiling nexus-ollama v0.1.0 (/home/user/nexus-engine/crates/nexus-ollama)
+   Compiling nexus-airlock v0.1.0 (/home/user/nexus-engine/crates/nexus-airlock)
+   Compiling nexus-mesh v0.1.0 (/home/user/nexus-engine/crates/nexus-mesh)
+   Compiling nexus-packer v0.1.0 (/home/user/nexus-engine/crates/nexus-packer)
+   Compiling nexus-proxy v0.1.0 (/home/user/nexus-engine/crates/nexus-proxy)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 2m 27s
+     Running tests/fourth_mode_xiv_proxy_engine.rs (target/debug/deps/fourth_mode_xiv_proxy_engine-f33ead6375c7671e)
+
+running 6 tests
+test xiv_proxy_engine_attribution_every_endpoint ... ok
+test xiv_proxy_engine_deterministic_every_endpoint ... ok
+test xiv_proxy_engine_backpressure_every_endpoint ... ok
+test xiv_proxy_engine_wire_every_endpoint ... ok
+test xiv_proxy_profile_rollback_db_group ... ok
+test xiv_proxy_engine_savepoint_db_endpoints ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.88s
+
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 2m 31s
+     Running unittests src/lib.rs (target/debug/deps/nexus_runtime-c7e65509b67849b6)
+
+running 3 tests
+test latent_bus::tests::bad_ids_and_values_refused ... ok
+test latent_bus::tests::round_trip_and_tamper_detection ... ok
+test latent_bus::tests::mailbox_cap_fails_closed ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 1259 filtered out; finished in 0.02s
+
