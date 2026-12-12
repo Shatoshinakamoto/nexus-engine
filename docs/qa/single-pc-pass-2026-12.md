@@ -142,7 +142,7 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
     `set NEXUS_GPU_CELLS=1` then `cargo test -p nexus-runtime --test fourth_mode_swarm_sweep_caps grid_781 -- --ignored --test-threads=1`
     (watch the display; any flicker = stop and report);
   - deep-grid column 16 for Domains I-II (CAP-1877+25n, 2877+25n): `cargo test -p nexus-runtime --test fourth_mode_deep_i_ii_caps -- --ignored --test-threads=1`
-    once the col-16 cells land.
+    (10 tests, 80 ids, built 2026-12-12 on the shared `fourth_mode_gpu_coexec` ingestor).
   The logic is built and ticked in the cloud first; this check runs it on the PC.
 - [ ] FM-PC-35: CAP-057 on two real LAN machines: run `plan_lan_partition` + `serve_export` / `fetch_export` between
   the PC and a second machine, compare the merged ledger root with a single-machine sweep, record the bytes on the wire.

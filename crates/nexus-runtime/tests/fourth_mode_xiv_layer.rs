@@ -731,6 +731,102 @@ async fn xiv_layer_policy_hooks_every_endpoint() {
     assert!(t[100] < 200, "median {} us", t[100]);
 }
 
+/// CAP-14870 CAP-14895 CAP-14920 CAP-14970 CAP-14995 CAP-15020 CAP-15045 CAP-15070 CAP-15095 CAP-15120 CAP-15170 CAP-15195 CAP-15220 CAP-15245 CAP-15270 CAP-15295 CAP-15320 CAP-15345 CAP-15370 CAP-15395 CAP-15420 CAP-15445 CAP-15470 CAP-15495 CAP-15520 CAP-15545 CAP-15570 CAP-15595 CAP-15620 CAP-15645 CAP-15670 CAP-15695 CAP-15720 CAP-15745 CAP-15795 CAP-15870 CAP-15820 CAP-15895 CAP-15920 CAP-15945 CAP-15970 CAP-15995 CAP-16020 CAP-16045 CAP-16070 CAP-16095 CAP-16120 CAP-16145 CAP-16170 CAP-16495 CAP-16520 CAP-16545 CAP-16570 CAP-16595 CAP-16645 CAP-16670 CAP-16695 CAP-16720 CAP-16745 CAP-16770 CAP-16795 CAP-16820 CAP-16845: Pre-egress airlock secret, token and PII scrubbing filter on every existing non-streaming grid endpoint: with `x-nexus-scrub: 1`
+/// the real answer passes the mesh airlock scrubber before it is signed, cached or sent; planted credentials (AWS key id, GitHub token, e-mail)
+/// that a route echoes never leave, every scrubbed answer is clean under the scrubber's own residue detectors, the redaction counts (never the
+/// text) are reported in `x-nexus-scrub`, idempotent replays never cross the scrub flag, an always-on operator setting scrubs without a header,
+/// and a malformed header is refused with 400.
+#[tokio::test]
+async fn xiv_layer_scrub_every_endpoint() {
+    use nexus_mesh::scrubber::{is_clean, Policy};
+    let (base, _dir) = server("scrub").await;
+    let policy = Policy { strip_code_literals: false, ..Default::default() };
+    // Fake credentials assembled at run time so secret scanners do not flag this file.
+    let fakes = [format!("AKIA{}", "QWERTYUIOPASDFGH"), format!("ghp_{}", "abcdefghijklmnopqrstuvwxyz0123456789"), format!("{}@{}", "someone.private", "example.org")];
+    let planted = serde_json::json!({"name": fakes[0], "id": fakes[1], "goal": fakes[2], "text": format!("{} {} {}", fakes[0], fakes[1], fakes[2])}).to_string();
+    let mut bad = Vec::new();
+    let mut echoed = 0;
+    for (idx, m, p) in ENDPOINTS {
+        if matches!(idx, 11 | 36 | 70) {
+            continue;
+        }
+        let body = if *m == "POST" { planted.clone().into_bytes() } else { Vec::new() };
+        let query = if *m == "GET" { format!("?q={}&name={}", fakes[0], fakes[2]) } else { String::new() };
+        let plain = call(&base, m, p, &body, &[], &query, true).await;
+        let s = call(&base, m, p, &body, &[("x-nexus-scrub", "1")], &query, true).await;
+        let text = String::from_utf8_lossy(&s.body).to_string();
+        let leaked = fakes.iter().any(|f| text.contains(f.as_str()));
+        let plain_had = fakes.iter().any(|f| String::from_utf8_lossy(&plain.body).contains(f.as_str()));
+        if plain_had {
+            echoed += 1;
+        }
+        let mut ok = h(&s, "x-nexus-scrub").is_some() && !leaked;
+        if std::str::from_utf8(&plain.body).is_ok() {
+            ok &= s.status == plain.status && is_clean(&text, &policy);
+            if plain_had {
+                ok &= h(&s, "x-nexus-scrub") != Some("clean");
+            }
+        } else {
+            ok &= s.status == 502;
+        }
+        let e = call(&base, m, p, &body, &[("x-nexus-scrub", "yes")], &query, true).await;
+        ok &= e.status == 400;
+        // An idempotent replay never hands a scrubbed request an answer cached without scrubbing.
+        let key = format!("scrub-{idx}");
+        let _first = call(&base, m, p, &body, &[("idempotency-key", &key)], &query, true).await;
+        let second = call(&base, m, p, &body, &[("idempotency-key", &key), ("x-nexus-scrub", "1")], &query, true).await;
+        ok &= h(&second, "x-nexus-idempotent-replay").is_none() && !fakes.iter().any(|f| String::from_utf8_lossy(&second.body).contains(f.as_str()));
+        if !ok {
+            bad.push(format!("{idx} {m} {p}: plain={} scrub={} hdr={:?} leaked={leaked}", plain.status, s.status, h(&s, "x-nexus-scrub")));
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
+    println!("routes that echoed a planted secret in the plain answer: {echoed}");
+
+    // End to end on real stored data: a dataset row holding planted credentials is appended (scrubbing is egress-only), the plain
+    // ledger answer shows them, and the scrubbed ledger answer redacts every one.
+    let row = serde_json::json!({"row": {
+        "row_id": "", "domain_tags": ["scrub", "fm-v"], "problem_ast_hash": "ast-scrub",
+        "failed_attempt_dpo_negative": null, "verified_solution_dpo_positive": format!("deploy with {} and {} then mail {}", fakes[0], fakes[1], fakes[2]),
+        "verifier_proof_hash": "proof-scrub", "origin_trust": "VERIFIED_SANDBOX_TEST", "surprise_score": 0.5,
+        "spdx_license": "MIT", "merkle_lineage_hash": "lin-scrub", "origin_peer_pubkey": "local"
+    }, "verifier_passed": true}).to_string();
+    let ap = call(&base, "POST", "/v1/nexus/datasets/append", row.as_bytes(), &[], "", true).await;
+    assert!(ap.status < 300, "append {}", ap.status);
+    let plain = call(&base, "GET", "/v1/nexus/datasets/ledger", b"", &[], "", true).await;
+    let plain_t = String::from_utf8_lossy(&plain.body).to_string();
+    // The dataset ingest already masks GitHub tokens itself; the AWS key id and the e-mail are stored and shown as sent.
+    assert!(plain_t.contains(fakes[0].as_str()) && plain_t.contains(fakes[2].as_str()), "plain ledger should show the stored row");
+    let sc = call(&base, "GET", "/v1/nexus/datasets/ledger", b"", &[("x-nexus-scrub", "1"), ("x-nexus-receipt-request", "1")], "", true).await;
+    let sc_t = String::from_utf8_lossy(&sc.body).to_string();
+    assert_eq!(sc.status, 200);
+    assert!(fakes.iter().all(|f| !sc_t.contains(f.as_str())), "{sc_t}");
+    assert!(serde_json::from_str::<serde_json::Value>(&sc_t).is_ok(), "scrubbed answer stays valid JSON");
+    let hdr_v = h(&sc, "x-nexus-scrub").unwrap_or("");
+    assert!(hdr_v.contains("email") && !hdr_v.contains(fakes[2].as_str()), "{hdr_v}");
+    // The receipt signs the scrubbed bytes, i.e. what actually left.
+    let msg = format!("nxr1\nGET\n/v1/nexus/datasets/ledger\n200\n{}\n{}", hex::encode(Sha256::digest(b"")), hex::encode(Sha256::digest(&sc.body)));
+    let sig = hex::decode(h(&sc, "x-nexus-receipt").unwrap().trim_start_matches("nxr1.")).unwrap();
+    assert!(UnparsedPublicKey::new(&ED25519, &hex::decode(h(&sc, "x-nexus-receipt-key").unwrap()).unwrap()).verify(msg.as_bytes(), &sig).is_ok());
+
+    // Operator always-on: same row, no request header, still scrubbed.
+    use nexus_runtime::server::{build_router, RuntimeAppState};
+    let dir = std::env::temp_dir().join(format!("nexus_fmv_xivscrub_always_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut st = RuntimeAppState::new(&dir, Some(512));
+    st.management_token = Some(TOKEN.into());
+    st.xiv_layer.set_scrub_always(true);
+    let app = build_router(std::sync::Arc::new(st));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let ab = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    assert!(call(&ab, "POST", "/v1/nexus/datasets/append", row.as_bytes(), &[], "", true).await.status < 300);
+    let al = call(&ab, "GET", "/v1/nexus/datasets/ledger", b"", &[], "", true).await;
+    let al_t = String::from_utf8_lossy(&al.body).to_string();
+    assert!(h(&al, "x-nexus-scrub").is_some() && fakes.iter().all(|f| !al_t.contains(f.as_str())), "{al_t}");
+}
+
 /// CAP-1793 CAP-1794 CAP-1795 CAP-1796 CAP-1797 CAP-1798 CAP-1799 CAP-1800: Deterministic pre-execution verifier gate (opt-in `x-nexus-verify: 1`) on every runtime grid endpoint: a well-formed request passes to the
 /// real handler and the answer carries `x-nexus-verified: 1`; a GET with a body, a non-JSON body and a 40-level-deep body are refused with 422 and a
 /// stable `verifier_*` code before the handler runs (the handler counter does not move); a malformed header value is refused with 400.

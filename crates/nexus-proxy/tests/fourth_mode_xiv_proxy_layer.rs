@@ -583,6 +583,37 @@ async fn xiv_proxy_layer_policy_hooks_every_endpoint() {
     assert!(bad.is_empty(), "{bad:?}");
 }
 
+/// CAP-16195 CAP-16220 CAP-16245 CAP-16270 CAP-16295 CAP-16320 CAP-16345 CAP-16370 CAP-16395 CAP-16420 CAP-16445 CAP-16470: Pre-egress airlock secret, token and PII scrubbing filter on every proxy-served grid endpoint: with `x-nexus-scrub: 1` the real
+/// answer passes the mesh airlock scrubber before it is signed, cached or sent; planted credentials in the request never appear in the scrubbed
+/// answer, every scrubbed text answer is clean under the scrubber's residue detectors, counts are reported in `x-nexus-scrub`, a non-text answer
+/// is refused with 502 (fail closed) and a malformed header with 400.
+#[tokio::test]
+async fn xiv_proxy_layer_scrub_every_endpoint() {
+    use nexus_mesh::scrubber::{is_clean, Policy};
+    let (base, _dir) = server("scrub").await;
+    let policy = Policy { strip_code_literals: false, ..Default::default() };
+    let fakes = [format!("AKIA{}", "QWERTYUIOPASDFGH"), format!("{}@{}", "someone.private", "example.org")];
+    let planted = serde_json::json!({"text": format!("{} {}", fakes[0], fakes[1]), "query": fakes[1], "name": fakes[0]}).to_string();
+    let mut bad = Vec::new();
+    for (idx, m, p) in ENDPOINTS {
+        let body = if *m == "POST" { planted.clone().into_bytes() } else { Vec::new() };
+        let plain = call(&base, m, p, &body, &[], "", true).await;
+        let s = call(&base, m, p, &body, &[("x-nexus-scrub", "1")], "", true).await;
+        let text = String::from_utf8_lossy(&s.body).to_string();
+        let mut ok = !fakes.iter().any(|f| text.contains(f.as_str()));
+        if std::str::from_utf8(&plain.body).is_ok() {
+            ok &= s.status == plain.status && h(&s, "x-nexus-scrub").is_some() && is_clean(&text, &policy);
+        } else {
+            ok &= s.status == 502;
+        }
+        ok &= call(&base, m, p, &body, &[("x-nexus-scrub", "2")], "", true).await.status == 400;
+        if !ok {
+            bad.push(format!("{idx} {m} {p}: plain={} scrub={} {:?}", plain.status, s.status, h(&s, "x-nexus-scrub")));
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
+}
+
 /// CAP-1799: Deterministic pre-execution verifier gate (opt-in `x-nexus-verify: 1`) on every proxy-served grid endpoint: a well-formed request passes to the
 /// real handler and the answer carries `x-nexus-verified: 1`; a GET with a body, a non-JSON body and a 40-level-deep body are refused with 422 and a
 /// stable `verifier_*` code before the handler runs (the handler counter does not move); a malformed header value is refused with 400.

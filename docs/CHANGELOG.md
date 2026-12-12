@@ -1,4 +1,4 @@
-## 2026-12-12 - Fourth mode Domain XIV batch 11: verifier gate and binary frames for the API profile rows (CAP ids 983 / 2,116 verified)
+## 2026-12-12 - Fourth mode Domain XIV batch 11: verifier gate and binary frames for the API profile rows (CAP ids 1,058 / 2,116 verified after merging quality 10)
 ### Added
 - Quality layer (runtime and nexus-proxy), opt-in `x-nexus-verify: 1`: deterministic pre-execution verifier gate. A GET carries no body; a POST body is
   empty or one JSON object/array, at most 1 MiB, no NUL byte, depth <= 32, <= 100,000 values. Violations answer 422 `verifier_*` before the handler,
@@ -9,12 +9,20 @@
 ### Fixed
 - `device_inventory.rs` Linux build (`?` inside a non-Option closure).
 Runs `HistoryTest/runs/2026-12-12_122645Z_fourth-mode-caps_8ba8583` and post-merge `2026-12-12_124415Z_fourth-mode-caps_76b1814`.
+## 2026-12-12 - Fourth mode XIV quality 10: pre-egress scrubbing of API answers
+- **Added** `x-nexus-scrub: 1` / `NEXUS_XIV_SCRUB_ALWAYS=1` in the Domain XIV quality layer (runtime + nexus-proxy): answers pass the mesh
+  airlock scrubber before signing, caching or sending; fail closed on non-text or residue. See
+  [feature page](features/fourth-mode-domain-xiv-quality-layer.md#quality-10-pre-egress-airlock-scrubbing-of-answers-2026-12-12).
+  Run [`2026-12-12_124318Z_fourth-mode-caps_e5daa7c`](../HistoryTest/runs/2026-12-12_124318Z_fourth-mode-caps_e5daa7c/RUN.md): runtime 13/13 + proxy 12/12, +75 CAP ids.
 
 ## 2026-12-12 - Fourth mode XIV quality 22: WebAssembly policy hooks
 - **Added** operator-installed, import-free WebAssembly pre/post policy hooks in the Domain XIV quality layer (`x-nexus-hook`,
   `NEXUS_XIV_HOOKS`, `NEXUS_XIV_HOOKS_ALWAYS`; runtime and nexus-proxy). Proxy layer tests also cover quality 20 (Merkle ETag).
   See [feature page](features/fourth-mode-domain-xiv-quality-layer.md#quality-22-webassembly-policy-pre-hooks-and-post-hooks-2026-12-12).
   Run [`2026-12-12_123541Z_fourth-mode-caps_a0a3f10`](../HistoryTest/runs/2026-12-12_123541Z_fourth-mode-caps_a0a3f10/RUN.md): runtime 12/12 + proxy 11/11, +87 CAP ids, FM-V 14,862 / 16,860.
+## 2026-12-12 - Fourth mode Domains I-II deep-grid column 16 (GPU co-execution, PC pass)
+### Added
+- 10 `#[ignore]`d tests (80 ids, CAP-1877+25n and 2877+25n) on the shared GPU ingestor; they run on the PC (FM-PC-33).
 
 ## 2026-12-12 - Fourth mode GPU column (col 16) built, PC evidence pending
 ### Added
@@ -22,6 +30,12 @@ Runs `HistoryTest/runs/2026-12-12_122645Z_fourth-mode-caps_8ba8583` and post-mer
   `check_gpu_coexec`; all GPU work through `gpu_safety`. 360 `#[ignore]`d cell tests for Domains III-V, VII-XI, XIII (never
   `ok` without a real GPU). Page: [features/fourth-mode-gpu-column.md](features/fourth-mode-gpu-column.md).
 - PC checks FM-PC-GPU-1..3 in [qa/single-pc-pass-2026-12.md](qa/single-pc-pass-2026-12.md).
+
+## 2026-12-12 - NNS-8 realtime socket wired to the ThalamusMux (opt-in)
+- **Added** `realtime_thalamus.rs`: with `NEXUS_REALTIME_THALAMUS=1` every realtime voice socket opens one mux
+  session that carries its audio chunks and barge-in / cancel signals; capped at the channel limit, closed with the
+  socket ([feature](features/neuro-synaptic-thalamus.md)).
+- **Tests** [`2026-12-12_123747Z_runtime-nns8_58407e1`](../HistoryTest/runs/2026-12-12_123747Z_runtime-nns8_58407e1/RUN.md).
 
 ## 2026-12-12 - RTM-19 fit facts in swarm adverts (opt-in)
 - **Added** swarm setting `advert_fit` (off): the manager reads `<state dir>/fit-summary.json` and adverts carry the

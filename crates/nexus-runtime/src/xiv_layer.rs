@@ -13,6 +13,7 @@
 //! | `x-nexus-tenant: <id>` (+ optional `x-nexus-workspace: <id>`) | column 9 | idempotency keys and budget names live in an HMAC-SHA-256 namespace derived from (tenant, workspace) with a per-process secret; one tenant's keys never replay another's answers or spend another's tokens; the namespace id is returned as `x-nexus-namespace`. |
 //! | `x-nexus-delta: 1` (+ `if-none-match`, `x-nexus-delta-base`) | column 20 | the answer body is cut into 4 KiB pages; `etag` / `x-nexus-merkle-root` carry the Merkle root of the page hashes; `if-none-match` equal to the current root gives `304` with no body; `x-nexus-delta-base: <root>` of an answer this server remembers for the same caller + request gives `application/vnd.nexus.delta+json` holding only the pages whose hash changed. |
 //! | `x-nexus-hook: <name>[,<name>]` (+ operator `NEXUS_XIV_HOOKS_ALWAYS`) | column 22 | operator-installed WebAssembly policy hooks run before the handler (`pre`) and on the answer (`post`); a hook has no imports at all (no WASI or host function, so no file, clock, network or env access), a fuel limit and a 1 MiB memory cap; a non-zero verdict refuses the call with `403 hook_denied` (pre: handler never runs) or replaces the answer with `403 hook_denied_post`; time spent in hooks is reported in `x-nexus-hook-micros`. |
+//! | `x-nexus-scrub: 1` (or operator `NEXUS_XIV_SCRUB_ALWAYS=1`) | column 10 | the answer passes the mesh pre-egress airlock scrubber (`nexus_mesh::scrubber`: private keys, cloud/Git/chat/model-hub tokens, JWTs, URL credentials, password assignments, e-mail, phone, SSN, card numbers, IPv4, home paths, trojan Unicode, high-entropy tokens) before it is signed, cached or sent; counts per kind (never the text) are reported in `x-nexus-scrub`; a non-text answer or a residue after redaction is refused with `502 scrub_failed` (fail closed). |
 //! | `traceparent` (W3C) or `x-nexus-trace: 1` | column 18 | the answer carries a `traceparent` with the same trace id and a fresh span id; the span is recorded and exported at `GET /v1/nexus/layer/spans` (OTLP-shaped JSON) and `GET /v1/nexus/layer/metrics` (Prometheus text). |
 //!
 //! Without any of these the request passes through byte-for-byte untouched (nothing is buffered).
@@ -121,6 +122,8 @@ pub struct LayerState {
     hooks: Mutex<HashMap<String, Arc<PolicyHook>>>,
     /// Hooks that run on every layer call without a request header (`NEXUS_XIV_HOOKS_ALWAYS`).
     hooks_always: Mutex<Vec<String>>,
+    /// Quality 10: scrub every answer without a request header (`NEXUS_XIV_SCRUB_ALWAYS=1`).
+    scrub_always: std::sync::atomic::AtomicBool,
 }
 
 /// Most hooks one server holds.
@@ -332,6 +335,7 @@ impl LayerState {
             deltas: Mutex::new(DeltaMemory::default()),
             hooks: Mutex::new(HashMap::new()),
             hooks_always: Mutex::new(Vec::new()),
+            scrub_always: std::sync::atomic::AtomicBool::new(std::env::var("NEXUS_XIV_SCRUB_ALWAYS").map_or(false, |v| v == "1")),
         })
     }
 
@@ -377,6 +381,11 @@ impl LayerState {
                 eprintln!("xiv_layer: NEXUS_XIV_HOOKS_ALWAYS names a hook that is not installed; none set");
             }
         }
+    }
+
+    /// Turns answer scrubbing on (or off) for every layer-covered call.
+    pub fn set_scrub_always(&self, on: bool) {
+        self.scrub_always.store(on, std::sync::atomic::Ordering::SeqCst);
     }
 
     /// Turns the audit chain on with a store and a MAC key (at least 16 bytes). Returns false for a short key.
@@ -615,9 +624,9 @@ fn is_dry_run(req: &Request) -> bool {
             || req.uri().query().map_or(false, |q| q.split('&').any(|kv| kv == "dry_run=true")))
 }
 
-fn wants_layer(req: &Request, always_hooks: bool) -> bool {
+fn wants_layer(req: &Request, always: bool) -> bool {
     let h = req.headers();
-    if always_hooks || h.contains_key("x-nexus-hook") {
+    if always || h.contains_key("x-nexus-hook") || h.contains_key("x-nexus-scrub") {
         return true;
     }
     h.contains_key("idempotency-key")
@@ -642,7 +651,7 @@ fn wants_layer(req: &Request, always_hooks: bool) -> bool {
 pub async fn layer_middleware(State(st): State<Arc<LayerState>>, request: Request, next: Next) -> Response {
     let path = request.uri().path().to_string();
     // The layer's own read routes are served by their handlers.
-    if !path.starts_with("/v1/nexus/") || path.starts_with("/v1/nexus/layer/") || !wants_layer(&request, !st.hooks_always.lock().unwrap().is_empty()) {
+    if !path.starts_with("/v1/nexus/") || path.starts_with("/v1/nexus/layer/") || !wants_layer(&request, !st.hooks_always.lock().unwrap().is_empty() || st.scrub_always.load(std::sync::atomic::Ordering::SeqCst)) {
         return next.run(request).await;
     }
     let started = Instant::now();
@@ -732,6 +741,12 @@ pub async fn layer_middleware(State(st): State<Arc<LayerState>>, request: Reques
         out
     };
     let mut hook_micros: u128 = 0;
+    // Quality 10: answer scrubbing (opt-in per request, or always-on by the operator).
+    let want_scrub = match hdr(request.headers(), "x-nexus-scrub") {
+        None => st.scrub_always.load(std::sync::atomic::Ordering::SeqCst),
+        Some("1") => true,
+        Some(_) => return refuse(StatusCode::BAD_REQUEST, "scrub_header_invalid", "x-nexus-scrub must be 1"),
+    };
     let if_none_match: Option<String> = hdr(request.headers(), "if-none-match").map(|v| v.trim().trim_start_matches("W/").trim_matches('"').to_string());
     let trace = match hdr(request.headers(), "traceparent") {
         Some(v) => match parse_traceparent(v) {
@@ -865,7 +880,7 @@ pub async fn layer_middleware(State(st): State<Arc<LayerState>>, request: Reques
     }
 
     // --- idempotent replay ---
-    let cache_key = idem.as_ref().map(|k| hex::encode(Sha256::digest(format!("{namespace}\n{method}\n{path}\n{k}\n{}", hook_names.join(",")).as_bytes())));
+    let cache_key = idem.as_ref().map(|k| hex::encode(Sha256::digest(format!("{namespace}\n{method}\n{path}\n{k}\n{}\n{want_scrub}", hook_names.join(",")).as_bytes())));
     if let Some(ck) = &cache_key {
         let mut c = st.cache.lock().unwrap();
         match c.get(ck) {
@@ -897,6 +912,10 @@ pub async fn layer_middleware(State(st): State<Arc<LayerState>>, request: Reques
         // SECURITY: a stream cannot be hashed or replayed without buffering it forever (CWE-400); label and pass through.
         if let Some(ck) = &cache_key {
             st.cache.lock().unwrap().remove(ck);
+        }
+        if want_scrub {
+            // SECURITY: a stream cannot be scrubbed without buffering it; with scrubbing requested it is refused (fail closed, CWE-200).
+            return refuse(StatusCode::BAD_GATEWAY, "scrub_failed", "a streamed answer cannot be scrubbed");
         }
         let mut r = Response::from_parts(rparts, rbody);
         set(&mut r, "x-nexus-layer", "bypass-streaming");
@@ -947,6 +966,31 @@ pub async fn layer_middleware(State(st): State<Arc<LayerState>>, request: Reques
             rparts.headers.insert(HeaderName::from_static("x-nexus-hook-verdict"), HeaderValue::from_str(&verdict).unwrap());
         }
         rparts.headers.insert(HeaderName::from_static("x-nexus-hook-micros"), HeaderValue::from_str(&hook_micros.to_string()).unwrap());
+    }
+    // --- quality 10: pre-egress airlock scrub of the answer (before receipts, caching, deltas) ---
+    if want_scrub {
+        let policy = nexus_mesh::scrubber::Policy { strip_code_literals: false, ..Default::default() };
+        let scrubbed = std::str::from_utf8(&rbytes).map_err(|_| "not_text").and_then(|t| nexus_mesh::scrubber::scrub(t, nexus_mesh::scrubber::ItemKind::Text, &policy).map_err(|_| "residue"));
+        match scrubbed {
+            Ok((clean, rep)) => {
+                let summary: Vec<String> = rep.redactions.iter().map(|(k, n)| format!("{k}={n}")).collect();
+                if rep.total() > 0 {
+                    rbytes = clean.into_bytes().into();
+                    rparts.headers.remove(header::CONTENT_LENGTH);
+                }
+                let v = if summary.is_empty() { "clean".to_string() } else { summary.join(";") };
+                rparts.headers.insert(HeaderName::from_static("x-nexus-scrub"), HeaderValue::from_str(&v).unwrap_or(HeaderValue::from_static("redacted")));
+            }
+            Err(why) => {
+                // SECURITY: fail closed: the unscrubbed answer never leaves (CWE-636, NIST SC-7(10)).
+                if let Some(ck) = &cache_key {
+                    st.cache.lock().unwrap().remove(ck);
+                }
+                let mut r = refuse(StatusCode::BAD_GATEWAY, "scrub_failed", "the answer could not be scrubbed safely");
+                set(&mut r, "x-nexus-scrub", why);
+                return r;
+            }
+        }
     }
     let status = rparts.status;
     // Quality 20: Merkle ETag, conditional 304 and differential page answer (never for 5xx; streams were passed through above).

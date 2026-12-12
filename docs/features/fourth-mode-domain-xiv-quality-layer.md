@@ -126,3 +126,16 @@ Limits: post-hooks cannot hold back SSE/octet streams (labelled `x-nexus-hook-po
   SHA-256 of the body, 48 content-type code (0 other, 1 json, 2 text, 3 octet-stream), 49..64 zero, then the body and zero padding to a multiple of 64.
   Streamed answers are not framed. Rows CAP-1785, 1787, 1788, 1790..1792.
 - Evidence: HistoryTest/runs/2026-12-12_122645Z_fourth-mode-caps_8ba8583, 2026-12-12_124415Z_fourth-mode-caps_76b1814.
+## Quality 10: pre-egress airlock scrubbing of answers (2026-12-12)
+Send `x-nexus-scrub: 1`, or set `NEXUS_XIV_SCRUB_ALWAYS=1` (operator) to scrub every `/v1/nexus/*` answer.
+The answer body passes `nexus_mesh::scrubber::scrub` (the mesh's pre-egress airlock, CAP-207): private-key blocks, cloud/Git/chat/model-hub
+tokens, JWTs, URL credentials, password assignments, e-mail, phone, SSN, Luhn card numbers, IPv4, home paths, trojan Unicode and
+high-entropy tokens are replaced with `[REDACTED:<kind>]`; the residue check re-runs every detector.
+- `x-nexus-scrub` reports `clean` or counts per kind (`email=1;aws_key=1`), never the matched text.
+- Scrubbing runs before receipts, idempotency caching and Merkle deltas, so signatures and cached replays cover what actually left.
+  Idempotency keys include the scrub flag.
+- Fail closed: a non-UTF-8 answer, a residue after redaction, or a streamed answer with scrubbing requested is `502 scrub_failed`.
+- Egress only: request bodies are not changed (the handler sees what the caller sent).
+Limits: high-entropy detection can also redact random-looking ids (hashes, tokens) inside answers; use scrubbing for answers that leave a
+trust boundary, not for machine-to-machine calls that need those ids. Measured: the end-to-end test shows an AWS key id and an e-mail
+stored in a dataset row are shown by the plain ledger and redacted by the scrubbed one (JSON stays valid).

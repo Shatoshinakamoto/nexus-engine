@@ -194,7 +194,8 @@ Delivered: Sybil controls, proof-of-work on adverts, trusted-signers mode and th
 
 Delivered: `ThalamusMux` with typed packets and a full-duplex voice test on real models. Source: `docs/roadmap/NEURO-SYNAPTIC-PLAN.md:219`.
 
-- [ ] PRC-25 (BUILD) wire the mux into the realtime socket route (`realtime_ws.rs` now exists)
+- [x] PRC-25 (BUILD) wire the mux into the realtime socket route: done 2026-12-12, `realtime_thalamus.rs`, opt-in `NEXUS_REALTIME_THALAMUS=1` ([run](../../HistoryTest/runs/2026-12-12_123747Z_runtime-nns8_58407e1/RUN.md))
+- [ ] PRC-25b (PC) live realtime voice run with `NEXUS_REALTIME_THALAMUS=1` (`tests/real/production/live_realtime_voice.py`; needs the speech models)
 
 ## NNS-9
 
