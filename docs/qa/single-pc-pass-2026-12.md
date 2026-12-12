@@ -167,6 +167,12 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
       then a node with `key_protection = "tpm"`: first open creates `master.key.tpm`, second open reads the same
       data; copying the folder to another PC must fail with `tpm_unseal`. If `Get-Tpm` shows no TPM, record
       `hardware_key_unavailable`. Code: `crates/nexus-mesh/src/hwkey.rs` (never compiled in the cloud).
+- [ ] FM-PC-VI-14 (added 2026-12-12, CAP-225 zk branch): on Windows, `cargo test --release -p nexus-mesh --features zk
+      --test fourth_mode_mesh_zk` (Groth16 setup ~25 s, prove ~2 s, verify a few ms in the cloud). CPU only, no GPU.
+- [ ] FM-PC-VI-15 (added 2026-12-12): Domain VI deep-grid column 16 (WebGPU / Vulkan host-visible buffer
+      co-execution), the 40 ids CAP-6861 + 200*topic + 25*(copy-1) + 16 = 6877 6902 6927 6952 6977 7002 7027 7052 7077 7102 7127 7152 7177 7202 7227 7252 7277 7302 7327 7352 7377 7402 7427 7452 7477 7502 7527 7552 7577 7602 7627 7652 7677 7702 7727 7752 7777 7802 7827 7852.
+      GPU work needs the owner's yes and the GPU safety rules (`docs/security/gpu-safety-rules.md`); run after the PC
+      GPU harness exists (same harness as FM-PC-XI-18 / FM-PC-XII-5).
 
 ## Fourth mode Domains IX–X (added 2026-12-07)
 

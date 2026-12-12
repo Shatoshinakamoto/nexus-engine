@@ -1,3 +1,18 @@
+## 2026-12-12 — Zero-knowledge verifier receipts for public-mesh rows (CAP-225)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-345, CWE-20, CWE-400)
+- **Severity:** not scored; opt-in feature `zk` of `nexus-mesh`
+- **Affected:** `crates/nexus-mesh/src/zkreceipt.rs` (new), `crates/nexus-mesh/Cargo.toml` (optional dependency
+  `nexus-zk-audit`)
+- **What changed:** a public-mesh submitter can attach a Groth16 (BLS12-381) proof that a verifier artifact's literal
+  must-not checks passed on the exact row bytes with a given SHA-256, so a peer holding only the digest can refuse an
+  unverified row before downloading it. Receipts are Ed25519-signed under a `zk|` body prefix (no replay as a
+  re-execution receipt); proofs are checked only against the verifying peer's own setup; rows over 256 bytes or with
+  NUL are refused; unsupported artifacts stay on the re-execution branch.
+- **Why it is secure now:** NIST SI-7 / SC-13 with vetted zkcrypto libraries (no home-made cryptography); soundness
+  does not depend on parameters from the submitter.
+- **Verification:** `cargo test --release -p nexus-mesh --features zk --test fourth_mode_mesh_zk` (1/1; lying proof,
+  foreign setup, other row, swapped key and artifact all refused); run folder in the CHANGELOG entry.
 ## 2026-12-12 — XIV quality 10: answers can be scrubbed of secrets and PII before egress
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-200, CWE-312, CWE-359, CWE-532, CWE-636
