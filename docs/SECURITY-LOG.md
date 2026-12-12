@@ -1,3 +1,12 @@
+## 2026-12-12 — Experience memory LRN-7: model summaries checked before storing
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-918, CWE-601, CWE-400, CWE-312, CWE-117; OWASP LLM01, LLM09
+- **Severity:** n/a (new opt-in feature)
+- **Affected:** crates/nexus-catdb (`model_summary.rs`, `mcp.rs`, CLI `lessons summarize`)
+- **What changed:** the model client accepts only plain-HTTP loopback endpoints (no proxy, no redirects, bounded time and 256 KiB answers); a model answer is stored only if every technical token (versions, flags, paths, commands, URLs) appears in the lesson, has no control characters, and is scrubbed and capped; the extractive summary is never replaced; feature is CLI-only.
+- **Why it is secure now:** NIST SC-7 / CWE-918 (no outbound or internal-service calls), OWASP LLM09 (no invented commands stored), AU-9 (no secrets stored via a model answer).
+- **Verification:** `cargo test -p nexus-catdb --test model_summary` 4/4 + unit tests 2/2 (invented curl command, token-like string, control characters, non-loopback and path/userinfo URLs all refused); evidence run linked in docs/features/experience-memory.md.
+
 ## 2026-12-12 — Embodied database files owner-only on Windows (EMB-PC-11 finding)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-732)

@@ -107,7 +107,7 @@ fn tokens(text: &str) -> impl Iterator<Item = &str> {
 
 /// Checks a model answer against the source text; returns the text to store.
 ///
-/// Errors (reason codes): `empty`, `control_chars`, `ungrounded`.
+/// Errors (reason codes): `empty`, `control_chars`, `copy` (about as long as the source), `ungrounded`.
 pub fn check_answer(source: &str, answer: &str) -> Result<String, &'static str> {
     let a = answer.trim();
     if a.is_empty() {
@@ -116,6 +116,11 @@ pub fn check_answer(source: &str, answer: &str) -> Result<String, &'static str> 
     // SECURITY: no terminal/log control sequences from a model (CWE-117, CWE-150).
     if a.chars().any(|c| c.is_control() && c != '\n' && c != '\t') {
         return Err("control_chars");
+    }
+    // A rewrite that is about as long as the source adds nothing (measured 2026-12-12: Qwen2.5-0.5B sometimes
+    // copied the extractive summary word for word). Refused as `copy`, so the next run retries it.
+    if a.chars().count() * 10 >= source.chars().count() * 9 {
+        return Err("copy");
     }
     // SECURITY: grounding: no technical token the source does not have (OWASP LLM09, LLM01).
     let have: BTreeSet<&str> = tokens(source).filter(|t| !t.is_empty()).collect();
@@ -402,5 +407,6 @@ mod tests {
         );
         assert_eq!(check_answer(src, "  "), Err("empty"));
         assert_eq!(check_answer(src, "ok \u{1b}[31m red"), Err("control_chars"));
+        assert_eq!(check_answer(src, src), Err("copy"));
     }
 }

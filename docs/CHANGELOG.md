@@ -1,3 +1,9 @@
+## 2026-12-12 - Experience memory LRN-7: local-model lesson summaries (opt-in)
+### Added
+- `nexus-catdb lessons summarize` (`src/model_summary.rs`): a local OpenAI-compatible model rewrites verified lessons'
+  summaries; answers are stored only when grounded in the lesson; MCP `lesson_lookup` shows `model_summary`.
+- PC check LRN-PC-6 is now required.
+
 ## 2026-12-12 - nexus-embodb Windows fixes from EMB-PC-11
 ### Fixed
 - `nexus-embodb.exe` debug builds overflowed the 1 MiB Windows main-thread stack on every command (0xC00000FD). The
