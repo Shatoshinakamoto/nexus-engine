@@ -7670,20 +7670,38 @@ impl NexusEngine {
         // or from its size for dynamic-resolution towers) is known before encoding.
         let mut ordered: Vec<&(usize, crate::image_codec::Rgb)> = images.iter().collect();
         ordered.sort_by_key(|(ord, _)| *ord);
+        // PRC-13 Gemma 3 pan-and-scan (opt-in, NEXUS_GEMMA3_PAN_AND_SCAN=1): each wide or tall picture is followed by
+        // up to 4 crops of itself, each encoded as a picture of its own (`vision_pan_scan.rs`).
+        let pas = crate::vision_pan_scan::enabled()
+            && matches!(self.vision_tower()?, VisionTower::Siglip(_))
+            && self.file.manifest().architecture.family == "gemma3";
+        let mut crop_counts = Vec::new();
+        let mut expanded: Vec<std::borrow::Cow<'_, crate::image_codec::Rgb>> = Vec::with_capacity(ordered.len());
+        for (_, img) in &ordered {
+            expanded.push(std::borrow::Cow::Borrowed(img));
+            if pas {
+                // SECURITY: at most MAX_CROPS crops per picture, so at most 5 x MAX_CHAT_IMAGES pictures (CWE-400).
+                let crops = crate::vision_pan_scan::crops(img).map_err(|e| RuntimeError::InvalidInput(e.into()))?;
+                crop_counts.push(crops.len());
+                expanded.extend(crops.into_iter().map(std::borrow::Cow::Owned));
+            }
+        }
         let n_tokens: Vec<usize> =
-            ordered.iter().map(|(_, img)| self.image_token_count(img)).collect::<Result<_>>()?;
-        let (ids, starts) = self
-            .tokenizer
-            .encode_chat_with_images(messages, &counts, &n_tokens)
-            .ok_or_else(|| {
-                RuntimeError::InvalidInput("this model's chat format has no image markers".into())
-            })?;
-        if starts.len() != images.len() {
+            expanded.iter().map(|img| self.image_token_count(img)).collect::<Result<_>>()?;
+        let encoded = if pas {
+            self.tokenizer.encode_chat_with_images_pas(messages, &counts, &n_tokens, &crop_counts)
+        } else {
+            self.tokenizer.encode_chat_with_images(messages, &counts, &n_tokens)
+        };
+        let (ids, starts) = encoded.ok_or_else(|| {
+            RuntimeError::InvalidInput("this model's chat format has no image markers".into())
+        })?;
+        if starts.len() != expanded.len() {
             return Err(RuntimeError::Format("image marker count does not match the images".into()));
         }
-        let mut spans = Vec::with_capacity(images.len());
-        for ((start, (_, img)), n) in starts.into_iter().zip(ordered).zip(n_tokens) {
-            let (embeds, grid) = self.encode_image_span(img)?;
+        let mut spans = Vec::with_capacity(expanded.len());
+        for ((start, img), n) in starts.into_iter().zip(expanded).zip(n_tokens) {
+            let (embeds, grid) = self.encode_image_span(&img)?;
             // SECURITY: the placeholder run and the encoder output must agree exactly (CWE-20).
             if embeds.len() != n {
                 return Err(RuntimeError::Format("picture token count does not match its placeholders".into()));

@@ -436,6 +436,8 @@ pub mod vision_gemma3;
 pub mod fourth_mode_xiv_api;
 pub mod vision_qwen2vl;
 pub mod vision_input;
+/// Gemma 3 pan-and-scan crops (PRC-13, opt-in `NEXUS_GEMMA3_PAN_AND_SCAN=1`).
+pub mod vision_pan_scan;
 pub mod voice_cascade;
 /// `UNX-RUN-07`: runs the voice cascade (speech in -> language model -> speech out) with the served backends.
 pub mod voice_cascade_run;
