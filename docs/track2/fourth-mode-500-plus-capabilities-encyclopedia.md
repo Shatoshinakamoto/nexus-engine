@@ -5505,7 +5505,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 1785. [x] **`CAP-1785` — `POST /v1/nexus/slices/configure` & `/v1/nexus/models/carve` Elastic Slicer API: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 1]**:
      - *Gap Today*: In current open-source LLM stacks, no framework API exists to resize `#B` slices or carve sub-models live, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for `post /v1/nexus/slices/configure` & `/v1/nexus/models/carve` elastic slicer api, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1786. [ ] **`CAP-1786` — `POST /v1/nexus/sweeps/{start,pause,resume}` & `GET /heatmap` 600B Sweep API: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 2]**:
+1786. [x] **`CAP-1786` — `POST /v1/nexus/sweeps/{start,pause,resume}` & `GET /heatmap` 600B Sweep API: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 2]**:
      - *Gap Today*: In current open-source LLM stacks, no API exists to cycle a 600B model across a repo inside 1B RAM, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for `post /v1/nexus/sweeps/{start,pause,resume}` & `get /heatmap` 600b sweep api, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1787. [x] **`CAP-1787` — `POST /v1/nexus/state/{fork,revert,diff,merge}` Cognitive Git State API: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 3]**:
@@ -5514,7 +5514,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 1788. [x] **`CAP-1788` — `POST /v1/nexus/growth/{consolidate,unlearn}` & `GET /stacktrace` Evolution API: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 4]**:
      - *Gap Today*: In current open-source LLM stacks, no API exists for online cell mitosis, neural stack traces, or `<5ms` unlearning, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for `post /v1/nexus/growth/{consolidate,unlearn}` & `get /stacktrace` evolution api, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1789. [ ] **`CAP-1789` — `POST /v1/nexus/convert/stream`, `/harvest/teacher` & `/chimera/graft` API: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 5]**:
+1789. [x] **`CAP-1789` — `POST /v1/nexus/convert/stream`, `/harvest/teacher` & `/chimera/graft` API: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 5]**:
      - *Gap Today*: In current open-source LLM stacks, conversion, distillation, and model grafting lack streaming server APIs, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for `post /v1/nexus/convert/stream`, `/harvest/teacher` & `/chimera/graft` api, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1790. [x] **`CAP-1790` — `POST /v1/nexus/mesh/{peers,sync}` & `/v1/nexus/skills/{export,import}` Mesh API: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 6]**:
@@ -5553,7 +5553,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 1801. [x] **`CAP-1801` — `POST /v1/nexus/slices/configure` & `/v1/nexus/models/carve` Elastic Slicer API: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 17]**:
      - *Gap Today*: In current open-source LLM stacks, no framework API exists to resize `#B` slices or carve sub-models live, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for `post /v1/nexus/slices/configure` & `/v1/nexus/models/carve` elastic slicer api, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1802. [ ] **`CAP-1802` — `POST /v1/nexus/sweeps/{start,pause,resume}` & `GET /heatmap` 600B Sweep API: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 18]**:
+1802. [x] **`CAP-1802` — `POST /v1/nexus/sweeps/{start,pause,resume}` & `GET /heatmap` 600B Sweep API: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 18]**:
      - *Gap Today*: In current open-source LLM stacks, no API exists to cycle a 600B model across a repo inside 1B RAM, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for `post /v1/nexus/sweeps/{start,pause,resume}` & `get /heatmap` 600b sweep api, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1803. [x] **`CAP-1803` — `POST /v1/nexus/state/{fork,revert,diff,merge}` Cognitive Git State API: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 19]**:
@@ -5562,7 +5562,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 1804. [x] **`CAP-1804` — `POST /v1/nexus/growth/{consolidate,unlearn}` & `GET /stacktrace` Evolution API: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 20]**:
      - *Gap Today*: In current open-source LLM stacks, no API exists for online cell mitosis, neural stack traces, or `<5ms` unlearning, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for `post /v1/nexus/growth/{consolidate,unlearn}` & `get /stacktrace` evolution api, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1805. [ ] **`CAP-1805` — `POST /v1/nexus/convert/stream`, `/harvest/teacher` & `/chimera/graft` API: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 21]**:
+1805. [x] **`CAP-1805` — `POST /v1/nexus/convert/stream`, `/harvest/teacher` & `/chimera/graft` API: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 21]**:
      - *Gap Today*: In current open-source LLM stacks, conversion, distillation, and model grafting lack streaming server APIs, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for `post /v1/nexus/convert/stream`, `/harvest/teacher` & `/chimera/graft` api, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1806. [x] **`CAP-1806` — `POST /v1/nexus/mesh/{peers,sync}` & `/v1/nexus/skills/{export,import}` Mesh API: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 22]**:

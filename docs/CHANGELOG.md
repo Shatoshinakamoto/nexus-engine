@@ -1,3 +1,11 @@
+## 2026-12-12 - Fourth mode Domain XIV batch 13: frames and receipts for streamed answers (Domain XIV 1,281 / 2,116 verified)
+### Added
+- Quality layer: streamed answers (SSE `sweeps/{id}/heatmap`, `convert/stream`) are no longer only passed through. Without buffering, every chunk is
+  hashed; with `x-nexus-bin: 1` each chunk is an `NXB1` chunk frame (flags 1, own SHA-256) closed by an end frame (flags 2) with the SHA-256 of the whole
+  stream; with `x-nexus-receipt-request: 1` an SSE stream ends with one `nexus-receipt` event signed with the layer's Ed25519 key over method, path,
+  status, request SHA-256 and the SHA-256 of all streamed bytes before it (`x-nexus-receipt: trailer`). Profile rows CAP-1786, 1789, 1802, 1805.
+  Run `HistoryTest/runs/2026-12-12_132127Z_fourth-mode-caps_fc6e9b6`.
+
 ## 2026-12-12 - CAP-236 TPM sealing rebuilt on ECDH P-384 (PC rerun pending)
 ### Changed
 - `nexus-mesh` feature `tpm`: the master key is wrapped with a TPM ECDH P-384 key (P-256 fallback) + HKDF-SHA-384 +

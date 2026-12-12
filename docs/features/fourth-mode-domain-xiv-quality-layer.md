@@ -191,3 +191,10 @@ needs the management token (CWE-306); the in-flight table is bounded and entries
 included, CWE-400/CWE-401).
 Limits: cancellation drops the async future, so work stops at its next await point; CPU-bound work already handed to a blocking thread
 (`spawn_blocking`) finishes in the background and its result is discarded.
+
+## Streamed answers: chunk frames and trailer receipts (2026-12-12)
+Streams are never buffered. `x-nexus-bin: 1` turns each chunk into an `NXB1` frame (descriptor byte 5 = 1 chunk, 2 end; the end frame has no payload and
+carries the SHA-256 of all chunk payloads). `x-nexus-receipt-request: 1` on an SSE answer appends `event: nexus-receipt` with
+`{receipt: "nxr1.<sig hex>", key, stream_sha256, status}`; the signature covers `receipt_message(method, path, status, sha256(request), stream_sha256)`
+where `stream_sha256` hashes every byte before the receipt event. A non-SSE stream gets no trailer (it would corrupt the format). Rows CAP-1786, 1789,
+1802, 1805. Evidence: HistoryTest/runs/2026-12-12_132127Z_fourth-mode-caps_fc6e9b6.
