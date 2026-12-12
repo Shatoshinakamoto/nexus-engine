@@ -14,7 +14,11 @@ Privileges: the normal user (never root). It reads and writes only `<dir>` (the 
 `sitelearn.ledger`, created 0600) and makes outbound HTTPS requests within the config's limits.
 
 Output: JSON on stdout. Errors: one fixed code on stderr (`sitelearn: <code>`). Exit codes: `0` ok, `1` error, `2`
-usage error. Environment variables: none of its own (`HTTPS_PROXY` is used only with `use_system_proxy: true`).
+usage error. Environment variables: `NEXUS_DOCCONV_BIN` (`NTI-71`): the **absolute** path of the `nexus-docconv`
+helper; when unset, the helper must sit in the same folder as `nexus-sitelearn`. A relative value is ignored and
+`PATH` is never searched (CWE-426). With the helper found and `learn_documents` on in the config, links to office
+files, PDFs and e-books are learned too (converted in the helper's isolated child process); without it they are
+skipped. `HTTPS_PROXY` is used only with `use_system_proxy: true`.
 
 ## Global options
 
@@ -129,6 +133,8 @@ and list `learn_site` in `NEXUS_MCP_APPROVAL_TOOLS` and
   learned text of public pages (already scrubbed of credential-looking strings) and is safe to share.
 - `sitelearn-signing.key` is a private key (0600); `key` prints only the public half.
 - `forget --forget-passages` is irreversible for the taught text (by design: secure delete).
+- `NEXUS_DOCCONV_BIN` names a program that will be run on downloaded documents: point it only at the `nexus-docconv`
+  shipped with NEXUS. It must be an absolute path; documents are parsed only inside that helper's isolated child.
 
 ## Examples
 

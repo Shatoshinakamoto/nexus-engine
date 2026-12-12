@@ -187,6 +187,8 @@ pub struct SiteLearner {
     ledger: Ledger,
     catdb_dir: PathBuf,
     resolver: Arc<dyn Resolver>,
+    /// NTI-71: converts office files, PDFs and e-books to Markdown (the isolated `nexus-docconv` helper), or `None`.
+    converter: Option<nexus_catdb::docs::DocConverter>,
 }
 
 /// Validates a requester label (provenance + quota key).
@@ -230,7 +232,24 @@ impl SiteLearner {
             ledger,
             catdb_dir: catdb_dir.to_path_buf(),
             resolver,
+            converter: None,
         })
+    }
+
+    /// NTI-71: installs (or removes) the document converter hook. With a hook and `learn_documents` on, links to
+    /// office files, PDFs and e-books are fetched (raw, capped at `max_document_bytes`), converted by the hook and
+    /// learned like pages.
+    ///
+    /// Security: the hook must isolate the parser (the runtime's hook runs `nexus-docconv` under the CPU-parser
+    /// seccomp profile; `nexus_catdb::docs::ExternalConverter` runs the same program). This crate never parses a
+    /// document itself.
+    pub fn set_converter(&mut self, converter: Option<nexus_catdb::docs::DocConverter>) {
+        self.converter = converter;
+    }
+
+    /// True when document links are learned (a converter is installed and `learn_documents` is on).
+    pub fn documents_on(&self) -> bool {
+        self.cfg.learn_documents && self.converter.is_some()
     }
 
     /// The config in use.
@@ -808,12 +827,17 @@ impl SiteLearner {
                 return Ok(());
             }
         }
-        let in_scope = |u: &Url| scope.contains(u);
+        let docs = self.documents_on();
+        let in_scope = |u: &Url| scope.contains_with(u, docs);
         let res = fetch(
             &self.cfg,
             self.resolver.as_ref(),
             &url,
-            Purpose::Page,
+            if docs {
+                Purpose::PageOrDocument
+            } else {
+                Purpose::Page
+            },
             &in_scope,
             prev.as_ref().and_then(|p| p.etag.as_deref()),
             prev.as_ref().and_then(|p| p.last_modified.as_deref()),
@@ -866,7 +890,7 @@ impl SiteLearner {
                         .set_site_status(site_id, "crawling", Some(e.code.0))?;
                 }
             }
-            Ok(f) => {
+            Ok(mut f) => {
                 rep.bytes += f.bytes;
                 self.ledger.add_usage(now, 1, f.bytes as i64)?;
                 self.ledger.add_user_pages(&site.requested_by, now, 1)?;
@@ -874,6 +898,37 @@ impl SiteLearner {
                 h.backoff_ms = 0;
                 h.next_at = now + delay;
                 self.ledger.put_host(&hk, &h)?;
+                // NTI-71: a document is converted by the hook (isolated helper) on the blocking pool, then learned
+                // as Markdown like any page. A refused document is skipped with a fixed code (CWE-209).
+                if let (Some(label), Some(conv)) = (f.doc_label, self.converter.clone()) {
+                    let raw = std::mem::take(&mut f.raw);
+                    let md = tokio::task::spawn_blocking(move || conv(&raw, label))
+                        .await
+                        .unwrap_or_else(|_| Err("docconv-task-failed".into()));
+                    match md {
+                        Ok(md) => {
+                            f.body = md;
+                            f.content_type = "text/markdown".into();
+                            f.doc_label = None;
+                        }
+                        Err(code) => {
+                            let reason = if code.starts_with("docconv-needs-ocr") {
+                                "document_needs_ocr"
+                            } else {
+                                "document_not_converted"
+                            };
+                            self.ledger.mark(
+                                site_id,
+                                &link.url_key,
+                                "skipped",
+                                Some(reason),
+                                false,
+                            )?;
+                            rep.skipped += 1;
+                            return Ok(());
+                        }
+                    }
+                }
                 self.learn_page(&site, &scope, &link, prev, f, rep, now)?;
             }
         }
@@ -1063,7 +1118,7 @@ impl SiteLearner {
                 let Ok(u) = check_url(loc, &self.cfg) else {
                     continue;
                 };
-                if !scope.contains(&u) {
+                if !scope.contains_with(&u, self.documents_on()) {
                     continue;
                 }
                 let Ok(norm) = normalize_url(u.as_str()) else {
@@ -1135,6 +1190,7 @@ impl SiteLearner {
         let ex = extract(&f.body, &f.content_type);
         // Links first (a noindex page may still be followed unless nofollow).
         if !(ex.nofollow || f.nofollow) && (link.depth as u32) < site.max_depth as u32 {
+            let docs = self.documents_on();
             let cap = site.max_pages * 4;
             let mut size = self.ledger.frontier_size(site.id)?;
             // GitHub draws folder lists with a script; take folder/file links from the page's embedded JSON too
@@ -1152,7 +1208,8 @@ impl SiteLearner {
                     continue;
                 };
                 next.set_fragment(None);
-                if check_url(next.as_str(), &self.cfg).is_err() || !scope.contains(&next) {
+                if check_url(next.as_str(), &self.cfg).is_err() || !scope.contains_with(&next, docs)
+                {
                     continue;
                 }
                 let Ok(norm) = normalize_url(next.as_str()) else {

@@ -33,9 +33,12 @@
 //! (already in Cargo.lock for `snow`; used only for the `.dbrt` vocabulary keys).
 
 pub mod archive;
+pub mod chunk;
 pub mod cnb_tree;
 pub mod db;
 pub mod dbrt_export;
+// NTI-71: office/PDF/e-book documents taught through a converter hook (the isolated nexus-docconv helper).
+pub mod docs;
 pub mod extents;
 pub mod feedback;
 pub mod insights;

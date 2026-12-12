@@ -174,6 +174,15 @@ PDF.
 - **Feeds the database:** NXDB ingest partitions (see the database plan); catdb leaves get a source citation per
   converted section.
 
+**Built 2026-12-12 (`NTI-71`).** `nexus-catdb` owns a converter hook type (`docs.rs`, because catdb and site
+learning sit below the runtime); the runtime supplies a hook that runs the isolated `nexus-docconv` helper and the
+CLIs run the same helper program (`ExternalConverter`, absolute `NEXUS_DOCCONV_BIN` or next to the program, never
+PATH). `nexus-catdb teach FILE.docx` and the runtime `teach` op with `document` + `name` teach one passage per
+section (heading-aware chunks, up to 1,024), each citing the file. Site learning follows PDF/office/e-book links
+only when the helper is installed and `learn_documents` is on (raw download capped by `max_document_bytes`, media
+type allow-list, octet-stream only by extension); a scan is skipped as `document_needs_ocr`. The desktop file
+picker is `NTI-75`.
+
 ### 5.2 Repomix → `nexus pack` (`NTI-5`) — Native
 
 **What it is.** Packs a repository into one AI-friendly file (XML/Markdown/JSON), honours `.gitignore`, counts tokens
@@ -442,7 +451,7 @@ A pointer page with these experiments is in `arena-nexus-engine` at
 | ID | Task | Label | Status | Gate / evidence |
 |---|---|---|---|---|
 | NTI-0 | Verify all repository links, licences and the claims in the owner's file | Study | done (2026-12-12) | 158/158 repositories answer; section 2–3; run in section 12 |
-| NTI-1 | Native DOCX/PPTX/XLSX/EPUB/HTML/CSV/JSON → Markdown, wired into documents, catdb teach and site learning | Native | partly done 2026-12-12 via `NTI-45`: DOCX/PPTX/XLSX/ODF/DOC/PPT/XLS/RTF/EPUB/CSV convert and the document index takes them; HTML/JSON, catdb teach and site learning open (`NTI-71`) | recall ≥ 98% vs MarkItDown on fixtures; zip-bomb/XXE tests |
+| NTI-1 | Native DOCX/PPTX/XLSX/EPUB/HTML/CSV/JSON → Markdown, wired into documents, catdb teach and site learning | Native | partly done 2026-12-12 via `NTI-45`: DOCX/PPTX/XLSX/ODF/DOC/PPT/XLS/RTF/EPUB/CSV convert and the document index takes them; catdb teach and site learning done 2026-12-12 via `NTI-71`; HTML/JSON open | recall ≥ 98% vs MarkItDown on fixtures; zip-bomb/XXE tests |
 | NTI-2 | Native PDF text-layer extraction (dependency vetted first) | Native | partly done 2026-12-12 via `NTI-45`: PDF text layer converts (recall 100% on the fixture); table structure gap `NTI-72`; Windows `NTI-70` | same gate; CVE check of the PDF crate |
 | NTI-3 | Prompt-compression study: LLMLingua-2 vs Airlock+Packer on catdb/dbrt/long-doc/CLI sets | Study | not started | ≥ 30% fewer prompt tokens, ≤ 1 point accuracy loss |
 | NTI-4 | Native LLMLingua-2-style compressor as an opt-in Packer stage and catdb slot | Native (if NTI-3 passes) | blocked by NTI-3 | — |
@@ -512,15 +521,16 @@ A pointer page with these experiments is in `arena-nexus-engine` at
 | NTI-68 | Refusals stick for the run: a command the person refused is remembered by digest and not asked again, and the model is told the refusal is final (anti-nagging, anti route-around; [item 07](../research/nti-items/07-debate-and-angles.md)) | Native | done 2026-12-12 (`claude-rust/core/src/agent_cli.rs` `StickyApprover`; covers commands, file changes and MCP tool calls; quiet after 3 refusals; [nexus.md](../commands/nexus.md)) | a re-request of a refused command is denied without a prompt |
 | NTI-69 | Audit every approval surface (CLI, desktop cards, MCP gateway, browser agent): the raw action is shown first and any model-written summary is labelled as such | Study | not started | audit table with one row per surface |
 | NTI-70 | Windows (and macOS) path for the `nexus-docconv` helper: AppContainer + Job Object like the S2 converter (`sandbox_windows.rs`), the helper checks it is contained before parsing; ship the helper in the installers | Native | not started | PC check `NTI-PC-5`: converts the fixtures in the AppContainer; a file open from the helper fails |
-| NTI-71 | Use the helper from `nexus-catdb teach` (office/PDF files) and site learning (follow the PDF/DOCX links it skips today), through a converter hook the runtime supplies | Native | not started | a taught DOCX answers with a citation; a crawled PDF is learned |
+| NTI-71 | Use the helper from `nexus-catdb teach` (office/PDF files) and site learning (follow the PDF/DOCX links it skips today), through a converter hook the runtime supplies | Native | done 2026-12-12 (`nexus-catdb` `docs.rs` hook + `ExternalConverter`; `nexus-catdb teach --format`; runtime `teach` op takes `document`+`name`; site learning follows document links when the helper is installed; [catdb-context.md](../features/catdb-context.md), [site-learning.md](../features/site-learning.md)) | a taught DOCX answers with a citation; a crawled PDF is learned |
 | NTI-72 | PDF table structure: pdf-inspector merged the list after a table into its last row on the fixture (MarkItDown kept it); report upstream with the fixture or post-process | Study | not started | the fixture's budget table converts as 4 × 3 |
 | NTI-73 | Exact per-model token counts for `nexus pack` (`--tokenizer MODEL`: the runtime's own tokenizer for that model) instead of the 4-characters estimate | Native | not started | counts match the runtime's prompt token count on 3 models |
 | NTI-74 | `nexus pack` signatures from the EMB-3 code graph (multi-line declarations, nested items) and a Pack button on the Develop tab | Native | not started | signature recall vs a parser on nexus-engine ≥ 99%; button writes the same bytes as the CLI |
+| NTI-75 | Desktop "Teach a file" picker on the catdb view: the proxy allow-lists (`claude-rust/core/src/endpoints.rs` catdbOp keys, `claude-ui/src/shared/endpoints.ts`) pass `document`/`name`/`chunk_chars`, with parity fixtures regenerated | Native | not started | a DOCX picked in the window is taught and cited; parity 13/13; the traversal test body gets the new keys |
 
 A one-item-at-a-time review of every listed tool lives in [`docs/research/nti-items/`](../research/nti-items/README.md) (2026-12-12 onward); it adds rows from `NTI-31`. The second-pass inventory ([item 00](../research/nti-items/00-inventory.md)) found that `firecrawl/anydoc` (MIT, Rust) already does most of `NTI-1`/`NTI-2`, so those start with `NTI-45`.
 
 **Suggested order** (auto-decided, owner prefers moving on the recommended option): `NTI-45` (done 2026-12-12) →
-`NTI-68` (done 2026-12-12) → `NTI-5` (done 2026-12-12) → `NTI-71` → `NTI-3` study → `NTI-12` → `NTI-10` → `NTI-14`; `NTI-70` with the next PC
+`NTI-68` (done 2026-12-12) → `NTI-5` (done 2026-12-12) → `NTI-71` (done 2026-12-12) → `NTI-3` study → `NTI-12` → `NTI-10` → `NTI-14`; `NTI-70` with the next PC
 pass; studies `NTI-6`/`NTI-9` in parallel in the cloud; `NTI-17` handed to the native runtime thread.
 
 ## 11. Security, dependencies and risks
@@ -552,4 +562,5 @@ fast-anything porting eval with real local coder models on A: (`NTI-44`; also ch
 `cmd /C` agent shim), `NTI-PC-5` the `nexus-docconv` helper inside the Windows AppContainer (`NTI-70`).
 - Document conversion (`NTI-45`): runs listed in [`features/document-conversion.md`](../features/document-conversion.md#8-test-evidence).
 - Repository packer (`NTI-5`): runs listed in [`features/nexus-pack.md`](../features/nexus-pack.md#8-test-evidence).
+- Documents into catdb and site learning (`NTI-71`): runs listed in [`features/catdb-context.md`](../features/catdb-context.md) and [`features/site-learning.md`](../features/site-learning.md) (HistoryTest areas `catdb-docs`, `catdb-docs-cli`).
 - fast-anything (`NTI-39`/`NTI-40`): runs listed in [`features/fast-anything.md`](../features/fast-anything.md#8-test-evidence).

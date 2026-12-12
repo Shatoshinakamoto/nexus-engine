@@ -184,6 +184,9 @@ async fn run(cli: Cli) -> Result<serde_json::Value, SiteLearnError> {
         .unwrap_or_else(|| cli.dir.join("sitelearn.json"));
     let cfg = SiteLearnConfig::load(&cfg_path)?;
     let mut sl = SiteLearner::open(cfg, &cli.dir)?;
+    // NTI-71: follow PDF/DOCX/... links only when the isolated `nexus-docconv` helper is found (absolute
+    // NEXUS_DOCCONV_BIN or next to this program; never PATH, CWE-426). Without it documents stay skipped.
+    sl.set_converter(nexus_catdb::docs::ExternalConverter::from_env().map(|c| c.into_hook()));
     let v = match cli.cmd {
         Cmd::Learn {
             url,
