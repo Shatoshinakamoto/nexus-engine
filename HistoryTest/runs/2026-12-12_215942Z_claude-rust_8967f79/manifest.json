@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7795c0122b69784c34187e6323cc4c526756ded9d8de879c91cede1deb2e3680",
+   "size": 1631
+  },
+  "command.txt": {
+   "sha256": "50dba01cd4b6eb10ec2f1815bcef22a3c9f875a52f6dbc61ad0f178b7ace4c01",
+   "size": 110
+  },
+  "environment.md": {
+   "sha256": "d5fe0ab78ade677e148c454ca3fea7b86ba4f5055036712c582e51f075393159",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "5a24b300d1d7d964d749a534f3292b658471ec885b1e2401ddfa4e30ae9fd21c",
+   "size": 992
+  },
+  "results/summary.txt": {
+   "sha256": "fa9b9597c5536acd1560428516fe252ac67a1d72a91cadb11017812bf4a9f703",
+   "size": 270
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b9d6cf7de9321ec33afef0d793f80ad30647da40dac2c9a4b0057cf81c4705dc",
+  "run_id": "2026-12-12_214936Z_guard-model_81e6453"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "8967f7941926f15f4edbc3ed85ca7b0f88e3ecba",
+  "count_unit": "",
+  "date_utc": "2026-12-12T21:59:42Z",
+  "dirty": false,
+  "duration_s": 8.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_215942Z_claude-rust_8967f79",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 17,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI verification rows",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-23/51/52/63/64/20 end-to-end gate (real nexus binary, Lean 4.22.0, bubblewrap)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
