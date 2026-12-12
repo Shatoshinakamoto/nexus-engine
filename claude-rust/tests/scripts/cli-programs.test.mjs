@@ -19,3 +19,20 @@ test("any other program or path is refused", () => {
     assert.throws(() => cliFiles([{ file }]), /unexpected terminal program/);
   }
 });
+
+test("NTI-43: fast-anything installs as /usr/bin/fast-anything", () => {
+  assert.deepEqual(cliFiles([{ file: "bin/nexus" }, { file: "bin/fast-anything" }]), {
+    "/usr/bin/nexus": "../target/package/bin/nexus",
+    "/usr/bin/fast-anything": "../target/package/bin/fast-anything",
+  });
+});
+
+test("NTI-43: the pinned fast-anything version and commit are read from the repository", async () => {
+  const { pinnedFastAnything } = await import("../../scripts/cli-programs.mjs");
+  const { fileURLToPath } = await import("node:url");
+  const repo = fileURLToPath(new URL("../../../", import.meta.url));
+  const pin = pinnedFastAnything(repo);
+  assert.match(pin.version, /^\d+\.\d+\.\d+$/);
+  assert.match(pin.commit, /^[0-9a-f]{40}$/);
+  assert.throws(() => pinnedFastAnything("/nonexistent"), /ENOENT|pin/);
+});

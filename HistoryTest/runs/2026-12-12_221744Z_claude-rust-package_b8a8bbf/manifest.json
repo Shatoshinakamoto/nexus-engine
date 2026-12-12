@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "091a5780e61c3859050a54d0f5ef8a82f7d8c97e719f2b7c8931f5892f4944ea",
+   "size": 2618
+  },
+  "command.txt": {
+   "sha256": "f7998e37751df86162e93b02f23ec7f9801be78779f6ede99e74b40a6e408ea8",
+   "size": 150
+  },
+  "environment.md": {
+   "sha256": "dea0961e782667c1f66daba44eaac9be271f1b1cbd28890ee70c5d5bfa37a4c4",
+   "size": 138
+  },
+  "logs/install.log": {
+   "sha256": "0ad73ccbd8f3f220beae28ab5dc3ec7e1a1fe43f79e7662fe18f40082a642200",
+   "size": 648
+  },
+  "logs/package-filtered.log": {
+   "sha256": "0566ce773b11ba98f9393870ce121d011b74f7e52dadf6f755630042c89e0fcd",
+   "size": 7379
+  },
+  "results/SHA256SUMS": {
+   "sha256": "512d3b106fe4c7311590f26125e7aaba6f50cedd025dffc015221f1bb6c924b5",
+   "size": 279
+  },
+  "results/deb-list.txt": {
+   "sha256": "606c6ef2ea186954e833c98a2c4bef6614f0d4e616b155bad30a18118e36f3d8",
+   "size": 563
+  },
+  "results/package-manifest.json": {
+   "sha256": "56e058303807b2651ede8bfc943990dd5faca79497cfafc8120d9cc6cf7136d1",
+   "size": 3127
+  },
+  "results/summary.txt": {
+   "sha256": "fbb72b0badbb3a057e1574d9a1e41101ac596b37d6795521c61c3e9582d13713",
+   "size": 242
+  }
+ },
+ "previous": {
+  "manifest_sha256": "96a539f27b797548c25bb9d1b59a617c354f29d50b4621f77d926047fc91e41d",
+  "run_id": "2026-12-12_214530Z_claude-ui-develop-preview_c53961a"
+ },
+ "run": {
+  "area": "claude-rust-package",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-12T22:17:44Z",
+  "commit": "b8a8bbf4",
+  "count_unit": "",
+  "date_utc": "2026-12-12T22:17:44Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_221744Z_claude-rust-package_b8a8bbf",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Integrate fast-anything into NEXUS",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-43 real deb: fast-anything ships next to nexus; nexus fast --version from PATH after install",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

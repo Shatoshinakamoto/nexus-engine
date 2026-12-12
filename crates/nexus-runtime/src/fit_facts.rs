@@ -642,6 +642,25 @@ mod tests {
         );
     }
 
+    /// NTI-31: the desktop Discover fit badge (claude-rust core `hub::fit_verdict`) checks the same shared cases,
+    /// so the badge and `nexus-fit` cannot drift apart.
+    #[test]
+    fn verdict_matches_shared_desktop_fixture() {
+        let text = include_str!("../../../claude-rust/parity/fit-verdict-cases.json");
+        let cases: serde_json::Value = serde_json::from_str(text).unwrap();
+        let list = cases["cases"].as_array().unwrap();
+        assert!(list.len() >= 20);
+        for c in list {
+            let v = verdict(
+                c["resident"].as_u64().unwrap(),
+                c["kvPerToken"].as_u64().unwrap(),
+                c["ctx"].as_u64().unwrap(),
+                c["available"].as_u64().unwrap(),
+            );
+            assert_eq!(v.verdict, c["verdict"].as_str().unwrap(), "{c}");
+        }
+    }
+
     #[test]
     fn non_gguf_is_refused_without_path_leak() {
         let dir = std::env::temp_dir().join(format!("nexus-fitfacts-{}", std::process::id()));

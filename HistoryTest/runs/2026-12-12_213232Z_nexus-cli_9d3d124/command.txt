@@ -1,0 +1,2 @@
+# run in repository folder `packages/nexus-cli`, as an argument list (no shell)
+npx tsx --test tests/nexus-cli.test.ts

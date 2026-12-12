@@ -1,0 +1,19 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.43s
+     Running tests/nti34_model_ttl.rs (target/debug/deps/nti34_model_ttl-98a0200665a7a31c)
+
+running 1 test
+test load_with_ttl_sets_expiry_and_bad_values_are_refused ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.39s
+     Running unittests src/lib.rs (target/debug/deps/nexus_runtime-1f5150de2f1e3e46)
+
+running 4 tests
+test fit_facts::tests::verdict_bands ... ok
+test fit_facts::tests::verdict_matches_shared_desktop_fixture ... ok
+test model_ttl::tests::ttl_rules ... ok
+test fit_facts::tests::non_gguf_is_refused_without_path_leak ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 1337 filtered out; finished in 0.00s
+

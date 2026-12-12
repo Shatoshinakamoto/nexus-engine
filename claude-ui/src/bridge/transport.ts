@@ -141,6 +141,30 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
       save: (connector) => c("localMcp.save", { connector }),
       remove: (id) => c("localMcp.remove", { id }),
       stop: (id) => c("localMcp.stop", { id }),
+      fromLink: (link) => c("localMcp.fromLink", { link }),
+    },
+    // LM Studio-style model management (plan NTI-31..37).
+    hub: {
+      search: (text, format, sort) => c("hub.search", { text, format: format ?? "", sort: sort ?? "" }),
+      repo: (repo, revision) => c("hub.repo", { repo, revision: revision ?? "main" }),
+      card: (repo, revision) => c("hub.card", { repo, revision: revision ?? "main" }),
+      download: (req) => c("hub.download", req),
+      downloads: () => c("hub.downloads"),
+      control: (id, action) => c("hub.control", { id, action }),
+      shelf: () => c("hub.shelf"),
+    },
+    modelPrefs: {
+      get: () => c("modelPrefs.get"),
+      set: (model, settings) => c("modelPrefs.set", { model, settings }),
+    },
+    runtimeModels: {
+      load: (model) => c("models.load", { model }),
+      eject: (model) => c("models.eject", { model }),
+      loaded: () => c("models.loaded"),
+      estimate: (path, contextLength) => c("models.estimate", contextLength ? { path, contextLength } : { path }),
+    },
+    system: {
+      stats: () => c("system.stats"),
     },
     web: {
       search: (query, connectionId) => c("web.search", connectionId ? { query, connectionId } : { query }),

@@ -1,0 +1,104 @@
+package: no in-app updater (no --update-pubkey)
+package: building the shared interface (claude-ui)
+
+> @nexus-engine/claude-ui@1.0.0 build
+> npm run typecheck && vite build
+
+
+> @nexus-engine/claude-ui@1.0.0 typecheck
+> tsc -p tsconfig.json --noEmit
+
+vite v8.3.8 building client environment for production...
+transforming...
+✓ 195 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                               1.64 kB │ gzip:   0.83 kB
+dist/assets/index-BX3CVzuA.css               53.66 kB │ gzip:  10.90 kB
+dist/assets/core-0_kFspMt.js                  0.19 kB │ gzip:   0.14 kB
+dist/assets/canonical-5L9tChRR.js             0.63 kB │ gzip:   0.38 kB
+dist/assets/redact-CF4bTjjV.js                0.68 kB │ gzip:   0.45 kB
+dist/assets/images-DSwx7QaV.js                0.98 kB │ gzip:   0.55 kB
+dist/assets/event-CfcUJN_e.js                 1.06 kB │ gzip:   0.55 kB
+dist/assets/links-BzcQBj7p.js                 1.19 kB │ gzip:   0.67 kB
+dist/assets/TaskStatus-Bm5ry37D.js            2.41 kB │ gzip:   1.14 kB
+dist/assets/DevelopAgents-wXWErKXy.js         2.43 kB │ gzip:   1.03 kB
+dist/assets/localConnectors-D6JYELK4.js       3.79 kB │ gzip:   1.82 kB
+dist/assets/voice-D0ZhAL8w.js                 3.86 kB │ gzip:   1.82 kB
+dist/assets/types-D03edC9K.js                 3.86 kB │ gzip:   1.34 kB
+dist/assets/config-diff-BRGHx5H-.js           3.94 kB │ gzip:   1.65 kB
+dist/assets/DevelopNotes-CbCMBfKM.js          4.29 kB │ gzip:   1.76 kB
+dist/assets/markdown-CQ5HQfzz.js              4.59 kB │ gzip:   1.92 kB
+dist/assets/DevelopRouting-CIesaHUk.js        4.65 kB │ gzip:   1.86 kB
+dist/assets/Api-CFidg68i.js                   5.06 kB │ gzip:   2.26 kB
+dist/assets/retrieval-CzCrPq3E.js             5.07 kB │ gzip:   2.15 kB
+dist/assets/DevelopChecks-D_S3FTDp.js         5.19 kB │ gzip:   2.03 kB
+dist/assets/DevelopProject-Bn_FYOfP.js        5.41 kB │ gzip:   2.26 kB
+dist/assets/store-B32sPF8z.js                 6.25 kB │ gzip:   2.59 kB
+dist/assets/Artex-MRH_6yOS.js                 6.40 kB │ gzip:   2.47 kB
+dist/assets/DirectLoad-C7M-U16J.js            6.71 kB │ gzip:   2.56 kB
+dist/assets/DevelopFast-BiL1jJin.js           7.89 kB │ gzip:   2.78 kB
+dist/assets/Research-DjP-gc8u.js              8.28 kB │ gzip:   2.37 kB
+dist/assets/desktopTasks-Wn1BZJN2.js          8.64 kB │ gzip:   3.41 kB
+dist/assets/DevelopQueue-aQ25t2nt.js          8.75 kB │ gzip:   2.72 kB
+dist/assets/FourthMode-BGi0ix7Z.js            8.93 kB │ gzip:   3.18 kB
+dist/assets/DevelopCredits-DVbQXcrI.js        9.18 kB │ gzip:   3.04 kB
+dist/assets/Activity-DOLLkUXT.js              9.86 kB │ gzip:   3.61 kB
+dist/assets/DevelopDocs-CncbyU6r.js          10.16 kB │ gzip:   3.52 kB
+dist/assets/Studio-C3eKyOwU.js               11.46 kB │ gzip:   4.31 kB
+dist/assets/Router-CFnhQDQO.js               11.59 kB │ gzip:   4.16 kB
+dist/assets/DevelopCoordinator-zUPIn5h4.js   11.60 kB │ gzip:   3.75 kB
+dist/assets/NetworkTraining-DiBnEPlS.js      12.67 kB │ gzip:   4.75 kB
+dist/assets/Memory-Ci8MjSZr.js               14.83 kB │ gzip:   4.89 kB
+dist/assets/config-YiGRUcRF.js               15.79 kB │ gzip:   5.96 kB
+dist/assets/Develop-B6BHput-.js              16.56 kB │ gzip:   5.57 kB
+dist/assets/macros-CnwPUzMl.js               18.25 kB │ gzip:   6.50 kB
+dist/assets/DevelopQuality-D0tW7Zw1.js       18.67 kB │ gzip:   6.48 kB
+dist/assets/DevelopHome-DVyF74Xu.js          21.02 kB │ gzip:   6.14 kB
+dist/assets/develop-DzjruTf0.js              21.95 kB │ gzip:   8.93 kB
+dist/assets/RuntimeRetrieval-CJBzuin3.js     22.69 kB │ gzip:   7.19 kB
+dist/assets/playground-oaU8Jb7Z.js           23.24 kB │ gzip:   6.13 kB
+dist/assets/ui-BObb7TpM.js                   23.65 kB │ gzip:   8.78 kB
+dist/assets/Swarm-_K0w7s10.js                24.81 kB │ gzip:   8.06 kB
+dist/assets/Setup-CFQ6i1sw.js                26.70 kB │ gzip:   8.66 kB
+dist/assets/Workflows-BWRRCSyj.js            27.51 kB │ gzip:   9.03 kB
+dist/assets/Chat-CiZZQXBB.js                 30.04 kB │ gzip:  10.15 kB
+dist/assets/Router9-BveDQnSS.js              32.43 kB │ gzip:   9.39 kB
+dist/assets/Tools-D3ishgqV.js                46.30 kB │ gzip:  13.55 kB
+dist/assets/Settings-BjlR97dI.js             46.82 kB │ gzip:  14.79 kB
+dist/assets/DevelopThreads-B-39-Lpe.js       51.56 kB │ gzip:  16.70 kB
+dist/assets/Connections-U1RD_RdK.js          85.87 kB │ gzip:  23.02 kB
+dist/assets/Runtime-CMQSksGT.js             101.78 kB │ gzip:  31.53 kB
+dist/assets/Models-C4mtRM3S.js              117.03 kB │ gzip:  33.16 kB
+dist/assets/mock-CVF3hgHX.js                148.35 kB │ gzip:  48.93 kB
+dist/assets/Help-Cgh4Cv6X.js                279.95 kB │ gzip: 100.54 kB
+dist/assets/index-DhLlEQp-.js               325.29 kB │ gzip: 101.57 kB
+
+✓ built in 524ms
+package: bundling the MCP gateway
+9a5515592474148bf4178f55945e21f6549b7d396cd76d419bbb740121249e99  gateway.js (1563274 bytes)
+79e025a30d20157807add5e7d01acefe700f06721f4a56669b0bad5d00995e72  re2.wasm (858542 bytes)
+70b01f2fdcb5664ff1969b6d3fcfafaa50b24b7808732ce59ed840eb16be7b1d  gateway-packages.json (5432 bytes)
+ee187e761ba6b137e1003463a8d1d8274a9d97e3f3cf23f345cf772271065c56  THIRD-PARTY-NOTICES.txt (33024 bytes)
+build-gateway-bundle: 18 packages bundled: @modelcontextprotocol/sdk@1.32.2, ajv@8.20.0, ajv-formats@3.0.1, cross-spawn@7.1.2, eventsource@3.0.7, eventsource-parser@3.1.1, fast-deep-equal@3.1.3, fast-uri@3.1.9, isexe@2.0.0, json-schema-traverse@1.0.0, path-key@3.1.1, pkce-challenge@5.0.2, re2-wasm@1.0.2, shebang-command@2.0.0, shebang-regex@3.0.0, which@2.0.2, zod@4.6.7, zod-to-json-schema@3.25.2
+package: making the single-executable gateway (Node.js inside)
+package: nexus-gateway a62e1c937d8d71df70560f37c4f68a653d8cf46caa14c71a724be3744d946191 (Node.js 22.23.5)
+package: no --services folder: the installer has no service programs, and the first-run wizard looks for them
+package: adding the terminal programs from /home/user/nexus-engine/claude-rust/target/release
+package: checking the pinned fast-anything tree
+package: adding fast-anything 1.8.2 (upstream b72f9e1af757) from /home/user/nexus-engine/target/fast-anything/release
+package: running the Tauri CLI (deb)
+        Info `tauri-build` dependency has workspace inheritance enabled. The features array won't be automatically rewritten. Expected features: []
+        Info `tauri` dependency has workspace inheritance enabled. The features array won't be automatically rewritten. Expected features: []
+        Info Looking up installed tauri packages to check mismatched versions...
+    Finished `release` profile [optimized] target(s) in 8m 16s
+       Built application at: /home/user/nexus-engine/claude-rust/target/release/nexus-desktop
+        Info Patching /home/user/nexus-engine/claude-rust/target/release/nexus-desktop with bundle type information: deb
+    Bundling NEXUS Desktop_0.1.0_amd64.deb (/home/user/nexus-engine/claude-rust/target/release/bundle/deb/NEXUS Desktop_0.1.0_amd64.deb)
+    Finished 1 bundle at:
+        /home/user/nexus-engine/claude-rust/target/release/bundle/deb/NEXUS Desktop_0.1.0_amd64.deb (71.86 MiB)
+
+package: writing the SBOM
+package: nexus-desktop_0.1.0_amd64.deb 37c85a8e30c904d911b74845df4e92e68b4de6ee3f5d7ae3e78094eea435822d
+package: done: out/SHA256SUMS and package-manifest.json written
+EXIT 0

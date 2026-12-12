@@ -14,6 +14,64 @@
   `usage_summary_reads_fixed_files_and_refuses_bad_input` (`HistoryTest/runs/2026-12-12_222942Z_claude-rust_4844f5e`);
   UI test "NTI-89: only python/js/sh blocks get a Run button" (`..._223047Z_claude-ui_4844f5e`).
 
+## 2026-12-12 — Tool arguments are shown whole before a yes on the `nexus` terminal (NTI-86, terminal part)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-451 (user interface misrepresentation of critical information)
+- **Severity:** n/a
+- **Affected:** `claude-rust/core/src/agent_cli.rs` (`ask_paged`, `approval_lines`, `TerminalApprover`),
+  `claude-rust/core/src/agent_tools.rs` (tool approval detail)
+- **What changed:** a tool call's arguments were cut at 2,000 characters in the approval, so the end of a long
+  argument (for example the tail of a file body) was approved unseen. The detail is now shown whole, up to the
+  existing 16 KiB argument cap, through a pager: 40 lines a page, 160-character wrap. `q`, end of input or a read
+  error declines; the question comes only after the last page.
+- **Why it is secure now:** the person sees the exact action before deciding (CWE-451, NTI-69 audit row 12), and
+  every way out of the pager other than a typed `y` after the last page is a no (NIST AC-3, deny by default). Text
+  is still passed through `terminal_safe` first (CWE-150).
+- **Verification:** `HistoryTest/runs/2026-12-12_222635Z_approval-pager_4efaec8` (claude-rust-core 457 passed, 0 failed).
+## 2026-12-12 — Model downloads, shelf, MCP install links and blind compare in NEXUS Desktop (NTI-31..37, NTI-66)
+- **Type:** hardening (new feature built with controls) and accepted risk
+- **CVE / CWE / advisory:** none; controls for CWE-918, CWE-22, CWE-494, CWE-502, CWE-400, CWE-77, CWE-522,
+  CWE-1321, CWE-330, CWE-200, CWE-79
+- **Severity:** no CVSS scored (no vulnerability found; new attack surface reviewed before release)
+- **Affected:** `claude-rust/core/src/{hub,hub_bridge,hub_downloads,hub_shelf,model_prefs,mcp_link,sysstats}.rs`,
+  `bridge.rs`, `methods.rs`, `limits.rs`; `crates/nexus-runtime/src/{model_ttl,server}.rs`;
+  `claude-ui/src/lib/chatPlus.ts`, `components/{ModelDiscover,MyModels,AddFromLink,ChatPlus}.tsx`.
+- **What changed:** Hub calls only to `https://huggingface.co` (re-checked per request) and download redirects only
+  to `huggingface.co` / `hf.co` hosts over https, at most 5 hops; allow-list patterns for repo ids, revisions and
+  file names; SHA-256 of every LFS file checked before it is kept, mismatch deletes; pickle weights never offered;
+  free-space floor, size and job caps; native approval + audit entry for each download and for each link-added
+  connector; shelf compiled in with a pinned digest; link env values dropped and local commands checked by
+  `mcp_stdio::check_local`; preset imports size-capped and field allow-listed; blind compare uses the CSPRNG, hides
+  names until the vote is stored, stores only a SHA-256 of the prompt, and blinds judge models (no names, no vote).
+- **Accepted risk:** non-LFS repository files (config.json, tokenizer files) have no Hub SHA-256; they are fetched
+  over TLS from the fixed hosts and capped at 16 MiB. They are data files read by the loader, not executed.
+  Mitigation: cap, TLS, fixed hosts; revisit if the Hub publishes hashes for them.
+- **Why it is secure now:** least functionality and deny-by-default network targets (NIST SC-7, CM-7, OWASP API7),
+  integrity verification before use (NIST SI-7), user approval and audit for downloads/installs (NIST AC-3, AU-2),
+  input validation at the bridge (ASVS V5).
+- **Verification:** `cargo test -p claude-rust-core` 458 passed, parity 13/13; real-Hub gate
+  `cargo test -p claude-rust-core --test nti32_real_hub -- --ignored` 2/2; `cargo test -p nexus-runtime --test
+  nti34_model_ttl` pass; claude-ui `npm test` 501 passed / 0 failed; gitleaks on the new files: none. HistoryTest
+  runs: `HistoryTest/runs/2026-12-12_222033Z_nti32-real-hub_f54a37f` (real Hub gate 2/2), `HistoryTest/runs/2026-12-12_222052Z_claude-rust-core_f54a37f` (474 passed), `HistoryTest/runs/2026-12-12_222135Z_nexus-runtime-ttl_f54a37f` (5 passed), `HistoryTest/runs/2026-12-12_222136Z_claude-ui_f54a37f` (501 passed).
+## 2026-12-12 — fast-anything: person-only Speed up card, MCP approval holds, pinned installer copy (NTI-41/42/43)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-862 (missing authorization), CWE-367 (TOCTOU), CWE-494 (download of code
+  without integrity check), CWE-798 (hard-coded credentials, avoided)
+- **Severity:** n/a (new feature controls)
+- **Affected:** `claude-rust/core/src/fast_bridge.rs`, `fast_kit.rs`, `develop_bridge.rs`;
+  `registry/mcp-toolkits.json`, `scripts/generate-registry.mjs`, `packages/nexus-cli/src/commands/toolkits.ts`;
+  `claude-rust/scripts/package.mjs`
+- **What changed:** Speed up actions that run code or change the app (scan, port, verify, enable, disable) are
+  person-only; a model can only read status. Scan, port and enable each need a native dialog; enable is refused unless
+  the port verified, the dialog shows the port's files and SHA-256, and the digest is recomputed right before
+  `fast-anything enable` (never `--force`). Child processes get a cleared environment (allow-list only), no stdin,
+  a timeout and one-at-a-time. The MCP catalog marks `fast_scan`, `fast_cuda_trace` and `fast_enable` as needing the
+  approver; `nexus tools add` never writes an approver token (fail closed). Packaging refuses a vendored tree that does
+  not match its SHA-256 manifest or a binary whose version is not the pinned one.
+- **Why it is secure now:** least privilege and deny by default (NIST AC-3, AC-6), integrity checks on shipped code
+  (NIST SI-7, SLSA provenance fields in the manifest), audit entries `develop.fast*` (NIST AU-2).
+- **Verification:** runs `2026-12-12_213225Z_fast-anything-mcp_9d3d124`, `..._214351Z_develop-fast-card_c53961a`,
+  `..._214443Z_claude-rust_c53961a`, `..._221744Z_claude-rust-package_b8a8bbf`.
 ## 2026-12-12 — Hybrid post-quantum key exchange offered first in claude-rust TLS (NTI-90)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (harvest-now-decrypt-later risk from the NTI-24 inventory; NIST FIPS 203, SP 800-131A)

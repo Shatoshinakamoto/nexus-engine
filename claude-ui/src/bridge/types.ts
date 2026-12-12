@@ -10,6 +10,7 @@
  * Dependencies: none.
  */
 
+import type { HubBridgeParts, LinkDraft } from "./hub-types";
 import type { DevBoard, DevelopAction, DevelopActResult, DevelopFail } from "./develop-types";
 import type { CoordAction, CoordActResult, CoordFail, CoordView } from "./coord-types";
 import type { DocsAction, DocsActResult, DocsFail, DocsView } from "./docs-types";
@@ -854,7 +855,7 @@ export type SettingsShareResult =
 export type SettingsPreviewResult = { ok: true; handle: string; plan: string[]; hasSecrets: boolean } | SettingsFail;
 export type SettingsApplyResult = { ok: true; done: string[] } | SettingsFail;
 
-export interface Bridge {
+export interface Bridge extends HubBridgeParts {
   readonly kind: "tauri" | "mock";
   app: {
     info(): Promise<AppInfo>;
@@ -1024,6 +1025,12 @@ export interface Bridge {
     save(connector: LocalConnectorDraft): Promise<{ ok: true; connector: LocalConnectorInfo } | WorkspaceFail>;
     remove(id: string): Promise<{ ok: true; removed: boolean } | WorkspaceFail>;
     stop(id: string): Promise<{ ok: true; stopped: boolean } | WorkspaceFail>;
+    /** Reads an "Add to NEXUS" link (NTI-37) into a draft for the confirmation card. Never saves anything. */
+    fromLink(link: string): Promise<
+      | { ok: true; kind: "local"; draft: LinkDraft; warnings: string[] }
+      | { ok: true; kind: "remote"; name: string; url: string; host: string; warnings: string[] }
+      | WorkspaceFail
+    >;
   };
   /**
    * Dictation (plan DEV-29): `arm(true)` opens the microphone window (the first time in a run asks in a native
