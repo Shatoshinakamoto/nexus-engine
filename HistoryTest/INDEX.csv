@@ -2065,3 +2065,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_135455Z_runtime-elastic_89d7810,2026-12-12T13:54:55Z,runtime-elastic,89d7810,,cloud container,pass,9,0,1,CQ3 elastic copies from K-quant experts: unit tests
 2026-12-12_135551Z_sitelearn_5f8904a,2026-12-12T13:55:51Z,sitelearn,5f8904a,,cloud container,pass,43,0,0,Site learning PC-finding fixes
 2026-12-12_135912Z_fourth-mode-caps_bdc614a,2026-12-12T13:59:12Z,fourth-mode-caps,bdc614a,,cloud container,pass,41,0,0,fourth-mode-caps
+2026-12-12_141934Z_fourth-mode-caps_edb3c64,2026-12-12T14:19:34Z,fourth-mode-caps,edb3c64,,cloud container,pass,42,0,0,fourth-mode-caps
