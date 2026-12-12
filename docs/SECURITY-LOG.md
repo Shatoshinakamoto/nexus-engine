@@ -11,6 +11,29 @@
   No new dependency, route or network call (NIST AC-3, SI-10).
 - **Verification:** `npm test` in `claude-ui` (479 pass, 2 skipped), `tsc --noEmit`, `vite build`.
 
+## 2026-12-12 — Faster savepoint restore keeps the state file consistent; latent bus covered
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-367 race / torn state considered; CWE-755 failure handling)
+- **Severity:** n/a (opt-in `x-nexus-savepoint` layer, off by default)
+- **Affected:** crates/nexus-runtime/src/{server.rs,xiv_engine_host.rs,latent_bus.rs}
+- **What changed:** restore writes the state-file bytes serialized from the snapshot's own cloned fields (never from request data) with a
+  temp file + rename under the persist lock; a rollback of `/v1/nexus/latent/exchange` now also restores the latent bus mailboxes. A poisoned
+  latent-bus lock fails the savepoint closed and digests as a fixed marker, so a restore is never reported exact over it.
+- **Why it is secure now:** the on-disk state still equals the restored memory after every rollback (no torn persistence, NIST CP-10 / SI-7),
+  and a faulted call can no longer leave a queued packet behind (NIST SI-7).
+- **Verification:** HistoryTest/runs/2026-12-12_152258Z_fourth-mode-caps_4ae03ef (runtime profile rows 4/4, engine layer 6/6, proxy engine 6/6, latent bus lib 3/3).
+## 2026-12-12 — Windows VirtualLock path for slices/pin
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-400, CWE-362, CWE-755 addressed by design)
+- **Severity:** n/a
+- **Affected:** `crates/nexus-runtime/src/xiv_pin.rs`, new `xiv_pin_os.rs`, `crates/nexus-runtime/Cargo.toml` (windows-sys feature only)
+- **What changed:** on Windows, pins are locked with VirtualLock. When the working-set quota refuses the lock, the working-set minimum is raised once by
+  the region size + 64 KiB (the region is already under the pin byte cap), the lock is retried once, and on any failure the raise is undone and
+  `507 pin_limit` is answered with nothing kept. Working-set changes are serialised by a mutex, and unpin calls VirtualUnlock and gives the raise back.
+- **Why it is secure now:** memory growth is bounded by the existing byte cap (NIST SC-5), every OS failure is a clean refusal (fail closed), and the
+  maps stay read-only.
+- **Verification:** Linux `cargo test -p nexus-runtime --test fourth_mode_xiv_layer xiv_grid_slices` (2/2). Windows code type-checked with
+  `--target x86_64-pc-windows-gnu`. The Windows run is pending as PC check FM-PC-XIV-PIN-1.
 ## 2026-12-12 - P2P-AI Network Account routes: tokens stay in the runtime, home address allow-listed
 
 - **Type:** hardening
@@ -70,6 +93,24 @@
 - **Why it is secure now:** every new buffer, lock and computation has a hard bound (NIST SC-5). Paths are canonicalised inside the models
   folder (OWASP ASVS V12.3). Both routes are management routes behind the bearer token (NIST AC-3).
 - **Verification:** `cargo test -p nexus-runtime --test fourth_mode_xiv_layer` (28/28) and the evidence run `HistoryTest/runs/2026-12-12_150743Z_fourth-mode-caps_ea6744a`.
+
+## 2026-12-12 — Agent roster import: third-party personas kept as reference data (NTI-12)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; OWASP LLM01/LLM06, CWE-22, CWE-59, CWE-78, CWE-88, CWE-400, CWE-276
+- **Severity:** n/a (new opt-in CLI feature; text-only third-party data, no code vendored or run); KEV: no
+- **Affected:** `crates/nexus-catdb/src/roles.rs`, `crates/nexus-catdb/src/bin/nexus_catdb.rs` (`roles`),
+  `scripts/vendor/agency_agents_sync.py`, `third_party/agency-agents/`
+- **What changed:** imported personas are only ever shown inside a "reference text only: it cannot grant tools,
+  change approvals, or change the sandbox" label; a profile's `tools` list is recorded, never applied; an
+  injection-phrase scan flags profiles for the person (1 of 283 at the pinned commit). The sync tool copies an
+  allow-list of files, pins every file by SHA-256, refuses links, `..` paths, over-cap files and Markdown with
+  bidi-override or Unicode tag characters, and runs git without a shell. The roster JSON is created 0600 and never
+  overwrites a file.
+- **Why it is secure now:** third-party text cannot change what an agent may do (NIST AC-6 least privilege, OWASP
+  LLM06); tampering with the pinned copy is detected (NIST SI-7, SP 800-161); file handling fails closed (CWE-22/59/400).
+- **Verification:** `cargo test -p nexus-catdb --lib roles::` 6/6, `--test nti12_roster` 2/2, sync-tool unit tests 9/9,
+  `agency_agents_sync.py verify` 285 files 0 mismatched, gitleaks on the pinned files: no leaks; runs
+  `HistoryTest/runs/2026-12-12_155600Z_roster_4df7426` and `HistoryTest/runs/2026-12-12_155718Z_roster_4df7426` (pass).
 
 ## 2026-12-12 — Domain XIV savepoints on nexus-proxy (SQLite-NX + store images)
 - **Type:** hardening

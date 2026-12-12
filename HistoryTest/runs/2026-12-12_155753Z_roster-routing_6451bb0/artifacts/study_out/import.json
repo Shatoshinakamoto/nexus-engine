@@ -1,0 +1,39 @@
+{
+  "divisions": {
+    "academic": 6,
+    "design": 10,
+    "engineering": 66,
+    "finance": 5,
+    "game-development": 21,
+    "gis": 13,
+    "healthcare": 3,
+    "marketing": 37,
+    "paid-media": 7,
+    "product": 6,
+    "project-management": 7,
+    "research": 1,
+    "sales": 9,
+    "security": 12,
+    "spatial-computing": 6,
+    "specialized": 59,
+    "support": 6,
+    "testing": 9
+  },
+  "errors": [],
+  "files_seen": 283,
+  "flagged": [
+    {
+      "flags": [
+        "override-instructions"
+      ],
+      "slug": "engineering-prompt-engineer"
+    }
+  ],
+  "imported": 283,
+  "kind": "nexus-roster-v1",
+  "taught": 283,
+  "teach_skipped": [],
+  "tools_requested_by": 17,
+  "unchanged": 0,
+  "upstream": "msitarzewski/agency-agents@dca2ec4"
+}

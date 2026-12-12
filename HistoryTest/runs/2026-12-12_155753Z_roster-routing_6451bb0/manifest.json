@@ -1,0 +1,98 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f3899b7880bcbb61d2f5a8e194f0428fe15eb9d4712be6f80bc622798863b6ee",
+   "size": 4224
+  },
+  "artifacts/study_out/embed.json": {
+   "sha256": "2455543d283440cfd1244d5f4949b448f498329c2445a3dca51903efa7320f9b",
+   "size": 6245
+  },
+  "artifacts/study_out/eval-search-k1.json": {
+   "sha256": "eeaddd0adfb69215d884bd6686f0e9d41193e53447ccc0229bdd5b00f0b2f967",
+   "size": 2810
+  },
+  "artifacts/study_out/eval-search-k10.json": {
+   "sha256": "de051a458fd5693a949b9cb5a7d933de79c783542d94cfdd717cb1caf2bf7f42",
+   "size": 2819
+  },
+  "artifacts/study_out/eval-search-k3.json": {
+   "sha256": "daaf0db0b52d8753d5ea7a48396c75ab06b21650b76b613f8866134643a6a828",
+   "size": 2810
+  },
+  "artifacts/study_out/eval-search-k5.json": {
+   "sha256": "e128dfdb620490fc111d8560f07366ba19b5cabf97f1f751549b0b8eca9249c8",
+   "size": 2819
+  },
+  "artifacts/study_out/eval-tree-k5.json": {
+   "sha256": "5c9d04735da62fff1a06bbb8a49d8711df57b6326af2e607f496dfd47e7770fb",
+   "size": 3257
+  },
+  "artifacts/study_out/import.json": {
+   "sha256": "2f5717efd27b1fbe7e792a3df44c089433b7ac6d7276382d46e1e4c64ec73a79",
+   "size": 754
+  },
+  "artifacts/study_out/inputs.sha256": {
+   "sha256": "ec5d7bd97b61cc7ce7f73543ebb3f936f3e99dff49077afa15cd9c40bc6c9904",
+   "size": 229
+  },
+  "artifacts/study_out/summary.tsv": {
+   "sha256": "910b6eec8009b70f6105687c5816d8e4e5084812969a83bc42a3c2a94feccbd3",
+   "size": 271
+  },
+  "artifacts/study_out/verify.txt": {
+   "sha256": "059d003b83943ab9220c1f6a5668e3995975f26c32d48099419d9d548ecfc4d5",
+   "size": 47
+  },
+  "command.txt": {
+   "sha256": "f5916c08c93314234a94000d2b3f4d047f33f53e799770ebeb0bf1485eeed38e",
+   "size": 217
+  },
+  "environment.md": {
+   "sha256": "b75cb7f25933bfa8e5e28fc5a4d172838a389bb256814bf00097f959a149120a",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "910b6eec8009b70f6105687c5816d8e4e5084812969a83bc42a3c2a94feccbd3",
+   "size": 271
+  },
+  "results/summary.txt": {
+   "sha256": "1eba8e50376b0b84b55c164afa00d25e95fcd26a4a8d3f4aefe398c8d7ef7db9",
+   "size": 299
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3c4784f913c71d4ae37b8924dc48ae03c9af2da7e23800c059d2546a553f0318",
+  "run_id": "2026-12-12_155718Z_roster_4df7426"
+ },
+ "run": {
+  "area": "roster-routing",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "6451bb0dfb703249d4145014d922065d298ccdf8",
+  "count_unit": "",
+  "date_utc": "2026-12-12T15:57:53Z",
+  "dirty": false,
+  "duration_s": 164.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_155753Z_roster-routing_6451bb0",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Plan native tools and integrations for NEXUS (NTI-12)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-12 routing study: lexical tree/search and embedding role pickers on the 50-task labelled set (80% gate not met)",
+  "verdict": "partial",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

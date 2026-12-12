@@ -2086,10 +2086,16 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_150127Z_catdb-docs_a8d93e7,2026-12-12T15:01:27Z,catdb-docs,a8d93e7,,cloud container,pass,122,0,0,"NTI-71: office/PDF files into catdb (teach op, CLI, site learning) with the real isolated helper"
 2026-12-12_150527Z_catdb-docs-cli_a8d93e7,2026-12-12T15:05:27Z,catdb-docs-cli,a8d93e7,,cloud container,pass,6,0,0,"NTI-71: nexus-catdb teach converts PDF/DOCX through the real nexus-docconv helper (CLI smoke, 6 checks)"
 2026-12-12_150743Z_fourth-mode-caps_ea6744a,2026-12-12T15:07:43Z,fourth-mode-caps,ea6744a,,cloud container,pass,32,0,0,fourth-mode-caps
+2026-12-12_152258Z_fourth-mode-caps_4ae03ef,2026-12-12T15:22:58Z,fourth-mode-caps,4ae03ef,,cloud container,pass,19,0,0,fourth-mode-caps
 2026-12-12_153506Z_runtime-vision_a29bc40,2026-12-12T15:35:06Z,runtime-vision,a29bc40,,cloud container,pass,1,0,,"PRC-13: Gemma 3 pan-and-scan on real Gemma 3 4B (prompt ids vs HF Gemma3Processor, wide pictures)"
 2026-12-12_153506Z_runtime-vision_a29bc40-2,2026-12-12T15:35:06Z,runtime-vision,a29bc40,,cloud container,pass,1,0,,"PRC-18: Qwen2.5-VL 7B native vision tower vs float64 Hugging Face, plus grounded answers"
 2026-12-12_153511Z_runtime-vision_a29bc40,2026-12-12T15:35:11Z,runtime-vision,a29bc40,,cloud container,pass,258,0,0,"PRC-13/18 regressions: nexus-ollama lib, runtime tokenizer/vision/mid_prompt unit tests, vision_native"
 2026-12-12_153514Z_runtime_7833d31,2026-12-12T15:35:14Z,runtime,7833d31,,cloud container,pass,26,0,1,"P2P-AI Network Split, Files and Account control routes (nexus-runtime p2p tests)"
 2026-12-12_153523Z_claude-ui_7833d31,2026-12-12T15:35:23Z,claude-ui,7833d31,,cloud container,partial,474,1,2,"claude-ui suite with the Split, Files and Account pages"
 2026-12-12_153539Z_claude-rust_7833d31,2026-12-12T15:35:39Z,claude-rust,7833d31,,cloud container,pass,13,0,0,claude-rust parity test with the new bridge actions
+2026-12-12_153542Z_xiv-slices-pin_883b7d5,2026-12-12T15:35:42Z,xiv-slices-pin,883b7d5,,cloud container,pass,2,0,0,xiv-slices-pin
+2026-12-12_153641Z_fourth-mode-caps_72220a6,2026-12-12T15:36:41Z,fourth-mode-caps,72220a6,,cloud container,pass,36,0,0,XIV engine columns on slices/pin + linearize-ssm
+2026-12-12_155600Z_roster_4df7426,2026-12-12T15:56:00Z,roster,4df7426,,cloud container,pass,73,0,0,NTI-12: agent roster import (283/283) and role picker on the pinned agency-agents copy; full nexus-catdb suite
+2026-12-12_155718Z_roster_4df7426,2026-12-12T15:57:18Z,roster,4df7426,,cloud container,pass,9,0,0,NTI-12: agency_agents_sync.py refusal tests and manifest verify of the pinned roster
+2026-12-12_155753Z_roster-routing_6451bb0,2026-12-12T15:57:53Z,roster-routing,6451bb0,,cloud container,partial,,,,NTI-12 routing study: lexical tree/search and embedding role pickers on the 50-task labelled set (80% gate not met)
 2026-12-12_160825Z_claude-ui_f1ff7a6,2026-12-12T16:08:25Z,claude-ui,f1ff7a6,,cloud container,pass,479,0,2,Develop editable boards (G-17): npm test

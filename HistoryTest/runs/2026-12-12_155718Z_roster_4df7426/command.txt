@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c python3 -I -B -m unittest discover -s scripts/vendor -p 'test_*.py' -v; a=$?; python3 -I -B scripts/vendor/agency_agents_sync.py verify; b=$?; exit $((a|b))

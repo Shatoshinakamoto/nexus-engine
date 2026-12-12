@@ -291,6 +291,15 @@ profiles for the Develop tab and the `nexus` CLI: name, division, system prompt,
 comes from NEXUS's own allow-lists, never from the imported file. Credit in `CREDITS.md`. Pass when 100% of the
 upstream files import, and the picker chooses the expected division on a 50-task labelled set ≥ 80% of the time.
 
+**Built 2026-12-12** ([feature page](../features/agent-roster.md)). A pinned copy of the roster (commit `dca2ec4`,
+283 agent files, 18 divisions, `divisions.json`, `LICENSE`) lives in `third_party/agency-agents/` with a per-file
+SHA-256 manifest and a sync script that refuses hidden bidi/tag characters. `nexus-catdb roles import` imports all 283
+files with no errors (one profile flagged for an override-instructions phrase; 17 ask for tools, recorded only).
+Routing on the 50-task set written before any result: tree 54%, search 64% top-1, 88% with a right-division role
+among 5 suggestions; an embedding picker (nomic-embed-text-v1.5 on the native runtime) reached 56% top-1, so it was
+not built. Misses are mostly upstream taxonomy overlap. Picks ship as suggestions a person chooses from; the 80% gate
+moves to `NTI-76` with a held-out set.
+
 Second pass (2026-12-12, [item 05](../research/nti-items/05-agency-agents.md)): the repository also has its own
 multi-agent playbook (seven phases, gates, handoff forms, runbooks with rosters), an MCP memory contract and a desktop
 app. NEXUS takes all of it: `NTI-55` (runbook team templates), `NTI-56` (Agents library view), `NTI-57`
@@ -462,7 +471,7 @@ A pointer page with these experiments is in `arena-nexus-engine` at
 | NTI-9 | Tool pruning by usage + 3-confirmation micro-skills + judge redirect | Study → Native | not started | ≥ 10% fewer tokens, no pass-rate loss |
 | NTI-10 | Native browser agent on the CAP-306 broker (indexed elements, action loop, approvals) | Native | not started | ≥ 18/20 local tasks with a 7B model |
 | NTI-11 | Site learning "render JavaScript" option through the broker | Native | blocked by NTI-10 | JS-only fixture site learned |
-| NTI-12 | Agent roster importer (agency-agents and same-shape files) + role routing | Native-import | not started | 100% import; ≥ 80% division picks |
+| NTI-12 | Agent roster importer (agency-agents and same-shape files) + role routing | Native-import | partly done 2026-12-12: pinned roster `third_party/agency-agents` + `nexus-catdb roles import/pick/eval` ([feature page](../features/agent-roster.md)); import gate passed (283 of 283); routing gate **not met**: 64% top-1 division (88% with a right-division role among 5 suggestions), embedding picker 56% (not built), so picks are suggestions only; gate moves to `NTI-76` | 100% import; ≥ 80% division picks |
 | NTI-13 | Orchestration comparison (agentic-flow, oh-my-claudecode, superpowers, spec-kit, BMAD, Taskmaster) vs CWF/Develop | Study | not started | written gap table, then one measured study |
 | NTI-14 | LM Studio-compatible API on nexus-proxy (opt-in) | Native | not started | `lmstudio-js` examples run unchanged |
 | NTI-15 | Bionic feature parity map, gaps handed to owning plans | Plan | not started | doc |
@@ -505,9 +514,9 @@ A pointer page with these experiments is in `arena-nexus-engine` at
 | NTI-52 | Challenge + several independent checkers for agent runs (`nexus --challenge`): hashed frozen spec, every checker must pass, each verdict recorded | Native | not started | tampered challenge refused; one failing checker fails the run; checkers never see which model or person wrote the work (sycophancy rule, item 07) |
 | NTI-53 | Explain layer for large machine-made artifacts: dependency outline marking checked / assumed / unexplained parts (documenter + code graph) | Study | not started | outline of a real large diff reviewed by the owner |
 | NTI-54 | Merged into `NTI-24` (2026-12-12 second pass): the same inventory, now also checking that hybrid X25519+ML-KEM-768 TLS key exchange is offered wherever the TLS stack supports it | Study | merged | see `NTI-24` |
-| NTI-55 | Agency runbook team templates: phases, gates (3 re-attempts then escalate), handoff and QA-feedback card templates, activation prompts, `runbooks.json` rosters → one-click team on the Develop board / coordinator ([item 05](../research/nti-items/05-agency-agents.md)) | Native-import | blocked by NTI-12 | startup-MVP runbook reproduces the example deliverable outline |
-| NTI-56 | NEXUS Desktop **Agents** library view: 283 agents by 18 divisions (icons/colours from `divisions.json`), preview, "use in chat / `nexus` / Develop", pinned commit + per-file hash, credit | Native | blocked by NTI-12 | UI test; imported text never changes tool permissions |
-| NTI-57 | `nexus --agent SLUG`: run the terminal agent with an imported persona (system-prompt prefix only) | Native | blocked by NTI-12 | persona text cannot widen tools or skip approvals |
+| NTI-55 | Agency runbook team templates: phases, gates (3 re-attempts then escalate), handoff and QA-feedback card templates, activation prompts, `runbooks.json` rosters → one-click team on the Develop board / coordinator ([item 05](../research/nti-items/05-agency-agents.md)) | Native-import | not started (unblocked 2026-12-12: roster JSON `nexus-roster-v1` from `NTI-12`) | startup-MVP runbook reproduces the example deliverable outline |
+| NTI-56 | NEXUS Desktop **Agents** library view: 283 agents by 18 divisions (icons/colours from `divisions.json`), preview, "use in chat / `nexus` / Develop", pinned commit + per-file hash, credit | Native | not started (unblocked 2026-12-12: roster JSON `nexus-roster-v1` from `NTI-12`) | UI test; imported text never changes tool permissions |
+| NTI-57 | `nexus --agent SLUG`: run the terminal agent with an imported persona (system-prompt prefix only) | Native | not started (unblocked 2026-12-12: roster JSON `nexus-roster-v1` from `NTI-12`) | persona text cannot widen tools or skip approvals |
 | NTI-58 | MCP memory contract on `nexus-catdb mcp`: `remember`, `recall`, `rollback`, `search` over lessons/research cache, so Agency agents with memory work on NEXUS | Native | not started | the Agency `workflow-with-memory` example runs against NEXUS |
 | NTI-59 | Rule: third-party tools in studies run with telemetry off (TokenSave, Caveman CLI, browser-use send usage data by default) and limited network ([item 04](../research/nti-items/04-headline-tools.md)) | Support | done (rule) | stated in each study run's RUN.md |
 | NTI-60 | Optional structured-field front matter for converted documents (MarkItDown/Azure Content Understanding idea), local model only | Study | blocked by NTI-45 | field accuracy on a fixture set |
@@ -526,11 +535,12 @@ A pointer page with these experiments is in `arena-nexus-engine` at
 | NTI-73 | Exact per-model token counts for `nexus pack` (`--tokenizer MODEL`: the runtime's own tokenizer for that model) instead of the 4-characters estimate | Native | not started | counts match the runtime's prompt token count on 3 models |
 | NTI-74 | `nexus pack` signatures from the EMB-3 code graph (multi-line declarations, nested items) and a Pack button on the Develop tab | Native | not started | signature recall vs a parser on nexus-engine ≥ 99%; button writes the same bytes as the CLI |
 | NTI-75 | Desktop "Teach a file" picker on the catdb view: the proxy allow-lists (`claude-rust/core/src/endpoints.rs` catdbOp keys, `claude-ui/src/shared/endpoints.ts`) pass `document`/`name`/`chunk_chars`, with parity fixtures regenerated | Native | not started | a DOCX picked in the window is taught and cited; parity 13/13; the traversal test body gets the new keys |
+| NTI-76 | Role routing to the 80% gate: a held-out labelled set of ≥ 150 tasks written by someone other than the picker's author, per-division priors from `divisions.json` labels, and a division-description pass before the role vote; automatic role assignment only after the gate passes | Study → Native | not started | ≥ 80% top-1 division on the held-out set; no drop on the 50-task set |
 
 A one-item-at-a-time review of every listed tool lives in [`docs/research/nti-items/`](../research/nti-items/README.md) (2026-12-12 onward); it adds rows from `NTI-31`. The second-pass inventory ([item 00](../research/nti-items/00-inventory.md)) found that `firecrawl/anydoc` (MIT, Rust) already does most of `NTI-1`/`NTI-2`, so those start with `NTI-45`.
 
 **Suggested order** (auto-decided, owner prefers moving on the recommended option): `NTI-45` (done 2026-12-12) →
-`NTI-68` (done 2026-12-12) → `NTI-5` (done 2026-12-12) → `NTI-71` (done 2026-12-12) → `NTI-3` study → `NTI-12` → `NTI-10` → `NTI-14`; `NTI-70` with the next PC
+`NTI-68` (done 2026-12-12) → `NTI-5` (done 2026-12-12) → `NTI-71` (done 2026-12-12) → `NTI-3` study → `NTI-12` (import done 2026-12-12; routing gate in `NTI-76`) → `NTI-10` → `NTI-14`; `NTI-70` with the next PC
 pass; studies `NTI-6`/`NTI-9` in parallel in the cloud; `NTI-17` handed to the native runtime thread.
 
 ## 11. Security, dependencies and risks
@@ -564,3 +574,4 @@ fast-anything porting eval with real local coder models on A: (`NTI-44`; also ch
 - Repository packer (`NTI-5`): runs listed in [`features/nexus-pack.md`](../features/nexus-pack.md#8-test-evidence).
 - Documents into catdb and site learning (`NTI-71`): runs listed in [`features/catdb-context.md`](../features/catdb-context.md) and [`features/site-learning.md`](../features/site-learning.md) (HistoryTest areas `catdb-docs`, `catdb-docs-cli`).
 - fast-anything (`NTI-39`/`NTI-40`): runs listed in [`features/fast-anything.md`](../features/fast-anything.md#8-test-evidence).
+- Agent roster (`NTI-12`): runs listed in [`features/agent-roster.md`](../features/agent-roster.md#8-test-evidence) (HistoryTest areas `roster`, `roster-routing`).

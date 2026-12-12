@@ -1,0 +1,198 @@
+{
+  "accuracy": 0.54,
+  "correct": 27,
+  "in_suggestions": 31,
+  "in_suggestions_rate": 0.62,
+  "misses": [
+    {
+      "expected": "gis",
+      "got": "game-development",
+      "line": 14
+    },
+    {
+      "expected": "gis",
+      "got": "design",
+      "line": 15
+    },
+    {
+      "expected": "sales",
+      "got": "specialized",
+      "line": 23
+    },
+    {
+      "expected": "testing",
+      "got": "engineering",
+      "line": 26
+    },
+    {
+      "expected": "testing",
+      "got": "engineering",
+      "line": 27
+    },
+    {
+      "expected": "testing",
+      "got": "engineering",
+      "line": 28
+    },
+    {
+      "expected": "paid-media",
+      "got": "marketing",
+      "line": 29
+    },
+    {
+      "expected": "paid-media",
+      "got": "marketing",
+      "line": 30
+    },
+    {
+      "expected": "project-management",
+      "got": "specialized",
+      "line": 31
+    },
+    {
+      "expected": "project-management",
+      "got": "engineering",
+      "line": 33
+    },
+    {
+      "expected": "academic",
+      "got": "specialized",
+      "line": 34
+    },
+    {
+      "expected": "academic",
+      "got": "specialized",
+      "line": 35
+    },
+    {
+      "expected": "product",
+      "got": "specialized",
+      "line": 37
+    },
+    {
+      "expected": "support",
+      "got": "specialized",
+      "line": 38
+    },
+    {
+      "expected": "support",
+      "got": "specialized",
+      "line": 39
+    },
+    {
+      "expected": "spatial-computing",
+      "got": "game-development",
+      "line": 41
+    },
+    {
+      "expected": "finance",
+      "got": "specialized",
+      "line": 42
+    },
+    {
+      "expected": "healthcare",
+      "got": "specialized",
+      "line": 44
+    },
+    {
+      "expected": "healthcare",
+      "got": "specialized",
+      "line": 45
+    },
+    {
+      "expected": "research",
+      "got": "marketing",
+      "line": 46
+    },
+    {
+      "expected": "research",
+      "got": "design",
+      "line": 47
+    },
+    {
+      "expected": "specialized",
+      "got": "engineering",
+      "line": 48
+    },
+    {
+      "expected": "specialized",
+      "got": "engineering",
+      "line": 49
+    }
+  ],
+  "n": 50,
+  "per_division": {
+    "academic": {
+      "correct": 0,
+      "n": 2
+    },
+    "design": {
+      "correct": 3,
+      "n": 3
+    },
+    "engineering": {
+      "correct": 6,
+      "n": 6
+    },
+    "finance": {
+      "correct": 1,
+      "n": 2
+    },
+    "game-development": {
+      "correct": 3,
+      "n": 3
+    },
+    "gis": {
+      "correct": 1,
+      "n": 3
+    },
+    "healthcare": {
+      "correct": 0,
+      "n": 2
+    },
+    "marketing": {
+      "correct": 4,
+      "n": 4
+    },
+    "paid-media": {
+      "correct": 0,
+      "n": 2
+    },
+    "product": {
+      "correct": 1,
+      "n": 2
+    },
+    "project-management": {
+      "correct": 1,
+      "n": 3
+    },
+    "research": {
+      "correct": 0,
+      "n": 2
+    },
+    "sales": {
+      "correct": 2,
+      "n": 3
+    },
+    "security": {
+      "correct": 3,
+      "n": 3
+    },
+    "spatial-computing": {
+      "correct": 1,
+      "n": 2
+    },
+    "specialized": {
+      "correct": 1,
+      "n": 3
+    },
+    "support": {
+      "correct": 0,
+      "n": 2
+    },
+    "testing": {
+      "correct": 0,
+      "n": 3
+    }
+  }
+}

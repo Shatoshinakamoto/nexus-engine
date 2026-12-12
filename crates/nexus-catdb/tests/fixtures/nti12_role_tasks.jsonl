@@ -1,0 +1,50 @@
+{"task": "Our REST endpoint returns 500 when two users update the same order at once; find the race and fix the backend code", "division": "engineering"}
+{"task": "Set up a CI pipeline that builds the Docker image, runs unit tests and deploys to Kubernetes on every merge", "division": "engineering"}
+{"task": "Refactor this React component tree so the list re-renders less and the bundle gets smaller", "division": "engineering"}
+{"task": "Design the database schema and migrations for a multi-tenant invoicing service in PostgreSQL", "division": "engineering"}
+{"task": "Build a small Python service that embeds documents and answers questions with retrieval augmented generation", "division": "engineering"}
+{"task": "Our mobile app crashes on Android 14 when the camera permission is denied; debug and patch it", "division": "engineering"}
+{"task": "Write a press release and a launch thread for social media announcing our new note taking app", "division": "marketing"}
+{"task": "Plan a content calendar for our TikTok and Instagram accounts for the next month", "division": "marketing"}
+{"task": "Improve our blog's search engine ranking: keyword research, on-page SEO fixes and backlink ideas", "division": "marketing"}
+{"task": "Grow our newsletter subscribers with a referral programme and community engagement on Reddit", "division": "marketing"}
+{"task": "Make the boss fight in our Unity game feel fairer: tune attack telegraphs and difficulty curve", "division": "game-development"}
+{"task": "Write the level design document for a puzzle platformer's first world, with pacing and mechanics", "division": "game-development"}
+{"task": "Port our Godot game's shaders and gameplay scripts to Unreal Engine with Blueprints", "division": "game-development"}
+{"task": "Turn a CSV of store addresses into a map layer, geocode them and compute drive-time catchment areas", "division": "gis"}
+{"task": "Reproject our shapefiles to a different coordinate reference system and clean the topology errors", "division": "gis"}
+{"task": "Analyse satellite raster imagery to measure how much forest cover changed between 2015 and 2024", "division": "gis"}
+{"task": "Do a threat model of our login flow and check it for OWASP Top 10 vulnerabilities", "division": "security"}
+{"task": "We think an attacker got into a server last night; lead the incident response and collect forensic evidence", "division": "security"}
+{"task": "Review our cloud IAM policies and secrets handling for privilege escalation risks", "division": "security"}
+{"task": "Redesign the onboarding screens with a cleaner visual hierarchy, typography and colour palette", "division": "design"}
+{"task": "Create a brand identity: logo direction, colours, and a style guide for a coffee roastery", "division": "design"}
+{"task": "Run a UX research synthesis of twelve user interviews and turn it into personas and journey maps", "division": "design"}
+{"task": "Write a cold outreach email sequence to book demos with heads of operations at logistics companies", "division": "sales"}
+{"task": "Prepare a discovery call plan and objection handling for a large enterprise deal that is stalling", "division": "sales"}
+{"task": "Build a sales pipeline forecast and qualify which deals in the CRM are likely to close this quarter", "division": "sales"}
+{"task": "Write end-to-end tests for the checkout flow and find out why they are flaky in CI", "division": "testing"}
+{"task": "Load test our API to see how many requests per second it handles before latency degrades", "division": "testing"}
+{"task": "Audit the web app for accessibility problems with screen readers and keyboard navigation", "division": "testing"}
+{"task": "Our Google Ads cost per acquisition doubled; restructure the campaigns, bids and negative keywords", "division": "paid-media"}
+{"task": "Set up Meta ads with audience targeting, creative testing and conversion tracking for a product launch", "division": "paid-media"}
+{"task": "Break this project into milestones, estimate the timeline and track risks for the team every week", "division": "project-management"}
+{"task": "Run our sprint planning and retrospective and keep the Jira board groomed", "division": "project-management"}
+{"task": "Coordinate three teams and stakeholders so the release date holds; write the status report", "division": "project-management"}
+{"task": "Write the literature review section for my thesis on reinforcement learning, with proper citations", "division": "academic"}
+{"task": "Help me structure a history essay argument with primary sources and an academic writing style", "division": "academic"}
+{"task": "Write a product requirements document and prioritise the feature backlog for the next quarter", "division": "product"}
+{"task": "Decide the product roadmap: which user problems to solve next based on feedback and metrics", "division": "product"}
+{"task": "Answer angry customer tickets about a billing error politely and draft a help center article", "division": "support"}
+{"task": "Set up a customer support workflow with ticket triage, escalation rules and response templates", "division": "support"}
+{"task": "Build an Apple Vision Pro app with immersive 3D windows and hand gesture interaction", "division": "spatial-computing"}
+{"task": "Design an augmented reality headset experience where virtual objects anchor to real tables", "division": "spatial-computing"}
+{"task": "Build a three statement financial model and cash flow forecast for our startup's next fundraise", "division": "finance"}
+{"task": "Reconcile the accounts, prepare the bookkeeping for tax season and explain our burn rate", "division": "finance"}
+{"task": "Draft patient education material about managing type 2 diabetes in plain language", "division": "healthcare"}
+{"task": "Plan how a hospital should adopt a clinical decision support tool safely and meet regulations", "division": "healthcare"}
+{"task": "Research the market for home battery storage: competitors, sizing and trends, with sources", "division": "research"}
+{"task": "Do deep desk research on how other countries regulate drones and summarise findings with references", "division": "research"}
+{"task": "Write the prompts and evaluation set for an LLM agent that negotiates prices on behalf of a user", "division": "specialized"}
+{"task": "Coordinate a team of AI agents to build and ship a feature end to end, assigning each agent its role", "division": "specialized"}
+{"task": "Check our company's compliance with data privacy law and write the data processing records", "division": "specialized"}
