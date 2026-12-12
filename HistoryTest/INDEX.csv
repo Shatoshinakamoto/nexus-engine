@@ -1973,22 +1973,47 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_121256Z_nti-link-check_ddef509,2026-12-12T12:12:56Z,nti-link-check,ddef509,,cloud container,pass,,,,NTI-0: all GitHub repos in the owner's tool list exist
 2026-12-12_121411Z_catdb_b9fe105,2026-12-12T12:14:11Z,catdb,b9fe105,,cloud container,fail,50,0,0,"LRN re-check on main before resolve: catdb, proxy lessons, lessons swarm lab"
 2026-12-12_121802Z_catdb_ceede49,2026-12-12T12:18:02Z,catdb,ceede49,,cloud container,pass,52,0,0,"LRN re-check on main before resolve (after runtime build fix ceede49): catdb, proxy lessons, lessons swarm lab"
+2026-12-12_121808Z_embodb_d964cf8,2026-12-12T12:18:08Z,embodb,d964cf8,,user PC (Windows),partial,12,2,0,EMB-PC-11 vault and file journal on Windows
 2026-12-12_121907Z_desktop-artex_77f42fc,2026-12-12T12:19:07Z,desktop-artex,77f42fc,,cloud container,pass,13,0,0,ARTEX desktop panel (ARX-10): shell parity after adding artex proxy actions
 2026-12-12_122446Z_fourth-mode-caps_e3f10ef,2026-12-12T12:24:46Z,fourth-mode-caps,e3f10ef,,cloud container,pass,20,0,0,XIV quality 20 Merkle ETag on every grid endpoint (runtime + proxy layer suites)
 2026-12-12_122644Z_drive-safeguards_b5926e8,2026-12-12T12:26:44Z,drive-safeguards,b5926e8,,cloud container,pass,171,0,0,"DRV-14 GPU source, DIAG-2 GPU power, DRV-9 reclaimable RAM fix"
 2026-12-12_122645Z_fourth-mode-caps_0893dd8,2026-12-12T12:26:45Z,fourth-mode-caps,0893dd8,,cloud container,pass,101,0,0,"Fourth mode Domains I-II: PCIe valve, placement map, waterfall topic, LAN swarm"
+2026-12-12_122645Z_fourth-mode-caps_8ba8583,2026-12-12T12:26:45Z,fourth-mode-caps,8ba8583,,cloud container,pass,23,0,0,fourth-mode-caps
+2026-12-12_122815Z_fast-anything-vendor_102b0e5,2026-12-12T12:28:15Z,fast-anything-vendor,102b0e5,,cloud container,fail,301,3,0,NTI-39: vendored fast-anything builds and its own tests run
 2026-12-12_122932Z_runtime-nfl5_94dcd67,2026-12-12T12:29:32Z,runtime-nfl5,94dcd67,,cloud container,pass,4,0,0,NFL-5 extra folders and HF hub cache listing
+2026-12-12_123205Z_fast-anything-vendor_74b5306,2026-12-12T12:32:05Z,fast-anything-vendor,74b5306,,cloud container,fail,302,2,0,fast-anything 1.8.2 pinned fork: verify manifest + upstream build and tests (corrected tree)
 2026-12-12_123252Z_swarm-fitroute_fee4345,2026-12-12T12:32:52Z,swarm-fitroute,fee4345,,cloud container,pass,8,0,0,RTM-19 manager sends fit facts behind advert_fit
 2026-12-12_123434Z_fourth-mode-gpu-col_250df00,2026-12-12T12:34:34Z,fourth-mode-gpu-col,250df00,,cloud container,pass,2,0,45,GPU column 16 module unit tests + cell tests compile and stay ignored in the cloud
 2026-12-12_123541Z_fourth-mode-caps_a0a3f10,2026-12-12T12:35:41Z,fourth-mode-caps,a0a3f10,,cloud container,pass,23,0,0,XIV quality 22 policy hooks + proxy quality 20 on every grid endpoint
+2026-12-12_123628Z_catdb_65971a6,2026-12-12T12:36:28Z,catdb,65971a6,,cloud container,fail,,,,LRN-7 live smoke: real lessons summarized by Qwen2.5-Coder-1.5B and Qwen2.5-0.5B (Q8 GGUF) on the native NEXUS runtime
+2026-12-12_123641Z_catdb_65971a6,2026-12-12T12:36:41Z,catdb,65971a6,,cloud container,pass,,,,LRN-7 live smoke (re-run): real lessons summarized by Qwen2.5-Coder-1.5B and Qwen2.5-0.5B (Q8 GGUF) on the native NEXUS
+2026-12-12_123702Z_embodb_04fb5da,2026-12-12T12:37:02Z,embodb,04fb5da,,user PC (Windows),pass,28,0,0,EMB-PC-11 rerun on Windows after fix 051bd481
 2026-12-12_123747Z_runtime-nns8_58407e1,2026-12-12T12:37:47Z,runtime-nns8,58407e1,,cloud container,pass,11,0,0,NNS-8 realtime socket mux wiring
 2026-12-12_123749Z_fourth-mode-caps_05559b8,2026-12-12T12:37:49Z,fourth-mode-caps,05559b8,,cloud container,pass,118,0,0,Domain VI: novelty-meter ternary column + CAP-225 zk receipts
 2026-12-12_123841Z_fourth-mode-caps_6ef8e56,2026-12-12T12:38:41Z,fourth-mode-caps,6ef8e56,,cloud container,pass,89,0,18,Domain XII GPU texture-to-tensor: CPU side + XII/XIII profile and deep suites (GPU tests ignored in cloud)
+2026-12-12_123946Z_fast-anything-nexus-e2e_74b5306,2026-12-12T12:39:46Z,fast-anything-nexus-e2e,74b5306,,cloud container,pass,,,,"nexus fast + nexus as fast-anything's agent (task on stdin), MOCK scripted model: plumbing only"
 2026-12-12_123947Z_fourth-mode-caps_4de8d81,2026-12-12T12:39:47Z,fourth-mode-caps,4de8d81,,cloud container,pass,342,0,11,Domains I-II GPU rows in the cloud: topic 11 + deep column 16 (GPU tests ignored)
+2026-12-12_124107Z_catdb_ac40f1c,2026-12-12T12:41:07Z,catdb,ac40f1c,,cloud container,pass,56,0,0,LRN-7 after the copy check: all catdb tests + real lessons summarized by Qwen2.5-Coder-1.5B and Qwen2.5-0.5B on the nati
+2026-12-12_124126Z_security-scan_74b5306,2026-12-12T12:41:26Z,security-scan,74b5306,,cloud container,pass,,,,advisory + KEV + secret scan of all lockfiles incl. vendored fast-anything Cargo.lock
+2026-12-12_124207Z_security-scan_74b5306,2026-12-12T12:42:07Z,security-scan,74b5306,,cloud container,fail,,,,OSV.dev check of the vendored fast-anything Cargo.lock (52 crates)
 2026-12-12_124318Z_fourth-mode-caps_e5daa7c,2026-12-12T12:43:18Z,fourth-mode-caps,e5daa7c,,cloud container,pass,25,0,0,XIV quality 10 answer scrubbing on every grid endpoint (runtime + proxy)
 2026-12-12_124334Z_lcb_3589a9e,2026-12-12T12:43:34Z,lcb,3589a9e,,cloud container,pass,5,15,,"LiveCodeBench smoke (v6 easy 20, seed 1): Qwen2.5-Coder-1.5B Q4_K_M on native NEXUS runtime"
+2026-12-12_124342Z_fast-anything-vendor_74b5306,2026-12-12T12:43:42Z,fast-anything-vendor,74b5306,,cloud container,fail,302,2,0,"fast-anything fork with serde_json 1.0.157 lock patch: verify, upstream tests, OSV, nexus e2e (mock model)"
 2026-12-12_124348Z_twil-dbrt_3589a9e,2026-12-12T12:43:48Z,twil-dbrt,3589a9e,,cloud container,pass,1,0,,TwIL-8B: GGUF-direct vs .dbrt full-vocabulary logits are bit-identical (24 positions)
 2026-12-12_124403Z_twil-dbrt_3589a9e,2026-12-12T12:44:03Z,twil-dbrt,3589a9e,,cloud container,pass,2,0,,"TwIL-8B Q4_K_M runs natively on NEXUS (gguf-direct, CPU) and packs to .dbrt"
+2026-12-12_124415Z_fourth-mode-caps_76b1814,2026-12-12T12:44:15Z,fourth-mode-caps,76b1814,,cloud container,pass,27,0,0,fourth-mode-caps
+2026-12-12_124558Z_catdb_5c7a5f0,2026-12-12T12:45:58Z,catdb,5c7a5f0,,cloud container,pass,56,0,0,LRN-7 final: all catdb tests + real lessons summarized by Qwen2.5-Coder-1.5B and Qwen2.5-0.5B on the native NEXUS runtim
 2026-12-12_124743Z_runtime-rtm6_bc2acae,2026-12-12T12:47:43Z,runtime-rtm6,bc2acae,,cloud container,pass,7,0,0,RTM-6 shared width costs across sessions
+2026-12-12_124913Z_claude-rust_74b5306,2026-12-12T12:49:13Z,claude-rust,74b5306,,cloud container,pass,371,0,0,"claude-rust-core lib tests + clippy after adding agent_fast (nexus fast, stdin task)"
 2026-12-12_124931Z_fourth-mode-caps_0193bcb,2026-12-12T12:49:31Z,fourth-mode-caps,0193bcb,,cloud container,pass,27,0,0,XIV quality 21 signed webhooks on every grid endpoint (runtime + proxy)
+2026-12-12_124948Z_fourth-mode-caps_3159c43,2026-12-12T12:49:48Z,fourth-mode-caps,3159c43,,cloud container,pass,118,0,5,Domain VI: Noise stream SSM column + GPU cells ignored in cloud
+2026-12-12_124957Z_fourth-mode-caps_19aea8f,2026-12-12T12:49:57Z,fourth-mode-caps,19aea8f,,cloud container,pass,87,0,23,Domain XII column-16 cells + GPU texture tests compile; cloud shows them ignored
+2026-12-12_125136Z_gpu_4173e44,2026-12-12T12:51:36Z,gpu,4173e44,,user PC (Windows),partial,45,1,0,FM-PC-GPU-1..3 and FM-PC-33 grid_781 on the RX 7900 XT
+2026-12-12_125137Z_proxy_4173e44,2026-12-12T12:51:37Z,proxy,4173e44,,user PC (Windows),pass,122,0,0,MCP-NX deep grid with wasmi at dev opt-level 1
+2026-12-12_125138Z_proxy_fbf1ea7,2026-12-12T12:51:38Z,proxy,fbf1ea7,,user PC (Windows),partial,59,2,3,Runtime integration rerun and MCP-NX debug crash isolation
+2026-12-12_125648Z_fourth-mode-caps_49644bd,2026-12-12T12:56:48Z,fourth-mode-caps,49644bd,,cloud container,pass,102,0,4,"Domains I-II: DeviceTier refactor + PC-only tests (cloud: CPU tests pass, GPU tests ignored)"
+2026-12-12_125859Z_fourth-mode-caps_ca93f2d,2026-12-12T12:58:59Z,fourth-mode-caps,ca93f2d,,cloud container,pass,33,0,0,XIV quality 12 as_of_utc reads on every grid endpoint (runtime + proxy)
+2026-12-12_130201Z_mcp-nx-wasmi_d18d389,2026-12-12T13:02:01Z,mcp-nx-wasmi,d18d389,,cloud container,pass,171,0,5,MCP-NX WASM tests after wasmi 2.0.6 + dev opt-level 1 (Linux debug)
+2026-12-12_130237Z_mcp-nx-wasmi-release_d18d389,2026-12-12T13:02:37Z,mcp-nx-wasmi-release,d18d389,,cloud container,pass,16,0,0,MCP-NX more_caps in release after wasmi 2.0.6 (CAP-1358 1 ms bound unchanged)
+2026-12-12_130410Z_fourth-mode-caps_6c3edaf,2026-12-12T13:04:10Z,fourth-mode-caps,6c3edaf,,cloud container,pass,33,0,0,fourth-mode-caps
 2026-12-12_130839Z_swarm_ca1a408,2026-12-12T13:08:39Z,swarm,ca1a408,,cloud container,pass,123,0,0,"PRC-33/35/37: ring scheduler, expert-sharded MoE stages, robust aggregation of several trainers"

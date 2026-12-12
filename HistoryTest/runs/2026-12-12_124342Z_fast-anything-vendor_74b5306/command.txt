@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+sh -c rc=0; python3 -I scripts/vendor/fast_anything_sync.py verify || rc=1; python3 -I scripts/vendor/fast_anything_sync.py test || rc=1; python3 -I scripts/research/osv_cargo_lock.py third_party/fast-anything/Cargo.lock || rc=1; scripts/research/fast_anything_nexus_e2e.sh || rc=1; exit $rc

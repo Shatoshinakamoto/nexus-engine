@@ -564,7 +564,12 @@ impl RuntimeAppState {
             growth_limits: RwLock::new(initial_growth_limits.0),
             growth_limits_path: RwLock::new(initial_growth_limits.1),
             // Unit tests never read the developer's passive policy or key.
-            xiv_layer: crate::xiv_layer::LayerState::from_env(),
+            xiv_layer: {
+                let l = crate::xiv_layer::LayerState::from_env();
+                // Profile rows 1825..1832: layered calls publish to the runtime telemetry bus (desktop + `telemetry tail`).
+                l.set_telemetry(Some(xiv_layer_telemetry));
+                l
+            },
             passive: Arc::new(if cfg!(test) {
                 crate::passive_scheduler::PassiveRuntime::disabled()
             } else {
@@ -18926,4 +18931,9 @@ async fn handle_v1_nexus_retrieval_resolve(
         "model_defaults_from": model.as_ref().map(|m| m.1),
         "resolved": r,
     })))
+}
+
+/// Telemetry sink for the quality layer: forwards to the runtime bus served at `/v1/nexus/telemetry/stream`.
+fn xiv_layer_telemetry(topic: &str, id: &str, value_ms: f64, done: bool) {
+    crate::telemetry_bus::publish(topic, &crate::telemetry_bus::id_of(id), crate::telemetry_bus::TelemetryKind::Progress, value_ms, None, done);
 }

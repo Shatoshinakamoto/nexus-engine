@@ -1,0 +1,79 @@
+== mcp-nx-more :: cargo test -p nexus-proxy --test fourth_mode_mcp_nx_more_caps -- --test-threads=1 --skip cap292 --skip cap320
+   Compiling getrandom v0.4.3
+   Compiling windows-sys v0.61.2
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling zstd-safe v7.4.2
+   Compiling miniz_oxide v0.9.1
+   Compiling axum-macros v0.4.2
+   Compiling nexus-proxy v0.1.0 (A:\nexus-tests\pcpass-e79c9bb\wt4\crates\nexus-proxy)
+   Compiling jobserver v0.1.35
+   Compiling cc v1.11.2
+   Compiling syn v2.0.119
+   Compiling ring v0.17.14
+   Compiling libsqlite3-sys v0.40.0
+   Compiling zstd-sys v2.2.0+zstd.1.6.0
+   Compiling onig_sys v69.9.3
+   Compiling blake3 v1.8.9
+   Compiling onig v6.5.3
+   Compiling rustls v0.23.46
+   Compiling nexus-runtime v0.1.0 (A:\nexus-tests\pcpass-e79c9bb\wt4\crates\nexus-runtime)
+   Compiling socket2 v0.6.5
+   Compiling mio v1.2.5
+   Compiling anstyle-wincon v3.0.11
+   Compiling anstyle-query v1.1.5
+   Compiling tempfile v3.27.0
+   Compiling zip v9.9.0
+   Compiling nexus-fm-sys v0.1.0 (A:\nexus-tests\pcpass-e79c9bb\wt4\crates\nexus-fm-sys)
+   Compiling tokenizers v0.23.2
+   Compiling anstream v1.0.0
+   Compiling safetensors v0.8.0
+   Compiling zstd v0.13.6
+   Compiling quinn-udp v0.5.16
+   Compiling clap_builder v4.6.7
+   Compiling tokio v1.54.1
+   Compiling rustls-webpki v0.103.17
+   Compiling nexus-p2pg v0.1.0 (A:\nexus-tests\pcpass-e79c9bb\wt4\crates\nexus-p2pg)
+   Compiling rusqlite v0.43.0
+   Compiling clap v4.6.8
+   Compiling nexus-ternary-kernels v0.1.0 (A:\nexus-tests\pcpass-e79c9bb\wt4\crates\nexus-ternary-kernels)
+   Compiling nexus-store v0.1.0 (A:\nexus-tests\pcpass-e79c9bb\wt4\crates\nexus-store)
+   Compiling nexus-catdb v0.1.0 (A:\nexus-tests\pcpass-e79c9bb\wt4\crates\nexus-catdb)
+   Compiling nexus-detect v0.1.0 (A:\nexus-tests\pcpass-e79c9bb\wt4\crates\nexus-detect)
+   Compiling nexus-embodb v0.1.0 (A:\nexus-tests\pcpass-e79c9bb\wt4\crates\nexus-embodb)
+   Compiling nexus-gpu-backends v0.1.0 (A:\nexus-tests\pcpass-e79c9bb\wt4\crates\nexus-gpu-backends)
+   Compiling candle-core v0.11.1
+   Compiling hyper v1.12.0
+   Compiling tower v0.5.3
+   Compiling tokio-util v0.7.20
+   Compiling tokio-tungstenite v0.24.0
+   Compiling tower-http v0.6.11
+   Compiling tokio-rustls v0.26.6
+   Compiling quinn-proto v0.11.19
+   Compiling ureq v3.5.2
+   Compiling hyper-util v0.1.21
+   Compiling nexus-p2p-core v0.1.0 (A:\nexus-tests\pcpass-e79c9bb\wt4\crates\nexus-p2p-core)
+   Compiling hyper-rustls v0.27.10
+   Compiling axum v0.7.9
+   Compiling reqwest v0.12.28
+   Compiling nexus-airlock v0.1.0 (A:\nexus-tests\pcpass-e79c9bb\wt4\crates\nexus-airlock)
+   Compiling quinn v0.11.12
+   Compiling nexus-ollama v0.1.0 (A:\nexus-tests\pcpass-e79c9bb\wt4\crates\nexus-ollama)
+   Compiling nexus-sitelearn v0.1.0 (A:\nexus-tests\pcpass-e79c9bb\wt4\crates\nexus-sitelearn)
+   Compiling nexus-packer v0.1.0 (A:\nexus-tests\pcpass-e79c9bb\wt4\crates\nexus-packer)
+   Compiling nexus-mesh v0.1.0 (A:\nexus-tests\pcpass-e79c9bb\wt4\crates\nexus-mesh)
+   Compiling nexus-swarm v0.1.0 (A:\nexus-tests\pcpass-e79c9bb\wt4\crates\nexus-swarm)
+   Compiling candle-nn v0.11.1
+   Compiling nexus-p2p-profile v0.1.0 (A:\nexus-tests\pcpass-e79c9bb\wt4\crates\nexus-p2p-profile)
+   Compiling nexus-router9 v0.1.0 (A:\nexus-tests\pcpass-e79c9bb\wt4\crates\nexus-router9)
+   Compiling candle-transformers v0.11.1
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2m 47s
+     Running tests\fourth_mode_mcp_nx_more_caps.rs (A:\nexus-tests\pcpass-e79c9bb\target4\debug\deps\fourth_mode_mcp_nx_more_caps-e5438eb40dc0be56.exe)
+
+running 12 tests
+error: test failed, to rerun pass `-p nexus-proxy --test fourth_mode_mcp_nx_more_caps`
+
+Caused by:
+  process didn't exit successfully: `A:\nexus-tests\pcpass-e79c9bb\target4\debug\deps\fourth_mode_mcp_nx_more_caps-e5438eb40dc0be56.exe --test-threads=1 --skip cap292 --skip cap320` (exit code: 0xc0000005, STATUS_ACCESS_VIOLATION)
+note: test exited abnormally; to see the full output pass --no-capture to the harness.
+test cap1328_1329_wasi_binary_frames ... 

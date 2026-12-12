@@ -1,0 +1,1 @@
+cargo test -p nexus-embodb --test vault --test saga_fs; nexus-embodb journal-bench --scratch <empty A: folder> --actions 300

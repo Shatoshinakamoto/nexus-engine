@@ -1,0 +1,11 @@
+id: 2026-12-12_125136Z_gpu_4173e44
+verdict: partial
+verdict_reason: All GPU work passed; one cell blocked by a non-GPU crash in the stock debug build.
+passed: 45
+failed: 1
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 4173e448a
+machine: pc

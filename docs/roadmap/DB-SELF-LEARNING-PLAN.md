@@ -93,7 +93,7 @@ Experience memory
   Thompson sampling on success/failure counts), so the best fix wins over time.
 - **[build] Summaries that shrink further (LRN-6):** lessons of one tool that share a fix merge into one "family"
   lesson; periodic digest per category ("top 10 failure families this month, 3 regressed").
-- **[idea] Model-written summaries (LRN-7):** an optional local model rewrites a lesson summary in plain words; the
+- **[built 2026-12-12] Model-written summaries (LRN-7):** an optional local model rewrites a lesson summary in plain words; the
   extractive summary stays as the checked source.
 
 Learning more, from more places
@@ -147,7 +147,7 @@ Database architecture features developers would want
 | LRN-4 | HistoryTest importer (failures + later passes as verification) | done 2026-12-09 (1,903 runs: 93 lessons, 66 verified) | Import of this repo's runs; idempotent |
 | LRN-5 | Several fixes per signature with success-count ranking | done 2026-12-09 (posterior mean 0.62 vs latest 0.50, [study](../research/lrn-studies.md)) | Measured: best fix chosen more often on a synthetic set |
 | LRN-6 | Family merge + monthly digest | done 2026-12-09 | Digest test; storage drop measured |
-| LRN-7 | Optional model-written summaries | not started (PC, needs a local model) | Side-by-side on 50 lessons (PC) |
+| LRN-7 | Optional model-written summaries | done 2026-12-12 (opt-in `lessons summarize`, loopback model, grounding check); quality side-by-side is LRN-PC-6 | Side-by-side on 50 lessons (PC) |
 | LRN-8 | Answer feedback adjusts routing | done 2026-12-09 (person-only CLI; synthetic held-out 0.23 to 1.00; real check LRN-PC-3) | Routing accuracy gain on a held-out set |
 | LRN-9 | Signed lesson bundles over the swarm | done 2026-12-09 (bundles, two-DB test, and automatic swarm capability in LRN-9b) | Two-node lab like SL-7b |
 | LRN-10 | Near-duplicate error clustering | done 2026-12-09 as hints (one_slot recall 0.94, precision 1.0 on synthetic set); real logs LRN-PC-2 | Precision/recall measured on real error logs |
