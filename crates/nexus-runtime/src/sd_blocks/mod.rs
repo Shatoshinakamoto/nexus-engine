@@ -15,7 +15,8 @@
 //          unchanged so upstream fixes can be diffed in (NIST SA-15 / SSDF PS.3 provenance kept in this header).
 // NEXUS change (PRC-20 speed, 2026-12-12): fast.rs holds NEXUS CPU kernels (im2col 3x3 conv, layout-preserving
 //          attention) used only by blocks built inside `fast::build_fast` (SDXL); resnet.rs is candle's ResnetBlock2D
-//          vendored so its convolutions can use them. fast.rs has the one bounds-checked `unsafe` call (gemm).
+//          vendored so its convolutions can use them, and vae.rs is candle's AutoEncoderKL vendored onto these
+//          blocks (the SDXL VAE builds it inside `build_fast`). fast.rs has the one bounds-checked `unsafe` call (gemm).
 // Dependencies: candle-core / candle-nn / candle-transformers 0.11.1 and tracing 0.1.44 (all already in the
 //          lockfile through candle; no new crate).
 // =============================================================================
@@ -27,4 +28,5 @@ pub mod clip;
 pub mod fast;
 pub mod resnet;
 pub mod unet_2d_blocks;
+pub mod vae;
 pub mod vae_encoder;

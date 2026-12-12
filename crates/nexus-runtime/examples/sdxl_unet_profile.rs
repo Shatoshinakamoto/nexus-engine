@@ -2,7 +2,8 @@
 //! time of every tracing span the U-Net blocks open (conv2d, linear, xa-attn, resnet2d, ...), so the slow parts can be
 //! compared with PyTorch on the same box.
 //!
-//! Usage: `sdxl_unet_profile <sdxl folder> [side=512] [batch=2] [reps=2] [spans=1]`
+//! Usage: `sdxl_unet_profile <sdxl folder> [side=512] [batch=2] [reps=2] [spans=1] [vae=1]` (k=v arguments;
+//! `vae=1` times the VAE decode of one picture instead of the U-Net).
 //! Inputs are seeded random latents and text conditioning of SDXL's shapes (timing only, no picture).
 //! Local files only; no network.
 use std::collections::HashMap;
@@ -94,6 +95,27 @@ fn main() -> Result<(), String> {
     if spans {
         tracing::subscriber::set_global_default(ProfH(prof)).map_err(|e| e.to_string())?;
     }
+    if n("vae", 0) == 1 {
+        // VAE decode timing only: one picture of `side` x `side` from seeded random latents.
+        let t0 = Instant::now();
+        let vae = x::SdxlVae::load(dir)?;
+        let load_s = t0.elapsed().as_secs_f64();
+        let l = side / 8;
+        let lat =
+            Tensor::randn(0f32, 1.0, (1, 4, l, l), &Device::Cpu).map_err(|e| e.to_string())?;
+        let mut times = Vec::new();
+        for r in 0..reps.max(1) {
+            prof.on
+                .store(spans && r == reps.max(1) - 1, Ordering::Relaxed);
+            let t = Instant::now();
+            vae.decode(&lat)?;
+            times.push(t.elapsed().as_secs_f64());
+            prof.on.store(false, Ordering::Relaxed);
+        }
+        println!("{{\"vae_load_s\":{load_s:.1},\"side\":{side},\"decode_s_all\":{times:?}}}");
+        print_spans(prof);
+        return Ok(());
+    }
     let t0 = Instant::now();
     let unet = x::SdxlUnet::load(dir)?;
     println!(
@@ -137,17 +159,22 @@ fn main() -> Result<(), String> {
         times[0], times
     );
     if spans {
-        let mut v: Vec<_> = prof
-            .total
-            .lock()
-            .unwrap()
-            .iter()
-            .map(|(k, v)| (*k, *v))
-            .collect();
-        v.sort_by(|p, q| q.1 .0.partial_cmp(&p.1 .0).unwrap());
-        for (name, (s, c)) in v {
-            println!("{{\"span\":\"{name}\",\"s\":{s:.3},\"calls\":{c}}}");
-        }
+        print_spans(prof);
     }
     Ok(())
+}
+
+/// Prints the per-span totals, slowest first (JSON lines).
+fn print_spans(prof: &Prof) {
+    let mut v: Vec<_> = prof
+        .total
+        .lock()
+        .unwrap()
+        .iter()
+        .map(|(k, v)| (*k, *v))
+        .collect();
+    v.sort_by(|p, q| q.1 .0.partial_cmp(&p.1 .0).unwrap());
+    for (name, (s, c)) in v {
+        println!("{{\"span\":\"{name}\",\"s\":{s:.3},\"calls\":{c}}}");
+    }
 }

@@ -44,13 +44,14 @@ use candle_transformers::models::stable_diffusion::{
     schedulers::{PredictionType, Scheduler, SchedulerConfig, TimestepSpacing},
     unet_2d::{BlockConfig, UNet2DConditionModelConfig},
     uni_pc::UniPCSchedulerConfig,
-    vae,
 };
 use sha2::{Digest, Sha256};
 use tokenizers::Tokenizer;
 
 use crate::image_diffusion_candle::{build_tokenizer_in, e2s, read_capped, Rng, MIN_SIDE};
 use crate::sd_blocks::clip;
+// PRC-20 speed: candle's AutoEncoderKL vendored onto sd_blocks so the decoder can use the fast 3x3 conv.
+use crate::sd_blocks::vae;
 use crate::unet_deepcache::{AddedCond, DeepCacheUNet, UNetPass};
 
 /// Largest side accepted (SDXL's native size; CWE-400).
@@ -857,9 +858,11 @@ impl SdxlVae {
         let path =
             weight_file(dir, "vae", "diffusion_pytorch_model").ok_or("vae-weights-missing")?;
         let (t, _) = read_safetensors_f32(&path, MAX_VAE_FILE, &device)?;
-        let vae =
+        // Built inside `build_fast` so its 3x3 convolutions use NEXUS's kernel (sd_blocks/fast.rs) unless off.
+        let vae = crate::sd_blocks::fast::build_fast(fast_kernels(), || {
             vae::AutoEncoderKL::new(VarBuilder::from_tensors(t, DType::F32, &device), 3, 3, cfg)
-                .map_err(|_| "vae-weights-invalid".to_string())?;
+        })
+        .map_err(|_| "vae-weights-invalid".to_string())?;
         Ok(Self { vae, scale })
     }
 

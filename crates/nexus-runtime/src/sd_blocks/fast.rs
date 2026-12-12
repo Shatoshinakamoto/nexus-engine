@@ -143,6 +143,9 @@ fn mul(dims: &[usize]) -> Result<usize> {
         .ok_or_else(|| candle_core::Error::Msg("tensor size overflows".into()))
 }
 
+/// Largest im2col band, in floats (64 MiB).
+const COLS_BUDGET: usize = 16 << 20;
+
 /// 3x3, stride 1, padding 1 convolution with its kernel re-laid as `[c_out, 9 * c_in]` (tap-major).
 #[derive(Debug)]
 struct Conv3 {
@@ -188,50 +191,63 @@ impl Conv3 {
         out.par_chunks_mut(hw)
             .enumerate()
             .for_each(|(r, row)| row.fill(self.bias[r % self.c_out]));
-        // One im2col buffer reused for every picture: row (tap, channel) = that channel's plane shifted by the tap,
-        // zeros where the 3x3 window leaves the picture.
-        let mut cols = vec![0f32; mul(&[k, hw])?];
+        // The im2col buffer covers a band of output rows at a time (at most COLS_BUDGET floats, ~64 MiB), so a
+        // large picture (the VAE decoder runs 128 channels at 512 x 512 and more) never needs gigabytes. It is
+        // reused for every band and picture. Row (tap, channel) of a band = that channel's plane shifted by the
+        // tap, zeros where the 3x3 window leaves the picture.
+        let band_h = (COLS_BUDGET / k.max(1) / w.max(1)).clamp(1, h.max(1));
+        let mut cols = vec![0f32; mul(&[k, band_h, w])?];
         with_f32(x, |xs| {
             for b in 0..n {
                 let plane0 = b * c * hw;
-                cols.par_chunks_mut(hw).enumerate().for_each(|(r, dst)| {
-                    let (tap, ch) = (r / c, r % c);
-                    let (dy, dx) = (tap / 3, tap % 3);
-                    let src = &xs[plane0 + ch * hw..plane0 + (ch + 1) * hw];
-                    for y in 0..h {
-                        let d = &mut dst[y * w..(y + 1) * w];
-                        // Source row y + dy - 1 (outside the picture -> zeros).
-                        let sy = y + dy;
-                        if sy == 0 || sy > h {
-                            d.fill(0.0);
-                            continue;
-                        }
-                        let s = &src[(sy - 1) * w..sy * w];
-                        match dx {
-                            0 => {
-                                d[0] = 0.0;
-                                d[1..].copy_from_slice(&s[..w - 1]);
+                let mut y0 = 0;
+                while y0 < h {
+                    let bh = band_h.min(h - y0);
+                    let bn = bh * w;
+                    cols[..k * bn]
+                        .par_chunks_mut(bn)
+                        .enumerate()
+                        .for_each(|(r, dst)| {
+                            let (tap, ch) = (r / c, r % c);
+                            let (dy, dx) = (tap / 3, tap % 3);
+                            let src = &xs[plane0 + ch * hw..plane0 + (ch + 1) * hw];
+                            for yy in 0..bh {
+                                let d = &mut dst[yy * w..(yy + 1) * w];
+                                // Source row y + dy - 1 (outside the picture -> zeros).
+                                let sy = y0 + yy + dy;
+                                if sy == 0 || sy > h {
+                                    d.fill(0.0);
+                                    continue;
+                                }
+                                let s = &src[(sy - 1) * w..sy * w];
+                                match dx {
+                                    0 => {
+                                        d[0] = 0.0;
+                                        d[1..].copy_from_slice(&s[..w - 1]);
+                                    }
+                                    1 => d.copy_from_slice(s),
+                                    _ => {
+                                        d[..w - 1].copy_from_slice(&s[1..]);
+                                        d[w - 1] = 0.0;
+                                    }
+                                }
                             }
-                            1 => d.copy_from_slice(s),
-                            _ => {
-                                d[..w - 1].copy_from_slice(&s[1..]);
-                                d[w - 1] = 0.0;
-                            }
-                        }
-                    }
-                });
-                gemm_f32(
-                    (self.c_out, hw, k),
-                    &mut out,
-                    (b * per_out, hw),
-                    true,
-                    &self.wk,
-                    (0, k, 1),
-                    &cols,
-                    (0, hw, 1),
-                    1.0,
-                    true,
-                );
+                        });
+                    // out[b, :, y0..y0+bh, :] (row stride hw) += W[c_out x 9c] * cols[9c x bn].
+                    gemm_f32(
+                        (self.c_out, bn, k),
+                        &mut out,
+                        (b * per_out + y0 * w, hw),
+                        true,
+                        &self.wk,
+                        (0, k, 1),
+                        &cols,
+                        (0, bn, 1),
+                        1.0,
+                        true,
+                    );
+                    y0 += bh;
+                }
             }
         })?;
         Tensor::from_vec(out, (n, self.c_out, h, w), x.device())
