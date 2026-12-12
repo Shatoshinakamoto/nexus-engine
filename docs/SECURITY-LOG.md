@@ -1,3 +1,17 @@
+## 2026-12-12 — SLA header contract in the dev API layer (rows CAP-1810/1812/1815)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-400, CWE-20, CWE-532 addressed)
+- **Severity:** n/a (new opt-in control)
+- **Affected:** `crates/nexus-runtime/src/xiv_layer.rs` (runtime and nexus-proxy), `crates/nexus-runtime/src/server.rs`
+- **What changed:** callers can bound a call's wall time, process memory and answer size with `x-nexus-sla-contract` on any `/v1/nexus/*` route,
+  including GET and streamed answers, on the runtime and on the proxy.
+- **Why it is secure now:** the header is length-capped (1 KiB), parsed with `deny_unknown_fields` and range-checked (CWE-20, ASVS V5.1); buffered
+  answers never exceed 16 MiB and streams are cut at the caller's bound (CWE-400, NIST SC-5); a memory clause that cannot be measured is refused,
+  not skipped (fail closed, NIST SI-10); the RAM check runs before the handler; reports carry numbers only (CWE-532). The `nxsla_` receipt is an
+  integrity binding (SHA-256), not a signature (use `x-nexus-receipt-request` for an Ed25519 signature).
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_xiv_layer` 22/22 and `cargo test -p nexus-proxy --test fourth_mode_xiv_proxy_layer`
+  19/19, HistoryTest/runs/2026-12-12_135912Z_fourth-mode-caps_bdc614a.
+
 ## 2026-12-12 — Elastic CQ3 copies read K-quant expert bytes
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-125, CWE-190 considered)

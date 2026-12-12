@@ -1,3 +1,14 @@
+## 2026-12-12 - Fourth mode Domain XIV batch 15: SLA header contract for GET, streams and the proxy (Domain XIV 1,285 / 2,116 verified)
+### Added
+- `x-nexus-sla-contract: {"max_latency_ms":..,"max_ram_mb":..,"max_response_bytes":..,"require_proof_receipt":true}` in the Domain XIV
+  quality layer (`crates/nexus-runtime/src/xiv_layer.rs`, shared with nexus-proxy). Unlike the body `sla_contract` (runtime JSON POST only) it
+  works on every method, on streamed (SSE) answers and on the proxy: one deadline for the whole call (504 before the answer head; a stream is cut
+  and ends with an `event: nexus-sla` trailer), a process-memory cap checked before (503 `sla_ram_exceeded`, handler not run) and after the call,
+  an answer-size bound (503 `sla_response_too_large`, streams cut at the bound) and an `nxsla_` SHA-256 receipt. The runtime installs its
+  cross-platform memory sampler; the proxy uses Linux `VmRSS` and refuses RAM clauses where memory cannot be measured.
+- Tests `xiv_layer_sla_header_bounds_sweep_growth_latent` (runtime) and `xiv_proxy_layer_sla_header_bounds_db_group` (proxy). Profile rows
+  CAP-1810, CAP-1812, CAP-1815. FM-V 15,753 / 16,860. Evidence: `HistoryTest/runs/2026-12-12_135912Z_fourth-mode-caps_bdc614a` (runtime 22/22, proxy 19/19).
+
 ## 2026-12-12 — CQ3 copies from K-quant experts; Windows rustc stack
 
 ### Added
