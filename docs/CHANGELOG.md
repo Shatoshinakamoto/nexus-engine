@@ -3,6 +3,8 @@
 - `nexus-catdb lessons summarize` (`src/model_summary.rs`): a local OpenAI-compatible model rewrites verified lessons'
   summaries; answers are stored only when grounded in the lesson; MCP `lesson_lookup` shows `model_summary`.
 - PC check LRN-PC-6 is now required.
+### Tests
+- Live on the native runtime with Qwen2.5-Coder-1.5B / 0.5B: [`2026-12-12_124558Z_catdb_5c7a5f0`](../HistoryTest/runs/2026-12-12_124558Z_catdb_5c7a5f0/RUN.md) (56 catdb tests pass; 8/12 and 11/12 stored).
 
 ## 2026-12-12 - nexus-embodb Windows fixes from EMB-PC-11
 ### Fixed

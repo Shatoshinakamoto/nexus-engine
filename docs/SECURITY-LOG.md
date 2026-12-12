@@ -5,7 +5,7 @@
 - **Affected:** crates/nexus-catdb (`model_summary.rs`, `mcp.rs`, CLI `lessons summarize`)
 - **What changed:** the model client accepts only plain-HTTP loopback endpoints (no proxy, no redirects, bounded time and 256 KiB answers); a model answer is stored only if every technical token (versions, flags, paths, commands, URLs) appears in the lesson, has no control characters, and is scrubbed and capped; the extractive summary is never replaced; feature is CLI-only.
 - **Why it is secure now:** NIST SC-7 / CWE-918 (no outbound or internal-service calls), OWASP LLM09 (no invented commands stored), AU-9 (no secrets stored via a model answer).
-- **Verification:** `cargo test -p nexus-catdb --test model_summary` 4/4 + unit tests 2/2 (invented curl command, token-like string, control characters, non-loopback and path/userinfo URLs all refused); evidence run linked in docs/features/experience-memory.md.
+- **Verification:** `cargo test -p nexus-catdb --test model_summary` 4/4 + unit tests 2/2 (invented curl command, token-like string, control characters, non-loopback and path/userinfo URLs all refused); live run HistoryTest/runs/2026-12-12_124558Z_catdb_5c7a5f0 (4 real ungrounded answers and 1 copy refused).
 
 ## 2026-12-12 — Embodied database files owner-only on Windows (EMB-PC-11 finding)
 - **Type:** hardening

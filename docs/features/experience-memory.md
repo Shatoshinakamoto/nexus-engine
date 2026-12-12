@@ -142,4 +142,9 @@ versions before 0.17.12). Re-check with `cargo audit` on the PC pass.
   [`2026-12-09_203453Z_lrn9b-lessons-swarm_25e7a17`](../../HistoryTest/runs/2026-12-09_203453Z_lrn9b-lessons-swarm_25e7a17/RUN.md).
 - Re-check on main 2026-12-12 before resolving (50 catdb tests, proxy lesson test, two-node lessons swarm lab, all pass):
   [`2026-12-12_121802Z_catdb_ceede49`](../../HistoryTest/runs/2026-12-12_121802Z_catdb_ceede49/RUN.md).
+- LRN-7 live on the native NEXUS runtime (CPU, Q8 GGUF), 12 real lessons from this repo's HistoryTest per model, all 56
+  catdb tests passing: Qwen2.5-Coder-1.5B stored 8 (4 refused as `ungrounded`, ~13 s per lesson), Qwen2.5-0.5B stored
+  11 (1 word-for-word copy refused as `copy`, ~6 s per lesson):
+  [`2026-12-12_124558Z_catdb_5c7a5f0`](../../HistoryTest/runs/2026-12-12_124558Z_catdb_5c7a5f0/RUN.md). Earlier
+  runs `123641Z` and `124107Z` found the copy problem that led to the `copy` check; `123628Z` is a script error (noted).
 - PC checks: LRN-PC-1..6 in [single-pc-pass-2026-12](../qa/single-pc-pass-2026-12.md).
