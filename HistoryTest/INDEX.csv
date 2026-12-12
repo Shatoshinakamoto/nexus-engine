@@ -2160,3 +2160,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_211625Z_command-risk_bb8c06c,2026-12-12T21:16:25Z,command-risk,bb8c06c,,cloud container,fail,,,,"NTI-81 gate v1 (baseline, before tuning): GEVA-560 incidents + HistoryTest commands through NEXUS command checks"
 2026-12-12_212044Z_command-risk_7b4eba4,2026-12-12T21:20:44Z,command-risk,7b4eba4,,cloud container,pass,,,,NTI-81 gate v2 (after tuning on v1 misses): GEVA-560 incidents + HistoryTest commands through NEXUS command checks
 2026-12-12_212159Z_command-risk_7b4eba4,2026-12-12T21:21:59Z,command-risk,7b4eba4,,cloud container,pass,38,0,0,NTI-81 unit tests: claude-rust-core (whole crate) + claude-ui develop tests
+2026-12-12_215910Z_router9-nti21_186ebd1,2026-12-12T21:59:10Z,router9-nti21,186ebd1,,cloud container,pass,37,0,0,NTI-21 router9 rate-limit cooldown gate (+ NTI-28 output cap unit test)
+2026-12-12_215939Z_catalog-nti22_186ebd1,2026-12-12T21:59:39Z,catalog-nti22,186ebd1,,cloud container,pass,7,0,0,NTI-22/NTI-61 tool/MCP/app catalog import: licence + source on every entry
+2026-12-12_223014Z_airlock-nti8_5c19dcb,2026-12-12T22:30:14Z,airlock-nti8,5c19dcb,,cloud container,pass,1,0,0,"NTI-8 query-aware folding vs concept map (19 cases, 6 held out)"
+2026-12-12_223030Z_client-matrix-nti28_5c19dcb,2026-12-12T22:30:30Z,client-matrix-nti28,5c19dcb,,cloud container,partial,,,,"NTI-28 coding-agent client matrix vs nexus-runtime and router9 (cloud, Qwen2.5-Coder-1.5B)"

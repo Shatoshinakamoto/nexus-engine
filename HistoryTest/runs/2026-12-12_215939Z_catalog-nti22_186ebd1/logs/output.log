@@ -1,0 +1,87 @@
+
+running 7 tests
+.......
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 167 filtered out; finished in 0.00s
+
+entries=1363
+entries=5066
+entries=676
+== ND list must be refused:
+list licence CC-BY-NC-ND-4.0 does not allow a derived catalog (NoDerivatives / NonCommercial); link to the list instead
+refused as expected
+selfhosted-apps: identical to shipped file
+{
+  "by_evidence": {
+    "list-data": 1363
+  },
+  "entries": 1363,
+  "licence_review": 118,
+  "missing_licence_or_source": 0,
+  "top_licences": {
+    "AGPL-3.0": 308,
+    "Apache-2.0": 136,
+    "BSD-2-Clause": 11,
+    "BSD-3-Clause": 37,
+    "EUPL-1.2": 6,
+    "GPL-2.0": 101,
+    "GPL-3.0": 227,
+    "ISC": 5,
+    "LGPL-2.1": 6,
+    "LGPL-3.0": 10,
+    "LicenseRef-Proprietary": 69,
+    "MIT": 355,
+    "MPL-2.0": 16
+  }
+}
+mcp-servers: identical to shipped file
+{
+  "by_evidence": {
+    "licence-file": 4667,
+    "no-licence-file": 330,
+    "not-fetched": 16,
+    "several-licences": 7,
+    "spdx-line": 10,
+    "unrecognised-text": 36
+  },
+  "entries": 5066,
+  "licence_review": 450,
+  "missing_licence_or_source": 0,
+  "top_licences": {
+    "AGPL-3.0": 126,
+    "Apache-2.0": 625,
+    "BSD-3-Clause": 10,
+    "BUSL-1.1": 22,
+    "CC-BY-4.0": 5,
+    "Elastic-2.0": 9,
+    "GPL-3.0": 68,
+    "ISC": 12,
+    "LicenseRef-PolyForm": 12,
+    "MIT": 3738,
+    "MPL-2.0": 18,
+    "NOASSERTION": 389
+  }
+}
+awesome-lists: identical to shipped file
+{
+  "by_evidence": {
+    "licence-file": 453,
+    "no-licence-file": 185,
+    "not-fetched": 10,
+    "not-github": 2,
+    "several-licences": 1,
+    "unrecognised-text": 25
+  },
+  "entries": 676,
+  "licence_review": 275,
+  "missing_licence_or_source": 0,
+  "top_licences": {
+    "Apache-2.0": 8,
+    "CC-BY-4.0": 29,
+    "CC-BY-SA-4.0": 19,
+    "CC0-1.0": 329,
+    "MIT": 54,
+    "NOASSERTION": 223,
+    "Unlicense": 5
+  }
+}
+GATE entries=7105 missing_licence_or_source=0

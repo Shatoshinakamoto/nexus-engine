@@ -1,0 +1,8 @@
+$ exit=0 seconds=159.1
+--- stdout
+ready
+
+--- stderr
+Claude Code doesn't recognize the model "qwen2.5-coder-1.5b-instruct-q4_k_m", so it assumes a context window of 1m tokens. Update Claude Code, or see https://code.claude.com/docs/en/model-config#correct-the-window-for-a-gateway-or-custom-model-id to set the window.
+[claude-code:unrecognized_model] {"model":"qwen2.5-coder-1.5b-instruct-q4_k_m","query_source":"sdk"}
+
