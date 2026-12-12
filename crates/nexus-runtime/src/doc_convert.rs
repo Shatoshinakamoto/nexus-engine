@@ -501,6 +501,25 @@ fn safe_code_keep_colon(s: &str) -> String {
     }
 }
 
+/// NTI-71: the converter hook the runtime hands to `nexus-catdb` callers (site learning) that sit BELOW the runtime
+/// and so cannot call [`convert_isolated`] themselves.
+///
+/// # Returns
+/// `Some(hook)` when the helper is found (see [`locate_helper_from_env`]), else `None` (documents stay skipped,
+/// exactly as before NTI-71). The hook takes `(bytes, label)` and returns the Markdown or a display-safe
+/// `docconv-` refusal code.
+///
+/// # Security
+/// Every call runs the isolated, imprisoned helper process (UNX-SR-07): the document parser never runs inside the
+/// runtime. The helper path is resolved once, here, from an absolute env value or the runtime's own folder (never
+/// PATH, CWE-426). Errors carry only the helper's fixed codes (CWE-209).
+pub fn catdb_hook() -> Option<nexus_catdb::docs::DocConverter> {
+    let helper = locate_helper_from_env()?;
+    Some(std::sync::Arc::new(move |bytes: &[u8], label: &str| {
+        convert_isolated(&helper, bytes, label, DEFAULT_TIMEOUT).map(|c| c.markdown)
+    }))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

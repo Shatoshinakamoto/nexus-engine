@@ -168,12 +168,31 @@ runs.
 | 2026-12-12 15:35:11 | runtime-vision | `a29bc40` | pass | [PRC-13/18 regressions: nexus-ollama lib, runtime tokenizer/vision/mid_prompt unit tests, vision_native](runs/2026-12-12_153511Z_runtime-vision_a29bc40/RUN.md) |
 | 2026-12-12 15:35:06 | runtime-vision | `a29bc40` | pass | [PRC-18: Qwen2.5-VL 7B native vision tower vs float64 Hugging Face, plus grounded answers](runs/2026-12-12_153506Z_runtime-vision_a29bc40-2/RUN.md) |
 | 2026-12-12 15:35:06 | runtime-vision | `a29bc40` | pass | [PRC-13: Gemma 3 pan-and-scan on real Gemma 3 4B (prompt ids vs HF Gemma3Processor, wide pictures)](runs/2026-12-12_153506Z_runtime-vision_a29bc40/RUN.md) |
+| 2026-12-12 15:07:43 | fourth-mode-caps | `ea6744a` | pass | [fourth-mode-caps](runs/2026-12-12_150743Z_fourth-mode-caps_ea6744a/RUN.md) |
+| 2026-12-12 15:05:27 | catdb-docs-cli | `a8d93e7` | pass | [NTI-71: nexus-catdb teach converts PDF/DOCX through the real nexus-docconv helper (CLI smoke, 6 checks)](runs/2026-12-12_150527Z_catdb-docs-cli_a8d93e7/RUN.md) |
+| 2026-12-12 15:01:27 | catdb-docs | `a8d93e7` | pass | [NTI-71: office/PDF files into catdb (teach op, CLI, site learning) with the real isolated helper](runs/2026-12-12_150127Z_catdb-docs_a8d93e7/RUN.md) |
+| 2026-12-12 14:57:51 | fourth-mode-caps | `e56dc7e` | pass | [XIV proxy savepoints incl. MCP grid state](runs/2026-12-12_145751Z_fourth-mode-caps_e56dc7e/RUN.md) |
+| 2026-12-12 14:49:50 | fourth-mode-caps | `25858a0` | pass | [fourth-mode-caps](runs/2026-12-12_144950Z_fourth-mode-caps_25858a0/RUN.md) |
+| 2026-12-12 14:41:39 | fourth-mode-caps | `5842af1` | pass | [fourth-mode-caps](runs/2026-12-12_144139Z_fourth-mode-caps_5842af1/RUN.md) |
+| 2026-12-12 14:41:22 | fourth-mode-caps | `41fe451` | pass | [XIV engine columns on nexus-proxy](runs/2026-12-12_144122Z_fourth-mode-caps_41fe451/RUN.md) |
+| 2026-12-12 14:36:49 | claude-ui | `231337a` | pass | [P2P-AI Network workspace: claude-ui test suite](runs/2026-12-12_143649Z_claude-ui_231337a/RUN.md) |
+| 2026-12-12 14:28:16 | docs | `8dc80f2` | pass | [Master roadmap check after linking the NTI pages; vendored code and fixtures optional](runs/2026-12-12_142816Z_docs_8dc80f2/RUN.md) |
+| 2026-12-12 14:28:01 | nexus-pack | `8dc80f2` | pass | [NTI-5: nexus pack vs Repomix 1.19.0 on planted fake secrets and on crates/nexus-runtime](runs/2026-12-12_142801Z_nexus-pack_8dc80f2/RUN.md) |
+| 2026-12-12 14:25:15 | nexus-pack | `8dc80f2` | pass | [NTI-5 gate: nexus pack vs Repomix 1.19.0 on planted fake secrets and on the whole nexus-engine tree](runs/2026-12-12_142515Z_nexus-pack_8dc80f2/RUN.md) |
+| 2026-12-12 14:24:29 | claude-rust | `8dc80f2` | pass | [NTI-5 nexus pack: claude-rust-core lib tests (pack::tests 9 + whole lib)](runs/2026-12-12_142429Z_claude-rust_8dc80f2/RUN.md) |
+| 2026-12-12 14:19:34 | fourth-mode-caps | `edb3c64` | pass | [fourth-mode-caps](runs/2026-12-12_141934Z_fourth-mode-caps_edb3c64/RUN.md) |
+| 2026-12-12 14:18:05 | decision-primitives | `3d006f9` | pass | [NXDB-27 decision primitives: accuracy, calibration and speed vs generation (Qwen2.5-0.5B, ARC-Easy + BoolQ)](runs/2026-12-12_141805Z_decision-primitives_3d006f9/RUN.md) |
+| 2026-12-12 14:12:14 | runtime-batchwidth-real | `cf8279c` | pass | [PRC-45b batch width on SmolLM2-135M Q8 (cloud 4 vCPU)](runs/2026-12-12_141214Z_runtime-batchwidth-real_cf8279c/RUN.md) |
+| 2026-12-12 14:11:16 | runtime-batchwidth | `cf8279c` | pass | [PRC-45b batch width + width costs (tests)](runs/2026-12-12_141116Z_runtime-batchwidth_cf8279c/RUN.md) |
 | 2026-12-12 14:10:18 | runtime-lora | `522b63f` | pass | [PRC-22: LoRA trainer vs engine on real Gemma 3 270M (Q8_0), incl. 576-token prompt past the 512 window](runs/2026-12-12_141018Z_runtime-lora_522b63f/RUN.md) |
 | 2026-12-12 14:09:50 | runtime-lora | `522b63f` | pass | [PRC-22: LoRA trainer vs engine on 7 synthetic MoE/Gemma layouts + lora_native/lora_deepseek regressions](runs/2026-12-12_140950Z_runtime-lora_522b63f/RUN.md) |
+| 2026-12-12 14:06:15 | fourth-mode-caps | `4930d06` | pass | [Domain XIV columns 1, 13, 23 (schema validation, SSE/WebSocket progress, SDK compatibility) on every grid route](runs/2026-12-12_140615Z_fourth-mode-caps_4930d06/RUN.md) |
+| 2026-12-12 14:02:31 | fourth-mode-caps | `0dd3138` | fail | [Domain XIV columns 1, 13, 23 (schema validation, SSE/WebSocket progress, SDK compatibility) on every grid route](runs/2026-12-12_140231Z_fourth-mode-caps_0dd3138/RUN.md) |
 | 2026-12-12 13:59:12 | fourth-mode-caps | `bdc614a` | pass | [fourth-mode-caps](runs/2026-12-12_135912Z_fourth-mode-caps_bdc614a/RUN.md) |
 | 2026-12-12 13:55:51 | sitelearn | `5f8904a` | pass | [Site learning PC-finding fixes](runs/2026-12-12_135551Z_sitelearn_5f8904a/RUN.md) |
 | 2026-12-12 13:54:55 | runtime-elastic | `89d7810` | pass | [CQ3 elastic copies from K-quant experts: unit tests](runs/2026-12-12_135455Z_runtime-elastic_89d7810/RUN.md) |
 | 2026-12-12 13:50:19 | claude-rust | `6a92883` | pass | [NTI-68 refusals stick for the run: claude-rust-core lib suite](runs/2026-12-12_135019Z_claude-rust_6a92883/RUN.md) |
+| 2026-12-12 13:50:18 | fourth-mode-caps | `c0ca68d` | pass | [Domain XIV engine quality columns 6/8/14/16/17/19 (runtime grid) + layer regression](runs/2026-12-12_135018Z_fourth-mode-caps_c0ca68d/RUN.md) |
 | 2026-12-12 13:49:17 | proxy | `a341b73` | pass | [nexus-proxy router builds (duplicate layer route fix)](runs/2026-12-12_134917Z_proxy_a341b73/RUN.md) |
 | 2026-12-12 13:44:08 | runtime-mirage | `7506919` | pass | [Mirage official adapter: vendor telemetry off in child processes](runs/2026-12-12_134408Z_runtime-mirage_7506919/RUN.md) |
 | 2026-12-12 13:42:00 | security-scan | `c439687` | pass | [OSV.dev check of the workspace Cargo.lock after adding anydoc 0.2.5 (18 new crates)](runs/2026-12-12_134200Z_security-scan_c439687/RUN.md) |

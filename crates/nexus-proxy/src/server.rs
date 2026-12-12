@@ -424,7 +424,17 @@ pub fn build_router(state: AppState) -> Router {
     let xiv_layer = crate::xiv_layer::LayerState::from_env();
     // Profile rows 1825..1832: layered calls publish to the nexus-store telemetry bus (served at /v1/nexus/db/telemetry/stream).
     xiv_layer.set_telemetry(Some(xiv_layer_telemetry));
-    Router::new()
+    // Domain XIV engine column 8 (`x-nexus-savepoint`): the proxy's savepoint participant is the SQLite-NX database (when on)
+    // plus the proxy store; captured before the handler and restored when the call fails (see xiv_proxy_host.rs).
+    let (db_router, db_engine) = db_service();
+    xiv_layer.engine.set_savepoint_host(Arc::new(crate::xiv_proxy_host::ProxySavepointHost::new(
+        db_engine,
+        Arc::clone(&state.store),
+    )));
+    // Domain XIV API-shape columns 1 / 13 / 23 (opt-in headers; see xiv_api_shape.rs).
+    let api_shape = crate::xiv_api_shape::ApiShapeState::from_env();
+    api_shape.register(crate::xiv_proxy_schemas::proxy_routes());
+    let app = Router::new()
         // Core diagnostic & state endpoints
         .route("/health", get(health_handler))
         // Loopback graceful stop for platforms without SIGTERM (Windows); origin + token guarded.
@@ -643,6 +653,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/version", get(crate::p2p_profile::api_version_handler))
         .route("/api/pull", post(crate::p2p_profile::api_pull_handler))
         .merge(xiv_layer_routes(Arc::clone(&xiv_layer)))
+        .merge(xiv_api_shape_routes(Arc::clone(&api_shape)))
         .fallback(not_found_handler)
         .with_state(state)
         // Opt-in 9router port (crates/nexus-router9) under /r9, only when NEXUS_ROUTER9=1 (owner rule: unstable code
@@ -650,22 +661,26 @@ pub fn build_router(state: AppState) -> Router {
         .nest_service("/r9", router9_service())
         // Opt-in SQLite-NX fourth-mode database (Domain VII, CAP-539/540) under /v1/nexus/db, only when
         // NEXUS_SQLITE_NX=1; it has its own management gate (Origin + token) and body cap.
-        .nest_service("/v1/nexus/db", db_service())
+        .nest_service("/v1/nexus/db", db_router)
         // Opt-in arm's-length ARTEX adapter under /v1/nexus/artex, only when NEXUS_ARTEX=1 (owner rule: opt-in,
         // off by default). It forwards to a developer-run ARTEX; it has its own management gate (Origin + token).
         .nest_service("/v1/nexus/artex", artex_service(artex_http))
         // Fourth mode Domain XIV quality layer: idempotency keys, dry run, signed receipts, tenant namespaces, budgets and
         // traces on every route above, only when the caller sends the matching request header (see xiv_layer.rs).
-        .layer(middleware::from_fn_with_state(
-            xiv_layer,
-            crate::xiv_layer::layer_middleware,
-        ))
+        .layer(middleware::from_fn_with_state(xiv_layer, crate::xiv_layer::layer_middleware))
+        // Columns 1 + 13: strict schema validation and SSE progress, outside the quality layer (opt-in headers).
+        .layer(middleware::from_fn_with_state(Arc::clone(&api_shape), crate::xiv_api_shape::api_shape_middleware))
         // SECURITY: the db routes keep their management gate OUTSIDE the quality layer too, so a dry run or a replayed
         // idempotent answer is never served to a caller without the token (CWE-306); the inner gate still runs.
         .layer(middleware::from_fn(db_outer_guard))
         // SECURITY: the profile's gate (token, allow-listed routes, fresh sessions, limits); a no-op when it is off.
         .layer(middleware::from_fn(crate::p2p_profile::profile_middleware))
         .layer(middleware::from_fn(localhost_cors_middleware))
+        // Column 23: OpenAI / Ollama / MCP client headers and error shapes (outermost: maps `x-api-key` to the bearer form).
+        .layer(middleware::from_fn(crate::xiv_api_shape::compat_middleware));
+    // Column 13: the WebSocket multiplexer dispatches each frame through this same router.
+    api_shape.set_router(app.clone());
+    app
 }
 
 /// Applies the SQLite-NX and MCP-NX management gates to `/v1/nexus/db/*` and `/v1/nexus/mcp/*` before the quality layer sees the request.
@@ -723,6 +738,11 @@ fn xiv_layer_routes(layer: Arc<crate::xiv_layer::LayerState>) -> Router<AppState
             "/v1/nexus/layer/audit/verify",
             get(crate::xiv_layer::handle_audit_verify),
         )
+        // Engine column 8: savepoint journal (opened / committed / rolled back), management token like the rest.
+        .route(
+            "/v1/nexus/layer/savepoints",
+            get(crate::xiv_layer::handle_savepoints),
+        )
         // Quality 25: cooperative cancel of a tagged in-flight request (management token, like the rest).
         .route(
             "/v1/nexus/layer/cancel",
@@ -730,6 +750,25 @@ fn xiv_layer_routes(layer: Arc<crate::xiv_layer::LayerState>) -> Router<AppState
         )
         .layer(middleware::from_fn(gate))
         .with_state(layer)
+}
+
+/// `GET /v1/nexus/layer/{openapi.json,ws,api-shape/stats}` of the Domain XIV API-shape columns on the proxy.
+/// SECURITY: same management-token gate as the other layer routes (constant-time compare, fail closed without a token).
+fn xiv_api_shape_routes(shape: Arc<crate::xiv_api_shape::ApiShapeState>) -> Router<AppState> {
+    async fn gate(req: axum::extract::Request, next: axum::middleware::Next) -> axum::response::Response {
+        let want = std::env::var("NEXUS_MANAGEMENT_TOKEN").unwrap_or_default();
+        let got = req.headers().get("authorization").and_then(|v| v.to_str().ok()).and_then(|v| v.strip_prefix("Bearer ")).unwrap_or("");
+        if want.is_empty() || !token_eq(want.as_bytes(), got.as_bytes()) {
+            return (StatusCode::UNAUTHORIZED, Json(serde_json::json!({"error": "management token required"}))).into_response();
+        }
+        next.run(req).await
+    }
+    Router::new()
+        .route("/v1/nexus/layer/openapi.json", get(crate::xiv_api_shape::handle_openapi))
+        .route("/v1/nexus/layer/ws", get(crate::xiv_api_shape::handle_ws))
+        .route("/v1/nexus/layer/api-shape/stats", get(crate::xiv_api_shape::handle_stats))
+        .layer(middleware::from_fn(gate))
+        .with_state(shape)
 }
 
 /// The nested 9router service: the real router when `NEXUS_ROUTER9=1`, else a 404 explaining how to turn it on.
@@ -774,16 +813,20 @@ fn artex_service(http: reqwest::Client) -> Router {
 }
 
 /// The nested SQLite-NX service: the real router when `NEXUS_SQLITE_NX=1`, else a 404 saying how to turn it on.
+/// Also returns the open engine (when on) so the Domain XIV savepoint participant can capture and restore it.
 /// SECURITY: off by default (NIST CM-7); a database that fails to open keeps it off (fail closed).
-fn db_service() -> Router {
+fn db_service() -> (Router, Option<crate::routes::db::Db>) {
     if crate::routes::db::sqlite_nx_enabled() {
         match crate::routes::db::open_engine() {
-            Ok(db) => crate::routes::db::router(db),
-            Err(e) => crate::routes::db::off_router(e),
+            Ok(db) => (crate::routes::db::router(Arc::clone(&db)), Some(db)),
+            Err(e) => (crate::routes::db::off_router(e), None),
         }
     } else {
-        crate::routes::db::off_router(
-            "SQLite-NX is off; start the proxy with NEXUS_SQLITE_NX=1".into(),
+        (
+            crate::routes::db::off_router(
+                "SQLite-NX is off; start the proxy with NEXUS_SQLITE_NX=1".into(),
+            ),
+            None,
         )
     }
 }

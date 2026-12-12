@@ -221,3 +221,53 @@ Streams get `x-nexus-sla-verdict: trailer` and end with `event: nexus-sla`. Rece
 proxy; where it cannot be measured a RAM clause is refused (`sla_ram_unmeasurable`). Limitation: the deadline cancels async work at its next await
 point; a blocking task already running finishes in the background. Rows CAP-1810, 1812, 1815. Evidence: HistoryTest/runs/2026-12-12_135912Z_fourth-mode-caps_bdc614a.
 
+## Cross-slice epistemic uncertainty (2026-12-12)
+`x-nexus-epistemic: 1` puts an `EpistemicSlot` in the request; a route that can measure disagreement between its slices records one hop.
+Answer headers: `x-nexus-uncertainty: mean=..;aleatoric=..;epistemic=..;sigma_aleatoric=..;sigma_epistemic=..;hops=N` and
+`x-nexus-uncertainty-hop: ...;slices=K;model=<estimator>`, or `x-nexus-uncertainty: unavailable`. A pipeline passes the previous answer back as
+`x-nexus-uncertainty-in: <mean>,<aleatoric>,<epistemic>` (+ `x-nexus-uncertainty-hops`); variances of independent hops add (unit gain), the mean is
+the current hop's own estimate.
+
+| Group | Routes | Estimator (`model`) |
+|---|---|---|
+| Sweeps | start, pause, resume, heatmap | `sweep-poisson-fpc`: rate = findings / visited; aleatoric = max(rate, 0.5/visited); epistemic = aleatoric / visited x (total - visited) / (total - 1) |
+| Cognitive Git | fork, revert, diff, merge | `branch-divergence`: mean per-dimension population variance of the branches' SSM states; aleatoric from each branch's scratchpad rows |
+| Evolution | consolidate, unlearn, stacktrace | `cell-bald`: BALD over the top-5 activated cells' answer votes (nats), averaged over up to 256 training rows after consolidate/unlearn |
+
+The sweep estimator is calibrated: in 2,000 simulated repositories (400 slices, 100 visited, Poisson findings) the 95% interval of one hop and of a
+two-hop pipeline held the true rate 92-98% of the time. Limitations: the additive rule assumes independent hops; the slicer group (row 1857:
+`slices/configure`, `models/carve`) has no per-slice answers to compare yet and stays open. Rows CAP-1858, 1859, 1860. Evidence: HistoryTest/runs/2026-12-12_141934Z_fourth-mode-caps_edb3c64.
+
+## Profile rows on the engine qualities (2026-12-12)
+`tests/fourth_mode_xiv_profile_rows.rs` proves the canary gate (`x-nexus-canary: 1`, see the engine qualities in `xiv_engine.rs`) on each group's named
+routes: parity commits, a regressed suite rolls every call back to the exact pre-call digest and turns a success into `409 canary_regression`
+(rows CAP-1841, 1843, 1844, 1846, 1848). The sweep (1842) and convert (1845) groups include streamed answers, which cannot be held back for the gate,
+and the db group (1847) lives in nexus-proxy, so those stay open. Rollback (rows 1817..1824) is exact on every group route, but the measured recovery
+(`restore_us` in the `x-nexus-savepoint` answer header; median about 2.2 ms including the durable re-persist) does not meet the promised 1 ms, so those
+rows stay open. Evidence: HistoryTest/runs/2026-12-12_144139Z_fourth-mode-caps_5842af1.
+
+## Proprioception rows for the slicer and sweep groups (2026-12-12)
+With `x-nexus-backpressure: 1`, `slices/configure` and `sweeps/start` step `#B` down through the RAM-ceiling planner and `models/carve` grants
+floor(budget_cells x factor) cells (`budget_cells_granted`). Rows CAP-1849, 1850. The other groups (state, growth, convert, mesh, db, SLA governor)
+only get the layer-wide concurrency cap and shedding; their handlers have no cell width to scale yet, so rows 1851..1856 stay open.
+Evidence: HistoryTest/runs/2026-12-12_144950Z_fourth-mode-caps_25858a0.
+
+
+
+## Store-and-forward for streamed (SSE) answers (2026-12-12)
+
+Before this change, SSE answers (grid endpoints 11 `GET /sweeps/{id}/heatmap` and 36 `POST /convert/stream`) were passed
+through unbuffered (`x-nexus-layer: bypass-streaming`). That meant idempotent replay, scrubbing, Merkle ETags, history,
+post-hooks and webhook answer hashes did not apply to them. Now, when a request asks for one of those qualities
+(`idempotency-key`, `x-nexus-scrub`, `x-nexus-delta`, `x-nexus-history`, `x-nexus-webhook`, or a policy hook with a
+post-hook), the layer collects the whole stream and sends it through the normal buffered path. The answer is still
+`text/event-stream` and is marked `x-nexus-stream: store-and-forward`. A plain stream, and a stream with only a receipt
+request, are unchanged: the receipt stays the signed trailer event.
+
+- **Bounds** (CWE-400, NIST SC-5): 16 MiB (`MAX_LAYER_BUFFER_BYTES`) and `NEXUS_XIV_STREAM_BUFFER_MS` (default 30,000 ms,
+  allowed 100 .. 300,000; other values are ignored, so the limit cannot be switched off). On timeout the call answers
+  `504 stream_buffer_timeout` and nothing is cached.
+- Endpoint 70 (`POST /stream/state-patch`) answers NDJSON, which the layer always buffered. Only its generic test body
+  (`{}`) was the problem, and it now has a real success-path test.
+- Test: `xiv_layer_streamed_endpoints_qualities` covers qualities 4, 5, 9, 10, 12, 20, 21 and 22 on endpoints 11, 36 and 70
+  with real streams: a running sweep, a synthetic GGUF conversion, and a state-patch stream.

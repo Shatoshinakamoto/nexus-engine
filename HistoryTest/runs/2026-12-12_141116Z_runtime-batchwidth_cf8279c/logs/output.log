@@ -1,0 +1,33 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.46s
+     Running unittests src/lib.rs (target/debug/deps/nexus_runtime-9554a1a0aa0026c8)
+
+running 3 tests
+test batch_width::tests::bad_ranges_are_refused ... ok
+test batch_width::tests::fibonacci_finds_the_peak_of_unimodal_curves_with_few_evaluations ... ok
+test fit_card::tests::measured_card_keeps_width_costs_and_batch_width_signed ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 1239 filtered out; finished in 0.04s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
+     Running unittests src/lib.rs (target/debug/deps/nexus_runtime-9554a1a0aa0026c8)
+
+running 8 tests
+test fit_card::tests::clean_strips_separators ... ok
+test fit_card::tests::impossible_width_tables_are_refused ... ok
+test fit_card::tests::hostile_cards_are_refused ... ok
+test fit_card::tests::committed_fixture_cards_verify ... ok
+test fit_card::tests::median_decode_is_derived_from_samples ... ok
+test fit_card::tests::measured_card_keeps_width_costs_and_batch_width_signed ... ok
+test fit_card::tests::sign_verify_roundtrip_and_tamper_detection ... ok
+test fit_card::tests::machine_card_has_no_names_and_salted_id ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 1234 filtered out; finished in 0.02s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.28s
+     Running tests/prc45b_batch_width.rs (target/debug/deps/prc45b_batch_width-a281cbb0ddbafb00)
+
+running 1 test
+test measurements_are_bounded_and_seeding_respects_existing_values ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+

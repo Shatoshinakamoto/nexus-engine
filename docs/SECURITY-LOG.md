@@ -1,3 +1,115 @@
+## 2026-12-12 — Bounded store-and-forward for SSE answers; DRAM pinning and attention linearisation routes
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-400, CWE-22, CWE-59, CWE-73, CWE-129, CWE-306 addressed by design)
+- **Severity:** n/a (new opt-in behaviour, no vulnerability fixed)
+- **Affected:** `crates/nexus-runtime/src/xiv_layer.rs` (also compiled into nexus-proxy), `xiv_pin.rs`, `xiv_linearize.rs`, `server.rs`
+- **What changed:** SSE answers are buffered only when a quality needs the whole answer, with a 16 MiB and a time limit (504, nothing cached
+  on timeout). Before this, those qualities were skipped for streams, and scrub refused them with 502. `slices/pin` locks read-only maps
+  within a byte cap and keeps nothing when the OS refuses the lock. VRAM is refused under the GPU safety rule. `linearize-ssm` bounds model
+  shape, layers and calibration size, runs one job at a time, and never overwrites an existing file.
+- **Why it is secure now:** every new buffer, lock and computation has a hard bound (NIST SC-5). Paths are canonicalised inside the models
+  folder (OWASP ASVS V12.3). Both routes are management routes behind the bearer token (NIST AC-3).
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_xiv_layer` (28/28) and the evidence run `HistoryTest/runs/2026-12-12_150743Z_fourth-mode-caps_ea6744a`.
+
+## 2026-12-12 — Domain XIV savepoints on nexus-proxy (SQLite-NX + store images)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-312 (images kept in memory only), CWE-400 (256 MiB cap per image, fail closed), CWE-362 (connection lock held
+  for the whole copy), CWE-306 (journal route behind the management token)
+- **Severity:** n/a (new opt-in feature; only with `x-nexus-savepoint: 1`)
+- **Affected:** crates/nexus-proxy/src/xiv_proxy_host.rs, server.rs (db_service, layer routes), crates/nexus-store/src/sqlite_nx/xiv_savepoint.rs
+- **What changed:** a proxy call with `x-nexus-savepoint: 1` captures the SQLite-NX database and the proxy store before the handler and restores
+  both when the call fails (handler error or operator-enabled fault injection); the layer checks the restored digest equals the pre-image.
+- **Why it is secure now:** writes are all-or-nothing per call (NIST SI-7, SC-24); the journal is an audit record (AU-2) readable only with the token (AC-3).
+- **Verification:** `cargo test -p nexus-proxy --test fourth_mode_xiv_proxy_engine` 5/5, router_builds 1/1 (now also checks the journal route refuses
+  callers without the token), proxy layer 22/22, runtime engine 6/6 + layer 25/25; run `HistoryTest/runs/2026-12-12_144122Z_fourth-mode-caps_41fe451` (pass).
+
+
+## 2026-12-12 - P2P-AI Network workspace: allow-listed ids and bounded rows
+
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-79, CWE-400, CWE-915
+- **Severity:** n/a (new UI over owner-local routes that were already guarded); KEV: no
+- **Affected:** `claude-ui/src/p2p/*`, `claude-ui/src/lib/store.ts`, `Shell.tsx`, `App.tsx`, `CommandPalette.tsx`
+- **What changed:** new workspace whose page and role ids are allow-listed, whose rows from other people's nodes are
+  capped and rendered as text, and whose writes reuse the confirmed `SENSITIVE_RUNTIME_ACTIONS`. No new bridge action,
+  route, dependency or secret path.
+- **Why it is secure now:** deny-by-default (a role cannot reach a page it lacks), no secret in the webview, no command
+  run from the UI (NIST AC-3, AU-2, SI-10).
+- **Verification:** `cd claude-ui && npm test` (see the changelog entry for counts); `npx tsc --noEmit`.
+
+## 2026-12-12 — Epistemic uncertainty headers in the dev API layer (rows CAP-1858..1860)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-20, CWE-400, CWE-532, CWE-682 addressed)
+- **Severity:** n/a (new opt-in feature)
+- **Affected:** `crates/nexus-runtime/src/xiv_layer.rs`, `xiv_epistemic.rs`, `xiv_growth.rs`, `fourth_mode_api.rs`, `server.rs`
+- **What changed:** opt-in `x-nexus-epistemic` uncertainty reporting and propagation on the sweep, state and growth routes.
+- **Why it is secure now:** caller numbers in `x-nexus-uncertainty-in` are length-capped (256 bytes), must be finite, variances >= 0 and <= 1e12,
+  hop counts 1..63 (CWE-20); estimators read bounded engine state only (at most 64 voting cells and 256 rows per reading, CWE-400); non-finite
+  results are dropped and the answer says `unavailable` rather than a made-up value (CWE-682); headers carry numbers only (CWE-532).
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_xiv_layer` 23/23, proxy layer 19/19, HistoryTest/runs/2026-12-12_141934Z_fourth-mode-caps_edb3c64; lib tests
+  `test_fourth_mode_developer_api_endpoints_end_to_end` and `test_fourth_mode_snapshot_persistence_roundtrip` pass.
+## 2026-12-12 — Domain XIV engine qualities (wire, savepoint, backpressure, seed lock, canary) added opt-in
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-22/CWE-59 (wire file names are server-chosen hashes in a 0700 directory, files 0600), CWE-400 (size caps
+  16 MiB / 256 artifacts, backpressure sheds writes, concurrency cap), CWE-362 (savepoints serialised by one gate), CWE-209 (fixed error codes)
+- **Severity:** n/a (new opt-in features; off unless a header or operator env switch is set)
+- **Affected:** crates/nexus-runtime/src/xiv_engine.rs, xiv_engine_host.rs, xiv_layer.rs, xiv_growth.rs, ram_ceiling.rs, server.rs; nexus-proxy (shared module only)
+- **What changed:** the layer can carry answers through a local shared-memory file, wrap a write in a savepoint that is rolled back on handler error,
+  injected fault (needs operator switch NEXUS_XIV_FAULT_INJECTION, else 403) or a failed canary gate, attach cell attribution, step down work under
+  measured memory/CPU pressure, and lock output to fixed-point canonical JSON with a SHA-256 digest. Unconfigured features answer 501 (fail closed).
+- **Why it is secure now:** state changes are atomic per call (NIST SI-7, SC-24 fail in known state), resource use is bounded (SC-5), wire files
+  stay owner-only on the host (AC-6), and every savepoint outcome is journaled (AU-2/AU-12).
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_xiv_engine_layer` 6/6 and the layer suite 21/21 (re-run after rebase);
+  run `HistoryTest/runs/2026-12-12_135018Z_fourth-mode-caps_c0ca68d` (pass, 44/44).
+
+
+## 2026-12-12 — Documents reach catdb and site learning only through the isolated converter (NTI-71)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-426, CWE-427, CWE-434, CWE-209, CWE-117, CWE-532, CWE-611 addressed
+- **Severity:** n/a (new input path; no known vulnerability fixed)
+- **Affected:** `crates/nexus-catdb/src/{docs.rs,chunk.rs,bin/nexus_catdb.rs}`, `crates/nexus-sitelearn/src/{fetch.rs,learner.rs,scope.rs,config.rs,bundle.rs,bin/nexus_sitelearn.rs}`,
+  `crates/nexus-runtime/src/{catdb_routes.rs,sitelearn_routes.rs,doc_convert.rs}`
+- **What changed:** office/PDF/e-book bytes are parsed only inside the imprisoned `nexus-docconv` helper (seccomp
+  CPU-parser profile, rlimits, timeout, no network, empty environment); catdb, site learning and the runtime never
+  parse them. The helper is found only at an absolute `NEXUS_DOCCONV_BIN` or next to the program (a relative value is
+  ignored, `PATH` never searched). The runtime refuses a document teach before any conversion unless catdb is on and
+  the named database exists, converts outside the catdb lock, and decodes base64 with a 32 MiB cap. Site learning
+  queues document links only with a converter hook and `learn_documents` on, accepts documents only for an allow-list
+  of media types (octet-stream only by document extension; archives, executables and media still refused) and caps
+  the raw download at `max_document_bytes` (≤ 32 MiB). Helper output is capped (16 MiB Markdown, 4 KiB stderr);
+  refusals are fixed codes sanitised to `[a-z0-9:=,>_-]` and never carry document text.
+- **Why it is secure now:** least privilege and isolation of the risky parser (UNX-SR-07, NIST SC-39, AC-6),
+  untrusted search path closed (CWE-426), allow-listed input types and size limits (CWE-434, CWE-400, NIST SI-10),
+  fixed error codes and no content in logs (CWE-209, CWE-532, NIST AU-9). No dependency added (`Cargo.lock`
+  unchanged); the parser crate is NTI-45's `anydoc` =0.2.5 (OSV check in its 2026-12-12 entry).
+- **Verification:** `cargo test -p nexus-catdb -p nexus-sitelearn` and the runtime route tests with feature `docconv`
+  (incl. the NTI-71 gate with the real helper): 122/122 pass, `HistoryTest/runs/2026-12-12_150127Z_catdb-docs_a8d93e7`; CLI smoke with the real
+  helper 6/6, `HistoryTest/runs/2026-12-12_150527Z_catdb-docs-cli_a8d93e7`; gitleaks on both runs and the new test files: no leaks.
+## 2026-12-12 — Decision primitives treat question and option text as untrusted (NXDB-27)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-117, CWE-150, CWE-400, CWE-532, CWE-682
+- **Severity:** n/a (new code)
+- **Affected:** `crates/nexus-runtime/src/decision.rs`, `src/main.rs` (`decide`), `scripts/decision/prepare_sets.py`
+- **What changed:** question (64 KiB), options (2..255, score 2..11, one line, 1..1024 bytes, distinct, no control
+  characters except newline/tab) and sequence-mode option tokens (64) are capped before tokenising; the items file is
+  capped at 64 MiB and 100,000 lines with allow-listed ids and unknown fields refused; log-probabilities use
+  log-sum-exp and a non-finite logit fails the decision; the question is not echoed or logged. The set builder
+  contacts only two fixed Hugging Face API hosts, caps every response at 16 MiB, parses JSON only and writes new
+  files only.
+- **Why it is secure now:** input validation at the trust boundary and fail-closed numerics (NIST SI-10, SC-5;
+  OWASP ASVS V5.1); no deserialisation of network data beyond JSON (CWE-502).
+- **Verification:** `cargo test --release -p nexus-runtime --lib decision:: -- --include-ignored` 5/5 pass (HistoryTest
+  run `2026-12-12_141805Z_decision-primitives_3d006f9`); gitleaks on the run: no leaks.
+## 2026-12-12 — Domain XIV strict request validation, progress streams and SDK compatibility (opt-in)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-1284, CWE-674, CWE-400, CWE-770, CWE-22, CWE-113, CWE-532 addressed
+- **Severity:** none known (new opt-in surface)
+- **Affected:** crates/nexus-runtime/src/xiv_api_shape.rs, xiv_schemas.rs, server.rs; crates/nexus-proxy/src/{lib.rs,server.rs,xiv_proxy_schemas.rs}
+- **What changed:** strict mode refuses unknown fields, wrong types and bodies deeper than 16 before handlers; SSE/WebSocket progress with
+  bounded buffers and per-socket limits, frames re-dispatched with the upgrade's credential only; `x-api-key`/`api-key` mapped to the bearer
+  form only when no Authorization header is present, then removed.
+- **Why it is secure now:** allow-list validation (ASVS V5.1, NIST SI-10); resource limits (SC-5); unchanged access decisions (AC-3).
+- **Verification:** run `HistoryTest/runs/2026-12-12_140615Z_fourth-mode-caps_4930d06` (runtime 24/24, proxy 21/21, router_builds 1/1).
 ## 2026-12-12 — PRC-13 / PRC-18: bounded pan-and-scan crops and a checked Qwen2.5-VL layout
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-20, CWE-125, CWE-190, CWE-400, CWE-754 controls)
@@ -43,6 +155,23 @@
 - **What changed:** the PC pass found `.catdb`, `.ledger` and exported `.dbrt` files inheriting a drive ACL that let `Authenticated Users` modify them (only the signing key was owner-only). The learner now sets one inheritable owner-only ACE on its data folder (re-applied to existing files) and an owner-only ACL on an exported `.dbrt` (file removed on failure). GitHub repository scope moved from a skip list to an allow-list. Folder links from GitHub's embedded JSON are bounded (16 blocks, 8 MiB each, depth 48, 2,000 links), allow-listed (no `..`/empty/control segments) and percent-encoded before the usual scope and SSRF checks.
 - **Why it is secure now:** NIST AC-3/AC-6 (only the owner can change the learned data); allow-list scope per CWE-183; untrusted JSON parsed as data only with size caps (CWE-400).
 - **Verification:** `cargo test -p nexus-sitelearn` (new tests `github::tests::*`, extended `scope::tests::github_repo_scope`); the Windows ACL path needs the PC check SL-PC-2b. 43/43 in run `HistoryTest/runs/2026-12-12_135551Z_sitelearn_5f8904a`.
+## 2026-12-12 — NTI-5: `nexus pack` keeps secrets and break-out text out of repository packs
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-200, CWE-312, CWE-538, CWE-798 (secrets in packed text), CWE-59/CWE-22 (links, paths), CWE-150 (escape sequences), CWE-116/CWE-91 (block break-out), CWE-400/CWE-1333 (resources), CWE-367/CWE-276 (output file), OWASP LLM01
+- **Severity:** n/a (new feature, built secure by default)
+- **Affected:** new `claude-rust/core/src/pack.rs`; `claude-rust/core/src/bin/nexus.rs` (`nexus pack`)
+- **What changed:** a repository packer that never opens secret-looking files, redacts private-key blocks, secret-named values in code
+  (`DB_PASSWORD = "..."`, a case the shared `redact` rule misses because it needs a word boundary), env-style lines, known token prefixes,
+  e-mails, home-folder user names and private IPs; never follows links or enters `.git`; strips control characters; makes Markdown
+  fences longer than any backtick run and splits `]]>` in XML CDATA; tells the reading model the content is data, not instructions; caps
+  entries, depth, file and total size, and patterns; `-o` uses `create_new` with mode 0600.
+- **Why it is secure now:** a pack can be handed to a model or a service without carrying the repository's credentials or personal
+  details in the shapes tested (NIST SC-28, AU-9; CWE-798), and file content cannot change the structure the model sees (CWE-116).
+  Redaction is pattern based (best effort): a secret with no recognisable name or shape is still packed. Comparison: Repomix 1.19.0 let 8
+  of the same 11 planted fake secrets through.
+- **Verification:** `cargo test -p claude-rust-core --lib -- pack::tests` 9/9; `python3 -I scripts/research/nti5_pack_compare.py` (0 of 11
+  leaked; same bytes twice on nexus-engine and `crates/nexus-runtime`); HistoryTest runs `2026-12-12_142429Z_claude-rust_8dc80f2`
+  (382/382), `2026-12-12_142515Z_nexus-pack_8dc80f2` and `2026-12-12_142801Z_nexus-pack_8dc80f2` (gate pass).
 
 ## 2026-12-12 — nexus-proxy refused to start (duplicate layer routes); router-build test added
 - **Type:** patch

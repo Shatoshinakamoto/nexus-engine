@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8b38ae41cc8e73f274410c0974534dc3fda565a613febc055fd79f6fea813366",
+   "size": 2050
+  },
+  "artifacts/cmp-rt/compare.json": {
+   "sha256": "561189278fd73c502f04b0cebe081d8b598c562aaf46fef550de213263d444f9",
+   "size": 2248
+  },
+  "artifacts/cmp-rt/compare.md": {
+   "sha256": "8fafb6d83250c95cfb4c7ae8c8e0f9f70ae5f219555a851bc69861c9f91b76b3",
+   "size": 779
+  },
+  "command.txt": {
+   "sha256": "f4de7ded16119cdce3435017fae49859ff122f1112abac5b601c7aeb97e6042c",
+   "size": 233
+  },
+  "environment.md": {
+   "sha256": "3e28a1aa3339774204910a68b96696ae9a9e7508eeec8f57108f05bd119491cb",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "f722646f3c8bd813a813533a3559f3410bedd409ad7755b79f05c10d2a88b70a",
+   "size": 2249
+  },
+  "results/summary.txt": {
+   "sha256": "58e1c71ae235a2feec6e93b0326a2f27d5e6fb50c2f8ac082a9aa498f36582b5",
+   "size": 290
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1377d4c7fbe1ba807f1fa7d4075fa71594c40bca3deab7ba23df98e92d09a100",
+  "run_id": "2026-12-12_142515Z_nexus-pack_8dc80f2"
+ },
+ "run": {
+  "area": "nexus-pack",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "8dc80f2c027c3864ee54eb117cf68b17d81c6ce6",
+  "count_unit": "",
+  "date_utc": "2026-12-12T14:28:01Z",
+  "dirty": false,
+  "duration_s": 3.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_142801Z_nexus-pack_8dc80f2",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Plan native tools and integrations for NEXUS",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-5: nexus pack vs Repomix 1.19.0 on planted fake secrets and on crates/nexus-runtime",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

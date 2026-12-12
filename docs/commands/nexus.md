@@ -23,6 +23,8 @@ nexus --endpoint URL --model NAME [--mode ask|auto-edit|plan] [--root DIR] [--ch
       [--nexus-data-dir=PATH] "TASK"
 nexus [options] -                 # NTI-40: read TASK from standard input
 nexus fast ARGS...                # NTI-40: run fast-anything (pinned fork) with ARGS
+nexus pack [FOLDER] [-o FILE] [--format md|xml] [--include GLOB]... [--exclude GLOB]...
+      [--signatures] [--max-tokens N] [--max-file-kb N] [--no-gitignore] [--no-config]   # NTI-5
 ```
 
 Privileges: an ordinary user. Never run it as root or administrator. The model's commands run with your
@@ -216,6 +218,40 @@ fast-anything splits the `--agent` value on spaces (no quoting), so paths and UR
 agent runs inside the port's crate folder (`.fast/ports/<id>`), gets `TASK.md` on standard input, and may edit only
 files there; its commands are refused (see `TASK` = `-` above), and fast-anything builds and verifies the port itself.
 
+## `nexus pack` (NTI-5)
+
+`nexus pack [FOLDER] [options]` packs one project folder (default: the current folder) into one Markdown or XML file
+that a model can read whole. Feature page: [features/nexus-pack.md](../features/nexus-pack.md). It needs no
+endpoint, no model and no network, and only reads files under FOLDER. Run it as an ordinary user.
+
+| Option | Argument | Default | What it does | Security note |
+|---|---|---|---|---|
+| `FOLDER` | path | `.` | The folder to pack. At most one. | Links are never followed; `.git` is never entered. |
+| `-o`, `--out` | path | stdout | Write the pack to a NEW file. | Never overwrites (`create_new`); mode 0600 on Unix. |
+| `--format` | `md`, `markdown`, `xml` | `md` | Output style. | Both escape file content so it cannot break its block. |
+| `--include` | glob (repeatable) | none (all files) | Pack only files matching one of the globs (gitignore syntax). | At most 4,096 patterns of 512 characters. |
+| `--exclude` | glob (repeatable) | none | Never pack files or folders matching the glob. | Wins over `.gitignore` re-includes (`!`). |
+| `--signatures` | — | off | Shrink Rust, Python, JS/TS and Go files to declarations and doc comments. | — |
+| `--max-tokens` | 1..100000000 | no budget | Fit about N tokens: lock/fixture/vendored/HistoryTest files go first, then docs and tests, biggest first. Each dropped file is listed. | Range-checked. |
+| `--max-file-kb` | 1..4096 | 256 | Skip files over N KiB. | Hard limit 4 MiB per file, 64 MiB in total. |
+| `--no-gitignore` | — | off | Do not read `.gitignore` files. | Ignored folders such as `target/` are then walked. |
+| `--no-config` | — | off | Do not read `repomix.config.json`. | — |
+| `-h`, `--help` | — | — | Print the pack help. | — |
+
+Never packed: `.git`, links, binary or non-UTF-8 files, earlier `nexus pack` outputs, and secret-looking files
+(`.env*`, SSH keys, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `*.jks`, `*.keystore`, `*.kdbx`, `.npmrc`, `.netrc`,
+`.pypirc`). Packed text is redacted (see the feature page). Environment variables: none. Exit codes: 0 written,
+1 the pack could not be written, 2 usage error (bad option, missing folder, output exists, invalid pattern or
+config). Output: the pack on stdout or in FILE; one summary line on stderr
+(`nexus pack: N files, about T tokens, L left out, R redactions, sha256 H`).
+
+```sh
+nexus pack > pack.md                                            # basic
+nexus pack ~/src/app --format xml -o app.xml                    # common
+nexus pack . --include "crates/**/*.rs" --signatures \
+  --max-tokens 120000 --exclude "**/tests/**" -o api.md         # advanced
+```
+
 ## How it is secured
 
 See [features/nexus-agent-cli.md](../features/nexus-agent-cli.md#how-it-is-secure).
@@ -236,6 +272,7 @@ One run (or more) per CLI piece (CLI-10). Feature-level notes are in
 | CLI-6 `--tools` | Unit tests; real read + held write through nexus-proxy and the MCP gateway | `HistoryTest/runs/2026-12-07_214941Z_nexus-cli-agent_8b0f7b1`, `..._8b0f7b1-2` | pass |
 | CLI-5 media | Unit tests; real SD 2.1 image and VITS voice with valid provenance | `HistoryTest/runs/2026-12-07_220622Z_nexus-cli-agent_ce38533`, `..._ce38533-2` | pass |
 | NTI-40 `nexus fast` + task `-` | 8 unit tests (`agent_fast`); fast-anything → `nexus` → MOCK scripted model → port verified 33/33; stdin refusals | `HistoryTest/runs/2026-12-12_123946Z_fast-anything-nexus-e2e_74b5306`, `..._124342Z_fast-anything-vendor_74b5306` | pass (plumbing; mock model) |
+| NTI-5 `nexus pack` | 9 unit tests (`pack::tests`); 0 of 11 planted fake secrets leak (Repomix 1.19.0: 8); same bytes twice on nexus-engine and `crates/nexus-runtime` | `HistoryTest/runs/2026-12-12_142429Z_claude-rust_8dc80f2`, `..._142515Z_nexus-pack_8dc80f2`, `..._142801Z_nexus-pack_8dc80f2` | pass |
 | CLI-9 packaging | deb installs `/usr/bin/nexus` + `/usr/bin/nexus-develop`, `--version` from PATH, removed on uninstall | `HistoryTest/runs/2026-12-07_223020Z_claude-rust-package_6a3c510` | pass |
 
 Still for the PC pass: NSIS/MSI install of the programs, CLI-3 Windows Job and macOS Seatbelt, CLI-5 music (MusicGen

@@ -1,3 +1,119 @@
+## 2026-12-12 - Domain XIV grid endpoints 3 and 39, streamed-answer qualities
+### Added
+- `POST /v1/nexus/slices/pin` (grid endpoint 3): DRAM pinning (mlock) of 4 KiB Micro-Cell clusters of a model file, with mincore residency,
+  SHA-256 of the pinned bytes, list/unpin, a byte cap (`NEXUS_PIN_MAX_BYTES`) and fail-closed refusal. `crates/nexus-runtime/src/xiv_pin.rs`.
+- `POST /v1/nexus/convert/linearize-ssm` (grid endpoint 39): distils Llama-style attention into O(1)-state linear attention (RoPE before
+  a Taylor kernel, cross-validated per-head query temperature, Mamba-2 style decay and ridge output map) and writes a safetensors delta
+  plus a held-out fidelity report. `crates/nexus-runtime/src/xiv_linearize.rs`. Page `docs/features/fourth-mode-xiv-pin-linearize.md`.
+### Changed
+- Domain XIV quality layer: SSE answers use bounded store-and-forward (`x-nexus-stream: store-and-forward`, `NEXUS_XIV_STREAM_BUFFER_MS`)
+  when idempotency, scrub, Merkle ETag, history, webhook or post-hook qualities need the whole answer (was: bypass).
+  Evidence run `HistoryTest/runs/2026-12-12_150743Z_fourth-mode-caps_ea6744a` (+62 ids).
+  Evidence run `HistoryTest/runs/2026-12-12_150743Z_fourth-mode-caps_ea6744a` (+62 ids).
+## 2026-12-12 - Domain XIV engine columns on nexus-proxy
+### Added
+- nexus-proxy now runs the engine quality columns on its 12 grid endpoints (db, airlock, artifacts, MCP): wire (q6), attribution (q14),
+  backpressure (q16), deterministic lock (q17) and savepoint + revert (q8) on all 12 (the image includes the MCP pins and pipe artifacts). New savepoint participant
+  `crates/nexus-proxy/src/xiv_proxy_host.rs` (SQLite-NX database + proxy store, SQLite online-backup images in
+  `crates/nexus-store/src/sqlite_nx/xiv_savepoint.rs`) and the journal route `GET /v1/nexus/layer/savepoints` (management token).
+- Test `crates/nexus-proxy/tests/fourth_mode_xiv_proxy_engine.rs` (5 tests); 56 CAP ids verified. Runs `HistoryTest/runs/2026-12-12_144122Z_fourth-mode-caps_41fe451` (59/59 across 5 suites) and `HistoryTest/runs/2026-12-12_145751Z_fourth-mode-caps_e56dc7e` (column 8 on the 4 MCP endpoints).
+### Changed
+- `xiv_engine::Snapshot` is `Box<dyn Any + Send>` (no `Sync`), so a snapshot can own a SQLite connection.
+
+
+
+## 2026-12-12 - Fourth mode Domain XIV batch 18: proprioception for the slicer and sweep groups (Domain XIV 1,915 / 2,116 verified)
+### Changed
+- `POST /v1/nexus/models/carve` under `x-nexus-backpressure: 1` grants floor(budget_cells x width factor) cells (at least one) and reports
+  `budget_cells_requested` / `budget_cells_granted`; without the header nothing changes (factor 1).
+### Added
+- Test `xiv_profile_proprioception_slicer_and_sweeps` (`tests/fourth_mode_xiv_profile_rows.rs`): configure, carve and sweep start step their
+  width down with the live headroom, every route of both groups reports `x-nexus-proprioception`, concurrency follows the factor, and at the
+  critical level writes are shed while the heatmap read is served. Rows CAP-1849, CAP-1850. Evidence: `HistoryTest/runs/2026-12-12_144950Z_fourth-mode-caps_25858a0` (profile rows 3/3,
+  swarm/sweep caps 98/98 with the carve change).
+
+## 2026-12-12 - Fourth mode Domain XIV batch 17: canary gate per API group; savepoint recovery time measured (Domain XIV 1,913 / 2,116 verified)
+### Added
+- `tests/fourth_mode_xiv_profile_rows.rs` (in the evidence TEST_FILES): the 128-prompt canary gate of `xiv_engine.rs` proved on the named routes
+  of the slicer, Cognitive Git, evolution, mesh/skills and SLA-governor/workspace groups (rows CAP-1841, 1843, 1844, 1846, 1848).
+- `x-nexus-savepoint: rolled-back;...;restore_us=N` now reports the measured recovery time. Measured over 22 group routes: median about 2.2 ms
+  (debug build, includes the durable re-persist of the restored state), so rollback rows CAP-1817..1824, whose titles promise < 1 ms, stay open.
+- Evidence: `HistoryTest/runs/2026-12-12_144139Z_fourth-mode-caps_5842af1` (profile rows 2/2, engine layer 6/6).
+
+## 2026-12-12 - NEXUS Desktop "P2P-AI Network" workspace (P2P-AI roadmap E6 and E7)
+
+- **Added** the P2P-AI Network workspace (`claude-ui/src/p2p/`): a NEXUS / P2P-AI Network switch above the sidebar
+  (choice X5 option A), the role switch Node / Both / Gateway (node first), 15 pages of which 12 are real pages over the
+  existing `/v1/nexus/p2p/control/*` routes (Setup, Models, Nodes, Keys, Gateway, Network, Connectivity, Containers,
+  Activity, Insight, Security, Other) and 3 say what they wait for (Split, Files, Account); palette entries and a
+  status-bar pill (role, node running). Choices X3 (share code, Go sidecars) and X5 decided 2026-12-12 under the
+  owner's auto-decide rule; see [features/p2p-ai-network-workspace.md](./features/p2p-ai-network-workspace.md).
+- **Changed** `store.ts` (`workspace`, `p2pPage`, `p2pRole`, `openP2pPage`, `setWorkspace`, `setP2pRole`; `navigate`
+  returns to the NEXUS workspace), `Shell.tsx`, `App.tsx`, `CommandPalette.tsx`.
+- **Tests:** `claude-ui/tests/p2p-workspace.test.ts` (10 tests); full `claude-ui` suite 468 pass, 0 fail, 2 skipped, archived in
+  [`2026-12-12_143649Z_claude-ui_231337a`](../HistoryTest/runs/2026-12-12_143649Z_claude-ui_231337a/RUN.md); `tsc --noEmit` and `vite build` clean; `check:i18n` OK.
+- **Sidecars in installers:** already packaged by `package.mjs --p2p` (2026-12-07); documented as E7's packaging config.
+
+## 2026-12-12 - Fourth mode Domain XIV batch 16: cross-slice epistemic uncertainty on the API (Domain XIV 1,908 / 2,116 verified after merge)
+### Added
+- `x-nexus-epistemic: 1` in the Domain XIV quality layer: routes that can measure disagreement between their slices record a
+  (mean, aleatoric, epistemic) split and the layer answers `x-nexus-uncertainty` (with sigmas and a hop count) and `x-nexus-uncertainty-hop`.
+  Callers chain hops with `x-nexus-uncertainty-in` / `x-nexus-uncertainty-hops`; variances of independent hops add. Routes with nothing to
+  measure answer `unavailable`. New module `crates/nexus-runtime/src/xiv_epistemic.rs`.
+- Sweep group: Poisson finding rate over visited slices with the finite-population correction (0 at full coverage; 95% interval calibrated in
+  2,000 simulated repositories, one and two hops). State group: population variance of the branches' SSM states (fork, revert, diff, merge).
+  Evolution group: BALD split of the activated micro-cells' answer votes (consolidate, unlearn, stacktrace).
+- Test `xiv_layer_epistemic_sweep_state_growth`. Profile rows CAP-1858, CAP-1859, CAP-1860. Evidence: `HistoryTest/runs/2026-12-12_141934Z_fourth-mode-caps_edb3c64` (runtime 23/23, proxy 19/19).
+## 2026-12-12 - Domain XIV engine quality columns 6/8/14/16/17/19 (opt-in, runtime grid)
+### Added
+- `crates/nexus-runtime/src/xiv_engine.rs` + `xiv_engine_host.rs`: six more opt-in quality columns of the `/v1/nexus/*` layer,
+  checked on every runtime grid endpoint: NEXUS-Wire shared-memory transport (`x-nexus-wire: shm`, `x-nexus-wire-in`, q6),
+  savepoint + cognitive revert of runtime state (`x-nexus-savepoint`, journal in SQLite, operator-only `x-nexus-fault`, q8),
+  cell/engram attribution footer (`x-nexus-attribution`, q14), proprioception backpressure step-down (`x-nexus-backpressure`,
+  levels 0..3, sheds writes at level 3, q16), seed lock with fixed-point canonical JSON + output digest (`x-nexus-deterministic`,
+  q17) and a sealed 128-prompt canary gate before commit (`x-nexus-canary`, q19). New read route `GET /v1/nexus/layer/savepoints`.
+- Test `crates/nexus-runtime/tests/fourth_mode_xiv_engine_layer.rs` (6 grid tests); 386 CAP ids verified, FM-V 16,373 / 16,860,
+  Domain XIV 1,905 / 2,116. Run `HistoryTest/runs/2026-12-12_135018Z_fourth-mode-caps_c0ca68d` (44/44). Page `docs/features/fourth-mode-xiv-engine-qualities.md`.
+
+
+## 2026-12-12 - Office files, PDFs and e-books into the category database (NTI-71)
+### Added
+- `nexus-catdb teach` takes office files, PDFs and e-books (by extension, or `--format`; `--chunk-chars`): the file is
+  converted to Markdown by the isolated `nexus-docconv` helper and taught as heading-aware passages (up to 1,024),
+  each citing the file. New `crates/nexus-catdb/src/docs.rs` (converter hook type `DocConverter`,
+  `ExternalConverter`, `teach_markdown`).
+- Runtime `POST /v1/nexus/catdb/op` `teach` accepts `document` (base64) + `name` (+ `chunk_chars`); the answer adds
+  `format`, `converter` and `input_sha256`. New codes: `docconv_unavailable` (503), `unsupported_format`,
+  `bad_document`, `document_not_converted`, `document_needs_ocr`, `document_too_large`.
+- Site learning follows PDF / office / e-book links when the helper is installed and the new `sitelearn.json` key
+  `learn_documents` (default `true`) is on; new key `max_document_bytes` (16 MiB default, 32 MiB ceiling). The runtime
+  (`doc_convert::catdb_hook`) and the `nexus-sitelearn` CLI install the converter.
+- Tests: `crates/nexus-runtime/tests/nti71_documents_in_catdb.rs` (real helper), `crates/nexus-sitelearn/tests/site_learning_documents.rs`,
+  new unit tests in `docs.rs` / `chunk.rs` / `scope.rs`; `scripts/research/nti71_cli_smoke.sh`.
+### Changed
+- The heading-aware chunker moved from `nexus-sitelearn` to `nexus-catdb` (`nexus_sitelearn::chunk` re-exports it)
+  and gained `chunk_capped`.
+- Plan rows: `NTI-71` done; `NTI-75` (desktop "Teach a file" picker) added.
+- Evidence: `HistoryTest/runs/2026-12-12_150127Z_catdb-docs_a8d93e7` (122/122), `HistoryTest/runs/2026-12-12_150527Z_catdb-docs-cli_a8d93e7` (6/6).
+## 2026-12-12 - Decision primitives: `nexus-runtime decide` (NXDB-27)
+### Added
+- `crates/nexus-runtime/src/decision.rs` and `nexus-runtime decide`: choice (2..255 options), score (2..11 levels)
+  and yes/no probabilities from one prefill, without generating text. Label mode reads the next-token probability
+  of each option's letter (or yes/no); sequence mode scores each option's text on a copy of the prefill state.
+  `--items` JSONL batches and `--compare-generate N` for measuring against generation. 4 unit tests and 1 ignored
+  real-model test (`NEXUS_DECISION_GGUF`).
+- `scripts/decision/prepare_sets.py`: seeded ARC-Easy and BoolQ samples as decision items (stdlib only).
+- Docs: `docs/commands/decide.md`, `docs/features/decision-primitives.md`.
+- Measurement (Qwen2.5-0.5B Q8_0, 200 items each): same accuracy as generating the answer (ARC-Easy 63.5 %, BoolQ
+  71 %), 1.34x / 1.06x faster, no unparseable answers, held-out calibration error halved by one fitted temperature
+  (scored with nexus-database `nxdb decide-eval`). HistoryTest run `2026-12-12_141805Z_decision-primitives_3d006f9`.
+## 2026-12-12 - Domain XIV API-shape columns 1, 13, 23
+### Added
+- Opt-in on every Domain XIV grid route (66 runtime, 12 proxy): `x-nexus-schema: strict` validation against JSON Schemas traced from each
+  handler's serde type + `GET /v1/nexus/layer/openapi.json` (OpenAPI 3.1); `x-nexus-progress: 1` SSE progress (stage bitmap, live chunks,
+  RFC 6902 patch, epistemic signals) and a multiplexed WebSocket `GET /v1/nexus/layer/ws`; OpenAI / Ollama / MCP header compatibility
+  and SDK-shaped errors. New `xiv_api_shape.rs`, `xiv_schemas.rs`, `nexus-proxy/src/xiv_proxy_schemas.rs`; page
+  `docs/features/fourth-mode-xiv-api-shape.md`. FM-V 15,984 / 16,860 (+234). Run `HistoryTest/runs/2026-12-12_140615Z_fourth-mode-caps_4930d06`.
 ## 2026-12-12 - PRC-13 Gemma 3 pan-and-scan, PRC-18 Qwen2.5-VL vision
 ### Added
 - `crates/nexus-runtime/src/vision_pan_scan.rs`: Gemma 3 pan-and-scan crops (opt-in `NEXUS_GEMMA3_PAN_AND_SCAN=1`),
@@ -40,6 +156,23 @@
 - On Windows the site-learning data folder (ledger, `.catdb` files, exports) is made owner-only when the learner
   opens it, and a `.dbrt` exported elsewhere is made owner-only after it is written (they inherited `Authenticated
   Users: Modify` on the owner's A: drive). New PC check SL-PC-2b.
+## 2026-12-12 - NTI-5: `nexus pack` (repository packed into one model-ready file); roadmap check skips vendored code and fixtures
+### Added
+- `nexus pack [FOLDER]` (`claude-rust/core/src/pack.rs`, `pack_cmd` in `claude-rust/core/src/bin/nexus.rs`): one Markdown or XML file of a
+  project folder with a file list, estimated tokens, a "left out" list with reasons, then every file's text. Reads `.gitignore` files and
+  `repomix.config.json`; `--include`/`--exclude` globs (the person's excludes win over `.gitignore` `!` rules); `--signatures`;
+  `--max-tokens` drops lock/fixture/vendored/HistoryTest files first, then docs and tests, biggest first; `-o` writes a new file only.
+  Same tree, same bytes. Feature page `docs/features/nexus-pack.md`; command section in `docs/commands/nexus.md`.
+- `scripts/research/nti5_pack_compare.py`: NEXUS vs Repomix on planted fake secrets and a real tree (leaks, reproducibility, time, size,
+  token-estimate error). Result: NEXUS 0 of 11 secrets leaked, Repomix 1.19.0 8 of 11; chars/4 is 6-16% low against o200k. Runs
+  `HistoryTest/runs/2026-12-12_142429Z_claude-rust_8dc80f2` (382/382), `..._142515Z_nexus-pack_8dc80f2`, `..._142801Z_nexus-pack_8dc80f2`,
+  `..._142816Z_docs_8dc80f2`.
+- Plan rows `NTI-73` (exact per-model token counts) and `NTI-74` (code-graph signatures + Develop tab button). `NTI-5` marked done.
+### Changed
+- `scripts/master-roadmap-check.py`: files under `third_party/<project>/` (vendored upstream copies) and any `tests/fixtures/` folder need no
+  roadmap link (they may still be linked); `third_party/README.md` stays required. New tests in `scripts/test_master_roadmap_check.py`.
+- `docs/roadmap/MASTER-UNIFIED-ROADMAP.md` now links the NTI item pages 00 and 02-07, the document conversion, fast-anything, nexus pack,
+  chat template fidelity and native rerank feature pages, and the `nexus-docconv` and fast-anything sync command pages.
 
 ## 2026-12-12 - nexus-proxy start-up panic fixed (duplicate layer routes) + router-build test
 ### Fixed
@@ -89,6 +222,14 @@
 ### Fixed
 - The engine renormalised Qwen2-MoE expert weights; llama.cpp and Hugging Face do not (`norm_topk_prob = false`).
   Qwen2-MoE GGUFs now record `moe_routing.norm_topk = false` and their scale.
+
+## 2026-12-12 - PRC-45b: width costs in fit cards and batch-width search
+- **Added** `crates/nexus-runtime/src/batch_width.rs` (measured c(W), batch decode step timing, Fibonacci/golden-section
+  `fibonacci_argmax`, `choose_batch_width`), `nexus-fit --batch-width [--max-batch N] [--exhaustive]`,
+  `nexus-fit --card measured --measure-widths`, optional measured-card fields `width_cost_us` / `batch_width` (schema
+  updated; absent when not measured, so older cards and signatures are unchanged), `fit_card::width_cost_table` and
+  `NexusEngine::seed_width_costs`. Runs [`2026-12-12_141116Z_runtime-batchwidth_cf8279c`](../HistoryTest/runs/2026-12-12_141116Z_runtime-batchwidth_cf8279c/RUN.md) (pass) and
+  [`2026-12-12_141214Z_runtime-batchwidth-real_cf8279c`](../HistoryTest/runs/2026-12-12_141214Z_runtime-batchwidth-real_cf8279c/RUN.md) (SmolLM2-135M, cloud).
 
 ## 2026-12-12 - wasmi dev opt-level back to 3 after the Windows PC pass
 ### Changed

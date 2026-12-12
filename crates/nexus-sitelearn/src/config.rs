@@ -52,6 +52,8 @@ pub mod ceiling {
     pub const MAX_SITES: u32 = 1_000;
     /// Longest request timeout, seconds.
     pub const MAX_TIMEOUT_SECS: u64 = 120;
+    /// Largest office file / PDF / e-book read (NTI-71), bytes: the converter's own input cap.
+    pub const MAX_DOCUMENT_BYTES: u64 = 32 * 1024 * 1024;
 }
 
 /// `sitelearn.json`.
@@ -126,6 +128,12 @@ pub struct SiteLearnConfig {
     /// Catdb database that site bundles received over the swarm (`share_sites`, SL-7b) are imported into. `None`
     /// (default) = received bundles are not imported. Only bundles from `trusted_bundle_keys` are ever imported.
     pub swarm_import_catdb: Option<String>,
+    /// NTI-71: also learn office files, PDFs and e-books the crawl links to (default true). Takes effect only when
+    /// a converter is installed (the isolated `nexus-docconv` helper; Linux x86_64 today). Off = those links are
+    /// skipped as before.
+    pub learn_documents: bool,
+    /// NTI-71: largest document read, bytes (default 16 MiB, 1024..=32 MiB).
+    pub max_document_bytes: u64,
 }
 
 impl Default for SiteLearnConfig {
@@ -159,6 +167,8 @@ impl Default for SiteLearnConfig {
             pages_per_user_per_day: 2000,
             trusted_bundle_keys: Vec::new(),
             swarm_import_catdb: None,
+            learn_documents: true,
+            max_document_bytes: 16 * 1024 * 1024,
         }
     }
 }
@@ -215,6 +225,7 @@ impl SiteLearnConfig {
             || !(1..=ceiling::MAX_TIMEOUT_SECS).contains(&self.timeout_secs)
             || self.max_sitemaps_per_site > 50
             || !(500..=64_000).contains(&self.chunk_chars)
+            || !(1024..=ceiling::MAX_DOCUMENT_BYTES).contains(&self.max_document_bytes)
             || !(1..=100_000).contains(&self.pages_per_user_per_day)
             // SECURITY: keys must be exactly 64 lowercase/uppercase hex chars, at most 256 of them.
             || self.trusted_bundle_keys.len() > 256

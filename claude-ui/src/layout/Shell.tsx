@@ -26,6 +26,8 @@ import {
 } from "../lib/layoutPrefs";
 import { dismissToast, getState, navigate, setSidebarCollapsed, setState, useApp, useAsync, useNow, type ViewId } from "../lib/store";
 import { NAV, SHORTCUTS, navItem } from "./nav";
+import { P2pMenu, P2pStatusPill, WorkspaceSwitch } from "../p2p/P2pWorkspace";
+import { p2pPage } from "../p2p/model";
 import { t } from "../strings/en";
 import type { ServiceStatus } from "../bridge/types";
 
@@ -48,6 +50,7 @@ export const STATE_LABEL: Record<ServiceStatus["state"], string> = {
 
 function Sidebar() {
   const view = useApp((s) => s.view);
+  const workspace = useApp((s) => s.workspace);
   const collapsed = useApp((s) => s.sidebarCollapsed);
   const tuning = useApp((s) => s.config?.tuning);
   const prefs = useLayoutPrefs();
@@ -69,7 +72,10 @@ function Sidebar() {
           <small>Engine control center</small>
         </div>
       </div>
-      {groups.map((g) => {
+      {/* X5 option A: the switch sits above both menus, so one click returns to the other. */}
+      <WorkspaceSwitch />
+      {workspace === "p2p" ? <P2pMenu /> : null}
+      {workspace === "p2p" ? null : groups.map((g) => {
         const items = visible.filter((n) => n.group === g);
         if (items.length === 0) return null;
         return (
@@ -159,6 +165,9 @@ function ServicePills() {
   return (
     <>
       <OfflinePill />
+      <div className="status-pills" aria-label="P2P-AI status">
+        <P2pStatusPill />
+      </div>
       <div className="status-pills" aria-label="Service status">
         {[...services]
           .sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
@@ -325,6 +334,8 @@ function useShortcuts(onNewChat: () => void) {
 
 export function Shell({ children, onNewChat }: { children: ReactNode; onNewChat: () => void }) {
   const view = useApp((s) => s.view);
+  const workspace = useApp((s) => s.workspace);
+  const p2pPageId = useApp((s) => s.p2pPage);
   const collapsed = useApp((s) => s.sidebarCollapsed);
   const bridge = useBridge();
   const [customizerOpen, setCustomizerOpen] = useState(false);
@@ -345,7 +356,7 @@ export function Shell({ children, onNewChat }: { children: ReactNode; onNewChat:
             <Icon name="info" size={14} /> Demo data: this is the browser preview. Open NEXUS Desktop to manage real services.
           </div>
         ) : null}
-        <TopBar title={navItem(view as ViewId).label} onCustomize={() => setCustomizerOpen(true)} />
+        <TopBar title={workspace === "p2p" ? `P2P-AI Network: ${p2pPage(p2pPageId).label}` : navItem(view as ViewId).label} onCustomize={() => setCustomizerOpen(true)} />
         <main className="content" id="main" tabIndex={-1}>
           {children}
         </main>

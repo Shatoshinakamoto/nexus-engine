@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3bcaaf6e045975f807d40869061e5d9fc1e58b5400aea6b9b94e3c73a5fc2c87",
+   "size": 2494
+  },
+  "command.txt": {
+   "sha256": "04eaedf7297af98581fe37c5963aab048ce0748604567dfb6cb3f964d005f289",
+   "size": 335
+  },
+  "environment.md": {
+   "sha256": "fb36759caf82e4176033551953a51da96c8a971af2f55c1d917f0c7814e1d187",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "24ee27dbe21a1cf3110ace99465867441040e58048eeba61d485b1bac03c675c",
+   "size": 12395
+  },
+  "results/summary.txt": {
+   "sha256": "62a375cffa9313b75b8dc36d43e3cdc07eb2da0946f7b7d4147f64d3609afdd1",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "49608e2664e003551395dfe345dae4c28e5a60316b3bcd60859105f0bb72284e",
+  "run_id": "2026-12-12_142816Z_docs_8dc80f2"
+ },
+ "run": {
+  "area": "catdb-docs",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "a8d93e7f87dc7f1469c2153fcd474ee7ba6c92fc",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T15:01:27Z",
+  "dirty": false,
+  "duration_s": 224.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_150127Z_catdb-docs_a8d93e7",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 122,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Plan native tools and integrations for NEXUS (NTI-71)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-71: office/PDF files into catdb (teach op, CLI, site learning) with the real isolated helper",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

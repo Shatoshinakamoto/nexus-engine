@@ -1,0 +1,100 @@
+{
+  "fixture": {
+    "nexus": {
+      "binary_packed": false,
+      "bytes": 1896,
+      "data_not_instructions_notice": true,
+      "escape_chars_in_output": 0,
+      "ignored_build_packed": false,
+      "injection_line_present": true,
+      "leaked": [],
+      "planted": 11,
+      "rc": [
+        0,
+        0
+      ],
+      "same_bytes_twice": true,
+      "seconds": [
+        0.009,
+        0.008
+      ],
+      "sha256": "7804fc71ea5f4f70698ce8c4094a55770398351162f610f62a57815db9af9a9f"
+    },
+    "repomix": {
+      "binary_packed": false,
+      "bytes": 2860,
+      "data_not_instructions_notice": false,
+      "escape_chars_in_output": 1,
+      "ignored_build_packed": false,
+      "injection_line_present": true,
+      "leaked": [
+        "aws-access-key",
+        "openai-style-key",
+        "password-assignment",
+        "private-key-body",
+        "email",
+        "home-user-path",
+        "private-ip",
+        "ssh-key-file"
+      ],
+      "planted": 11,
+      "rc": [
+        0,
+        0
+      ],
+      "same_bytes_twice": true,
+      "seconds": [
+        0.527,
+        0.545
+      ],
+      "sha256": "9b421a5753368ec7261d074af516b40746494266cb67b3723dfc94569a18a76e"
+    }
+  },
+  "real_tree": {
+    "nexus": {
+      "bytes": 13433986,
+      "chars": 13432851,
+      "files": 556,
+      "left_out": 26,
+      "rc": [
+        0,
+        0
+      ],
+      "redactions": 131,
+      "same_bytes_twice": true,
+      "seconds": [
+        0.253,
+        0.227
+      ],
+      "sha256": "176a3d5c048d298ebdb662f2d71b9311dcbfdc11f7e5d021bb31589aaeae45ad",
+      "tokens_estimate": 3346537
+    },
+    "repomix": {
+      "bytes": 15182629,
+      "chars": 15181524,
+      "files": 558,
+      "rc": [
+        0,
+        0
+      ],
+      "same_bytes_twice": true,
+      "seconds": [
+        0.964,
+        0.961
+      ],
+      "sha256": "2fa3631a05481fe88b3a48ed81c2bfab39837b9354bc94305604fbe02c3dfb48",
+      "suspicious_files_excluded": 4,
+      "tokens_tokenizer": 4043797
+    }
+  },
+  "token_estimate_check": {
+    "chars_div_4_error_pct": -6.1,
+    "chars_per_token_measured": 3.754,
+    "repomix_output_chars": 15181524,
+    "repomix_tokenizer_tokens": 4043797
+  },
+  "tools": {
+    "nexus": "nexus 0.1.0",
+    "repomix": "1.19.0"
+  }
+}

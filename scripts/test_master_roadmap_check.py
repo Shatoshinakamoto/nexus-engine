@@ -94,5 +94,42 @@ class CorpusExcludesWorktrees(unittest.TestCase):
                              f"the legitimate .claude-notes doc was wrongly flagged: {findings}")
 
 
+class CorpusExcludesVendoredAndFixtures(unittest.TestCase):
+    """2026-12-12: vendored upstream copies and test fixtures are data, not roadmap documents."""
+
+    def test_third_party_and_fixtures_are_excluded_narrowly(self):
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            files = [
+                "third_party/fast-anything/README.md",      # vendored upstream: excluded
+                "crates/x/tests/fixtures/docconv/source.md",  # test input: excluded
+                "docs/third_party.md",                        # a NEXUS page named like it: kept
+                "docs/tests/fixtures.md",                     # not inside a fixtures folder: kept
+                "crates/x/third_party/notes.md",              # third_party only excluded at the top: kept
+                "third_party/README.md",                      # NEXUS's own index of vendored code: kept
+            ]
+            for f in files:
+                (tmp / f).parent.mkdir(parents=True, exist_ok=True)
+                (tmp / f).write_text("x", encoding="utf-8")
+            rel = {p.as_posix() for p in M.corpus(tmp)}
+            self.assertNotIn("third_party/fast-anything/README.md", rel)
+            self.assertNotIn("crates/x/tests/fixtures/docconv/source.md", rel)
+            for kept in ("docs/third_party.md", "docs/tests/fixtures.md", "crates/x/third_party/notes.md",
+                         "third_party/README.md"):
+                self.assertIn(kept, rel)
+
+    def test_optional_files_may_still_be_linked(self):
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            (tmp / "docs" / "roadmap").mkdir(parents=True)
+            (tmp / "PROJECT.md").write_text("| F-01 | x |\n", encoding="utf-8")
+            fx = tmp / "crates" / "x" / "tests" / "fixtures" / "c2pa"
+            fx.mkdir(parents=True)
+            (fx / "README.md").write_text("fixture notes", encoding="utf-8")
+            (tmp / "docs" / "roadmap" / "MASTER-UNIFIED-ROADMAP.md").write_text(
+                "[fx](../../crates/x/tests/fixtures/c2pa/README.md) [ledger](../../PROJECT.md)\n", encoding="utf-8")
+            self.assertEqual(M.run_checks(tmp), [])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

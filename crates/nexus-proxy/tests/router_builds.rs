@@ -78,7 +78,7 @@ fn proxy_router_builds_with_defaults_and_with_every_opt_in() {
         let base = format!("http://{}", listener.local_addr().unwrap());
         tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
         let c = reqwest::Client::new();
-        for path in ["/v1/nexus/layer/events", "/v1/nexus/layer/stats"] {
+        for path in ["/v1/nexus/layer/events", "/v1/nexus/layer/stats", "/v1/nexus/layer/savepoints"] {
             // SECURITY: management routes refuse callers without the token (fail closed).
             let r = c.get(format!("{base}{path}")).send().await.unwrap();
             assert_eq!(r.status().as_u16(), 401, "{path} without token");
