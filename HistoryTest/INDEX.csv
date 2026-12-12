@@ -2006,6 +2006,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_124743Z_runtime-rtm6_bc2acae,2026-12-12T12:47:43Z,runtime-rtm6,bc2acae,,cloud container,pass,7,0,0,RTM-6 shared width costs across sessions
 2026-12-12_124913Z_claude-rust_74b5306,2026-12-12T12:49:13Z,claude-rust,74b5306,,cloud container,pass,371,0,0,"claude-rust-core lib tests + clippy after adding agent_fast (nexus fast, stdin task)"
 2026-12-12_124931Z_fourth-mode-caps_0193bcb,2026-12-12T12:49:31Z,fourth-mode-caps,0193bcb,,cloud container,pass,27,0,0,XIV quality 21 signed webhooks on every grid endpoint (runtime + proxy)
+2026-12-12_124948Z_fourth-mode-caps_3159c43,2026-12-12T12:49:48Z,fourth-mode-caps,3159c43,,cloud container,pass,118,0,5,Domain VI: Noise stream SSM column + GPU cells ignored in cloud
 2026-12-12_124957Z_fourth-mode-caps_19aea8f,2026-12-12T12:49:57Z,fourth-mode-caps,19aea8f,,cloud container,pass,87,0,23,Domain XII column-16 cells + GPU texture tests compile; cloud shows them ignored
 2026-12-12_125136Z_gpu_4173e44,2026-12-12T12:51:36Z,gpu,4173e44,,user PC (Windows),partial,45,1,0,FM-PC-GPU-1..3 and FM-PC-33 grid_781 on the RX 7900 XT
 2026-12-12_125137Z_proxy_4173e44,2026-12-12T12:51:37Z,proxy,4173e44,,user PC (Windows),pass,122,0,0,MCP-NX deep grid with wasmi at dev opt-level 1

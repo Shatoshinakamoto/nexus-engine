@@ -5,6 +5,13 @@
   verified": titles that promise DMA-BUF import do not tick on the WebGPU texture path. Only the 32 Domain XII
   column-16 cells (CAP-12877+25n, n = 0..31) tick after the PC run. See `docs/features/fourth-mode-gpu-texture-tensor.md`.
 
+## 2026-12-12 - Fourth mode Domain VI: GPU column cells, stream SSM check for the Noise transport
+### Added
+- `check_ssm_coupling_stream` in the shared deep-grid harness (content equality for per-call framed stream engines)
+  and `DeepMesh::open_frames`; Domain VI Noise transport column 3 (8 ids) uses it.
+- `deep_vi_gpu_*`: the 40 Domain VI column-16 GPU cells on `fourth_mode_gpu_coexec`, `#[ignore]`d (PC: FM-PC-VI-15).
+### Open on purpose
+- Column 3 for sync, skill and bundle (24 ids): their carried state is the growing item set, not O(1).
 ## 2026-12-12 - Fourth mode Domain XIV batch 11: verifier gate and binary frames for the API profile rows (Domain XIV 1,133 / 2,116 verified after merging qualities 10 and 21)
 ### Added
 - Quality layer (runtime and nexus-proxy), opt-in `x-nexus-verify: 1`: deterministic pre-execution verifier gate. A GET carries no body; a POST body is
