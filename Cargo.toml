@@ -13,6 +13,10 @@
 
 [workspace]
 resolver = "2"
+# Vendored upstream fork of fast-anything (MIT OR Apache-2.0), kept byte-identical to upstream with its own
+# Cargo.lock; synced only by scripts/vendor/fast_anything_sync.py (docs/features/fast-anything.md). Excluded so
+# upstream dependency bumps never touch this workspace's lockfile (NIST SP 800-161 supply-chain isolation).
+exclude = ["third_party/fast-anything"]
 members = [
     "crates/nexus-store",
     "crates/nexus-airlock",
