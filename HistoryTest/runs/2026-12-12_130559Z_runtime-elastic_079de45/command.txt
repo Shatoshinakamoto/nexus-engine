@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cd scripts/research/mirage && MIRAGE_DIR=[REDACTED:hostname]/mirage-dl /tmp/qv/bin/python -I cq_ppl_measure.py /tmp/qwen05 /tmp/evaltext.txt 4096 float,q2a,cq2,cq3,cq4,q4_0,q4_0+q2a,q4_0+cq2,q4_0+cq3

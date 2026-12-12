@@ -169,10 +169,22 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
       Added 2026-12-08: also `cargo test -p nexus-mesh --test fourth_mode_mesh_net_caps` on Windows (loopback
       Noise_IK), and if a second machine is on the LAN, a `transport.kind = "noise_ik"` link between them
       (allow the port in Windows Firewall for the private profile only).
-- [ ] FM-PC-13 (CAP-236, built 2026-12-08, Windows only): `cargo test -p nexus-mesh --features tpm --lib hwkey`
-      then a node with `key_protection = "tpm"`: first open creates `master.key.tpm`, second open reads the same
-      data; copying the folder to another PC must fail with `tpm_unseal`. If `Get-Tpm` shows no TPM, record
-      `hardware_key_unavailable`. Code: `crates/nexus-mesh/src/hwkey.rs` (never compiled in the cloud).
+- [ ] FM-PC-13 (CAP-236, Windows only; first run 2026-12-12 FAILED closed with `tpm_rsa3072_unsupported`, run
+      `2026-12-12_131532Z_mesh_001c0d2`: this firmware TPM refuses RSA-3072. Rebuilt 2026-12-12 as ECDH P-384 (fallback
+      P-256) + HKDF-SHA-384 + AES-256-GCM key wrapping, compile-checked for Windows in the cloud). Rerun, from an A: worktree:
+      1. `cargo test -p nexus-mesh --features tpm --lib hwkey -- --nocapture --test-threads=1`: expect 4 passed, including
+         `real_tpm_seal_unseal_round_trip`, which prints `FM-PC-13: curve P384|P256, kdf Raw|Concat, blob N B` (record it).
+      2. `cargo build -p nexus-mesh --features tpm --bin nexus-mesh`, then a node folder `A:\nexus-tests\mesh-tpm\a` with a
+         valid `nexus-mesh.toml` (the annotated example in `docs/configuration/nexus-mesh-toml.md`, `enabled = true`,
+         `[node] key_protection = "tpm"`, `label = "fmpc13"`). Open: `nexus-mesh status --dir A:\nexus-tests\mesh-tpm\a`
+         creates `master.key.tpm` (record its SHA-256 with `Get-FileHash`).
+      3. Reopen: run `status` again; it must succeed and `master.key.tpm` must have the same SHA-256 (no reseal).
+      4. Copy: copy the folder to `...\mesh-tpm\b` and change only `label` to `fmpc13-copy` (a different TPM key stands in
+         for a second PC, which we do not have): `status` must fail with `error: tpm_unseal`. Also put back `label =
+         "fmpc13"` in `b` and confirm it opens (same TPM key), which shows the refusal came from the key, not the file.
+      5. Optional clean-up of the test keys (owner's choice): `certutil -csp "Microsoft Platform Crypto Provider" -key`
+         lists them (`NEXUS-Mesh-fmpc13*`, `NEXUS-Mesh-fmpc13-a/b-ecdh*`); `-delkey <name>` removes one.
+      If `Get-Tpm` shows no TPM, record `hardware_key_unavailable`. Code: `crates/nexus-mesh/src/hwkey.rs`.
 - [ ] FM-PC-VI-14 (added 2026-12-12, CAP-225 zk branch): on Windows, `cargo test --release -p nexus-mesh --features zk
       --test fourth_mode_mesh_zk` (Groth16 setup ~25 s, prove ~2 s, verify a few ms in the cloud). CPU only, no GPU.
 - [ ] FM-PC-VI-15 (added 2026-12-12): Domain VI deep-grid column 16 (WebGPU / Vulkan host-visible buffer
@@ -278,7 +290,16 @@ CPU only, no GPU. Page: `docs/features/fourth-mode-world-state-and-software-agen
   then `cargo test -p nexus-runtime --test fourth_mode_xii_xiii_deep -- --include-ignored xii_deep_t4`. Optional
   `$env:NEXUS_GPU_ADAPTER="<index or name>"` picks the GPU. Archive both logs with
   `python scripts/history_test.py run --area fourth-mode-caps ...`, then `scripts/fourth_mode_cap_evidence.py --run <run>`.
-  Expect 1 + 9 + 8 tests `ok`. These are engineering checks: by the lead's ruling (2026-12-12) their 210 DMA-BUF-titled ids stay open (no wgpu DMA-BUF fd import, and it can't be verified on Windows).
+  Expect 1 + 9 + 8 tests `ok`. These are engineering checks: by the lead's ruling (2026-12-12) their 210 DMA-BUF-titled ids are claimed only by the Linux DMA-BUF tests (FM-PC-XII-7).
+- [ ] FM-PC-XII-7 (LINUX SERVER, not the Windows PC): true DMA-BUF import (`crates/nexus-runtime/src/fourth_mode_dmabuf.rs`,
+  added 2026-12-12). Needs Linux with a HARDWARE Vulkan GPU exposing `VK_EXT_external_memory_dma_buf` and
+  `VK_KHR_external_memory_fd` (check: `vulkaninfo | grep -i dma_buf`). Run on a checkout of main, NOT with
+  `NEXUS_DMABUF_ALLOW_SOFTWARE`:
+  `NEXUS_GPU_CELLS=1 cargo test -p nexus-runtime --test fourth_mode_xii_xiii_profiles -- --include-ignored --test-threads=1 dmabuf`
+  then `NEXUS_GPU_CELLS=1 cargo test -p nexus-runtime --test fourth_mode_xii_xiii_deep -- --include-ignored --test-threads=1 dmabuf`.
+  Expect 10 + 9 tests `ok`. They claim the 210 DMA-BUF-titled ids (CAP-470, 1638..1702 step 8, 13661..13860). Archive with
+  `history_test.py run --machine other`, then `fourth_mode_cap_evidence.py --run <run>`. Cloud self-check on llvmpipe passed
+  (run `2026-12-12_131510Z_fourth-mode-caps_a5048f0`, not evidence).
 - [ ] FM-PC-XIII-2 (optional): run the static auditors over the real nexus-engine tree with a small scratch binary
   (`audit_alloc_arithmetic`, `audit_toctou`, `redos_findings`, `audit_crypto_misuse`) and record the finding counts
   and false positives seen; write nothing outside `A:\nexus-tests\fmv\`.
@@ -378,6 +399,8 @@ Feature page `docs/features/mirage-vision.md`. CPU only, no GPU. Model folder: `
 | PC-MRG-2 | Windows build + timing | `cargo build --release -p nexus-runtime --bin nexus-mirage`; `describe` timing (encode_ms/read_ms) and `verify-cact` (expect match_fraction >= 0.9999) |
 | PC-MRG-3 | Real camera pictures | 5 own photos with signs/labels (no faces or private documents); native vs official; note misses |
 | PC-MRG-4 | MRG-6 pole/tree gap | if PC-MRG-1 shows the same gap on COCO 231049, dump the official package's intermediate tensors if it exposes them; otherwise record the gap |
+| PC-MRG-5 | CQ3 elastic copies on a real MoE (MRG-R1, added 2026-12-12) | Granite 4 Tiny (or another Q4_0 MoE on A:): NNS-9 harness with `NEXUS_NNS_ELASTIC=budget=<GiB>,bits=2` vs `bits=3` at the same budget; perplexity and tok/s; if bits=3 wins on both quality and acceptable speed, propose making it the default for Q4_0 experts |
+| PC-MRG-6 | HTTP route on Windows (added 2026-12-12) | `nexus-runtime serve` with a `mirage` folder in `--models-dir`; `scripts/research/mirage/route_check.sh` from Git Bash (or the same requests with curl.exe); then with `NEXUS_MIRAGE_OFFICIAL=1` and the PC-MRG-1 venv, `engine: both` returns both answers |
 
 ## Site learning (SL, added 2026-12-08)
 

@@ -6,6 +6,96 @@
 - **What changed:** the PC check LRN-PC-2 found one lesson collecting failures of 13 different tests, so a fix for one test could be offered to an agent for another; shapes now keep test/symbol names (strict character allow-list, ≤ 96 chars) and file names (no folders, so no user names or temp dirs). Low-precision similar hints are off by default. The proxy re-reads the lesson at block time so the fix it shows is current.
 - **Why it is secure now:** advice reaches the agent only for the same failure; path folders never enter a shape (NIST AU-9).
 - **Verification:** `cargo test -p nexus-catdb` 57/57 incl. `panics_of_different_tests_are_different_shapes`; proxy `fix_recorded_after_the_failure_shows_on_the_blocked_retry`; evidence run linked in docs/features/experience-memory.md.
+## 2026-12-12 — Chat templates rendered at load in a bounded sandbox (TWL-4b)
+- **Type:** hardening (new use of an existing dependency)
+- **CVE / CWE / advisory:** none. CWE-94 (template is untrusted code), CWE-400 / CWE-835 (resource exhaustion),
+  CWE-74 (prompt control-token injection), CWE-209
+- **Severity:** n/a (preventive)
+- **Affected:** `crates/nexus-runtime/src/tokenizer.rs` (`chatml_probe`, ChatML renderer)
+- **What changed:** ChatML chat templates from model files are now rendered once at load to learn the default system
+  turn and generation prefix. The template is treated as untrusted code. It is rendered in minijinja `=3.1.0` with
+  no loader and no filesystem access, a 64 KiB size cap and a fuel limit, and render errors are ignored. Only
+  validated pieces are kept: a system body without ChatML markers, and a generation extra made only of `<think>`,
+  `</think>` and whitespace, at most 64 bytes. Anything else disables the probe, and the old renderer is used.
+  Message text is still always encoded as text, so a user cannot forge the `<think>` id.
+- **Why it is secure now:** least functionality and bounded evaluation for untrusted content (NIST CM-7, SC-39,
+  SI-10); fail-safe default (old behaviour) on anything unexpected.
+- **Verification:** unit tests `chatml_probe_refuses_unexpected_or_hostile_templates` (instruction text after the
+  header refused; a 10^10-step loop stopped by fuel; oversized template refused; a forged `<think>` stays text) and
+  two more; nexus-runtime lib 1215 pass; real TwIL-8B and Qwen2.5-Coder checks. Run
+  `HistoryTest/runs/2026-12-12_131834Z_twil-template_4eedb61`.
+## 2026-12-12 — TPM master-key sealing moved from RSA-3072 OAEP to ECDH P-384 key wrapping (CAP-236)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-636 fail-closed design kept; CWE-327 avoided)
+- **Severity:** not scored; opt-in feature `tpm`, Windows only
+- **Affected:** `crates/nexus-mesh/src/hwkey.rs` (`master.key.tpm`, format `NXTW1` RSA never shipped, now `NXTW2`)
+- **What changed:** PC check FM-PC-13 found the owner's firmware TPM refuses RSA-3072/4096 (it failed closed with
+  `tpm_rsa3072_unsupported`). RSA-2048 would break this project's RSA >= 3072 rule, so the master key is now wrapped
+  ECIES-style: a non-exportable TPM ECDH P-384 key (P-256 fallback), a fresh software ephemeral key (ring), Z through
+  HKDF-SHA-384 (after the SP 800-56A concat KDF when the TPM provider cannot return the raw secret), AES-256-GCM with
+  the header as AAD. `seal` re-opens its blob before returning it, so an unopenable blob is never written.
+- **Why it is secure now:** NIST SC-12/SC-28, SP 800-56A rev3, SP 800-56C rev2, SP 800-38D; vetted libraries only
+  (ring, Windows CNG). A blob from another TPM key fails the GCM check (`tpm_unseal`).
+- **Verification:** cloud `cargo test -p nexus-mesh --lib hwkey` (software stand-in: both curves, both KDFs, tamper and
+  foreign-key refusal) and `cargo check --target x86_64-pc-windows-gnu -p nexus-mesh --features tpm --tests`; the real
+  TPM rerun is PC check FM-PC-13 (CAP-236 stays open until it passes).
+## 2026-12-12 — Domain XII DMA-BUF import into Vulkan is opt-in and bounded
+- **Type:** hardening (new opt-in GPU code, Linux only)
+- **CVE / CWE / advisory:** none. CWE-125/CWE-787 (fd size checked before import; naga ReadZeroSkipWrite on the GPU), CWE-775 (fd closed on failed import), CWE-400/CWE-835 (submission cap, 1.5 s fence wait), CWE-367 (sealed memfd in the dev self-check)
+- **Severity:** n/a (preventive).
+- **Affected:** `crates/nexus-runtime/src/fourth_mode_dmabuf.rs` (new), `Cargo.toml` (ash =0.38.0, naga =30.0.2, Linux target, both already in the lock; OSV checked 2026-12-12: no advisories), `fourth_mode_gpu_texture.rs` (WGSL keyword fix + naga validation test).
+- **What changed:** raw Vulkan import of DMA-BUF fds with the GPU lock, submission cap and bounded fence wait. Hardware devices only (the software switch is dev-only and refused by the CAP tests). A device with work still in flight after a timeout is leaked, never destroyed (avoids undefined behaviour).
+- **Why it is secure now:** owner GPU rule GS-1..GS-6 equivalents for raw Vulkan; NIST SI-7 (bit-exact proof), SC-5.
+- **Verification:** run [`2026-12-12_131510Z_fourth-mode-caps_a5048f0`](../HistoryTest/runs/2026-12-12_131510Z_fourth-mode-caps_a5048f0/RUN.md): llvmpipe self-check bit-exact, naga validation ok, XII/XIII suites 87 passed, 42 GPU tests ignored. Hardware evidence pending FM-PC-XII-7 (Linux).
+
+## 2026-12-12 — Mirage HTTP route, mask geometry and CQ3 copies
+- **Type:** hardening (new HTTP input surface + new parsers)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-59, CWE-78, CWE-125, CWE-209, CWE-377, CWE-400, CWE-835 addressed by design
+- **Severity:** n/a (no known vulnerability)
+- **Affected:** `crates/nexus-runtime/src/vision_mirage_route.rs`, `vision_mirage_mask.rs`, `vision_mirage.rs`,
+  `neuro_elastic.rs`, `engine.rs`, `server.rs`
+- **What changed:**
+  - Route input: unknown JSON fields are refused, and every field is allow-listed (engine, masks, 0..1
+    thresholds). The model name must be a single safe path component naming a real directory (no symlink) under
+    `--models-dir`. Heavy work runs on the blocking pool, and one model is cached.
+  - Official engine: deny by default (`NEXUS_MIRAGE_OFFICIAL=1` needed). Its picture goes to a random create-new
+    0600 temp file that is removed afterwards. No command line is ever built from input.
+  - Mask geometry: fixed 128 grid, capped contour and point counts, NaN treated as background, and a hard stop on
+    contour walking.
+  - CQ3 copies: whole groups only, non-finite weights refused, matvec sizes checked before any read.
+- **Why it is secure now:** NIST SP 800-53 AC-3 (deny by default) and SI-10 (input validation), OWASP API4
+  (resource limits), CWE-209 (fixed error codes).
+- **Dependencies:** no new crates (getrandom, axum and serde were already used).
+- **Verification:** route live check 9/9
+  [`2026-12-12_130545Z_runtime-mirage_079de45`](../HistoryTest/runs/2026-12-12_130545Z_runtime-mirage_079de45/RUN.md);
+  unit tests [`2026-12-12_130108Z_runtime-mirage_079de45`](../HistoryTest/runs/2026-12-12_130108Z_runtime-mirage_079de45/RUN.md).
+
+## 2026-12-12 — XIV quality 25: cancel route guarded, preemption tenant-scoped
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-306, CWE-400, CWE-401
+- **Severity:** n/a (new opt-in feature). Found during the work: the new POST route was first reachable without the token because
+  `/v1/nexus/layer/` was only a read prefix; fixed before commit by adding `/v1/nexus/layer/cancel` to MANAGEMENT_PREFIXES.
+- **Affected:** crates/nexus-runtime/src/xiv_layer.rs, server.rs, api_surface.rs; nexus-proxy (layer routes behind its gate)
+- **What changed:** cancel needs the management token; preemption only touches the caller's tenant namespace; bounded in-flight table with
+  drop-guard removal.
+- **Why it is secure now:** NIST AC-3 / AC-4 / SC-5 / SC-6.
+- **Verification:** runtime and proxy layer suites (incl. unauthenticated cancel = 401); HistoryTest run `2026-12-12_131504Z_fourth-mode-caps_1f3be4d`.
+
+## 2026-12-12 — Embedded .nxm fit cards are bounded and verified like card files (RTM-4)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-20, CWE-125, CWE-400, CWE-345 addressed)
+- **Severity:** n/a (new feature, built with controls)
+- **Affected:** `crates/nexus-ollama/src/compile_nxm_v2.rs` (`check_fit_card_shape`, `read_nxm_v2_seg0_json`,
+  `compile-nxm --fit-card`), `crates/nexus-runtime/src/fit_card.rs` (`nxm_model_card`), `fit_facts.rs`, `nexus-fit`.
+- **What changed:** a fit model card can be embedded in `.nxm` SEG 0. Compile refuses anything that is not a
+  `nexus-fit-card-v1` object or is over 64 KiB; the reader reads only Page 0 + SEG 0 with checked, in-file, 16 MiB-capped
+  offsets from regular files, then applies the normal card size cap, `deny_unknown_fields` schema and Ed25519 check.
+  A card that fails is not used (fit answers fall back to file size).
+- **Why it is secure now:** untrusted container bytes never size an allocation beyond the caps (CWE-400, CWE-125);
+  forged or edited signed cards are refused (NIST SI-7, CWE-345); SEG 0 stays covered by the Merkle root and preimage
+  SHA-256. Residual risk (accepted): an unsigned embedded card is advisory only and only steers a fit verdict.
+- **Verification:** `HistoryTest/runs/2026-12-12_132624Z_runtime-nxmcard_3b0ff79` (10/10) and
+  `HistoryTest/runs/2026-12-12_132634Z_runtime-nxmcard-cli_3b0ff79` (CLI, pass).
 
 ## 2026-12-12 — Swarm ring, expert calls and trainer aggregation are bounded and fail closed (PRC-33/35/37)
 - **Type:** hardening (new opt-in features)

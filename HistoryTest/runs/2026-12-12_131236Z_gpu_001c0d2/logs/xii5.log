@@ -1,0 +1,35 @@
+
+running 5 tests
+test xii_gpu_col16_t0_airlock ... ok
+test xii_gpu_col16_t1_roi ... ok
+test xii_gpu_col16_t2_gap_delta ... ok
+test xii_gpu_col16_t3_a11y ... ok
+test xii_gpu_col16_t4_pty_gpu ... FAILED
+
+failures:
+
+---- xii_gpu_col16_t4_pty_gpu stdout ----
+
+thread 'xii_gpu_col16_t4_pty_gpu' (25008) panicked at C:\Users\[REDACTED:username]\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\wgpu-30.0.2\src\backend\wgpu_core.rs:1084:30:
+wgpu error: Validation Error
+
+Caused by:
+  In Device::create_shader_module, label = 'xii-texture-tensor'
+    
+Shader 'xii-texture-tensor' parsing error: name `patch` is a reserved keyword
+  ┌─ wgsl:2:33
+  │
+2 │ struct Params { w: u32, h: u32, patch: u32, dim: u32, m0: u32, m1: u32, m2: u32, pad: u32,
+  │                                 ^^^^^ definition of `patch`
+
+
+
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    xii_gpu_col16_t4_pty_gpu
+
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 83 filtered out; finished in 2.00s
+

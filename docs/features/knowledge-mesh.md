@@ -75,7 +75,7 @@ Components (one module each):
 | `anchor` | ridge (Cholesky) maps to the 512-d universal anchor space for cross-width skill transfer | 229 |
 | `branch` | git-branch overlays (`.git/HEAD`, worktrees) and merge recording | 234 |
 | `leaderboard` | signed score entries against a pinned suite hash; team trajectories | 235 |
-| `hwkey` | TPM 2.0 sealed master key (feature `tpm`, Windows) | 236 (PC check) |
+| `hwkey` | TPM 2.0 sealed master key (feature `tpm`, Windows): ECDH P-384/P-256 on the TPM + HKDF-SHA-384 + AES-256-GCM wrap (RSA-3072 dropped 2026-12-12: the owner's firmware TPM refuses it) | 236 (PC check) |
 | `mesh_routes.rs` | `/v1/nexus/mesh/{config,peers,sync,audit}`, `/v1/nexus/skills/{export,import,inspect}` | 537, 538 |
 
 Sync model: every item id is the SHA-256 of (kind, namespace, plaintext), so the same fact from two
@@ -277,6 +277,9 @@ curl -H "Authorization: Bearer $TOKEN" -d '{"capsule_b64":"...","bench":{"heldou
 | `approval_required` / `approver_not_allowed` | publication needs an Ed25519 approval from a listed approver |
 | `memorisation_detected` | the capsule copies private workspace text or a canary; regenerate it |
 | `hardware_key_unavailable` | `key_protection = "tpm"` on a build without `--features tpm` or without a TPM |
+| `tpm_ecdh_unsupported` | the TPM refused both ECDH P-384 and P-256 keys |
+| `tpm_kdf_unsupported` | the TPM's provider could not derive the wrap secret (neither raw secret nor SP 800-56A concat); nothing is written |
+| `tpm_unseal` | `master.key.tpm` was made by another TPM key (copied folder, other PC, changed `label`) or was altered |
 | `audit_chain_broken` | the database was edited outside NEXUS; restore from `.nxbrain` |
 
 ## 8. Test evidence

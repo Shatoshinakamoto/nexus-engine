@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "253c4d05c7983c649cf0ed7232dbe4ba16b18749afbbdced98054f000af58c08",
+   "size": 2796
+  },
+  "command.txt": {
+   "sha256": "c9f4d1b4e6ee43d14e635e30e680bd88cbca8a2de349fc883940f728adc9a04e",
+   "size": 151
+  },
+  "environment.md": {
+   "sha256": "275231c51444d7d30096c8ed316467020c4a9cb9aeac37c04a4c55a2c384e21a",
+   "size": 121
+  },
+  "logs/real-template-checks.log": {
+   "sha256": "dbff0f60409d1d88676055e2163b188b92dd6d21b9cb7eee1ac15aabc6e9a066",
+   "size": 625
+  },
+  "results/runtime-lib-chatml.txt": {
+   "sha256": "c59e77fe6fc0e59f3ab9db2779149f9e50e983b33ee7dd144fa4b51504923be6",
+   "size": 298
+  },
+  "results/runtime-lib-summary.txt": {
+   "sha256": "79fb341b2f628044d32b908355618e2ff26d7b7f2d8c34abab589451344e739a",
+   "size": 211
+  },
+  "results/summary.txt": {
+   "sha256": "35f29bf592b4b4c4dc1ca612a8b501b7ae3db85cd025bbfa298ae0b370076bc2",
+   "size": 228
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e1c0b048bf9e44369f8bad4f50e9f75737898ccc23f584339c2b5149c9b748ea",
+  "run_id": "2026-12-12_124931Z_fourth-mode-caps_0193bcb"
+ },
+ "run": {
+  "area": "twil-template",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-12T13:18:34Z",
+  "commit": "4eedb61f",
+  "count_unit": "",
+  "date_utc": "2026-12-12T13:18:34Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_131834Z_twil-template_4eedb61",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1217,
+  "record": "imported",
+  "redactions": {
+   "results/runtime-lib-chatml.txt": {
+    "secret": 5
+   }
+  },
+  "requested_by": "thread: Design the new database LLM architecture (TWL-4b)",
+  "shortened_logs": [],
+  "skipped": 7,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TWL-4b: native ChatML prompt equals the model's own template text (TwIL-8B, Qwen2.5-Coder) + runtime lib suite",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cargo test -p nexus-runtime --lib fit_facts && cargo test -p nexus-runtime --test rtm2_fit_facts_formats

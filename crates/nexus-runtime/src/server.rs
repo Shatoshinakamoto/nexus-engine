@@ -1347,6 +1347,8 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
 
 /// The POST management route families (`UNX-API-06`).
 const MANAGEMENT_PREFIXES: &[&str] = &[
+    // SECURITY: cancelling background calls is a control action (quality 25, CWE-306).
+    "/v1/nexus/layer/cancel",
     // SECURITY: switching neural firing capture on or off changes what the runtime records (fourth mode CAP-114,
     // CWE-306); the reads under the same prefix are in MANAGEMENT_READ_PREFIXES.
     "/v1/nexus/telemetry/",
@@ -2132,6 +2134,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         )
         .route("/v1/nexus/vision/embed", post(crate::unx_routes::handle_v1_nexus_vision_embed))
         .route("/v1/nexus/ocr", post(crate::unx_routes::handle_v1_nexus_ocr))
+        // Mirage vision (objects, text, masks): native engine; official engine only with NEXUS_MIRAGE_OFFICIAL=1.
+        .route(
+            "/v1/nexus/vision/mirage",
+            post(crate::vision_mirage_route::handle_v1_nexus_vision_mirage),
+        )
         .route(
             "/v1/nexus/speech/contract",
             get(crate::unx_routes::handle_v1_nexus_speech_contract),
@@ -2751,6 +2758,7 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
                 .route("/v1/nexus/layer/metrics", get(crate::xiv_layer::handle_metrics))
                 .route("/v1/nexus/layer/stats", get(crate::xiv_layer::handle_stats))
                 .route("/v1/nexus/layer/events", get(crate::xiv_layer::handle_events))
+                .route("/v1/nexus/layer/cancel", axum::routing::post(crate::xiv_layer::handle_cancel))
                 .route("/v1/nexus/layer/audit/verify", get(crate::xiv_layer::handle_audit_verify))
                 .with_state(Arc::clone(&state.xiv_layer)),
         )

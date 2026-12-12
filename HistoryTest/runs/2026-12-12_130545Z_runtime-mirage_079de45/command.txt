@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+env MODELS_DIR=/tmp/mm PICTURE=/tmp/mev3/synth1.png scripts/research/mirage/route_check.sh

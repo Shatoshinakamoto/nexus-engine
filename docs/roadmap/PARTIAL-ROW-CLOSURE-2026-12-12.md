@@ -312,7 +312,8 @@ Delivered: bandwidth probe and knee rule built and unit-tested; cloud 38.9 GB/s 
 
 Delivered: bar met for GGUF: resident and KV bytes equal the engine on 9 files. Source: `docs/roadmap/RUNTIME-METHODS-PLAN.md:48`.
 
-- [ ] PRC-39 (BUILD) same facts for `.nexus`, `.nxm` and safetensors, and move the function into `nexus-detect`
+- [x] PRC-39 (BUILD) same facts for `.nexus`, `.nxm` and safetensors, and move the function into `nexus-detect`. Done 2026-12-12 for safetensors and `.nexus` ([run](../HistoryTest/runs/2026-12-12_130957Z_runtime-fitfacts_31341e8/RUN.md)); the move was decided against (crate cycle: `nexus-ollama` depends on `nexus-detect`).
+- [ ] PRC-39b (BUILD) header facts for `.nxm` v2 containers without an embedded card (read the SEG 6 `.nexus` manifest; today they fall back to file size)
 
 ## RTM-3
 
@@ -325,7 +326,7 @@ Delivered: posterior, recommender and frozen confirmation built; cloud 19/21 ins
 Delivered: fit cards (`--card`, `--sign`, `--verify-card`), schema and tamper refusal built with 6 tests. Source: `docs/roadmap/RUNTIME-METHODS-PLAN.md:50`.
 
 - [ ] PRC-41 (PC) a PC-made card verifies in the cloud
-- [ ] PRC-42 (BUILD) `.nxm` model card
+- [x] PRC-42 (BUILD) `.nxm` model card. Done 2026-12-12: `nexus-ollama compile-nxm --fit-card`, `fit_card::nxm_model_card`, `nexus-fit --verify-card model.nxm` ([tests](../../HistoryTest/runs/2026-12-12_132624Z_runtime-nxmcard_3b0ff79/RUN.md), [CLI run](../../HistoryTest/runs/2026-12-12_132634Z_runtime-nxmcard-cli_3b0ff79/RUN.md)).
 
 ## RTM-5
 

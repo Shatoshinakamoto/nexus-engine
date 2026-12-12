@@ -324,6 +324,32 @@ fn card_main(args: &[String], kind: &str) -> i32 {
 
 /// `nexus-fit --verify-card FILE`: structure + signature check. Exit 0 valid, 1 invalid.
 fn verify_card_main(path: &str) -> i32 {
+    // RTM-4: an `.nxm` v2 file is checked for its embedded model card (SEG 0 `fit_card`), by content, not name.
+    let mut magic = [0u8; 8];
+    let is_nxm = std::fs::File::open(path)
+        .and_then(|mut f| std::io::Read::read_exact(&mut f, &mut magic))
+        .is_ok()
+        && magic == nexus_ollama::NXM_V2_MAGIC;
+    if is_nxm {
+        return match nexus_runtime::fit_card::nxm_model_card(std::path::Path::new(path)) {
+            Ok(Some((card, key))) => {
+                println!(
+                    "valid {} card embedded in .nxm, {}",
+                    card.kind(),
+                    key.map(|k| format!("signed by key {k}")).unwrap_or_else(|| "unsigned".into())
+                );
+                0
+            }
+            Ok(None) => {
+                eprintln!("no fit card embedded in this .nxm");
+                1
+            }
+            Err(e) => {
+                eprintln!("invalid card: {e}");
+                1
+            }
+        };
+    }
     let bytes = match std::fs::metadata(path) {
         Ok(m) if m.len() <= nexus_runtime::fit_card::MAX_CARD_BYTES as u64 => {
             std::fs::read(path).unwrap_or_default()

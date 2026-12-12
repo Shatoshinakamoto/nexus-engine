@@ -1,0 +1,51 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 3m 59s
+     Running unittests src/lib.rs (target/release/deps/nexus_runtime-2aaf7044db4d505e)
+
+running 20 tests
+test vision_mirage::tests::band_zero_pads_edges ... ok
+test vision_mirage::tests::charset_matches_release_size_and_order ... ok
+test vision_mirage::tests::safetensors_parser_refuses_bad_offsets ... ok
+test vision_mirage::tests::walsh_sequency_is_self_inverse_and_row1_has_one_sign_change ... ok
+test vision_mirage_cq::tests::cq2_preserves_group_norm_and_uses_four_levels ... ok
+test vision_mirage_cq::tests::fwht_is_self_inverse ... ok
+test vision_mirage::tests::load_refuses_wrong_config_and_missing_files ... ok
+test vision_mirage_cq::tests::parse_refuses_garbage ... ok
+test vision_mirage_mask::tests::format_allow_list ... ok
+test vision_mirage_mask::tests::bitmap_rle_counts_cover_image_and_clip_to_box ... ok
+test vision_mirage_mask::tests::square_gives_one_simplified_outline ... ok
+test vision_mirage_mask::tests::edges_and_nan_are_safe ... ok
+test vision_mirage_official::tests::options_allow_list ... ok
+test vision_mirage_official::tests::refuses_missing_image ... ok
+test vision_mirage_official::tests::script_has_no_request_interpolation ... ok
+test vision_mirage_mask::tests::two_pieces_and_hole ... ok
+test vision_mirage_route::tests::model_names_are_single_safe_components ... ok
+test vision_mirage_route::tests::temp_picture_refuses_non_images ... ok
+test vision_mirage_route::tests::missing_folder_is_refused_with_a_code ... ok
+test vision_mirage_route::tests::unknown_fields_are_refused ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 1199 filtered out; finished in 0.00s
+
+    Finished `release` profile [optimized] target(s) in 0.45s
+     Running unittests src/lib.rs (target/release/deps/nexus_runtime-2aaf7044db4d505e)
+
+running 9 tests
+Q4_0: err 0.10503524 vs scale 6.3512692
+Q2A: err 0.46492863 vs scale 6.3512692
+Q2A: err 0.3077704 vs scale 6.3512692
+test neuro_elastic::tests::cold_first_experts_wait_for_a_rebalance ... ok
+test neuro_elastic::tests::copies_are_capped_with_lru_eviction ... ok
+test neuro_elastic::tests::copies_pick_their_encoding_from_the_source_and_bits ... ok
+test neuro_elastic::tests::q2a_round_trip_and_matvec_match_a_float_reference ... ok
+test neuro_elastic::tests::requant_matches_the_reference_rounding_and_stays_close ... ok
+test neuro_elastic::tests::settings_parse_strictly ... ok
+test neuro_elastic::tests::hot_set_follows_use_within_the_budget ... ok
+CQ3 0.44512326  Q2A 0.8624704  |Wx| 2.5668993
+test neuro_elastic::tests::cq3_copies_beat_q2a_at_about_the_same_size ... ok
+q4_0: 1.98 ms per matvec (8257536 bytes)
+q2a: 0.96 ms per matvec (5505024 bytes)
+cq3: 1.65 ms per matvec (5734400 bytes)
+test neuro_elastic::bench::bench_q2a_vs_q4_0 ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 1210 filtered out; finished in 0.61s
+

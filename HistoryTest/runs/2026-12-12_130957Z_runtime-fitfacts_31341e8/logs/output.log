@@ -1,0 +1,33 @@
+{
+ "rows": [
+  {
+   "model": "smol",
+   "arch": "llama",
+   "resident_fit": 143025408,
+   "resident_engine": 143025408,
+   "resident_err_pct": 0.0,
+   "tier_plan_ram": 143025408,
+   "streamed_layers": 0,
+   "kv_per_token_fit": 46080,
+   "positions": 30,
+   "kv_engine": 1382400,
+   "kv_err_pct": 0.0,
+   "within_5pct": true
+  },
+  {
+   "model": "smol-q8.nexus",
+   "arch": "llama",
+   "resident_fit": 143025408,
+   "resident_engine": 143025408,
+   "resident_err_pct": 0.0,
+   "tier_plan_ram": 143025408,
+   "streamed_layers": 0,
+   "kv_per_token_fit": 46080,
+   "positions": 30,
+   "kv_engine": 1382400,
+   "kv_err_pct": 0.0,
+   "within_5pct": true
+  }
+ ],
+ "all_within_5pct": true
+}
