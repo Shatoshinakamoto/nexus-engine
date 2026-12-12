@@ -55,6 +55,7 @@ pub mod encoder;
 pub mod error;
 pub mod ggml_ternary_bridge;
 pub mod gguf;
+pub mod gemma3n_audio;
 pub mod licence_pool;
 pub mod lmstudio;
 pub mod nexus_format;
