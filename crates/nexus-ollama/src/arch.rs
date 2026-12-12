@@ -431,10 +431,15 @@ pub struct VisionSpec {
     pub tokens_per_image: usize,
     /// Text model width the projector outputs.
     pub projection_dim: usize,
+    /// Qwen2.5-VL window attention (PRC-18): every `n`-th block (`(i + 1) % n == 0`) attends over the whole picture,
+    /// the others only inside windows of [`Self::window_tokens`] merged tokens per side (`clip.vision.n_wa_pattern`).
+    /// `None` for every other tower. Serde default keeps older manifests loadable.
+    #[serde(default)]
+    pub window_pattern: Option<usize>,
 }
 
 /// Vision projector types (`clip.projector_type`) with a native implementation.
-pub const SUPPORTED_VISION_PROJECTORS: [&str; 3] = ["gemma3", "idefics3", "qwen2vl_merger"];
+pub const SUPPORTED_VISION_PROJECTORS: [&str; 4] = ["gemma3", "idefics3", "qwen2vl_merger", "qwen2.5vl_merger"];
 
 impl VisionSpec {
     /// Side of the square window each soft token covers, in patches (Gemma 3: 4x4 average pool; Idefics3: the
@@ -455,7 +460,13 @@ impl VisionSpec {
     /// resized to multiples of `patch_size * merge` with at most `image_size^2` pixels, and each 2 x 2 patch window
     /// becomes one token). `tokens_per_image` is then the largest count, for a square picture.
     pub fn dynamic_resolution(&self) -> bool {
-        self.projector == "qwen2vl_merger"
+        self.projector == "qwen2vl_merger" || self.projector == "qwen2.5vl_merger"
+    }
+
+    /// Qwen2.5-VL window side in merged tokens: the 112-pixel attention window (Hugging Face `window_size`, llama.cpp
+    /// default) over 14-pixel patches merged 2 x 2.
+    pub fn window_tokens(&self) -> usize {
+        (112 / self.patch_size.max(1) / 2).max(1)
     }
 
     /// Checks the geometry against fixed bounds so a crafted file cannot request unbounded work or memory
@@ -486,7 +497,12 @@ impl VisionSpec {
             && pooled_side > 0
             && pooled_side * pooled_side == self.tokens_per_image
             && patches_side % pooled_side == 0
-            && self.projection_dim == text_hidden;
+            && self.projection_dim == text_hidden
+            // SECURITY: a window pattern only on the tower that implements it, and within the block count (CWE-20).
+            && match self.window_pattern {
+                None => true,
+                Some(n) => self.projector == "qwen2.5vl_merger" && (1..=self.layers).contains(&n),
+            };
         if !ok {
             return fmt_err("vision encoder geometry is outside the supported bounds");
         }

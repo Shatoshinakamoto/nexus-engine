@@ -138,9 +138,10 @@ dependency), checked 2026-12-12.
 
 ## 6. Limitations and known risks
 
-- **Which cells are ticked.** Runtime grid endpoints (66 routes): columns 8, 14, 16 on all 66; column 6 on 63 and column 19 on
-  63 (the three SSE endpoints `sweeps/{id}/heatmap`, `convert/stream`, `stream/state-patch` stream their answers: a stream is
-  not written to the wire folder, and canary + stream is refused because a stream cannot be held back); column 17 on 62 (also
+- **Which cells are ticked.** Runtime grid endpoints (68 routes, incl. `slices/pin` and `convert/linearize-ssm` since
+  2026-12-12; the grid sends them the generic `{}` body, so no cell depends on a real memory pin and none is Windows-only):
+  columns 8, 14, 16 on all 68; column 6 on 65 and column 19 on 65 (the three SSE endpoints `sweeps/{id}/heatmap`, `convert/stream`, `stream/state-patch` stream their answers: a stream is
+  not written to the wire folder, and canary + stream is refused because a stream cannot be held back); column 17 on 64 (also
   not `slices/telemetry`, which reports live process memory that no lock can make reproducible). Proxy endpoints (12 routes:
   db twin/query/bitemporal/migrate-dryrun, airlock ingest, artifacts slice/exists, MCP tools route/pin/pipe, WASI synthesize):
   columns 6, 8, 14, 16, 17 on all 12 (the savepoint image also holds the MCP grid's in-memory pins and pipe artifacts; the

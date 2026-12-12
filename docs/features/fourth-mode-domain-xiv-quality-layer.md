@@ -242,9 +242,8 @@ two-hop pipeline held the true rate 92-98% of the time. Limitations: the additiv
 `tests/fourth_mode_xiv_profile_rows.rs` proves the canary gate (`x-nexus-canary: 1`, see the engine qualities in `xiv_engine.rs`) on each group's named
 routes: parity commits, a regressed suite rolls every call back to the exact pre-call digest and turns a success into `409 canary_regression`
 (rows CAP-1841, 1843, 1844, 1846, 1848). The sweep (1842) and convert (1845) groups include streamed answers, which cannot be held back for the gate,
-and the db group (1847) lives in nexus-proxy, so those stay open. Rollback (rows 1817..1824) is exact on every group route, but the measured recovery
-(`restore_us` in the `x-nexus-savepoint` answer header; median about 2.2 ms including the durable re-persist) does not meet the promised 1 ms, so those
-rows stay open. Evidence: HistoryTest/runs/2026-12-12_144139Z_fourth-mode-caps_5842af1.
+and the db group (1847) lives in nexus-proxy, which runs no model, so those stay open. Rollback (rows 1817..1824) was exact on every group route
+but first measured at a median of about 2.2 ms; see the next section for how it now meets the promised 1 ms. Evidence: HistoryTest/runs/2026-12-12_144139Z_fourth-mode-caps_5842af1.
 
 ## Proprioception rows for the slicer and sweep groups (2026-12-12)
 With `x-nexus-backpressure: 1`, `slices/configure` and `sweeps/start` step `#B` down through the RAM-ceiling planner and `models/carve` grants
@@ -252,3 +251,37 @@ floor(budget_cells x factor) cells (`budget_cells_granted`). Rows CAP-1849, 1850
 only get the layer-wide concurrency cap and shedding; their handlers have no cell width to scale yet, so rows 1851..1856 stay open.
 Evidence: HistoryTest/runs/2026-12-12_144950Z_fourth-mode-caps_25858a0.
 
+
+
+## Store-and-forward for streamed (SSE) answers (2026-12-12)
+
+Before this change, SSE answers (grid endpoints 11 `GET /sweeps/{id}/heatmap` and 36 `POST /convert/stream`) were passed
+through unbuffered (`x-nexus-layer: bypass-streaming`). That meant idempotent replay, scrubbing, Merkle ETags, history,
+post-hooks and webhook answer hashes did not apply to them. Now, when a request asks for one of those qualities
+(`idempotency-key`, `x-nexus-scrub`, `x-nexus-delta`, `x-nexus-history`, `x-nexus-webhook`, or a policy hook with a
+post-hook), the layer collects the whole stream and sends it through the normal buffered path. The answer is still
+`text/event-stream` and is marked `x-nexus-stream: store-and-forward`. A plain stream, and a stream with only a receipt
+request, are unchanged: the receipt stays the signed trailer event.
+
+- **Bounds** (CWE-400, NIST SC-5): 16 MiB (`MAX_LAYER_BUFFER_BYTES`) and `NEXUS_XIV_STREAM_BUFFER_MS` (default 30,000 ms,
+  allowed 100 .. 300,000; other values are ignored, so the limit cannot be switched off). On timeout the call answers
+  `504 stream_buffer_timeout` and nothing is cached.
+- Endpoint 70 (`POST /stream/state-patch`) answers NDJSON, which the layer always buffered. Only its generic test body
+  (`{}`) was the problem, and it now has a real success-path test.
+- Test: `xiv_layer_streamed_endpoints_qualities` covers qualities 4, 5, 9, 10, 12, 20, 21 and 22 on endpoints 11, 36 and 70
+  with real streams: a running sweep, a synthetic GGUF conversion, and a state-patch stream.
+
+## Rollback rows: savepoint recovery under 1 ms (2026-12-12)
+Measured split of a runtime restore: state-folder files ~20 us, growth plane ~25 us, in-memory fields ~60 us, and the final re-persist
+of the Fourth Mode state file ~1.9 ms, of which 1.3 ms was serializing the whole state to pretty JSON again. Now the savepoint serializes
+its own cloned fields once at snapshot time (`server::fourth_mode_state_json_parts`, same bytes as `persist_fourth_mode_state`) and the
+restore writes those bytes atomically (temp file + rename, under the persist lock) with `RuntimeAppState::write_fourth_mode_state_bytes`,
+skipping the write when the file already holds exactly those bytes. Crash safety is unchanged: the file on disk still equals the restored
+memory after every rollback (the test compares the parsed file before and after). The binary latent bus mailboxes are now part of the
+runtime savepoint and its digest, so a faulted `/v1/nexus/latent/exchange` leaves no queued packet.
+
+Measured in a debug test build: median `restore_us` 0.17 ms over 24 faulted runtime calls, 0.46..0.79 ms for real mutations (a sweep
+start, a consolidate), latent exchange median ~0.15 ms, proxy db group (twin index/impact, query, real twin sync) median ~0.35 ms. Tests
+assert the median is under 1 ms; single outliers above 1 ms can happen on a loaded machine and are printed, not hidden.
+Rows CAP-1817..1824 (1823 = runtime latent half `xiv_profile_rollback_latent_exchange` + proxy db half `xiv_proxy_profile_rollback_db_group`).
+Evidence: HistoryTest/runs/2026-12-12_152258Z_fourth-mode-caps_4ae03ef.

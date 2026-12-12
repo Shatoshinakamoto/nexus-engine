@@ -28,6 +28,14 @@
 // Reference semantics: Hugging Face `Qwen2VisionTransformerPretrainedModel`,
 //          `Qwen2VLImageProcessor.smart_resize` and llama.cpp clip
 //          `PROJECTOR_TYPE_QWEN2VL`, read as specifications only.
+// Qwen2.5-VL (PRC-18, projector `qwen2.5vl_merger`): the same tower with
+//          RMSNorm (weight only) block and merger norms, a SwiGLU MLP with
+//          biases, and window attention: blocks with `(i + 1) % n_wa_pattern
+//          != 0` attend only inside 112-pixel windows (4 x 4 merged tokens).
+//          Hugging Face reorders tokens window by window and back; masking in
+//          the original order gives the same sums (attention is permutation
+//          equivariant), so no reordering is done here
+//          (`Qwen2_5_VisionTransformerPretrainedModel`, llama.cpp `qwen2vl.cpp`).
 // =============================================================================
 
 use crate::error::{Result, RuntimeError};
@@ -45,7 +53,8 @@ const VISION_ROPE_THETA: f64 = 10_000.0;
 
 struct Block {
     ln1_w: Tensor,
-    ln1_b: Tensor,
+    /// LayerNorm bias (Qwen2-VL); `None` for Qwen2.5-VL's RMSNorm.
+    ln1_b: Option<Tensor>,
     q_w: Tensor,
     q_b: Tensor,
     k_w: Tensor,
@@ -55,8 +64,10 @@ struct Block {
     o_w: Tensor,
     o_b: Tensor,
     ln2_w: Tensor,
-    ln2_b: Tensor,
-    /// fc1 `[ff, hidden]`, fc2 `[hidden, ff]` (matched by shape).
+    ln2_b: Option<Tensor>,
+    /// Qwen2.5-VL SwiGLU gate `[ff, hidden]` and bias: `down(silu(gate x) * up x)`. `None`: QuickGELU MLP.
+    gate: Option<(Tensor, Tensor)>,
+    /// fc1 (Qwen2.5-VL: up) `[ff, hidden]`, fc2 (down) `[hidden, ff]` (matched by shape for Qwen2-VL).
     fc1_w: Tensor,
     fc1_b: Tensor,
     fc2_w: Tensor,
@@ -72,7 +83,10 @@ pub struct Qwen2VlVision {
     patch_w: Tensor,
     blocks: Vec<Block>,
     ln_q_w: Tensor,
-    ln_q_b: Tensor,
+    /// `None` for Qwen2.5-VL (RMSNorm).
+    ln_q_b: Option<Tensor>,
+    /// Qwen2.5-VL: full attention every `n`-th block, windows elsewhere.
+    window_pattern: Option<usize>,
     mlp0_w: Tensor,
     mlp0_b: Tensor,
     mlp2_w: Tensor,
@@ -126,7 +140,8 @@ impl Qwen2VlVision {
     pub fn load(file: &NexusFile, spec: &VisionSpec, text_hidden: usize) -> Result<Self> {
         // SECURITY: re-check the manifest geometry (CWE-400).
         spec.validate(text_hidden).map_err(|e| RuntimeError::Format(format!("vision encoder: {e}")))?;
-        if spec.projector != "qwen2vl_merger" || spec.merge_factor() != MERGE || spec.hidden % spec.heads != 0 {
+        let v25 = spec.projector == "qwen2.5vl_merger";
+        if !(v25 || spec.projector == "qwen2vl_merger") || spec.merge_factor() != MERGE || spec.hidden % spec.heads != 0 {
             return Err(RuntimeError::Format("vision encoder: not a Qwen2-VL merger geometry".into()));
         }
         let head_dim = spec.hidden / spec.heads;
@@ -155,14 +170,15 @@ impl Qwen2VlVision {
         let mut blocks = Vec::with_capacity(spec.layers);
         for i in 0..spec.layers {
             let t = |s: &str, shape: &[usize]| get(&format!("v.blk.{i}.{s}"), shape);
-            // Exporters disagree on which MLP matrix is `ffn_up`; the one with `ff` rows is fc1.
-            let up_is_fc1 = file
-                .tensor_entry(&format!("v.blk.{i}.ffn_up.weight"))
-                .is_some_and(|e| e.shape == [f, h]);
+            // Exporters disagree on which MLP matrix is `ffn_up`; the one with `ff` rows is fc1. Qwen2.5-VL names
+            // all three SwiGLU matrices, so no guessing there.
+            let up_is_fc1 = v25
+                || file.tensor_entry(&format!("v.blk.{i}.ffn_up.weight")).is_some_and(|e| e.shape == [f, h]);
             let (a, b) = if up_is_fc1 { ("ffn_up", "ffn_down") } else { ("ffn_down", "ffn_up") };
+            let opt = |s: &str| if v25 { Ok(None) } else { t(s, &[h]).map(Some) };
             blocks.push(Block {
                 ln1_w: t("ln1.weight", &[h])?,
-                ln1_b: t("ln1.bias", &[h])?,
+                ln1_b: opt("ln1.bias")?,
                 q_w: t("attn_q.weight", &[h, h])?,
                 q_b: t("attn_q.bias", &[h])?,
                 k_w: t("attn_k.weight", &[h, h])?,
@@ -172,7 +188,8 @@ impl Qwen2VlVision {
                 o_w: t("attn_out.weight", &[h, h])?,
                 o_b: t("attn_out.bias", &[h])?,
                 ln2_w: t("ln2.weight", &[h])?,
-                ln2_b: t("ln2.bias", &[h])?,
+                ln2_b: opt("ln2.bias")?,
+                gate: if v25 { Some((t("ffn_gate.weight", &[f, h])?, t("ffn_gate.bias", &[f])?)) } else { None },
                 fc1_w: t(&format!("{a}.weight"), &[f, h])?,
                 fc1_b: t(&format!("{a}.bias"), &[f])?,
                 fc2_w: t(&format!("{b}.weight"), &[h, f])?,
@@ -184,7 +201,8 @@ impl Qwen2VlVision {
             patch_w,
             blocks,
             ln_q_w: get("v.post_ln.weight", &[h])?,
-            ln_q_b: get("v.post_ln.bias", &[h])?,
+            ln_q_b: if v25 { None } else { Some(get("v.post_ln.bias", &[h])?) },
+            window_pattern: spec.window_pattern.filter(|_| v25),
             mlp0_w: get("mm.0.weight", &[m, m])?,
             mlp0_b: get("mm.0.bias", &[m])?,
             mlp2_w: get("mm.2.weight", &[spec.projection_dim, m])?,
@@ -278,8 +296,43 @@ impl Qwen2VlVision {
         };
         let scale = 1.0 / (hd as f64).sqrt();
         let eps = sp.eps;
-        for b in &self.blocks {
-            let y = candle_nn::ops::layer_norm(&x, &b.ln1_w, &b.ln1_b, eps).map_err(ce)?;
+        // LayerNorm with a bias (Qwen2-VL) or RMSNorm without (Qwen2.5-VL).
+        let norm = |x: &Tensor, w: &Tensor, b: &Option<Tensor>| -> Result<Tensor> {
+            match b {
+                Some(b) => candle_nn::ops::layer_norm(x, w, b, eps).map_err(ce),
+                None => candle_nn::ops::rms_norm(x, w, eps).map_err(ce),
+            }
+        };
+        // Qwen2.5-VL window mask over patches in merge-window order: patch t belongs to merged token t / 4 at
+        // (t / 4 / cols, t / 4 % cols); two patches see each other only inside the same window of `win` x `win`
+        // merged tokens (llama.cpp `qwen2vl.cpp` window_mask; HF `get_window_index`).
+        let window_mask = match self.window_pattern {
+            Some(_) => {
+                let win = sp.window_tokens();
+                let wid = |t: usize| {
+                    let tok = t / (MERGE * MERGE);
+                    ((tok / cols) / win, (tok % cols) / win)
+                };
+                let ids: Vec<(usize, usize)> = (0..n).map(wid).collect();
+                let mut m = vec![0f32; n * n];
+                for (i, a) in ids.iter().enumerate() {
+                    for (j, b) in ids.iter().enumerate() {
+                        if a != b {
+                            m[i * n + j] = f32::NEG_INFINITY;
+                        }
+                    }
+                }
+                Some(Tensor::from_vec(m, (n, n), dev).map_err(ce)?)
+            }
+            None => None,
+        };
+        for (bi, b) in self.blocks.iter().enumerate() {
+            // SECURITY: the pattern was bounded by VisionSpec::validate (1..=layers), so no division by zero.
+            let mask = match (self.window_pattern, &window_mask) {
+                (Some(nw), Some(m)) if (bi + 1) % nw != 0 => Some(m),
+                _ => None,
+            };
+            let y = norm(&x, &b.ln1_w, &b.ln1_b)?;
             let lin = |w: &Tensor, bias: &Tensor| -> Result<Tensor> {
                 y.matmul(&w.t().map_err(ce)?).and_then(|t| t.broadcast_add(bias)).map_err(ce)
             };
@@ -292,24 +345,34 @@ impl Qwen2VlVision {
                 let qh = rope(&q.narrow(1, hi * hd, hd).map_err(ce)?.contiguous().map_err(ce)?)?;
                 let kh = rope(&k.narrow(1, hi * hd, hd).map_err(ce)?.contiguous().map_err(ce)?)?;
                 let vh = v.narrow(1, hi * hd, hd).and_then(|t| t.contiguous()).map_err(ce)?;
-                let scores = qh.matmul(&kh.t().map_err(ce)?.contiguous().map_err(ce)?).and_then(|t| t.affine(scale, 0.0)).map_err(ce)?;
+                let mut scores = qh.matmul(&kh.t().map_err(ce)?.contiguous().map_err(ce)?).and_then(|t| t.affine(scale, 0.0)).map_err(ce)?;
+                if let Some(m) = mask {
+                    scores = scores.add(m).map_err(ce)?;
+                }
                 let probs = candle_nn::ops::softmax_last_dim(&scores).map_err(ce)?;
                 outs.push(probs.matmul(&vh).map_err(ce)?);
             }
             let attn = Tensor::cat(&outs, 1).map_err(ce)?;
             let o = attn.matmul(&b.o_w.t().map_err(ce)?).and_then(|t| t.broadcast_add(&b.o_b)).map_err(ce)?;
             x = x.add(&o).map_err(ce)?;
-            // MLP: fc1, QuickGELU (x * sigmoid(1.702 x), Qwen2-VL `quick_gelu`), fc2.
-            let y = candle_nn::ops::layer_norm(&x, &b.ln2_w, &b.ln2_b, eps).map_err(ce)?;
+            // MLP: fc1, QuickGELU (x * sigmoid(1.702 x), Qwen2-VL `quick_gelu`), fc2; or Qwen2.5-VL SwiGLU
+            // `down(silu(gate y) * up y)`.
+            let y = norm(&x, &b.ln2_w, &b.ln2_b)?;
             let u = y.matmul(&b.fc1_w.t().map_err(ce)?).and_then(|t| t.broadcast_add(&b.fc1_b)).map_err(ce)?;
-            let u = u.mul(&candle_nn::ops::sigmoid(&u.affine(1.702, 0.0).map_err(ce)?).map_err(ce)?).map_err(ce)?;
+            let u = match &b.gate {
+                Some((gw, gb)) => {
+                    let g = y.matmul(&gw.t().map_err(ce)?).and_then(|t| t.broadcast_add(gb)).map_err(ce)?;
+                    candle_nn::ops::silu(&g).and_then(|g| g.mul(&u)).map_err(ce)?
+                }
+                None => u.mul(&candle_nn::ops::sigmoid(&u.affine(1.702, 0.0).map_err(ce)?).map_err(ce)?).map_err(ce)?,
+            };
             let d = u.matmul(&b.fc2_w.t().map_err(ce)?).and_then(|t| t.broadcast_add(&b.fc2_b)).map_err(ce)?;
             x = x.add(&d).map_err(ce)?;
         }
         // Merger: LayerNorm per patch, the 2 x 2 window's four patches (already consecutive) concatenated, then
         // Linear, exact (erf) GELU, Linear.
-        let x = candle_nn::ops::layer_norm(&x, &self.ln_q_w, &self.ln_q_b, eps)
-            .and_then(|t| t.reshape((rows * cols, MERGE * MERGE * h)))
+        let x = norm(&x, &self.ln_q_w, &self.ln_q_b)?
+            .reshape((rows * cols, MERGE * MERGE * h))
             .and_then(|t| t.matmul(&self.mlp0_w.t()?))
             .and_then(|t| t.broadcast_add(&self.mlp0_b))
             .and_then(|t| t.gelu_erf())

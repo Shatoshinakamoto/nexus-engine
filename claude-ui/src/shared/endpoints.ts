@@ -459,6 +459,20 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   p2pGatewayKeyUpdate: (b) => ({ method: "POST", path: "/v1/nexus/p2p/control/gateway/keys/update", body: pick(obj(b), ["id", "monthly_cap", "min_trust"]) }),
   p2pGatewayKeyDelete: (b) => ({ method: "POST", path: "/v1/nexus/p2p/control/gateway/keys/delete", body: pick(obj(b), ["id"]) }),
   p2pGatewayJoinFile: (b) => ({ method: "POST", path: "/v1/nexus/p2p/control/gateway/join-file", body: pick(obj(b), ["hours"]) }),
+  p2pAccountStatus: () => ({ method: "GET", path: "/v1/nexus/p2p/control/account" }),
+  p2pAccountBegin: (b) => ({ method: "POST", path: "/v1/nexus/p2p/control/account/begin", body: pick(obj(b), ["home"]) }),
+  p2pAccountCancel: (b) => ({ method: "POST", path: "/v1/nexus/p2p/control/account/cancel", body: pick(obj(b), []) }),
+  p2pAccountSignOut: (b) => ({ method: "POST", path: "/v1/nexus/p2p/control/account/sign-out", body: pick(obj(b), []) }),
+  p2pAccountSessions: () => ({ method: "GET", path: "/v1/nexus/p2p/control/account/sessions" }),
+  p2pAccountEndSession: (b) => ({ method: "POST", path: "/v1/nexus/p2p/control/account/sessions/end", body: pick(obj(b), ["id"]) }),
+  // P2P Files page: names only, one of three runtime-chosen folders. SECURITY: `area` is a REQUIRED closed value and is
+  // refused otherwise (never encoded through, CWE-20, CWE-22); no path from the page can reach the runtime.
+  p2pFilesList: (b) => {
+    const area = obj(b).area;
+    if (area !== "node" && area !== "handout" && area !== "gateway") throw new Error("Invalid area");
+    return { method: "GET", path: `/v1/nexus/p2p/control/files?area=${area}` };
+  },
+  p2pSplitStatus: () => ({ method: "GET", path: "/v1/nexus/p2p/control/split" }),
   // Phase 10 tool share connector: documented keys only; levels come from the local MCP gateway (CWE-915).
   toolShareStatus: () => ({ method: "GET", path: "/v1/nexus/p2p/control/tool-share" }),
   toolShareLocalTools: () => ({ method: "GET", path: "/v1/nexus/p2p/control/tool-share/local-tools" }),

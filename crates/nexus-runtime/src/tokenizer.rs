@@ -2042,7 +2042,7 @@ impl RuntimeTokenizer {
     }
 
     fn encode_gemma_chat(&self, messages: &[ChatMessageInput]) -> Vec<u32> {
-        self.encode_gemma_chat_inner(messages, None).0
+        self.encode_gemma_chat_inner(messages, None, None).0
     }
 
     /// Encodes a chat whose user turns carry pictures (NRT-1, NRT-5). `image_counts[i]` is the number of images of
@@ -2080,7 +2080,41 @@ impl RuntimeTokenizer {
         {
             return None;
         }
-        Some(self.encode_gemma_chat_inner(messages, images))
+        Some(self.encode_gemma_chat_inner(messages, images, None))
+    }
+
+    /// Gemma 3 chat with pan-and-scan crops (PRC-13, `vision_pan_scan.rs`). `image_counts[i]` counts the ORIGINAL
+    /// pictures of the `i`-th non-system message, `crops[k]` the crops of the `k`-th original picture, and
+    /// `image_tokens` one placeholder size per encoded picture in order: each original, then its crops. A picture
+    /// with crops is written as Hugging Face's `Gemma3Processor` writes it: "Here is the original image" + picture +
+    /// " and here are some crops to help you see better " + the crops joined by a space, every picture wrapped in
+    /// `\n\n<start_of_image>` ... `<end_of_image>\n\n`; text between two control ids is tokenized as one piece, as
+    /// the reference does. Returns `None` for a non-Gemma chat format or inconsistent counts.
+    ///
+    /// # Security
+    /// Same as [`Self::encode_chat_with_images`]: markers are control ids emitted here, never parsed from text
+    /// (CWE-74); counts must agree exactly before anything is written (CWE-20).
+    pub fn encode_chat_with_images_pas(
+        &self,
+        messages: &[ChatMessageInput],
+        image_counts: &[usize],
+        image_tokens: &[usize],
+        crops: &[usize],
+    ) -> Option<(Vec<u32>, Vec<usize>)> {
+        // SECURITY: one crop count per original picture, and one placeholder size per encoded picture (CWE-20).
+        if image_counts.iter().sum::<usize>() != crops.len()
+            || crops.iter().map(|c| c + 1).sum::<usize>() != image_tokens.len()
+            || image_tokens.contains(&0)
+        {
+            return None;
+        }
+        if !self.uses_gemma_turns
+            || !self.token_to_id.contains_key("<start_of_image>")
+            || !self.token_to_id.contains_key("<end_of_image>")
+        {
+            return None;
+        }
+        Some(self.encode_gemma_chat_inner(messages, Some((image_counts, image_tokens)), Some(crops)))
     }
 
     /// Encodes a chat whose user turns carry audio clips (NRT-8, Voxtral). `audio_counts[i]` is the number of clips
@@ -2285,9 +2319,12 @@ impl RuntimeTokenizer {
         &self,
         messages: &[ChatMessageInput],
         images: Option<(&[usize], &[usize])>,
+        crops: Option<&[usize]>,
     ) -> (Vec<u32>, Vec<usize>) {
         let mut spans = Vec::new();
         let mut next_image = 0usize;
+        // Pan-and-scan: index of the next original picture (its crop count is crops[next_original]).
+        let mut next_original = 0usize;
         let start = self.token_to_id["<start_of_turn>"];
         let end = self.token_to_id["<end_of_turn>"];
         let mut ids = Vec::new();
@@ -2332,17 +2369,44 @@ impl RuntimeTokenizer {
                 // A system text merged into this turn stays ahead of the pictures, the message text follows them.
                 let body = m.content.trim();
                 let head = &text[..text.len().saturating_sub(body.len())];
-                ids.extend(self.encode(&format!("{role}\n{head}"), false));
-                for _ in 0..count {
-                    ids.extend(self.encode("\n\n", false));
-                    ids.push(soi);
-                    spans.push(ids.len());
-                    ids.extend(std::iter::repeat_n(placeholder, sizes.get(next_image).copied().unwrap_or(0)));
-                    next_image += 1;
-                    ids.push(eoi);
-                    ids.extend(self.encode("\n\n", false));
+                {
+                    // PRC-13: text runs between control ids are joined and tokenized as one piece, like the
+                    // reference processor, so " " and "\n\n" merge exactly as there ("user\n" + "\n\n" is one
+                    // "\n\n\n" token there; before 2026-12-12 it was written as two). Without pan-and-scan every
+                    // picture has zero crops.
+                    let crops = crops.unwrap_or(&[]);
+                    let mut buf = format!("{role}\n{head}");
+                    let mut picture = |ids: &mut Vec<u32>, spans: &mut Vec<usize>, buf: &mut String| {
+                        buf.push_str("\n\n");
+                        ids.extend(self.encode(buf, false));
+                        buf.clear();
+                        ids.push(soi);
+                        spans.push(ids.len());
+                        ids.extend(std::iter::repeat_n(placeholder, sizes.get(next_image).copied().unwrap_or(0)));
+                        next_image += 1;
+                        ids.push(eoi);
+                        buf.push_str("\n\n");
+                    };
+                    for _ in 0..count {
+                        let c = crops.get(next_original).copied().unwrap_or(0);
+                        next_original += 1;
+                        if c == 0 {
+                            picture(&mut ids, &mut spans, &mut buf);
+                            continue;
+                        }
+                        buf.push_str("Here is the original image ");
+                        picture(&mut ids, &mut spans, &mut buf);
+                        buf.push_str(" and here are some crops to help you see better ");
+                        for j in 0..c {
+                            if j > 0 {
+                                buf.push(' ');
+                            }
+                            picture(&mut ids, &mut spans, &mut buf);
+                        }
+                    }
+                    buf.push_str(body);
+                    ids.extend(self.encode(&buf, false));
                 }
-                ids.extend(self.encode(body, false));
             } else {
                 ids.extend(self.encode(&format!("{role}\n{text}"), false));
             }

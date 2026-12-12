@@ -1,3 +1,86 @@
+## 2026-12-12 — Faster savepoint restore keeps the state file consistent; latent bus covered
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-367 race / torn state considered; CWE-755 failure handling)
+- **Severity:** n/a (opt-in `x-nexus-savepoint` layer, off by default)
+- **Affected:** crates/nexus-runtime/src/{server.rs,xiv_engine_host.rs,latent_bus.rs}
+- **What changed:** restore writes the state-file bytes serialized from the snapshot's own cloned fields (never from request data) with a
+  temp file + rename under the persist lock; a rollback of `/v1/nexus/latent/exchange` now also restores the latent bus mailboxes. A poisoned
+  latent-bus lock fails the savepoint closed and digests as a fixed marker, so a restore is never reported exact over it.
+- **Why it is secure now:** the on-disk state still equals the restored memory after every rollback (no torn persistence, NIST CP-10 / SI-7),
+  and a faulted call can no longer leave a queued packet behind (NIST SI-7).
+- **Verification:** HistoryTest/runs/2026-12-12_152258Z_fourth-mode-caps_4ae03ef (runtime profile rows 4/4, engine layer 6/6, proxy engine 6/6, latent bus lib 3/3).
+## 2026-12-12 — Windows VirtualLock path for slices/pin
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-400, CWE-362, CWE-755 addressed by design)
+- **Severity:** n/a
+- **Affected:** `crates/nexus-runtime/src/xiv_pin.rs`, new `xiv_pin_os.rs`, `crates/nexus-runtime/Cargo.toml` (windows-sys feature only)
+- **What changed:** on Windows, pins are locked with VirtualLock. When the working-set quota refuses the lock, the working-set minimum is raised once by
+  the region size + 64 KiB (the region is already under the pin byte cap), the lock is retried once, and on any failure the raise is undone and
+  `507 pin_limit` is answered with nothing kept. Working-set changes are serialised by a mutex, and unpin calls VirtualUnlock and gives the raise back.
+- **Why it is secure now:** memory growth is bounded by the existing byte cap (NIST SC-5), every OS failure is a clean refusal (fail closed), and the
+  maps stay read-only.
+- **Verification:** Linux `cargo test -p nexus-runtime --test fourth_mode_xiv_layer xiv_grid_slices` (2/2). Windows code type-checked with
+  `--target x86_64-pc-windows-gnu`. The Windows run is pending as PC check FM-PC-XIV-PIN-1.
+## 2026-12-12 - P2P-AI Network Account routes: tokens stay in the runtime, home address allow-listed
+
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-522, CWE-532, CWE-200, CWE-20, CWE-918, CWE-601, CWE-352, CWE-330, CWE-362, CWE-613, CWE-22, CWE-915
+- **Severity:** n/a (new owner-local routes behind the existing guard); KEV: no
+- **Affected:** `crates/nexus-runtime/src/p2p_account.rs`, `server.rs`; `claude-ui/src/shared/endpoints.ts`, `claude-rust/core/src/{endpoints,methods}.rs`, `claude-ui/src/p2p/*`
+- **What changed:** the account sign-in runs in the runtime with the recorded P2P-AI core. The refresh token is kept only
+  in process memory and is never returned, logged, written or put in an error; answers carry the profile, session rows and
+  fixed texts. The home address passes the core's allow-list before a listener or a request exists; the loopback listener
+  accepts one matching state and gives up after 5 minutes or on cancel; a cancelled or replaced attempt cannot store a
+  sign-in (generation counter); an ended sign-in is forgotten. Begin, sign-out and end-session need native confirmation and
+  are audited. The sign-in address is shown to copy, never opened by the app (the shell's external-link allow-list is unchanged).
+- **Why it is secure now:** RFC 8252 and RFC 7636 native-app flow (NIST IA-2, IA-5, SC-8, SC-23), deny by default (AC-3, CM-7),
+  least privilege (no gateway-secret or operator scope is requested here).
+- **Accepted risk:** the sign-in does not survive a runtime restart (no keychain adapter yet; `TODO(security)` in the module).
+  An owner-typed https home may be an internal address (the core allows IP literals over https); the routes are management-guarded
+  and owner-only, as P2P-AI's own app.
+- **Verification:** `cargo test -p nexus-runtime --test p2p_account_routes` ok; `cd claude-ui && npm test`.
+
+## 2026-12-12 - P2P-AI Network Files route: closed query, names only
+
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-22, CWE-59, CWE-73, CWE-200, CWE-532, CWE-400, CWE-915
+- **Severity:** n/a (new owner-local read-only route behind the existing guard); KEV: no
+- **Affected:** `crates/nexus-runtime/src/p2p_files.rs`, `server.rs`, `p2p_gateway_admin.rs` (constant made public); `claude-ui/src/shared/endpoints.ts`, `claude-rust/core/src/endpoints.rs`, `claude-ui/src/p2p/*`
+- **What changed:** the caller sends one closed value (`area`); the runtime chooses the folder, so no path from a page or
+  a request is ever used. The listing never opens a file (a key or join file in the folder is only a name), reports links
+  without following them, refuses a link in place of the folder, stops at 500 entries, cleans names, and does not echo the
+  absolute path. Both the bridge builders (TypeScript and Rust) refuse a bad `area` before any request.
+- **Why it is secure now:** deny by default (NIST AC-3, CM-7), input validation by allow-list (SI-10), no secret read
+  (SC-28 side: secrets stay in owner-only files), bounded work (CWE-400).
+- **Verification:** `cargo test -p nexus-runtime --test p2p_files_routes` ok; `cd claude-ui && npm test`.
+
+## 2026-12-12 - P2P-AI Network Split route: read-only, bounded, no request input
+
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-22, CWE-59, CWE-73, CWE-117, CWE-20, CWE-400
+- **Severity:** n/a (new owner-local read-only route behind the existing guard); KEV: no
+- **Affected:** `crates/nexus-runtime/src/p2p_split.rs`, `server.rs`; `claude-ui/src/p2p/*`
+- **What changed:** the route reads only `split/state.json`, `split/run.json` and three log tails below the operator's
+  configured folder; no path or id comes from the request. Reads are size-bounded and never follow a link; only known
+  fields pass; engine words come from a closed list; log lines are stripped of control characters and cut. There is no
+  write method, and the GPU-filling helper start is not served (owner GPU rule 2026-12-01).
+- **Why it is secure now:** deny by default (NIST AC-3, CM-7), bounded input (SI-10), no secret in the answer (a planted
+  `secret_key` field is dropped in the test).
+- **Verification:** `cargo test -p nexus-runtime --test p2p_split_routes` ok; `cd claude-ui && npm test`.
+
+## 2026-12-12 — Bounded store-and-forward for SSE answers; DRAM pinning and attention linearisation routes
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-400, CWE-22, CWE-59, CWE-73, CWE-129, CWE-306 addressed by design)
+- **Severity:** n/a (new opt-in behaviour, no vulnerability fixed)
+- **Affected:** `crates/nexus-runtime/src/xiv_layer.rs` (also compiled into nexus-proxy), `xiv_pin.rs`, `xiv_linearize.rs`, `server.rs`
+- **What changed:** SSE answers are buffered only when a quality needs the whole answer, with a 16 MiB and a time limit (504, nothing cached
+  on timeout). Before this, those qualities were skipped for streams, and scrub refused them with 502. `slices/pin` locks read-only maps
+  within a byte cap and keeps nothing when the OS refuses the lock. VRAM is refused under the GPU safety rule. `linearize-ssm` bounds model
+  shape, layers and calibration size, runs one job at a time, and never overwrites an existing file.
+- **Why it is secure now:** every new buffer, lock and computation has a hard bound (NIST SC-5). Paths are canonicalised inside the models
+  folder (OWASP ASVS V12.3). Both routes are management routes behind the bearer token (NIST AC-3).
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_xiv_layer` (28/28) and the evidence run `HistoryTest/runs/2026-12-12_150743Z_fourth-mode-caps_ea6744a`.
+
 ## 2026-12-12 — Agent roster import: third-party personas kept as reference data (NTI-12)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; OWASP LLM01/LLM06, CWE-22, CWE-59, CWE-78, CWE-88, CWE-400, CWE-276
@@ -115,6 +198,21 @@
   form only when no Authorization header is present, then removed.
 - **Why it is secure now:** allow-list validation (ASVS V5.1, NIST SI-10); resource limits (SC-5); unchanged access decisions (AC-3).
 - **Verification:** run `HistoryTest/runs/2026-12-12_140615Z_fourth-mode-caps_4930d06` (runtime 24/24, proxy 21/21, router_builds 1/1).
+## 2026-12-12 — PRC-13 / PRC-18: bounded pan-and-scan crops and a checked Qwen2.5-VL layout
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-20, CWE-125, CWE-190, CWE-400, CWE-754 controls)
+- **Severity:** n/a (new opt-in input paths)
+- **Affected:** `crates/nexus-runtime/src/vision_pan_scan.rs`, `engine.rs`, `tokenizer.rs`, `vision_qwen2vl.rs`; `crates/nexus-ollama/src/{arch,compiler}.rs`
+- **What changed:** pan-and-scan adds at most 4 crops per picture (so at most 5 x the 8-picture cap), checks the pixel
+  buffer size before any index and every crop box against the picture, with overflow-free arithmetic; it is off unless
+  `NEXUS_GEMMA3_PAN_AND_SCAN=1`. Picture markers stay control ids written by the renderer, never parsed from client
+  text. Qwen2.5-VL: the projector name is on the allow-list, every mmproj tensor must belong to the declared layout,
+  `window_pattern` is accepted only for that projector and within `1..=layers` (no division by zero).
+- **Why it is secure now:** client pictures cannot raise the work beyond fixed caps (NIST SP 800-53 SC-5) and a
+  crafted projector file fails closed (SI-10).
+- **Verification:** crop and layout unit tests, real runs `2026-12-12_153506Z_runtime-vision_a29bc40` (and `-2`),
+  regressions `2026-12-12_153511Z_runtime-vision_a29bc40`.
+
 ## 2026-12-12 — SLA header contract in the dev API layer (rows CAP-1810/1812/1815)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-400, CWE-20, CWE-532 addressed)

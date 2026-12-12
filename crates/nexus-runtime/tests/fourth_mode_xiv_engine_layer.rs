@@ -21,6 +21,7 @@ const ENDPOINTS: &[(usize, &str, &str)] = &[
     (0, "POST", "/v1/nexus/slices/configure"),
     (1, "GET", "/v1/nexus/slices/telemetry"),
     (2, "POST", "/v1/nexus/slices/resize-inflight"),
+    (3, "POST", "/v1/nexus/slices/pin"),
     (4, "POST", "/v1/nexus/models/carve"),
     (5, "POST", "/v1/nexus/models/merge-delta"),
     (6, "GET", "/v1/nexus/models/manifest"),
@@ -56,6 +57,7 @@ const ENDPOINTS: &[(usize, &str, &str)] = &[
     (36, "POST", "/v1/nexus/convert/stream"),
     (37, "GET", "/v1/nexus/convert/{job_id}/scorecard"),
     (38, "POST", "/v1/nexus/convert/export-legacy"),
+    (39, "POST", "/v1/nexus/convert/linearize-ssm"),
     (40, "POST", "/v1/nexus/harvest/teacher"),
     (41, "POST", "/v1/nexus/harvest/multi-teacher"),
     (42, "POST", "/v1/nexus/chimera/graft"),
@@ -213,7 +215,7 @@ fn consolidate_body(inputs: &serde_json::Map<String, serde_json::Value>) -> serd
 // Column 6: NEXUS-Wire
 // -------------------------------------------------------------------------------------------------------------------
 
-/// CAP-14866 CAP-14891 CAP-14916 CAP-14966 CAP-14991 CAP-15016 CAP-15041 CAP-15066 CAP-15091 CAP-15116 CAP-15166 CAP-15191 CAP-15216 CAP-15241 CAP-15266 CAP-15291 CAP-15316 CAP-15341 CAP-15366 CAP-15391 CAP-15416 CAP-15441 CAP-15466 CAP-15491 CAP-15516 CAP-15541 CAP-15566 CAP-15591 CAP-15616 CAP-15641 CAP-15666 CAP-15691 CAP-15716 CAP-15741 CAP-15791 CAP-15816 CAP-15866 CAP-15891 CAP-15916 CAP-15941 CAP-15966 CAP-15991 CAP-16016 CAP-16041 CAP-16066 CAP-16091 CAP-16116 CAP-16141 CAP-16166 CAP-16491 CAP-16516 CAP-16541 CAP-16566 CAP-16591 CAP-16641 CAP-16666 CAP-16691 CAP-16716 CAP-16741 CAP-16766 CAP-16791 CAP-16816 CAP-16841: Zero-copy NEXUS-Wire v1 shared-memory transport on every non-streaming runtime grid endpoint: with
+/// CAP-14866 CAP-14891 CAP-14916 CAP-14941 CAP-14966 CAP-14991 CAP-15016 CAP-15041 CAP-15066 CAP-15091 CAP-15116 CAP-15166 CAP-15191 CAP-15216 CAP-15241 CAP-15266 CAP-15291 CAP-15316 CAP-15341 CAP-15366 CAP-15391 CAP-15416 CAP-15441 CAP-15466 CAP-15491 CAP-15516 CAP-15541 CAP-15566 CAP-15591 CAP-15616 CAP-15641 CAP-15666 CAP-15691 CAP-15716 CAP-15741 CAP-15791 CAP-15816 CAP-15841 CAP-15866 CAP-15891 CAP-15916 CAP-15941 CAP-15966 CAP-15991 CAP-16016 CAP-16041 CAP-16066 CAP-16091 CAP-16116 CAP-16141 CAP-16166 CAP-16491 CAP-16516 CAP-16541 CAP-16566 CAP-16591 CAP-16641 CAP-16666 CAP-16691 CAP-16716 CAP-16741 CAP-16766 CAP-16791 CAP-16816 CAP-16841: Zero-copy NEXUS-Wire v1 shared-memory transport on every non-streaming runtime grid endpoint: with
 /// `x-nexus-wire: shm` the answer bytes are written once to a content-addressed artifact `art_<12 hex>` (0600) in the
 /// operator's shared-memory folder and the HTTP answer is only a `application/vnd.nexus.wire+json` descriptor with the
 /// same status, the artifact name, length, SHA-256 and content type; a POST body passed by artifact name
@@ -298,7 +300,7 @@ async fn xiv_engine_wire_every_endpoint() {
 // Column 8: savepoint + cognitive_revert
 // -------------------------------------------------------------------------------------------------------------------
 
-/// CAP-14868 CAP-14893 CAP-14918 CAP-14968 CAP-14993 CAP-15018 CAP-15043 CAP-15068 CAP-15093 CAP-15118 CAP-15143 CAP-15168 CAP-15193 CAP-15218 CAP-15243 CAP-15268 CAP-15293 CAP-15318 CAP-15343 CAP-15368 CAP-15393 CAP-15418 CAP-15443 CAP-15468 CAP-15493 CAP-15518 CAP-15543 CAP-15568 CAP-15593 CAP-15618 CAP-15643 CAP-15668 CAP-15693 CAP-15718 CAP-15743 CAP-15768 CAP-15793 CAP-15818 CAP-15868 CAP-15893 CAP-15918 CAP-15943 CAP-15968 CAP-15993 CAP-16018 CAP-16043 CAP-16068 CAP-16093 CAP-16118 CAP-16143 CAP-16168 CAP-16493 CAP-16518 CAP-16543 CAP-16568 CAP-16593 CAP-16618 CAP-16643 CAP-16668 CAP-16693 CAP-16718 CAP-16743 CAP-16768 CAP-16793 CAP-16818 CAP-16843: Transactional savepoint and `cognitive_revert` on every runtime grid endpoint: with
+/// CAP-14868 CAP-14893 CAP-14918 CAP-14943 CAP-14968 CAP-14993 CAP-15018 CAP-15043 CAP-15068 CAP-15093 CAP-15118 CAP-15143 CAP-15168 CAP-15193 CAP-15218 CAP-15243 CAP-15268 CAP-15293 CAP-15318 CAP-15343 CAP-15368 CAP-15393 CAP-15418 CAP-15443 CAP-15468 CAP-15493 CAP-15518 CAP-15543 CAP-15568 CAP-15593 CAP-15618 CAP-15643 CAP-15668 CAP-15693 CAP-15718 CAP-15743 CAP-15768 CAP-15793 CAP-15818 CAP-15843 CAP-15868 CAP-15893 CAP-15918 CAP-15943 CAP-15968 CAP-15993 CAP-16018 CAP-16043 CAP-16068 CAP-16093 CAP-16118 CAP-16143 CAP-16168 CAP-16493 CAP-16518 CAP-16543 CAP-16568 CAP-16593 CAP-16618 CAP-16643 CAP-16668 CAP-16693 CAP-16718 CAP-16743 CAP-16768 CAP-16793 CAP-16818 CAP-16843: Transactional savepoint and `cognitive_revert` on every runtime grid endpoint: with
 /// `x-nexus-savepoint: 1` the runtime's fourth-mode state (Cognitive Git SSM state, dataset ledger, sweeps, quorums,
 /// governor ...), the growth plane and its `.growth` / `.engrams` files are captured before the handler; a downstream
 /// failure after the handler ran (an injected fault, or the handler's own 4xx/5xx) restores all of it exactly (state
@@ -378,7 +380,7 @@ async fn xiv_engine_savepoint_every_endpoint() {
 // Column 14: attribution footer
 // -------------------------------------------------------------------------------------------------------------------
 
-/// CAP-14874 CAP-14899 CAP-14924 CAP-14974 CAP-14999 CAP-15024 CAP-15049 CAP-15074 CAP-15099 CAP-15124 CAP-15149 CAP-15174 CAP-15199 CAP-15224 CAP-15249 CAP-15274 CAP-15299 CAP-15324 CAP-15349 CAP-15374 CAP-15399 CAP-15424 CAP-15449 CAP-15474 CAP-15499 CAP-15524 CAP-15549 CAP-15574 CAP-15599 CAP-15624 CAP-15649 CAP-15674 CAP-15699 CAP-15724 CAP-15749 CAP-15774 CAP-15799 CAP-15824 CAP-15874 CAP-15899 CAP-15924 CAP-15949 CAP-15974 CAP-15999 CAP-16024 CAP-16049 CAP-16074 CAP-16099 CAP-16124 CAP-16149 CAP-16174 CAP-16499 CAP-16524 CAP-16549 CAP-16574 CAP-16599 CAP-16624 CAP-16649 CAP-16674 CAP-16699 CAP-16724 CAP-16749 CAP-16774 CAP-16799 CAP-16824 CAP-16849: Neural stack-trace and micro-cell attribution footer on every runtime grid endpoint: with
+/// CAP-14874 CAP-14899 CAP-14924 CAP-14949 CAP-14974 CAP-14999 CAP-15024 CAP-15049 CAP-15074 CAP-15099 CAP-15124 CAP-15149 CAP-15174 CAP-15199 CAP-15224 CAP-15249 CAP-15274 CAP-15299 CAP-15324 CAP-15349 CAP-15374 CAP-15399 CAP-15424 CAP-15449 CAP-15474 CAP-15499 CAP-15524 CAP-15549 CAP-15574 CAP-15599 CAP-15624 CAP-15649 CAP-15674 CAP-15699 CAP-15724 CAP-15749 CAP-15774 CAP-15799 CAP-15824 CAP-15849 CAP-15874 CAP-15899 CAP-15924 CAP-15949 CAP-15974 CAP-15999 CAP-16024 CAP-16049 CAP-16074 CAP-16099 CAP-16124 CAP-16149 CAP-16174 CAP-16499 CAP-16524 CAP-16549 CAP-16574 CAP-16599 CAP-16624 CAP-16649 CAP-16674 CAP-16699 CAP-16724 CAP-16749 CAP-16774 CAP-16799 CAP-16824 CAP-16849: Neural stack-trace and micro-cell attribution footer on every runtime grid endpoint: with
 /// `x-nexus-attribution: 1` the answer carries `x-nexus-cells` (growth-plane `cell_l*_k*` ids the call created, routed
 /// through, split, removed or read), `x-nexus-engram-nodes` (SEG 4 `seg4:<pack>[#key]` nodes mounted, queried or
 /// tombstoned) and `x-nexus-attribution` (counts + SHA-256 digest of both lists), `none` when the call touched no cell;
@@ -453,7 +455,7 @@ fn fake_root(dir: &std::path::Path, name: &str, avail_kb: u64, total_kb: u64) ->
     r
 }
 
-/// CAP-14876 CAP-14901 CAP-14926 CAP-14976 CAP-15001 CAP-15026 CAP-15051 CAP-15076 CAP-15101 CAP-15126 CAP-15151 CAP-15176 CAP-15201 CAP-15226 CAP-15251 CAP-15276 CAP-15301 CAP-15326 CAP-15351 CAP-15376 CAP-15401 CAP-15426 CAP-15451 CAP-15476 CAP-15501 CAP-15526 CAP-15551 CAP-15576 CAP-15601 CAP-15626 CAP-15651 CAP-15676 CAP-15701 CAP-15726 CAP-15751 CAP-15776 CAP-15801 CAP-15826 CAP-15876 CAP-15901 CAP-15926 CAP-15951 CAP-15976 CAP-16001 CAP-16026 CAP-16051 CAP-16076 CAP-16101 CAP-16126 CAP-16151 CAP-16176 CAP-16501 CAP-16526 CAP-16551 CAP-16576 CAP-16601 CAP-16626 CAP-16651 CAP-16676 CAP-16701 CAP-16726 CAP-16751 CAP-16776 CAP-16801 CAP-16826 CAP-16851: Hardware proprioception backpressure and graceful degradation on every runtime grid endpoint: with
+/// CAP-14876 CAP-14901 CAP-14926 CAP-14951 CAP-14976 CAP-15001 CAP-15026 CAP-15051 CAP-15076 CAP-15101 CAP-15126 CAP-15151 CAP-15176 CAP-15201 CAP-15226 CAP-15251 CAP-15276 CAP-15301 CAP-15326 CAP-15351 CAP-15376 CAP-15401 CAP-15426 CAP-15451 CAP-15476 CAP-15501 CAP-15526 CAP-15551 CAP-15576 CAP-15601 CAP-15626 CAP-15651 CAP-15676 CAP-15701 CAP-15726 CAP-15751 CAP-15776 CAP-15801 CAP-15826 CAP-15851 CAP-15876 CAP-15901 CAP-15926 CAP-15951 CAP-15976 CAP-16001 CAP-16026 CAP-16051 CAP-16076 CAP-16101 CAP-16126 CAP-16151 CAP-16176 CAP-16501 CAP-16526 CAP-16551 CAP-16576 CAP-16601 CAP-16626 CAP-16651 CAP-16676 CAP-16701 CAP-16726 CAP-16751 CAP-16776 CAP-16801 CAP-16826 CAP-16851: Hardware proprioception backpressure and graceful degradation on every runtime grid endpoint: with
 /// `x-nexus-backpressure: 1` the layer reads RAM / thermal / battery headroom (`power_budget`), reports it in
 /// `x-nexus-proprioception` (factor, level, free RAM, concurrency cap) and runs the handler with the width factor; at
 /// 15 % free RAM (factor 0.50) every call still runs; at the critical level (5 % free, factor 0.25) every state-changing
@@ -536,7 +538,7 @@ async fn slow_post(base: &str, path: &str, extra: &[(&str, &str)]) -> tokio::tas
 // Column 17: deterministic lock
 // -------------------------------------------------------------------------------------------------------------------
 
-/// CAP-14877 CAP-14927 CAP-14977 CAP-15002 CAP-15027 CAP-15052 CAP-15077 CAP-15102 CAP-15127 CAP-15177 CAP-15202 CAP-15227 CAP-15252 CAP-15277 CAP-15302 CAP-15327 CAP-15352 CAP-15377 CAP-15402 CAP-15427 CAP-15452 CAP-15477 CAP-15502 CAP-15527 CAP-15552 CAP-15577 CAP-15602 CAP-15627 CAP-15652 CAP-15677 CAP-15702 CAP-15727 CAP-15752 CAP-15802 CAP-15827 CAP-15877 CAP-15902 CAP-15927 CAP-15952 CAP-15977 CAP-16002 CAP-16027 CAP-16052 CAP-16077 CAP-16102 CAP-16127 CAP-16152 CAP-16177 CAP-16502 CAP-16527 CAP-16552 CAP-16577 CAP-16602 CAP-16652 CAP-16677 CAP-16702 CAP-16727 CAP-16752 CAP-16777 CAP-16802 CAP-16827 CAP-16852: Deterministic seed and bit-exact fixed-point accumulator lock on every non-streaming runtime grid
+/// CAP-14877 CAP-14927 CAP-14952 CAP-14977 CAP-15002 CAP-15027 CAP-15052 CAP-15077 CAP-15102 CAP-15127 CAP-15177 CAP-15202 CAP-15227 CAP-15252 CAP-15277 CAP-15302 CAP-15327 CAP-15352 CAP-15377 CAP-15402 CAP-15427 CAP-15452 CAP-15477 CAP-15502 CAP-15527 CAP-15552 CAP-15577 CAP-15602 CAP-15627 CAP-15652 CAP-15677 CAP-15702 CAP-15727 CAP-15752 CAP-15802 CAP-15827 CAP-15852 CAP-15877 CAP-15902 CAP-15927 CAP-15952 CAP-15977 CAP-16002 CAP-16027 CAP-16052 CAP-16077 CAP-16102 CAP-16127 CAP-16152 CAP-16177 CAP-16502 CAP-16527 CAP-16552 CAP-16577 CAP-16602 CAP-16652 CAP-16677 CAP-16702 CAP-16727 CAP-16752 CAP-16777 CAP-16802 CAP-16827 CAP-16852: Deterministic seed and bit-exact fixed-point accumulator lock on every non-streaming runtime grid
 /// endpoint: with `x-nexus-deterministic: 1` (+ `x-nexus-seed`) the JSON answer is re-encoded canonically (sorted keys,
 /// every non-integer number snapped to the 2^-24 grid with integer arithmetic and printed as its exact decimal) and
 /// `x-nexus-output-digest` is the SHA-256 of those bytes; two independent servers given the same calls return
@@ -581,7 +583,7 @@ async fn xiv_engine_deterministic_every_endpoint() {
 // Column 19: canary pre-commit gate
 // -------------------------------------------------------------------------------------------------------------------
 
-/// CAP-14879 CAP-14904 CAP-14929 CAP-14979 CAP-15004 CAP-15029 CAP-15054 CAP-15079 CAP-15104 CAP-15129 CAP-15179 CAP-15204 CAP-15229 CAP-15254 CAP-15279 CAP-15304 CAP-15329 CAP-15354 CAP-15379 CAP-15404 CAP-15429 CAP-15454 CAP-15479 CAP-15504 CAP-15529 CAP-15554 CAP-15579 CAP-15604 CAP-15629 CAP-15654 CAP-15679 CAP-15704 CAP-15729 CAP-15754 CAP-15804 CAP-15829 CAP-15879 CAP-15904 CAP-15929 CAP-15954 CAP-15979 CAP-16004 CAP-16029 CAP-16054 CAP-16079 CAP-16104 CAP-16129 CAP-16154 CAP-16179 CAP-16504 CAP-16529 CAP-16554 CAP-16579 CAP-16604 CAP-16654 CAP-16679 CAP-16704 CAP-16729 CAP-16754 CAP-16779 CAP-16804 CAP-16829 CAP-16854: Automated canary regression pre-commit check on every runtime grid endpoint: with `x-nexus-canary: 1`
+/// CAP-14879 CAP-14904 CAP-14929 CAP-14954 CAP-14979 CAP-15004 CAP-15029 CAP-15054 CAP-15079 CAP-15104 CAP-15129 CAP-15179 CAP-15204 CAP-15229 CAP-15254 CAP-15279 CAP-15304 CAP-15329 CAP-15354 CAP-15379 CAP-15404 CAP-15429 CAP-15454 CAP-15479 CAP-15504 CAP-15529 CAP-15554 CAP-15579 CAP-15604 CAP-15629 CAP-15654 CAP-15679 CAP-15704 CAP-15729 CAP-15754 CAP-15804 CAP-15829 CAP-15854 CAP-15879 CAP-15904 CAP-15929 CAP-15954 CAP-15979 CAP-16004 CAP-16029 CAP-16054 CAP-16079 CAP-16104 CAP-16129 CAP-16154 CAP-16179 CAP-16504 CAP-16529 CAP-16554 CAP-16579 CAP-16604 CAP-16654 CAP-16679 CAP-16704 CAP-16729 CAP-16754 CAP-16779 CAP-16804 CAP-16829 CAP-16854: Automated canary regression pre-commit check on every runtime grid endpoint: with `x-nexus-canary: 1`
 /// the call runs inside a savepoint, then the operator's sealed 128-prompt canary suite runs greedily on its model in
 /// process; with a passing suite the answer carries `x-nexus-canary: pass;rate=1.0000;...;prompts=128;sealed=...` and a
 /// successful call commits; with a suite whose sealed baseline the model no longer meets, every call is rolled back

@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -euo pipefail; cargo test -p nexus-runtime --test p2p_split_routes --test p2p_files_routes --test p2p_account_routes --test p2p_control_routes --test p2p_node_routes; cargo test -p nexus-runtime --lib p2p_

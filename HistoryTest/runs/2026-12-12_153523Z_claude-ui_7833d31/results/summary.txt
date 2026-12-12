@@ -1,0 +1,11 @@
+id: 2026-12-12_153523Z_claude-ui_7833d31
+verdict: partial
+verdict_reason: The command ended with exit code 1.
+passed: 474
+failed: 1
+skipped: 2
+count_unit: tests
+exit_code: 1
+duration_s: 15.8
+commit: 7833d317b233f2f6c5308100f2b0f54b8f43a48d
+machine: cloud
