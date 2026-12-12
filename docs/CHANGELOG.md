@@ -1,3 +1,14 @@
+## 2026-12-12 - `nexus pack` signatures from the code graph, and a Pack button in Develop (NTI-74)
+### Added
+- Crate `crates/nexus-codescan`: the EMB-3 code graph scanners (`clean`, `scan`, `Lang`, `Symbol`) moved out of
+  `nexus-embodb` (which re-exports them unchanged), plus `signature_pieces` (whole multi-line headers, doc comments,
+  attributes, imports). Gate example `examples/nti74_signature_gate.rs` (syn 2 as the oracle).
+- Develop › Docs & summaries › **Pack for a model** (bridge method `workspace.pack`, `pack::pack_folder`): the same
+  bytes as `nexus pack FOLDER [--signatures] [--format xml]`, at most 8 MiB, Copy / Save….
+### Changed
+- `nexus pack --signatures` uses the code graph scanner: 100% of 37,462 Rust item headers kept vs 94.6% before
+  (multi-line parameter lists were cut), output 6% smaller.
+
 ## 2026-12-12 - "Teach a file" in NEXUS Desktop's Category database (NTI-75)
 ### Added
 - Model Workshop › Category database › **Teach a file…**: picks an office file, PDF, e-book, HTML, JSON or Markdown
