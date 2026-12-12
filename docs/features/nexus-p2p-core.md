@@ -168,6 +168,7 @@ implementation.
 | `POST .../gateway/keys/update` | `id`, `monthly_cap?`, `min_trust` | changes limits |
 | `POST .../gateway/keys/delete` | `id` | deletes |
 | `POST .../gateway/join-file` | `hours?` (default 24) | issues a `.p2pjoin`; written to a 0600 file, path returned |
+| `GET /v1/nexus/p2p/control/split` | none | read-only split-model status of the gateway setup (`NEXUS_P2P_GATEWAY_SETUP_DIR`): `configured`, `helper_found`, model, GPUs, layers, engine words (closed list), last log lines (cleaned, 12 per program); never starts the helper (GPU rule) |
 
 Key and join files go to `<models>/.nexus-p2p-handout/` (0700), named `key-<label>-<unix>.txt` and
 `join-<label>-<gateway>-<unix>.p2pjoin`, where `<label>` keeps only `[A-Za-z0-9_-]` (40 max). The desktop's

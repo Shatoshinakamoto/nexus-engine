@@ -1,3 +1,16 @@
+## 2026-12-12 - P2P-AI Network: Split page and `GET /v1/nexus/p2p/control/split`
+
+- **Added** `crates/nexus-runtime/src/p2p_split.rs`: a read-only route over the gateway setup folder (`NEXUS_P2P_GATEWAY_SETUP_DIR`)
+  that reports what P2P-AI's desktop Split panel reports (model, arch, layers, split point, GPUs, engine, last engine and
+  reason, last 12 log lines of the helper and the two stages). New bridge action `p2pSplitStatus` (read-only, not sensitive;
+  `types.ts`, `methods.rs`, both `endpoints` files, `mock.ts`, parity generator and `fixtures.json` regenerated), `splitView`
+  in `p2p/rows.ts`, `SplitPage` in `P2pWorkspace.tsx`. The Split page is now built (13 of 15).
+- **Not built, on purpose:** Start and Stop of the split helper. It fills both GPUs (GPU work, owner rule 2026-12-01) and
+  starts a process, so it stays in P2P-AI's own app until the owner approves a GPU-safe design.
+- **Tests:** `cargo test -p nexus-runtime --test p2p_split_routes` (off by default, fail closed with no folder, hostile engine
+  word, control characters, unknown fields, 70 KiB state file, link as state file, 400 KB log, POST 405, foreign Origin 403) and
+  2 unit tests; `claude-ui/tests/p2p-workspace.test.ts` (+2 tests).
+
 ## 2026-12-12 - NEXUS Desktop "P2P-AI Network" workspace (P2P-AI roadmap E6 and E7)
 
 - **Added** the P2P-AI Network workspace (`claude-ui/src/p2p/`): a NEXUS / P2P-AI Network switch above the sidebar

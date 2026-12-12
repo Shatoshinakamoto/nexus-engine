@@ -25,7 +25,7 @@ import { Badge, Button, Callout, Card, Dot, Field, KeyValues, Segmented, Select,
 import { asLoad, useBridge } from "../lib/bridge-context";
 import { openP2pPage, setP2pRole, setWorkspace, useApp, useAsync } from "../lib/store";
 import { P2P_PAGES, P2P_ROLES, p2pPage, pagesForRole, roleLabel, statusPillText, type P2pPageId, type P2pRole } from "./model";
-import { commandLine, keyTotals, keyUseRows, nodeView, p2pAuditRows } from "./rows";
+import { bytesText, commandLine, engineName, keyTotals, keyUseRows, nodeView, p2pAuditRows, splitView } from "./rows";
 
 const PAGE_ICON: Record<P2pPageId, IconName> = {
   setup: "settings", models: "cube", split: "layers", nodes: "users", keys: "key", gateway: "globe", network: "link",
@@ -156,6 +156,41 @@ function ModelsPage() {
         ]}
       />
     </Card>
+  );
+}
+
+/** Split (read-only): starting the helper fills both GPUs, so it stays a GPU job the person starts in P2P-AI's own app. */
+function SplitPage() {
+  const bridge = useBridge();
+  const split = useAsync(() => asLoad(bridge.runtime.call<unknown>("p2pSplitStatus")), [], 15_000);
+  if (split.error) return <Off error={split.error} />;
+  const v = splitView(split.data);
+  if (!v.configured) {
+    return (
+      <Callout tone="info" title="No split model is set up">
+        Your gateway's setup has no "Split a big model across my GPUs" choice. Run setup with --split-model (Setup shows the command) and this page shows the model and where it is split.
+      </Callout>
+    );
+  }
+  return (
+    <div className="stack">
+      <Card title="Split model" subtitle="One model on two GPUs of this computer, served by your gateway under the name below." actions={v.helperFound ? <Badge tone="neutral">helper found</Badge> : <Badge tone="warn">split helper missing in split-bin</Badge>}>
+        <KeyValues
+          items={[
+            ["Model", `${v.modelName || "unnamed"} (${v.arch || "unknown"}, ${bytesText(v.modelBytes)})`],
+            ["First GPU", `GPU ${v.headGpu}: layers 0-${Math.max(v.split - 1, 0)} (${v.backend || "unknown"})`],
+            ["Second GPU", `GPU ${v.tailGpu}: layers ${v.split}-${Math.max(v.layers - 1, 0)}`],
+            ["Engine", v.lastEngine ? `${engineName(v.lastEngine)} (last start: ${v.lastEngineReason || "chosen"})` : `${engineName(v.engine)} (setting)`],
+          ]}
+        />
+        <p className="muted small">This page only reads. Starting the split fills both GPUs and may stall the display, so it is started on purpose in P2P-AI's own app, never from here.</p>
+      </Card>
+      {v.logs.map((l) => (
+        <Card key={l.title} title={l.title}>
+          <pre className="mono small" aria-label={l.title}>{l.lines.join("\n")}</pre>
+        </Card>
+      ))}
+    </div>
   );
 }
 
@@ -373,7 +408,7 @@ function PlannedPage({ id }: { id: P2pPageId }) {
 }
 
 const BUILT: Partial<Record<P2pPageId, () => ReactNode>> = {
-  setup: () => <SetupPage />, models: () => <ModelsPage />, nodes: () => <NodesPage />, keys: () => <KeysPage />,
+  setup: () => <SetupPage />, models: () => <ModelsPage />, split: () => <SplitPage />, nodes: () => <NodesPage />, keys: () => <KeysPage />,
   gateway: () => <GatewayPage />, network: () => <NetworkPage />, connectivity: () => <ConnectivityPage />,
   containers: () => <ContainersPage />, activity: () => <ActivityPage />, insight: () => <InsightPage />,
   security: () => <SecurityPage />, other: () => <OtherPage />,

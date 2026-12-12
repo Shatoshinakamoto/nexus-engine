@@ -519,6 +519,7 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   "p2pGatewayKeyUpdate",
   "p2pGatewayKeyDelete",
   "p2pGatewayJoinFile",
+  "p2pSplitStatus",
   "toolShareStatus",
   "toolShareLocalTools",
   "toolShareStart",

@@ -39,7 +39,7 @@ flowchart LR
 |---|---|---|---|
 | Setup | all | built | `p2pControlStatus`, `p2pControlArgs` (the command is shown, never run) |
 | Models | all | built | `p2pNodeStatus` (allowed and loaded models, engine, native lane) |
-| Split | gateway, both | planned | needs a split-plan route in the control routes |
+| Split | gateway, both | built | `p2pSplitStatus` (read-only: model, GPU split, engine, helper log tails; Start and Stop stay in P2P-AI's own app, GPU rule) |
 | Nodes | gateway, both | built | `p2pGatewayNodes`, `p2pGatewayApprove`, `p2pGatewayRevoke` |
 | Keys | gateway, both | built | `p2pGatewayKeys`, `...KeyCreate`, `...KeyDelete`, `p2pGatewayJoinFile` |
 | Gateway | gateway, both | built | `p2pGatewayStatus` (certificate expiry banner), nodes, keys, join file |
@@ -53,7 +53,7 @@ flowchart LR
 | Account | all | planned | needs account routes (the core's `account` module is copied but not served) |
 | Other | all | built | tool share connector (`toolShare*`) |
 
-12 of 15 pages work today; the three planned pages say what they wait for on screen.
+13 of 15 pages work today; the two planned pages say what they wait for on screen.
 
 **Sidecars in the installers (E7).** `node claude-rust/scripts/package.mjs --out <dir> --services target/release --p2p
 <folder>` packs `bin/p2p-node`, `bin/p2p-gateway` and `share/p2p/options.json` into the installer resources
@@ -88,7 +88,7 @@ installed 31 packages from the existing lockfile; no `npm audit` was run in this
 
 ## 6. Limitations and known risks
 
-* Split, Files and Account are planned pages (BUILD items: control routes for split plans, folder listing, account).
+* Files and Account are planned pages (BUILD items: folder listing route, account routes). Split is read-only: Start and Stop of the split helper fill both GPUs, which is GPU work needing the person's yes on the owner's PC (owner rule 2026-12-01), so they stay in P2P-AI's own app.
 * The pages are NEXUS-native, not P2P-AI's own components; a `@p2p-ai/setup-ui` package would have to be cut in the
   P2P-AI repository first (P2P-AI-side BUILD item).
 * Not run in the real desktop shell here (no display); the logic and routes are covered by tests, the screens need a PC check.

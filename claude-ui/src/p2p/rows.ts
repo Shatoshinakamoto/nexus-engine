@@ -96,3 +96,64 @@ export function commandLine(program: unknown, args: unknown): string {
   const a = Array.isArray(args) ? args.filter((x): x is string => typeof x === "string").slice(0, 200) : [];
   return [p, ...a].map((x) => (/^[A-Za-z0-9_./:=,@%+-]+$/.test(x) ? x : `'${x.replace(/'/g, `'\\''`)}'`)).join(" ");
 }
+
+/** The split-model answer (`GET .../split`), every field bounded; unknown shapes read as "not configured". */
+export interface SplitView {
+  configured: boolean;
+  helperFound: boolean;
+  modelName: string;
+  arch: string;
+  layers: number;
+  split: number;
+  backend: string;
+  headGpu: number;
+  tailGpu: number;
+  modelBytes: number;
+  engine: "auto" | "cpp" | "nexus";
+  lastEngine: "" | "cpp" | "nexus";
+  lastEngineReason: string;
+  logs: { title: string; lines: string[] }[];
+}
+
+const whole = (v: unknown): number => (typeof v === "number" && Number.isSafeInteger(v) && v >= 0 ? v : 0);
+
+/** Reads the split answer. Engine words are re-checked against the closed list here too (CWE-20). */
+export function splitView(v: unknown): SplitView {
+  const o = (typeof v === "object" && v !== null ? v : {}) as Record<string, unknown>;
+  const lines = (x: unknown) => (Array.isArray(x) ? x.filter((l): l is string => typeof l === "string").slice(-12).map((l) => l.slice(0, 300)) : []);
+  const word = (x: unknown): "" | "cpp" | "nexus" => (x === "cpp" || x === "nexus" ? x : "");
+  return {
+    configured: o.configured === true,
+    helperFound: o.helper_found === true,
+    modelName: str(o.model_name, 256),
+    arch: str(o.arch, 64),
+    layers: whole(o.layers),
+    split: whole(o.split),
+    backend: str(o.backend, 16),
+    headGpu: whole(o.head_gpu),
+    tailGpu: whole(o.tail_gpu),
+    modelBytes: whole(o.model_bytes),
+    engine: word(o.engine) || "auto",
+    lastEngine: word(o.last_engine),
+    lastEngineReason: str(o.last_engine_reason, 160),
+    logs: [
+      { title: "Split helper", lines: lines(o.helper_log) },
+      { title: "Second GPU (tail stage)", lines: lines(o.tail_log) },
+      { title: "First GPU (head node)", lines: lines(o.head_log) },
+    ].filter((l) => l.lines.length > 0),
+  };
+}
+
+/** A person-readable engine name (the words are allow-listed). */
+export function engineName(e: string): string {
+  return e === "nexus" ? "NEXUS Engine" : e === "cpp" ? "C++ runtime" : "Automatic";
+}
+
+/** Bytes as a short text (GiB or MiB), for model sizes. */
+export function bytesText(n: number): string {
+  if (!Number.isFinite(n) || n <= 0) return "0 B";
+  const gib = n / 1024 ** 3;
+  if (gib >= 1) return `${gib.toFixed(gib >= 10 ? 0 : 1)} GiB`;
+  const mib = n / 1024 ** 2;
+  return mib >= 1 ? `${mib.toFixed(0)} MiB` : `${n} B`;
+}

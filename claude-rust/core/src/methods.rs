@@ -177,7 +177,7 @@ pub const PROXY_ACTIONS: [&str; 51] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 140] = [
+pub const RUNTIME_ACTIONS: [&str; 141] = [
     "health",
     "models",
     "safeguardsGet",
@@ -297,6 +297,7 @@ pub const RUNTIME_ACTIONS: [&str; 140] = [
     "p2pGatewayKeyUpdate",
     "p2pGatewayKeyDelete",
     "p2pGatewayJoinFile",
+    "p2pSplitStatus",
     // Phase 10: share local MCP tools into a P2P-AI project (tool share connector).
     "toolShareStatus",
     "toolShareLocalTools",

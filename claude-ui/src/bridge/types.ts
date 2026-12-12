@@ -243,6 +243,7 @@ export const RUNTIME_ACTIONS = [
   "p2pGatewayKeyUpdate",
   "p2pGatewayKeyDelete",
   "p2pGatewayJoinFile",
+  "p2pSplitStatus",
   "toolShareStatus",
   "toolShareLocalTools",
   "toolShareStart",

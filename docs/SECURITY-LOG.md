@@ -1,3 +1,17 @@
+## 2026-12-12 - P2P-AI Network Split route: read-only, bounded, no request input
+
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-22, CWE-59, CWE-73, CWE-117, CWE-20, CWE-400
+- **Severity:** n/a (new owner-local read-only route behind the existing guard); KEV: no
+- **Affected:** `crates/nexus-runtime/src/p2p_split.rs`, `server.rs`; `claude-ui/src/p2p/*`
+- **What changed:** the route reads only `split/state.json`, `split/run.json` and three log tails below the operator's
+  configured folder; no path or id comes from the request. Reads are size-bounded and never follow a link; only known
+  fields pass; engine words come from a closed list; log lines are stripped of control characters and cut. There is no
+  write method, and the GPU-filling helper start is not served (owner GPU rule 2026-12-01).
+- **Why it is secure now:** deny by default (NIST AC-3, CM-7), bounded input (SI-10), no secret in the answer (a planted
+  `secret_key` field is dropped in the test).
+- **Verification:** `cargo test -p nexus-runtime --test p2p_split_routes` ok; `cd claude-ui && npm test`.
+
 ## 2026-12-12 - P2P-AI Network workspace: allow-listed ids and bounded rows
 
 - **Type:** hardening

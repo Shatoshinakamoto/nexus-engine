@@ -11,7 +11,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { P2P_PAGES, builtCount, isP2pPage, p2pPaletteEntries, pagesForRole, readRole, resolveP2pPage, statusPillText } from "../src/p2p/model";
-import { commandLine, keyTotals, keyUseRows, nodeView, p2pAuditRows } from "../src/p2p/rows";
+import { bytesText, commandLine, engineName, keyTotals, keyUseRows, nodeView, p2pAuditRows, splitView } from "../src/p2p/rows";
 import { RUNTIME_ENDPOINTS, resolveEndpoint } from "../src/shared/endpoints";
 import { getState, navigate, openP2pPage, setP2pRole, setWorkspace } from "../src/lib/store";
 
@@ -21,7 +21,7 @@ test("there are 15 pages, in the order of the P2P-AI app", () => {
     ["setup", "models", "split", "nodes", "keys", "gateway", "network", "connectivity", "containers", "activity", "insight", "files", "security", "account", "other"],
   );
   assert.equal(P2P_PAGES.length, 15);
-  assert.equal(builtCount(), 12);
+  assert.equal(builtCount(), 13);
   for (const p of P2P_PAGES) if (!p.built) assert.ok(p.needs && p.needs.length > 10, `${p.id} says what it waits for`);
 });
 
@@ -115,4 +115,35 @@ test("every bridge action the pages call exists and passes only its keys", () =>
   const c = resolveEndpoint(RUNTIME_ENDPOINTS, "p2pGatewayKeyCreate", { name: "x", monthly_cap: 5, min_trust: "private", path: "/etc/passwd", file: "/x" });
   assert.equal(c.path, "/v1/nexus/p2p/control/gateway/keys/create");
   assert.deepEqual(Object.keys((c.body ?? {}) as object).sort(), ["min_trust", "monthly_cap", "name"]);
+});
+
+test("split view is bounded, closed-list for engines, and survives garbage (Split page)", () => {
+  const v = splitView({
+    configured: true, helper_found: true, model_name: "m".repeat(500), arch: "llama", layers: 80, split: 40, backend: "cuda", head_gpu: 0, tail_gpu: 1,
+    model_bytes: 42 * 1024 ** 3, engine: "rm -rf /", last_engine: "nexus", last_engine_reason: "r".repeat(400),
+    helper_log: Array.from({ length: 50 }, (_, i) => `l${i}`), tail_log: [1, "ok"], head_log: [], secret: "x",
+  });
+  assert.equal(v.modelName.length, 256);
+  assert.equal(v.engine, "auto");
+  assert.equal(v.lastEngine, "nexus");
+  assert.equal(v.lastEngineReason.length, 160);
+  assert.equal(v.logs.length, 2);
+  assert.equal(v.logs[0].lines.length, 12);
+  assert.deepEqual(v.logs[1].lines, ["ok"]);
+  assert.equal("secret" in v, false);
+  const bad = splitView({ configured: "yes", layers: -1, split: 1.5, head_gpu: "0", last_engine: "evil" });
+  assert.equal(bad.configured, false);
+  assert.deepEqual([bad.layers, bad.split, bad.headGpu, bad.lastEngine], [0, 0, 0, ""]);
+  assert.equal(splitView(null).configured, false);
+  assert.equal(engineName("cpp"), "C++ runtime");
+  assert.equal(engineName("x"), "Automatic");
+  assert.equal(bytesText(42 * 1024 ** 3), "42 GiB");
+  assert.equal(bytesText(-1), "0 B");
+});
+
+test("the split action is read-only: GET, fixed path, no body, whatever the caller sends", () => {
+  const c = resolveEndpoint(RUNTIME_ENDPOINTS, "p2pSplitStatus", { path: "../../etc", start: true });
+  assert.equal(c.method, "GET");
+  assert.equal(c.path, "/v1/nexus/p2p/control/split");
+  assert.equal(c.body, undefined);
 });
