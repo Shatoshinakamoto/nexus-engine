@@ -28,6 +28,18 @@
   `2026-12-12_225709Z_approval-desktop_b1281ff` (UI 514 passed, 0 failed, 3 skipped; typecheck and i18n pass).
   gitleaks clean on all seven run folders. No new dependency.
 
+## 2026-12-12 — Skill export keeps learned page text out of SKILL.md (NTI-48)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (new feature); CWE-59, CWE-732, CWE-22, CWE-400; OWASP LLM01, LLM06
+- **Severity:** n/a
+- **Affected:** `crates/nexus-catdb/src/skill_export.rs` (new), `bin/nexus_catdb.rs`
+- **What changed:** `skills export` writes untrusted page text only into `references/`; `SKILL.md` gets generated text
+  and cleaned titles/links, a data-not-instructions note and no `allowed-tools`; injection phrases are reported; the
+  folder must not exist and is created 0700 (files 0600, `create_new`, no links followed); caps on passages, pages and
+  file sizes. The export is checked by the same importer as downloaded skills.
+- **Why it is secure now:** least privilege for skills (no tools, NIST AC-6), injection text cannot reach the skill's
+  instructions (OWASP LLM01), no overwrite or link-follow on output (CWE-59).
+- **Verification:** `HistoryTest/runs/2026-12-12_225333Z_site-skill_61b0172` (0 import errors, 0 SKILL.md flags), unit tests in `HistoryTest/runs/2026-12-12_225513Z_site-skill_61b0172`.
 ## 2026-12-12 — Clickable MCP install links and bounded GGUF header reads in NEXUS Desktop (NTI-96, NTI-97)
 - **Type:** hardening (new feature built with controls); new dependency
 - **CVE / CWE / advisory:** none; controls for CWE-20, CWE-352, CWE-532, CWE-400, CWE-789, CWE-190

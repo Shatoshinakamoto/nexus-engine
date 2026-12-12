@@ -167,7 +167,9 @@ runs.
 |---|---|---|---|---|
 | 2026-12-12 22:57:09 | approval-desktop | `b1281ff` | pass | [NTI-86 desktop after merging main: claude-ui suite, typecheck, i18n](runs/2026-12-12_225709Z_approval-desktop_b1281ff/RUN.md) |
 | 2026-12-12 22:56:08 | approval-desktop | `b1281ff` | pass | [NTI-86 desktop after merging main: claude-rust-core full suite](runs/2026-12-12_225608Z_approval-desktop_b1281ff/RUN.md) |
+| 2026-12-12 22:55:13 | site-skill | `61b0172` | pass | [NTI-48: nexus-catdb tests incl. skill_export (importer accepts an export, flags stay out of SKILL.md, no overwrite)](runs/2026-12-12_225513Z_site-skill_61b0172/RUN.md) |
 | 2026-12-12 22:53:39 | approval-desktop | `d059cf3` | pass | [NTI-86 held-call reader against the real MCP gateway](runs/2026-12-12_225339Z_approval-desktop_d059cf3/RUN.md) |
+| 2026-12-12 22:53:33 | site-skill | `61b0172` | pass | [NTI-48 gate: three Rust documentation folders learned live, exported as Agent Skills, checked by the skill importer](runs/2026-12-12_225333Z_site-skill_61b0172/RUN.md) |
 | 2026-12-12 22:51:18 | claude-ui | `3dadf63` | pass | [claude-ui tests after NTI-96/97](runs/2026-12-12_225118Z_claude-ui_3dadf63/RUN.md) |
 | 2026-12-12 22:50:54 | claude-rust-tauri | `3dadf63` | pass | [NTI-96: src-tauri build + unit tests with tauri-plugin-deep-link](runs/2026-12-12_225054Z_claude-rust-tauri_3dadf63/RUN.md) |
 | 2026-12-12 22:50:14 | claude-rust-core | `3dadf63` | pass | [claude-rust-core tests after NTI-96/97](runs/2026-12-12_225014Z_claude-rust-core_3dadf63/RUN.md) |

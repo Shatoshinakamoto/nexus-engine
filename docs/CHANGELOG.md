@@ -16,6 +16,15 @@
 - `nexus` terminal approvals page long details instead of cutting them; tool arguments shown up to 16 KiB (NTI-86
   first half, run `2026-12-12_222635Z_approval-pager_4efaec8`).
 
+## 2026-12-12 - Export a learned site as an Agent Skill (NTI-48)
+### Added
+- `nexus-catdb skills export --category PATH --name NAME [--description TEXT] --out DIR`
+  (`crates/nexus-catdb/src/skill_export.rs`): writes a learned site (or any catdb category) as `DIR/NAME/SKILL.md` +
+  `references/` and runs the skill-import checks on it. Gate `scripts/research/nti48_site_skill_gate.py`, questions
+  `tests/fixtures/nti48/questions.json`; plan row `NTI-48` done.
+### Tests
+- `HistoryTest/runs/2026-12-12_225333Z_site-skill_61b0172`: three Rust doc folders learned live, every export passes the importer; pick top-1 13/15.
+- `HistoryTest/runs/2026-12-12_225513Z_site-skill_61b0172`: nexus-catdb 86 passed, 0 failed.
 ## 2026-12-12 - Exact GGUF fit and clickable "Add to NEXUS" links in NEXUS Desktop (NTI-96, NTI-97)
 ### Added
 - `hub.fit` bridge method and Discover "Check exact fit" with a context picker (`claude-rust/core/src/gguf_head.rs`,

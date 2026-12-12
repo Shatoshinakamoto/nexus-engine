@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "08053bc62c6328a861b82ed6cd058ef1befff25b2586ec395179229fbdd580e9",
+   "size": 1695
+  },
+  "artifacts/full.sh": {
+   "sha256": "2eb701344d328799584adc5c44ecd5985119da07263699beafd33a37202ae79a",
+   "size": 1362
+  },
+  "command.txt": {
+   "sha256": "f4ace98917b8ff2205510d80cb2b9aad85949fab7dcbb7f63e5bb6a840f247cd",
+   "size": 87
+  },
+  "environment.md": {
+   "sha256": "8eed784622b2227f004ecb28a9b653f67da9fb74faf6e39b769be8dbf43b0930",
+   "size": 241
+  },
+  "logs/output.log": {
+   "sha256": "9ff284a637efc410126087743c14b66935f71ea810638e7dcaceadfa28e06e61",
+   "size": 3220
+  },
+  "results/gate-run.json": {
+   "sha256": "731289036683114496cc5de46902b81f628da5741a3d830f385b6c5e1c311c69",
+   "size": 1921
+  },
+  "results/summary.txt": {
+   "sha256": "6653fdf7e150504321fe58663b7f176c87fa80b3435d5aa898cc028727311164",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c1b83f17145eff45acb40da7267dd00c36278ee75ec5b5778e5e69240581783d",
+  "run_id": "2026-12-12_224511Z_agent-transcripts_fa5f6c7"
+ },
+ "run": {
+  "area": "site-skill",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "61b01725d47afe8cb7bf55d017b980ec11816c6d",
+  "count_unit": "",
+  "date_utc": "2026-12-12T22:53:33Z",
+  "dirty": false,
+  "duration_s": 94.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_225333Z_site-skill_61b0172",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-48 gate: three Rust documentation folders learned live, exported as Agent Skills, checked by the skill importer",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
