@@ -1,3 +1,16 @@
+## 2026-12-12 - P2P-AI Network workspace: allow-listed ids and bounded rows
+
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-79, CWE-400, CWE-915
+- **Severity:** n/a (new UI over owner-local routes that were already guarded); KEV: no
+- **Affected:** `claude-ui/src/p2p/*`, `claude-ui/src/lib/store.ts`, `Shell.tsx`, `App.tsx`, `CommandPalette.tsx`
+- **What changed:** new workspace whose page and role ids are allow-listed, whose rows from other people's nodes are
+  capped and rendered as text, and whose writes reuse the confirmed `SENSITIVE_RUNTIME_ACTIONS`. No new bridge action,
+  route, dependency or secret path.
+- **Why it is secure now:** deny-by-default (a role cannot reach a page it lacks), no secret in the webview, no command
+  run from the UI (NIST AC-3, AU-2, SI-10).
+- **Verification:** `cd claude-ui && npm test` (see the changelog entry for counts); `npx tsc --noEmit`.
+
 ## 2026-12-12 — Epistemic uncertainty headers in the dev API layer (rows CAP-1858..1860)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-20, CWE-400, CWE-532, CWE-682 addressed)

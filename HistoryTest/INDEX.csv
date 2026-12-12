@@ -2078,4 +2078,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_142515Z_nexus-pack_8dc80f2,2026-12-12T14:25:15Z,nexus-pack,8dc80f2,,cloud container,pass,,,,NTI-5 gate: nexus pack vs Repomix 1.19.0 on planted fake secrets and on the whole nexus-engine tree
 2026-12-12_142801Z_nexus-pack_8dc80f2,2026-12-12T14:28:01Z,nexus-pack,8dc80f2,,cloud container,pass,,,,NTI-5: nexus pack vs Repomix 1.19.0 on planted fake secrets and on crates/nexus-runtime
 2026-12-12_142816Z_docs_8dc80f2,2026-12-12T14:28:16Z,docs,8dc80f2,,cloud container,pass,5,0,0,Master roadmap check after linking the NTI pages; vendored code and fixtures optional
+2026-12-12_143649Z_claude-ui_231337a,2026-12-12T14:36:49Z,claude-ui,231337a,,cloud container,pass,468,0,2,P2P-AI Network workspace: claude-ui test suite
 2026-12-12_144139Z_fourth-mode-caps_5842af1,2026-12-12T14:41:39Z,fourth-mode-caps,5842af1,,cloud container,pass,8,0,0,fourth-mode-caps

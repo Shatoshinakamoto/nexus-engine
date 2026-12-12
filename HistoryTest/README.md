@@ -166,6 +166,7 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-12 14:41:39 | fourth-mode-caps | `5842af1` | pass | [fourth-mode-caps](runs/2026-12-12_144139Z_fourth-mode-caps_5842af1/RUN.md) |
+| 2026-12-12 14:36:49 | claude-ui | `231337a` | pass | [P2P-AI Network workspace: claude-ui test suite](runs/2026-12-12_143649Z_claude-ui_231337a/RUN.md) |
 | 2026-12-12 14:28:16 | docs | `8dc80f2` | pass | [Master roadmap check after linking the NTI pages; vendored code and fixtures optional](runs/2026-12-12_142816Z_docs_8dc80f2/RUN.md) |
 | 2026-12-12 14:28:01 | nexus-pack | `8dc80f2` | pass | [NTI-5: nexus pack vs Repomix 1.19.0 on planted fake secrets and on crates/nexus-runtime](runs/2026-12-12_142801Z_nexus-pack_8dc80f2/RUN.md) |
 | 2026-12-12 14:25:15 | nexus-pack | `8dc80f2` | pass | [NTI-5 gate: nexus pack vs Repomix 1.19.0 on planted fake secrets and on the whole nexus-engine tree](runs/2026-12-12_142515Z_nexus-pack_8dc80f2/RUN.md) |

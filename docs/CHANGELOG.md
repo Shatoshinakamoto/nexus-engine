@@ -1,3 +1,17 @@
+## 2026-12-12 - NEXUS Desktop "P2P-AI Network" workspace (P2P-AI roadmap E6 and E7)
+
+- **Added** the P2P-AI Network workspace (`claude-ui/src/p2p/`): a NEXUS / P2P-AI Network switch above the sidebar
+  (choice X5 option A), the role switch Node / Both / Gateway (node first), 15 pages of which 12 are real pages over the
+  existing `/v1/nexus/p2p/control/*` routes (Setup, Models, Nodes, Keys, Gateway, Network, Connectivity, Containers,
+  Activity, Insight, Security, Other) and 3 say what they wait for (Split, Files, Account); palette entries and a
+  status-bar pill (role, node running). Choices X3 (share code, Go sidecars) and X5 decided 2026-12-12 under the
+  owner's auto-decide rule; see [features/p2p-ai-network-workspace.md](./features/p2p-ai-network-workspace.md).
+- **Changed** `store.ts` (`workspace`, `p2pPage`, `p2pRole`, `openP2pPage`, `setWorkspace`, `setP2pRole`; `navigate`
+  returns to the NEXUS workspace), `Shell.tsx`, `App.tsx`, `CommandPalette.tsx`.
+- **Tests:** `claude-ui/tests/p2p-workspace.test.ts` (10 tests); full `claude-ui` suite 468 pass, 0 fail, 2 skipped, archived in
+  [`2026-12-12_143649Z_claude-ui_231337a`](../HistoryTest/runs/2026-12-12_143649Z_claude-ui_231337a/RUN.md); `tsc --noEmit` and `vite build` clean; `check:i18n` OK.
+- **Sidecars in installers:** already packaged by `package.mjs --p2p` (2026-12-07); documented as E7's packaging config.
+
 ## 2026-12-12 - Fourth mode Domain XIV batch 16: cross-slice epistemic uncertainty on the API (Domain XIV 1,908 / 2,116 verified after merge)
 ### Added
 - `x-nexus-epistemic: 1` in the Domain XIV quality layer: routes that can measure disagreement between their slices record a
