@@ -2132,3 +2132,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_182835Z_lmstudio-api_d18d327,2026-12-12T18:28:35Z,lmstudio-api,d18d327,,cloud container,pass,75,0,3,"NTI-79 WebSocket end-to-end tests + NTI-14 REST rerun + runtime_integration regression (synthetic model, loopback)"
 2026-12-12_183929Z_lmstudio-sdk_d18d327,2026-12-12T18:39:29Z,lmstudio-sdk,d18d327,,cloud container,pass,,,,NTI-79 gate: the real @lmstudio/sdk 2.1.0 runs LM Studio's documented TypeScript examples against the native runtime
 2026-12-12_184533Z_drive-safeguards_331c775,2026-12-12T18:45:33Z,drive-safeguards,331c775,,cloud container,pass,179,0,0,DRV-16 follow-up: drive-latency stall probe and mem-soak RAM check
+2026-12-12_190359Z_embodb_74354a9,2026-12-12T19:03:59Z,embodb,74354a9,,cloud container,pass,77,0,0,nexus-embodb full suite after pack v2

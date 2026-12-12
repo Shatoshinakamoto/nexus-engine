@@ -1,3 +1,18 @@
+## 2026-12-12 — Pack v2: signed app fingerprints, value guard, consent for voice-derived items
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-345, CWE-359, CWE-400)
+- **Severity:** n/a (new opt-in format)
+- **Affected:** `crates/nexus-embodb/src/pack.rs`, `pack_v2.rs`, `voice.rs` (new consent use `share`)
+- **What changed:**
+  - The app version fingerprint is inside the signed head, so a gateway can't relabel it.
+  - Recipe text that looks like a value is refused.
+  - Sounds and gestures made from a voice need an unexpired consent, signed by the speaker, that allows sharing.
+  - All lists and strings are capped, and JSON is strict.
+  - A v1 head can't smuggle v2 content.
+- **Why it is secure now:** NIST SI-7 for integrity; NIST AC-3 because consent is checked; the value guard limits
+  leaks of personal data. The guard is heuristic, so the commons also applies k-anonymity.
+- **Verification:** `tests/pack_v2.rs` in [`2026-12-12_190359Z_embodb_74354a9`](../HistoryTest/runs/2026-12-12_190359Z_embodb_74354a9/RUN.md).
+
 ## 2026-12-12 — Drive stall probe and RAM soak are read-only and bounded
 - **Type:** hardening (new diagnostic tools)
 - **CVE / CWE / advisory:** none; CWE-400, CWE-770, CWE-20, CWE-200, CWE-59

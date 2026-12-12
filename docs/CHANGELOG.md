@@ -1,3 +1,15 @@
+## 2026-12-12 - Embodied pack v2 (ENW-11, EMB-45, ENW-14)
+### Added
+- `nexus-embodb-pack-v2` (`src/pack_v2.rs`):
+  - signed app version fingerprints in the head;
+  - `recipes` segment (no values);
+  - `sounds` and `vocal` segments, where voice-derived items need the speaker's signed consent with the new `share`
+    use.
+- v1 packs are still read. CLI `pack-export --app-fp/--recipes/--sounds/--vocal`; `pack-verify` prints the format,
+  the fingerprints and the v2 counts. Cross-language vector `crates/nexus-embodb/testdata/pack-v2-vector.json`.
+### Tests
+- [`2026-12-12_190359Z_embodb_74354a9`](../HistoryTest/runs/2026-12-12_190359Z_embodb_74354a9/RUN.md).
+
 ## 2026-12-12 - Drive stall probe and RAM soak (DRV-16 follow-up)
 
 ### Added
