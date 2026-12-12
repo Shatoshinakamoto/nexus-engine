@@ -1,3 +1,8 @@
+## 2026-12-12 - Fourth mode XIV quality 22: WebAssembly policy hooks
+- **Added** operator-installed, import-free WebAssembly pre/post policy hooks in the Domain XIV quality layer (`x-nexus-hook`,
+  `NEXUS_XIV_HOOKS`, `NEXUS_XIV_HOOKS_ALWAYS`; runtime and nexus-proxy). Proxy layer tests also cover quality 20 (Merkle ETag).
+  See [feature page](features/fourth-mode-domain-xiv-quality-layer.md#quality-22-webassembly-policy-pre-hooks-and-post-hooks-2026-12-12).
+
 ## 2026-12-12 - Fourth mode GPU column (col 16) built, PC evidence pending
 ### Added
 - `nexus_runtime::fourth_mode_gpu_coexec` (opt-in): host-visible upload, bounded GPU digest, CPU cross-check, `GpuIngestor`,

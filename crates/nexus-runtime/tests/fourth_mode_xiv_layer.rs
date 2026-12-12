@@ -633,3 +633,100 @@ async fn xiv_layer_merkle_etag_every_endpoint() {
     longer.extend_from_slice(&[1u8; 5000]);
     assert_eq!(changed_pages(&ln, &page_leaves(&longer)), vec![4, 5, 6]); // last page grew; pages 5 and 6 are new
 }
+
+/// Router with WebAssembly policy hooks installed by the operator (quality 22 tests).
+async fn server_hooks(tag: &str, always: &[&str]) -> String {
+    use nexus_runtime::server::{build_router, RuntimeAppState};
+    let dir = std::env::temp_dir().join(format!("nexus_fmv_xivhook_{tag}_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut st = RuntimeAppState::new(&dir, Some(512));
+    st.management_token = Some(TOKEN.into());
+    let l = &st.xiv_layer;
+    // allow: both hooks answer 0.
+    l.add_hook("allow", &wat::parse_str(r#"(module (memory (export "memory") 2) (func (export "pre") (param i32) (result i32) i32.const 0) (func (export "post") (param i32 i32) (result i32) i32.const 0))"#).unwrap()).unwrap();
+    // bang: pre denies (verdict 7) when any input byte is '!' (only a caller body can hold one).
+    l.add_hook("bang", &wat::parse_str(r#"(module (memory (export "memory") 2)
+      (func (export "pre") (param $len i32) (result i32) (local $i i32)
+        (block $out (loop $l
+          (br_if $out (i32.ge_u (local.get $i) (local.get $len)))
+          (if (i32.eq (i32.load8_u (local.get $i)) (i32.const 33)) (then (return (i32.const 7))))
+          (local.set $i (i32.add (local.get $i) (i32.const 1)))
+          (br $l)))
+        i32.const 0))"#).unwrap()).unwrap();
+    // echo_status: post answers the status it was shown (non-zero, so it always denies and reveals what it saw).
+    l.add_hook("echo_status", &wat::parse_str(r#"(module (memory (export "memory") 2) (func (export "post") (param i32 i32) (result i32) local.get 0))"#).unwrap()).unwrap();
+    // spin: never returns; must be stopped by fuel.
+    l.add_hook("spin", &wat::parse_str(r#"(module (memory (export "memory") 2) (func (export "pre") (param i32) (result i32) (loop $l (br $l)) i32.const 0))"#).unwrap()).unwrap();
+    if !always.is_empty() {
+        l.set_hooks_always(always).unwrap();
+    }
+    let app = build_router(std::sync::Arc::new(st));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    base
+}
+
+/// CAP-14882 CAP-14907 CAP-14932 CAP-14982 CAP-15007 CAP-15032 CAP-15057 CAP-15082 CAP-15107 CAP-15132 CAP-15182 CAP-15207 CAP-15232 CAP-15257 CAP-15282 CAP-15307 CAP-15332 CAP-15357 CAP-15382 CAP-15407 CAP-15432 CAP-15457 CAP-15482 CAP-15507 CAP-15532 CAP-15557 CAP-15582 CAP-15607 CAP-15632 CAP-15657 CAP-15682 CAP-15707 CAP-15732 CAP-15757 CAP-15807 CAP-15882 CAP-15832 CAP-15907 CAP-15932 CAP-15957 CAP-15982 CAP-16007 CAP-16032 CAP-16057 CAP-16082 CAP-16107 CAP-16132 CAP-16157 CAP-16182 CAP-16507 CAP-16532 CAP-16557 CAP-16582 CAP-16607 CAP-16657 CAP-16682 CAP-16707 CAP-16732 CAP-16757 CAP-16782 CAP-16807 CAP-16832 CAP-16857: WASI-style plugin pre-hook and post-hook policy extension point on every existing non-streaming grid endpoint: operator-installed
+/// WebAssembly hooks with no imports (no WASI or host capability), fuel and a 1 MiB memory cap run before the handler and on the answer; a pre-hook
+/// deny is `403 hook_denied` and the handler never runs, a post-hook sees the real status and its deny replaces the answer with `403 hook_denied_post`,
+/// a runaway hook is stopped by fuel and refused, unknown hooks are 400, always-on hooks apply without a header, modules with imports or without
+/// `memory` are refused at install, and the median allow-hook decision takes under 0.2 ms.
+#[tokio::test]
+async fn xiv_layer_policy_hooks_every_endpoint() {
+    let base = server_hooks("main", &[]).await;
+    let mut bad = Vec::new();
+    for (idx, m, p) in ENDPOINTS {
+        if matches!(idx, 11 | 36 | 70) {
+            continue; // post-hooks cannot filter SSE streams (labelled skipped-streaming)
+        }
+        let body = body_for(m);
+        let plain = call(&base, m, p, &body, &[], "", true).await;
+        let allow = call(&base, m, p, &body, &[("x-nexus-hook", "allow")], "", true).await;
+        let mut ok = allow.status == plain.status && h(&allow, "x-nexus-hook-micros").is_some();
+        // Pre-hook deny with the handler not run (POST: the "!" rides in the body; GET pre-deny is covered by the spin hook below).
+        if *m == "POST" {
+            let before = runs(&base).await;
+            let d = call(&base, m, p, br#"{"x":"!"}"#, &[("x-nexus-hook", "allow,bang")], "", true).await;
+            let after = runs(&base).await;
+            ok &= d.status == 403 && h(&d, "x-nexus-hook-denied") == Some("bang") && h(&d, "x-nexus-hook-verdict") == Some("7") && after == before;
+            let pass = call(&base, m, p, &body, &[("x-nexus-hook", "bang")], "", true).await;
+            ok &= pass.status == plain.status;
+        }
+        // Post-hook sees the real status and its deny replaces the answer.
+        let e = call(&base, m, p, &body, &[("x-nexus-hook", "echo_status")], "", true).await;
+        ok &= e.status == 403 && String::from_utf8_lossy(&e.body).contains("hook_denied_post") && h(&e, "x-nexus-hook-verdict") == Some(plain.status.to_string().as_str());
+        // Runaway hook: stopped by fuel, refused, handler not run.
+        let before = runs(&base).await;
+        let s = call(&base, m, p, &body, &[("x-nexus-hook", "spin")], "", true).await;
+        ok &= s.status == 403 && h(&s, "x-nexus-hook-verdict") == Some("hook_ran_out_of_fuel") && runs(&base).await == before;
+        let u = call(&base, m, p, &body, &[("x-nexus-hook", "nope")], "", true).await;
+        let b = call(&base, m, p, &body, &[("x-nexus-hook", "bad name")], "", true).await;
+        ok &= u.status == 400 && b.status == 400;
+        if !ok {
+            bad.push(format!("{idx} {m} {p}: plain={} allow={} echo={} {:?} spin={} {:?}", plain.status, allow.status, e.status, h(&e, "x-nexus-hook-verdict"), s.status, h(&s, "x-nexus-hook-verdict")));
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
+
+    // Always-on hooks apply with no request header.
+    let always = server_hooks("always", &["echo_status"]).await;
+    let r = call(&always, "GET", "/v1/nexus/mesh/config", b"", &[], "", true).await;
+    assert_eq!(r.status, 403);
+    assert_eq!(h(&r, "x-nexus-hook-denied"), Some("echo_status"));
+
+    // Install-time refusals: imports (a WASI function), no memory, neither pre nor post.
+    use nexus_runtime::xiv_layer::{hook_input, PolicyHook};
+    assert!(PolicyHook::compile(&wat::parse_str(r#"(module (import "wasi_snapshot_preview1" "fd_write" (func (param i32 i32 i32 i32) (result i32))) (memory (export "memory") 1) (func (export "pre") (param i32) (result i32) i32.const 0))"#).unwrap()).is_err());
+    assert!(PolicyHook::compile(&wat::parse_str(r#"(module (func (export "pre") (param i32) (result i32) i32.const 0))"#).unwrap()).is_err());
+    assert!(PolicyHook::compile(&wat::parse_str(r#"(module (memory (export "memory") 1) (func (export "other") (param i32) (result i32) i32.const 0))"#).unwrap()).is_err());
+
+    // Latency: median of 200 allow decisions on a 1 KiB request is under 0.2 ms.
+    let hook = PolicyHook::compile(&wat::parse_str(r#"(module (memory (export "memory") 2) (func (export "pre") (param i32) (result i32) i32.const 0))"#).unwrap()).unwrap();
+    let input = hook_input("POST", "/v1/nexus/slices/configure", &[b'a'; 1024]);
+    let mut t: Vec<u128> = (0..200).map(|_| { let s = std::time::Instant::now(); assert_eq!(hook.run(None, &input), Ok(0)); s.elapsed().as_micros() }).collect();
+    t.sort_unstable();
+    println!("policy hook median {} us, p95 {} us", t[100], t[190]);
+    assert!(t[100] < 200, "median {} us", t[100]);
+}

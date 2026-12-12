@@ -1,3 +1,13 @@
+## 2026-12-12 — XIV quality 22 policy hooks run with zero capabilities
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-94 (untrusted code confinement), CWE-400, CWE-835, CWE-20
+- **Severity:** n/a (new opt-in extension point; hooks are installed by the operator only, never by a request)
+- **Affected:** crates/nexus-runtime/src/xiv_layer.rs (also nexus-proxy); wasmi =2.0.5 (already pinned, OSV clean 2026-12-08)
+- **What changed:** hooks must have no imports, get a fresh store per call, 200k fuel and a 1 MiB memory cap; traps and fuel exhaustion
+  deny; unknown hook names are refused; idempotency cache keys include the selected hooks.
+- **Why it is secure now:** least functionality (NIST CM-7), least privilege (AC-6), fail closed (SI-17 style), bounded resources (SC-5).
+- **Verification:** runtime `fourth_mode_xiv_layer` 12/12 and proxy `fourth_mode_xiv_proxy_layer` 11/11; archived run linked in the changelog.
+
 ## 2026-12-12 — GPU co-execution column guarded by consent, gpu_safety and ignored-by-default tests
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-400, CWE-835, CWE-693)
