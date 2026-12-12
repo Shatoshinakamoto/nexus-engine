@@ -766,3 +766,30 @@ async fn xiv_proxy_layer_as_of_every_endpoint() {
     }
     assert!(bad.is_empty(), "{bad:?}");
 }
+
+
+/// CAP-1831: Real-time desktop UI and CLI telemetry stream on every proxy-served grid endpoint: with `x-nexus-telemetry: 1` each call publishes one structured
+/// `progress` event (topic `api.<group>`, id = the call's span id, value = handler latency in ms, done) to the live bus the desktop Live panel and
+/// `telemetry tail` read; the answer names the event (`x-nexus-telemetry-id` / `-topic`) and `GET /v1/nexus/db/telemetry/recent?topics=<topic>` returns it; a malformed header is 400.
+#[tokio::test]
+async fn xiv_proxy_layer_telemetry_stream_every_endpoint() {
+    let (base, _x) = server("telemetry").await;
+    let mut bad = Vec::new();
+    for (idx, m, p) in ENDPOINTS {
+        let body = body_for(m);
+        let a = call(&base, m, p, &body, &[("x-nexus-telemetry", "1")], "", true).await;
+        let (Some(id), Some(topic)) = (h(&a, "x-nexus-telemetry-id").map(str::to_string), h(&a, "x-nexus-telemetry-topic").map(str::to_string)) else {
+            bad.push(format!("{idx} {p}: no telemetry headers (status {})", a.status));
+            continue;
+        };
+        let want_topic = format!("api.{}", p.trim_start_matches("/v1/nexus/").split('/').next().unwrap());
+        let r = call(&base, "GET", "/v1/nexus/db/telemetry/recent", b"", &[], &format!("?topics={topic}"), true).await;
+        let v: serde_json::Value = serde_json::from_slice(&r.body).unwrap_or_default();
+        let found = v["events"].as_array().map_or(false, |es| es.iter().any(|e| e["id"] == id.as_str() && e["topic"] == topic.as_str() && e["kind"] == "progress" && e["done"] == true && e["value"].as_f64().map_or(false, |x| x >= 0.0)));
+        let hdr_bad = call(&base, m, p, &body, &[("x-nexus-telemetry", "on")], "", true).await;
+        if !(found && topic == want_topic && hdr_bad.status == 400) {
+            bad.push(format!("{idx} {p}: found {found} topic {topic} recent {} {}", r.status, String::from_utf8_lossy(&r.body).chars().take(200).collect::<String>()));
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
+}
