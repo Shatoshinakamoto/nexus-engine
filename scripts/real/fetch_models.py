@@ -289,6 +289,23 @@ SPEC = {
     "gemma-3-4b-it-vision-gguf": dict(repo="ggml-org/gemma-3-4b-it-GGUF", files=["gemma-3-4b-it-Q4_K_M.gguf", "mmproj-model-f16.gguf"],
                                       role="Gemma 3 4B instruct + SigLIP mmproj (gemma3 vision: pan-and-scan check, PRC-13) as GGUF Q4_K_M + F16 projector",
                                       licence_override=("gemma", "Gemma Terms of Use (https://ai.google.dev/gemma/terms); the ggml-org card has no licence field; fetched only with --accept-licence")),
+    # PRC-21b (2026-12-12): Gemma 3n E2B (gemma3n text: AltUp streams, Laurel, per-layer embeddings, activation
+    # sparsity, KV sharing; USM Conformer audio tower). Same Gemma test-input decision as above (2026-11-29): fetched
+    # only with --accept-licence, never bundled. The GGUF is llama.cpp's own text conversion (no projector is
+    # published), so the audio mmproj is converted locally from the safetensors entry below.
+    "gemma-3n-e2b-it-gguf": dict(repo="ggml-org/gemma-3n-E2B-it-GGUF", files=["gemma-3n-E2B-it-Q8_0.gguf"], large=True,
+                                 role="Gemma 3n E2B instruct text model (gemma3n family) as GGUF Q8_0 for the native gemma3n tests (PRC-21b); 4.5 GiB",
+                                 licence_override=("gemma", "Gemma Terms of Use (https://ai.google.dev/gemma/terms); the ggml-org card has no licence field; fetched only with --accept-licence")),
+    # Ungated copy of google/gemma-3n-E2B-it (the Google repo needs a sign-in; this script sends no credentials). Source
+    # of the float64 Hugging Face reference and of the locally converted gemma3na audio projector (PRC-21b).
+    "gemma-3n-e2b-it-hf": dict(repo="unsloth/gemma-3n-E2B-it", large=True,
+                               files=["config.json", "generation_config.json", "model.safetensors.index.json",
+                                      "model-00001-of-00003.safetensors", "model-00002-of-00003.safetensors",
+                                      "model-00003-of-00003.safetensors", "preprocessor_config.json", "processor_config.json",
+                                      "special_tokens_map.json", "tokenizer.json", "tokenizer.model", "tokenizer_config.json",
+                                      "chat_template.jinja"],
+                               role="Gemma 3n E2B instruct safetensors (text + USM Conformer audio + MobileNet vision) for the float64 reference and the local gemma3na mmproj conversion (PRC-21b); 10.1 GiB",
+                               licence_override=("gemma", "Gemma Terms of Use (https://ai.google.dev/gemma/terms); copy of google/gemma-3n-E2B-it; fetched only with --accept-licence")),
     "gpt-oss-20b-gguf": dict(repo="ggml-org/gpt-oss-20b-GGUF", files=["gpt-oss-20b-MXFP4.gguf"], large=True,
                              role="gpt-oss-20b (MXFP4 experts, attention sinks, YaRN, Harmony chat) as the official GGUF; 11.3 GiB, --allow-large only"),
     "granite-4.0-h-350m-gguf": dict(repo="ibm-granite/granite-4.0-h-350m-GGUF", files=["granite-4.0-h-350m-Q8_0.gguf"],

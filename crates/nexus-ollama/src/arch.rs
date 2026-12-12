@@ -233,6 +233,43 @@ pub struct ArchVariant {
     /// (llama.cpp `kv_source`, Hugging Face `kv_sharing_modes`). `None` when every layer keeps its own cache.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub kv_shared_from: Option<usize>,
+    /// Gemma 3n alternating updates (AltUp) with Laurel blocks and Gaussian top-k activation sparsity (PRC-21b,
+    /// llama.cpp `gemma3n`, Hugging Face `Gemma3nTextModel`). `None` for every other model.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub altup: Option<AltUpSpec>,
+}
+
+/// Geometry of Gemma 3n's alternating updates (Baykal et al. 2023, "Alternating Updates for Efficient Transformers";
+/// Hugging Face `Gemma3nTextAltUp`, llama.cpp `llm_build_gemma3n_iswa`).
+///
+/// The residual stream is widened to `inputs` copies of the hidden vector. Each layer runs attention and the FFN on
+/// the `active` copy only (after a learned 4x4 "predict" mix of all copies) and then spreads the change to every copy
+/// ("correct"). Every layer also has a Laurel block (a rank-`r` residual branch beside attention, `laurel_l` /
+/// `laurel_r` / `laurel_post_norm`). Layers whose `sparsity` entry is non-zero keep only the FFN gate activations
+/// above `mean + sparsity * std` (Gaussian top-k; the entry is the standard-normal quantile of the target sparsity).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AltUpSpec {
+    /// Number of residual copies (`altup.num_inputs`, 4 in every released Gemma 3n).
+    pub inputs: usize,
+    /// The copy that runs through attention and the FFN (`altup.active_idx`, 0).
+    pub active: usize,
+    /// Per layer: standard-deviation multiplier of the Gaussian top-k gate (`activation_sparsity_scale`, the
+    /// standard-normal quantile of the target sparsity); `None` = dense (llama.cpp writes `-inf` for sparsity 0).
+    pub sparsity: Vec<Option<f32>>,
+}
+
+impl AltUpSpec {
+    /// `true` when the geometry is bounded and consistent with `layers` (checked at conversion and load).
+    ///
+    /// # Security
+    /// Bounds keep the `inputs * hidden` stream allocation and the `inputs^2` coefficient table small (CWE-400,
+    /// CWE-190); a non-finite multiplier is refused instead of producing NaN activations (CWE-754).
+    pub fn is_valid(&self, layers: usize) -> bool {
+        (2..=8).contains(&self.inputs)
+            && self.active < self.inputs
+            && self.sparsity.len() == layers
+            && self.sparsity.iter().flatten().all(|s| s.is_finite() && (-8.0..=8.0).contains(s))
+    }
 }
 
 /// Geometry of a Gated DeltaNet layer (Yang, Kautz, Hatamizadeh 2024, "Gated Delta Networks"; Qwen3-Next / Qwen3.5).
@@ -943,6 +980,16 @@ fn map_gguf_layer_tail(idx: usize, tail: &str) -> Option<(String, String)> {
         "inp_gate.weight" => Some((format!("layers.{idx}.ple.gate.weight"), "ple_gate".into())),
         "proj.weight" => Some((format!("layers.{idx}.ple.proj.weight"), "ple_proj".into())),
         "post_norm.weight" => Some((format!("layers.{idx}.ple.post_norm.weight"), "ple_post_norm".into())),
+        // Gemma 3n (PRC-21b): AltUp predict/correct coefficients, router and its norm, correction scale, and the
+        // Laurel low-rank residual branch.
+        "altup_correct_coef.weight" => Some((format!("layers.{idx}.altup.correct_coef.weight"), "altup_correct_coef".into())),
+        "altup_correct_scale.weight" => Some((format!("layers.{idx}.altup.correct_scale.weight"), "altup_correct_scale".into())),
+        "altup_predict_coef.weight" => Some((format!("layers.{idx}.altup.predict_coef.weight"), "altup_predict_coef".into())),
+        "altup_router.weight" => Some((format!("layers.{idx}.altup.router.weight"), "altup_router".into())),
+        "altup_router_norm.weight" => Some((format!("layers.{idx}.altup.router_norm.weight"), "altup_router_norm".into())),
+        "laurel_l.weight" => Some((format!("layers.{idx}.laurel.l.weight"), "laurel_l".into())),
+        "laurel_r.weight" => Some((format!("layers.{idx}.laurel.r.weight"), "laurel_r".into())),
+        "laurel_post_norm.weight" => Some((format!("layers.{idx}.laurel.post_norm.weight"), "laurel_post_norm".into())),
         // Gemma 4 26B-A4B MoE (NRT-3): router input scale, per-expert output scale, and the norms around the dense
         // MLP (`post_ffn_norm_1`) and the expert block (`pre_ffn_norm_2`, `post_ffn_norm_2`).
         "ffn_gate_inp.scale" => Some((format!("layers.{idx}.moe.router.scale"), "router_scale".into())),
@@ -1408,6 +1455,8 @@ fn gguf_rope_interleaved(family: &str) -> bool {
             | "gemma2"
             | "gemma3"
             | "gemma4"
+            // Gemma 3n (PRC-21b): llama.cpp NEOX rope type, Hugging Face `rotate_half`.
+            | "gemma3n"
             | "phi3"
             | "gpt-oss"
             // Qwen3.5: llama.cpp IMROPE; with one position per text token every section sees the same position, so
@@ -1734,6 +1783,68 @@ fn gguf_variant(
                     v.attn_scale = Some(big_gemma_scale()); // Gemma 3 27B: query_pre_attn_scalar = hidden / heads
                 }
             }
+        }
+        "gemma3n" => {
+            // Gemma 3n (PRC-21b; llama.cpp `llama_model_gemma3n`, Hugging Face `Gemma3nTextModel`): embedding times
+            // sqrt(hidden), GeGLU, sandwich norms (stored as raw weights, no `1 +`), attention scale 1.0 with Q/K norms
+            // and a weightless V norm, 4 sliding + 1 global layer per period (`sliding_window_pattern` array), RoPE base
+            // 10 000 on sliding layers, per-layer embeddings, KV-shared final layers, AltUp streams with Laurel blocks,
+            // Gaussian top-k sparsity on the first FFNs, and a final logit soft-cap of 30 (llama.cpp's default: the
+            // GGUF does not store it).
+            let ple = u("embedding_length_per_layer_input").unwrap_or(0);
+            // SECURITY: bounded widths and the model-level tensors present (CWE-20, CWE-754); shapes are checked again
+            // when the engine loads.
+            if ple == 0 || ple > 4096 {
+                return fmt_err("Gemma 3n per-layer embedding width missing or out of range");
+            }
+            for t in [
+                "per_layer_token_embd.weight",
+                "per_layer_model_proj.weight",
+                "per_layer_proj_norm.weight",
+                "altup_proj.weight",
+                "altup_unembd_proj.weight",
+            ] {
+                if !gguf.tensors.iter().any(|x| x.name == t) {
+                    return fmt_err(format!("Gemma 3n file without '{t}'"));
+                }
+            }
+            v.ple_dim = Some(ple);
+            // `shared_kv_layers` is written as a float by llama.cpp's converter (10.0); accept an exact integer only.
+            let shared = gguf
+                .get_meta(&key("attention.shared_kv_layers"))
+                .and_then(|x| x.as_usize().or_else(|| x.as_f32().filter(|f| f.fract() == 0.0 && *f >= 0.0).map(|f| f as usize)))
+                .unwrap_or(0);
+            if shared > 0 {
+                let Some(first) = blocks.checked_sub(shared).filter(|&n| n >= 2) else {
+                    return fmt_err("Gemma 3n shared_kv_layers leaves fewer than two layers with their own K/V");
+                };
+                v.kv_shared_from = Some(first);
+            }
+            let pattern = gemma4_sliding_pattern(gguf, family, blocks)?;
+            let inputs = u("altup.num_inputs").unwrap_or(4);
+            let active = u("altup.active_idx").unwrap_or(0);
+            // `-inf` (the quantile of sparsity 0) marks a dense layer; any other non-finite value is refused below.
+            let sparsity: Vec<Option<f32>> = match gguf.get_meta(&key("activation_sparsity_scale")) {
+                Some(crate::gguf::GgufValue::Array(items)) => items
+                    .iter()
+                    .filter_map(|x| x.as_f32())
+                    .map(|m| if m == f32::NEG_INFINITY { None } else { Some(m) })
+                    .collect(),
+                _ => Vec::new(),
+            };
+            let spec = AltUpSpec { inputs, active, sparsity };
+            if !spec.is_valid(blocks) {
+                return fmt_err("Gemma 3n AltUp / activation-sparsity metadata is missing or out of range");
+            }
+            v.altup = Some(spec);
+            v.embed_scale = Some((hidden as f32).sqrt());
+            v.ffn_activation = Some("gelu_tanh".into());
+            v.final_softcap = Some(f("final_logit_softcapping").filter(|x| *x > 0.0).unwrap_or(30.0));
+            v.attn_scale = Some(1.0);
+            v.v_norm = true;
+            v.sliding_window = window;
+            v.sliding_window_pattern = window.map(|_| pattern);
+            v.rope_theta_local = window.map(|_| f("rope.freq_base_swa").unwrap_or(10_000.0));
         }
         "gemma4" => {
             // Gemma 4 dense (llama.cpp `llama_model_gemma4`): embedding times sqrt(hidden), GeGLU, sandwich norms,
@@ -2195,10 +2306,27 @@ pub fn classify_gguf(gguf: &GgufFile) -> Result<(ArchitectureConfig, Vec<LayerDe
     let mut packed_counts = BTreeMap::<usize, usize>::new();
 
     let geometry = fused_geometry_gguf(gguf);
+    // PRC-21b: llama.cpp's Gemma 3n conversion keeps K/V weights in the KV-shared layers although those layers read
+    // an earlier layer's cache (Hugging Face ignores them on load). They are left out of the layer roles so the
+    // engine's shared-KV check (no K/V in a shared layer) holds and no unused projection runs.
+    let gemma3n_shared_from = (family == "gemma3n")
+        .then(|| {
+            let shared = gguf.get_meta(&format!("{family}.attention.shared_kv_layers")).and_then(|x| {
+                x.as_usize().or_else(|| x.as_f32().filter(|f| f.fract() == 0.0 && *f >= 0.0).map(|f| f as usize))
+            })?;
+            meta_usize("block_count")?.checked_sub(shared).filter(|_| shared > 0)
+        })
+        .flatten();
     for t in &gguf.tensors {
         // Multi-token-prediction (`nextn`) blocks are a draft head, not part of the forward pass: left out whole.
         if gguf_block_index(&t.name).is_some_and(|i| i >= main_layers) {
             continue;
+        }
+        if let (Some(first), Some(i)) = (gemma3n_shared_from, gguf_block_index(&t.name)) {
+            let tail = t.name.splitn(3, '.').nth(2).unwrap_or("");
+            if i >= first && matches!(tail, "attn_k.weight" | "attn_v.weight" | "attn_k_norm.weight") {
+                continue;
+            }
         }
         if let Some(why) = unsupported_tensor_reason(&t.name) {
             return Err(Error::Unsupported(format!(
@@ -2892,6 +3020,23 @@ mod packed_expert_tests {
             ["blk.0.inp_gate.weight", "blk.0.proj.weight", "blk.0.post_norm.weight"].into_iter()
         )
         .is_ok());
+    }
+
+    /// PRC-21b: the Gemma 3n AltUp geometry check accepts the released layout (4 copies, 10 sparse + 20 dense
+    /// layers) and refuses out-of-range values (CWE-400, CWE-754).
+    #[test]
+    fn altup_spec_bounds() {
+        use super::AltUpSpec;
+        let mut sparsity = vec![Some(1.6448534f32); 10];
+        sparsity.extend(vec![None; 20]);
+        let ok = AltUpSpec { inputs: 4, active: 0, sparsity };
+        assert!(ok.is_valid(30));
+        assert!(!ok.is_valid(29), "one entry per layer");
+        assert!(!AltUpSpec { inputs: 4, active: 4, ..ok.clone() }.is_valid(30), "active copy inside the copies");
+        assert!(!AltUpSpec { inputs: 64, ..ok.clone() }.is_valid(30), "bounded copy count");
+        let mut nan = ok.clone();
+        nan.sparsity[0] = Some(f32::NAN);
+        assert!(!nan.is_valid(30), "non-finite multiplier");
     }
 
     #[test]
