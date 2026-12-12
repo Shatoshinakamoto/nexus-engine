@@ -1,3 +1,13 @@
+## 2026-12-12 - `nexus lean --lake-project` for Mathlib (NTI-94); Noise post-quantum study (NTI-93)
+### Added
+- `nexus lean check|mcp --lake-project DIR` (`lean_check::lake_library_folders`): a built Lake project's library
+  folders on the search path, Lake never run. Gate script `scripts/research/nti94_mathlib_gate.sh`, fixtures
+  `tests/fixtures/nti94/`.
+- `docs/research/nti93-noise-post-quantum.md`: design for an ML-KEM-768 step in the mesh's Noise channel.
+### Tests
+- `HistoryTest/runs/2026-12-12_224115Z_claude-rust_69e6455` (Mathlib gate 4/4), `..._224134Z_claude-rust_69e6455`
+  (lean_check unit tests 10 passed).
+
 ## 2026-12-12 - Screenshot-to-UI study on the native runtime (NTI-67)
 ### Added
 - `docs/research/nti67-screenshot-to-ui-study.md`, harness `scripts/research/nti67_screenshot_to_code.py` +

@@ -2212,3 +2212,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_223047Z_claude-ui_4844f5e,2026-12-12T22:30:47Z,claude-ui,4844f5e,,cloud container,pass,483,0,3,"NTI-88/89 UI: Usage panel, chat Run button, bridge allow-list"
 2026-12-12_223207Z_agent-memory_8439687,2026-12-12T22:32:07Z,agent-memory,8439687,,cloud container,pass,,,,NTI-58 gate: Agency workflow-with-memory against nexus-catdb mcp (official MCP Python SDK 2.3.0)
 2026-12-12_223214Z_agent-memory_8439687,2026-12-12T22:32:14Z,agent-memory,8439687,,cloud container,pass,82,0,0,"NTI-58: nexus-catdb tests (memory unit, nti58 MCP contracts, lessons, all targets)"
+2026-12-12_224115Z_claude-rust_69e6455,2026-12-12T22:41:15Z,claude-rust,69e6455,,cloud container,pass,,,,"NTI-94 Mathlib gate: nexus lean check --lake-project (Mathlib v4.22.0 cache, Lean 4.22.0, bubblewrap)"
+2026-12-12_224134Z_claude-rust_69e6455,2026-12-12T22:41:34Z,claude-rust,69e6455,,cloud container,pass,10,0,1,NTI-94 lean_check unit tests incl. lake_project_folders_are_found_without_running_lake

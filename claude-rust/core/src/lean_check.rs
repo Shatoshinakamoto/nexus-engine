@@ -364,6 +364,48 @@ fn last_error(out: &str) -> String {
         .collect()
 }
 
+/// The most Lake packages `--lake-project` adds (Mathlib v4.22.0 has 8).
+const MAX_LAKE_PACKAGES: usize = 64;
+
+/// NTI-94: the compiled library folders of a built Lake project: `<dir>/.lake/build/lib/lean` (when present) and
+/// `<dir>/.lake/packages/<pkg>/.lake/build/lib/lean` for every package, sorted by name.
+///
+/// `dir` must be an absolute folder chosen by the person; the libraries in it are trusted as found (the same trust as
+/// `--lean-path`). Nothing is run: Lake is not started, so a project's build scripts cannot execute (CWE-94).
+/// SECURITY: links are not followed for the package entries (CWE-59) and the count is capped (CWE-400).
+/// Errors: a relative or missing folder, no built libraries, or too many packages.
+pub fn lake_library_folders(dir: &Path) -> Result<Vec<PathBuf>, String> {
+    if !dir.is_absolute() || !dir.is_dir() {
+        return Err("--lake-project needs an absolute folder that exists".into());
+    }
+    let lib = |p: &Path| p.join(".lake").join("build").join("lib").join("lean");
+    let mut out = Vec::new();
+    if lib(dir).is_dir() {
+        out.push(lib(dir));
+    }
+    let pkgs = dir.join(".lake").join("packages");
+    let mut names: Vec<PathBuf> = match std::fs::read_dir(&pkgs) {
+        Ok(rd) => rd
+            .filter_map(|e| e.ok())
+            .filter(|e| e.file_type().map(|t| t.is_dir()).unwrap_or(false))
+            .map(|e| e.path())
+            .collect(),
+        Err(_) => Vec::new(),
+    };
+    if names.len() > MAX_LAKE_PACKAGES {
+        return Err(format!("--lake-project has more than {MAX_LAKE_PACKAGES} packages"));
+    }
+    names.sort();
+    out.extend(names.iter().map(|p| lib(p)).filter(|p| p.is_dir()));
+    if out.is_empty() {
+        return Err(
+            "--lake-project has no built libraries: run `lake build` (or `lake exe cache get` for Mathlib) there first"
+                .into(),
+        );
+    }
+    Ok(out)
+}
+
 /// Help text for `nexus lean`.
 pub const CLI_USAGE: &str = "nexus lean: check Lean 4 proofs with the Lean kernel (NTI-23, NTI-51)\n\
 \n\
@@ -378,6 +420,7 @@ options:\n\
 \x20 --cogentic-attempt ID     also print a Cogentic verdict for attempt ID with the checker receipt (check only)\n\
 \x20 --lean PROGRAM            the lean program (default: lean on PATH)\n\
 \x20 --lean-path DIR           extra compiled library folder, e.g. a Mathlib build (repeatable; trusted as found)\n\
+\x20 --lake-project DIR        a built Lake project (e.g. requiring Mathlib): adds its library folders; Lake is not run\n\
 \x20 --timeout SECONDS         per Lean run, 1..86400 (default 600)\n\
 \x20 --sandbox on|auto|off     on (default): refuse to run without a sandbox; auto: use one if there is one;\n\
 \x20                           off: no isolation (the solution can run code while it compiles; only for proofs you\n\
@@ -442,6 +485,12 @@ pub fn cli_main(rest: &[String], data_dir: Option<PathBuf>) -> u8 {
                 }
                 lean_path.push(p);
             }
+            // NTI-94: a built Lake project (e.g. one that requires Mathlib): its compiled library folders are added
+            // to the search path. Lake itself is not run, so nothing in the project executes here.
+            "--lake-project" => match lake_library_folders(Path::new(v)) {
+                Ok(dirs) => lean_path.extend(dirs),
+                Err(e) => return fail(&e),
+            },
             "--timeout" => match v.parse::<u64>() {
                 Ok(n) if (1..=86_400).contains(&n) => timeout = n,
                 _ => return fail("--timeout is 1..86400 seconds"),
@@ -720,6 +769,32 @@ pub mod mcp {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn lake_project_folders_are_found_without_running_lake() {
+        // NTI-94: the project's own build folder and each package's, sorted; nothing built = refused.
+        let d = std::env::temp_dir().join(format!("nexus-lake-{}", crate::rng::random_hex(6).unwrap()));
+        assert!(lake_library_folders(Path::new("rel/dir")).is_err());
+        std::fs::create_dir_all(d.join(".lake/packages/zeta")).unwrap();
+        assert!(lake_library_folders(&d).unwrap_err().contains("no built libraries"));
+        for p in ["", ".lake/packages/mathlib/", ".lake/packages/batteries/"] {
+            std::fs::create_dir_all(d.join(format!("{p}.lake/build/lib/lean"))).unwrap();
+        }
+        let got = lake_library_folders(&d).unwrap();
+        let names: Vec<String> = got
+            .iter()
+            .map(|p| p.strip_prefix(&d).unwrap().to_string_lossy().into_owned())
+            .collect();
+        assert_eq!(
+            names,
+            vec![
+                ".lake/build/lib/lean",
+                ".lake/packages/batteries/.lake/build/lib/lean",
+                ".lake/packages/mathlib/.lake/build/lib/lean"
+            ]
+        );
+        let _ = std::fs::remove_dir_all(&d);
+    }
 
     #[test]
     fn parses_a_clean_pass() {

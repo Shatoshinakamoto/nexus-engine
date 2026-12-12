@@ -1,0 +1,5 @@
+PASS Mathlib sample proof accepted (lnr_8f2a595696027161c683219f)
+PASS sorry refused with Mathlib loaded
+PASS weaker statement refused
+PASS relative --lake-project refused
+passed=4 failed=0
