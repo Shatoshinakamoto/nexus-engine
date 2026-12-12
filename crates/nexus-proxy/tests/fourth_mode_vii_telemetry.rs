@@ -55,7 +55,7 @@ fn state(store: Arc<NexusStore>) -> AppState {
         cache: Arc::new(ToolCache::new()),
         failure_memory: Arc::new(FailureMemory::new()),
         verifier: Arc::new(Verifier::new()),
-        http_client: reqwest::Client::new(),
+        http_client: nexus_tls::http_client(),
         mcp_gateway: None,
         vision_cache: Default::default(),
         runtime_tuning: Default::default(),
@@ -83,7 +83,7 @@ struct Stream {
 
 impl Stream {
     async fn open(base: &str, topics: &str) -> Stream {
-        let resp = reqwest::Client::new()
+        let resp = nexus_tls::http_client()
             .get(format!(
                 "{base}/v1/nexus/db/telemetry/stream?topics={topics}"
             ))
@@ -551,7 +551,7 @@ async fn telemetry_vii_subgoal() {
 async fn telemetry_vii_sandbox() {
     let _g = lock().lock().await;
     let (base, srv) = server().await;
-    let c = reqwest::Client::new();
+    let c = nexus_tls::http_client();
     let url = format!("{base}/v1/nexus/db/telemetry/stream");
     assert_eq!(c.get(&url).send().await.unwrap().status().as_u16(), 401);
     let r = c

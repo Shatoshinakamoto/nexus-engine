@@ -58,7 +58,7 @@ async fn live(label: &str) -> Live {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap().to_string();
     let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-    Live { dir, base: format!("http://{addr}"), addr, c: reqwest::Client::new(), server }
+    Live { dir, base: format!("http://{addr}"), addr, c: nexus_tls::http_client(), server }
 }
 
 impl Live {

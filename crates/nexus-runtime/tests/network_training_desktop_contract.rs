@@ -43,7 +43,7 @@ async fn desktop_card_contract_for_network_training() {
     let base = format!("http://{}", listener.local_addr().unwrap());
     tokio::spawn(async move { axum::serve(listener, build_router(state)).await.unwrap() });
     let url = format!("{base}/v1/nexus/network/training");
-    let c = reqwest::Client::new();
+    let c = nexus_tls::http_client();
     let get = || async {
         c.get(&url)
             .send()

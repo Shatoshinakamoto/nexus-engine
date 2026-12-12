@@ -78,7 +78,7 @@ async fn serve(models: &Path) -> String {
 }
 
 async fn call(base: &str, path: &str, body: Option<Value>) -> (u16, Value) {
-    let c = reqwest::Client::new();
+    let c = nexus_tls::http_client();
     let r = match body {
         Some(b) => c
             .post(format!("{base}{path}"))

@@ -53,7 +53,7 @@ async fn server(env: &[(&str, String)]) -> String {
             cache: std::sync::Arc::new(ToolCache::new()),
             failure_memory: std::sync::Arc::new(FailureMemory::new()),
             verifier: std::sync::Arc::new(Verifier::new()),
-            http_client: reqwest::Client::new(),
+            http_client: nexus_tls::http_client(),
             mcp_gateway: None,
             vision_cache: Default::default(),
             runtime_tuning: Default::default(),
@@ -74,7 +74,7 @@ struct Reply {
 }
 
 async fn call(base: &str, method: &str, path: &str, body: &[u8], extra: &[(&str, &str)]) -> Reply {
-    let c = reqwest::Client::new();
+    let c = nexus_tls::http_client();
     let u = format!("{base}{}", path.replace("{id}", "probe1"));
     let mut r = if method == "POST" { c.post(u).header("content-type", "application/json").body(body.to_vec()) } else { c.get(u) };
     r = r.bearer_auth(TOKEN);

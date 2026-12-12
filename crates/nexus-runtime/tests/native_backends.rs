@@ -161,7 +161,7 @@ async fn live(models: &Path) -> Live {
     });
     Live {
         base: format!("http://{addr}"),
-        client: reqwest::Client::new(),
+        client: nexus_tls::http_client(),
         models: models.to_path_buf(),
         _server: server,
     }

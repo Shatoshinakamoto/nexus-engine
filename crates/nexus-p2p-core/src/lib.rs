@@ -28,6 +28,7 @@ pub mod operator;
 pub mod options;
 pub mod orch;
 pub mod security;
+pub mod tls;
 
 pub use admin::{Admin, AdminError, Attached, AttachedNode};
 pub use args::{build_args, ArgError, Request};

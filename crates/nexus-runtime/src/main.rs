@@ -2724,6 +2724,9 @@ fn train_lora_command(
 }
 
 fn main() -> ExitCode {
+    // SECURITY (NTI-92): install the workspace aws-lc-rs TLS provider before any HTTPS/TLS client exists, so every
+    // connection offers the hybrid X25519MLKEM768 group first (FIPS 203); reqwest has no ring fallback any more.
+    nexus_tls::install_default_provider();
     // Mock audit MA-10: the S2 sandbox spawns this same binary as its pinned
     // converter with exactly `--sandboxed-converter-v1` (fixed argv, no paths).
     // SECURITY: this check runs before the async runtime exists, so the

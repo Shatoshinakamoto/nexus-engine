@@ -65,7 +65,7 @@ async fn streamed_chat_takes_an_injection_and_closes_its_session() {
             .join(format!("inject_http_{}", std::process::id())),
     );
     let base = serve(&scratch).await;
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
     let mut resp = client
         .post(format!("{base}/v1/chat/completions"))
         .json(&serde_json::json!({
@@ -145,7 +145,7 @@ async fn injection_misuse_is_refused() {
             .join(format!("inject_http_misuse_{}", std::process::id())),
     );
     let base = serve(&scratch).await;
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
     // Unknown and malformed ids answer the same 404.
     for id in ["0123456789abcdef0123456789abcdef", "not-an-id", "ABCDEF"] {
         let r = client

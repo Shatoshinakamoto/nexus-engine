@@ -23,7 +23,7 @@
 //   - Fixed error codes, no peer bytes in errors or logs (CWE-117, CWE-209).
 //   - The kill switch: relayed sessions run over the node's own swarm endpoint, which the kill switch closes
 //     (SWM-SR-7, NIST SC-24).
-// Dependencies: quinn and rustls (already used by `transport`), tokio-rustls 0.26.6 (already in Cargo.lock, ring
+// Dependencies: quinn and rustls (already used by `transport`), tokio-rustls 0.26.6 (already in Cargo.lock, aws-lc-rs
 //          provider only) to run TLS over the spliced byte stream instead of writing any TLS code here.
 // =============================================================================
 

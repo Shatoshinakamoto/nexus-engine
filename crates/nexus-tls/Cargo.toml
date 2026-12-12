@@ -1,0 +1,25 @@
+# =============================================================================
+# File: crates/nexus-tls/Cargo.toml
+# Purpose: Cargo manifest for `nexus-tls`, the one place the root workspace picks its TLS crypto provider
+#          (NTI-92, docs/features/post-quantum-tls.md). Every HTTPS client (reqwest 0.12), the P2P stage
+#          gateway (p2pg_tls) and the swarm QUIC transport take the provider from here, so the whole
+#          workspace negotiates the hybrid X25519MLKEM768 key exchange first.
+# Security Controls:
+#   - NIST SC-8 / SC-13, SP 800-52r2: rustls TLS with the aws-lc-rs provider (FIPS 203 ML-KEM-768 hybrid group
+#     offered first through rustls `prefer-post-quantum`; classical X25519 stays as fallback).
+#   - CWE-327: vetted libraries only (rustls + aws-lc-rs); no TLS or key-exchange code is written here.
+#   - NIST SSDF PW.4: exact pins; aws-lc-rs 1.19.0 is the version claude-rust already ships on Windows.
+# =============================================================================
+
+[package]
+name = "nexus-tls"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+# rustls with only the aws-lc-rs provider + prefer-post-quantum (workspace pin).
+rustls.workspace = true
+# reqwest 0.12 built WITHOUT its ring fallback: clients made here always use the installed aws-lc-rs provider.
+reqwest.workspace = true

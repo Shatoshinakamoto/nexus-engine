@@ -772,7 +772,7 @@ impl LayerState {
         };
         rt.spawn(async move {
             // SECURITY: no redirects (a sink cannot bounce the server to another host, CWE-918), bounded timeout (CWE-400).
-            let client = match reqwest::Client::builder()
+            let client = match nexus_tls::http_client_builder()
                 .redirect(reqwest::redirect::Policy::none())
                 .timeout(Duration::from_secs(3))
                 .build()

@@ -148,7 +148,7 @@ async fn rig(models: &Path) -> Rig {
     tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
     Rig {
         base,
-        client: reqwest::Client::new(),
+        client: nexus_tls::http_client(),
         models: models.to_path_buf(),
     }
 }

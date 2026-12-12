@@ -89,7 +89,7 @@ async fn desktop_tasks_cover_slices_gpu_updates_and_media() {
     std::env::set_var("NEXUS_UPDATE_KEY", dir.join("test-key.pk8"));
 
     let base = serve(&models).await;
-    let c = reqwest::Client::new();
+    let c = nexus_tls::http_client();
     let g = gguf.to_string_lossy().to_string();
 
     // 1. Management token on every new route, reads included (CWE-306).

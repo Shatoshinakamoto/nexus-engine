@@ -83,7 +83,7 @@ async fn the_real_go_node_starts_and_stops_under_the_supervisor() {
     std::env::set_var("NEXUS_SUPERVISOR_DIR", &bindir);
     let base = serve(&models).await;
     nexus_runtime::p2p_control::enable();
-    let c = reqwest::Client::new();
+    let c = nexus_tls::http_client();
     let r = c
         .post(format!("{base}/v1/nexus/p2p/control/node/prepare"))
         .json(&json!({"join_text": join_text(), "node_name": "nexus-desktop-1", "models": ["qwen2.5:0.5b"], "status_port": 18081}))

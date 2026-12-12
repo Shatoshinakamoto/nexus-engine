@@ -31,7 +31,7 @@ async fn storage_reports_are_management_guarded_and_drive_reading_is_opt_in() {
         listener.local_addr().unwrap()
     );
     let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
 
     // SECURITY: no token -> refused.
     assert_eq!(client.get(&url).send().await.unwrap().status(), 401);

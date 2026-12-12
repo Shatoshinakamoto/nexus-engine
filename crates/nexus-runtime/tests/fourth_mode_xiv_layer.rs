@@ -148,7 +148,7 @@ fn url(base: &str, path: &str) -> String {
 }
 
 async fn call(base: &str, method: &str, path: &str, body: &[u8], extra: &[(&str, &str)], query: &str, auth: bool) -> Reply {
-    let c = reqwest::Client::new();
+    let c = nexus_tls::http_client();
     let u = format!("{}{}", url(base, path), query);
     let mut r = if method == "POST" { c.post(u).header("content-type", "application/json").body(body.to_vec()) } else { c.get(u) };
     if auth {
@@ -964,7 +964,7 @@ async fn xiv_layer_verifier_gate_every_endpoint() {
         let deep = format!("{}{}", "[".repeat(40), "]".repeat(40));
         let (refuse_body, expect_code, deep_body): (Vec<u8>, &str, Vec<u8>) =
             if *m == "GET" { (b"{}".to_vec(), "verifier_get_body", Vec::new()) } else { (b"[1,2".to_vec(), "verifier_not_json", deep.into_bytes()) };
-        let c = reqwest::Client::new();
+        let c = nexus_tls::http_client();
         let raw = |b: Vec<u8>| {
             let u = url(&base, p);
             let c = c.clone();
@@ -1439,7 +1439,7 @@ async fn xiv_api_shape_schema_validation_every_endpoint() {
             }
             let deep = serde_json::to_vec(&nested(17)).unwrap();
             // reqwest's GET in `call` sends no body, so this one is built by hand.
-            let d = reqwest::Client::new().get(url(&base, p)).bearer_auth(TOKEN).header("x-nexus-schema", "strict").header("content-type", "application/json").body(deep).send().await.unwrap();
+            let d = nexus_tls::http_client().get(url(&base, p)).bearer_auth(TOKEN).header("x-nexus-schema", "strict").header("content-type", "application/json").body(deep).send().await.unwrap();
             let (ds, dh) = (d.status().as_u16(), d.headers().get("x-nexus-schema").map(|v| v.to_str().unwrap().to_string()));
             let dv: serde_json::Value = serde_json::from_slice(&d.bytes().await.unwrap()).unwrap_or_default();
             if ds != 400 || dh.as_deref() != Some("refused") || dv["error"]["code"] != "schema_too_deep" {
@@ -1460,7 +1460,7 @@ async fn xiv_api_shape_schema_validation_every_endpoint() {
             // The binary latent packet route: the bus's own decoder is the schema.
             assert!(bin.is_object());
             let pkt = nexus_runtime::latent_bus::LatentPacket::new("cell-a", "cell-b", &[0.5; 8]).encode().unwrap();
-            let c = reqwest::Client::new();
+            let c = nexus_tls::http_client();
             let send = |b: Vec<u8>| c.post(url(&base, p)).bearer_auth(TOKEN).header("content-type", "application/x-nexus-latent-v1").header("x-nexus-schema", "strict").body(b).send();
             let ok = send(pkt.clone()).await.unwrap();
             let ok_hdr = ok.headers().get("x-nexus-schema").map(|v| v.to_str().unwrap().to_string());

@@ -2403,7 +2403,7 @@ fn cap114_live_neural_firing_view() {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let base = format!("http://{}", listener.local_addr().unwrap());
         let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-        let client = reqwest::Client::new();
+        let client = nexus_tls::http_client();
         let page_url = format!("{base}/v1/nexus/telemetry/firing");
         let cap_url = format!("{base}/v1/nexus/telemetry/firing/capture");
 
@@ -3477,7 +3477,7 @@ fn pq_telemetry<T: Serialize + Clone>(label: &str, state: &T, step: &dyn Fn(&mut
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let base = format!("http://{}", listener.local_addr().unwrap());
         let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-        let client = reqwest::Client::new();
+        let client = nexus_tls::http_client();
         let url = format!("{base}/v1/nexus/telemetry/recent");
         assert_eq!(client.get(&url).query(&[("topics", topic.as_str())]).send().await.unwrap().status().as_u16(), 401);
         let page: serde_json::Value = client.get(&url).query(&[("topics", topic.as_str()), ("after", &before.to_string())]).bearer_auth(PQ_TOKEN).send().await.unwrap().json().await.unwrap();
