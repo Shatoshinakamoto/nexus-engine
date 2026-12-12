@@ -117,6 +117,9 @@ enum Cmd {
     /// Specialist roles (NTI-12): import an agent roster (agency-agents shape), pick a specialist for a task.
     #[command(subcommand)]
     Roles(RolesCmd),
+    /// Instruction skills (NTI-26): import a skill collection (folders with SKILL.md), suggest skills for a task.
+    #[command(subcommand)]
+    Skills(SkillsCmd),
     /// Explain a routing decision: chosen vs runner-up per level and the tokens that decided it (LRN-11).
     Explain { prompt: String },
     /// Time travel: categories and their sizes at a past moment, from the operation log (LRN-11).
@@ -211,6 +214,33 @@ enum RolesCmd {
         tasks: PathBuf,
         #[arg(long, default_value = "search")]
         mode: String,
+        #[arg(long, default_value_t = 5)]
+        k: usize,
+    },
+}
+
+#[derive(Subcommand)]
+enum SkillsCmd {
+    /// Import every SKILL.md under --from (Agent Skills shape) and teach each skill into `skills/<collection>/<name>`.
+    /// Skills are text only: `allowed-tools` is never granted and resource scripts are listed, never run.
+    Import {
+        /// The collection folder (a clone or download).
+        #[arg(long)]
+        from: PathBuf,
+        /// Collection slug ([a-z0-9-], at most 48), e.g. `anthropics`.
+        #[arg(long, default_value = "local")]
+        collection: String,
+        /// Provenance label kept in the set (e.g. anthropics/skills@c82f95b).
+        #[arg(long, default_value = "")]
+        upstream: String,
+        /// Also write the skill set JSON (nexus-skills-v1) here; the file must not exist yet (created 0600).
+        #[arg(long)]
+        out: Option<PathBuf>,
+    },
+    /// Suggest skills for a task, best first.
+    Pick {
+        task: String,
+        /// Most skills to suggest (1..=50).
         #[arg(long, default_value_t = 5)]
         k: usize,
     },
@@ -419,6 +449,43 @@ fn pick_mode(mode: &str, k: usize) -> Result<nexus_catdb::roles::PickMode, CatDb
         "search" => Ok(nexus_catdb::roles::PickMode::Search { k }),
         "tree" => Ok(nexus_catdb::roles::PickMode::Tree),
         _ => Err(CatDbError("bad_mode")),
+    }
+}
+
+/// NTI-26 `skills` commands.
+fn run_skills(db: &mut CatDb, c: SkillsCmd) -> Result<serde_json::Value, CatDbError> {
+    use nexus_catdb::skills;
+    match c {
+        SkillsCmd::Import { from, collection, upstream, out } => {
+            let set = skills::import_dir(&from, &collection, &upstream)?;
+            let taught = skills::teach_set(db, &set)?;
+            if let Some(out) = out {
+                let bytes = serde_json::to_vec_pretty(&set).map_err(|_| CatDbError("encode"))?;
+                write_new_private(&out, &bytes)?;
+            }
+            let flagged: Vec<_> = set
+                .skills
+                .iter()
+                .filter(|s| !s.flags.is_empty())
+                .map(|s| serde_json::json!({"name": s.name, "flags": s.flags}))
+                .collect();
+            Ok(serde_json::json!({
+                "kind": set.kind,
+                "collection": set.collection,
+                "upstream": set.upstream,
+                "files_seen": set.files_seen,
+                "imported": set.skills.len(),
+                "errors": set.errors,
+                "taught": taught.taught,
+                "unchanged": taught.unchanged,
+                "teach_skipped": taught.skipped,
+                "flagged": flagged,
+                "with_scripts": set.skills.iter().filter(|s| s.resources.iter().any(|r| r.script)).count(),
+                "resources": set.skills.iter().map(|s| s.resources.len()).sum::<usize>(),
+                "tools_requested_by": set.skills.iter().filter(|s| !s.tools_requested.is_empty()).count(),
+            }))
+        }
+        SkillsCmd::Pick { task, k } => Ok(serde_json::json!({"picks": skills::pick(db, &task, k)?})),
     }
 }
 
@@ -639,6 +706,7 @@ fn run(cli: Cli) -> Result<serde_json::Value, CatDbError> {
             &nexus_catdb::dbrt_export::DbrtExportOptions { category, f32 },
         )?)),
         Cmd::Roles(c) => run_roles(&mut db, c),
+        Cmd::Skills(c) => run_skills(&mut db, c),
         Cmd::Lessons(c) => {
             let lim = nexus_catdb::lessons::LessonLimits::default();
             match c {
