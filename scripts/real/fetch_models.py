@@ -333,6 +333,14 @@ SPEC = {
     "qwen2-audio-7b-gguf": dict(repo="mradermacher/Qwen2-Audio-7B-Instruct-GGUF", large=True,
                                 files=["Qwen2-Audio-7B-Instruct.Q4_K_M.gguf", "Qwen2-Audio-7B-Instruct.mmproj-f16.gguf"],
                                 role="Qwen2-Audio-7B-Instruct (Whisper encoder + avg pool + linear qwen2a projector, Qwen2 text) as GGUF Q4_K_M + f16 mmproj for native audio-in (PRC-21)"),
+    # PRC-18 (2026-12-12): Qwen3-VL-2B-Instruct (Apache-2.0 on the upstream Qwen card; the ggml-org card has no
+    # licence field): ViT with learned + rotary positions, DeepStack features into the first text layers, interleaved
+    # M-RoPE text. Q8_0 text + Q8_0 mmproj, 2.1 GiB.
+    "qwen3-vl-2b-gguf": dict(repo="ggml-org/Qwen3-VL-2B-Instruct-GGUF",
+                             files=["Qwen3-VL-2B-Instruct-Q8_0.gguf", "mmproj-Qwen3-VL-2B-Instruct-Q8_0.gguf"],
+                             role="Qwen3-VL-2B-Instruct (qwen3vl_merger projector with DeepStack, qwen3vl text) as GGUF Q8_0 + Q8_0 mmproj for native vision (PRC-18)",
+                             # SECURITY: licence taken from the upstream card (checked 2026-12-12), not assumed.
+                             licence_override=("apache-2.0", "conversion card has no licence field; upstream Qwen/Qwen3-VL-2B-Instruct card says apache-2.0 (read 2026-12-12)")),
     # NRT-8 (2026-12-02): audio-in LLM for the native audio tests. Voxtral Mini 3B (Apache-2.0 on the upstream
     # mistralai/Voxtral-Mini-3B-2507 card; the ggml-org conversion card has no licence field): Whisper-large-v3 style
     # encoder + 4-frame stacking adapter (mmproj Q8_0) feeding a Ministral-style 3B text model (Q4_K_M), 3.1 GB.

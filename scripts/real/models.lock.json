@@ -1657,6 +1657,25 @@
         }
       ],
       "large": true
+    },
+    "qwen3-vl-2b-gguf": {
+      "repo": "ggml-org/Qwen3-VL-2B-Instruct-GGUF",
+      "revision": "ea6a11058182570be6436b9a2e4ee7f7b49f908d",
+      "licence": "apache-2.0",
+      "licence_note": "conversion card has no licence field; upstream Qwen/Qwen3-VL-2B-Instruct card says apache-2.0 (read 2026-12-12)",
+      "role": "Qwen3-VL-2B-Instruct (qwen3vl_merger projector with DeepStack, qwen3vl text) as GGUF Q8_0 + Q8_0 mmproj for native vision (PRC-18)",
+      "files": [
+        {
+          "path": "Qwen3-VL-2B-Instruct-Q8_0.gguf",
+          "size": 1834427296,
+          "sha256": "b7802e29f71a9e5b5e3f83f613df898a2204342dcea71a231ea501d481813c39"
+        },
+        {
+          "path": "mmproj-Qwen3-VL-2B-Instruct-Q8_0.gguf",
+          "size": 445053056,
+          "sha256": "69066c8f279ec85ff48ab4059f6ebba0d2932ca57667f2bbdac7d9805bca9e7b"
+        }
+      ]
     }
   }
 }

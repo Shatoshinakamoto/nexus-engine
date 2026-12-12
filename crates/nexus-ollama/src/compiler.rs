@@ -290,7 +290,7 @@ pub fn vision_spec_from_mmproj(mm: &GgufFile, text_hidden: usize) -> Result<Visi
     let side = if patch_size > 0 { image_size / patch_size } else { 0 };
     // Gemma 3 pools the 64 x 64 patch grid 4 x 4 into 16 x 16 = 256 soft tokens (llama.cpp clip `GEMMA3`).
     // Qwen2-VL merges 2 x 2 patches per token (fixed in the model; the file has no key for it).
-    let qwen = projector == "qwen2vl_merger" || projector == "qwen2.5vl_merger";
+    let qwen = matches!(projector.as_str(), "qwen2vl_merger" | "qwen2.5vl_merger" | "qwen3vl_merger");
     let scale = if qwen { 2 } else { u("projector.scale_factor").unwrap_or(4).max(1) };
     let pooled = side / scale;
     // Qwen2-VL files carry the text width as `feed_forward_length`; the MLP width is read from the tensor instead.
@@ -304,6 +304,19 @@ pub fn vision_spec_from_mmproj(mm: &GgufFile, text_hidden: usize) -> Result<Visi
         need("feed_forward_length")?
     };
     let window_pattern = if projector == "qwen2.5vl_merger" { need("n_wa_pattern").map(Some) } else { Ok(None) };
+    // Qwen3-VL DeepStack layers: the blocks that have their own merger in the file (PRC-18). Taken from the tensors,
+    // and the layout check below then requires exactly those mergers.
+    let deepstack: Vec<usize> = if projector == "qwen3vl_merger" {
+        let mut d: Vec<usize> = mm
+            .tensors
+            .iter()
+            .filter_map(|t| t.name.strip_prefix("v.deepstack.")?.strip_suffix(".fc1.weight")?.parse().ok())
+            .collect();
+        d.sort_unstable();
+        d
+    } else {
+        Vec::new()
+    };
     let spec = VisionSpec {
         projector,
         image_size,
@@ -322,6 +335,7 @@ pub fn vision_spec_from_mmproj(mm: &GgufFile, text_hidden: usize) -> Result<Visi
         projection_dim: need("projection_dim")?,
         // Qwen2.5-VL requires it (llama.cpp clip loader); absent for every other projector.
         window_pattern: window_pattern?,
+        deepstack,
     };
     spec.validate(text_hidden)?;
     let expected = expected_vision_tensors(&spec);
@@ -504,6 +518,55 @@ pub fn expected_vision_tensors(spec: &VisionSpec) -> Vec<(String, Vec<Vec<usize>
                 ("mm.2.bias".to_string(), vec![vec![spec.projection_dim]]),
             ];
             v.extend(siglip_block_tensors(spec.layers, h, f));
+            v
+        }
+        "qwen3vl_merger" => {
+            // Qwen3-VL (PRC-18): Qwen2-VL's two temporal patch kernels plus a bias, learned positions on a square
+            // grid (bilinearly resized to the picture), LayerNorm blocks with a fused QKV and a GELU MLP, the
+            // Qwen2-VL merger, and one merger per DeepStack layer whose LayerNorm runs on the merged 4h vector.
+            let (h, f, p) = (spec.hidden, spec.ff, spec.patch_size);
+            let m = h * spec.merge_factor().pow(2);
+            let n = (spec.image_size / spec.patch_size).pow(2);
+            let mut v = vec![
+                ("v.patch_embd.weight".to_string(), vec![vec![h, 3, p, p]]),
+                ("v.patch_embd.weight.1".to_string(), vec![vec![h, 3, p, p]]),
+                ("v.patch_embd.bias".to_string(), vec![vec![h]]),
+                ("v.position_embd.weight".to_string(), vec![vec![n, h]]),
+                ("v.post_ln.weight".to_string(), vec![vec![h]]),
+                ("v.post_ln.bias".to_string(), vec![vec![h]]),
+                ("mm.0.weight".to_string(), vec![vec![m, m]]),
+                ("mm.0.bias".to_string(), vec![vec![m]]),
+                ("mm.2.weight".to_string(), vec![vec![spec.projection_dim, m]]),
+                ("mm.2.bias".to_string(), vec![vec![spec.projection_dim]]),
+            ];
+            for i in 0..spec.layers {
+                let b = |s: &str, shape: Vec<usize>| (format!("v.blk.{i}.{s}"), vec![shape]);
+                v.extend([
+                    b("ln1.weight", vec![h]),
+                    b("ln1.bias", vec![h]),
+                    b("ln2.weight", vec![h]),
+                    b("ln2.bias", vec![h]),
+                    b("attn_qkv.weight", vec![3 * h, h]),
+                    b("attn_qkv.bias", vec![3 * h]),
+                    b("attn_out.weight", vec![h, h]),
+                    b("attn_out.bias", vec![h]),
+                    b("ffn_up.weight", vec![f, h]),
+                    b("ffn_up.bias", vec![f]),
+                    b("ffn_down.weight", vec![h, f]),
+                    b("ffn_down.bias", vec![h]),
+                ]);
+            }
+            for i in &spec.deepstack {
+                let b = |s: &str, shape: Vec<usize>| (format!("v.deepstack.{i}.{s}"), vec![shape]);
+                v.extend([
+                    b("norm.weight", vec![m]),
+                    b("norm.bias", vec![m]),
+                    b("fc1.weight", vec![m, m]),
+                    b("fc1.bias", vec![m]),
+                    b("fc2.weight", vec![spec.projection_dim, m]),
+                    b("fc2.bias", vec![spec.projection_dim]),
+                ]);
+            }
             v
         }
         "qwen2.5vl_merger" => {

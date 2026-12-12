@@ -2768,7 +2768,7 @@ mod media_tests {
 
     #[test]
     fn spans_must_fit_and_be_finite() {
-        let sp = |start, n, w: usize, v: f32| crate::engine::ImageSpan { start, embeds: vec![vec![v; w]; n], grid: None };
+        let sp = |start, n, w: usize, v: f32| crate::engine::ImageSpan { start, embeds: vec![vec![v; w]; n], grid: None, deepstack: Vec::new() };
         assert!(check_spans(10, 4, &[sp(2, 3, 4, 0.5)]).is_ok());
         assert!(check_spans(10, 4, &[sp(8, 3, 4, 0.5)]).is_err(), "past the end");
         assert!(check_spans(10, 4, &[sp(2, 3, 5, 0.5)]).is_err(), "wrong width");
