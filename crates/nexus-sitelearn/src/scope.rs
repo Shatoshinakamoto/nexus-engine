@@ -141,6 +141,24 @@ const GITHUB_SKIP: &[&str] = &[
     "contributors",
 ];
 
+/// `true` for the parts of a GitHub repository worth learning, given the path after `/<owner>/<repo>`
+/// (no leading slash): the front page (`""`), `tree/<branch>[/...]`, `blob/<branch>/<file>` and the wiki.
+/// Everything else (issues, pull requests, insights, community, settings, new tabs GitHub adds later) is refused.
+pub fn github_content_path(rest: &str) -> bool {
+    let rest = rest.trim_end_matches('/');
+    if rest.is_empty() || rest == "wiki" || rest.starts_with("wiki/") {
+        return true;
+    }
+    let mut it = rest.splitn(3, '/');
+    match (it.next(), it.next(), it.next()) {
+        // `tree/<branch>` is a branch's root folder; deeper paths are folders.
+        (Some("tree"), Some(b), _) => !b.is_empty(),
+        // `blob/<branch>/<file>` needs a file part.
+        (Some("blob"), Some(b), Some(f)) => !b.is_empty() && !f.is_empty(),
+        _ => false,
+    }
+}
+
 /// Checks one link against the scheme, credential, port and host rules.
 ///
 /// * `raw`: the link (untrusted).
@@ -336,6 +354,13 @@ impl SiteScope {
                 return false;
             }
             let rest = path[self.prefix.len()..].trim_start_matches('/');
+            // SECURITY / quality (PC run SL-PC-2, 2026-12-12): an allow-list, not only the skip list. A deny list
+            // kept missing new repository tabs (`community`, `custom-properties`, `insights`, ...) that use the
+            // page budget and teach nothing; only the repository front page, files and folders (`tree/`,
+            // `blob/`) and the wiki are documentation (CWE-183: prefer allow-lists to deny-lists).
+            if !github_content_path(rest) {
+                return false;
+            }
             if GITHUB_SKIP.iter().any(|s| {
                 rest == *s || (rest.starts_with(s) && rest.as_bytes().get(s.len()) == Some(&b'/'))
             }) {
@@ -442,6 +467,15 @@ mod tests {
         assert!(!ok("https://github.com/Owner/Repo/blob/main/a.png"));
         assert!(!ok("https://github.com/Owner/Repo?tab=readme"));
         assert!(!ok("https://github.com/Owner/RepoX"));
+        // PC run SL-PC-2 (2026-12-12): repository tabs outside the allow-list are not fetched.
+        for tab in ["community", "custom-properties", "insights", "pulse", "issues/1", "pulls", "graphs/contributors",
+                    "security/policy", "settings", "releases", "tags", "branches", "actions", "new-tab-github-adds"] {
+            assert!(!ok(&format!("https://github.com/Owner/Repo/{tab}")), "{tab}");
+        }
+        assert!(ok("https://github.com/Owner/Repo/tree/main"));
+        assert!(ok("https://github.com/Owner/Repo/tree/main/src/x"));
+        assert!(ok("https://github.com/Owner/Repo/wiki/Home"));
+        assert!(!ok("https://github.com/Owner/Repo/blob/main"));
         assert!(!ok("https://github.com/Other/Repo"));
         assert_eq!(default_category(&s), "web/github-com/owner-repo");
     }

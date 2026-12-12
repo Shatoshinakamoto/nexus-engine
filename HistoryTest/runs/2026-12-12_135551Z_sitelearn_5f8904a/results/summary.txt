@@ -1,0 +1,11 @@
+id: 2026-12-12_135551Z_sitelearn_5f8904a
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 43
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 32.1
+commit: 5f8904ad4bef54e155491aa11543ebffddb44934
+machine: cloud

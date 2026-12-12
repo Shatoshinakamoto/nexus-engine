@@ -6,6 +6,15 @@
 - **What changed:** `NEXUS_NNS_ELASTIC` bits=3 now accepts Q4_K/Q5_K/Q6_K experts. Source bytes are decoded only in whole blocks (`chunks_exact` after a whole-block length check), and the decoded size must divide evenly by the tensor's columns; widths must be multiples of 128 (CQ3 group), otherwise the copy is refused and the model loads without copies. `.cargo/config.toml` only raises the rustc thread stack (no network, no code change).
 - **Why it is secure now:** lengths are validated before any block is read (no out-of-bounds read, CWE-125); the existing loader's size checks use checked multiplication (CWE-190); failure is closed to "no copy" (NIST SI-10, SI-11).
 - **Verification:** `cargo test -p nexus-runtime --lib neuro_elastic` 9 passed, 1 ignored; HistoryTest/runs/2026-12-12_135455Z_runtime-elastic_89d7810.
+## 2026-12-12 — Site learning: owner-only data files on Windows; GitHub scope allow-list
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-732 (incorrect permission assignment), CWE-183 (permissive deny-list), CWE-22/CWE-20 for the new link builder
+- **Severity:** medium (local: another standard account on the PC could change or replace learned databases and exported models); no CVSS (not a published flaw)
+- **Affected:** crates/nexus-sitelearn (`learner.rs` open + `export_dbrt`, `scope.rs`, new `github.rs`)
+- **What changed:** the PC pass found `.catdb`, `.ledger` and exported `.dbrt` files inheriting a drive ACL that let `Authenticated Users` modify them (only the signing key was owner-only). The learner now sets one inheritable owner-only ACE on its data folder (re-applied to existing files) and an owner-only ACL on an exported `.dbrt` (file removed on failure). GitHub repository scope moved from a skip list to an allow-list. Folder links from GitHub's embedded JSON are bounded (16 blocks, 8 MiB each, depth 48, 2,000 links), allow-listed (no `..`/empty/control segments) and percent-encoded before the usual scope and SSRF checks.
+- **Why it is secure now:** NIST AC-3/AC-6 (only the owner can change the learned data); allow-list scope per CWE-183; untrusted JSON parsed as data only with size caps (CWE-400).
+- **Verification:** `cargo test -p nexus-sitelearn` (new tests `github::tests::*`, extended `scope::tests::github_repo_scope`); the Windows ACL path needs the PC check SL-PC-2b. 43/43 in run `HistoryTest/runs/2026-12-12_135551Z_sitelearn_5f8904a`.
+
 ## 2026-12-12 — nexus-proxy refused to start (duplicate layer routes); router-build test added
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-754 (start-up check missing), availability
