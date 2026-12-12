@@ -1,0 +1,18 @@
+== claude-rust-core lib: roster, persona gate, plan files, runbook, roster bridge, agent_cli
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 403 filtered out; finished in 6.81s
+== nti55_runbook (gate) + parity
+{"gate":"NTI-55","example_weeks":["Discovery + Architecture","Build Core Features","Polish + Landing Page","Launch"],"stage_titles":["Week 1: Discovery + Architecture (Phase 0 + Phase 1 compressed)","Week 2-3: Core Build (Phase 2 + Phase 3)","Week 4: Polish + Hardening (Phase 4)","Week 5-6: Launch + Growth (Phase 5)"],"outline_in_order":true,"gate_before_launch":true,"reality_checker_gate_before_launch":true,"example_steps":7,"steps_with_agent_in_team":6,"missing_agents":["UX Researcher"],"members":18,"outside_team":["Executive Summary Generator","Experiment Tracker","Feedback Synthesizer","Senior Project Manager","Support Responder","Trend Researcher"],"card_templates":["Standard Handoff Template","QA Feedback Loop — PASS","QA Feedback Loop — FAIL","Escalation Report","Phase Gate Handoff","Sprint Handoff","Incident Handoff"]}
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
+== nexus-catdb skills + roles
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 0.13s
+== agency_agents_sync tests + verify
+Ran 10 tests in 0.123s
+
+OK
+308 files pinned at dca2ec4dfad6; 0 mismatched
+== claude-ui roster + views-bridge + typecheck
+# tests 22
+# pass 22
+# fail 0
+typecheck ok

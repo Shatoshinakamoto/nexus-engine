@@ -1,0 +1,11 @@
+id: 2026-12-12_221906Z_pack_1129b9a
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 8.9
+commit: 1129b9a7f402111a757b21490c9e89e73f5300d5
+machine: cloud

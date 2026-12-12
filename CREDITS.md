@@ -200,9 +200,17 @@ unmodified fork in `third_party/fast-anything/` (only its `Cargo.lock` carries a
 
 [agency-agents](https://github.com/msitarzewski/agency-agents) by AgentLand Contributors (MIT) is included as a
 pinned copy of its agent files (`third_party/agency-agents/`: the division folders, `divisions.json` and `LICENSE`,
-unmodified, commit `dca2ec4`). NEXUS imports the files as text into role categories (`nexus-catdb roles`); none of
+unmodified, commit `dca2ec4`), plus its playbook text (`strategy/` runbooks, phase playbooks, handoff templates and
+activation prompts, `examples/`), read by the runbook team templates (`nexus team`, NTI-55). NEXUS imports the files as text into role categories (`nexus-catdb roles`); none of
 upstream's code is copied or run. See [`docs/features/agent-roster.md`](docs/features/agent-roster.md). Licence text:
 [`third_party/licenses/agency-agents-MIT.txt`](third_party/licenses/agency-agents-MIT.txt).
+
+### planning-with-files and Agent Skills (ideas and formats, 2026-12-12)
+
+`nexus --plan-files` (NTI-49) follows the planning-with-files pattern (keep a plan, progress and findings file on disk
+so an agent picks up after a context reset); idea only, no code used. `nexus-catdb skills import` (NTI-26) reads the
+Agent Skills `SKILL.md` format (Anthropic, open format); skill collections are read where the person keeps them and
+are not vendored.
 
 ### ARTEX (safety-pattern inspiration; arm's-length runtime dependency, 2026-12-08)
 

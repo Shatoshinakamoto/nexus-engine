@@ -25,6 +25,8 @@ name = "nexus-embodb"
 path = "src/bin/nexus_embodb.rs"
 
 [dependencies]
+# Code scanners (clean / scan), moved out of codegraph.rs for `nexus pack` (NTI-74).
+nexus-codescan.workspace = true
 # SQLite store (workspace pin 0.43.0, bundled SQLite 3.54.1; CWE-89 safe binding).
 rusqlite.workspace = true
 serde.workspace = true

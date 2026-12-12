@@ -59,6 +59,8 @@ export const BRIDGE_METHODS = [
   "workspace.search",
   "workspace.diff",
   "workspace.apply",
+  // Develop tab Pack button (NTI-74): `nexus pack` of an attached folder, same bytes as the command line.
+  "workspace.pack",
   // Connections (desktop plan P26, 2026-11-24): other services, behind their own switch.
   "connections.list",
   "connections.save",

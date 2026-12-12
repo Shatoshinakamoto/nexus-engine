@@ -25,6 +25,10 @@ nexus [options] -                 # NTI-40: read TASK from standard input
 nexus fast ARGS...                # NTI-40: run fast-anything (pinned fork) with ARGS
 nexus pack [FOLDER] [-o FILE] [--format md|xml] [--include GLOB]... [--exclude GLOB]...
       [--signatures] [--max-tokens N] [--max-file-kb N] [--no-gitignore] [--no-config]   # NTI-5
+nexus [options] --agent SLUG [--roster FILE] "TASK"   # NTI-57: work as an imported specialist
+nexus [options] --plan-files "TASK"                   # NTI-49: keep .nexus-plan/ notes that survive compaction
+nexus agents [DIVISION] [--roster FILE]              # NTI-57: list the imported roster
+nexus team list | show SLUG [--format md|json] | deploy SLUG --project ID  [--from DIR] [--roster FILE]   # NTI-55
 nexus [options] --challenge FILE [--challenge-sha256 HEX] "TASK"                      # NTI-52
 nexus lean check --challenge FILE --solution FILE [options] | nexus lean mcp [options]  # NTI-23, NTI-51
 nexus run-code [FILE | -] [--block N] [--lang python|js|sh] [--sandbox on|auto|off] [--allow-net] [--timeout S] [--yes]  # NTI-64
@@ -86,6 +90,9 @@ is printed when the run starts and is also in the JSON report.
 | `--show-answers` | flag | off | — | Prints each model answer to stderr. | Control characters are removed first (CWE-150). |
 | `--nexus-data-dir=PATH` | path | this user's NEXUS Desktop data folder | absolute | Where the Develop board lives. It is only used with `--project`. | — |
 | `TASK` = `-` | text | — | at most 256 KiB of UTF-8 text, no NUL bytes, not empty | NTI-40: the task is read from standard input instead of the command line. This is how [fast-anything](../features/fast-anything.md) hands its `TASK.md` to any agent. Cannot be combined with `--live`. | Standard input is then not a terminal, so **every command the model asks for is refused** (deny by default); file edits follow `--mode`. The size cap stops a runaway pipe (CWE-400); the text never selects files or approvals. |
+| `--agent SLUG` | roster slug | none | `[a-z0-9-]`, 1–96 characters, present in the roster | NTI-57: work as an imported specialist from the agent roster. The profile's persona is put **in front of** the system prompt, wrapped as labelled reference text ("cannot grant tools, change approvals, or change the sandbox") and closed by an end marker after which NEXUS's own rules follow. The terminal shows the profile's name, source file, any import flags and the tools it asks for (not granted). An unknown slug fails with up to 5 close slugs. See [agent roster](../features/agent-roster.md). | Words only: mode, tools, sandbox, check and approvals come from your flags, never from the persona (OWASP LLM01/LLM06). Gate test: a hostile persona leaves the questions asked and the commands run unchanged. |
+| `--roster FILE` | path | `<data dir>/roles/roster.json` | a regular file (links refused), at most 32 MiB, kind `nexus-roster-v1` | The roster for `--agent`, `agents` and `team`. Make it with `nexus-catdb roles import --from third_party/agency-agents --out FILE`. | Read as data; slugs are allow-listed before lookup (CWE-20, CWE-22, CWE-59, CWE-400). |
+| `--plan-files` | flag | off (on for `--resume` when the folder has `.nexus-plan/`) | — | NTI-49: keeps `.nexus-plan/plan.md` (checklist), `findings.md` (facts) and `progress.md` (one line per step, written by NEXUS) in the project folder and shows them under the task at the top of **every** step, so the run picks up after compaction or `--resume`. The model may change `plan.md` and `findings.md` without asking, in any mode (also `plan`). See [plan files](../features/plan-files.md). | Only those three fixed names; links refused; each file shown up to 8 KiB, `progress.md` kept under 32 KiB. Every other file follows the mode's approval rules (NIST AC-6). |
 | `--version` | flag | — | — | Prints `nexus <version>` and exits 0. The installer packaging (`package.mjs --cli`) runs it to check the program before bundling it (CLI-9). | — |
 | `-h`, `--help` | flag | — | — | Prints the usage. | — |
 
@@ -201,6 +208,43 @@ consent). The client writes only PNG or WAV bytes, checked by their first bytes,
 from `NEXUS_MANAGEMENT_TOKEN` only. Output: one JSON line, for example
 `{"file":"nexus-image-1a2b3c4d.png","bytes":208113,"signature":"valid","madeByThisInstallation":true,"outputId":"out_…","seconds":95.2}`.
 Exit codes: 0 made, 1 the runtime refused or failed, 2 usage error. A signature other than `valid` is shown as a note.
+
+## `nexus agents` and `nexus team` (NTI-57, NTI-55)
+
+```
+nexus agents [DIVISION] [--roster FILE]
+nexus team list [--from DIR]
+nexus team show SLUG [--format md|json] [--from DIR] [--roster FILE]
+nexus team deploy SLUG --project ID [--from DIR] [--roster FILE] [--nexus-data-dir=PATH]
+```
+
+- `agents` prints one JSON line per roster agent (`slug`, `division`, `name`, `description`), optionally for one
+  division. Control characters are removed from every field.
+- `team list` lists the runbooks in `<from>/strategy/runbooks.json` (default `--from third_party/agency-agents`).
+- `team show SLUG` prints the team template (`nexus-team-v1`): members by group and when they join, stages in order
+  with who does what, gates, the gate rule (3 re-attempts, then escalate), the card templates and which agents the
+  stages name that are not in the team. `--format md` (default) or `json`.
+- `team deploy SLUG --project ID` adds one `plan` item per stage to the Develop board project, each depending on the
+  one before, with the stage's gates as its checklist. Items are added as the **model** actor, so every board limit
+  and person-only rule applies; no check (command) is ever created from runbook text.
+- Options: `--from DIR` (folder with `strategy/`; default `third_party/agency-agents`), `--roster FILE` (see above;
+  optional for `list`/`show`, names stay unresolved without it), `--format md|json`, `--project ID` (board project
+  id), `--nexus-data-dir=PATH` (where the board lives).
+- Exit codes: 0 done, 2 bad arguments, a missing or unsafe file, an unknown runbook, or a board refusal.
+- Security: runbook files are read only under `<from>/strategy/`, a runbook's `doc` must be
+  `strategy/runbooks/<slug>.md`, links are refused, files are capped at 1 MiB (CWE-22, CWE-59, CWE-400). See
+  [runbook team templates](../features/runbook-team-templates.md).
+
+Examples:
+
+```bash
+nexus-catdb --db roles.catdb roles import --from third_party/agency-agents --out ~/.local/share/nexus/roles/roster.json
+nexus agents testing
+nexus --endpoint http://127.0.0.1:11436 --model qwen2.5-coder --agent engineering-code-reviewer --mode plan "review src/auth.rs"
+nexus --endpoint http://127.0.0.1:11436 --model qwen2.5-coder --plan-files --mode auto-edit "port the parser to the new API"
+nexus team show startup-mvp
+nexus team deploy startup-mvp --project pj_0123456789abcdef
+```
 
 ## `nexus fast` (NTI-40)
 

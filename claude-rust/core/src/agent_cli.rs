@@ -892,7 +892,8 @@ fn do_run(
         return Err(format!("{why} Run it yourself if you need it."));
     }
     // SECURITY: NTI-81 risk tier, judged before any question is asked (OWASP LLM08, CWE-862).
-    let risk = crate::command_risk::command_risk(argv);
+    // NTI-85: the project folder tells `git checkout <file>` (discards edits) from a branch switch.
+    let risk = crate::command_risk::command_risk_in(argv, root);
     if let crate::command_risk::CommandRisk::Catastrophic(family) = risk {
         // SECURITY: never offered for a yes: a tired yes must not wipe a disk or a main branch (NIST AC-6).
         return Err(format!(
@@ -1834,6 +1835,38 @@ mod tests {
         );
         let left = std::fs::read(r.join("log.txt")).unwrap();
         assert!(left.is_empty(), "the approved truncate ran");
+        let _ = std::fs::remove_dir_all(&r);
+    }
+
+    #[test]
+    fn checkout_of_a_project_file_is_asked_as_destructive() {
+        // NTI-85: the agent judges `git checkout NAME` with the project folder known: a file that exists there is
+        // asked with the "overwrites uncommitted changes" warning, a branch name stays a plain question. The
+        // person declines both, so git never runs.
+        let r = tmp();
+        std::fs::write(r.join("notes.sh"), "echo 1\n").unwrap();
+        let sp = AgentSpec {
+            max_steps: 4,
+            sandbox: Sandbox::Off,
+            ..spec(&r, Mode::AutoEdit)
+        };
+        let script = vec![
+            "RUN: [\"git\", \"checkout\", \"notes.sh\"]".to_string(),
+            "RUN: [\"git\", \"checkout\", \"feature\"]".to_string(),
+            "DONE: stopped".to_string(),
+        ];
+        let mut m = Script(script, vec![]);
+        let mut a = Rec(vec![], false);
+        let _ = run(&sp, &mut m, &mut a, None, &mut std::io::sink()).unwrap();
+        let qs: Vec<&str> = a.0.iter().map(|(q, _)| q.as_str()).collect();
+        assert_eq!(qs.len(), 2, "{qs:?}");
+        assert!(
+            qs[0].contains("overwrites uncommitted changes to the named files"),
+            "{qs:?}"
+        );
+        assert!(a.0[0].1.starts_with("WARNING:"), "{}", a.0[0].1);
+        assert_eq!(qs[1], "Run this command?");
+        assert_eq!(std::fs::read_to_string(r.join("notes.sh")).unwrap(), "echo 1\n");
         let _ = std::fs::remove_dir_all(&r);
     }
 

@@ -1,0 +1,1 @@
+bash runM.sh (two nti76_llm_picker.py calls, pickers L1,L2,L3,M1,M2)

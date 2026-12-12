@@ -1,0 +1,11 @@
+id: 2026-12-12_222035Z_command-risk_57d0425
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 456
+failed: 0
+skipped: 2
+count_unit: tests
+exit_code: 0
+duration_s: 39.6
+commit: 57d0425f76dc81496a91be0fac7179be87195121
+machine: cloud

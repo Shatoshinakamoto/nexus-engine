@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cargo run -q --release -p nexus-codescan --example nti74_signature_gate -- "$PWD" /tmp/nti74/misses.tsv
