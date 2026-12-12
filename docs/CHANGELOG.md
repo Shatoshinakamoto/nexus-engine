@@ -1,3 +1,9 @@
+## 2026-12-12 - wasmi dev opt-level back to 3 after the Windows PC pass
+### Changed
+- The wasmi 2.0.6 fix passed on the owner's Windows PC at a07b6304 (HistoryTest run
+  `2026-12-12_132734Z_fourth-mode-caps_a07b630`), including MCP-NX deep_grid and more_caps with wasmi at opt-level 3.
+  The dev-profile override for wasmi/wasmi_core/wasmi_ir/wasmi_collections goes back from 1 to 3, so the latency
+  budgets are measured on optimised interpreter code again.
 ## 2026-12-12 - CAP-236 tick test for the PC (FM-PC-13b)
 ### Added
 - `crates/nexus-mesh/tests/fourth_mode_mesh_tpm.rs`: `cap236_tpm_sealed_master_key` drives the real TPM create /
