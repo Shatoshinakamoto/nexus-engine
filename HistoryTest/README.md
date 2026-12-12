@@ -169,6 +169,7 @@ runs.
 | 2026-12-12 12:51:37 | proxy | `4173e44` | pass | [MCP-NX deep grid with wasmi at dev opt-level 1](runs/2026-12-12_125137Z_proxy_4173e44/RUN.md) |
 | 2026-12-12 12:51:36 | gpu | `4173e44` | partial | [FM-PC-GPU-1..3 and FM-PC-33 grid_781 on the RX 7900 XT](runs/2026-12-12_125136Z_gpu_4173e44/RUN.md) |
 | 2026-12-12 12:49:57 | fourth-mode-caps | `19aea8f` | pass | [Domain XII column-16 cells + GPU texture tests compile; cloud shows them ignored](runs/2026-12-12_124957Z_fourth-mode-caps_19aea8f/RUN.md) |
+| 2026-12-12 12:49:48 | fourth-mode-caps | `3159c43` | pass | [Domain VI: Noise stream SSM column + GPU cells ignored in cloud](runs/2026-12-12_124948Z_fourth-mode-caps_3159c43/RUN.md) |
 | 2026-12-12 12:49:31 | fourth-mode-caps | `0193bcb` | pass | [XIV quality 21 signed webhooks on every grid endpoint (runtime + proxy)](runs/2026-12-12_124931Z_fourth-mode-caps_0193bcb/RUN.md) |
 | 2026-12-12 12:49:13 | claude-rust | `74b5306` | pass | [claude-rust-core lib tests + clippy after adding agent_fast (nexus fast, stdin task)](runs/2026-12-12_124913Z_claude-rust_74b5306/RUN.md) |
 | 2026-12-12 12:47:43 | runtime-rtm6 | `bc2acae` | pass | [RTM-6 shared width costs across sessions](runs/2026-12-12_124743Z_runtime-rtm6_bc2acae/RUN.md) |
