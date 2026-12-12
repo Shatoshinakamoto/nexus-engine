@@ -826,3 +826,123 @@ async fn xiv_layer_scrub_every_endpoint() {
     let al_t = String::from_utf8_lossy(&al.body).to_string();
     assert!(h(&al, "x-nexus-scrub").is_some() && fakes.iter().all(|f| !al_t.contains(f.as_str())), "{al_t}");
 }
+
+type Inbox = std::sync::Arc<std::sync::Mutex<Vec<(String, String, String, Vec<u8>)>>>;
+
+/// Local webhook sink on 127.0.0.1:0: records (event id, signature, key, body); answers `status`.
+async fn sink(status: u16) -> (String, Inbox) {
+    let inbox: Inbox = Default::default();
+    let ib = inbox.clone();
+    let app = axum::Router::new().route("/hook", axum::routing::post(move |headers: axum::http::HeaderMap, body: axum::body::Bytes| {
+        let ib = ib.clone();
+        async move {
+            let g = |k: &str| headers.get(k).and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+            ib.lock().unwrap().push((g("x-nexus-event-id"), g("x-nexus-event-sig"), g("x-nexus-event-key"), body.to_vec()));
+            axum::http::StatusCode::from_u16(status).unwrap()
+        }
+    }));
+    let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}/hook", l.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(l, app).await.unwrap() });
+    (url, inbox)
+}
+
+/// CAP-14881 CAP-14906 CAP-14931 CAP-14981 CAP-15006 CAP-15031 CAP-15056 CAP-15081 CAP-15106 CAP-15131 CAP-15181 CAP-15206 CAP-15231 CAP-15256 CAP-15281 CAP-15306 CAP-15331 CAP-15356 CAP-15381 CAP-15406 CAP-15431 CAP-15456 CAP-15481 CAP-15506 CAP-15531 CAP-15556 CAP-15581 CAP-15606 CAP-15631 CAP-15656 CAP-15681 CAP-15706 CAP-15731 CAP-15756 CAP-15806 CAP-15881 CAP-15831 CAP-15906 CAP-15931 CAP-15956 CAP-15981 CAP-16006 CAP-16031 CAP-16056 CAP-16081 CAP-16106 CAP-16131 CAP-16156 CAP-16181 CAP-16506 CAP-16531 CAP-16556 CAP-16581 CAP-16606 CAP-16656 CAP-16681 CAP-16706 CAP-16731 CAP-16756 CAP-16781 CAP-16806 CAP-16831 CAP-16856: Asynchronous webhook and reactive sentinel event trigger on every existing non-streaming grid endpoint: with `x-nexus-webhook: <sink>`
+/// the completed call is recorded in the local sentinel log (`GET /v1/nexus/layer/events`) and POSTed in the background to the operator-registered sink
+/// with an Ed25519 signature (`x-nexus-event-sig`) that verifies against the server's receipt key and fails on a tampered body; the event carries the
+/// real status and the SHA-256 of the exact answer bytes, the answer carries `x-nexus-event-id`; a failing sink is retried 3 times and marked failed
+/// without delaying the answer; unknown or malformed sink names are refused with 400 before the handler runs; registration refuses non-http(s) URLs.
+#[tokio::test]
+async fn xiv_layer_webhook_every_endpoint() {
+    use nexus_runtime::server::{build_router, RuntimeAppState};
+    let (good_url, inbox) = sink(204).await;
+    let (bad_url, bad_inbox) = sink(500).await;
+    let dir = std::env::temp_dir().join(format!("nexus_fmv_xivhook_wh_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut st = RuntimeAppState::new(&dir, Some(512));
+    st.management_token = Some(TOKEN.into());
+    st.xiv_layer.add_webhook("ops", &good_url).unwrap();
+    st.xiv_layer.add_webhook("broken", &bad_url).unwrap();
+    assert!(st.xiv_layer.add_webhook("files", "file:///etc/passwd").is_err());
+    assert!(st.xiv_layer.add_webhook("creds", "http://user:pw@127.0.0.1/x").is_err());
+    let app = build_router(std::sync::Arc::new(st));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+
+    let mut bad = Vec::new();
+    let mut want: Vec<String> = Vec::new();
+    for (idx, m, p) in ENDPOINTS {
+        if matches!(idx, 11 | 36 | 70) {
+            continue;
+        }
+        let body = body_for(m);
+        let a = call(&base, m, p, &body, &[("x-nexus-webhook", "ops")], "", true).await;
+        let Some(id) = h(&a, "x-nexus-event-id").map(str::to_string) else {
+            bad.push(format!("{idx} {p}: no event id"));
+            continue;
+        };
+        // Wait (bounded) for background delivery.
+        let mut got = None;
+        for _ in 0..100 {
+            if let Some(e) = inbox.lock().unwrap().iter().find(|e| e.0 == id).cloned() {
+                got = Some(e);
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        }
+        let Some((_, sig, key, ev_body)) = got else {
+            bad.push(format!("{idx} {p}: not delivered"));
+            continue;
+        };
+        let pk = hex::decode(&key).unwrap_or_default();
+        let sigb = hex::decode(sig.trim_start_matches("nxe1.")).unwrap_or_default();
+        let verifies = UnparsedPublicKey::new(&ED25519, &pk).verify(&ev_body, &sigb).is_ok();
+        let mut tampered = ev_body.clone();
+        tampered[10] ^= 1;
+        let tamper_fails = UnparsedPublicKey::new(&ED25519, &pk).verify(&tampered, &sigb).is_err();
+        let ev: serde_json::Value = serde_json::from_slice(&ev_body).unwrap_or_default();
+        let seen_path = p.replace("{id}", "probe1").replace("{job_id}", "probe1");
+        let ok = verifies && tamper_fails && ev["event_id"] == id.as_str() && ev["status"].as_u64() == Some(a.status as u64)
+            && ev["response_sha256"] == hex::encode(Sha256::digest(&a.body)).as_str() && ev["request_sha256"] == hex::encode(Sha256::digest(&body)).as_str()
+            && ev["path"] == seen_path.as_str() && ev["method"] == *m && ev["kind"] == "nexus.api.completed";
+        let before = runs(&base).await;
+        let u = call(&base, m, p, &body, &[("x-nexus-webhook", "nobody")], "", true).await;
+        let mf = call(&base, m, p, &body, &[("x-nexus-webhook", "bad name")], "", true).await;
+        let ok = ok && u.status == 400 && mf.status == 400 && runs(&base).await == before;
+        if !ok {
+            bad.push(format!("{idx} {m} {p}: verify={verifies} tamper={tamper_fails} ev={ev}"));
+        }
+        want.push(id);
+    }
+    assert!(bad.is_empty(), "{bad:?}");
+    // The local sentinel log has every event, marked delivered, and the key in the event header is the receipt key.
+    let log: serde_json::Value = serde_json::from_slice(&call(&base, "GET", "/v1/nexus/layer/events", b"", &[], "", true).await.body).unwrap();
+    let evs = log["events"].as_array().unwrap();
+    for id in &want {
+        assert!(evs.iter().any(|e| e["event"]["event_id"] == id.as_str() && e["delivery"] == "delivered" && e["attempts"] == 1), "{id} not logged as delivered");
+    }
+    let stats: serde_json::Value = serde_json::from_slice(&call(&base, "GET", "/v1/nexus/layer/stats", b"", &[], "", true).await.body).unwrap();
+    assert_eq!(stats["receipt_public_key"], inbox.lock().unwrap()[0].2.as_str());
+    assert_eq!(call(&base, "GET", "/v1/nexus/layer/events", b"", &[], "", false).await.status, 401);
+
+    // A failing sink: the answer is not delayed, delivery is retried 3 times and marked failed.
+    let t = std::time::Instant::now();
+    let a = call(&base, "GET", "/v1/nexus/mesh/config", b"", &[("x-nexus-webhook", "broken")], "", true).await;
+    assert!(t.elapsed() < std::time::Duration::from_millis(500), "answer waited for delivery");
+    let id = h(&a, "x-nexus-event-id").unwrap().to_string();
+    let mut state = String::new();
+    for _ in 0..150 {
+        let log: serde_json::Value = serde_json::from_slice(&call(&base, "GET", "/v1/nexus/layer/events", b"", &[], "", true).await.body).unwrap();
+        if let Some(e) = log["events"].as_array().unwrap().iter().find(|e| e["event"]["event_id"] == id.as_str()) {
+            state = format!("{} {}", e["delivery"].as_str().unwrap_or(""), e["attempts"]);
+            if state.starts_with("failed") {
+                break;
+            }
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
+    assert_eq!(state, "failed 3");
+    assert_eq!(bad_inbox.lock().unwrap().iter().filter(|e| e.0 == id).count(), 3);
+}
