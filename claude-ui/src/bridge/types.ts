@@ -10,6 +10,7 @@
  * Dependencies: none.
  */
 
+import type { HubBridgeParts, LinkDraft } from "./hub-types";
 import type { DevBoard, DevelopAction, DevelopActResult, DevelopFail } from "./develop-types";
 import type { CoordAction, CoordActResult, CoordFail, CoordView } from "./coord-types";
 import type { DocsAction, DocsActResult, DocsFail, DocsView } from "./docs-types";
@@ -838,7 +839,7 @@ export type SettingsShareResult =
 export type SettingsPreviewResult = { ok: true; handle: string; plan: string[]; hasSecrets: boolean } | SettingsFail;
 export type SettingsApplyResult = { ok: true; done: string[] } | SettingsFail;
 
-export interface Bridge {
+export interface Bridge extends HubBridgeParts {
   readonly kind: "tauri" | "mock";
   app: {
     info(): Promise<AppInfo>;
@@ -959,6 +960,13 @@ export interface Bridge {
     search(id: string, query: string): Promise<{ ok: true; hits: WorkspaceHit[]; truncated: boolean } | WorkspaceFail>;
     diff(id: string, path: string, content: string): Promise<({ ok: true } & WorkspaceDiff) | WorkspaceFail>;
     apply(id: string, path: string, content: string, expectedSha256: string | null): Promise<{ ok: true; sha256: string; unchanged?: boolean } | WorkspaceFail>;
+    /**
+     * NTI-74: `nexus pack` of the attached folder (same bytes as the command line with the same switches): files
+     * the folder's .gitignore keeps, secret files left out, secret-looking lines redacted. At most 8 MiB.
+     */
+    pack(id: string, opts: { signatures?: boolean; format?: "md" | "xml" }): Promise<
+      { ok: true; text: string; files: number; leftOut: number; tokens: number; redactions: number; sha256: string; signatures: boolean; bytes: number } | WorkspaceFail
+    >;
   };
   /**
    * Connections to other services (desktop plan P26). Adding one, or changing its address or key, asks in a native
@@ -1001,6 +1009,12 @@ export interface Bridge {
     save(connector: LocalConnectorDraft): Promise<{ ok: true; connector: LocalConnectorInfo } | WorkspaceFail>;
     remove(id: string): Promise<{ ok: true; removed: boolean } | WorkspaceFail>;
     stop(id: string): Promise<{ ok: true; stopped: boolean } | WorkspaceFail>;
+    /** Reads an "Add to NEXUS" link (NTI-37) into a draft for the confirmation card. Never saves anything. */
+    fromLink(link: string): Promise<
+      | { ok: true; kind: "local"; draft: LinkDraft; warnings: string[] }
+      | { ok: true; kind: "remote"; name: string; url: string; host: string; warnings: string[] }
+      | WorkspaceFail
+    >;
   };
   /**
    * Dictation (plan DEV-29): `arm(true)` opens the microphone window (the first time in a run asks in a native

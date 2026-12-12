@@ -1,0 +1,12 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.71s
+     Running tests/nti32_real_hub.rs (target/debug/deps/nti32_real_hub-bcf4023055ffa102)
+
+running 2 tests
+test real_hub_hash_mismatch_is_refused ... state Failed mismatch true error Some("nomic-embed-text-v1.5.Q2_K.gguf did not match the Hub's SHA-256, so it was deleted. Retry downloads it again.")
+ok
+test real_hub_interrupted_download_resumes_and_verifies ... interrupted at 9207358 of 84106624 bytes
+state Done resumes 1 restarts 0 error None
+ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.66s
+

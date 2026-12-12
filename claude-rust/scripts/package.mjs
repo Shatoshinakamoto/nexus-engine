@@ -16,6 +16,10 @@
  *   --services <folder>  Folder holding nexus-proxy, nexus-runtime and nexus-s2-converter (with .exe on Windows), for example the
  *                        repository's target/release after `cargo build --release -p nexus-proxy -p nexus-runtime`.
  *                        Without it the installer has no service programs and the first-run wizard looks for them.
+ *   --fast-anything <folder>  Optional (NTI-43, needs --cli): fast-anything built from third_party/fast-anything, e.g.
+ *                        target/fast-anything/release after `CARGO_TARGET_DIR=target/fast-anything cargo build --release
+ *                        --locked --manifest-path third_party/fast-anything/Cargo.toml`. Must answer --version with the
+ *                        pinned version; the pinned tree is verified first; installed next to nexus (and /usr/bin on Linux).
  *   --cli <folder>       Optional terminal programs (CLI-9): nexus and nexus-develop (.exe on Windows), for example
  *                        claude-rust/target/release after `cargo build --release -p claude-rust-core --bin nexus --bin nexus-develop`.
  *                        They go to bin/ beside the services; on Linux the deb and rpm also install them as
@@ -71,7 +75,7 @@ import { buildGatewaySea } from "./build-gateway-sea.mjs";
 import { signingPlan, signStaged, verifySignatures } from "./signing.mjs";
 import { updatePlan } from "./update-signing.mjs";
 import { stageP2pSidecars } from "./p2p-sidecars.mjs";
-import { cliFiles } from "./cli-programs.mjs";
+import { cliFiles, pinnedFastAnything } from "./cli-programs.mjs";
 
 const here = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const repo = resolve(here, "..");
@@ -140,7 +144,7 @@ function step(message) {
 function parseArgs(argv) {
   const platform = BUNDLES[process.platform];
   if (!platform) fail(`packaging is not supported on ${process.platform}`);
-  const opts = { out: null, bundles: platform.default, services: null, cli: null, p2p: null, sign: false, allowDirty: false, updatePubkey: null, updateEndpoints: [] };
+  const opts = { out: null, bundles: platform.default, services: null, cli: null, fastAnything: null, p2p: null, sign: false, allowDirty: false, updatePubkey: null, updateEndpoints: [] };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     const value = () => {
@@ -153,6 +157,7 @@ function parseArgs(argv) {
     else if (arg === "--services") opts.services = resolve(value());
     else if (arg === "--p2p") opts.p2p = resolve(value());
     else if (arg === "--cli") opts.cli = resolve(value());
+    else if (arg === "--fast-anything") opts.fastAnything = resolve(value());
     else if (arg === "--bundles") {
       const list = value().split(",").map((s) => s.trim()).filter(Boolean);
       for (const b of list) if (!platform.allowed.includes(b)) fail(`unknown installer type "${b}" here; use ${platform.allowed.join(", ")}`);
@@ -165,6 +170,8 @@ function parseArgs(argv) {
     else fail(`unknown argument ${arg}`);
   }
   if (!opts.out) fail("--out <folder> is required");
+  // NTI-43: fast-anything is reached through `nexus fast` and the Develop card, so it ships only with the CLI.
+  if (opts.fastAnything && !opts.cli) fail("--fast-anything needs --cli (nexus runs it as `nexus fast`)");
   // SECURITY: a signed installer must match a commit exactly (SLSA provenance), so a dirty tree is never signed.
   if (opts.sign && opts.allowDirty) fail("--sign and --allow-dirty cannot be used together");
   // SECURITY: the same for update packages, which the installed app would accept as genuine.
@@ -335,6 +342,27 @@ function main() {
     step(`adding the terminal programs from ${opts.cli}`);
     for (const name of ["nexus", "nexus-develop"]) cli.push(addService(opts.cli, name, "claude-rust-core"));
   }
+  // NTI-43: fast-anything from the pinned fork, next to nexus (bin/) and on PATH on Linux (/usr/bin/fast-anything).
+  let fastAnything = null;
+  if (opts.fastAnything) {
+    let pin;
+    try {
+      pin = pinnedFastAnything(repo);
+    } catch (e) {
+      fail(e.message);
+    }
+    // SECURITY: the vendored tree must match its SHA-256 manifest before its build is shipped (SLSA, NIST SI-7).
+    step("checking the pinned fast-anything tree");
+    run("python3", ["-I", join(repo, "scripts", "vendor", "fast_anything_sync.py"), "verify"], { quiet: true });
+    step(`adding fast-anything ${pin.version} (upstream ${pin.commit.slice(0, 12)}) from ${opts.fastAnything}`);
+    const entry = addService(opts.fastAnything, "fast-anything");
+    // SECURITY: exactly the pinned version, never another build that happens to be on disk (CWE-345).
+    if (entry.version !== pin.version) fail(`fast-anything answered version ${entry.version}, the pin is ${pin.version}; build it from third_party/fast-anything`);
+    cli.push(entry);
+    // MIT OR Apache-2.0: both licence texts travel with the program.
+    for (const lic of ["LICENSE-MIT", "LICENSE-APACHE"]) copyFileSync(join(repo, "third_party", "fast-anything", lic), join(staging, "bin", `fast-anything.${lic}`));
+    fastAnything = { ...entry, upstreamCommit: pin.commit, licence: "MIT OR Apache-2.0" };
+  }
 
   // Optional P2P-AI sidecars (p2p porting plan, Phase B step 1); every check is in p2p-sidecars.mjs.
   let p2p = null;
@@ -370,7 +398,8 @@ function main() {
       copyright: "NEXUS Engine contributors. Licensed under MIT or Apache-2.0.",
       license: "MIT OR Apache-2.0",
       // CLI-9: on Linux the terminal programs are also installed on PATH (fixed names in /usr/bin, files from staging).
-      linux: { deb: { section: "devel", ...(cli.length ? { files: cliFiles(cli) } : {}) }, rpm: { release: "1", ...(cli.length ? { files: cliFiles(cli) } : {}) } },
+      // (Only built on Linux: the Windows/macOS staged names end in .exe or differ, and cliFiles refuses them.)
+      linux: { deb: { section: "devel", ...(cli.length && !windows && process.platform === "linux" ? { files: cliFiles(cli) } : {}) }, rpm: { release: "1", ...(cli.length && process.platform === "linux" ? { files: cliFiles(cli) } : {}) } },
       windows: { nsis: { installMode: "currentUser", installerHooks: join(here, "src-tauri", "windows", "installer-hooks.nsh") }, allowDowngrades: false,
         // WebView2: the small Microsoft bootstrapper is packed into the installer at build time, so the installer
         // never downloads a program at install time and runs it from %TEMP% (CWE-427, CWE-494). It still fetches
@@ -476,8 +505,10 @@ function main() {
     installers,
     resources: resourceFiles,
     services,
-    // CLI-9 terminal programs (empty when --cli was not given).
+    // CLI-9 terminal programs (empty when --cli was not given); fast-anything is one of them with --fast-anything.
     cli,
+    // NTI-43: the pinned fast-anything build (null when --fast-anything was not given).
+    fastAnything,
     // P2P-AI sidecars (null when --p2p was not given).
     p2p,
     gatewayProgram: gatewaySea,

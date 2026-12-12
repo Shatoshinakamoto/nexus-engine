@@ -29,6 +29,7 @@ import { NAV, SHORTCUTS, navItem } from "./nav";
 import { P2pMenu, P2pStatusPill, WorkspaceSwitch } from "../p2p/P2pWorkspace";
 import { p2pPage } from "../p2p/model";
 import { t } from "../strings/en";
+import { StatusBar } from "./StatusBar";
 import type { ServiceStatus } from "../bridge/types";
 
 export function serviceTone(s: ServiceStatus["state"]): "ok" | "warn" | "danger" | "neutral" {
@@ -190,13 +191,15 @@ function TopBar({ title, onCustomize }: { title: string; onCustomize: () => void
     <header className="topbar">
       <h1>{title}</h1>
       <span className="spacer" />
+      {/* NTI-36: three experience levels (LM Studio's User / Power User / Developer). */}
       <Segmented<DisplayMode>
-        label="Display mode"
+        label="Experience level"
         value={prefs.displayMode}
         onChange={setDisplayMode}
         options={[
           { value: "simple", label: "Simple" },
-          { value: "advanced", label: "Advanced" },
+          { value: "power", label: "Power" },
+          { value: "advanced", label: "Developer" },
         ]}
       />
       <Button size="sm" variant="ghost" icon="panel" onClick={onCustomize} title="Customize sidebar order, hidden tabs and presets">
@@ -360,6 +363,7 @@ export function Shell({ children, onNewChat }: { children: ReactNode; onNewChat:
         <main className="content" id="main" tabIndex={-1}>
           {children}
         </main>
+        <StatusBar />
       </div>
       <Toasts />
       <ShortcutsDialog />

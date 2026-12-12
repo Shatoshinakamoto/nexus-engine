@@ -19,6 +19,7 @@ import { candidatePaths, checkFolder, checkProgramPath, downloadBytes, parseOlla
 import { mapStudioSettings } from "../shared/studio-import";
 import { teachFileProblem } from "../lib/catdb";
 import { SENSITIVE_PROXY_ACTIONS, SENSITIVE_RUNTIME_ACTIONS } from "./types";
+import { createMockHub, readLinkDemo } from "./mockHub";
 import RT from "./fixtures/runtime.json";
 import { mockDevelopAct, mockDevelopGet } from "./mockDevelop";
 import { localProblem } from "../lib/localConnectors";
@@ -1343,8 +1344,11 @@ export function createMockBridge(): Bridge {
 
   const streams = new Map<string, ReturnType<typeof setInterval>>();
 
+  // LM Studio-style model management demo (plan NTI-31..37).
+  const hubParts = createMockHub((a, t, d, x) => addAudit(a, t, d as AuditEntry["decision"], x));
   const bridge: Bridge = {
     kind: "mock",
+    ...hubParts,
     app: {
       info: () => delay({ name: "NEXUS Desktop", version: "1.0.0", shell: "mock", shellVersion: "browser", platform: "browser", arch: "n/a", configPath: "(in memory)", dataDir: "(in memory)" }),
       openExternal: async (url) => {
@@ -1658,6 +1662,16 @@ export function createMockBridge(): Bridge {
         addAudit("workspace.apply", `${DEMO_WS.path}/${path}`, "allowed", "Allowed in the confirmation dialog (demo)");
         return delay({ ok: true as const, sha256: await webSha256Hex(content) }, 200);
       },
+      async pack(id, opts) {
+        // Preview (mock audit rule): a small Markdown pack of the demo folder's in-memory files, clearly labelled;
+        // the real pack (gitignore, secret rules, code-graph signatures) is built by the app core.
+        if (!demoWorkspace.attached || id !== DEMO_WS.id) return delay(notAttached());
+        const paths = [...demoWorkspace.files.keys()].sort();
+        const body = paths.map((p) => `## ${p}\n\n\`\`\`\n${demoWorkspace.files.get(p) ?? ""}\n\`\`\`\n`).join("\n");
+        const text = `# Pack of ${DEMO_WS.name} (browser preview: not a real pack)\n\n${body}`;
+        const tokens = Math.ceil(text.length / 4);
+        return delay({ ok: true as const, text, files: paths.length, leftOut: 0, tokens, redactions: 0, sha256: await webSha256Hex(text), signatures: !!opts.signatures, bytes: text.length }, 200);
+      },
     },
     // Connections in the demo: kept in memory; "save" and "setEnabled" stand in for the native dialogs.
     connections: {
@@ -1746,6 +1760,10 @@ export function createMockBridge(): Bridge {
       },
     },
     localMcp: {
+      // NTI-37: reading a link never saves; the card's Add button calls save(), which asks.
+      async fromLink(link) {
+        return delay(readLinkDemo(link));
+      },
       async list() {
         return delay({ ok: true as const, enabled: demoConnections.enabled, isolation: "bubblewrap" as const, items: demoLocal.map((c) => ({ ...c, running: demoLocalRunning.has(c.id) })) });
       },

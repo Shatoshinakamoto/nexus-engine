@@ -644,6 +644,100 @@
           "description": "Example compiled binary telemetry query tool"
         }
       ]
+    },
+    {
+      "id": "fast-anything",
+      "name": "fast-anything (pinned NEXUS fork)",
+      "runtime": "binary",
+      "category": "devtools",
+      "package_or_repo": "third_party/fast-anything (EL4CTEO/fast-anything, MIT OR Apache-2.0)",
+      "homepage": "https://github.com/EL4CTEO/fast-anything",
+      "transport": "stdio",
+      "command": "fast-anything",
+      "args": [
+        "mcp"
+      ],
+      "env_keys": [],
+      "default_side_effect_level": "write",
+      "description": "Finds an app's hottest functions, ports them to Rust, proves the port on recorded real calls and switches the app over. Off until added; scan, CUDA trace and enable wait for the owner's approval (NTI-42).",
+      "popularity_tier": "community",
+      "sample_tools": [
+        {
+          "name": "fast_status",
+          "side_effect_level": "readonly",
+          "capability_tags": "fast-anything,status",
+          "description": "Show the last scan and every port (reads .fast/ only)"
+        },
+        {
+          "name": "fast_languages",
+          "side_effect_level": "readonly",
+          "capability_tags": "fast-anything,languages",
+          "description": "List supported languages and which runtimes are installed"
+        },
+        {
+          "name": "fast_doctor",
+          "side_effect_level": "readonly",
+          "capability_tags": "fast-anything,doctor",
+          "description": "Check which toolchains and agents are installed"
+        },
+        {
+          "name": "fast_scan",
+          "side_effect_level": "write",
+          "capability_tags": "fast-anything,profile,run",
+          "description": "Run the given app command under a profiler and rank hot functions (runs a program, writes .fast/)",
+          "requires_approval": true
+        },
+        {
+          "name": "fast_port",
+          "side_effect_level": "write",
+          "capability_tags": "fast-anything,port,record",
+          "description": "Record real calls to one function and create its Rust crate in .fast/ports/"
+        },
+        {
+          "name": "fast_verify",
+          "side_effect_level": "write",
+          "capability_tags": "fast-anything,verify,build",
+          "description": "Build the Rust port and replay every recorded call (compiles and runs the port, writes .fast/)"
+        },
+        {
+          "name": "fast_bench",
+          "side_effect_level": "write",
+          "capability_tags": "fast-anything,bench,run",
+          "description": "Time the app with originals vs ports (re-runs the scanned app command, writes .fast/)"
+        },
+        {
+          "name": "fast_report",
+          "side_effect_level": "write",
+          "capability_tags": "fast-anything,report",
+          "description": "Write .fast/report.md and .fast/report.svg"
+        },
+        {
+          "name": "fast_cuda_device",
+          "side_effect_level": "write",
+          "capability_tags": "fast-anything,cuda,build",
+          "description": "Link a CUDA module from given Rust and CUDA sources (writes .fast/)"
+        },
+        {
+          "name": "fast_cuda_trace",
+          "side_effect_level": "write",
+          "capability_tags": "fast-anything,cuda,profile,run",
+          "description": "Run the app under Nsight Systems (runs a program; GPU work, owner rule 2026-12-01)",
+          "requires_approval": true
+        },
+        {
+          "name": "fast_enable",
+          "side_effect_level": "write",
+          "capability_tags": "fast-anything,enable,app-change",
+          "description": "Switch the app over to a verified Rust port (changes the app's own files)",
+          "requires_approval": true
+        },
+        {
+          "name": "fast_disable",
+          "side_effect_level": "write",
+          "capability_tags": "fast-anything,disable,app-change",
+          "description": "Switch a function back to the original code (the undo of enable)"
+        }
+      ]
     }
   ]
 }

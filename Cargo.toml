@@ -54,6 +54,8 @@ members = [
     # Opt-in embodied intelligence databases (screen atlas, task ledger, code graph, MCP server):
     # docs/features/embodied-databases.md, plan docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md
     "crates/nexus-embodb",
+    # Code scanners shared by the EMB-3 code graph and `nexus pack` signatures (NTI-74).
+    "crates/nexus-codescan",
 ]
 
 [workspace.package]
@@ -79,6 +81,7 @@ nexus-swarm = { path = "crates/nexus-swarm" }
 nexus-mesh = { path = "crates/nexus-mesh" }
 nexus-catdb = { path = "crates/nexus-catdb" }
 nexus-embodb = { path = "crates/nexus-embodb" }
+nexus-codescan = { path = "crates/nexus-codescan" }
 nexus-sitelearn = { path = "crates/nexus-sitelearn" }
 nexus-fm-sys = { path = "crates/nexus-fm-sys" }
 nexus-router9 = { path = "crates/nexus-router9" }

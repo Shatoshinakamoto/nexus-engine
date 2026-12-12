@@ -34,7 +34,7 @@
 //! crate::agent_cli::is_secret_path. No new crates.
 
 use regex::Regex;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
 /// Most directory entries the walk looks at before it stops (CWE-400).
@@ -420,39 +420,48 @@ fn strip_controls(s: &str) -> String {
         .collect()
 }
 
-/// Keeps declarations and doc comments of a code file (a heuristic, line based; not a parser). `None` when the
-/// extension is not a code language this knows, so the file is packed whole.
+/// Largest pack the Develop window's Pack button returns (NTI-74); bigger packs are refused by name (use the CLI
+/// with `--include`, `--max-tokens` or `-o FILE`).
+pub const MAX_WINDOW_PACK_BYTES: usize = 8 * 1024 * 1024;
+
+/// Packs a folder exactly as `nexus pack FOLDER [--signatures] [--format F]` does with no other flags: the
+/// folder's `repomix.config.json` first, then the given switches. Used by the Develop tab's Pack button
+/// (`workspace.pack`), so the window and the command line write the same bytes (NTI-74 gate).
+///
+/// # Errors
+/// The folder or config cannot be read (a short message, no full paths).
+pub fn pack_folder(root: &Path, signatures: bool, format: Option<PackFormat>) -> Result<(String, Pack), String> {
+    let mut opts = PackOptions::new(root.to_path_buf());
+    opts.apply_repomix_config()?;
+    if let Some(f) = format {
+        opts.format = f;
+    }
+    if signatures {
+        opts.signatures = true;
+    }
+    let packed = collect(&opts)?;
+    Ok((render(&packed, opts.format), packed))
+}
+
+/// Keeps imports, declarations, their doc comments/attributes and whole headers (multi-line included) of a code
+/// file, using the EMB-3 code graph scanner (crate `nexus-codescan`, NTI-74); brace bodies become `{ ... }`. `None`
+/// when the extension is not a code language the scanner knows, so the file is packed whole.
+///
+/// # Security
+/// The scanner is hand-written (no regex backtracking, CWE-1333) and linear in the file size; it reads text only.
 fn signatures(text: &str, ext: &str) -> Option<String> {
-    static RUST: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"^\s*(?:#\[|///|//!|(?:pub(?:\([^)]*\))?\s+)?(?:async\s+|unsafe\s+|const\s+|extern\s+\S+\s+)*(?:fn|struct|enum|trait|impl|mod|type|const|static|union|macro_rules!|use)\b)").expect("static")
-    });
-    static PY: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"^\s*(?:@|(?:async\s+)?def\s|class\s|import\s|from\s\S+\s+import\s)").expect("static"));
-    static JS: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"^\s*(?:/\*\*|\*|export\s|import\s|(?:async\s+)?function\b|class\s|interface\s|type\s|enum\s|(?:public|private|protected|static|async|readonly)\s)").expect("static")
-    });
-    static GO: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"^(?:package\s|import\b|func\s|type\s|//)").expect("static"));
-    let re: &Regex = match ext {
-        "rs" => &RUST,
-        "py" => &PY,
-        "js" | "mjs" | "cjs" | "jsx" | "ts" | "tsx" | "mts" | "cts" => &JS,
-        "go" => &GO,
+    use nexus_codescan::Lang;
+    let lang = match ext {
+        "rs" => Lang::Rust,
+        "py" => Lang::Python,
+        "js" | "mjs" | "cjs" | "jsx" | "ts" | "tsx" | "mts" | "cts" => Lang::Js,
+        "go" => Lang::Go,
         _ => return None,
     };
     let mut out = String::new();
-    for line in text.lines() {
-        if re.is_match(line) {
-            // A body that starts on the declaration line is cut at its first `{` (Rust/JS/Go).
-            let keep = match line.find('{') {
-                Some(i) if ext != "py" && !line.trim_start().starts_with("//") && !line.trim_start().starts_with('*') => {
-                    format!("{} {{ ... }}", line[..i].trim_end())
-                }
-                _ => line.to_string(),
-            };
-            out.push_str(&keep);
-            out.push('\n');
-        }
+    for piece in nexus_codescan::signature_pieces(text.as_bytes(), lang) {
+        out.push_str(&piece.text);
+        out.push('\n');
     }
     Some(out)
 }

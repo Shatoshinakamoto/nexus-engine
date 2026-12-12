@@ -31,8 +31,10 @@ import type { DevPanelProps } from "../../views/Develop";
 const DevelopDocs = lazy(() => import("./DevelopDocs"));
 const DevelopChecks = lazy(() => import("./DevelopChecks"));
 const DevelopCredits = lazy(() => import("./DevelopCredits"));
+// NTI-41: the "Speed up this project" card (fast-anything + the local NEXUS model).
+const DevelopFast = lazy(() => import("./DevelopFast"));
 
-export type QualityPanel = "overview" | AuditKind | "docs" | "checks" | "credits";
+export type QualityPanel = "overview" | AuditKind | "fast" | "docs" | "checks" | "credits";
 const KIND_LABEL: Record<AuditKind, string> = { security: "Security", optimize: "Optimization", latency: "Latency" };
 
 /** One pipeline step and its state. */
@@ -348,6 +350,7 @@ export default function DevelopQuality(props: DevPanelProps & { initial?: Qualit
     { id: "security", label: "Security", count: failed("security") || undefined, render: kindPanel("security") },
     { id: "optimize", label: "Optimization", render: kindPanel("optimize") },
     { id: "latency", label: "Latency", render: kindPanel("latency") },
+    { id: "fast", label: "Speed up", render: embedded(<DevelopFast {...props} workspaceId={wsId} />) },
     { id: "docs", label: "Docs & summaries", render: embedded(<DevelopDocs {...props} />) },
     { id: "checks", label: "Checks", count: checks.length, render: embedded(<DevelopChecks {...props} />) },
     { id: "credits", label: "Credits", render: embedded(<DevelopCredits {...props} />) },
@@ -393,6 +396,11 @@ function Overview({ plan, steps, log, open, every, nextAt, setSchedule, commit }
   if (!plan) return <Skeleton lines={5} />;
   return (
     <div className="stack">
+      <Card title="Speed up this project" subtitle="Find the slowest functions, port them to Rust with the local NEXUS model, prove them on real calls, then switch on (asks you first).">
+        <Button size="sm" icon="zap" onClick={() => open("fast")}>
+          Open Speed up
+        </Button>
+      </Card>
       <Card title="Scheduled re-audits" subtitle="Off by default. Re-runs only the audit checks you approved, while this page is open.">
         <div className="row small">
           <label htmlFor="quality-every" className="muted">

@@ -1,7 +1,8 @@
 # fast-anything in NEXUS (pinned upstream fork + `nexus fast`)
 
 Plan rows: `NTI-19` (now Native), `NTI-39` (pinned fork + sync tool), `NTI-40` (`nexus fast` and the stdin task),
-`NTI-41`..`NTI-44` (next steps) in
+`NTI-41` (Develop "Speed up this project" card), `NTI-42` (MCP toolkit catalog entry), `NTI-43` (shipped in the
+installers) and `NTI-44` (real-model porting eval) in
 [`roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md`](../roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md). Item review:
 [`research/nti-items/02-fast-anything.md`](../research/nti-items/02-fast-anything.md).
 
@@ -21,7 +22,10 @@ therefore:
   ([command page](../commands/fast-anything-sync.md));
 - adds `nexus fast ARGS...`, so the `nexus` CLI runs it under one name; and
 - lets the local NEXUS model be fast-anything's porting agent: `nexus ... -` reads the task from standard input,
-  which is how fast-anything hands its `TASK.md` to any agent command. No cloud agent is needed.
+  which is how fast-anything hands its `TASK.md` to any agent command. No cloud agent is needed;
+- puts it in NEXUS Desktop as Develop › Quality › **Speed up** (section 9), in the MCP toolkit catalog with
+  owner approval for app-changing tools (section 10), and in the installers next to `nexus` (section 11); and
+- measures how well NEXUS's own coder models port, scored the LiveCodeBench way (section 12).
 
 ## 2. How it works
 
@@ -134,6 +138,11 @@ No new dependency was added to NEXUS's own crates; `agent_fast.rs` uses the stan
 | `--live cannot be used with a task on standard input` | Drop `--live` from the `--agent` string. |
 | port keeps failing verify | Raise `--attempts`, use a larger coder model, or read `.fast/ports/<id>/agent.log`. |
 | `verify` reports mismatches | Someone edited the fork by hand: re-run `apply --ref <pinned commit>` and review. |
+| Speed up card: "fast-anything is not installed" | Install NEXUS Desktop with the bundled program (section 11) or set `NEXUS_FAST_ANYTHING_BIN`. |
+| Speed up card: "The NEXUS runtime is not running" | Start the runtime on Home; the card's port step talks to it on 127.0.0.1. |
+| Speed up card: "Verify this port first" | Switch on is offered only for a port that passed every recorded call; press Verify, or port again. |
+| Gateway refuses to start: `NEXUS_MCP_APPROVER_TOKEN` | The fast-anything preset holds tools for approval; set a separate approver token (32+ bytes). |
+| `--fast-anything answered version ...` in package.mjs | Build it from `third_party/fast-anything` (the pin), not another copy. |
 | `lock patch failed` during `apply` | crates.io unreachable, or upstream changed the dependency; check the message, then update `LOCK_PATCHES`. |
 
 ## 8. Test evidence
@@ -146,6 +155,63 @@ No new dependency was added to NEXUS's own crates; `agent_fast.rs` uses the stan
 | `HistoryTest/runs/2026-12-12_124207Z_security-scan_74b5306` | OSV.dev: `serde_json` 1.0.154 has 3 advisories | finding (fixed next) |
 | `HistoryTest/runs/2026-12-12_124342Z_fast-anything-vendor_74b5306` | patched lock: verify, upstream tests 302/304, OSV 0, e2e pass | partial (Java 22+ only) |
 | `HistoryTest/runs/2026-12-12_124126Z_security-scan_74b5306` | repo-wide advisory scan; GitHub advisory API 403 from this session | see SECURITY-LOG |
+| `HistoryTest/runs/2026-12-12_213225Z_fast-anything-mcp_9d3d124` | NTI-42 gate: catalog entry -> real gateway + real `fast-anything mcp`; `fast_enable` and `fast_scan` held (202), gateway token cannot approve, one approved identical call runs, reuse refused | pass |
+| `HistoryTest/runs/2026-12-12_213232Z_nexus-cli_9d3d124` | nexus-cli suite with the fast-anything preset assertions; 1 benchmark test fails the same at the parent commit | partial (pre-existing) |
+| `HistoryTest/runs/2026-12-12_214351Z_develop-fast-card_c53961a` | NTI-41 gate (bridge, dialogs scripted): real scan, port through `nexus -` with a MOCK model, verify, enable declined then allowed with the source SHA-256, same app output, disable restores the file byte for byte | pass (plumbing) |
+| `HistoryTest/runs/2026-12-12_214530Z_claude-ui-develop-preview_c53961a` | NTI-41 click-through in the browser preview: overview card, five steps, ranked list, port, verify, switch on only after verify, disable (10/10) | pass |
+| `HistoryTest/runs/2026-12-12_214426Z_claude-ui_c53961a`, `..._214443Z_claude-rust_c53961a` | claude-ui 482 tests, claude-rust-core 399 lib tests after NTI-41 | pass |
+| `HistoryTest/runs/2026-12-12_221744Z_claude-rust-package_b8a8bbf` | NTI-43 gate: real deb with `--fast-anything`; `nexus fast --version` answers `fast-anything 1.8.2` from PATH after `dpkg -i`; gone after `dpkg -r` | pass |
 
 The "348× faster" in the e2e log is upstream's hand-written reference port, pasted by the mock; it is not a NEXUS
 model result.
+
+## 9. Develop › Quality › Speed up (`NTI-41`)
+
+The "Speed up this project" card (`claude-ui/src/components/develop/DevelopFast.tsx`; shell side
+`claude-rust/core/src/fast_bridge.rs` + `fast_kit.rs`) runs the whole loop on an attached folder:
+
+1. **Scan**: the person types how the app runs (split into an argument list in the page, no shell). The shell shows a
+   native dialog with the exact program and arguments, then runs `fast-anything --json scan -- <app>`.
+2. **Ranked list**: worth-porting functions first, then by share of the run's time, with fast-anything's reason when a
+   function is not worth it (I/O, not deterministic, covered by another).
+3. **Port with the local NEXUS model**: a second dialog names the model, the exact agent command
+   (`nexus --endpoint http://127.0.0.1:<runtime port> --model <m> --mode auto-edit --no-save -`) and warns that the
+   model's Rust code is built and run on the recorded calls. fast-anything then records calls, hands `TASK.md` to the
+   agent and verifies.
+4. **Verify** replays every recorded call (no dialog: it re-runs an approved port).
+5. **Switch on** is offered only for a port that passed verify. The dialog lists the port's files and the SHA-256 of
+   their bytes; the digest is computed again after the answer and a changed port is refused. `--force` is never used.
+   **Disable** (the undo) needs no dialog.
+
+Security: these actions are person-only; a model (also under Bypass permissions) may only read status (NIST AC-6).
+Programs are found at absolute locations only (next to the app, its `bin/`, absolute PATH entries,
+`NEXUS_FAST_ANYTHING_BIN`; CWE-426/427). Runs use the check environment without keys (CWE-526), no stdin, time limits
+(scan 15 min, port 90 min), bounded output, one run at a time, and every run and decision goes to the hash-chained
+activity log (AU-2, AU-10). Port digests never follow links and are capped (CWE-59, CWE-400). Function ids and model
+names are allow-listed and the app command always follows `--` (CWE-88).
+
+## 10. MCP toolkit catalog entry (`NTI-42`)
+
+`registry/mcp-toolkits.json` lists `fast-anything` (`fast-anything mcp`, runtime `binary`). Like every catalog entry it
+is **off until added** (`nexus-cli tools add --preset fast-anything`; the attestation policy keeps
+`auto_enable_allowed: false`). Per-tool levels: `fast_status`, `fast_languages`, `fast_doctor` = readonly; the rest =
+write (they write `.fast/`, build or run). `fast_scan` and `fast_cuda_trace` (run a program the caller names) and
+`fast_enable` (changes the app) carry the new `requires_approval` flag: `tools add` turns it into
+`NEXUS_MCP_APPROVAL_TOOLS`, so the gateway answers 202 and waits for the owner's approver token (NIST AC-5). No approver
+token is ever written into the generated settings; the gateway refuses to start until one is set (fail closed).
+`scripts/generate-registry.mjs --check` refuses `requires_approval` on a readonly tool (the gateway would refuse that
+config). The MCP server's `path` argument is not confined by fast-anything itself: start it with `-C <project>` and
+rely on the approval hold for app-changing calls.
+
+## 11. Shipped in the installers (`NTI-43`)
+
+`claude-rust/scripts/package.mjs --cli <folder> --fast-anything <folder>` stages `fast-anything` into `bin/` next to
+`nexus` (so `nexus fast` and the card find it) and, on Linux, installs `/usr/bin/fast-anything`. Before staging it runs
+`fast_anything_sync.py verify` (tree matches its SHA-256 manifest) and requires `--version` to equal the version in
+`third_party/fast-anything/Cargo.toml`; the manifest records version, SHA-256 and upstream commit, and both licence
+texts ship as `bin/fast-anything.LICENSE-MIT` / `.LICENSE-APACHE`. Windows (NSIS/MSI) and macOS get the program in the
+same `bin/` resources folder; they do not edit PATH (CLI-9 rule), so `nexus fast` works from `<install>\bin\nexus.exe`
+and the card finds it next to the app. Windows NSIS/MSI install is a PC check (`NTI-PC-8`).
+
+Build the program with `CARGO_TARGET_DIR=target/fast-anything` so the pinned tree stays byte-identical (a `target/`
+inside `third_party/fast-anything/` makes `verify` report hundreds of mismatches).

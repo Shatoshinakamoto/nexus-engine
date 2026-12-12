@@ -96,6 +96,7 @@ pub mod cognitive_workspace;
 pub mod latent_bus;
 /// `.nxrepro` deterministic replay capsule (CAP-426, opt-in).
 pub mod idle_suspend;
+pub mod model_ttl;
 pub mod interrupt;
 pub mod qos;
 pub mod ram_ceiling;

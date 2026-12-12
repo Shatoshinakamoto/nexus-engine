@@ -59,6 +59,8 @@ export const BRIDGE_METHODS = [
   "workspace.search",
   "workspace.diff",
   "workspace.apply",
+  // Develop tab Pack button (NTI-74): `nexus pack` of an attached folder, same bytes as the command line.
+  "workspace.pack",
   // Connections (desktop plan P26, 2026-11-24): other services, behind their own switch.
   "connections.list",
   "connections.save",
@@ -113,6 +115,23 @@ export const BRIDGE_METHODS = [
   // Web search and page reading in Develop (plan DEV-26, 2026-12-06): behind the Connections switch.
   "web.search",
   "web.fetch",
+  // LM Studio-style model management (plan NTI-31..37, 2026-12-12): Discover, downloads, shelf, My Models,
+  // status bar, Add to NEXUS links.
+  "hub.search",
+  "hub.repo",
+  "hub.card",
+  "hub.download",
+  "hub.downloads",
+  "hub.control",
+  "hub.shelf",
+  "modelPrefs.get",
+  "modelPrefs.set",
+  "models.load",
+  "models.eject",
+  "models.loaded",
+  "models.estimate",
+  "system.stats",
+  "localMcp.fromLink",
 ] as const;
 export type BridgeMethod = (typeof BRIDGE_METHODS)[number];
 

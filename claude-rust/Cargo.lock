@@ -640,10 +640,12 @@ dependencies = [
  "keyring",
  "libc",
  "miniz_oxide 0.9.1",
+ "nexus-codescan",
  "pbkdf2",
  "qrcodegen",
  "regex",
  "reqwest",
+ "rustls",
  "serde",
  "serde_json",
  "sha2 0.11.1",
@@ -2678,6 +2680,14 @@ name = "new_debug_unreachable"
 version = "1.0.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "650eef8c711430f1a879fdd01d4745a7deea475becfb90269c06775983bbf086"
+
+[[package]]
+name = "nexus-codescan"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "sha2 0.10.9",
+]
 
 [[package]]
 name = "num"

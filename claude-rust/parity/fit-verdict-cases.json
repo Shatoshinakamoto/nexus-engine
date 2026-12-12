@@ -1,0 +1,418 @@
+{
+ "about": "Fit verdict cases shared by nexus-runtime fit_facts::verdict (nexus-fit) and claude-rust core hub::fit_verdict (Discover fit badge, NTI-31). Both crates' tests assert every case, so the badge cannot drift from nexus-fit. Generated 2026-12-12; edit only by adding cases.",
+ "cases": [
+  {
+   "resident": 1073741824,
+   "kvPerToken": 0,
+   "ctx": 0,
+   "available": 17179869184,
+   "verdict": "fits"
+  },
+  {
+   "resident": 10737418240,
+   "kvPerToken": 0,
+   "ctx": 0,
+   "available": 17179869184,
+   "verdict": "tight"
+  },
+  {
+   "resident": 16106127360,
+   "kvPerToken": 0,
+   "ctx": 0,
+   "available": 17179869184,
+   "verdict": "wont-fit"
+  },
+  {
+   "resident": 1073741824,
+   "kvPerToken": 1048576,
+   "ctx": 4096,
+   "available": 17179869184,
+   "verdict": "fits"
+  },
+  {
+   "resident": 415182688,
+   "kvPerToken": 0,
+   "ctx": 4096,
+   "available": 8589934592,
+   "verdict": "fits"
+  },
+  {
+   "resident": 4294967296,
+   "kvPerToken": 0,
+   "ctx": 4096,
+   "available": 17179869184,
+   "verdict": "fits"
+  },
+  {
+   "resident": 8589934592,
+   "kvPerToken": 0,
+   "ctx": 4096,
+   "available": 17179869184,
+   "verdict": "fits"
+  },
+  {
+   "resident": 0,
+   "kvPerToken": 0,
+   "ctx": 0,
+   "available": 0,
+   "verdict": "wont-fit"
+  },
+  {
+   "resident": 0,
+   "kvPerToken": 0,
+   "ctx": 0,
+   "available": 1,
+   "verdict": "wont-fit"
+  },
+  {
+   "resident": 2121680575,
+   "kvPerToken": 0,
+   "ctx": 8192,
+   "available": 4294967296,
+   "verdict": "fits"
+  },
+  {
+   "resident": 3042032305,
+   "kvPerToken": 12288,
+   "ctx": 0,
+   "available": 12884901888,
+   "verdict": "fits"
+  },
+  {
+   "resident": 95589721656,
+   "kvPerToken": 12288,
+   "ctx": 2048,
+   "available": 137438953472,
+   "verdict": "tight"
+  },
+  {
+   "resident": 2948841736,
+   "kvPerToken": 0,
+   "ctx": 2048,
+   "available": 4294967296,
+   "verdict": "tight"
+  },
+  {
+   "resident": 10995441885,
+   "kvPerToken": 49152,
+   "ctx": 32768,
+   "available": 17179869184,
+   "verdict": "tight"
+  },
+  {
+   "resident": 6947090399,
+   "kvPerToken": 0,
+   "ctx": 0,
+   "available": 51539607552,
+   "verdict": "fits"
+  },
+  {
+   "resident": 14456633572,
+   "kvPerToken": 12288,
+   "ctx": 4096,
+   "available": 51539607552,
+   "verdict": "fits"
+  },
+  {
+   "resident": 40326774153,
+   "kvPerToken": 12288,
+   "ctx": 2048,
+   "available": 51539607552,
+   "verdict": "wont-fit"
+  },
+  {
+   "resident": 10482949293,
+   "kvPerToken": 262144,
+   "ctx": 32768,
+   "available": 17179869184,
+   "verdict": "wont-fit"
+  },
+  {
+   "resident": 326321080,
+   "kvPerToken": 12288,
+   "ctx": 4096,
+   "available": 4294967296,
+   "verdict": "fits"
+  },
+  {
+   "resident": 980420229,
+   "kvPerToken": 49152,
+   "ctx": 0,
+   "available": 12884901888,
+   "verdict": "fits"
+  },
+  {
+   "resident": 7556822566,
+   "kvPerToken": 49152,
+   "ctx": 2048,
+   "available": 8589934592,
+   "verdict": "wont-fit"
+  },
+  {
+   "resident": 7821171233,
+   "kvPerToken": 262144,
+   "ctx": 4096,
+   "available": 17179869184,
+   "verdict": "fits"
+  },
+  {
+   "resident": 10114898306,
+   "kvPerToken": 12288,
+   "ctx": 8192,
+   "available": 17179869184,
+   "verdict": "fits"
+  },
+  {
+   "resident": 1236136684,
+   "kvPerToken": 24576,
+   "ctx": 4096,
+   "available": 4294967296,
+   "verdict": "fits"
+  },
+  {
+   "resident": 15446044228,
+   "kvPerToken": 49152,
+   "ctx": 4096,
+   "available": 34359738368,
+   "verdict": "fits"
+  },
+  {
+   "resident": 12888530448,
+   "kvPerToken": 0,
+   "ctx": 4096,
+   "available": 17179869184,
+   "verdict": "tight"
+  },
+  {
+   "resident": 11099484712,
+   "kvPerToken": 131072,
+   "ctx": 4096,
+   "available": 12884901888,
+   "verdict": "wont-fit"
+  },
+  {
+   "resident": 850373708,
+   "kvPerToken": 0,
+   "ctx": 32768,
+   "available": 8589934592,
+   "verdict": "fits"
+  },
+  {
+   "resident": 21990487099,
+   "kvPerToken": 49152,
+   "ctx": 4096,
+   "available": 34359738368,
+   "verdict": "tight"
+  },
+  {
+   "resident": 950507668,
+   "kvPerToken": 49152,
+   "ctx": 2048,
+   "available": 25769803776,
+   "verdict": "fits"
+  },
+  {
+   "resident": 14899631101,
+   "kvPerToken": 0,
+   "ctx": 32768,
+   "available": 34359738368,
+   "verdict": "fits"
+  },
+  {
+   "resident": 1254587121,
+   "kvPerToken": 262144,
+   "ctx": 0,
+   "available": 8589934592,
+   "verdict": "fits"
+  },
+  {
+   "resident": 5263569472,
+   "kvPerToken": 12288,
+   "ctx": 2048,
+   "available": 17179869184,
+   "verdict": "fits"
+  },
+  {
+   "resident": 30418554580,
+   "kvPerToken": 131072,
+   "ctx": 32768,
+   "available": 68719476736,
+   "verdict": "fits"
+  },
+  {
+   "resident": 12390075943,
+   "kvPerToken": 131072,
+   "ctx": 8192,
+   "available": 25769803776,
+   "verdict": "fits"
+  },
+  {
+   "resident": 3775127250,
+   "kvPerToken": 0,
+   "ctx": 8192,
+   "available": 4294967296,
+   "verdict": "wont-fit"
+  },
+  {
+   "resident": 11298668554,
+   "kvPerToken": 49152,
+   "ctx": 0,
+   "available": 12884901888,
+   "verdict": "wont-fit"
+  },
+  {
+   "resident": 10712894411,
+   "kvPerToken": 12288,
+   "ctx": 0,
+   "available": 25769803776,
+   "verdict": "fits"
+  },
+  {
+   "resident": 6011254688,
+   "kvPerToken": 24576,
+   "ctx": 8192,
+   "available": 8589934592,
+   "verdict": "tight"
+  },
+  {
+   "resident": 4370352573,
+   "kvPerToken": 12288,
+   "ctx": 0,
+   "available": 12884901888,
+   "verdict": "fits"
+  },
+  {
+   "resident": 2741756529,
+   "kvPerToken": 12288,
+   "ctx": 2048,
+   "available": 4294967296,
+   "verdict": "tight"
+  },
+  {
+   "resident": 7360388772,
+   "kvPerToken": 131072,
+   "ctx": 8192,
+   "available": 25769803776,
+   "verdict": "fits"
+  },
+  {
+   "resident": 71809055462,
+   "kvPerToken": 131072,
+   "ctx": 32768,
+   "available": 137438953472,
+   "verdict": "fits"
+  },
+  {
+   "resident": 35439293853,
+   "kvPerToken": 12288,
+   "ctx": 32768,
+   "available": 51539607552,
+   "verdict": "tight"
+  },
+  {
+   "resident": 48674403331,
+   "kvPerToken": 49152,
+   "ctx": 4096,
+   "available": 68719476736,
+   "verdict": "tight"
+  },
+  {
+   "resident": 1700756666,
+   "kvPerToken": 131072,
+   "ctx": 4096,
+   "available": 12884901888,
+   "verdict": "fits"
+  },
+  {
+   "resident": 8448921971,
+   "kvPerToken": 262144,
+   "ctx": 8192,
+   "available": 17179869184,
+   "verdict": "fits"
+  },
+  {
+   "resident": 2974167796,
+   "kvPerToken": 262144,
+   "ctx": 8192,
+   "available": 12884901888,
+   "verdict": "fits"
+  },
+  {
+   "resident": 708859957,
+   "kvPerToken": 49152,
+   "ctx": 4096,
+   "available": 17179869184,
+   "verdict": "fits"
+  },
+  {
+   "resident": 10688611790,
+   "kvPerToken": 0,
+   "ctx": 0,
+   "available": 17179869184,
+   "verdict": "fits"
+  },
+  {
+   "resident": 10688611791,
+   "kvPerToken": 0,
+   "ctx": 0,
+   "available": 17179869184,
+   "verdict": "fits"
+  },
+  {
+   "resident": 10688611792,
+   "kvPerToken": 0,
+   "ctx": 0,
+   "available": 17179869184,
+   "verdict": "fits"
+  },
+  {
+   "resident": 10688611793,
+   "kvPerToken": 0,
+   "ctx": 0,
+   "available": 17179869184,
+   "verdict": "fits"
+  },
+  {
+   "resident": 10688611794,
+   "kvPerToken": 0,
+   "ctx": 0,
+   "available": 17179869184,
+   "verdict": "tight"
+  },
+  {
+   "resident": 13031321225,
+   "kvPerToken": 0,
+   "ctx": 0,
+   "available": 17179869184,
+   "verdict": "tight"
+  },
+  {
+   "resident": 13031321226,
+   "kvPerToken": 0,
+   "ctx": 0,
+   "available": 17179869184,
+   "verdict": "tight"
+  },
+  {
+   "resident": 13031321227,
+   "kvPerToken": 0,
+   "ctx": 0,
+   "available": 17179869184,
+   "verdict": "tight"
+  },
+  {
+   "resident": 13031321228,
+   "kvPerToken": 0,
+   "ctx": 0,
+   "available": 17179869184,
+   "verdict": "tight"
+  },
+  {
+   "resident": 13031321229,
+   "kvPerToken": 0,
+   "ctx": 0,
+   "available": 17179869184,
+   "verdict": "wont-fit"
+  }
+ ]
+}

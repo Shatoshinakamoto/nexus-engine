@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/scripts/research/nti67_screenshot_to_code.py", line 234, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/home/user/nexus-engine/scripts/research/nti67_screenshot_to_code.py", line 181, in main
+    from playwright.sync_api import sync_playwright
+ModuleNotFoundError: No module named 'playwright'

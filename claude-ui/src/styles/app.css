@@ -3416,3 +3416,73 @@ button.unstyled {
 .confidence-legend {
   margin-top: 6px;
 }
+
+/* NTI-36: bottom status bar (RAM / CPU / loaded models / experience level). Text only, muted, one line. */
+.statusbar {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  min-height: 26px;
+  padding: 0 var(--s-5);
+  border-top: 1px solid var(--border);
+  font-size: var(--text-xs);
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.statusbar .spacer {
+  flex: 1;
+}
+
+/* NTI-31/32/33: Discover page layout (results list beside the detail pane). */
+.discover-grid {
+  display: grid;
+  grid-template-columns: minmax(240px, 1fr) minmax(320px, 2fr);
+  gap: var(--s-4);
+}
+.discover-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  max-height: 560px;
+  overflow: auto;
+}
+.discover-row {
+  text-align: left;
+  padding: var(--s-3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: inherit;
+  cursor: pointer;
+}
+.discover-row[aria-pressed="true"] {
+  border-color: var(--accent);
+}
+.model-card-text {
+  white-space: pre-wrap;
+  max-height: 320px;
+  overflow: auto;
+  font-size: var(--text-sm);
+}
+/* NTI-35: chat split view, two panes side by side. */
+.chat-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s-3);
+}
+@media (max-width: 900px) {
+  .discover-grid,
+  .chat-split {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* NTI-35 / NTI-66: two-model split view and blind compare (components/ChatPlus.tsx). */
+.split-view { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: auto; }
+.split-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 16px; flex: 1; min-height: 0; }
+.split-pane { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 8px; min-height: 200px; overflow: hidden; }
+.split-pane-head { padding: 6px 10px; border-bottom: 1px solid var(--border); background: var(--surface-2); }
+.split-pane-body { padding: 8px 10px; overflow: auto; flex: 1; }
+.msg-actions { opacity: 0.75; }
+@media (max-width: 900px) { .split-grid { grid-template-columns: 1fr; } }

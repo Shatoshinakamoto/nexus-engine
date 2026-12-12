@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "22d9d1acbfec2537f18ab7dd1e292e46a966d8a819d122eaea9ef90640adf98e",
+   "size": 2065
+  },
+  "command.txt": {
+   "sha256": "afac59fb78b6a3f45758f6c55539862a37bd5a3a52d6e81a09b4d822724ac2dc",
+   "size": 138
+  },
+  "environment.md": {
+   "sha256": "2cd8a3b01a77832de30bb7bfd38b44e25c51fabd77c596c366ddffe34a12df65",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "c6963d7533aa14b380b93d8a83f1b0962c2c159f8ff2804949a2a9bfb95d3959",
+   "size": 1945
+  },
+  "results/summary.txt": {
+   "sha256": "b6971d8b5b29752c155731e61263f3bbf7f2bfcca389aac10ace40ab597e0556",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fcba70b0d6c2ea0d96ca0c1a35e4b78d031aeccc3e1a59a9ccb9b8fad0292ddc",
+  "run_id": "2026-12-12_213232Z_nexus-cli_9d3d124"
+ },
+ "run": {
+  "area": "develop-fast-card",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "c53961a97e11561a391c8fc9ce3730954e341921",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T21:43:51Z",
+  "dirty": false,
+  "duration_s": 34.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_214351Z_develop-fast-card_c53961a",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Integrate fast-anything into NEXUS",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-41 real flow: Speed up card scan, port (MOCK model writes upstream reference port), verify, enable, disable through ",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

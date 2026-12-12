@@ -1,0 +1,7 @@
+-rw-r--r-- 0/0           11358 2026-12-12 22:14 usr/lib/NEXUS Desktop/bin/fast-anything.LICENSE-APACHE
+-rw-r--r-- 0/0            1064 2026-12-12 22:14 usr/lib/NEXUS Desktop/bin/fast-anything.LICENSE-MIT
+-rwxr-xr-x 0/0         8169088 2026-12-12 22:14 usr/lib/NEXUS Desktop/bin/fast-anything
+-rwxr-xr-x 0/0        10102184 2026-12-12 22:14 usr/bin/nexus-develop
+-rwxr-xr-x 0/0        26751296 2026-12-12 22:14 usr/bin/nexus-desktop
+-rwxr-xr-x 0/0         9143608 2026-12-12 22:14 usr/bin/nexus
+-rwxr-xr-x 0/0         8169088 2026-12-12 22:14 usr/bin/fast-anything
