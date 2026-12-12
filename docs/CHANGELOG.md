@@ -1,3 +1,16 @@
+## 2026-12-12 - Fixed: MCP-NX WASM tools crashed in Windows debug builds
+### Fixed
+- Every WASM tool run in `fourth_mode_mcp_nx_more_caps` / `fourth_mode_mcp_nx_deep_grid` aborted with `0xC0000005` on
+  Windows debug builds (release passed). Root cause: LLVM FastISel miscompiles wasmi's generic `Caller::get_export`
+  (used by the WASI host functions) when it is compiled in an opt-level 0 crate while wasmi itself is at opt-level 2/3
+  (wasmi #2102, llvm-project#242844). wasmi pinned `=2.0.5` -> `=2.0.6` (the upstream fix) in nexus-proxy and
+  nexus-runtime, and the root dev-profile override for wasmi/wasmi_core/wasmi_ir/wasmi_collections lowered 3 -> 1
+  (measured crash-free on the PC pass) as a second guard.
+- CAP-1358 rollback timing: release keeps the < 1 ms median bound; debug builds use 10 ms (unoptimised SQLite wrapper on
+  Windows measured just over 1 ms). Correctness asserts unchanged.
+- Runs [`2026-12-12_130201Z_mcp-nx-wasmi_d18d389`](../HistoryTest/runs/2026-12-12_130201Z_mcp-nx-wasmi_d18d389/RUN.md)
+  (Linux debug 171/0, 5 ignored) and [`2026-12-12_130237Z_mcp-nx-wasmi-release_d18d389`](../HistoryTest/runs/2026-12-12_130237Z_mcp-nx-wasmi-release_d18d389/RUN.md)
+  (release 16/0). Windows rerun pending on the PC pass.
 ## 2026-12-12 - NTI second pass: the video list, full-app features and licence check (item 06)
 
 ### Added
