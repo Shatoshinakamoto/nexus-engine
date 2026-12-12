@@ -2090,3 +2090,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_153506Z_runtime-vision_a29bc40,2026-12-12T15:35:06Z,runtime-vision,a29bc40,,cloud container,pass,1,0,,"PRC-13: Gemma 3 pan-and-scan on real Gemma 3 4B (prompt ids vs HF Gemma3Processor, wide pictures)"
 2026-12-12_153506Z_runtime-vision_a29bc40-2,2026-12-12T15:35:06Z,runtime-vision,a29bc40,,cloud container,pass,1,0,,"PRC-18: Qwen2.5-VL 7B native vision tower vs float64 Hugging Face, plus grounded answers"
 2026-12-12_153511Z_runtime-vision_a29bc40,2026-12-12T15:35:11Z,runtime-vision,a29bc40,,cloud container,pass,258,0,0,"PRC-13/18 regressions: nexus-ollama lib, runtime tokenizer/vision/mid_prompt unit tests, vision_native"
+2026-12-12_153514Z_runtime_7833d31,2026-12-12T15:35:14Z,runtime,7833d31,,cloud container,pass,26,0,1,"P2P-AI Network Split, Files and Account control routes (nexus-runtime p2p tests)"
+2026-12-12_153523Z_claude-ui_7833d31,2026-12-12T15:35:23Z,claude-ui,7833d31,,cloud container,partial,474,1,2,"claude-ui suite with the Split, Files and Account pages"
+2026-12-12_153539Z_claude-rust_7833d31,2026-12-12T15:35:39Z,claude-rust,7833d31,,cloud container,pass,13,0,0,claude-rust parity test with the new bridge actions
+2026-12-12_153542Z_xiv-slices-pin_883b7d5,2026-12-12T15:35:42Z,xiv-slices-pin,883b7d5,,cloud container,pass,2,0,0,xiv-slices-pin

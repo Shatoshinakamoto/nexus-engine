@@ -168,6 +168,14 @@ implementation.
 | `POST .../gateway/keys/update` | `id`, `monthly_cap?`, `min_trust` | changes limits |
 | `POST .../gateway/keys/delete` | `id` | deletes |
 | `POST .../gateway/join-file` | `hours?` (default 24) | issues a `.p2pjoin`; written to a 0600 file, path returned |
+| `GET /v1/nexus/p2p/control/split` | none | read-only split-model status of the gateway setup (`NEXUS_P2P_GATEWAY_SETUP_DIR`): `configured`, `helper_found`, model, GPUs, layers, engine words (closed list), last log lines (cleaned, 12 per program); never starts the helper (GPU rule) |
+| `GET /v1/nexus/p2p/control/files?area=node\|handout\|gateway` | query `area` only (required, closed; any other key, a repeat or another value is `400 bad_area`) | `{area, folder, exists, count, truncated, entries[{name, kind, bytes, modified_unix, owner_only}]}`; one level, sorted, at most 500 entries; the runtime picks the folder, links are listed not followed, contents never read, the absolute path is not echoed |
+| `GET /v1/nexus/p2p/control/account` | none | `signed_in`, `home`, `host`, `profile {id, email, name, totp, must_change, passkeys}`, `waiting`, `sign_in_url` (only while waiting), one-shot `notice`, `suggested_home` (from the gateway setup `.env`); never a token |
+| `POST /v1/nexus/p2p/control/account/begin` | `{home}` (https, or http only for 127.0.0.1 / [::1] with a port) | `{url, host, wait_seconds}`; opens a one-shot 127.0.0.1 listener (PKCE S256, 5 minutes); `409` when already signed in |
+| `POST /v1/nexus/p2p/control/account/cancel` | `{}` | closes the waiting attempt |
+| `POST /v1/nexus/p2p/control/account/sign-out` | `{}` | revokes at the account service (best effort) and forgets the sign-in; `401` when not signed in |
+| `GET /v1/nexus/p2p/control/account/sessions` | none | up to 100 `{id, client, device, created, last_used, current}` |
+| `POST /v1/nexus/p2p/control/account/sessions/end` | `{id}` (`[A-Za-z0-9_-]{1,80}`) | ends one session |
 
 Key and join files go to `<models>/.nexus-p2p-handout/` (0700), named `key-<label>-<unix>.txt` and
 `join-<label>-<gateway>-<unix>.p2pjoin`, where `<label>` keeps only `[A-Za-z0-9_-]` (40 max). The desktop's

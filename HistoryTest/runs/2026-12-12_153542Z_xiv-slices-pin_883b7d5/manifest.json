@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a9e71cd0adee7517d501d733f94ad5c56e00eb5facbbf9854aaff9578207b157",
+   "size": 1321
+  },
+  "command.txt": {
+   "sha256": "163a94628102d62ce54dfb0b415205a8625ae6af2bc6fbffca62bf6a0e404cf7",
+   "size": 136
+  },
+  "environment.md": {
+   "sha256": "22b700cb4af65db0df6f7e6188a14727a07b43b15df9b5f2bc3d796f18c0bab9",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "172ad3343c37e44a23fb569551c99e287046976b1d46156464d4237b6b6f5ab6",
+   "size": 904
+  },
+  "results/summary.txt": {
+   "sha256": "7f21d94f8e8cf3040e7272eeab7e3ec5de89ef4d5f0f5e8c06e92982b02461f7",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "faec01d8a4387f254d4c1b60db5928dea887aeb0bd7d8e7c966bad5f0af33e72",
+  "run_id": "2026-12-12_150743Z_fourth-mode-caps_ea6744a"
+ },
+ "run": {
+  "area": "xiv-slices-pin",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "883b7d52021ca0c8a352070af140ea092dd99c35",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T15:35:42Z",
+  "dirty": false,
+  "duration_s": 4.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_153542Z_xiv-slices-pin_883b7d5",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "xiv-slices-pin",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

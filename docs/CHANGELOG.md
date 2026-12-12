@@ -7,6 +7,57 @@
 ### Added
 - Tests `xiv_profile_rollback_latent_exchange` and, in nexus-proxy, `xiv_proxy_profile_rollback_db_group`; `xiv_profile_rollback_per_group`
   now checks the persisted state file and claims the rows. Rows CAP-1817..1824 verified. Run `HistoryTest/runs/2026-12-12_152258Z_fourth-mode-caps_4ae03ef` (19/19).
+## 2026-12-12 - `slices/pin` on Windows (VirtualLock)
+### Added
+- Windows DRAM pinning for `POST /v1/nexus/slices/pin` (was 501): `VirtualLock`, one bounded working-set raise on `ERROR_WORKING_SET_QUOTA`
+  (undone on unpin), residency via `QueryWorkingSetEx`. OS code moved to `crates/nexus-runtime/src/xiv_pin_os.rs`; windows-sys feature
+  `Win32_System_ProcessStatus` enabled (no new crate). New test `xiv_grid_slices_pin_large_region_bounded`. PC check FM-PC-XIV-PIN-1.
+## 2026-12-12 - P2P-AI Network: test evidence for the Split, Files and Account pages
+
+- Archived under `HistoryTest/runs/`: [runtime](../HistoryTest/runs/2026-12-12_153514Z_runtime_7833d31/RUN.md) (pass),
+  [claude-ui](../HistoryTest/runs/2026-12-12_153523Z_claude-ui_7833d31/RUN.md) (partial: 474/477, one existing nav-count test fails),
+  [claude-rust parity](../HistoryTest/runs/2026-12-12_153539Z_claude-rust_7833d31/RUN.md) (13 pass). `tsc --noEmit`, `vite build`, `check:i18n` clean.
+
+## 2026-12-12 - P2P-AI Network: Account page and the `/v1/nexus/p2p/control/account*` routes (all 15 pages built)
+
+- **Added** `crates/nexus-runtime/src/p2p_account.rs`: the P2P-AI desktop app's "Sign in with a P2P-AI account" on the
+  runtime, using the recorded core (`nexus_p2p_core::account`): browser sign-in (authorization code + PKCE S256, one-shot
+  127.0.0.1 listener, 5 minutes), profile, sessions with End, cancel and sign-out. Six bridge actions
+  (`p2pAccountStatus`, `...Begin`, `...Cancel`, `...SignOut`, `...Sessions`, `...EndSession`; Begin, SignOut and EndSession
+  are `SENSITIVE_RUNTIME_ACTIONS`: native confirmation and an audit entry), `accountView`/`sessionRows`/`isSignInUrl` in
+  `p2p/rows.ts`, `AccountPage` in `P2pWorkspace.tsx`. All 15 pages are now built.
+- **Not built, on purpose:** change password, "use for my gateway" and the gateway check, operator and contributor sign-ins
+  (they stay in P2P-AI's own app); an OS keychain (the sign-in lives in runtime memory and ends at a restart).
+- **Tests:** `cargo test -p nexus-runtime --test p2p_account_routes` (against a fake account service on 127.0.0.1: off 404,
+  ten hostile home addresses 400 with no request reaching the service, unknown field, 70 KiB body, wrong-state and stray
+  callbacks ignored, full sign-in, name text cleaned, second begin 409, session id allow-list, end session, sign-out revokes,
+  cancel closes the listener, foreign Origin 403, no token or code in any answer) and 2 unit tests; `p2p-workspace.test.ts` (+3 tests).
+
+## 2026-12-12 - P2P-AI Network: Files page and `GET /v1/nexus/p2p/control/files`
+
+- **Added** `crates/nexus-runtime/src/p2p_files.rs`: a read-only, one-level folder listing (names, kinds, sizes, dates,
+  owner-only flag) of three folders the runtime chooses itself (node folder, handed-out key/join files, gateway setup
+  folder). New bridge action `p2pFilesList` with a required, closed `area`; `filesView` and `filesAreas` in `p2p/rows.ts`,
+  `FilesPage` in `P2pWorkspace.tsx`. The Files page is now built (14 of 15).
+- **Changed** `claude-ui/tests/endpoints.test.ts`: the shared hostile body now carries a valid `area: "node"` (the same
+  rule as `enabled`/`op`); the refusals of a bad `area` are tested in `tests/p2p-workspace.test.ts`.
+  `pub const HANDOUT_DIR` in `p2p_gateway_admin.rs`.
+- **Tests:** `cargo test -p nexus-runtime --test p2p_files_routes` (off 404, 13 hostile queries 400, missing folder, secret
+  contents never returned, absolute path not echoed, control characters in names, link as entry and as folder, 600 files cut to
+  500, gateway 409 without a folder, POST 405, foreign Origin 403) and 2 unit tests; `p2p-workspace.test.ts` (+2 tests).
+
+## 2026-12-12 - P2P-AI Network: Split page and `GET /v1/nexus/p2p/control/split`
+
+- **Added** `crates/nexus-runtime/src/p2p_split.rs`: a read-only route over the gateway setup folder (`NEXUS_P2P_GATEWAY_SETUP_DIR`)
+  that reports what P2P-AI's desktop Split panel reports (model, arch, layers, split point, GPUs, engine, last engine and
+  reason, last 12 log lines of the helper and the two stages). New bridge action `p2pSplitStatus` (read-only, not sensitive;
+  `types.ts`, `methods.rs`, both `endpoints` files, `mock.ts`, parity generator and `fixtures.json` regenerated), `splitView`
+  in `p2p/rows.ts`, `SplitPage` in `P2pWorkspace.tsx`. The Split page is now built (13 of 15).
+- **Not built, on purpose:** Start and Stop of the split helper. It fills both GPUs (GPU work, owner rule 2026-12-01) and
+  starts a process, so it stays in P2P-AI's own app until the owner approves a GPU-safe design.
+- **Tests:** `cargo test -p nexus-runtime --test p2p_split_routes` (off by default, fail closed with no folder, hostile engine
+  word, control characters, unknown fields, 70 KiB state file, link as state file, 400 KB log, POST 405, foreign Origin 403) and
+  2 unit tests; `claude-ui/tests/p2p-workspace.test.ts` (+2 tests).
 
 ## 2026-12-12 - Domain XIV grid endpoints 3 and 39, streamed-answer qualities
 ### Added

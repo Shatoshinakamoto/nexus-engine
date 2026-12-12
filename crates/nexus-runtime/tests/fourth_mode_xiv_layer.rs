@@ -2382,3 +2382,44 @@ async fn xiv_grid_convert_linearize_ssm_distils_attention() {
     assert_eq!((s, t1["layers"].as_array().map(Vec::len)), (200, Some(1)), "{t1}");
     assert_eq!(call(&base, "POST", "/v1/nexus/convert/linearize-ssm", b"{}", &[], "", false).await.status, 401);
 }
+
+/// `slices/pin` with a region far above the OS default lock allowance (32 MiB): on Windows VirtualLock first hits the
+/// working-set quota, the pin raises the working-set minimum once by the region size and retries, so the pin succeeds,
+/// is resident, and unpinning gives the raise back (a second pin/unpin cycle works the same). On Unix the same call either
+/// succeeds (RLIMIT_MEMLOCK large enough) or is refused cleanly with `507 pin_limit` and nothing kept. Never a crash.
+#[tokio::test]
+async fn xiv_grid_slices_pin_large_region_bounded() {
+    let dir = std::env::temp_dir().join(format!("nexus_fmv_xivpin_big_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let data: Vec<u8> = (0..32 * 1024 * 1024u32).map(|i| (i.wrapping_mul(2654435761) >> 11) as u8).collect();
+    std::fs::write(dir.join("big.nxm"), &data).unwrap();
+    let base = server_in(&dir).await;
+    let post = |b: serde_json::Value| {
+        let base = base.clone();
+        async move {
+            let r = call(&base, "POST", "/v1/nexus/slices/pin", b.to_string().as_bytes(), &[], "", true).await;
+            (r.status, serde_json::from_slice::<serde_json::Value>(&r.body).unwrap_or_default())
+        }
+    };
+    let last = (data.len() / 4096 - 1) as u64;
+    for round in 0..2 {
+        let id = format!("big-{round}");
+        let (s, v) = post(serde_json::json!({"pin_id": id, "file": "big.nxm", "cells": [[0, last]]})).await;
+        println!("round {round}: {s} {v}");
+        if cfg!(windows) {
+            assert_eq!(s, 200, "{v}");
+        }
+        if s == 200 {
+            assert_eq!(v["pin"]["bytes"].as_u64(), Some(data.len() as u64));
+            assert!(v["pin"]["resident_bytes"].as_u64().unwrap() >= data.len() as u64, "{v}");
+            assert_eq!(v["pin"]["sha256"], hex::encode(Sha256::digest(&data)));
+            assert_eq!(post(serde_json::json!({"action": "unpin", "pin_id": id})).await.0, 200);
+        } else {
+            assert_eq!(s, 507, "{v}");
+            assert_eq!(v["error"]["code"], "pin_limit");
+            let (_, l) = post(serde_json::json!({"action": "list"})).await;
+            assert!(!l["pins"].as_array().unwrap().iter().any(|p| p["pin_id"] == id.as_str()), "nothing kept on refusal");
+        }
+    }
+}
