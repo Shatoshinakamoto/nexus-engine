@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5e8bb5de00ed3d0de9a18093d27665b9077939e278e4e8e7dbf9c9a8839e6b45",
+   "size": 1689
+  },
+  "artifacts/models.sha256": {
+   "sha256": "3add628dcefe88f7c9a6925ae3605faf5b815730669fc9f21b78be86de151582",
+   "size": 202
+  },
+  "command.txt": {
+   "sha256": "be1bedc01da9715e2bb81795fb4781dfea5a1725ad95a704598ef15fc9a9dbd7",
+   "size": 516
+  },
+  "environment.md": {
+   "sha256": "18c3411c274915c1049fa11e60a1b5fc471190350c276fbebec9a00942b3b0e3",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "209951bb5936314dcf6eb1d313ed230c00d29f3236f82aa1e628b10b0b66a28d",
+   "size": 4577
+  },
+  "results/study.json": {
+   "sha256": "2b91ba0c822f1442eb45d2b3b766dad14fb9c60ce68e7ef7c569e93242884dfb",
+   "size": 16941
+  },
+  "results/summary.txt": {
+   "sha256": "e1cfce95d7429263984dff02f2d61d6013f74759453e362018dbeda81f929f0e",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e162429e3c0ffb8b44f14adef8067f05056cb5c1c00ce6d534a7f0a55bce0a03",
+  "run_id": "2026-12-12_225513Z_site-skill_61b0172"
+ },
+ "run": {
+  "area": "ocr-study",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "51fa454c985738cbc5516177692cae0c3693fedf",
+  "count_unit": "",
+  "date_utc": "2026-12-12T22:58:48Z",
+  "dirty": false,
+  "duration_s": 152.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_225848Z_ocr-study_51fa454",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-47 study: OCR CER, tesseract 5.3.4 vs ocrs 0.14.0 (Rust), 8 repo docs x 2 pages, clean 300 dpi and scan-like 200 dpi",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

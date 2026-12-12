@@ -2226,3 +2226,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_225118Z_claude-ui_3dadf63,2026-12-12T22:51:18Z,claude-ui,3dadf63,,cloud container,pass,509,0,2,claude-ui tests after NTI-96/97
 2026-12-12_225333Z_site-skill_61b0172,2026-12-12T22:53:33Z,site-skill,61b0172,,cloud container,pass,,,,"NTI-48 gate: three Rust documentation folders learned live, exported as Agent Skills, checked by the skill importer"
 2026-12-12_225513Z_site-skill_61b0172,2026-12-12T22:55:13Z,site-skill,61b0172,,cloud container,pass,86,0,0,"NTI-48: nexus-catdb tests incl. skill_export (importer accepts an export, flags stay out of SKILL.md, no overwrite)"
+2026-12-12_225848Z_ocr-study_51fa454,2026-12-12T22:58:48Z,ocr-study,51fa454,,cloud container,pass,,,,"NTI-47 study: OCR CER, tesseract 5.3.4 vs ocrs 0.14.0 (Rust), 8 repo docs x 2 pages, clean 300 dpi and scan-like 200 dpi"
