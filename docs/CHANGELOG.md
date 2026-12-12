@@ -1,3 +1,11 @@
+## 2026-12-12 - nexus-embodb Windows fixes from EMB-PC-11
+### Fixed
+- `nexus-embodb.exe` debug builds overflowed the 1 MiB Windows main-thread stack on every command (0xC00000FD). The
+  CLI now runs on a 16 MiB worker thread.
+- `saga_fs` test closes the journal before deleting its folder (Windows error 32).
+### Security
+- Database files are owner-only on Windows (see SECURITY-LOG).
+
 ## 2026-12-12 - EMB-18b file journal with exact undo; saga approval fix
 ### Added
 - `nexus-embodb` `saga_fs.rs`: a journal that performs file, folder, move, delete and JSON-key actions and undoes
