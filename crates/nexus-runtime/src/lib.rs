@@ -70,6 +70,8 @@ pub mod desktop_tasks;
 pub mod dialects;
 pub mod direct_identity;
 pub mod direct_load;
+// NTI-14: opt-in LM Studio-compatible REST layer (`/api/v1/*`, off unless NEXUS_LMSTUDIO_API=1).
+pub mod lmstudio_api;
 // NTI-45: office/PDF/EPUB -> Markdown in the isolated `nexus-docconv` helper (parser side behind feature `docconv`).
 pub mod doc_convert;
 pub mod documents;

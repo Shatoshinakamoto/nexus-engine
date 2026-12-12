@@ -195,7 +195,14 @@ pub fn stats() -> QosStats {
 }
 
 /// Paths whose requests are interactive (the chat / completion surface).
-pub const INTERACTIVE_PATHS: &[&str] = &["/v1/chat/completions", "/v1/completions", "/api/chat", "/api/generate"];
+/// `/api/v1/chat` is the LM Studio-compatible chat (NTI-14).
+pub const INTERACTIVE_PATHS: &[&str] = &[
+    "/v1/chat/completions",
+    "/v1/completions",
+    "/api/chat",
+    "/api/generate",
+    "/api/v1/chat",
+];
 
 /// Axum middleware: holds an [`InteractiveGuard`] while an interactive route runs. The guard
 /// moves into the response body, so a streamed answer keeps background lanes parked until its

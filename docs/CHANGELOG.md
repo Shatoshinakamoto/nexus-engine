@@ -1,3 +1,19 @@
+## 2026-12-12 - LM Studio-compatible REST API on the native runtime (NTI-14)
+### Added
+- `crates/nexus-runtime/src/lmstudio_api.rs`: opt-in (`NEXUS_LMSTUDIO_API=1`) LM Studio REST shape on `nexus-runtime serve`:
+  `GET /api/v1/models`, `POST /api/v1/models/load|unload|download`, `GET /api/v1/models/download/status/{job_id}` and
+  `POST /api/v1/chat` (stateful `response_id` / `previous_response_id`, `store`, think-tag split into reasoning items,
+  LM Studio streaming events `chat.start` ... `chat.end`). Chat runs through the runtime's own OpenAI chat handler.
+- `crates/nexus-runtime/tests/nti14_lmstudio_api.rs` (4 end-to-end tests) and 4 unit tests.
+- `scripts/research/nti14_rest_examples.py`: sends LM Studio's documented REST examples to a runtime and checks the shapes.
+- Docs: [features/lmstudio-api.md](features/lmstudio-api.md); `NEXUS_LMSTUDIO_API` in
+  [configuration/environment-variables.md](configuration/environment-variables.md); plan rows NTI-14 (done, REST) and NTI-79 (SDK
+  WebSocket protocol study).
+### Changed
+- The last chunk of a streamed `/v1/chat/completions` answer now carries `nexus_usage` (prompt and completion tokens, ttft, total ms);
+  OpenAI clients ignore unknown keys.
+- `/api/v1/models/` POSTs are management routes; `/api/v1/chat` is an interactive QoS path; `api_surface` has rows for `/api/v1/*`.
+
 ## 2026-12-12 - Domain XIV rows 1837 (tenant model folders) and 1857 (slicer uncertainty)
 ### Added
 - `crates/nexus-runtime/src/xiv_tenant_models.rs`: per-tenant model folders, ledger and growth plane for convert/stream, harvest/teacher and

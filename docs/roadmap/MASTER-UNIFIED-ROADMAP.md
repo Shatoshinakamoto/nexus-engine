@@ -73,7 +73,7 @@ its author's claim. The status words of [real-run verification](../qa/real-run/R
 | [ARTEX integration and agent safety](ARTEX-INTEGRATION-PLAN.md) (`ARX-*`; 2026-12-08) | - | - | - | - | Artex security hardening, agent guardrails ([agent guardrail](../features/agent-guardrail.md)), `nexus-artex` ([command](../commands/nexus-artex.md)) |
 | [Experience memory and self-learning DB](DB-SELF-LEARNING-PLAN.md) (`LRN-0`..`LRN-11`, `LRN-9b`; 2026-12-09) | 12 | 11 | 0 | 1 | Failure signature deduplication, verified fix recall, signed swarm `share.lessons` bundles ([experience memory](../features/experience-memory.md), [studies](../research/lrn-studies.md)) |
 | [Embodied intelligence databases](EMBODIED-INTELLIGENCE-DB-PLAN.md) (`EMB-0`..`EMB-47`; 2026-12-09) | - | - | - | - | Screen atlas, task ledger, code graph, fact vault, Part 2 embodied faculties & MCP ([embodied databases](../features/embodied-databases.md), [Part 2 studies](../research/emb-part2-studies.md)) |
-| [Native tools and integrations](NATIVE-TOOLS-INTEGRATION-PLAN.md) (`NTI-0`..`NTI-78`; 2026-12-12) | - | - | - | - | Build/study/support/skip decisions for MarkItDown, Repomix, LLMLingua, Caveman, TokenSave, TokenEconomizer, browser-use, agency-agents, REA, LM Studio/Bionic, Inkling 2 Mini and the video tool list |
+| [Native tools and integrations](NATIVE-TOOLS-INTEGRATION-PLAN.md) (`NTI-0`..`NTI-79`; 2026-12-12) | - | - | - | - | Build/study/support/skip decisions for MarkItDown, Repomix, LLMLingua, Caveman, TokenSave, TokenEconomizer, browser-use, agency-agents, REA, LM Studio/Bionic, Inkling 2 Mini and the video tool list |
 
 On 2026-12-02 two plans joined the census: [multi-GPU, CPUs, RAM and GPU backends](MULTI-DEVICE-COMPUTE-PLAN.md)
 (`MDC-*`, including the `wgpu` assessment) and [alternative language runtimes](ALTERNATIVE-RUNTIMES-PLAN.md) (`ALR-*`).
@@ -281,6 +281,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [`nexus pack`: one project folder packed into one model-ready file, secrets kept out (NTI-5)](../features/nexus-pack.md)
 - [Agent roster: specialist roles imported as data, suggested per task (NTI-12)](../features/agent-roster.md)
 - [Browser agent: a local model drives a throw-away browser, risky actions need a yes (NTI-10)](../features/browser-agent.md)
+- [LM Studio-compatible REST API on the native runtime, opt-in (NTI-14)](../features/lmstudio-api.md)
 - [ChatML template fidelity: system turn and thinking prefix from the model's own template (TWL-4b)](../features/chat-template-fidelity.md)
 - [Native rerank: cross-encoder rerankers, Jina v2 and ModernBERT encoders (PRC-14)](../features/native-rerank.md)
 - [Decision primitives (`nexus-runtime decide`, NXDB-27)](../features/decision-primitives.md)
