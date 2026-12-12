@@ -1,3 +1,26 @@
+## 2026-12-12 — GPU telemetry without GPU work; paging guard reads reclaimable RAM
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-78, CWE-88, CWE-426, CWE-400, CWE-200, CWE-20
+- **Severity:** n/a (new opt-in readings, guard correction)
+- **Affected:** `crates/nexus-ollama/src/gpu_telemetry.rs` (new), `resource_monitor.rs`, `paging_guard.rs`,
+  `big_model.rs` (`MemSample.commit_used`), `main.rs`
+- **What changed:**
+  - GPU readings are off unless `--resource-gpu` is given. They read only driver counters: no device, context or
+    submission is made (GPU safety rules, docs/security/gpu-safety-rules.md).
+  - Tools run by fixed absolute path (never PATH) with fixed arguments and no shell. Each has a 5 s deadline and is
+    killed after it, and output is capped at 64 KiB.
+  - Values are range-checked. Host names in tool output are dropped.
+  - Readings happen on one helper thread that stops when its guard is dropped.
+  - The paging guard now also uses the machine's commit charge. Clean mapped-file pages count as reclaimable; the
+    commit-limit check is unchanged.
+- **Why it is secure now:**
+  - No command injection or search-path hijack (CWE-78, CWE-426; STIG APSC-DV-002510).
+  - Bounded resources (CWE-400, NIST SC-5).
+  - No information leak (CWE-200).
+  - The display GPU is never given work, so the readings cannot stall the screen.
+- **Verification:** `HistoryTest/runs/2026-12-12_122644Z_drive-safeguards_b5926e8`. Windows type-check of
+  `gpu_telemetry.rs` for `x86_64-pc-windows-gnu`. Real readings wait for PC-DRV-14 and PC-DRV-5.
+
 ## 2026-12-12 — Embodied database files owner-only on Windows (EMB-PC-11 finding)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-732)

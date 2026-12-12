@@ -384,13 +384,13 @@ Delivered: checklist written in `HistoryTest/benchmarks/README.md`; nothing left
 
 Delivered: hot expert cache built (`NEXUS_HOT_EXPERT_CACHE`); hot slices for sweeps dropped on purpose. Source: `docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:50`.
 
-- [ ] PRC-55 (PC) PC-DRV-5: 671B decode reads at least 30 % fewer bytes per token
+- [ ] PRC-55 (PC) PC-DRV-5: 671B decode reads at least 30 % fewer bytes per token. 2026-12-09 run (`HistoryTest/runs/2026-12-09_071355Z_drive-safeguards_565e6d2`) was not exercised: the DRV-9 guard refused every copy because Windows counts mapped-file pages as used RAM; fixed 2026-12-12 (`paging_guard::room_without_paging`); repeat with that build
 
 ## DRV-6
 
 Delivered: ordered reader built (`NEXUS_ORDERED_READER`). Source: `docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:51`.
 
-- [ ] PRC-56 (PC) 671B time to first token timing
+- [ ] PRC-56 (PC) 671B time to first token timing. 2026-12-09 single run was 1017 s on vs 165 s off with the drive already slow; repeat off/on/off
 
 ## DRV-9
 
@@ -414,7 +414,7 @@ Delivered: cause investigated on the PC with archived runs; the reader is cleare
 
 Delivered: Linux RAPL energy, drive temperature via DRV-8; each sensor reports not available or not permitted plainly. Source: `docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:80`.
 
-- [ ] PRC-60 (HW) Windows CPU energy needs a driver IOCTL; GPU power waits for the owner's yes (GPU safety rules)
+- [ ] PRC-60 (HW) Windows CPU energy needs a driver IOCTL (or the owner's wall meter, PRC-61). GPU power done 2026-12-12 (`gpu_telemetry.rs`, `nexus-ollama gpu-read`; driver counters only); AMD and Intel GPUs on Windows expose no power counter
 
 ## DIAG-3
 

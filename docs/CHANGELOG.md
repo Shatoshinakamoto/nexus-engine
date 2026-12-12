@@ -1,3 +1,23 @@
+## 2026-12-12 - GPU load and power readings, paging guard fix, PC pass runs imported
+
+### Added
+- DRV-14/DIAG-2: `gpu_telemetry.rs` reads GPU load and power from driver counters only. Sources are Linux sysfs,
+  `nvidia-smi` and Windows `typeperf`. It never creates a GPU device or submits GPU work.
+- `nexus-ollama gpu-read` prints one reading as JSON. `--resource-gpu` and `--max-gpu-pct` work on `slice-run`,
+  `slice-fuse` and `compile`. Resource reports gain the GPU's highest load, highest power and the source used.
+- Seven PC pass run folders from 2026-12-08/09 were imported from the PC pass archive (hash verified).
+
+
+
+### Fixed
+- DRV-9 paging guard: Windows counts a mapped model's resident pages as used RAM. That made the guard refuse every
+  DRV-5 hot-expert copy during the 671B PC run (at 0.4 GiB free). Free RAM is now the larger of available RAM and
+  RAM not yet committed to private memory, minus an eighth of RAM. The resource guard's RAM floor uses the same
+  reading.
+
+### Evidence
+- `HistoryTest/runs/2026-12-12_122644Z_drive-safeguards_b5926e8` (cloud: nexus-ollama lib 171 pass, runtime compiles).
+
 ## 2026-12-12 - nexus-embodb Windows fixes from EMB-PC-11
 ### Fixed
 - `nexus-embodb.exe` debug builds overflowed the 1 MiB Windows main-thread stack on every command (0xC00000FD). The
