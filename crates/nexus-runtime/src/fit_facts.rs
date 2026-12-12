@@ -144,6 +144,26 @@ pub fn resident_bytes(t: &GgufTensor, stored: u64, layout: RuntimeLayout) -> u64
 /// # Errors
 /// A display-safe message naming only the file's base name (CWE-209).
 pub fn model_facts(path: &Path, layout: RuntimeLayout) -> Result<ModelFacts, String> {
+    // RTM-2 (2026-12-12): one entry point for every format the engine loads. The format is decided by content
+    // (GGUF magic, `.nexus` header) or by the safetensors layout, never by trusting a name alone.
+    if path.is_dir() || is_safetensors_name(path) {
+        return safetensors_facts(path, layout);
+    }
+    let mut magic = [0u8; 4];
+    let is_gguf = File::open(path).and_then(|mut f| std::io::Read::read_exact(&mut f, &mut magic)).is_ok() && &magic == b"GGUF";
+    if is_gguf {
+        return gguf_facts(path, layout);
+    }
+    nexus_facts(path)
+}
+
+fn is_safetensors_name(path: &Path) -> bool {
+    let n = path.file_name().map(|s| s.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
+    n.ends_with(".safetensors") || n.ends_with(".safetensors.index.json")
+}
+
+/// Facts of a GGUF file (header and tensor table only).
+fn gguf_facts(path: &Path, layout: RuntimeLayout) -> Result<ModelFacts, String> {
     let name = path
         .file_name()
         .map(|s| s.to_string_lossy().into_owned())
@@ -256,6 +276,241 @@ pub fn model_facts(path: &Path, layout: RuntimeLayout) -> Result<ModelFacts, Str
     Ok(ModelFacts {
         name,
         arch,
+        params,
+        file_tensor_bytes: file_b,
+        resident_bytes: res_b,
+        active_bytes_per_token: active_b,
+        kv_bytes_per_token: kv_b,
+        moe,
+        dtype_bytes,
+    })
+}
+
+/// True for tensor names of the token embedding in either naming style.
+fn is_embedding(name: &str) -> bool {
+    name == "token_embd.weight" || name.ends_with("embed_tokens.weight")
+}
+
+/// True for the output head in either naming style.
+fn is_output_head(name: &str) -> bool {
+    name == "output.weight" || name == "lm_head.weight"
+}
+
+/// True for routed expert tensors (GGUF `_exps`, Hugging Face `.experts.<n>.`).
+fn is_routed_expert(name: &str) -> bool {
+    name.contains("_exps") || (name.contains(".experts.") && !name.contains("shared"))
+}
+
+/// Shared per-tensor accumulation for the non-GGUF formats: `(name, rows, stored, resident, elems)`.
+fn accumulate(
+    rows_in: &[(String, u64, u64, u64, u64)],
+    moe: Option<(u64, u64)>,
+) -> (u64, u64, u64, u64) {
+    let has_output = rows_in.iter().any(|r| is_output_head(&r.0));
+    let (mut params, mut file_b, mut res_b, mut active_b) = (0u64, 0u64, 0u64, 0u64);
+    for (name, rows, stored, res, n) in rows_in {
+        params = params.saturating_add(*n);
+        file_b = file_b.saturating_add(*stored);
+        res_b = res_b.saturating_add(*res);
+        let active = if is_embedding(name) {
+            let row = res / (*rows).max(1);
+            if has_output { row } else { res.saturating_add(row) }
+        } else if is_routed_expert(name) {
+            match moe {
+                Some((u, e)) => ((*res as u128 * u as u128) / e as u128) as u64,
+                None => *res,
+            }
+        } else {
+            *res
+        };
+        active_b = active_b.saturating_add(active);
+    }
+    (params, file_b, res_b, active_b)
+}
+
+/// Largest `config.json` read (bytes). SECURITY: bounded read (CWE-400).
+const MAX_CONFIG_BYTES: u64 = 1 << 20;
+/// Most safetensors shards read for one model (CWE-400).
+const MAX_SHARDS: usize = 512;
+
+/// Facts of a Hugging Face safetensors checkpoint: one `.safetensors` file, a `*.safetensors.index.json`, or a
+/// folder holding shards and `config.json`. Header-only (tensor data is never read).
+///
+/// Resident bytes follow the direct loader (NFL-1): F16 and 4-byte-aligned F32 run in place; everything else
+/// (BF16, misaligned F32, ...) is transcoded like `compiler::encode_tensor` under the default Q8_0 policy: Q8_0
+/// (34 bytes per 32 values) for matrices whose rows split into 32-value blocks, F32 for norms, biases and 1-D
+/// tensors, else F16. KV bytes come from `config.json` (attention layers x 2 x KV heads x head dim).
+///
+/// Security: bounded, strict `nexus_detect::safetensors` reader per shard (CWE-125, CWE-400); shards are only
+/// taken from the model's own folder, never from paths inside the index (CWE-22); `config.json` size-capped.
+fn safetensors_facts(path: &Path, layout: RuntimeLayout) -> Result<ModelFacts, String> {
+    let label = path.file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+    let fail = |what: &str| format!("{label}: {what}");
+    let dir = if path.is_dir() { path.to_path_buf() } else { path.parent().map(Path::to_path_buf).unwrap_or_default() };
+    let shards: Vec<std::path::PathBuf> = if path.is_file() && label.to_ascii_lowercase().ends_with(".safetensors") {
+        vec![path.to_path_buf()]
+    } else {
+        // Folder or index: every `*.safetensors` file directly inside the model folder (sorted).
+        let mut v: Vec<_> = std::fs::read_dir(&dir)
+            .map_err(|_| fail("cannot list the model folder"))?
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| p.is_file() && p.extension().is_some_and(|x| x == "safetensors"))
+            .take(MAX_SHARDS + 1)
+            .collect();
+        if v.len() > MAX_SHARDS {
+            return Err(fail("too many shards"));
+        }
+        v.sort();
+        v
+    };
+    if shards.is_empty() {
+        return Err(fail("no .safetensors files"));
+    }
+    let cfg: serde_json::Value = {
+        let p = dir.join("config.json");
+        match std::fs::metadata(&p) {
+            Ok(m) if m.is_file() && m.len() <= MAX_CONFIG_BYTES => std::fs::read(&p)
+                .ok()
+                .and_then(|b| serde_json::from_slice(&b).ok())
+                .unwrap_or(serde_json::Value::Null),
+            _ => serde_json::Value::Null,
+        }
+    };
+    // Multimodal configs nest the text model.
+    let text = cfg.get("text_config").filter(|v| v.is_object()).unwrap_or(&cfg);
+    let num = |k: &str| text.get(k).and_then(serde_json::Value::as_u64);
+    let arch = cfg
+        .get("model_type")
+        .and_then(serde_json::Value::as_str)
+        .unwrap_or("unknown")
+        .chars()
+        .take(64)
+        .collect::<String>();
+    let n_expert = num("num_local_experts").or_else(|| num("num_experts")).or_else(|| num("n_routed_experts")).unwrap_or(0);
+    let n_used = num("num_experts_per_tok").unwrap_or(0);
+    let moe = (n_expert > 1 && n_used > 0).then_some((n_used, n_expert));
+    let kv_elem: u64 = match layout {
+        RuntimeLayout::Nexus => 4,
+        RuntimeLayout::AsStored => 2,
+    };
+    let heads = num("num_attention_heads");
+    let kv_heads = num("num_key_value_heads").or(heads);
+    let head_dim = num("head_dim").or_else(|| match (num("hidden_size"), heads) {
+        (Some(h), Some(n)) if n > 0 => Some(h / n),
+        _ => None,
+    });
+    // Hybrid models list their layer kinds; only attention layers keep a KV cache.
+    let attn_layers = match text.get("layer_types").and_then(serde_json::Value::as_array) {
+        Some(kinds) => kinds.iter().filter(|k| k.as_str().is_some_and(|s| s.contains("attention"))).count() as u64,
+        None => num("num_hidden_layers").unwrap_or(0),
+    };
+    let kv_b = attn_layers
+        .saturating_mul(2)
+        .saturating_mul(kv_heads.unwrap_or(0))
+        .saturating_mul(head_dim.unwrap_or(0))
+        .saturating_mul(kv_elem);
+    let limits = Limits::default();
+    let mut rows = Vec::new();
+    let mut dtype_bytes = std::collections::BTreeMap::<String, u64>::new();
+    for shard in &shards {
+        let mut f = File::open(shard).map_err(|_| fail("cannot open a shard"))?;
+        let len = f.metadata().map_err(|_| fail("cannot stat a shard"))?.len();
+        let h = nexus_detect::safetensors::read_safetensors_header(&mut f, len, &limits)
+            .map_err(|_| fail("not a readable safetensors file"))?;
+        // Absolute start of the data buffer: the loader maps the file page-aligned, so an F32 tensor runs in place
+        // only when its absolute offset is a multiple of 4 (else it is transcoded, `direct.rs` borrow rule).
+        let data_start = 8u64.saturating_add(h.header_len);
+        for t in &h.tensors {
+            // The native graph is text-only: tower tensors are left out by the loader too.
+            if nexus_ollama::arch::is_multimodal_tower_tensor(&t.name) {
+                continue;
+            }
+            let stored = t.data_offsets[1].saturating_sub(t.data_offsets[0]);
+            let n = t.shape.iter().try_fold(1u64, |a, &d| a.checked_mul(d)).unwrap_or(u64::MAX);
+            let dt = t.dtype.to_ascii_uppercase();
+            let aligned = data_start.saturating_add(t.data_offsets[0]) % 4 == 0;
+            let res = match (layout, dt.as_str()) {
+                (RuntimeLayout::AsStored, _) | (_, "F16") => stored,
+                (_, "F32") if aligned => stored,
+                _ => {
+                    // Mirrors `compiler::encode_tensor` under the default Q8_0 policy, on the canonical name.
+                    let (canon, _) = nexus_ollama::canonicalize_tensor_name(&t.name);
+                    let keep_f32 = t.shape.len() <= 1
+                        || canon.contains("_norm")
+                        || canon.ends_with(".bias")
+                        || canon.contains("ssm.a_log")
+                        || canon.contains("ssm.d_skip")
+                        || canon.contains("ssm.conv1d")
+                        || canon.contains("ssm.dt_proj");
+                    let is_2d = t.shape.len() == 2 && t.shape.iter().all(|&d| d > 0);
+                    if is_2d && !keep_f32 && t.shape[1] % 32 == 0 {
+                        (n / 32).saturating_mul(34)
+                    } else if keep_f32 {
+                        n.saturating_mul(4)
+                    } else {
+                        n.saturating_mul(2)
+                    }
+                }
+            };
+            let e = dtype_bytes.entry(dt).or_insert(0);
+            *e = e.saturating_add(stored);
+            rows.push((t.name.clone(), t.shape.first().copied().unwrap_or(1), stored, res, n));
+        }
+    }
+    let (params, file_b, res_b, active_b) = accumulate(&rows, moe);
+    Ok(ModelFacts {
+        name: label,
+        arch,
+        params,
+        file_tensor_bytes: file_b,
+        resident_bytes: res_b,
+        active_bytes_per_token: active_b,
+        kv_bytes_per_token: kv_b,
+        moe,
+        dtype_bytes,
+    })
+}
+
+/// Facts of a compiled `.nexus` (v1) file from its manifest: tensors run in place, so resident bytes are the
+/// stored bytes; KV bytes come from the architecture (attention layers x 2 x KV heads x head dim x f32).
+///
+/// Security: `NexusFile::open` verifies the manifest digest before anything is read (NIST SI-7); tensor data is
+/// not touched here.
+fn nexus_facts(path: &Path) -> Result<ModelFacts, String> {
+    let label = path.file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+    let file = nexus_ollama::NexusFile::open(path).map_err(|_| format!("{label}: not a GGUF, safetensors or readable .nexus file"))?;
+    let m = file.manifest();
+    let a = &m.architecture;
+    let moe = match (a.num_experts_per_tok, a.num_experts) {
+        (Some(u), Some(e)) if e > 1 && u > 0 => Some((u as u64, e as u64)),
+        _ => None,
+    };
+    let attn_layers = m
+        .layers
+        .iter()
+        .filter(|l| matches!(l.kind, nexus_ollama::LayerKind::AttentionMlp | nexus_ollama::LayerKind::AttentionMoe))
+        .count() as u64;
+    let kv_b = attn_layers
+        .saturating_mul(2)
+        .saturating_mul(a.num_kv_heads as u64)
+        .saturating_mul(a.head_dim as u64)
+        .saturating_mul(4);
+    let mut dtype_bytes = std::collections::BTreeMap::<String, u64>::new();
+    let rows: Vec<_> = m
+        .tensors
+        .iter()
+        .map(|t| {
+            let n = t.shape.iter().try_fold(1u64, |acc, &d| acc.checked_mul(d as u64)).unwrap_or(u64::MAX);
+            let e = dtype_bytes.entry(t.dtype.as_str().to_string()).or_insert(0);
+            *e = e.saturating_add(t.byte_len);
+            (t.name.clone(), t.shape.first().copied().unwrap_or(1) as u64, t.byte_len, t.byte_len, n)
+        })
+        .collect();
+    let (params, file_b, res_b, active_b) = accumulate(&rows, moe);
+    Ok(ModelFacts {
+        name: label,
+        arch: a.family.chars().take(64).collect(),
         params,
         file_tensor_bytes: file_b,
         resident_bytes: res_b,
