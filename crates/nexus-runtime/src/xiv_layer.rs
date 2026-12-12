@@ -1766,6 +1766,12 @@ async fn layer_inner(st: Arc<LayerState>, request: Request, next: Next) -> Respo
             }
         }
         parts.extensions.insert(TenantScope(pre.clone()));
+    } else if !namespace.is_empty()
+        && (path == "/v1/nexus/convert/stream" || (path.starts_with("/v1/nexus/convert/") && path.ends_with("/scorecard")) || path == "/v1/nexus/harvest/teacher" || path == "/v1/nexus/chimera/graft")
+    {
+        // Profile row 1837: the convert / harvest / chimera group works in the tenant's private model folder, ledger and
+        // growth plane, and convert job ids are registered under the tenant prefix (crate::xiv_tenant_models).
+        parts.extensions.insert(TenantScope(format!("t-{}-", &namespace[..16])));
     }
 
     let finish = |mut resp: Response, status: u16, resp_bytes: &[u8]| -> Response {

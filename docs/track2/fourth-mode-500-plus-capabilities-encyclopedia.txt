@@ -5738,7 +5738,7 @@ Domain XIV Extended (CAP-1785–CAP-1860): 76 Additional Built-In Developer API 
 1836. [x] CAP-1836 — POST /v1/nexus/growth/{consolidate,unlearn} & GET /stacktrace Evolution API: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 52]:
      - *Gap Today*: In current open-source LLM stacks, no API exists for online cell mitosis, neural stack traces, or <5ms unlearning, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by (tenant_id, workspace_id) for post /v1/nexus/growth/{consolidate,unlearn} & get /stacktrace evolution api, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1837. [ ] CAP-1837 — POST /v1/nexus/convert/stream, /harvest/teacher & /chimera/graft API: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 53]:
+1837. [x] CAP-1837 — POST /v1/nexus/convert/stream, /harvest/teacher & /chimera/graft API: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 53]:
      - *Gap Today*: In current open-source LLM stacks, conversion, distillation, and model grafting lack streaming server APIs, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by (tenant_id, workspace_id) for post /v1/nexus/convert/stream, /harvest/teacher & /chimera/graft api, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
 1838. [x] CAP-1838 — POST /v1/nexus/mesh/{peers,sync} & /v1/nexus/skills/{export,import} Mesh API: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 54]:
@@ -5798,7 +5798,7 @@ Domain XIV Extended (CAP-1785–CAP-1860): 76 Additional Built-In Developer API 
 1856. [ ] CAP-1856 — Per-Request sla_contract Governor & Cryptographic Multi-Tenant Workspace API: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 72]:
      - *Gap Today*: In current open-source LLM stacks, serving multiple private workspaces on one model risks cross-tenant leakage, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for per-request sla_contract governor & cryptographic multi-tenant workspace api, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1857. [ ] CAP-1857 — POST /v1/nexus/slices/configure & /v1/nexus/models/carve Elastic Slicer API: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 73]:
+1857. [x] CAP-1857 — POST /v1/nexus/slices/configure & /v1/nexus/models/carve Elastic Slicer API: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 73]:
      - *Gap Today*: In current open-source LLM stacks, no framework API exists to resize #B slices or carve sub-models live, lacking cross-slice epistemic uncertainty & divergence scoring.
      - *NEXUS Mechanism*: Implements propagates calibrated (sigma_aleatoric, sigma_epistemic) bounds across multi-hop pipelines for post /v1/nexus/slices/configure & /v1/nexus/models/carve elastic slicer api, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
 1858. [x] CAP-1858 — POST /v1/nexus/sweeps/{start,pause,resume} & GET /heatmap 600B Sweep API: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 74]:

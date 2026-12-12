@@ -100,7 +100,7 @@ pub(crate) struct CarveRequest {
 /// `POST /v1/nexus/models/carve`: compiles the given FFN to cell-major micro-cells, keeps the parent
 /// in memory under a new `carve_id`, and returns the `budget_cells` cells closest to the domain query
 /// as a standalone miniature model.
-pub(crate) async fn handle_models_carve(Json(req): Json<CarveRequest>) -> ApiResult<Json<serde_json::Value>> {
+pub(crate) async fn handle_models_carve(ep: Option<Extension<crate::xiv_layer::EpistemicSlot>>, Json(req): Json<CarveRequest>) -> ApiResult<Json<serde_json::Value>> {
     let n = req.d_model.checked_mul(req.d_ff).ok_or_else(|| bad("size overflow"))?;
     if n == 0 || n > CARVE_MAX_ELEMENTS || req.gate.len() != n || req.up.len() != n || req.down.len() != n {
         return Err(bad("gate/up/down must each hold d_model * d_ff values (at most 1,048,576)"));
@@ -117,6 +117,15 @@ pub(crate) async fn handle_models_carve(Json(req): Json<CarveRequest>) -> ApiRes
     let factor = crate::xiv_engine::width_factor().clamp(0.0, 1.0) as f64;
     let granted = ((req.budget_cells as f64 * factor).floor() as usize).clamp(1, req.budget_cells);
     let carved = carve_submodel_cells(&parent, &req.domain_query, granted);
+    // Profile row 1857: with `x-nexus-epistemic: 1` the carve reports what the carved model loses against its parent
+    // (Monte Carlo truncation gap) and the parent's quantization residual, on a blocking thread (bounded work).
+    if let Some(Extension(slot)) = ep {
+        let idx: Vec<usize> = carved.iter().filter_map(|c| parent.iter().position(|p| p.cell_id == c.cell_id)).collect();
+        let (pc, g, u, d, dm, df) = (parent.clone(), req.gate.clone(), req.up.clone(), req.down.clone(), req.d_model, req.d_ff);
+        if let Ok(Some(h)) = tokio::task::spawn_blocking(move || crate::xiv_epistemic::carve_hop(&pc, &idx, &g, &u, &d, dm, df)).await {
+            slot.record(h);
+        }
+    }
     let root = hex::encode(compute_cells_merkle_root(&parent));
     let carve_id = format!("nxcarve_{}", &hex::encode(ring::digest::digest(&ring::digest::SHA256, format!("{root}:{:?}", std::time::SystemTime::now()).as_bytes()))[..24]);
     {
