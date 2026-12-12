@@ -1,3 +1,10 @@
+## 2026-12-12 - Domain XIV API-shape columns 1, 13, 23
+### Added
+- Opt-in on every Domain XIV grid route (66 runtime, 12 proxy): `x-nexus-schema: strict` validation against JSON Schemas traced from each
+  handler's serde type + `GET /v1/nexus/layer/openapi.json` (OpenAPI 3.1); `x-nexus-progress: 1` SSE progress (stage bitmap, live chunks,
+  RFC 6902 patch, epistemic signals) and a multiplexed WebSocket `GET /v1/nexus/layer/ws`; OpenAI / Ollama / MCP header compatibility
+  and SDK-shaped errors. New `xiv_api_shape.rs`, `xiv_schemas.rs`, `nexus-proxy/src/xiv_proxy_schemas.rs`; page
+  `docs/features/fourth-mode-xiv-api-shape.md`. FM-V 15,984 / 16,860 (+234). Run `HistoryTest/runs/2026-12-12_140615Z_fourth-mode-caps_4930d06`.
 ## 2026-12-12 - Fourth mode Domain XIV batch 15: SLA header contract for GET, streams and the proxy (Domain XIV 1,285 / 2,116 verified)
 ### Added
 - `x-nexus-sla-contract: {"max_latency_ms":..,"max_ram_mb":..,"max_response_bytes":..,"require_proof_receipt":true}` in the Domain XIV

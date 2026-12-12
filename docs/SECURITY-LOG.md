@@ -1,3 +1,13 @@
+## 2026-12-12 — Domain XIV strict request validation, progress streams and SDK compatibility (opt-in)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-1284, CWE-674, CWE-400, CWE-770, CWE-22, CWE-113, CWE-532 addressed
+- **Severity:** none known (new opt-in surface)
+- **Affected:** crates/nexus-runtime/src/xiv_api_shape.rs, xiv_schemas.rs, server.rs; crates/nexus-proxy/src/{lib.rs,server.rs,xiv_proxy_schemas.rs}
+- **What changed:** strict mode refuses unknown fields, wrong types and bodies deeper than 16 before handlers; SSE/WebSocket progress with
+  bounded buffers and per-socket limits, frames re-dispatched with the upgrade's credential only; `x-api-key`/`api-key` mapped to the bearer
+  form only when no Authorization header is present, then removed.
+- **Why it is secure now:** allow-list validation (ASVS V5.1, NIST SI-10); resource limits (SC-5); unchanged access decisions (AC-3).
+- **Verification:** run `HistoryTest/runs/2026-12-12_140615Z_fourth-mode-caps_4930d06` (runtime 24/24, proxy 21/21, router_builds 1/1).
 ## 2026-12-12 — SLA header contract in the dev API layer (rows CAP-1810/1812/1815)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-400, CWE-20, CWE-532 addressed)
