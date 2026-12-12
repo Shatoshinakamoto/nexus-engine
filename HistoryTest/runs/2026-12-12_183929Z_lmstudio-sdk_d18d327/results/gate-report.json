@@ -1,0 +1,188 @@
+{
+  "sdk": "@lmstudio/sdk",
+  "sdkVersion": "2.1.0",
+  "node": "v22.23.5",
+  "model": "qwen2.5-1.5b-instruct-q4_k_m",
+  "embedding": "nomic-embed-text-v1.5.Q8_0",
+  "tokenUsed": true,
+  "passed": 21,
+  "total": 21,
+  "excluded": [
+    {
+      "id": "get-model-info-as-documented",
+      "why": "docs/SDK mismatch: model.getInfo is not a function in @lmstudio/sdk 2.1.0"
+    }
+  ],
+  "rows": [
+    {
+      "id": "readme",
+      "doc": "@lmstudio/sdk README",
+      "seconds": 33.076,
+      "pass": true,
+      "content": "The meaning of life is a philosophical question that has been debated by humans for centuries. It is a question that asks what purpose or significance life has, and what"
+    },
+    {
+      "id": "chat-quick",
+      "doc": "llm-prediction/chat-completion#quick-example",
+      "seconds": 11.029,
+      "pass": true,
+      "content": "The meaning of life is a philosophical question that has been debated by humans for centuries. It is a question that asks what purpose or significance life has, and what"
+    },
+    {
+      "id": "chat-context",
+      "doc": "llm-prediction/chat-completion#manage-chat-context",
+      "seconds": 12.126,
+      "pass": true,
+      "content": "The meaning of life is a philosophical question that has puzzled humans for centuries. It is a question that asks what purpose or significance life has, and what it is"
+    },
+    {
+      "id": "chat-params-and-stats",
+      "doc": "llm-prediction/chat-completion#customize-inferencing-parameters",
+      "seconds": 17.01,
+      "pass": true,
+      "displayName": "qwen2.5-1.5b-instruct-q4_k_m",
+      "predictedTokensCount": 50,
+      "timeToFirstTokenSec": 11.002111083,
+      "stopReason": "maxPredictedTokensReached"
+    },
+    {
+      "id": "chat-multi-turn",
+      "doc": "llm-prediction/chat-completion#example-multi-turn-chat",
+      "seconds": 25.743,
+      "pass": true,
+      "turns": 4,
+      "recalledBlue": true,
+      "content": "You just mentioned the color blue."
+    },
+    {
+      "id": "cancel",
+      "doc": "llm-prediction/cancelling-predictions#cancel",
+      "seconds": 1.009,
+      "pass": true,
+      "stopReason": "userStopped"
+    },
+    {
+      "id": "abort-controller",
+      "doc": "llm-prediction/cancelling-predictions#abortcontroller",
+      "seconds": 1.008,
+      "pass": true,
+      "stopReason": "userStopped"
+    },
+    {
+      "id": "tokenize",
+      "doc": "tokenization#tokenize",
+      "seconds": 0.014,
+      "pass": true,
+      "tokens": 4,
+      "count": 4
+    },
+    {
+      "id": "count-context",
+      "doc": "tokenization#example-count-context",
+      "seconds": 0.009,
+      "pass": true,
+      "fits": true
+    },
+    {
+      "id": "get-model-info-as-documented",
+      "doc": "model-info/get-model-info (as written)",
+      "seconds": 0,
+      "pass": null,
+      "excluded": "docs/SDK mismatch: model.getInfo is not a function in @lmstudio/sdk 2.1.0"
+    },
+    {
+      "id": "get-model-info",
+      "doc": "model-info/get-model-info (SDK method names)",
+      "seconds": 0.003,
+      "pass": true,
+      "modelKey": "qwen2.5-1.5b-instruct-q4_k_m",
+      "contextLength": 32768,
+      "trainedForToolUse": false
+    },
+    {
+      "id": "get-context-length",
+      "doc": "model-info/get-context-length",
+      "seconds": 0.001,
+      "pass": true,
+      "contextLength": 32768
+    },
+    {
+      "id": "list-downloaded",
+      "doc": "manage-models/list-downloaded",
+      "seconds": 0.01,
+      "pass": true,
+      "keys": [
+        "nomic-embed-text-v1.5.Q8_0",
+        "qwen2.5-1.5b-instruct-q4_k_m"
+      ]
+    },
+    {
+      "id": "list-loaded",
+      "doc": "manage-models/list-loaded",
+      "seconds": 0.006,
+      "pass": true,
+      "llm": [
+        "qwen2.5-1.5b-instruct-q4_k_m"
+      ],
+      "embedding": []
+    },
+    {
+      "id": "load",
+      "doc": "manage-models/loading#load-a-new-instance",
+      "seconds": 0.001,
+      "pass": true,
+      "identifier": "qwen2.5-1.5b-instruct-q4_k_m"
+    },
+    {
+      "id": "load-second-instance",
+      "doc": "manage-models/loading#load-a-new-instance (identifier: second-llama)",
+      "seconds": 0.025,
+      "pass": true,
+      "refused": "custom instance identifiers are not supported by NEXUS "
+    },
+    {
+      "id": "load-ttl",
+      "doc": "manage-models/loading#set-an-auto-unload-timer",
+      "seconds": 0.002,
+      "pass": true,
+      "identifier": "qwen2.5-1.5b-instruct-q4_k_m",
+      "note": "ttl accepted and ignored (documented)"
+    },
+    {
+      "id": "unload",
+      "doc": "manage-models/loading#unload-a-model",
+      "seconds": 0.002,
+      "pass": true,
+      "loadedAfter": []
+    },
+    {
+      "id": "embedding",
+      "doc": "embedding",
+      "seconds": 1.117,
+      "pass": true,
+      "dims": 768
+    },
+    {
+      "id": "embedding-tokenize",
+      "doc": "tokenization (embedding model)",
+      "seconds": 0.007,
+      "pass": true,
+      "tokens": 4
+    },
+    {
+      "id": "version",
+      "doc": "system.getLMStudioVersion",
+      "seconds": 0.001,
+      "pass": true,
+      "version": "0.1.0",
+      "build": 0
+    },
+    {
+      "id": "wrong-token-refused",
+      "doc": "security (NEXUS)",
+      "seconds": 0.021,
+      "pass": true,
+      "refused": "Failed to authenticate: authentication failed"
+    }
+  ]
+}
