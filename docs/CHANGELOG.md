@@ -15,6 +15,148 @@
   20-step run 412 -> 231 s (diffusers about 150 s). Parity with diffusers float32 unchanged: pixels max 1/255, PSNR
   74 dB. Runs `212819Z` (timings), `211513Z` (reduced-size parity 9/9), `211533Z` (real 512 parity); all
   1,292 nexus-runtime library tests pass. Run `212805Z` is invalid (harness mistake).
+## 2026-12-12 - Command risk tiers: a model cannot approve its own deleting or publishing command (NTI-81)
+### Added
+- `claude-rust/core/src/command_risk.rs`: sorts a model's argument list into normal / destructive / catastrophic
+  (deleters, git history and force-push families, SQL and migration resets, cloud/cluster/container deletes,
+  publishers, disk tools); wrappers (`npx`, `timeout`, `sudo`, `xargs`, ...) are looked through; build and cache
+  folders are scratch; dry runs are normal. Feature page `docs/features/command-risk.md`.
+- Gate: `claude-rust/core/tests/nti81_command_risk_gate.rs` (ignored replay test) and
+  `scripts/research/nti81_command_risk_gate.py` (GEVA-560 incident fixture from gstack 2359c02, MIT, read as data
+  with a pinned SHA-256, plus every HistoryTest command record). v1 (out of sample) 46/50; v2 49/50 destructive rows
+  stopped under Bypass, 0 of 2,924 everyday argument lists flagged.
+- Plan row NTI-85: repository-state-aware tiers (ask only when there is work to lose; `git checkout <file>`).
+### Changed
+- `develop::bypass_refusal` now also refuses destructive and catastrophic commands inside a Bypass window; the old
+  shell/sudo/inline-code list is `develop::program_refusal`, which now also names `wsl` and `busybox`.
+- `nexus` agent `RUN:` refuses catastrophic commands even with a yes and asks for destructive ones every time, with
+  the harm named and a `WARNING:` line; their yes is never remembered.
+- Local connector command lines (`mcp_stdio`) are refused when they delete or publish; the person's check-approval
+  dialog in NEXUS Desktop gets a warning line for destructive commands.
+- claude-ui browser preview (`mockDevelop.ts`) mirrors the common destructive shapes.
+
+## 2026-12-12 - Orchestration kits compared with NEXUS (NTI-13 written part)
+### Added
+- `docs/research/nti-items/09-orchestration-comparison.md`: agentic-flow, oh-my-claudecode, superpowers, spec-kit,
+  BMAD, Taskmaster, planning-with-files, gstack and deja-vu, read at pinned commits; feature -> NEXUS equivalent ->
+  gap table, licences (Taskmaster is MIT with Commons Clause; agentic-flow has no LICENSE file), and the measured
+  study design for the review panel.
+- Plan rows NTI-80 (review-panel study), NTI-81 (risk tiers on the agent's RUN approval cards), NTI-82 (Develop "Converge"), NTI-83
+  (recovery packet study), NTI-84 (opt-in transcript importer).
+### Changed
+- Plan row NTI-13: gap table done; the measured study is NTI-80.
+
+## 2026-12-12 - catdb benchmark example for the NXDB-34 head-to-head
+### Added
+- `crates/nexus-catdb/examples/nxdb34_catdb.rs` (`build`, `query`, `edit`): teaches the DBpedia bench corpus into a
+  catdb file and asks the NXDB benchmark questions through `CatDb::context`, so catdb and nexus-database's NXDB store
+  are measured on identical inputs. Results in HistoryTest `2026-12-12_204915Z_catdb_365a39e` and nexus-database
+  `docs/research/nxdb34-vs-catdb.md`.
+### Security
+- Finding recorded (catdb-context.md limitations): a changed byte in a stored passage's text is not detected on read.
+## 2026-12-12 - Exact per-model token counts for `nexus pack` (NTI-73); NTI-3 compression study result
+### Added
+- `POST /v1/nexus/tokens/count` (`crates/nexus-runtime/src/token_count.rs`): token counts of up to 4,096 texts with a
+  model's own tokenizer; with `add_special: true` a count equals `/v1/completions` `usage.prompt_tokens`.
+- `nexus pack --tokenizer MODEL [--endpoint URL]`: exact counts from the runtime replace the 4-characters estimate and
+  drive `--max-tokens`; the header, table and XML name the tokenizer; a failed count fails the pack (exit 2).
+- Tests: 3 new `pack::tests`, `crates/nexus-runtime/tests/nti73_token_count.rs`; gate script
+  `scripts/research/nti73_token_gate.py` (3 of 3 models, run `2026-12-12_203612Z_nexus-pack_da37df9`).
+- NTI-3 study: `scripts/research/nti3_compression_study.py` (prepare / compress / gen / score / numbers-only export)
+  and `docs/research/nti3-compression-study.md` (run `2026-12-12_203653Z_nti3-compression_da37df9`).
+### Changed
+- NTI plan rows NTI-3 (done, gate not met), NTI-4 (not built), NTI-73 (done); `docs/features/nexus-pack.md` section
+  9, `docs/commands/nexus.md`, `docs/features/nexus-runtime.md` route table.
+### Fixed
+- `pack.rs` `redact_counted`: an unneeded `mut` (compiler warning).
+
+## 2026-12-12 - Native Gemma 3n text and audio (PRC-21b)
+### Added
+- `crates/nexus-runtime/src/gemma3n.rs` + `nexus-ollama` arch arm `gemma3n`: the Gemma 3n text graph natively from a GGUF (AltUp x4
+  predict/correct, Laurel, Gaussian top-k FFN sparsity on layers 0-9, per-layer embeddings, KV sharing from layer 20, sliding window
+  512, soft cap 30). Token path only.
+- `crates/nexus-ollama/src/gemma3n_audio.rs`: a Gemma 3n GGUF inside (or next to) its Hugging Face checkpoint picks up the audio
+  tower and `embed_audio` as zero-copy bf16 views (`a3n.*`, exact shape allow-list); `AudioSpec` projector `gemma3na`.
+- `crates/nexus-runtime/src/audio_gemma3n.rs`: the USM audio tower (log-mel, sub-sampling convolutions with cumulative group norm,
+  12 Conformer blocks with local relative-position attention and light convolution, embedder); 188 slots + the end-of-audio vector per
+  clip of at most 30 s. `AudioTower` picks Whisper-style or Gemma 3n by projector.
+- Gemma 3n audio chat prompt (`\n\n<start_of_audio>` + run + `\n\n`) in `tokenizer.rs`; soft tokens run causally through the AltUp loop.
+- Fetch ids `gemma-3n-e2b-it-gguf`, `gemma-3n-e2b-it-hf` (Gemma terms, `--accept-licence`). Tests `tests/gemma3n_native.rs`,
+  `tests/gemma3n_audio_native.rs`. Docs [features/native-gemma3n.md](features/native-gemma3n.md).
+### Fixed
+- SentencePiece GGUFs that store `add_space_prefix = false` (Gemma 3, Gemma 3n) were tokenized by greedy longest match; they now use
+  SentencePiece's score-ordered merges ("Transcribe" was `Transc`+`ribe`, now `Trans`+`cribe` as the reference tokenizer).
+### Test evidence
+- Text vs float64 Hugging Face: `HistoryTest/runs/2026-12-12_180611Z_runtime-gemma3n_a206420`; after the tokenizer fix: `HistoryTest/runs/2026-12-12_194609Z_runtime-gemma3n_1a6f9e2`.
+- Audio vs float64 Hugging Face + JFK transcription: `HistoryTest/runs/2026-12-12_192628Z_runtime-gemma3n-audio_1a6f9e2`. LiveCodeBench smoke: `2026-12-12_181500Z_lcb_a206420` (12/20, before the
+  tokenizer fix), `2026-12-12_192000Z_lcb_1a6f9e2` (12/20 after it; two problems swapped, within sampling noise).
+
+## 2026-12-12 - HTML and JSON to Markdown natively, hidden page text left out (NTI-1)
+### Added
+- `crates/nexus-runtime/src/html_markdown.rs`: std-only HTML -> Markdown (headings, nested lists, links, images, emphasis,
+  code, block quotes, tables) and JSON -> Markdown (validated, re-indented with key order and numbers kept verbatim).
+  Hidden content (`hidden`, `aria-hidden`, inline `display:none` / `visibility:hidden`, templates, comments, scripts)
+  never reaches the text; output capped at 16 MiB, JSON nesting at 128.
+- `doc_convert::NATIVE_LABELS` (`html htm xhtml json`), `native_label`, `native_label_for_name`, `convert_native`
+  (converter ids `nexus-html-1`, `nexus-json-1`): no helper, every platform.
+- `crates/nexus-runtime/tests/nti1_html_json.rs` (4 tests) and 15 unit tests; fixtures `report.html`, `page.html` +
+  `page.md`, `data.json` (`scripts/research/nti45_make_fixtures.py --only-nti1`); `nti45_recall_compare.py` scores
+  them and counts hidden-text leaks.
+### Changed
+- `POST /v1/nexus/documents/ingest` (`document`, and `text` under an .html/.htm/.xhtml/.json name), the runtime catdb
+  `teach` op and `nexus-docconv FILE` convert HTML and JSON natively (they were refused as `helper-required:html`).
+- `nexus-sitelearn` page extractor drops elements hidden from readers, counting same-name nesting (it kept their
+  text before).
+- Docs: [features/document-conversion.md](features/document-conversion.md) section 9,
+  [commands/nexus-docconv.md](commands/nexus-docconv.md), [features/site-learning.md](features/site-learning.md),
+  plan row NTI-1 (done).
+### Test evidence
+- `HistoryTest/runs/2026-12-12_194547Z_docconv-html_90c4c5a`: unit + new integration + sitelearn, 77/77.
+- `HistoryTest/runs/2026-12-12_195206Z_docconv-html_90c4c5a`: regression (NTI-45 7/7, NTI-71 2/2, runtime_integration 65 + 3 ignored).
+- `HistoryTest/runs/2026-12-12_195523Z_docconv-html_90c4c5a`: recall gate PASS (NEXUS 1.0000 on 3 fixtures, 0 hidden leaks; MarkItDown
+  0.1.10 1.0000, 4 hidden leaks).
+
+## 2026-12-12 - Prompt-prefix KV kept on disk across restarts (NXDB-32)
+### Added
+- Opt-in `NEXUS_PREFIX_DISK_DIR`: reused prompt prefixes (system prompt, tool list, template) are also written to disk
+  (`crates/nexus-runtime/src/prefix_disk.rs`, format `nxkv-prefix-v1`), and the first matching request after a restart
+  reads them instead of recomputing them. Written after the RAM prefix cache served a prefix once (or at first sight
+  with `NEXUS_PREFIX_DISK_ADMIT=always`); byte cap, daily write budget, minimum length (`NEXUS_PREFIX_DISK_MIB`,
+  `_WRITE_MIB_DAY`, `_MIN_TOKENS`). Every file is hash-checked and its first KV page recomputed and compared bit for
+  bit before use. Refused in the `p2p-ai` profile. `/api/ps` shows `nexus_serving.prefix_disk` counters.
+- `NexusEngine::attach_prefix_disk`, `prefix_disk_stats`, `prefix_cache_enabled`; `KvLayerCache::export_rows` /
+  `from_rows`. Tests: `prefix_disk::tests` (3), `tests/nxdb32_prefix_disk.rs` (3). Bench
+  `tests/real/runtime/prefix_disk_bench.py`.
+- Measured (cloud, 4 vCPU, ~2,430-token agent template, 24-token answers): first request after a restart, Qwen2.5
+  0.5B Q8_0 22.9 s cold vs 1.38 s from disk; Qwen2.5 7B Q4_K_M (`NEXUS_KQUANT_NATIVE=1`) 531 s vs 6.5 s; answers
+  identical to a cold run. Feature page `docs/features/prefix-disk-cache.md`.
+
+## 2026-12-12 - Native guard model: `nexus-runtime guard` (NXDB-9c)
+### Added
+- `crates/nexus-runtime/src/guard_model.rs` and `nexus-runtime guard <model> --prompt|--items`: runs Qwen3Guard-Gen
+  natively (Apache-2.0), rebuilds its chat template string for string (8 template cases in
+  `tests/fixtures/qwen3guard_template_cases.json`), reads the safety label probabilities from one prefill, generates
+  the category line, and prints `qwen3guard/<slug>` scores that the NXDB guard registry (nexus-database) reads as
+  classifier scores. Docs `docs/commands/nexus-runtime-guard.md`, `docs/features/native-guard-model.md`. Unit tests
+  4/4: `HistoryTest/runs/2026-12-12_173719Z_guard-model_81e6453`. The public-set F1 measurement is running and will
+  be recorded in its own run.
+
+## 2026-12-12 - Basalt speed optimizations plan (BSL, plan only)
+
+- **Added** `docs/roadmap/BASALT-OPTIMIZATIONS-PLAN.md`: study of [Basalt](https://github.com/jesdga95/basalt) (MIT)
+  at commit `2b9ba7f`. It covers the licence and reuse rules (MIT core; Apache-2.0 and ggml parts carry their own
+  notices) and 21 candidate items (`BSL-0`..`BSL-20`). Each item is mapped to the NEXUS file it would change: suffix
+  drafter, cost-aware draft policy, CPU pool claim protocol and spin-then-yield, physical-core affinity and cgroup
+  quota, multi-token CPU row kernels, window time parts, expert tier policy and profile, direct expert reads,
+  conversation disk store, K8V5 KV, and screened head argmax. The rollout is benchmark-gated: same greedy tokens on
+  the LiveCodeBench standard set plus at least +5 % tokens/s on cloud and PC, extra quality gates for lossy items,
+  and PC checks `BSL-PC-1..4`. No runtime code changed.
+- **Added** `third_party/basalt.UPSTREAM.json` (pin, licence hashes, watched paths, `taken` list) and
+  `scripts/upstream/basalt_upstream.py` (`status`, `pin`), with tests in `scripts/upstream/test_basalt_upstream.py`.
+- **Docs:** `commands/basalt-upstream.md`, `files/basalt-upstream-pin.md`, and index rows. Basalt is credited in
+  `CREDITS.md` §2, `CITATION.cff`, `references.bib` and `files/credits-and-citations.md`.
+- **Tests:** the upstream tool's tests pass, 4 of 4 (local throw-away repository, no network). Run `HistoryTest/runs/2026-12-12_192519Z_basalt-upstream_68f3f37` (exit 1 there means
+  upstream had already moved one commit past the pin, touching no watched path; see its NOTES).
 
 ## 2026-12-12 - Native SDXL text-to-image (PRC-20)
 

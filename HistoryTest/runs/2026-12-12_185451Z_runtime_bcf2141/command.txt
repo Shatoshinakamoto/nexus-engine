@@ -1,0 +1,1 @@
+python3 -I tests/real/runtime/prefix_disk_bench.py --model <qwen2.5-0.5b-instruct-q8_0.gguf> --out q05.json; NEXUS_KQUANT_NATIVE=1 python3 -I tests/real/runtime/prefix_disk_bench.py --model <qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf> --out q7b.json

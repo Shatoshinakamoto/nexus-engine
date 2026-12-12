@@ -167,13 +167,31 @@ runs.
 |---|---|---|---|---|
 | 2026-12-12 21:28:19 | runtime-diffusion | `d71c241` | pass | [PRC-20 speed: SDXL U-Net pass + VAE decode timings before/after fast kernels](runs/2026-12-12_212819Z_runtime-diffusion_d71c241/RUN.md) |
 | 2026-12-12 21:28:05 | runtime-diffusion | `d71c241` | invalid | [INVALID (Harness mistake: SDXL_DIR and BASELINE_BIN were passed only as --env documentation lines, not set in the process environment, so the script stopped before timing anything. Rerun follows.): PR](runs/2026-12-12_212805Z_runtime-diffusion_d71c241/RUN.md) |
+| 2026-12-12 21:21:59 | command-risk | `7b4eba4` | pass | [NTI-81 unit tests: claude-rust-core (whole crate) + claude-ui develop tests](runs/2026-12-12_212159Z_command-risk_7b4eba4/RUN.md) |
+| 2026-12-12 21:20:44 | command-risk | `7b4eba4` | pass | [NTI-81 gate v2 (after tuning on v1 misses): GEVA-560 incidents + HistoryTest commands through NEXUS command checks](runs/2026-12-12_212044Z_command-risk_7b4eba4/RUN.md) |
+| 2026-12-12 21:16:25 | command-risk | `bb8c06c` | fail | [NTI-81 gate v1 (baseline, before tuning): GEVA-560 incidents + HistoryTest commands through NEXUS command checks](runs/2026-12-12_211625Z_command-risk_bb8c06c/RUN.md) |
 | 2026-12-12 21:15:33 | runtime-diffusion | `d71c241` | pass | [PRC-20 speed: real SDXL 512 full parity + timing, U-Net + VAE fast kernels](runs/2026-12-12_211533Z_runtime-diffusion_d71c241/RUN.md) |
 | 2026-12-12 21:15:13 | runtime-diffusion | `d71c241` | pass | [PRC-20 speed: tiny SDXL full-pipeline parity, U-Net + VAE fast kernels](runs/2026-12-12_211513Z_runtime-diffusion_d71c241/RUN.md) |
+| 2026-12-12 20:49:15 | catdb | `365a39e` | pass | [NXDB-34: catdb vs NXDB on 240,942 DBpedia documents (build, recall, latency, edits, tamper)](runs/2026-12-12_204915Z_catdb_365a39e/RUN.md) |
 | 2026-12-12 20:45:32 | runtime-diffusion | `1b1b77f` | pass | [PRC-20 speed: real SDXL 512 full parity + timing with fast kernels](runs/2026-12-12_204532Z_runtime-diffusion_1b1b77f/RUN.md) |
 | 2026-12-12 20:45:03 | runtime-diffusion | `1b1b77f` | pass | [PRC-20 speed: tiny SDXL full-pipeline parity with fast kernels](runs/2026-12-12_204503Z_runtime-diffusion_1b1b77f/RUN.md) |
+| 2026-12-12 20:36:53 | nti3-compression | `da37df9` | fail | [NTI-3 study score: LLMLingua-2 context compression at 2x and 4x vs full context (gate not met)](runs/2026-12-12_203653Z_nti3-compression_da37df9/RUN.md) |
+| 2026-12-12 20:36:12 | nexus-pack | `da37df9` | pass | [NTI-73 gate (re-run with fixed folder keys): exact counts match the runtime's prompt token count on 3 models](runs/2026-12-12_203612Z_nexus-pack_da37df9/RUN.md) |
+| 2026-12-12 20:35:34 | nexus-pack | `c8b35af` | pass | [NTI-73 gate: exact counts match the runtime's prompt token count on 3 models](runs/2026-12-12_203534Z_nexus-pack_c8b35af/RUN.md) |
+| 2026-12-12 20:29:21 | nexus-pack | `c8b35af` | pass | [NTI-73 unit and HTTP tests: pack exact counts + /v1/nexus/tokens/count](runs/2026-12-12_202921Z_nexus-pack_c8b35af/RUN.md) |
+| 2026-12-12 19:55:23 | docconv-html | `90c4c5a` | pass | [NTI-1 recall gate: NEXUS native HTML/JSON vs MarkItDown 0.1.10 on self-written fixtures, with hidden-text leak count](runs/2026-12-12_195523Z_docconv-html_90c4c5a/RUN.md) |
+| 2026-12-12 19:52:06 | docconv-html | `90c4c5a` | pass | [NTI-1 regression: NTI-45 helper tests, NTI-71 catdb/site-learning documents, runtime integration suite](runs/2026-12-12_195206Z_docconv-html_90c4c5a/RUN.md) |
+| 2026-12-12 19:46:09 | runtime-gemma3n | `1a6f9e2` | pass | [PRC-21b Gemma 3n text graph re-check after the SentencePiece tokenizer fix](runs/2026-12-12_194609Z_runtime-gemma3n_1a6f9e2/RUN.md) |
+| 2026-12-12 19:45:47 | docconv-html | `90c4c5a` | pass | [NTI-1 native HTML/JSON converter: unit tests + new integration tests + site-learning extractor](runs/2026-12-12_194547Z_docconv-html_90c4c5a/RUN.md) |
+| 2026-12-12 19:26:28 | runtime-gemma3n-audio | `1a6f9e2` | pass | [PRC-21b Gemma 3n E2B audio tower native vs float64 Hugging Face + JFK transcription](runs/2026-12-12_192628Z_runtime-gemma3n-audio_1a6f9e2/RUN.md) |
+| 2026-12-12 19:25:19 | basalt-upstream | `68f3f37` | fail | [Basalt upstream tool unit tests + live status](runs/2026-12-12_192519Z_basalt-upstream_68f3f37/RUN.md) |
+| 2026-12-12 19:20:00 | lcb | `1a6f9e2` | pass | [LiveCodeBench smoke (v6 easy 20, seed 1): Gemma 3n E2B Q8_0 on native NEXUS runtime after the SentencePiece tokenizer fi](runs/2026-12-12_192000Z_lcb_1a6f9e2/RUN.md) |
+| 2026-12-12 19:13:04 | runtime | `91c9c76` | pass | [NXDB-32 prefix-disk tests after merging origin/main](runs/2026-12-12_191304Z_runtime_91c9c76/RUN.md) |
 | 2026-12-12 19:03:59 | embodb | `74354a9` | pass | [nexus-embodb full suite after pack v2](runs/2026-12-12_190359Z_embodb_74354a9/RUN.md) |
 | 2026-12-12 19:02:23 | runtime-diffusion | `8113d61` | pass | [PRC-20 fetch_models lock tests after the licence-note fix](runs/2026-12-12_190223Z_runtime-diffusion_8113d61/RUN.md) |
 | 2026-12-12 18:59:34 | runtime-diffusion | `4885b55` | fail | [PRC-20 fetch_models lock tests after adding sdxl-base](runs/2026-12-12_185934Z_runtime-diffusion_4885b55/RUN.md) |
+| 2026-12-12 18:54:51 | runtime | `bcf2141` | pass | [NXDB-32 restart benchmark: prompt-prefix KV from disk vs cold, Qwen2.5 0.5B and 7B](runs/2026-12-12_185451Z_runtime_bcf2141/RUN.md) |
+| 2026-12-12 18:53:07 | runtime | `bcf2141` | pass | [NXDB-32 prefix KV on disk: unit + integration tests](runs/2026-12-12_185307Z_runtime_bcf2141/RUN.md) |
 | 2026-12-12 18:52:29 | runtime-diffusion | `4885b55` | pass | [PRC-20 live route: native SDXL through /v1/nexus/image/generate with the safety gate](runs/2026-12-12_185229Z_runtime-diffusion_4885b55/RUN.md) |
 | 2026-12-12 18:45:33 | drive-safeguards | `331c775` | pass | [DRV-16 follow-up: drive-latency stall probe and mem-soak RAM check](runs/2026-12-12_184533Z_drive-safeguards_331c775/RUN.md) |
 | 2026-12-12 18:43:06 | runtime-diffusion | `4885b55` | pass | [PRC-20 real SDXL base 512 x 512, 20 Euler steps, guidance 5 vs diffusers float32](runs/2026-12-12_184306Z_runtime-diffusion_4885b55/RUN.md) |
@@ -183,10 +201,12 @@ runs.
 | 2026-12-12 18:37:29 | runtime-diffusion | `4885b55` | pass | [PRC-20 SDXL unit tests (sdxl, deep-cache U-Net, SD 2, image route)](runs/2026-12-12_183729Z_runtime-diffusion_4885b55/RUN.md) |
 | 2026-12-12 18:28:35 | lmstudio-api | `d18d327` | pass | [NTI-79 WebSocket end-to-end tests + NTI-14 REST rerun + runtime_integration regression (synthetic model, loopback)](runs/2026-12-12_182835Z_lmstudio-api_d18d327/RUN.md) |
 | 2026-12-12 18:28:22 | lmstudio-api | `d18d327` | pass | [NTI-79 unit tests: LM Studio SDK WebSocket subset + NTI-14 REST layer + API surface table](runs/2026-12-12_182822Z_lmstudio-api_d18d327/RUN.md) |
+| 2026-12-12 18:15:00 | lcb | `a206420` | pass | [LiveCodeBench smoke (v6 easy 20, seed 1): Gemma 3n E2B Q8_0 on native NEXUS runtime (before the Gemma tokenizer fix)](runs/2026-12-12_181500Z_lcb_a206420/RUN.md) |
 | 2026-12-12 18:06:11 | runtime-gemma3n | `a206420` | pass | [PRC-21b Gemma 3n E2B text graph native vs float64 Hugging Face decoder layers](runs/2026-12-12_180611Z_runtime-gemma3n_a206420/RUN.md) |
 | 2026-12-12 17:51:20 | runtime | `7cfac75` | pass | [Ministral 3 change: Pixtral 12B real test again, runtime lib (tokenizer/vision/audio/engine), vision_native, mpi_inject_](runs/2026-12-12_175120Z_runtime_7cfac75/RUN.md) |
 | 2026-12-12 17:50:42 | runtime-vision | `7cfac75` | pass | [Ministral 3 3B native: float64 HF text logits (offset 0 and 16384), HF picture span, llama.cpp greedy answer](runs/2026-12-12_175042Z_runtime-vision_7cfac75/RUN.md) |
 | 2026-12-12 17:41:40 | lmstudio-api | `9992786` | pass | [NTI-14 gate: LM Studio's documented REST examples against nexus-runtime with Qwen2.5-1.5B-Instruct Q4_K_M](runs/2026-12-12_174140Z_lmstudio-api_9992786/RUN.md) |
+| 2026-12-12 17:37:19 | guard-model | `81e6453` | pass | [NXDB-9c guard_model unit tests (Qwen3Guard template, category parse, caps, digest)](runs/2026-12-12_173719Z_guard-model_81e6453/RUN.md) |
 | 2026-12-12 17:35:28 | lmstudio-api | `9992786` | pass | [NTI-14 regression: existing streamed chat suites after the nexus_usage stamp](runs/2026-12-12_173528Z_lmstudio-api_9992786/RUN.md) |
 | 2026-12-12 17:35:19 | lmstudio-api | `9992786` | pass | [NTI-14 unit tests + touched route lists (qos, api_surface, management predicate)](runs/2026-12-12_173519Z_lmstudio-api_9992786/RUN.md) |
 | 2026-12-12 17:35:12 | lmstudio-api | `9992786` | pass | [NTI-14 LM Studio-compatible API: end-to-end tests on a synthetic model](runs/2026-12-12_173512Z_lmstudio-api_9992786/RUN.md) |

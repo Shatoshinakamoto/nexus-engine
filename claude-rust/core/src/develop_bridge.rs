@@ -20,7 +20,8 @@
 //! - Approvals, revocations and runs are written to the hash-chained activity log (NIST AU-2, AU-10).
 //! - Bypass permissions (`bypassSet`): the person may open a 15/30/60-minute window per project, only through a
 //!   native dialog, in which the model actor may approve and run that project's checks without a dialog per
-//!   command. Shells, inline code and privilege raising are still refused (develop::bypass_refusal), runs keep
+//!   command. Shells, inline code, privilege raising and (NTI-81, crate::command_risk) commands that delete,
+//!   overwrite, rewrite history or publish are still refused (develop::bypass_refusal), runs keep
 //!   every other control above, every model approval/run is audited with decision "bypass", and closing the
 //!   window needs no dialog (kill switch). NIST AC-2(2), AC-6, AU-2; accepted risk in docs/SECURITY-LOG.md.
 //!
@@ -334,6 +335,13 @@ impl Bridge {
             detail.push(
                 "Warning: this runs a shell script. Read every line before you allow it.".into(),
             );
+        }
+        // SECURITY: NTI-81: name the harm on the dialog so a delete or force-push never reads like `cargo test`
+        // (approval fatigue; OWASP LLM08). The person may still allow it; Bypass never can.
+        if let Some(family) = crate::command_risk::command_risk(&c.argv).reason() {
+            detail.push(format!(
+                "Warning: this command {family}. It may not be undoable, and Bypass permissions never cover it."
+            ));
         }
         let req = ApprovalRequest {
             action: "develop.checkApprove".into(),

@@ -17,6 +17,169 @@
 - **Verification:** `cargo test --release -p nexus-runtime --lib` passed 1,292 tests (fast.rs has its own tests:
   conv and attention vs candle, the banded conv path, GEGLU bit-identity, exp accuracy, refusals). diffusers parity
   runs `211513Z` and `211533Z` passed, and timing run `212819Z` was archived.
+## 2026-12-12 — Bypass permissions no longer let a model approve deleting, history-rewriting or publishing commands (NTI-81)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-862 (missing authorization), CWE-250, CWE-78 (defence in depth), OWASP LLM08
+  (excessive agency)
+- **Severity:** no CVSS scored (found in our own review, not exploited). Before the fix a model inside a person-opened
+  Bypass window could approve and run a check such as `rm -rf ~/work` or `git push --force origin main` with no
+  dialog; the window is time-limited and person-opened, which bounded the exposure.
+- **Affected:** `claude-rust/core/src/develop.rs` (`bypass_refusal`), `develop_bridge.rs` (`develop_bypass_approve`,
+  `develop_check_approve`), `agent_cli.rs` (`do_run`), `mcp_stdio.rs`; NEXUS Desktop (Rust variant) and the `nexus`
+  CLI agent up to `64d3676a`.
+- **What changed:** new pure classifier `command_risk.rs` (normal / destructive / catastrophic). `bypass_refusal`
+  refuses every non-normal tier; the `nexus` agent refuses catastrophic commands outright and asks for destructive
+  ones every time with a `WARNING:` line (never remembered); connectors refuse destructive command lines; the person's
+  dialog names the harm. `wsl` and `busybox` are refused like other shells.
+- **Why it is secure now:** a model can no longer authorise an irreversible action for itself (NIST AC-6 least
+  privilege, AC-3 enforcement); the person sees the harm before a yes (CWE-451); repeated yeses cannot be reused for
+  a destructive command (approval fatigue). Best-effort pattern check on the argument list: the sandbox, cleared
+  environment and per-command approval stay in force. Known gap: no repository state (`git checkout <file>` stays
+  normal; clean-tree resets still ask), follow-up NTI-85.
+- **Verification:** `cargo test -p claude-rust-core` 390/390 + 14 integration, claude-ui develop tests 38/38
+  (HistoryTest `2026-12-12_212159Z_command-risk_7b4eba4`); gate v1 46/50 (`2026-12-12_211625Z_command-risk_bb8c06c`,
+  fail), v2 49/50 stopped, 0/2,924 everyday flagged (`2026-12-12_212044Z_command-risk_7b4eba4`, pass).
+
+## 2026-12-12 — catdb passage text is not integrity-checked on read (NXDB-34 finding, open)
+- **Type:** accepted risk (open finding)
+- **CVE / CWE / advisory:** none; CWE-345 (insufficient verification of data authenticity), CWE-354
+- **Severity:** low (needs write access to the `.catdb` file; no CVSS scored)
+- **Affected:** `crates/nexus-catdb/src/db.rs` (`context`, `passage_text`), all versions so far
+- **What was found:** in a copy of a 794 MB catdb, changing one byte of a passage's text in the `passage` table left
+  `PRAGMA integrity_check` at `ok`, and `nexus-catdb context` served the changed text. Changing the same text's FTS5
+  copy was caught (`fts5: checksum mismatch`). The stored `sha256` column is used as a duplicate key and is not
+  compared when a passage is read.
+- **Why it is accepted for now:** the file is created 0600 and only the owner's processes write it; the NXDB store
+  (nexus-database) verifies every read with chunk SHA-256 and a Merkle root and refused the same change.
+  `TODO(security)`: compare `sha256` with the text when `context` / `passage_text` read a passage, drop and report a
+  mismatch.
+- **Verification:** HistoryTest `2026-12-12_204915Z_catdb_365a39e` (`results/ht-results/catdb-tamper-summary.json`).
+## 2026-12-12 — Token count route and `nexus pack --tokenizer` (NTI-73)
+- **Type:** hardening (new local route and a new outbound call from the CLI, with their controls)
+- **CVE / CWE / advisory:** none (CWE-20, CWE-22, CWE-209, CWE-214, CWE-319, CWE-400, CWE-532, CWE-770, CWE-918
+  considered)
+- **Severity:** n/a (no known vulnerability fixed)
+- **Affected:** crates/nexus-runtime/src/{token_count.rs,server.rs,api_surface.rs,lib.rs};
+  claude-rust/core/src/{pack.rs,bin/nexus.rs}.
+- **What changed:** the runtime counts tokens for a client: JSON body with unknown fields refused, model name through
+  `validate_model_name`, 1..4,096 texts, 4 MiB route body limit, tokenizing on the blocking pool, nothing stored,
+  logged or generated (inference-class route like `/v1/completions`, loopback by default). `nexus pack --tokenizer`
+  sends the already redacted packed text to the runtime: https, or http on loopback only (proxy bypassed for
+  loopback); model name allow-listed; key only from `NEXUS_API_KEY` (never a flag, never printed); answers capped at
+  1 MiB; errors show only the HTTP status; a failed count fails the pack instead of falling back silently.
+- **Why it is secure now:** input validation and bounded work (OWASP ASVS V5, NIST SI-10), no clear-text transfer off
+  the computer (NIST SC-8), secrets kept out of arguments and logs (NIST IA-5, AU-9).
+- **Verification:** `HistoryTest/runs/2026-12-12_202921Z_nexus-pack_c8b35af` (unit + HTTP tests incl. traversal
+  names, unknown fields, oversized lists, remote http refused; pass), `..._203612Z_nexus-pack_da37df9` (3-model gate;
+  pass). gitleaks: no leaks with two reviewed `.gitleaksignore` entries for the word "tokenizer" in two RUN.md files
+  (docs/files/gitleaks-ignore.md). No dependency added (Cargo.lock unchanged).
+
+## 2026-12-12 — NTI-3 study: content-gate false positives reported, not changed
+- **Type:** accepted risk (finding reported; locked rule unchanged by owner decision D10)
+- **CVE / CWE / advisory:** none
+- **Severity:** n/a (availability of answers, not a vulnerability)
+- **Affected:** the runtime's locked child-safety rule on `/v1/chat/completions`.
+- **What changed:** nothing. The study measured that the rule refused (HTTP 400) 21 of 360 requests whose context was
+  benign Wikipedia text (HotpotQA, SQuAD): 12 of 120 with the full context, 6 with 2x compressed and 3 with 4x
+  compressed context. The study left such items out pairwise and also reported refusals as wrong answers.
+- **Why it is acceptable:** only the child-safety rule is locked (owner decision D10); false positives cost answers,
+  not safety. Tuning it is the owner's call and belongs to the guard's own thread, not to this study.
+- **Verification:** `HistoryTest/runs/2026-12-12_203653Z_nti3-compression_da37df9` (numbers-only rows with the
+  refusal per item).
+
+## 2026-12-12 — Native Gemma 3n audio tower read from a Hugging Face checkpoint (PRC-21b)
+- **Type:** hardening (new input surface with its controls)
+- **CVE / CWE / advisory:** none (CWE-20, CWE-22, CWE-74, CWE-125, CWE-190, CWE-400, CWE-502, CWE-754 considered)
+- **Severity:** n/a (local model files chosen by the operator; audio from chat requests)
+- **Affected:** crates/nexus-ollama/src/{gemma3n_audio.rs,direct.rs,arch.rs}, crates/nexus-runtime/src/{audio_gemma3n.rs,engine.rs,tokenizer.rs}
+- **What changed:** a Gemma 3n GGUF opened directly may attach the audio tower from safetensors beside it. Only a fixed, allow-listed
+  set of tensor names with exact Gemma 3n shapes and BF16/F16/F32 dtypes is attached, all checked before any is attached; the
+  geometry is re-checked at engine load (`AudioSpec::validate`, projector allow-list now `voxtral`, `qwen2a`, `gemma3na`). Shard
+  names go through the existing CWE-22 checks; borrowed ranges are bounds-checked; no pickle is read. Clips: at most 30 s, at least
+  33 ms, finite samples; encoder output must be finite. Audio markers are control ids emitted by the formatter only (CWE-74).
+  A checkpoint that does not match leaves the model text-only with a note (fail closed).
+- **Why it is secure now:** bounded work and memory per clip (NIST SC-5), strict input validation of untrusted weights and audio
+  (NIST SI-10), no deserialisation of code-bearing formats.
+- **Dependencies:** none added; Cargo.lock unchanged.
+- **Verification:** nexus-ollama lib 176/176, runtime unit tests (audio_gemma3n 4/4, tokenizer 45/45), real-model run `HistoryTest/runs/2026-12-12_192628Z_runtime-gemma3n-audio_1a6f9e2`.
+
+## 2026-12-12 — HTML/JSON conversion in the runtime and hidden page text (NTI-1)
+- **Type:** hardening (new in-process converter with its controls; site-learning extractor hardened)
+- **CVE / CWE / advisory:** none (OWASP LLM01, CWE-79, CWE-400, CWE-674, CWE-770, CWE-1333, CWE-248, CWE-150, CWE-117,
+  CWE-209, CWE-20 considered)
+- **Severity:** n/a (no known vulnerability fixed). Finding: before this change site learning kept text from elements
+  hidden with `hidden`, `aria-hidden` or inline `display:none` and fed it to catdb context (indirect prompt injection
+  surface). For comparison, MarkItDown 0.1.10 copied the same hidden marker into its Markdown 4 times on the fixture.
+- **Affected:** crates/nexus-runtime/src/{html_markdown.rs,doc_convert.rs,documents.rs,catdb_routes.rs,unx_routes.rs,
+  lib.rs,bin/nexus_docconv.rs}; crates/nexus-sitelearn/src/extract.rs.
+- **What changed:** HTML/JSON are converted in the runtime by our own std-only code instead of being refused. Reviewed
+  against `UNX-SR-07` (structured binary parsers only in the helper): this is a text format, no `unsafe`, no recursion,
+  no regex, no third-party parser; serde_json (already on every request) only validates JSON. Hidden and active
+  content is dropped (nesting counted); decoded `<` that could start a tag or autolink is written `\<`; link targets
+  keep http(s)/mailto/relative only; code fences outgrow any backtick run; 32 MiB input and 16 MiB output caps (the
+  parse stops and refuses, nothing is cut); nesting, table and JSON-depth caps; one forward pass; `catch_unwind`;
+  control characters stripped; fixed refusal codes. Site learning's extractor drops hidden elements the same way.
+- **Why it is secure now:** text a reader cannot see no longer reaches the index, catdb or model context through
+  either path (OWASP LLM01); the converter's work and memory are bounded by its input and output caps (CWE-400) and
+  its output is inert Markdown (CWE-79).
+- **Dependencies:** none added; Cargo.lock unchanged. MarkItDown 0.1.10 (MIT) used only for the comparison, in a
+  throwaway venv; nothing from it ships.
+- **Verification:** 77/77 unit + integration incl. 18 hostile ~3 MiB shapes refused or bounded (slowest 1.22 s, debug)
+  (HistoryTest/runs/2026-12-12_194547Z_docconv-html_90c4c5a); regression 74 passed, 3 ignored (_195206Z_docconv-html_90c4c5a);
+  recall gate PASS with 0 hidden-text leaks vs MarkItDown's 4 (_195523Z_docconv-html_90c4c5a); gitleaks: no leaks in the
+  changed files or the run folders; hidden-character scan of changed files: 0.
+
+## 2026-12-12 — Prompt-prefix KV on disk (NXDB-32): integrity checks; accepted risk, no encryption at rest
+- **Type:** hardening + accepted risk
+- **CVE / CWE / advisory:** none; CWE-345, CWE-353, CWE-312, CWE-208, CWE-22, CWE-59, CWE-367, CWE-400, CWE-770, CWE-190
+- **Severity:** n/a (new opt-in feature, off by default)
+- **Affected:** `crates/nexus-runtime/src/prefix_disk.rs` (new), `engine.rs` (`disk_prefix`, prefix cache), `server.rs`
+  (attach at load, `/api/ps` counters), `main.rs` (refused in `p2p-ai`), `lib.rs`
+- **What changed:** prompt-prefix KV can be kept in an operator folder. Files are SHA-256-trailed, the header is
+  validated, the exact length required, and the first page of KV is recomputed with the loaded model and compared bit
+  for bit before a file is used; a mismatch deletes the file and the request runs cold. The model key (format,
+  canonical path, size, modification time) names the folder. Folder 0700 / files 0600 on Unix, symlinks refused,
+  names are runtime-computed hex digests, writes are temp + fsync + rename, byte cap with eviction and a daily write
+  budget. Nothing about prompts is logged. **Accepted risk:** files hold prompt token ids and KV derived from prompts
+  and are not encrypted at rest; operators must put the folder on an encrypted volume if prompts are sensitive
+  (NIST SC-28 is not met by this feature alone). The feature is refused in the shared `p2p-ai` profile.
+- **Why it is secure now:** a changed or damaged file cannot change an answer (NIST SI-7); disk and wear use are
+  bounded (NIST SC-5); no cross-user reuse on shared nodes (CWE-208).
+- **Verification:** `prefix_disk::tests` 3/3, `tests/nxdb32_prefix_disk.rs` 3/3 (restart equals cold run; other
+  model and damaged file refused and deleted; model rewrite moves the key); real-model restart bench, answers equal
+  to a cold run (HistoryTest run linked in CHANGELOG).
+## 2026-12-12 — Native guard model input handling (NXDB-9c)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-74, CWE-20, CWE-400, CWE-125, CWE-532, CWE-682
+- **Severity:** n/a (new command)
+- **Affected:** `crates/nexus-runtime/src/guard_model.rs` (new), `main.rs` (`guard` subcommand)
+- **What changed:** turn texts are encoded as plain text only; the template's control tokens are inserted by
+  vocabulary id, so a turn containing `<|im_end|>` cannot close the template or forge a verdict. Size caps (32 turns,
+  64 KiB per turn, 256 KiB total, NUL refused), 48-token generation cap, non-finite logits fail closed, turn text never
+  logged or echoed (verdicts carry a SHA-256 of the token ids for parity checks).
+- **Why it is secure now:** prompt injection into the guard's own template is blocked at the token level (CWE-74);
+  inputs are bounded (CWE-400); the verdict is advisory and cannot switch a guard off.
+- **Verification:** `HistoryTest/runs/2026-12-12_173719Z_guard-model_81e6453` (4/4 unit tests: template rendering
+  against the Jinja output for 8 cases, validation caps, category parsing, digest). The token-level handling of a
+  turn that contains `<|im_end|>` holds by construction and is not yet covered by its own test: TODO(security).
+
+## 2026-12-12 - Basalt upstream tracking (pinned, licence-checked, no code imported)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-78, CWE-117, CWE-377, CWE-400, CWE-20 controls; NIST SP 800-161 supply chain)
+- **Severity:** n/a (plan and tooling only; no runtime change)
+- **Affected:** `third_party/basalt.UPSTREAM.json`, `scripts/upstream/basalt_upstream.py`, `docs/roadmap/BASALT-OPTIMIZATIONS-PLAN.md`
+- **What changed:** NEXUS plans to take techniques from Basalt (MIT). Basalt is pinned to an exact commit with the
+  SHA-256 of `LICENSE` and `THIRD_PARTY_LICENSES`. The upstream tool has these controls:
+  - It clones a constant URL into a fresh temp folder, runs `git` without a shell, prompts or credentials, and keeps
+    TLS verification on.
+  - It strips control characters from commit subjects and caps its output.
+  - It refuses to move the pin when a licence file changed.
+  - It never copies code, commits or pushes.
+- **Why it is secure now:** future ports start from a reviewed, pinned commit. Licence changes are caught before
+  anything is taken (SA-4, CM-3). The plan's section 7 lists the controls each port must add (untrusted
+  conversation-store files, bounded drafter tables, aligned unbuffered I/O).
+- **Verification:** `python3 -I -m unittest discover -s scripts/upstream` passed 4 of 4. Live `status` worked;
+  run `HistoryTest/runs/2026-12-12_192519Z_basalt-upstream_68f3f37`.
 
 ## 2026-12-12 - Native SDXL loader, add-embedding and opt-in route (PRC-20)
 - **Type:** hardening

@@ -64,6 +64,8 @@ pub mod dataset_formats;
 pub mod dataset_intake;
 pub mod dataset_ledger_export;
 pub mod decision;
+pub mod guard_model;
+pub mod prefix_disk;
 pub mod decode_loop;
 /// Long-running desktop tasks (slice runs/fuses, GPU checks, `.nxu` signing, music/speech streams), owner 2026-12-01.
 pub mod desktop_tasks;
@@ -76,6 +78,10 @@ pub mod lmstudio_api;
 pub mod lmstudio_ws;
 // NTI-45: office/PDF/EPUB -> Markdown in the isolated `nexus-docconv` helper (parser side behind feature `docconv`).
 pub mod doc_convert;
+// NTI-1: native HTML/JSON -> Markdown (std only, all platforms); docs/features/document-conversion.md
+pub mod html_markdown;
+// NTI-73: POST /v1/nexus/tokens/count (exact token counts with a model's own tokenizer).
+pub mod token_count;
 pub mod documents;
 pub mod embed_rerank;
 pub mod engine;
@@ -396,6 +402,7 @@ pub mod speculative;
 pub mod speech;
 pub mod speech_asr_candle;
 pub mod audio_voxtral;
+pub mod audio_gemma3n;
 /// NRT-2b: native BERT-family text encoders (`bert`, `nomic-bert`) for embeddings.
 pub mod encoder_bert;
 pub mod speech_measure;

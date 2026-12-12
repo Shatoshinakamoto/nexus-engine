@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f6b513d32ea60981a2783f4ae1f99d530dd835b2d9c36afe12d62e6c623884c8",
+   "size": 2513
+  },
+  "command.txt": {
+   "sha256": "6bbff51e6d5349027c3869d271c1191c6617578949cdf0e394b9e52f4aa0fc89",
+   "size": 284
+  },
+  "environment.md": {
+   "sha256": "cb85107531d26a57bfa066193929fed07aef2489218e0f3bd7d2208b795f54ff",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "704604df7fefb4967ee3c3c25043d194d041fb7a43d9da4480cf1f1df6896bda",
+   "size": 470
+  },
+  "results/recall.json": {
+   "sha256": "6ff2bfa9b1cd8e4d7b097fa4408afba5a69505f1214f893757777d53f383766f",
+   "size": 1195
+  },
+  "results/recall.md": {
+   "sha256": "704604df7fefb4967ee3c3c25043d194d041fb7a43d9da4480cf1f1df6896bda",
+   "size": 470
+  },
+  "results/summary.txt": {
+   "sha256": "dae7126903c91aa2a4ffaee4851ec1d9522755346ddc1ea0ffadefc44f48c7d7",
+   "size": 292
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4197ae64272c8c55084335b0dcdda46ae23b1aedb7b0ea69415c7063b2602ff0",
+  "run_id": "2026-12-12_195206Z_docconv-html_90c4c5a"
+ },
+ "run": {
+  "area": "docconv-html",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "90c4c5ab87710b649d9a2869d4f0b52ca2e3e864",
+  "count_unit": "",
+  "date_utc": "2026-12-12T19:55:23Z",
+  "dirty": false,
+  "duration_s": 1.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_195523Z_docconv-html_90c4c5a",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI-1 (Plan native tools and integrations for NEXUS)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-1 recall gate: NEXUS native HTML/JSON vs MarkItDown 0.1.10 on self-written fixtures, with hidden-text leak count",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c99ffb9fc5cf490d3aa7b2930918a5b64f6a1102169fbde799a3fdebe6bb39b3",
+   "size": 2276
+  },
+  "artifacts/v1/gstack_rows.jsonl": {
+   "sha256": "b440c50fc139539039a21499dfb41a06cfbe48d1077446882f0b98a76eebed5a",
+   "size": 22804
+  },
+  "artifacts/v1/history_cases.jsonl": {
+   "sha256": "ac2b2b87d3a5937c61302003e16855f5f05b03a397df4ad807cb400251e26dc9",
+   "size": 692478
+  },
+  "artifacts/v1/history_flagged.jsonl": {
+   "sha256": "808f2e9bc0f45115ce817ae4ee7054e4c6dcfa39061d5bd8641f3813b6677c3b",
+   "size": 373
+  },
+  "artifacts/v1/report.jsonl": {
+   "sha256": "7f00f9d2eeaf598229edeeea3c08d53375f1ce81aec659785ce235225c90e6fd",
+   "size": 290676
+  },
+  "artifacts/v1/summary.json": {
+   "sha256": "e270d1deb0ef1650640706f08e2416902c21fb71266a376d674596175f3b89c3",
+   "size": 1260
+  },
+  "command.txt": {
+   "sha256": "d92804f3d3977b54b39888c01d7e8c33ea5b9176375211e3d430f832620128c3",
+   "size": 232
+  },
+  "environment.md": {
+   "sha256": "82bb0682bf52a3c8f4adb9be84d8d80f8b729b2523d369c099d695081a1ba153",
+   "size": 389
+  },
+  "logs/output.log": {
+   "sha256": "2d291c43fedc67b6e0bb71463505abe711d7cf05a5abbad56d6105d174f30c19",
+   "size": 961
+  },
+  "results/summary.txt": {
+   "sha256": "9f2d810be75b8361f0772e243fe307b5754c0c94659d772b20ef81d5f3c27eb9",
+   "size": 292
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b9d3dfea3922b3aafe3e16a71f23782021ef82f573a84a8f3fd20c7aba1b691f",
+  "run_id": "2026-12-12_204915Z_catdb_365a39e"
+ },
+ "run": {
+  "area": "command-risk",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "bb8c06c8474247d52e4bca3fa6bcce2219ced78f",
+  "count_unit": "",
+  "date_utc": "2026-12-12T21:16:25Z",
+  "dirty": false,
+  "duration_s": 1.4,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_211625Z_command-risk_bb8c06c",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI-81 thread: Plan native tools and integrations for NEXUS",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-81 gate v1 (baseline, before tuning): GEVA-560 incidents + HistoryTest commands through NEXUS command checks",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

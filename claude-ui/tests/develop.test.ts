@@ -360,6 +360,12 @@ describe("Claude desktop parity: styles, thinking, slash commands, panels, files
     assert.equal(mockDevelopAct("checkApprove", { id: cid }, "model").ok, false);
     assert.equal(mock.bypassRefusal(["python3", "-c", "1"]) !== null, true);
     assert.equal(mock.bypassRefusal(["npm", "test"]), null);
+    // NTI-81 preview subset: deleting, force-pushing and publishing are refused; build-folder deletes are not.
+    assert.equal(mock.bypassRefusal(["rm", "-rf", "src"]) !== null, true);
+    assert.equal(mock.bypassRefusal(["git", "push", "--force", "origin", "dev"]) !== null, true);
+    assert.equal(mock.bypassRefusal(["npm", "publish"]) !== null, true);
+    assert.equal(mock.bypassRefusal(["rm", "-rf", "node_modules"]), null);
+    assert.equal(mock.bypassRefusal(["git", "push", "origin", "dev"]), null);
   });
 });
 

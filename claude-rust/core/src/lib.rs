@@ -80,6 +80,8 @@ pub mod agent_media;
 pub mod agent_fast;
 // NTI-5: `nexus pack` (a folder packed into one model-ready file, secrets kept out); remove to drop it.
 pub mod pack;
+// NTI-81: risk tiers for model-requested commands (Bypass never covers deleting/publishing commands).
+pub mod command_risk;
 pub mod docs_cli;
 pub mod audit_kit;
 pub mod docs_kit;

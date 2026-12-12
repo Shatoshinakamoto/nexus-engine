@@ -15,7 +15,8 @@
 //!   handed over, every folder shared and whether the network is on (NIST AC-3, CM-7, OWASP LLM06). A model can
 //!   never add or change one (the board and `nexus-tool` blocks have no path to this slot).
 //! - argv is an argument vector, never a shell string (CWE-78); shells, privilege raisers and inline code
-//!   (`node -e`, `python -c`) are refused by crate::develop::bypass_refusal; control characters are refused.
+//!   (`node -e`, `python -c`) are refused by crate::develop::program_refusal, and deleting or publishing commands by
+//!   crate::command_risk (NTI-81); control characters are refused.
 //! - The environment starts empty (CWE-526); only a fixed list is passed plus the keys the person mapped by
 //!   name; variables that change how programs load code (PATH, LD_*, DYLD_*, NODE_OPTIONS, PYTHON*…) cannot be
 //!   set (CWE-427).
@@ -180,9 +181,14 @@ pub fn check_local(v: &Value) -> Result<LocalConnector, String> {
         return Err(format!("Each part must be at most {MAX_ARG_CHARS} characters with no control characters."));
     }
     // SECURITY: a program, never a shell, a privilege raiser or inline code (CWE-78, CWE-250).
-    if let Some(why) = crate::develop::bypass_refusal(&argv) {
-        let _ = why;
+    if crate::develop::program_refusal(&argv).is_some() {
         return Err("Local connectors start a program directly: no shells, sudo or inline code (-c / -e).".into());
+    }
+    // SECURITY: NTI-81: a connector is a server program; a command that deletes, overwrites or publishes is not one
+    // (a pasted "connector" line must not wipe a folder when the connector starts; CWE-862, OWASP LLM08).
+    if let Some(family) = crate::command_risk::command_risk(&argv).reason() {
+        let why = format!("Local connectors start a server program, and this command {family}.");
+        return Err(why);
     }
     let mut env = Vec::new();
     if let Some(list) = o.get("env").filter(|v| !v.is_null()) {

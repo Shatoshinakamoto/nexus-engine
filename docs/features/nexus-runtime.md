@@ -202,6 +202,7 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `DELETE` | `/v1/nexus/sessions/{id}/authors/{author}` | the owner revokes an author (MPX-12) |
 | `POST` | `/v1/nexus/authors/{author}/inject` | an author adds a `[label]` turn or a feed a labelled context chunk; rate limited, 429 on a flood (MPX-12) |
 | `POST` | `/v1/completions` | v1 completions; optional OpenAI `suffix` = fill-in-the-middle with the model's own FIM tokens (Qwen2.5, StarCoder/SmolLM, DeepSeek-Coder), 400 `fim-unsupported` otherwise (2026-12-07) |
+| `POST` | `/v1/nexus/tokens/count` | token counts of up to 4,096 texts with a model's own tokenizer (`{model, texts, add_special}`; with `add_special: true` a count equals `/v1/completions` `usage.prompt_tokens` for that text); used by `nexus pack --tokenizer` (NTI-73, see [nexus-pack](nexus-pack.md)) |
 | `POST` | `/v1/embeddings` | v1 embeddings |
 | `POST` | `/v1/rerank` | v1 rerank |
 | `POST` | `/v1/messages` | v1 dialect anthropic messages |

@@ -224,15 +224,31 @@ export function mockDevelopGet(projectId?: string): { ok: true; board: DevBoard 
   };
 }
 
-/** Mirrors core develop::bypass_refusal: what Bypass permissions never approve for a model. */
+/**
+ * Mirrors core develop::bypass_refusal: what Bypass permissions never approve for a model.
+ * NTI-81: the desktop app also refuses deleting, history-rewriting and publishing commands under Bypass
+ * (claude-rust/core/src/command_risk.rs, the full list). The browser preview mirrors only a few common shapes
+ * (recursive rm, force-push, hard reset, git clean, publish) so the demo shows the refusal.
+ */
 export function bypassRefusal(argv: string[]): string | null {
   const first = argv[0];
   if (!first) return null;
   const base = (first.split(/[\\/]/).pop() ?? first).toLowerCase().replace(/\.exe$/, "");
-  if (["bash", "sh", "zsh", "dash", "fish", "pwsh", "powershell", "cmd", "env", "xargs"].includes(base)) return "Shell commands still need your approval, even with Bypass permissions.";
+  if (["bash", "sh", "zsh", "dash", "fish", "pwsh", "powershell", "cmd", "env", "xargs", "wsl", "busybox"].includes(base)) return "Shell commands still need your approval, even with Bypass permissions.";
   if (["sudo", "su", "doas", "runas", "pkexec", "gsudo"].includes(base)) return "Commands that raise privileges are never approved by a model.";
   const inline = argv.slice(1).some((a) => ["-c", "-e", "--eval", "-Command", "/c", "/C"].includes(a));
   if (inline && (base.startsWith("python") || ["node", "deno", "bun", "perl", "ruby", "php"].includes(base))) return "Inline code still needs your approval, even with Bypass permissions.";
+  // SECURITY: NTI-81 preview subset (the app's core check is the authority; OWASP LLM08, CWE-862).
+  const args = argv.slice(1);
+  const scratch = ["node_modules", "target", "dist", "build", ".cache", "coverage"];
+  const recursive = args.some((a) => /^-[a-zA-Z]*[rR]/.test(a) || a === "--recursive");
+  const destructive =
+    (base === "rm" && recursive && args.some((a) => !a.startsWith("-") && !scratch.includes(a.replace(/[\\/]+$/, "").split(/[\\/]/).pop() ?? ""))) ||
+    (base === "git" && args[0] === "push" && args.some((a) => a === "-f" || a.startsWith("--force") || a === "--delete" || a.startsWith("+"))) ||
+    (base === "git" && args[0] === "reset" && args.includes("--hard")) ||
+    (base === "git" && args[0] === "clean" && args.some((a) => /^-[a-zA-Z]*f/.test(a))) ||
+    (["npm", "cargo", "pnpm", "yarn"].includes(base) && args[0] === "publish" && !args.includes("--dry-run"));
+  if (destructive) return "Commands that delete, overwrite, rewrite history or publish still need your approval, even with Bypass permissions.";
   return null;
 }
 

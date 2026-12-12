@@ -1,0 +1,16 @@
+{
+ "t0": {
+  "changed_copy": "passage table",
+  "served_changed_text": true,
+  "passages": 4
+ },
+ "t1": {
+  "changed_copy": "FTS5 copy",
+  "served_changed_text": false,
+  "passages": 4
+ },
+ "integrity_check": {
+  "t0": "ok",
+  "t1": "fts5: checksum mismatch for table passage_fts"
+ }
+}

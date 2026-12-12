@@ -236,20 +236,25 @@ endpoint, no model and no network, and only reads files under FOLDER. Run it as 
 | `--max-file-kb` | 1..4096 | 256 | Skip files over N KiB. | Hard limit 4 MiB per file, 64 MiB in total. |
 | `--no-gitignore` | — | off | Do not read `.gitignore` files. | Ignored folders such as `target/` are then walked. |
 | `--no-config` | — | off | Do not read `repomix.config.json`. | — |
+| `--tokenizer` | model name | none (estimate) | Exact token counts from the NEXUS runtime's own tokenizer for MODEL (`POST /v1/nexus/tokens/count`); the budget uses them too (NTI-73). | Sends the redacted packed text to `--endpoint`; a failed count fails the pack. |
+| `--endpoint` | URL | `http://127.0.0.1:11436` | The runtime for `--tokenizer`. | https, or http on 127.0.0.1/localhost/::1 only (CWE-319). |
 | `-h`, `--help` | — | — | Print the pack help. | — |
 
 Never packed: `.git`, links, binary or non-UTF-8 files, earlier `nexus pack` outputs, and secret-looking files
 (`.env*`, SSH keys, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `*.jks`, `*.keystore`, `*.kdbx`, `.npmrc`, `.netrc`,
-`.pypirc`). Packed text is redacted (see the feature page). Environment variables: none. Exit codes: 0 written,
-1 the pack could not be written, 2 usage error (bad option, missing folder, output exists, invalid pattern or
-config). Output: the pack on stdout or in FILE; one summary line on stderr
-(`nexus pack: N files, about T tokens, L left out, R redactions, sha256 H`).
+`.pypirc`). Packed text is redacted (see the feature page). Environment variables: `NEXUS_API_KEY` (bearer key for
+`--endpoint`, only with `--tokenizer`; never printed). Exit codes: 0 written, 1 the pack could not be written, 2 usage
+error (bad option, missing folder, output exists, invalid pattern or config) or the token count failed. Output: the
+pack on stdout or in FILE; one summary line on stderr (`nexus pack: N files, about T tokens, L left out, R
+redactions, sha256 H`, or `T tokens (tokenizer of MODEL)` with `--tokenizer`).
 
 ```sh
 nexus pack > pack.md                                            # basic
 nexus pack ~/src/app --format xml -o app.xml                    # common
 nexus pack . --include "crates/**/*.rs" --signatures \
   --max-tokens 120000 --exclude "**/tests/**" -o api.md         # advanced
+nexus pack . --tokenizer qwen2.5-1.5b-instruct-q4_k_m \
+  --max-tokens 30000 -o fits-qwen.md                            # exact counts for one model (NTI-73)
 ```
 
 ## How it is secured

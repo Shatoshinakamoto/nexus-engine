@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+target/release/deps/nexus_runtime-dafb2967ad461ab9 guard_model::

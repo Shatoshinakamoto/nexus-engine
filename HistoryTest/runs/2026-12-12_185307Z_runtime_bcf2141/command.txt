@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cargo test --release -p nexus-runtime --lib prefix_disk && cargo test --release -p nexus-runtime --test nxdb32_prefix_disk

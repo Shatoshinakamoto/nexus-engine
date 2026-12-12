@@ -100,3 +100,9 @@ references:
     authors:
       - name: "Arena"
     url: "https://arena.ai/"
+  - type: software
+    title: "Basalt"
+    authors:
+      - name: "Jesús Gulfo and the Basalt contributors"
+    license: MIT
+    repository-code: "https://github.com/jesdga95/basalt"

@@ -16,9 +16,12 @@
 //! - File results and command output go back to the model fenced as untrusted data, control characters stripped
 //!   (develop::tail_text), bounded.
 //! - Commands: argv only, never a shell (CWE-78). Shells, privilege raisers and inline code are refused outright
-//!   (develop::bypass_refusal): the person can run those themselves. Every other command needs the person's yes on
+//!   (develop::program_refusal): the person can run those themselves. Every other command needs the person's yes on
 //!   the terminal; a yes is remembered for this session only, bound to the SHA-256 of argv + folder (the same digest
-//!   rule as Develop's check approval, develop::check_digest). Commands run with a cleared environment, a time
+//!   rule as Develop's check approval, develop::check_digest). NTI-81 (crate::command_risk): a command that could
+//!   wipe a disk, the system, the home folder or a main branch is refused outright; a command that deletes,
+//!   overwrites, rewrites history or publishes is asked with its family named and a WARNING line, and its yes is
+//!   never remembered (every run of it asks again; OWASP LLM08, CWE-862). Commands run with a cleared environment, a time
 //!   limit and an output cap (work_loop::run_check; CWE-400, CWE-526). On Windows the program is resolved to an
 //!   absolute .exe first and batch files are refused (win_sandbox::plan::resolve; CVE-2024-24576 class).
 //! - No terminal, no yes: when a question must be asked and stdin is not a terminal, the answer is no (deny by
@@ -824,22 +827,43 @@ fn do_run(
         return Err("RUN needs a JSON array of at most 64 arguments".into());
     }
     // SECURITY: shells, privilege raisers and inline code are never run on a model's request (CWE-78, NIST AC-6).
-    if let Some(why) = develop::bypass_refusal(argv) {
+    if let Some(why) = develop::program_refusal(argv) {
         return Err(format!("{why} Run it yourself if you need it."));
     }
+    // SECURITY: NTI-81 risk tier, judged before any question is asked (OWASP LLM08, CWE-862).
+    let risk = crate::command_risk::command_risk(argv);
+    if let crate::command_risk::CommandRisk::Catastrophic(family) = risk {
+        // SECURITY: never offered for a yes: a tired yes must not wipe a disk or a main branch (NIST AC-6).
+        return Err(format!(
+            "refused: this command {family}, which is never run on a model's request. Run it yourself if you need it."
+        ));
+    }
+    let destructive = risk.reason();
     let root_s = root.to_string_lossy().into_owned();
     let digest = develop::check_digest(argv, &root_s);
-    if !approved.contains(&digest) {
+    // SECURITY: a destructive command asks every time; its yes is never remembered (each run is its own decision).
+    if destructive.is_some() || !approved.contains(&digest) {
+        let warning = match destructive {
+            Some(f) => format!("WARNING: this command {f}. It may not be undoable.\n"),
+            None => String::new(),
+        };
         let detail = format!(
-            "Command (no shell): {}\nFolder: the project folder\nSandbox: {}{}",
+            "{}Command (no shell): {}\nFolder: the project folder\nSandbox: {}{}",
+            warning,
             serde_json::to_string(argv).unwrap_or_default(),
             match spec.sandbox { Sandbox::Off => "off", Sandbox::On => "on", Sandbox::Auto => "auto" },
             if spec.allow_net { ", network allowed" } else { ", no network" }
         );
-        if !approver.ask("Run this command?", &detail) {
+        let question = match destructive {
+            Some(f) => format!("Run this command? It {f}."),
+            None => "Run this command?".to_string(),
+        };
+        if !approver.ask(&question, &detail) {
             return Err(no_text(approver));
         }
-        approved.push(digest);
+        if destructive.is_none() {
+            approved.push(digest);
+        }
     }
     // Windows: resolve to an absolute .exe; batch files refused, npx/npm run through node.exe (CVE-2024-24576 class).
     #[cfg(windows)]
@@ -1610,6 +1634,59 @@ mod tests {
         assert_eq!(rep.commands_run, 0);
         assert!(rep.refused.len() >= 4, "{:?}", rep.refused);
         assert!(!r.parent().unwrap().join("escape.txt").exists());
+        let _ = std::fs::remove_dir_all(&r);
+    }
+
+    /// Records every question and detail; answers with a fixed choice.
+    struct Rec(Vec<(String, String)>, bool);
+    impl Approver for Rec {
+        fn ask(&mut self, q: &str, d: &str) -> bool {
+            self.0.push((q.to_string(), d.to_string()));
+            self.1
+        }
+    }
+
+    #[test]
+    fn destructive_commands_ask_every_time_and_catastrophic_ones_never_run() {
+        // NTI-81: a destructive command is asked with its family and a WARNING every time (the yes is not
+        // remembered); a normal command's yes is remembered; a catastrophic command never reaches the person.
+        // The commands are harmless here: `truncate` on a scratch file, and a force-push in a folder with no git.
+        let r = tmp();
+        std::fs::write(r.join("log.txt"), "old").unwrap();
+        let sp = AgentSpec {
+            max_steps: 8,
+            sandbox: Sandbox::Off,
+            ..spec(&r, Mode::AutoEdit)
+        };
+        let script = vec![
+            "RUN: [\"truncate\", \"-s\", \"0\", \"log.txt\"]".to_string(),
+            "RUN: [\"truncate\", \"-s\", \"0\", \"log.txt\"]".to_string(),
+            "RUN: [\"ls\"]".to_string(),
+            "RUN: [\"ls\"]".to_string(),
+            "RUN: [\"git\", \"push\", \"--force\", \"origin\", \"main\"]".to_string(),
+            "DONE: stopped".to_string(),
+        ];
+        let mut m = Script(script, vec![]);
+        let mut a = Rec(vec![], true);
+        let rep = run(&sp, &mut m, &mut a, None, &mut std::io::sink()).unwrap();
+        let qs: Vec<&str> = a.0.iter().map(|(q, _)| q.as_str()).collect();
+        assert_eq!(qs.len(), 3, "truncate twice, ls once, force-push never: {qs:?}");
+        assert!(qs[0].contains("empties or cuts files") && qs[1] == qs[0], "{qs:?}");
+        let warned = &a.0[0].1;
+        assert!(
+            warned.starts_with("WARNING: this command empties or cuts files"),
+            "{warned}"
+        );
+        assert_eq!(qs[2], "Run this command?");
+        assert!(!a.0[2].1.contains("WARNING"));
+        let mut said = rep.refused.iter().chain(m.1.iter());
+        assert!(
+            said.any(|t| t.contains("never run on a model's request")),
+            "{:?}",
+            m.1.last()
+        );
+        let left = std::fs::read(r.join("log.txt")).unwrap();
+        assert!(left.is_empty(), "the approved truncate ran");
         let _ = std::fs::remove_dir_all(&r);
     }
 

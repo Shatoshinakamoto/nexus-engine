@@ -202,6 +202,11 @@ advisories for getrandom 0.2.17.
 
 ## 6. Limitations and known risks
 
+- Replaying skills: let the executor run a skill one action at a time (`skill_begin` / `skill_observe`, which check
+  the live screen after each step), and ask the model only when a step's control is missing. Do not paste a whole
+  skill into the prompt. The P2P-AI ENW-10 study (`docs/research/enw10-small-model-study.md`, Qwen2.5 3B, 24 simulated
+  app tasks) scored 58% for the model alone, 46% with the skill pasted into the prompt, and 88% with step replay plus
+  model fallback.
 - Scanners are line-based, not full parsers. The EMB-16 study ([report](../research/emb16-treesitter-study.md))
   measured them against tree-sitter on 3,594 files: Rust and Python 100% recall, Go 99.4%, JS/TS 98.7% after the
   study's fixes, precision 99.7% or better everywhere. Still missed: JS `#private` and computed method names, Go

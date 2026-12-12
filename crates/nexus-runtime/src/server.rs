@@ -913,8 +913,11 @@ impl RuntimeAppState {
         let budget = self.ram_budget_mb;
         // NT-05: the `.nexus` file a model loaded from, for applying its enabled adapter generation.
         let mut generation_base: Option<PathBuf> = None;
+        // NXDB-32: the file the model came from, to pick its persistent prefix folder.
+        let source_path: Option<PathBuf>;
         let engine = match resolve_model_path(&self.models_dir, model_name) {
             Ok(path) => {
+                source_path = Some(path.clone());
                 if path.extension().and_then(|e| e.to_str()).map(|e| e.eq_ignore_ascii_case("nexus")) == Some(true) {
                     generation_base = Some(path.clone());
                 }
@@ -948,6 +951,7 @@ impl RuntimeAppState {
                 .map_err(|e| RuntimeError::InvalidInput(format!("engine load task panicked: {e}")))?
                 .ok_or(RuntimeError::ModelNotFound(msg))?;
                 let estimate = std::fs::metadata(&m.path).map(|md| md.len()).unwrap_or(1);
+                source_path = Some(m.path.clone());
                 self.arbiter_precheck(&clean, estimate).await?;
                 tokio::task::spawn_blocking(move || -> Result<NexusEngine> {
                     // LIC-6 (opt-in): same licence gate for direct models; Ollama models by their licence layer.
@@ -1012,6 +1016,24 @@ impl RuntimeAppState {
         // user's prompt prefix through timing (CWE-208); an explicit NEXUS_PREFIX_CACHE wins.
         if crate::engine::server_prefix_cache_default(batching.enabled) {
             arc.enable_prefix_cache(crate::engine::PREFIX_CACHE_DEFAULT_ENTRIES, 16_384);
+        }
+        // NXDB-32 (opt-in, NEXUS_PREFIX_DISK_DIR): keep reused prompt prefixes of this model on disk across restarts.
+        // Only where the prefix cache is on; never in the p2p-ai profile (`prefix_disk::forbid`). A folder that
+        // cannot be used only means no disk prefixes (logged without paths, CWE-209).
+        if let (Some(cfg), Some(src), true) = (
+            crate::prefix_disk::DiskCfg::from_env(),
+            source_path.clone(),
+            arc.prefix_cache_enabled(),
+        ) {
+            let opened = tokio::task::spawn_blocking(move || {
+                crate::prefix_disk::model_key(&src).and_then(|k| crate::prefix_disk::PrefixDisk::open(cfg, &k))
+            })
+            .await;
+            match opened {
+                Ok(Ok(d)) => arc.attach_prefix_disk(d),
+                Ok(Err(e)) => eprintln!("[nexus-runtime] prefix disk not used for {clean}: {e}"),
+                Err(_) => eprintln!("[nexus-runtime] prefix disk not used for {clean}: open task failed"),
+            }
         }
         if batching.enabled {
             arc.enable_batching(batching)?;
@@ -2028,6 +2050,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/models", get(handle_v1_models))
         .route("/v1/chat/completions", post(handle_v1_chat_completions))
         .route("/v1/completions", post(handle_v1_completions))
+        // NTI-73: token counts with the model's own tokenizer (`nexus pack --tokenizer MODEL`).
+        .route(
+            "/v1/nexus/tokens/count",
+            post(crate::token_count::handle_tokens_count),
+        )
         .route("/v1/embeddings", post(handle_v1_embeddings))
         .route("/v1/rerank", post(handle_v1_rerank))
         // Ollama-compatible endpoints
@@ -4293,6 +4320,9 @@ async fn handle_api_ps(State(state): State<Arc<RuntimeAppState>>) -> impl IntoRe
                 "nexus_serving": {
                     "batching": eng.batching_stats().map(|b| b.snapshot()),
                     "prefix_cache": eng.prefix_cache_stats(),
+                    // NXDB-32: persistent prefix folder counters (null when NEXUS_PREFIX_DISK_DIR is unset). Counts
+                    // only: no paths or token ids (CWE-200).
+                    "prefix_disk": eng.prefix_disk_stats(),
                     "sharded_matvecs": crate::engine::sharded_matvec_count(),
                     "matvec_threads": crate::matvec_threads(),
                     "kv_page_tokens": crate::engine::KV_PAGE_TOKENS,

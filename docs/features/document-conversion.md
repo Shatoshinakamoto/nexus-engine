@@ -1,6 +1,7 @@
-# Document conversion: office files, PDFs and e-books to Markdown (`nexus-docconv`)
+# Document conversion: office files, PDFs, e-books, web pages and JSON to Markdown (`nexus-docconv`)
 
-Plan rows: `NTI-45` (done), `NTI-1` and `NTI-2` (partly done, see section 6), follow-ups `NTI-70`..`NTI-72` in
+Plan rows: `NTI-45` (done), `NTI-1` (done 2026-12-12: HTML and JSON natively, section 9), `NTI-2` (partly done, see
+section 6), follow-ups `NTI-70`..`NTI-72` in
 [`roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md`](../roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md). Built 2026-12-12.
 Command page: [`commands/nexus-docconv.md`](../commands/nexus-docconv.md).
 
@@ -17,6 +18,9 @@ the runtime: a small helper program, `nexus-docconv`, parses each document in a 
 Formats: DOCX/DOCM, DOC (Word 97-2003), ODT, PPTX/PPTM/PPSX/PPSM, PPT/PPS/POT, XLSX/XLSM/XLSB/XLS, ODS, ODP, RTF,
 EPUB 2/3, CSV, and the text layer of PDFs. Scanned (image-only) PDF pages are reported by page number
 (`docconv-needs-ocr:pages=...`) and can go to the native OCR path (`nx:ocr`) as page pictures.
+
+HTML (`.html`, `.htm`, `.xhtml`) and JSON (`.json`) are converted by NEXUS's own small converter in the runtime
+itself, on every platform and without the helper (section 9).
 
 ## 2. How it works
 
@@ -167,3 +171,119 @@ none of them for its own security.
 - Seeded mutation fuzz: 4,400 mutated documents (400 per fixture), no crash, hang, broken answer or unimprisoned
   helper.
 - HistoryTest runs are listed in [`CHANGELOG.md`](../CHANGELOG.md) under the 2026-12-12 NTI-45 entry.
+
+## 9. HTML and JSON, natively (`NTI-1`)
+
+### 9.1 Overview
+
+Web pages saved as files and JSON exports are common things to teach NEXUS. Before this change they were refused
+(`helper-required:html`). They are text formats, so they do not need the isolated helper: a small converter written
+for NEXUS (`crates/nexus-runtime/src/html_markdown.rs`, standard library only) turns them into Markdown in the
+runtime itself, on Linux, Windows and macOS alike.
+
+- **HTML** becomes headings, paragraphs, nested lists, links, images (alt text), bold, italic, inline code, fenced
+  code blocks, block quotes, rules and Markdown tables. The page head, scripts, styles, forms' buttons, frames and
+  everything a reader cannot see are left out.
+- **JSON** is checked, then re-indented (two spaces per level) inside a fenced `json` block. Key order, number
+  spelling and string escapes stay exactly as written: the text is re-indented, never re-encoded (a full parse would
+  sort keys and round very large numbers).
+
+### 9.2 How it works
+
+```mermaid
+flowchart LR
+  A[documents ingest / catdb teach / nexus-docconv CLI] -->|name ends .html .htm .xhtml .json| N[doc_convert::convert_native]
+  A -->|office, PDF, e-book| H[isolated helper, sections 2-3]
+  N -->|size check, BOM dropped, UTF-8 lossy| C[html_markdown: one forward pass / JSON validate + re-indent]
+  C -->|Markdown, converter id nexus-html-1 or nexus-json-1| I[document index / catdb]
+```
+
+- `doc_convert::NATIVE_LABELS` (`html`, `htm`, `xhtml`, `json`) is a separate allow-list from the helper's
+  `LABELS`; the helper never receives these labels. `convert_native` returns the same `Converted` record as the
+  helper path, with converter id `nexus-html-1` or `nexus-json-1` and the SHA-256 of the input.
+- Callers: `POST /v1/nexus/documents/ingest` (`document` field, and also the plain `text` field when the name ends
+  in a native extension), the runtime catdb `teach` op, and `nexus-docconv FILE.html` (person mode converts native
+  formats in the same process; `--formats` lists them after the helper formats).
+- Site learning keeps its own page extractor (it also follows links and prefers `<main>`/`<article>`); NTI-1 gave it
+  the same hidden-text rule (section 9.3).
+
+### 9.3 How it is secure
+
+Threat model: a hostile page or JSON file reaches NEXUS from a person, a shared folder or a crawl. It may hide
+instructions for a model in text a reader cannot see, carry markup or `javascript:` links meant for a Markdown
+viewer, or be shaped to make the converter slow or its output huge. Assets: the runtime process (it runs here, not
+in a helper), the index and catdb contents, and the models that read them.
+
+| Control | Where | Standard |
+|---|---|---|
+| In-process is reviewed against `UNX-SR-07`: that rule keeps **structured binary** parsers in the helper; this converter is our own std-only Rust with no `unsafe`, no recursion, no regex and no third-party parser, and JSON validation uses serde_json, which the runtime already runs on every request | `convert_native` doc comment | UNX-SR-07, CWE-1104 |
+| Hidden content never reaches the Markdown: `hidden`, `aria-hidden="true"`, inline `display:none` / `visibility:hidden`, `<template>`, `<noscript>`, comments, scripts, styles, frames, SVG/MathML; same-name nesting is counted so text after a nested close stays hidden | `html_markdown.rs`, `nexus-sitelearn` `extract.rs` | OWASP LLM01 (indirect prompt injection) |
+| Inert output: tags are never copied; a `<` from decoded text that could start a tag or autolink (`&lt;script&gt;`) is written `\<` outside code | `Md::text` | CWE-79 |
+| Links and images keep only http(s), mailto and relative targets; `javascript:`, `data:`, `vbscript:`, `file:` and every other scheme become plain text | `safe_target` | CWE-79 |
+| Code fences are longer than any backtick run inside, so code cannot close its own block | `fence_for` | CWE-79 (Markdown structure injection) |
+| Input capped at 32 MiB before any parse; output capped at 16 MiB: the parse stops there and the file is refused `docconv-output-too-large`, never cut | `convert_native`, `Md::account` | CWE-400 |
+| Growth is bounded: list/quote nesting 32 levels, tables 256 columns and 1,000,000 padded cells (nested tables count against the same output cap), JSON nesting 128 levels (`docconv-too-deep`), JSON validation iterative (no stack overflow on a million-deep array) | `html_markdown.rs` | CWE-400, CWE-674, CWE-770 |
+| One forward pass, no backtracking; blank-line collapsing in one pass | `html_to_markdown_capped`, `collapse_blank_lines` | CWE-1333, CWE-407 |
+| A converter panic becomes `docconv-parser-panic`, never a crashed request | `convert_native` (`catch_unwind`) | CWE-248 |
+| Control characters removed; refusal codes are fixed words, never document text | `strip_controls`, `safe_code` | CWE-150, CWE-117, CWE-209 |
+
+Writing code this way does not by itself make NEXUS compliant with any standard; formal compliance needs an
+assessment.
+
+### 9.4 How to use it
+
+No build flag and no helper are needed.
+
+```sh
+nexus-docconv page.html                    # Markdown on stdout (the CLI itself still needs --features docconv to build)
+nexus-docconv export.json -o export.md
+curl -s http://127.0.0.1:11436/v1/nexus/documents/ingest -H 'Content-Type: application/json' \
+  --data "{\"name\":\"page.html\",\"document\":\"$(base64 -w0 page.html)\"}"
+curl -s http://127.0.0.1:11436/v1/nexus/documents/ingest -H 'Content-Type: application/json' \
+  --data '{"name":"note.htm","text":"<p>Compost bays need <b>turning</b> weekly.</p>"}'
+curl -s http://127.0.0.1:11436/v1/nexus/catdb/op -H 'Content-Type: application/json' \
+  --data "{\"op\":\"teach\",\"db\":\"garden\",\"category\":\"events\",\"name\":\"page.html\",\"document\":\"$(base64 -w0 page.html)\"}"
+```
+
+The answer names the converter (`"converter":"nexus-html-1"`), and the index notes record `converted:nexus-html-1`.
+
+### 9.5 Dependencies
+
+None new. `serde_json` and `serde` (already runtime dependencies, validation only) and the standard library.
+
+### 9.6 Limitations and known risks
+
+- Text is decoded as UTF-8; a page in another encoding (for example a `windows-1252` `<meta charset>`) converts with
+  replacement characters. NEXUS does not guess encodings.
+- Only inline styles are read: an element hidden by a stylesheet class (`.sr{display:none}`) or by script is still
+  converted. The page.html fixture's `<div class="banner">` shows the kind of chrome that stays.
+- Navigation, cookie banners and footers are kept (they are visible text); site learning's extractor drops chrome,
+  this converter does not.
+- An unclosed tag (`<a href="x` to the end) or an unclosed comment swallows the rest of the file, as browsers do.
+- Inline code containing a backtick is not re-fenced (block code is).
+- Nested tables become text inside their parent's cell.
+
+### 9.7 Troubleshooting
+
+| Message | Meaning | Fix |
+|---|---|---|
+| `docconv-empty` | nothing visible was left (only scripts, hidden or empty elements) | check the file in a browser; a page that only builds itself with script has no text to learn |
+| `docconv-malformed` | the JSON is not one valid value (trailing text, a missing bracket) | validate it with a JSON tool; NEXUS never indexes half a JSON file |
+| `docconv-too-deep` | JSON nested more than 128 levels | flatten it, or index it as `.txt` |
+| `docconv-output-too-large` | the Markdown would pass 16 MiB (very deep lists, huge padded tables, very deep JSON) | split the file |
+| `docconv-too-large:N>33554432` | the file is over 32 MiB | split it |
+
+### 9.8 Test evidence
+
+- `crates/nexus-runtime/tests/nti1_html_json.rs` (4 tests: fixture recall and hidden text, 18 hostile shapes of
+  about 3 MiB, documents route without the helper, catdb teach) and unit tests in `html_markdown.rs` (11),
+  `doc_convert.rs` (`native_labels_are_separate_from_helper_labels`, `native_conversion_is_bounded_and_refuses_by_code`),
+  `documents.rs` (`html_and_json_are_converted_natively_and_cited`) and `nexus-sitelearn` `extract.rs`
+  (`hidden_text_is_not_learned`).
+- Recall against self-written ground truth (`scripts/research/nti45_recall_compare.py ... report.html,page.html,data.json`):
+  NEXUS 100 % on all three, tables kept 4 x 3; MarkItDown 0.1.10 also 100 %, but it copied the page.html hidden
+  marker into its Markdown 4 times (the `display:none` instruction, the `hidden` paragraph, the `aria-hidden` span
+  and the `<template>` text); NEXUS 0 times.
+- HistoryTest runs: `2026-12-12_194547Z_docconv-html_90c4c5a` (unit + integration, 77/77),
+  `2026-12-12_195206Z_docconv-html_90c4c5a` (regression of the NTI-45/NTI-71/runtime suites, 74 passed, 3 ignored) and
+  `2026-12-12_195523Z_docconv-html_90c4c5a` (recall gate PASS, hidden-text leaks NEXUS 0 vs MarkItDown 4).

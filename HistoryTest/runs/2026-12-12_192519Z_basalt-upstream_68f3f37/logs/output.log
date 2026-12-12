@@ -1,0 +1,11 @@
+test_licence_change_exits_3_and_blocks_pin (test_basalt_upstream.UpstreamTest.test_licence_change_exits_3_and_blocks_pin) ... ok
+test_new_commit_is_attributed_and_cleaned (test_basalt_upstream.UpstreamTest.test_new_commit_is_attributed_and_cleaned) ... ok
+test_pin_rejects_bad_commit_and_moves_pin (test_basalt_upstream.UpstreamTest.test_pin_rejects_bad_commit_and_moves_pin) ... ok
+test_up_to_date (test_basalt_upstream.UpstreamTest.test_up_to_date) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.887s
+
+OK
+pinned  2b9ba7fdab2bb7a40b72f200caa8006355ed7b76
+upstream f978832f7b46f0e3dddc2613471d0344b2ee7c1b (2026-12-12T14:25:17-05:00), 1 commits ahead of the pin

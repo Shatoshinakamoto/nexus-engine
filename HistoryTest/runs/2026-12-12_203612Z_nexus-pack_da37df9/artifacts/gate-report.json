@@ -1,0 +1,629 @@
+{
+  "probes": 16,
+  "models": {
+    "qwen2.5-1.5b-instruct-q4_k_m": {
+      "prompt_rule": [
+        {
+          "probe": 0,
+          "route": 2,
+          "completions": 2,
+          "status": 200,
+          "match": true
+        },
+        {
+          "probe": 1,
+          "route": 10,
+          "completions": 10,
+          "status": 200,
+          "match": true
+        },
+        {
+          "probe": 2,
+          "route": 14,
+          "completions": 14,
+          "status": 200,
+          "match": true
+        },
+        {
+          "probe": 3,
+          "route": 15,
+          "completions": 15,
+          "status": 200,
+          "match": true
+        },
+        {
+          "probe": 4,
+          "route": 23,
+          "completions": 23,
+          "status": 200,
+          "match": true
+        },
+        {
+          "probe": 5,
+          "route": 19,
+          "completions": 19,
+          "status": 200,
+          "match": true
+        },
+        {
+          "probe": 6,
+          "route": 46,
+          "completions": 46,
+          "status": 200,
+          "match": true
+        },
+        {
+          "probe": 7,
+          "route": 5,
+          "completions": 5,
+          "status": 200,
+          "match": true
+        },
+        {
+          "probe": 8,
+          "route": 9,
+          "completions": 9,
+          "status": 200,
+          "match": true
+        },
+        {
+          "probe": 9,
+          "route": 12,
+          "completions": 12,
+          "status": 200,
+          "match": true
+        },
+        {
+          "probe": 10,
+          "route": 10,
+          "completions": 10,
+          "status": 200,
+          "match": true
+        },
+        {
+          "probe": 11,
+          "route": 5,
+          "completions": 5,
+          "status": 200,
+          "match": true
+        },
+        {
+          "probe": 12,
+          "route": 10,
+          "completions": 10,
+          "status": 200,
+          "match": true
+        },
+        {
+          "probe": 13,
+          "route": 13,
+          "completions": 13,
+          "status": 200,
+          "match": true
+        },
+        {
+          "probe": 14,
+          "route": 16,
+          "completions": 16,
+          "status": 200,
+          "match": true
+        },
+        {
+          "probe": 15,
+          "route": 1,
+          "completions": 1,
+          "status": 200,
+          "match": true
+        }
+      ],
+      "batch_rule": {
+        "batched": [
+          2,
+          10,
+          14,
+          15,
+          23,
+          19,
+          46,
+          5,
+          9,
+          12,
+          10,
+          5,
+          10,
+          13,
+          16,
+          1
+        ],
+        "single": [
+          2,
+          10,
+          14,
+          15,
+          23,
+          19,
+          46,
+          5,
+          9,
+          12,
+          10,
+          5,
+          10,
+          13,
+          16,
+          1
+        ],
+        "match": true,
+        "tokenizer": "gpt2"
+      },
+      "pack_rule": {
+        "crates/nexus-sitelearn": {
+          "rc": 0,
+          "rc_estimate": 0,
+          "stderr_tail": "nexus pack: 22 files, 83344 tokens (tokenizer of qwen2.5-1.5b-instruct-q4_k_m), 0 left out, 22 redactions, sha256 0c51304dfaecc50180a4e56823859cd6cc8563e964bbbb0606e6e10d0f978493",
+          "seconds": 0.239,
+          "files": 22,
+          "files_checked": 14,
+          "mismatches": [],
+          "header_ok": true,
+          "exact_total": 83344,
+          "estimate_total": 81122,
+          "estimate_total_error": -0.0267,
+          "estimate_file_error_mean": 0.0602,
+          "estimate_file_error_max": 0.2247,
+          "match": true
+        },
+        "docs/research": {
+          "rc": 0,
+          "rc_estimate": 0,
+          "stderr_tail": "nexus pack: 41 files, 105036 tokens (tokenizer of qwen2.5-1.5b-instruct-q4_k_m), 0 left out, 1 redactions, sha256 eb8144603ebe42f7d58997b640b69f155d758ea13869c4c93f89391e9be11eda",
+          "seconds": 0.24,
+          "files": 41,
+          "files_checked": 40,
+          "mismatches": [],
+          "header_ok": true,
+          "exact_total": 105036,
+          "estimate_total": 84941,
+          "estimate_total_error": -0.1913,
+          "estimate_file_error_mean": 0.1879,
+          "estimate_file_error_max": 0.3777,
+          "match": true
+        },
+        "scripts/research": {
+          "rc": 0,
+          "rc_estimate": 0,
+          "stderr_tail": "nexus pack: 28 files, 61237 tokens (tokenizer of qwen2.5-1.5b-instruct-q4_k_m), 5 left out, 4 redactions, sha256 f7aae3edf6faf9c9be9dde13a25a784e1c7c45eda3fe4a71c827a3f0ecf812ee",
+          "seconds": 0.173,
+          "files": 28,
+          "files_checked": 25,
+          "mismatches": [],
+          "header_ok": true,
+          "exact_total": 61237,
+          "estimate_total": 53046,
+          "estimate_total_error": -0.1338,
+          "estimate_file_error_mean": 0.1452,
+          "estimate_file_error_max": 0.3347,
+          "match": true
+        }
+      },
+      "pass": true
+    },
+    "SmolLM2-135M-Instruct-Q8_0": {
+      "prompt_rule": [
+        {
+          "probe": 0,
+          "route": 2,
+          "completions": 2,
+          "status": 200,
+          "match": true
+        },
+        {
+          "probe": 1,
+          "route": 10,
+          "completions": 10,
+          "status": 200,
+          "match": true
+        },
+        {
+          "probe": 2,
+          "route": 19,
+          "completions": 19,
+          "status": 200,
+          "match": true
+        },
+        {
+          "probe": 3,
+          "route": 18,
+          "completions": 18,
+          "status": 200,
+          "match": true
+        },
+        {
+          "probe": 4,
+          "route": 23,
+          "completions": 23,
+          "status": 200,
+          "match": true
+        },
+        {
+          "probe": 5,
+          "route": 25,
+          "completions": 25,
+          "status": 200,
+          "match": true
+        },
+        {
+          "probe": 6,
+          "route": 46,
+          "completions": 46,
+          "status": 200,
+          "match": true
+        },
+        {
+          "probe": 7,
+          "route": 6,
+          "completions": 6,
+          "status": 200,
+          "match": true
+        },
+        {
+          "probe": 8,
+          "route": 9,
+          "completions": 9,
+          "status": 200,
+          "match": true
+        },
+        {
+          "probe": 9,
+          "route": 15,
+          "completions": 15,
+          "status": 200,
+          "match": true
+        },
+        {
+          "probe": 10,
+          "route": 22,
+          "completions": 22,
+          "status": 200,
+          "match": true
+        },
+        {
+          "probe": 11,
+          "route": 10,
+          "completions": 10,
+          "status": 200,
+          "match": true
+        },
+        {
+          "probe": 12,
+          "route": 16,
+          "completions": 16,
+          "status": 200,
+          "match": true
+        },
+        {
+          "probe": 13,
+          "route": 17,
+          "completions": 17,
+          "status": 200,
+          "match": true
+        },
+        {
+          "probe": 14,
+          "route": 19,
+          "completions": 19,
+          "status": 200,
+          "match": true
+        },
+        {
+          "probe": 15,
+          "route": 1,
+          "completions": 1,
+          "status": 200,
+          "match": true
+        }
+      ],
+      "batch_rule": {
+        "batched": [
+          2,
+          10,
+          19,
+          18,
+          23,
+          25,
+          46,
+          6,
+          9,
+          15,
+          22,
+          10,
+          16,
+          17,
+          19,
+          1
+        ],
+        "single": [
+          2,
+          10,
+          19,
+          18,
+          23,
+          25,
+          46,
+          6,
+          9,
+          15,
+          22,
+          10,
+          16,
+          17,
+          19,
+          1
+        ],
+        "match": true,
+        "tokenizer": "gpt2"
+      },
+      "pack_rule": {
+        "crates/nexus-sitelearn": {
+          "rc": 0,
+          "rc_estimate": 0,
+          "stderr_tail": "nexus pack: 22 files, 100227 tokens (tokenizer of SmolLM2-135M-Instruct-Q8_0), 0 left out, 22 redactions, sha256 0c51304dfaecc50180a4e56823859cd6cc8563e964bbbb0606e6e10d0f978493",
+          "seconds": 0.212,
+          "files": 22,
+          "files_checked": 14,
+          "mismatches": [],
+          "header_ok": true,
+          "exact_total": 100227,
+          "estimate_total": 81122,
+          "estimate_total_error": -0.1906,
+          "estimate_file_error_mean": 0.2093,
+          "estimate_file_error_max": 0.3464,
+          "match": true
+        },
+        "docs/research": {
+          "rc": 0,
+          "rc_estimate": 0,
+          "stderr_tail": "nexus pack: 41 files, 112846 tokens (tokenizer of SmolLM2-135M-Instruct-Q8_0), 0 left out, 1 redactions, sha256 eb8144603ebe42f7d58997b640b69f155d758ea13869c4c93f89391e9be11eda",
+          "seconds": 0.242,
+          "files": 41,
+          "files_checked": 40,
+          "mismatches": [],
+          "header_ok": true,
+          "exact_total": 112846,
+          "estimate_total": 84941,
+          "estimate_total_error": -0.2473,
+          "estimate_file_error_mean": 0.2423,
+          "estimate_file_error_max": 0.4167,
+          "match": true
+        },
+        "scripts/research": {
+          "rc": 0,
+          "rc_estimate": 0,
+          "stderr_tail": "nexus pack: 28 files, 70269 tokens (tokenizer of SmolLM2-135M-Instruct-Q8_0), 5 left out, 4 redactions, sha256 f7aae3edf6faf9c9be9dde13a25a784e1c7c45eda3fe4a71c827a3f0ecf812ee",
+          "seconds": 0.174,
+          "files": 28,
+          "files_checked": 25,
+          "mismatches": [],
+          "header_ok": true,
+          "exact_total": 70269,
+          "estimate_total": 53046,
+          "estimate_total_error": -0.2451,
+          "estimate_file_error_mean": 0.2565,
+          "estimate_file_error_max": 0.4267,
+          "match": true
+        }
+      },
+      "pass": true
+    },
+    "stories15M-q8_0": {
+      "prompt_rule": [
+        {
+          "probe": 0,
+          "route": 3,
+          "completions": 3,
+          "status": 200,
+          "match": true
+        },
+        {
+          "probe": 1,
+          "route": 13,
+          "completions": 13,
+          "status": 200,
+          "match": true
+        },
+        {
+          "probe": 2,
+          "route": 20,
+          "completions": 20,
+          "status": 200,
+          "match": true
+        },
+        {
+          "probe": 3,
+          "route": 19,
+          "completions": 19,
+          "status": 200,
+          "match": true
+        },
+        {
+          "probe": 4,
+          "route": 24,
+          "completions": 24,
+          "status": 200,
+          "match": true
+        },
+        {
+          "probe": 5,
+          "route": 26,
+          "completions": 26,
+          "status": 200,
+          "match": true
+        },
+        {
+          "probe": 6,
+          "route": 47,
+          "completions": 47,
+          "status": 200,
+          "match": true
+        },
+        {
+          "probe": 7,
+          "route": 7,
+          "completions": 7,
+          "status": 200,
+          "match": true
+        },
+        {
+          "probe": 8,
+          "route": 12,
+          "completions": 12,
+          "status": 200,
+          "match": true
+        },
+        {
+          "probe": 9,
+          "route": 13,
+          "completions": 13,
+          "status": 200,
+          "match": true
+        },
+        {
+          "probe": 10,
+          "route": 13,
+          "completions": 13,
+          "status": 200,
+          "match": true
+        },
+        {
+          "probe": 11,
+          "route": 12,
+          "completions": 12,
+          "status": 200,
+          "match": true
+        },
+        {
+          "probe": 12,
+          "route": 25,
+          "completions": 25,
+          "status": 200,
+          "match": true
+        },
+        {
+          "probe": 13,
+          "route": 18,
+          "completions": 18,
+          "status": 200,
+          "match": true
+        },
+        {
+          "probe": 14,
+          "route": 20,
+          "completions": 20,
+          "status": 200,
+          "match": true
+        },
+        {
+          "probe": 15,
+          "route": 2,
+          "completions": 2,
+          "status": 200,
+          "match": true
+        }
+      ],
+      "batch_rule": {
+        "batched": [
+          2,
+          12,
+          19,
+          18,
+          23,
+          25,
+          46,
+          6,
+          11,
+          12,
+          12,
+          11,
+          24,
+          17,
+          19,
+          1
+        ],
+        "single": [
+          2,
+          12,
+          19,
+          18,
+          23,
+          25,
+          46,
+          6,
+          11,
+          12,
+          12,
+          11,
+          24,
+          17,
+          19,
+          1
+        ],
+        "match": true,
+        "tokenizer": "llama"
+      },
+      "pack_rule": {
+        "crates/nexus-sitelearn": {
+          "rc": 0,
+          "rc_estimate": 0,
+          "stderr_tail": "nexus pack: 22 files, 107078 tokens (tokenizer of stories15M-q8_0), 0 left out, 22 redactions, sha256 0c51304dfaecc50180a4e56823859cd6cc8563e964bbbb0606e6e10d0f978493",
+          "seconds": 0.234,
+          "files": 22,
+          "files_checked": 14,
+          "mismatches": [],
+          "header_ok": true,
+          "exact_total": 107078,
+          "estimate_total": 81122,
+          "estimate_total_error": -0.2424,
+          "estimate_file_error_mean": 0.2539,
+          "estimate_file_error_max": 0.3633,
+          "match": true
+        },
+        "docs/research": {
+          "rc": 0,
+          "rc_estimate": 0,
+          "stderr_tail": "nexus pack: 41 files, 120124 tokens (tokenizer of stories15M-q8_0), 0 left out, 1 redactions, sha256 eb8144603ebe42f7d58997b640b69f155d758ea13869c4c93f89391e9be11eda",
+          "seconds": 0.275,
+          "files": 41,
+          "files_checked": 40,
+          "mismatches": [],
+          "header_ok": true,
+          "exact_total": 120124,
+          "estimate_total": 84941,
+          "estimate_total_error": -0.2929,
+          "estimate_file_error_mean": 0.2892,
+          "estimate_file_error_max": 0.44,
+          "match": true
+        },
+        "scripts/research": {
+          "rc": 0,
+          "rc_estimate": 0,
+          "stderr_tail": "nexus pack: 28 files, 76119 tokens (tokenizer of stories15M-q8_0), 5 left out, 4 redactions, sha256 f7aae3edf6faf9c9be9dde13a25a784e1c7c45eda3fe4a71c827a3f0ecf812ee",
+          "seconds": 0.177,
+          "files": 28,
+          "files_checked": 25,
+          "mismatches": [],
+          "header_ok": true,
+          "exact_total": 76119,
+          "estimate_total": 53046,
+          "estimate_total_error": -0.3031,
+          "estimate_file_error_mean": 0.3107,
+          "estimate_file_error_max": 0.463,
+          "match": true
+        }
+      },
+      "pass": true
+    }
+  },
+  "passed": 3,
+  "need": 3,
+  "gate": "PASS"
+}

@@ -43,6 +43,11 @@ flowchart LR
   `nexus-runtime run MODEL --audio clip.wav --prompt "..."`. Rust: `NexusEngine::generate_chat_audio`,
   `generate_chat_media`, `encode_audio`, `audio_token_count`.
 
+### 2.0 Gemma 3n (PRC-21b, 2026-12-12)
+
+Gemma 3n's audio tower is a different encoder (USM Conformer, not Whisper) and is read from the model's Hugging Face
+checkpoint beside the GGUF; see [native-gemma3n.md](native-gemma3n.md).
+
 ### 2.1 Qwen2-Audio (PRC-21, 2026-12-12)
 
 A Qwen2-Audio GGUF with its llama.cpp `qwen2a` mmproj also listens natively. It shares the Whisper front end and the
@@ -105,8 +110,8 @@ No new crates. The NumPy reference used for testing (`voxtral_ref.py`, archived 
 
 ## 6. Limitations and known risks
 
-- Projectors `voxtral` and `qwen2a` (PRC-21). Ultravox (Llama licence, needs the owner's opt-in) and Gemma 3n
-  audio are not supported yet.
+- Projectors `voxtral`, `qwen2a` (PRC-21) and `gemma3na` (PRC-21b, [native-gemma3n.md](native-gemma3n.md)).
+  Ultravox (Llama licence, needs the owner's opt-in) is not supported yet.
 - Qwen2-Audio 7B on the 4 vCPU cloud box (Q8_0 text): about 15 s to encode an 11 s clip and 65 s for a
   one-sentence answer.
 - WAV only (no MP3, Ogg, FLAC decoders until a pinned decoder passes a CVE check).

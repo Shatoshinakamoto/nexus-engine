@@ -1419,20 +1419,31 @@ pub async fn handle_v1_nexus_documents_ingest(
         };
     }
     // NTI-45: an office/PDF/e-book file is converted in the isolated helper, then its Markdown is indexed.
+    // NTI-1: HTML and JSON are converted natively in this process (every platform, no helper needed).
     if let Some(document) = req.document {
-        let Some(label) = crate::doc_convert::label_for_name(&req.name) else {
+        let native = crate::doc_convert::native_label_for_name(&req.name);
+        let Some(label) = native.or_else(|| crate::doc_convert::label_for_name(&req.name)) else {
             return Json(serde_json::json!({ "ok": false, "refused": "docconv-unsupported-format" })).into_response();
         };
-        let Some(helper) = crate::doc_convert::locate_helper_from_env() else {
-            return Json(serde_json::json!({ "ok": false, "refused": format!("helper-required:{label}:docconv-unavailable") }))
-                .into_response();
+        let helper = if native.is_some() {
+            None
+        } else {
+            let Some(helper) = crate::doc_convert::locate_helper_from_env() else {
+                return Json(serde_json::json!({ "ok": false, "refused": format!("helper-required:{label}:docconv-unavailable") }))
+                    .into_response();
+            };
+            Some(helper)
         };
         let converted = tokio::task::spawn_blocking(move || -> Result<(Vec<u8>, crate::doc_convert::Converted), String> {
             let raw = document.split_once(";base64,").map(|(_, b)| b).unwrap_or(&document);
             // SECURITY: decode with an output cap (CWE-400); the route body limit bounds it further.
             let bytes = crate::image_codec::base64_decode(raw, crate::doc_convert::MAX_INPUT_BYTES)
                 .map_err(|_| "document-invalid-base64".to_string())?;
-            let c = crate::doc_convert::convert_isolated(&helper, &bytes, label, crate::doc_convert::DEFAULT_TIMEOUT)?;
+            let c = match helper {
+                // SECURITY: bounded std-only converter (doc_convert::convert_native; UNX-SR-07 reviewed there).
+                None => crate::doc_convert::convert_native(&bytes, label)?,
+                Some(helper) => crate::doc_convert::convert_isolated(&helper, &bytes, label, crate::doc_convert::DEFAULT_TIMEOUT)?,
+            };
             Ok((bytes, c))
         })
         .await

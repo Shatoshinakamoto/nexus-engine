@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bbd0a5619304a55c7fa380e713bb0836de7b8d227ca458bee45d91e2368c9a69",
+   "size": 2379
+  },
+  "command.txt": {
+   "sha256": "c137e1ccd28afbbc23d4b93b71425b803ceb05ec85c892cfeea7595de4b2a2b9",
+   "size": 45
+  },
+  "environment.md": {
+   "sha256": "1aa0e98cb281b12378457de273003fcfe5b73dd2aec68e898da70d6c66f7eced",
+   "size": 122
+  },
+  "results/lcbarch2/g3n-easy20-results.jsonl": {
+   "sha256": "4ade4df8a68c3badeee5954dd14e12f19375aac1bc4796a340d3d7bb38d76297",
+   "size": 3807
+  },
+  "results/lcbarch2/g3n-easy20-samples.jsonl": {
+   "sha256": "1fa8048e2776b2d42d0d3c53d3eacefaa92425daab58b15b26b894e005cf4f89",
+   "size": 24020
+  },
+  "results/lcbarch2/g3n-easy20-score.json": {
+   "sha256": "a8a1a60e6c68205423076ea8792cabc064cfeb0d31619e611567bf8d05b6f4e4",
+   "size": 173
+  },
+  "results/lcbarch2/gen-eval.log": {
+   "sha256": "740d4c1b112e65b48428dae402a11cc076aa99d171a244e6d3a3f40e1d3be2c8",
+   "size": 1428
+  },
+  "results/summary.txt": {
+   "sha256": "7362dfe8d001dc8dd8c34013d3d6e8e07b288589692e9aa1e0527180168ef2a6",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f832086b1b1aa765f6cc6d87402a8f5dbc5cde4cd92a41e0d5c3d962d11484a2",
+  "run_id": "2026-12-12_194609Z_runtime-gemma3n_1a6f9e2"
+ },
+ "run": {
+  "area": "lcb",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-12T20:09:29Z",
+  "commit": "1a6f9e293b4d059412c88dcc9cc8810a1d9baa2d",
+  "count_unit": "",
+  "date_utc": "2026-12-12T19:20:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 8,
+  "files_changed_in_project": null,
+  "harness_commit": "c1b6c43202677cf20c35a54d1058435dac8a1a21",
+  "id": "2026-12-12_192000Z_lcb_1a6f9e2",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 12,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "PRC-21b Gemma 3n audio thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LiveCodeBench smoke (v6 easy 20, seed 1): Gemma 3n E2B Q8_0 on native NEXUS runtime after the SentencePiece tokenizer fi",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

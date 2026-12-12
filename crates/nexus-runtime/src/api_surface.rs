@@ -214,6 +214,18 @@ static ROUTE_TABLE: &[RoutePolicy] = &[
         output: RouteOutput::Json,
         media_passthrough: false,
     },
+    // NTI-73 token counts with a model's own tokenizer (inference-class: like /v1/completions it may load the model);
+    // text bodies, so the text limit applies.
+    RoutePolicy {
+        method: "POST",
+        path: "/v1/nexus/tokens/count",
+        placement: RoutePlacement::Runtime,
+        modality: RouteModality::Text,
+        body_limit_bytes: Some(LIMIT_TEXT_BYTES),
+        streamed_upload: false,
+        output: RouteOutput::Json,
+        media_passthrough: false,
+    },
     // NTI-79 LM Studio SDK WebSocket namespace (chat models: load, predict, tokenize); opt-in. The upgrade has no body; frames are capped
     // at 4 MiB inside the socket (lmstudio_ws::MAX_FRAME_BYTES).
     RoutePolicy {

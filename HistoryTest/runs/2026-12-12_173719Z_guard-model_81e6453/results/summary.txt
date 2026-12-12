@@ -1,0 +1,11 @@
+id: 2026-12-12_173719Z_guard-model_81e6453
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 4
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 0.0
+commit: 81e645326d3867b2b2e5354a395d7ea564dfff95
+machine: cloud

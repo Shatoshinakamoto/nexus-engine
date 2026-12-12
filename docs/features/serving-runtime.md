@@ -374,6 +374,10 @@ Q8_0 (cloud, 4 vCPU), a 5-turn chat after a ~870-token system prompt: time to fi
 7.4-9.0 s to 0.44-0.56 s, same tokens ([run](../../HistoryTest/runs/2026-12-07_082137Z_runtime-latency_f2a6568/RUN.md)).
 Changing the KV page format (`set_kv_store`) drops cached prefixes. `NEXUS_PREFIX_CACHE=0` turns it off.
 
+**Across restarts (NXDB-32, opt-in, 2026-12-12):** with `NEXUS_PREFIX_DISK_DIR` set, reused prefixes are also kept on
+disk and the first matching request after a restart reads them (hash-checked, first page recomputed and compared
+bit for bit) instead of recomputing them. See [prefix-disk-cache.md](./prefix-disk-cache.md).
+
 ### How it works
 `KvLayerCache` pages are `Arc`-shared. At the end of prefill a session offers its whole-page prompt prefix to the
 cache (an `Arc` clone per page, no copy). `begin_session` finds the entry with the longest common whole-page prefix

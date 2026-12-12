@@ -107,6 +107,17 @@ NEXUS reads the same config keys. Only the idea and the config key names were ta
 or copied into NEXUS. Repomix 1.19.0 was run once, outside the product, as a comparison tool
 (`scripts/research/nti5_pack_compare.py`).
 
+### Basalt (study and planned port, 2026-12-12)
+
+The `BSL` speed plan ([`docs/roadmap/BASALT-OPTIMIZATIONS-PLAN.md`](docs/roadmap/BASALT-OPTIMIZATIONS-PLAN.md)) studies
+[Basalt](https://github.com/jesdga95/basalt), a local LLM inference engine by Jesús Gulfo and contributors (MIT,
+checked at commit `2b9ba7f` on 2026-12-12), and the projects it builds on: [Strata](https://github.com/Niko1221/Strata)
+(MIT), which Basalt forks, and the Apache-2.0 kernels it adapts from Infernix, NInfer and ingine-batch. Ideas planned for
+NEXUS include its suffix-lookup drafter, cost-aware draft policy, CPU expert pool, expert tier policy, direct expert
+reads, conversation store and screened head argmax. As of 2026-12-12 no Basalt code has been copied into NEXUS. When
+code is ported, the same change adds Basalt's MIT text to `third_party/licenses/`, a `NOTICE` entry and an
+`Attribution:` header line. Upstream pin and what was taken: [`third_party/basalt.UPSTREAM.json`](third_party/basalt.UPSTREAM.json).
+
 ## 3. Algorithms reimplemented from other code
 
 | Upstream | Licence | What NEXUS reimplements | Files |
