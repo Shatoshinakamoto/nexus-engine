@@ -577,8 +577,13 @@ export interface DesktopConfig {
   chat: { defaultModel: string; temperature: number; showReceipts: boolean; keepHistory: boolean };
   privacy: { allowCatalogSearch: boolean; allowUpdateChecks: boolean };
   shortcuts: { quickAsk: string | null };
-  /** MCP Gateway servers and tool policies (passed to the gateway as NEXUS_MCP_* environment variables). */
-  mcp: { servers: McpServerConfig[]; allowedTools: string[]; toolPolicies: Record<string, ToolRisk> };
+  /**
+   * MCP Gateway servers and tool policies (passed to the gateway as NEXUS_MCP_* environment variables).
+   * `approvalTools` (NTI-86): allowed tools whose every call the gateway holds until the person approves it in
+   * Activity › Held tool calls and then in the native dialog; a subset of `allowedTools`, in its order. Left out
+   * when empty, so settings saved before NTI-86 keep their exact form.
+   */
+  mcp: { servers: McpServerConfig[]; allowedTools: string[]; toolPolicies: Record<string, ToolRisk>; approvalTools?: string[] };
   /**
    * Live proxy tuning the person chose. The proxy keeps tuning in memory only, so the shell re-sends these keys
    * with `POST /nexus/config` every time the proxy reaches Running (plan idea 45). Keys left out keep the
@@ -638,6 +643,19 @@ export interface AuditEntry {
   digest: string;
   /** SHA-256 (hex) of the previous entry's canonical form; "0"*64 for the first entry. */
   prev: string;
+}
+
+/**
+ * NTI-86: one MCP gateway tool call held for the person's approval ("Ask me first"), as Activity › Held tool calls
+ * shows it. `argumentsText` is the exact arguments as indented JSON, whole (the shell read it from the gateway).
+ */
+export interface HeldToolCall {
+  id: string;
+  server: string;
+  tool: string;
+  argumentsText: string;
+  createdAt: number;
+  expiresAt: number;
 }
 
 /** A native confirmation that is waiting or on screen, as the approvals inbox in Activity shows it (PR 4c). */
@@ -917,6 +935,15 @@ export interface Bridge extends HubBridgeParts {
     pending(): Promise<PendingApproval[]>;
     /** Declines a waiting confirmation; `ok` is false when it was no longer waiting. */
     decline(id: string): Promise<{ ok: boolean }>;
+  };
+  /**
+   * NTI-86: the MCP gateway's held tool calls. The window lists and declines them; `approve` only opens the native
+   * dialog, which shows the gateway's own record of the call, and the person's "Run once" there approves it.
+   * `enabled` is false when no tool is set to "Ask me first".
+   */
+  gatewayApprovals: {
+    list(): Promise<{ ok: true; enabled: boolean; calls: HeldToolCall[] } | { ok: false; error: string; code?: ErrorCode }>;
+    decide(id: string, decision: "approve" | "decline"): Promise<{ ok: true; decision: "approve" | "decline" } | { ok: false; error: string; code?: ErrorCode; declined?: boolean }>;
   };
   audit: {
     list(limit?: number): Promise<AuditEntry[]>;

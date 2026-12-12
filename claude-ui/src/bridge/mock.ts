@@ -28,6 +28,7 @@ import type {
   AuditEntry,
   Bridge,
   BridgeEvent,
+  HeldToolCall,
   CallResult,
   DesktopConfig,
   ErrorCode,
@@ -263,6 +264,11 @@ export function createMockBridge(): Bridge {
     gateway: svc("gateway", "stopped", 11437),
     ollama: svc("ollama", "external", 11434, { managed: false }),
   };
+  // NTI-86: `?held-call` shows one MCP gateway call held for "Ask me first" (UI tests and screenshots). The demo has
+  // no native dialog: "Review and run" there stands in for the person's "Run once".
+  let heldCalls: HeldToolCall[] = query.has("held-call")
+    ? [{ id: "0123456789abcdef0123456789abcdef", server: "filesystem", tool: "delete_file", argumentsText: JSON.stringify({ path: "notes/old-draft.md", recursive: false }, null, 2), createdAt: NOW - 30_000, expiresAt: NOW + 270_000 }]
+    : [];
   // The approvals inbox: in the demo nothing asks unless `?pending-approval` is set (there are no native dialogs).
   let pendingApprovals: PendingApproval[] = query.has("pending-approval")
     ? [{ id: "demo-approval-1", action: "proxy.toolsExecute", target: "filesystem:write_file", title: "Run the tool filesystem:write_file?", since: NOW - 20_000, shown: true }]
@@ -1525,6 +1531,16 @@ export function createMockBridge(): Bridge {
         secrets.delete(name);
         addAudit("secrets.remove", name, "allowed", "Removed from keychain (demo)");
         return { ok: true };
+      },
+    },
+    gatewayApprovals: {
+      list: () => delay({ ok: true as const, enabled: heldCalls.length > 0 || (config.mcp.approvalTools ?? []).length > 0, calls: heldCalls.map((c) => ({ ...c })) }),
+      async decide(id, decision) {
+        const call = heldCalls.find((c) => c.id === id);
+        if (!call) return delay({ ok: false as const, error: "This call is no longer waiting (it ran out of time or was answered).", code: "E_UNAVAILABLE" as const });
+        heldCalls = heldCalls.filter((c) => c.id !== id);
+        addAudit(decision === "approve" ? "gateway.approve" : "gateway.decline", `${call.server}:${call.tool}`, decision === "approve" ? "allowed" : "declined", decision === "approve" ? "Run once (demo)" : "Held tool call declined in Activity");
+        return delay({ ok: true as const, decision });
       },
     },
     approvals: {

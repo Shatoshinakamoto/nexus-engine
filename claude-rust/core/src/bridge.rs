@@ -119,6 +119,11 @@ pub trait ServicesPort: Send + Sync {
     fn restart(&self, id: Option<Value>) -> BoxFuture<Result<ServiceStatus, BridgeError>>;
     /// "Left running from last session: Keep" (PR 4c).
     fn keep(&self, id: Option<Value>) -> BoxFuture<Result<ServiceStatus, BridgeError>>;
+    /// NTI-86: the approver token the gateway was started with in this session, for `gatewayApprovals.*`. None when
+    /// the shell has none (the default), so those methods then refuse. Never sent to the window.
+    fn approver_token(&self) -> Option<String> {
+        None
+    }
 }
 
 impl ServicesPort for Arc<Supervisor> {
@@ -143,6 +148,9 @@ impl ServicesPort for Arc<Supervisor> {
     fn keep(&self, id: Option<Value>) -> BoxFuture<Result<ServiceStatus, BridgeError>> {
         let sup = Arc::clone(self);
         Box::pin(async move { Supervisor::keep(&sup, id.as_ref()).await })
+    }
+    fn approver_token(&self) -> Option<String> {
+        Some(Supervisor::approver_token(self).to_string())
     }
 }
 
@@ -666,6 +674,9 @@ impl Bridge {
             "mcp.call" if local_target(&p) => self.local_call(&p).await,
             "mcp.tools" => self.mcp_tools(&p).await,
             "mcp.call" => self.mcp_call(&p).await,
+            // NTI-86: held gateway calls; approving always goes through the native dialog.
+            "gatewayApprovals.list" => self.gateway_approvals_list().await,
+            "gatewayApprovals.decide" => self.gateway_approvals_decide(&p).await,
             "voice.arm" => self.voice_arm(&p).await,
             "voice.transcribe" => self.voice_transcribe(&p).await,
             "voice.speak" => self.voice_speak(&p).await,
@@ -1920,6 +1931,10 @@ mod hub_bridge;
 #[path = "mcp_bridge.rs"]
 mod mcp_bridge;
 
+// NTI-86: the MCP gateway's held tool calls in Activity; remove with its two match arms to drop it.
+#[path = "gateway_approvals_bridge.rs"]
+mod gateway_approvals_bridge;
+
 // Local connectors: MCP programs started on this computer over stdio (plan DEV-36); remove with its six match
 // arms, crate::mcp_stdio and the `local-connectors` vault slot to drop it.
 #[path = "local_mcp_bridge.rs"]
@@ -2010,6 +2025,9 @@ mod tests {
                 .push(format!("keep:{}", crate::js::js_to_string(id.as_ref())));
             let s = self.list.lock().unwrap()[0].clone();
             Box::pin(async move { Ok(s) })
+        }
+        fn approver_token(&self) -> Option<String> {
+            Some("a".repeat(64))
         }
     }
 
@@ -4631,5 +4649,173 @@ mod tests {
             assert_eq!(code(&s.ok("coord.export", json!({"projectId": p2})).await), "E_BAD_REQUEST");
             assert_eq!(std::fs::read_dir(&elsewhere).unwrap().count(), 0);
         }
+    }
+
+    #[tokio::test]
+    async fn held_gateway_calls_are_approved_only_in_the_native_dialog() {
+        // NTI-86: the window lists and declines; approving needs the person's yes in the native dialog, which shows
+        // the gateway's own record of the call, whole. The approver token never reaches the window.
+        const ID: &str = "0123456789abcdef0123456789abcdef";
+        let tail = "~".repeat(3000);
+        let held: &'static str = Box::leak(
+            json!({"approvals": [{"id": ID, "server": "fs", "tool": "rm", "arguments": {"path": "notes/old.txt", "tail": tail},
+                   "status": "pending", "created_at": 1, "expires_at": 2}]})
+            .to_string()
+            .into_boxed_str(),
+        );
+        let s = setup("bridge-gateway-held", vec![]);
+        assert_eq!(
+            s.ok("gatewayApprovals.list", json!(null)).await,
+            json!({"ok": true, "enabled": false, "calls": []}),
+            "nothing to read while no tool is set to Ask me first"
+        );
+        assert!(s.http.sent.lock().unwrap().is_empty());
+        let cfg = validate_config(&json!({"services": {"gateway": {"enabled": true}}, "mcp": {
+            "servers": [{"name": "fs", "type": "sse", "url": "http://127.0.0.1:1/sse"}], "allowedTools": ["fs:rm"],
+            "toolPolicies": {"fs:rm": "destructive"}, "approvalTools": ["fs:rm"]}}))
+        .unwrap();
+        s.config.save(&cfg.to_value()).unwrap();
+        assert_eq!(
+            code(&s.ok("gatewayApprovals.list", json!(null)).await),
+            "E_UNAVAILABLE",
+            "gateway stopped"
+        );
+        s.services.list.lock().unwrap()[2].state = ServiceState::Running;
+
+        s.http
+            .replies
+            .lock()
+            .unwrap()
+            .push_back((200, "application/json", held, vec![]));
+        let l = s.ok("gatewayApprovals.list", json!(null)).await;
+        assert_eq!(
+            (l["enabled"].clone(), l["calls"][0]["tool"].clone()),
+            (json!(true), json!("rm"))
+        );
+        assert!(
+            l["calls"][0]["argumentsText"].as_str().unwrap().contains(&tail),
+            "whole arguments"
+        );
+        {
+            let sent = s.http.sent.lock().unwrap();
+            assert_eq!(
+                (sent[0].port, sent[0].method, sent[0].path.as_str()),
+                (21437, "GET", "/v1/approvals")
+            );
+            assert_eq!(
+                sent[0].headers,
+                vec![("authorization".to_string(), format!("Bearer {}", "a".repeat(64)))]
+            );
+        }
+        assert!(
+            !l.to_string().contains(&"a".repeat(64)),
+            "the approver token stays in the shell"
+        );
+
+        // Malformed payloads are refused before the gateway is asked.
+        let before = s.http.sent.lock().unwrap().len();
+        for bad in [
+            json!({"id": "../x", "decision": "approve"}),
+            json!({"id": ID, "decision": "allow"}),
+            json!({"id": ID}),
+        ] {
+            assert_eq!(code(&s.ok("gatewayApprovals.decide", bad).await), "E_BAD_REQUEST");
+        }
+        assert_eq!(s.http.sent.lock().unwrap().len(), before);
+
+        // A call the gateway no longer holds: no dialog.
+        s.http
+            .replies
+            .lock()
+            .unwrap()
+            .push_back((200, "application/json", "{\"approvals\":[]}", vec![]));
+        let gone = s
+            .ok("gatewayApprovals.decide", json!({"id": ID, "decision": "approve"}))
+            .await;
+        assert_eq!((code(&gone), s.asked()), ("E_UNAVAILABLE", 0));
+
+        // Cancel in the dialog: the call is declined at the gateway; nothing is approved.
+        s.answers(Some(false));
+        s.http.replies.lock().unwrap().extend([
+            (200, "application/json", held, vec![]),
+            (200, "application/json", "{}", vec![]),
+        ]);
+        let r = s
+            .ok("gatewayApprovals.decide", json!({"id": ID, "decision": "approve"}))
+            .await;
+        assert_eq!(r["declined"], true);
+        assert_eq!(
+            s.http.sent.lock().unwrap().last().unwrap().body,
+            Some(json!({"id": ID, "decision": "decline"}))
+        );
+
+        // Run once in the dialog: the approval is sent, and the dialog showed the gateway's arguments whole.
+        s.answers(Some(true));
+        let asked_before = s.asked();
+        s.http.replies.lock().unwrap().extend([
+            (200, "application/json", held, vec![]),
+            (200, "application/json", "{}", vec![]),
+        ]);
+        let r = s
+            .ok("gatewayApprovals.decide", json!({"id": ID, "decision": "approve"}))
+            .await;
+        assert_eq!(r, json!({"ok": true, "decision": "approve"}));
+        {
+            let sent = s.http.sent.lock().unwrap();
+            let last = sent.last().unwrap();
+            assert_eq!((last.method, last.path.as_str()), ("POST", "/v1/approvals/decide"));
+            assert_eq!(last.body, Some(json!({"id": ID, "decision": "approve"})));
+            assert_eq!(last.headers[0].1, format!("Bearer {}", "a".repeat(64)));
+        }
+        // The long arguments are paged over more than one dialog page; together the pages hold all of them.
+        let pages: Vec<crate::approvals::DialogQuestion> = s.dialog.asked.lock().unwrap()[asked_before..].to_vec();
+        assert!(pages.len() >= 2, "{pages:?}");
+        assert!(pages.iter().all(|q| q.message == "Let an agent run rm on fs?"));
+        assert_eq!(
+            pages.last().unwrap().allow_label,
+            "Run once",
+            "the yes is offered only on the last page"
+        );
+        assert!(pages[..pages.len() - 1]
+            .iter()
+            .all(|q| q.allow_label == crate::approvals::NEXT_PAGE_LABEL));
+        let shown: String = pages.iter().map(|q| q.detail.as_str()).collect();
+        assert!(shown.contains("notes/old.txt"), "{shown}");
+        assert_eq!(
+            shown.matches('~').count(),
+            3000,
+            "every character of the arguments is in the dialog"
+        );
+
+        // Decline from the window: sent at once, logged without the arguments.
+        s.http.replies.lock().unwrap().extend([
+            (200, "application/json", held, vec![]),
+            (200, "application/json", "{}", vec![]),
+        ]);
+        let r = s
+            .ok("gatewayApprovals.decide", json!({"id": ID, "decision": "decline"}))
+            .await;
+        assert_eq!(r, json!({"ok": true, "decision": "decline"}));
+        let log = s.ok("audit.list", json!({"limit": 20})).await;
+        assert!(log
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|e| e["action"] == "gateway.decline" && e["target"] == "fs:rm"));
+        assert!(log
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|e| e["action"] == "gateway.approve" && e["decision"] == "allowed"));
+        assert!(!log.to_string().contains("notes/old.txt"), "arguments are never logged");
+
+        // A gateway kept from an earlier session answers 401 to this session's token.
+        s.http
+            .replies
+            .lock()
+            .unwrap()
+            .push_back((401, "application/json", "{}", vec![]));
+        let old = s.ok("gatewayApprovals.list", json!(null)).await;
+        assert!(old["error"].as_str().unwrap().contains("earlier session"), "{old}");
     }
 }
