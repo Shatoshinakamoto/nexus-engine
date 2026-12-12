@@ -1967,3 +1967,255 @@ async fn xiv_layer_epistemic_sweep_state_growth() {
     // Two specialised children after mitosis disagree on at least some rows.
     assert!(unc_f(&unc_fields(&c, "x-nexus-uncertainty-hop"), "epistemic") > 0.0);
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Streamed grid endpoints (11 heatmap SSE, 36 convert/stream SSE, 70 state-patch NDJSON) on their real success paths.
+// The generic tests above send `{}` / a bogus id, which only reaches the error path of these three routes, so their
+// cells are proven here with real streams. SSE answers use the layer's store-and-forward mode (bounded in bytes and time)
+// whenever a quality needs the whole answer; a plain receipt request keeps the unbuffered signed trailer.
+// ---------------------------------------------------------------------------------------------------------------------
+
+/// Independent Merkle root (leaf = SHA-256(0x00 || 4 KiB page), node = SHA-256(0x01 || l || r), odd node promoted).
+fn stream_ref_root(body: &[u8]) -> String {
+    let mut level: Vec<Vec<u8>> = if body.is_empty() {
+        vec![Sha256::digest([0u8]).to_vec()]
+    } else {
+        body.chunks(4096).map(|c| { let mut h = Sha256::new(); h.update([0u8]); h.update(c); h.finalize().to_vec() }).collect()
+    };
+    while level.len() > 1 {
+        level = level.chunks(2).map(|p| if p.len() == 2 { let mut h = Sha256::new(); h.update([1u8]); h.update(&p[0]); h.update(&p[1]); h.finalize().to_vec() } else { p[0].clone() }).collect();
+    }
+    hex::encode(&level[0])
+}
+
+/// Verifies an execution receipt in either form: the `x-nexus-receipt` header over the whole answer, or (unbuffered SSE)
+/// the trailing `nexus-receipt` event over every streamed byte before it. A changed byte must fail in both forms.
+fn stream_receipt_ok(m: &str, path: &str, req: &[u8], r: &Reply) -> Result<&'static str, String> {
+    let pk = hex::decode(h(r, "x-nexus-receipt-key").ok_or("no receipt key")?).map_err(|e| e.to_string())?;
+    let (sig_hex, signed): (String, Vec<u8>) = if h(r, "x-nexus-receipt") == Some("trailer") {
+        let text = String::from_utf8(r.body.clone()).map_err(|e| e.to_string())?;
+        let at = text.rfind("event: nexus-receipt\ndata: ").ok_or("no receipt event")?;
+        let (prefix, ev) = text.split_at(at);
+        let data: serde_json::Value = serde_json::from_str(ev.trim_start_matches("event: nexus-receipt\ndata: ").trim()).map_err(|e| e.to_string())?;
+        (data["receipt"].as_str().unwrap_or("").to_string(), prefix.as_bytes().to_vec())
+    } else {
+        (h(r, "x-nexus-receipt").ok_or("no receipt")?.to_string(), r.body.clone())
+    };
+    let form = if h(r, "x-nexus-receipt") == Some("trailer") { "trailer" } else { "header" };
+    let sig = hex::decode(sig_hex.trim_start_matches("nxr1.")).map_err(|e| e.to_string())?;
+    let msg = |b: &[u8]| format!("nxr1\n{m}\n{path}\n{}\n{}\n{}", r.status, hex::encode(Sha256::digest(req)), hex::encode(Sha256::digest(b)));
+    if UnparsedPublicKey::new(&ED25519, &pk).verify(msg(&signed).as_bytes(), &sig).is_err() {
+        return Err(format!("{form} receipt does not verify"));
+    }
+    let mut changed = signed.clone();
+    if let Some(b) = changed.first_mut() {
+        *b ^= 1;
+    }
+    if UnparsedPublicKey::new(&ED25519, &pk).verify(msg(&changed).as_bytes(), &sig).is_ok() {
+        return Err(format!("{form} receipt verified a changed byte"));
+    }
+    Ok(form)
+}
+
+/// CAP-15139 CAP-15140 CAP-15144 CAP-15145 CAP-15147 CAP-15155 CAP-15156 CAP-15157 CAP-15764 CAP-15765 CAP-15769 CAP-15770 CAP-15772 CAP-15780 CAP-15781 CAP-15782 CAP-16614 CAP-16615 CAP-16619 CAP-16620 CAP-16622 CAP-16630 CAP-16631 CAP-16632: Receipt, idempotency, tenant isolation, scrubbing, as_of history, Merkle ETag, webhook and policy-hook qualities on the three streamed grid endpoints
+/// (`GET /sweeps/{id}/heatmap` SSE, `POST /convert/stream` SSE, `POST /stream/state-patch` NDJSON) on their real success paths: a plain receipt request keeps the
+/// unbuffered signed SSE trailer, and any quality that needs the whole answer switches SSE to bounded store-and-forward (`x-nexus-stream: store-and-forward`,
+/// still `text/event-stream`), after which every check of the generic per-quality tests holds: header receipt verifies and fails on a changed byte; a retry with
+/// the same key replays the same bytes without re-running the handler and a reused key with another body is 422; each (tenant, workspace) gets its own
+/// namespace and replay cache; the scrubbed stream is clean; `as_of_utc` returns exactly the recorded stream; the ETag is the independent Merkle root and deltas
+/// rebuild it; the signed webhook event carries the SHA-256 of the exact streamed bytes; a post-hook sees the real status and its deny replaces the stream.
+#[tokio::test]
+async fn xiv_layer_streamed_endpoints_qualities() {
+    use nexus_mesh::scrubber::{is_clean, Policy};
+    use nexus_runtime::server::{build_router, RuntimeAppState};
+    let (hook_url, inbox) = sink(204).await;
+    let dir = std::env::temp_dir().join(format!("nexus_fmv_xivstream_q_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    nexus_ollama::build_synthetic_transformer_gguf(&dir.join("t.gguf")).unwrap();
+    let mut st = RuntimeAppState::new(&dir, Some(512));
+    st.management_token = Some(TOKEN.into());
+    st.xiv_layer.add_webhook("ops", &hook_url).unwrap();
+    let l = &st.xiv_layer;
+    l.add_hook("allow", &wat::parse_str(r#"(module (memory (export "memory") 2) (func (export "pre") (param i32) (result i32) i32.const 0) (func (export "post") (param i32 i32) (result i32) i32.const 0))"#).unwrap()).unwrap();
+    l.add_hook("echo_status", &wat::parse_str(r#"(module (memory (export "memory") 2) (func (export "post") (param i32 i32) (result i32) local.get 0))"#).unwrap()).unwrap();
+    l.add_hook("spin", &wat::parse_str(r#"(module (memory (export "memory") 2) (func (export "pre") (param i32) (result i32) (loop $l (br $l)) i32.const 0))"#).unwrap()).unwrap();
+    let app = build_router(std::sync::Arc::new(st));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+
+    // Sweeps are tenant-scoped (row 1834): start `s1` in every namespace the heatmap is read from.
+    let start = br#"{"sweep_id": "s1", "workspace_id": "ws", "config": {"total_model_b": 20.0, "core_trunk_b": 0.5, "slice_size_b": 1.0, "concurrency_m": 2, "quorum_mode": "parallel_sweep"}, "policy": "incremental_turns"}"#;
+    for hs in [vec![], vec![("x-nexus-tenant", "tenantA"), ("x-nexus-workspace", "w1")], vec![("x-nexus-tenant", "tenantB"), ("x-nexus-workspace", "w1")], vec![("x-nexus-tenant", "tenantA"), ("x-nexus-workspace", "w2")], vec![("x-nexus-tenant", "t1")]] {
+        let s = call(&base, "POST", "/v1/nexus/sweeps/start", start, &hs, "", true).await;
+        assert_eq!(s.status, 200, "{hs:?}: {}", String::from_utf8_lossy(&s.body));
+    }
+    // A state-patch stream to continue: every later call sends a whole `next` state (diffed into a patch by the server).
+    let sp_new = serde_json::json!({"stream_id": "sp-grid", "schema": {"type": "object", "required": ["step"], "properties": {"step": {"type": "integer", "minimum": 0, "maximum": 100}}}, "base": {"step": 0}, "batches": [{"ops": [{"op": "replace", "path": "/step", "value": 1}]}]}).to_string();
+    let s = call(&base, "POST", "/v1/nexus/stream/state-patch", sp_new.as_bytes(), &[], "", true).await;
+    assert_eq!(s.status, 200, "{}", String::from_utf8_lossy(&s.body));
+
+    // (idx, method, path, query, body, other body, SSE?)
+    let cases: Vec<(usize, &str, &str, &str, Vec<u8>, Vec<u8>, bool)> = vec![
+        (11, "GET", "/v1/nexus/sweeps/s1/heatmap", "?max_events=1&interval_ms=20", Vec::new(), Vec::new(), true),
+        (36, "POST", "/v1/nexus/convert/stream", "", br#"{"source": "t.gguf", "out": "r.nxm"}"#.to_vec(), br#"{"source": "t.gguf", "out": "other.nxm"}"#.to_vec(), true),
+        (70, "POST", "/v1/nexus/stream/state-patch", "", br#"{"stream_id": "sp-grid", "next": {"step": 3}}"#.to_vec(), br#"{"stream_id": "sp-grid", "next": {"step": 4}}"#.to_vec(), false),
+    ];
+    let scrub_policy = Policy { strip_code_literals: false, ..Default::default() };
+    let mut bad: Vec<String> = Vec::new();
+    for (idx, m, p, q, body, other, sse) in &cases {
+        let (m, p, q) = (*m, *p, *q);
+        let ct_ok = |r: &Reply| {
+            let ct = h(r, "content-type").unwrap_or("");
+            if *sse { ct.starts_with("text/event-stream") } else { ct.starts_with("application/x-ndjson") }
+        };
+        let saf = |r: &Reply| !*sse || h(r, "x-nexus-stream") == Some("store-and-forward");
+        let mut fail = |what: &str, cond: bool| {
+            if !cond {
+                bad.push(format!("{idx} {p}: {what}"));
+            }
+        };
+        let plain = call(&base, m, p, body, &[], q, true).await;
+        fail(&format!("plain call succeeds with a stream ({} {:?} {})", plain.status, h(&plain, "content-type"), String::from_utf8_lossy(&plain.body).chars().take(200).collect::<String>()), plain.status == 200 && ct_ok(&plain) && !plain.body.is_empty());
+
+        // q4 receipt: plain request (SSE keeps the unbuffered trailer) and a buffered request (header over the whole answer).
+        let r = call(&base, m, p, body, &[("x-nexus-receipt-request", "1")], q, true).await;
+        match stream_receipt_ok(m, p, body, &r) {
+            Ok(form) => fail("receipt form", r.status == 200 && form == if *sse { "trailer" } else { "header" }),
+            Err(e) => fail(&format!("receipt: {e}"), false),
+        }
+        let r = call(&base, m, p, body, &[("x-nexus-receipt-request", "1"), ("idempotency-key", &format!("rcpt-{idx}"))], q, true).await;
+        match stream_receipt_ok(m, p, body, &r) {
+            Ok(form) => fail("buffered receipt form", r.status == 200 && form == "header" && saf(&r)),
+            Err(e) => fail(&format!("buffered receipt: {e}"), false),
+        }
+
+        // q5 idempotency.
+        let key = format!("idem-{idx}");
+        let before = runs(&base).await;
+        let a = call(&base, m, p, body, &[("idempotency-key", &key)], q, true).await;
+        let b = call(&base, m, p, body, &[("idempotency-key", &key)], q, true).await;
+        let after = runs(&base).await;
+        fail("idempotent replay", a.status == 200 && ct_ok(&a) && saf(&a) && h(&a, "x-nexus-idempotent-replay").is_none() && h(&b, "x-nexus-idempotent-replay") == Some("true") && a.body == b.body && b.status == 200 && ct_ok(&b) && after - before == 1);
+        if m == "POST" {
+            let c = call(&base, m, p, other, &[("idempotency-key", &key)], q, true).await;
+            fail("key reuse with another body is 422", c.status == 422 && String::from_utf8_lossy(&c.body).contains("idempotency_key_reuse"));
+        }
+        fail("malformed key 400", call(&base, m, p, body, &[("idempotency-key", "bad key with spaces")], q, true).await.status == 400);
+
+        // q9 tenant isolation (namespaced replay cache).
+        let tk = format!("ten-{idx}");
+        let t = |tenant: &'static str, ws: &'static str| vec![("idempotency-key", tk.clone()), ("x-nexus-tenant", tenant.to_string()), ("x-nexus-workspace", ws.to_string())];
+        let go = |hs: Vec<(&'static str, String)>| {
+            let base = base.clone();
+            let body = body.clone();
+            async move {
+                let refs: Vec<(&str, &str)> = hs.iter().map(|(k, v)| (*k, v.as_str())).collect();
+                call(&base, m, p, &body, &refs, q, true).await
+            }
+        };
+        let r0 = runs(&base).await;
+        let a1 = go(t("tenantA", "w1")).await;
+        let a2 = go(t("tenantA", "w1")).await;
+        let r1 = runs(&base).await;
+        let b1 = go(t("tenantB", "w1")).await;
+        let aw = go(t("tenantA", "w2")).await;
+        let r2 = runs(&base).await;
+        let ns = |r: &Reply| h(r, "x-nexus-namespace").unwrap_or("").to_string();
+        fail("tenant namespaces and replay", a1.status == 200 && b1.status == 200 && aw.status == 200 && ct_ok(&a1)
+            && h(&a2, "x-nexus-idempotent-replay") == Some("true") && a2.body == a1.body && h(&b1, "x-nexus-idempotent-replay").is_none() && h(&aw, "x-nexus-idempotent-replay").is_none()
+            && r1 - r0 == 1 && r2 - r1 == 2 && !ns(&a1).is_empty() && ns(&a1) == ns(&a2) && ns(&a1) != ns(&b1) && ns(&a1) != ns(&aw));
+        fail("malformed tenant 400", call(&base, m, p, body, &[("x-nexus-tenant", "no spaces allowed")], q, true).await.status == 400);
+
+        // q10 scrub.
+        let s = call(&base, m, p, body, &[("x-nexus-scrub", "1")], q, true).await;
+        let text = String::from_utf8_lossy(&s.body).to_string();
+        fail("scrubbed stream", s.status == 200 && ct_ok(&s) && saf(&s) && h(&s, "x-nexus-scrub").is_some() && is_clean(&text, &scrub_policy) && text.contains(if *sse { "data:" } else { "\"done\":true" }));
+        fail("malformed scrub 400", call(&base, m, p, body, &[("x-nexus-scrub", "yes")], q, true).await.status == 400);
+
+        // q12 as_of history.
+        let v1 = call(&base, m, p, body, &[("x-nexus-history", "1"), ("x-nexus-tenant", "t1")], q, true).await;
+        let tx1: u64 = h(&v1, "x-nexus-history-tx").and_then(|v| v.parse().ok()).unwrap_or(0);
+        tokio::time::sleep(std::time::Duration::from_millis(3)).await;
+        let v2 = call(&base, m, p, body, &[("x-nexus-history", "1"), ("x-nexus-tenant", "t1")], q, true).await;
+        let tx2: u64 = h(&v2, "x-nexus-history-tx").and_then(|v| v.parse().ok()).unwrap_or(0);
+        let before = runs(&base).await;
+        let sep = if q.is_empty() { "?" } else { "&" };
+        let q1 = call(&base, m, p, body, &[("x-nexus-tenant", "t1")], &format!("{q}{sep}as_of_utc={tx1}"), true).await;
+        let q2 = call(&base, m, p, body, &[("x-nexus-tenant", "t1"), ("x-nexus-as-of", &tx2.to_string())], q, true).await;
+        let other_t = call(&base, m, p, body, &[("x-nexus-tenant", "t2")], &format!("{q}{sep}as_of_utc={tx2}"), true).await;
+        let after = runs(&base).await;
+        fail("as_of history", v1.status == 200 && saf(&v1) && tx1 > 0 && tx2 > tx1 && q1.body == v1.body && q1.status == 200 && h(&q1, "x-nexus-history") == Some("hit")
+            && q2.body == v2.body && h(&q2, "x-nexus-as-of-tx") == Some(tx2.to_string().as_str()) && other_t.status == 404 && after == before);
+
+        // q20 Merkle ETag + delta.
+        let d1 = call(&base, m, p, body, &[("x-nexus-delta", "1")], q, true).await;
+        let root = h(&d1, "x-nexus-merkle-root").unwrap_or("").to_string();
+        let mut ok = d1.status == 200 && saf(&d1) && root == stream_ref_root(&d1.body) && h(&d1, "etag") == Some(format!("\"nxm1-{root}\"").as_str());
+        let c = call(&base, m, p, body, &[("x-nexus-delta", "1"), ("if-none-match", &format!("\"nxm1-{root}\""))], q, true).await;
+        let root_c = h(&c, "x-nexus-merkle-root").unwrap_or("").to_string();
+        ok &= if c.status == 304 { c.body.is_empty() && root_c == root } else { c.status == 200 && root_c != root && root_c == stream_ref_root(&c.body) };
+        let d = call(&base, m, p, body, &[("x-nexus-delta", "1"), ("x-nexus-delta-base", &root)], q, true).await;
+        let root_d = h(&d, "x-nexus-merkle-root").unwrap_or("").to_string();
+        if h(&d, "content-type") == Some("application/vnd.nexus.delta+json") {
+            let v: serde_json::Value = serde_json::from_slice(&d.body).unwrap_or_default();
+            let total = v["total_len"].as_u64().unwrap_or(0) as usize;
+            let mut rebuilt = d1.body.clone();
+            rebuilt.resize(total.div_ceil(4096) * 4096, 0);
+            for ch in v["changed"].as_array().cloned().unwrap_or_default() {
+                let i = ch["index"].as_u64().unwrap_or(0) as usize;
+                let data = hex::decode(ch["data_hex"].as_str().unwrap_or("")).unwrap_or_default();
+                rebuilt[i * 4096..i * 4096 + data.len()].copy_from_slice(&data);
+            }
+            rebuilt.truncate(total);
+            ok &= v["base"] == root.as_str() && stream_ref_root(&rebuilt) == root_d;
+        } else {
+            ok &= d.status == 304 || root_d == stream_ref_root(&d.body);
+        }
+        fail("merkle etag", ok);
+
+        // q21 webhook with the hash of the exact streamed bytes.
+        let w = call(&base, m, p, body, &[("x-nexus-webhook", "ops")], q, true).await;
+        let id = h(&w, "x-nexus-event-id").unwrap_or("").to_string();
+        let mut got = None;
+        for _ in 0..150 {
+            if let Some(e) = inbox.lock().unwrap().iter().find(|e| e.0 == id).cloned() {
+                got = Some(e);
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        }
+        match got {
+            Some((_, sig, key, ev_body)) => {
+                let pk = hex::decode(&key).unwrap_or_default();
+                let sigb = hex::decode(sig.trim_start_matches("nxe1.")).unwrap_or_default();
+                let ev: serde_json::Value = serde_json::from_slice(&ev_body).unwrap_or_default();
+                fail("webhook event", w.status == 200 && saf(&w) && UnparsedPublicKey::new(&ED25519, &pk).verify(&ev_body, &sigb).is_ok()
+                    && ev["status"] == 200 && ev["response_sha256"] == hex::encode(Sha256::digest(&w.body)).as_str()
+                    && ev["request_sha256"] == hex::encode(Sha256::digest(body)).as_str() && ev["path"] == p);
+            }
+            None => fail("webhook delivered", false),
+        }
+
+        // q22 policy hooks: allow passes the stream, a post-hook sees status 200 and its deny replaces it, a runaway pre-hook stops the call.
+        let al = call(&base, m, p, body, &[("x-nexus-hook", "allow")], q, true).await;
+        let e = call(&base, m, p, body, &[("x-nexus-hook", "echo_status")], q, true).await;
+        let before = runs(&base).await;
+        let sp = call(&base, m, p, body, &[("x-nexus-hook", "spin")], q, true).await;
+        let after = runs(&base).await;
+        fail("policy hooks", al.status == 200 && ct_ok(&al) && saf(&al) && h(&al, "x-nexus-hook-post").is_none()
+            && e.status == 403 && String::from_utf8_lossy(&e.body).contains("hook_denied_post") && h(&e, "x-nexus-hook-verdict") == Some("200")
+            && sp.status == 403 && after == before);
+    }
+    assert!(bad.is_empty(), "{bad:#?}");
+
+    // Store-and-forward is bounded in time: a long heatmap (200 events, 50 ms apart = 10 s) past the limit is refused 504, not held.
+    std::env::set_var("NEXUS_XIV_STREAM_BUFFER_MS", "300");
+    let t0 = std::time::Instant::now();
+    let r = call(&base, "GET", "/v1/nexus/sweeps/s1/heatmap", b"", &[("idempotency-key", "endless")], "?max_events=200&interval_ms=50", true).await;
+    std::env::remove_var("NEXUS_XIV_STREAM_BUFFER_MS");
+    assert_eq!(r.status, 504, "{}", String::from_utf8_lossy(&r.body));
+    assert!(String::from_utf8_lossy(&r.body).contains("stream_buffer_timeout"));
+    assert!(t0.elapsed() < std::time::Duration::from_secs(10));
+}
