@@ -5,6 +5,8 @@
 //! each one so a reviewer knows where to look first:
 //!
 //! - `checked`: a test (changed in this diff, or already in the same crate) names the symbol.
+//! - `reached`: no test names it, but a checked changed symbol uses it (directly or through others), so the
+//!   tests run it indirectly (added after the first mutation check: 8 of 10 unmarked symbols were caught anyway).
 //! - `assumed`: no test names it, but the author explained it (doc comment on it, the commit message, or a
 //!   changed Markdown page names it).
 //! - `unexplained`: neither; the reviewer has only the code.
@@ -405,6 +407,27 @@ fn main() {
         });
     }
 
+    // `reached`: not named by a test, but a checked symbol uses it (transitively), so a test runs it indirectly.
+    // `uses` holds indices into `changed`; map them back to marks.
+    let mark_of: HashMap<usize, usize> =
+        marks.iter().enumerate().map(|(k, m)| (m.idx, k)).collect();
+    let mut queue: Vec<usize> = (0..marks.len())
+        .filter(|&k| marks[k].mark == "checked")
+        .collect();
+    let mut seen: BTreeSet<usize> = queue.iter().copied().collect();
+    while let Some(k) = queue.pop() {
+        for u in marks[k].uses.clone() {
+            if let Some(&ku) = mark_of.get(&u) {
+                if seen.insert(ku) {
+                    if marks[ku].mark != "checked" {
+                        marks[ku].mark = "reached";
+                    }
+                    queue.push(ku);
+                }
+            }
+        }
+    }
+
     // Dependency order of files: a file comes after the files whose changed symbols it uses (Kahn; ties by path).
     let mut file_of: BTreeMap<String, Vec<usize>> = BTreeMap::new();
     for (k, m) in marks.iter().enumerate() {
@@ -470,6 +493,11 @@ fn main() {
         "| checked | {} | {} | a test names it (read the test) |",
         count("checked"),
         lines_of("checked")
+    );
+    println!(
+        "| reached | {} | {} | no test names it, but a checked symbol uses it (tests run it indirectly) |",
+        count("reached"),
+        lines_of("reached")
     );
     println!(
         "| assumed | {} | {} | explained (doc comment, commit message or docs) but no test names it |",
