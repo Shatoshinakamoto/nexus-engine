@@ -2029,3 +2029,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_131322Z_runtime-fitroute_adea6b0,2026-12-12T13:13:22Z,runtime-fitroute,adea6b0,,cloud container,pass,4,0,0,RTM-2 fit route basis labels
 2026-12-12_131504Z_fourth-mode-caps_1f3be4d,2026-12-12T13:15:04Z,fourth-mode-caps,1f3be4d,,cloud container,pass,35,0,0,XIV quality 25 preemption/cancel on every POST grid endpoint (runtime + proxy)
 2026-12-12_131510Z_fourth-mode-caps_a5048f0,2026-12-12T13:15:10Z,fourth-mode-caps,a5048f0,,cloud container,pass,93,0,42,"Domain XII DMA-BUF import + shader fix: llvmpipe self-check, naga WGSL validation, XII/XIII suites (GPU tests ignored)"
+2026-12-12_132008Z_fourth-mode-caps_d4eda14,2026-12-12T13:20:08Z,fourth-mode-caps,d4eda14,,cloud container,pass,37,0,0,XIV layer suites after merging quality 25 with profile-row telemetry (runtime + proxy)
