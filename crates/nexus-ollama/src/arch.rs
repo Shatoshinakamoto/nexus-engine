@@ -606,7 +606,7 @@ pub struct AudioSpec {
 }
 
 /// Audio projector types (`clip.projector_type`) with a native implementation (NRT-8).
-pub const SUPPORTED_AUDIO_PROJECTORS: [&str; 2] = ["voxtral", "qwen2a"];
+pub const SUPPORTED_AUDIO_PROJECTORS: [&str; 3] = ["voxtral", "qwen2a", "gemma3na"];
 
 impl AudioSpec {
     /// Soft tokens one 30 s window becomes (Voxtral: 1500 / 4 = 375).
@@ -633,13 +633,19 @@ impl AudioSpec {
             && (1..=64).contains(&self.layers)
             && self.eps.is_finite()
             && self.eps > 0.0
-            // Whisper windows: 30 s of 10 ms frames, halved by the stride-2 convolution.
-            && self.max_positions == 1500
             && (1..=16).contains(&self.stack_factor)
-            // Qwen2-Audio's pool is fixed at stride 2 (Hugging Face `AvgPool1d(2, 2)`).
-            && (self.projector != "qwen2a" || self.stack_factor == 2)
-            && self.max_positions % self.stack_factor == 0
-            && self.projection_dim == text_hidden;
+            && self.projection_dim == text_hidden
+            && if self.projector == "gemma3na" {
+                // PRC-21b Gemma 3n USM: one clip of at most 30 s, 2997 mel frames quartered by two stride-2
+                // convolutions to 750, every 4th kept (188 soft tokens; 750 is not a multiple of 4).
+                self.max_positions == 750 && self.stack_factor == 4
+            } else {
+                // Whisper windows: 30 s of 10 ms frames, halved by the stride-2 convolution.
+                self.max_positions == 1500
+                    // Qwen2-Audio's pool is fixed at stride 2 (Hugging Face `AvgPool1d(2, 2)`).
+                    && (self.projector != "qwen2a" || self.stack_factor == 2)
+                    && self.max_positions % self.stack_factor == 0
+            };
         if !ok {
             return fmt_err("audio encoder geometry is outside the supported bounds");
         }

@@ -6,6 +6,67 @@
   `docs/research/nxdb34-vs-catdb.md`.
 ### Security
 - Finding recorded (catdb-context.md limitations): a changed byte in a stored passage's text is not detected on read.
+## 2026-12-12 - Exact per-model token counts for `nexus pack` (NTI-73); NTI-3 compression study result
+### Added
+- `POST /v1/nexus/tokens/count` (`crates/nexus-runtime/src/token_count.rs`): token counts of up to 4,096 texts with a
+  model's own tokenizer; with `add_special: true` a count equals `/v1/completions` `usage.prompt_tokens`.
+- `nexus pack --tokenizer MODEL [--endpoint URL]`: exact counts from the runtime replace the 4-characters estimate and
+  drive `--max-tokens`; the header, table and XML name the tokenizer; a failed count fails the pack (exit 2).
+- Tests: 3 new `pack::tests`, `crates/nexus-runtime/tests/nti73_token_count.rs`; gate script
+  `scripts/research/nti73_token_gate.py` (3 of 3 models, run `2026-12-12_203612Z_nexus-pack_da37df9`).
+- NTI-3 study: `scripts/research/nti3_compression_study.py` (prepare / compress / gen / score / numbers-only export)
+  and `docs/research/nti3-compression-study.md` (run `2026-12-12_203653Z_nti3-compression_da37df9`).
+### Changed
+- NTI plan rows NTI-3 (done, gate not met), NTI-4 (not built), NTI-73 (done); `docs/features/nexus-pack.md` section
+  9, `docs/commands/nexus.md`, `docs/features/nexus-runtime.md` route table.
+### Fixed
+- `pack.rs` `redact_counted`: an unneeded `mut` (compiler warning).
+
+## 2026-12-12 - Native Gemma 3n text and audio (PRC-21b)
+### Added
+- `crates/nexus-runtime/src/gemma3n.rs` + `nexus-ollama` arch arm `gemma3n`: the Gemma 3n text graph natively from a GGUF (AltUp x4
+  predict/correct, Laurel, Gaussian top-k FFN sparsity on layers 0-9, per-layer embeddings, KV sharing from layer 20, sliding window
+  512, soft cap 30). Token path only.
+- `crates/nexus-ollama/src/gemma3n_audio.rs`: a Gemma 3n GGUF inside (or next to) its Hugging Face checkpoint picks up the audio
+  tower and `embed_audio` as zero-copy bf16 views (`a3n.*`, exact shape allow-list); `AudioSpec` projector `gemma3na`.
+- `crates/nexus-runtime/src/audio_gemma3n.rs`: the USM audio tower (log-mel, sub-sampling convolutions with cumulative group norm,
+  12 Conformer blocks with local relative-position attention and light convolution, embedder); 188 slots + the end-of-audio vector per
+  clip of at most 30 s. `AudioTower` picks Whisper-style or Gemma 3n by projector.
+- Gemma 3n audio chat prompt (`\n\n<start_of_audio>` + run + `\n\n`) in `tokenizer.rs`; soft tokens run causally through the AltUp loop.
+- Fetch ids `gemma-3n-e2b-it-gguf`, `gemma-3n-e2b-it-hf` (Gemma terms, `--accept-licence`). Tests `tests/gemma3n_native.rs`,
+  `tests/gemma3n_audio_native.rs`. Docs [features/native-gemma3n.md](features/native-gemma3n.md).
+### Fixed
+- SentencePiece GGUFs that store `add_space_prefix = false` (Gemma 3, Gemma 3n) were tokenized by greedy longest match; they now use
+  SentencePiece's score-ordered merges ("Transcribe" was `Transc`+`ribe`, now `Trans`+`cribe` as the reference tokenizer).
+### Test evidence
+- Text vs float64 Hugging Face: `HistoryTest/runs/2026-12-12_180611Z_runtime-gemma3n_a206420`; after the tokenizer fix: `HistoryTest/runs/2026-12-12_194609Z_runtime-gemma3n_1a6f9e2`.
+- Audio vs float64 Hugging Face + JFK transcription: `HistoryTest/runs/2026-12-12_192628Z_runtime-gemma3n-audio_1a6f9e2`. LiveCodeBench smoke: `2026-12-12_181500Z_lcb_a206420` (12/20, before the
+  tokenizer fix), `2026-12-12_192000Z_lcb_1a6f9e2` (12/20 after it; two problems swapped, within sampling noise).
+
+## 2026-12-12 - HTML and JSON to Markdown natively, hidden page text left out (NTI-1)
+### Added
+- `crates/nexus-runtime/src/html_markdown.rs`: std-only HTML -> Markdown (headings, nested lists, links, images, emphasis,
+  code, block quotes, tables) and JSON -> Markdown (validated, re-indented with key order and numbers kept verbatim).
+  Hidden content (`hidden`, `aria-hidden`, inline `display:none` / `visibility:hidden`, templates, comments, scripts)
+  never reaches the text; output capped at 16 MiB, JSON nesting at 128.
+- `doc_convert::NATIVE_LABELS` (`html htm xhtml json`), `native_label`, `native_label_for_name`, `convert_native`
+  (converter ids `nexus-html-1`, `nexus-json-1`): no helper, every platform.
+- `crates/nexus-runtime/tests/nti1_html_json.rs` (4 tests) and 15 unit tests; fixtures `report.html`, `page.html` +
+  `page.md`, `data.json` (`scripts/research/nti45_make_fixtures.py --only-nti1`); `nti45_recall_compare.py` scores
+  them and counts hidden-text leaks.
+### Changed
+- `POST /v1/nexus/documents/ingest` (`document`, and `text` under an .html/.htm/.xhtml/.json name), the runtime catdb
+  `teach` op and `nexus-docconv FILE` convert HTML and JSON natively (they were refused as `helper-required:html`).
+- `nexus-sitelearn` page extractor drops elements hidden from readers, counting same-name nesting (it kept their
+  text before).
+- Docs: [features/document-conversion.md](features/document-conversion.md) section 9,
+  [commands/nexus-docconv.md](commands/nexus-docconv.md), [features/site-learning.md](features/site-learning.md),
+  plan row NTI-1 (done).
+### Test evidence
+- `HistoryTest/runs/2026-12-12_194547Z_docconv-html_90c4c5a`: unit + new integration + sitelearn, 77/77.
+- `HistoryTest/runs/2026-12-12_195206Z_docconv-html_90c4c5a`: regression (NTI-45 7/7, NTI-71 2/2, runtime_integration 65 + 3 ignored).
+- `HistoryTest/runs/2026-12-12_195523Z_docconv-html_90c4c5a`: recall gate PASS (NEXUS 1.0000 on 3 fixtures, 0 hidden leaks; MarkItDown
+  0.1.10 1.0000, 4 hidden leaks).
 
 ## 2026-12-12 - Prompt-prefix KV kept on disk across restarts (NXDB-32)
 ### Added

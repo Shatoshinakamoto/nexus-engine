@@ -247,11 +247,17 @@ fn pack_usage() -> &'static str {
      \x20 --max-file-kb N         skip files over N KiB (1..4096, default 256)\n\
      \x20 --no-gitignore          do not read .gitignore files\n\
      \x20 --no-config             do not read repomix.config.json\n\
+     \x20 --tokenizer MODEL       exact token counts from the NEXUS runtime's own tokenizer for MODEL (NTI-73);\n\
+     \x20                         the budget then uses them too. Without it, counts are estimates\n\
+     \x20 --endpoint URL          the runtime for --tokenizer (default http://127.0.0.1:11436; https, or http on\n\
+     \x20                         this computer only)\n\
      \x20 -h, --help              this text\n\
      \n\
      Never packed: .git, links, binary files, secret-looking files (.env*, keys, certificates, .npmrc, .netrc ...).\n\
      Packed text is redacted (tokens, key=value secrets, e-mail addresses, home-folder user names, private IPs,\n\
-     private-key blocks). Token counts are estimates (4 characters per token). Exit: 0 ok, 1 write failed, 2 usage.\n"
+     private-key blocks). Without --tokenizer, token counts are estimates (4 characters per token).\n\
+     environment: NEXUS_API_KEY  bearer key for --endpoint, if the runtime needs one\n\
+     Exit: 0 ok, 1 write failed, 2 usage or token count failed.\n"
 }
 
 /// NTI-5: `nexus pack [FOLDER] [options]` - writes one model-ready file of a project folder (claude_rust_core::pack).
@@ -259,7 +265,9 @@ fn pack_usage() -> &'static str {
 /// Security: reads only under FOLDER, never follows links, never reads secret-looking files, redacts the text it
 /// packs (CWE-200, CWE-59; see the pack module header). `-o` creates a new file only (`create_new`, never truncates
 /// or follows an existing name, CWE-59/CWE-367) with owner-only permissions on Unix. Numbers are range-checked
-/// (CWE-20). Errors name no absolute path (CWE-209).
+/// (CWE-20). Errors name no absolute path (CWE-209). NTI-73: `--tokenizer` asks the runtime for exact counts; the
+/// endpoint must be https or loopback http (CWE-319), the key comes only from NEXUS_API_KEY (never a flag, so it
+/// stays out of process lists; CWE-214), and a failed count fails the pack instead of falling back silently.
 fn pack_cmd(rest: &[String]) -> ExitCode {
     use claude_rust_core::pack::{self, PackFormat, PackOptions};
     let fail = |m: &str| {
@@ -273,6 +281,8 @@ fn pack_cmd(rest: &[String]) -> ExitCode {
     let (mut signatures, mut no_gitignore, mut no_config) = (false, false, false);
     let mut max_tokens: Option<u64> = None;
     let mut max_file_kb: Option<u64> = None;
+    let mut tokenizer: Option<String> = None;
+    let mut endpoint = "http://127.0.0.1:11436".to_string();
     let mut it = rest.iter();
     while let Some(a) = it.next() {
         let mut value = |name: &str| it.next().cloned().ok_or_else(|| format!("{name} needs a value"));
@@ -309,6 +319,14 @@ fn pack_cmd(rest: &[String]) -> ExitCode {
                 Ok(_) => return fail("--max-file-kb is a number from 1 to 4096"),
                 Err(e) => return fail(&e),
             },
+            "--tokenizer" => match value(a) {
+                Ok(v) => tokenizer = Some(v),
+                Err(e) => return fail(&e),
+            },
+            "--endpoint" => match value(a) {
+                Ok(v) => endpoint = v,
+                Err(e) => return fail(&e),
+            },
             "--signatures" => signatures = true,
             "--no-gitignore" => no_gitignore = true,
             "--no-config" => no_config = true,
@@ -343,6 +361,14 @@ fn pack_cmd(rest: &[String]) -> ExitCode {
     if let Some(kb) = max_file_kb {
         opts.max_file_bytes = kb * 1024;
     }
+    if let Some(model) = &tokenizer {
+        // SECURITY: the key only from the environment, never echoed (CWE-214, CWE-532).
+        let key = std::env::var("NEXUS_API_KEY").ok().filter(|k| !k.is_empty());
+        match pack::runtime_counter(&endpoint, model, key) {
+            Ok(c) => opts.counter = Some(c),
+            Err(e) => return fail(&e),
+        }
+    }
     let packed = match pack::collect(&opts) {
         Ok(p) => p,
         Err(e) => return fail(&e),
@@ -375,10 +401,14 @@ fn pack_cmd(rest: &[String]) -> ExitCode {
         return ExitCode::from(1);
     }
     let redacted: usize = packed.files.iter().map(|f| f.redactions).sum();
+    let tokens = match &packed.tokenizer {
+        Some(m) => format!("{} tokens (tokenizer of {m})", packed.total_tokens),
+        None => format!("about {} tokens", packed.total_tokens),
+    };
     eprintln!(
-        "nexus pack: {} files, about {} tokens, {} left out, {} redactions, sha256 {}",
+        "nexus pack: {} files, {}, {} left out, {} redactions, sha256 {}",
         packed.files.len(),
-        packed.total_tokens,
+        tokens,
         packed.left_out.len(),
         redacted,
         packed.sha256

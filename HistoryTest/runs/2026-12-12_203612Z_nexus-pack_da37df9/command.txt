@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+python3 -I scripts/research/nti73_token_gate.py --base http://127.0.0.1:11520 --model qwen2.5-1.5b-instruct-q4_k_m --model SmolLM2-135M-Instruct-Q8_0 --model stories15M-q8_0 --nexus claude-rust/target/debug/nexus --pack-dir crates/nexus-sitelearn --pack-dir docs/research --pack-dir scripts/research --out /tmp/ntiwork/nti73/gate-report.json

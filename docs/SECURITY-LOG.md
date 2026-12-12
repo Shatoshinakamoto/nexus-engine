@@ -12,6 +12,80 @@
   `TODO(security)`: compare `sha256` with the text when `context` / `passage_text` read a passage, drop and report a
   mismatch.
 - **Verification:** HistoryTest `2026-12-12_204915Z_catdb_365a39e` (`results/ht-results/catdb-tamper-summary.json`).
+## 2026-12-12 — Token count route and `nexus pack --tokenizer` (NTI-73)
+- **Type:** hardening (new local route and a new outbound call from the CLI, with their controls)
+- **CVE / CWE / advisory:** none (CWE-20, CWE-22, CWE-209, CWE-214, CWE-319, CWE-400, CWE-532, CWE-770, CWE-918
+  considered)
+- **Severity:** n/a (no known vulnerability fixed)
+- **Affected:** crates/nexus-runtime/src/{token_count.rs,server.rs,api_surface.rs,lib.rs};
+  claude-rust/core/src/{pack.rs,bin/nexus.rs}.
+- **What changed:** the runtime counts tokens for a client: JSON body with unknown fields refused, model name through
+  `validate_model_name`, 1..4,096 texts, 4 MiB route body limit, tokenizing on the blocking pool, nothing stored,
+  logged or generated (inference-class route like `/v1/completions`, loopback by default). `nexus pack --tokenizer`
+  sends the already redacted packed text to the runtime: https, or http on loopback only (proxy bypassed for
+  loopback); model name allow-listed; key only from `NEXUS_API_KEY` (never a flag, never printed); answers capped at
+  1 MiB; errors show only the HTTP status; a failed count fails the pack instead of falling back silently.
+- **Why it is secure now:** input validation and bounded work (OWASP ASVS V5, NIST SI-10), no clear-text transfer off
+  the computer (NIST SC-8), secrets kept out of arguments and logs (NIST IA-5, AU-9).
+- **Verification:** `HistoryTest/runs/2026-12-12_202921Z_nexus-pack_c8b35af` (unit + HTTP tests incl. traversal
+  names, unknown fields, oversized lists, remote http refused; pass), `..._203612Z_nexus-pack_da37df9` (3-model gate;
+  pass). gitleaks: no leaks with two reviewed `.gitleaksignore` entries for the word "tokenizer" in two RUN.md files
+  (docs/files/gitleaks-ignore.md). No dependency added (Cargo.lock unchanged).
+
+## 2026-12-12 — NTI-3 study: content-gate false positives reported, not changed
+- **Type:** accepted risk (finding reported; locked rule unchanged by owner decision D10)
+- **CVE / CWE / advisory:** none
+- **Severity:** n/a (availability of answers, not a vulnerability)
+- **Affected:** the runtime's locked child-safety rule on `/v1/chat/completions`.
+- **What changed:** nothing. The study measured that the rule refused (HTTP 400) 21 of 360 requests whose context was
+  benign Wikipedia text (HotpotQA, SQuAD): 12 of 120 with the full context, 6 with 2x compressed and 3 with 4x
+  compressed context. The study left such items out pairwise and also reported refusals as wrong answers.
+- **Why it is acceptable:** only the child-safety rule is locked (owner decision D10); false positives cost answers,
+  not safety. Tuning it is the owner's call and belongs to the guard's own thread, not to this study.
+- **Verification:** `HistoryTest/runs/2026-12-12_203653Z_nti3-compression_da37df9` (numbers-only rows with the
+  refusal per item).
+
+## 2026-12-12 — Native Gemma 3n audio tower read from a Hugging Face checkpoint (PRC-21b)
+- **Type:** hardening (new input surface with its controls)
+- **CVE / CWE / advisory:** none (CWE-20, CWE-22, CWE-74, CWE-125, CWE-190, CWE-400, CWE-502, CWE-754 considered)
+- **Severity:** n/a (local model files chosen by the operator; audio from chat requests)
+- **Affected:** crates/nexus-ollama/src/{gemma3n_audio.rs,direct.rs,arch.rs}, crates/nexus-runtime/src/{audio_gemma3n.rs,engine.rs,tokenizer.rs}
+- **What changed:** a Gemma 3n GGUF opened directly may attach the audio tower from safetensors beside it. Only a fixed, allow-listed
+  set of tensor names with exact Gemma 3n shapes and BF16/F16/F32 dtypes is attached, all checked before any is attached; the
+  geometry is re-checked at engine load (`AudioSpec::validate`, projector allow-list now `voxtral`, `qwen2a`, `gemma3na`). Shard
+  names go through the existing CWE-22 checks; borrowed ranges are bounds-checked; no pickle is read. Clips: at most 30 s, at least
+  33 ms, finite samples; encoder output must be finite. Audio markers are control ids emitted by the formatter only (CWE-74).
+  A checkpoint that does not match leaves the model text-only with a note (fail closed).
+- **Why it is secure now:** bounded work and memory per clip (NIST SC-5), strict input validation of untrusted weights and audio
+  (NIST SI-10), no deserialisation of code-bearing formats.
+- **Dependencies:** none added; Cargo.lock unchanged.
+- **Verification:** nexus-ollama lib 176/176, runtime unit tests (audio_gemma3n 4/4, tokenizer 45/45), real-model run `HistoryTest/runs/2026-12-12_192628Z_runtime-gemma3n-audio_1a6f9e2`.
+
+## 2026-12-12 — HTML/JSON conversion in the runtime and hidden page text (NTI-1)
+- **Type:** hardening (new in-process converter with its controls; site-learning extractor hardened)
+- **CVE / CWE / advisory:** none (OWASP LLM01, CWE-79, CWE-400, CWE-674, CWE-770, CWE-1333, CWE-248, CWE-150, CWE-117,
+  CWE-209, CWE-20 considered)
+- **Severity:** n/a (no known vulnerability fixed). Finding: before this change site learning kept text from elements
+  hidden with `hidden`, `aria-hidden` or inline `display:none` and fed it to catdb context (indirect prompt injection
+  surface). For comparison, MarkItDown 0.1.10 copied the same hidden marker into its Markdown 4 times on the fixture.
+- **Affected:** crates/nexus-runtime/src/{html_markdown.rs,doc_convert.rs,documents.rs,catdb_routes.rs,unx_routes.rs,
+  lib.rs,bin/nexus_docconv.rs}; crates/nexus-sitelearn/src/extract.rs.
+- **What changed:** HTML/JSON are converted in the runtime by our own std-only code instead of being refused. Reviewed
+  against `UNX-SR-07` (structured binary parsers only in the helper): this is a text format, no `unsafe`, no recursion,
+  no regex, no third-party parser; serde_json (already on every request) only validates JSON. Hidden and active
+  content is dropped (nesting counted); decoded `<` that could start a tag or autolink is written `\<`; link targets
+  keep http(s)/mailto/relative only; code fences outgrow any backtick run; 32 MiB input and 16 MiB output caps (the
+  parse stops and refuses, nothing is cut); nesting, table and JSON-depth caps; one forward pass; `catch_unwind`;
+  control characters stripped; fixed refusal codes. Site learning's extractor drops hidden elements the same way.
+- **Why it is secure now:** text a reader cannot see no longer reaches the index, catdb or model context through
+  either path (OWASP LLM01); the converter's work and memory are bounded by its input and output caps (CWE-400) and
+  its output is inert Markdown (CWE-79).
+- **Dependencies:** none added; Cargo.lock unchanged. MarkItDown 0.1.10 (MIT) used only for the comparison, in a
+  throwaway venv; nothing from it ships.
+- **Verification:** 77/77 unit + integration incl. 18 hostile ~3 MiB shapes refused or bounded (slowest 1.22 s, debug)
+  (HistoryTest/runs/2026-12-12_194547Z_docconv-html_90c4c5a); regression 74 passed, 3 ignored (_195206Z_docconv-html_90c4c5a);
+  recall gate PASS with 0 hidden-text leaks vs MarkItDown's 4 (_195523Z_docconv-html_90c4c5a); gitleaks: no leaks in the
+  changed files or the run folders; hidden-character scan of changed files: 0.
 
 ## 2026-12-12 — Prompt-prefix KV on disk (NXDB-32): integrity checks; accepted risk, no encryption at rest
 - **Type:** hardening + accepted risk

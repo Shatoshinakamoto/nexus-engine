@@ -2129,6 +2129,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_175042Z_runtime-vision_7cfac75,2026-12-12T17:50:42Z,runtime-vision,7cfac75,,cloud container,pass,1,0,0,"Ministral 3 3B native: float64 HF text logits (offset 0 and 16384), HF picture span, llama.cpp greedy answer"
 2026-12-12_175120Z_runtime_7cfac75,2026-12-12T17:51:20Z,runtime,7cfac75,,cloud container,pass,287,0,1,"Ministral 3 change: Pixtral 12B real test again, runtime lib (tokenizer/vision/audio/engine), vision_native, mpi_inject_"
 2026-12-12_180611Z_runtime-gemma3n_a206420,2026-12-12T18:06:11Z,runtime-gemma3n,a206420,,cloud container,pass,1,0,0,PRC-21b Gemma 3n E2B text graph native vs float64 Hugging Face decoder layers
+2026-12-12_181500Z_lcb_a206420,2026-12-12T18:15:00Z,lcb,a206420,,cloud container,pass,12,8,,"LiveCodeBench smoke (v6 easy 20, seed 1): Gemma 3n E2B Q8_0 on native NEXUS runtime (before the Gemma tokenizer fix)"
 2026-12-12_182822Z_lmstudio-api_d18d327,2026-12-12T18:28:22Z,lmstudio-api,d18d327,,cloud container,pass,16,0,0,NTI-79 unit tests: LM Studio SDK WebSocket subset + NTI-14 REST layer + API surface table
 2026-12-12_182835Z_lmstudio-api_d18d327,2026-12-12T18:28:35Z,lmstudio-api,d18d327,,cloud container,pass,75,0,3,"NTI-79 WebSocket end-to-end tests + NTI-14 REST rerun + runtime_integration regression (synthetic model, loopback)"
 2026-12-12_183729Z_runtime-diffusion_4885b55,2026-12-12T18:37:29Z,runtime-diffusion,4885b55,main,cloud container,pass,24,0,1,"PRC-20 SDXL unit tests (sdxl, deep-cache U-Net, SD 2, image route)"
@@ -2144,5 +2145,15 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_190223Z_runtime-diffusion_8113d61,2026-12-12T19:02:23Z,runtime-diffusion,8113d61,main,cloud container,pass,9,0,0,PRC-20 fetch_models lock tests after the licence-note fix
 2026-12-12_190359Z_embodb_74354a9,2026-12-12T19:03:59Z,embodb,74354a9,,cloud container,pass,77,0,0,nexus-embodb full suite after pack v2
 2026-12-12_191304Z_runtime_91c9c76,2026-12-12T19:13:04Z,runtime,91c9c76,,cloud container,pass,6,0,0,NXDB-32 prefix-disk tests after merging origin/main
+2026-12-12_192000Z_lcb_1a6f9e2,2026-12-12T19:20:00Z,lcb,1a6f9e2,,cloud container,pass,12,8,,"LiveCodeBench smoke (v6 easy 20, seed 1): Gemma 3n E2B Q8_0 on native NEXUS runtime after the SentencePiece tokenizer fi"
 2026-12-12_192519Z_basalt-upstream_68f3f37,2026-12-12T19:25:19Z,basalt-upstream,68f3f37,,cloud container,fail,4,0,0,Basalt upstream tool unit tests + live status
+2026-12-12_192628Z_runtime-gemma3n-audio_1a6f9e2,2026-12-12T19:26:28Z,runtime-gemma3n-audio,1a6f9e2,,cloud container,pass,1,0,0,PRC-21b Gemma 3n E2B audio tower native vs float64 Hugging Face + JFK transcription
+2026-12-12_194547Z_docconv-html_90c4c5a,2026-12-12T19:45:47Z,docconv-html,90c4c5a,,cloud container,pass,77,0,0,NTI-1 native HTML/JSON converter: unit tests + new integration tests + site-learning extractor
+2026-12-12_194609Z_runtime-gemma3n_1a6f9e2,2026-12-12T19:46:09Z,runtime-gemma3n,1a6f9e2,,cloud container,pass,1,0,0,PRC-21b Gemma 3n text graph re-check after the SentencePiece tokenizer fix
+2026-12-12_195206Z_docconv-html_90c4c5a,2026-12-12T19:52:06Z,docconv-html,90c4c5a,,cloud container,pass,74,0,3,"NTI-1 regression: NTI-45 helper tests, NTI-71 catdb/site-learning documents, runtime integration suite"
+2026-12-12_195523Z_docconv-html_90c4c5a,2026-12-12T19:55:23Z,docconv-html,90c4c5a,,cloud container,pass,,,,"NTI-1 recall gate: NEXUS native HTML/JSON vs MarkItDown 0.1.10 on self-written fixtures, with hidden-text leak count"
+2026-12-12_202921Z_nexus-pack_c8b35af,2026-12-12T20:29:21Z,nexus-pack,c8b35af,,cloud container,pass,34,0,0,NTI-73 unit and HTTP tests: pack exact counts + /v1/nexus/tokens/count
+2026-12-12_203534Z_nexus-pack_c8b35af,2026-12-12T20:35:34Z,nexus-pack,c8b35af,,cloud container,pass,,,,NTI-73 gate: exact counts match the runtime's prompt token count on 3 models
+2026-12-12_203612Z_nexus-pack_da37df9,2026-12-12T20:36:12Z,nexus-pack,da37df9,,cloud container,pass,,,,NTI-73 gate (re-run with fixed folder keys): exact counts match the runtime's prompt token count on 3 models
+2026-12-12_203653Z_nti3-compression_da37df9,2026-12-12T20:36:53Z,nti3-compression,da37df9,,cloud container,fail,,,,NTI-3 study score: LLMLingua-2 context compression at 2x and 4x vs full context (gate not met)
 2026-12-12_204915Z_catdb_365a39e,2026-12-12T20:49:15Z,catdb,365a39e,,cloud container,pass,,,,"NXDB-34: catdb vs NXDB on 240,942 DBpedia documents (build, recall, latency, edits, tamper)"

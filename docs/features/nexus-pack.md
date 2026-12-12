@@ -1,6 +1,6 @@
 # `nexus pack`: one project folder packed into one model-ready file
 
-Plan row: `NTI-5` (done 2026-12-12), follow-ups `NTI-73` and `NTI-74` in
+Plan row: `NTI-5` (done 2026-12-12), follow-ups `NTI-73` (exact token counts, section 9) and `NTI-74` in
 [`roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md`](../roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md) (section 5.2). Command
 reference: [`commands/nexus.md`](../commands/nexus.md#nexus-pack-nti-5). Idea from Repomix (MIT); no Repomix code is
 used.
@@ -10,7 +10,7 @@ used.
 A model answers questions about a code base best when it can read the whole of it at once. `nexus pack` walks one
 project folder and writes a single Markdown (default) or XML file that a model can take in one go:
 
-- a file list with an estimated token count per file and per pack,
+- a file list with a token count per file and per pack: an estimate, or exact for one model with `--tokenizer`,
 - a "left out" list that names every file not packed and why (secret-looking, binary, too large, link, over the
   token budget, an earlier pack),
 - then the text of every packed file, each in its own block.
@@ -51,9 +51,10 @@ Code: `claude-rust/core/src/pack.rs` (`PackOptions`, `collect`, `render`) and `p
 - **Signatures mode** keeps declarations and doc comments of Rust, Python, JavaScript/TypeScript and Go files, and
   cuts a body that starts on the declaration line to `{ ... }`. It is a line heuristic, not a parser (`NTI-74`
   moves it to the EMB-3 code graph). Other files are packed whole.
-- **Token counts** are an estimate: 4 characters per token. Measured with Repomix's tokenizer (o200k): 3.75
-  characters per token on `crates/nexus-runtime` (estimate 6% low) and 3.38 on the whole nexus-engine tree (16% low,
-  many hashes and numbers). `NTI-73` adds exact per-model counts from the runtime tokenizer.
+- **Token counts** are an estimate by default: 4 characters per token. Measured with Repomix's tokenizer (o200k):
+  3.75 characters per token on `crates/nexus-runtime` (estimate 6% low) and 3.38 on the whole nexus-engine tree (16%
+  low, many hashes and numbers). With `--tokenizer MODEL` the counts are exact for that model: the NEXUS runtime
+  counts every packed file with the model's own tokenizer (`NTI-73`, section 9), and the budget uses those counts.
 - **Reproducible.** No time stamps; the walk is sorted; files are listed by path; the header carries the SHA-256 of
   every packed `path NUL content NUL` in order.
 
@@ -76,6 +77,7 @@ the model that reads the pack, huge files, deep folders, links to files outside 
 | `-o` creates a new file only (`create_new`: never overwrites, truncates or follows an existing name), mode 0600 on Unix | CWE-59, CWE-367, CWE-276 |
 | Error messages name no absolute path and carry no OS error text; the pack header shows only the folder's last name | CWE-209, CWE-200 |
 | Numbers are range-checked (`--max-tokens` 1..100,000,000, `--max-file-kb` 1..4096) | CWE-20 |
+| `--tokenizer`: the runtime endpoint must be https, or http on 127.0.0.1/localhost/::1 only (proxy bypassed for loopback); the model name is letters, digits, `.`, `_`, `-` (at most 128); the key comes only from `NEXUS_API_KEY`, never a flag; answers are capped at 1 MiB and only the HTTP status is shown on an error; a failed count fails the pack (no silent estimate) | CWE-319, CWE-918, CWE-20, CWE-214, CWE-209, CWE-400 |
 
 Redaction is best effort: a secret with no recognisable name or shape (a bare random string in a comment) is not
 found. Read the pack before you share it, and keep real secrets out of repositories (gitleaks pre-commit).
@@ -109,7 +111,10 @@ dependency changed, so `Cargo.lock` is unchanged (2026-12-12).
 
 ## 6. Limitations and known risks
 
-- Token counts are estimates (6-16% low in the measurements). Use a margin with `--max-tokens` (`NTI-73`).
+- Without `--tokenizer`, token counts are estimates (6-16% low against o200k). With it they are exact for the named
+  model, but another model's tokenizer can give different numbers: count with the model that will read the pack.
+- `--tokenizer` sends the packed (already redacted) text to the runtime. Keep the runtime on this computer, or use
+  https to one you trust.
 - Signatures mode is a line heuristic: multi-line declarations keep only their first line, and macros or nested
   items can be missed (`NTI-74`).
 - Redaction is pattern based (section 3). Files whose name looks harmless but which hold secrets in an unusual
@@ -151,3 +156,56 @@ dependency changed, so `Cargo.lock` is unchanged (2026-12-12).
 | `HistoryTest/runs/2026-12-12_142515Z_nexus-pack_8dc80f2` | Plan gate on the whole nexus-engine tree + planted secrets, vs Repomix 1.19.0 (with a binary provenance note) | pass |
 | `HistoryTest/runs/2026-12-12_142801Z_nexus-pack_8dc80f2` | Same on `crates/nexus-runtime` (like-for-like file set); rebuilt binary, same fixture SHA-256 | pass |
 | `HistoryTest/runs/2026-12-12_142816Z_docs_8dc80f2` | Master roadmap check (5 unit tests + the check) after linking the NTI pages | pass |
+| `HistoryTest/runs/2026-12-12_202921Z_nexus-pack_c8b35af` | NTI-73: `pack::tests` 23/23 (3 new), runtime `token_count` + `api_surface` 10/10, HTTP test `nti73_token_count` 1/1 | pass |
+| `HistoryTest/runs/2026-12-12_203534Z_nexus-pack_c8b35af` | NTI-73 gate, first try: two pack folders named `research` collided in the report (note in the run); superseded | pass (superseded) |
+| `HistoryTest/runs/2026-12-12_203612Z_nexus-pack_da37df9` | NTI-73 gate: 3 of 3 models, 16/16 probes each, 0 pack mismatches on 79 unchanged files per model (section 9) | pass |
+
+## 9. Exact token counts (`NTI-73`)
+
+`--tokenizer MODEL` asks the NEXUS runtime to count every packed file with MODEL's own tokenizer, so the per-file
+counts, the header total and the `--max-tokens` budget are exact for the model that will read the pack.
+
+```mermaid
+flowchart LR
+  P[packed files, redacted] -->|pieces of at most 1 MiB, cut after a newline; 512 per request| R["POST /v1/nexus/tokens/count (runtime)"]
+  R -->|counts, summed per file| B[budget + header + table]
+```
+
+- **Runtime route** `POST /v1/nexus/tokens/count` (`crates/nexus-runtime/src/token_count.rs`): body
+  `{"model": NAME, "texts": [...], "add_special": false}`, at most 4,096 texts and the 4 MiB route body limit; answer
+  `{"model", "counts", "total", "add_special", "tokenizer"}`. It loads the model like `/v1/completions` does and only
+  tokenizes: nothing is generated, stored or logged. With `add_special: true` a count equals the
+  `usage.prompt_tokens` that `/v1/completions` reports for the same prompt. The default (`false`) counts the text's
+  own tokens, which is what adding a file to a larger prompt costs.
+- **Pack side** (`claude-rust/core/src/pack.rs`: `TokenCounter`, `runtime_counter`): the count replaces the estimate
+  before the budget step. A file larger than 1 MiB is counted in pieces cut after a newline (a piece boundary can
+  differ by a token or two from counting the whole file at once; files under 1 MiB are counted whole). The Markdown
+  header says "N tokens (exact, tokenizer of MODEL)", the table column is `Tokens`, and XML carries
+  `tokens="N" tokenizer="MODEL"` instead of `tokens_estimate`.
+- **Failure is loud.** A refused, missing or malformed count stops the pack with exit 2. It never falls back to the
+  estimate without saying so.
+
+**Security.** The endpoint must be https, or http on 127.0.0.1/localhost/::1 (proxy bypassed for loopback), so
+packed text never crosses a network in clear (CWE-319, CWE-918). The model name is checked on both sides (letters,
+digits, `.`, `_`, `-`; the runtime's `validate_model_name` refuses separators and `..`; CWE-22). The key comes only
+from `NEXUS_API_KEY` (never a flag, so it stays out of process lists; CWE-214) and is never printed. Answers are
+capped at 1 MiB, and only the HTTP status is shown on an error (CWE-400, CWE-209). The route refuses unknown fields
+and empty or oversized text lists before any model load (CWE-20, CWE-400), and tokenizes on the blocking pool. It is
+an inference-class route like `/v1/completions` (not a management route) and has no content gate because it
+produces no model output.
+
+**Gate (plan: counts match the runtime's prompt token count on 3 models): met.** Run
+`HistoryTest/runs/2026-12-12_203612Z_nexus-pack_da37df9`, script `scripts/research/nti73_token_gate.py`:
+
+| Model (tokenizer) | Probes: route = `/v1/completions` prompt tokens | Batched = single | Pack files checked, mismatches | Estimate error on the 3 folders (total) |
+|---|---|---|---|---|
+| Qwen2.5-1.5B-Instruct Q4_K_M (Qwen2 BPE, 151k) | 16/16 | yes | 79, 0 | 3%, 19%, 13% low |
+| SmolLM2-135M-Instruct Q8_0 (GPT-2 style BPE, 49k) | 16/16 | yes | 79, 0 | 19%, 25%, 25% low |
+| stories15M Q8_0 (Llama SentencePiece, 32k) | 16/16 | yes | 79, 0 | 24%, 29%, 30% low |
+
+The probes cover prose, code, JSON, a Markdown table, numbers, whitespace runs, accented Latin, CJK, Arabic, emoji,
+a URL and HTML. The pack folders are `crates/nexus-sitelearn` (Rust), `docs/research` (Markdown) and
+`scripts/research` (Python and shell); files the pack changed (redactions) are left out of the per-file comparison
+because their bytes differ from the file on disk. The 4-characters estimate was low on every folder and model, by
+up to 46% on single files: smaller vocabularies need more tokens. Pack with `--tokenizer` when a budget matters.
+

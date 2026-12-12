@@ -7,7 +7,9 @@
 //             on stdout. See crates/nexus-runtime/src/doc_convert.rs.
 //          2. Person mode: `nexus-docconv FILE [-o OUT.md] [--format LABEL] [--timeout SECS]` reads FILE (or `-`
 //             for stdin), runs THIS binary in helper mode under the same isolation, and writes the Markdown to
-//             stdout or to a new file. The parsing never happens in the person-mode process.
+//             stdout or to a new file. The parsing never happens in the person-mode process, except for the
+//             NTI-1 text formats (HTML, XHTML, JSON), which the bounded std-only native converter handles in
+//             this process on every platform (doc_convert::convert_native; no helper, no third-party parser).
 // Inputs:  argv; a document file or stdin (UNTRUSTED content).
 // Outputs: Markdown on stdout or OUT (created new, never overwritten); refusals on stderr as short codes.
 // Trust boundary: the document bytes; person-mode argv comes from the person running it.
@@ -28,7 +30,8 @@ use std::time::Duration;
 const USAGE: &str = "usage: nexus-docconv FILE|- [-o OUT.md] [--format LABEL] [--timeout SECS]
        nexus-docconv --formats | --version | --help
 Converts DOCX/PPTX/XLSX/ODT/ODS/ODP/DOC/PPT/XLS/RTF/EPUB/CSV/PDF (text layer) to Markdown in an isolated child
-process (no files, network or exec while parsing; Linux x86_64). FILE '-' reads stdin and needs --format.";
+process (no files, network or exec while parsing; Linux x86_64), and HTML/XHTML/JSON natively on every platform.
+FILE '-' reads stdin and needs --format.";
 
 /// Parsed person-mode options.
 struct Opts {
@@ -101,10 +104,14 @@ fn person_mode(args: &[String]) -> u8 {
             return 64;
         }
     };
+    // NTI-1: a native text format (HTML, XHTML, JSON) is converted in this process; every other label needs the
+    // isolated helper.
     let label = match (&opts.format, opts.input.as_str()) {
-        (Some(f), _) => doc_convert::canonical_label(f),
+        (Some(f), _) => doc_convert::native_label(f).or_else(|| doc_convert::canonical_label(f)),
         (None, "-") => None,
-        (None, name) => doc_convert::label_for_name(name),
+        (None, name) => {
+            doc_convert::native_label_for_name(name).or_else(|| doc_convert::label_for_name(name))
+        }
     };
     let Some(label) = label else {
         eprintln!("nexus-docconv: refused: docconv-unsupported-format (see --formats; stdin needs --format)");
@@ -137,14 +144,20 @@ fn person_mode(args: &[String]) -> u8 {
             return 3;
         }
     };
-    let exe = match std::env::current_exe() {
-        Ok(p) => p,
-        Err(_) => {
-            eprintln!("nexus-docconv: cannot locate itself");
-            return 3;
+    let converted = if doc_convert::native_label(label).is_some() {
+        // SECURITY: bounded std-only converter, input already capped (doc_convert::convert_native, CWE-400).
+        doc_convert::convert_native(&bytes, label)
+    } else {
+        // SECURITY: the helper is this same executable, never a PATH lookup (CWE-426).
+        match std::env::current_exe() {
+            Ok(exe) => doc_convert::convert_isolated(&exe, &bytes, label, opts.timeout),
+            Err(_) => {
+                eprintln!("nexus-docconv: cannot locate itself");
+                return 3;
+            }
         }
     };
-    let converted = match doc_convert::convert_isolated(&exe, &bytes, label, opts.timeout) {
+    let converted = match converted {
         Ok(c) => c,
         Err(code) => {
             eprintln!("nexus-docconv: refused: {code}");
@@ -200,7 +213,12 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         [flag] if flag == "--formats" => {
-            println!("{}", doc_convert::LABELS.join(" "));
+            // Helper formats first, then the NTI-1 native text formats.
+            println!(
+                "{} {}",
+                doc_convert::LABELS.join(" "),
+                doc_convert::NATIVE_LABELS.join(" ")
+            );
             ExitCode::SUCCESS
         }
         [] => {

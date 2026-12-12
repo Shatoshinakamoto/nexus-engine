@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+env NEXUS_REAL_GEMMA3N_GGUF=/root/.cache/nexus-real-models/gemma-3n-e2b-it-gguf/gemma-3n-E2B-it-Q8_0.gguf NEXUS_GEMMA3N_REF=/home/user/scratch/ref/ref_full.json,/home/user/scratch/ref/ref_long.json cargo test --release -q -p nexus-runtime --test gemma3n_native -- --nocapture

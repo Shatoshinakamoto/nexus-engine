@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c rc=0; (cd claude-rust && cargo test -q -j 2 -p claude-rust-core --lib -- pack::) || rc=1; cargo test -q -j 2 -p nexus-runtime --lib -- token_count api_surface || rc=1; cargo test -q -j 2 -p nexus-runtime --test nti73_token_count || rc=1; exit $rc

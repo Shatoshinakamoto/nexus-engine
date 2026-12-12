@@ -166,7 +166,17 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-12 20:49:15 | catdb | `365a39e` | pass | [NXDB-34: catdb vs NXDB on 240,942 DBpedia documents (build, recall, latency, edits, tamper)](runs/2026-12-12_204915Z_catdb_365a39e/RUN.md) |
+| 2026-12-12 20:36:53 | nti3-compression | `da37df9` | fail | [NTI-3 study score: LLMLingua-2 context compression at 2x and 4x vs full context (gate not met)](runs/2026-12-12_203653Z_nti3-compression_da37df9/RUN.md) |
+| 2026-12-12 20:36:12 | nexus-pack | `da37df9` | pass | [NTI-73 gate (re-run with fixed folder keys): exact counts match the runtime's prompt token count on 3 models](runs/2026-12-12_203612Z_nexus-pack_da37df9/RUN.md) |
+| 2026-12-12 20:35:34 | nexus-pack | `c8b35af` | pass | [NTI-73 gate: exact counts match the runtime's prompt token count on 3 models](runs/2026-12-12_203534Z_nexus-pack_c8b35af/RUN.md) |
+| 2026-12-12 20:29:21 | nexus-pack | `c8b35af` | pass | [NTI-73 unit and HTTP tests: pack exact counts + /v1/nexus/tokens/count](runs/2026-12-12_202921Z_nexus-pack_c8b35af/RUN.md) |
+| 2026-12-12 19:55:23 | docconv-html | `90c4c5a` | pass | [NTI-1 recall gate: NEXUS native HTML/JSON vs MarkItDown 0.1.10 on self-written fixtures, with hidden-text leak count](runs/2026-12-12_195523Z_docconv-html_90c4c5a/RUN.md) |
+| 2026-12-12 19:52:06 | docconv-html | `90c4c5a` | pass | [NTI-1 regression: NTI-45 helper tests, NTI-71 catdb/site-learning documents, runtime integration suite](runs/2026-12-12_195206Z_docconv-html_90c4c5a/RUN.md) |
+| 2026-12-12 19:46:09 | runtime-gemma3n | `1a6f9e2` | pass | [PRC-21b Gemma 3n text graph re-check after the SentencePiece tokenizer fix](runs/2026-12-12_194609Z_runtime-gemma3n_1a6f9e2/RUN.md) |
+| 2026-12-12 19:45:47 | docconv-html | `90c4c5a` | pass | [NTI-1 native HTML/JSON converter: unit tests + new integration tests + site-learning extractor](runs/2026-12-12_194547Z_docconv-html_90c4c5a/RUN.md) |
+| 2026-12-12 19:26:28 | runtime-gemma3n-audio | `1a6f9e2` | pass | [PRC-21b Gemma 3n E2B audio tower native vs float64 Hugging Face + JFK transcription](runs/2026-12-12_192628Z_runtime-gemma3n-audio_1a6f9e2/RUN.md) |
 | 2026-12-12 19:25:19 | basalt-upstream | `68f3f37` | fail | [Basalt upstream tool unit tests + live status](runs/2026-12-12_192519Z_basalt-upstream_68f3f37/RUN.md) |
+| 2026-12-12 19:20:00 | lcb | `1a6f9e2` | pass | [LiveCodeBench smoke (v6 easy 20, seed 1): Gemma 3n E2B Q8_0 on native NEXUS runtime after the SentencePiece tokenizer fi](runs/2026-12-12_192000Z_lcb_1a6f9e2/RUN.md) |
 | 2026-12-12 19:13:04 | runtime | `91c9c76` | pass | [NXDB-32 prefix-disk tests after merging origin/main](runs/2026-12-12_191304Z_runtime_91c9c76/RUN.md) |
 | 2026-12-12 19:03:59 | embodb | `74354a9` | pass | [nexus-embodb full suite after pack v2](runs/2026-12-12_190359Z_embodb_74354a9/RUN.md) |
 | 2026-12-12 19:02:23 | runtime-diffusion | `8113d61` | pass | [PRC-20 fetch_models lock tests after the licence-note fix](runs/2026-12-12_190223Z_runtime-diffusion_8113d61/RUN.md) |
@@ -182,6 +192,7 @@ runs.
 | 2026-12-12 18:37:29 | runtime-diffusion | `4885b55` | pass | [PRC-20 SDXL unit tests (sdxl, deep-cache U-Net, SD 2, image route)](runs/2026-12-12_183729Z_runtime-diffusion_4885b55/RUN.md) |
 | 2026-12-12 18:28:35 | lmstudio-api | `d18d327` | pass | [NTI-79 WebSocket end-to-end tests + NTI-14 REST rerun + runtime_integration regression (synthetic model, loopback)](runs/2026-12-12_182835Z_lmstudio-api_d18d327/RUN.md) |
 | 2026-12-12 18:28:22 | lmstudio-api | `d18d327` | pass | [NTI-79 unit tests: LM Studio SDK WebSocket subset + NTI-14 REST layer + API surface table](runs/2026-12-12_182822Z_lmstudio-api_d18d327/RUN.md) |
+| 2026-12-12 18:15:00 | lcb | `a206420` | pass | [LiveCodeBench smoke (v6 easy 20, seed 1): Gemma 3n E2B Q8_0 on native NEXUS runtime (before the Gemma tokenizer fix)](runs/2026-12-12_181500Z_lcb_a206420/RUN.md) |
 | 2026-12-12 18:06:11 | runtime-gemma3n | `a206420` | pass | [PRC-21b Gemma 3n E2B text graph native vs float64 Hugging Face decoder layers](runs/2026-12-12_180611Z_runtime-gemma3n_a206420/RUN.md) |
 | 2026-12-12 17:51:20 | runtime | `7cfac75` | pass | [Ministral 3 change: Pixtral 12B real test again, runtime lib (tokenizer/vision/audio/engine), vision_native, mpi_inject_](runs/2026-12-12_175120Z_runtime_7cfac75/RUN.md) |
 | 2026-12-12 17:50:42 | runtime-vision | `7cfac75` | pass | [Ministral 3 3B native: float64 HF text logits (offset 0 and 16384), HF picture span, llama.cpp greedy answer](runs/2026-12-12_175042Z_runtime-vision_7cfac75/RUN.md) |

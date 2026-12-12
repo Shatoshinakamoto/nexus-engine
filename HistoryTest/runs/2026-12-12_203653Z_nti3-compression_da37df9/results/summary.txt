@@ -1,0 +1,11 @@
+id: 2026-12-12_203653Z_nti3-compression_da37df9
+verdict: fail
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 2.3
+commit: da37df9a681ad8200718481a65808ba2be1cb05a
+machine: cloud

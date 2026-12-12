@@ -384,9 +384,19 @@ fn docconv_error(code: &str) -> CatDbError {
 pub fn convert_document(req: &OpRequest) -> Result<ConvertedDoc, CatDbError> {
     let document = need(req.document.as_deref())?;
     let name = need(req.name.as_deref())?;
-    let label = crate::doc_convert::label_for_name(name).ok_or(CatDbError("unsupported_format"))?;
-    let helper =
-        crate::doc_convert::locate_helper_from_env().ok_or(CatDbError("docconv_unavailable"))?;
+    // NTI-1: HTML and JSON are converted natively (every platform, no helper); everything else needs the helper.
+    let native = crate::doc_convert::native_label_for_name(name);
+    let label = match native {
+        Some(l) => l,
+        None => crate::doc_convert::label_for_name(name).ok_or(CatDbError("unsupported_format"))?,
+    };
+    let helper = match native {
+        Some(_) => None,
+        None => Some(
+            crate::doc_convert::locate_helper_from_env()
+                .ok_or(CatDbError("docconv_unavailable"))?,
+        ),
+    };
     let raw = document
         .split_once(";base64,")
         .map(|(_, b)| b)
@@ -394,13 +404,17 @@ pub fn convert_document(req: &OpRequest) -> Result<ConvertedDoc, CatDbError> {
     // SECURITY: decode with an output cap (CWE-400); the route body limit (4 MiB) bounds it further.
     let bytes = crate::image_codec::base64_decode(raw, crate::doc_convert::MAX_INPUT_BYTES)
         .map_err(|_| CatDbError("bad_document"))?;
-    let c = crate::doc_convert::convert_isolated(
-        &helper,
-        &bytes,
-        label,
-        crate::doc_convert::DEFAULT_TIMEOUT,
-    )
-    .map_err(|code| {
+    let converted = match helper {
+        // SECURITY: the native converter is bounded, std-only Rust (doc_convert::convert_native, UNX-SR-07 reviewed).
+        None => crate::doc_convert::convert_native(&bytes, label),
+        Some(helper) => crate::doc_convert::convert_isolated(
+            &helper,
+            &bytes,
+            label,
+            crate::doc_convert::DEFAULT_TIMEOUT,
+        ),
+    };
+    let c = converted.map_err(|code| {
         // NIST AU-2: the refusal is logged as its fixed code only (never document text, CWE-532).
         eprintln!(
             "[nexus-runtime] catdb teach: document refused: {}",
