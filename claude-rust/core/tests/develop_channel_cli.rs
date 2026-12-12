@@ -22,7 +22,12 @@ fn run(dir: &Path, args: &[&str], stdin: &str) -> (bool, String, String) {
         .stderr(Stdio::piped())
         .spawn()
         .expect("start nexus-develop");
-    child.stdin.take().unwrap().write_all(stdin.as_bytes()).unwrap();
+    // Commands such as `channel allow` never read stdin and may exit before the write: a broken pipe then only
+    // means the input was not needed (the exit status and output below still decide the test).
+    match child.stdin.take().unwrap().write_all(stdin.as_bytes()) {
+        Err(e) if e.kind() == std::io::ErrorKind::BrokenPipe => {}
+        other => other.unwrap(),
+    }
     let out = child.wait_with_output().unwrap();
     (
         out.status.success(),
