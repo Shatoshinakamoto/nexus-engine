@@ -111,7 +111,7 @@ fn tmp(name: &str) -> std::path::PathBuf {
     d
 }
 
-/// CAP-16191, CAP-16216, CAP-16241, CAP-16266, CAP-16291, CAP-16316, CAP-16341, CAP-16366, CAP-16391, CAP-16416, CAP-16441, CAP-16466: NEXUS-Wire v1 shared-memory transport on every proxy grid endpoint: `x-nexus-wire: shm` writes the answer
+/// CAP-16191 CAP-16216 CAP-16241 CAP-16266 CAP-16291 CAP-16316 CAP-16341 CAP-16366 CAP-16391 CAP-16416 CAP-16441 CAP-16466: NEXUS-Wire v1 shared-memory transport on every proxy grid endpoint: `x-nexus-wire: shm` writes the answer
 /// to a content-addressed `art_<12 hex>` file (0600) in the operator folder and answers a descriptor with the same status,
 /// length, SHA-256 and content type; a POST body passed by artifact name reaches the handler like the same bytes over the
 /// socket; tampered (422), missing (404), malformed (400) artifacts and a body plus an artifact (400) are refused.
@@ -163,7 +163,7 @@ async fn xiv_proxy_engine_wire_every_endpoint() {
     assert!(bad.is_empty(), "{bad:?}");
 }
 
-/// CAP-16193, CAP-16218, CAP-16243, CAP-16268, CAP-16293, CAP-16318, CAP-16343, CAP-16368: Transactional SQLite savepoint and revert on the proxy's database endpoints (SQLite-NX db routes, airlock
+/// CAP-16193 CAP-16218 CAP-16243 CAP-16268 CAP-16293 CAP-16318 CAP-16343 CAP-16368: Transactional SQLite savepoint and revert on the proxy's database endpoints (SQLite-NX db routes, airlock
 /// ingest, artifact reads): with `x-nexus-savepoint: 1` the SQLite-NX database and the proxy store are captured with the
 /// SQLite online-backup API before the handler; an injected fault or a handler error restores both (journal outcome
 /// `rolled_back`, which the layer only writes when the restored digest equals the pre-image), success commits; a claim
@@ -217,7 +217,7 @@ fn fake_root(dir: &std::path::Path, name: &str, avail_kb: u64, total_kb: u64) ->
     r
 }
 
-/// CAP-16201, CAP-16226, CAP-16251, CAP-16276, CAP-16301, CAP-16326, CAP-16351, CAP-16376, CAP-16401, CAP-16426, CAP-16451, CAP-16476: Hardware proprioception backpressure on every proxy grid endpoint: with `x-nexus-backpressure: 1` the
+/// CAP-16201 CAP-16226 CAP-16251 CAP-16276 CAP-16301 CAP-16326 CAP-16351 CAP-16376 CAP-16401 CAP-16426 CAP-16451 CAP-16476: Hardware proprioception backpressure on every proxy grid endpoint: with `x-nexus-backpressure: 1` the
 /// answer reports the headroom reading (`x-nexus-proprioception` factor / level / free RAM / concurrency); at 15 % free RAM
 /// calls still run at factor 0.50; at the critical level (5 % free) every POST is shed with `503 backpressure_shed` +
 /// `retry-after` before the handler runs, while GET reads are still served; a malformed header is 400.
@@ -250,7 +250,7 @@ async fn xiv_proxy_engine_backpressure_every_endpoint() {
     assert!(bad.is_empty(), "{bad:?}");
 }
 
-/// CAP-16199, CAP-16224, CAP-16249, CAP-16274, CAP-16299, CAP-16324, CAP-16349, CAP-16374, CAP-16399, CAP-16424, CAP-16449, CAP-16474: Micro-cell attribution footer on every proxy grid endpoint: with `x-nexus-attribution: 1` the answer
+/// CAP-16199 CAP-16224 CAP-16249 CAP-16274 CAP-16299 CAP-16324 CAP-16349 CAP-16374 CAP-16399 CAP-16424 CAP-16449 CAP-16474: Micro-cell attribution footer on every proxy grid endpoint: with `x-nexus-attribution: 1` the answer
 /// carries `x-nexus-cells`, `x-nexus-engram-nodes` and `x-nexus-attribution` (counts + digest); these routes run no
 /// growth-plane cell or SEG 4 engram, so both lists are exactly `none`; without the header nothing is added; a malformed
 /// header is 400.
@@ -271,7 +271,7 @@ async fn xiv_proxy_engine_attribution_every_endpoint() {
     assert!(bad.is_empty(), "{bad:?}");
 }
 
-/// CAP-16202, CAP-16227, CAP-16252, CAP-16277, CAP-16302, CAP-16327, CAP-16352, CAP-16377, CAP-16402, CAP-16427, CAP-16452, CAP-16477: Deterministic fixed-point lock on every proxy grid endpoint: with `x-nexus-deterministic: 1` and a seed,
+/// CAP-16202 CAP-16227 CAP-16252 CAP-16277 CAP-16302 CAP-16327 CAP-16352 CAP-16377 CAP-16402 CAP-16427 CAP-16452 CAP-16477: Deterministic fixed-point lock on every proxy grid endpoint: with `x-nexus-deterministic: 1` and a seed,
 /// two independent proxies given the same calls return byte-identical canonical answers (sorted keys, numbers on the
 /// 2^-24 grid printed exactly) whose SHA-256 is `x-nexus-output-digest`; a malformed seed is 400.
 #[tokio::test]
