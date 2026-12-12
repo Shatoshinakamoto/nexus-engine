@@ -220,7 +220,12 @@ function Message({ turn, isLatestAssistant, onInspect, onRetry, onRegenerate }: 
               {turn.epistemic?.length ? (
                 <ConfidenceText text={turn.content} spans={turn.epistemic} />
               ) : (
-                <Markdown text={turn.content} onLink={(url) => void bridge.app.openExternal(url)} />
+                <Markdown
+                  text={turn.content}
+                  onLink={(url) => void bridge.app.openExternal(url)}
+                  // NTI-89: code blocks of a finished answer can run in the sandbox after the native dialog's "Run".
+                  onRunCode={turn.streaming ? undefined : (lang, code) => bridge.code.run(lang, code)}
+                />
               )}
               {turn.streaming ? <span className="cursor" aria-label="Writing" /> : null}
             </>

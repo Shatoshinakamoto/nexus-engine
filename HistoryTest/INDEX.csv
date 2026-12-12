@@ -2194,3 +2194,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_222311Z_claude-rust_e72935b,2026-12-12T22:23:11Z,claude-rust,e72935b,,cloud container,fail,0,2,0,NTI-90 BEFORE: rustls without prefer-post-quantum (expected to fail: X25519 negotiated)
 2026-12-12_222332Z_claude-rust_e72935b,2026-12-12T22:23:32Z,claude-rust,e72935b,,cloud container,pass,2,0,0,"NTI-90 AFTER: prefer-post-quantum on; hybrid X25519MLKEM768 negotiated, X25519 fallback"
 2026-12-12_222332Z_claude-rust_e72935b-2,2026-12-12T22:23:32Z,claude-rust,e72935b,,cloud container,pass,438,0,1,claude-rust-core lib after NTI-90 TLS feature change
+2026-12-12_222942Z_claude-rust_4844f5e,2026-12-12T22:29:42Z,claude-rust,4844f5e,,cloud container,pass,456,0,1,"NTI-88/89 bridge: usage.summary + code.run (native dialog, real bubblewrap run), claude-rust-core lib + parity"
+2026-12-12_223047Z_claude-ui_4844f5e,2026-12-12T22:30:47Z,claude-ui,4844f5e,,cloud container,pass,483,0,3,"NTI-88/89 UI: Usage panel, chat Run button, bridge allow-list"

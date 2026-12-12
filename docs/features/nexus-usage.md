@@ -1,7 +1,7 @@
 # `nexus usage`: token and cost ledger view
 
 Plan row: `NTI-20` in [NATIVE-TOOLS-INTEGRATION-PLAN.md](../roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md), done
-2026-12-12 (CLI view). Desktop panel: follow-up `NTI-88`. Command reference:
+2026-12-12 (CLI view); desktop panel `NTI-88` done the same day (Develop › Agents & swarm › Usage). Command reference:
 [commands/nexus.md](../commands/nexus.md#nexus-usage-nti-20).
 
 ## 1. Overview
@@ -39,6 +39,13 @@ echo '{"currency":"USD","models":{"claude-sonnet":{"input_per_mtok":3,"output_pe
 nexus usage --prices prices.json --days 0
 ```
 
+### In NEXUS Desktop (`NTI-88`)
+
+Develop › Agents & swarm › **Usage** shows the same summary (7 days, 30 days, all) through the read-only bridge
+method `usage.summary {days}` (`claude-rust/core/src/usage_run_bridge.rs`). It reads only
+`<data>/cli/sessions` and the optional `<data>/cli/prices.json` (same format as `--prices`); the window cannot name
+a path. Local models count as free unless the prices file names them.
+
 ## 5. Dependencies
 
 None new.
@@ -60,3 +67,4 @@ None new.
 - `HistoryTest/runs/2026-12-12_215942Z_claude-rust_8967f79`: scheduled run counted (200 prompt / 40 answer tokens,
   local = free), no task text in the view.
 - `HistoryTest/runs/2026-12-12_215959Z_claude-rust_8967f79`: `usage::tests` (3).
+- `HistoryTest/runs/2026-12-12_222942Z_claude-rust_4844f5e`: `usage_summary_reads_fixed_files_and_refuses_bad_input`; `..._223047Z_claude-ui_4844f5e`: UI tests 483 passed.

@@ -1,3 +1,13 @@
+## 2026-12-12 - Desktop Usage panel and chat "Run in sandbox" (NTI-88, NTI-89)
+### Added
+- Bridge methods `usage.summary` and `code.run` (`claude-rust/core/src/usage_run_bridge.rs`), allow-listed in
+  `methods.rs` / `methods.ts`; parity fixtures regenerated.
+- Develop › Agents & swarm › **Usage** panel (`claude-ui/src/components/develop/UsagePanel.tsx`).
+- Chat: **Run in sandbox** button on finished python/js/sh code blocks (`lib/markdown.tsx` `onRunCode`, `Chat.tsx`).
+### Tests
+- `HistoryTest/runs/2026-12-12_222942Z_claude-rust_4844f5e` (lib 443 + parity 13 passed),
+  `..._223047Z_claude-ui_4844f5e` (UI 483 passed).
+
 ## 2026-12-12 - Post-quantum-first TLS in the claude-rust apps (NTI-90)
 ### Changed
 - `claude-rust/Cargo.toml`: `rustls` 0.23.46 (already reqwest's TLS stack) named with `prefer-post-quantum`, so the
