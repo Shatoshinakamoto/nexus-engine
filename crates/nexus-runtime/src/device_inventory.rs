@@ -221,7 +221,7 @@ fn probe_total_ram() -> u64 {
                     .find_map(|l| {
                         l.strip_prefix("MemTotal:")
                             .and_then(|v| v.trim_start().split_whitespace().next())
-                            .map(|kib| kib.parse::<u64>().ok()?)
+                            .and_then(|kib| kib.parse::<u64>().ok())
                             .map(|kib| kib.saturating_mul(1024))
                     })
             })

@@ -232,7 +232,7 @@ async fn xiv_layer_dry_run_every_post_endpoint() {
     assert!(bad.is_empty(), "{bad:?}");
 }
 
-/// CAP-14864 CAP-14889 CAP-14964 CAP-14989 CAP-15014 CAP-15039 CAP-15064 CAP-15089 CAP-15114 CAP-15164 CAP-15189 CAP-15214 CAP-15239 CAP-15264 CAP-15289 CAP-15314 CAP-15339 CAP-15364 CAP-15389 CAP-15414 CAP-15439 CAP-15464 CAP-15489 CAP-15514 CAP-15539 CAP-15564 CAP-15589 CAP-15614 CAP-15639 CAP-15664 CAP-15689 CAP-15739 CAP-15789 CAP-15864 CAP-15914 CAP-15939 CAP-15964 CAP-15989 CAP-16014 CAP-16089 CAP-16114 CAP-16139 CAP-16164 CAP-16489 CAP-16539 CAP-16564 CAP-16589 CAP-16639 CAP-16664 CAP-16689 CAP-16714 CAP-16739 CAP-16764 CAP-16789 CAP-16814 CAP-16839 CAP-1801 CAP-1803 CAP-1804 CAP-1806 CAP-1808 CAP-14914 CAP-15714 CAP-16514 CAP-16039 CAP-16064 CAP-15814 CAP-15889: Proof-carrying execution receipt header on every existing grid endpoint: with `x-nexus-receipt-request: 1` the answer carries an Ed25519 signature over method, path, status and the SHA-256 of the exact request and response bytes; the signature verifies against the advertised public key (checked here with an independent verifier) and fails for a changed response byte.
+/// CAP-14864 CAP-14889 CAP-14964 CAP-14989 CAP-15014 CAP-15039 CAP-15064 CAP-15089 CAP-15114 CAP-15164 CAP-15189 CAP-15214 CAP-15239 CAP-15264 CAP-15289 CAP-15314 CAP-15339 CAP-15364 CAP-15389 CAP-15414 CAP-15439 CAP-15464 CAP-15489 CAP-15514 CAP-15539 CAP-15564 CAP-15589 CAP-15614 CAP-15639 CAP-15664 CAP-15689 CAP-15739 CAP-15789 CAP-15864 CAP-15914 CAP-15939 CAP-15964 CAP-15989 CAP-16014 CAP-16089 CAP-16114 CAP-16139 CAP-16164 CAP-16489 CAP-16539 CAP-16564 CAP-16589 CAP-16639 CAP-16664 CAP-16689 CAP-16714 CAP-16739 CAP-16764 CAP-16789 CAP-16814 CAP-16839 CAP-1801 CAP-1803 CAP-1804 CAP-1806 CAP-1808 CAP-14914 CAP-15714 CAP-16514 CAP-16039 CAP-16064 CAP-15814 CAP-15889 CAP-1807: Proof-carrying execution receipt header on every existing grid endpoint: with `x-nexus-receipt-request: 1` the answer carries an Ed25519 signature over method, path, status and the SHA-256 of the exact request and response bytes; the signature verifies against the advertised public key (checked here with an independent verifier) and fails for a changed response byte.
 #[tokio::test]
 async fn xiv_layer_receipt_every_endpoint() {
     let (base, _dir) = server("receipt").await;
@@ -342,7 +342,7 @@ async fn xiv_layer_sla_contract_every_post_endpoint() {
     assert!(bad.is_empty(), "{bad:?}");
 }
 
-/// CAP-14869 CAP-14894 CAP-14969 CAP-14994 CAP-15019 CAP-15044 CAP-15069 CAP-15094 CAP-15119 CAP-15169 CAP-15194 CAP-15219 CAP-15244 CAP-15269 CAP-15294 CAP-15319 CAP-15344 CAP-15369 CAP-15394 CAP-15419 CAP-15444 CAP-15469 CAP-15494 CAP-15519 CAP-15544 CAP-15569 CAP-15594 CAP-15619 CAP-15644 CAP-15669 CAP-15694 CAP-15744 CAP-15794 CAP-15869 CAP-15919 CAP-15944 CAP-15969 CAP-15994 CAP-16019 CAP-16094 CAP-16119 CAP-16144 CAP-16169 CAP-16494 CAP-16544 CAP-16569 CAP-16594 CAP-16644 CAP-16669 CAP-16694 CAP-16719 CAP-16744 CAP-16769 CAP-16794 CAP-16819 CAP-16844 CAP-1833 CAP-1835 CAP-1836 CAP-1838 CAP-1840 CAP-14919 CAP-15719 CAP-16519 CAP-16044 CAP-16069 CAP-15819 CAP-15894: Multi-tenant `(tenant_id, workspace_id)` isolation on every existing grid endpoint: the same idempotency key under tenant A replays A's answer (handler not re-run) but is a fresh call for tenant B and for the same tenant's other workspace, the three namespaces differ, budgets of two tenants with the same budget name are independent (A exhausted, B still admitted), and a malformed tenant or workspace id is refused (400).
+/// CAP-14869 CAP-14894 CAP-14969 CAP-14994 CAP-15019 CAP-15044 CAP-15069 CAP-15094 CAP-15119 CAP-15169 CAP-15194 CAP-15219 CAP-15244 CAP-15269 CAP-15294 CAP-15319 CAP-15344 CAP-15369 CAP-15394 CAP-15419 CAP-15444 CAP-15469 CAP-15494 CAP-15519 CAP-15544 CAP-15569 CAP-15594 CAP-15619 CAP-15644 CAP-15669 CAP-15694 CAP-15744 CAP-15794 CAP-15869 CAP-15919 CAP-15944 CAP-15969 CAP-15994 CAP-16019 CAP-16094 CAP-16119 CAP-16144 CAP-16169 CAP-16494 CAP-16544 CAP-16569 CAP-16594 CAP-16644 CAP-16669 CAP-16694 CAP-16719 CAP-16744 CAP-16769 CAP-16794 CAP-16819 CAP-16844 CAP-1833 CAP-1835 CAP-1836 CAP-1838 CAP-1840 CAP-14919 CAP-15719 CAP-16519 CAP-16044 CAP-16069 CAP-15819 CAP-15894 CAP-1839: Multi-tenant `(tenant_id, workspace_id)` isolation on every existing grid endpoint: the same idempotency key under tenant A replays A's answer (handler not re-run) but is a fresh call for tenant B and for the same tenant's other workspace, the three namespaces differ, budgets of two tenants with the same budget name are independent (A exhausted, B still admitted), and a malformed tenant or workspace id is refused (400).
 #[tokio::test]
 async fn xiv_layer_tenant_isolation_every_endpoint() {
     let (base, _dir) = server("tenant").await;
@@ -549,4 +549,70 @@ async fn xiv_layer_audit_chain_every_endpoint() {
     assert_eq!(runs(&plain_base).await, before);
     let r = call(&base, "POST", "/v1/nexus/slices/configure", b"{}", &[("x-nexus-audit", "yes")], "", true).await;
     assert_eq!(r.status, 400);
+}
+
+/// CAP-1793 CAP-1794 CAP-1795 CAP-1796 CAP-1797 CAP-1798 CAP-1799 CAP-1800: Deterministic pre-execution verifier gate (opt-in `x-nexus-verify: 1`) on every runtime grid endpoint: a well-formed request passes to the
+/// real handler and the answer carries `x-nexus-verified: 1`; a GET with a body, a non-JSON body and a 40-level-deep body are refused with 422 and a
+/// stable `verifier_*` code before the handler runs (the handler counter does not move); a malformed header value is refused with 400.
+#[tokio::test]
+async fn xiv_layer_verifier_gate_every_endpoint() {
+    let (base, _x) = server("verify").await;
+    let mut bad = Vec::new();
+    for (idx, m, p) in ENDPOINTS {
+        let body = body_for(m);
+        let before = runs(&base).await;
+        let ok = call(&base, m, p, &body, &[("x-nexus-verify", "1")], "", true).await;
+        let after_ok = runs(&base).await;
+        let deep = format!("{}{}", "[".repeat(40), "]".repeat(40));
+        let (refuse_body, expect_code, deep_body): (Vec<u8>, &str, Vec<u8>) =
+            if *m == "GET" { (b"{}".to_vec(), "verifier_get_body", Vec::new()) } else { (b"[1,2".to_vec(), "verifier_not_json", deep.into_bytes()) };
+        let c = reqwest::Client::new();
+        let raw = |b: Vec<u8>| {
+            let u = url(&base, p);
+            let c = c.clone();
+            let m = m.to_string();
+            async move {
+                let r = if m == "POST" { c.post(u).header("content-type", "application/json") } else { c.get(u) };
+                let r = r.bearer_auth(TOKEN).header("x-nexus-verify", "1").body(b).send().await.unwrap();
+                (r.status().as_u16(), String::from_utf8_lossy(&r.bytes().await.unwrap()).to_string())
+            }
+        };
+        let (s1, b1) = raw(refuse_body).await;
+        let deep_ok = if *m == "POST" { let (s2, b2) = raw(deep_body).await; s2 == 422 && b2.contains("verifier_too_deep") } else { true };
+        let after_bad = runs(&base).await;
+        let hdr_bad = call(&base, m, p, &body, &[("x-nexus-verify", "2")], "", true).await;
+        let good = h(&ok, "x-nexus-verified") == Some("1") && after_ok - before == 1;
+        if !(good && s1 == 422 && b1.contains(expect_code) && deep_ok && after_bad == after_ok && hdr_bad.status == 400) {
+            bad.push(format!("{idx} {p}: ok {} verified {:?} refuse {s1} {b1}", ok.status, h(&ok, "x-nexus-verified")));
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
+}
+
+/// CAP-1785 CAP-1787 CAP-1788 CAP-1790 CAP-1791 CAP-1792: Zero-copy binary frame encoding (opt-in `x-nexus-bin: 1`) on every runtime grid endpoint: the answer is a 64-byte descriptor (magic `NXB1`, version, HTTP
+/// status, body length, SHA-256 of the body, content-type code) followed by the unchanged body and zero padding to a multiple of 64 bytes; the body inside the frame equals
+/// the plain JSON answer byte for byte (checked through an idempotent replay), the descriptor hash matches it, and a malformed header value is refused with 400.
+#[tokio::test]
+async fn xiv_layer_binary_frame_every_endpoint() {
+    let (base, _x) = server("bin").await;
+    let mut bad = Vec::new();
+    for (idx, m, p) in ENDPOINTS {
+        let body = body_for(m);
+        let key = format!("bin-{idx}");
+        let a = call(&base, m, p, &body, &[("x-nexus-bin", "1"), ("idempotency-key", &key)], "", true).await;
+        let plain = call(&base, m, p, &body, &[("idempotency-key", &key)], "", true).await;
+        let f = &a.body;
+        let len = if f.len() >= 16 { u64::from_be_bytes(f[8..16].try_into().unwrap()) as usize } else { usize::MAX };
+        let ok = f.len() >= 64 && f.len() % 64 == 0 && &f[0..4] == b"NXB1" && f[4] == 1
+            && u16::from_be_bytes([f[6], f[7]]) == plain.status && a.status == plain.status
+            && len <= f.len() - 64 && f.len() - 64 - len < 64
+            && f[64..64 + len] == plain.body[..] && f[16..48] == Sha256::digest(&plain.body)[..]
+            && f[64 + len..].iter().all(|b| *b == 0) && f[49..64].iter().all(|b| *b == 0)
+            && h(&a, "content-type") == Some("application/x-nexus-bin") && h(&a, "x-nexus-bin") == Some("NXB1");
+        let hdr_bad = call(&base, m, p, &body, &[("x-nexus-bin", "yes")], "", true).await;
+        if !(ok && hdr_bad.status == 400) {
+            bad.push(format!("{idx} {p}: status {} frame {} bytes", a.status, f.len()));
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
 }

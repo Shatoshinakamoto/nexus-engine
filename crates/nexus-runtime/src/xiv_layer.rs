@@ -400,6 +400,8 @@ fn wants_layer(req: &Request) -> bool {
         || h.contains_key("x-nexus-error-envelope")
         || h.contains_key("x-nexus-client-sig")
         || h.contains_key("x-nexus-audit")
+        || h.contains_key("x-nexus-verify")
+        || h.contains_key("x-nexus-bin")
         || is_dry_run(req)
 }
 
@@ -439,6 +441,18 @@ pub async fn layer_middleware(State(st): State<Arc<LayerState>>, request: Reques
     };
     let want_receipt = hdr(request.headers(), "x-nexus-receipt-request") == Some("1");
     let want_envelope = hdr(request.headers(), "x-nexus-error-envelope") == Some("1");
+    // Profile rows 1793..1800: `x-nexus-verify: 1` runs the deterministic pre-execution verifier gate before any handler work.
+    let want_verify = match hdr(request.headers(), "x-nexus-verify") {
+        None => false,
+        Some("1") => true,
+        Some(_) => return refuse(StatusCode::BAD_REQUEST, "verify_header_invalid", "x-nexus-verify must be 1"),
+    };
+    // Profile rows 1785..1792: `x-nexus-bin: 1` answers as a 64-byte aligned binary frame (descriptor + body + padding).
+    let want_bin = match hdr(request.headers(), "x-nexus-bin") {
+        None => false,
+        Some("1") => true,
+        Some(_) => return refuse(StatusCode::BAD_REQUEST, "bin_header_invalid", "x-nexus-bin must be 1"),
+    };
     // Quality 24: `x-nexus-audit: 1` records this call in the NexusStore hash chain; fail closed if audit is not configured.
     let want_audit = match hdr(request.headers(), "x-nexus-audit") {
         None => false,
@@ -498,7 +512,20 @@ pub async fn layer_middleware(State(st): State<Arc<LayerState>>, request: Reques
         }
     }
 
+    // Verifier gate: fail closed with 4xx before the handler (or a dry run, or a replay) can touch any state.
+    if want_verify {
+        if let Err((code, msg)) = verify_request(&method, &bytes) {
+            return refuse(StatusCode::UNPROCESSABLE_ENTITY, code, msg);
+        }
+    }
+
     let finish = |mut resp: Response, status: u16, resp_bytes: &[u8]| -> Response {
+        if want_verify {
+            set(&mut resp, "x-nexus-verified", "1");
+        }
+        if want_bin {
+            resp = bin_frame(resp, status, resp_bytes);
+        }
         if !namespace.is_empty() {
             set(&mut resp, "x-nexus-namespace", &namespace);
         }
@@ -704,4 +731,82 @@ pub async fn handle_stats(State(st): State<Arc<LayerState>>) -> Response {
 /// `GET /v1/nexus/layer/audit/verify` (management): re-verifies the audit chain stored in NexusStore.
 pub async fn handle_audit_verify(State(st): State<Arc<LayerState>>) -> Response {
     (StatusCode::OK, [(header::CONTENT_TYPE, "application/json")], st.audit_verify_json().to_string()).into_response()
+}
+
+/// Largest request body the verifier gate accepts (1 MiB) and the structural caps it enforces.
+const VERIFY_MAX_BODY: usize = 1024 * 1024;
+const VERIFY_MAX_DEPTH: usize = 32;
+const VERIFY_MAX_NODES: usize = 100_000;
+
+/// Deterministic pre-execution invariants for a layered request (profile rows 1793..1800).
+///
+/// A GET carries no body; a POST body is empty or one JSON object/array, at most 1 MiB, no NUL byte, nesting depth <= 32 and at most
+/// 100,000 values. Pure function of the bytes: the same request always gets the same verdict, and it runs before any handler.
+///
+/// SECURITY: bounds depth and size so a hostile body cannot exhaust the stack or memory (CWE-400, CWE-674).
+pub fn verify_request(method: &str, body: &[u8]) -> Result<(), (&'static str, &'static str)> {
+    if method == "GET" || method == "HEAD" {
+        return if body.is_empty() { Ok(()) } else { Err(("verifier_get_body", "a GET request must not carry a body")) };
+    }
+    if body.is_empty() {
+        return Ok(());
+    }
+    if body.len() > VERIFY_MAX_BODY {
+        return Err(("verifier_body_too_large", "the body exceeds 1 MiB"));
+    }
+    if body.contains(&0) {
+        return Err(("verifier_nul_byte", "the body contains a NUL byte"));
+    }
+    let v: serde_json::Value = serde_json::from_slice(body).map_err(|_| ("verifier_not_json", "the body is not valid JSON"))?;
+    if !(v.is_object() || v.is_array()) {
+        return Err(("verifier_not_container", "the body must be a JSON object or array"));
+    }
+    let (mut nodes, mut stack) = (0usize, vec![(&v, 1usize)]);
+    while let Some((n, d)) = stack.pop() {
+        nodes += 1;
+        if d > VERIFY_MAX_DEPTH {
+            return Err(("verifier_too_deep", "the body nests deeper than 32 levels"));
+        }
+        if nodes > VERIFY_MAX_NODES {
+            return Err(("verifier_too_many_values", "the body holds more than 100,000 values"));
+        }
+        match n {
+            serde_json::Value::Array(a) => stack.extend(a.iter().map(|c| (c, d + 1))),
+            serde_json::Value::Object(o) => stack.extend(o.values().map(|c| (c, d + 1))),
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
+/// Frame alignment of the binary answer.
+pub const BIN_ALIGN: usize = 64;
+
+/// Wraps an answer as `NXB1` binary frame: 64-byte descriptor, the body, zero padding to a multiple of 64 bytes.
+///
+/// Descriptor: `0..4` magic `NXB1`, `4` version 1, `5` flags 0, `6..8` HTTP status (BE), `8..16` body length (BE u64),
+/// `16..48` SHA-256 of the body, `48` content-type code (0 other, 1 json, 2 text, 3 octet-stream), `49..64` zero.
+/// The body bytes are untouched, so a receipt over the logical body still verifies against the descriptor hash.
+pub fn bin_frame(resp: Response, status: u16, body: &[u8]) -> Response {
+    let (mut parts, _) = resp.into_parts();
+    let ct = match parts.headers.get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()) {
+        Some(v) if v.starts_with("application/json") => 1u8,
+        Some(v) if v.starts_with("text/") => 2,
+        Some(v) if v.starts_with("application/octet-stream") => 3,
+        _ => 0,
+    };
+    let mut out = Vec::with_capacity(BIN_ALIGN + body.len() + BIN_ALIGN);
+    out.extend_from_slice(b"NXB1");
+    out.extend_from_slice(&[1u8, 0u8]);
+    out.extend_from_slice(&status.to_be_bytes());
+    out.extend_from_slice(&(body.len() as u64).to_be_bytes());
+    out.extend_from_slice(&Sha256::digest(body));
+    out.push(ct);
+    out.resize(BIN_ALIGN, 0);
+    out.extend_from_slice(body);
+    out.resize(out.len().div_ceil(BIN_ALIGN) * BIN_ALIGN, 0);
+    parts.headers.remove(header::CONTENT_LENGTH);
+    parts.headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("application/x-nexus-bin"));
+    parts.headers.insert(HeaderName::from_static("x-nexus-bin"), HeaderValue::from_static("NXB1"));
+    Response::from_parts(parts, Body::from(out))
 }
