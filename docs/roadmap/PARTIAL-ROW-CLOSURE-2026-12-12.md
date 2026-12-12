@@ -171,7 +171,7 @@ Delivered: SD 2.1-base multi-step schedulers wired into the image routes; LoRA f
 
 Delivered: Voxtral Mini 3B listens natively (`input_audio`, `run --audio`). Source: `docs/roadmap/NATIVE-RUNTIME-PLAN.md:59`.
 
-- [ ] PRC-21 (BUILD) Qwen2-Audio, Ultravox, Gemma 3n audio and non-WAV formats. Note 2026-12-12: non-WAV chat audio is already done (2026-12-08, `audio_decode.rs`); Ultravox uses the Llama licence (owner opt-in needed); Qwen2-Audio (Apache-2.0, llama.cpp projector `qwen2a`: Whisper encoder, average pool, one linear) is the next cloud build.
+- [ ] PRC-21 (BUILD) Qwen2-Audio, Ultravox, Gemma 3n audio and non-WAV formats. Note 2026-12-12: non-WAV chat audio is already done (2026-12-08, `audio_decode.rs`); Ultravox uses the Llama licence (owner opt-in needed); Qwen2-Audio DONE 2026-12-12 (commit 437b3ed1, real 7B prompt ids equal Hugging Face, soft tokens cosine 0.999986 vs float64, run [`161227Z`](../../HistoryTest/runs/2026-12-12_161227Z_runtime-audio_437b3ed/RUN.md)). Open: Gemma 3n audio; Ultravox needs owner licence opt-in.
 
 ## NRT-9
 

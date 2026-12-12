@@ -2117,7 +2117,7 @@ impl RuntimeTokenizer {
         Some(self.encode_gemma_chat_inner(messages, Some((image_counts, image_tokens)), Some(crops)))
     }
 
-    /// Encodes a chat whose user turns carry audio clips (NRT-8, Voxtral). `audio_counts[i]` is the number of clips
+    /// Encodes a chat whose user turns carry audio clips (NRT-8 Voxtral, PRC-21 Qwen2-Audio). `audio_counts[i]` is the number of clips
     /// of the `i`-th non-system message and `audio_tokens[k]` the placeholder count of the `k`-th clip overall.
     /// Returns the ids and the start of every placeholder run, or `None` when the chat format has no audio markers
     /// (the caller refuses the request).
@@ -2135,10 +2135,75 @@ impl RuntimeTokenizer {
         if audio_counts.iter().sum::<usize>() != audio_tokens.len() || audio_tokens.contains(&0) {
             return None;
         }
+        if self.uses_chatml
+            && ["<|audio_bos|>", "<|AUDIO|>", "<|audio_eos|>"].iter().all(|t| self.token_to_id.contains_key(*t))
+        {
+            return Some(self.encode_chatml_chat_audio(messages, audio_counts, audio_tokens));
+        }
         if !self.uses_voxtral_turns {
             return None;
         }
         Some(self.encode_voxtral_chat(messages, Some((audio_counts, audio_tokens))))
+    }
+
+    /// Qwen2-Audio chat (PRC-21), as the model's Hugging Face template writes it: ChatML turns (default system turn
+    /// when the chat has none), and each clip of a turn as `Audio k: <|audio_bos|>` + `n` `<|AUDIO|>` +
+    /// `<|audio_eos|>\n` ahead of the message text, `k` counting clips across the whole chat. Text between two
+    /// control ids is tokenized as one piece, as the reference tokenizer does.
+    ///
+    /// # Security
+    /// The audio markers and turn tokens are control ids emitted here only; message text is encoded as text and
+    /// cannot forge them (CWE-74, OWASP LLM01). Counts were checked by the caller.
+    fn encode_chatml_chat_audio(
+        &self,
+        messages: &[ChatMessageInput],
+        audio_counts: &[usize],
+        audio_tokens: &[usize],
+    ) -> (Vec<u32>, Vec<usize>) {
+        let t = |name: &str| self.token_to_id[name];
+        let (start, end) = (t("<|im_start|>"), t("<|im_end|>"));
+        let (bos, pad, eos) = (t("<|audio_bos|>"), t("<|AUDIO|>"), t("<|audio_eos|>"));
+        let mut ids = Vec::new();
+        let mut spans = Vec::new();
+        if !messages.iter().any(|m| m.role.eq_ignore_ascii_case("system")) {
+            let sys = self.system_prompt.as_deref().or(self.chatml_default_system.as_deref());
+            if let Some(sys) = sys.filter(|t| !t.is_empty()) {
+                ids.push(start);
+                ids.extend(self.encode(&format!("system\n{sys}"), false));
+                ids.push(end);
+                ids.extend(self.encode("\n", false));
+            }
+        }
+        let (mut ordinal, mut clip) = (0usize, 0usize);
+        for m in messages {
+            let role = m.role.to_ascii_lowercase();
+            let count = if role == "system" {
+                0
+            } else {
+                ordinal += 1;
+                audio_counts.get(ordinal - 1).copied().unwrap_or(0)
+            };
+            ids.push(start);
+            // The text since the last control id, tokenized as one piece when the next control id is reached.
+            let mut buf = format!("{role}\n");
+            for _ in 0..count {
+                clip += 1;
+                buf.push_str(&format!("Audio {clip}: "));
+                ids.extend(self.encode(&buf, false));
+                ids.push(bos);
+                spans.push(ids.len());
+                ids.extend(std::iter::repeat_n(pad, audio_tokens.get(clip - 1).copied().unwrap_or(0)));
+                ids.push(eos);
+                buf = "\n".to_string();
+            }
+            buf.push_str(&m.content);
+            ids.extend(self.encode(&buf, false));
+            ids.push(end);
+            ids.extend(self.encode("\n", false));
+        }
+        ids.push(start);
+        ids.extend(self.encode("assistant\n", false));
+        (ids, spans)
     }
 
     /// Voxtral chat (NRT-8), the Mistral instruct format of the model's own tokenizer (`mistral_common`): `<s>`, the

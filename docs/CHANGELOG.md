@@ -37,6 +37,15 @@
 - Windows DRAM pinning for `POST /v1/nexus/slices/pin` (was 501): `VirtualLock`, one bounded working-set raise on `ERROR_WORKING_SET_QUOTA`
   (undone on unpin), residency via `QueryWorkingSetEx`. OS code moved to `crates/nexus-runtime/src/xiv_pin_os.rs`; windows-sys feature
   `Win32_System_ProcessStatus` enabled (no new crate). New test `xiv_grid_slices_pin_large_region_bounded`. PC check FM-PC-XIV-PIN-1.
+## 2026-12-12 - Native Qwen2-Audio (PRC-21)
+
+- **Added** projector `qwen2a` to the native audio path (`audio_voxtral.rs`, `arch.rs`, `compiler.rs`): the shared
+  Whisper encoder with Hugging Face `Qwen2AudioModel`'s padding key mask, a stride-2 average pool, the final LayerNorm and
+  one linear projector. Only the soft tokens of real frames are kept. ChatML audio turns (`Audio k: <|audio_bos|>`,
+  `<|AUDIO|>` placeholders, `<|audio_eos|>`) in `tokenizer.rs`. Fetch id `qwen2-audio-7b-gguf` (Apache-2.0).
+- **Tests:** `tests/qwen2_audio_real.rs` (real 7B: prompt ids equal `Qwen2AudioProcessor`, soft tokens worst cosine
+  0.999986 vs float64 Hugging Face, JFK clip transcribed), a token-count unit test. Runs `161227Z`, `161408Z`.
+
 ## 2026-12-12 - P2P-AI Network: test evidence for the Split, Files and Account pages
 
 - Archived under `HistoryTest/runs/`: [runtime](../HistoryTest/runs/2026-12-12_153514Z_runtime_7833d31/RUN.md) (pass),

@@ -2101,3 +2101,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_155753Z_roster-routing_6451bb0,2026-12-12T15:57:53Z,roster-routing,6451bb0,,cloud container,partial,,,,NTI-12 routing study: lexical tree/search and embedding role pickers on the 50-task labelled set (80% gate not met)
 2026-12-12_160553Z_fourth-mode-caps_dc493b0,2026-12-12T16:05:53Z,fourth-mode-caps,dc493b0,,cloud container,pass,45,0,0,fourth-mode-caps
 2026-12-12_160825Z_claude-ui_f1ff7a6,2026-12-12T16:08:25Z,claude-ui,f1ff7a6,,cloud container,pass,479,0,2,Develop editable boards (G-17): npm test
+2026-12-12_161227Z_runtime-audio_437b3ed,2026-12-12T16:12:27Z,runtime-audio,437b3ed,,cloud container,pass,1,0,0,PRC-21 Qwen2-Audio 7B native audio vs float64 Hugging Face reference + real chat
+2026-12-12_161408Z_runtime-audio_437b3ed,2026-12-12T16:14:08Z,runtime-audio,437b3ed,,cloud container,pass,274,0,1,PRC-21 regressions: runtime audio/tokenizer/vision unit tests + nexus-ollama lib

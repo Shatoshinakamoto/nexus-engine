@@ -45,6 +45,21 @@
   maps stay read-only.
 - **Verification:** Linux `cargo test -p nexus-runtime --test fourth_mode_xiv_layer xiv_grid_slices` (2/2). Windows code type-checked with
   `--target x86_64-pc-windows-gnu`. The Windows run is pending as PC check FM-PC-XIV-PIN-1.
+## 2026-12-12 - Qwen2-Audio projector added to the native audio allow-list (PRC-21)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-20, CWE-754, CWE-400, CWE-345 controls)
+- **Severity:** n/a (new code path, no known vulnerability)
+- **Affected:** `crates/nexus-ollama/src/{arch.rs,compiler.rs}`, `crates/nexus-runtime/src/{audio_voxtral.rs,tokenizer.rs}`
+- **What changed:** `SUPPORTED_AUDIO_PROJECTORS` gains `qwen2a`, with an exact tensor layout (`mm.a.fc` weight and bias)
+  and a fixed pool factor of 2, checked at conversion and again at load. The number of real frames is part of the
+  per-window audio cache key, so a masked window cannot reuse an unmasked result. Audio markers are control ids the
+  renderer emits itself, never parsed from message text.
+- **Why it is secure now:** unknown tensors or shapes still fail closed (CWE-754); the clip cap (120 s) and one-head-at-a-
+  time attention bound the work (CWE-400); the cache key covers every input that changes the output (CWE-345); message
+  text cannot forge `<|AUDIO|>` (CWE-74). No new dependencies.
+- **Verification:** `tests/qwen2_audio_real.rs` and the unit and regression runs
+  `HistoryTest/runs/2026-12-12_161227Z_runtime-audio_437b3ed`, `2026-12-12_161408Z_runtime-audio_437b3ed`.
+
 ## 2026-12-12 - P2P-AI Network Account routes: tokens stay in the runtime, home address allow-listed
 
 - **Type:** hardening

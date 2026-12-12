@@ -512,10 +512,11 @@ impl VisionSpec {
 
 /// Geometry of a Whisper-style audio encoder plus its projector into the text model (NRT-8), read from a llama.cpp
 /// `clip` GGUF with `clip.has_audio_encoder` (Voxtral: 128 mel bins, 32 blocks 1280 wide, 4-frame stacking into a
-/// two-layer MLP to the text width).
+/// two-layer MLP to the text width; Qwen2-Audio `qwen2a` (PRC-21): the same encoder, a stride-2 average pool before
+/// the final LayerNorm and one linear layer with bias to the text width).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AudioSpec {
-    /// Projector type (`clip.projector_type`): `"voxtral"`.
+    /// Projector type (`clip.projector_type`): `"voxtral"` or `"qwen2a"`.
     pub projector: String,
     /// Log-mel bins per frame (128).
     pub n_mels: usize,
@@ -531,14 +532,15 @@ pub struct AudioSpec {
     pub eps: f32,
     /// Encoder frames per window after the stride-2 convolution (1500 for a 30 s Whisper window).
     pub max_positions: usize,
-    /// Consecutive encoder frames concatenated into one soft token (`clip.audio.projector.stack_factor`, 4).
+    /// Consecutive encoder frames that become one soft token: concatenated for Voxtral
+    /// (`clip.audio.projector.stack_factor`, 4), averaged for Qwen2-Audio (the fixed stride-2 pool, 2).
     pub stack_factor: usize,
     /// Text model width the projector outputs.
     pub projection_dim: usize,
 }
 
 /// Audio projector types (`clip.projector_type`) with a native implementation (NRT-8).
-pub const SUPPORTED_AUDIO_PROJECTORS: [&str; 1] = ["voxtral"];
+pub const SUPPORTED_AUDIO_PROJECTORS: [&str; 2] = ["voxtral", "qwen2a"];
 
 impl AudioSpec {
     /// Soft tokens one 30 s window becomes (Voxtral: 1500 / 4 = 375).
@@ -568,6 +570,8 @@ impl AudioSpec {
             // Whisper windows: 30 s of 10 ms frames, halved by the stride-2 convolution.
             && self.max_positions == 1500
             && (1..=16).contains(&self.stack_factor)
+            // Qwen2-Audio's pool is fixed at stride 2 (Hugging Face `AvgPool1d(2, 2)`).
+            && (self.projector != "qwen2a" || self.stack_factor == 2)
             && self.max_positions % self.stack_factor == 0
             && self.projection_dim == text_hidden;
         if !ok {

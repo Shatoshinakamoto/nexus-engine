@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4b5ca9aae865753d1aa94debc79bef87523aa66ed94f6ca8c301fe2bdaf6ce58",
+   "size": 1644
+  },
+  "command.txt": {
+   "sha256": "edc21a5d2fd5b79e07aa36eac4ff14a22fe609eba12ece3baaaaa386efb5a871",
+   "size": 187
+  },
+  "environment.md": {
+   "sha256": "65fa74b806c70988c2477c73021e7a2571700103f869f317fb79cccb1ec3940b",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "7768d19041d483b50db23177403b575f91b0f97d0f3e33c88621f3e729e7ba7c",
+   "size": 19671
+  },
+  "results/summary.txt": {
+   "sha256": "6c26ded13dbfa8f9c32d21a4a493e49dd8ee2d90742ea9603e73cc5adc8d72bb",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "aee52d74a0f938884e386e8a0a38cbe06fac39aca194222d1effc3b87746b7b9",
+  "run_id": "2026-12-12_161227Z_runtime-audio_437b3ed"
+ },
+ "run": {
+  "area": "runtime-audio",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "437b3ed16f780fcdb210786d2ee247da493b2b99",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T16:14:08Z",
+  "dirty": false,
+  "duration_s": 1.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_161408Z_runtime-audio_437b3ed",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 274,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 45
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PRC-21 regressions: runtime audio/tokenizer/vision unit tests + nexus-ollama lib",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

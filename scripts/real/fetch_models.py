@@ -328,6 +328,11 @@ SPEC = {
     "qwen2.5-vl-7b-gguf": dict(repo="ggml-org/Qwen2.5-VL-7B-Instruct-GGUF", large=True,
                                files=["Qwen2.5-VL-7B-Instruct-Q4_K_M.gguf", "mmproj-Qwen2.5-VL-7B-Instruct-f16.gguf"],
                                role="Qwen2.5-VL-7B (window-attention ViT, RMSNorm + SwiGLU blocks, 2x2 merger, M-RoPE text) as GGUF Q4_K_M + f16 mmproj for native vision (PRC-18)"),
+    # PRC-21 (2026-12-12): Qwen2-Audio-7B-Instruct (Apache-2.0 on the Hub card): Whisper-large-v3 encoder, stride-2
+    # average pool, one linear projector (llama.cpp `qwen2a`), Qwen2-7B text. Q4_K_M text + f16 mmproj, 5.7 GiB.
+    "qwen2-audio-7b-gguf": dict(repo="mradermacher/Qwen2-Audio-7B-Instruct-GGUF", large=True,
+                                files=["Qwen2-Audio-7B-Instruct.Q4_K_M.gguf", "Qwen2-Audio-7B-Instruct.mmproj-f16.gguf"],
+                                role="Qwen2-Audio-7B-Instruct (Whisper encoder + avg pool + linear qwen2a projector, Qwen2 text) as GGUF Q4_K_M + f16 mmproj for native audio-in (PRC-21)"),
     # NRT-8 (2026-12-02): audio-in LLM for the native audio tests. Voxtral Mini 3B (Apache-2.0 on the upstream
     # mistralai/Voxtral-Mini-3B-2507 card; the ggml-org conversion card has no licence field): Whisper-large-v3 style
     # encoder + 4-frame stacking adapter (mmproj Q8_0) feeding a Ministral-style 3B text model (Q4_K_M), 3.1 GB.
