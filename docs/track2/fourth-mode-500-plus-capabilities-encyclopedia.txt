@@ -94,10 +94,10 @@ Domain I (CAP-001–CAP-040): SafeTensors-NX Fork, .nxm v2 Container, Cell-Major
 20. [x] CAP-020 — Content-Addressed Global Cell Deduplication Across Model Families (CAS Micro-Cell Pool):
     - *Gap Today*: Storing 5 variations or checkpoints of a model duplicates 95% identical weight blocks on disk.
     - *NEXUS Mechanism*: Addresses every 4KB Micro-Cell by its SHA-256 digest (cell_sha256), allowing multiple .nxm / SafeTensors-NX models on disk to hard-link or memory-map shared unchanged cells from a single local CAS pool.
-21. [ ] CAP-021 — NUMA-Aware & Hybrid CPU+iGPU+dGPU+NPU Cell Placement Map:
+21. [x] CAP-021 — NUMA-Aware & Hybrid CPU+iGPU+dGPU+NPU Cell Placement Map:
     - *Gap Today*: Heterogeneous consumer systems (e.g., Ryzen AI / Apple Silicon / Intel Core Ultra with CPU + iGPU + NPU + dGPU) leave 2 of 4 compute engines idle.
     - *NEXUS Mechanism*: Assigns SEG 3 Core Trunk attention to dGPU, $O(1)$ SSM state scans to NPU/iGPU, and streamed cold Micro-Cells to AVX2/AVX-512 CPU threads in parallel within the same layer pass.
-22. [ ] CAP-022 — PCIe Bandwidth Congestion Controller & Adaptive CPU Fallback:
+22. [x] CAP-022 — PCIe Bandwidth Congestion Controller & Adaptive CPU Fallback:
     - *Gap Today*: When GPU VRAM overflows, PCIe Gen4 transfers bottleneck token generation to <1 tok/s.
     - *NEXUS Mechanism*: Monitors PCIe DMA queue latency in real time; when PCIe saturation exceeds threshold, the runtime executes cold Micro-Cells in-place on host CPU SIMD and transfers only the 4 KB output activation vector (d_model * 2 bytes) over PCIe to the GPU.
 23. [x] CAP-023 — Sparse Activation Velocity & Momentum Predictor (Temporal Cell Co-Locality Cache):
@@ -209,7 +209,7 @@ Domain II (CAP-041–CAP-080): Progressive 600B Dataset/Weight Cycling, Cortical
 56. [x] CAP-056 — Multi-Resolution Hierarchical Codebase Sweep (Pass 1: Repo Architecture -> Pass 2: Module Contracts -> Pass 3: Line-by-Line CWE):
     - *Gap Today*: Flat file-by-file scanning misses cross-module architectural flaws.
     - *NEXUS Mechanism*: Organizes the 600 slices into three waves: Wave 1 (Architecture & Threat-Model Slices) scans the global symbol graph; Wave 2 (Interface & State Slices) checks cross-file invariants; Wave 3 (Language/CWE Specialist Slices) audits line-level implementation details.
-57. [ ] CAP-057 — Parallel Heterogeneous LAN Swarm Sweeping (Distribute 600 Slices Across Home/Office PCs):
+57. [x] CAP-057 — Parallel Heterogeneous LAN Swarm Sweeping (Distribute 600 Slices Across Home/Office PCs):
     - *Gap Today*: Distributed inference tools like Petals/Exo split layers sequentially across devices, stalling every token on Wi-Fi/LAN ping.
     - *NEXUS Mechanism*: Because each #B slice audit pass is coarse-grained, PC #1 sweeps Slices 1..200, Laptop #2 sweeps Slices 201..400, and Mini-PC #3 sweeps Slices 401..600 in parallel with zero per-token network traffic, merging their SQLite Findings Ledgers at the end via Merkle-CRDT!
 58. [x] CAP-058 — Coupled Weight-Slice + .nxdataset Shard Co-Cycling (Synchronized Parametric & Non-Parametric Sweep):
@@ -1830,7 +1830,7 @@ Domain I Extended (CAP-561–CAP-860): 300 Additional SafeTensors-NX, .nxm v2 Co
 566. [x] CAP-566 — 4KB Cell-Major Binary Tile Header & Alignment — Rank-8 FP16 SVD Residual Error-Compensation Tail:
      - *Gap Today*: In standard .safetensors, .gguf, llama.cpp, and vLLM, unaligned tensor slices in vanilla safetensors cause split cache-line loads (Variant 1.6).
      - *NEXUS Mechanism*: Combines 64-byte aligned CellDescriptor header with explicit gate/up/down^T byte offsets with appends a compact low-rank float correction factor to top-5% KL-sensitive ternary cells, exposed via SafeTensors-NX SEG 5 metadata and /v1/nexus/slices/configure.
-567. [ ] CAP-567 — 4KB Cell-Major Binary Tile Header & Alignment — Hardware PCIe Gen4/Gen5 Congestion Backpressure Valve:
+567. [x] CAP-567 — 4KB Cell-Major Binary Tile Header & Alignment — Hardware PCIe Gen4/Gen5 Congestion Backpressure Valve:
      - *Gap Today*: In standard .safetensors, .gguf, llama.cpp, and vLLM, unaligned tensor slices in vanilla safetensors cause split cache-line loads (Variant 1.7).
      - *NEXUS Mechanism*: Combines 64-byte aligned CellDescriptor header with explicit gate/up/down^T byte offsets with switches cold cell matvecs to host CPU SIMD whenever GPU PCIe queue depth exceeds 2 ms, exposed via SafeTensors-NX SEG 6 metadata and /v1/nexus/slices/configure.
 568. [x] CAP-568 — 4KB Cell-Major Binary Tile Header & Alignment — Deterministic i32 Integer Accumulator Lock Mode:
@@ -1890,7 +1890,7 @@ Domain I Extended (CAP-561–CAP-860): 300 Additional SafeTensors-NX, .nxm v2 Co
 586. [x] CAP-586 — T2_GROUPED Sub-Byte Ternary Bitplane Packing — Rank-8 FP16 SVD Residual Error-Compensation Tail:
      - *Gap Today*: In standard .safetensors, .gguf, llama.cpp, and vLLM, standard 8-bit tensor types waste 75% of bits on {-1,0,+1} weights (Variant 2.6).
      - *NEXUS Mechanism*: Combines interleaved 2-bit sign/magnitude bitplanes with per-64-weight FP16 scale lanes with appends a compact low-rank float correction factor to top-5% KL-sensitive ternary cells, exposed via SafeTensors-NX SEG 6 metadata and /v1/nexus/slices/configure.
-587. [ ] CAP-587 — T2_GROUPED Sub-Byte Ternary Bitplane Packing — Hardware PCIe Gen4/Gen5 Congestion Backpressure Valve:
+587. [x] CAP-587 — T2_GROUPED Sub-Byte Ternary Bitplane Packing — Hardware PCIe Gen4/Gen5 Congestion Backpressure Valve:
      - *Gap Today*: In standard .safetensors, .gguf, llama.cpp, and vLLM, standard 8-bit tensor types waste 75% of bits on {-1,0,+1} weights (Variant 2.7).
      - *NEXUS Mechanism*: Combines interleaved 2-bit sign/magnitude bitplanes with per-64-weight FP16 scale lanes with switches cold cell matvecs to host CPU SIMD whenever GPU PCIe queue depth exceeds 2 ms, exposed via SafeTensors-NX SEG 7 metadata and /v1/nexus/slices/configure.
 588. [x] CAP-588 — T2_GROUPED Sub-Byte Ternary Bitplane Packing — Deterministic i32 Integer Accumulator Lock Mode:
@@ -1950,7 +1950,7 @@ Domain I Extended (CAP-561–CAP-860): 300 Additional SafeTensors-NX, .nxm v2 Co
 606. [x] CAP-606 — Dual-Transposed Down-Projection Column Co-Location — Rank-8 FP16 SVD Residual Error-Compensation Tail:
      - *Gap Today*: In standard .safetensors, .gguf, llama.cpp, and vLLM, column-strided reads across down_proj fault 100% of OS 4KB pages (Variant 3.6).
      - *NEXUS Mechanism*: Combines compile-time transpose of W_down[:,k] into contiguous row-major Micro-Cell slices with appends a compact low-rank float correction factor to top-5% KL-sensitive ternary cells, exposed via SafeTensors-NX SEG 7 metadata and /v1/nexus/slices/configure.
-607. [ ] CAP-607 — Dual-Transposed Down-Projection Column Co-Location — Hardware PCIe Gen4/Gen5 Congestion Backpressure Valve:
+607. [x] CAP-607 — Dual-Transposed Down-Projection Column Co-Location — Hardware PCIe Gen4/Gen5 Congestion Backpressure Valve:
      - *Gap Today*: In standard .safetensors, .gguf, llama.cpp, and vLLM, column-strided reads across down_proj fault 100% of OS 4KB pages (Variant 3.7).
      - *NEXUS Mechanism*: Combines compile-time transpose of W_down[:,k] into contiguous row-major Micro-Cell slices with switches cold cell matvecs to host CPU SIMD whenever GPU PCIe queue depth exceeds 2 ms, exposed via SafeTensors-NX SEG 0 metadata and /v1/nexus/slices/configure.
 608. [x] CAP-608 — Dual-Transposed Down-Projection Column Co-Location — Deterministic i32 Integer Accumulator Lock Mode:
@@ -2010,7 +2010,7 @@ Domain I Extended (CAP-561–CAP-860): 300 Additional SafeTensors-NX, .nxm v2 Co
 626. [x] CAP-626 — Horizon-K Lookahead Router Prefetch Queue — Rank-8 FP16 SVD Residual Error-Compensation Tail:
      - *Gap Today*: In standard .safetensors, .gguf, llama.cpp, and vLLM, layer-synchronous routing stalls NVMe DMA on every layer boundary (Variant 4.6).
      - *NEXUS Mechanism*: Combines low-rank residual lookahead predictor queuing async io_uring reads K=6 layers ahead with appends a compact low-rank float correction factor to top-5% KL-sensitive ternary cells, exposed via SafeTensors-NX SEG 0 metadata and /v1/nexus/slices/configure.
-627. [ ] CAP-627 — Horizon-K Lookahead Router Prefetch Queue — Hardware PCIe Gen4/Gen5 Congestion Backpressure Valve:
+627. [x] CAP-627 — Horizon-K Lookahead Router Prefetch Queue — Hardware PCIe Gen4/Gen5 Congestion Backpressure Valve:
      - *Gap Today*: In standard .safetensors, .gguf, llama.cpp, and vLLM, layer-synchronous routing stalls NVMe DMA on every layer boundary (Variant 4.7).
      - *NEXUS Mechanism*: Combines low-rank residual lookahead predictor queuing async io_uring reads K=6 layers ahead with switches cold cell matvecs to host CPU SIMD whenever GPU PCIe queue depth exceeds 2 ms, exposed via SafeTensors-NX SEG 1 metadata and /v1/nexus/slices/configure.
 628. [x] CAP-628 — Horizon-K Lookahead Router Prefetch Queue — Deterministic i32 Integer Accumulator Lock Mode:
@@ -2070,7 +2070,7 @@ Domain I Extended (CAP-561–CAP-860): 300 Additional SafeTensors-NX, .nxm v2 Co
 646. [x] CAP-646 — Shared-Trunk Zero-Duplication M x #B Memory Arena — Rank-8 FP16 SVD Residual Error-Compensation Tail:
      - *Gap Today*: In standard .safetensors, .gguf, llama.cpp, and vLLM, spawning M concurrent models duplicates base weights M times in DRAM (Variant 5.6).
      - *NEXUS Mechanism*: Combines single read-only mmap of the 140MB Core Trunk shared across M per-slice ring buffers with appends a compact low-rank float correction factor to top-5% KL-sensitive ternary cells, exposed via SafeTensors-NX SEG 1 metadata and /v1/nexus/slices/configure.
-647. [ ] CAP-647 — Shared-Trunk Zero-Duplication M x #B Memory Arena — Hardware PCIe Gen4/Gen5 Congestion Backpressure Valve:
+647. [x] CAP-647 — Shared-Trunk Zero-Duplication M x #B Memory Arena — Hardware PCIe Gen4/Gen5 Congestion Backpressure Valve:
      - *Gap Today*: In standard .safetensors, .gguf, llama.cpp, and vLLM, spawning M concurrent models duplicates base weights M times in DRAM (Variant 5.7).
      - *NEXUS Mechanism*: Combines single read-only mmap of the 140MB Core Trunk shared across M per-slice ring buffers with switches cold cell matvecs to host CPU SIMD whenever GPU PCIe queue depth exceeds 2 ms, exposed via SafeTensors-NX SEG 2 metadata and /v1/nexus/slices/configure.
 648. [x] CAP-648 — Shared-Trunk Zero-Duplication M x #B Memory Arena — Deterministic i32 Integer Accumulator Lock Mode:
@@ -2130,7 +2130,7 @@ Domain I Extended (CAP-561–CAP-860): 300 Additional SafeTensors-NX, .nxm v2 Co
 666. [x] CAP-666 — O(1) Mamba-2 / SSM Latent State Section Handoff — Rank-8 FP16 SVD Residual Error-Compensation Tail:
      - *Gap Today*: In standard .safetensors, .gguf, llama.cpp, and vLLM, pipeline-split 600B models require multi-GB activation transfers between stages (Variant 6.6).
      - *NEXUS Mechanism*: Combines compact <16MB ZOH recurrent state checkpoint passed across sequential 1B slice loads with appends a compact low-rank float correction factor to top-5% KL-sensitive ternary cells, exposed via SafeTensors-NX SEG 2 metadata and /v1/nexus/slices/configure.
-667. [ ] CAP-667 — O(1) Mamba-2 / SSM Latent State Section Handoff — Hardware PCIe Gen4/Gen5 Congestion Backpressure Valve:
+667. [x] CAP-667 — O(1) Mamba-2 / SSM Latent State Section Handoff — Hardware PCIe Gen4/Gen5 Congestion Backpressure Valve:
      - *Gap Today*: In standard .safetensors, .gguf, llama.cpp, and vLLM, pipeline-split 600B models require multi-GB activation transfers between stages (Variant 6.7).
      - *NEXUS Mechanism*: Combines compact <16MB ZOH recurrent state checkpoint passed across sequential 1B slice loads with switches cold cell matvecs to host CPU SIMD whenever GPU PCIe queue depth exceeds 2 ms, exposed via SafeTensors-NX SEG 3 metadata and /v1/nexus/slices/configure.
 668. [x] CAP-668 — O(1) Mamba-2 / SSM Latent State Section Handoff — Deterministic i32 Integer Accumulator Lock Mode:
@@ -2190,7 +2190,7 @@ Domain I Extended (CAP-561–CAP-860): 300 Additional SafeTensors-NX, .nxm v2 Co
 686. [x] CAP-686 — Per-Tile SHA-256 & BLAKE3 Merkle Verification — Rank-8 FP16 SVD Residual Error-Compensation Tail:
      - *Gap Today*: In standard .safetensors, .gguf, llama.cpp, and vLLM, full-file hashing blocks 168GB model startup for minutes (Variant 7.6).
      - *NEXUS Mechanism*: Combines on-demand 4KB leaf hash verification against SEG 7 root upon first DMA page fault with appends a compact low-rank float correction factor to top-5% KL-sensitive ternary cells, exposed via SafeTensors-NX SEG 3 metadata and /v1/nexus/slices/configure.
-687. [ ] CAP-687 — Per-Tile SHA-256 & BLAKE3 Merkle Verification — Hardware PCIe Gen4/Gen5 Congestion Backpressure Valve:
+687. [x] CAP-687 — Per-Tile SHA-256 & BLAKE3 Merkle Verification — Hardware PCIe Gen4/Gen5 Congestion Backpressure Valve:
      - *Gap Today*: In standard .safetensors, .gguf, llama.cpp, and vLLM, full-file hashing blocks 168GB model startup for minutes (Variant 7.7).
      - *NEXUS Mechanism*: Combines on-demand 4KB leaf hash verification against SEG 7 root upon first DMA page fault with switches cold cell matvecs to host CPU SIMD whenever GPU PCIe queue depth exceeds 2 ms, exposed via SafeTensors-NX SEG 4 metadata and /v1/nexus/slices/configure.
 688. [x] CAP-688 — Per-Tile SHA-256 & BLAKE3 Merkle Verification — Deterministic i32 Integer Accumulator Lock Mode:
@@ -2250,7 +2250,7 @@ Domain I Extended (CAP-561–CAP-860): 300 Additional SafeTensors-NX, .nxm v2 Co
 706. [x] CAP-706 — Append-Only .nxdelta Copy-on-Write Overlay Ring — Rank-8 FP16 SVD Residual Error-Compensation Tail:
      - *Gap Today*: In standard .safetensors, .gguf, llama.cpp, and vLLM, in-place weight updates require rewriting multi-gigabyte safetensors files (Variant 8.6).
      - *NEXUS Mechanism*: Combines log-structured 4KB page overlay table remapping mutated Micro-Cell IDs in O(1) with appends a compact low-rank float correction factor to top-5% KL-sensitive ternary cells, exposed via SafeTensors-NX SEG 4 metadata and /v1/nexus/slices/configure.
-707. [ ] CAP-707 — Append-Only .nxdelta Copy-on-Write Overlay Ring — Hardware PCIe Gen4/Gen5 Congestion Backpressure Valve:
+707. [x] CAP-707 — Append-Only .nxdelta Copy-on-Write Overlay Ring — Hardware PCIe Gen4/Gen5 Congestion Backpressure Valve:
      - *Gap Today*: In standard .safetensors, .gguf, llama.cpp, and vLLM, in-place weight updates require rewriting multi-gigabyte safetensors files (Variant 8.7).
      - *NEXUS Mechanism*: Combines log-structured 4KB page overlay table remapping mutated Micro-Cell IDs in O(1) with switches cold cell matvecs to host CPU SIMD whenever GPU PCIe queue depth exceeds 2 ms, exposed via SafeTensors-NX SEG 5 metadata and /v1/nexus/slices/configure.
 708. [x] CAP-708 — Append-Only .nxdelta Copy-on-Write Overlay Ring — Deterministic i32 Integer Accumulator Lock Mode:
@@ -2310,7 +2310,7 @@ Domain I Extended (CAP-561–CAP-860): 300 Additional SafeTensors-NX, .nxm v2 Co
 726. [x] CAP-726 — Matryoshka Progressive Prefix Channel Slicing — Rank-8 FP16 SVD Residual Error-Compensation Tail:
      - *Gap Today*: In standard .safetensors, .gguf, llama.cpp, and vLLM, partial tile loads produce invalid matrix products in standard formats (Variant 9.6).
      - *NEXUS Mechanism*: Combines SVD singular-value sorted neuron rows allowing 1KB/2KB/4KB fractional cell execution with appends a compact low-rank float correction factor to top-5% KL-sensitive ternary cells, exposed via SafeTensors-NX SEG 5 metadata and /v1/nexus/slices/configure.
-727. [ ] CAP-727 — Matryoshka Progressive Prefix Channel Slicing — Hardware PCIe Gen4/Gen5 Congestion Backpressure Valve:
+727. [x] CAP-727 — Matryoshka Progressive Prefix Channel Slicing — Hardware PCIe Gen4/Gen5 Congestion Backpressure Valve:
      - *Gap Today*: In standard .safetensors, .gguf, llama.cpp, and vLLM, partial tile loads produce invalid matrix products in standard formats (Variant 9.7).
      - *NEXUS Mechanism*: Combines SVD singular-value sorted neuron rows allowing 1KB/2KB/4KB fractional cell execution with switches cold cell matvecs to host CPU SIMD whenever GPU PCIe queue depth exceeds 2 ms, exposed via SafeTensors-NX SEG 6 metadata and /v1/nexus/slices/configure.
 728. [x] CAP-728 — Matryoshka Progressive Prefix Channel Slicing — Deterministic i32 Integer Accumulator Lock Mode:
@@ -2352,64 +2352,64 @@ Domain I Extended (CAP-561–CAP-860): 300 Additional SafeTensors-NX, .nxm v2 Co
 740. [x] CAP-740 — Matryoshka Progressive Prefix Channel Slicing — Clean-Page Zero-Write Eviction Policy for SSD Wear Protection:
      - *Gap Today*: In standard .safetensors, .gguf, llama.cpp, and vLLM, partial tile loads produce invalid matrix products in standard formats (Variant 9.20).
      - *NEXUS Mechanism*: Combines SVD singular-value sorted neuron rows allowing 1KB/2KB/4KB fractional cell execution with drops read-only base weight pages from the 1B Ring Arena with zero NAND flash write amplification, exposed via SafeTensors-NX SEG 3 metadata and /v1/nexus/slices/configure.
-741. [ ] CAP-741 — Heterogeneous VRAM-L1 / DRAM-L2 / NVMe-L3 Waterfall Cache — Dynamic Sub-Budget Clamping (0.25B to 64B Step Granularity):
+741. [x] CAP-741 — Heterogeneous VRAM-L1 / DRAM-L2 / NVMe-L3 Waterfall Cache — Dynamic Sub-Budget Clamping (0.25B to 64B Step Granularity):
      - *Gap Today*: In standard .safetensors, .gguf, llama.cpp, and vLLM, static n_gpu_layers splits cannot adapt to dynamic per-token expert demand (Variant 10.1).
      - *NEXUS Mechanism*: Combines three-tier inclusive/exclusive cell cache driven by activation velocity & frequency with clamps active cell count per layer to match exact free physical RAM pages without swap, exposed via SafeTensors-NX SEG 1 metadata and /v1/nexus/slices/configure.
-742. [ ] CAP-742 — Heterogeneous VRAM-L1 / DRAM-L2 / NVMe-L3 Waterfall Cache — Non-Blocking O_DIRECT NVMe Scatter-Gather Vectored Read (preadv2):
+742. [x] CAP-742 — Heterogeneous VRAM-L1 / DRAM-L2 / NVMe-L3 Waterfall Cache — Non-Blocking O_DIRECT NVMe Scatter-Gather Vectored Read (preadv2):
      - *Gap Today*: In standard .safetensors, .gguf, llama.cpp, and vLLM, static n_gpu_layers splits cannot adapt to dynamic per-token expert demand (Variant 10.2).
      - *NEXUS Mechanism*: Combines three-tier inclusive/exclusive cell cache driven by activation velocity & frequency with batches up to 64 non-contiguous 4KB Micro-Cell offsets into a single kernel NVMe submission, exposed via SafeTensors-NX SEG 2 metadata and /v1/nexus/slices/configure.
-743. [ ] CAP-743 — Heterogeneous VRAM-L1 / DRAM-L2 / NVMe-L3 Waterfall Cache — Zero-Copy userfaultfd / Windows VirtualAlloc2 Placeholder Paging:
+743. [x] CAP-743 — Heterogeneous VRAM-L1 / DRAM-L2 / NVMe-L3 Waterfall Cache — Zero-Copy userfaultfd / Windows VirtualAlloc2 Placeholder Paging:
      - *Gap Today*: In standard .safetensors, .gguf, llama.cpp, and vLLM, static n_gpu_layers splits cannot adapt to dynamic per-token expert demand (Variant 10.3).
      - *NEXUS Mechanism*: Combines three-tier inclusive/exclusive cell cache driven by activation velocity & frequency with intercepts virtual address faults on cold 600B cells and resolves them from the 1B Ring Arena, exposed via SafeTensors-NX SEG 3 metadata and /v1/nexus/slices/configure.
-744. [ ] CAP-744 — Heterogeneous VRAM-L1 / DRAM-L2 / NVMe-L3 Waterfall Cache — Per-Cell Activation Norm & Variance Telemetry Header:
+744. [x] CAP-744 — Heterogeneous VRAM-L1 / DRAM-L2 / NVMe-L3 Waterfall Cache — Per-Cell Activation Norm & Variance Telemetry Header:
      - *Gap Today*: In standard .safetensors, .gguf, llama.cpp, and vLLM, static n_gpu_layers splits cannot adapt to dynamic per-token expert demand (Variant 10.4).
      - *NEXUS Mechanism*: Combines three-tier inclusive/exclusive cell cache driven by activation velocity & frequency with records compile-time activation moments so runtime routers detect out-of-distribution spikes, exposed via SafeTensors-NX SEG 4 metadata and /v1/nexus/slices/configure.
-745. [ ] CAP-745 — Heterogeneous VRAM-L1 / DRAM-L2 / NVMe-L3 Waterfall Cache — Cross-Slice Shared RoPE Trigonometric Lookup Arena:
+745. [x] CAP-745 — Heterogeneous VRAM-L1 / DRAM-L2 / NVMe-L3 Waterfall Cache — Cross-Slice Shared RoPE Trigonometric Lookup Arena:
      - *Gap Today*: In standard .safetensors, .gguf, llama.cpp, and vLLM, static n_gpu_layers splits cannot adapt to dynamic per-token expert demand (Variant 10.5).
      - *NEXUS Mechanism*: Combines three-tier inclusive/exclusive cell cache driven by activation velocity & frequency with computes sin/cos frequency tables once in SEG 3 and shares them across all M concurrent #B slices, exposed via SafeTensors-NX SEG 5 metadata and /v1/nexus/slices/configure.
-746. [ ] CAP-746 — Heterogeneous VRAM-L1 / DRAM-L2 / NVMe-L3 Waterfall Cache — Rank-8 FP16 SVD Residual Error-Compensation Tail:
+746. [x] CAP-746 — Heterogeneous VRAM-L1 / DRAM-L2 / NVMe-L3 Waterfall Cache — Rank-8 FP16 SVD Residual Error-Compensation Tail:
      - *Gap Today*: In standard .safetensors, .gguf, llama.cpp, and vLLM, static n_gpu_layers splits cannot adapt to dynamic per-token expert demand (Variant 10.6).
      - *NEXUS Mechanism*: Combines three-tier inclusive/exclusive cell cache driven by activation velocity & frequency with appends a compact low-rank float correction factor to top-5% KL-sensitive ternary cells, exposed via SafeTensors-NX SEG 6 metadata and /v1/nexus/slices/configure.
-747. [ ] CAP-747 — Heterogeneous VRAM-L1 / DRAM-L2 / NVMe-L3 Waterfall Cache — Hardware PCIe Gen4/Gen5 Congestion Backpressure Valve:
+747. [x] CAP-747 — Heterogeneous VRAM-L1 / DRAM-L2 / NVMe-L3 Waterfall Cache — Hardware PCIe Gen4/Gen5 Congestion Backpressure Valve:
      - *Gap Today*: In standard .safetensors, .gguf, llama.cpp, and vLLM, static n_gpu_layers splits cannot adapt to dynamic per-token expert demand (Variant 10.7).
      - *NEXUS Mechanism*: Combines three-tier inclusive/exclusive cell cache driven by activation velocity & frequency with switches cold cell matvecs to host CPU SIMD whenever GPU PCIe queue depth exceeds 2 ms, exposed via SafeTensors-NX SEG 7 metadata and /v1/nexus/slices/configure.
-748. [ ] CAP-748 — Heterogeneous VRAM-L1 / DRAM-L2 / NVMe-L3 Waterfall Cache — Deterministic i32 Integer Accumulator Lock Mode:
+748. [x] CAP-748 — Heterogeneous VRAM-L1 / DRAM-L2 / NVMe-L3 Waterfall Cache — Deterministic i32 Integer Accumulator Lock Mode:
      - *Gap Today*: In standard .safetensors, .gguf, llama.cpp, and vLLM, static n_gpu_layers splits cannot adapt to dynamic per-token expert demand (Variant 10.8).
      - *NEXUS Mechanism*: Combines three-tier inclusive/exclusive cell cache driven by activation velocity & frequency with accumulates ternary {-1,0,+1} x INT8 products in exact 32-bit integers before group scale multiply, exposed via SafeTensors-NX SEG 0 metadata and /v1/nexus/slices/configure.
-749. [ ] CAP-749 — Heterogeneous VRAM-L1 / DRAM-L2 / NVMe-L3 Waterfall Cache — Polyglot HuggingFace safe_open() Backward-Compatible JSON Envelope:
+749. [x] CAP-749 — Heterogeneous VRAM-L1 / DRAM-L2 / NVMe-L3 Waterfall Cache — Polyglot HuggingFace safe_open() Backward-Compatible JSON Envelope:
      - *Gap Today*: In standard .safetensors, .gguf, llama.cpp, and vLLM, static n_gpu_layers splits cannot adapt to dynamic per-token expert demand (Variant 10.9).
      - *NEXUS Mechanism*: Combines three-tier inclusive/exclusive cell cache driven by activation velocity & frequency with exposes valid companion U8/F32 tensor entries so unmodified Python tools inspect SafeTensors-NX files, exposed via SafeTensors-NX SEG 1 metadata and /v1/nexus/slices/configure.
-750. [ ] CAP-750 — Heterogeneous VRAM-L1 / DRAM-L2 / NVMe-L3 Waterfall Cache — Multi-NVMe Software RAID-0 Extent Striping Descriptor:
+750. [x] CAP-750 — Heterogeneous VRAM-L1 / DRAM-L2 / NVMe-L3 Waterfall Cache — Multi-NVMe Software RAID-0 Extent Striping Descriptor:
      - *Gap Today*: In standard .safetensors, .gguf, llama.cpp, and vLLM, static n_gpu_layers splits cannot adapt to dynamic per-token expert demand (Variant 10.10).
      - *NEXUS Mechanism*: Combines three-tier inclusive/exclusive cell cache driven by activation velocity & frequency with stripes alternating 4KB Micro-Cell clusters across multiple local SSD paths for 20+ GB/s throughput, exposed via SafeTensors-NX SEG 2 metadata and /v1/nexus/slices/configure.
-751. [ ] CAP-751 — Heterogeneous VRAM-L1 / DRAM-L2 / NVMe-L3 Waterfall Cache — Thermal-Junction & Battery-Wattage Adaptive Slice Throttling:
+751. [x] CAP-751 — Heterogeneous VRAM-L1 / DRAM-L2 / NVMe-L3 Waterfall Cache — Thermal-Junction & Battery-Wattage Adaptive Slice Throttling:
      - *Gap Today*: In standard .safetensors, .gguf, llama.cpp, and vLLM, static n_gpu_layers splits cannot adapt to dynamic per-token expert demand (Variant 10.11).
      - *NEXUS Mechanism*: Combines three-tier inclusive/exclusive cell cache driven by activation velocity & frequency with shrinks active #B slice width smoothly when CPU/GPU thermals cross 78C or on battery power, exposed via SafeTensors-NX SEG 3 metadata and /v1/nexus/slices/configure.
-752. [ ] CAP-752 — Heterogeneous VRAM-L1 / DRAM-L2 / NVMe-L3 Waterfall Cache — Pre-Warmed .nxwarm Virtual Memory Snapshot Image:
+752. [x] CAP-752 — Heterogeneous VRAM-L1 / DRAM-L2 / NVMe-L3 Waterfall Cache — Pre-Warmed .nxwarm Virtual Memory Snapshot Image:
      - *Gap Today*: In standard .safetensors, .gguf, llama.cpp, and vLLM, static n_gpu_layers splits cannot adapt to dynamic per-token expert demand (Variant 10.12).
      - *NEXUS Mechanism*: Combines three-tier inclusive/exclusive cell cache driven by activation velocity & frequency with restores the 140MB Hot Core Trunk and router tables into process memory in <20 ms cold boot, exposed via SafeTensors-NX SEG 4 metadata and /v1/nexus/slices/configure.
-753. [ ] CAP-753 — Heterogeneous VRAM-L1 / DRAM-L2 / NVMe-L3 Waterfall Cache — Corrupt-Sector Neural RAID Parity Cell Recovery:
+753. [x] CAP-753 — Heterogeneous VRAM-L1 / DRAM-L2 / NVMe-L3 Waterfall Cache — Corrupt-Sector Neural RAID Parity Cell Recovery:
      - *Gap Today*: In standard .safetensors, .gguf, llama.cpp, and vLLM, static n_gpu_layers splits cannot adapt to dynamic per-token expert demand (Variant 10.13).
      - *NEXUS Mechanism*: Combines three-tier inclusive/exclusive cell cache driven by activation velocity & frequency with uses per-layer XOR parity Micro-Cells in SEG 7 to reconstruct any damaged 4KB weight page on the fly, exposed via SafeTensors-NX SEG 5 metadata and /v1/nexus/slices/configure.
-754. [ ] CAP-754 — Heterogeneous VRAM-L1 / DRAM-L2 / NVMe-L3 Waterfall Cache — Selective Per-Segment AES-256-XTS Hardware-Accelerated Encryption:
+754. [x] CAP-754 — Heterogeneous VRAM-L1 / DRAM-L2 / NVMe-L3 Waterfall Cache — Selective Per-Segment AES-256-XTS Hardware-Accelerated Encryption:
      - *Gap Today*: In standard .safetensors, .gguf, llama.cpp, and vLLM, static n_gpu_layers splits cannot adapt to dynamic per-token expert demand (Variant 10.14).
      - *NEXUS Mechanism*: Combines three-tier inclusive/exclusive cell cache driven by activation velocity & frequency with encrypts proprietary SEG 4/7 pages while keeping base SEG 2 ternary cells zero-overhead, exposed via SafeTensors-NX SEG 6 metadata and /v1/nexus/slices/configure.
-755. [ ] CAP-755 — Heterogeneous VRAM-L1 / DRAM-L2 / NVMe-L3 Waterfall Cache — Active-Vocabulary Output LM-Head Cluster Slicing:
+755. [x] CAP-755 — Heterogeneous VRAM-L1 / DRAM-L2 / NVMe-L3 Waterfall Cache — Active-Vocabulary Output LM-Head Cluster Slicing:
      - *Gap Today*: In standard .safetensors, .gguf, llama.cpp, and vLLM, static n_gpu_layers splits cannot adapt to dynamic per-token expert demand (Variant 10.15).
      - *NEXUS Mechanism*: Combines three-tier inclusive/exclusive cell cache driven by activation velocity & frequency with partitions the 152k-row LM head into 4KB concept tiles so only ~4,096 candidate tokens are multiplied, exposed via SafeTensors-NX SEG 7 metadata and /v1/nexus/slices/configure.
-756. [ ] CAP-756 — Heterogeneous VRAM-L1 / DRAM-L2 / NVMe-L3 Waterfall Cache — Mid-Sentence Elastic #B Slice Upscaling (1B -> 8B on Hard Tokens):
+756. [x] CAP-756 — Heterogeneous VRAM-L1 / DRAM-L2 / NVMe-L3 Waterfall Cache — Mid-Sentence Elastic #B Slice Upscaling (1B -> 8B on Hard Tokens):
      - *Gap Today*: In standard .safetensors, .gguf, llama.cpp, and vLLM, static n_gpu_layers splits cannot adapt to dynamic per-token expert demand (Variant 10.16).
      - *NEXUS Mechanism*: Combines three-tier inclusive/exclusive cell cache driven by activation velocity & frequency with expands mounted Micro-Cells on token t+1 without losing the active SSM state or anchor KV cache, exposed via SafeTensors-NX SEG 0 metadata and /v1/nexus/slices/configure.
-757. [ ] CAP-757 — Heterogeneous VRAM-L1 / DRAM-L2 / NVMe-L3 Waterfall Cache — Zero-Bitmask + 1-Bit Sign (ZBS 1.35-Bit) Sparse-Ternary Compression:
+757. [x] CAP-757 — Heterogeneous VRAM-L1 / DRAM-L2 / NVMe-L3 Waterfall Cache — Zero-Bitmask + 1-Bit Sign (ZBS 1.35-Bit) Sparse-Ternary Compression:
      - *Gap Today*: In standard .safetensors, .gguf, llama.cpp, and vLLM, static n_gpu_layers splits cannot adapt to dynamic per-token expert demand (Variant 10.17).
      - *NEXUS Mechanism*: Combines three-tier inclusive/exclusive cell cache driven by activation velocity & frequency with packs a 64-bit non-zero bitmap plus 1-bit signs to skip zero weights via hardware _tzcnt_u64, exposed via SafeTensors-NX SEG 1 metadata and /v1/nexus/slices/configure.
-758. [ ] CAP-758 — Heterogeneous VRAM-L1 / DRAM-L2 / NVMe-L3 Waterfall Cache — Folded Orthogonal Walsh-Hadamard Outlier Rotation (RHT):
+758. [x] CAP-758 — Heterogeneous VRAM-L1 / DRAM-L2 / NVMe-L3 Waterfall Cache — Folded Orthogonal Walsh-Hadamard Outlier Rotation (RHT):
      - *Gap Today*: In standard .safetensors, .gguf, llama.cpp, and vLLM, static n_gpu_layers splits cannot adapt to dynamic per-token expert demand (Variant 10.18).
      - *NEXUS Mechanism*: Combines three-tier inclusive/exclusive cell cache driven by activation velocity & frequency with rotates weight rows at compile time to flatten activation outliers before 1.58-bit quantization, exposed via SafeTensors-NX SEG 2 metadata and /v1/nexus/slices/configure.
-759. [ ] CAP-759 — Heterogeneous VRAM-L1 / DRAM-L2 / NVMe-L3 Waterfall Cache — Live Read-Copy-Update (RCU) Atomic Pointer Swap for Cell Hot-Patching:
+759. [x] CAP-759 — Heterogeneous VRAM-L1 / DRAM-L2 / NVMe-L3 Waterfall Cache — Live Read-Copy-Update (RCU) Atomic Pointer Swap for Cell Hot-Patching:
      - *Gap Today*: In standard .safetensors, .gguf, llama.cpp, and vLLM, static n_gpu_layers splits cannot adapt to dynamic per-token expert demand (Variant 10.19).
      - *NEXUS Mechanism*: Combines three-tier inclusive/exclusive cell cache driven by activation velocity & frequency with swaps updated 4KB Micro-Cells into active inference between tokens with zero mutex lock contention, exposed via SafeTensors-NX SEG 3 metadata and /v1/nexus/slices/configure.
-760. [ ] CAP-760 — Heterogeneous VRAM-L1 / DRAM-L2 / NVMe-L3 Waterfall Cache — Clean-Page Zero-Write Eviction Policy for SSD Wear Protection:
+760. [x] CAP-760 — Heterogeneous VRAM-L1 / DRAM-L2 / NVMe-L3 Waterfall Cache — Clean-Page Zero-Write Eviction Policy for SSD Wear Protection:
      - *Gap Today*: In standard .safetensors, .gguf, llama.cpp, and vLLM, static n_gpu_layers splits cannot adapt to dynamic per-token expert demand (Variant 10.20).
      - *NEXUS Mechanism*: Combines three-tier inclusive/exclusive cell cache driven by activation velocity & frequency with drops read-only base weight pages from the 1B Ring Arena with zero NAND flash write amplification, exposed via SafeTensors-NX SEG 4 metadata and /v1/nexus/slices/configure.
 761. [x] CAP-761 — AVX2 / AVX-512 VNNI / ARM NEON Register Swizzle Profiles — Dynamic Sub-Budget Clamping (0.25B to 64B Step Granularity):
@@ -2430,7 +2430,7 @@ Domain I Extended (CAP-561–CAP-860): 300 Additional SafeTensors-NX, .nxm v2 Co
 766. [x] CAP-766 — AVX2 / AVX-512 VNNI / ARM NEON Register Swizzle Profiles — Rank-8 FP16 SVD Residual Error-Compensation Tail:
      - *Gap Today*: In standard .safetensors, .gguf, llama.cpp, and vLLM, runtime bit-unpacking stalls vector ALUs on shift/mask instructions (Variant 11.6).
      - *NEXUS Mechanism*: Combines ISA-specific pre-interleaved 2-bit ternary lane layouts for single-cycle LUT shuffle with appends a compact low-rank float correction factor to top-5% KL-sensitive ternary cells, exposed via SafeTensors-NX SEG 7 metadata and /v1/nexus/slices/configure.
-767. [ ] CAP-767 — AVX2 / AVX-512 VNNI / ARM NEON Register Swizzle Profiles — Hardware PCIe Gen4/Gen5 Congestion Backpressure Valve:
+767. [x] CAP-767 — AVX2 / AVX-512 VNNI / ARM NEON Register Swizzle Profiles — Hardware PCIe Gen4/Gen5 Congestion Backpressure Valve:
      - *Gap Today*: In standard .safetensors, .gguf, llama.cpp, and vLLM, runtime bit-unpacking stalls vector ALUs on shift/mask instructions (Variant 11.7).
      - *NEXUS Mechanism*: Combines ISA-specific pre-interleaved 2-bit ternary lane layouts for single-cycle LUT shuffle with switches cold cell matvecs to host CPU SIMD whenever GPU PCIe queue depth exceeds 2 ms, exposed via SafeTensors-NX SEG 0 metadata and /v1/nexus/slices/configure.
 768. [x] CAP-768 — AVX2 / AVX-512 VNNI / ARM NEON Register Swizzle Profiles — Deterministic i32 Integer Accumulator Lock Mode:
@@ -2550,7 +2550,7 @@ Domain I Extended (CAP-561–CAP-860): 300 Additional SafeTensors-NX, .nxm v2 Co
 806. [x] CAP-806 — Detachable #B Standalone Sub-Model Carving Engine — Rank-8 FP16 SVD Residual Error-Compensation Tail:
      - *Gap Today*: In standard .safetensors, .gguf, llama.cpp, and vLLM, extracting a 1B model from a 600B checkpoint requires expensive distillation (Variant 13.6).
      - *NEXUS Mechanism*: Combines instant graph-cut export of Core Trunk + top domain Micro-Cells into a bootable .nxm file with appends a compact low-rank float correction factor to top-5% KL-sensitive ternary cells, exposed via SafeTensors-NX SEG 1 metadata and /v1/nexus/slices/configure.
-807. [ ] CAP-807 — Detachable #B Standalone Sub-Model Carving Engine — Hardware PCIe Gen4/Gen5 Congestion Backpressure Valve:
+807. [x] CAP-807 — Detachable #B Standalone Sub-Model Carving Engine — Hardware PCIe Gen4/Gen5 Congestion Backpressure Valve:
      - *Gap Today*: In standard .safetensors, .gguf, llama.cpp, and vLLM, extracting a 1B model from a 600B checkpoint requires expensive distillation (Variant 13.7).
      - *NEXUS Mechanism*: Combines instant graph-cut export of Core Trunk + top domain Micro-Cells into a bootable .nxm file with switches cold cell matvecs to host CPU SIMD whenever GPU PCIe queue depth exceeds 2 ms, exposed via SafeTensors-NX SEG 2 metadata and /v1/nexus/slices/configure.
 808. [x] CAP-808 — Detachable #B Standalone Sub-Model Carving Engine — Deterministic i32 Integer Accumulator Lock Mode:
@@ -2610,7 +2610,7 @@ Domain I Extended (CAP-561–CAP-860): 300 Additional SafeTensors-NX, .nxm v2 Co
 826. [x] CAP-826 — Super-Weight Sparse COO High-Precision Outlier Lane — Rank-8 FP16 SVD Residual Error-Compensation Tail:
      - *Gap Today*: In standard .safetensors, .gguf, llama.cpp, and vLLM, a few extreme scalar weights (>100x median) collapse group ternary scales (Variant 14.6).
      - *NEXUS Mechanism*: Combines inline 8-byte (row16, col16, fp32_val) sparse outlier table bypassing 2-bit quantization with appends a compact low-rank float correction factor to top-5% KL-sensitive ternary cells, exposed via SafeTensors-NX SEG 2 metadata and /v1/nexus/slices/configure.
-827. [ ] CAP-827 — Super-Weight Sparse COO High-Precision Outlier Lane — Hardware PCIe Gen4/Gen5 Congestion Backpressure Valve:
+827. [x] CAP-827 — Super-Weight Sparse COO High-Precision Outlier Lane — Hardware PCIe Gen4/Gen5 Congestion Backpressure Valve:
      - *Gap Today*: In standard .safetensors, .gguf, llama.cpp, and vLLM, a few extreme scalar weights (>100x median) collapse group ternary scales (Variant 14.7).
      - *NEXUS Mechanism*: Combines inline 8-byte (row16, col16, fp32_val) sparse outlier table bypassing 2-bit quantization with switches cold cell matvecs to host CPU SIMD whenever GPU PCIe queue depth exceeds 2 ms, exposed via SafeTensors-NX SEG 3 metadata and /v1/nexus/slices/configure.
 828. [x] CAP-828 — Super-Weight Sparse COO High-Precision Outlier Lane — Deterministic i32 Integer Accumulator Lock Mode:
@@ -2670,7 +2670,7 @@ Domain I Extended (CAP-561–CAP-860): 300 Additional SafeTensors-NX, .nxm v2 Co
 846. [x] CAP-846 — Content-Addressed Global Micro-Cell Deduplication Pool — Rank-8 FP16 SVD Residual Error-Compensation Tail:
      - *Gap Today*: In standard .safetensors, .gguf, llama.cpp, and vLLM, storing multiple fine-tuned variants duplicates 95% identical weight pages (Variant 15.6).
      - *NEXUS Mechanism*: Combines host-wide SHA-256 CAS hard-link / mmap pool sharing identical 4KB Micro-Cells across models with appends a compact low-rank float correction factor to top-5% KL-sensitive ternary cells, exposed via SafeTensors-NX SEG 3 metadata and /v1/nexus/slices/configure.
-847. [ ] CAP-847 — Content-Addressed Global Micro-Cell Deduplication Pool — Hardware PCIe Gen4/Gen5 Congestion Backpressure Valve:
+847. [x] CAP-847 — Content-Addressed Global Micro-Cell Deduplication Pool — Hardware PCIe Gen4/Gen5 Congestion Backpressure Valve:
      - *Gap Today*: In standard .safetensors, .gguf, llama.cpp, and vLLM, storing multiple fine-tuned variants duplicates 95% identical weight pages (Variant 15.7).
      - *NEXUS Mechanism*: Combines host-wide SHA-256 CAS hard-link / mmap pool sharing identical 4KB Micro-Cells across models with switches cold cell matvecs to host CPU SIMD whenever GPU PCIe queue depth exceeds 2 ms, exposed via SafeTensors-NX SEG 4 metadata and /v1/nexus/slices/configure.
 848. [x] CAP-848 — Content-Addressed Global Micro-Cell Deduplication Pool — Deterministic i32 Integer Accumulator Lock Mode:
