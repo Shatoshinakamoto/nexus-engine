@@ -200,3 +200,9 @@ variables in this version.
 | Variable | Read by | Default | Values | Security note |
 |---|---|---|---|---|
 | `NEXUS_SWEEP_ROOTS` | nexus-runtime `POST /v1/nexus/sweep/run` and `/v1/nexus/sweep/stream` (`source.folder`), and CLI `sweep --folder` | unset (folder sweeps refused) | Path list in the OS separator (`:` on Linux, `;` on Windows) of absolute folders; a request names `<folder name>/<relative path>` | Only these folders can be read by a folder sweep (NIST AC-3/AC-6, CWE-22). Requests with `..`, absolute paths or symlinks are refused; files over 512 KiB, more than 2000 files, 50,000 entries or depth 24 stop the walk (CWE-400). Do not list home or system folders: everything under a root can be shown to the model. [feature page](../features/sweep-modes.md) |
+
+## Added 2026-12-12 (LM Studio-compatible API, `NTI-14`)
+
+| Variable | Read by | Default | Values | Security note |
+|---|---|---|---|---|
+| `NEXUS_LMSTUDIO_API` | nexus-runtime `/api/v1/*` routes (read on every request) | unset (off: every route answers 404 `not_enabled`) | `1` = on; anything else off | Turns on LM Studio's REST shape next to the OpenAI and Ollama routes (NIST CM-7: off unless asked). Load, unload and download stay management routes (token, local Host and same-origin checks, CWE-306); chat is inference like `/v1/chat/completions`. Client-named MCP servers are refused (CWE-918). Stateful chats are kept in memory only, bounded and expiring. Secure default: unset. [feature page](../features/lmstudio-api.md) |

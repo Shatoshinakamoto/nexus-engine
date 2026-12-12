@@ -1,0 +1,11 @@
+id: 2026-12-12_134351Z_proxy_7f2411c
+verdict: fail
+verdict_reason: The program under test does not start.
+passed: 0
+failed: 1
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 7f2411c55
+machine: pc

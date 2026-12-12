@@ -1,0 +1,11 @@
+id: 2026-12-12_134352Z_sitelearn_6ef782c
+verdict: pass
+verdict_reason: Both checks met their pass conditions apart from the router log.
+passed: 8
+failed: 0
+skipped: 1
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 6ef782c81
+machine: pc

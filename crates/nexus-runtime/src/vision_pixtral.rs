@@ -3,7 +3,10 @@
 // Purpose: The native Pixtral vision tower (PRC-18, NRT-5 leftover): a ViT
 //          with axial 2-D rotary positions over a size-dependent patch grid
 //          (no patch merging), RMSNorm blocks with a SwiGLU MLP, and the
-//          two-layer GELU projector into the text model. Each patch row is
+//          two-layer GELU projector into the text model. Ministral 3 / Mistral
+//          Small 3.x (PRC-18b) add an RMSNorm and a learned 2 x 2 patch merger
+//          before the projector (`spatial_merge_size`), and drop its biases.
+//          Each (merged) patch row is
 //          followed by the `[IMG_BREAK]` embedding except the last, exactly as
 //          the prompt lays out `[IMG]...[IMG_BREAK]...` (the closing
 //          `[IMG_END]` is an ordinary text token after the span).
@@ -64,10 +67,14 @@ pub struct PixtralVision {
     patch_w: Tensor,
     pre_ln: Tensor,
     blocks: Vec<Block>,
+    /// Mistral 3 patch merging (PRC-18b): side of the merged window (1 = none), the RMSNorm before it and the
+    /// bias-free merging layer `[hidden, hidden * merge^2]` (Hugging Face `Mistral3PatchMerger`).
+    merge: usize,
+    merger: Option<(Tensor, Tensor)>,
     mm1_w: Tensor,
-    mm1_b: Tensor,
+    mm1_b: Option<Tensor>,
     mm2_w: Tensor,
-    mm2_b: Tensor,
+    mm2_b: Option<Tensor>,
     /// `[IMG_BREAK]` embedding of the text model (one text-width vector).
     img_break: Vec<f32>,
 }
@@ -108,7 +115,12 @@ impl PixtralVision {
     pub fn load(file: &NexusFile, spec: &VisionSpec, text_hidden: usize) -> Result<Self> {
         // SECURITY: re-check the manifest geometry (CWE-400).
         spec.validate(text_hidden).map_err(|e| RuntimeError::Format(format!("vision encoder: {e}")))?;
-        if spec.projector != "pixtral" || spec.hidden % spec.heads != 0 || (spec.hidden / spec.heads) % 4 != 0 {
+        let merge = spec.merge_factor();
+        if spec.projector != "pixtral"
+            || spec.hidden % spec.heads != 0
+            || (spec.hidden / spec.heads) % 4 != 0
+            || !(1..=2).contains(&merge)
+        {
             return Err(RuntimeError::Format("vision encoder: not a Pixtral geometry".into()));
         }
         let device = Device::Cpu;
@@ -141,24 +153,35 @@ impl PixtralVision {
             });
         }
         let img_break = get("v.token_embd.img_break", &[text_hidden])?.to_vec1::<f32>().map_err(ce)?;
+        // Pixtral 12B: projector with biases, no merger. Mistral 3 (merge 2): RMSNorm + merger, no biases.
+        let merger = if merge > 1 {
+            Some((get("mm.input_norm.weight", &[h])?, get("mm.patch_merger.weight", &[h, h * merge * merge])?))
+        } else {
+            None
+        };
+        let bias = |name: &str| if merge > 1 { Ok(None) } else { get(name, &[text_hidden]).map(Some) };
         Ok(Self {
             patch_w: get("v.patch_embd.weight", &[h, 3, p, p])?.reshape((h, 3 * p * p)).map_err(ce)?,
             pre_ln: get("v.pre_ln.weight", &[h])?,
             blocks,
+            merge,
+            merger,
             mm1_w: get("mm.1.weight", &[text_hidden, h])?,
-            mm1_b: get("mm.1.bias", &[text_hidden])?,
+            mm1_b: bias("mm.1.bias")?,
             mm2_w: get("mm.2.weight", &[text_hidden, text_hidden])?,
-            mm2_b: get("mm.2.bias", &[text_hidden])?,
+            mm2_b: bias("mm.2.bias")?,
             img_break,
             spec: spec.clone(),
             device,
         })
     }
 
-    /// Patch grid `(rows, cols)` a `width x height` picture becomes: at most `image_size` on the longest edge, and,
-    /// when the span would exceed [`MAX_SPAN`], the longest edge lowered one patch at a time until it fits.
+    /// Token grid `(rows, cols)` a `width x height` picture becomes (after merging, so each cell is
+    /// `merge x merge` patches): at most `image_size` on the longest edge, sides rounded up to whole merged cells
+    /// (Hugging Face `PixtralProcessor` uses `patch_size * spatial_merge_size`), and, when the span would exceed
+    /// [`MAX_SPAN`], the longest edge lowered one cell at a time until it fits.
     pub fn grid_for(&self, width: usize, height: usize) -> Result<(usize, usize)> {
-        let p = self.spec.patch_size;
+        let p = self.spec.patch_size * self.merge;
         let mut edge = self.spec.image_size;
         loop {
             let (r, c) = pixtral_grid(width, height, edge, p)?;
@@ -186,16 +209,18 @@ impl PixtralVision {
     /// Pixel budget enforced by [`Self::grid_for`]; shapes were checked at load (CWE-20, CWE-400).
     pub fn encode(&self, img: &Rgb) -> Result<(Vec<Vec<f32>>, (usize, usize))> {
         let sp = &self.spec;
-        let (p, h) = (sp.patch_size, sp.hidden);
+        let (p, h, m) = (sp.patch_size, sp.hidden, self.merge);
         let (rows, cols) = self.grid_for(img.width as usize, img.height as usize)?;
-        let (ph, pw) = (rows * p, cols * p);
+        // Patch grid before merging.
+        let (prs, pcs) = (rows * m, cols * m);
+        let (ph, pw) = (prs * p, pcs * p);
         let resized = resize_triangle(img, pw, ph)?;
         // Patches row-major, each flattened as (c, ky, kx) like the conv weight; `/ 255` then mean / std.
-        let n = rows * cols;
+        let n = prs * pcs;
         let mut patches = vec![0.0f32; n * 3 * p * p];
-        for py in 0..rows {
-            for px in 0..cols {
-                let row = &mut patches[(py * cols + px) * 3 * p * p..][..3 * p * p];
+        for py in 0..prs {
+            for px in 0..pcs {
+                let row = &mut patches[(py * pcs + px) * 3 * p * p..][..3 * p * p];
                 for c in 0..3 {
                     for ky in 0..p {
                         for kx in 0..p {
@@ -224,7 +249,7 @@ impl PixtralVision {
         let mut cos = vec![0.0f32; n * half];
         let mut sin = vec![0.0f32; n * half];
         for t in 0..n {
-            let (py, px) = (t / cols, t % cols);
+            let (py, px) = (t / pcs, t % pcs);
             for k in 0..half {
                 let ang = if k < quarter { py as f64 * inv(2 * k) } else { px as f64 * inv(2 * (k - quarter) + 1) };
                 cos[t * half + k] = ang.cos() as f32;
@@ -272,16 +297,33 @@ impl PixtralVision {
                 .map_err(ce)?;
             x = x.add(&d).map_err(ce)?;
         }
+        // Mistral 3 (PRC-18b, Hugging Face `Mistral3MultiModalProjector`): RMSNorm, then each m x m window becomes
+        // one vector laid out like `torch.nn.functional.unfold` (channel-major: index c * m^2 + ky * m + kx) and goes
+        // through the bias-free merging layer.
+        let x = match &self.merger {
+            Some((norm, merge_w)) => candle_nn::ops::rms_norm(&x, norm, eps)
+                .and_then(|t| t.reshape((rows, m, cols, m, h)))
+                .and_then(|t| t.permute((0, 2, 4, 1, 3)))
+                .and_then(|t| t.contiguous())
+                .and_then(|t| t.reshape((rows * cols, h * m * m)))
+                .and_then(|t| t.matmul(&merge_w.t()?))
+                .map_err(ce)?,
+            None => x,
+        };
         // Projector (Hugging Face `LlavaMultiModalProjector`, `gelu`): Linear, exact GELU, Linear.
+        let add = |t: Tensor, b: &Option<Tensor>| match b {
+            Some(b) => t.broadcast_add(b),
+            None => Ok(t),
+        };
         let x = x
             .matmul(&self.mm1_w.t().map_err(ce)?)
-            .and_then(|t| t.broadcast_add(&self.mm1_b))
+            .and_then(|t| add(t, &self.mm1_b))
             .and_then(|t| t.gelu_erf())
             .and_then(|t| t.matmul(&self.mm2_w.t()?))
-            .and_then(|t| t.broadcast_add(&self.mm2_b))
+            .and_then(|t| add(t, &self.mm2_b))
             .map_err(ce)?;
         let toks: Vec<Vec<f32>> = x.to_vec2().map_err(ce)?;
-        let mut out = Vec::with_capacity(n + rows - 1);
+        let mut out = Vec::with_capacity(rows * cols + rows - 1);
         for (r, row) in toks.chunks(cols).enumerate() {
             out.extend(row.iter().cloned());
             if r + 1 < rows {

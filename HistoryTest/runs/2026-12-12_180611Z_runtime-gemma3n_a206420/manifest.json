@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "109c8ad7a0fae6ef1958d5455b9dd016fd890cde2828347aef652823a8bdd0a6",
+   "size": 3047
+  },
+  "artifacts/dump.json": {
+   "sha256": "e676192874727d89cfa7e6c51d67acfb839df7e70ea47c1eaca1b9a0ef3fb8a3",
+   "size": 251
+  },
+  "artifacts/full_ids.json": {
+   "sha256": "0848c690158ab8ee389ae4d4bbd3d5b6c5a45fab50320434cf803f162ba8cbc2",
+   "size": 178
+  },
+  "artifacts/gemma3n_ref.py": {
+   "sha256": "c58acaf68980a1799ce89092b0d31e7432f4d7d59287254442eab3c4f6013460",
+   "size": 9595
+  },
+  "artifacts/long_ids.json": {
+   "sha256": "60da900da90a6aa6a8e05ac45072a22a97b951e38d85a774157f247146414a85",
+   "size": 4185
+  },
+  "command.txt": {
+   "sha256": "933e368c0cd38f097d112736e328773d21398af64109cf26c7808705b1fed658",
+   "size": 141
+  },
+  "environment.md": {
+   "sha256": "31e49e2588e6946a58137d3136ff109ae97f260bcf4e4a76050f2179df5b86df",
+   "size": 459
+  },
+  "logs/output.log": {
+   "sha256": "0692bd4ea1982a164f4dc8c278dee4f68bec1ada1665812f0c1b928d8a37599d",
+   "size": 811
+  },
+  "results/summary.txt": {
+   "sha256": "d371c004d55de5c6e9d34d9850069c8b3e5f2e3518bc149fb4672f4be0a2f259",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "01bc5ec062695dbb42c81613c076541f0c366869743b5120bf5866cc06e1e89f",
+  "run_id": "2026-12-12_171729Z_runtime_67724af"
+ },
+ "run": {
+  "area": "runtime-gemma3n",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "a2064205088637293de7ac10ff08ef3a96262c33",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T18:06:11Z",
+  "dirty": false,
+  "duration_s": 472.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_180611Z_runtime-gemma3n_a206420",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "PRC-21b Gemma 3n audio thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PRC-21b Gemma 3n E2B text graph native vs float64 Hugging Face decoder layers",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

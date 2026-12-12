@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ed3a7c98bb360f4ada995ad88880acbfe7a1f3f7a5fcfff6faa767c05fe569eb",
+   "size": 1934
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "9ace71ae19d4fd90befd703f8fffa0d363fcfcc6d3f6cf6e24e1bf10b84ee858",
+   "size": 135
+  },
+  "logs/build-stack.log": {
+   "sha256": "6a9532e39f1d8d4143474535b488abcbd8bbf60695a616db74d085c05d2fb050",
+   "size": 198
+  },
+  "logs/verify-cact.txt": {
+   "sha256": "b794a11edfad29b048bff741b9d97c3c85740779da9fcda6f01db84bb1bcbf72",
+   "size": 204
+  },
+  "results/native_coco_231049.jpg.json": {
+   "sha256": "63d22c2fa1ca74f002d03cdd852ac4015402057b29606b637eb6c78891c22832",
+   "size": 2051
+  },
+  "results/native_gray.png.json": {
+   "sha256": "1e2ebde014ddefa7809278e604d2e5774473c3a286db27dafdee649398c7ba9f",
+   "size": 370
+  },
+  "results/native_synth1.png.json": {
+   "sha256": "eee5fdd6e1bd86003f4968deb2437fef11e257a4be8c4a3957113b84fae04095",
+   "size": 1969
+  },
+  "results/summary.txt": {
+   "sha256": "9fd84e27d3ac6f71c1af99d3e41d290f285a32027377084787dea5058104d465",
+   "size": 268
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d93a3a9bbe4781c247d79dd41860fed44462551f299da3532fdb5c2f8088b98d",
+  "run_id": "2026-12-12_133525Z_fourth-mode-caps_b8e8264"
+ },
+ "run": {
+  "area": "runtime-mirage",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-12T13:44:31Z",
+  "commit": "b8e8264d7",
+  "count_unit": "",
+  "date_utc": "2026-12-12T13:44:31Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_134431Z_runtime-mirage_b8e8264",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 4,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "single PC pass",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC-MRG-2 Windows build, weight check and timing",
+  "verdict": "pass",
+  "verdict_reason": "The build works and the match fraction is above the bar."
+ },
+ "schema": 1
+}

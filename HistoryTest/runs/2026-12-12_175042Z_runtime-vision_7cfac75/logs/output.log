@@ -1,0 +1,15 @@
+   Compiling nexus-runtime v0.1.0 ([REDACTED:hostname]/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 2.77s
+     Running tests/ministral3_real.rs (target/release/deps/ministral3_real-3f1991c104b8764f)
+
+running 1 test
+[nexus-runtime] loaded 'Ministral-3-3B-Instruct-2512-Q8_0.gguf' directly (gguf-direct): 288 of 459 tensors used in place, 800 MiB transcoded into RAM
+offset 0: 15 positions, argmax equal; last logits max |diff| 8.583e-6 on range 28.39 (3.02e-7)
+offset 16384: 15 positions, argmax equal; last logits max |diff| 2.480e-5 on range 28.23 (8.78e-7)
+prompt 153 ids equal; span 9x14 (+8 breaks): max |diff| 4.298e-4, range 1.417, worst cosine 0.9999992
+answer "1. Circle - Red\n2. Square - Blue\n3. Triangle - Green" (13.1 s)
+greedy answer equals the llama.cpp reference answer
+test ministral3_matches_references ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 26.88s
+

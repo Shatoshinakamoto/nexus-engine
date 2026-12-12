@@ -1,0 +1,6 @@
+llama.cpp e3473aa (2026-12-12), built CPU-only (cmake -DCMAKE_BUILD_TYPE=Release -DLLAMA_CURL=OFF; target llama-mtmd-cli). Independent reference only.
+llama-mtmd-cli -m Ministral-3-3B-Instruct-2512-Q8_0.gguf --mmproj mmproj-Ministral-3-3B-Instruct-2512-Q8_0.gguf --image shapes-392x252.png -sys "Answer briefly." -p "Name each shape in this picture with its colour." --temp 0 -n 48 -t 4 -ngl 0 -c 2048 --no-warmup
+output:
+1. Circle - Red
+2. Square - Blue
+3. Triangle - Green
