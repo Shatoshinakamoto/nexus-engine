@@ -67,6 +67,11 @@
   `ok` without a real GPU). Page: [features/fourth-mode-gpu-column.md](features/fourth-mode-gpu-column.md).
 - PC checks FM-PC-GPU-1..3 in [qa/single-pc-pass-2026-12.md](qa/single-pc-pass-2026-12.md).
 
+## 2026-12-12 - RTM-6 measured draft width costs shared per model
+- **Changed** adaptive drafting (`NEXUS_SPEC_ADAPTIVE=1`) keeps one measured pass-time table per loaded model; new
+  sessions start from it ([feature](features/serving-runtime.md)). Output unchanged.
+- **Tests** [`2026-12-12_124743Z_runtime-rtm6_bc2acae`](../HistoryTest/runs/2026-12-12_124743Z_runtime-rtm6_bc2acae/RUN.md).
+
 ## 2026-12-12 - NNS-8 realtime socket wired to the ThalamusMux (opt-in)
 - **Added** `realtime_thalamus.rs`: with `NEXUS_REALTIME_THALAMUS=1` every realtime voice socket opens one mux
   session that carries its audio chunks and barge-in / cancel signals; capped at the channel limit, closed with the

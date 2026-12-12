@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cargo test -p nexus-runtime --lib spec_adaptive && cargo test -p nexus-runtime --test rtm6_width_costs
