@@ -10,8 +10,9 @@
   The think-tag splitter checks char boundaries before slicing (no panic on multi-byte text).
 - **Why it is secure now:** the layer only translates shapes; every chat goes through the existing OpenAI handler and its gates.
 - **Dependencies:** none added; Cargo.lock unchanged.
-- **Verification:** unit tests 4/4 (with qos/api_surface/management predicate 16/16), end-to-end 4/4, existing streaming suites green;
-  HistoryTest runs listed in docs/features/lmstudio-api.md §8.
+- **Verification:** unit tests (with qos/api_surface/management predicate) 16/16, end-to-end 4/4, existing streamed chat suites 95/95,
+  documented-example gate 16/16 with a real model: HistoryTest/runs/2026-12-12_173512Z_lmstudio-api_9992786, _173519Z_, _173528Z_,
+  _174140Z_ (gitleaks: no leaks; the management token never appears in a run folder).
 
 ## 2026-12-12 — Tenant isolation for model conversion, teacher harvest and grafting
 - **Type:** hardening

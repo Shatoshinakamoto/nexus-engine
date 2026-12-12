@@ -2112,3 +2112,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_165536Z_browser-agent_eb3fdc7,2026-12-12T16:55:36Z,browser-agent,eb3fdc7,,cloud container,pass,8,0,0,"NTI-10 browser agent unit tests (parser, risk rules, approvals, text caps)"
 2026-12-12_165550Z_browser-agent_eb3fdc7,2026-12-12T16:55:50Z,browser-agent,eb3fdc7,,cloud container,fail,15,1,0,CAP-306 broker and other MCP-NX caps after the NTI-10 broker changes
 2026-12-12_170308Z_browser-agent-gate_eb3fdc7,2026-12-12T17:03:08Z,browser-agent-gate,eb3fdc7,,cloud container,partial,0,3,,NTI-10 gate smoke: 3 of the 20 tasks with Qwen2.5-1.5B-Instruct Q4_K_M (not the gate model)
+2026-12-12_173512Z_lmstudio-api_9992786,2026-12-12T17:35:12Z,lmstudio-api,9992786,,cloud container,pass,4,0,0,NTI-14 LM Studio-compatible API: end-to-end tests on a synthetic model
+2026-12-12_173519Z_lmstudio-api_9992786,2026-12-12T17:35:19Z,lmstudio-api,9992786,,cloud container,pass,16,0,0,"NTI-14 unit tests + touched route lists (qos, api_surface, management predicate)"
+2026-12-12_173528Z_lmstudio-api_9992786,2026-12-12T17:35:28Z,lmstudio-api,9992786,,cloud container,pass,95,0,3,NTI-14 regression: existing streamed chat suites after the nexus_usage stamp
+2026-12-12_174140Z_lmstudio-api_9992786,2026-12-12T17:41:40Z,lmstudio-api,9992786,,cloud container,pass,,,,NTI-14 gate: LM Studio's documented REST examples against nexus-runtime with Qwen2.5-1.5B-Instruct Q4_K_M

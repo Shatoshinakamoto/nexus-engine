@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "29bfb52e6f9b5babfbac10153d7007dff41b3a5486f3c46f2d99f888b7db799c",
+   "size": 2208
+  },
+  "command.txt": {
+   "sha256": "422511f144a5d6e243a1481a19d277397712868cdc4888999586e2fd61f78f25",
+   "size": 216
+  },
+  "environment.md": {
+   "sha256": "aa5c14f60ffd84297cc9038b0533b1216f56f9be01ee9629c101b4dcbe22457a",
+   "size": 230
+  },
+  "logs/output.log": {
+   "sha256": "69c4df0eecae74675811d0e148624911e71eda9db338a2edec879ed836795704",
+   "size": 3850
+  },
+  "results/summary.txt": {
+   "sha256": "2540c96259f9f008109edfae5ca4471dff19fef556d6edd0a69e6a99227c7fd7",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1b96eb699d050211a4f713f2295e4d516a99227fde2f16a3035b4537c1206a29",
+  "run_id": "2026-12-12_173528Z_lmstudio-api_9992786"
+ },
+ "run": {
+  "area": "lmstudio-api",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "9992786f6c9650cc58d3f14b5dfa107ba0b8743e",
+  "count_unit": "",
+  "date_utc": "2026-12-12T17:41:40Z",
+  "dirty": true,
+  "duration_s": 61.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_174140Z_lmstudio-api_9992786",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI-14 native tools plan",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-14 gate: LM Studio's documented REST examples against nexus-runtime with Qwen2.5-1.5B-Instruct Q4_K_M",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

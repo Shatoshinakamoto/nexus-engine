@@ -542,6 +542,7 @@ The ten-page universal model format roadmap with its README, the UNX-CON-13 cont
 - [NTI item 05: agency-agents roster](../research/nti-items/05-agency-agents.md)
 - [NTI item 06: the video tool list](../research/nti-items/06-video-list.md)
 - [NTI item 07: the LLM debate's failure patterns and angles](../research/nti-items/07-debate-and-angles.md)
+- [NTI item 08: the LM Studio SDK WebSocket protocol, from the MIT SDK source](../research/nti-items/08-lmstudio-sdk-protocol.md)
 - [Alternative language runtimes and engines beside the Rust engine (`ALR-0`..`ALR-12`, deferred)](ALTERNATIVE-RUNTIMES-PLAN.md)
 - [Peer swarms: what is built (feature page)](../features/peer-swarm.md)
 - [NEXUS STUN server list](../files/nexus-stun-servers.md)

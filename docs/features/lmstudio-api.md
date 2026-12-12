@@ -106,8 +106,9 @@ No new dependencies. The layer uses crates the runtime already depends on: `axum
 ## 6. Limitations and known risks
 
 - **REST only.** LM Studio's `lms` CLI and the `lmstudio-js` / `lmstudio-python` SDKs talk to LM Studio over its own
-  WebSocket protocol, not this REST API, so they do not work against NEXUS yet. That protocol is a separate study
-  row (`NTI-79`), from the MIT SDK sources only.
+  WebSocket protocol, not this REST API, so they do not work against NEXUS yet. That protocol is written down in
+  [NTI item 08](../research/nti-items/08-lmstudio-sdk-protocol.md) (from the MIT SDK source only); an opt-in minimal
+  subset is the next step of `NTI-79`.
 - **No integrations.** The documented MCP and plugin examples are refused by design (CWE-918). NEXUS's own MCP tools
   are the supported path.
 - **Not applied:** `context_length`, `eval_batch_size`, `flash_attention`, `num_experts`, `offload_kv_cache_to_gpu`
@@ -138,7 +139,13 @@ No new dependencies. The layer uses crates the runtime already depends on: `axum
 - End-to-end (`cargo test -p nexus-runtime --test nti14_lmstudio_api`): a synthetic model on a loopback server;
   off-by-default, model list/load/unload/download answers with the management and origin checks, stateful chat (the
   continued prompt grows), `store: false`, the streamed event order and its `chat.end` result, and the chat refusals.
-- Documented examples with a real model (`scripts/research/nti14_rest_examples.py`): see the HistoryTest runs with
-  area `lmstudio-api` in `HistoryTest/INDEX.csv`.
+- Documented examples with a real model (`scripts/research/nti14_rest_examples.py`).
+
+| Run (in `HistoryTest/runs/`) | What | Result |
+|---|---|---|
+| `2026-12-12_173512Z_lmstudio-api_9992786` | end-to-end tests, synthetic model | pass 4/4 |
+| `2026-12-12_173519Z_lmstudio-api_9992786` | unit tests + qos / api_surface / management predicate | pass 16/16 |
+| `2026-12-12_173528Z_lmstudio-api_9992786` | regression: existing streamed chat suites after the `nexus_usage` stamp | pass 95/95 (3 ignored, as before) |
+| `2026-12-12_174140Z_lmstudio-api_9992786` | gate: LM Studio's documented REST examples, release runtime, Qwen2.5-1.5B-Instruct Q4_K_M, CPU | pass: 16/16 shape checks (both MCP examples refused by design); the model recalled "blue" in the stateful example |
 - PC check `NTI-PC-3`: the same example script against a real local LM Studio server and against NEXUS on the
   owner's PC, comparing answers side by side (interoperability testing, no inspection of LM Studio's code).
