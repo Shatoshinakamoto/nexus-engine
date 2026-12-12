@@ -1,0 +1,11 @@
+id: 2026-12-12_224930Z_approval-desktop_ed2174a
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 2.5
+commit: ed2174ab785984858f0341e71162f71ec1173570
+machine: cloud

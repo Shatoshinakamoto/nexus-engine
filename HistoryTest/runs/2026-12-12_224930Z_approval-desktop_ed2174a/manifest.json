@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e8f5217a99bf883a17df558a6d92d3af9fe53b1e50d29fc68d1e11f214b50c94",
+   "size": 1802
+  },
+  "command.txt": {
+   "sha256": "edb4b8192ef458dd01149ba3245f52e426053f30d2aa61dd9df8d17e38e50bb2",
+   "size": 218
+  },
+  "environment.md": {
+   "sha256": "5734459c6b7af8e45fca378fc19cd3c4c9c2a4e27db528dc8cabb0a01c0ff2f2",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "01aab2122e484b2ee30a4f61db9a800b38a0bb8c00809da3363c49b81fc3e989",
+   "size": 96
+  },
+  "results/summary.txt": {
+   "sha256": "005befc08f65cab866fa1383983abb08ed646775533037fc145e4d8d6001d0c7",
+   "size": 296
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3f4f6dfa39530f113e2667bbdcd5f9ddf83dedaed4cb77509f625387645ee332",
+  "run_id": "2026-12-12_224922Z_approval-desktop_ed2174a"
+ },
+ "run": {
+  "area": "approval-desktop",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "ed2174ab785984858f0341e71162f71ec1173570",
+  "count_unit": "",
+  "date_utc": "2026-12-12T22:49:30Z",
+  "dirty": false,
+  "duration_s": 2.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_224930Z_approval-desktop_ed2174a",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (thread: Plan native tools and integrations for NEXUS)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-86 desktop: claude-ui type check, i18n check, parity fixtures up to date",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
