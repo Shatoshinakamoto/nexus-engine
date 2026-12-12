@@ -9,7 +9,7 @@
 - Domain XIV quality layer: SSE answers use bounded store-and-forward (`x-nexus-stream: store-and-forward`, `NEXUS_XIV_STREAM_BUFFER_MS`)
   when idempotency, scrub, Merkle ETag, history, webhook or post-hook qualities need the whole answer (was: bypass).
   Evidence run `HistoryTest/runs/2026-12-12_150743Z_fourth-mode-caps_ea6744a` (+62 ids).
-  Evidence run `HistoryTest/runs/RUNID` (+62 ids).
+  Evidence run `HistoryTest/runs/2026-12-12_150743Z_fourth-mode-caps_ea6744a` (+62 ids).
 ## 2026-12-12 - Domain XIV engine columns on nexus-proxy
 ### Added
 - nexus-proxy now runs the engine quality columns on its 12 grid endpoints (db, airlock, artifacts, MCP): wire (q6), attribution (q14),
