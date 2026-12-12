@@ -1288,6 +1288,8 @@ async fn xiv_layer_tenant_scoped_sweeps() {
     assert_eq!(call(&base, "POST", "/v1/nexus/sweeps/start", &start("shared"), &[], "", true).await.status, 200);
     assert_eq!(call(&base, "POST", "/v1/nexus/sweeps/shared/pause", b"{}", a, "", true).await.status, 404);
     assert_eq!(call(&base, "POST", "/v1/nexus/sweeps/shared/pause", b"{}", &[], "", true).await.status, 200);
+}
+
 // ------------------------------------------------------------------------------------------------------------------
 // Domain XIV API-shape columns 1, 13 and 23 (src/xiv_api_shape.rs). Doc-line ids are generated from ENDPOINTS:
 // column q of endpoint idx = 14861 + idx*25 + (q-1).
