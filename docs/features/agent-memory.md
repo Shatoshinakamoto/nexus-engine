@@ -131,5 +131,5 @@ No new dependency: rusqlite (bundled SQLite with FTS5), serde, serde_json, sha2,
 
 - Unit tests `memory::tests` (3) and `tests/nti58_memory_mcp.rs` (3); `tests/lessons.rs` tool list updated.
 - Gate `scripts/research/nti58_memory_gate.py`: the Agency `workflow-with-memory` steps over the official MCP Python
-  SDK across four server processes, **22/22** checks: run `HistoryTest/runs/RUN_GATE`.
-- Crate tests: run `HistoryTest/runs/RUN_TESTS`.
+  SDK across four server processes, **22/22** checks: run `HistoryTest/runs/2026-12-12_223207Z_agent-memory_8439687`.
+- Crate tests: run `HistoryTest/runs/2026-12-12_223214Z_agent-memory_8439687`.

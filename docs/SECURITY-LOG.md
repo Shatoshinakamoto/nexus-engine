@@ -13,7 +13,7 @@
   AU-10), input allow-lists (ASVS V5), no secrets at rest from agent text (CWE-532, best effort, see the feature page).
 - **Verification:** unit tests (hostile inputs, raw file has no planted secret), MCP tests (tools absent and refused
   without the flag, fixed error codes), gate 22/22 including a planted secret redacted and a read-only server
-  refusing writes: `HistoryTest/runs/RUN_GATE`, `HistoryTest/runs/RUN_TESTS`.
+  refusing writes: `HistoryTest/runs/2026-12-12_223207Z_agent-memory_8439687`, `HistoryTest/runs/2026-12-12_223214Z_agent-memory_8439687`.
 
 ## 2026-12-12 — A single-file `git checkout` no longer passes as a branch switch (NTI-85)
 - **Type:** hardening

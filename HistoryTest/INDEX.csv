@@ -2190,3 +2190,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_221906Z_pack_1129b9a,2026-12-12T22:19:06Z,pack,1129b9a,,cloud container,pass,,,,NTI-74 signature recall vs a Rust parser (syn 2) on nexus-engine: old line heuristic vs code-graph scanner
 2026-12-12_221921Z_pack_1129b9a,2026-12-12T22:19:21Z,pack,1129b9a,,cloud container,pass,482,0,0,"NTI-74 tests: nexus-codescan, nexus-embodb (code graph after the move), claude-rust core lib + parity + window-vs-CLI pa"
 2026-12-12_222035Z_command-risk_57d0425,2026-12-12T22:20:35Z,command-risk,57d0425,,cloud container,pass,456,0,2,NTI-85: claude-rust-core tests after fixing the flaky develop_channel_cli helper
+2026-12-12_223207Z_agent-memory_8439687,2026-12-12T22:32:07Z,agent-memory,8439687,,cloud container,pass,,,,NTI-58 gate: Agency workflow-with-memory against nexus-catdb mcp (official MCP Python SDK 2.3.0)
+2026-12-12_223214Z_agent-memory_8439687,2026-12-12T22:32:14Z,agent-memory,8439687,,cloud container,pass,82,0,0,"NTI-58: nexus-catdb tests (memory unit, nti58 MCP contracts, lessons, all targets)"
