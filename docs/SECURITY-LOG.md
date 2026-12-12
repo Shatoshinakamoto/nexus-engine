@@ -1,3 +1,75 @@
+## 2026-12-12 — Agent personas, plan files, skill import, runbook teams and roster bridge kept as data (NTI-57/49/26/55/56)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-22, CWE-59, CWE-400, CWE-150, OWASP LLM01/LLM06
+- **Severity:** n/a (new features built with controls)
+- **Affected:** `claude-rust/core/src/{roster,plan_files,runbook,roster_bridge,agent_cli}.rs`, `bin/nexus.rs`,
+  `crates/nexus-catdb/src/skills.rs`, `claude-ui` Agents library, `scripts/vendor/agency_agents_sync.py`
+- **What changed:** persona text is wrapped as labelled reference text with an end marker and capped at 24,000
+  characters; it is placed before the system prompt and never changes tools, sandbox or approval mode (tested).
+  Plan files: only the three exact `.nexus-plan/*.md` names skip the write question, links refused, 8 KiB shown,
+  progress capped at 32 KiB, control characters stripped. Skill import: slugs allow-listed, links refused, size caps,
+  scripts recorded with SHA-256 and flagged but never executed, injection phrases flagged. Runbooks: built paths only,
+  links refused, caps, deploy writes as the model actor (board approval rules apply). `roster.get` reads one fixed
+  file under the data directory, no caller-supplied path. Vendor sync allow-list widened to text-only `strategy/` and
+  `examples/` Markdown/JSON, still with hidden-character refusal.
+- **Why it is secure now:** untrusted roster/skill/runbook text is data, not authority (OWASP LLM01, NIST AC-6);
+  path and size controls (CWE-22, CWE-59, CWE-400); vendored text pinned by SHA-256 (SLSA, NIST SR-4).
+- **Verification:** HistoryTest runs `2026-12-12_215757Z_roster-followups_1dd1e7a` (pass) and
+  `2026-12-12_215730Z_skills-import_1dd1e7a` (pass, 213/213); gitleaks on new files.
+
+## 2026-12-12 — Machine checkers for proofs and agent runs; sandboxed code runner; unattended schedules (NTI-23/51/52/63/64)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (controls for CWE-345, CWE-494, CWE-78, CWE-94, CWE-269, CWE-862, CWE-400, CWE-200)
+- **Severity:** n/a (new features; no known vulnerability)
+- **Affected:** `claude-rust/core/src/{lean_check,challenge,code_runner,schedule,usage,agent_cli,work_loop}.rs`,
+  `claude-rust/core/src/bin/nexus.rs`, `crates/nexus-runtime/src/cogentic.rs`
+- **What changed:** Lean solutions (untrusted, can run code while compiling) compile only in the `nexus` sandbox with
+  only their folder writable; the verdict comes from kernel replay, an axiom allow-list and statement comparison
+  against a hash-pinned challenge whose `.olean` is re-hashed after the solution compiles. Agent challenges freeze
+  files (refused at edit time, re-hashed before checking; a change refuses the run) and run checkers with a cleared
+  environment so they never learn which model wrote the work. `run-code` asks before every run, refuses without a
+  sandbox by default and gives no network. Scheduled runs answer every question no and record it; keys are read
+  from the environment, never stored. Cogentic binds a checker receipt to the attempt's proof hash and the
+  problem's challenge hash; a refusing checker forces a reject.
+- **Why it is secure now:** integrity of what is checked (NIST SI-7), least privilege and isolation of untrusted code
+  (AC-6, SC-39), deny by default for unattended actions (AC-3), audit of every verdict and refused question (AU-2,
+  AU-3), bounded inputs (CWE-400).
+- **Verification:** `HistoryTest/runs/2026-12-12_220051Z_claude-rust_8967f79` (sorry, extra axiom, weaker statement,
+  evil instance, `native_decide`, `.olean` overwrite all refused), `..._215942Z_claude-rust_8967f79` (17/17
+  end-to-end incl. tamper, frozen file, sandbox escape), `..._215959Z_claude-rust_8967f79`
+  (`sandboxed_blocks_cannot_escape`: outside, home, `/usr` writes and network fail), `..._220105Z_runtime_8967f79`.
+- **Accepted risk:** REA (NTI-16) is documented as a developer tool, not shipped; `rea-agents` 7.1.0 had 3 moderate
+  npm advisories in its dependency tree on 2026-12-12 (0 high/critical); recheck before use.
+
+## 2026-12-12 — Post-quantum readiness inventory (NTI-24)
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** none (NIST FIPS 203/204, SP 800-131A planning)
+- **Severity:** n/a
+- **Affected:** all TLS (rustls with ring in the root workspace; aws-lc-rs in `claude-rust`), Noise (`snow`), Ed25519 signatures
+- **What changed:** nothing in code; [inventory](research/nti24-post-quantum-inventory.md) records that only the
+  `claude-rust` HTTPS client can negotiate hybrid X25519MLKEM768 (offered last) and every signature is Ed25519.
+  Harvest-now-decrypt-later exposure of root-workspace TLS and Noise traffic is accepted until `NTI-90`..`NTI-93`.
+- **Why it is secure now:** classical X25519/Ed25519 remain sound against classical attackers (SP 800-131A); the
+  steps to hybrid are planned with costs.
+- **Verification:** lock file and source inventory 2026-12-12; negotiation check `NTI-PC-24` on the PC.
+
+## 2026-12-12 — Browser agent resolves relative links, same site only (NTI-87)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (design review against CWE-918, CWE-601)
+- **Severity:** n/a
+- **Affected:** `crates/nexus-proxy/src/mcp_nx/browser_agent.rs` (`resolve_relative`, `run_task`)
+- **What changed:** the agent used to refuse every relative `navigate`; it now resolves plain relative paths against
+  the current page. Text with a scheme, a leading `//`, a backslash (browsers read `/\host` as `//host`), whitespace
+  or control characters is not resolved and is refused by the broker as before; dot segments cannot climb above the
+  root; a base with user info or a non-http(s) scheme gives no result.
+- **Why it is secure now:** a resolved link keeps the current page's scheme and host, so it cannot reach a host the
+  page itself is not on, and it still passes the broker's `check_url` allow-list and the egress proxy on every
+  connection (NIST SC-7, AC-3).
+- **Verification:** `relative_links_resolve_on_the_same_site_only` (10 hostile inputs refused) and the real-Chromium
+  test `relative_links_repeats_and_early_answers_get_feedback` (`//evil.test` refused, evil.test never reached);
+  HistoryTest runs `2026-12-12_220956Z_browser-agent_f32c041` (9/9) and `2026-12-12_221012Z_browser-agent_f32c041`
+  (12/12).
+
 ## 2026-12-12 - Desktop "Teach a file": a new upload path from the window to the runtime (NTI-75)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-22, CWE-20, CWE-400, CWE-532 controls)
