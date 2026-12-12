@@ -567,7 +567,6 @@ impl LayerState {
             history_always: std::sync::atomic::AtomicBool::new(
                 std::env::var("NEXUS_XIV_HISTORY").map_or(false, |v| v == "1"),
             ),
-            history_always: std::sync::atomic::AtomicBool::new(std::env::var("NEXUS_XIV_HISTORY").map_or(false, |v| v == "1")),
             inflight: Mutex::new(Vec::new()),
         })
     }
