@@ -90,6 +90,9 @@ using [`scripts/research/nti_link_check.py`](../../scripts/research/nti_link_che
   **AGPL-3.0: Firecrawl, Odysseus, EdgeEver, ChatTTS.** Custom: Fish Speech ("Fish Audio Community License",
   Oct 2026) — read before any use. No LICENSE file found at the usual path: karpathy/autoresearch,
   Qwen-Image-2.1, Wan2.1 (Wan2.1 may use another file name) — check before use.
+  **Second pass** (all 145 licence files): 7 more AGPL projects, source-available (n8n, Dify, LobeHub, Remotion),
+  open-core, Commons Clause and non-commercial lists, and 13 repositories with no root LICENSE; full table in
+  [item 06 §3](../research/nti-items/06-video-list.md).
 - Several names in the video list are **not what the label says**: "Grock Build" is `xai-org/grok-build`, "Codeex"
   is `openai/codex`, "Chat Auto Research" is `karpathy/autoresearch`. The repositories exist; the labels were typos.
 
@@ -452,7 +455,7 @@ A pointer page with these experiments is in `arena-nexus-engine` at
 | NTI-30 | Chat/research/automation apps work through the OpenAI-compatible API | Support | not started | smoke test of 3 apps |
 | NTI-31 | Model Discover page: in-app Hugging Face search, variant list with per-variant fit badge, pasted URLs ([item 01](../research/nti-items/01-lmstudio-and-bionic.md)) | Native | not started | search → detail → variant list works offline-safe; fit badge matches `nexus-fit` |
 | NTI-32 | Download manager: resumable downloads, pause/resume/cancel/retry, SHA-256 check vs the Hub, disk checks | Native | not started | interrupted download resumes; hash mismatch refused |
-| NTI-33 | Curated model shelf (signed list in repo) + "recommended for this PC" | Native | not started | shelf renders with no network |
+| NTI-33 | Curated model shelf (signed list in repo) + "recommended for this PC", grouped in memory-sized packs (Strata/Odysseus idea, item 06) | Native | not started | shelf renders with no network |
 | NTI-34 | My Models upgrade: Load/Eject rows, chips, per-model default load settings, estimate before load, per-model TTL | Native | not started | settings persist per model |
 | NTI-35 | Chat upgrades: two-model split view, branch, edit-and-continue, per-message stats, presets | Native | not started | UI tests |
 | NTI-36 | Experience levels (Simple / Power / Developer) + live RAM/CPU/GPU status bar | Native | not started | UI tests |
@@ -482,6 +485,11 @@ A pointer page with these experiments is in `arena-nexus-engine` at
 | NTI-60 | Optional structured-field front matter for converted documents (MarkItDown/Azure Content Understanding idea), local model only | Study | blocked by NTI-45 | field accuracy on a fixture set |
 | NTI-61 | `NTI-22` imports Awesome Self-Hosted from its `awesome-selfhosted-data` YAML (licence/platform fields), with CC-BY-SA attribution | Native-import | not started | every entry keeps licence + source |
 | NTI-62 | External coding CLIs (Codex, Gemini CLI, Qwen Code, Aider...) as coordinator workers, oh-my-claudecode team-mode idea, via an agent-spec like fast-anything's | Study | not started | written design + one measured run; respects each tool's terms |
+| NTI-63 | Scheduled agent tasks: run a saved prompt or agent on a schedule (AnythingLLM/Odysseus idea), local only, same approvals and budgets as a manual run ([item 06](../research/nti-items/06-video-list.md)) | Native | not started | a scheduled run is recorded and can be paused; side effects still ask |
+| NTI-64 | Chat code runner: run a code block from chat in the `nexus` CLI sandbox (`jail`, no network by default) after a yes (LibreChat code-interpreter idea) | Native | not started | sandbox escape tests from the CLI-3 suite pass |
+| NTI-65 | Notebook view: pick sources, cited answers, optional podcast-style audio overview on native TTS (Open Notebook / NotebookLM idea) | Study | not started | citations resolve to the source; owner listens to one overview |
+| NTI-66 | Blind model compare: two models answer, names hidden until the person votes; votes feed local scores next to LiveCodeBench-style evals (Odysseus Compare idea; extends `NTI-35`) | Native | not started | vote stored; names revealed only after the vote |
+| NTI-67 | Screenshot-to-UI-code study on native vision models in the Develop tab (screenshot-to-code idea, MIT) | Study | not started | scored against hand-made pages |
 
 A one-item-at-a-time review of every listed tool lives in [`docs/research/nti-items/`](../research/nti-items/README.md) (2026-12-12 onward); it adds rows from `NTI-31`. The second-pass inventory ([item 00](../research/nti-items/00-inventory.md)) found that `firecrawl/anydoc` (MIT, Rust) already does most of `NTI-1`/`NTI-2`, so those start with `NTI-45`.
 
@@ -501,7 +509,7 @@ parallel in the cloud; `NTI-17` handed to the native runtime thread.
 - **Dependencies.** None added by this page. Each Native row lists its crates and runs `cargo audit` / OSV checks
   when it is built (CLAUDE.md §2). The study rows may run upstream Python/Node packages **outside** the product, in a
   throwaway environment, to make baselines.
-- **Legal.** AGPL projects only as separate programs; no reverse engineering of closed apps against their terms;
+- **Legal.** AGPL projects only as separate programs (second pass found 11 AGPL repositories, plus source-available, open-core, Commons Clause and non-commercial ones: [item 06 §3](../research/nti-items/06-video-list.md)); no reverse engineering of closed apps against their terms;
   model weights each need their own licence check; key-pooling routers not shipped.
 - **Claims.** The math results are recorded with their verification state; nothing in NEXUS depends on them.
 

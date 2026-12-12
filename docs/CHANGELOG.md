@@ -1,3 +1,13 @@
+## 2026-12-12 - NTI second pass: the video list, full-app features and licence check (item 06)
+
+### Added
+- [research/nti-items/06-video-list.md](research/nti-items/06-video-list.md): what the full apps in the video list
+  offer (Jan, AnythingLLM, LibreChat, Open Notebook, Khoj, Odysseus, Strata, LocalAI, workflow builders, web
+  builders) against NEXUS Desktop, and a licence check of all 145 licence files: 11 AGPL projects (first pass found 4),
+  source-available, open-core, Commons Clause and non-commercial repositories, 13 without a root LICENSE.
+  Rows `NTI-63`..`NTI-67` (scheduled agent tasks, chat code runner, notebook view, blind model compare,
+  screenshot-to-code study); `NTI-33` gains memory-sized model packs.
+
 ## 2026-12-12 - Fourth mode XIV quality 12: as_of_utc point-in-time reads
 - **Added** `x-nexus-history: 1` / `NEXUS_XIV_HISTORY=1` recording and `?as_of_utc=` / `x-nexus-as-of` point-in-time reads in the Domain XIV
   quality layer (runtime + nexus-proxy). See
