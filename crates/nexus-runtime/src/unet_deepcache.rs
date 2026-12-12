@@ -22,6 +22,11 @@
 //     the call that made it.
 //   - NNS-SR-1: shallow steps happen only when the operator turns the deep cache on; `forward` alone is the
 //     unchanged model.
+//   - PRC-20 (2026-12-12): optional SDXL `text_time` add-embedding (diffusers `addition_embed_type = "text_time"`:
+//     sinusoidal projection of the six size/crop ids + pooled text embedding -> MLP -> added to the time embedding),
+//     which candle-transformers 0.11.1 lacks. Built only by [`DeepCacheUNet::with_text_time`]; an SD 2 U-Net has no
+//     add-embedding and its `forward` path is unchanged (the bit-identity test below still guards it). A model with
+//     the add-embedding refuses a pass without the extra conditioning, and checks its shape (CWE-20, fail closed).
 // Dependencies: candle-core / candle-nn / candle-transformers 0.11.1 (already workspace dependencies); no new
 //               crate.
 // =============================================================================
@@ -67,11 +72,33 @@ pub struct DeepFeatures {
     ups: Vec<Tensor>,
 }
 
+/// PRC-20: SDXL's `text_time` add-embedding (diffusers `add_time_proj` + `add_embedding`).
+struct TextTimeEmbedding {
+    /// Sinusoidal projection of each of the six time ids (`addition_time_embed_dim`, 256 for SDXL).
+    time_proj: Timesteps,
+    /// Width of one projected id.
+    time_dim: usize,
+    /// Width of the pooled text embedding (1280 for SDXL's second CLIP).
+    text_dim: usize,
+    /// `linear_1` (text_dim + 6 * time_dim -> time_embed_dim), SiLU, `linear_2`: the same block type as the time MLP.
+    embedding: TimestepEmbedding,
+}
+
+/// PRC-20: the extra conditioning of an SDXL U-Net pass.
+pub struct AddedCond<'a> {
+    /// Pooled, projected text embedding of the second text encoder, `(batch, text_dim)`.
+    pub text_embeds: &'a Tensor,
+    /// `(batch, 6)`: original height, original width, crop top, crop left, target height, target width.
+    pub time_ids: &'a Tensor,
+}
+
 /// SD 2 U-Net with DeepCache support. Weight names and layout are those of diffusers / candle.
 pub struct DeepCacheUNet {
     conv_in: Conv2d,
     time_proj: Timesteps,
     time_embedding: TimestepEmbedding,
+    /// PRC-20: present only for SDXL-type U-Nets (`addition_embed_type = "text_time"`).
+    add_embedding: Option<TextTimeEmbedding>,
     down_blocks: Vec<DownBlock>,
     mid_block: UNetMidBlock2DCrossAttn,
     up_blocks: Vec<UpBlock>,
@@ -233,7 +260,59 @@ impl DeepCacheUNet {
 
         let conv_norm_out = nn::group_norm(config.norm_num_groups, b_channels, config.norm_eps, vs.pp("conv_norm_out"))?;
         let conv_out = conv2d(b_channels, out_channels, 3, conv_cfg, vs.pp("conv_out"))?;
-        Ok(Self { conv_in, time_proj, time_embedding, down_blocks, mid_block, up_blocks, conv_norm_out, conv_out, config })
+        Ok(Self {
+            conv_in,
+            time_proj,
+            time_embedding,
+            add_embedding: None,
+            down_blocks,
+            mid_block,
+            up_blocks,
+            conv_norm_out,
+            conv_out,
+            config,
+        })
+    }
+
+    /// PRC-20: adds SDXL's `text_time` add-embedding, read from `vs` (the same U-Net root) under `add_embedding`
+    /// (`linear_1`, `linear_2`). `time_dim` is `addition_time_embed_dim` (256 for SDXL), `text_dim` the pooled text
+    /// width (1280). The input width of `linear_1` must be `text_dim + 6 * time_dim` (2816), checked by the loader.
+    ///
+    /// # Errors
+    /// Missing or mis-shaped `add_embedding` weights.
+    pub fn with_text_time(mut self, vs: nn::VarBuilder, time_dim: usize, text_dim: usize) -> Result<Self> {
+        // SECURITY: widths are small fixed numbers from the caller's allow-listed config; refuse nonsense (CWE-20).
+        if time_dim == 0 || time_dim > 4096 || text_dim == 0 || text_dim > 8192 {
+            candle_core::bail!("sdxl unet: add-embedding widths out of range");
+        }
+        let time_embed_dim = self.config.blocks[0].out_channels * 4;
+        // diffusers: `add_time_proj = Timesteps(addition_time_embed_dim, flip_sin_to_cos, freq_shift)`.
+        let time_proj = Timesteps::new(time_dim, self.config.flip_sin_to_cos, self.config.freq_shift);
+        let embedding = TimestepEmbedding::new(vs.pp("add_embedding"), text_dim + 6 * time_dim, time_embed_dim)?;
+        self.add_embedding = Some(TextTimeEmbedding { time_proj, time_dim, text_dim, embedding });
+        Ok(self)
+    }
+
+    /// True when the U-Net has the SDXL add-embedding (and so needs [`AddedCond`] on every pass).
+    pub fn needs_added_cond(&self) -> bool {
+        self.add_embedding.is_some()
+    }
+
+    /// The SDXL add-embedding for `added`, `(batch, time_embed_dim)`.
+    fn added_embedding(&self, ae: &TextTimeEmbedding, added: &AddedCond<'_>, bsize: usize) -> Result<Tensor> {
+        // SECURITY: shapes are checked before any arithmetic; a wrong batch or width is refused (CWE-20).
+        let (tb, tw) = added.text_embeds.dims2()?;
+        let (ib, iw) = added.time_ids.dims2()?;
+        if tb != bsize || ib != bsize || tw != ae.text_dim || iw != 6 {
+            candle_core::bail!("sdxl unet: added conditioning has the wrong shape");
+        }
+        // diffusers: time_embeds = add_time_proj(time_ids.flatten()).reshape(batch, -1)
+        let ids = added.time_ids.flatten_all()?;
+        let time_embeds = ae.time_proj.forward(&ids)?.reshape((bsize, 6 * ae.time_dim))?;
+        let time_embeds = time_embeds.to_dtype(added.text_embeds.dtype())?;
+        // add_embeds = concat([text_embeds, time_embeds], dim=-1); aug_emb = add_embedding(add_embeds)
+        let add_embeds = Tensor::cat(&[added.text_embeds, &time_embeds], 1)?;
+        ae.embedding.forward(&add_embeds)
     }
 
     /// The plain U-Net (identical to candle's `UNet2DConditionModel::forward`).
@@ -257,6 +336,23 @@ impl DeepCacheUNet {
         pass: UNetPass,
         feats: Option<&mut DeepFeatures>,
     ) -> Result<Tensor> {
+        self.forward_pass_added(xs, timestep, text, None, pass, feats)
+    }
+
+    /// [`Self::forward_pass`] with the SDXL extra conditioning (PRC-20). `added` must be `Some` exactly when the
+    /// U-Net has the add-embedding ([`Self::needs_added_cond`]).
+    ///
+    /// # Errors
+    /// As `forward_pass`, plus a missing, unexpected or mis-shaped `added` (CWE-20, fail closed).
+    pub fn forward_pass_added(
+        &self,
+        xs: &Tensor,
+        timestep: f64,
+        text: &Tensor,
+        added: Option<&AddedCond<'_>>,
+        pass: UNetPass,
+        feats: Option<&mut DeepFeatures>,
+    ) -> Result<Tensor> {
         let (bsize, _channels, height, width) = xs.dims4()?;
         let device = xs.device();
         let n_blocks = self.config.blocks.len();
@@ -274,6 +370,14 @@ impl DeepCacheUNet {
         let emb = (Tensor::ones(bsize, xs.dtype(), device)? * timestep)?;
         let emb = self.time_proj.forward(&emb)?;
         let emb = self.time_embedding.forward(&emb)?;
+        // PRC-20: SDXL adds the text_time embedding to the time embedding (diffusers `emb = emb + aug_emb`).
+        let emb = match (&self.add_embedding, added) {
+            (None, None) => emb,
+            (Some(ae), Some(a)) => (emb + self.added_embedding(ae, a, bsize)?)?,
+            // SECURITY: fail closed - never run an SDXL U-Net without its conditioning, or ignore extra input.
+            (Some(_), None) => candle_core::bail!("sdxl unet: added conditioning missing"),
+            (None, Some(_)) => candle_core::bail!("unet: no add-embedding for added conditioning"),
+        };
         let xs = self.conv_in.forward(&xs)?;
         let mut down_block_res_xs = vec![xs.clone()];
         let mut xs = xs;

@@ -245,6 +245,8 @@ pub mod image_backend;
 pub mod image_codec;
 pub mod image_diffusion_candle;
 pub mod image_diffusion_sd;
+/// PRC-20 (2026-12-12): native SDXL (NEXUS-owned U-Net with the text_time add-embedding); opt-in, not in the default route.
+pub mod image_diffusion_sdxl;
 pub mod image_instruct_edit;
 pub mod image_lora;
 /// Gated DeltaNet token step (Qwen3.5 linear attention, NRT-3).

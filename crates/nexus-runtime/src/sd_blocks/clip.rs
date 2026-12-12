@@ -81,6 +81,30 @@ impl Config {
         Self { activation: Activation::GeluErf, ..Self::v2_1() }
     }
 
+    /// NEXUS change (PRC-20, 2026-12-12): a text encoder described by the model's own `config.json` (the SDXL loader
+    /// range-checks every value first, CWE-20). Used for SDXL's two encoders and the reduced-size parity models.
+    pub fn custom(
+        vocab_size: usize,
+        embed_dim: usize,
+        intermediate_size: usize,
+        num_hidden_layers: usize,
+        num_attention_heads: usize,
+        projection_dim: usize,
+        activation: Activation,
+    ) -> Self {
+        Self {
+            vocab_size,
+            embed_dim,
+            intermediate_size,
+            max_position_embeddings: 77,
+            pad_with: None,
+            num_hidden_layers,
+            num_attention_heads,
+            projection_dim,
+            activation,
+        }
+    }
+
     // https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0/blob/main/text_encoder/config.json
     pub fn sdxl() -> Self {
         Self {
