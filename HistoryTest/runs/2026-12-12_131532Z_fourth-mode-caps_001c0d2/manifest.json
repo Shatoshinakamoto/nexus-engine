@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e1428ee67266a4dbb7b5877800aad8d506b7f493960b98ff4dbf6391029e6748",
+   "size": 1430
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "81232cbd4c71f3e9a6a973d5f0cddda752e75808d84f7cfcc7ba036c2be49033",
+   "size": 137
+  },
+  "logs/zk.log": {
+   "sha256": "415da3c9e31e1ce2de9ed762e14845e6b7ffc8ceda01483b70dd872c7e7cb7b3",
+   "size": 2106
+  },
+  "results/summary.txt": {
+   "sha256": "fa036eaa67dbd63b91b128c0fecf5fb9eeeae6a5067329ea2af57b91eff02db1",
+   "size": 230
+  }
+ },
+ "previous": {
+  "manifest_sha256": "83f35a737d031d9297a5032f331b11edb270331b9e1ed9324dcf2965df0dbf72",
+  "run_id": "2026-12-12_131431Z_catdb_6ef782c"
+ },
+ "run": {
+  "area": "fourth-mode-caps",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-12T13:15:32Z",
+  "commit": "001c0d2c1",
+  "count_unit": "",
+  "date_utc": "2026-12-12T13:15:32Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_131532Z_fourth-mode-caps_001c0d2",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "single PC pass",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "FM-PC-VI-14 zk proof of verifier execution on Windows",
+  "verdict": "pass",
+  "verdict_reason": "The test passed."
+ },
+ "schema": 1
+}

@@ -64,7 +64,10 @@ type Db = Arc<SqliteNx>;
 
 /// True when the operator switched the engine on (`NEXUS_SQLITE_NX=1`).
 pub fn sqlite_nx_enabled() -> bool {
-    matches!(std::env::var("NEXUS_SQLITE_NX").as_deref(), Ok("1") | Ok("on") | Ok("true"))
+    matches!(
+        std::env::var("NEXUS_SQLITE_NX").as_deref(),
+        Ok("1") | Ok("on") | Ok("true")
+    )
 }
 
 fn seal_key() -> Vec<u8> {
@@ -95,7 +98,8 @@ pub fn open_engine() -> Result<Db, String> {
         Ok(p) if !p.trim().is_empty() => SqliteNx::open(p.trim(), &key),
         _ => SqliteNx::open_in_memory(&key),
     };
-    db.map(Arc::new).map_err(|_| "SQLite-NX database could not be opened".to_string())
+    db.map(Arc::new)
+        .map_err(|_| "SQLite-NX database could not be opened".to_string())
 }
 
 /// Router for /v1/nexus/db when the engine is on (mounted with `nest_service`).
@@ -121,7 +125,12 @@ pub fn router(db: Db) -> Router {
 pub fn off_router(why: String) -> Router {
     Router::new().fallback(move || {
         let why = why.clone();
-        async move { (StatusCode::NOT_FOUND, Json(json!({"error": why, "code": "sqlite_nx_off"}))) }
+        async move {
+            (
+                StatusCode::NOT_FOUND,
+                Json(json!({"error": why, "code": "sqlite_nx_off"})),
+            )
+        }
     })
 }
 
@@ -136,22 +145,41 @@ fn token_eq(a: &[u8], b: &[u8]) -> bool {
 /// Foreign Origin -> 403 (CWE-352). With NEXUS_MANAGEMENT_TOKEN set, a missing or wrong
 /// token -> 401 (CWE-306, NIST AC-3/IA-2). Without the token the loopback bind is the gate.
 pub async fn db_guard(req: Request, next: Next) -> Response {
-    if let Some(origin) = req.headers().get(header::ORIGIN).and_then(|v| v.to_str().ok()) {
+    if let Some(origin) = req
+        .headers()
+        .get(header::ORIGIN)
+        .and_then(|v| v.to_str().ok())
+    {
         if !crate::server::is_allowed_localhost_origin(origin) {
             return (StatusCode::FORBIDDEN, Json(json!({"error": "cross-origin management call refused", "code": "cross_origin_refused"})))
                 .into_response();
         }
     }
-    let expected = std::env::var("NEXUS_MANAGEMENT_TOKEN").ok().map(|t| t.trim().to_string()).filter(|t| !t.is_empty());
+    let expected = std::env::var("NEXUS_MANAGEMENT_TOKEN")
+        .ok()
+        .map(|t| t.trim().to_string())
+        .filter(|t| !t.is_empty());
     if let Some(expected) = expected {
         let provided = req
             .headers()
             .get(header::AUTHORIZATION)
             .and_then(|v| v.to_str().ok())
             .and_then(|v| v.strip_prefix("Bearer "))
-            .or_else(|| req.headers().get("x-nexus-management-token").and_then(|v| v.to_str().ok()));
-        if !provided.map(|t| token_eq(t.as_bytes(), expected.as_bytes())).unwrap_or(false) {
-            return (StatusCode::UNAUTHORIZED, Json(json!({"error": "management token missing or invalid", "code": "unauthorized"})))
+            .or_else(|| {
+                req.headers()
+                    .get("x-nexus-management-token")
+                    .and_then(|v| v.to_str().ok())
+            });
+        if !provided
+            .map(|t| token_eq(t.as_bytes(), expected.as_bytes()))
+            .unwrap_or(false)
+        {
+            return (
+                StatusCode::UNAUTHORIZED,
+                Json(
+                    json!({"error": "management token missing or invalid", "code": "unauthorized"}),
+                ),
+            )
                 .into_response();
         }
     }
@@ -160,10 +188,22 @@ pub async fn db_guard(req: Request, next: Next) -> Response {
 
 fn store_error(e: StoreError) -> Response {
     match e {
-        StoreError::Validation(m) => (StatusCode::BAD_REQUEST, Json(json!({"error": m, "code": "invalid"}))).into_response(),
-        StoreError::NotFound(m) => (StatusCode::NOT_FOUND, Json(json!({"error": format!("{m} not found"), "code": "not_found"}))).into_response(),
+        StoreError::Validation(m) => (
+            StatusCode::BAD_REQUEST,
+            Json(json!({"error": m, "code": "invalid"})),
+        )
+            .into_response(),
+        StoreError::NotFound(m) => (
+            StatusCode::NOT_FOUND,
+            Json(json!({"error": format!("{m} not found"), "code": "not_found"})),
+        )
+            .into_response(),
         // SECURITY: no SQLite text in the response (CWE-209).
-        _ => (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error": "database error", "code": "db_error"}))).into_response(),
+        _ => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({"error": "database error", "code": "db_error"})),
+        )
+            .into_response(),
     }
 }
 
@@ -175,7 +215,11 @@ where
     match tokio::task::spawn_blocking(move || f(&db)).await {
         Ok(Ok(v)) => Json(v).into_response(),
         Ok(Err(e)) => store_error(e),
-        Err(_) => (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error": "worker failed", "code": "db_error"}))).into_response(),
+        Err(_) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({"error": "worker failed", "code": "db_error"})),
+        )
+            .into_response(),
     }
 }
 
@@ -232,11 +276,21 @@ pub struct IngestBody {
 /// Returns the new claim ids by the caller's keys.
 pub async fn handle_ingest(State(db): State<Db>, Json(b): Json<IngestBody>) -> Response {
     if b.docs.len() + b.doc_edges.len() + b.claims.len() + b.claim_links.len() > MAX_INGEST_ITEMS {
-        return store_error(StoreError::Validation(format!("at most {MAX_INGEST_ITEMS} items per call")));
+        return store_error(StoreError::Validation(format!(
+            "at most {MAX_INGEST_ITEMS} items per call"
+        )));
     }
     run(db, move |db| {
         for d in &b.docs {
-            db.put_doc(&b.tenant, &d.doc_id, &d.body, d.embedding.as_deref(), d.valid_from, d.valid_until, b.now)?;
+            db.put_doc(
+                &b.tenant,
+                &d.doc_id,
+                &d.body,
+                d.embedding.as_deref(),
+                d.valid_from,
+                d.valid_until,
+                b.now,
+            )?;
         }
         for e in &b.doc_edges {
             db.link_docs(&b.tenant, &e.src, &e.dst, &e.relation)?;
@@ -247,8 +301,13 @@ pub async fn handle_ingest(State(db): State<Db>, Json(b): Json<IngestBody>) -> R
             ids.insert(c.key.clone(), json!(id));
         }
         for l in &b.claim_links {
-            let (Some(f), Some(t)) = (ids.get(&l.from).and_then(Value::as_i64), ids.get(&l.to).and_then(Value::as_i64)) else {
-                return Err(StoreError::Validation("claim_links must name keys from this call".into()));
+            let (Some(f), Some(t)) = (
+                ids.get(&l.from).and_then(Value::as_i64),
+                ids.get(&l.to).and_then(Value::as_i64),
+            ) else {
+                return Err(StoreError::Validation(
+                    "claim_links must name keys from this call".into(),
+                ));
             };
             db.link_claims(&b.tenant, f, t, &l.relation, b.now)?;
         }
@@ -293,7 +352,10 @@ pub async fn handle_query(State(db): State<Db>, Json(b): Json<QueryBody>) -> Res
                 h.valid_at = h.valid_at.or(b.as_of_utc);
                 h.known_at = h.known_at.or(b.as_of_utc);
             }
-            out.insert("hybrid".into(), serde_json::to_value(db.hybrid_query(&b.tenant, &h)?)?);
+            out.insert(
+                "hybrid".into(),
+                serde_json::to_value(db.hybrid_query(&b.tenant, &h)?)?,
+            );
         }
         if let Some(sql) = &b.sql {
             let t = db.sandboxed_select(&b.tenant, sql, &b.params, b.max_rows.unwrap_or(1000))?;
@@ -301,7 +363,10 @@ pub async fn handle_query(State(db): State<Db>, Json(b): Json<QueryBody>) -> Res
         }
         if let Some(e) = &b.entity {
             let at = b.as_of_utc.unwrap_or(i64::MAX - 1);
-            out.insert("entity".into(), serde_json::to_value(db.entity_view(&b.tenant, &e.subject, at, at)?)?);
+            out.insert(
+                "entity".into(),
+                serde_json::to_value(db.entity_view(&b.tenant, &e.subject, at, at)?)?,
+            );
         }
         if out.is_empty() {
             return Err(StoreError::Validation("give hybrid, sql or entity".into()));
@@ -322,7 +387,12 @@ pub struct TwinIndexBody {
 
 /// `POST /v1/nexus/db/twin/index` (CAP-539): sync files into the code twin.
 pub async fn handle_twin_index(State(db): State<Db>, Json(b): Json<TwinIndexBody>) -> Response {
-    run(db, move |db| Ok(serde_json::to_value(db.twin_sync(&b.tenant, &b.files, b.full)?)?)).await
+    run(db, move |db| {
+        Ok(serde_json::to_value(
+            db.twin_sync(&b.tenant, &b.files, b.full)?,
+        )?)
+    })
+    .await
 }
 
 #[derive(Deserialize)]
@@ -339,12 +409,20 @@ fn default_depth() -> usize {
 
 /// `POST /v1/nexus/db/twin/query` (CAP-539): definitions, callers, callees, taint flows.
 pub async fn handle_twin_query(State(db): State<Db>, Json(b): Json<TwinNameBody>) -> Response {
-    run(db, move |db| Ok(serde_json::to_value(db.twin_query(&b.tenant, &b.name)?)?)).await
+    run(db, move |db| {
+        Ok(serde_json::to_value(db.twin_query(&b.tenant, &b.name)?)?)
+    })
+    .await
 }
 
 /// `POST /v1/nexus/db/twin/impact` (CAP-539): reverse call-graph blast radius.
 pub async fn handle_twin_impact(State(db): State<Db>, Json(b): Json<TwinNameBody>) -> Response {
-    run(db, move |db| Ok(serde_json::to_value(db.twin_impact(&b.tenant, &b.name, b.depth)?)?)).await
+    run(db, move |db| {
+        Ok(serde_json::to_value(
+            db.twin_impact(&b.tenant, &b.name, b.depth)?,
+        )?)
+    })
+    .await
 }
 
 #[derive(Deserialize)]
@@ -382,11 +460,17 @@ pub struct MigrateDryrunBody {
 /// `POST /v1/nexus/db/migrate-dryrun` (Domain XIV grid): simulates a migration on a throw-away copy and reports errors,
 /// foreign-key violations and integrity. The real database is never touched; the report token names the exact image
 /// and SQL for a later human sign-off.
-pub async fn handle_migrate_dryrun(State(db): State<Db>, Json(b): Json<MigrateDryrunBody>) -> Response {
+pub async fn handle_migrate_dryrun(
+    State(db): State<Db>,
+    Json(b): Json<MigrateDryrunBody>,
+) -> Response {
     if b.sql.len() > 64 * 1024 {
         return store_error(StoreError::Validation("sql above 64 KiB".into()));
     }
-    run(db, move |db| Ok(serde_json::to_value(db.simulate_migration(&b.sql)?)?)).await
+    run(db, move |db| {
+        Ok(serde_json::to_value(db.simulate_migration(&b.sql)?)?)
+    })
+    .await
 }
 
 /// Query for the telemetry routes: `topics=db.twin,db.hybrid` (empty = all); `after` for recent.
@@ -407,15 +491,27 @@ const BRIDGE_POLL: std::time::Duration = std::time::Duration::from_millis(20);
 /// # Security
 /// Topic names are allow-listed by `parse_filter` (400 on a bad one, CWE-20); viewers are capped
 /// (503, CWE-400); the bus never blocks on this viewer; no request data reaches the stream.
-async fn handle_telemetry_stream(axum::extract::Query(q): axum::extract::Query<TelemetryQuery>) -> Response {
+async fn handle_telemetry_stream(
+    axum::extract::Query(q): axum::extract::Query<TelemetryQuery>,
+) -> Response {
     use axum::response::sse::{Event, KeepAlive, Sse};
     use nexus_store::telemetry;
     let filter = match telemetry::parse_filter(q.topics.as_deref()) {
         Ok(f) => f,
-        Err(m) => return (StatusCode::BAD_REQUEST, Json(json!({"error": m, "code": "bad_topics"}))).into_response(),
+        Err(m) => {
+            return (
+                StatusCode::BAD_REQUEST,
+                Json(json!({"error": m, "code": "bad_topics"})),
+            )
+                .into_response()
+        }
     };
     let Some(sub) = telemetry::subscribe() else {
-        return (StatusCode::SERVICE_UNAVAILABLE, Json(json!({"error": "too many telemetry viewers", "code": "telemetry_busy"}))).into_response();
+        return (
+            StatusCode::SERVICE_UNAVAILABLE,
+            Json(json!({"error": "too many telemetry viewers", "code": "telemetry_busy"})),
+        )
+            .into_response();
     };
     // Bridge the store's std channel to the async response: a blocking-pool thread forwards
     // matching events into a small bounded tokio channel.
@@ -432,7 +528,10 @@ async fn handle_telemetry_stream(axum::extract::Query(q): axum::extract::Query<T
                 Ok(ev) if !filter.is_empty() && !filter.contains(&ev.topic) => {}
                 Ok(ev) => {
                     let data = serde_json::to_string(&ev).unwrap_or_default();
-                    if tx.blocking_send(Event::default().event("telemetry").data(data)).is_err() {
+                    if tx
+                        .blocking_send(Event::default().event("telemetry").data(data))
+                        .is_err()
+                    {
                         return;
                     }
                 }
@@ -441,13 +540,27 @@ async fn handle_telemetry_stream(axum::extract::Query(q): axum::extract::Query<T
             }
             // Tell this viewer how many events it missed while its channel was full (counts only).
             let skipped = sub.take_lagged();
-            if skipped > 0 && tx.blocking_send(Event::default().event("lagged").data(format!("{{\"skipped\":{skipped}}}"))).is_err() {
+            if skipped > 0
+                && tx
+                    .blocking_send(
+                        Event::default()
+                            .event("lagged")
+                            .data(format!("{{\"skipped\":{skipped}}}")),
+                    )
+                    .is_err()
+            {
                 return;
             }
         }
     });
-    let events = futures_util::stream::unfold(rx, |mut rx| async move { rx.recv().await.map(|e| (Ok::<Event, std::convert::Infallible>(e), rx)) });
-    Sse::new(events).keep_alive(KeepAlive::default()).into_response()
+    let events = futures_util::stream::unfold(rx, |mut rx| async move {
+        rx.recv()
+            .await
+            .map(|e| (Ok::<Event, std::convert::Infallible>(e), rx))
+    });
+    Sse::new(events)
+        .keep_alive(KeepAlive::default())
+        .into_response()
 }
 
 /// Most events in one `/telemetry/recent` page (same as the runtime's RECENT_MAX).
@@ -461,15 +574,24 @@ const RECENT_MAX: usize = 500;
 ///
 /// # Security
 /// Behind `db_guard` (token, Origin); topics allow-listed (400, CWE-20); bounded page (CWE-400).
-async fn handle_telemetry_recent(axum::extract::Query(q): axum::extract::Query<TelemetryQuery>) -> Response {
+async fn handle_telemetry_recent(
+    axum::extract::Query(q): axum::extract::Query<TelemetryQuery>,
+) -> Response {
     use nexus_store::telemetry;
     let filter = match telemetry::parse_filter(q.topics.as_deref()) {
         Ok(f) => f,
-        Err(m) => return (StatusCode::BAD_REQUEST, Json(json!({"error": m, "code": "bad_topics"}))).into_response(),
+        Err(m) => {
+            return (
+                StatusCode::BAD_REQUEST,
+                Json(json!({"error": m, "code": "bad_topics"})),
+            )
+                .into_response()
+        }
     };
     // Deliver trailing coalesced values first so a poller sees the final value of a burst.
     telemetry::flush_due();
-    let (events, last_seq, oldest_seq) = telemetry::since(q.after.unwrap_or(0), &filter, RECENT_MAX);
+    let (events, last_seq, oldest_seq) =
+        telemetry::since(q.after.unwrap_or(0), &filter, RECENT_MAX);
     Json(json!({
         "events": events,
         "stats": telemetry::stats(),

@@ -873,14 +873,14 @@ fn t7_q8(t: ProfileTopic) {
 }
 
 /// CAP-470 body on any ingestion path: `run` returns (gpu result, device name, hardware?).
-fn cap470_body(run: &dyn Fn(&nexus_runtime::fourth_mode_gpu_texture::TextureJob, &[u8]) -> (nexus_runtime::fourth_mode_gpu_texture::TextureTensor, String, bool)) {
+fn cap470_body(run: &dyn Fn(&nexus_runtime::fourth_mode_gpu_texture::TextureJob, &[u8]) -> (nexus_runtime::fourth_mode_gpu_texture::TextureTensor, String, bool, f64)) {
     use nexus_runtime::fourth_mode_gpu_texture::*;
     let mut embeds = std::collections::BTreeSet::new();
     for (seed, w, h, patch, dim) in [(0u64, 64u32, 48u32, 16u32, 16u32), (1, 128, 64, 8, 32), (2, 256, 256, 16, 64), (3, 1024, 512, 16, 64)] {
         let job = TextureJob { w, h, patch, dim, mean: [128, 120, 110], scale_log2: -7, embed_log2: -10, weight_seed: 11 + seed };
         let rgba = seeded_rgba(w, h, seed);
-        let t0 = std::time::Instant::now();
-        let (gpu, dev, hw) = run(&job, &rgba);
+        // GPU time is the job's own timer (upload + passes + readback), not the debug-build CPU reference.
+        let (gpu, dev, hw, gpu_ms) = run(&job, &rgba);
         let cpu = texture_to_tensor_cpu(&job, &rgba).unwrap();
         assert!(hw && !dev.is_empty(), "hardware device named");
         assert_eq!(gpu.tensor.len(), 3 * (w * h) as usize);
@@ -889,7 +889,7 @@ fn cap470_body(run: &dyn Fn(&nexus_runtime::fourth_mode_gpu_texture::TextureJob,
         assert!(gpu.embed.iter().zip(&cpu.embed).all(|(a, b)| a.to_bits() == b.to_bits()), "embeddings bit-exact ({w}x{h})");
         assert!(gpu.embed.iter().any(|x| *x != 0.0));
         embeds.insert(gpu.embed_sha256());
-        eprintln!("CAP-470 {w}x{h} patch {patch} dim {dim}: {:.2} ms on {dev}", t0.elapsed().as_secs_f64() * 1e3);
+        eprintln!("CAP-470 {w}x{h} patch {patch} dim {dim}: {gpu_ms:.2} ms GPU job on {dev}");
     }
     assert_eq!(embeds.len(), 4, "different frames give different embeddings");
 }
@@ -903,7 +903,7 @@ fn xii_cap470_gpu_texture_to_tensor() {
     gpu_topic();
     cap470_body(&|job, rgba| {
         let (g, info) = texture_to_tensor_gpu(job, rgba).unwrap();
-        (g, format!("{} ({})", info.adapter, info.backend), true)
+        (g, format!("{} ({})", info.adapter, info.backend), true, info.millis)
     });
     let job = TextureJob { w: 64, h: 48, patch: 16, dim: 16, mean: [0, 0, 0], scale_log2: 0, embed_log2: 0, weight_seed: 1 };
     assert!(texture_to_tensor_gpu(&job, &[0u8; 10]).is_err(), "wrong frame length refused");
@@ -925,7 +925,7 @@ fn xii_cap470_dmabuf_texture_to_tensor() {
     dmabuf_topic();
     cap470_body(&|job, rgba| {
         let (g, info) = export_frame_dmabuf(job, rgba).unwrap();
-        (g, info.device.clone(), info.hardware)
+        (g, info.device.clone(), info.hardware, info.millis)
     });
     let path = std::env::temp_dir().join(format!("nexus_cap470_small_{}", std::process::id()));
     std::fs::write(&path, [0u8; 16]).unwrap();

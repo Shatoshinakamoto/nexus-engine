@@ -185,6 +185,10 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
       5. Optional clean-up of the test keys (owner's choice): `certutil -csp "Microsoft Platform Crypto Provider" -key`
          lists them (`NEXUS-Mesh-fmpc13*`, `NEXUS-Mesh-fmpc13-a/b-ecdh*`); `-delkey <name>` removes one.
       If `Get-Tpm` shows no TPM, record `hardware_key_unavailable`. Code: `crates/nexus-mesh/src/hwkey.rs`.
+      Result 2026-12-12: PASS (run `2026-12-12_132813Z_mesh_561ffa6`): P-384, raw KDF,
+      196 B blob. Evidence for the FM-V tick (lib tests cannot tick): FM-PC-13b below.
+- [ ] FM-PC-13b (added 2026-12-12, CAP-236 tick evidence, ~1 min, TPM only): `cargo test -p nexus-mesh --features tpm --test
+      fourth_mode_mesh_tpm -- --nocapture --test-threads=1` (1 test). Archive it with `--area fourth-mode-caps`.
 - [ ] FM-PC-VI-14 (added 2026-12-12, CAP-225 zk branch): on Windows, `cargo test --release -p nexus-mesh --features zk
       --test fourth_mode_mesh_zk` (Groth16 setup ~25 s, prove ~2 s, verify a few ms in the cloud). CPU only, no GPU.
 - [ ] FM-PC-VI-15 (added 2026-12-12): Domain VI deep-grid column 16 (WebGPU / Vulkan host-visible buffer
@@ -428,7 +432,7 @@ Feature page: [experience-memory](../features/experience-memory.md). All cloud t
 | ID | Check | How |
 |---|---|---|
 | LRN-PC-1 | Real agent with and without lessons | Same failing task (e.g. a build with a missing linker) twice with a real local model through the MCP gateway: once without, once with `nexus-catdb --db A:\nexus-tests\lrn\dev.catdb mcp --allow-write`; archive steps to success and tokens |
-| LRN-PC-2 | LRN-10 on real error logs | Collect ~300 real tool/test errors (cargo, npm, pip logs under A:), label groups by hand, run `lessons similar` per error; archive precision/recall and keep or change the 0.5 threshold |
+| LRN-PC-2 | LRN-10 on real error logs | First run 2026-12-12_131431Z (fail: hints precision 0.064; 73/300 errors in mixed shapes, largest 38 errors / 13 problems). **Re-run** with a build at or after the 2026-12-12 shape change, same 300 errors and labels: report (a) errors in mixed shapes and the largest mixed shape, (b) `lessons similar` precision/recall. Pass: mixed shapes clearly fewer than 73 (target under 15); hints stay off unless precision ≥ 0.8 |
 | LRN-PC-3 | Feedback on real questions | Teach a few real categories, route 50 of the person's own questions, vote with `nexus-catdb feedback`, re-route a held-out 50; archive accuracy before/after |
 | LRN-PC-4 | Proxy loop blocker learns | Start `nexus-proxy` with `NEXUS_PROXY_LESSONS_DB=A:\nexus-tests\lrn\proxy.catdb`, make a tool fail twice (blocked call shows the known fix), then succeed; `nexus-catdb lessons list` shows it verified with 0 samples |
 | LRN-PC-5 | Two-node lesson bundle | Export on the PC, import on a second machine with `--trust`; check `untrusted_publisher` without it, and that the peer fix arrives `learned` at 0.2 |

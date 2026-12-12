@@ -342,6 +342,15 @@ fn scan_root(dir: &Path, containment: &Path, prefix: Option<&str>, out: &mut Vec
                         out.push(DirectModel { name: stem, source: DirectSource::Gguf, label: fname, size_bytes: size, path, licence_text: None });
                     }
                 }
+                // PRC-12b: llamafiles are listed only when opted in (`NEXUS_DIRECT_LLAMAFILE=1`); their stored GGUF
+                // member is mapped in place and the program part is never run.
+                Some(nexus_ollama::DirectSourceKind::Llamafile) if llamafile_enabled() => {
+                    let stem = prefixed(prefix, path.file_stem().and_then(|s| s.to_str()).unwrap_or(""));
+                    let size = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
+                    if crate::server::validate_model_name(&stem).is_ok() {
+                        out.push(DirectModel { name: stem, source: DirectSource::Gguf, label: fname, size_bytes: size, path, licence_text: None });
+                    }
+                }
                 Some(nexus_ollama::DirectSourceKind::Safetensors)
                     if path.is_dir() && crate::server::validate_model_name(&prefixed(prefix, &fname)).is_ok() =>
                 {
@@ -352,6 +361,11 @@ fn scan_root(dir: &Path, containment: &Path, prefix: Option<&str>, out: &mut Vec
             }
         }
     }
+}
+
+/// True when `NEXUS_DIRECT_LLAMAFILE` is `1`, `true` or `on` (PRC-12b; off by default).
+pub fn llamafile_enabled() -> bool {
+    matches!(std::env::var("NEXUS_DIRECT_LLAMAFILE").ok().as_deref().map(str::trim), Some("1") | Some("true") | Some("on"))
 }
 
 /// Extra model folders from `NEXUS_DIRECT_DIRS` (platform path-list syntax). At most 8, each an existing directory.

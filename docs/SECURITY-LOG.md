@@ -1,3 +1,44 @@
+## 2026-12-12 — Experience memory: wrong-lesson fixes no longer offered across different tests
+- **Type:** patch
+- **CVE / CWE / advisory:** none; OWASP LLM09 (misinformation), CWE-200 (paths now keep only a file name)
+- **Severity:** low (advisory text only; fixes are never executed)
+- **Affected:** crates/nexus-catdb (`lessons.rs` normalize, similarity, `mcp.rs`), crates/nexus-proxy (`failure_memory.rs`)
+- **What changed:** the PC check LRN-PC-2 found one lesson collecting failures of 13 different tests, so a fix for one test could be offered to an agent for another; shapes now keep test/symbol names (strict character allow-list, ≤ 96 chars) and file names (no folders, so no user names or temp dirs). Low-precision similar hints are off by default. The proxy re-reads the lesson at block time so the fix it shows is current.
+- **Why it is secure now:** advice reaches the agent only for the same failure; path folders never enter a shape (NIST AU-9).
+- **Verification:** `cargo test -p nexus-catdb` 57/57 incl. `panics_of_different_tests_are_different_shapes`; proxy `fix_recorded_after_the_failure_shows_on_the_blocked_retry`; evidence run linked in docs/features/experience-memory.md.
+
+## 2026-12-12 — llamafile weights read without running the program (PRC-12b)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-125, CWE-190, CWE-400, CWE-20, CWE-59 addressed)
+- **Severity:** n/a (new input format, built with controls)
+- **Affected:** `crates/nexus-ollama/src/llamafile.rs`, `gguf.rs` (`open_member`), `direct.rs`; `crates/nexus-runtime/src/direct_load.rs`.
+- **What changed:** a `*.llamafile` loads by mapping only its stored GGUF member. The ZIP end records, central directory
+  (capped 16 MiB / 65,536 entries) and one local header are parsed with checked arithmetic against the real file length;
+  compressed, encrypted or size-mismatched members are refused; the member must begin with `GGUF`; only that range is
+  mapped. Listing llamafiles in model folders is opt-in (`NEXUS_DIRECT_LLAMAFILE=1`).
+- **Why it is secure now:** no byte of the program part is executed or interpreted (the file is data); out-of-range
+  offsets fail closed (CWE-125); GGUF bounds checks apply inside the member exactly as for a `.gguf` file.
+- **Verification:** `HistoryTest/runs/2026-12-12_133902Z_runtime-llamafile_9bd34dd` (pass) and
+  `HistoryTest/runs/2026-12-12_133904Z_runtime-llamafile-real_9bd34dd` (real llamafile, pass).
+
+## 2026-12-12 — Chat templates rendered at load in a bounded sandbox (TWL-4b)
+- **Type:** hardening (new use of an existing dependency)
+- **CVE / CWE / advisory:** none. CWE-94 (template is untrusted code), CWE-400 / CWE-835 (resource exhaustion),
+  CWE-74 (prompt control-token injection), CWE-209
+- **Severity:** n/a (preventive)
+- **Affected:** `crates/nexus-runtime/src/tokenizer.rs` (`chatml_probe`, ChatML renderer)
+- **What changed:** ChatML chat templates from model files are now rendered once at load to learn the default system
+  turn and generation prefix. The template is treated as untrusted code. It is rendered in minijinja `=3.1.0` with
+  no loader and no filesystem access, a 64 KiB size cap and a fuel limit, and render errors are ignored. Only
+  validated pieces are kept: a system body without ChatML markers, and a generation extra made only of `<think>`,
+  `</think>` and whitespace, at most 64 bytes. Anything else disables the probe, and the old renderer is used.
+  Message text is still always encoded as text, so a user cannot forge the `<think>` id.
+- **Why it is secure now:** least functionality and bounded evaluation for untrusted content (NIST CM-7, SC-39,
+  SI-10); fail-safe default (old behaviour) on anything unexpected.
+- **Verification:** unit tests `chatml_probe_refuses_unexpected_or_hostile_templates` (instruction text after the
+  header refused; a 10^10-step loop stopped by fuel; oversized template refused; a forged `<think>` stays text) and
+  two more; nexus-runtime lib 1215 pass; real TwIL-8B and Qwen2.5-Coder checks. Run
+  `HistoryTest/runs/2026-12-12_131834Z_twil-template_4eedb61`.
 ## 2026-12-12 — TPM master-key sealing moved from RSA-3072 OAEP to ECDH P-384 key wrapping (CAP-236)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-636 fail-closed design kept; CWE-327 avoided)
@@ -55,6 +96,22 @@
 - **Why it is secure now:** NIST AC-3 / AC-4 / SC-5 / SC-6.
 - **Verification:** runtime and proxy layer suites (incl. unauthenticated cancel = 401); HistoryTest run `2026-12-12_131504Z_fourth-mode-caps_1f3be4d`.
 
+## 2026-12-12 — Embedded .nxm fit cards are bounded and verified like card files (RTM-4)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-20, CWE-125, CWE-400, CWE-345 addressed)
+- **Severity:** n/a (new feature, built with controls)
+- **Affected:** `crates/nexus-ollama/src/compile_nxm_v2.rs` (`check_fit_card_shape`, `read_nxm_v2_seg0_json`,
+  `compile-nxm --fit-card`), `crates/nexus-runtime/src/fit_card.rs` (`nxm_model_card`), `fit_facts.rs`, `nexus-fit`.
+- **What changed:** a fit model card can be embedded in `.nxm` SEG 0. Compile refuses anything that is not a
+  `nexus-fit-card-v1` object or is over 64 KiB; the reader reads only Page 0 + SEG 0 with checked, in-file, 16 MiB-capped
+  offsets from regular files, then applies the normal card size cap, `deny_unknown_fields` schema and Ed25519 check.
+  A card that fails is not used (fit answers fall back to file size).
+- **Why it is secure now:** untrusted container bytes never size an allocation beyond the caps (CWE-400, CWE-125);
+  forged or edited signed cards are refused (NIST SI-7, CWE-345); SEG 0 stays covered by the Merkle root and preimage
+  SHA-256. Residual risk (accepted): an unsigned embedded card is advisory only and only steers a fit verdict.
+- **Verification:** `HistoryTest/runs/2026-12-12_132624Z_runtime-nxmcard_3b0ff79` (10/10) and
+  `HistoryTest/runs/2026-12-12_132634Z_runtime-nxmcard-cli_3b0ff79` (CLI, pass).
+
 ## 2026-12-12 — Swarm ring, expert calls and trainer aggregation are bounded and fail closed (PRC-33/35/37)
 - **Type:** hardening (new opt-in features)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-129, CWE-130, CWE-190, CWE-400, CWE-639, CWE-770, CWE-754
@@ -87,6 +144,14 @@
 - **What changed:** the model client accepts only plain-HTTP loopback endpoints (no proxy, no redirects, bounded time and 256 KiB answers); a model answer is stored only if every technical token (versions, flags, paths, commands, URLs) appears in the lesson, has no control characters, and is scrubbed and capped; the extractive summary is never replaced; feature is CLI-only.
 - **Why it is secure now:** NIST SC-7 / CWE-918 (no outbound or internal-service calls), OWASP LLM09 (no invented commands stored), AU-9 (no secrets stored via a model answer).
 - **Verification:** `cargo test -p nexus-catdb --test model_summary` 4/4 + unit tests 2/2 (invented curl command, token-like string, control characters, non-loopback and path/userinfo URLs all refused); live run HistoryTest/runs/2026-12-12_124558Z_catdb_5c7a5f0 (4 real ungrounded answers and 1 copy refused).
+## 2026-12-12 — Native rerankers: head and new encoder families validated fail-closed (PRC-14)
+- **Type:** hardening (new model families; same fail-closed loader rules)
+- **CVE / CWE / advisory:** none. CWE-20, CWE-129, CWE-400, CWE-754, CWE-209
+- **Severity:** n/a (preventive)
+- **Affected:** `crates/nexus-ollama/src/encoder.rs`, `compiler.rs`; `crates/nexus-runtime/src/encoder_bert.rs`, `engine.rs`, `server.rs`, `tokenizer.rs`
+- **What changed:** reranker heads, `jina-bert-v2` and `modern-bert` are accepted only when every tensor matches the expected name and shape; geometry, labels, window and head width are capped; token-type ids are range-checked; query and documents are byte-capped and pairs length-capped; non-finite logits are refused. Encoder BPE tokenizers are an allow-list (`jina-v1-en`, `modern-bert`) built from the model's own vocabulary.
+- **Why it is secure now:** input validation and bounded resources (NIST SI-10, SC-5; OWASP ASVS V5.1).
+- **Verification:** `rerank_real` on three real models (runs `2026-12-12_132937Z/132940Z/132945Z_runtime-rerank_f151346`, all pass); unit tests `encoder::tests`, `encoder_bert::tests`, `tokenizer::tests` pass.
 
 ## 2026-12-12 — XIV quality 21 webhooks: operator sinks only, signed, no redirects
 - **Type:** hardening

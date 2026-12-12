@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-538 reachable local Markdown documents traced recursively from
+539 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -13,7 +13,7 @@ registered non-checkbox action/milestone sections. See PLAN_SECTIONS in the
 generator for exact section boundaries. Source lines are
 navigation hints; the full source supplies context and acceptance criteria.
 
-TOTAL INVENTORY ENTRIES = 18455. This is a source-entry count, NOT a
+TOTAL INVENTORY ENTRIES = 18456. This is a source-entry count, NOT a
 count of unique engineering tasks or a workload estimate. It deliberately
 includes overlapping plans, hierarchical milestones/subtasks, research
 proposals, recurring release work, historical items and templates. CAP mirror
@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 16886.
+      field: only 3 item(s) are marked independently verified, not 16899.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -202,6 +202,7 @@ docs/features/big-model-slicing.md | checkbox-only | total=0 | source-claimed co
 docs/features/branding.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/c2pa-content-credentials.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/catdb-context.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/chat-template-fidelity.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/claude-desktop.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/cognitive-workspace.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/compressed-updates.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -439,7 +440,7 @@ docs/qa/real-run/w6-desktop.md | checkbox-only | total=0 | source-claimed comple
 docs/qa/real-run/w7-windows.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/real-run/w8-600b.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/real-run-test-plan.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/qa/single-pc-pass-2026-12.md | checkbox-only | total=83 | source-claimed complete=0 | needs review=83 | independently verified=0 | not independently verified=83
+docs/qa/single-pc-pass-2026-12.md | checkbox-only | total=84 | source-claimed complete=0 | needs review=84 | independently verified=0 | not independently verified=84
 docs/qa/unx-det03-table-confirmations.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/unx-sec03-escape-review.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/unx-tagger-accuracy.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -496,7 +497,7 @@ docs/research/selective-retrieval-plan.md | checkbox-only | total=0 | source-cla
 docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md | checkboxes + feature-plan task rows | total=13 | source-claimed complete=1 | needs review=12 | independently verified=0 | not independently verified=13
 docs/roadmap/ARTEX-INTEGRATION-PLAN.md | checkboxes + feature-plan task rows | total=10 | source-claimed complete=10 | needs review=0 | independently verified=0 | not independently verified=10
 docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=18 | needs review=0 | independently verified=0 | not independently verified=18
-docs/roadmap/DB-SELF-LEARNING-PLAN.md | checkboxes + feature-plan task rows | total=13 | source-claimed complete=13 | needs review=0 | independently verified=0 | not independently verified=13
+docs/roadmap/DB-SELF-LEARNING-PLAN.md | checkboxes + feature-plan task rows | total=13 | source-claimed complete=12 | needs review=1 | independently verified=0 | not independently verified=13
 docs/roadmap/DBRT-ARCHITECTURE-PLAN.md | checkboxes + feature-plan task rows | total=17 | source-claimed complete=14 | needs review=3 | independently verified=0 | not independently verified=17
 docs/roadmap/DESKTOP-UI-PORT-GOALS.md | checkbox-only | total=13 | source-claimed complete=13 | needs review=0 | independently verified=0 | not independently verified=13
 docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md | checkboxes + feature-plan task rows | total=47 | source-claimed complete=47 | needs review=0 | independently verified=0 | not independently verified=47
@@ -518,7 +519,7 @@ docs/roadmap/NETWORK-TRAINING-ROADMAP.md | checkboxes + feature-plan task rows |
 docs/roadmap/NEURO-SYNAPTIC-PLAN.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=18 | needs review=0 | independently verified=0 | not independently verified=18
 docs/roadmap/NXLLM-ROADMAP.md | checkboxes + registered plan section | total=63 | source-claimed complete=60 | needs review=3 | independently verified=0 | not independently verified=63
 docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md | checkboxes + feature-plan task rows | total=19 | source-claimed complete=15 | needs review=4 | independently verified=0 | not independently verified=19
-docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md | checkbox-only | total=80 | source-claimed complete=8 | needs review=72 | independently verified=0 | not independently verified=80
+docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md | checkbox-only | total=80 | source-claimed complete=10 | needs review=70 | independently verified=0 | not independently verified=80
 docs/roadmap/PEER-SWARM-PLAN.md | checkboxes + feature-plan task rows | total=20 | source-claimed complete=20 | needs review=0 | independently verified=0 | not independently verified=20
 docs/roadmap/QUALITY-HUB-PLAN.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=18 | needs review=0 | independently verified=0 | not independently verified=18
 docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md | checkboxes + feature-plan task rows | total=42 | source-claimed complete=35 | needs review=7 | independently verified=0 | not independently verified=42
@@ -558,7 +559,7 @@ docs/track2/FOURTH-MODE-IMPLEMENTATION-CHECKLIST.md | checkbox-only | total=27 |
 docs/track2/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/track2/agent-capability-roadmap.md | checkboxes + registered plan section | total=8 | source-claimed complete=0 | needs review=8 | independently verified=0 | not independently verified=8
 docs/track2/desktop-studio-nextgen-capabilities-brainstorm.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md | CAP checkbox catalog | total=16860 | source-claimed complete=15737 | needs review=1123 | independently verified=0 | not independently verified=16860
+docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md | CAP checkbox catalog | total=16860 | source-claimed complete=15749 | needs review=1111 | independently verified=0 | not independently verified=16860
 docs/track2/fourth-mode-and-nextgen-format-brainstorm.md | checkboxes + registered plan section | total=8 | source-claimed complete=0 | needs review=8 | independently verified=0 | not independently verified=8
 docs/track2/fourth-mode-safeguards-architecture.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/track2/nexus-anti-degradation-and-repair.md | checkboxes + registered plan section | total=6 | source-claimed complete=0 | needs review=6 | independently verified=0 | not independently verified=6
@@ -966,7 +967,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UNX-RSH-09 | Study: quantisation-aware training or distillation into the Nexus ternary layout, against today's round-to-nearest conversion, on one small public model
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:334 | source-claims-done | independently-verified=no | phase=P7; dependencies=`UNX-RSH-01`; label=Met on 2026-11-26 (Report with a verdict, task-level: [`../../research/qat-ternary-study.md`](../../research/qat-ternary-study.md)):
 
-===== Feature-plan task rows | total=544 | source-claimed complete=405 | needs review=139 | independently verified=0 | not independently verified=544 =====
+===== Feature-plan task rows | total=544 | source-claimed complete=404 | needs review=140 | independently verified=0 | not independently verified=544 =====
 [x] ALR-0 | This plan, index links, changelog (with `MDC-0`).
     source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:129 | source-claims-done | independently-verified=no | status=`[x]` this PR
 [ ] ALR-1 | **Engine protocol v1** spec in `docs/specs/`: OpenAI-compatible `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`; `/v1/nexus/engine/info` (name, language, version, devices, model formats, capabilities such as streaming, mid-prompt injection, images, audio); `/health`; error shape; JSON Schemas.
@@ -1069,8 +1070,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/DB-SELF-LEARNING-PLAN.md:151 | source-claims-done | independently-verified=no | status=done 2026-12-09 (person-only CLI; synthetic held-out 0.23 to 1.00; real check LRN-PC-3)
 [x] LRN-9 | Signed lesson bundles over the swarm
     source=docs/roadmap/DB-SELF-LEARNING-PLAN.md:152 | source-claims-done | independently-verified=no | status=done 2026-12-09 (bundles, two-DB test, and automatic swarm capability in LRN-9b)
-[x] LRN-10 | Near-duplicate error clustering
-    source=docs/roadmap/DB-SELF-LEARNING-PLAN.md:153 | source-claims-done | independently-verified=no | status=done 2026-12-09 as hints (one_slot recall 0.94, precision 1.0 on synthetic set); real logs LRN-PC-2
+[ ] LRN-10 | Near-duplicate error clustering
+    source=docs/roadmap/DB-SELF-LEARNING-PLAN.md:153 | source-unmarked | independently-verified=no | status=real-log check failed 2026-12-12 (precision 0.064, LRN-PC-2): Jaccard removed, hints off by default, shapes keep test/file names; re-measure pending
 [x] LRN-11 | Time travel log + routing explanations + read-only SQL views
     source=docs/roadmap/DB-SELF-LEARNING-PLAN.md:154 | source-claims-done | independently-verified=no | status=done 2026-12-09
 [x] LRN-9b | Swarm capability `share.lessons` (like `share.sites`)
@@ -1872,7 +1873,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] RTM-3 | Predict-then-confirm recommender: Gaussian posterior on `eta` per (machine, architecture, dtype); recommend when P(speed >= floor) >= 0.9; Euclidean distance to the user's three-knob target; confirm top three with a 30 to 60 s real run; store measured profiles; update `eta` from every real run.
     source=docs/roadmap/RUNTIME-METHODS-PLAN.md:49 | source-claims-done | independently-verified=no | status=[x] Closed 2026-12-12 (partial-row review): posterior, recommender and frozen confirmation built; cloud 19/21 inside the 80 % interval; PC eta calibration withi
 [x] RTM-4 | Shareable fit format: `machine`, `model`, `measured` JSON cards with hashes; schema in `docs/files/`; signed with the `.nxu` key for swarm sharing; optional `model` card in `.nxm` metadata.
-    source=docs/roadmap/RUNTIME-METHODS-PLAN.md:50 | source-claims-done | independently-verified=no | status=[x] Closed 2026-12-12 (partial-row review): fit cards (`--card`, `--sign`, `--verify-card`), schema and tamper refusal built with 6 tests. remaining work: PRC-4
+    source=docs/roadmap/RUNTIME-METHODS-PLAN.md:50 | source-claims-done | independently-verified=no | status=[x] Closed 2026-12-12 (partial-row review): fit cards (`--card`, `--sign`, `--verify-card`), schema and tamper refusal built with 6 tests; `.nxm` model card bui
 [x] RTM-5 | Faster Q8_0 matvec: (A) vector accumulation across blocks, one horizontal sum per row (exact to f32 rounding); then f32 scales pre-decoded at load; then AVX-512 VNNI and NEON `sdot` paths; (B) opt-in int8 activation path (`NEXUS_Q8_ACT=1`).
     source=docs/roadmap/RUNTIME-METHODS-PLAN.md:51 | source-claims-done | independently-verified=no | status=[x] Closed 2026-12-12 (partial-row review): exact kernel 1.03-1.48x, opt-in `fast` 1.55x with identical tokens, per-machine pick `auto` built. remaining work: P
 [x] RTM-6 | Width cost `c(W)` measured at load (7 short passes) and stored in the fit profile; the scheduler picks draft depth `k` by maximising `E[A(k)] / c(k+1)` with online acceptance `alpha`, and batch width by Fibonacci search on measured throughput.
@@ -2652,7 +2653,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] DR-52 | A contract test per requirement group above: approvals (one test per gated action, covering dialog shape, timeout decline and the audit entry), storage (delete warnings), link handler (off until enabled, read-only proposal) and first-run (read-only, no benchmark); the desktop core runs them headlessly on every change
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:310 | source-claims-done | independently-verified=no
 
-===== Other linked document checkboxes | total=437 | source-claimed complete=261 | needs review=176 | independently verified=0 | not independently verified=437 =====
+===== Other linked document checkboxes | total=438 | source-claimed complete=263 | needs review=175 | independently verified=0 | not independently verified=438 =====
 [x] docs/architecture/claude-desktop-redesign-plan.md:748 | Unit tests (shared UI logic, Electron main, Rust core) pass; Rust `clippy -D warnings` and TypeScript strict
     source=docs/architecture/claude-desktop-redesign-plan.md:748 | source-checked | independently-verified=no | section=9.1 Definition of "ready for production release"
 [x] docs/architecture/claude-desktop-redesign-plan.md:750 | UI smoke on every view with the mock bridge, zero console errors, `axe-core` with no serious or critical issues,
@@ -2845,94 +2846,96 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/qa/single-pc-pass-2026-12.md:167 | source-unchecked | independently-verified=no | section=Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
 [ ] docs/qa/single-pc-pass-2026-12.md:172 | FM-PC-13 (CAP-236, Windows only; first run 2026-12-12 FAILED closed with `tpm_rsa3072_unsupported`, run
     source=docs/qa/single-pc-pass-2026-12.md:172 | source-unchecked | independently-verified=no | section=Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:188 | FM-PC-VI-14 (added 2026-12-12, CAP-225 zk branch): on Windows, `cargo test --release -p nexus-mesh --features zk
-    source=docs/qa/single-pc-pass-2026-12.md:188 | source-unchecked | independently-verified=no | section=Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:190 | FM-PC-VI-15 (added 2026-12-12): Domain VI deep-grid column 16 (WebGPU / Vulkan host-visible buffer
+[ ] docs/qa/single-pc-pass-2026-12.md:190 | FM-PC-13b (added 2026-12-12, CAP-236 tick evidence, ~1 min, TPM only): `cargo test -p nexus-mesh --features tpm --test
     source=docs/qa/single-pc-pass-2026-12.md:190 | source-unchecked | independently-verified=no | section=Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:201 | FM-PC-20: on Windows, `cargo test -p nexus-runtime --test fourth_mode_ix_x_contracts`,
-    source=docs/qa/single-pc-pass-2026-12.md:201 | source-unchecked | independently-verified=no | section=Fourth mode Domains IX–X (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:205 | FM-PC-21: start `nexus-runtime` on the PC with a management token and call `POST /v1/nexus/contracts/trap`,
+[ ] docs/qa/single-pc-pass-2026-12.md:192 | FM-PC-VI-14 (added 2026-12-12, CAP-225 zk branch): on Windows, `cargo test --release -p nexus-mesh --features zk
+    source=docs/qa/single-pc-pass-2026-12.md:192 | source-unchecked | independently-verified=no | section=Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:194 | FM-PC-VI-15 (added 2026-12-12): Domain VI deep-grid column 16 (WebGPU / Vulkan host-visible buffer
+    source=docs/qa/single-pc-pass-2026-12.md:194 | source-unchecked | independently-verified=no | section=Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:205 | FM-PC-20: on Windows, `cargo test -p nexus-runtime --test fourth_mode_ix_x_contracts`,
     source=docs/qa/single-pc-pass-2026-12.md:205 | source-unchecked | independently-verified=no | section=Fourth mode Domains IX–X (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:208 | FM-PC-IX-1 (added 2026-12-08): on Windows, run every IX-X test file of the evidence list
-    source=docs/qa/single-pc-pass-2026-12.md:208 | source-unchecked | independently-verified=no | section=Fourth mode Domains IX–X (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:213 | FM-PC-IX-2: CAP-340 at the scale the title names: a large expert (the 671B DeepSeek .nxm on A:, or the largest
-    source=docs/qa/single-pc-pass-2026-12.md:213 | source-unchecked | independently-verified=no | section=Fourth mode Domains IX–X (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:216 | FM-PC-IX-3: CAP-358 click-through in NEXUS Desktop: pick a direct (runtime) model, tick "Confidence colours",
-    source=docs/qa/single-pc-pass-2026-12.md:216 | source-unchecked | independently-verified=no | section=Fourth mode Domains IX–X (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:220 | FM-PC-IX-4: CAP-396 on the PC: `cargo test --release -p nexus-zk-audit --test fourth_mode_zk_disclosure`;
+[ ] docs/qa/single-pc-pass-2026-12.md:209 | FM-PC-21: start `nexus-runtime` on the PC with a management token and call `POST /v1/nexus/contracts/trap`,
+    source=docs/qa/single-pc-pass-2026-12.md:209 | source-unchecked | independently-verified=no | section=Fourth mode Domains IX–X (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:212 | FM-PC-IX-1 (added 2026-12-08): on Windows, run every IX-X test file of the evidence list
+    source=docs/qa/single-pc-pass-2026-12.md:212 | source-unchecked | independently-verified=no | section=Fourth mode Domains IX–X (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:217 | FM-PC-IX-2: CAP-340 at the scale the title names: a large expert (the 671B DeepSeek .nxm on A:, or the largest
+    source=docs/qa/single-pc-pass-2026-12.md:217 | source-unchecked | independently-verified=no | section=Fourth mode Domains IX–X (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:220 | FM-PC-IX-3: CAP-358 click-through in NEXUS Desktop: pick a direct (runtime) model, tick "Confidence colours",
     source=docs/qa/single-pc-pass-2026-12.md:220 | source-unchecked | independently-verified=no | section=Fourth mode Domains IX–X (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:222 | FM-PC-IX-5: Windows has no `mlock` path for the profile journal savepoint buffers (`VirtualLock` is not called);
-    source=docs/qa/single-pc-pass-2026-12.md:222 | source-unchecked | independently-verified=no | section=Fourth mode Domains IX–X (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:224 | FM-PC-IX-6: deep grids column 16 (WebGPU / Vulkan co-execution) for Domains IX-X: the 80 ids CAP-`base+16`
+[ ] docs/qa/single-pc-pass-2026-12.md:224 | FM-PC-IX-4: CAP-396 on the PC: `cargo test --release -p nexus-zk-audit --test fourth_mode_zk_disclosure`;
     source=docs/qa/single-pc-pass-2026-12.md:224 | source-unchecked | independently-verified=no | section=Fourth mode Domains IX–X (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:233 | FM-PC-III-1: on Windows, `cargo test -p nexus-runtime --test fourth_mode_iii_v_caps -- --test-threads=1`;
-    source=docs/qa/single-pc-pass-2026-12.md:233 | source-unchecked | independently-verified=no | section=Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:236 | FM-PC-IV-1: in the same run, confirm the SQLite ledger round-trip (CAP-124) and the double-buffer
-    source=docs/qa/single-pc-pass-2026-12.md:236 | source-unchecked | independently-verified=no | section=Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:239 | FM-PC-V-1: point `discover_and_verify_ollama` at the real Ollama store on the PC (read-only, e.g. via a
-    source=docs/qa/single-pc-pass-2026-12.md:239 | source-unchecked | independently-verified=no | section=Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:243 | FM-PC-III-2 (2026-12-08): on Windows, `cargo test -p nexus-runtime --test fourth_mode_iii_v_caps cap142`
+[ ] docs/qa/single-pc-pass-2026-12.md:226 | FM-PC-IX-5: Windows has no `mlock` path for the profile journal savepoint buffers (`VirtualLock` is not called);
+    source=docs/qa/single-pc-pass-2026-12.md:226 | source-unchecked | independently-verified=no | section=Fourth mode Domains IX–X (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:228 | FM-PC-IX-6: deep grids column 16 (WebGPU / Vulkan co-execution) for Domains IX-X: the 80 ids CAP-`base+16`
+    source=docs/qa/single-pc-pass-2026-12.md:228 | source-unchecked | independently-verified=no | section=Fourth mode Domains IX–X (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:237 | FM-PC-III-1: on Windows, `cargo test -p nexus-runtime --test fourth_mode_iii_v_caps -- --test-threads=1`;
+    source=docs/qa/single-pc-pass-2026-12.md:237 | source-unchecked | independently-verified=no | section=Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:240 | FM-PC-IV-1: in the same run, confirm the SQLite ledger round-trip (CAP-124) and the double-buffer
+    source=docs/qa/single-pc-pass-2026-12.md:240 | source-unchecked | independently-verified=no | section=Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:243 | FM-PC-V-1: point `discover_and_verify_ollama` at the real Ollama store on the PC (read-only, e.g. via a
     source=docs/qa/single-pc-pass-2026-12.md:243 | source-unchecked | independently-verified=no | section=Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:246 | FM-PC-III-3 (2026-12-08, CAP-114): desktop Runtime > Neural firing: Start capture, chat with a real local
-    source=docs/qa/single-pc-pass-2026-12.md:246 | source-unchecked | independently-verified=no | section=Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:250 | FM-PC-V-2 (2026-12-08): real pull: `pull_and_transcode` of a small HF safetensors file (e.g. a 100M
+[ ] docs/qa/single-pc-pass-2026-12.md:247 | FM-PC-III-2 (2026-12-08): on Windows, `cargo test -p nexus-runtime --test fourth_mode_iii_v_caps cap142`
+    source=docs/qa/single-pc-pass-2026-12.md:247 | source-unchecked | independently-verified=no | section=Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:250 | FM-PC-III-3 (2026-12-08, CAP-114): desktop Runtime > Neural firing: Start capture, chat with a real local
     source=docs/qa/single-pc-pass-2026-12.md:250 | source-unchecked | independently-verified=no | section=Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:253 | FM-PC-V-3 (2026-12-08): run the built-in capability scorecard against a real local model and stamp its
-    source=docs/qa/single-pc-pass-2026-12.md:253 | source-unchecked | independently-verified=no | section=Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:255 | FM-PC-V-4 (2026-12-08): CAP-200 on Windows: serve a projection with `serve_projections` on loopback and
-    source=docs/qa/single-pc-pass-2026-12.md:255 | source-unchecked | independently-verified=no | section=Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:262 | FM-PC-XII-1: on Windows, `cargo test -p nexus-runtime --test fourth_mode_xii_xiii_contracts --test
-    source=docs/qa/single-pc-pass-2026-12.md:262 | source-unchecked | independently-verified=no | section=Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:266 | FM-PC-XIII-1: in the same run, confirm CAP-489 (`git bisect` in temporary worktrees) and CAP-490 (atomic
+[ ] docs/qa/single-pc-pass-2026-12.md:254 | FM-PC-V-2 (2026-12-08): real pull: `pull_and_transcode` of a small HF safetensors file (e.g. a 100M
+    source=docs/qa/single-pc-pass-2026-12.md:254 | source-unchecked | independently-verified=no | section=Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:257 | FM-PC-V-3 (2026-12-08): run the built-in capability scorecard against a real local model and stamp its
+    source=docs/qa/single-pc-pass-2026-12.md:257 | source-unchecked | independently-verified=no | section=Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:259 | FM-PC-V-4 (2026-12-08): CAP-200 on Windows: serve a projection with `serve_projections` on loopback and
+    source=docs/qa/single-pc-pass-2026-12.md:259 | source-unchecked | independently-verified=no | section=Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:266 | FM-PC-XII-1: on Windows, `cargo test -p nexus-runtime --test fourth_mode_xii_xiii_contracts --test
     source=docs/qa/single-pc-pass-2026-12.md:266 | source-unchecked | independently-verified=no | section=Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:268 | FM-PC-XII-2: camera / microphone interlock (CAP-465, added 2026-12-08). With a webcam attached, open it in
-    source=docs/qa/single-pc-pass-2026-12.md:268 | source-unchecked | independently-verified=no | section=Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:273 | FM-PC-XII-3: CAP-470 GPU texture-to-tensor + SEG 6 patch projection (built 2026-12-12 with the owner's GPU yes,
-    source=docs/qa/single-pc-pass-2026-12.md:273 | source-unchecked | independently-verified=no | section=Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:277 | FM-PC-XII-4: extended XII topic 7 (CAP-1638, 1646, 1654, 1662, 1670, 1678, 1686, 1694, 1702; tests
+[ ] docs/qa/single-pc-pass-2026-12.md:270 | FM-PC-XIII-1: in the same run, confirm CAP-489 (`git bisect` in temporary worktrees) and CAP-490 (atomic
+    source=docs/qa/single-pc-pass-2026-12.md:270 | source-unchecked | independently-verified=no | section=Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:272 | FM-PC-XII-2: camera / microphone interlock (CAP-465, added 2026-12-08). With a webcam attached, open it in
+    source=docs/qa/single-pc-pass-2026-12.md:272 | source-unchecked | independently-verified=no | section=Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:277 | FM-PC-XII-3: CAP-470 GPU texture-to-tensor + SEG 6 patch projection (built 2026-12-12 with the owner's GPU yes,
     source=docs/qa/single-pc-pass-2026-12.md:277 | source-unchecked | independently-verified=no | section=Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:283 | FM-PC-XII-5: deep-grid column 16 (WebGPU / Vulkan host-visible buffer co-execution) for Domain XII deep topics
-    source=docs/qa/single-pc-pass-2026-12.md:283 | source-unchecked | independently-verified=no | section=Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:288 | FM-PC-XII-6: the Domain XII GPU test commands (owner's PC, on the A: drive checkout, PowerShell):
-    source=docs/qa/single-pc-pass-2026-12.md:288 | source-unchecked | independently-verified=no | section=Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:294 | FM-PC-XII-7 (LINUX SERVER, not the Windows PC): true DMA-BUF import (`crates/nexus-runtime/src/fourth_mode_dmabuf.rs`,
-    source=docs/qa/single-pc-pass-2026-12.md:294 | source-unchecked | independently-verified=no | section=Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:303 | FM-PC-XIII-2 (optional): run the static auditors over the real nexus-engine tree with a small scratch binary
-    source=docs/qa/single-pc-pass-2026-12.md:303 | source-unchecked | independently-verified=no | section=Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:312 | DBC-PC-1: on Windows, `cargo test -p nexus-catdb` and `cargo test -p nexus-runtime --test
-    source=docs/qa/single-pc-pass-2026-12.md:312 | source-unchecked | independently-verified=no | section=Desktop `.dbrt` conversion and category database (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:315 | DBC-PC-2: build the Tauri shell (`claude-rust/src-tauri`, not buildable in the cloud: no GTK) and click through
-    source=docs/qa/single-pc-pass-2026-12.md:315 | source-unchecked | independently-verified=no | section=Desktop `.dbrt` conversion and category database (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:318 | DBC-PC-3: Model Workshop › Category database: turn on (native confirmation appears and is audited), create a
-    source=docs/qa/single-pc-pass-2026-12.md:318 | source-unchecked | independently-verified=no | section=Desktop `.dbrt` conversion and category database (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:321 | DBC-PC-4: research cache from the desktop: look up a link (missing), store a page for it, look up the same link
-    source=docs/qa/single-pc-pass-2026-12.md:321 | source-unchecked | independently-verified=no | section=Desktop `.dbrt` conversion and category database (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:327 | DBA-PC-1: on A:, run `scripts/dbrt_store_bench.py` at `--scale 64` (about 1.5 M passages) for the embedded
-    source=docs/qa/single-pc-pass-2026-12.md:327 | source-unchecked | independently-verified=no | section=`.dbrt` store and architecture (added 2026-12-08)
-[ ] docs/qa/single-pc-pass-2026-12.md:331 | DBA-PC-2 (needs DBA-1): chat-quality check of routed context with a real local model: the same 50 questions
+[ ] docs/qa/single-pc-pass-2026-12.md:281 | FM-PC-XII-4: extended XII topic 7 (CAP-1638, 1646, 1654, 1662, 1670, 1678, 1686, 1694, 1702; tests
+    source=docs/qa/single-pc-pass-2026-12.md:281 | source-unchecked | independently-verified=no | section=Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:287 | FM-PC-XII-5: deep-grid column 16 (WebGPU / Vulkan host-visible buffer co-execution) for Domain XII deep topics
+    source=docs/qa/single-pc-pass-2026-12.md:287 | source-unchecked | independently-verified=no | section=Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:292 | FM-PC-XII-6: the Domain XII GPU test commands (owner's PC, on the A: drive checkout, PowerShell):
+    source=docs/qa/single-pc-pass-2026-12.md:292 | source-unchecked | independently-verified=no | section=Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:298 | FM-PC-XII-7 (LINUX SERVER, not the Windows PC): true DMA-BUF import (`crates/nexus-runtime/src/fourth_mode_dmabuf.rs`,
+    source=docs/qa/single-pc-pass-2026-12.md:298 | source-unchecked | independently-verified=no | section=Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:307 | FM-PC-XIII-2 (optional): run the static auditors over the real nexus-engine tree with a small scratch binary
+    source=docs/qa/single-pc-pass-2026-12.md:307 | source-unchecked | independently-verified=no | section=Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:316 | DBC-PC-1: on Windows, `cargo test -p nexus-catdb` and `cargo test -p nexus-runtime --test
+    source=docs/qa/single-pc-pass-2026-12.md:316 | source-unchecked | independently-verified=no | section=Desktop `.dbrt` conversion and category database (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:319 | DBC-PC-2: build the Tauri shell (`claude-rust/src-tauri`, not buildable in the cloud: no GTK) and click through
+    source=docs/qa/single-pc-pass-2026-12.md:319 | source-unchecked | independently-verified=no | section=Desktop `.dbrt` conversion and category database (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:322 | DBC-PC-3: Model Workshop › Category database: turn on (native confirmation appears and is audited), create a
+    source=docs/qa/single-pc-pass-2026-12.md:322 | source-unchecked | independently-verified=no | section=Desktop `.dbrt` conversion and category database (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:325 | DBC-PC-4: research cache from the desktop: look up a link (missing), store a page for it, look up the same link
+    source=docs/qa/single-pc-pass-2026-12.md:325 | source-unchecked | independently-verified=no | section=Desktop `.dbrt` conversion and category database (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:331 | DBA-PC-1: on A:, run `scripts/dbrt_store_bench.py` at `--scale 64` (about 1.5 M passages) for the embedded
     source=docs/qa/single-pc-pass-2026-12.md:331 | source-unchecked | independently-verified=no | section=`.dbrt` store and architecture (added 2026-12-08)
-[ ] docs/qa/single-pc-pass-2026-12.md:352 | FM-PC-VIII-1: on Windows, `cargo test -p nexus-proxy --test fourth_mode_mcp_nx_caps -- --test-threads=1`;
-    source=docs/qa/single-pc-pass-2026-12.md:352 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:356 | FM-PC-VIII-2: CAP-314 on Windows: start `cmd /c "start /b ping -n 60 127.0.0.1 & ping -n 60 127.0.0.1"` through
+[ ] docs/qa/single-pc-pass-2026-12.md:335 | DBA-PC-2 (needs DBA-1): chat-quality check of routed context with a real local model: the same 50 questions
+    source=docs/qa/single-pc-pass-2026-12.md:335 | source-unchecked | independently-verified=no | section=`.dbrt` store and architecture (added 2026-12-08)
+[ ] docs/qa/single-pc-pass-2026-12.md:356 | FM-PC-VIII-1: on Windows, `cargo test -p nexus-proxy --test fourth_mode_mcp_nx_caps -- --test-threads=1`;
     source=docs/qa/single-pc-pass-2026-12.md:356 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:361 | FM-PC-VIII-3: CAP-300/304 on Windows: same as the Unix tests with `cmd /c` scripts (stream lines, sentinel
-    source=docs/qa/single-pc-pass-2026-12.md:361 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:363 | FM-PC-VIII-4 (added 2026-12-08): CAP-314 Job Object. On Windows run
-    source=docs/qa/single-pc-pass-2026-12.md:363 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:368 | FM-PC-VIII-5 (added 2026-12-08): desktop cards and macros (CAP-292, CAP-320) in the real NEXUS Desktop on
-    source=docs/qa/single-pc-pass-2026-12.md:368 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:373 | FM-PC-VIII-6 (added 2026-12-08): CAP-306 browser broker on Windows is not supported (the DevTools pipe uses
-    source=docs/qa/single-pc-pass-2026-12.md:373 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:377 | FM-PC-VIII-7 (added 2026-12-08): deep-grid column 16 (WebGPU), the 40 rows CAP-8861..9860 with column 16
+[ ] docs/qa/single-pc-pass-2026-12.md:360 | FM-PC-VIII-2: CAP-314 on Windows: start `cmd /c "start /b ping -n 60 127.0.0.1 & ping -n 60 127.0.0.1"` through
+    source=docs/qa/single-pc-pass-2026-12.md:360 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:365 | FM-PC-VIII-3: CAP-300/304 on Windows: same as the Unix tests with `cmd /c` scripts (stream lines, sentinel
+    source=docs/qa/single-pc-pass-2026-12.md:365 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:367 | FM-PC-VIII-4 (added 2026-12-08): CAP-314 Job Object. On Windows run
+    source=docs/qa/single-pc-pass-2026-12.md:367 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:372 | FM-PC-VIII-5 (added 2026-12-08): desktop cards and macros (CAP-292, CAP-320) in the real NEXUS Desktop on
+    source=docs/qa/single-pc-pass-2026-12.md:372 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:377 | FM-PC-VIII-6 (added 2026-12-08): CAP-306 browser broker on Windows is not supported (the DevTools pipe uses
     source=docs/qa/single-pc-pass-2026-12.md:377 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:382 | ARX-PC-1 (added 2026-12-08): live test of the arm's-length ARTEX adapter against a REAL,
-    source=docs/qa/single-pc-pass-2026-12.md:382 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:464 | FM-PC-GPU-1: `cargo test -p nexus-runtime --test fourth_mode_gpu_cells -- --ignored --test-threads=1` (35 tests, 280 ids:
-    source=docs/qa/single-pc-pass-2026-12.md:464 | source-unchecked | independently-verified=no | section=Fourth mode GPU column (col 16) checks, added 2026-12-12
-[ ] docs/qa/single-pc-pass-2026-12.md:467 | FM-PC-GPU-2: `cargo test -p nexus-proxy --test fourth_mode_vii_deep_grid --test fourth_mode_mcp_nx_deep_grid -- --ignored
-    source=docs/qa/single-pc-pass-2026-12.md:467 | source-unchecked | independently-verified=no | section=Fourth mode GPU column (col 16) checks, added 2026-12-12
-[ ] docs/qa/single-pc-pass-2026-12.md:469 | FM-PC-GPU-3: negative check: unset `NEXUS_GPU_CELLS` and run one cell with `--ignored`; it must fail with "needs the
-    source=docs/qa/single-pc-pass-2026-12.md:469 | source-unchecked | independently-verified=no | section=Fourth mode GPU column (col 16) checks, added 2026-12-12
+[ ] docs/qa/single-pc-pass-2026-12.md:381 | FM-PC-VIII-7 (added 2026-12-08): deep-grid column 16 (WebGPU), the 40 rows CAP-8861..9860 with column 16
+    source=docs/qa/single-pc-pass-2026-12.md:381 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:386 | ARX-PC-1 (added 2026-12-08): live test of the arm's-length ARTEX adapter against a REAL,
+    source=docs/qa/single-pc-pass-2026-12.md:386 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:468 | FM-PC-GPU-1: `cargo test -p nexus-runtime --test fourth_mode_gpu_cells -- --ignored --test-threads=1` (35 tests, 280 ids:
+    source=docs/qa/single-pc-pass-2026-12.md:468 | source-unchecked | independently-verified=no | section=Fourth mode GPU column (col 16) checks, added 2026-12-12
+[ ] docs/qa/single-pc-pass-2026-12.md:471 | FM-PC-GPU-2: `cargo test -p nexus-proxy --test fourth_mode_vii_deep_grid --test fourth_mode_mcp_nx_deep_grid -- --ignored
+    source=docs/qa/single-pc-pass-2026-12.md:471 | source-unchecked | independently-verified=no | section=Fourth mode GPU column (col 16) checks, added 2026-12-12
+[ ] docs/qa/single-pc-pass-2026-12.md:473 | FM-PC-GPU-3: negative check: unset `NEXUS_GPU_CELLS` and run one cell with `--ignored`; it must fail with "needs the
+    source=docs/qa/single-pc-pass-2026-12.md:473 | source-unchecked | independently-verified=no | section=Fourth mode GPU column (col 16) checks, added 2026-12-12
 [x] docs/reports/20261120-comprehensive-remediation-plan.md:92 | 1. **Contain now:** trusted single-user/separate stores, external authenticated access control, no untrusted code execution or host Docker socket; avoid deploying mock/synthetic endpoints as real services. Use external side-effect controls and backups. *(2026-12-07: met for the single-user design: loopback binds and the management token/Origin/Host guard (AUD-NEX-01, AUD-NEX-05), the container needs a bearer token (p2p-ai profile), no Docker socket in `docker-compose.yml`, mock answers labelled `nexus_execution_mode: mock`.)*
     source=docs/reports/20261120-comprehensive-remediation-plan.md:92 | source-checked | independently-verified=no | section=Resolution sequence and acceptance evidence
 [x] docs/reports/20261120-comprehensive-remediation-plan.md:93 | 2. **Release reproducibility (A1, A12, A15, A16):** clean revision, binary hashes, full commands, dependencies/driver/backend, model digests, opt-in/redacted evidence and cross-platform subprocess tests. Keep expected failures, skipped tests and blocked cases separate. *(2026-12-07: met by `scripts/history_test.py` (commit, command, environment, SHA-256 manifest chain, verdicts incl. invalid), `package-manifest.json` + SBOM + SHA256SUMS for installers, and Windows PC + cloud runs of the same suites.)*
@@ -3119,8 +3122,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:116 | source-unchecked | independently-verified=no | section=NFL-2
 [x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:122 | PRC-12 (BUILD) HF hub cache listing (symlinks resolved inside the cache root only) and the `NEXUS_DIRECT_DIRS` extra folders: built 2026-12-12 ([run](../../HistoryTest/runs/2026-12-12_122932Z_runtime-nfl5_94dcd67/RUN.md))
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:122 | source-checked | independently-verified=no | section=NFL-5
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:123 | PRC-12b (BUILD) llamafile: find the stored GGUF member in the APE zip and map it at its offset
-    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:123 | source-unchecked | independently-verified=no | section=NFL-5
+[x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:123 | PRC-12b (BUILD) llamafile: find the stored GGUF member in the APE zip and map it at its offset. Done 2026-12-12 ([tests](../../HistoryTest/runs/2026-12-12_133902Z_runtime-llamafile_9bd34dd/RUN.md), [real llamafile](../../HistoryTest/runs/2026-12-12_133904Z_runtime-llamafile-real_9bd34dd/RUN.md)).
+    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:123 | source-checked | independently-verified=no | section=NFL-5
 [ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:129 | PRC-13 (BUILD) Gemma 3 pan-and-scan
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:129 | source-unchecked | independently-verified=no | section=NRT-1
 [ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:135 | PRC-14 (BUILD) cross-encoder rerank; nomic-bert-moe, Jina and ModernBERT
@@ -3181,14 +3184,14 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:309 | source-unchecked | independently-verified=no | section=RTM-1
 [x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:315 | PRC-39 (BUILD) same facts for `.nexus`, `.nxm` and safetensors, and move the function into `nexus-detect`. Done 2026-12-12 for safetensors and `.nexus` ([run](../HistoryTest/runs/2026-12-12_130957Z_runtime-fitfacts_31341e8/RUN.md)); the move was decided against (crate cycle: `nexus-ollama` depends on `nexus-detect`).
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:315 | source-checked | independently-verified=no | section=RTM-2
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:316 | PRC-39b (BUILD) header facts for `.nxm` v2 containers (today they fall back to file size)
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:316 | PRC-39b (BUILD) header facts for `.nxm` v2 containers without an embedded card (read the SEG 6 `.nexus` manifest; today they fall back to file size)
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:316 | source-unchecked | independently-verified=no | section=RTM-2
 [ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:322 | PRC-40 (PC) pick-equals-best check on 8 models x 3 knob settings
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:322 | source-unchecked | independently-verified=no | section=RTM-3
 [ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:328 | PRC-41 (PC) a PC-made card verifies in the cloud
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:328 | source-unchecked | independently-verified=no | section=RTM-4
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:329 | PRC-42 (BUILD) `.nxm` model card
-    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:329 | source-unchecked | independently-verified=no | section=RTM-4
+[x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:329 | PRC-42 (BUILD) `.nxm` model card. Done 2026-12-12: `nexus-ollama compile-nxm --fit-card`, `fit_card::nxm_model_card`, `nexus-fit --verify-card model.nxm` ([tests](../../HistoryTest/runs/2026-12-12_132624Z_runtime-nxmcard_3b0ff79/RUN.md), [CLI run](../../HistoryTest/runs/2026-12-12_132634Z_runtime-nxmcard-cli_3b0ff79/RUN.md)).
+    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:329 | source-checked | independently-verified=no | section=RTM-4
 [ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:335 | PRC-43 (PC) `NEXUS_EXACT_TRANSPOSED_HSUM=auto` pick on the PC and the `fast` default decision
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:335 | source-unchecked | independently-verified=no | section=RTM-5
 [ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:336 | PRC-44 (BUILD) NEON / VNNI kernels
@@ -3788,7 +3791,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] CONTRIBUTING.md:107 | CI is green
     source=CONTRIBUTING.md:107 | source-unchecked | independently-verified=no | section=7. Pull requests
 
-===== Fourth Mode CAP catalog | total=16860 | source-claimed complete=15737 | needs review=1123 | independently verified=0 | not independently verified=16860 =====
+===== Fourth Mode CAP catalog | total=16860 | source-claimed complete=15749 | needs review=1111 | independently verified=0 | not independently verified=16860 =====
 [x] CAP-001 | **`CAP-001` — 4096-Byte OS Page & 64-Byte AVX-512 Cache-Line Header Padding (`SafeTensors-NX`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:31 | source-checked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
 [x] CAP-002 | **`CAP-002` — Native `T2_GROUPED` 1.58-Bit Ternary Dtype with Companion `U8`/`F32` Fallback**:
@@ -7359,14 +7362,14 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5518 | source-checked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
 [x] CAP-1785 | **`CAP-1785` — `POST /v1/nexus/slices/configure` & `/v1/nexus/models/carve` Elastic Slicer API: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 1]**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5525 | source-checked | independently-verified=no | section=Domain XIV Extended (`CAP-1785`–`CAP-1860`): 76 Additional Built-In Developer API Services (`/v1/nexus/*`), SLA Governors & Multi-Tenant Workspaces Capabilities
-[ ] CAP-1786 | **`CAP-1786` — `POST /v1/nexus/sweeps/{start,pause,resume}` & `GET /heatmap` 600B Sweep API: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 2]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5528 | source-unchecked | independently-verified=no | section=Domain XIV Extended (`CAP-1785`–`CAP-1860`): 76 Additional Built-In Developer API Services (`/v1/nexus/*`), SLA Governors & Multi-Tenant Workspaces Capabilities
+[x] CAP-1786 | **`CAP-1786` — `POST /v1/nexus/sweeps/{start,pause,resume}` & `GET /heatmap` 600B Sweep API: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 2]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5528 | source-checked | independently-verified=no | section=Domain XIV Extended (`CAP-1785`–`CAP-1860`): 76 Additional Built-In Developer API Services (`/v1/nexus/*`), SLA Governors & Multi-Tenant Workspaces Capabilities
 [x] CAP-1787 | **`CAP-1787` — `POST /v1/nexus/state/{fork,revert,diff,merge}` Cognitive Git State API: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 3]**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5531 | source-checked | independently-verified=no | section=Domain XIV Extended (`CAP-1785`–`CAP-1860`): 76 Additional Built-In Developer API Services (`/v1/nexus/*`), SLA Governors & Multi-Tenant Workspaces Capabilities
 [x] CAP-1788 | **`CAP-1788` — `POST /v1/nexus/growth/{consolidate,unlearn}` & `GET /stacktrace` Evolution API: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 4]**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5534 | source-checked | independently-verified=no | section=Domain XIV Extended (`CAP-1785`–`CAP-1860`): 76 Additional Built-In Developer API Services (`/v1/nexus/*`), SLA Governors & Multi-Tenant Workspaces Capabilities
-[ ] CAP-1789 | **`CAP-1789` — `POST /v1/nexus/convert/stream`, `/harvest/teacher` & `/chimera/graft` API: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 5]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5537 | source-unchecked | independently-verified=no | section=Domain XIV Extended (`CAP-1785`–`CAP-1860`): 76 Additional Built-In Developer API Services (`/v1/nexus/*`), SLA Governors & Multi-Tenant Workspaces Capabilities
+[x] CAP-1789 | **`CAP-1789` — `POST /v1/nexus/convert/stream`, `/harvest/teacher` & `/chimera/graft` API: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 5]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5537 | source-checked | independently-verified=no | section=Domain XIV Extended (`CAP-1785`–`CAP-1860`): 76 Additional Built-In Developer API Services (`/v1/nexus/*`), SLA Governors & Multi-Tenant Workspaces Capabilities
 [x] CAP-1790 | **`CAP-1790` — `POST /v1/nexus/mesh/{peers,sync}` & `/v1/nexus/skills/{export,import}` Mesh API: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 6]**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5540 | source-checked | independently-verified=no | section=Domain XIV Extended (`CAP-1785`–`CAP-1860`): 76 Additional Built-In Developer API Services (`/v1/nexus/*`), SLA Governors & Multi-Tenant Workspaces Capabilities
 [x] CAP-1791 | **`CAP-1791` — `POST /v1/nexus/db/{twin,query}` & `/v1/nexus/latent/exchange` Co-Processor API: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 7]**:
@@ -7391,14 +7394,14 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5570 | source-checked | independently-verified=no | section=Domain XIV Extended (`CAP-1785`–`CAP-1860`): 76 Additional Built-In Developer API Services (`/v1/nexus/*`), SLA Governors & Multi-Tenant Workspaces Capabilities
 [x] CAP-1801 | **`CAP-1801` — `POST /v1/nexus/slices/configure` & `/v1/nexus/models/carve` Elastic Slicer API: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 17]**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5573 | source-checked | independently-verified=no | section=Domain XIV Extended (`CAP-1785`–`CAP-1860`): 76 Additional Built-In Developer API Services (`/v1/nexus/*`), SLA Governors & Multi-Tenant Workspaces Capabilities
-[ ] CAP-1802 | **`CAP-1802` — `POST /v1/nexus/sweeps/{start,pause,resume}` & `GET /heatmap` 600B Sweep API: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 18]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5576 | source-unchecked | independently-verified=no | section=Domain XIV Extended (`CAP-1785`–`CAP-1860`): 76 Additional Built-In Developer API Services (`/v1/nexus/*`), SLA Governors & Multi-Tenant Workspaces Capabilities
+[x] CAP-1802 | **`CAP-1802` — `POST /v1/nexus/sweeps/{start,pause,resume}` & `GET /heatmap` 600B Sweep API: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 18]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5576 | source-checked | independently-verified=no | section=Domain XIV Extended (`CAP-1785`–`CAP-1860`): 76 Additional Built-In Developer API Services (`/v1/nexus/*`), SLA Governors & Multi-Tenant Workspaces Capabilities
 [x] CAP-1803 | **`CAP-1803` — `POST /v1/nexus/state/{fork,revert,diff,merge}` Cognitive Git State API: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 19]**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5579 | source-checked | independently-verified=no | section=Domain XIV Extended (`CAP-1785`–`CAP-1860`): 76 Additional Built-In Developer API Services (`/v1/nexus/*`), SLA Governors & Multi-Tenant Workspaces Capabilities
 [x] CAP-1804 | **`CAP-1804` — `POST /v1/nexus/growth/{consolidate,unlearn}` & `GET /stacktrace` Evolution API: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 20]**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5582 | source-checked | independently-verified=no | section=Domain XIV Extended (`CAP-1785`–`CAP-1860`): 76 Additional Built-In Developer API Services (`/v1/nexus/*`), SLA Governors & Multi-Tenant Workspaces Capabilities
-[ ] CAP-1805 | **`CAP-1805` — `POST /v1/nexus/convert/stream`, `/harvest/teacher` & `/chimera/graft` API: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 21]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5585 | source-unchecked | independently-verified=no | section=Domain XIV Extended (`CAP-1785`–`CAP-1860`): 76 Additional Built-In Developer API Services (`/v1/nexus/*`), SLA Governors & Multi-Tenant Workspaces Capabilities
+[x] CAP-1805 | **`CAP-1805` — `POST /v1/nexus/convert/stream`, `/harvest/teacher` & `/chimera/graft` API: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 21]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5585 | source-checked | independently-verified=no | section=Domain XIV Extended (`CAP-1785`–`CAP-1860`): 76 Additional Built-In Developer API Services (`/v1/nexus/*`), SLA Governors & Multi-Tenant Workspaces Capabilities
 [x] CAP-1806 | **`CAP-1806` — `POST /v1/nexus/mesh/{peers,sync}` & `/v1/nexus/skills/{export,import}` Mesh API: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 22]**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5588 | source-checked | independently-verified=no | section=Domain XIV Extended (`CAP-1785`–`CAP-1860`): 76 Additional Built-In Developer API Services (`/v1/nexus/*`), SLA Governors & Multi-Tenant Workspaces Capabilities
 [x] CAP-1807 | **`CAP-1807` — `POST /v1/nexus/db/{twin,query}` & `/v1/nexus/latent/exchange` Co-Processor API: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 23]**:
@@ -23141,8 +23144,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:29550 | source-checked | independently-verified=no | section=Domain 8 Deep-Expansion (`CAP-8861`–`CAP-9860`): +1,000 Additional Domain VIII (Next-Gen MCP Toolkit Architecture `MCP-NX` & WASI Micro-Tools) Capabilities
 [x] CAP-9676 | **`CAP-9676` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × Novelty-First Centroid Priority Scheduling**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:29553 | source-checked | independently-verified=no | section=Domain 8 Deep-Expansion (`CAP-8861`–`CAP-9860`): +1,000 Additional Domain VIII (Next-Gen MCP Toolkit Architecture `MCP-NX` & WASI Micro-Tools) Capabilities
-[ ] CAP-9677 | **`CAP-9677` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:29556 | source-unchecked | independently-verified=no | section=Domain 8 Deep-Expansion (`CAP-8861`–`CAP-9860`): +1,000 Additional Domain VIII (Next-Gen MCP Toolkit Architecture `MCP-NX` & WASI Micro-Tools) Capabilities
+[x] CAP-9677 | **`CAP-9677` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:29556 | source-checked | independently-verified=no | section=Domain 8 Deep-Expansion (`CAP-8861`–`CAP-9860`): +1,000 Additional Domain VIII (Next-Gen MCP Toolkit Architecture `MCP-NX` & WASI Micro-Tools) Capabilities
 [x] CAP-9678 | **`CAP-9678` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × Bitemporal Valid-Time & Transaction-Time Versioning**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:29559 | source-checked | independently-verified=no | section=Domain 8 Deep-Expansion (`CAP-8861`–`CAP-9860`): +1,000 Additional Domain VIII (Next-Gen MCP Toolkit Architecture `MCP-NX` & WASI Micro-Tools) Capabilities
 [x] CAP-9679 | **`CAP-9679` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × Outbound Airlock Secret & PII Scrubbing Filter**:
@@ -23191,8 +23194,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:29626 | source-checked | independently-verified=no | section=Domain 8 Deep-Expansion (`CAP-8861`–`CAP-9860`): +1,000 Additional Domain VIII (Next-Gen MCP Toolkit Architecture `MCP-NX` & WASI Micro-Tools) Capabilities
 [x] CAP-9701 | **`CAP-9701` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × Novelty-First Centroid Priority Scheduling**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:29629 | source-checked | independently-verified=no | section=Domain 8 Deep-Expansion (`CAP-8861`–`CAP-9860`): +1,000 Additional Domain VIII (Next-Gen MCP Toolkit Architecture `MCP-NX` & WASI Micro-Tools) Capabilities
-[ ] CAP-9702 | **`CAP-9702` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:29632 | source-unchecked | independently-verified=no | section=Domain 8 Deep-Expansion (`CAP-8861`–`CAP-9860`): +1,000 Additional Domain VIII (Next-Gen MCP Toolkit Architecture `MCP-NX` & WASI Micro-Tools) Capabilities
+[x] CAP-9702 | **`CAP-9702` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:29632 | source-checked | independently-verified=no | section=Domain 8 Deep-Expansion (`CAP-8861`–`CAP-9860`): +1,000 Additional Domain VIII (Next-Gen MCP Toolkit Architecture `MCP-NX` & WASI Micro-Tools) Capabilities
 [x] CAP-9703 | **`CAP-9703` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × Bitemporal Valid-Time & Transaction-Time Versioning**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:29635 | source-checked | independently-verified=no | section=Domain 8 Deep-Expansion (`CAP-8861`–`CAP-9860`): +1,000 Additional Domain VIII (Next-Gen MCP Toolkit Architecture `MCP-NX` & WASI Micro-Tools) Capabilities
 [x] CAP-9704 | **`CAP-9704` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × Outbound Airlock Secret & PII Scrubbing Filter**:
@@ -23241,8 +23244,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:29702 | source-checked | independently-verified=no | section=Domain 8 Deep-Expansion (`CAP-8861`–`CAP-9860`): +1,000 Additional Domain VIII (Next-Gen MCP Toolkit Architecture `MCP-NX` & WASI Micro-Tools) Capabilities
 [x] CAP-9726 | **`CAP-9726` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × Novelty-First Centroid Priority Scheduling**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:29705 | source-checked | independently-verified=no | section=Domain 8 Deep-Expansion (`CAP-8861`–`CAP-9860`): +1,000 Additional Domain VIII (Next-Gen MCP Toolkit Architecture `MCP-NX` & WASI Micro-Tools) Capabilities
-[ ] CAP-9727 | **`CAP-9727` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:29708 | source-unchecked | independently-verified=no | section=Domain 8 Deep-Expansion (`CAP-8861`–`CAP-9860`): +1,000 Additional Domain VIII (Next-Gen MCP Toolkit Architecture `MCP-NX` & WASI Micro-Tools) Capabilities
+[x] CAP-9727 | **`CAP-9727` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:29708 | source-checked | independently-verified=no | section=Domain 8 Deep-Expansion (`CAP-8861`–`CAP-9860`): +1,000 Additional Domain VIII (Next-Gen MCP Toolkit Architecture `MCP-NX` & WASI Micro-Tools) Capabilities
 [x] CAP-9728 | **`CAP-9728` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × Bitemporal Valid-Time & Transaction-Time Versioning**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:29711 | source-checked | independently-verified=no | section=Domain 8 Deep-Expansion (`CAP-8861`–`CAP-9860`): +1,000 Additional Domain VIII (Next-Gen MCP Toolkit Architecture `MCP-NX` & WASI Micro-Tools) Capabilities
 [x] CAP-9729 | **`CAP-9729` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × Outbound Airlock Secret & PII Scrubbing Filter**:
@@ -23291,8 +23294,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:29778 | source-checked | independently-verified=no | section=Domain 8 Deep-Expansion (`CAP-8861`–`CAP-9860`): +1,000 Additional Domain VIII (Next-Gen MCP Toolkit Architecture `MCP-NX` & WASI Micro-Tools) Capabilities
 [x] CAP-9751 | **`CAP-9751` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × Novelty-First Centroid Priority Scheduling**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:29781 | source-checked | independently-verified=no | section=Domain 8 Deep-Expansion (`CAP-8861`–`CAP-9860`): +1,000 Additional Domain VIII (Next-Gen MCP Toolkit Architecture `MCP-NX` & WASI Micro-Tools) Capabilities
-[ ] CAP-9752 | **`CAP-9752` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:29784 | source-unchecked | independently-verified=no | section=Domain 8 Deep-Expansion (`CAP-8861`–`CAP-9860`): +1,000 Additional Domain VIII (Next-Gen MCP Toolkit Architecture `MCP-NX` & WASI Micro-Tools) Capabilities
+[x] CAP-9752 | **`CAP-9752` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:29784 | source-checked | independently-verified=no | section=Domain 8 Deep-Expansion (`CAP-8861`–`CAP-9860`): +1,000 Additional Domain VIII (Next-Gen MCP Toolkit Architecture `MCP-NX` & WASI Micro-Tools) Capabilities
 [x] CAP-9753 | **`CAP-9753` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × Bitemporal Valid-Time & Transaction-Time Versioning**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:29787 | source-checked | independently-verified=no | section=Domain 8 Deep-Expansion (`CAP-8861`–`CAP-9860`): +1,000 Additional Domain VIII (Next-Gen MCP Toolkit Architecture `MCP-NX` & WASI Micro-Tools) Capabilities
 [x] CAP-9754 | **`CAP-9754` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × Outbound Airlock Secret & PII Scrubbing Filter**:
@@ -23341,8 +23344,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:29854 | source-checked | independently-verified=no | section=Domain 8 Deep-Expansion (`CAP-8861`–`CAP-9860`): +1,000 Additional Domain VIII (Next-Gen MCP Toolkit Architecture `MCP-NX` & WASI Micro-Tools) Capabilities
 [x] CAP-9776 | **`CAP-9776` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × Novelty-First Centroid Priority Scheduling**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:29857 | source-checked | independently-verified=no | section=Domain 8 Deep-Expansion (`CAP-8861`–`CAP-9860`): +1,000 Additional Domain VIII (Next-Gen MCP Toolkit Architecture `MCP-NX` & WASI Micro-Tools) Capabilities
-[ ] CAP-9777 | **`CAP-9777` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:29860 | source-unchecked | independently-verified=no | section=Domain 8 Deep-Expansion (`CAP-8861`–`CAP-9860`): +1,000 Additional Domain VIII (Next-Gen MCP Toolkit Architecture `MCP-NX` & WASI Micro-Tools) Capabilities
+[x] CAP-9777 | **`CAP-9777` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:29860 | source-checked | independently-verified=no | section=Domain 8 Deep-Expansion (`CAP-8861`–`CAP-9860`): +1,000 Additional Domain VIII (Next-Gen MCP Toolkit Architecture `MCP-NX` & WASI Micro-Tools) Capabilities
 [x] CAP-9778 | **`CAP-9778` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × Bitemporal Valid-Time & Transaction-Time Versioning**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:29863 | source-checked | independently-verified=no | section=Domain 8 Deep-Expansion (`CAP-8861`–`CAP-9860`): +1,000 Additional Domain VIII (Next-Gen MCP Toolkit Architecture `MCP-NX` & WASI Micro-Tools) Capabilities
 [x] CAP-9779 | **`CAP-9779` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × Outbound Airlock Secret & PII Scrubbing Filter**:
@@ -23391,8 +23394,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:29930 | source-checked | independently-verified=no | section=Domain 8 Deep-Expansion (`CAP-8861`–`CAP-9860`): +1,000 Additional Domain VIII (Next-Gen MCP Toolkit Architecture `MCP-NX` & WASI Micro-Tools) Capabilities
 [x] CAP-9801 | **`CAP-9801` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × Novelty-First Centroid Priority Scheduling**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:29933 | source-checked | independently-verified=no | section=Domain 8 Deep-Expansion (`CAP-8861`–`CAP-9860`): +1,000 Additional Domain VIII (Next-Gen MCP Toolkit Architecture `MCP-NX` & WASI Micro-Tools) Capabilities
-[ ] CAP-9802 | **`CAP-9802` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:29936 | source-unchecked | independently-verified=no | section=Domain 8 Deep-Expansion (`CAP-8861`–`CAP-9860`): +1,000 Additional Domain VIII (Next-Gen MCP Toolkit Architecture `MCP-NX` & WASI Micro-Tools) Capabilities
+[x] CAP-9802 | **`CAP-9802` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:29936 | source-checked | independently-verified=no | section=Domain 8 Deep-Expansion (`CAP-8861`–`CAP-9860`): +1,000 Additional Domain VIII (Next-Gen MCP Toolkit Architecture `MCP-NX` & WASI Micro-Tools) Capabilities
 [x] CAP-9803 | **`CAP-9803` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × Bitemporal Valid-Time & Transaction-Time Versioning**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:29939 | source-checked | independently-verified=no | section=Domain 8 Deep-Expansion (`CAP-8861`–`CAP-9860`): +1,000 Additional Domain VIII (Next-Gen MCP Toolkit Architecture `MCP-NX` & WASI Micro-Tools) Capabilities
 [x] CAP-9804 | **`CAP-9804` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × Outbound Airlock Secret & PII Scrubbing Filter**:
@@ -23441,8 +23444,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:30006 | source-checked | independently-verified=no | section=Domain 8 Deep-Expansion (`CAP-8861`–`CAP-9860`): +1,000 Additional Domain VIII (Next-Gen MCP Toolkit Architecture `MCP-NX` & WASI Micro-Tools) Capabilities
 [x] CAP-9826 | **`CAP-9826` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × Novelty-First Centroid Priority Scheduling**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:30009 | source-checked | independently-verified=no | section=Domain 8 Deep-Expansion (`CAP-8861`–`CAP-9860`): +1,000 Additional Domain VIII (Next-Gen MCP Toolkit Architecture `MCP-NX` & WASI Micro-Tools) Capabilities
-[ ] CAP-9827 | **`CAP-9827` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:30012 | source-unchecked | independently-verified=no | section=Domain 8 Deep-Expansion (`CAP-8861`–`CAP-9860`): +1,000 Additional Domain VIII (Next-Gen MCP Toolkit Architecture `MCP-NX` & WASI Micro-Tools) Capabilities
+[x] CAP-9827 | **`CAP-9827` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:30012 | source-checked | independently-verified=no | section=Domain 8 Deep-Expansion (`CAP-8861`–`CAP-9860`): +1,000 Additional Domain VIII (Next-Gen MCP Toolkit Architecture `MCP-NX` & WASI Micro-Tools) Capabilities
 [x] CAP-9828 | **`CAP-9828` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × Bitemporal Valid-Time & Transaction-Time Versioning**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:30015 | source-checked | independently-verified=no | section=Domain 8 Deep-Expansion (`CAP-8861`–`CAP-9860`): +1,000 Additional Domain VIII (Next-Gen MCP Toolkit Architecture `MCP-NX` & WASI Micro-Tools) Capabilities
 [x] CAP-9829 | **`CAP-9829` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × Outbound Airlock Secret & PII Scrubbing Filter**:
@@ -23491,8 +23494,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:30082 | source-checked | independently-verified=no | section=Domain 8 Deep-Expansion (`CAP-8861`–`CAP-9860`): +1,000 Additional Domain VIII (Next-Gen MCP Toolkit Architecture `MCP-NX` & WASI Micro-Tools) Capabilities
 [x] CAP-9851 | **`CAP-9851` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × Novelty-First Centroid Priority Scheduling**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:30085 | source-checked | independently-verified=no | section=Domain 8 Deep-Expansion (`CAP-8861`–`CAP-9860`): +1,000 Additional Domain VIII (Next-Gen MCP Toolkit Architecture `MCP-NX` & WASI Micro-Tools) Capabilities
-[ ] CAP-9852 | **`CAP-9852` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:30088 | source-unchecked | independently-verified=no | section=Domain 8 Deep-Expansion (`CAP-8861`–`CAP-9860`): +1,000 Additional Domain VIII (Next-Gen MCP Toolkit Architecture `MCP-NX` & WASI Micro-Tools) Capabilities
+[x] CAP-9852 | **`CAP-9852` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:30088 | source-checked | independently-verified=no | section=Domain 8 Deep-Expansion (`CAP-8861`–`CAP-9860`): +1,000 Additional Domain VIII (Next-Gen MCP Toolkit Architecture `MCP-NX` & WASI Micro-Tools) Capabilities
 [x] CAP-9853 | **`CAP-9853` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × Bitemporal Valid-Time & Transaction-Time Versioning**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:30091 | source-checked | independently-verified=no | section=Domain 8 Deep-Expansion (`CAP-8861`–`CAP-9860`): +1,000 Additional Domain VIII (Next-Gen MCP Toolkit Architecture `MCP-NX` & WASI Micro-Tools) Capabilities
 [x] CAP-9854 | **`CAP-9854` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × Outbound Airlock Secret & PII Scrubbing Filter**:

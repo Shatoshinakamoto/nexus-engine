@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash tests/real/runtime/rtm4_nxm_card_cli.sh target/release

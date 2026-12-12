@@ -1,0 +1,11 @@
+id: 2026-12-12_131945Z_catdb_81daaa2
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 59
+failed: 1
+skipped: 0
+count_unit: tests
+exit_code: 1
+duration_s: 271.3
+commit: 81daaa27bb9f8ca52b74220c3445a0f2d4c84225
+machine: cloud

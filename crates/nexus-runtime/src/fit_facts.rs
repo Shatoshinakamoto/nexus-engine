@@ -154,10 +154,50 @@ pub fn model_facts(path: &Path, layout: RuntimeLayout) -> Result<ModelFacts, Str
     if is_gguf {
         return gguf_facts(path, layout);
     }
+    if is_nxm_v2(path) {
+        return nxm_card_facts(path);
+    }
     nexus_facts(path)
 }
 
-/// Names the reader [`model_facts`] uses for `path`: `gguf-header`, `safetensors-header` or `nexus-manifest`.
+/// True when the file starts with the `.nxm` v2 magic (content test, CWE-436).
+fn is_nxm_v2(path: &Path) -> bool {
+    let mut magic = [0u8; 8];
+    File::open(path).and_then(|mut f| std::io::Read::read_exact(&mut f, &mut magic)).is_ok()
+        && magic == nexus_ollama::NXM_V2_MAGIC
+}
+
+/// Facts of a `.nxm` v2 file from its embedded model card (RTM-4, PRC-39b part). Files without a card give an
+/// error, so callers fall back to the file size as before.
+///
+/// # Security
+/// The card is validated and, when signed, verified by `fit_card::nxm_model_card`; the facts only feed an
+/// advisory fit verdict (no allocation is sized from them).
+fn nxm_card_facts(path: &Path) -> Result<ModelFacts, String> {
+    let label = path.file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+    let card = match crate::fit_card::nxm_model_card(path) {
+        Ok(Some((c, _))) => c,
+        Ok(None) => return Err(format!("{label}: .nxm without an embedded fit card")),
+        Err(e) => return Err(format!("{label}: {e}")),
+    };
+    let crate::fit_card::CardBody::Model(m) = card.card else {
+        return Err(format!("{label}: card-not-model"));
+    };
+    Ok(ModelFacts {
+        name: label,
+        arch: m.architecture,
+        params: m.params,
+        file_tensor_bytes: m.dtype_bytes.values().fold(0u64, |a, b| a.saturating_add(*b)),
+        resident_bytes: m.resident_bytes,
+        active_bytes_per_token: m.active_bytes_per_token,
+        kv_bytes_per_token: m.kv_bytes_per_token,
+        moe: m.moe_experts,
+        dtype_bytes: m.dtype_bytes,
+    })
+}
+
+/// Names the reader [`model_facts`] uses for `path`: `gguf-header`, `safetensors-header`, `nxm-card` or
+/// `nexus-manifest`.
 ///
 /// Same content test as `model_facts` (directory or safetensors name, then the GGUF magic), so the label always
 /// matches the numbers. Read-only, at most 4 bytes read.
@@ -167,7 +207,13 @@ pub fn facts_basis(path: &Path) -> &'static str {
     }
     let mut magic = [0u8; 4];
     let is_gguf = File::open(path).and_then(|mut f| std::io::Read::read_exact(&mut f, &mut magic)).is_ok() && &magic == b"GGUF";
-    if is_gguf { "gguf-header" } else { "nexus-manifest" }
+    if is_gguf {
+        "gguf-header"
+    } else if is_nxm_v2(path) {
+        "nxm-card"
+    } else {
+        "nexus-manifest"
+    }
 }
 
 fn is_safetensors_name(path: &Path) -> bool {

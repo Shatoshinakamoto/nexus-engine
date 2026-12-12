@@ -120,7 +120,7 @@ Delivered: Q4_K, Q5_K, Q6_K and BF16 native kernels (portable + AVX2, same bits)
 Delivered: split GGUF done (`GgufFile::open_split`, direct loader, converter). Source: `docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md:148`.
 
 - [x] PRC-12 (BUILD) HF hub cache listing (symlinks resolved inside the cache root only) and the `NEXUS_DIRECT_DIRS` extra folders: built 2026-12-12 ([run](../../HistoryTest/runs/2026-12-12_122932Z_runtime-nfl5_94dcd67/RUN.md))
-- [ ] PRC-12b (BUILD) llamafile: find the stored GGUF member in the APE zip and map it at its offset
+- [x] PRC-12b (BUILD) llamafile: find the stored GGUF member in the APE zip and map it at its offset. Done 2026-12-12 ([tests](../../HistoryTest/runs/2026-12-12_133902Z_runtime-llamafile_9bd34dd/RUN.md), [real llamafile](../../HistoryTest/runs/2026-12-12_133904Z_runtime-llamafile-real_9bd34dd/RUN.md)).
 
 ## NRT-1
 
@@ -132,7 +132,8 @@ Delivered: Gemma 3 describes PNG and JPEG pictures natively (7/7 camera-size). S
 
 Delivered: EmbeddingGemma, Qwen3-Embedding and the BERT family run natively and beat the mean-row baseline. Source: `docs/roadmap/NATIVE-RUNTIME-PLAN.md:53`.
 
-- [ ] PRC-14 (BUILD) cross-encoder rerank; nomic-bert-moe, Jina and ModernBERT
+- [x] PRC-14 (BUILD) cross-encoder rerank; nomic-bert-moe, Jina and ModernBERT: built 2026-12-12 (rerank for BERT, ModernBERT and Jina v2; [run](../../HistoryTest/runs/2026-12-12_132940Z_runtime-rerank_f151346/RUN.md), [page](../features/native-rerank.md))
+- [ ] PRC-14b (BUILD) `nomic-bert-moe` encoder; reference runs for Jina v2 and ModernBERT embedding models (no head)
 
 ## NRT-3
 
@@ -313,7 +314,7 @@ Delivered: bandwidth probe and knee rule built and unit-tested; cloud 38.9 GB/s 
 Delivered: bar met for GGUF: resident and KV bytes equal the engine on 9 files. Source: `docs/roadmap/RUNTIME-METHODS-PLAN.md:48`.
 
 - [x] PRC-39 (BUILD) same facts for `.nexus`, `.nxm` and safetensors, and move the function into `nexus-detect`. Done 2026-12-12 for safetensors and `.nexus` ([run](../HistoryTest/runs/2026-12-12_130957Z_runtime-fitfacts_31341e8/RUN.md)); the move was decided against (crate cycle: `nexus-ollama` depends on `nexus-detect`).
-- [ ] PRC-39b (BUILD) header facts for `.nxm` v2 containers (today they fall back to file size)
+- [ ] PRC-39b (BUILD) header facts for `.nxm` v2 containers without an embedded card (read the SEG 6 `.nexus` manifest; today they fall back to file size)
 
 ## RTM-3
 
@@ -326,7 +327,7 @@ Delivered: posterior, recommender and frozen confirmation built; cloud 19/21 ins
 Delivered: fit cards (`--card`, `--sign`, `--verify-card`), schema and tamper refusal built with 6 tests. Source: `docs/roadmap/RUNTIME-METHODS-PLAN.md:50`.
 
 - [ ] PRC-41 (PC) a PC-made card verifies in the cloud
-- [ ] PRC-42 (BUILD) `.nxm` model card
+- [x] PRC-42 (BUILD) `.nxm` model card. Done 2026-12-12: `nexus-ollama compile-nxm --fit-card`, `fit_card::nxm_model_card`, `nexus-fit --verify-card model.nxm` ([tests](../../HistoryTest/runs/2026-12-12_132624Z_runtime-nxmcard_3b0ff79/RUN.md), [CLI run](../../HistoryTest/runs/2026-12-12_132634Z_runtime-nxmcard-cli_3b0ff79/RUN.md)).
 
 ## RTM-5
 

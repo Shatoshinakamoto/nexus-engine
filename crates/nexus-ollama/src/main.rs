@@ -195,6 +195,11 @@ enum Commands {
         /// SEG 2 dual-storage estimated at ~2x so a model must be <~32 MiB weights)
         #[arg(long)]
         max_bytes: Option<u64>,
+
+        /// Optional fit card (`nexus-fit --card model ... --out card.json`, RTM-4) to embed in SEG 0 as `fit_card`.
+        /// Read with a 64 KiB cap; must be a `nexus-fit-card-v1` JSON object.
+        #[arg(long)]
+        fit_card: Option<PathBuf>,
     },
 
     /// Generate a deterministic synthetic model fixture for end-to-end compilation & runtime testing
@@ -999,7 +1004,21 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             policy,
             group_size,
             max_bytes,
+            fit_card,
         } => {
+            // RTM-4: optional fit card, size-capped before the read (CWE-400) and shape-checked before compiling.
+            let card_json: Option<serde_json::Value> = match &fit_card {
+                Some(p) => {
+                    let len = std::fs::metadata(p)?.len();
+                    if len > nexus_ollama::compile_nxm_v2::MAX_EMBEDDED_FIT_CARD_BYTES as u64 {
+                        return Err(nexus_ollama::Error::Format("--fit-card file is larger than 64 KiB".into()));
+                    }
+                    let v: serde_json::Value = serde_json::from_slice(&std::fs::read(p)?)?;
+                    nexus_ollama::compile_nxm_v2::check_fit_card_shape(&v)?;
+                    Some(v)
+                }
+                None => None,
+            };
             // SECURITY: UNX-CON-13 enforces that the output ends with .nxm
             // (CWE-436). The check happens inside compile_gguf_to_nxm_v2.
             let parsed_policy = QuantPolicy::from_str(&policy)?;
@@ -1024,9 +1043,13 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
                         && &magic == b"GGUF"
                 });
             let report = if is_gguf {
-                nexus_ollama::compile_gguf_to_nxm_v2(&source, &output, &opts, cap)?
+                nexus_ollama::compile_nxm_v2::compile_gguf_to_nxm_v2_with_card(
+                    &source, &output, &opts, cap, card_json.as_ref(),
+                )?
             } else {
-                nexus_ollama::compile_safetensors_to_nxm_v2(&source, &output, &opts, cap)?
+                nexus_ollama::compile_nxm_v2::compile_safetensors_to_nxm_v2_with_card(
+                    &source, &output, &opts, cap, card_json.as_ref(),
+                )?
             };
             println!(
                 "compiled {} -> {} ({} bytes)",

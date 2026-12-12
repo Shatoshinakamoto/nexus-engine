@@ -33,6 +33,9 @@ pub const MAX_LINE_BYTES: usize = 1 << 20;
 pub struct McpOptions {
     /// Offer and accept the write tools.
     pub allow_write: bool,
+    /// Return `similar` lesson hints from `lesson_lookup` (LRN-10). Off by default: on 300 real errors the hints
+    /// were right 6% of the time (LRN-PC-2); re-enable only after a re-measure shows a gain.
+    pub similar_hints: bool,
     /// Limits for the experience memory.
     pub limits: LessonLimits,
 }
@@ -48,7 +51,7 @@ fn tools(o: &McpOptions) -> Value {
     let sig = json!({"type": "string", "pattern": "^[0-9a-f]{32}$"});
     let mut t = vec![
         json!({"name": "lesson_lookup",
-               "description": "Before retrying a failed tool call, test or query: ask whether this exact kind of failure happened before and what fixed it (with up to 3 ranked candidate fixes). When it is new, returns up to 3 similar lessons as weaker hints. Records nothing.",
+               "description": "Before retrying a failed tool call, test or query: ask whether this exact kind of failure happened before and what fixed it (with up to 3 ranked candidate fixes). Records nothing.",
                "inputSchema": schema(json!({"tool": tool, "error": {"type": "string", "maxLength": 16384}}), &["tool", "error"]),
                "annotations": ro}),
         json!({"name": "lessons_list",
@@ -176,7 +179,10 @@ fn call(db: &mut CatDb, o: &McpOptions, name: &str, a: &Map<String, Value>) -> V
                         v
                     }
                     // LRN-10: no exact lesson; offer up to 3 near shapes as weaker hints.
-                    None => json!({"known": false, "similar": db.lessons_similar(tool, err, 3)?}),
+                    None if o.similar_hints => {
+                        json!({"known": false, "similar": db.lessons_similar(tool, err, 3)?})
+                    }
+                    None => json!({"known": false}),
                 })
             }
             "lessons_list" => {

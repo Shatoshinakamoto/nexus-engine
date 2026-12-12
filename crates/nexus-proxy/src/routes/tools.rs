@@ -45,7 +45,9 @@ pub async fn tools_execute_handler(
             return Ok(refusal);
         }
     }
-    let approval_card = raw_body.as_object_mut().and_then(|o| o.remove("mcp_nx_approval"));
+    let approval_card = raw_body
+        .as_object_mut()
+        .and_then(|o| o.remove("mcp_nx_approval"));
     let obj = raw_body
         .as_object()
         .ok_or_else(|| ProxyError::BadRequest("Request body must be a JSON object".to_string()))?;
@@ -66,7 +68,10 @@ pub async fn tools_execute_handler(
         // SECURITY: the level is the TRUSTED one (registry/policy), never the request's; the caller's own
         // approved/allow_* flags are discarded and set only from the server's decision (CWE-863).
         let level = trusted_side_effect_level(&req.tool_name, &state.store);
-        let session_id = req.session_id.clone().unwrap_or_else(|| "default-session".to_string());
+        let session_id = req
+            .session_id
+            .clone()
+            .unwrap_or_else(|| "default-session".to_string());
         req.approved = None;
         req.allow_write = None;
         req.allow_destructive = None;
@@ -93,7 +98,9 @@ pub async fn tools_execute_handler(
                 )
                     .into_response());
             }
-            crate::mcp_nx::exec_gate::ExecDecision::Deny { message, .. } => return Err(ProxyError::PermissionDenied(message)),
+            crate::mcp_nx::exec_gate::ExecDecision::Deny { message, .. } => {
+                return Err(ProxyError::PermissionDenied(message))
+            }
         }
     }
 
@@ -105,9 +112,18 @@ pub async fn tools_execute_handler(
     if crate::mcp_nx::tool_gate::enabled() || exec_gate_on {
         let level = trusted_side_effect_level(&req.tool_name, &state.store);
         let est = crate::mcp_nx::estimate_tokens(&req.args.to_string());
-        let session_id = req.session_id.clone().unwrap_or_else(|| "default-session".to_string());
+        let session_id = req
+            .session_id
+            .clone()
+            .unwrap_or_else(|| "default-session".to_string());
         if let crate::mcp_nx::tool_gate::GateDecision::Deny { message, .. } =
-            crate::mcp_nx::tool_gate::gate(&session_id, &req.tool_name, &level, est, now_epoch_ms().max(0) as u64)
+            crate::mcp_nx::tool_gate::gate(
+                &session_id,
+                &req.tool_name,
+                &level,
+                est,
+                now_epoch_ms().max(0) as u64,
+            )
         {
             // Denied by policy -> 403 (deny by default, NIST AC-3). No tool was executed.
             return Err(ProxyError::PermissionDenied(message));

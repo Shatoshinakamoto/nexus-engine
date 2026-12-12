@@ -198,6 +198,8 @@ pub struct GgufFile {
     mmap: Mmap,
     /// Shards 2..N of a split set (path, size, map), in `split.no` order; empty for a single file.
     extra_shards: Vec<(PathBuf, u64, Mmap)>,
+    /// Byte offset of the GGUF inside `path` (0 for a plain `.gguf`; the stored member offset for a llamafile).
+    pub member_offset: u64,
 }
 
 impl GgufFile {
@@ -208,9 +210,27 @@ impl GgufFile {
     ///   byte ranges are verified with checked arithmetic against `mmap.len()`.
     /// - CWE-400: Enforces upper bounds on KV count, tensor count, strings, and arrays.
     pub fn open(path: impl AsRef<Path>) -> Result<Self> {
+        Self::open_member(path, 0, None)
+    }
+
+    /// Opens a GGUF stored inside a larger file, starting at byte `offset` and `len` bytes long (`None` = to the
+    /// end of the file). Used for llamafiles (PRC-12b), where the weights are a stored ZIP member. All offsets in
+    /// the result (`data_offset`, tensor `abs_offset`, `file_size`) are relative to the member start, so every
+    /// reader works unchanged; [`GgufFile::member_offset`] records where the member sits in the file.
+    ///
+    /// # Security
+    /// The member range is checked against the real file length with checked arithmetic before it is mapped
+    /// (CWE-125, CWE-190); only that range is mapped, so tensor bounds checks cannot reach outside it.
+    pub fn open_member(path: impl AsRef<Path>, offset: u64, len: Option<u64>) -> Result<Self> {
         let path_buf = path.as_ref().to_path_buf();
         let file = File::open(&path_buf)?;
-        let file_size = file.metadata()?.len();
+        let total = file.metadata()?.len();
+        // SECURITY: member range inside the file (CWE-125, CWE-190).
+        let file_size = match len {
+            Some(l) if offset.checked_add(l).is_some_and(|e| e <= total) => l,
+            None if offset <= total => total - offset,
+            _ => return fmt_err("GGUF member range lies outside the file".to_string()),
+        };
         if file_size < 24 {
             return fmt_err(format!(
                 "GGUF file too short: {} bytes (minimum 24)",
@@ -218,8 +238,8 @@ impl GgufFile {
             ));
         }
 
-        // SAFETY: Read-only memory map of immutable model file.
-        let mmap = unsafe { Mmap::map(&file)? };
+        // SAFETY: Read-only memory map of immutable model file (only the member range when `offset` > 0).
+        let mmap = unsafe { memmap2::MmapOptions::new().offset(offset).len(file_size as usize).map(&file)? };
         let data: &[u8] = &mmap;
 
         if &data[0..4] != b"GGUF" {
@@ -343,6 +363,7 @@ impl GgufFile {
             tensor_index,
             mmap,
             extra_shards: Vec::new(),
+            member_offset: offset,
         })
     }
 

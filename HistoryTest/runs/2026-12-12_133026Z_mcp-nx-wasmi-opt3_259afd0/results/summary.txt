@@ -1,0 +1,11 @@
+id: 2026-12-12_133026Z_mcp-nx-wasmi-opt3_259afd0
+verdict: fail
+verdict_reason: The command ended with exit code 101.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 101
+duration_s: 86.5
+commit: 259afd0e8dd22855567b08e5e18757f4239056dc
+machine: cloud

@@ -3263,6 +3263,78 @@ impl NexusEngine {
         self.reuse_texts.get_or_compute(key, |v| v.0.len() * 4 + 32, || self.embed_text_uncached(text))
     }
 
+    /// The loaded BERT-family encoder of this model (built once, on first use).
+    fn bert_encoder(&self, enc_spec: &nexus_ollama::EncoderSpec) -> Result<&crate::encoder_bert::BertEncoder> {
+        let enc = self.encoder.get_or_init(|| {
+            crate::encoder_bert::BertEncoder::load(&self.file, enc_spec, self.file.manifest().architecture.vocab_size)
+                .map_err(|e| e.to_string())
+        });
+        enc.as_ref().map_err(|e| RuntimeError::Format(e.clone()))
+    }
+
+    /// True when this model is a cross-encoder reranker (an encoder with a classification head, PRC-14).
+    pub fn is_reranker(&self) -> bool {
+        self.file.manifest().architecture.variant.encoder.as_ref().is_some_and(|e| e.rank_head.is_some())
+    }
+
+    /// Scores one query/document pair with a cross-encoder reranker (PRC-14, 2026-12-12): builds the pair input
+    /// `BOS query SEP [SEP] document EOS` (token type 1 on the document for BERT), runs the encoder and the
+    /// classification head and returns the raw logits, the tokens used and whether the pair was truncated (the
+    /// document is shortened first, then the query, so the pair fits the model's exact length).
+    ///
+    /// # Errors
+    /// The model is not a reranker; either text exceeds `MAX_PROMPT_BYTES` (CWE-400); a non-finite score.
+    pub fn rerank_pair(&self, query: &str, document: &str) -> Result<(Vec<f32>, usize, bool)> {
+        let arch = &self.file.manifest().architecture;
+        let (Some(enc_spec), Some(spec)) = (arch.variant.encoder.as_ref(), arch.variant.embedding.as_ref()) else {
+            return Err(RuntimeError::InvalidInput("this model is not a reranker".into()));
+        };
+        let Some(head) = enc_spec.rank_head.as_ref() else {
+            return Err(RuntimeError::InvalidInput("this model is not a reranker".into()));
+        };
+        // SECURITY: both texts are bounded before tokenisation (CWE-400).
+        if query.len() > MAX_PROMPT_BYTES || document.len() > MAX_PROMPT_BYTES {
+            return Err(RuntimeError::Security("rerank input exceeds safety limit".into()));
+        }
+        let bos = self.tokenizer.bos_token_id().unwrap_or(0);
+        let sep = self
+            .tokenizer
+            .eos_token_id()
+            .ok_or_else(|| RuntimeError::Format("reranker tokenizer has no separator token".into()))?;
+        let mut q = self.tokenizer.encode(query, false);
+        let mut d = self.tokenizer.encode(document, false);
+        let specials = 3 + usize::from(head.double_sep);
+        let limit = spec.max_tokens.clamp(specials + 2, MAX_EMBED_BLOCK);
+        let truncated = q.len() + d.len() + specials > limit;
+        // Keep at least one token of each text; shorten the document first (Hugging Face `longest_first` cuts the
+        // longer side; the document is usually the longer one).
+        while q.len() + d.len() + specials > limit {
+            if d.len() >= q.len() && d.len() > 1 {
+                d.pop();
+            } else if q.len() > 1 {
+                q.pop();
+            } else {
+                d.pop();
+            }
+        }
+        let mut ids = Vec::with_capacity(q.len() + d.len() + specials);
+        ids.push(bos);
+        ids.extend(&q);
+        ids.push(sep);
+        if head.double_sep {
+            ids.push(sep);
+        }
+        let first = ids.len();
+        ids.extend(&d);
+        ids.push(sep);
+        let types: Option<Vec<u32>> =
+            head.type_b.then(|| (0..ids.len()).map(|i| u32::from(i >= first)).collect());
+        let embeds: Vec<Vec<f32>> = ids.iter().map(|&t| self.token_embedding(t)).collect::<Result<_>>()?;
+        let enc = self.bert_encoder(enc_spec)?;
+        let hidden = enc.forward_typed(&embeds, types.as_deref())?;
+        Ok((enc.score(&hidden)?, ids.len(), truncated))
+    }
+
     /// The pooled-embedding computation behind [`Self::embed_text`], without the reuse cache.
     fn embed_text_uncached(&self, text: &str) -> Result<(Vec<f32>, usize, bool)> {
         let spec = self.embedding_spec().ok_or_else(|| {
@@ -3287,11 +3359,12 @@ impl NexusEngine {
         // NRT-2b: BERT-family encoders run their own post-LayerNorm graph; the last block's LayerNorm is the final
         // norm, so the hidden states are pooled as they are.
         if let Some(enc_spec) = self.file.manifest().architecture.variant.encoder.as_ref() {
-            let enc = self.encoder.get_or_init(|| {
-                crate::encoder_bert::BertEncoder::load(&self.file, enc_spec, self.file.manifest().architecture.vocab_size)
-                    .map_err(|e| e.to_string())
-            });
-            let enc = enc.as_ref().map_err(|e| RuntimeError::Format(e.clone()))?;
+            if enc_spec.rank_head.is_some() {
+                return Err(RuntimeError::InvalidInput(
+                    "this model is a reranker: score query/document pairs with /v1/rerank".into(),
+                ));
+            }
+            let enc = self.bert_encoder(enc_spec)?;
             let hidden = enc.forward(&embeds)?;
             let mut v = match spec.pooling.as_str() {
                 "mean" => {

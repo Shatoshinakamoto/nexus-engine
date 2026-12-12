@@ -213,7 +213,7 @@ async fn verified_lessons_share_over_swarm_with_egress_guard_and_trust_controls(
     // B finds A's fix immediately as an unverified peer candidate (confidence 0.2).
     let b_db = CatDb::open(catdb_dir(&dir_b).join("imported.catdb")).unwrap();
     let got = b_db
-        .lesson_lookup("cargo:test", "linker `ld` not found in /other/dir")
+        .lesson_lookup("cargo:test", "linker `ld` not found in /other/build-7")
         .unwrap()
         .expect("imported peer fix available");
     assert_eq!(got.fix.as_deref(), Some("install gcc / build-essential"));
