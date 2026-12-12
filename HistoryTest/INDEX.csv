@@ -2166,6 +2166,12 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_212159Z_command-risk_7b4eba4,2026-12-12T21:21:59Z,command-risk,7b4eba4,,cloud container,pass,38,0,0,NTI-81 unit tests: claude-rust-core (whole crate) + claude-ui develop tests
 2026-12-12_212805Z_runtime-diffusion_d71c241,2026-12-12T21:28:05Z,runtime-diffusion,d71c241,,cloud container,invalid,,,,"INVALID (Harness mistake: SDXL_DIR and BASELINE_BIN were passed only as --env documentation lines, not set in the process environment, so the script stopped before timing anything. Rerun follows.): PR"
 2026-12-12_212819Z_runtime-diffusion_d71c241,2026-12-12T21:28:19Z,runtime-diffusion,d71c241,,cloud container,pass,,,,PRC-20 speed: SDXL U-Net pass + VAE decode timings before/after fast kernels
+2026-12-12_213225Z_fast-anything-mcp_9d3d124,2026-12-12T21:32:25Z,fast-anything-mcp,9d3d124,,cloud container,pass,1,0,0,NTI-42 gate: fast-anything MCP from the catalog behind the real gateway; fast_enable held for approval
+2026-12-12_213232Z_nexus-cli_9d3d124,2026-12-12T21:32:32Z,nexus-cli,9d3d124,,cloud container,partial,8,1,0,nexus-cli suite after NTI-42 preset approval tools (1 pre-existing benchmark failure)
+2026-12-12_214351Z_develop-fast-card_c53961a,2026-12-12T21:43:51Z,develop-fast-card,c53961a,,cloud container,pass,2,0,0,"NTI-41 real flow: Speed up card scan, port (MOCK model writes upstream reference port), verify, enable, disable through"
+2026-12-12_214426Z_claude-ui_c53961a,2026-12-12T21:44:26Z,claude-ui,c53961a,,cloud container,pass,482,0,2,claude-ui suite after NTI-41 Speed up card
+2026-12-12_214443Z_claude-rust_c53961a,2026-12-12T21:44:43Z,claude-rust,c53961a,,cloud container,pass,399,0,1,claude-rust-core lib tests after NTI-41 (fast_kit + bridge fast card)
+2026-12-12_214530Z_claude-ui-develop-preview_c53961a,2026-12-12T21:45:30Z,claude-ui-develop-preview,c53961a,,cloud container,pass,,,,NTI-41 click-through: Develop › Quality › Speed up in the browser preview (demo bridge)
 2026-12-12_214936Z_guard-model_81e6453,2026-12-12T21:49:36Z,guard-model,81e6453,,cloud container,pass,4,0,,"NXDB-9c: native Qwen3Guard-Gen-0.6B on 4,158 public guard prompts (F1 vs technical report, token parity, CPU latency)"
 2026-12-12_215425Z_browser-agent-gate_c4216de,2026-12-12T21:54:25Z,browser-agent-gate,c4216de,,cloud container,fail,14,6,,"NTI-10 quality gate: 20 local browser tasks with Qwen2.5-7B-Instruct on the native runtime (14/20, gate needs 18)"
 2026-12-12_215507Z_approval-surfaces_9f1508a,2026-12-12T21:55:07Z,approval-surfaces,9f1508a,,cloud container,pass,406,0,1,"NTI-69: claude-rust-core tests after the approval-surface fixes (terminal escapes dropped, write diffs, full commands in"
@@ -2184,6 +2190,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_220659Z_claude-rust_084f47e,2026-12-12T22:06:59Z,claude-rust,084f47e,,cloud container,pass,482,0,0,"NTI-75 Teach a file: claude-rust core lib + parity tests, claude-ui tests + typecheck"
 2026-12-12_220956Z_browser-agent_f32c041,2026-12-12T22:09:56Z,browser-agent,f32c041,,cloud container,pass,9,0,0,"NTI-87: nexus-proxy --lib browser_agent after the relative-link, repeat and early-answer fixes"
 2026-12-12_221012Z_browser-agent_f32c041,2026-12-12T22:10:12Z,browser-agent,f32c041,,cloud container,pass,12,0,2,"NTI-87: nexus-proxy --test nti10_browser_agent after the relative-link, repeat and early-answer fixes"
+2026-12-12_221744Z_claude-rust-package_b8a8bbf,2026-12-12T22:17:44Z,claude-rust-package,b8a8bbf,,cloud container,pass,4,0,,NTI-43 real deb: fast-anything ships next to nexus; nexus fast --version from PATH after install
 2026-12-12_221749Z_nti76-routing_1dd1e7a,2026-12-12T22:17:49Z,nti76-routing,1dd1e7a,,cloud container,fail,0,5,,"NTI-76 role routing on the 184-task held-out set (L1-L3, Phi-4-mini M1/M2)"
 2026-12-12_221825Z_command-risk_9ba4644,2026-12-12T22:18:25Z,command-risk,9ba4644,,cloud container,pass,,,,"NTI-85 gate: GEVA-560 replay in scratch clean/dirty/main trees + HistoryTest everyday commands, with the project folder"
 2026-12-12_221856Z_command-risk_9ba4644,2026-12-12T22:18:56Z,command-risk,9ba4644,,cloud container,fail,440,1,1,"NTI-85: claude-rust-core tests (folder-aware checkout tier, agent asks for a file checkout with a warning)"
@@ -2195,6 +2202,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_222052Z_claude-rust-core_f54a37f,2026-12-12T22:20:52Z,claude-rust-core,f54a37f,,cloud container,pass,474,0,4,claude-rust-core unit + parity tests after NTI-31..37/66
 2026-12-12_222135Z_nexus-runtime-ttl_f54a37f,2026-12-12T22:21:35Z,nexus-runtime-ttl,f54a37f,,cloud container,pass,5,0,0,nexus-runtime per-model TTL (NTI-34) and shared fit fixture (NTI-31)
 2026-12-12_222136Z_claude-ui_f54a37f,2026-12-12T22:21:36Z,claude-ui,f54a37f,,cloud container,pass,501,0,3,claude-ui full test suite after NTI-31..37/66
+2026-12-12_222216Z_claude-rust_6c6047f,2026-12-12T22:22:16Z,claude-rust,6c6047f,,cloud container,pass,17,0,1,fast card tests after merging origin/main
 2026-12-12_222311Z_claude-rust_e72935b,2026-12-12T22:23:11Z,claude-rust,e72935b,,cloud container,fail,0,2,0,NTI-90 BEFORE: rustls without prefer-post-quantum (expected to fail: X25519 negotiated)
 2026-12-12_222332Z_claude-rust_e72935b,2026-12-12T22:23:32Z,claude-rust,e72935b,,cloud container,pass,2,0,0,"NTI-90 AFTER: prefer-post-quantum on; hybrid X25519MLKEM768 negotiated, X25519 fallback"
 2026-12-12_222332Z_claude-rust_e72935b-2,2026-12-12T22:23:32Z,claude-rust,e72935b,,cloud container,pass,438,0,1,claude-rust-core lib after NTI-90 TLS feature change

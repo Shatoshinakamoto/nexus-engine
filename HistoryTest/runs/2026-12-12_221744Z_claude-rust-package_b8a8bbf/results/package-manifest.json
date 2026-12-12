@@ -1,0 +1,103 @@
+{
+  "app": "NEXUS Desktop",
+  "identifier": "dev.nexusengine.nexus-desktop",
+  "version": "0.1.0",
+  "commit": "b8a8bbf4c1645d9bcc0e0bfb88e46d2a4ff19562",
+  "clean": true,
+  "platform": "linux-x64",
+  "tools": {
+    "node": "v22.23.5",
+    "tauriCli": "tauri-cli 2.12.4",
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)"
+  },
+  "signed": false,
+  "selfSigned": false,
+  "updater": null,
+  "signatures": [],
+  "installers": [
+    {
+      "file": "nexus-desktop_0.1.0_amd64.deb",
+      "built": "NEXUS Desktop_0.1.0_amd64.deb",
+      "type": "deb",
+      "bytes": 75353382,
+      "sha256": "37c85a8e30c904d911b74845df4e92e68b4de6ee3f5d7ae3e78094eea435822d"
+    }
+  ],
+  "resources": [
+    {
+      "path": "bin/fast-anything",
+      "sha256": "958595887a3a3b4f6c324223559f20a5cddddb3b2c70a0f321c594bd1359efc6"
+    },
+    {
+      "path": "bin/fast-anything.LICENSE-APACHE",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "path": "bin/fast-anything.LICENSE-MIT",
+      "sha256": "d81d0037e3a29a01ccfefaae420d5ba73e905cabf3995700e9075c7205c06cc5"
+    },
+    {
+      "path": "bin/nexus",
+      "sha256": "289b23c2d6234fb7f915b8914fa4f3f703d9f1735d5f493671a748d8ff89403c"
+    },
+    {
+      "path": "bin/nexus-develop",
+      "sha256": "685cb31b60716f338c54a82b7d5bb45762ea50b4c177641163a16da813cc4b82"
+    },
+    {
+      "path": "gateway/THIRD-PARTY-NOTICES.txt",
+      "sha256": "ee187e761ba6b137e1003463a8d1d8274a9d97e3f3cf23f345cf772271065c56"
+    },
+    {
+      "path": "gateway/gateway-packages.json",
+      "sha256": "70b01f2fdcb5664ff1969b6d3fcfafaa50b24b7808732ce59ed840eb16be7b1d"
+    },
+    {
+      "path": "gateway/gateway.js",
+      "sha256": "9a5515592474148bf4178f55945e21f6549b7d396cd76d419bbb740121249e99"
+    },
+    {
+      "path": "gateway/nexus-gateway",
+      "sha256": "a62e1c937d8d71df70560f37c4f68a653d8cf46caa14c71a724be3744d946191"
+    },
+    {
+      "path": "gateway/re2.wasm",
+      "sha256": "79e025a30d20157807add5e7d01acefe700f06721f4a56669b0bad5d00995e72"
+    }
+  ],
+  "services": [],
+  "cli": [
+    {
+      "file": "bin/nexus",
+      "version": "0.1.0",
+      "sha256": "289b23c2d6234fb7f915b8914fa4f3f703d9f1735d5f493671a748d8ff89403c"
+    },
+    {
+      "file": "bin/nexus-develop",
+      "version": "0.1.0",
+      "sha256": "685cb31b60716f338c54a82b7d5bb45762ea50b4c177641163a16da813cc4b82"
+    },
+    {
+      "file": "bin/fast-anything",
+      "version": "1.8.2",
+      "sha256": "958595887a3a3b4f6c324223559f20a5cddddb3b2c70a0f321c594bd1359efc6"
+    }
+  ],
+  "fastAnything": {
+    "file": "bin/fast-anything",
+    "version": "1.8.2",
+    "sha256": "958595887a3a3b4f6c324223559f20a5cddddb3b2c70a0f321c594bd1359efc6",
+    "upstreamCommit": "b72f9e1af7571d3150bc01cde26d8c3db23b021e",
+    "licence": "MIT OR Apache-2.0"
+  },
+  "p2p": null,
+  "gatewayProgram": {
+    "file": "nexus-gateway",
+    "sha256": "a62e1c937d8d71df70560f37c4f68a653d8cf46caa14c71a724be3744d946191",
+    "node": "22.23.5"
+  },
+  "sbom": {
+    "file": "nexus-desktop-0.1.0.cdx.json",
+    "sha256": "62567b53864a5478a596fc6c053882fa6f20083160f145cc90405393019f7a72"
+  }
+}

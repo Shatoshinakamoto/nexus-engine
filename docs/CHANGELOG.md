@@ -30,6 +30,24 @@
 ### Changed
 - `nexus-runtime` `/api/ps` reports `expires_at` for models loaded with a TTL; a cache hit refreshes the TTL.
 - Layout preferences accept `"power"`; the chat list hides temporary split-view and blind-compare conversations.
+## 2026-12-12 - fast-anything in the Develop tab, MCP catalog and installers (NTI-41/42/43/44)
+### Added
+- Develop › Quality › Speed up card (`claude-ui/src/components/develop/DevelopFast.tsx`, bridge
+  `claude-rust/core/src/fast_bridge.rs` + pure helpers `fast_kit.rs`): scan → ranked hot spots → port with the local
+  NEXUS model → verify → Switch on / Disable; person-only actions, native dialogs, enable bound to the port's SHA-256
+  (NTI-41).
+- `fast-anything` entry in `registry/mcp-toolkits.json` with per-tool side-effect levels and `requires_approval`
+  (`fast_scan`, `fast_cuda_trace`, `fast_enable`); `nexus tools add` emits `NEXUS_MCP_APPROVAL_TOOLS`; gate test
+  `scripts/fast-anything-gateway.test.mjs` (NTI-42).
+- `claude-rust/scripts/package.mjs --fast-anything <folder>`: ships the pinned fast-anything next to `nexus`
+  (verified vendored tree, exact version, licences, SHA-256 in the package manifest) (NTI-43).
+- `scripts/research/nti44_porting_eval.py`: LiveCodeBench-style pass@1 porting eval on upstream's example apps (NTI-44).
+### Fixed
+- `package.mjs` applied the Linux `/usr/bin` CLI file map to Windows targets too (it would have failed on `.exe` names).
+### Tests
+- `HistoryTest/runs/2026-12-12_213225Z_fast-anything-mcp_9d3d124` (gateway gate pass),
+  `..._214351Z_develop-fast-card_c53961a` (real card flow pass), `..._214530Z_claude-ui-develop-preview_c53961a`
+  (click-through 10/10), `..._221744Z_claude-rust-package_b8a8bbf` (real .deb gate pass).
 ## 2026-12-12 - Post-quantum-first TLS in the claude-rust apps (NTI-90)
 ### Changed
 - `claude-rust/Cargo.toml`: `rustls` 0.23.46 (already reqwest's TLS stack) named with `prefer-post-quantum`, so the
