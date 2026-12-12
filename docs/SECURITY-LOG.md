@@ -1,3 +1,12 @@
+## 2026-12-12 — Domain XII GPU texture-to-tensor is opt-in and bounded (CAP-470)
+- **Type:** hardening (new opt-in GPU code; nothing runs on a GPU without NEXUS_GPU_CELLS=1)
+- **CVE / CWE / advisory:** none. CWE-400, CWE-835 (bounded submission + wait), CWE-20/CWE-131/CWE-190 (job allow-list, exact frame length, checked math), CWE-345 (bit-exact CPU proof), CWE-200 (no adapter name in records)
+- **Severity:** n/a (preventive).
+- **Affected:** `crates/nexus-runtime/src/fourth_mode_gpu_texture.rs` (new), `fourth_mode_world_swe_profiles.rs`, `fourth_mode_world_swe_deep.rs`, `lib.rs`, tests `fourth_mode_xii_xiii_profiles.rs`, `fourth_mode_xii_xiii_deep.rs`.
+- **What changed:** the GPU job uses `nexus_ternary_kernels::gpu_safety` (Vulkan/DX12/Metal only, hardware adapters, process-wide lock, `check_submission` cap, `wait_for_map` 1.5 s with device drop on timeout). Every job field is allow-listed, and `cancel()` refuses before upload and before submit. A GPU result that is not bit-identical to the CPU reference fails closed.
+- **Why it is secure now:** the owner GPU rule (2026-12-01) and docs/security/gpu-safety-rules.md GS-1..GS-6; NIST SI-7, SC-5, CM-7.
+- **Verification:** cloud run [`HistoryTest/runs/2026-12-12_123841Z_fourth-mode-caps_6ef8e56`](../HistoryTest/runs/2026-12-12_123841Z_fourth-mode-caps_6ef8e56/RUN.md): 89 passed, 0 failed, 18 GPU tests ignored. The GPU path still has to run on the owner's PC (FM-PC-XII-6).
+
 ## 2026-12-12 — ARTEX desktop panel is a thin, gated surface (ARX-10)
 - **Type:** hardening (new opt-in UI; off by default — no live surface unless NEXUS_ARTEX=1 on the proxy)
 - **CVE / CWE / advisory:** none. CWE-862 (sensitive create needs a native approval dialog), CWE-522/CWE-200 (`/status` returns no token; the renderer never holds it), CWE-22/CWE-918 (action→fixed path; no window input in the path), CWE-915 (only name/goal/scope_targets forwarded).

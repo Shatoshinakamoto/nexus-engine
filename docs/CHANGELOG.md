@@ -1,3 +1,15 @@
+## 2026-12-12 - Fourth mode Domain XII GPU texture-to-tensor (CAP-470, XII topic 7, deep topic 4)
+
+### Added
+- `crates/nexus-runtime/src/fourth_mode_gpu_texture.rs`: opt-in (`NEXUS_GPU_CELLS=1`) WGPU texture-to-tensor and SEG 6
+  ternary patch projection on one device, through `gpu_safety` (bounded submission and wait, GPU lock, hardware
+  adapters only, cancel/resume), proved bit-exact against a CPU reference.
+- `ProfileTopic::XiiGpuTexture` (XII topic 7, kept in `GPU_TOPICS`) and deep engine `WsDeepTopic::XiiPtyGpuIngestor`
+  (XII deep topic 4: PTY/ELF/DWARF/PCAP + GPU, kept in `WS_DEEP_GPU_TOPICS`).
+- 18 `#[ignore]`d GPU tests for CAP-470, CAP-1638..1702 (step 8) and CAP-13661..13860 minus column 16. They tick only
+  after the owner's PC run (FM-PC-XII-3/4/6). Page `docs/features/fourth-mode-gpu-texture-tensor.md`.
+- Evidence (cloud, CPU side): [`HistoryTest/runs/2026-12-12_123841Z_fourth-mode-caps_6ef8e56`](../HistoryTest/runs/2026-12-12_123841Z_fourth-mode-caps_6ef8e56/RUN.md), 89 passed, 18 ignored.
+
 ## 2026-12-12 - ARTEX "Agent security" desktop panel (ARX-10)
 
 ### Added
