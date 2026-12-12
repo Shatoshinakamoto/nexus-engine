@@ -399,7 +399,7 @@ Feature page `docs/features/mirage-vision.md`. CPU only, no GPU. Model folder: `
 
 | Id | Check | How |
 |---|---|---|
-| PC-MRG-1 | Official engine side by side | in a fresh venv on A: `pip install cactus-compute==4.3.1` (pip-audit it first); `NEXUS_MIRAGE_PYTHON=<venv python> nexus-mirage describe --model <dir> --image <pic> --engine both` on synth1.png, gray.png and COCO 231049; then `scripts/research/mirage/compare_native.py` on the native and official parts. Archive both answers (this replaces the browser-sandbox reference) |
+| PC-MRG-1 | Official engine side by side | in a fresh venv on A: `pip install cactus-compute==4.3.1` (pip-audit it first); `NEXUS_MIRAGE_PYTHON=<venv python> nexus-mirage describe --model <dir> --image <pic> --engine both` on synth1.png, gray.png and COCO 231049; then `scripts/research/mirage/compare_native.py` on the native and official parts. Archive both answers (this replaces the browser-sandbox reference). Since 2026-12-12 NEXUS forces `CACTUS_TELEMETRY=0` / `DO_NOT_TRACK=1` for the child; also confirm no outbound connection to the vendor's telemetry host during the run |
 | PC-MRG-2 | Windows build + timing | `cargo build --release -p nexus-runtime --bin nexus-mirage`; `describe` timing (encode_ms/read_ms) and `verify-cact` (expect match_fraction >= 0.9999) |
 | PC-MRG-3 | Real camera pictures | 5 own photos with signs/labels (no faces or private documents); native vs official; note misses |
 | PC-MRG-4 | MRG-6 pole/tree gap | if PC-MRG-1 shows the same gap on COCO 231049, dump the official package's intermediate tensors if it exposes them; otherwise record the gap |

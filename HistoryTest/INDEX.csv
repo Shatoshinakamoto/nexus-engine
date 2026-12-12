@@ -2051,6 +2051,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_133026Z_mcp-nx-wasmi-opt3_259afd0,2026-12-12T13:30:26Z,mcp-nx-wasmi-opt3,259afd0,,cloud container,invalid,,,,"INVALID (Build failed before any test ran: main at 259afd0e had a merge-duplicated history_always field in nexus-runtime xiv_layer.rs (E0062), unrelated to the wasmi change. Rerun after the one-line f"
 2026-12-12_133425Z_mcp-nx-wasmi-opt3_0b41c42,2026-12-12T13:34:25Z,mcp-nx-wasmi-opt3,0b41c42,,cloud container,pass,171,0,5,"MCP-NX tests with wasmi 2.0.6 back at dev opt-level 3 (Linux debug), after E0062 fix"
 2026-12-12_133759Z_twil-thinking_6239385,2026-12-12T13:37:59Z,twil-thinking,6239385,,cloud container,pass,1,0,,TwIL-8B answers with its reasoning after the TWL-4b template fix
+2026-12-12_133818Z_fourth-mode-caps_6dca6ef,2026-12-12T13:38:18Z,fourth-mode-caps,6dca6ef,,cloud container,pass,39,0,0,fourth-mode-caps
 2026-12-12_133902Z_runtime-llamafile_9bd34dd,2026-12-12T13:39:02Z,runtime-llamafile,9bd34dd,,cloud container,pass,176,0,0,PRC-12b llamafile direct load (synthetic + unit)
 2026-12-12_133904Z_runtime-llamafile-real_9bd34dd,2026-12-12T13:39:04Z,runtime-llamafile-real,9bd34dd,,cloud container,pass,1,0,0,PRC-12b real llamafile vs its GGUF
 2026-12-12_133916Z_docconv_c439687,2026-12-12T13:39:16Z,docconv,c439687,,cloud container,pass,7,0,0,"NTI-45 isolated document converter: integration tests, hostile files, 400-per-fixture mutation fuzz"
@@ -2058,3 +2059,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_134055Z_docconv-recall_c439687,2026-12-12T13:40:55Z,docconv-recall,c439687,,cloud container,partial,,,,NTI-1/NTI-2 recall gate: nexus-docconv vs MarkItDown 0.1.10 on 11 self-written fixtures
 2026-12-12_134143Z_docconv-recall_c439687,2026-12-12T13:41:43Z,docconv-recall,c439687,,cloud container,partial,,,,NTI-1/NTI-2 recall gate re-run with converted outputs archived (nexus-docconv vs MarkItDown 0.1.10)
 2026-12-12_134200Z_security-scan_c439687,2026-12-12T13:42:00Z,security-scan,c439687,,cloud container,pass,,,,OSV.dev check of the workspace Cargo.lock after adding anydoc 0.2.5 (18 new crates)
+2026-12-12_134408Z_runtime-mirage_7506919,2026-12-12T13:44:08Z,runtime-mirage,7506919,,cloud container,pass,4,0,0,Mirage official adapter: vendor telemetry off in child processes

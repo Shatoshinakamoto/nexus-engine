@@ -19,6 +19,8 @@
 //   - CWE-22 / CWE-59: the image must be an existing regular file (no symlink); the path is canonicalised.
 //   - CWE-400: stdout capped at `MAX_OUTPUT_BYTES`; wall-clock timeout kills the child; stderr is discarded.
 //   - CWE-209: errors are fixed codes; the child's stderr is never echoed to callers.
+//   - Privacy (NIST PT-2, CWE-359): cactus-compute's default usage telemetry is turned off in every child
+//     (`CACTUS_TELEMETRY=0`, `DO_NOT_TRACK=1`, `CACTUS_TELEMETRY_URL` removed); see `privacy_env`.
 //   - Python `-I` (isolated mode): ignores PYTHON* environment variables and the user site directory, and does not
 //     put the current directory on sys.path, so a planted module next to the image cannot be imported.
 // Dependencies: std::process, serde_json. Third-party at run time (operator-installed, not shipped):
@@ -68,9 +70,22 @@ pub fn python_path() -> PathBuf {
     PathBuf::from(if cfg!(windows) { "python" } else { "python3" })
 }
 
+/// Applies the privacy settings to every child that imports the `cactus` package.
+///
+/// # Security
+/// cactus-compute sends anonymous usage telemetry to a third-party server by default (its `_telemetry.py`; found on
+/// the owner's PC pass 2026-12-12). NEXUS turns it off: `CACTUS_TELEMETRY=0` and `DO_NOT_TRACK=1` (both honoured
+/// upstream), and `CACTUS_TELEMETRY_URL` is removed so an inherited value cannot redirect anything
+/// (NIST SP 800-53 SC-7 / PT-2, CWE-359). Python's `-I` does not cover these, since it only ignores `PYTHON*` variables.
+fn privacy_env(cmd: &mut Command) -> &mut Command {
+    cmd.env("CACTUS_TELEMETRY", "0")
+        .env("DO_NOT_TRACK", "1")
+        .env_remove("CACTUS_TELEMETRY_URL")
+}
+
 /// True when the interpreter can import the `cactus` package (does not download anything).
 pub fn is_available() -> bool {
-    Command::new(python_path())
+    privacy_env(&mut Command::new(python_path()))
         .args([
             "-I",
             "-c",
@@ -184,7 +199,7 @@ pub fn describe_official(
     let (opts, lang) = clean_options(options)?;
     let req =
         serde_json::json!({ "image": canon.to_string_lossy(), "options": opts, "language": lang });
-    let mut child = Command::new(python_path())
+    let mut child = privacy_env(&mut Command::new(python_path()))
         .args(["-I", "-c", SCRIPT])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -280,5 +295,24 @@ mod tests {
             Duration::from_secs(1),
         );
         assert_eq!(e.err().as_deref(), Some("mirage-image-missing"));
+    }
+    #[test]
+    fn children_get_telemetry_off() {
+        let mut c = Command::new("true");
+        std::env::set_var("CACTUS_TELEMETRY_URL", "https://example.invalid");
+        privacy_env(&mut c);
+        let envs: Vec<(String, Option<String>)> = c
+            .get_envs()
+            .map(|(k, v)| {
+                (
+                    k.to_string_lossy().into(),
+                    v.map(|v| v.to_string_lossy().into()),
+                )
+            })
+            .collect();
+        assert!(envs.contains(&("CACTUS_TELEMETRY".into(), Some("0".into()))));
+        assert!(envs.contains(&("DO_NOT_TRACK".into(), Some("1".into()))));
+        assert!(envs.contains(&("CACTUS_TELEMETRY_URL".into(), None)));
+        std::env::remove_var("CACTUS_TELEMETRY_URL");
     }
 }

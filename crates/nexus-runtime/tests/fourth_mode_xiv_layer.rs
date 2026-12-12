@@ -1249,3 +1249,43 @@ fn nxb1_frames(mut f: &[u8]) -> Option<Vec<(u8, u16, Vec<u8>, Vec<u8>)>> {
     }
     Some(out)
 }
+
+/// CAP-1834: Multi-tenant namespace isolation for the sweep group (`POST /sweeps/start`, `/sweeps/{id}/pause`, `/resume`, `GET /sweeps/{id}/heatmap`): with `x-nexus-tenant`
+/// (and optional `x-nexus-workspace`) every sweep id is scoped to that `(tenant, workspace)`, so two tenants both start `s1` and each gets its own sweep; pausing tenant A's `s1`
+/// leaves tenant B's `s1` running, the answers name the caller's own id (`s1`), a sweep started by tenant A is invisible (404) to tenant B, to another workspace of A and to
+/// a caller without a tenant, and a tenant cannot reach a sweep created without one. Caches, budgets and namespaces of the same calls are covered by the tenant test above.
+#[tokio::test]
+async fn xiv_layer_tenant_scoped_sweeps() {
+    let (base, _dir) = server("tenant_sweeps").await;
+    let start = |id: &str| format!(r#"{{"sweep_id": "{id}", "workspace_id": "ws", "config": {{"total_model_b": 20.0, "core_trunk_b": 0.5, "slice_size_b": 1.0, "concurrency_m": 2, "quorum_mode": "parallel_sweep"}}, "policy": "incremental_turns"}}"#).into_bytes();
+    let a: &[(&str, &str)] = &[("x-nexus-tenant", "acme"), ("x-nexus-workspace", "w1")];
+    let a2: &[(&str, &str)] = &[("x-nexus-tenant", "acme"), ("x-nexus-workspace", "w2")];
+    let b: &[(&str, &str)] = &[("x-nexus-tenant", "globex")];
+    let json = |r: &Reply| serde_json::from_slice::<serde_json::Value>(&r.body).unwrap_or_default();
+    // Both tenants start "s1"; the answers name "s1".
+    for t in [a, b] {
+        let r = call(&base, "POST", "/v1/nexus/sweeps/start", &start("s1"), t, "", true).await;
+        assert_eq!(r.status, 200, "{}", String::from_utf8_lossy(&r.body));
+        assert_eq!(json(&r)["sweep_id"], "s1");
+    }
+    // A pauses its s1; B's s1 is untouched (B can pause and resume its own).
+    let r = call(&base, "POST", "/v1/nexus/sweeps/s1/pause", b"{}", a, "", true).await;
+    assert_eq!((r.status, json(&r)["paused"].clone(), json(&r)["sweep_id"].clone()), (200, serde_json::json!(true), serde_json::json!("s1")));
+    let r = call(&base, "POST", "/v1/nexus/sweeps/s1/resume", b"{}", b, "", true).await;
+    assert_eq!((r.status, json(&r)["paused"].clone()), (200, serde_json::json!(false)));
+    // Only A has "only-a": invisible to B, to A's other workspace and to an untenanted caller.
+    assert_eq!(call(&base, "POST", "/v1/nexus/sweeps/start", &start("only-a"), a, "", true).await.status, 200);
+    for (who, hs) in [("b", b), ("a-w2", a2), ("none", &[][..])] {
+        let r = call(&base, "POST", "/v1/nexus/sweeps/only-a/pause", b"{}", hs, "", true).await;
+        assert_eq!(r.status, 404, "{who} must not see A's sweep");
+        let r = call(&base, "GET", "/v1/nexus/sweeps/only-a/heatmap", b"", hs, "?max_events=1&interval_ms=20", true).await;
+        assert_eq!(r.status, 404, "{who} must not stream A's heatmap");
+    }
+    let r = call(&base, "GET", "/v1/nexus/sweeps/only-a/heatmap", b"", a, "?max_events=1&interval_ms=20", true).await;
+    assert_eq!(r.status, 200);
+    assert!(String::from_utf8_lossy(&r.body).contains("data:"));
+    // A sweep created without a tenant is not reachable from inside a tenant.
+    assert_eq!(call(&base, "POST", "/v1/nexus/sweeps/start", &start("shared"), &[], "", true).await.status, 200);
+    assert_eq!(call(&base, "POST", "/v1/nexus/sweeps/shared/pause", b"{}", a, "", true).await.status, 404);
+    assert_eq!(call(&base, "POST", "/v1/nexus/sweeps/shared/pause", b"{}", &[], "", true).await.status, 200);
+}

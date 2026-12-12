@@ -1,3 +1,18 @@
+## 2026-12-12 — Mirage official engine: vendor telemetry turned off
+
+### Security
+- `vision_mirage_official.rs` now gives every `cactus` child process `CACTUS_TELEMETRY=0` and `DO_NOT_TRACK=1`, and
+  removes `CACTUS_TELEMETRY_URL`. The cactus-compute package sends usage telemetry to a third-party server by default
+  (found during the owner's PC pass, PC-MRG-2). A unit test covers it, and the docs are updated.
+
+## 2026-12-12 - Fourth mode Domain XIV batch 14: tenant-scoped sweep ids (Domain XIV 1,282 / 2,116 verified)
+### Security
+- With `x-nexus-tenant` (and optional `x-nexus-workspace`) the quality layer scopes sweep ids to that namespace: body ids of `sweeps/start`, `sweeps/step`
+  and `slices/resize-inflight` are mapped to `t-<16 hex of the namespace HMAC>-<id>`, path ids of `sweeps/{id}/...` (lifecycle, certificate, heatmap)
+  are mapped by the handlers from the `TenantScope` request extension, and answers name the caller's own id. Two tenants can both use `s1`; another
+  tenant, another workspace or an untenanted caller gets 404 for a tenant's sweep (CWE-639). Profile row CAP-1834.
+  Run `HistoryTest/runs/2026-12-12_133818Z_fourth-mode-caps_6dca6ef`.
+
 ## 2026-12-12 - wasmi dev opt-level back to 3 after the Windows PC pass
 ### Changed
 - The wasmi 2.0.6 fix passed on the owner's Windows PC at a07b6304 (HistoryTest run

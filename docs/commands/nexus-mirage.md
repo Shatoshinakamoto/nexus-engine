@@ -37,6 +37,7 @@ folder (to unpack a `.nxm`). Never run it as root.
 
 | Variable | Meaning |
 |---|---|
+| `CACTUS_TELEMETRY`, `DO_NOT_TRACK`, `CACTUS_TELEMETRY_URL` | Not read by NEXUS. They are set for the official child process: telemetry off (`0` / `1`), and the URL variable removed. You cannot turn them back on through NEXUS. |
 | `NEXUS_MIRAGE_PYTHON` | Absolute path of the Python interpreter for the official path (ignored if relative or missing). The default is `python3` (`python` on Windows) from PATH. The interpreter always runs in isolated mode (`-I`). |
 
 The official package (`pip install cactus-compute==4.3.1`, Apache-2.0) downloads its own engine and weights on

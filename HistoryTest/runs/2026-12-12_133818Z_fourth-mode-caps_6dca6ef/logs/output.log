@@ -1,0 +1,55 @@
+    Finished `test` profile [unoptimized] target(s) in 0.39s
+     Running tests/fourth_mode_xiv_layer.rs (target/debug/deps/fourth_mode_xiv_layer-b0c281ffea6a6a37)
+
+running 21 tests
+test xiv_layer_audit_chain_every_endpoint ... ok
+test xiv_layer_binary_frame_every_endpoint ... ok
+test xiv_layer_dry_run_every_post_endpoint ... ok
+test xiv_layer_budget_every_endpoint ... ok
+test xiv_layer_as_of_every_endpoint ... ok
+test xiv_layer_error_envelope_every_endpoint ... ok
+test xiv_layer_idempotency_every_endpoint ... ok
+test xiv_layer_merkle_etag_every_endpoint ... ok
+test xiv_layer_receipt_every_endpoint ... ok
+test xiv_layer_cancel_preempt_every_post_endpoint ... ok
+test xiv_layer_sla_contract_every_post_endpoint ... ok
+test xiv_layer_streamed_answers_frames_and_receipts ... ok
+test xiv_layer_mutual_ed25519_every_endpoint ... ok
+test xiv_layer_scrub_every_endpoint ... ok
+test xiv_layer_tenant_scoped_sweeps ... ok
+test xiv_layer_telemetry_stream_every_endpoint ... ok
+test xiv_layer_policy_hooks_every_endpoint ... ok
+test xiv_layer_trace_every_endpoint ... ok
+test xiv_layer_verifier_gate_every_endpoint ... ok
+test xiv_layer_tenant_isolation_every_endpoint ... ok
+test xiv_layer_webhook_every_endpoint ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.07s
+
+   Compiling nexus-proxy v0.1.0 (/home/user/nexus-engine/crates/nexus-proxy)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 2m 09s
+     Running tests/fourth_mode_xiv_proxy_layer.rs (target/debug/deps/fourth_mode_xiv_proxy_layer-605d724afa13a1bb)
+
+running 18 tests
+test xiv_proxy_layer_audit_chain_every_endpoint ... ok
+test xiv_proxy_layer_binary_frame_every_endpoint ... ok
+test xiv_proxy_layer_budget_every_endpoint ... ok
+test xiv_proxy_layer_dry_run_every_post_endpoint ... ok
+test xiv_proxy_layer_as_of_every_endpoint ... ok
+test xiv_proxy_layer_error_envelope_every_endpoint ... ok
+test xiv_proxy_layer_idempotency_every_endpoint ... ok
+test xiv_proxy_layer_merkle_etag_every_endpoint ... ok
+test xiv_proxy_layer_receipt_every_endpoint ... ok
+test xiv_proxy_layer_scrub_every_endpoint ... ok
+test xiv_proxy_layer_mutual_ed25519_every_endpoint ... ok
+test xiv_proxy_layer_telemetry_stream_every_endpoint ... ok
+test xiv_proxy_layer_policy_hooks_every_endpoint ... ok
+test xiv_proxy_layer_trace_every_endpoint ... ok
+test xiv_proxy_layer_verifier_gate_every_endpoint ... ok
+test xiv_proxy_layer_cancel_preempt_every_post_endpoint ... ok
+test xiv_proxy_layer_tenant_isolation_every_endpoint ... ok
+test xiv_proxy_layer_webhook_every_endpoint ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.21s
+

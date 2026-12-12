@@ -198,3 +198,8 @@ carries the SHA-256 of all chunk payloads). `x-nexus-receipt-request: 1` on an S
 `{receipt: "nxr1.<sig hex>", key, stream_sha256, status}`; the signature covers `receipt_message(method, path, status, sha256(request), stream_sha256)`
 where `stream_sha256` hashes every byte before the receipt event. A non-SSE stream gets no trailer (it would corrupt the format). Rows CAP-1786, 1789,
 1802, 1805. Evidence: HistoryTest/runs/2026-12-12_132127Z_fourth-mode-caps_fc6e9b6.
+
+## Tenant-scoped sweep ids (2026-12-12)
+With `x-nexus-tenant` the layer maps sweep ids to `t-<16 hex>-<id>` (body ids of `sweeps/start`, `sweeps/step`, `slices/resize-inflight`; path ids
+through the `TenantScope` extension read by the sweep lifecycle, certificate and heatmap handlers). Answers show the caller's id. Ids may be at most 109
+characters with a tenant (400 `tenant_sweep_id_too_long`). Row CAP-1834. Evidence: HistoryTest/runs/2026-12-12_133818Z_fourth-mode-caps_6dca6ef.
