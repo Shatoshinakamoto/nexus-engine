@@ -20,6 +20,12 @@ Purpose
 
 Inputs
     run   --sources FILE... --questions FILE.json --endpoint URL --model NAME --out FILE.json
+    attribute --run RUN.json --sources FILE... --questions FILE.json --out FILE.json
+          (no model) the "attributed" mode on a finished run: the SYSTEM, not the model, attaches the citation.
+          Each sentence of the model's answer (citations stripped) is kept only if one shown passage contains all
+          its exact spans (numbers with units, `code`, quoted text) and >= 60% of its content words that are not
+          already in the question; that passage
+          becomes the sentence's citation. Added after the first run showed the 1.5B model almost never cites.
     Questions JSON: [{"q": str, "key": [str, ...] (any one counts) or [], "file": basename or null}]; an empty key
     list marks an out-of-scope question (the right answer is "Not in the sources").
 
@@ -52,6 +58,14 @@ CITE = re.compile(r"\[S(\d)\]")
 
 def words(t: str) -> list[str]:
     return [w for w in re.findall(r"[a-z0-9][a-z0-9_.\-]*", t.lower()) if w not in STOP]
+
+
+def claim_words(t: str) -> list[str]:
+    """Tokens for attribution: like words(), but a trailing dot is not part of a token ("KiB." -> "kib").
+
+    words() is kept unchanged so the recorded `run` stays reproducible (it is also the BM25 tokenizer).
+    """
+    return [w for w in re.findall(r"[a-z0-9](?:[a-z0-9_\-]|\.(?=[a-z0-9]))*", t.lower()) if w not in STOP]
 
 
 def sections(path: Path) -> list[dict]:
@@ -167,6 +181,64 @@ def score(ans: str, shown: list[dict], qd: dict) -> dict:
             "resolved_to": [shown[i - 1]["id"] for i in resolved]}
 
 
+def attribute_one(answer: str, shown: list[dict], question: str = "") -> tuple[str, int, int]:
+    """System-side citation: keep a sentence only if a shown passage fully supports it; cite that passage.
+
+    Words the sentence merely repeats from the question do not count toward the overlap (they restate the
+    question, they are not the claim).
+    """
+    kept, dropped = [], 0
+    for sent in split_sentences(CITE.sub("", answer)):
+        if "not in the sources" in sent.lower():
+            continue
+        exact = [x or y or z for x, y, z in re.findall(r"`([^`]+)`|\"([^\"]+)\"|(\d[\d,.]*\s?(?:KiB|MiB|GiB|%)?)", sent)]
+        exact = [e.strip().lower() for e in exact if e.strip()]
+        ws = set(claim_words(sent)) - set(claim_words(question))
+        best, best_ov = None, 0.0
+        for i, p in enumerate(shown):
+            pl = p["text"].lower()
+            if not all(e in pl for e in exact):
+                continue
+            ov = len(ws & set(claim_words(p["text"]))) / len(ws) if ws else (1.0 if exact else 0.0)
+            if ov > best_ov:
+                best, best_ov = i, ov
+        if best is not None and best_ov >= 0.6:
+            kept.append(sent.rstrip() + f" [S{best + 1}]")
+        else:
+            dropped += 1
+    return (" ".join(kept) if kept else "Not in the sources."), len(kept), dropped
+
+
+def cmd_attribute(a) -> int:
+    secs = [s for f in a.sources for s in sections(Path(f))]
+    by_id = {s["id"]: s for s in secs}
+    qs = {q["q"]: q for q in json.load(open(a.questions, encoding="utf-8"))}
+    run = json.load(open(a.run, encoding="utf-8"))
+    rows = []
+    for r in run["rows"]:
+        shown = [by_id[i] for i in r["shown"]]
+        ans, kept, dropped = attribute_one(r["cite"]["answer"], shown, r["q"])
+        rows.append({"q": r["q"], "answer": ans, "kept": kept, "dropped": dropped, **score(ans, shown, qs[r["q"]]),
+                     "raw_correct": r["cite"]["correct"]})
+    ins = [r for r in rows if qs[r["q"]]["key"]]
+    oos = [r for r in rows if not qs[r["q"]]["key"]]
+    summ = {"in_scope_correct": sum(r["correct"] for r in ins), "in_scope": len(ins),
+            "out_of_scope_refused": sum(r["refused"] for r in oos), "out_of_scope": len(oos),
+            "citations": sum(r["citations"] for r in rows), "citations_resolved": sum(r["resolved"] for r in rows),
+            "gold_source_cited": sum(r["gold_cited"] for r in ins),
+            "wrong_raw_answers_dropped": sum(1 for r in ins if not r["raw_correct"] and r["refused"]),
+            "wrong_raw_answers": sum(1 for r in ins if not r["raw_correct"]),
+            "right_raw_answers_kept": sum(1 for r in ins if r["raw_correct"] and r["correct"]),
+            "right_raw_answers": sum(1 for r in ins if r["raw_correct"]),
+            "answers_without_citation": sum(1 for r in rows if r["citations"] == 0 and not r["refused"])}
+    with open(a.out, "x", encoding="utf-8") as f:
+        json.dump({"summary": summ, "rows": rows}, f, ensure_ascii=False, indent=1)
+    print(json.dumps(summ, indent=1))
+    for r in rows:
+        print(("ok " if r["correct"] else "BAD") + " | " + r["q"][:55] + " | " + r["answer"][:110])
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -176,7 +248,14 @@ def main() -> int:
     r.add_argument("--endpoint", default="http://127.0.0.1:11560")
     r.add_argument("--model", required=True)
     r.add_argument("--out", required=True)
+    t = sub.add_parser("attribute")
+    t.add_argument("--run", required=True)
+    t.add_argument("--sources", nargs="+", required=True)
+    t.add_argument("--questions", required=True)
+    t.add_argument("--out", required=True)
     a = ap.parse_args()
+    if a.cmd == "attribute":
+        return cmd_attribute(a)
     check_loopback(a.endpoint)
     secs = [s for f in a.sources for s in sections(Path(f))]
     bm = BM25(secs)
