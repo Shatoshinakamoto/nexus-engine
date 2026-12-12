@@ -1,0 +1,54 @@
+3704 s0 finish=stop t=87.418 err=None
+3723 s0 finish=stop t=70.508 err=None
+3736 s0 finish=stop t=72.951 err=None
+3747 s0 finish=stop t=51.786 err=None
+3753 s0 finish=stop t=61.928 err=None
+3788 s0 finish=stop t=78.375 err=None
+3799 s0 finish=length t=252.523 err=None
+3832 s0 finish=stop t=92.037 err=None
+abc388_a s0 finish=stop t=98.378 err=None
+abc390_b s0 finish=stop t=203.153 err=None
+abc391_b s0 finish=stop t=320.839 err=None
+abc392_b s0 finish=stop t=188.776 err=None
+abc393_b s0 finish=stop t=182.974 err=None
+abc394_a s0 finish=stop t=117.866 err=None
+abc395_a s0 finish=stop t=98.945 err=None
+abc395_b s0 finish=stop t=554.58 err=None
+abc396_a s0 finish=stop t=310.031 err=None
+abc396_b s0 finish=stop t=121.449 err=None
+abc397_a s0 finish=stop t=115.142 err=None
+abc400_a s0 finish=stop t=127.236 err=None
+3704 s0 PASS 
+3723 s0 PASS 
+3736 s0 PASS 
+3747 s0 PASS 
+3753 s0 fail wrong answer
+3788 s0 fail time limit
+3799 s0 fail no code block
+3832 s0 fail wrong answer
+abc388_a s0 fail wrong answer
+abc390_b s0 PASS 
+abc391_b s0 PASS 
+abc392_b s0 PASS 
+abc393_b s0 PASS 
+abc394_a s0 PASS 
+abc395_a s0 PASS 
+abc395_b s0 fail runtime: IndexError
+abc396_a s0 PASS 
+abc396_b s0 fail wrong answer
+abc397_a s0 PASS 
+abc400_a s0 fail wrong answer
+{
+  "problems": 20,
+  "pass@1": {
+    "value": 60.0,
+    "ci95": [
+      38.66,
+      78.12
+    ],
+    "problems": 20
+  },
+  "pass@1_by_difficulty": {
+    "easy": 60.0
+  }
+}

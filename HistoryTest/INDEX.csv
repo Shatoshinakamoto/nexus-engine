@@ -2128,3 +2128,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_175042Z_runtime-vision_7cfac75,2026-12-12T17:50:42Z,runtime-vision,7cfac75,,cloud container,pass,1,0,0,"Ministral 3 3B native: float64 HF text logits (offset 0 and 16384), HF picture span, llama.cpp greedy answer"
 2026-12-12_175120Z_runtime_7cfac75,2026-12-12T17:51:20Z,runtime,7cfac75,,cloud container,pass,287,0,1,"Ministral 3 change: Pixtral 12B real test again, runtime lib (tokenizer/vision/audio/engine), vision_native, mpi_inject_"
 2026-12-12_180611Z_runtime-gemma3n_a206420,2026-12-12T18:06:11Z,runtime-gemma3n,a206420,,cloud container,pass,1,0,0,PRC-21b Gemma 3n E2B text graph native vs float64 Hugging Face decoder layers
+2026-12-12_181500Z_lcb_a206420,2026-12-12T18:15:00Z,lcb,a206420,,cloud container,pass,12,8,,"LiveCodeBench smoke (v6 easy 20, seed 1): Gemma 3n E2B Q8_0 on native NEXUS runtime (before the Gemma tokenizer fix)"
+2026-12-12_192000Z_lcb_1a6f9e2,2026-12-12T19:20:00Z,lcb,1a6f9e2,,cloud container,pass,12,8,,"LiveCodeBench smoke (v6 easy 20, seed 1): Gemma 3n E2B Q8_0 on native NEXUS runtime after the SentencePiece tokenizer fi"
+2026-12-12_192628Z_runtime-gemma3n-audio_1a6f9e2,2026-12-12T19:26:28Z,runtime-gemma3n-audio,1a6f9e2,,cloud container,pass,1,0,0,PRC-21b Gemma 3n E2B audio tower native vs float64 Hugging Face + JFK transcription
+2026-12-12_194609Z_runtime-gemma3n_1a6f9e2,2026-12-12T19:46:09Z,runtime-gemma3n,1a6f9e2,,cloud container,pass,1,0,0,PRC-21b Gemma 3n text graph re-check after the SentencePiece tokenizer fix

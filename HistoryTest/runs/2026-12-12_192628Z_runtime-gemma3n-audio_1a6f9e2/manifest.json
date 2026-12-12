@@ -1,0 +1,86 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e4922d40239e5bb63918f33cbdda476530ec7942bbc1d34d5c4a630ae96fadfc",
+   "size": 2990
+  },
+  "artifacts/aart/dump.json": {
+   "sha256": "0edc2d61298e92b70c09b9abaec642de7967ed93d2c01659f645de30ca488cd9",
+   "size": 789
+  },
+  "artifacts/aart/gemma3n_audio_ref.py": {
+   "sha256": "83af2bd224582e62eee9cc188f5d49e1b68c0b3275cbdb78c73a2f3b69e1554c",
+   "size": 6935
+  },
+  "artifacts/aart/gemma3n_ref.py": {
+   "sha256": "c58acaf68980a1799ce89092b0d31e7432f4d7d59287254442eab3c4f6013460",
+   "size": 9595
+  },
+  "artifacts/aart/mel_check.py": {
+   "sha256": "8233e3a282e8d85f1e379facc4a326479cf83e486f260b6ff6d2faa3acbefaf6",
+   "size": 979
+  },
+  "artifacts/aart/meta.json": {
+   "sha256": "9315ff3ea5bc7bd785059e0142c7a9af0962e25137ad10ef6c7b7e6d883bd248",
+   "size": 1815
+  },
+  "artifacts/aart/prompt_ids_gguf.json": {
+   "sha256": "1963078844cf480695542a7a52083c46d493e426c4fab5497bfd76fa1b4aa54e",
+   "size": 670
+  },
+  "artifacts/aart/reference-sha256.txt": {
+   "sha256": "e0f3cde55d34cde315eaec7ee949249e4a6f33909f34ace9b2d28650af405314",
+   "size": 466
+  },
+  "command.txt": {
+   "sha256": "d4df5516db10ac40ac5a88b9cbc184f5a7d47f6b6851248df02cf591b8be241d",
+   "size": 147
+  },
+  "environment.md": {
+   "sha256": "4cc7c896f67e91c9b5c463b1c4560be6edd82ba0f4ad7aa4146375b9f93d5f6f",
+   "size": 563
+  },
+  "logs/output.log": {
+   "sha256": "97caafd7c04a102465436b9ebe673f8bd9a207976a833d2367aee1c4d817c60a",
+   "size": 683
+  },
+  "results/summary.txt": {
+   "sha256": "86cbd07ef8ff0f987572aaa1800e22a2d0d10952a51d49c270bdba43b89db3fc",
+   "size": 263
+  }
+ },
+ "previous": {
+  "manifest_sha256": "24d8b01aa6573b1f8a385f5b5a556797a4dbf685102d74cc61b7fe1afd7f0aa8",
+  "run_id": "2026-12-12_181500Z_lcb_a206420"
+ },
+ "run": {
+  "area": "runtime-gemma3n-audio",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "1a6f9e293b4d059412c88dcc9cc8810a1d9baa2d",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T19:26:28Z",
+  "dirty": true,
+  "duration_s": 764.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_192628Z_runtime-gemma3n-audio_1a6f9e2",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "PRC-21b Gemma 3n audio thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PRC-21b Gemma 3n E2B audio tower native vs float64 Hugging Face + JFK transcription",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

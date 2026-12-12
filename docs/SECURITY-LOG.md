@@ -1,3 +1,19 @@
+## 2026-12-12 — Native Gemma 3n audio tower read from a Hugging Face checkpoint (PRC-21b)
+- **Type:** hardening (new input surface with its controls)
+- **CVE / CWE / advisory:** none (CWE-20, CWE-22, CWE-74, CWE-125, CWE-190, CWE-400, CWE-502, CWE-754 considered)
+- **Severity:** n/a (local model files chosen by the operator; audio from chat requests)
+- **Affected:** crates/nexus-ollama/src/{gemma3n_audio.rs,direct.rs,arch.rs}, crates/nexus-runtime/src/{audio_gemma3n.rs,engine.rs,tokenizer.rs}
+- **What changed:** a Gemma 3n GGUF opened directly may attach the audio tower from safetensors beside it. Only a fixed, allow-listed
+  set of tensor names with exact Gemma 3n shapes and BF16/F16/F32 dtypes is attached, all checked before any is attached; the
+  geometry is re-checked at engine load (`AudioSpec::validate`, projector allow-list now `voxtral`, `qwen2a`, `gemma3na`). Shard
+  names go through the existing CWE-22 checks; borrowed ranges are bounds-checked; no pickle is read. Clips: at most 30 s, at least
+  33 ms, finite samples; encoder output must be finite. Audio markers are control ids emitted by the formatter only (CWE-74).
+  A checkpoint that does not match leaves the model text-only with a note (fail closed).
+- **Why it is secure now:** bounded work and memory per clip (NIST SC-5), strict input validation of untrusted weights and audio
+  (NIST SI-10), no deserialisation of code-bearing formats.
+- **Dependencies:** none added; Cargo.lock unchanged.
+- **Verification:** nexus-ollama lib 176/176, runtime unit tests (audio_gemma3n 4/4, tokenizer 45/45), real-model run `HistoryTest/runs/2026-12-12_192628Z_runtime-gemma3n-audio_1a6f9e2`.
+
 ## 2026-12-12 — LM Studio-compatible REST API (NTI-14), opt-in
 - **Type:** hardening (new opt-in surface with its controls)
 - **CVE / CWE / advisory:** none (CWE-306, CWE-346, CWE-918, CWE-20, CWE-400, CWE-312, CWE-330, CWE-248 considered)

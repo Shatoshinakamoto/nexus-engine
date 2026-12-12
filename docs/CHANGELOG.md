@@ -1,3 +1,24 @@
+## 2026-12-12 - Native Gemma 3n text and audio (PRC-21b)
+### Added
+- `crates/nexus-runtime/src/gemma3n.rs` + `nexus-ollama` arch arm `gemma3n`: the Gemma 3n text graph natively from a GGUF (AltUp x4
+  predict/correct, Laurel, Gaussian top-k FFN sparsity on layers 0-9, per-layer embeddings, KV sharing from layer 20, sliding window
+  512, soft cap 30). Token path only.
+- `crates/nexus-ollama/src/gemma3n_audio.rs`: a Gemma 3n GGUF inside (or next to) its Hugging Face checkpoint picks up the audio
+  tower and `embed_audio` as zero-copy bf16 views (`a3n.*`, exact shape allow-list); `AudioSpec` projector `gemma3na`.
+- `crates/nexus-runtime/src/audio_gemma3n.rs`: the USM audio tower (log-mel, sub-sampling convolutions with cumulative group norm,
+  12 Conformer blocks with local relative-position attention and light convolution, embedder); 188 slots + the end-of-audio vector per
+  clip of at most 30 s. `AudioTower` picks Whisper-style or Gemma 3n by projector.
+- Gemma 3n audio chat prompt (`\n\n<start_of_audio>` + run + `\n\n`) in `tokenizer.rs`; soft tokens run causally through the AltUp loop.
+- Fetch ids `gemma-3n-e2b-it-gguf`, `gemma-3n-e2b-it-hf` (Gemma terms, `--accept-licence`). Tests `tests/gemma3n_native.rs`,
+  `tests/gemma3n_audio_native.rs`. Docs [features/native-gemma3n.md](features/native-gemma3n.md).
+### Fixed
+- SentencePiece GGUFs that store `add_space_prefix = false` (Gemma 3, Gemma 3n) were tokenized by greedy longest match; they now use
+  SentencePiece's score-ordered merges ("Transcribe" was `Transc`+`ribe`, now `Trans`+`cribe` as the reference tokenizer).
+### Test evidence
+- Text vs float64 Hugging Face: `HistoryTest/runs/2026-12-12_180611Z_runtime-gemma3n_a206420`; after the tokenizer fix: `HistoryTest/runs/2026-12-12_194609Z_runtime-gemma3n_1a6f9e2`.
+- Audio vs float64 Hugging Face + JFK transcription: `HistoryTest/runs/2026-12-12_192628Z_runtime-gemma3n-audio_1a6f9e2`. LiveCodeBench smoke: `2026-12-12_181500Z_lcb_a206420` (12/20, before the
+  tokenizer fix), `2026-12-12_192000Z_lcb_1a6f9e2` (12/20 after it; two problems swapped, within sampling noise).
+
 ## 2026-12-12 - LM Studio-compatible REST API on the native runtime (NTI-14)
 ### Added
 - `crates/nexus-runtime/src/lmstudio_api.rs`: opt-in (`NEXUS_LMSTUDIO_API=1`) LM Studio REST shape on `nexus-runtime serve`:

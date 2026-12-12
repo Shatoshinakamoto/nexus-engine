@@ -1,0 +1,11 @@
+id: 2026-12-12_192000Z_lcb_1a6f9e2
+verdict: pass
+verdict_reason: not recorded
+passed: 12
+failed: 8
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 1a6f9e293b4d059412c88dcc9cc8810a1d9baa2d
+machine: cloud
