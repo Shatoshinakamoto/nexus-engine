@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 16213.
+      field: only 3 item(s) are marked independently verified, not 16288.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -554,7 +554,7 @@ docs/track2/FOURTH-MODE-IMPLEMENTATION-CHECKLIST.md | checkbox-only | total=27 |
 docs/track2/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/track2/agent-capability-roadmap.md | checkboxes + registered plan section | total=8 | source-claimed complete=0 | needs review=8 | independently verified=0 | not independently verified=8
 docs/track2/desktop-studio-nextgen-capabilities-brainstorm.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md | CAP checkbox catalog | total=16860 | source-claimed complete=15069 | needs review=1791 | independently verified=0 | not independently verified=16860
+docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md | CAP checkbox catalog | total=16860 | source-claimed complete=15144 | needs review=1716 | independently verified=0 | not independently verified=16860
 docs/track2/fourth-mode-and-nextgen-format-brainstorm.md | checkboxes + registered plan section | total=8 | source-claimed complete=0 | needs review=8 | independently verified=0 | not independently verified=8
 docs/track2/fourth-mode-safeguards-architecture.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/track2/nexus-anti-degradation-and-repair.md | checkboxes + registered plan section | total=6 | source-claimed complete=0 | needs review=6 | independently verified=0 | not independently verified=6
@@ -3746,7 +3746,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] CONTRIBUTING.md:107 | CI is green
     source=CONTRIBUTING.md:107 | source-unchecked | independently-verified=no | section=7. Pull requests
 
-===== Fourth Mode CAP catalog | total=16860 | source-claimed complete=15069 | needs review=1791 | independently verified=0 | not independently verified=16860 =====
+===== Fourth Mode CAP catalog | total=16860 | source-claimed complete=15144 | needs review=1716 | independently verified=0 | not independently verified=16860 =====
 [x] CAP-001 | **`CAP-001` — 4096-Byte OS Page & 64-Byte AVX-512 Cache-Line Header Padding (`SafeTensors-NX`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:31 | source-checked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
 [x] CAP-002 | **`CAP-002` — Native `T2_GROUPED` 1.58-Bit Ternary Dtype with Companion `U8`/`F32` Fallback**:
@@ -33489,8 +33489,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45372 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-14871 | **`CAP-14871` — `POST /v1/nexus/slices/configure` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45375 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-14872 | **`CAP-14872` — `POST /v1/nexus/slices/configure` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45378 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-14872 | **`CAP-14872` — `POST /v1/nexus/slices/configure` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45378 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-14873 | **`CAP-14873` — `POST /v1/nexus/slices/configure` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45381 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-14874 | **`CAP-14874` — `POST /v1/nexus/slices/configure` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -33539,8 +33539,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45447 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-14896 | **`CAP-14896` — `GET /v1/nexus/slices/telemetry` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45450 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-14897 | **`CAP-14897` — `GET /v1/nexus/slices/telemetry` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45453 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-14897 | **`CAP-14897` — `GET /v1/nexus/slices/telemetry` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45453 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-14898 | **`CAP-14898` — `GET /v1/nexus/slices/telemetry` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45456 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-14899 | **`CAP-14899` — `GET /v1/nexus/slices/telemetry` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -33589,8 +33589,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45522 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-14921 | **`CAP-14921` — `POST /v1/nexus/slices/resize-inflight` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45525 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-14922 | **`CAP-14922` — `POST /v1/nexus/slices/resize-inflight` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45528 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-14922 | **`CAP-14922` — `POST /v1/nexus/slices/resize-inflight` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45528 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-14923 | **`CAP-14923` — `POST /v1/nexus/slices/resize-inflight` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45531 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-14924 | **`CAP-14924` — `POST /v1/nexus/slices/resize-inflight` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -33689,8 +33689,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45672 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-14971 | **`CAP-14971` — `POST /v1/nexus/models/carve` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45675 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-14972 | **`CAP-14972` — `POST /v1/nexus/models/carve` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45678 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-14972 | **`CAP-14972` — `POST /v1/nexus/models/carve` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45678 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-14973 | **`CAP-14973` — `POST /v1/nexus/models/carve` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45681 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-14974 | **`CAP-14974` — `POST /v1/nexus/models/carve` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -33739,8 +33739,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45747 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-14996 | **`CAP-14996` — `POST /v1/nexus/models/merge-delta` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45750 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-14997 | **`CAP-14997` — `POST /v1/nexus/models/merge-delta` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45753 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-14997 | **`CAP-14997` — `POST /v1/nexus/models/merge-delta` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45753 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-14998 | **`CAP-14998` — `POST /v1/nexus/models/merge-delta` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45756 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-14999 | **`CAP-14999` — `POST /v1/nexus/models/merge-delta` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -33789,8 +33789,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45822 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15021 | **`CAP-15021` — `GET /v1/nexus/models/manifest` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45825 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15022 | **`CAP-15022` — `GET /v1/nexus/models/manifest` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45828 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15022 | **`CAP-15022` — `GET /v1/nexus/models/manifest` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45828 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15023 | **`CAP-15023` — `GET /v1/nexus/models/manifest` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45831 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15024 | **`CAP-15024` — `GET /v1/nexus/models/manifest` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -33839,8 +33839,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45897 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15046 | **`CAP-15046` — `POST /v1/nexus/models/verify-merkle` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45900 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15047 | **`CAP-15047` — `POST /v1/nexus/models/verify-merkle` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45903 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15047 | **`CAP-15047` — `POST /v1/nexus/models/verify-merkle` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45903 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15048 | **`CAP-15048` — `POST /v1/nexus/models/verify-merkle` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45906 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15049 | **`CAP-15049` — `POST /v1/nexus/models/verify-merkle` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -33889,8 +33889,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45972 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15071 | **`CAP-15071` — `POST /v1/nexus/sweeps/start` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45975 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15072 | **`CAP-15072` — `POST /v1/nexus/sweeps/start` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45978 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15072 | **`CAP-15072` — `POST /v1/nexus/sweeps/start` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45978 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15073 | **`CAP-15073` — `POST /v1/nexus/sweeps/start` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45981 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15074 | **`CAP-15074` — `POST /v1/nexus/sweeps/start` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -33939,8 +33939,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46047 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15096 | **`CAP-15096` — `POST /v1/nexus/sweeps/{id}/pause` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46050 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15097 | **`CAP-15097` — `POST /v1/nexus/sweeps/{id}/pause` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46053 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15097 | **`CAP-15097` — `POST /v1/nexus/sweeps/{id}/pause` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46053 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15098 | **`CAP-15098` — `POST /v1/nexus/sweeps/{id}/pause` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46056 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15099 | **`CAP-15099` — `POST /v1/nexus/sweeps/{id}/pause` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -33989,8 +33989,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46122 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15121 | **`CAP-15121` — `POST /v1/nexus/sweeps/{id}/resume` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46125 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15122 | **`CAP-15122` — `POST /v1/nexus/sweeps/{id}/resume` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46128 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15122 | **`CAP-15122` — `POST /v1/nexus/sweeps/{id}/resume` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46128 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15123 | **`CAP-15123` — `POST /v1/nexus/sweeps/{id}/resume` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46131 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15124 | **`CAP-15124` — `POST /v1/nexus/sweeps/{id}/resume` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -34089,8 +34089,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46272 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15171 | **`CAP-15171` — `POST /v1/nexus/sweeps/{id}/export-checkpoint` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46275 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15172 | **`CAP-15172` — `POST /v1/nexus/sweeps/{id}/export-checkpoint` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46278 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15172 | **`CAP-15172` — `POST /v1/nexus/sweeps/{id}/export-checkpoint` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46278 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15173 | **`CAP-15173` — `POST /v1/nexus/sweeps/{id}/export-checkpoint` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46281 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15174 | **`CAP-15174` — `POST /v1/nexus/sweeps/{id}/export-checkpoint` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -34139,8 +34139,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46347 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15196 | **`CAP-15196` — `POST /v1/nexus/sweeps/{id}/import-checkpoint` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46350 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15197 | **`CAP-15197` — `POST /v1/nexus/sweeps/{id}/import-checkpoint` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46353 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15197 | **`CAP-15197` — `POST /v1/nexus/sweeps/{id}/import-checkpoint` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46353 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15198 | **`CAP-15198` — `POST /v1/nexus/sweeps/{id}/import-checkpoint` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46356 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15199 | **`CAP-15199` — `POST /v1/nexus/sweeps/{id}/import-checkpoint` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -34189,8 +34189,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46422 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15221 | **`CAP-15221` — `POST /v1/nexus/sweeps/{id}/steer` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46425 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15222 | **`CAP-15222` — `POST /v1/nexus/sweeps/{id}/steer` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46428 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15222 | **`CAP-15222` — `POST /v1/nexus/sweeps/{id}/steer` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46428 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15223 | **`CAP-15223` — `POST /v1/nexus/sweeps/{id}/steer` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46431 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15224 | **`CAP-15224` — `POST /v1/nexus/sweeps/{id}/steer` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -34239,8 +34239,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46497 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15246 | **`CAP-15246` — `GET /v1/nexus/sweeps/{id}/certificate` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46500 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15247 | **`CAP-15247` — `GET /v1/nexus/sweeps/{id}/certificate` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46503 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15247 | **`CAP-15247` — `GET /v1/nexus/sweeps/{id}/certificate` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46503 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15248 | **`CAP-15248` — `GET /v1/nexus/sweeps/{id}/certificate` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46506 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15249 | **`CAP-15249` — `GET /v1/nexus/sweeps/{id}/certificate` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -34289,8 +34289,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46572 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15271 | **`CAP-15271` — `POST /v1/nexus/state/fork` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46575 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15272 | **`CAP-15272` — `POST /v1/nexus/state/fork` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46578 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15272 | **`CAP-15272` — `POST /v1/nexus/state/fork` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46578 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15273 | **`CAP-15273` — `POST /v1/nexus/state/fork` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46581 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15274 | **`CAP-15274` — `POST /v1/nexus/state/fork` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -34339,8 +34339,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46647 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15296 | **`CAP-15296` — `POST /v1/nexus/state/revert` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46650 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15297 | **`CAP-15297` — `POST /v1/nexus/state/revert` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46653 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15297 | **`CAP-15297` — `POST /v1/nexus/state/revert` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46653 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15298 | **`CAP-15298` — `POST /v1/nexus/state/revert` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46656 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15299 | **`CAP-15299` — `POST /v1/nexus/state/revert` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -34389,8 +34389,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46722 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15321 | **`CAP-15321` — `POST /v1/nexus/state/checkout` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46725 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15322 | **`CAP-15322` — `POST /v1/nexus/state/checkout` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46728 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15322 | **`CAP-15322` — `POST /v1/nexus/state/checkout` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46728 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15323 | **`CAP-15323` — `POST /v1/nexus/state/checkout` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46731 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15324 | **`CAP-15324` — `POST /v1/nexus/state/checkout` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -34439,8 +34439,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46797 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15346 | **`CAP-15346` — `POST /v1/nexus/state/diff` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46800 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15347 | **`CAP-15347` — `POST /v1/nexus/state/diff` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46803 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15347 | **`CAP-15347` — `POST /v1/nexus/state/diff` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46803 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15348 | **`CAP-15348` — `POST /v1/nexus/state/diff` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46806 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15349 | **`CAP-15349` — `POST /v1/nexus/state/diff` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -34489,8 +34489,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46872 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15371 | **`CAP-15371` — `POST /v1/nexus/state/merge` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46875 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15372 | **`CAP-15372` — `POST /v1/nexus/state/merge` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46878 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15372 | **`CAP-15372` — `POST /v1/nexus/state/merge` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46878 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15373 | **`CAP-15373` — `POST /v1/nexus/state/merge` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46881 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15374 | **`CAP-15374` — `POST /v1/nexus/state/merge` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -34539,8 +34539,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46947 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15396 | **`CAP-15396` — `GET /v1/nexus/state/commits` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46950 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15397 | **`CAP-15397` — `GET /v1/nexus/state/commits` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46953 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15397 | **`CAP-15397` — `GET /v1/nexus/state/commits` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46953 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15398 | **`CAP-15398` — `GET /v1/nexus/state/commits` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46956 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15399 | **`CAP-15399` — `GET /v1/nexus/state/commits` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -34589,8 +34589,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47022 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15421 | **`CAP-15421` — `POST /v1/nexus/state/registers` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47025 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15422 | **`CAP-15422` — `POST /v1/nexus/state/registers` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47028 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15422 | **`CAP-15422` — `POST /v1/nexus/state/registers` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47028 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15423 | **`CAP-15423` — `POST /v1/nexus/state/registers` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47031 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15424 | **`CAP-15424` — `POST /v1/nexus/state/registers` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -34639,8 +34639,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47097 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15446 | **`CAP-15446` — `POST /v1/nexus/state/suspend-idle` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47100 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15447 | **`CAP-15447` — `POST /v1/nexus/state/suspend-idle` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47103 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15447 | **`CAP-15447` — `POST /v1/nexus/state/suspend-idle` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47103 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15448 | **`CAP-15448` — `POST /v1/nexus/state/suspend-idle` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47106 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15449 | **`CAP-15449` — `POST /v1/nexus/state/suspend-idle` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -34689,8 +34689,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47172 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15471 | **`CAP-15471` — `GET /v1/nexus/datasets/ledger` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47175 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15472 | **`CAP-15472` — `GET /v1/nexus/datasets/ledger` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47178 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15472 | **`CAP-15472` — `GET /v1/nexus/datasets/ledger` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47178 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15473 | **`CAP-15473` — `GET /v1/nexus/datasets/ledger` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47181 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15474 | **`CAP-15474` — `GET /v1/nexus/datasets/ledger` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -34739,8 +34739,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47247 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15496 | **`CAP-15496` — `POST /v1/nexus/datasets/append` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47250 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15497 | **`CAP-15497` — `POST /v1/nexus/datasets/append` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47253 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15497 | **`CAP-15497` — `POST /v1/nexus/datasets/append` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47253 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15498 | **`CAP-15498` — `POST /v1/nexus/datasets/append` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47256 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15499 | **`CAP-15499` — `POST /v1/nexus/datasets/append` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -34789,8 +34789,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47322 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15521 | **`CAP-15521` — `POST /v1/nexus/datasets/export-eval` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47325 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15522 | **`CAP-15522` — `POST /v1/nexus/datasets/export-eval` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47328 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15522 | **`CAP-15522` — `POST /v1/nexus/datasets/export-eval` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47328 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15523 | **`CAP-15523` — `POST /v1/nexus/datasets/export-eval` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47331 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15524 | **`CAP-15524` — `POST /v1/nexus/datasets/export-eval` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -34839,8 +34839,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47397 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15546 | **`CAP-15546` — `POST /v1/nexus/datasets/compact` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47400 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15547 | **`CAP-15547` — `POST /v1/nexus/datasets/compact` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47403 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15547 | **`CAP-15547` — `POST /v1/nexus/datasets/compact` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47403 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15548 | **`CAP-15548` — `POST /v1/nexus/datasets/compact` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47406 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15549 | **`CAP-15549` — `POST /v1/nexus/datasets/compact` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -34889,8 +34889,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47472 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15571 | **`CAP-15571` — `POST /v1/nexus/growth/consolidate` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47475 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15572 | **`CAP-15572` — `POST /v1/nexus/growth/consolidate` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47478 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15572 | **`CAP-15572` — `POST /v1/nexus/growth/consolidate` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47478 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15573 | **`CAP-15573` — `POST /v1/nexus/growth/consolidate` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47481 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15574 | **`CAP-15574` — `POST /v1/nexus/growth/consolidate` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -34939,8 +34939,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47547 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15596 | **`CAP-15596` — `POST /v1/nexus/growth/mitosis` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47550 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15597 | **`CAP-15597` — `POST /v1/nexus/growth/mitosis` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47553 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15597 | **`CAP-15597` — `POST /v1/nexus/growth/mitosis` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47553 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15598 | **`CAP-15598` — `POST /v1/nexus/growth/mitosis` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47556 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15599 | **`CAP-15599` — `POST /v1/nexus/growth/mitosis` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -34989,8 +34989,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47622 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15621 | **`CAP-15621` — `POST /v1/nexus/growth/apoptosis` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47625 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15622 | **`CAP-15622` — `POST /v1/nexus/growth/apoptosis` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47628 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15622 | **`CAP-15622` — `POST /v1/nexus/growth/apoptosis` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47628 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15623 | **`CAP-15623` — `POST /v1/nexus/growth/apoptosis` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47631 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15624 | **`CAP-15624` — `POST /v1/nexus/growth/apoptosis` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -35039,8 +35039,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47697 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15646 | **`CAP-15646` — `POST /v1/nexus/growth/unlearn` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47700 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15647 | **`CAP-15647` — `POST /v1/nexus/growth/unlearn` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47703 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15647 | **`CAP-15647` — `POST /v1/nexus/growth/unlearn` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47703 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15648 | **`CAP-15648` — `POST /v1/nexus/growth/unlearn` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47706 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15649 | **`CAP-15649` — `POST /v1/nexus/growth/unlearn` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -35089,8 +35089,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47772 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15671 | **`CAP-15671` — `GET /v1/nexus/growth/stacktrace/{id}` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47775 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15672 | **`CAP-15672` — `GET /v1/nexus/growth/stacktrace/{id}` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47778 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15672 | **`CAP-15672` — `GET /v1/nexus/growth/stacktrace/{id}` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47778 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15673 | **`CAP-15673` — `GET /v1/nexus/growth/stacktrace/{id}` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47781 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15674 | **`CAP-15674` — `GET /v1/nexus/growth/stacktrace/{id}` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -35139,8 +35139,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47847 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15696 | **`CAP-15696` — `POST /v1/nexus/growth/bisect` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47850 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15697 | **`CAP-15697` — `POST /v1/nexus/growth/bisect` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47853 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15697 | **`CAP-15697` — `POST /v1/nexus/growth/bisect` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47853 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15698 | **`CAP-15698` — `POST /v1/nexus/growth/bisect` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47856 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15699 | **`CAP-15699` — `POST /v1/nexus/growth/bisect` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -35189,8 +35189,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47922 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15721 | **`CAP-15721` — `POST /v1/nexus/growth/compile-rules` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47925 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15722 | **`CAP-15722` — `POST /v1/nexus/growth/compile-rules` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47928 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15722 | **`CAP-15722` — `POST /v1/nexus/growth/compile-rules` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47928 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15723 | **`CAP-15723` — `POST /v1/nexus/growth/compile-rules` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47931 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15724 | **`CAP-15724` — `POST /v1/nexus/growth/compile-rules` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -35239,8 +35239,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47997 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15746 | **`CAP-15746` — `GET /v1/nexus/growth/certificate` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48000 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15747 | **`CAP-15747` — `GET /v1/nexus/growth/certificate` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48003 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15747 | **`CAP-15747` — `GET /v1/nexus/growth/certificate` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48003 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15748 | **`CAP-15748` — `GET /v1/nexus/growth/certificate` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48006 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15749 | **`CAP-15749` — `GET /v1/nexus/growth/certificate` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -35339,8 +35339,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48147 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15796 | **`CAP-15796` — `GET /v1/nexus/convert/{job_id}/scorecard` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48150 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15797 | **`CAP-15797` — `GET /v1/nexus/convert/{job_id}/scorecard` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48153 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15797 | **`CAP-15797` — `GET /v1/nexus/convert/{job_id}/scorecard` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48153 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15798 | **`CAP-15798` — `GET /v1/nexus/convert/{job_id}/scorecard` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48156 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15799 | **`CAP-15799` — `GET /v1/nexus/convert/{job_id}/scorecard` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -35389,8 +35389,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48222 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15821 | **`CAP-15821` — `POST /v1/nexus/convert/export-legacy` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48225 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15822 | **`CAP-15822` — `POST /v1/nexus/convert/export-legacy` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48228 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15822 | **`CAP-15822` — `POST /v1/nexus/convert/export-legacy` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48228 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15823 | **`CAP-15823` — `POST /v1/nexus/convert/export-legacy` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48231 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15824 | **`CAP-15824` — `POST /v1/nexus/convert/export-legacy` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -35489,8 +35489,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48372 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15871 | **`CAP-15871` — `POST /v1/nexus/harvest/teacher` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48375 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15872 | **`CAP-15872` — `POST /v1/nexus/harvest/teacher` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48378 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15872 | **`CAP-15872` — `POST /v1/nexus/harvest/teacher` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48378 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15873 | **`CAP-15873` — `POST /v1/nexus/harvest/teacher` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48381 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15874 | **`CAP-15874` — `POST /v1/nexus/harvest/teacher` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -35539,8 +35539,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48447 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15896 | **`CAP-15896` — `POST /v1/nexus/harvest/multi-teacher` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48450 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15897 | **`CAP-15897` — `POST /v1/nexus/harvest/multi-teacher` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48453 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15897 | **`CAP-15897` — `POST /v1/nexus/harvest/multi-teacher` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48453 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15898 | **`CAP-15898` — `POST /v1/nexus/harvest/multi-teacher` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48456 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15899 | **`CAP-15899` — `POST /v1/nexus/harvest/multi-teacher` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -35589,8 +35589,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48522 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15921 | **`CAP-15921` — `POST /v1/nexus/chimera/graft` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48525 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15922 | **`CAP-15922` — `POST /v1/nexus/chimera/graft` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48528 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15922 | **`CAP-15922` — `POST /v1/nexus/chimera/graft` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48528 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15923 | **`CAP-15923` — `POST /v1/nexus/chimera/graft` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48531 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15924 | **`CAP-15924` — `POST /v1/nexus/chimera/graft` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -35639,8 +35639,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48597 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15946 | **`CAP-15946` — `POST /v1/nexus/chimera/align-vocab` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48600 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15947 | **`CAP-15947` — `POST /v1/nexus/chimera/align-vocab` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48603 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15947 | **`CAP-15947` — `POST /v1/nexus/chimera/align-vocab` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48603 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15948 | **`CAP-15948` — `POST /v1/nexus/chimera/align-vocab` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48606 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15949 | **`CAP-15949` — `POST /v1/nexus/chimera/align-vocab` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -35689,8 +35689,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48672 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15971 | **`CAP-15971` — `GET /v1/nexus/mesh/config` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48675 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15972 | **`CAP-15972` — `GET /v1/nexus/mesh/config` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48678 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15972 | **`CAP-15972` — `GET /v1/nexus/mesh/config` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48678 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15973 | **`CAP-15973` — `GET /v1/nexus/mesh/config` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48681 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15974 | **`CAP-15974` — `GET /v1/nexus/mesh/config` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -35739,8 +35739,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48747 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-15996 | **`CAP-15996` — `POST /v1/nexus/mesh/peers` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48750 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15997 | **`CAP-15997` — `POST /v1/nexus/mesh/peers` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48753 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15997 | **`CAP-15997` — `POST /v1/nexus/mesh/peers` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48753 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15998 | **`CAP-15998` — `POST /v1/nexus/mesh/peers` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48756 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15999 | **`CAP-15999` — `POST /v1/nexus/mesh/peers` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -35789,8 +35789,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48822 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16021 | **`CAP-16021` — `POST /v1/nexus/mesh/sync` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48825 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16022 | **`CAP-16022` — `POST /v1/nexus/mesh/sync` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48828 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16022 | **`CAP-16022` — `POST /v1/nexus/mesh/sync` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48828 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16023 | **`CAP-16023` — `POST /v1/nexus/mesh/sync` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48831 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16024 | **`CAP-16024` — `POST /v1/nexus/mesh/sync` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -35839,8 +35839,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48897 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16046 | **`CAP-16046` — `POST /v1/nexus/mesh/consult` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48900 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16047 | **`CAP-16047` — `POST /v1/nexus/mesh/consult` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48903 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16047 | **`CAP-16047` — `POST /v1/nexus/mesh/consult` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48903 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16048 | **`CAP-16048` — `POST /v1/nexus/mesh/consult` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48906 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16049 | **`CAP-16049` — `POST /v1/nexus/mesh/consult` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -35889,8 +35889,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48972 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16071 | **`CAP-16071` — `POST /v1/nexus/mesh/tombstone` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48975 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16072 | **`CAP-16072` — `POST /v1/nexus/mesh/tombstone` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48978 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16072 | **`CAP-16072` — `POST /v1/nexus/mesh/tombstone` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48978 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16073 | **`CAP-16073` — `POST /v1/nexus/mesh/tombstone` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:48981 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16074 | **`CAP-16074` — `POST /v1/nexus/mesh/tombstone` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -35939,8 +35939,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49047 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16096 | **`CAP-16096` — `GET /v1/nexus/mesh/audit` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49050 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16097 | **`CAP-16097` — `GET /v1/nexus/mesh/audit` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49053 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16097 | **`CAP-16097` — `GET /v1/nexus/mesh/audit` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49053 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16098 | **`CAP-16098` — `GET /v1/nexus/mesh/audit` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49056 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16099 | **`CAP-16099` — `GET /v1/nexus/mesh/audit` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -35989,8 +35989,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49122 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16121 | **`CAP-16121` — `POST /v1/nexus/skills/export` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49125 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16122 | **`CAP-16122` — `POST /v1/nexus/skills/export` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49128 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16122 | **`CAP-16122` — `POST /v1/nexus/skills/export` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49128 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16123 | **`CAP-16123` — `POST /v1/nexus/skills/export` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49131 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16124 | **`CAP-16124` — `POST /v1/nexus/skills/export` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -36039,8 +36039,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49197 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16146 | **`CAP-16146` — `POST /v1/nexus/skills/import` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49200 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16147 | **`CAP-16147` — `POST /v1/nexus/skills/import` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49203 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16147 | **`CAP-16147` — `POST /v1/nexus/skills/import` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49203 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16148 | **`CAP-16148` — `POST /v1/nexus/skills/import` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49206 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16149 | **`CAP-16149` — `POST /v1/nexus/skills/import` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -36089,8 +36089,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49272 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16171 | **`CAP-16171` — `POST /v1/nexus/skills/compose` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49275 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16172 | **`CAP-16172` — `POST /v1/nexus/skills/compose` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49278 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16172 | **`CAP-16172` — `POST /v1/nexus/skills/compose` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49278 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16173 | **`CAP-16173` — `POST /v1/nexus/skills/compose` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49281 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16174 | **`CAP-16174` — `POST /v1/nexus/skills/compose` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -36139,8 +36139,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49347 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16196 | **`CAP-16196` — `POST /v1/nexus/db/twin/index` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49350 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16197 | **`CAP-16197` — `POST /v1/nexus/db/twin/index` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49353 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16197 | **`CAP-16197` — `POST /v1/nexus/db/twin/index` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49353 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16198 | **`CAP-16198` — `POST /v1/nexus/db/twin/index` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49356 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16199 | **`CAP-16199` — `POST /v1/nexus/db/twin/index` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -36189,8 +36189,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49422 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16221 | **`CAP-16221` — `POST /v1/nexus/db/twin/impact` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49425 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16222 | **`CAP-16222` — `POST /v1/nexus/db/twin/impact` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49428 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16222 | **`CAP-16222` — `POST /v1/nexus/db/twin/impact` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49428 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16223 | **`CAP-16223` — `POST /v1/nexus/db/twin/impact` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49431 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16224 | **`CAP-16224` — `POST /v1/nexus/db/twin/impact` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -36239,8 +36239,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49497 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16246 | **`CAP-16246` — `POST /v1/nexus/db/query` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49500 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16247 | **`CAP-16247` — `POST /v1/nexus/db/query` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49503 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16247 | **`CAP-16247` — `POST /v1/nexus/db/query` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49503 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16248 | **`CAP-16248` — `POST /v1/nexus/db/query` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49506 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16249 | **`CAP-16249` — `POST /v1/nexus/db/query` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -36289,8 +36289,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49572 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16271 | **`CAP-16271` — `POST /v1/nexus/db/bitemporal` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49575 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16272 | **`CAP-16272` — `POST /v1/nexus/db/bitemporal` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49578 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16272 | **`CAP-16272` — `POST /v1/nexus/db/bitemporal` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49578 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16273 | **`CAP-16273` — `POST /v1/nexus/db/bitemporal` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49581 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16274 | **`CAP-16274` — `POST /v1/nexus/db/bitemporal` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -36339,8 +36339,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49647 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16296 | **`CAP-16296` — `POST /v1/nexus/db/migrate-dryrun` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49650 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16297 | **`CAP-16297` — `POST /v1/nexus/db/migrate-dryrun` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49653 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16297 | **`CAP-16297` — `POST /v1/nexus/db/migrate-dryrun` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49653 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16298 | **`CAP-16298` — `POST /v1/nexus/db/migrate-dryrun` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49656 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16299 | **`CAP-16299` — `POST /v1/nexus/db/migrate-dryrun` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -36389,8 +36389,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49722 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16321 | **`CAP-16321` — `POST /v1/nexus/airlock/ingest` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49725 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16322 | **`CAP-16322` — `POST /v1/nexus/airlock/ingest` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49728 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16322 | **`CAP-16322` — `POST /v1/nexus/airlock/ingest` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49728 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16323 | **`CAP-16323` — `POST /v1/nexus/airlock/ingest` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49731 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16324 | **`CAP-16324` — `POST /v1/nexus/airlock/ingest` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -36439,8 +36439,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49797 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16346 | **`CAP-16346` — `GET /v1/nexus/artifacts/{id}/slice` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49800 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16347 | **`CAP-16347` — `GET /v1/nexus/artifacts/{id}/slice` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49803 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16347 | **`CAP-16347` — `GET /v1/nexus/artifacts/{id}/slice` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49803 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16348 | **`CAP-16348` — `GET /v1/nexus/artifacts/{id}/slice` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49806 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16349 | **`CAP-16349` — `GET /v1/nexus/artifacts/{id}/slice` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -36489,8 +36489,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49872 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16371 | **`CAP-16371` — `GET /v1/nexus/artifacts/{id}/exists` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49875 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16372 | **`CAP-16372` — `GET /v1/nexus/artifacts/{id}/exists` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49878 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16372 | **`CAP-16372` — `GET /v1/nexus/artifacts/{id}/exists` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49878 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16373 | **`CAP-16373` — `GET /v1/nexus/artifacts/{id}/exists` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49881 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16374 | **`CAP-16374` — `GET /v1/nexus/artifacts/{id}/exists` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -36539,8 +36539,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49947 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16396 | **`CAP-16396` — `POST /v1/nexus/mcp/tools/route` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49950 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16397 | **`CAP-16397` — `POST /v1/nexus/mcp/tools/route` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49953 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16397 | **`CAP-16397` — `POST /v1/nexus/mcp/tools/route` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49953 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16398 | **`CAP-16398` — `POST /v1/nexus/mcp/tools/route` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49956 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16399 | **`CAP-16399` — `POST /v1/nexus/mcp/tools/route` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -36589,8 +36589,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50022 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16421 | **`CAP-16421` — `POST /v1/nexus/mcp/tools/pin` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50025 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16422 | **`CAP-16422` — `POST /v1/nexus/mcp/tools/pin` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50028 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16422 | **`CAP-16422` — `POST /v1/nexus/mcp/tools/pin` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50028 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16423 | **`CAP-16423` — `POST /v1/nexus/mcp/tools/pin` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50031 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16424 | **`CAP-16424` — `POST /v1/nexus/mcp/tools/pin` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -36639,8 +36639,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50097 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16446 | **`CAP-16446` — `POST /v1/nexus/mcp/tools/pipe` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50100 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16447 | **`CAP-16447` — `POST /v1/nexus/mcp/tools/pipe` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50103 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16447 | **`CAP-16447` — `POST /v1/nexus/mcp/tools/pipe` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50103 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16448 | **`CAP-16448` — `POST /v1/nexus/mcp/tools/pipe` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50106 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16449 | **`CAP-16449` — `POST /v1/nexus/mcp/tools/pipe` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -36689,8 +36689,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50172 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16471 | **`CAP-16471` — `POST /v1/nexus/mcp/wasi/synthesize` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50175 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16472 | **`CAP-16472` — `POST /v1/nexus/mcp/wasi/synthesize` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50178 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16472 | **`CAP-16472` — `POST /v1/nexus/mcp/wasi/synthesize` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50178 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16473 | **`CAP-16473` — `POST /v1/nexus/mcp/wasi/synthesize` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50181 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16474 | **`CAP-16474` — `POST /v1/nexus/mcp/wasi/synthesize` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -36739,8 +36739,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50247 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16496 | **`CAP-16496` — `POST /v1/nexus/contracts/trap` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50250 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16497 | **`CAP-16497` — `POST /v1/nexus/contracts/trap` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50253 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16497 | **`CAP-16497` — `POST /v1/nexus/contracts/trap` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50253 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16498 | **`CAP-16498` — `POST /v1/nexus/contracts/trap` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50256 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16499 | **`CAP-16499` — `POST /v1/nexus/contracts/trap` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -36789,8 +36789,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50322 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16521 | **`CAP-16521` — `POST /v1/nexus/contracts/grammar` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50325 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16522 | **`CAP-16522` — `POST /v1/nexus/contracts/grammar` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50328 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16522 | **`CAP-16522` — `POST /v1/nexus/contracts/grammar` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50328 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16523 | **`CAP-16523` — `POST /v1/nexus/contracts/grammar` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50331 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16524 | **`CAP-16524` — `POST /v1/nexus/contracts/grammar` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -36839,8 +36839,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50397 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16546 | **`CAP-16546` — `POST /v1/nexus/verify/proof` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50400 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16547 | **`CAP-16547` — `POST /v1/nexus/verify/proof` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50403 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16547 | **`CAP-16547` — `POST /v1/nexus/verify/proof` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50403 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16548 | **`CAP-16548` — `POST /v1/nexus/verify/proof` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50406 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16549 | **`CAP-16549` — `POST /v1/nexus/verify/proof` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -36889,8 +36889,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50472 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16571 | **`CAP-16571` — `POST /v1/nexus/latent/exchange` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50475 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16572 | **`CAP-16572` — `POST /v1/nexus/latent/exchange` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50478 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16572 | **`CAP-16572` — `POST /v1/nexus/latent/exchange` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50478 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16573 | **`CAP-16573` — `POST /v1/nexus/latent/exchange` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50481 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16574 | **`CAP-16574` — `POST /v1/nexus/latent/exchange` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -36939,8 +36939,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50547 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16596 | **`CAP-16596` — `POST /v1/nexus/pipe/execute` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50550 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16597 | **`CAP-16597` — `POST /v1/nexus/pipe/execute` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50553 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16597 | **`CAP-16597` — `POST /v1/nexus/pipe/execute` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50553 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16598 | **`CAP-16598` — `POST /v1/nexus/pipe/execute` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50556 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16599 | **`CAP-16599` — `POST /v1/nexus/pipe/execute` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -37039,8 +37039,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50697 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16646 | **`CAP-16646` — `POST /v1/nexus/workspaces/create` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50700 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16647 | **`CAP-16647` — `POST /v1/nexus/workspaces/create` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50703 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16647 | **`CAP-16647` — `POST /v1/nexus/workspaces/create` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50703 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16648 | **`CAP-16648` — `POST /v1/nexus/workspaces/create` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50706 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16649 | **`CAP-16649` — `POST /v1/nexus/workspaces/create` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -37089,8 +37089,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50772 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16671 | **`CAP-16671` — `POST /v1/nexus/daemon/subscribe` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50775 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16672 | **`CAP-16672` — `POST /v1/nexus/daemon/subscribe` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50778 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16672 | **`CAP-16672` — `POST /v1/nexus/daemon/subscribe` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50778 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16673 | **`CAP-16673` — `POST /v1/nexus/daemon/subscribe` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50781 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16674 | **`CAP-16674` — `POST /v1/nexus/daemon/subscribe` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -37139,8 +37139,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50847 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16696 | **`CAP-16696` — `GET /v1/nexus/epistemic/calibration` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50850 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16697 | **`CAP-16697` — `GET /v1/nexus/epistemic/calibration` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50853 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16697 | **`CAP-16697` — `GET /v1/nexus/epistemic/calibration` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50853 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16698 | **`CAP-16698` — `GET /v1/nexus/epistemic/calibration` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50856 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16699 | **`CAP-16699` — `GET /v1/nexus/epistemic/calibration` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -37189,8 +37189,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50922 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16721 | **`CAP-16721` — `POST /v1/nexus/debug/breakpoint` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50925 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16722 | **`CAP-16722` — `POST /v1/nexus/debug/breakpoint` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50928 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16722 | **`CAP-16722` — `POST /v1/nexus/debug/breakpoint` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50928 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16723 | **`CAP-16723` — `POST /v1/nexus/debug/breakpoint` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50931 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16724 | **`CAP-16724` — `POST /v1/nexus/debug/breakpoint` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -37239,8 +37239,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50997 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16746 | **`CAP-16746` — `POST /v1/nexus/eval/canary` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:51000 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16747 | **`CAP-16747` — `POST /v1/nexus/eval/canary` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:51003 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16747 | **`CAP-16747` — `POST /v1/nexus/eval/canary` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:51003 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16748 | **`CAP-16748` — `POST /v1/nexus/eval/canary` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:51006 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16749 | **`CAP-16749` — `POST /v1/nexus/eval/canary` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -37289,8 +37289,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:51072 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16771 | **`CAP-16771` — `POST /v1/nexus/tuner/profile` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:51075 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16772 | **`CAP-16772` — `POST /v1/nexus/tuner/profile` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:51078 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16772 | **`CAP-16772` — `POST /v1/nexus/tuner/profile` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:51078 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16773 | **`CAP-16773` — `POST /v1/nexus/tuner/profile` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:51081 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16774 | **`CAP-16774` — `POST /v1/nexus/tuner/profile` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -37339,8 +37339,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:51147 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16796 | **`CAP-16796` — `POST /v1/nexus/repro/pack` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:51150 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16797 | **`CAP-16797` — `POST /v1/nexus/repro/pack` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:51153 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16797 | **`CAP-16797` — `POST /v1/nexus/repro/pack` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:51153 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16798 | **`CAP-16798` — `POST /v1/nexus/repro/pack` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:51156 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16799 | **`CAP-16799` — `POST /v1/nexus/repro/pack` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -37389,8 +37389,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:51222 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16821 | **`CAP-16821` — `GET /v1/nexus/atlas/map` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:51225 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16822 | **`CAP-16822` — `GET /v1/nexus/atlas/map` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:51228 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16822 | **`CAP-16822` — `GET /v1/nexus/atlas/map` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:51228 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16823 | **`CAP-16823` — `GET /v1/nexus/atlas/map` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:51231 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16824 | **`CAP-16824` — `GET /v1/nexus/atlas/map` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
@@ -37439,8 +37439,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:51297 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [x] CAP-16846 | **`CAP-16846` — `POST /v1/nexus/engrams/mount` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:51300 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16847 | **`CAP-16847` — `POST /v1/nexus/engrams/mount` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:51303 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16847 | **`CAP-16847` — `POST /v1/nexus/engrams/mount` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:51303 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16848 | **`CAP-16848` — `POST /v1/nexus/engrams/mount` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:51306 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16849 | **`CAP-16849` — `POST /v1/nexus/engrams/mount` × Neural Stack-Trace & Micro-Cell Attribution Footer**:

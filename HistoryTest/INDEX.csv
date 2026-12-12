@@ -2012,3 +2012,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_125137Z_proxy_4173e44,2026-12-12T12:51:37Z,proxy,4173e44,,user PC (Windows),pass,122,0,0,MCP-NX deep grid with wasmi at dev opt-level 1
 2026-12-12_125138Z_proxy_fbf1ea7,2026-12-12T12:51:38Z,proxy,fbf1ea7,,user PC (Windows),partial,59,2,3,Runtime integration rerun and MCP-NX debug crash isolation
 2026-12-12_125648Z_fourth-mode-caps_49644bd,2026-12-12T12:56:48Z,fourth-mode-caps,49644bd,,cloud container,pass,102,0,4,"Domains I-II: DeviceTier refactor + PC-only tests (cloud: CPU tests pass, GPU tests ignored)"
+2026-12-12_125859Z_fourth-mode-caps_ca93f2d,2026-12-12T12:58:59Z,fourth-mode-caps,ca93f2d,,cloud container,pass,33,0,0,XIV quality 12 as_of_utc reads on every grid endpoint (runtime + proxy)
