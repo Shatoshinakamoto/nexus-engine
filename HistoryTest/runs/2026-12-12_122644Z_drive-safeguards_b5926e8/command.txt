@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash /tmp/claude-0/-home-user/5ecabd0d-4937-5c96-bcfb-ad2ae14a56de/scratchpad/t/run2.sh

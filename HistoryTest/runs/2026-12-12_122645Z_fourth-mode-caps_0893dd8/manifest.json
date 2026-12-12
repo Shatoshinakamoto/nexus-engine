@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5dd20e0da24f9159d3fb432b94b5f9fe95a9364f4e54a36cb848469b607c7699",
+   "size": 1622
+  },
+  "command.txt": {
+   "sha256": "bf2ed89425e8f277fd3578c5db072612d3cfce303542192646d106b4621644d5",
+   "size": 179
+  },
+  "environment.md": {
+   "sha256": "f4f9ac1603f2da0cd925de0cb09b876974319121ff87893558556b90578a7617",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "5019259c5e2c7276fd7299479a8687b0b7a17c8c048739082e9677d238bec56d",
+   "size": 4783
+  },
+  "results/summary.txt": {
+   "sha256": "2b1cb6da340238a8e6e75eae0a610f707309921e7db370b840f7a23bd582d33d",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d4a3c7bddb84d2fa8190eb066d9377ab3d33eea3a75f952d795f4c3b62e98f4e",
+  "run_id": "2026-12-12_121256Z_nti-link-check_ddef509"
+ },
+ "run": {
+  "area": "fourth-mode-caps",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "0893dd8ea738a70b8fef95414f10b03aaae818e8",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T12:26:45Z",
+  "dirty": false,
+  "duration_s": 1.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_122645Z_fourth-mode-caps_0893dd8",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 101,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Fourth mode Domains I-II: PCIe valve, placement map, waterfall topic, LAN swarm",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

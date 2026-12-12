@@ -67,6 +67,9 @@ than over-allocating.
 | `--auto-throttle` | switch | off | DRV-13: throttle long constant reads (slice-run) or writes (slice-fuse) to 80 % of the learned top speed, stepping toward 50 % while full-speed bursts show the drive tiring; the report gains a `throttle` object with a timeline. See [features/drive-safeguards.md](../features/drive-safeguards.md) |
 | `--throttle-high-pct`, `--throttle-low-pct` | integer 10..=95, low <= high | 80, 50 | DRV-13 level range, percent of the learned top speed; out-of-range values are refused |
 | `--drive-health` | switch | off | DRV-8: read the model drive's temperature every 30 s (Windows temperature property and NVMe health log, Linux hwmon) and pause 10 s at a time while it is at or above the limit (at most 120 pauses). The report gains `storage.drive_health` (limit, readings, highest, pauses, the first full reading). Never asks for administrator rights; refused readings show `not_permitted` |
+| `--resource-guard`, `--min-free-ram-pct` | switch, integer 1..=50 | off, 10 | DRV-14: pause briefly while free (or reclaimable) RAM stays under the floor or the CPU stays over 95 % busy |
+| `--resource-gpu` | switch | off | DRV-14/DIAG-2 (2026-12-12): also read GPU load and power every 5 s on a helper thread for the report (`resource.max_gpu_busy`, `max_gpu_power_w`, `gpu_source`, timeline `gpu_busy` / `gpu_power_w`). Driver counters only: no GPU device is created and no GPU work is submitted |
+| `--max-gpu-pct` | integer 50..=100 | report only | DRV-14: with `--resource-guard --resource-gpu`, also pause while the busiest GPU stays over this percent for 3 fresh readings (about 15 s); needs `--resource-gpu` |
 | `--drive-hot-c` | integer 30..=100 | drive's warning level - 5, else 70 | DRV-8 temperature limit in °C; out of range is refused |
 | `--store`, `--component`, `--root` | | | As for `slice-plan` |
 | `--out` | path | none | Write the full report JSON (every slice: digest, timings, RMS, worker, finish order) |
@@ -133,6 +136,20 @@ DRV-8: prints, as JSON, the temperature, the drive's warning temperature and (NV
 no read or write access (metadata queries only); on Linux only the hwmon sysfs file is read. It reads no file data,
 writes nothing and sends nothing anywhere. No serial numbers or model names are printed. Exit code 0 (a missing reading
 is not an error). Example: `nexus-ollama drive-health A:\nexus-tests` before a long 671B run.
+
+## `gpu-read`
+
+```text
+nexus-ollama gpu-read
+```
+
+DRV-14/DIAG-2 (2026-12-12): prints one reading of GPU load and power as JSON: `busy` (busiest GPU, 0..1), `power_w`
+(sum over GPUs that report it), `source` and `gpus`. Unknown values are `null`; exit code 0 either way. Sources: Linux
+DRM sysfs (`gpu_busy_percent`, hwmon `power1_average`), `nvidia-smi` from its install path, and on Windows `typeperf`
+on the "GPU Engine" 3D counters (the numbers Task Manager shows; Windows has no vendor-neutral power counter, so
+`power_w` is `null` there unless `nvidia-smi` answers). Reads driver counters only: no GPU device or context is
+created and nothing is submitted, so it cannot stall the display (GPU safety rules). Tools run by absolute path with
+fixed arguments, no shell, a 5 s deadline and 64 KiB output cap; host names in tool output are discarded. Normal user.
 
 ## `integrity-check`
 

@@ -68,6 +68,9 @@ pub mod telemetry;
 pub mod threshold;
 pub mod transport;
 pub mod twin;
+/// CAP-225 zero-knowledge verifier receipts (opt-in feature `zk`).
+#[cfg(feature = "zk")]
+pub mod zkreceipt;
 
 /// A mesh error: a fixed reason code that is safe to show to users and log.
 ///

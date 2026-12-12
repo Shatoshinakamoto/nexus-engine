@@ -168,7 +168,12 @@ fn call(db: &mut CatDb, o: &McpOptions, name: &str, a: &Map<String, Value>) -> V
                     Some(l) => {
                         let mut fixes = db.lesson_fixes(&l.signature)?;
                         fixes.truncate(3);
-                        json!({"known": true, "lesson": l, "fixes": fixes})
+                        let mut v = json!({"known": true, "lesson": l, "fixes": fixes});
+                        // LRN-7: a checked local-model rewrite of the summary, labelled with its model.
+                        if let Some((text, model)) = db.lesson_model_summary(&l.signature)? {
+                            v["model_summary"] = json!({"text": text, "model": model});
+                        }
+                        v
                     }
                     // LRN-10: no exact lesson; offer up to 3 near shapes as weaker hints.
                     None => json!({"known": false, "similar": db.lessons_similar(tool, err, 3)?}),

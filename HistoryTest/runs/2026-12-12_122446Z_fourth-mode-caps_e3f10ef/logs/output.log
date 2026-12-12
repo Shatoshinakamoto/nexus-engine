@@ -1,0 +1,68 @@
+    Finished `test` profile [unoptimized] target(s) in 0.53s
+     Running tests/fourth_mode_xiv_layer.rs (target/debug/deps/fourth_mode_xiv_layer-7300afff9f9fad82)
+
+running 11 tests
+test xiv_layer_error_envelope_every_endpoint ... ok
+test xiv_layer_audit_chain_every_endpoint ... ok
+test xiv_layer_dry_run_every_post_endpoint ... ok
+test xiv_layer_idempotency_every_endpoint ... ok
+test xiv_layer_receipt_every_endpoint ... ok
+test xiv_layer_merkle_etag_every_endpoint ... ok
+test xiv_layer_budget_every_endpoint ... ok
+test xiv_layer_sla_contract_every_post_endpoint ... ok
+test xiv_layer_trace_every_endpoint ... ok
+test xiv_layer_mutual_ed25519_every_endpoint ... ok
+test xiv_layer_tenant_isolation_every_endpoint ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.07s
+
+   Compiling rustls v0.23.46
+   Compiling rustls-webpki v0.103.17
+   Compiling rusqlite v0.43.0
+   Compiling onig_sys v69.9.3
+   Compiling axum-macros v0.4.2
+   Compiling nexus-store v0.1.0 (/home/user/nexus-engine/crates/nexus-store)
+   Compiling axum v0.7.9
+   Compiling onig v6.5.3
+   Compiling nexus-catdb v0.1.0 (/home/user/nexus-engine/crates/nexus-catdb)
+   Compiling tokio-rustls v0.26.6
+   Compiling hyper-rustls v0.27.10
+   Compiling reqwest v0.12.28
+   Compiling nexus-airlock v0.1.0 (/home/user/nexus-engine/crates/nexus-airlock)
+   Compiling tokenizers v0.23.2
+   Compiling nexus-mesh v0.1.0 (/home/user/nexus-engine/crates/nexus-mesh)
+   Compiling nexus-packer v0.1.0 (/home/user/nexus-engine/crates/nexus-packer)
+   Compiling nexus-p2p-profile v0.1.0 (/home/user/nexus-engine/crates/nexus-p2p-profile)
+   Compiling quinn-proto v0.11.19
+   Compiling nexus-router9 v0.1.0 (/home/user/nexus-engine/crates/nexus-router9)
+   Compiling candle-core v0.11.1
+   Compiling blake3 v1.8.9
+   Compiling ureq v3.5.2
+   Compiling nexus-proxy v0.1.0 (/home/user/nexus-engine/crates/nexus-proxy)
+   Compiling quinn v0.11.12
+   Compiling nexus-detect v0.1.0 (/home/user/nexus-engine/crates/nexus-detect)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+   Compiling nexus-swarm v0.1.0 (/home/user/nexus-engine/crates/nexus-swarm)
+   Compiling candle-nn v0.11.1
+   Compiling candle-transformers v0.11.1
+   Compiling nexus-ollama v0.1.0 (/home/user/nexus-engine/crates/nexus-ollama)
+   Compiling nexus-p2p-core v0.1.0 (/home/user/nexus-engine/crates/nexus-p2p-core)
+   Compiling nexus-sitelearn v0.1.0 (/home/user/nexus-engine/crates/nexus-sitelearn)
+   Compiling nexus-p2pg v0.1.0 (/home/user/nexus-engine/crates/nexus-p2pg)
+   Compiling nexus-embodb v0.1.0 (/home/user/nexus-engine/crates/nexus-embodb)
+    Finished `test` profile [unoptimized] target(s) in 2m 01s
+     Running tests/fourth_mode_xiv_proxy_layer.rs (target/debug/deps/fourth_mode_xiv_proxy_layer-ba4dcac83400a1d4)
+
+running 9 tests
+test xiv_proxy_layer_error_envelope_every_endpoint ... ok
+test xiv_proxy_layer_audit_chain_every_endpoint ... ok
+test xiv_proxy_layer_dry_run_every_post_endpoint ... ok
+test xiv_proxy_layer_receipt_every_endpoint ... ok
+test xiv_proxy_layer_budget_every_endpoint ... ok
+test xiv_proxy_layer_idempotency_every_endpoint ... ok
+test xiv_proxy_layer_trace_every_endpoint ... ok
+test xiv_proxy_layer_mutual_ed25519_every_endpoint ... ok
+test xiv_proxy_layer_tenant_isolation_every_endpoint ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+

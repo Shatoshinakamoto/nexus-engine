@@ -134,11 +134,18 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
   - `.nxwarm` cold open time for the real hot trunk;
   - `/proc/self/io` write bytes during eviction (Linux VM).
 - [ ] FM-PC-33 (GPU, needs the owner's yes per docs/security/gpu-safety-rules.md):
-  - CAP-021 hybrid placement;
-  - CAP-022 / grid column 6 PCIe congestion valve;
-  - grid topic 9 VRAM / DRAM / NVMe waterfall;
-  - grid topic 11 WebGPU storage-buffer paging.
-  The code is built in the cloud first; this check runs it on the PC.
+  - CAP-021 hybrid placement: run `plan_placement` on the real adapter list (list adapters only, then one job);
+  - CAP-022 / grid column 6 PCIe congestion valve: feed `CongestionValve` the driver's real DMA queue latency and
+    check the host fallback keeps token latency bounded (cloud stand-in: `fourth_mode_pcie_caps.rs`);
+  - grid topic 9 waterfall: back the L1 tier with real VRAM through `gpu_safety` (cloud stand-in: host memory);
+  - grid topic 11 WebGPU storage-buffer paging (CAP-781..800, built 2026-12-12):
+    `set NEXUS_GPU_CELLS=1` then `cargo test -p nexus-runtime --test fourth_mode_swarm_sweep_caps grid_781 -- --ignored --test-threads=1`
+    (watch the display; any flicker = stop and report);
+  - deep-grid column 16 for Domains I-II (CAP-1877+25n, 2877+25n): `cargo test -p nexus-runtime --test fourth_mode_deep_i_ii_caps -- --ignored --test-threads=1`
+    (10 tests, 80 ids, built 2026-12-12 on the shared `fourth_mode_gpu_coexec` ingestor).
+  The logic is built and ticked in the cloud first; this check runs it on the PC.
+- [ ] FM-PC-35: CAP-057 on two real LAN machines: run `plan_lan_partition` + `serve_export` / `fetch_export` between
+  the PC and a second machine, compare the merged ledger root with a single-machine sweep, record the bytes on the wire.
 - [ ] FM-PC-34: hardware-key tenant isolation (grid B CAP-909..916) against the PC's TPM 2.0 / Windows CNG key
   storage provider.
 
@@ -160,6 +167,12 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
       then a node with `key_protection = "tpm"`: first open creates `master.key.tpm`, second open reads the same
       data; copying the folder to another PC must fail with `tpm_unseal`. If `Get-Tpm` shows no TPM, record
       `hardware_key_unavailable`. Code: `crates/nexus-mesh/src/hwkey.rs` (never compiled in the cloud).
+- [ ] FM-PC-VI-14 (added 2026-12-12, CAP-225 zk branch): on Windows, `cargo test --release -p nexus-mesh --features zk
+      --test fourth_mode_mesh_zk` (Groth16 setup ~25 s, prove ~2 s, verify a few ms in the cloud). CPU only, no GPU.
+- [ ] FM-PC-VI-15 (added 2026-12-12): Domain VI deep-grid column 16 (WebGPU / Vulkan host-visible buffer
+      co-execution), the 40 ids CAP-6861 + 200*topic + 25*(copy-1) + 16 = 6877 6902 6927 6952 6977 7002 7027 7052 7077 7102 7127 7152 7177 7202 7227 7252 7277 7302 7327 7352 7377 7402 7427 7452 7477 7502 7527 7552 7577 7602 7627 7652 7677 7702 7727 7752 7777 7802 7827 7852.
+      GPU work needs the owner's yes and the GPU safety rules (`docs/security/gpu-safety-rules.md`); run after the PC
+      GPU harness exists (same harness as FM-PC-XI-18 / FM-PC-XII-5).
 
 ## Fourth mode Domains IX–X (added 2026-12-07)
 
@@ -237,17 +250,27 @@ CPU only, no GPU. Page: `docs/features/fourth-mode-world-state-and-software-agen
   `cargo test -p nexus-runtime --test fourth_mode_xii_xiii_more -- --test-threads=1` and note that every test passes
   (the scratch-crate tests CAP-503/504/506 need `cargo` on PATH and take a few minutes). Record whether the LED
   turned on every time the indicator did. No capture is stored.
-- [ ] FM-PC-XII-3: CAP-470 zero-copy GPU texture import is NOT built (GPU work needs the owner's yes and the GPU
-  safety rules). When it is, it gets its own check here; until then the row stays open.
-- [ ] FM-PC-XII-4: extended XII topic 7 (DMA-BUF zero-copy into the GPU, CAP-1638, 1646, 1654, 1662, 1670, 1678,
-  1686, 1694, 1702) and deep topic 4 ("ANSI 2D PTY Grid, ELF/DWARF/PCAP & DMA-BUF GPU Ingestor", CAP-13661..13860)
-  are NOT built: both need GPU buffer import, which is GPU work (owner's yes, GPU safety rules). The PTY, DWARF and
-  PCAP parts are built and tested in the cloud; only the DMA-BUF GPU part is missing.
+- [ ] FM-PC-XII-3: CAP-470 GPU texture-to-tensor + SEG 6 patch projection (built 2026-12-12 with the owner's GPU yes,
+  `crates/nexus-runtime/src/fourth_mode_gpu_texture.rs`). Run `xii_cap470_gpu_texture_to_tensor` (command in
+  FM-PC-XII-6). Pass = `... ok`, and the stderr lines name the adapter and the ms per frame (record them). The
+  display must stay responsive. If it stutters, stop the run and record it as `fail`.
+- [ ] FM-PC-XII-4: extended XII topic 7 (CAP-1638, 1646, 1654, 1662, 1670, 1678, 1686, 1694, 1702; tests
+  `xii_ext_t7_q0..q8_*`) and deep topic 4 (CAP-13661..13860 minus the 8 column-16 cells; tests
+  `xii_deep_t4_pty_gpu_copy1..8`) are built (2026-12-12) as `#[ignore]`d GPU tests. Run them with FM-PC-XII-6.
+  Not built: Linux DMA-BUF fd / Windows DXGI shared-handle import of OS surfaces (no portable wgpu API). See
+  `docs/features/fourth-mode-gpu-texture-tensor.md` section 6. The lead decides whether those rows tick on the
+  texture path.
 - [ ] FM-PC-XII-5: deep-grid column 16 (WebGPU / Vulkan host-visible buffer co-execution) for Domain XII: 40 ids
   CAP-12877+25n (n = 0..39) plus the matching column cells of the other XII/XIII deep rows, 72 ids in all (census
   2026-12-12: 242 XII ids open = CAP-470 + 9 topic-7 + 200 deep topic 4 + 32 more col-16 cells beyond the 40 listed
   here; every one is GPU work). Needs the owner's yes, `nexus_ternary_kernels::gpu_safety`, and a run on the owner's
   Windows PC. Nothing else in Domain XII is open.
+- [ ] FM-PC-XII-6: the Domain XII GPU test commands (owner's PC, on the A: drive checkout, PowerShell):
+  `$env:NEXUS_GPU_CELLS="1"; cargo test -p nexus-runtime --test fourth_mode_xii_xiii_profiles -- --include-ignored xii_cap470 xii_ext_t7`
+  then `cargo test -p nexus-runtime --test fourth_mode_xii_xiii_deep -- --include-ignored xii_deep_t4`. Optional
+  `$env:NEXUS_GPU_ADAPTER="<index or name>"` picks the GPU. Archive both logs with
+  `python scripts/history_test.py run --area fourth-mode-caps ...`, then `scripts/fourth_mode_cap_evidence.py --run <run>`.
+  Expect 1 + 9 + 8 tests `ok` (192 + 10 ids).
 - [ ] FM-PC-XIII-2 (optional): run the static auditors over the real nexus-engine tree with a small scratch binary
   (`audit_alloc_arithmetic`, `audit_toctou`, `redos_findings`, `audit_crypto_misuse`) and record the finding counts
   and false positives seen; write nothing outside `A:\nexus-tests\fmv\`.
@@ -378,7 +401,7 @@ Feature page: [experience-memory](../features/experience-memory.md). All cloud t
 | LRN-PC-3 | Feedback on real questions | Teach a few real categories, route 50 of the person's own questions, vote with `nexus-catdb feedback`, re-route a held-out 50; archive accuracy before/after |
 | LRN-PC-4 | Proxy loop blocker learns | Start `nexus-proxy` with `NEXUS_PROXY_LESSONS_DB=A:\nexus-tests\lrn\proxy.catdb`, make a tool fail twice (blocked call shows the known fix), then succeed; `nexus-catdb lessons list` shows it verified with 0 samples |
 | LRN-PC-5 | Two-node lesson bundle | Export on the PC, import on a second machine with `--trust`; check `untrusted_publisher` without it, and that the peer fix arrives `learned` at 0.2 |
-| LRN-PC-6 | LRN-7 model summaries (not built) | Side-by-side of extractive vs local-model summaries on 50 lessons, only if the owner wants LRN-7 |
+| LRN-PC-6 | LRN-7 model summaries (required) | Start `nexus-runtime` with a local instruct model; import this repo's HistoryTest into `A:\nexus-tests\lrn\h.catdb` (`lessons import-history`), run `nexus-catdb --db ... lessons summarize --endpoint http://127.0.0.1:<port> --model <name> --limit 50`; archive the report (summarized / rejected / failed) and a side-by-side of 50 extractive vs model summaries with a person's readability verdict |
 
 ## Embodied intelligence databases (EMB, added 2026-12-09)
 
@@ -398,7 +421,24 @@ Thread "Design embodied-AI database architectures"; feature page `features/embod
 | EMB-PC-8 | Runtime routes + desktop card on Windows | in Tools > Toolkits > Embodied memory, switch it on (confirmation appears), then allow writes; run the agent flow from `crates/nexus-runtime/tests/embodb_http.rs` against the real runtime; files land in `<models>/.nexus-embodb` with owner-only ACLs |
 | EMB-PC-9 | Pack and swarm share between the PC and a second node | `nexus-embodb pack-export --app notepad` from the EMB-PC-1 atlas, `pack-import --trust <key>` on a second machine, replay the skill there; then turn on swarm `share_skills` + `embodb.json` `share_apps` on the PC and `swarm_import` + `trusted_pack_keys` on the other node; the pack arrives, imports, and is never re-shared |
 | EMB-PC-10 | Vocal gesture listening check (EMB-28) | see plan row EMB-PC-10; needs the owner's speakers and ears |
-| EMB-PC-11 | Vault (EMB-17) and file journal (EMB-18b) on Windows | `cargo test -p nexus-embodb --test vault --test saga_fs` on A: (vault key owner-only ACL, NTFS rename over an existing file, folder moves, `journal-bench --scratch A:\nexus-tests\embodb-journal --actions 300` must report 300 restored and tree identical); archive the run |
+| EMB-PC-11 | Vault (EMB-17) and file journal (EMB-18b) on Windows | `cargo test -p nexus-embodb --test vault --test saga_fs` on A: (vault key owner-only ACL, NTFS rename over an existing file, folder moves, `journal-bench --scratch A:\nexus-tests\embodb-journal --actions 300` must report 300 restored and tree identical); archive the run **DONE 2026-12-12: run 2026-12-12_123702Z_embodb_04fb5da on the PC, debug + release pass, 300/300 tree identical, db/key files owner-only (first run 121808Z found the stack overflow, test file lock and inherited db ACL, fixed in 051bd481)** |
+
+## Fourth mode GPU column (col 16) checks, added 2026-12-12
+
+GPU work: needs the owner's yes (standing yes for PC GPU test runs 2026-12-06 still applies with the bounded precautions),
+`docs/security/gpu-safety-rules.md`, A: drive, stop on any display event. Set `NEXUS_GPU_CELLS=1`; pick the adapter with
+`NEXUS_GPU_ADAPTER` (keep the display GPU out of it if the owner prefers). Tests are `#[ignore]`d, so use `-- --ignored`.
+Feature page: [features/fourth-mode-gpu-column.md](../features/fourth-mode-gpu-column.md).
+
+- [ ] FM-PC-GPU-1: `cargo test -p nexus-runtime --test fourth_mode_gpu_cells -- --ignored --test-threads=1` (35 tests, 280 ids:
+      Domains III, IV, V, IX, X, XI, XIII). Expect 35 ok, each a few ms. Archive (machine pc), then run
+      `scripts/fourth_mode_cap_evidence.py --run <run>`. Record the adapter name printed in the failure/evidence detail.
+- [ ] FM-PC-GPU-2: `cargo test -p nexus-proxy --test fourth_mode_vii_deep_grid --test fourth_mode_mcp_nx_deep_grid -- --ignored
+      --test-threads=1 gpu_coexec` (10 tests, 80 ids: Domains VII and VIII).
+- [ ] FM-PC-GPU-3: negative check: unset `NEXUS_GPU_CELLS` and run one cell with `--ignored`; it must fail with "needs the
+      owner's yes" and touch no GPU. Then set it, run once on each adapter (`NEXUS_GPU_ADAPTER=0`, `=1`, ...) and note which
+      pass; no display flicker or driver reset event (Event Viewer, Display) at any point.
+- Domain XII col-16 cells and the DMA-BUF rows (CAP-1638..1702) use the same module; their checks are FM-PC-XII-*.
 
 ## Not part of this pass
 

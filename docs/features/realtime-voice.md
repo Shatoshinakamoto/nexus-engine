@@ -112,6 +112,9 @@ OSV lookup was needed.
 - One response at a time per channel; a new turn replaces an uninterrupted one.
 - Input audio must be 16 kHz mono PCM16; other formats are refused.
 
+- NNS-8 wiring (opt-in): with `NEXUS_REALTIME_THALAMUS=1` each socket also gets a `ThalamusMux` session (see
+  [neuro-synaptic-thalamus](neuro-synaptic-thalamus.md)); with it off the channel behaves exactly as before.
+
 ## 7. Troubleshooting
 
 | Symptom | Cause | Fix |

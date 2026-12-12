@@ -1,0 +1,21 @@
+3704 s0 finish=stop t=78.161 err=None
+3723 s0 finish=stop t=52.837 err=None
+3736 s0 finish=stop t=42.394 err=None
+3747 s0 finish=stop t=45.204 err=None
+3753 s0 finish=stop t=34.314 err=None
+3788 s0 finish=stop t=32.491 err=None
+3799 s0 finish=stop t=44.43 err=None
+3832 s0 finish=stop t=30.063 err=None
+abc388_a s0 finish=stop t=9.135 err=None
+abc390_b s0 finish=stop t=36.694 err=None
+abc391_b s0 finish=stop t=29.381 err=None
+abc392_b s0 finish=stop t=21.75 err=None
+abc393_b s0 finish=stop t=21.688 err=None
+abc394_a s0 finish=stop t=8.186 err=None
+abc395_a s0 finish=stop t=19.091 err=None
+abc395_b s0 finish=stop t=26.649 err=None
+abc396_a s0 finish=stop t=19.984 err=None
+abc396_b s0 finish=stop t=22.165 err=None
+abc397_a s0 finish=stop t=17.408 err=None
+abc400_a s0 finish=stop t=11.554 err=None
+EXIT 0

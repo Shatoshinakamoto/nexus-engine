@@ -1,0 +1,1 @@
+nexus-runtime run --model <gguf> --chat --max-tokens 48 --temperature 0 --json; nexus-runtime dbrt-pack <gguf> <dbrt>

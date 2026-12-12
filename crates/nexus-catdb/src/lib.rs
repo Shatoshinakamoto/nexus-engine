@@ -42,6 +42,7 @@ pub mod insights;
 pub mod lesson_bundle;
 pub mod lessons;
 pub mod mcp;
+pub mod model_summary;
 pub mod partitions;
 pub mod research;
 pub mod routing;

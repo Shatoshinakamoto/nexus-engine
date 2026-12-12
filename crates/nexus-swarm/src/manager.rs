@@ -192,6 +192,8 @@ struct Inner {
     seq: SeqCounter,
     /// Proof-of-work nonce for this node's key, minted once at start (NT-10).
     work: Option<u64>,
+    /// This node's fit facts for its adverts (RTM-19), read once at start when `advert_fit` is on.
+    fit: Option<crate::fit_route::FitSummary>,
     tasks: Mutex<Vec<tokio::task::JoinHandle<()>>>,
     /// The session to the relay this node is registered at, used to call peers it cannot reach directly (`SWM-12`).
     relay: Mutex<Option<Session>>,
@@ -340,6 +342,8 @@ impl SwarmManager {
             Arc::new(crate::stage::StageServer::new(h.backend, switches.clone(), cfg.settings.trusted_set(), h.audit).with_grants(Arc::clone(&cfg.grants)))
         });
         std::fs::create_dir_all(&cfg.state_dir).map_err(|_| ManagerError::Socket)?;
+        // RTM-19: opt-in fit facts; a missing or bad file leaves them out (the node still runs).
+        let fit = if cfg.settings.advert_fit { crate::fit_route::load_summary(&cfg.state_dir.join("fit-summary.json")) } else { None };
         let seq = SeqCounter::open(&cfg.state_dir.join("advert-seq"));
         let inner = Arc::new(Inner {
             cfg,
@@ -356,6 +360,7 @@ impl SwarmManager {
             downloaded: std::sync::atomic::AtomicU64::new(0),
             seq,
             work,
+            fit,
             tasks: Mutex::new(Vec::new()),
             relay: Mutex::new(None),
             stages,
@@ -1112,7 +1117,24 @@ impl Inner {
                 .map(|(t, k)| ModelEntry { swarm: t, caps: vec![k.cap()] }),
         );
         let seq = self.seq.next().ok()?;
-        advert::build_with_work(&self.cfg.identity, seq, discovery::unix_now(), discovery::ADVERT_VALIDITY_SECS, &addrs, &models, &self.switches, self.work).ok()
+        // RTM-19: fit rows only for swarms this advert lists after the capability filter (readers refuse others).
+        let fit = self.fit.as_ref().map(|f| {
+            let listed: Vec<[u8; 32]> =
+                models.iter().filter(|m| m.caps.iter().any(|c| self.switches.advertisable(c))).map(|m| m.swarm).collect();
+            f.restricted_to(&listed)
+        });
+        advert::build_full(
+            &self.cfg.identity,
+            seq,
+            discovery::unix_now(),
+            discovery::ADVERT_VALIDITY_SECS,
+            &addrs,
+            &models,
+            &self.switches,
+            self.work,
+            fit.as_ref(),
+        )
+        .ok()
     }
 
     /// Register this node's advert with every pinned rendezvous and look up every joined swarm.
