@@ -65,4 +65,5 @@ new packages, so no new CVE surface; live advisory lookup not repeated for this 
 
 ## 8. Test evidence
 Cloud: unit tests of the CPU reference and the consent/size refusal (`cargo test -p nexus-runtime --lib fourth_mode_gpu_coexec`).
+Cloud run: [HistoryTest/runs/2026-12-12_123434Z_fourth-mode-gpu-col_250df00](../../HistoryTest/runs/2026-12-12_123434Z_fourth-mode-gpu-col_250df00) (2 unit tests pass, 45 cell tests ignored).
 PC: pending, listed as FM-PC-GPU-1..3 in [qa/single-pc-pass-2026-12.md](../qa/single-pc-pass-2026-12.md).
