@@ -698,7 +698,7 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
                     &o,
                     &[
                         "op", "db", "category", "text", "source", "passage_id", "prompt", "beam", "k", "max_chars", "limit",
-                        "offset", "url", "title", "ttl_days", "model",
+                        "offset", "url", "title", "ttl_days", "model", "document", "name", "chunk_chars",
                     ],
                 )),
             )

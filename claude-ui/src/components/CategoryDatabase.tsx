@@ -8,21 +8,27 @@
  *          The card turns the feature on or off, creates databases (optionally bound to a model so its chats get the
  *          context), teaches passages, tries a prompt (route + context), uses the research cache and forgets passages.
  *          It also holds the "Learned sites" section (LearnedSites.tsx): whole sites read slowly into a database.
- * Inputs: `catdbConfig`, `catdbList`, `catdbOp` through the bridge; the person's typing; the local model list.
- * Outputs: `catdbConfigSet` and `catdbOp` runtime calls.
+ *          "Teach a file…" (NTI-75) sends a picked office file, PDF, e-book, HTML, JSON or Markdown file to the runtime,
+ *          which converts it in its isolated helper and teaches one passage per section, each citing the file.
+ * Inputs: `catdbConfig`, `catdbList`, `catdbOp` through the bridge; the person's typing and picked file; the local
+ *         model list.
+ * Outputs: `catdbConfigSet` and `catdbOp` runtime calls; `catdb.teachFile` bridge calls.
  * Security:
  *  - Off by default; `catdbConfigSet` is a SENSITIVE_RUNTIME_ACTION (native confirmation + audit), so a compromised
  *    window cannot switch on context injection by itself (NIST AC-3, AU-2, CISA Secure by Design).
  *  - Names, categories, sizes and links are checked in lib/catdb.ts before a request is built and again by the
  *    runtime (CWE-20, CWE-22, CWE-400); the window and runtime never open a link (CWE-918).
  *  - Taught text and runtime answers render as React text only (CWE-79).
+ *  - A picked file is never parsed in the window: its name (label only, CWE-22) and size (2.5 MiB, CWE-400) are
+ *    checked here and natively, and conversion happens only in the runtime's imprisoned helper (UNX-SR-07).
  * Dependencies: React, the shared component kit, lib/catdb.ts.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useBridge } from "../lib/bridge-context";
 import { toast } from "../lib/store";
-import { bareModelName, dbNameProblem, rememberBody, teachBody } from "../lib/catdb";
+import { bareModelName, dbNameProblem, normalizeCategory, rememberBody, TEACH_FILE_EXTENSIONS, teachBody, teachFileProblem } from "../lib/catdb";
+import { toBase64 as bytesToBase64 } from "../lib/voice";
 import type { LocalModel } from "../bridge/types";
 import { Badge, Button, Callout, Card, CodeBlock, Field, Input, Select, Switch, TextArea } from "./ui";
 import { LearnedSites } from "./LearnedSites";
@@ -76,6 +82,8 @@ export function CategoryDatabase({ models }: { models: LocalModel[] }) {
   const [title, setTitle] = useState("");
   const [ttl, setTtl] = useState("30");
   const [lookup, setLookup] = useState<unknown>(null);
+  const [fileBusy, setFileBusy] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
   const nexusModels = models.filter((m) => m.format === "dbrt" || m.format === "nexus-ternary" || m.format === "nxm");
 
   const op = async (body: Record<string, unknown>): Promise<Record<string, unknown> | null> => {
@@ -135,6 +143,32 @@ export function CategoryDatabase({ models }: { models: LocalModel[] }) {
       toast("ok", r.new ? `Taught to ${String(r.category)}` : "Already taught; nothing changed");
       setText("");
       await refreshDb(db);
+    }
+  };
+  /**
+   * NTI-75 "Teach a file": reads the picked file (checked name and size first), sends it base64-encoded through the
+   * catdb.teachFile bridge method; the runtime converts it in its isolated helper and cites the file per section.
+   * SECURITY: nothing is parsed in the window; the name is a label only (CWE-22); 2.5 MiB cap (CWE-400).
+   */
+  const teachFile = async (file: File | undefined) => {
+    if (!file) return;
+    const cat = normalizeCategory(category);
+    if (!cat) return toast("danger", "Teach a file", "Choose a category first, e.g. science/space.");
+    const problem = teachFileProblem(file.name, file.size);
+    if (problem) return toast("danger", "Teach a file", problem);
+    setFileBusy(true);
+    try {
+      const document = bytesToBase64(new Uint8Array(await file.arrayBuffer()));
+      const r = await bridge.catdb.teachFile({ db, category: cat, name: file.name, document });
+      if (!r.ok) {
+        if (!("declined" in r && r.declined)) toast("danger", "The file was not taught", r.error);
+        return;
+      }
+      toast("ok", r.new ? `Taught ${file.name}: ${r.passages} passages in ${r.category}` : `${file.name} was already taught; nothing changed`);
+      await refreshDb(db);
+    } finally {
+      setFileBusy(false);
+      if (fileInput.current) fileInput.current.value = "";
     }
   };
   const tryPrompt = async () => {
@@ -210,7 +244,16 @@ export function CategoryDatabase({ models }: { models: LocalModel[] }) {
               <Field label="Text" htmlFor="cdb-text"><TextArea id="cdb-text" rows={4} value={text} onChange={(e) => setText(e.target.value)} /></Field>
               <div className="row" style={{ gap: 8 }}>
                 <Button variant="primary" icon="plus" onClick={() => void teach()}>Teach</Button>
-                <span className="small muted">Takes effect at once; no retraining.</span>
+                <Button icon="plus" disabled={fileBusy} onClick={() => fileInput.current?.click()}>{fileBusy ? "Teaching file…" : "Teach a file…"}</Button>
+                <input
+                  ref={fileInput}
+                  type="file"
+                  aria-label="File to teach"
+                  style={{ display: "none" }}
+                  accept={TEACH_FILE_EXTENSIONS.map((e) => `.${e}`).join(",")}
+                  onChange={(e) => void teachFile(e.target.files?.[0])}
+                />
+                <span className="small muted">Takes effect at once; no retraining. Files (Word, PDF, slides, sheets, e-books, up to 2.5 MiB) become one passage per section, citing the file.</span>
               </div>
               <h4>Research cache</h4>
               <div className="grid cols-2">

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "93184fed5583a3d5a39da9ffc08bad35c7b4638f86aa6463b937f203a0769f75",
+   "size": 1715
+  },
+  "command.txt": {
+   "sha256": "f5d6b783cab249d8428a84b3bc5d43478599deca45abfc4c593c1267766e3ead",
+   "size": 280
+  },
+  "environment.md": {
+   "sha256": "62db360152b2bf5367690382e0ac28e6a11564ec23cdd732ceb5842f350b300f",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "2fee1019b53c0186307e583980b9d5e7703d870c07bee91d71599a5f96b93603",
+   "size": 243
+  },
+  "results/summary.txt": {
+   "sha256": "0acf63e78a59065869a885e9e786f1f0260c749ad2df6f501d544e9cc6c7f19d",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d7c7539ad1a124b5867bf4b93ec044bcacb95f8a5362978eafa8501212abb413",
+  "run_id": "2026-12-12_215612Z_security-scan_db12455"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "ece2f5a86ca7fa25d0ec24219e7b9ca89509d358",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T22:05:06Z",
+  "dirty": true,
+  "duration_s": 96.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_220506Z_claude-rust_ece2f5a",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 482,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI-75 thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-75 Teach a file: claude-rust core lib + parity tests, claude-ui tests + typecheck",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

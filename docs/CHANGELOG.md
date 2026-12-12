@@ -9,6 +9,15 @@
 ### Tests
 - `HistoryTest/runs/2026-12-12_220956Z_browser-agent_f32c041` (9/9) and `..._221012Z_browser-agent_f32c041` (12/12).
   The 7B re-run is pending.
+## 2026-12-12 - "Teach a file" in NEXUS Desktop's Category database (NTI-75)
+### Added
+- Model Workshop › Category database › **Teach a file…**: picks an office file, PDF, e-book, HTML, JSON or Markdown
+  file (up to 2.5 MiB) and teaches it into the chosen category, one passage per section, each citing the file.
+- Bridge method `catdb.teachFile` (`claude-rust/core/src/catdb_bridge.rs`, own 3.5 MiB payload cap) and the
+  matching claude-ui bridge, types and honest browser-preview answer.
+### Changed
+- `catdbOp` allow-lists (`endpoints.rs`, `endpoints.ts`) pass `document`, `name` and `chunk_chars`; parity
+  fixtures regenerated; the endpoint traversal test body carries the new keys.
 
 ## 2026-12-12 - Browser agent quality gate run with a 7B model: 14 of 20, not met (NTI-10); review-panel study script (NTI-80)
 ### Tests

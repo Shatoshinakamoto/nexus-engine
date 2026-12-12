@@ -92,7 +92,13 @@ flowchart LR
 ```
 
 Desktop: Model Workshop › **Category database** (switch, create and bind, teach, research cache, try a prompt,
-categories, forget). Model Workshop › **Convert** now writes `.dbrt` and repacks `.nexus` / `.nxm` / `.dbrt` into
+categories, forget). **Teach a file…** (`NTI-75`, 2026-12-12) next to Teach opens the file picker; the picked
+office file, PDF, e-book, HTML, JSON or Markdown file (at most 2.5 MiB) is taught into the category above, one
+passage per section, each citing the file. The window checks only the name (a label, never a path) and the size,
+and sends the bytes base64-encoded through the bridge method `catdb.teachFile` (its own 3.5 MiB payload cap,
+because `runtime.call` bodies stop at 256 KiB); the native side checks database, category, name, size and base64
+again, then calls the runtime's `teach` with `document` + `name`. Activity records the database and file name, never
+the content. Larger files: `nexus-catdb teach FILE`. Model Workshop › **Convert** now writes `.dbrt` and repacks `.nexus` / `.nxm` / `.dbrt` into
 each other (see [`dbrt-container.md`](dbrt-container.md) section 4).
 
 ## 3. How it is secure

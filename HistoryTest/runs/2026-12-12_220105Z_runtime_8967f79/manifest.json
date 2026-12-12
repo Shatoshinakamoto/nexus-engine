@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "89a31ab0c7b756bf6c06e414c6d1790d49bc5b6e83bc8388bb13958c7a151881",
+   "size": 1367
+  },
+  "command.txt": {
+   "sha256": "27cf5b9156fd2a4b43bee9d2511f5a48fa33fd9df082e4d0787111d3400624bb",
+   "size": 109
+  },
+  "environment.md": {
+   "sha256": "2e48fc2dac1bfba1370b28c1ddc843a43e42f9404046f7ded5e70e7e0741e34c",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "615dde120dc9a395167d5c7c62a2366a3a9d5d9e6ed72b2f7e97291f7168405e",
+   "size": 130
+  },
+  "results/summary.txt": {
+   "sha256": "f6836105b553ba8ec36a9e291d849e01b4d88d9b1753cecf471125ba1ea6019b",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c52b8298b7b79cb7c421e5bca1397517b330961af42c7271c3ec1861c07dc6f8",
+  "run_id": "2026-12-12_220051Z_claude-rust_8967f79"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "8967f7941926f15f4edbc3ed85ca7b0f88e3ecba",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T22:01:05Z",
+  "dirty": false,
+  "duration_s": 164.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_220105Z_runtime_8967f79",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 12,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI verification rows",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-51 Cogentic kernel tests (checker receipts, ledger CheckedProof)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
