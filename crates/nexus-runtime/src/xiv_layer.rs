@@ -488,6 +488,18 @@ impl DeltaMemory {
 /// Freshness window of a signed client request (milliseconds either side of the server clock).
 pub const CLIENT_SIG_WINDOW_MS: i64 = 120_000;
 
+/// Request extension set by the layer when a tenant namespace is present: the prefix that scopes sweep ids (`t-<16 hex>-`).
+/// Handlers that take a sweep id from the path apply it with [`TenantScope::scope`].
+#[derive(Clone, Debug)]
+pub struct TenantScope(pub String);
+
+impl TenantScope {
+    /// Scopes `id` (the caller's own sweep id) to this tenant.
+    pub fn scope(&self, id: &str) -> String {
+        format!("{}{id}", self.0)
+    }
+}
+
 /// Telemetry sink for layered calls: `(topic, id, value_ms, done)`. Topic is `api.<first path segment>`, id the call's span id.
 pub type TelemetrySink = fn(&str, &str, f64, bool);
 
@@ -1627,7 +1639,7 @@ async fn layer_inner(st: Arc<LayerState>, request: Request, next: Next) -> Respo
     }
 
     // --- buffer the request (bounded) ---
-    let (parts, body) = request.into_parts();
+    let (mut parts, body) = request.into_parts();
     let Ok(bytes) = to_bytes(body, MAX_LAYER_BUFFER_BYTES).await else {
         return refuse(
             StatusCode::PAYLOAD_TOO_LARGE,
@@ -1676,6 +1688,27 @@ async fn layer_inner(st: Arc<LayerState>, request: Request, next: Next) -> Respo
             set(&mut r, "x-nexus-hook-micros", &hook_micros.to_string());
             return r;
         }
+    }
+
+    // Profile row 1834: with a tenant namespace, sweep ids are scoped to `(tenant, workspace)`: the layer maps the caller's id to
+    // `t-<16 hex of the namespace>-<id>` in the path and in a start/step body, so two tenants can both use `s1` and neither can see,
+    // pause, steer, export or stream the other's sweep (an unknown id answers 404 as usual: no existence oracle, CWE-639).
+    let sweep_prefix = (!namespace.is_empty() && (path.starts_with("/v1/nexus/sweeps/") || path == "/v1/nexus/slices/resize-inflight")).then(|| format!("t-{}-", &namespace[..16]));
+    let mut bytes = bytes;
+    if let Some(pre) = &sweep_prefix {
+        // Body ids (start, step, resize-inflight) are rewritten here; path ids are scoped by the handlers from the `TenantScope`
+        // extension (the route and its path parameters are fixed before this middleware runs).
+        if let Ok(serde_json::Value::Object(mut o)) = serde_json::from_slice::<serde_json::Value>(&bytes) {
+            if let Some(serde_json::Value::String(id)) = o.get("sweep_id").cloned() {
+                if pre.len() + id.len() > 128 {
+                    return refuse(StatusCode::BAD_REQUEST, "tenant_sweep_id_too_long", "with a tenant, sweep_id may be at most 109 characters");
+                }
+                o.insert("sweep_id".into(), serde_json::Value::String(format!("{pre}{id}")));
+                bytes = serde_json::to_vec(&serde_json::Value::Object(o)).unwrap_or_default().into();
+                parts.headers.remove(header::CONTENT_LENGTH);
+            }
+        }
+        parts.extensions.insert(TenantScope(pre.clone()));
     }
 
     let finish = |mut resp: Response, status: u16, resp_bytes: &[u8]| -> Response {
@@ -1942,6 +1975,18 @@ async fn layer_inner(st: Arc<LayerState>, request: Request, next: Next) -> Respo
     };
     let mut rparts = rparts;
     let mut rbytes = rbytes;
+    // Row 1834: answers name the caller's own sweep id, never the scoped internal one (signed bundles keep theirs).
+    if let Some(pre) = &sweep_prefix {
+        if let Ok(serde_json::Value::Object(mut o)) = serde_json::from_slice::<serde_json::Value>(&rbytes) {
+            if let Some(serde_json::Value::String(id)) = o.get("sweep_id").cloned() {
+                if let Some(plain) = id.strip_prefix(pre.as_str()) {
+                    o.insert("sweep_id".into(), serde_json::Value::String(plain.to_string()));
+                    rbytes = serde_json::to_vec(&serde_json::Value::Object(o)).unwrap_or_default().into();
+                    rparts.headers.remove(header::CONTENT_LENGTH);
+                }
+            }
+        }
+    }
     // Quality 15 (opt-in `x-nexus-error-envelope: 1`): every 4xx/5xx answer leaves as one fixed, sanitised envelope.
     if want_envelope && (rparts.status.is_client_error() || rparts.status.is_server_error()) {
         rbytes = error_envelope(rparts.status, &rbytes, &span_id).into();

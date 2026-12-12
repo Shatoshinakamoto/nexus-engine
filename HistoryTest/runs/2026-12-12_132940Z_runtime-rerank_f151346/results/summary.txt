@@ -1,0 +1,11 @@
+id: 2026-12-12_132940Z_runtime-rerank_f151346
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 4.6
+commit: f15134657aabf9055b25708334055128bfb98285
+machine: cloud

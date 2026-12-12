@@ -166,9 +166,15 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-12 13:44:08 | runtime-mirage | `7506919` | pass | [Mirage official adapter: vendor telemetry off in child processes](runs/2026-12-12_134408Z_runtime-mirage_7506919/RUN.md) |
+| 2026-12-12 13:39:04 | runtime-llamafile-real | `9bd34dd` | pass | [PRC-12b real llamafile vs its GGUF](runs/2026-12-12_133904Z_runtime-llamafile-real_9bd34dd/RUN.md) |
+| 2026-12-12 13:39:02 | runtime-llamafile | `9bd34dd` | pass | [PRC-12b llamafile direct load (synthetic + unit)](runs/2026-12-12_133902Z_runtime-llamafile_9bd34dd/RUN.md) |
+| 2026-12-12 13:38:18 | fourth-mode-caps | `6dca6ef` | pass | [fourth-mode-caps](runs/2026-12-12_133818Z_fourth-mode-caps_6dca6ef/RUN.md) |
 | 2026-12-12 13:37:59 | twil-thinking | `6239385` | pass | [TwIL-8B answers with its reasoning after the TWL-4b template fix](runs/2026-12-12_133759Z_twil-thinking_6239385/RUN.md) |
 | 2026-12-12 13:34:25 | mcp-nx-wasmi-opt3 | `0b41c42` | pass | [MCP-NX tests with wasmi 2.0.6 back at dev opt-level 3 (Linux debug), after E0062 fix](runs/2026-12-12_133425Z_mcp-nx-wasmi-opt3_0b41c42/RUN.md) |
 | 2026-12-12 13:30:26 | mcp-nx-wasmi-opt3 | `259afd0` | invalid | [INVALID (Build failed before any test ran: main at 259afd0e had a merge-duplicated history_always field in nexus-runtime xiv_layer.rs (E0062), unrelated to the wasmi change. Rerun after the one-line f](runs/2026-12-12_133026Z_mcp-nx-wasmi-opt3_259afd0/RUN.md) |
+| 2026-12-12 13:29:45 | runtime-rerank | `f151346` | pass | [jina-reranker-v1-tiny-en (jina-bert-v2, gpustack F16 GGUF without pooler) cross-encoder on the native encoder vs float64](runs/2026-12-12_132945Z_runtime-rerank_f151346/RUN.md) |
+| 2026-12-12 13:29:40 | runtime-rerank | `f151346` | pass | [gte-reranker-modernbert-base (modern-bert) cross-encoder on the native encoder vs float64 reference](runs/2026-12-12_132940Z_runtime-rerank_f151346/RUN.md) |
+| 2026-12-12 13:29:37 | runtime-rerank | `f151346` | pass | [ms-marco-MiniLM-L6-v2 (bert) cross-encoder on the native encoder vs float64 reference](runs/2026-12-12_132937Z_runtime-rerank_f151346/RUN.md) |
 | 2026-12-12 13:28:13 | mesh | `561ffa6` | pass | [FM-PC-13 TPM key sealing with the real TPM](runs/2026-12-12_132813Z_mesh_561ffa6/RUN.md) |
 | 2026-12-12 13:27:34 | fourth-mode-caps | `a07b630` | pass | [wasmi 2.0.6 on Windows: the debug crash is gone](runs/2026-12-12_132734Z_fourth-mode-caps_a07b630/RUN.md) |
 | 2026-12-12 13:27:33 | fourth-mode-caps | `78b3f58` | pass | [FM-PC-GPU-2 topic 4: gateway GPU cell after the wasmi update](runs/2026-12-12_132733Z_fourth-mode-caps_78b3f58-2/RUN.md) |

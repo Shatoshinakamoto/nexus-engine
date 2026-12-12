@@ -5,6 +5,14 @@
   removes `CACTUS_TELEMETRY_URL`. The cactus-compute package sends usage telemetry to a third-party server by default
   (found during the owner's PC pass, PC-MRG-2). A unit test covers it, and the docs are updated.
 
+## 2026-12-12 - Fourth mode Domain XIV batch 14: tenant-scoped sweep ids (Domain XIV 1,282 / 2,116 verified)
+### Security
+- With `x-nexus-tenant` (and optional `x-nexus-workspace`) the quality layer scopes sweep ids to that namespace: body ids of `sweeps/start`, `sweeps/step`
+  and `slices/resize-inflight` are mapped to `t-<16 hex of the namespace HMAC>-<id>`, path ids of `sweeps/{id}/...` (lifecycle, certificate, heatmap)
+  are mapped by the handlers from the `TenantScope` request extension, and answers name the caller's own id. Two tenants can both use `s1`; another
+  tenant, another workspace or an untenanted caller gets 404 for a tenant's sweep (CWE-639). Profile row CAP-1834.
+  Run `HistoryTest/runs/2026-12-12_133818Z_fourth-mode-caps_6dca6ef`.
+
 ## 2026-12-12 - wasmi dev opt-level back to 3 after the Windows PC pass
 ### Changed
 - The wasmi 2.0.6 fix passed on the owner's Windows PC at a07b6304 (HistoryTest run
@@ -27,6 +35,14 @@
   (`nexus-catdb mcp --similar-hints` to turn on).
 ### Fixed
 - Proxy loop blocker: a fix recorded after a session's first failure now shows on that session's blocked retry.
+
+## 2026-12-12 - PRC-12b: llamafiles load directly
+- **Added** `crates/nexus-ollama/src/llamafile.rs` (stored `.gguf` member finder: absolute or relative ZIP offsets,
+  ZIP64), `GgufFile::open_member`, `open_llamafile_direct` and `DirectSourceKind::Llamafile`. `NexusEngine::load` on a
+  `*.llamafile` maps its GGUF member in place; the program part is never run. Runtime listing is opt-in
+  (`NEXUS_DIRECT_LLAMAFILE=1`). Runs [`2026-12-12_133902Z_runtime-llamafile_9bd34dd`](../HistoryTest/runs/2026-12-12_133902Z_runtime-llamafile_9bd34dd/RUN.md) (173 + 3 pass) and
+  [`2026-12-12_133904Z_runtime-llamafile-real_9bd34dd`](../HistoryTest/runs/2026-12-12_133904Z_runtime-llamafile-real_9bd34dd/RUN.md) (real llamafile: 75/75 tensors identical, same tokens).
+
 ## 2026-12-12 - ChatML prompts follow the model's own template: thinking prefix, empty system turn (TWL-4b)
 
 ### Fixed
@@ -241,6 +257,20 @@ Runs `HistoryTest/runs/2026-12-12_122645Z_fourth-mode-caps_8ba8583` and post-mer
   `safetensors-header` or `nexus-manifest` for those models instead of `file-size`. `.nxm` v2 stays file-size (PRC-39b).
   Runs [`2026-12-12_130900Z_runtime-fitfacts_31341e8`](../HistoryTest/runs/2026-12-12_130900Z_runtime-fitfacts_31341e8/RUN.md) (3/3) and
   [`2026-12-12_130957Z_runtime-fitfacts_31341e8`](../HistoryTest/runs/2026-12-12_130957Z_runtime-fitfacts_31341e8/RUN.md) (real SmolLM2-135M: 0 % error vs the engine).
+## 2026-12-12 - Native cross-encoder rerank, Jina v2 and ModernBERT encoders (PRC-14, NRT-2)
+
+### Added
+- `/v1/rerank` scores query/document pairs natively when the model is a cross-encoder reranker (`"nexus.method":
+  "cross-encoder"`); embedding models keep the labelled bi-encoder path. `NexusEngine::rerank_pair`, `is_reranker`.
+- Encoder families `jina-bert-v2` (ALiBi, GeGLU) and `modern-bert` (pre-LN, sliding/global RoPE, GLU) and the
+  classification head (`RankHead`) in `crates/nexus-ollama/src/encoder.rs` and `crates/nexus-runtime/src/encoder_bert.rs`;
+  Jina v1 and ModernBERT BPE tokenizers (`build_hf_bpe`).
+- Test `crates/nexus-runtime/tests/rerank_real.rs`; page [features/native-rerank.md](features/native-rerank.md).
+- Evidence: MiniLM cross-encoder 3e-6, ModernBERT reranker 6e-6 vs Hugging Face float64; Jina v1 tiny 1e-6 vs an
+  independent NumPy reference (runs `2026-12-12_132937Z`, `132940Z`, `132945Z` `_runtime-rerank_f151346`).
+
+### Changed
+- BERT encoders add the token-type row of each token (was always row 0); single texts are unchanged.
 
 ## 2026-12-12 - Fourth mode XIV quality 21: signed webhooks and sentinel event log
 - **Added** `x-nexus-webhook: <sink>` with operator sinks (`NEXUS_XIV_WEBHOOKS`) and `GET /v1/nexus/layer/events` in the Domain XIV

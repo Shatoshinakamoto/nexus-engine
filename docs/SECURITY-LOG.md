@@ -22,6 +22,21 @@
 - **What changed:** the PC check LRN-PC-2 found one lesson collecting failures of 13 different tests, so a fix for one test could be offered to an agent for another; shapes now keep test/symbol names (strict character allow-list, ≤ 96 chars) and file names (no folders, so no user names or temp dirs). Low-precision similar hints are off by default. The proxy re-reads the lesson at block time so the fix it shows is current.
 - **Why it is secure now:** advice reaches the agent only for the same failure; path folders never enter a shape (NIST AU-9).
 - **Verification:** `cargo test -p nexus-catdb` 57/57 incl. `panics_of_different_tests_are_different_shapes`; proxy `fix_recorded_after_the_failure_shows_on_the_blocked_retry`; evidence run linked in docs/features/experience-memory.md.
+
+## 2026-12-12 — llamafile weights read without running the program (PRC-12b)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-125, CWE-190, CWE-400, CWE-20, CWE-59 addressed)
+- **Severity:** n/a (new input format, built with controls)
+- **Affected:** `crates/nexus-ollama/src/llamafile.rs`, `gguf.rs` (`open_member`), `direct.rs`; `crates/nexus-runtime/src/direct_load.rs`.
+- **What changed:** a `*.llamafile` loads by mapping only its stored GGUF member. The ZIP end records, central directory
+  (capped 16 MiB / 65,536 entries) and one local header are parsed with checked arithmetic against the real file length;
+  compressed, encrypted or size-mismatched members are refused; the member must begin with `GGUF`; only that range is
+  mapped. Listing llamafiles in model folders is opt-in (`NEXUS_DIRECT_LLAMAFILE=1`).
+- **Why it is secure now:** no byte of the program part is executed or interpreted (the file is data); out-of-range
+  offsets fail closed (CWE-125); GGUF bounds checks apply inside the member exactly as for a `.gguf` file.
+- **Verification:** `HistoryTest/runs/2026-12-12_133902Z_runtime-llamafile_9bd34dd` (pass) and
+  `HistoryTest/runs/2026-12-12_133904Z_runtime-llamafile-real_9bd34dd` (real llamafile, pass).
+
 ## 2026-12-12 — Chat templates rendered at load in a bounded sandbox (TWL-4b)
 - **Type:** hardening (new use of an existing dependency)
 - **CVE / CWE / advisory:** none. CWE-94 (template is untrusted code), CWE-400 / CWE-835 (resource exhaustion),
@@ -145,6 +160,14 @@
 - **What changed:** the model client accepts only plain-HTTP loopback endpoints (no proxy, no redirects, bounded time and 256 KiB answers); a model answer is stored only if every technical token (versions, flags, paths, commands, URLs) appears in the lesson, has no control characters, and is scrubbed and capped; the extractive summary is never replaced; feature is CLI-only.
 - **Why it is secure now:** NIST SC-7 / CWE-918 (no outbound or internal-service calls), OWASP LLM09 (no invented commands stored), AU-9 (no secrets stored via a model answer).
 - **Verification:** `cargo test -p nexus-catdb --test model_summary` 4/4 + unit tests 2/2 (invented curl command, token-like string, control characters, non-loopback and path/userinfo URLs all refused); live run HistoryTest/runs/2026-12-12_124558Z_catdb_5c7a5f0 (4 real ungrounded answers and 1 copy refused).
+## 2026-12-12 — Native rerankers: head and new encoder families validated fail-closed (PRC-14)
+- **Type:** hardening (new model families; same fail-closed loader rules)
+- **CVE / CWE / advisory:** none. CWE-20, CWE-129, CWE-400, CWE-754, CWE-209
+- **Severity:** n/a (preventive)
+- **Affected:** `crates/nexus-ollama/src/encoder.rs`, `compiler.rs`; `crates/nexus-runtime/src/encoder_bert.rs`, `engine.rs`, `server.rs`, `tokenizer.rs`
+- **What changed:** reranker heads, `jina-bert-v2` and `modern-bert` are accepted only when every tensor matches the expected name and shape; geometry, labels, window and head width are capped; token-type ids are range-checked; query and documents are byte-capped and pairs length-capped; non-finite logits are refused. Encoder BPE tokenizers are an allow-list (`jina-v1-en`, `modern-bert`) built from the model's own vocabulary.
+- **Why it is secure now:** input validation and bounded resources (NIST SI-10, SC-5; OWASP ASVS V5.1).
+- **Verification:** `rerank_real` on three real models (runs `2026-12-12_132937Z/132940Z/132945Z_runtime-rerank_f151346`, all pass); unit tests `encoder::tests`, `encoder_bert::tests`, `tokenizer::tests` pass.
 
 ## 2026-12-12 — XIV quality 21 webhooks: operator sinks only, signed, no redirects
 - **Type:** hardening
@@ -7070,3 +7093,12 @@ This log records every security control, hardening change, vulnerability check, 
   parity proof, and per-device safety (MDC-D5) exist; the code path cannot create a device or mark execution
   consumed. Display/ineligible refusal stays in the planner (MDC-SR-4).
 - **Verification:** `cargo test -p nexus-runtime --lib placement` 30 passed (includes contiguous `DeviceExecutionGroup` handoff, `from_report` compatibility-surface, and gate tests); `server::` 51 passed; full `nexus-runtime` lib 1188 passed / 0 failed / 7 ignored. `cargo check -p nexus-runtime --all-targets` clean (pre-existing dead-code warnings only). HistoryTest [`2026-12-11_101439Z_runtime_5005d38`](../HistoryTest/runs/2026-12-11_101439Z_runtime_5005d38/RUN.md) (pass, 27), [`2026-12-11_104435Z_runtime_ec3811b`](../HistoryTest/runs/2026-12-11_104435Z_runtime_ec3811b/RUN.md) (pass, 28) and [`2026-12-11_211643Z_runtime_6457b11`](../HistoryTest/runs/2026-12-11_211643Z_runtime_6457b11/RUN.md) (pass, 30). No live SCA/CVE scan performed (no dependency added); no secrets/PII in logs (CWE-532).
+
+## 2026-12-12 — Tenant-scoped sweep ids in the dev API layer (row CAP-1834)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-639 addressed)
+- **Severity:** n/a (opt-in control)
+- **Affected:** crates/nexus-runtime/src/xiv_layer.rs, crates/nexus-runtime/src/fourth_mode_api.rs
+- **What changed:** with a tenant header, sweep ids are mapped into the tenant's namespace (secret-keyed HMAC prefix) in bodies and paths.
+- **Why it is secure now:** another tenant cannot name, pause, steer, export or stream a tenant's sweep; unknown ids answer 404 (no existence oracle). NIST AC-4.
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_xiv_layer` (xiv_layer_tenant_scoped_sweeps); HistoryTest run 2026-12-12_133818Z_fourth-mode-caps_6dca6ef.

@@ -1,0 +1,11 @@
+id: 2026-12-12_133902Z_runtime-llamafile_9bd34dd
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 176
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 1.7
+commit: 9bd34ddc5a69dfe918cd5253a0d01e4012997cff
+machine: cloud

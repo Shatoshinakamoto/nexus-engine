@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3b861a534444774112cee0d1e0e0ea31687d86747aa76c4ee98c2985d3b02765",
+   "size": 1625
+  },
+  "command.txt": {
+   "sha256": "d60057eea9aaa6617a72bfcb3d4e42087cd319e6798f7c68b647a7c047db36f1",
+   "size": 159
+  },
+  "environment.md": {
+   "sha256": "07ae8cb8138c32ddc517b4720ae7a5492c354261e965b93c1caa784a3dc17baf",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "883054cbd01c1ea452544a58372447a22a8aa4a06822269f0c090eb61976aad3",
+   "size": 13872
+  },
+  "results/summary.txt": {
+   "sha256": "62693106a547b25848691473355acaffdcd8a31b8068dc1933073181377d5bb5",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8becc3d8960addd18b7f4db8f33d150cc75b377d24b758bc9d54d2bd9fe88430",
+  "run_id": "2026-12-12_132634Z_runtime-nxmcard-cli_3b0ff79"
+ },
+ "run": {
+  "area": "runtime-llamafile",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "9bd34ddc5a69dfe918cd5253a0d01e4012997cff",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T13:39:02Z",
+  "dirty": false,
+  "duration_s": 1.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_133902Z_runtime-llamafile_9bd34dd",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 176,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PRC-12b llamafile direct load (synthetic + unit)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
