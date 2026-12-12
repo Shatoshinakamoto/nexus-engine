@@ -2102,10 +2102,32 @@ pub fn set_bypass(b: &mut Board, project_id: &str, minutes: u64, now: f64) -> R<
 /// Why a check may not be approved under Bypass permissions, or None when it may.
 ///
 /// Bypass skips the per-command dialog, so commands that hand control to arbitrary text (shells, script
-/// interpreters with an inline-code flag) or raise privileges still need the person's own approval.
-/// Security: CWE-78 / CWE-250 defence in depth; build tools (cargo, npm, ...) still run project scripts, which is
-/// the accepted risk of this mode (see docs/SECURITY-LOG.md).
+/// interpreters with an inline-code flag) or raise privileges still need the person's own approval
+/// ([`program_refusal`]), and so do commands that delete, overwrite, rewrite history or publish (NTI-81,
+/// [`crate::command_risk`]): a model must not approve its own `rm -rf` or `git push --force`.
+/// Security: CWE-78 / CWE-250 / CWE-862 defence in depth, OWASP LLM08 (excessive agency); build tools (cargo,
+/// npm, ...) still run project scripts, which is the accepted risk of this mode (see docs/SECURITY-LOG.md).
 pub fn bypass_refusal(argv: &[String]) -> Option<&'static str> {
+    if let Some(why) = program_refusal(argv) {
+        return Some(why);
+    }
+    // SECURITY: NTI-81: Bypass never covers a deleting, overwriting or publishing command (CWE-862, NIST AC-6).
+    match crate::command_risk::command_risk(argv) {
+        crate::command_risk::CommandRisk::Normal => None,
+        crate::command_risk::CommandRisk::Destructive(_) => {
+            Some("Commands that delete, overwrite, rewrite history or publish still need your approval, even with Bypass permissions.")
+        }
+        crate::command_risk::CommandRisk::Catastrophic(_) => {
+            Some("Commands that could wipe a disk, the system, your home folder or a main branch are never approved by a model.")
+        }
+    }
+}
+
+/// Programs a model may never have run for it without the person's own dialog: shells, privilege raisers and
+/// script interpreters given inline code. Used by [`bypass_refusal`] and by the `nexus` agent's RUN step, which
+/// refuses these outright (the person can run them themselves).
+/// Security: CWE-78 (a shell or inline code turns one approved line into arbitrary commands), CWE-250 (privilege).
+pub fn program_refusal(argv: &[String]) -> Option<&'static str> {
     let first = argv.first()?;
     let base = first
         .rsplit(['/', '\\'])
@@ -2937,6 +2959,26 @@ mod tests {
         assert!(bypass_refusal(&v(&["python3", "-c", "print(1)"])).is_some());
         assert!(bypass_refusal(&v(&["python3", "scripts/check.py"])).is_none());
         assert!(bypass_refusal(&v(&["env", "FOO=1", "ls"])).is_some());
+        // NTI-81: deleting, history-rewriting and publishing commands are never covered by Bypass.
+        for bad in [
+            &["rm", "-rf", "src"][..],
+            &["git", "push", "--force", "origin", "feature"],
+            &["git", "reset", "--hard", "HEAD~3"],
+            &["git", "clean", "-fdx"],
+            &["npm", "publish"],
+            &["kubectl", "delete", "ns", "prod"],
+            &["npx", "rimraf", "src"],
+            &["rm", "-rf", "/"],
+            &["git", "push", "-f", "origin", "main"],
+        ] {
+            assert!(bypass_refusal(&v(bad)).is_some(), "{bad:?}");
+        }
+        assert!(bypass_refusal(&v(&["rm", "-rf", "target"])).is_none());
+        assert!(bypass_refusal(&v(&["git", "status"])).is_none());
+        assert!(bypass_refusal(&v(&["git", "push", "origin", "feature"])).is_none());
+        // program_refusal keeps the old list only (the agent's RUN step asks for destructive commands instead).
+        assert!(program_refusal(&v(&["rm", "-rf", "src"])).is_none());
+        assert!(program_refusal(&v(&["bash", "-c", "x"])).is_some());
     }
 
     #[test]
