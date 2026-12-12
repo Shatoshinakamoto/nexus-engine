@@ -150,9 +150,14 @@ No new crate entered `Cargo.lock`.
 
 ## 8. Test evidence
 
-- `crates/nexus-proxy/tests/nti10_browser_agent.rs` (11 tests, real headless Chromium, local test site on loopback
-  under the name `shop.test`) and 8 unit tests in `browser_agent.rs`; the CAP-306 broker tests
-  (`fourth_mode_mcp_nx_more_caps.rs`, 16) still pass. Runs are linked from the plan's evidence section and the
-  CHANGELOG entry for 2026-12-12.
-- Quality gate (`gate_twenty_local_tasks_with_a_local_model`, `#[ignore]`): results and the model used are linked in
-  the plan row `NTI-10`.
+| Run | What | Result |
+|---|---|---|
+| `HistoryTest/runs/2026-12-12_165529Z_browser-agent_eb3fdc7` | `nti10_browser_agent.rs`: 11 tests with real headless Chromium (local site on loopback as `shop.test`) | pass, 11/11 (gate test ignored) |
+| `HistoryTest/runs/2026-12-12_165536Z_browser-agent_eb3fdc7` | 8 unit tests in `browser_agent.rs` | pass, 8/8 |
+| `HistoryTest/runs/2026-12-12_165550Z_browser-agent_eb3fdc7` | CAP-306 broker and other MCP-NX caps after the broker changes | fail, 15/16: CAP-306 passes; the WASI p99 latency test (2 ms bound, debug) failed at 4.1 ms while a CPU-bound study ran; it passed twice earlier the same day; re-run in a quiet window pending |
+| `HistoryTest/runs/2026-12-12_165506Z_browser-agent_eb3fdc7` | both files in one cargo call | fail: same latency test; cargo stopped before the browser tests (see its note) |
+| `HistoryTest/runs/2026-12-12_170308Z_browser-agent-gate_eb3fdc7` | gate smoke: 3 tasks with Qwen2.5-1.5B (not the gate model) | partial, 0/3: the model repeats actions; harness works end to end |
+
+The quality gate itself (`gate_twenty_local_tasks_with_a_local_model`, 20 tasks, Qwen2.5-7B-Instruct Q4_K_M from
+`Qwen/Qwen2.5-7B-Instruct-GGUF` at revision `bb5d59e0`, SHA-256-checked) is the next run; it is also PC check
+`NTI-PC-6`.

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "aacedd5c25cae29ca1fdb2bc65601a9707488610d06678bede54204de215908a",
+   "size": 2329
+  },
+  "command.txt": {
+   "sha256": "76acf9448f55ac50b145fb9b43d93e269ccde61c908cfc8793d0cd691dd15527",
+   "size": 121
+  },
+  "environment.md": {
+   "sha256": "e8087a9cdace6632735dd10e7cd43352b29fe99eb2d68e77f98c542490e8a8e3",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "fd5624d6f39c0e8ae40fd40fbdb18aad043ea4b07ad55679acb0a749c5cf8256",
+   "size": 989
+  },
+  "results/summary.txt": {
+   "sha256": "7789766640b5506107a0b6c27d18c5f60827e22910eff7822d942f194db5bc24",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b7c8349b39f64dc11477959ba3017ffd7e5dc23a0a4e8854718f45e43d5d1f16",
+  "run_id": "2026-12-12_165506Z_browser-agent_eb3fdc7"
+ },
+ "run": {
+  "area": "browser-agent",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "eb3fdc7416460e83acafc59493b68cc75993876d",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T16:55:29Z",
+  "dirty": false,
+  "duration_s": 6.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_165529Z_browser-agent_eb3fdc7",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 11,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI-10 browser agent (thread: Plan native tools and integrations for NEXUS)",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-10 browser agent + nexus-browse with real headless Chromium",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

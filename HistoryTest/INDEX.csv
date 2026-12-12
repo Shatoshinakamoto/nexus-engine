@@ -2098,3 +2098,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_155600Z_roster_4df7426,2026-12-12T15:56:00Z,roster,4df7426,,cloud container,pass,73,0,0,NTI-12: agent roster import (283/283) and role picker on the pinned agency-agents copy; full nexus-catdb suite
 2026-12-12_155718Z_roster_4df7426,2026-12-12T15:57:18Z,roster,4df7426,,cloud container,pass,9,0,0,NTI-12: agency_agents_sync.py refusal tests and manifest verify of the pinned roster
 2026-12-12_155753Z_roster-routing_6451bb0,2026-12-12T15:57:53Z,roster-routing,6451bb0,,cloud container,partial,,,,NTI-12 routing study: lexical tree/search and embedding role pickers on the 50-task labelled set (80% gate not met)
+2026-12-12_165506Z_browser-agent_eb3fdc7,2026-12-12T16:55:06Z,browser-agent,eb3fdc7,,cloud container,fail,15,1,0,NTI-10 browser agent + nexus-browse with real headless Chromium; CAP-306 broker regression
+2026-12-12_165529Z_browser-agent_eb3fdc7,2026-12-12T16:55:29Z,browser-agent,eb3fdc7,,cloud container,pass,11,0,1,NTI-10 browser agent + nexus-browse with real headless Chromium
+2026-12-12_165536Z_browser-agent_eb3fdc7,2026-12-12T16:55:36Z,browser-agent,eb3fdc7,,cloud container,pass,8,0,0,"NTI-10 browser agent unit tests (parser, risk rules, approvals, text caps)"
+2026-12-12_165550Z_browser-agent_eb3fdc7,2026-12-12T16:55:50Z,browser-agent,eb3fdc7,,cloud container,fail,15,1,0,CAP-306 broker and other MCP-NX caps after the NTI-10 broker changes
+2026-12-12_170308Z_browser-agent-gate_eb3fdc7,2026-12-12T17:03:08Z,browser-agent-gate,eb3fdc7,,cloud container,partial,0,3,,NTI-10 gate smoke: 3 of the 20 tasks with Qwen2.5-1.5B-Instruct Q4_K_M (not the gate model)
