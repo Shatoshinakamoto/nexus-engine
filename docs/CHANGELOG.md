@@ -1,3 +1,23 @@
+## 2026-12-12 - Command risk tiers: a model cannot approve its own deleting or publishing command (NTI-81)
+### Added
+- `claude-rust/core/src/command_risk.rs`: sorts a model's argument list into normal / destructive / catastrophic
+  (deleters, git history and force-push families, SQL and migration resets, cloud/cluster/container deletes,
+  publishers, disk tools); wrappers (`npx`, `timeout`, `sudo`, `xargs`, ...) are looked through; build and cache
+  folders are scratch; dry runs are normal. Feature page `docs/features/command-risk.md`.
+- Gate: `claude-rust/core/tests/nti81_command_risk_gate.rs` (ignored replay test) and
+  `scripts/research/nti81_command_risk_gate.py` (GEVA-560 incident fixture from gstack 2359c02, MIT, read as data
+  with a pinned SHA-256, plus every HistoryTest command record). v1 (out of sample) 46/50; v2 49/50 destructive rows
+  stopped under Bypass, 0 of 2,924 everyday argument lists flagged.
+- Plan row NTI-85: repository-state-aware tiers (ask only when there is work to lose; `git checkout <file>`).
+### Changed
+- `develop::bypass_refusal` now also refuses destructive and catastrophic commands inside a Bypass window; the old
+  shell/sudo/inline-code list is `develop::program_refusal`, which now also names `wsl` and `busybox`.
+- `nexus` agent `RUN:` refuses catastrophic commands even with a yes and asks for destructive ones every time, with
+  the harm named and a `WARNING:` line; their yes is never remembered.
+- Local connector command lines (`mcp_stdio`) are refused when they delete or publish; the person's check-approval
+  dialog in NEXUS Desktop gets a warning line for destructive commands.
+- claude-ui browser preview (`mockDevelop.ts`) mirrors the common destructive shapes.
+
 ## 2026-12-12 - Orchestration kits compared with NEXUS (NTI-13 written part)
 ### Added
 - `docs/research/nti-items/09-orchestration-comparison.md`: agentic-flow, oh-my-claudecode, superpowers, spec-kit,

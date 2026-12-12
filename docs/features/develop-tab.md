@@ -80,8 +80,11 @@ open, models in **this project's** chats may also `checkApprove` and `checkRun` 
 import workflows) without a dialog per command. A red banner shows the time left; **Stop bypass** ends it at once
 (no dialog). When the time is up the chat works as Auto again.
 
-Still refused inside the window: shell interpreters (`bash`, `sh`, `pwsh`, `cmd`, `env`, `xargs`, ...), inline code
-(`python -c`, `node -e`, ...), privilege raising (`sudo`, `su`, `doas`, `runas`, ...), and every person-only action
+Still refused inside the window: shell interpreters (`bash`, `sh`, `pwsh`, `cmd`, `env`, `xargs`, `wsl`, `busybox`,
+...), inline code (`python -c`, `node -e`, ...), privilege raising (`sudo`, `su`, `doas`, `runas`, ...), commands that
+delete, overwrite, rewrite history or publish (`rm -r` outside build folders, `git push --force`, `reset --hard`,
+`clean -f`, SQL drops, cloud deletes, `npm publish`, ...; NTI-81, see [command-risk.md](command-risk.md)), and every
+person-only action
 (routing, project instructions and knowledge, removing projects, confirming credits, forcing done). Runs keep the
 usual limits: inside the attached folder, reduced environment without keys, time limit, one at a time. Each model
 approval and run is logged with decision `bypass`. The MCP server (`nexus-develop mcp`) never gets these powers.
@@ -318,7 +321,7 @@ Whisper model folder installed; without one it answers "no speech backend" and t
 | Knowledge entries | https links, or relative paths without `..`; files are still read only from attached folders | CWE-22 |
 | Plan mode's Apply button turns model text into person-level changes | Apply always uses the model actor, so a click never widens what the reply may do; Ask mode ignores blocks | NIST AC-6, OWASP LLM06 |
 | A compaction reply carries board actions | Compaction replies are never parsed for actions; the summary is capped in the system prompt | OWASP LLM01, CWE-400 |
-| Bypass permissions widen what a model may do | Opened only by the person through `bypassSet` plus a native dialog; 15/30/60 minutes, per project; checked again in the shell on every call and under the board lock; shells, inline code and privilege raising still refused (`develop::bypass_refusal`); kill switch without a dialog; each approval/run logged as `bypass`; projectUpdate cannot set it; MCP never gets it | NIST AC-2(2), AC-6, AU-2, CWE-78, CWE-250, CWE-367 |
+| Bypass permissions widen what a model may do | Opened only by the person through `bypassSet` plus a native dialog; 15/30/60 minutes, per project; checked again in the shell on every call and under the board lock; shells, inline code, privilege raising and (NTI-81) deleting, history-rewriting or publishing commands still refused (`develop::bypass_refusal`, `command_risk`); kill switch without a dialog; each approval/run logged as `bypass`; projectUpdate cannot set it; MCP never gets it | NIST AC-2(2), AC-6, AU-2, CWE-78, CWE-250, CWE-367 |
 | An attached file pretends to be the person | Files are wrapped in a fence longer than any backtick run in the file and labelled as data; names cleaned; 4 files, 64 KiB each | OWASP LLM01, CWE-400 |
 | Web pages or search results carry instructions (indirect prompt injection) | Results and page text are fenced (fence longer than any backtick run), labelled untrusted, titles kept on one line, capped (6,000 chars a page, 20,000 in all); they go only into the person's own message, never the board | OWASP LLM01, CWE-400 |
 | Web page reads reach the local network (SSRF) | `web.fetch`: https on port 443, domain names only (no IP literals, `localhost`, `.local`, `.internal`), no credentials in the address; DNS resolved once and **every** address must be public (private, loopback, link-local, CGNAT, ULA, mapped/NAT64 refused); the connection is pinned to those addresses; at most 3 redirects, each checked the same way; 2 MiB cap; text types only | CWE-918, OWASP A10:2021, NIST SC-7 |
@@ -437,6 +440,7 @@ and `mcp-server-time` `==2026.12.5`; OSV.dev listed no advisories for these vers
 | "Check … has not passed with its approved command." | Run the check, or use **Mark done anyway**. |
 | "Bypass permissions are off for this project." | The window ended or was stopped; pick Bypass again. |
 | "Shell commands still need your approval, even with Bypass permissions." | Approve that check yourself in Checks. |
+| "Commands that delete, overwrite, rewrite history or publish still need your approval, even with Bypass permissions." | NTI-81: approve that check yourself in Checks; the dialog names the harm. |
 | A file was skipped when attaching | Only pictures and text/code files (`.md`, `.rs`, `.ts`, `.py`, `.json`, ...) attach. |
 | "Connections are off" | Switch Connections on (sidebar › Connections). |
 | "Add a search service under Connections first" | Add a SearXNG (JSON enabled) or Brave Search connection. |

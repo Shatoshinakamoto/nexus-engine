@@ -1,0 +1,11 @@
+id: 2026-12-12_211625Z_command-risk_bb8c06c
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 1
+duration_s: 1.4
+commit: bb8c06c8474247d52e4bca3fa6bcce2219ced78f
+machine: cloud

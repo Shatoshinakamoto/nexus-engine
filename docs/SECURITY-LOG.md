@@ -1,3 +1,26 @@
+## 2026-12-12 — Bypass permissions no longer let a model approve deleting, history-rewriting or publishing commands (NTI-81)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-862 (missing authorization), CWE-250, CWE-78 (defence in depth), OWASP LLM08
+  (excessive agency)
+- **Severity:** no CVSS scored (found in our own review, not exploited). Before the fix a model inside a person-opened
+  Bypass window could approve and run a check such as `rm -rf ~/work` or `git push --force origin main` with no
+  dialog; the window is time-limited and person-opened, which bounded the exposure.
+- **Affected:** `claude-rust/core/src/develop.rs` (`bypass_refusal`), `develop_bridge.rs` (`develop_bypass_approve`,
+  `develop_check_approve`), `agent_cli.rs` (`do_run`), `mcp_stdio.rs`; NEXUS Desktop (Rust variant) and the `nexus`
+  CLI agent up to `64d3676a`.
+- **What changed:** new pure classifier `command_risk.rs` (normal / destructive / catastrophic). `bypass_refusal`
+  refuses every non-normal tier; the `nexus` agent refuses catastrophic commands outright and asks for destructive
+  ones every time with a `WARNING:` line (never remembered); connectors refuse destructive command lines; the person's
+  dialog names the harm. `wsl` and `busybox` are refused like other shells.
+- **Why it is secure now:** a model can no longer authorise an irreversible action for itself (NIST AC-6 least
+  privilege, AC-3 enforcement); the person sees the harm before a yes (CWE-451); repeated yeses cannot be reused for
+  a destructive command (approval fatigue). Best-effort pattern check on the argument list: the sandbox, cleared
+  environment and per-command approval stay in force. Known gap: no repository state (`git checkout <file>` stays
+  normal; clean-tree resets still ask), follow-up NTI-85.
+- **Verification:** `cargo test -p claude-rust-core` 390/390 + 14 integration, claude-ui develop tests 38/38
+  (HistoryTest `2026-12-12_212159Z_command-risk_7b4eba4`); gate v1 46/50 (`2026-12-12_211625Z_command-risk_bb8c06c`,
+  fail), v2 49/50 stopped, 0/2,924 everyday flagged (`2026-12-12_212044Z_command-risk_7b4eba4`, pass).
+
 ## 2026-12-12 — catdb passage text is not integrity-checked on read (NXDB-34 finding, open)
 - **Type:** accepted risk (open finding)
 - **CVE / CWE / advisory:** none; CWE-345 (insufficient verification of data authenticity), CWE-354
