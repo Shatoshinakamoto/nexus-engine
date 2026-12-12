@@ -1,3 +1,14 @@
+## 2026-12-12 - NTI second pass: the 2026 math results from primary sources (item 03)
+
+### Added
+- [research/nti-items/03-math-results.md](research/nti-items/03-math-results.md): the zeta-zero bound (Aug), the
+  RH/GRH-for-Dirichlet Lean proof (Nov 20; kernel reports, axioms, size, expositions, expert views) and the abc/Vojta
+  statements (Dec 7, `sorry` only), with how NEXUS uses the method today. Rows `NTI-51`..`NTI-54` (Lean checker
+  verifier for Cogentic, challenge + multiple checkers, explain layer, post-quantum TLS check).
+
+### Changed
+- Plan §3.1 RH row updated: machine-verified by several independent kernels, not yet understood or peer reviewed.
+
 ## 2026-12-12 - Domain XII DMA-BUF rows stay open (lead's ruling)
 
 ### Changed

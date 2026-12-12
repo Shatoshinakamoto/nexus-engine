@@ -1,21 +1,21 @@
 NEXUS MASTER ROADMAP - RECURSIVE NUMERICAL CENSUS
 Source: docs/roadmap/MASTER-UNIFIED-ROADMAP.md; generator: scripts/master-roadmap-inventory.py
-Reachable Markdown documents: 533
+Reachable Markdown documents: 534
 
-SOURCE_ENTRIES_TOTAL = 18432
+SOURCE_ENTRIES_TOTAL = 18436
 SOURCE_CHECKED_CHECKBOXES = 15425
 SOURCE_CLAIMS_DONE_ROWS = 788
 SOURCE_PARTIAL_ROWS = 21
-SOURCE_UNCHECKED_CHECKBOXES = 2093
+SOURCE_UNCHECKED_CHECKBOXES = 2097
 SOURCE_UNMARKED_ENTRIES = 105
 SOURCE_CHECKED_OR_CLAIMED_DONE = 16213
-SOURCE_PARTIAL_UNCHECKED_OR_UNMARKED = 2219
-FEATURE_PLAN_TASK_ROWS = 525
+SOURCE_PARTIAL_UNCHECKED_OR_UNMARKED = 2223
+FEATURE_PLAN_TASK_ROWS = 529
 FEATURE_PLAN_ROWS_CLAIMED_DONE = 404
 FEATURE_PLAN_ROWS_PARTIAL = 10
-FEATURE_PLAN_ROWS_NOT_STARTED = 111
+FEATURE_PLAN_ROWS_NOT_STARTED = 115
 INDEPENDENTLY_VERIFIED = 3
-NOT_INDEPENDENTLY_VERIFIED = 18429
+NOT_INDEPENDENTLY_VERIFIED = 18433
 
 These numbers count extracted source entries, NOT distinct engineering work.
 Items can overlap, be nested, obsolete, recurring, aspirational or blocked.
@@ -26,7 +26,7 @@ cannot yet be inferred without deduplication and individual acceptance checks.
 
 BY CATEGORY (states sum to the category total)
 Contributor template checkboxes: total=13; checked=0; claims-done=0; partial=0; unchecked=13; unmarked=0; independently-verified=0
-Feature-plan task rows: total=525; checked=0; claims-done=404; partial=10; unchecked=98; unmarked=13; independently-verified=0
+Feature-plan task rows: total=529; checked=0; claims-done=404; partial=10; unchecked=102; unmarked=13; independently-verified=0
 Fourth Mode CAP catalog: total=16860; checked=15069; claims-done=0; partial=0; unchecked=1791; unmarked=0; independently-verified=0
 Historical/deprecated checkboxes: total=27; checked=27; claims-done=0; partial=0; unchecked=0; unmarked=0; independently-verified=0
 Other linked document checkboxes: total=433; checked=257; claims-done=0; partial=0; unchecked=176; unmarked=0; independently-verified=0
@@ -66,7 +66,7 @@ docs/roadmap/MID-PROMPT-INJECTION-PLAN.md: total=13; checked-or-claimed=13; part
 docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md: total=20; checked-or-claimed=3; partial-unchecked-or-unmarked=17
 docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md: total=10; checked-or-claimed=6; partial-unchecked-or-unmarked=4
 docs/roadmap/NATIVE-RUNTIME-PLAN.md: total=11; checked-or-claimed=11; partial-unchecked-or-unmarked=0
-docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md: total=51; checked-or-claimed=7; partial-unchecked-or-unmarked=44
+docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md: total=55; checked-or-claimed=7; partial-unchecked-or-unmarked=48
 docs/roadmap/NETWORK-TRAINING-ROADMAP.md: total=18; checked-or-claimed=18; partial-unchecked-or-unmarked=0
 docs/roadmap/NEURO-SYNAPTIC-PLAN.md: total=18; checked-or-claimed=18; partial-unchecked-or-unmarked=0
 docs/roadmap/NXLLM-ROADMAP.md: total=63; checked-or-claimed=60; partial-unchecked-or-unmarked=3

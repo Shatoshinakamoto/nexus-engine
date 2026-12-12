@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-533 reachable local Markdown documents traced recursively from
+534 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -13,7 +13,7 @@ registered non-checkbox action/milestone sections. See PLAN_SECTIONS in the
 generator for exact section boundaries. Source lines are
 navigation hints; the full source supplies context and acceptance criteria.
 
-TOTAL INVENTORY ENTRIES = 18432. This is a source-entry count, NOT a
+TOTAL INVENTORY ENTRIES = 18436. This is a source-entry count, NOT a
 count of unique engineering tasks or a workload estimate. It deliberately
 includes overlapping plans, hierarchical milestones/subtasks, research
 proposals, recurring release work, historical items and templates. CAP mirror
@@ -482,6 +482,7 @@ docs/research/nt12-vision-audio-adapters.md | checkbox-only | total=0 | source-c
 docs/research/nti-items/00-inventory.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/nti-items/01-lmstudio-and-bionic.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/nti-items/02-fast-anything.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/research/nti-items/03-math-results.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/nti-items/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/nxllm-n1-fidelity-report.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/nxllm-n5-structural-studies.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -508,7 +509,7 @@ docs/roadmap/MID-PROMPT-INJECTION-PLAN.md | checkboxes + feature-plan task rows 
 docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md | checkboxes + feature-plan task rows | total=20 | source-claimed complete=3 | needs review=17 | independently verified=0 | not independently verified=20
 docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md | checkboxes + feature-plan task rows | total=10 | source-claimed complete=6 | needs review=4 | independently verified=0 | not independently verified=10
 docs/roadmap/NATIVE-RUNTIME-PLAN.md | checkboxes + feature-plan task rows | total=11 | source-claimed complete=11 | needs review=0 | independently verified=0 | not independently verified=11
-docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md | checkboxes + feature-plan task rows | total=51 | source-claimed complete=7 | needs review=44 | independently verified=0 | not independently verified=51
+docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md | checkboxes + feature-plan task rows | total=55 | source-claimed complete=7 | needs review=48 | independently verified=0 | not independently verified=55
 docs/roadmap/NETWORK-TRAINING-ROADMAP.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=18 | needs review=0 | independently verified=0 | not independently verified=18
 docs/roadmap/NEURO-SYNAPTIC-PLAN.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=18 | needs review=0 | independently verified=0 | not independently verified=18
 docs/roadmap/NXLLM-ROADMAP.md | checkboxes + registered plan section | total=63 | source-claimed complete=60 | needs review=3 | independently verified=0 | not independently verified=63
@@ -961,7 +962,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UNX-RSH-09 | Study: quantisation-aware training or distillation into the Nexus ternary layout, against today's round-to-nearest conversion, on one small public model
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:334 | source-claims-done | independently-verified=no | phase=P7; dependencies=`UNX-RSH-01`; label=Met on 2026-11-26 (Report with a verdict, task-level: [`../../research/qat-ternary-study.md`](../../research/qat-ternary-study.md)):
 
-===== Feature-plan task rows | total=525 | source-claimed complete=404 | needs review=121 | independently verified=0 | not independently verified=525 =====
+===== Feature-plan task rows | total=529 | source-claimed complete=404 | needs review=125 | independently verified=0 | not independently verified=529 =====
 [x] ALR-0 | This plan, index links, changelog (with `MDC-0`).
     source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:129 | source-claims-done | independently-verified=no | status=`[x]` this PR
 [ ] ALR-1 | **Engine protocol v1** spec in `docs/specs/`: OpenAI-compatible `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`; `/v1/nexus/engine/info` (name, language, version, devices, model formats, capabilities such as streaming, mid-prompt injection, images, audio); `/health`; error shape; JSON Schemas.
@@ -1604,6 +1605,14 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:466 | source-unchecked | independently-verified=no | status=not started
 [ ] NTI-50 | diffusers as the correctness oracle for native diffusion (like llama.cpp for text); Audio8 TTS 0.6B noted for the native voice path
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:467 | source-unchecked | independently-verified=no | status=not started
+[ ] NTI-51 | Lean checker verifier for the Cogentic proof harness: `lake build`, `#print axioms`, comparator in the `nexus` sandbox against a frozen challenge, receipt with hashes ([item 03](../research/nti-items/03-math-results.md))
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:468 | source-unchecked | independently-verified=no | status=not started
+[ ] NTI-52 | Challenge + several independent checkers for agent runs (`nexus --challenge`): hashed frozen spec, every checker must pass, each verdict recorded
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:469 | source-unchecked | independently-verified=no | status=not started
+[ ] NTI-53 | Explain layer for large machine-made artifacts: dependency outline marking checked / assumed / unexplained parts (documenter + code graph)
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:470 | source-unchecked | independently-verified=no | status=not started
+[ ] NTI-54 | Crypto inventory: confirm hybrid post-quantum TLS key exchange (X25519+ML-KEM-768) wherever the TLS stack offers it; no change needed because of RH
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:471 | source-unchecked | independently-verified=no | status=not started
 [x] NT-00 | Design, threat model, this roadmap
     source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:14 | source-claims-done | independently-verified=no | status=`[x]` #334
 [x] NT-01 | `.nxu` format: manifest, canonical JSON, Ed25519 signer, fail-closed verifier, CLI `update sign / verify / inspect`, `POST /v1/nexus/updates/verify`
