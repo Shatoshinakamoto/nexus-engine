@@ -167,6 +167,10 @@ runs.
 |---|---|---|---|---|
 | 2026-12-12 17:51:20 | runtime | `7cfac75` | pass | [Ministral 3 change: Pixtral 12B real test again, runtime lib (tokenizer/vision/audio/engine), vision_native, mpi_inject_](runs/2026-12-12_175120Z_runtime_7cfac75/RUN.md) |
 | 2026-12-12 17:50:42 | runtime-vision | `7cfac75` | pass | [Ministral 3 3B native: float64 HF text logits (offset 0 and 16384), HF picture span, llama.cpp greedy answer](runs/2026-12-12_175042Z_runtime-vision_7cfac75/RUN.md) |
+| 2026-12-12 17:41:40 | lmstudio-api | `9992786` | pass | [NTI-14 gate: LM Studio's documented REST examples against nexus-runtime with Qwen2.5-1.5B-Instruct Q4_K_M](runs/2026-12-12_174140Z_lmstudio-api_9992786/RUN.md) |
+| 2026-12-12 17:35:28 | lmstudio-api | `9992786` | pass | [NTI-14 regression: existing streamed chat suites after the nexus_usage stamp](runs/2026-12-12_173528Z_lmstudio-api_9992786/RUN.md) |
+| 2026-12-12 17:35:19 | lmstudio-api | `9992786` | pass | [NTI-14 unit tests + touched route lists (qos, api_surface, management predicate)](runs/2026-12-12_173519Z_lmstudio-api_9992786/RUN.md) |
+| 2026-12-12 17:35:12 | lmstudio-api | `9992786` | pass | [NTI-14 LM Studio-compatible API: end-to-end tests on a synthetic model](runs/2026-12-12_173512Z_lmstudio-api_9992786/RUN.md) |
 | 2026-12-12 17:17:29 | runtime | `67724af` | pass | [Pixtral change: runtime lib (tokenizer/vision/audio/engine), vision_native, mpi_inject_image, nexus-ollama lib](runs/2026-12-12_171729Z_runtime_67724af/RUN.md) |
 | 2026-12-12 17:14:27 | runtime-vision | `67724af` | pass | [Pixtral 12B native vision: HF ids + float64 span + llama.cpp greedy answer](runs/2026-12-12_171427Z_runtime-vision_67724af/RUN.md) |
 | 2026-12-12 17:14:14 | runtime-vision | `67724af` | invalid | [INVALID (Harness path error: cargo runs the test in crates/nexus-runtime, so the repository-relative model paths did not resolve (NotFound before any model code ran). Re-run with crate-relative paths](runs/2026-12-12_171414Z_runtime-vision_67724af/RUN.md) |

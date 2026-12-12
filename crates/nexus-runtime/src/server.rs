@@ -1427,6 +1427,9 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
 
 /// The POST management route families (`UNX-API-06`).
 const MANAGEMENT_PREFIXES: &[&str] = &[
+    // SECURITY: LM Studio-compatible load, unload and download (NTI-14) change which models sit in memory or
+    // on disk (CWE-306, CWE-400). `/api/v1/chat` is inference and stays outside this list, like /v1/chat/completions.
+    "/api/v1/models/",
     // SECURITY: cancelling background calls is a control action (quality 25, CWE-306).
     "/v1/nexus/layer/cancel",
     // SECURITY: switching neural firing capture on or off changes what the runtime records (fourth mode CAP-114,
@@ -2031,6 +2034,26 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/api/tags", get(handle_api_tags))
         .route("/api/embed", post(handle_api_embed))
         .route("/api/ps", get(handle_api_ps))
+        // NTI-14: LM Studio-compatible REST layer. Every route answers 404 `not_enabled` unless the operator sets
+        // NEXUS_LMSTUDIO_API=1 (NIST CM-7). Load, unload and download are management routes (MANAGEMENT_PREFIXES).
+        .route("/api/v1/models", get(crate::lmstudio_api::handle_models))
+        .route(
+            "/api/v1/models/load",
+            post(crate::lmstudio_api::handle_load),
+        )
+        .route(
+            "/api/v1/models/unload",
+            post(crate::lmstudio_api::handle_unload),
+        )
+        .route(
+            "/api/v1/models/download",
+            post(crate::lmstudio_api::handle_download),
+        )
+        .route(
+            "/api/v1/models/download/status/:job_id",
+            get(crate::lmstudio_api::handle_download_status),
+        )
+        .route("/api/v1/chat", post(crate::lmstudio_api::handle_chat))
         // Loopback graceful stop for platforms without SIGTERM (Windows); management-guarded.
         .route("/v1/nexus/shutdown", post(shutdown_handler))
         // RCR-4 part 3: add a user turn to a running streamed chat (capability id from the stream's first chunk).
@@ -3980,6 +4003,16 @@ pub(crate) async fn handle_v1_chat_completions(
                 }
             }
 
+            // NTI-14: token counts and timings for clients that need them after a stream (the LM Studio REST layer
+            // reports them as `stats`); numbers only.
+            let usage = result.as_ref().ok().map(|r| {
+                serde_json::json!({
+                    "prompt_tokens": r.prompt_tokens,
+                    "completion_tokens": r.generated_tokens,
+                    "ttft_ms": r.ttft_ms,
+                    "total_ms": r.total_ms,
+                })
+            });
             let finish = if blocked.is_some() {
                 "content_filter".to_string()
             } else {
@@ -4001,6 +4034,9 @@ pub(crate) async fn handle_v1_chat_completions(
             });
             if let Some(v) = &vision_json {
                 final_chunk["nexus_vision"] = v.clone();
+            }
+            if let Some(u) = usage {
+                final_chunk["nexus_usage"] = u;
             }
             if let Some(r) = &blocked {
                 final_chunk["nexus_content_blocked"] = serde_json::Value::String(r.clone());

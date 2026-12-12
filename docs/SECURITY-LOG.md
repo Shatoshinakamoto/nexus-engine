@@ -1,3 +1,19 @@
+## 2026-12-12 — LM Studio-compatible REST API (NTI-14), opt-in
+- **Type:** hardening (new opt-in surface with its controls)
+- **CVE / CWE / advisory:** none (CWE-306, CWE-346, CWE-918, CWE-20, CWE-400, CWE-312, CWE-330, CWE-248 considered)
+- **Severity:** n/a (off unless `NEXUS_LMSTUDIO_API=1`; loopback bind by default)
+- **Affected:** crates/nexus-runtime/src/{lmstudio_api.rs,server.rs,qos.rs,api_surface.rs,lib.rs}
+- **What changed:** new `/api/v1/*` routes answer 404 `not_enabled` until switched on (NIST CM-7). Load/unload/download are management
+  routes (token, local Host, same-origin). Chat requests are allow-listed (unknown keys refused), model names validated, response ids must
+  be `resp_` + 32 hex; client-named MCP servers and plugins (`integrations`) and remote image URLs are refused (CWE-918); download never
+  fetches. Stored chats: memory only, at most 256 chats / 4 MiB, 1 h lifetime, one chat over 1 MiB not stored; ids from the OS CSPRNG.
+  The think-tag splitter checks char boundaries before slicing (no panic on multi-byte text).
+- **Why it is secure now:** the layer only translates shapes; every chat goes through the existing OpenAI handler and its gates.
+- **Dependencies:** none added; Cargo.lock unchanged.
+- **Verification:** unit tests (with qos/api_surface/management predicate) 16/16, end-to-end 4/4, existing streamed chat suites 95/95,
+  documented-example gate 16/16 with a real model: HistoryTest/runs/2026-12-12_173512Z_lmstudio-api_9992786, _173519Z_, _173528Z_,
+  _174140Z_ (gitleaks: no leaks; the management token never appears in a run folder).
+
 ## 2026-12-12 — Tenant isolation for model conversion, teacher harvest and grafting
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-639 cross-tenant object access, CWE-22 path traversal, CWE-367 ledger write race considered)

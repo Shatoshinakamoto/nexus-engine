@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "22bf95ecb663f412d2840e2c572664451e956fbfc4250574277d22ea701ab5ab",
+   "size": 1693
+  },
+  "command.txt": {
+   "sha256": "7a983910ee571bc5e0f7b7e79c2e2f87430a6634184e1ff7e3fc81b9e0734781",
+   "size": 127
+  },
+  "environment.md": {
+   "sha256": "cdbaf2eab47262401f736a67f149ae9d43cbb606dee975fd39060773c06167ca",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "c78e2b2d359e45f594aea8a1efa6e922764aa736e0a5a126809c1a65a2e2536b",
+   "size": 479
+  },
+  "results/summary.txt": {
+   "sha256": "c72978e09338920b67d826faa4e4a95fda336b5713d2680571bac20d0286fcb2",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6d3a35e9b776b352561c9c20b084f53356668051180cfdedac7a1e7d3db6b1d8",
+  "run_id": "2026-12-12_170308Z_browser-agent-gate_eb3fdc7"
+ },
+ "run": {
+  "area": "lmstudio-api",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "9992786f6c9650cc58d3f14b5dfa107ba0b8743e",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T17:35:12Z",
+  "dirty": false,
+  "duration_s": 1.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_173512Z_lmstudio-api_9992786",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI-14 native tools plan",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-14 LM Studio-compatible API: end-to-end tests on a synthetic model",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
