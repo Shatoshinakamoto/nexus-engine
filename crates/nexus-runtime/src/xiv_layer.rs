@@ -129,6 +129,8 @@ pub struct LayerState {
     webhooks: Mutex<HashMap<String, String>>,
     /// Quality 21: local sentinel event log (newest last, bounded).
     events: Arc<Mutex<VecDeque<serde_json::Value>>>,
+    /// Profile rows 1825..1832: where `x-nexus-telemetry: 1` publishes (set by the host: runtime bus or nexus-store bus).
+    telemetry: Mutex<Option<TelemetrySink>>,
 }
 
 /// Most webhook sinks one server holds.
@@ -311,6 +313,15 @@ impl DeltaMemory {
 /// Freshness window of a signed client request (milliseconds either side of the server clock).
 pub const CLIENT_SIG_WINDOW_MS: i64 = 120_000;
 
+/// Telemetry sink for layered calls: `(topic, id, value_ms, done)`. Topic is `api.<first path segment>`, id the call's span id.
+pub type TelemetrySink = fn(&str, &str, f64, bool);
+
+/// Topic for a `/v1/nexus/<seg>/...` path: `api.<seg>`, reduced to `[a-z0-9_-]` (CWE-117).
+pub fn telemetry_topic(path: &str) -> String {
+    let seg: String = path.trim_start_matches("/v1/nexus/").split('/').next().unwrap_or("").chars().filter(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == '_' || *c == '-').take(48).collect();
+    format!("api.{}", if seg.is_empty() { "root" } else { &seg })
+}
+
 impl LayerState {
     /// Builds the state; budget parameters come from the environment (defaults 600 tokens, 10 per second).
     pub fn from_env() -> Arc<Self> {
@@ -345,6 +356,7 @@ impl LayerState {
                 .unwrap_or_default(),
             seen_client_sigs: Mutex::new(HashMap::new()),
             audit: Mutex::new(None),
+            telemetry: Mutex::new(None),
             deltas: Mutex::new(DeltaMemory::default()),
             hooks: Mutex::new(HashMap::new()),
             hooks_always: Mutex::new(Vec::new()),
@@ -490,6 +502,17 @@ impl LayerState {
     /// Turns answer scrubbing on (or off) for every layer-covered call.
     pub fn set_scrub_always(&self, on: bool) {
         self.scrub_always.store(on, std::sync::atomic::Ordering::SeqCst);
+    }
+
+    /// Installs the telemetry sink (the host's dashboard bus). Without one, `x-nexus-telemetry: 1` is refused with 501.
+    pub fn set_telemetry(&self, sink: Option<TelemetrySink>) {
+        *self.telemetry.lock().unwrap() = sink;
+    }
+
+    fn publish_call(&self, path: &str, span_id: &str, started: Instant) {
+        if let Some(sink) = *self.telemetry.lock().unwrap() {
+            sink(&telemetry_topic(path), span_id, started.elapsed().as_secs_f64() * 1000.0, true);
+        }
     }
 
     /// Turns the audit chain on with a store and a MAC key (at least 16 bytes). Returns false for a short key.
@@ -743,6 +766,7 @@ fn wants_layer(req: &Request, always: bool) -> bool {
         || h.contains_key("x-nexus-client-sig")
         || h.contains_key("x-nexus-audit")
         || h.contains_key("x-nexus-verify")
+        || h.contains_key("x-nexus-telemetry")
         || h.contains_key("x-nexus-bin")
         || h.contains_key("x-nexus-delta")
         || h.contains_key("x-nexus-delta-base")
@@ -796,6 +820,13 @@ pub async fn layer_middleware(State(st): State<Arc<LayerState>>, request: Reques
         None => false,
         Some("1") => true,
         Some(_) => return refuse(StatusCode::BAD_REQUEST, "bin_header_invalid", "x-nexus-bin must be 1"),
+    };
+    // Profile rows 1825..1832: `x-nexus-telemetry: 1` publishes one structured event per call to the host's live dashboard bus.
+    let want_tel = match hdr(request.headers(), "x-nexus-telemetry") {
+        None => false,
+        Some("1") if st.telemetry.lock().unwrap().is_some() => true,
+        Some("1") => return refuse(StatusCode::NOT_IMPLEMENTED, "telemetry_not_configured", "no telemetry bus is installed on this server"),
+        Some(_) => return refuse(StatusCode::BAD_REQUEST, "telemetry_header_invalid", "x-nexus-telemetry must be 1"),
     };
     // Quality 24: `x-nexus-audit: 1` records this call in the NexusStore hash chain; fail closed if audit is not configured.
     let want_audit = match hdr(request.headers(), "x-nexus-audit") {
@@ -936,6 +967,11 @@ pub async fn layer_middleware(State(st): State<Arc<LayerState>>, request: Reques
         if want_verify {
             set(&mut resp, "x-nexus-verified", "1");
         }
+        if want_tel {
+            st.publish_call(&path, &span_id, started);
+            set(&mut resp, "x-nexus-telemetry-id", &span_id);
+            set(&mut resp, "x-nexus-telemetry-topic", &telemetry_topic(&path));
+        }
         if want_bin {
             resp = bin_frame(resp, status, resp_bytes);
         }
@@ -1034,6 +1070,12 @@ pub async fn layer_middleware(State(st): State<Arc<LayerState>>, request: Reques
         }
         let mut r = Response::from_parts(rparts, rbody);
         set(&mut r, "x-nexus-layer", "bypass-streaming");
+        if want_tel {
+            // Streams publish when the answer starts (headers sent); the stream's own engine publishes its progress.
+            st.publish_call(&path, &span_id, started);
+            set(&mut r, "x-nexus-telemetry-id", &span_id);
+            set(&mut r, "x-nexus-telemetry-topic", &telemetry_topic(&path));
+        }
         if let Some(sink) = &webhook {
             let id = st.fire_event(sink, &namespace, &method, &path, r.status().as_u16(), &req_sha, None);
             set(&mut r, "x-nexus-event-id", &id);
