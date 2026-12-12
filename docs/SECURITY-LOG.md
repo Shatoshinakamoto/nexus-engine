@@ -1,3 +1,11 @@
+## 2026-12-12 — wasmi 2.0.6: fix memory-unsafe crash in Windows debug builds
+- **Type:** patch
+- **CVE / CWE / advisory:** no CVE/GHSA; upstream fix wasmi #2102 (LLVM FastISel miscompile, llvm-project#242844); CWE-119 class symptom (access violation). OSV query 2026-12-12: no advisories for wasmi 2.0.6.
+- **Severity:** not scored; debug/test builds only (release builds never used FastISel and passed)
+- **Affected:** Cargo.toml (dev profile), crates/nexus-proxy and crates/nexus-runtime (wasmi =2.0.5), MCP-NX `wasi_tool` host functions
+- **What changed:** wasmi, wasmi_core, wasmi_ir, wasmi_collections 2.0.5 -> 2.0.6; dev-profile opt-level for those four 3 -> 1. CAP-1358 timing bound is 10 ms in debug, 1 ms in release (unchanged).
+- **Why it is secure now:** the miscompiled inline path is kept out of line upstream, and the opt-level mix that triggered it is removed (NIST SI-2 flaw remediation, SA-11 developer testing).
+- **Verification:** HistoryTest runs `2026-12-12_130201Z_mcp-nx-wasmi_d18d389` (171/0) and `2026-12-12_130237Z_mcp-nx-wasmi-release_d18d389` (16/0) on Linux; Windows debug rerun pending on the PC pass.
 ## 2026-12-12 — Experience memory LRN-7: model summaries checked before storing
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; controls for CWE-918, CWE-601, CWE-400, CWE-312, CWE-117; OWASP LLM01, LLM09
