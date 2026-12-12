@@ -424,6 +424,16 @@ Delivered: cause investigated on the PC with archived runs; the reader is cleare
 
 - [ ] PRC-59 (OWNER) settle the memory suspicion: overnight MemTest86 / TestMem5, or one 4-worker run with XMP off
 
+2026-12-12 PC finding: the 4 TB NVMe holding A: and C: reports healthy but paused I/O for about 5 s (reads) and 7 s
+(writes), against 0.02 s on the other SSD, and the day's 0xBE crash dump failed to write to it (file systems on A:,
+C:, E: clean). That fits the stalled sweep (~11 MB/s, 2026-12-07) and makes the drive or its path (firmware, power
+states, PCIe link, driver) a second suspect next to RAM: the wrong reads were never proven to be RAM. New tools
+(`HistoryTest/runs/2026-12-12_184533Z_drive-safeguards_331c775`): `nexus-ollama drive-latency` (per-read time and SHA-256, stalls re-read, `--compare`
+splits wrong blocks into with-stall and without-stall) and `nexus-ollama mem-soak` (RAM-only pattern check, same
+buffer sizes as slice-run).
+
+- [ ] PRC-63 (PC) PC-DRV-16b: `drive-latency` twice over the 671B shards on A: with `--compare`, `mem-soak` at slice-run's load, and the NVMe stornvme/disk events (129 reset, 153 retried I/O) for the same hours. Wrong blocks only with stalls = drive path; wrong blocks at normal speed or soak errors = RAM
+
 ## DIAG-2
 
 Delivered: Linux RAPL energy, drive temperature via DRV-8; each sensor reports not available or not permitted plainly. Source: `docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:80`.

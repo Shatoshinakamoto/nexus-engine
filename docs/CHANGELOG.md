@@ -1,3 +1,17 @@
+## 2026-12-12 - Drive stall probe and RAM soak (DRV-16 follow-up)
+
+### Added
+- `nexus-ollama drive-latency`: reads files in blocks, timing and hashing each one. It lists stalls and re-reads
+  each stalled block once. `--compare` matches two passes block by block and splits wrong blocks into "with a
+  stall" (drive path) and "at normal speed" (memory).
+- `nexus-ollama mem-soak`: a pattern check of RAM from several threads, with no drive involved. It refuses a size
+  that would page.
+- Plan: the owner's NVMe was seen pausing I/O for 5-7 s, so the drive path is now a second suspect next to RAM for
+  the wrong-read sweeps. The new PC check is PC-DRV-16b (PRC-63).
+
+### Evidence
+- `HistoryTest/runs/2026-12-12_184533Z_drive-safeguards_331c775` (cloud: unit tests, two-pass compare, 2 GiB soak with 0 errors).
+
 ## 2026-12-12 - LM Studio-compatible REST API on the native runtime (NTI-14)
 ### Added
 - `crates/nexus-runtime/src/lmstudio_api.rs`: opt-in (`NEXUS_LMSTUDIO_API=1`) LM Studio REST shape on `nexus-runtime serve`:

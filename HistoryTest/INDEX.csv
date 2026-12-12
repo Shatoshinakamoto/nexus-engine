@@ -2128,3 +2128,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_175042Z_runtime-vision_7cfac75,2026-12-12T17:50:42Z,runtime-vision,7cfac75,,cloud container,pass,1,0,0,"Ministral 3 3B native: float64 HF text logits (offset 0 and 16384), HF picture span, llama.cpp greedy answer"
 2026-12-12_175120Z_runtime_7cfac75,2026-12-12T17:51:20Z,runtime,7cfac75,,cloud container,pass,287,0,1,"Ministral 3 change: Pixtral 12B real test again, runtime lib (tokenizer/vision/audio/engine), vision_native, mpi_inject_"
 2026-12-12_180611Z_runtime-gemma3n_a206420,2026-12-12T18:06:11Z,runtime-gemma3n,a206420,,cloud container,pass,1,0,0,PRC-21b Gemma 3n E2B text graph native vs float64 Hugging Face decoder layers
+2026-12-12_184533Z_drive-safeguards_331c775,2026-12-12T18:45:33Z,drive-safeguards,331c775,,cloud container,pass,179,0,0,DRV-16 follow-up: drive-latency stall probe and mem-soak RAM check

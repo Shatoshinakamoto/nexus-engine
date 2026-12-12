@@ -1,3 +1,19 @@
+## 2026-12-12 — Drive stall probe and RAM soak are read-only and bounded
+- **Type:** hardening (new diagnostic tools)
+- **CVE / CWE / advisory:** none; CWE-400, CWE-770, CWE-20, CWE-200, CWE-59
+- **Severity:** n/a
+- **Affected:** `crates/nexus-ollama/src/stall_probe.rs` (new), `paging_guard.rs` (`decide_now`), `main.rs`
+- **What changed:**
+  - `drive-latency` only reads regular files (links resolve to their target), never writes them, and names files by
+    file name only.
+  - Block size, stall limit, block count (262,144), stall records (1,000) and the size of a compared report
+    (256 MiB, schema-checked) are all capped.
+  - `mem-soak` checks its size against free RAM and the commit limit before allocating, using fallible
+    allocations. Time, size and worker limits are range-checked.
+- **Why it is secure now:** resources are bounded (CWE-400/770, NIST SC-5), input is validated (CWE-20), and no
+  user paths reach the reports (CWE-200).
+- **Verification:** `HistoryTest/runs/2026-12-12_184533Z_drive-safeguards_331c775` (pass).
+
 ## 2026-12-12 — LM Studio-compatible REST API (NTI-14), opt-in
 - **Type:** hardening (new opt-in surface with its controls)
 - **CVE / CWE / advisory:** none (CWE-306, CWE-346, CWE-918, CWE-20, CWE-400, CWE-312, CWE-330, CWE-248 considered)

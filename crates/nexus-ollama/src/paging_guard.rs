@@ -153,6 +153,13 @@ fn cached_reading() -> (u64, u64) {
     (room, m.commit_avail)
 }
 
+/// Whether `need` bytes of new private memory fit now (same reading and headroom as [`allow_optional_copy`], but
+/// ignores the on/off switch and counts nothing). For tools that must not push the machine into paging.
+pub fn decide_now(need: u64) -> bool {
+    let (room, commit_avail) = cached_reading();
+    decide(need, room, commit_avail) == Verdict::Fits
+}
+
 /// `(copies skipped, bytes skipped)` in this process so far.
 pub fn skipped() -> (u64, u64) {
     (
