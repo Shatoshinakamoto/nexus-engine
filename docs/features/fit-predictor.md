@@ -82,15 +82,16 @@ the CLI into `crates/nexus-runtime/src/fit_facts.rs`, so the route and `nexus-fi
 
 ```
 GET /v1/nexus/fit?model=<server model name>[&ctx=4096]
--> {"model", "source": "gguf|ollama|lmstudio|safetensors|native", "basis": "gguf-header|safetensors-header|nexus-manifest|file-size",
+-> {"model", "source": "gguf|ollama|lmstudio|safetensors|native", "basis": "gguf-header|safetensors-header|nexus-manifest|nxm-card|file-size",
     "facts": {"arch", "params", "resident_bytes", "active_bytes_per_token", "kv_bytes_per_token", "moe_used_of_total"} | null,
     "fit": {"verdict": "fits|tight|wont-fit", "ram_needed_bytes", "ram_available_bytes", "resident_bytes", "kv_bytes_at_ctx", "ctx"}}
 ```
 
 Need = resident x 1.10 + KV at `ctx` + 256 MiB; `fits` up to 70 % of the RAM available now, `tight` up to 85 %,
 `wont-fit` above. Since 2026-12-12 (`RTM-2`) GGUF files, safetensors files and folders (header plus `config.json`,
-same transcode rules as the direct loader) and compiled `.nexus` files (manifest) all get header facts. Only `.nxm`
-containers and unreadable files still use the file or folder size with KV 0 (`basis: file-size`). Errors: 400 bad name or `ctx` outside 1..=1,048,576; 404 not listed (or route off).
+same transcode rules as the direct loader) and compiled `.nexus` files (manifest) all get header facts. `.nxm`
+containers use an embedded fit model card when one is present and verifies (`basis: nxm-card`, RTM-4); `.nxm` files
+without one and unreadable files still use the file or folder size with KV 0 (`basis: file-size`). Errors: 400 bad name or `ctx` outside 1..=1,048,576; 404 not listed (or route off).
 
 ## 3. How it is secure
 
@@ -151,8 +152,8 @@ No new third-party crates. `nexus-detect` (workspace, bounded GGUF reader), `ser
   mean 15.5 to 28 %, worst 51 % (SmolLM2-135M F16, a tiny model that is not memory-bound, is underpredicted). The
   quality axis is a parameter-count proxy until a quality probe exists. The `RTM-3` bar (pick equals the best
   measured pick on 8 models under three knob settings) still needs the PC pass.
-* Header facts cover GGUF, safetensors and `.nexus` (2026-12-12). `.nxm` v2 containers still fall back to file size
-  (`PRC-39b`). The function stays in `nexus-runtime`, not `nexus-detect`: it needs the `nexus-ollama` readers, and
+* Header facts cover GGUF, safetensors and `.nexus` (2026-12-12). `.nxm` v2 containers use an embedded model card
+  when there is one; without one they still fall back to file size (`PRC-39b`: read facts from the SEG 6 `.nexus`). The function stays in `nexus-runtime`, not `nexus-detect`: it needs the `nexus-ollama` readers, and
   `nexus-ollama` already depends on `nexus-detect`, so moving it would create a crate cycle.
 * MLA (DeepSeek) KV is not modelled; KV for those models is overstated or missed.
 * Prefill speed is not predicted (compute-bound; needs a FLOP probe).
