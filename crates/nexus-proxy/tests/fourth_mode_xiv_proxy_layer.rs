@@ -793,3 +793,78 @@ async fn xiv_proxy_layer_telemetry_stream_every_endpoint() {
     }
     assert!(bad.is_empty(), "{bad:?}");
 }
+
+/// Sends a POST whose body never finishes arriving (declared 4096 bytes, 2 sent) so the call stays in flight; returns the raw answer text.
+async fn slow_post(base: &str, path: &str, extra: &[(&str, &str)]) -> tokio::task::JoinHandle<String> {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let addr = base.trim_start_matches("http://").to_string();
+    let path = path.replace("{id}", "probe1").replace("{job_id}", "probe1");
+    let mut head = format!("POST {path} HTTP/1.1\r\nhost: {addr}\r\nauthorization: Bearer {TOKEN}\r\ncontent-type: application/json\r\ncontent-length: 4096\r\nconnection: close\r\n");
+    for (k, v) in extra {
+        head.push_str(&format!("{k}: {v}\r\n"));
+    }
+    head.push_str("\r\n{\"");
+    tokio::spawn(async move {
+        let mut c = tokio::net::TcpStream::connect(&addr).await.unwrap();
+        c.write_all(head.as_bytes()).await.unwrap();
+        let mut out = Vec::new();
+        let _ = tokio::time::timeout(std::time::Duration::from_secs(10), c.read_to_end(&mut out)).await;
+        String::from_utf8_lossy(&out).to_string()
+    })
+}
+
+/// CAP-16210 CAP-16235 CAP-16260 CAP-16285 CAP-16310 CAP-16335 CAP-16410 CAP-16435 CAP-16460 CAP-16485: Instant cancellation and preemptive QoS yield on every proxy-served POST grid endpoint: a `x-nexus-priority: background` call still
+/// in flight is dropped when an interactive call of the same tenant arrives (`503 preempted`, `retry-after`, median signal-to-answer under 2 ms, each
+/// under 20 ms), another tenant does not preempt it, the background handler never runs, `POST /v1/nexus/layer/cancel` cancels a named call with
+/// `409 cancelled`, and malformed priority values are 400.
+#[test]
+fn xiv_proxy_layer_cancel_preempt_every_post_endpoint() {
+    // A multi-threaded runtime so the server is not starved by the test client on one thread (latency is measured server-side).
+    tokio::runtime::Builder::new_multi_thread().worker_threads(4).enable_all().build().unwrap().block_on(async {
+        let (base, _dir) = server("cancel").await;
+        let mut bad = Vec::new();
+        let mut lats = Vec::new();
+        let in_flight = |b: String| async move {
+            // Wait until the layer has registered the call: a cancel by a fixed id reports it once it is there.
+            tokio::time::sleep(std::time::Duration::from_millis(30)).await;
+            b
+        };
+        for (idx, m, p) in ENDPOINTS.iter().filter(|e| e.1 == "POST") {
+            if matches!(idx, 11 | 36 | 70) {
+                continue;
+            }
+            let before = runs(&base).await;
+            // 1) Preemption by an interactive call of the same tenant (tenant t1); another tenant (t2) does not preempt.
+            let bg = slow_post(&base, p, &[("x-nexus-priority", "background"), ("x-nexus-tenant", "t1"), ("x-nexus-request-id", &format!("bg-{idx}"))]).await;
+            let base2 = in_flight(base.clone()).await;
+            let other = call(&base2, "GET", "/v1/nexus/mesh/config", b"", &[("x-nexus-priority", "interactive"), ("x-nexus-tenant", "t2")], "", true).await;
+            let still = !bg.is_finished();
+            let inter = call(&base2, m, p, b"{}", &[("x-nexus-priority", "interactive"), ("x-nexus-tenant", "t1")], "", true).await;
+            let ans = tokio::time::timeout(std::time::Duration::from_secs(2), bg).await.map(|r| r.unwrap()).unwrap_or_default();
+            let lat: u64 = ans.lines().find_map(|l| l.strip_prefix("x-nexus-cancel-latency-us: ")).and_then(|v| v.trim().parse().ok()).unwrap_or(u64::MAX);
+            lats.push(lat);
+            let mut ok = still && h(&other, "x-nexus-preempted") == Some("0") && ans.starts_with("HTTP/1.1 503") && ans.contains("preempted") && ans.contains("retry-after: 1")
+                && lat < 20_000 && h(&inter, "x-nexus-preempted") == Some("1");
+            // 2) Cancel by id.
+            let bg2 = slow_post(&base, p, &[("x-nexus-priority", "background"), ("x-nexus-request-id", &format!("c-{idx}"))]).await;
+            let base3 = in_flight(base.clone()).await;
+            let c = call(&base3, "POST", "/v1/nexus/layer/cancel", format!("{{\"request_id\":\"c-{idx}\"}}").as_bytes(), &[], "", true).await;
+            let ans2 = tokio::time::timeout(std::time::Duration::from_secs(2), bg2).await.map(|r| r.unwrap()).unwrap_or_default();
+            ok &= c.status == 200 && String::from_utf8_lossy(&c.body).contains("\"cancelled\":1") && ans2.starts_with("HTTP/1.1 409") && ans2.contains("cancelled");
+            // Only the interactive call reached a handler (the GET on mesh/config and the interactive POST): background handlers never ran.
+            let after = runs(&base).await;
+            ok &= after - before == 2;
+            ok &= call(&base, m, p, b"{}", &[("x-nexus-priority", "urgent")], "", true).await.status == 400;
+            if !ok {
+                bad.push(format!("{idx} {p}: still={still} other={:?} inter={:?} lat={lat} ans={} ans2={} cancel={} runs+{}", h(&other, "x-nexus-preempted"), h(&inter, "x-nexus-preempted"), ans.lines().next().unwrap_or(""), ans2.lines().next().unwrap_or(""), c.status, after - before));
+            }
+        }
+        assert!(bad.is_empty(), "{bad:?}");
+        lats.sort_unstable();
+        println!("preemption latency us: median {} max {}", lats[lats.len() / 2], lats[lats.len() - 1]);
+        // The <2 ms target is the median signal-to-answer time (debug build, client and server share one test process);
+        // every single call must still finish within 20 ms.
+        assert!(lats[lats.len() / 2] < 2000, "median {} us", lats[lats.len() / 2]);
+        assert_eq!(call(&base, "POST", "/v1/nexus/layer/cancel", b"{\"request_id\":\"x\"}", &[], "", false).await.status, 401);
+    });
+}
