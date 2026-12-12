@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 15912.
+      field: only 3 item(s) are marked independently verified, not 15913.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -505,7 +505,7 @@ docs/roadmap/NETWORK-TRAINING-ROADMAP.md | checkboxes + feature-plan task rows |
 docs/roadmap/NEURO-SYNAPTIC-PLAN.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=18 | needs review=0 | independently verified=0 | not independently verified=18
 docs/roadmap/NXLLM-ROADMAP.md | checkboxes + registered plan section | total=63 | source-claimed complete=60 | needs review=3 | independently verified=0 | not independently verified=63
 docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md | checkboxes + feature-plan task rows | total=19 | source-claimed complete=15 | needs review=4 | independently verified=0 | not independently verified=19
-docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md | checkbox-only | total=75 | source-claimed complete=1 | needs review=74 | independently verified=0 | not independently verified=75
+docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md | checkbox-only | total=75 | source-claimed complete=2 | needs review=73 | independently verified=0 | not independently verified=75
 docs/roadmap/PEER-SWARM-PLAN.md | checkboxes + feature-plan task rows | total=20 | source-claimed complete=20 | needs review=0 | independently verified=0 | not independently verified=20
 docs/roadmap/QUALITY-HUB-PLAN.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=18 | needs review=0 | independently verified=0 | not independently verified=18
 docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md | checkboxes + feature-plan task rows | total=42 | source-claimed complete=35 | needs review=7 | independently verified=0 | not independently verified=42
@@ -1827,7 +1827,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] RTM-18 | Re-measure the speculation rows (`RCR-8` early exit, prompt lookup) after `RTM-5`, with `RTM-6` choosing `k`.
     source=docs/roadmap/RUNTIME-METHODS-PLAN.md:64 | source-claims-done | independently-verified=no | status=done (2026-12-07, cloud): same tokens in all 56 cases. Prompt lookup never slower: SmolLM2 copy/summary 1.13-1.36x (k=4-8), Qwen2.5 0.5B 1.04-1.08x; early exit
 [x] RTM-19 | Fit cards in swarm and P2P-AI adverts so gateways route heavy jobs to nodes whose fit card says the big model fits and is fast, light jobs to small brute-force models (see `arena-nexus-engine/P2P-AI/08-runtime-fit-routing-and-assembly-lines.md`). Coordinate with the P2P-AI restructure thread.
-    source=docs/roadmap/RUNTIME-METHODS-PLAN.md:65 | source-claims-done | independently-verified=no | status=[x] Closed 2026-12-12 (partial-row review): NEXUS swarm side built (signed `fit` key in adverts, heavy/light rank). remaining work: PRC-52, PRC-53 in the [closu
+    source=docs/roadmap/RUNTIME-METHODS-PLAN.md:65 | source-claims-done | independently-verified=no | status=[x] Closed 2026-12-12 (partial-row review): NEXUS swarm side built and sent from `manager.rs` behind `advert_fit` ([run](../../HistoryTest/runs/2026-12-12_12325
 [x] BENCH-1 | `scripts/bench_archive.py` and `HistoryTest/benchmarks/`: REPORT.md, metrics.json, raw.zip, manifest, index, verify
     source=docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:31 | source-claims-done | independently-verified=no | status=`[x]` 2026-12-02
 [x] BENCH-2 | Backfill every past benchmark
@@ -2577,7 +2577,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] DR-52 | A contract test per requirement group above: approvals (one test per gated action, covering dialog shape, timeout decline and the audit entry), storage (delete warnings), link handler (off until enabled, read-only proposal) and first-run (read-only, no benchmark); the desktop core runs them headlessly on every change
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:310 | source-claims-done | independently-verified=no
 
-===== Other linked document checkboxes | total=425 | source-claimed complete=254 | needs review=171 | independently verified=0 | not independently verified=425 =====
+===== Other linked document checkboxes | total=425 | source-claimed complete=255 | needs review=170 | independently verified=0 | not independently verified=425 =====
 [x] docs/architecture/claude-desktop-redesign-plan.md:748 | Unit tests (shared UI logic, Electron main, Rust core) pass; Rust `clippy -D warnings` and TypeScript strict
     source=docs/architecture/claude-desktop-redesign-plan.md:748 | source-checked | independently-verified=no | section=9.1 Definition of "ready for production release"
 [x] docs/architecture/claude-desktop-redesign-plan.md:750 | UI smoke on every view with the mock bridge, zero console errors, `axe-core` with no serious or critical issues,
@@ -3110,8 +3110,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:368 | source-unchecked | independently-verified=no | section=RTM-16
 [ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:369 | PRC-51 (PC) PC A/B
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:369 | source-unchecked | independently-verified=no | section=RTM-16
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:375 | PRC-52 (BUILD) send the fit key from `manager.rs` behind a setting
-    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:375 | source-unchecked | independently-verified=no | section=RTM-19
+[x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:375 | PRC-52 (BUILD) send the fit key from `manager.rs` behind a setting: done 2026-12-12, setting `advert_fit` ([run](../../HistoryTest/runs/2026-12-12_123252Z_swarm-fitroute_fee4345/RUN.md))
+    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:375 | source-checked | independently-verified=no | section=RTM-19
 [ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:376 | PRC-53 (BUILD) P2P-AI gateway side (P2P restructure thread)
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:376 | source-unchecked | independently-verified=no | section=RTM-19
 [ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:382 | PRC-54 (PC) first two uses: PC-DRV-5 and PC-DRV-6 comparisons
