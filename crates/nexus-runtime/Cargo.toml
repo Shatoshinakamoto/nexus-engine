@@ -30,6 +30,14 @@ path = "src/main.rs"
 name = "nexus-s2-converter"
 path = "src/bin/nexus_s2_converter.rs"
 
+# NTI-45: the isolated document converter (DOCX/PPTX/XLSX/PDF/EPUB/ODF/RTF -> Markdown). Reads one document on
+# stdin, imprisons itself (seccomp, no files/network/exec) before parsing, answers JSON on stdout. Also a small
+# user CLI (`nexus-docconv FILE`) that runs the same isolated child. Ships next to nexus-runtime when built.
+[[bin]]
+name = "nexus-docconv"
+path = "src/bin/nexus_docconv.rs"
+required-features = ["docconv"]
+
 [dependencies]
 nexus-p2p-profile.workspace = true
 # NEXUS peer swarm layer (docs/roadmap/PEER-SWARM-PLAN.md): slice manifests and swarm ids (SWM-4).
@@ -139,6 +147,10 @@ snow = "=0.10.3"
 # SDK (MIT OR Apache-2.0); default features off (no OpenSSL, no HTTP clients: nothing is fetched at sign or read
 # time), pure-Rust crypto. Exact pin; OSV.dev 2026-12-08: no advisories for c2pa. rcgen (same pin as the dev
 # dependency) makes the installation's local C2PA signing certificate.
+# NTI-45 (docs/features/document-conversion.md): office/PDF/EPUB -> Markdown inside the isolated `nexus-docconv`
+# helper ONLY (UNX-SR-07: binary parsers never run in the runtime process). Opt-in feature `docconv`; MIT;
+# exact pin. OSV.dev check of its whole tree 2026-12-12: see docs/SECURITY-LOG.md (NTI-45 entry).
+anydoc = { version = "=0.2.5", optional = true }
 c2pa = { version = "=0.92.5", default-features = false, features = ["rust_native_crypto"], optional = true }
 rcgen = { version = "=0.14.12", default-features = false, features = ["crypto", "ring", "pem"], optional = true }
 
@@ -169,6 +181,9 @@ nexus-gpu-backends = { workspace = true }
 fuse-mount = ["dep:fuser"]
 # Opt-in C2PA Content Credentials on generated media (UNX-SEC-08); see docs/features/c2pa-content-credentials.md.
 c2pa = ["dep:c2pa", "dep:rcgen"]
+# NTI-45: builds the `nexus-docconv` helper (anydoc converter). The runtime itself never links the parser into its
+# request path: it only spawns the helper under the CPU-parser isolation profile (doc_convert.rs).
+docconv = ["dep:anydoc"]
 # MDC-4: enables the `compute` module's GPU `Compute` implementations
 # (`GpuCompute` over `nexus_gpu_backends`). The default build (no feature)
 # still compiles the read-only inventory and the CPU reference; this feature

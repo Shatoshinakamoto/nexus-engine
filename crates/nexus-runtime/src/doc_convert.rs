@@ -1,0 +1,665 @@
+// =============================================================================
+// File: crates/nexus-runtime/src/doc_convert.rs
+// Purpose: NTI-45 (docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md), the converter behind NTI-1 / NTI-2: office
+//          documents, PDFs and e-books (DOCX, PPTX, XLSX, ODT/ODS/ODP, legacy DOC/PPT/XLS, RTF, EPUB, CSV, PDF
+//          text layer) become Markdown that the document index, `nexus-catdb teach` and site learning can use.
+//          Before this file every one of these formats was refused as `helper-required:<ext>`.
+//
+// Design (UNX-SR-07, docs/specs/unx-backend-protocol-and-isolation.md): the parser never runs in the runtime
+// process. Conversion happens in the `nexus-docconv` helper binary, which
+//   1. reads exactly one document from stdin (capped before any parsing),
+//   2. imprisons itself with the CPU-parser seccomp profile (`isolation::self_imprison`: no open/openat, no
+//      unlink, no exec, no network) BEFORE touching a byte of the document,
+//   3. checks that a file open now really fails (observed, not assumed) and reports it,
+//   4. runs the `anydoc` converter (MIT) under `catch_unwind`, and
+//   5. answers one JSON object on stdout.
+// The parent side ([`convert_isolated`]) spawns the helper with a fixed argv (protocol flag + an allow-listed
+// format label), an empty environment, `PR_SET_NO_NEW_PRIVS`, die-with-parent and the CPU-parser rlimits
+// (2 GiB address space, 600 s CPU, no file writes, 64 handles), a wall-clock timeout, and a capped read of the
+// answer. An answer from a helper that could still open files is refused.
+//
+// Inputs:  document bytes from a person or a crawl (UNTRUSTED), a format label (validated against an allow-list).
+// Outputs: Markdown text plus the converter id and the input's SHA-256, or a short display-safe refusal code.
+// Trust boundary: the helper process parses attacker-controlled bytes; this process only writes bytes to a pipe
+//          and reads a size-capped JSON answer back.
+// Security controls:
+//   - CWE-400: input cap (32 MiB) checked on both sides before parsing; output cap (16 MiB); answer read cap;
+//     wall-clock timeout with kill; anydoc's own zip/XML limits (512 MiB total inflate, 100k entries, XML depth
+//     256, 2M nodes) and the RLIMIT_AS / RLIMIT_CPU of the profile as the backstop.
+//   - CWE-250 / NIST SC-39 / SC-7: the parser runs imprisoned (no files, network or exec); spawn refused where
+//     the platform cannot enforce the profile (`require_spawn_hardening`, fail closed, CWE-636).
+//   - CWE-78 / CWE-88: argv is a vector of two fixed-shape tokens; the label is allow-listed; no shell.
+//   - CWE-214 / CWE-200: `env_clear()`; no paths cross the boundary; refusals carry codes, never document text.
+//   - CWE-611 (XXE): anydoc parses XML with quick-xml, which never fetches external entities; macros (VBA) are
+//     never run - anydoc only reads text parts.
+//   - CWE-150 / CWE-117: C0/C1 control characters (except tab and newline) are removed from the Markdown, so the
+//     output cannot carry terminal escape sequences or forge log lines.
+//   - CWE-426 / CWE-427: the helper is the absolute path in `NEXUS_DOCCONV_BIN` or the sibling of the running
+//     executable; PATH is never searched.
+// Dependencies: `anydoc` =0.2.5 (MIT, crates.io; feature `docconv`, helper side only), serde/serde_json (already
+//          used everywhere), sha2 (already a dependency). Chosen because anydoc is a pure-Rust converter with
+//          documented resource limits (second-pass inventory, docs/research/nti-items/00-inventory.md).
+// =============================================================================
+
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+use std::ffi::OsStr;
+use std::io::{Read, Write};
+use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
+
+/// The protocol flag the parent passes as argv[1]; anything else is refused by the helper.
+pub const HELPER_FLAG: &str = "--docconv-helper-v1";
+/// Version number carried in every answer; the parent refuses any other.
+pub const PROTOCOL_VERSION: u32 = 1;
+/// Converter id recorded next to every converted document (so a later re-convert with a newer converter is
+/// detectable, plan section 8).
+pub const CONVERTER_ID: &str = "anydoc-0.2.5";
+/// Largest input document either side accepts (`CWE-400`).
+pub const MAX_INPUT_BYTES: usize = 32 * 1024 * 1024;
+/// Largest Markdown the helper returns; bigger results are refused by name, never truncated silently.
+pub const MAX_MARKDOWN_BYTES: usize = 16 * 1024 * 1024;
+/// Largest answer the parent reads: JSON escaping at most doubles the (control-free) Markdown, plus headroom.
+pub const MAX_ANSWER_BYTES: usize = 2 * MAX_MARKDOWN_BYTES + 64 * 1024;
+/// Most OCR page numbers an answer may list.
+pub const MAX_OCR_PAGES: usize = 4096;
+/// Default wall-clock limit for one conversion.
+pub const DEFAULT_TIMEOUT: Duration = Duration::from_secs(120);
+/// Environment variable naming the helper binary (absolute path to an existing file; anything else is ignored).
+pub const BIN_ENV: &str = "NEXUS_DOCCONV_BIN";
+
+/// Exit code: converted.
+pub const EXIT_OK: i32 = 0;
+/// Exit code: the document was refused (the JSON answer names why).
+pub const EXIT_REFUSED: i32 = 2;
+/// Exit code: stdin/stdout failed.
+pub const EXIT_IO: i32 = 3;
+/// Exit code: wrong argv (nothing was read).
+pub const EXIT_USAGE: i32 = 64;
+
+/// Every format label the helper accepts (lower-case file extensions). Allow-list, not a deny-list (CWE-20):
+/// an extension that is not here is never handed to a parser.
+pub const LABELS: &[&str] = &[
+    "doc", "docx", "docm", "odt", "pdf", "ppt", "pps", "pot", "pptx", "pptm", "ppsx", "ppsm",
+    "rtf", "epub", "xlsx", "xlsm", "xlsb", "xls", "ods", "odp", "csv",
+];
+
+/// Returns the canonical (static) label for `label` when it is on the allow-list, compared case-insensitively.
+/// Labels longer than 8 bytes or with non-ASCII bytes are refused before any comparison.
+pub fn canonical_label(label: &str) -> Option<&'static str> {
+    if label.is_empty() || label.len() > 8 || !label.is_ascii() {
+        return None;
+    }
+    let lower = label.to_ascii_lowercase();
+    LABELS.iter().copied().find(|l| *l == lower)
+}
+
+/// The label a file name implies (its extension), if the helper accepts it.
+pub fn label_for_name(name: &str) -> Option<&'static str> {
+    let (_, ext) = name.rsplit_once('.')?;
+    canonical_label(ext)
+}
+
+/// The helper's file name on this platform.
+pub fn helper_name() -> &'static str {
+    if cfg!(windows) {
+        "nexus-docconv.exe"
+    } else {
+        "nexus-docconv"
+    }
+}
+
+/// Finds the helper: `env_bin` (the value of [`BIN_ENV`]) when it is an absolute path to an existing file, else the
+/// sibling of `exe` (the running executable). PATH is never searched (CWE-426, CWE-427).
+///
+/// # Parameters
+/// - `env_bin`: the raw environment value, if any.
+/// - `exe`: `std::env::current_exe()`, if known.
+///
+/// # Returns
+/// The helper path, or `None` when no candidate exists.
+pub fn locate_helper(env_bin: Option<&OsStr>, exe: Option<&Path>) -> Option<PathBuf> {
+    if let Some(v) = env_bin {
+        let p = PathBuf::from(v);
+        // SECURITY: a relative value would resolve against the caller's working folder (CWE-426); ignored.
+        if p.is_absolute() && p.is_file() {
+            return Some(p);
+        }
+    }
+    let sibling = exe?.parent()?.join(helper_name());
+    sibling.is_file().then_some(sibling)
+}
+
+/// [`locate_helper`] with the live environment and executable path.
+pub fn locate_helper_from_env() -> Option<PathBuf> {
+    let env = std::env::var_os(BIN_ENV);
+    let exe = std::env::current_exe().ok();
+    locate_helper(env.as_deref(), exe.as_deref())
+}
+
+/// The one JSON object the helper writes on stdout.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HelperAnswer {
+    /// Always [`PROTOCOL_VERSION`].
+    pub v: u32,
+    /// True when the helper observed that a file open fails after imprisonment.
+    pub imprisoned: bool,
+    /// The canonical label that was converted.
+    pub label: String,
+    /// The converter id ([`CONVERTER_ID`]).
+    pub converter: String,
+    /// The Markdown, when converted.
+    #[serde(default)]
+    pub markdown: Option<String>,
+    /// The refusal code, when refused (`unsupported`, `needs-ocr`, `encrypted`, `malformed`, ...).
+    #[serde(default)]
+    pub refused: Option<String>,
+    /// 1-based pages that need OCR (only with `needs-ocr`).
+    #[serde(default)]
+    pub ocr_pages: Vec<u32>,
+    /// Pages in the document (only with `needs-ocr`).
+    #[serde(default)]
+    pub page_count: Option<u32>,
+}
+
+/// A successful conversion.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Converted {
+    /// The Markdown (control characters removed, at most [`MAX_MARKDOWN_BYTES`]).
+    pub markdown: String,
+    /// The canonical format label.
+    pub label: &'static str,
+    /// The converter id ([`CONVERTER_ID`]).
+    pub converter: &'static str,
+    /// SHA-256 (hex) of the input document.
+    pub input_sha256: String,
+}
+
+/// Removes C0/C1 control characters except tab and newline (CWE-150: no terminal escapes; CWE-117: no forged
+/// log lines). Carriage returns are dropped too, so output line endings are always `\n`.
+pub fn strip_controls(s: &str) -> String {
+    s.chars()
+        .filter(|c| {
+            let u = *c as u32;
+            *c == '\n' || *c == '\t' || !(u < 0x20 || u == 0x7f || (0x80..=0x9f).contains(&u))
+        })
+        .collect()
+}
+
+/// Keeps only `[a-z0-9_-]` (at most 48 chars) of a converter-supplied limit name, so a refusal code is always
+/// display-safe (CWE-117, CWE-209).
+fn safe_code(s: &str) -> String {
+    s.chars()
+        .map(|c| c.to_ascii_lowercase())
+        .filter(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == '_' || *c == '-')
+        .take(48)
+        .collect()
+}
+
+fn sha256_hex(bytes: &[u8]) -> String {
+    let mut h = Sha256::new();
+    h.update(bytes);
+    h.finalize().iter().map(|b| format!("{b:02x}")).collect()
+}
+
+// =============================================================================
+// Helper (child) side - compiled only with the `docconv` feature
+// =============================================================================
+
+/// Converts already-read bytes in THIS process and returns the answer. Used by the helper after imprisonment;
+/// public so the fuzz/recall tests can drive the converter directly. Never call it in the runtime server.
+///
+/// # Security
+/// Panics in the converter are caught and reported as `parser-panic`; errors are reduced to fixed codes, never
+/// the converter's message (which can quote document content, CWE-209).
+#[cfg(feature = "docconv")]
+pub fn convert_in_process(bytes: &[u8], label: &'static str, imprisoned: bool) -> HelperAnswer {
+    let mut answer = HelperAnswer {
+        v: PROTOCOL_VERSION,
+        imprisoned,
+        label: label.to_string(),
+        converter: CONVERTER_ID.to_string(),
+        markdown: None,
+        refused: None,
+        ocr_pages: Vec::new(),
+        page_count: None,
+    };
+    let Some(format) = anydoc::Format::from_extension(label) else {
+        answer.refused = Some("unsupported".into());
+        return answer;
+    };
+    // SECURITY: a converter panic must become a refusal, not a crash with a message on a shared stream.
+    let result = std::panic::catch_unwind(|| anydoc::to_markdown_bytes(bytes, format));
+    match result {
+        Err(_) => answer.refused = Some("parser-panic".into()),
+        Ok(Err(e)) => {
+            let code = match e {
+                anydoc::ConvertError::Unsupported(_) => "unsupported".to_string(),
+                anydoc::ConvertError::NeedsOcr { pages, page_count } => {
+                    answer.ocr_pages = pages.into_iter().take(MAX_OCR_PAGES).collect();
+                    answer.page_count = Some(page_count);
+                    "needs-ocr".to_string()
+                }
+                anydoc::ConvertError::Malformed { .. } => "malformed".to_string(),
+                anydoc::ConvertError::Encrypted => "encrypted".to_string(),
+                anydoc::ConvertError::ResourceLimit { limit, .. } => {
+                    format!("resource-limit:{}", safe_code(limit))
+                }
+                anydoc::ConvertError::MissingPart { .. } => "missing-part".to_string(),
+                anydoc::ConvertError::Io(_) => "io".to_string(),
+                _ => "failed".to_string(),
+            };
+            answer.refused = Some(code);
+        }
+        Ok(Ok(md)) => {
+            let clean = strip_controls(&md);
+            if clean.trim().is_empty() {
+                answer.refused = Some("empty".into());
+            } else if clean.len() > MAX_MARKDOWN_BYTES {
+                // Nothing silently disappears: an over-size result is refused by name, not cut.
+                answer.refused = Some("output-too-large".into());
+            } else {
+                answer.markdown = Some(clean);
+            }
+        }
+    }
+    answer
+}
+
+/// Entry point of the helper process (`nexus-docconv --docconv-helper-v1 LABEL`). Returns the exit code.
+///
+/// Order matters: stdin is read (capped) BEFORE the seccomp filter goes on, then the filter is installed
+/// (Linux x86_64; other builds abort, and the parent never spawns there), then a file open is tried to observe
+/// the imprisonment, and only then are the untrusted bytes parsed.
+#[cfg(feature = "docconv")]
+pub fn run_helper_main(label: &str) -> i32 {
+    let Some(label) = canonical_label(label) else {
+        eprintln!("refused: unknown format label");
+        return EXIT_USAGE;
+    };
+    let mut buf = Vec::new();
+    // SECURITY: one byte over the cap means refuse (CWE-400).
+    if std::io::stdin()
+        .lock()
+        .take(MAX_INPUT_BYTES as u64 + 1)
+        .read_to_end(&mut buf)
+        .is_err()
+    {
+        return EXIT_IO;
+    }
+    let too_large = buf.len() > MAX_INPUT_BYTES;
+    // SECURITY: from here on open/exec/network syscalls fail with EPERM (CWE-250, NIST SC-39). Every failure to
+    // install the filter aborts the process, so no byte is parsed unimprisoned.
+    crate::isolation::self_imprison(crate::isolation::IsolationTarget::CpuParser);
+    // Observed, not assumed: the parent refuses an answer from a helper that could still open files.
+    let imprisoned = std::fs::File::open("/proc/self/status").is_err();
+    let answer = if too_large || buf.is_empty() {
+        HelperAnswer {
+            v: PROTOCOL_VERSION,
+            imprisoned,
+            label: label.to_string(),
+            converter: CONVERTER_ID.to_string(),
+            markdown: None,
+            refused: Some(
+                if too_large {
+                    "too-large"
+                } else {
+                    "empty-input"
+                }
+                .into(),
+            ),
+            ocr_pages: Vec::new(),
+            page_count: None,
+        }
+    } else {
+        convert_in_process(&buf, label, imprisoned)
+    };
+    drop(buf);
+    let out = match serde_json::to_vec(&answer) {
+        Ok(v) => v,
+        Err(_) => return EXIT_IO,
+    };
+    let mut so = std::io::stdout().lock();
+    if so.write_all(&out).and_then(|_| so.flush()).is_err() {
+        return EXIT_IO;
+    }
+    if answer.markdown.is_some() {
+        EXIT_OK
+    } else {
+        EXIT_REFUSED
+    }
+}
+
+// =============================================================================
+// Parent side - always compiled; never parses a document byte
+// =============================================================================
+
+/// Converts `bytes` (a document in format `label`) in the isolated helper at `helper`.
+///
+/// # Parameters
+/// - `helper`: path from [`locate_helper`] (trusted: shipped next to the runtime or named by the operator).
+/// - `bytes`: the untrusted document, at most [`MAX_INPUT_BYTES`].
+/// - `label`: a format label; must pass [`canonical_label`].
+/// - `timeout`: wall-clock limit; the helper is killed when it is exceeded.
+///
+/// # Returns
+/// The Markdown and its provenance, or a display-safe refusal code starting with `docconv-`.
+///
+/// # Security
+/// Fails closed where the CPU-parser profile cannot be enforced (`docconv-unavailable:platform`); refuses an
+/// answer that is malformed, from another protocol version, for another label, inconsistent with the exit code,
+/// or from a helper that was not imprisoned. The helper's stderr is discarded (it may echo document content).
+pub fn convert_isolated(
+    helper: &Path,
+    bytes: &[u8],
+    label: &str,
+    timeout: Duration,
+) -> Result<Converted, String> {
+    let label = canonical_label(label).ok_or_else(|| "docconv-unsupported-format".to_string())?;
+    if bytes.is_empty() {
+        return Err("docconv-empty-input".into());
+    }
+    if bytes.len() > MAX_INPUT_BYTES {
+        return Err(format!(
+            "docconv-too-large:{}>{}",
+            bytes.len(),
+            MAX_INPUT_BYTES
+        ));
+    }
+    // SECURITY: fail closed where the profile cannot be enforced (CWE-636, NIST SC-39).
+    crate::isolation::require_spawn_hardening(Some(crate::isolation::IsolationTarget::CpuParser))
+        .map_err(|_| "docconv-unavailable:platform".to_string())?;
+    let mut cmd = std::process::Command::new(helper);
+    // SECURITY: fixed argv, empty environment, stderr discarded (CWE-78, CWE-214, CWE-209).
+    cmd.arg(HELPER_FLAG)
+        .arg(label)
+        .env_clear()
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::null());
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        let plan = crate::isolation::pre_exec_plan(crate::isolation::IsolationTarget::CpuParser);
+        // SAFETY: the closure only makes async-signal-safe syscalls on data built before fork.
+        unsafe {
+            cmd.pre_exec(move || crate::isolation::pre_exec_hardening(&plan));
+        }
+    }
+    let mut child = cmd
+        .spawn()
+        .map_err(|_| "docconv-unavailable:spawn".to_string())?;
+    let input_sha256 = sha256_hex(bytes);
+    let mut stdin = child
+        .stdin
+        .take()
+        .ok_or_else(|| "docconv-unavailable:stdin".to_string())?;
+    let body = bytes.to_vec();
+    let writer = std::thread::spawn(move || {
+        // A helper that refuses early closes its stdin; the broken pipe is expected and ignored.
+        let _ = stdin.write_all(&body);
+    });
+    let mut stdout = child
+        .stdout
+        .take()
+        .ok_or_else(|| "docconv-unavailable:stdout".to_string())?;
+    let reader = std::thread::spawn(move || {
+        let mut out = Vec::new();
+        // SECURITY: bounded read of the answer (CWE-400).
+        let _ = (&mut stdout)
+            .take(MAX_ANSWER_BYTES as u64 + 1)
+            .read_to_end(&mut out);
+        out
+    });
+    let start = Instant::now();
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(s)) => break s,
+            Ok(None) if start.elapsed() > timeout => {
+                // SECURITY: a hung parser is killed, never waited on forever (CWE-400).
+                let _ = child.kill();
+                let _ = child.wait();
+                let _ = writer.join();
+                let _ = reader.join();
+                return Err("docconv-timeout".into());
+            }
+            Ok(None) => std::thread::sleep(Duration::from_millis(5)),
+            Err(_) => return Err("docconv-unavailable:wait".into()),
+        }
+    };
+    let _ = writer.join();
+    let out = reader
+        .join()
+        .map_err(|_| "docconv-bad-answer".to_string())?;
+    let code = match status.code() {
+        Some(c) => c,
+        // Killed by a signal: a crash (contained by the sandbox) or a CPU/memory rlimit.
+        None => return Err("docconv-helper-crashed".into()),
+    };
+    if out.len() > MAX_ANSWER_BYTES {
+        return Err("docconv-output-too-large".into());
+    }
+    parse_answer(&out, code, label, input_sha256)
+}
+
+/// Validates a helper answer (split out so it is unit-tested without a process).
+pub fn parse_answer(
+    out: &[u8],
+    exit_code: i32,
+    label: &'static str,
+    input_sha256: String,
+) -> Result<Converted, String> {
+    if exit_code == EXIT_USAGE {
+        return Err("docconv-unsupported-format".into());
+    }
+    if exit_code != EXIT_OK && exit_code != EXIT_REFUSED {
+        return Err("docconv-helper-failed".into());
+    }
+    let a: HelperAnswer =
+        serde_json::from_slice(out).map_err(|_| "docconv-bad-answer".to_string())?;
+    if a.v != PROTOCOL_VERSION || a.label != label || a.converter != CONVERTER_ID {
+        return Err("docconv-bad-answer".into());
+    }
+    // SECURITY: an answer from a helper that could still open files is refused (CWE-250).
+    if !a.imprisoned {
+        return Err("docconv-not-imprisoned".into());
+    }
+    match (exit_code, a.markdown, a.refused) {
+        (EXIT_OK, Some(md), None) => {
+            if md.len() > MAX_MARKDOWN_BYTES || md.trim().is_empty() {
+                return Err("docconv-bad-answer".into());
+            }
+            // Defence in depth: the helper already stripped controls; a second pass costs little.
+            Ok(Converted {
+                markdown: strip_controls(&md),
+                label,
+                converter: CONVERTER_ID,
+                input_sha256,
+            })
+        }
+        (EXIT_REFUSED, None, Some(code)) => {
+            let code = safe_code_keep_colon(&code);
+            if code == "needs-ocr" {
+                let pages: Vec<String> =
+                    a.ocr_pages.iter().take(32).map(|p| p.to_string()).collect();
+                let more = if a.ocr_pages.len() > 32 { ",..." } else { "" };
+                Err(format!("docconv-needs-ocr:pages={}{more}", pages.join(",")))
+            } else {
+                Err(format!("docconv-{code}"))
+            }
+        }
+        _ => Err("docconv-bad-answer".into()),
+    }
+}
+
+/// Like [`safe_code`] but keeps one `:` separator (`resource-limit:max_total_bytes`).
+fn safe_code_keep_colon(s: &str) -> String {
+    match s.split_once(':') {
+        Some((a, b)) => format!("{}:{}", safe_code(a), safe_code(b)),
+        None => safe_code(s),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn labels_are_allow_listed_and_case_insensitive() {
+        assert_eq!(canonical_label("DOCX"), Some("docx"));
+        assert_eq!(canonical_label("pdf"), Some("pdf"));
+        assert_eq!(canonical_label("exe"), None);
+        assert_eq!(canonical_label(""), None);
+        assert_eq!(canonical_label("docx\u{0}"), None);
+        assert_eq!(canonical_label("pdfpdfpdf"), None);
+        assert_eq!(canonical_label("p\u{e9}f"), None);
+        assert_eq!(label_for_name("Report.Final.PPTX"), Some("pptx"));
+        assert_eq!(label_for_name("notes.md"), None);
+        assert_eq!(label_for_name("noext"), None);
+    }
+
+    #[test]
+    fn locate_ignores_relative_env_and_never_searches_path() {
+        let dir = std::env::temp_dir().join(format!("nti45-locate-{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&dir);
+        let helper = dir.join(helper_name());
+        std::fs::write(&helper, b"x").unwrap();
+        let exe = dir.join("nexus-runtime");
+        // Relative env value: ignored, falls back to the sibling.
+        assert_eq!(
+            locate_helper(Some(OsStr::new("nexus-docconv")), Some(&exe)),
+            Some(helper.clone())
+        );
+        // Absolute env value to an existing file: used.
+        assert_eq!(
+            locate_helper(Some(helper.as_os_str()), None),
+            Some(helper.clone())
+        );
+        // Absolute env value to a missing file and no sibling next to the executable: nothing.
+        let empty = dir.join("empty");
+        std::fs::create_dir_all(&empty).unwrap();
+        let missing = empty.join("missing-bin");
+        assert_eq!(
+            locate_helper(
+                Some(missing.as_os_str()),
+                Some(&empty.join("nexus-runtime"))
+            ),
+            None
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn strip_controls_removes_escapes_but_keeps_text() {
+        let s = "a\u{1b}[31mred\u{7}\r\nb\tc\u{85}d\u{9b}e\u{7f}";
+        assert_eq!(strip_controls(s), "a[31mred\nb\tcde");
+        assert_eq!(strip_controls("Ünïcödé ✓ 日本"), "Ünïcödé ✓ 日本");
+    }
+
+    fn answer(markdown: Option<&str>, refused: Option<&str>, imprisoned: bool) -> Vec<u8> {
+        serde_json::to_vec(&HelperAnswer {
+            v: PROTOCOL_VERSION,
+            imprisoned,
+            label: "docx".into(),
+            converter: CONVERTER_ID.into(),
+            markdown: markdown.map(String::from),
+            refused: refused.map(String::from),
+            ocr_pages: vec![2, 3],
+            page_count: Some(3),
+        })
+        .unwrap()
+    }
+
+    #[test]
+    fn answers_are_checked_strictly() {
+        let ok = parse_answer(
+            &answer(Some("# T\n"), None, true),
+            EXIT_OK,
+            "docx",
+            "h".into(),
+        )
+        .unwrap();
+        assert_eq!(ok.markdown, "# T\n");
+        assert_eq!(ok.converter, CONVERTER_ID);
+        // Not imprisoned: refused even though the text looks fine.
+        assert_eq!(
+            parse_answer(
+                &answer(Some("# T\n"), None, false),
+                EXIT_OK,
+                "docx",
+                "h".into()
+            )
+            .unwrap_err(),
+            "docconv-not-imprisoned"
+        );
+        // Wrong label, exit/answer mismatch, garbage, unknown fields.
+        assert!(parse_answer(&answer(Some("x"), None, true), EXIT_OK, "pdf", "h".into()).is_err());
+        assert!(parse_answer(
+            &answer(Some("x"), None, true),
+            EXIT_REFUSED,
+            "docx",
+            "h".into()
+        )
+        .is_err());
+        assert!(parse_answer(b"not json", EXIT_OK, "docx", "h".into()).is_err());
+        let extra = br#"{"v":1,"imprisoned":true,"label":"docx","converter":"anydoc-0.2.5","markdown":"x","cmd":"rm"}"#;
+        assert!(parse_answer(extra, EXIT_OK, "docx", "h".into()).is_err());
+        // Refusals become display-safe codes.
+        assert_eq!(
+            parse_answer(
+                &answer(None, Some("encrypted"), true),
+                EXIT_REFUSED,
+                "docx",
+                "h".into()
+            )
+            .unwrap_err(),
+            "docconv-encrypted"
+        );
+        assert_eq!(
+            parse_answer(
+                &answer(None, Some("needs-ocr"), true),
+                EXIT_REFUSED,
+                "docx",
+                "h".into()
+            )
+            .unwrap_err(),
+            "docconv-needs-ocr:pages=2,3"
+        );
+        assert_eq!(
+            parse_answer(
+                &answer(None, Some("resource-limit:Max Total\u{1b}"), true),
+                EXIT_REFUSED,
+                "docx",
+                "h".into()
+            )
+            .unwrap_err(),
+            "docconv-resource-limit:maxtotal"
+        );
+        assert_eq!(
+            parse_answer(b"", EXIT_USAGE, "docx", "h".into()).unwrap_err(),
+            "docconv-unsupported-format"
+        );
+        assert_eq!(
+            parse_answer(b"", 101, "docx", "h".into()).unwrap_err(),
+            "docconv-helper-failed"
+        );
+    }
+
+    #[test]
+    fn parent_refuses_before_spawning() {
+        let p = Path::new("/nonexistent/nexus-docconv");
+        assert_eq!(
+            convert_isolated(p, b"x", "exe", DEFAULT_TIMEOUT).unwrap_err(),
+            "docconv-unsupported-format"
+        );
+        assert_eq!(
+            convert_isolated(p, b"", "docx", DEFAULT_TIMEOUT).unwrap_err(),
+            "docconv-empty-input"
+        );
+        let big = vec![0u8; MAX_INPUT_BYTES + 1];
+        assert!(convert_isolated(p, &big, "docx", DEFAULT_TIMEOUT)
+            .unwrap_err()
+            .starts_with("docconv-too-large:"));
+    }
+}

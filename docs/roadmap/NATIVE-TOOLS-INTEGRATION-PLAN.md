@@ -435,8 +435,8 @@ A pointer page with these experiments is in `arena-nexus-engine` at
 | ID | Task | Label | Status | Gate / evidence |
 |---|---|---|---|---|
 | NTI-0 | Verify all repository links, licences and the claims in the owner's file | Study | done (2026-12-12) | 158/158 repositories answer; section 2–3; run in section 12 |
-| NTI-1 | Native DOCX/PPTX/XLSX/EPUB/HTML/CSV/JSON → Markdown, wired into documents, catdb teach and site learning | Native | not started | recall ≥ 98% vs MarkItDown on fixtures; zip-bomb/XXE tests |
-| NTI-2 | Native PDF text-layer extraction (dependency vetted first) | Native | not started | same gate; CVE check of the PDF crate |
+| NTI-1 | Native DOCX/PPTX/XLSX/EPUB/HTML/CSV/JSON → Markdown, wired into documents, catdb teach and site learning | Native | partly done 2026-12-12 via `NTI-45`: DOCX/PPTX/XLSX/ODF/DOC/PPT/XLS/RTF/EPUB/CSV convert and the document index takes them; HTML/JSON, catdb teach and site learning open (`NTI-71`) | recall ≥ 98% vs MarkItDown on fixtures; zip-bomb/XXE tests |
+| NTI-2 | Native PDF text-layer extraction (dependency vetted first) | Native | partly done 2026-12-12 via `NTI-45`: PDF text layer converts (recall 100% on the fixture); table structure gap `NTI-72`; Windows `NTI-70` | same gate; CVE check of the PDF crate |
 | NTI-3 | Prompt-compression study: LLMLingua-2 vs Airlock+Packer on catdb/dbrt/long-doc/CLI sets | Study | not started | ≥ 30% fewer prompt tokens, ≤ 1 point accuracy loss |
 | NTI-4 | Native LLMLingua-2-style compressor as an opt-in Packer stage and catdb slot | Native (if NTI-3 passes) | blocked by NTI-3 | — |
 | NTI-5 | `nexus pack` repository packer (Repomix parity: ignore rules, token counts, secret redaction, signatures mode) | Native | not started | reproducible pack; planted secrets redacted |
@@ -479,7 +479,7 @@ A pointer page with these experiments is in `arena-nexus-engine` at
 | NTI-42 | Register `fast-anything mcp` in the MCP gateway catalog (off by default, per-tool side-effect levels: scan/port/verify = write in `.fast/`, enable = write to the app) | Native | not started | gateway policy test: `fast_enable` held for approval |
 | NTI-43 | Ship the fast-anything program next to `nexus` in the installers (deb/NSIS/MSI) built from the pinned fork | Native | not started | `nexus fast --version` from PATH after install |
 | NTI-44 | Real-model porting eval: NEXUS coder models as the agent on upstream's 15 example apps, scored like LiveCodeBench (pass@1 = verified port), vs the reference ports | Study | not started | archived eval; PC run `NTI-PC-4` |
-| NTI-45 | Use the `anydoc` crate (MIT, Rust, crates.io 0.2.5) as the converter behind `NTI-1`/`NTI-2`, wrapped with NEXUS size/ratio caps ([item 00](../research/nti-items/00-inventory.md)) | Native | not started | CVE/OSV check of its tree; fuzz with NEXUS caps; recall vs MarkItDown on fixtures |
+| NTI-45 | Use the `anydoc` crate (MIT, Rust, crates.io 0.2.5) as the converter behind `NTI-1`/`NTI-2`, wrapped with NEXUS size/ratio caps ([item 00](../research/nti-items/00-inventory.md)) | Native | done 2026-12-12 ([feature page](../features/document-conversion.md)): isolated `nexus-docconv` helper, documents route, CLI; Linux x86_64 | CVE/OSV check of its tree; fuzz with NEXUS caps; recall vs MarkItDown on fixtures |
 | NTI-46 | Opt-in import of local coding-agent session logs into experience memory (deja-vu pattern), secrets scrubbed | Study | not started | redaction tests; lessons recalled in a later run |
 | NTI-47 | Scanned-PDF OCR study for `NTI-2` (Unlimited-OCR and smaller OCR models; licence check via `NTI-25`), GPU only under the GPU safety rule | Study | not started | owner yes for GPU; CER on a fixture set |
 | NTI-48 | "Learn this site as a skill" on top of site learning (Skill_Seekers pattern) | Study | not started | a generated skill passes the skill-import checks |
@@ -504,12 +504,15 @@ A pointer page with these experiments is in `arena-nexus-engine` at
 | NTI-67 | Screenshot-to-UI-code study on native vision models in the Develop tab (screenshot-to-code idea, MIT) | Study | not started | scored against hand-made pages |
 | NTI-68 | Refusals stick for the run: a command the person refused is remembered by digest and not asked again, and the model is told the refusal is final (anti-nagging, anti route-around; [item 07](../research/nti-items/07-debate-and-angles.md)) | Native | not started | a re-request of a refused command is denied without a prompt |
 | NTI-69 | Audit every approval surface (CLI, desktop cards, MCP gateway, browser agent): the raw action is shown first and any model-written summary is labelled as such | Study | not started | audit table with one row per surface |
+| NTI-70 | Windows (and macOS) path for the `nexus-docconv` helper: AppContainer + Job Object like the S2 converter (`sandbox_windows.rs`), the helper checks it is contained before parsing; ship the helper in the installers | Native | not started | PC check `NTI-PC-5`: converts the fixtures in the AppContainer; a file open from the helper fails |
+| NTI-71 | Use the helper from `nexus-catdb teach` (office/PDF files) and site learning (follow the PDF/DOCX links it skips today), through a converter hook the runtime supplies | Native | not started | a taught DOCX answers with a citation; a crawled PDF is learned |
+| NTI-72 | PDF table structure: pdf-inspector merged the list after a table into its last row on the fixture (MarkItDown kept it); report upstream with the fixture or post-process | Study | not started | the fixture's budget table converts as 4 × 3 |
 
 A one-item-at-a-time review of every listed tool lives in [`docs/research/nti-items/`](../research/nti-items/README.md) (2026-12-12 onward); it adds rows from `NTI-31`. The second-pass inventory ([item 00](../research/nti-items/00-inventory.md)) found that `firecrawl/anydoc` (MIT, Rust) already does most of `NTI-1`/`NTI-2`, so those start with `NTI-45`.
 
-**Suggested order** (auto-decided, owner prefers moving on the recommended option): `NTI-45` → `NTI-1`/`NTI-2`
-(biggest capability gap, no benchmark needed; built on `anydoc`) → `NTI-5` → `NTI-3` study → `NTI-12` → `NTI-10` → `NTI-14`; studies `NTI-6`/`NTI-9` in
-parallel in the cloud; `NTI-17` handed to the native runtime thread.
+**Suggested order** (auto-decided, owner prefers moving on the recommended option): `NTI-45` (done 2026-12-12) →
+`NTI-68` (small, safety) → `NTI-5` → `NTI-71` → `NTI-3` study → `NTI-12` → `NTI-10` → `NTI-14`; `NTI-70` with the next PC
+pass; studies `NTI-6`/`NTI-9` in parallel in the cloud; `NTI-17` handed to the native runtime thread.
 
 ## 11. Security, dependencies and risks
 
@@ -537,5 +540,6 @@ parallel in the cloud; `NTI-17` handed to the native runtime thread.
 - PC checks for later rows: `NTI-PC-1` Inkling 2 Mini native run on A: (CPU), `NTI-PC-2` coding-agent client matrix
   (`NTI-28`), `NTI-PC-3` LM Studio wire-compatibility run with a local LM Studio server (`NTI-14`), `NTI-PC-4`
 fast-anything porting eval with real local coder models on A: (`NTI-44`; also checks Java 22+, .NET and the Windows
-`cmd /C` agent shim).
+`cmd /C` agent shim), `NTI-PC-5` the `nexus-docconv` helper inside the Windows AppContainer (`NTI-70`).
+- Document conversion (`NTI-45`): runs listed in [`features/document-conversion.md`](../features/document-conversion.md#8-test-evidence).
 - fast-anything (`NTI-39`/`NTI-40`): runs listed in [`features/fast-anything.md`](../features/fast-anything.md#8-test-evidence).
