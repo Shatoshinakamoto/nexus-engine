@@ -1,0 +1,11 @@
+id: 2026-12-12_182835Z_lmstudio-api_d18d327
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 75
+failed: 0
+skipped: 3
+count_unit: tests
+exit_code: 0
+duration_s: 212.4
+commit: d18d327e7032420b51dc1bd70099d25616ddb489
+machine: cloud

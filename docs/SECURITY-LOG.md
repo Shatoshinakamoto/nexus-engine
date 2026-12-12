@@ -23,6 +23,46 @@
 - **Verification:** `HistoryTest/runs/2026-12-12_183729Z_runtime-diffusion_4885b55` (unit, including reader and
   shape refusals), `184150Z` / `184210Z` / `184306Z` (parity), `185229Z` (live route, size refusal, off-switch).
 
+## 2026-12-12 — Drive stall probe and RAM soak are read-only and bounded
+- **Type:** hardening (new diagnostic tools)
+- **CVE / CWE / advisory:** none; CWE-400, CWE-770, CWE-20, CWE-200, CWE-59
+- **Severity:** n/a
+- **Affected:** `crates/nexus-ollama/src/stall_probe.rs` (new), `paging_guard.rs` (`decide_now`), `main.rs`
+- **What changed:**
+  - `drive-latency` only reads regular files (links resolve to their target), never writes them, and names files by
+    file name only.
+  - Block size, stall limit, block count (262,144), stall records (1,000) and the size of a compared report
+    (256 MiB, schema-checked) are all capped.
+  - `mem-soak` checks its size against free RAM and the commit limit before allocating, using fallible
+    allocations. Time, size and worker limits are range-checked.
+- **Why it is secure now:** resources are bounded (CWE-400/770, NIST SC-5), input is validated (CWE-20), and no
+  user paths reach the reports (CWE-200).
+- **Verification:** `HistoryTest/runs/2026-12-12_184533Z_drive-safeguards_331c775` (pass).
+## 2026-12-12 — LM Studio SDK WebSocket subset (NTI-79), opt-in
+- **Type:** hardening (new opt-in surface with its controls); accepted risk for gate tooling (below)
+- **CVE / CWE / advisory:** none in NEXUS (CWE-1385, CWE-346, CWE-350, CWE-306, CWE-208, CWE-209, CWE-532, CWE-20, CWE-22,
+  CWE-248, CWE-400, CWE-770, CWE-918, CWE-200 considered). Gate tooling only: GHSA-mrhx-c7xc-m3w5 (zod < 4.6.6, memory exhaustion
+  while validating oversized constrained collections; CVSS 7.5 per the npm advisory feed) via `@lmstudio/sdk` 2.1.0's zod 3.25.76.
+- **Severity:** n/a for NEXUS (off unless `NEXUS_LMSTUDIO_API=1`; loopback bind by default). The zod finding affects the test client
+  only; KEV/EPSS not checked for it (no CVE id in the npm audit output).
+- **Affected:** crates/nexus-runtime/src/{lmstudio_ws.rs,lmstudio_api.rs,server.rs,api_surface.rs,lib.rs}; test-only throwaway SDK
+  folder (not in the repository, not shipped).
+- **What changed:** `/llm`, `/embedding`, `/system` answer 404 until switched on (NIST CM-7). A browser `Origin` that is not a local
+  app origin is refused before the upgrade (cross-site WebSocket hijacking) and recorded; without a token the `Host` must be local.
+  With a management token the first frame must carry it (`clientPasskey`, or the SDK's `sk-lm-<id>:<passkey>` split), compared in
+  constant time, failures recorded without the value. Strict frames (unknown types close the socket), validated model names, text-only
+  chat parts, tool/schema settings refused; caps: 4 MiB frames, 8 channels, 16 RPCs, 10 s auth, 60 s idle, 512 messages, 32,768
+  tokens. Nothing downloads, installs plugins or connects out. `serde_json::Map` indexing (panics on a missing key) replaced by
+  `Value` indexing in the request parser.
+- **Why it is secure now:** the socket only translates shapes; every prediction runs through the existing OpenAI chat handler and its
+  gates; management actions need the token when one is set. Accepted risk: the SDK's zod finding is in a client we run against our own
+  loopback server for tests; it never ships with NEXUS.
+- **Dependencies:** none added; Cargo.lock unchanged. `@lmstudio/sdk` 2.1.0 (MIT) installed with `npm install --ignore-scripts` in a
+  throwaway folder; `npm audit` 2026-12-12: 2 high (both the zod advisory above), 0 critical.
+- **Verification:** unit 16/16 (HistoryTest/runs/2026-12-12_182822Z_lmstudio-api_d18d327), end-to-end + regression 75/75
+  (_182835Z_lmstudio-api_d18d327), real-SDK gate 21/21 counted, 1 docs example excluded (_183929Z_lmstudio-sdk_d18d327); gitleaks: no
+  leaks after one reviewed ignore entry (a public model file name under `modelKey`); the token never appears in a run folder.
+
 ## 2026-12-12 — LM Studio-compatible REST API (NTI-14), opt-in
 - **Type:** hardening (new opt-in surface with its controls)
 - **CVE / CWE / advisory:** none (CWE-306, CWE-346, CWE-918, CWE-20, CWE-400, CWE-312, CWE-330, CWE-248 considered)

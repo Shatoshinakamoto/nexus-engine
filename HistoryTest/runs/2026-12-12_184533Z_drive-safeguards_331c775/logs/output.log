@@ -1,0 +1,21 @@
+test paging_guard::tests::decide_keeps_headroom_and_respects_the_commit_limit ... ok
+test paging_guard::tests::mapped_file_pages_do_not_count_as_used_ram ... ok
+test paging_guard::tests::small_copies_are_allowed_on_a_normal_machine ... ok
+test stall_probe::tests::bad_settings_are_refused ... ok
+test stall_probe::tests::comparison_splits_wrong_blocks_by_stall ... ok
+test stall_probe::tests::previous_report_is_checked ... ok
+test stall_probe::tests::probe_times_hashes_and_names_files_without_paths ... ok
+test stall_probe::tests::pattern_check_finds_a_planted_flip_and_soak_runs_clean ... ok
+test result: ok. 179 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.94s
+  "bytes_read": 67108864,
+  "max_ms": 3.1241670000000004,
+  "p50_ms": 2.653138,
+  "stalls_total": 0,
+    "compared": 8,
+    "reading": "all compared blocks read the same in both passes",
+    "with_stall": 0,
+    "without_stall": 0
+  "bytes_checked": 27917287424,
+  "passes": 26,
+  "gib_per_s": 0.41900921495785726,
+  "errors_total": 0,
