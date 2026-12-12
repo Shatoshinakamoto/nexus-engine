@@ -166,6 +166,7 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-12 23:13:53 | render-javascript | `75d4ebb` | pass | [NTI-11 gate: a JavaScript-only site learned with render JavaScript](runs/2026-12-12_231353Z_render-javascript_75d4ebb/RUN.md) |
+| 2026-12-12 22:58:48 | ocr-study | `51fa454` | pass | [NTI-47 study: OCR CER, tesseract 5.3.4 vs ocrs 0.14.0 (Rust), 8 repo docs x 2 pages, clean 300 dpi and scan-like 200 dpi](runs/2026-12-12_225848Z_ocr-study_51fa454/RUN.md) |
 | 2026-12-12 22:57:09 | approval-desktop | `b1281ff` | pass | [NTI-86 desktop after merging main: claude-ui suite, typecheck, i18n](runs/2026-12-12_225709Z_approval-desktop_b1281ff/RUN.md) |
 | 2026-12-12 22:56:08 | approval-desktop | `b1281ff` | pass | [NTI-86 desktop after merging main: claude-rust-core full suite](runs/2026-12-12_225608Z_approval-desktop_b1281ff/RUN.md) |
 | 2026-12-12 22:55:13 | site-skill | `61b0172` | pass | [NTI-48: nexus-catdb tests incl. skill_export (importer accepts an export, flags stay out of SKILL.md, no overwrite)](runs/2026-12-12_225513Z_site-skill_61b0172/RUN.md) |

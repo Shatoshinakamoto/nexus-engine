@@ -11,6 +11,17 @@
 - Gate test `crates/nexus-proxy/tests/nti11_render_javascript.rs` (JS-only fixture site); command page
   [`commands/nexus-render.md`](commands/nexus-render.md); feature section
   [`features/site-learning.md`](features/site-learning.md) 2.5; config and environment-variable rows.
+## 2026-12-12 - Runtime fit counts every shard of a split GGUF set (NTI-102)
+### Fixed
+- `nexus_runtime::fit_facts::model_facts` (used by `nexus-fit`, `/v1/nexus/fit` and the desktop's Estimate memory)
+  read only shard 1 of a split GGUF set; it now reads every shard's header and uses shard 1's metadata. Qwen2.5-7B
+  Q4_K_M split: 8.09 GB resident (was 6.93 GB), equal to the desktop's `hub.fit`. Tests in
+  `crates/nexus-runtime/tests/direct_load.rs` (`nti102_*`) and the gate `tests/nti97_header_facts.rs`
+  (`nti102_split_set_equals_sum_of_shards`).
+
+## 2026-12-12 - Scanned-PDF OCR study (NTI-47)
+### Added
+- `docs/research/nti47-ocr-study.md` and `scripts/research/nti47_ocr_study.py`: Tesseract 5.3.4 vs ocrs 0.14.0 on 16 self-made pages (clean and simulated scan). Tesseract median CER 1.5% vs 13.0%; new plan row NTI-104 builds a Tesseract fallback inside the docconv jail. Run `HistoryTest/runs/2026-12-12_225848Z_ocr-study_51fa454`.
 
 ## 2026-12-12 - Held tool calls: "Ask me first" for MCP gateway tools in NEXUS Desktop (NTI-86)
 ### Added
