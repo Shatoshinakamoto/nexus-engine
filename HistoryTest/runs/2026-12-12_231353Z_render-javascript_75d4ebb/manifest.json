@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "79eca3e642c1a92e56087ad002b20e79834d2d6f3d5bb7146449a101878ad11a",
+   "size": 2067
+  },
+  "command.txt": {
+   "sha256": "e8fec4dc45b4d5f28274a7cd61a20f62ac0aa69dde89b547ed931e4d45fcf9e7",
+   "size": 217
+  },
+  "environment.md": {
+   "sha256": "5ad7c0c451d6264edd628410c39d444c0a2cc4740b8433a128f6a63ba7f9f919",
+   "size": 412
+  },
+  "logs/output.log": {
+   "sha256": "c6e5468eccc6143cb3f4b7aefb17a2f456d6d330ca98c75a08046beb7f34cc42",
+   "size": 5223
+  },
+  "results/summary.txt": {
+   "sha256": "140aa5d16715006cba39a01914597d76e8a96277d01cabf7f110086b74229f28",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2ffcf9e065b85ea232b1328c2aa3e406070285527fc65084d4ff6a1658c4589f",
+  "run_id": "2026-12-12_225709Z_approval-desktop_b1281ff"
+ },
+ "run": {
+  "area": "render-javascript",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "75d4ebb55ad18d5b10f08d21be6624b4455808cd",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T23:13:53Z",
+  "dirty": true,
+  "duration_s": 198.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_231353Z_render-javascript_75d4ebb",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 53,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (thread Plan native tools and integrations for NEXUS)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-11 gate: a JavaScript-only site learned with render JavaScript",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,3 +1,26 @@
+## 2026-12-12 — Site learning renders JavaScript only in a locked-down helper (NTI-11)
+- **Type:** hardening (new opt-in feature built with controls)
+- **CVE / CWE / advisory:** none; controls for CWE-918, CWE-94, CWE-400, CWE-601, CWE-214, CWE-209, CWE-426
+- **Severity:** no CVSS scored (no vulnerability found; new attack surface reviewed before release: a site's own
+  scripts now run when the operator turns this on)
+- **Affected:** `crates/nexus-proxy/{Cargo.toml,src/bin/nexus-render.rs,src/mcp_nx/browser.rs}`,
+  `crates/nexus-sitelearn/src/{render,learner,ledger,config,bundle,lib}.rs`, `src/bin/nexus_sitelearn.rs`,
+  `crates/nexus-runtime/src/sitelearn_routes.rs`.
+- **What changed:** pages of a site learned with "render JavaScript" are rendered by the `nexus-render` helper:
+  Chromium's sandbox, a fresh profile and context, the broker's egress proxy admitting only the site's host at public
+  addresses (a private host only at the exact address site learning resolved and checked), every write and download
+  refused, pop-ups closed, the page read by constant functions in an isolated world after a bounded wait. The runner
+  clears the helper's environment, uses a fixed argv, caps the answer and kills on timeout; the helper has its own
+  watchdog. The rendered HTML goes through the normal extractor, scrubber and size cap and is dropped if the page
+  left the site's scope. Off by default (`render_javascript`), not settable from the desktop window's settings route,
+  and not offered to the MCP `learn_site` tool. `no_sandbox` is honoured only as root (INSECURE — DEV ONLY).
+- **Why it is secure now:** least functionality and least privilege (NIST CM-7, AC-6), boundary protection on every
+  browser connection (NIST SC-7, CWE-918), no code from page or request (CWE-94), bounded resources (CWE-400).
+- **Verification:** run `2026-12-12_231353Z_render-javascript_75d4ebb`: `nti11_render_javascript` 4/4 with the real helper and Chromium (JS-only site 3/3
+  pages learned and cited, control 0, the page's POST never reached the site, `evil.test` and an off-list host
+  refused, `render_disabled` / `render_unavailable`), the helper's request-check test, and `nexus-sitelearn` 48/48:
+  53 passed, 0 failed. No browser process left afterwards (`ps`). gitleaks clean on the run folder. No new
+  third-party dependency (`nexus-sitelearn` and `nexus-catdb` added as test-only path dependencies of nexus-proxy).
 ## 2026-12-12 — Runtime fit reads split GGUF sets with the loader's containment checks (NTI-102)
 - **Type:** patch (correctness) and hardening
 - **CVE / CWE / advisory:** none; controls for CWE-59, CWE-22, CWE-400, CWE-209

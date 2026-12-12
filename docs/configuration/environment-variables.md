@@ -213,3 +213,11 @@ variables in this version.
 | Variable | Read by | Default | Values | Security note |
 |---|---|---|---|---|
 | `NEXUS_LMSTUDIO_API` | nexus-runtime `/api/v1/*` routes and the `/llm`, `/embedding`, `/system` WebSocket namespaces (read on every request and upgrade) | unset (off: every route answers 404 `not_enabled`) | `1` = on; anything else off | Turns on LM Studio's REST shape and the LM Studio SDK WebSocket subset (NTI-79) next to the OpenAI and Ollama routes (NIST CM-7: off unless asked). On the sockets, a browser `Origin` that is not local is refused (CWE-1385) and, with `NEXUS_MANAGEMENT_TOKEN` set, the SDK must send it as `clientPasskey` or as an `sk-lm-<8>:<20>` `apiToken` (CWE-306). Load, unload and download stay management routes (token, local Host and same-origin checks, CWE-306); chat is inference like `/v1/chat/completions`. Client-named MCP servers are refused (CWE-918). Stateful chats are kept in memory only, bounded and expiring. Secure default: unset. [feature page](../features/lmstudio-api.md) |
+
+## Added 2026-12-12 (site learning "render JavaScript", `NTI-11`)
+
+| Variable | Read by | Default | Values | Security note |
+|---|---|---|---|---|
+| `NEXUS_RENDER_BIN` | nexus-runtime site learning and `nexus-sitelearn` (when the learner opens) | unset: `nexus-render` next to the running program | absolute path of the `nexus-render` helper ([command](../commands/nexus-render.md)) | A relative value is ignored; `PATH` is never searched (CWE-426) |
+| `NEXUS_CHROMIUM` | same | unset: "render JavaScript" unavailable (`render_unavailable`) | absolute path of Chromium, Chrome or chrome-headless-shell | The browser runs the site's scripts in its own sandbox, behind the broker's egress proxy (allow-list + public addresses only) with writes refused; point it only at a browser build you trust |
+| `NEXUS_RENDER_NO_SANDBOX` | same | unset | `1` = ask for Chromium without its sandbox | SECURITY-WARNING: INSECURE — DEV ONLY. The helper honours it only when it runs as root (throw-away containers, where Chromium will not start otherwise); as any other user the render is refused (`render-no-sandbox-refused`) |

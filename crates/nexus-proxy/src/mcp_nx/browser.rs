@@ -61,6 +61,16 @@ pub const MAX_CDP_MESSAGE: usize = 64 * 1024 * 1024;
 /// Longest DOM / text returned to the model.
 pub const MAX_DOM_CHARS: usize = 2 * 1024 * 1024;
 
+/// NTI-11: the size of the rendered page (element count, visible text length, ready state), for
+/// [`BrowserSession::wait_rendered`]. Runs in the isolated world.
+const RENDER_SIZE_FN: &str = "() => [document.getElementsByTagName('*').length, \
+     (document.body ? document.body.innerText.length : 0), document.readyState]";
+
+/// NTI-11: the address and the rendered HTML of the page, cut at `a.max` UTF-16 units, for
+/// [`BrowserSession::rendered`]. Runs in the isolated world.
+const RENDERED_FN: &str = "(a) => ({ url: String(location.href), \
+     html: document.documentElement ? document.documentElement.outerHTML.slice(0, a.max) : '' })";
+
 /// True for addresses a browser tool must never reach (CWE-918).
 pub fn is_forbidden_ip(ip: IpAddr) -> bool {
     match ip {
@@ -1289,6 +1299,50 @@ impl BrowserSession {
             .chars()
             .take(MAX_DOM_CHARS)
             .collect())
+    }
+
+    /// NTI-11: waits until a page that builds itself with JavaScript has stopped changing: the document has
+    /// loaded and the element count and visible text length stayed the same for `quiet`. Bounded by `max` (and
+    /// by the command timeout per check); a page that never settles is read as it is at `max`.
+    ///
+    /// # Security
+    /// The check runs in the isolated world (compile-time constant, no arguments from the page), so page scripts
+    /// cannot patch the built-ins it reads (CWE-94). The wait is bounded (CWE-400).
+    pub fn wait_rendered(&mut self, quiet: Duration, max: Duration) -> Result<()> {
+        let deadline = std::time::Instant::now() + max;
+        let mut last: Option<Value> = None;
+        let mut stable_since = std::time::Instant::now();
+        loop {
+            // A navigation in progress destroys the world: treat it as "still changing".
+            let now_v = self.call_fn(RENDER_SIZE_FN, &json!({})).ok();
+            let now = std::time::Instant::now();
+            let complete = now_v.as_ref().is_some_and(|v| v[2] == json!("complete"));
+            if !complete || now_v != last {
+                last = now_v;
+                stable_since = now;
+            } else if now.duration_since(stable_since) >= quiet {
+                return Ok(());
+            }
+            if now >= deadline {
+                return Ok(());
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+    }
+
+    /// NTI-11: the current tab's address and its rendered HTML (`outerHTML` of the root element after scripts
+    /// ran), at most `max_chars` characters (and never more than [`MAX_DOM_CHARS`]).
+    ///
+    /// # Security
+    /// Read in the isolated world, so a page cannot fake its own address or replace `outerHTML` for this reader
+    /// (OWASP LLM01, CWE-94). The text is untrusted page content: callers treat it as data (site learning runs it
+    /// through its own HTML extractor and secret scrubber).
+    pub fn rendered(&mut self, max_chars: usize) -> Result<(String, String)> {
+        let max = max_chars.min(MAX_DOM_CHARS);
+        let v = self.call_fn(RENDERED_FN, &json!({ "max": max }))?;
+        let url = v["url"].as_str().unwrap_or("").to_string();
+        let html: String = v["html"].as_str().unwrap_or("").chars().take(max).collect();
+        Ok((url, html))
     }
 
     /// PNG screenshot, base64 (as Chromium returns it).

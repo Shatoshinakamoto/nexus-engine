@@ -1,3 +1,16 @@
+## 2026-12-12 - Site learning can render JavaScript (NTI-11)
+### Added
+- `nexus-render` helper (`crates/nexus-proxy/src/bin/nexus-render.rs`): renders one page in a throw-away headless
+  browser on the CAP-306 broker and returns its address and rendered HTML; JSON request on stdin, JSON answer on
+  stdout, fixed refusal codes. Broker methods `BrowserSession::wait_rendered` and `BrowserSession::rendered`
+  (isolated world).
+- Site learning "render JavaScript": config `render_javascript` (off by default), request field
+  `render_javascript`, CLI `nexus-sitelearn learn --render-javascript`, ledger column `site.render_js`, renderer hook
+  `nexus_sitelearn::render` (`PageRenderer`, `ExternalRenderer`), tick counts `rendered` / `render_failed`; the
+  runtime and the CLI install the hook when `nexus-render` and `NEXUS_CHROMIUM` are present.
+- Gate test `crates/nexus-proxy/tests/nti11_render_javascript.rs` (JS-only fixture site); command page
+  [`commands/nexus-render.md`](commands/nexus-render.md); feature section
+  [`features/site-learning.md`](features/site-learning.md) 2.5; config and environment-variable rows.
 ## 2026-12-12 - Runtime fit counts every shard of a split GGUF set (NTI-102)
 ### Fixed
 - `nexus_runtime::fit_facts::model_facts` (used by `nexus-fit`, `/v1/nexus/fit` and the desktop's Estimate memory)
