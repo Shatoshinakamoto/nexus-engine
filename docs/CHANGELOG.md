@@ -1,3 +1,15 @@
+## 2026-12-12 - Domain XIV engine quality columns 6/8/14/16/17/19 (opt-in, runtime grid)
+### Added
+- `crates/nexus-runtime/src/xiv_engine.rs` + `xiv_engine_host.rs`: six more opt-in quality columns of the `/v1/nexus/*` layer,
+  checked on every runtime grid endpoint: NEXUS-Wire shared-memory transport (`x-nexus-wire: shm`, `x-nexus-wire-in`, q6),
+  savepoint + cognitive revert of runtime state (`x-nexus-savepoint`, journal in SQLite, operator-only `x-nexus-fault`, q8),
+  cell/engram attribution footer (`x-nexus-attribution`, q14), proprioception backpressure step-down (`x-nexus-backpressure`,
+  levels 0..3, sheds writes at level 3, q16), seed lock with fixed-point canonical JSON + output digest (`x-nexus-deterministic`,
+  q17) and a sealed 128-prompt canary gate before commit (`x-nexus-canary`, q19). New read route `GET /v1/nexus/layer/savepoints`.
+- Test `crates/nexus-runtime/tests/fourth_mode_xiv_engine_layer.rs` (6 grid tests); 386 CAP ids verified, FM-V 16,373 / 16,860,
+  Domain XIV 1,905 / 2,116. Run `HistoryTest/runs/2026-12-12_135018Z_fourth-mode-caps_c0ca68d` (44/44). Page `docs/features/fourth-mode-xiv-engine-qualities.md`.
+
+
 ## 2026-12-12 - Decision primitives: `nexus-runtime decide` (NXDB-27)
 ### Added
 - `crates/nexus-runtime/src/decision.rs` and `nexus-runtime decide`: choice (2..255 options), score (2..11 levels)

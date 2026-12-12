@@ -1,3 +1,18 @@
+## 2026-12-12 — Domain XIV engine qualities (wire, savepoint, backpressure, seed lock, canary) added opt-in
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-22/CWE-59 (wire file names are server-chosen hashes in a 0700 directory, files 0600), CWE-400 (size caps
+  16 MiB / 256 artifacts, backpressure sheds writes, concurrency cap), CWE-362 (savepoints serialised by one gate), CWE-209 (fixed error codes)
+- **Severity:** n/a (new opt-in features; off unless a header or operator env switch is set)
+- **Affected:** crates/nexus-runtime/src/xiv_engine.rs, xiv_engine_host.rs, xiv_layer.rs, xiv_growth.rs, ram_ceiling.rs, server.rs; nexus-proxy (shared module only)
+- **What changed:** the layer can carry answers through a local shared-memory file, wrap a write in a savepoint that is rolled back on handler error,
+  injected fault (needs operator switch NEXUS_XIV_FAULT_INJECTION, else 403) or a failed canary gate, attach cell attribution, step down work under
+  measured memory/CPU pressure, and lock output to fixed-point canonical JSON with a SHA-256 digest. Unconfigured features answer 501 (fail closed).
+- **Why it is secure now:** state changes are atomic per call (NIST SI-7, SC-24 fail in known state), resource use is bounded (SC-5), wire files
+  stay owner-only on the host (AC-6), and every savepoint outcome is journaled (AU-2/AU-12).
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_xiv_engine_layer` 6/6 and the layer suite 21/21 (re-run after rebase);
+  run `HistoryTest/runs/2026-12-12_135018Z_fourth-mode-caps_c0ca68d` (pass, 44/44).
+
+
 ## 2026-12-12 — Decision primitives treat question and option text as untrusted (NXDB-27)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-117, CWE-150, CWE-400, CWE-532, CWE-682
