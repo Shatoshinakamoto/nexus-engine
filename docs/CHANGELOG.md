@@ -4,7 +4,7 @@
   backpressure (q16), deterministic lock (q17) and savepoint + revert (q8) on all 12 (the image includes the MCP pins and pipe artifacts). New savepoint participant
   `crates/nexus-proxy/src/xiv_proxy_host.rs` (SQLite-NX database + proxy store, SQLite online-backup images in
   `crates/nexus-store/src/sqlite_nx/xiv_savepoint.rs`) and the journal route `GET /v1/nexus/layer/savepoints` (management token).
-- Test `crates/nexus-proxy/tests/fourth_mode_xiv_proxy_engine.rs` (5 tests); 56 CAP ids verified. Run `HistoryTest/runs/2026-12-12_144122Z_fourth-mode-caps_41fe451` (59/59 across 5 suites).
+- Test `crates/nexus-proxy/tests/fourth_mode_xiv_proxy_engine.rs` (5 tests); 56 CAP ids verified. Runs `HistoryTest/runs/2026-12-12_144122Z_fourth-mode-caps_41fe451` (59/59 across 5 suites) and `HistoryTest/runs/2026-12-12_145751Z_fourth-mode-caps_e56dc7e` (column 8 on the 4 MCP endpoints).
 ### Changed
 - `xiv_engine::Snapshot` is `Box<dyn Any + Send>` (no `Sync`), so a snapshot can own a SQLite connection.
 

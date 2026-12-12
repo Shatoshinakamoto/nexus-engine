@@ -49398,7 +49398,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16392. [x] **`CAP-16392` — `POST /v1/nexus/mcp/tools/route` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Top-k hybrid BM25 + vector `ToolCard` routing and lazy schema expansion with dry-run / shadow-arena preview mode (`?dry_run=true`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mcp/tools/route` for Top-k hybrid BM25 + vector `ToolCard` routing and lazy schema expansion and simulates the exact weight, state, or DB diff in a CoW overlay without committing.
-16393. [ ] **`CAP-16393` — `POST /v1/nexus/mcp/tools/route` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
+16393. [x] **`CAP-16393` — `POST /v1/nexus/mcp/tools/route` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Top-k hybrid BM25 + vector `ToolCard` routing and lazy schema expansion with transactional sqlite savepoint & `cognitive_revert` hook.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mcp/tools/route` for Top-k hybrid BM25 + vector `ToolCard` routing and lazy schema expansion and rolls back both database mutations and SSM neural state on any downstream error.
 16394. [x] **`CAP-16394` — `POST /v1/nexus/mcp/tools/route` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
@@ -49473,7 +49473,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16417. [x] **`CAP-16417` — `POST /v1/nexus/mcp/tools/pin` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for canonical SHA-256 `ToolCard` input-schema fingerprinting and drift lock with dry-run / shadow-arena preview mode (`?dry_run=true`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mcp/tools/pin` for canonical SHA-256 `ToolCard` input-schema fingerprinting and drift lock and simulates the exact weight, state, or DB diff in a CoW overlay without committing.
-16418. [ ] **`CAP-16418` — `POST /v1/nexus/mcp/tools/pin` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
+16418. [x] **`CAP-16418` — `POST /v1/nexus/mcp/tools/pin` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for canonical SHA-256 `ToolCard` input-schema fingerprinting and drift lock with transactional sqlite savepoint & `cognitive_revert` hook.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mcp/tools/pin` for canonical SHA-256 `ToolCard` input-schema fingerprinting and drift lock and rolls back both database mutations and SSM neural state on any downstream error.
 16419. [x] **`CAP-16419` — `POST /v1/nexus/mcp/tools/pin` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
@@ -49548,7 +49548,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16442. [x] **`CAP-16442` — `POST /v1/nexus/mcp/tools/pipe` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for direct zero-token `$ref: art_<hash12>` tool-to-tool pipeline execution with dry-run / shadow-arena preview mode (`?dry_run=true`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mcp/tools/pipe` for direct zero-token `$ref: art_<hash12>` tool-to-tool pipeline execution and simulates the exact weight, state, or DB diff in a CoW overlay without committing.
-16443. [ ] **`CAP-16443` — `POST /v1/nexus/mcp/tools/pipe` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
+16443. [x] **`CAP-16443` — `POST /v1/nexus/mcp/tools/pipe` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for direct zero-token `$ref: art_<hash12>` tool-to-tool pipeline execution with transactional sqlite savepoint & `cognitive_revert` hook.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mcp/tools/pipe` for direct zero-token `$ref: art_<hash12>` tool-to-tool pipeline execution and rolls back both database mutations and SSM neural state on any downstream error.
 16444. [x] **`CAP-16444` — `POST /v1/nexus/mcp/tools/pipe` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
@@ -49623,7 +49623,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16467. [x] **`CAP-16467` — `POST /v1/nexus/mcp/wasi/synthesize` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for autonomous verified WASI micro-tool compilation and session mounting with dry-run / shadow-arena preview mode (`?dry_run=true`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mcp/wasi/synthesize` for autonomous verified WASI micro-tool compilation and session mounting and simulates the exact weight, state, or DB diff in a CoW overlay without committing.
-16468. [ ] **`CAP-16468` — `POST /v1/nexus/mcp/wasi/synthesize` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
+16468. [x] **`CAP-16468` — `POST /v1/nexus/mcp/wasi/synthesize` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for autonomous verified WASI micro-tool compilation and session mounting with transactional sqlite savepoint & `cognitive_revert` hook.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mcp/wasi/synthesize` for autonomous verified WASI micro-tool compilation and session mounting and rolls back both database mutations and SSM neural state on any downstream error.
 16469. [x] **`CAP-16469` — `POST /v1/nexus/mcp/wasi/synthesize` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
