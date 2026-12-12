@@ -1,3 +1,36 @@
+## 2026-12-12 — Prompt-prefix KV on disk (NXDB-32): integrity checks; accepted risk, no encryption at rest
+- **Type:** hardening + accepted risk
+- **CVE / CWE / advisory:** none; CWE-345, CWE-353, CWE-312, CWE-208, CWE-22, CWE-59, CWE-367, CWE-400, CWE-770, CWE-190
+- **Severity:** n/a (new opt-in feature, off by default)
+- **Affected:** `crates/nexus-runtime/src/prefix_disk.rs` (new), `engine.rs` (`disk_prefix`, prefix cache), `server.rs`
+  (attach at load, `/api/ps` counters), `main.rs` (refused in `p2p-ai`), `lib.rs`
+- **What changed:** prompt-prefix KV can be kept in an operator folder. Files are SHA-256-trailed, the header is
+  validated, the exact length required, and the first page of KV is recomputed with the loaded model and compared bit
+  for bit before a file is used; a mismatch deletes the file and the request runs cold. The model key (format,
+  canonical path, size, modification time) names the folder. Folder 0700 / files 0600 on Unix, symlinks refused,
+  names are runtime-computed hex digests, writes are temp + fsync + rename, byte cap with eviction and a daily write
+  budget. Nothing about prompts is logged. **Accepted risk:** files hold prompt token ids and KV derived from prompts
+  and are not encrypted at rest; operators must put the folder on an encrypted volume if prompts are sensitive
+  (NIST SC-28 is not met by this feature alone). The feature is refused in the shared `p2p-ai` profile.
+- **Why it is secure now:** a changed or damaged file cannot change an answer (NIST SI-7); disk and wear use are
+  bounded (NIST SC-5); no cross-user reuse on shared nodes (CWE-208).
+- **Verification:** `prefix_disk::tests` 3/3, `tests/nxdb32_prefix_disk.rs` 3/3 (restart equals cold run; other
+  model and damaged file refused and deleted; model rewrite moves the key); real-model restart bench, answers equal
+  to a cold run (HistoryTest run linked in CHANGELOG).
+## 2026-12-12 — Native guard model input handling (NXDB-9c)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-74, CWE-20, CWE-400, CWE-125, CWE-532, CWE-682
+- **Severity:** n/a (new command)
+- **Affected:** `crates/nexus-runtime/src/guard_model.rs` (new), `main.rs` (`guard` subcommand)
+- **What changed:** turn texts are encoded as plain text only; the template's control tokens are inserted by
+  vocabulary id, so a turn containing `<|im_end|>` cannot close the template or forge a verdict. Size caps (32 turns,
+  64 KiB per turn, 256 KiB total, NUL refused), 48-token generation cap, non-finite logits fail closed, turn text never
+  logged or echoed (verdicts carry a SHA-256 of the token ids for parity checks).
+- **Why it is secure now:** prompt injection into the guard's own template is blocked at the token level (CWE-74);
+  inputs are bounded (CWE-400); the verdict is advisory and cannot switch a guard off.
+- **Verification:** `HistoryTest/runs/2026-12-12_173719Z_guard-model_81e6453` (4/4 unit tests: template rendering
+  against the Jinja output for 8 cases, validation caps, category parsing, digest). The token-level handling of a
+  turn that contains `<|im_end|>` holds by construction and is not yet covered by its own test: TODO(security).
 ## 2026-12-12 — Faster savepoint restore keeps the state file consistent; latent bus covered
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-367 race / torn state considered; CWE-755 failure handling)

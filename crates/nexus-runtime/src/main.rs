@@ -3027,6 +3027,9 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 // stays off unless NEXUS_PREFIX_CACHE asks for it: a hit shows in the time to first token and would
                 // reveal another user's prompt prefix (timing side channel, CWE-208).
                 nexus_runtime::set_prefix_cache_default(false);
+                // NXDB-32 SECURITY: never keep prompt prefixes on disk in the shared profile (other users' prompts at
+                // rest and the same timing side channel, CWE-208/CWE-312), whatever NEXUS_PREFIX_DISK_DIR says.
+                nexus_runtime::prefix_disk::forbid();
                 let path = p2p_token_file.as_deref().ok_or_else(|| {
                     nexus_runtime::RuntimeError::InvalidInput(
                         "--profile p2p-ai needs --p2p-token-file (or NEXUS_P2P_TOKEN_FILE)".into(),

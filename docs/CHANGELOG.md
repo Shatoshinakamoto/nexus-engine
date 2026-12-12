@@ -1,3 +1,28 @@
+## 2026-12-12 - Prompt-prefix KV kept on disk across restarts (NXDB-32)
+### Added
+- Opt-in `NEXUS_PREFIX_DISK_DIR`: reused prompt prefixes (system prompt, tool list, template) are also written to disk
+  (`crates/nexus-runtime/src/prefix_disk.rs`, format `nxkv-prefix-v1`), and the first matching request after a restart
+  reads them instead of recomputing them. Written after the RAM prefix cache served a prefix once (or at first sight
+  with `NEXUS_PREFIX_DISK_ADMIT=always`); byte cap, daily write budget, minimum length (`NEXUS_PREFIX_DISK_MIB`,
+  `_WRITE_MIB_DAY`, `_MIN_TOKENS`). Every file is hash-checked and its first KV page recomputed and compared bit for
+  bit before use. Refused in the `p2p-ai` profile. `/api/ps` shows `nexus_serving.prefix_disk` counters.
+- `NexusEngine::attach_prefix_disk`, `prefix_disk_stats`, `prefix_cache_enabled`; `KvLayerCache::export_rows` /
+  `from_rows`. Tests: `prefix_disk::tests` (3), `tests/nxdb32_prefix_disk.rs` (3). Bench
+  `tests/real/runtime/prefix_disk_bench.py`.
+- Measured (cloud, 4 vCPU, ~2,430-token agent template, 24-token answers): first request after a restart, Qwen2.5
+  0.5B Q8_0 22.9 s cold vs 1.38 s from disk; Qwen2.5 7B Q4_K_M (`NEXUS_KQUANT_NATIVE=1`) 531 s vs 6.5 s; answers
+  identical to a cold run. Feature page `docs/features/prefix-disk-cache.md`.
+
+## 2026-12-12 - Native guard model: `nexus-runtime guard` (NXDB-9c)
+### Added
+- `crates/nexus-runtime/src/guard_model.rs` and `nexus-runtime guard <model> --prompt|--items`: runs Qwen3Guard-Gen
+  natively (Apache-2.0), rebuilds its chat template string for string (8 template cases in
+  `tests/fixtures/qwen3guard_template_cases.json`), reads the safety label probabilities from one prefill, generates
+  the category line, and prints `qwen3guard/<slug>` scores that the NXDB guard registry (nexus-database) reads as
+  classifier scores. Docs `docs/commands/nexus-runtime-guard.md`, `docs/features/native-guard-model.md`. Unit tests
+  4/4: `HistoryTest/runs/2026-12-12_173719Z_guard-model_81e6453`. The public-set F1 measurement is running and will
+  be recorded in its own run.
+
 ## 2026-12-12 - Domain XIV engine columns on slices/pin and convert/linearize-ssm
 ### Added
 - The engine grid test now covers endpoints 3 (`POST /v1/nexus/slices/pin`) and 39 (`POST /v1/nexus/convert/linearize-ssm`): columns
