@@ -8,7 +8,8 @@
   and refused with 400 before the handler runs; leaves and inner nodes use distinct prefix bytes.
 - **Why it is secure now:** bounded memory (NIST SC-5), input validation (SI-10), tenant isolation of cached state (AC-4).
   The ETag root is not an authenticity proof; signed receipts (quality 4) remain the authenticity control.
-- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_xiv_layer` (11/11 before the archived run); run linked in the changelog.
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_xiv_layer` 11/11 + nexus-proxy fourth_mode_xiv_proxy_layer 9/9, HistoryTest run `2026-12-12_122446Z_fourth-mode-caps_e3f10ef`.
+
 ## 2026-12-12 — ARTEX desktop panel is a thin, gated surface (ARX-10)
 - **Type:** hardening (new opt-in UI; off by default — no live surface unless NEXUS_ARTEX=1 on the proxy)
 - **CVE / CWE / advisory:** none. CWE-862 (sensitive create needs a native approval dialog), CWE-522/CWE-200 (`/status` returns no token; the renderer never holds it), CWE-22/CWE-918 (action→fixed path; no window input in the path), CWE-915 (only name/goal/scope_targets forwarded).
@@ -17,6 +18,7 @@
 - **What changed:** a desktop tab that drives the existing `/v1/nexus/artex/*` routes. `artexCreateEngagement` is added to `SENSITIVE_PROXY_ACTIONS` (native approval dialog before the outbound call); the view also refuses to send until the operator ticks an explicit authorization confirmation (defence in depth over the proxy's `NEXUS_ARTEX_AUTHORIZED` gate and ARTEX's own scope/approval gates).
 - **Why it is secure now:** deny-by-default (NIST AC-3); the allow-list is enforced in both shells and checked by the parity test; the panel holds no policy and no secret; the browser preview shows honest demo data (mock-audit rule). The ARTEX AGPL boundary is unchanged — this adds no ARTEX code, only a UI over NEXUS's own clean-room adapter.
 - **Verification:** `claude-ui` `tsc --noEmit` clean; `tests/endpoints.test.ts` ARTEX routes pass (one unrelated pre-existing `firingCapture` failure remains, tracked separately); `cargo test -p claude-rust-core` 363 pass incl. parity 13/13; HistoryTest run `2026-12-12_121907Z_desktop-artex_77f42fc`.
+
 ## 2026-12-12 — LAN ledger frames and PCIe probe input hardened (fourth mode CAP-057, CAP-022)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-20, CWE-345, CWE-770)

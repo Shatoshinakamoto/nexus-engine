@@ -99,4 +99,4 @@ remembered page lists are bounded (256 keys x 8 roots, CWE-400) and keyed by the
 delta against another tenant's answer (NIST AC-4). The root is an integrity hint for caching, not an authenticity proof; ask for
 a signed receipt (quality 4) when the answer must be authenticated.
 Limits: the page list is in memory only (restart forgets bases); a body over 16 MiB is refused by the layer as before.
-Evidence: see the 2026-12-12 run linked in the changelog.
+Evidence: HistoryTest/runs/2026-12-12_122446Z_fourth-mode-caps_e3f10ef (63 ids, runtime 11/11 + proxy 9/9).
