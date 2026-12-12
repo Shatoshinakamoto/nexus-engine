@@ -1,3 +1,11 @@
+## 2026-12-12 - PRC-45b: width costs in fit cards and batch-width search
+- **Added** `crates/nexus-runtime/src/batch_width.rs` (measured c(W), batch decode step timing, Fibonacci/golden-section
+  `fibonacci_argmax`, `choose_batch_width`), `nexus-fit --batch-width [--max-batch N] [--exhaustive]`,
+  `nexus-fit --card measured --measure-widths`, optional measured-card fields `width_cost_us` / `batch_width` (schema
+  updated; absent when not measured, so older cards and signatures are unchanged), `fit_card::width_cost_table` and
+  `NexusEngine::seed_width_costs`. Runs [`2026-12-12_141116Z_runtime-batchwidth_cf8279c`](../HistoryTest/runs/2026-12-12_141116Z_runtime-batchwidth_cf8279c/RUN.md) (pass) and
+  [`2026-12-12_141214Z_runtime-batchwidth-real_cf8279c`](../HistoryTest/runs/2026-12-12_141214Z_runtime-batchwidth-real_cf8279c/RUN.md) (SmolLM2-135M, cloud).
+
 ## 2026-12-12 - wasmi dev opt-level back to 3 after the Windows PC pass
 ### Changed
 - The wasmi 2.0.6 fix passed on the owner's Windows PC at a07b6304 (HistoryTest run
