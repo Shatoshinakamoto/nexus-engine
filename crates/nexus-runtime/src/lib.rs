@@ -182,6 +182,9 @@ pub mod fourth_mode_world_dwarf;
 pub mod fourth_mode_world_swe_deep;
 /// Domain XII GPU texture-to-tensor + SEG 6 patch projection (opt-in GPU work, NEXUS_GPU_CELLS=1).
 pub mod fourth_mode_gpu_texture;
+/// Domain XII Linux DMA-BUF fd import into Vulkan (ash), opt-in GPU work, Linux only.
+#[cfg(target_os = "linux")]
+pub mod fourth_mode_dmabuf;
 pub mod fuse_native;
 pub mod generation_record;
 pub mod generation_schema;

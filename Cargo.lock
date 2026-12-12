@@ -5210,6 +5210,7 @@ name = "nexus-runtime"
 version = "0.1.0"
 dependencies = [
  "aes 0.8.4",
+ "ash",
  "axum",
  "base64 0.22.1",
  "blake3",
@@ -5232,6 +5233,7 @@ dependencies = [
  "memmap2",
  "minijinja",
  "miniz_oxide",
+ "naga",
  "nexus-airlock",
  "nexus-catdb",
  "nexus-detect",
