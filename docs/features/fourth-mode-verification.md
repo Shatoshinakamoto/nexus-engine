@@ -1,6 +1,6 @@
 # Fourth mode capability verification (FM-V)
 
-Status 2026-12-12: **14,862 of 16,860** fourth mode capabilities (CAP ids) are verified at contract level. All other
+Status 2026-12-12: **14,970 of 16,860** fourth mode capabilities (CAP ids) are verified at contract level. All other
 CAP ids stay catalogued but unverified. This page explains how a CAP id gets its tick and why the count is small.
 
 ## 1. Overview
@@ -88,6 +88,7 @@ No new crates. The runtime uses the existing `serde_json`; the script uses only 
 
 - [`HistoryTest/runs/2026-12-08_052244Z_fourth-mode-caps_7686534`](../../HistoryTest/runs/2026-12-08_052244Z_fourth-mode-caps_7686534) (every TEST_FILES file except the real-model file, 1,580 tests, 10,655 ids; adds CAP-114 live 3D neural firing view)
 - [`HistoryTest/runs/2026-12-08_051100Z_fourth-mode-caps_af97520`](../../HistoryTest/runs/2026-12-08_051100Z_fourth-mode-caps_af97520) (every TEST_FILES file, all 10,812 ids in one run; lead thread: XI base ids 405-440 except 435 + XIV 530-533, 546, 547, 549, 551, 557, 558)
+- [`HistoryTest/runs/2026-12-12_123749Z_fourth-mode-caps_05559b8`](../../HistoryTest/runs/2026-12-12_123749Z_fourth-mode-caps_05559b8) (targeted: `fourth_mode_mesh_deep.rs` 117 tests + `fourth_mode_mesh_zk.rs` in --release --features zk; adds 33 Domain VI ids: CAP-225 and deep-grid column 1 for topics 0, 1, 2, 4)
 - [`HistoryTest/runs/2026-12-08_050524Z_fourth-mode-caps_6e7b9a4`](../../HistoryTest/runs/2026-12-08_050524Z_fourth-mode-caps_6e7b9a4) (every TEST_FILES file except the real-model file, 1,526 tests pass; adds Domain VI deep columns 2, 12, 13; 10784 after merging main)
 - [`HistoryTest/runs/2026-12-08_051826Z_fourth-mode-caps_9a01d0f`](../../HistoryTest/runs/2026-12-08_051826Z_fourth-mode-caps_9a01d0f) (targeted: tests/fourth_mode_xiv_api.rs 6/6 + dialect/api_surface regressions; Domain XIV CAP-544, 550, 552, 554, 559, 560)
 - [`HistoryTest/runs/2026-12-08_045228Z_fourth-mode-caps_03ca40c`](../../HistoryTest/runs/2026-12-08_045228Z_fourth-mode-caps_03ca40c) (every TEST_FILES file except the real-model file, 1,305 tests, 8,668 ids; III-V deep grids CAP-3861..6860 (2,880 ids, 24 columns per cell, column 16 GPU open) and CAP-200)

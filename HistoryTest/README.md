@@ -166,6 +166,12 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-12 12:47:43 | runtime-rtm6 | `bc2acae` | pass | [RTM-6 shared width costs across sessions](runs/2026-12-12_124743Z_runtime-rtm6_bc2acae/RUN.md) |
+| 2026-12-12 12:44:03 | twil-dbrt | `3589a9e` | pass | [TwIL-8B Q4_K_M runs natively on NEXUS (gguf-direct, CPU) and packs to .dbrt](runs/2026-12-12_124403Z_twil-dbrt_3589a9e/RUN.md) |
+| 2026-12-12 12:43:48 | twil-dbrt | `3589a9e` | pass | [TwIL-8B: GGUF-direct vs .dbrt full-vocabulary logits are bit-identical (24 positions)](runs/2026-12-12_124348Z_twil-dbrt_3589a9e/RUN.md) |
+| 2026-12-12 12:43:34 | lcb | `3589a9e` | pass | [LiveCodeBench smoke (v6 easy 20, seed 1): Qwen2.5-Coder-1.5B Q4_K_M on native NEXUS runtime](runs/2026-12-12_124334Z_lcb_3589a9e/RUN.md) |
+| 2026-12-12 12:43:18 | fourth-mode-caps | `e5daa7c` | pass | [XIV quality 10 answer scrubbing on every grid endpoint (runtime + proxy)](runs/2026-12-12_124318Z_fourth-mode-caps_e5daa7c/RUN.md) |
+| 2026-12-12 12:39:47 | fourth-mode-caps | `4de8d81` | pass | [Domains I-II GPU rows in the cloud: topic 11 + deep column 16 (GPU tests ignored)](runs/2026-12-12_123947Z_fourth-mode-caps_4de8d81/RUN.md) |
+| 2026-12-12 12:37:49 | fourth-mode-caps | `05559b8` | pass | [Domain VI: novelty-meter ternary column + CAP-225 zk receipts](runs/2026-12-12_123749Z_fourth-mode-caps_05559b8/RUN.md) |
 | 2026-12-12 12:37:47 | runtime-nns8 | `58407e1` | pass | [NNS-8 realtime socket mux wiring](runs/2026-12-12_123747Z_runtime-nns8_58407e1/RUN.md) |
 | 2026-12-12 12:35:41 | fourth-mode-caps | `a0a3f10` | pass | [XIV quality 22 policy hooks + proxy quality 20 on every grid endpoint](runs/2026-12-12_123541Z_fourth-mode-caps_a0a3f10/RUN.md) |
 | 2026-12-12 12:34:34 | fourth-mode-gpu-col | `250df00` | pass | [GPU column 16 module unit tests + cell tests compile and stay ignored in the cloud](runs/2026-12-12_123434Z_fourth-mode-gpu-col_250df00/RUN.md) |

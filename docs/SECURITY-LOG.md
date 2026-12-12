@@ -1,3 +1,61 @@
+## 2026-12-12 — LiveCodeBench grader runs untrusted model code in a sandbox (LCB-1)
+- **Type:** hardening (new test tooling; development only, not shipped)
+- **CVE / CWE / advisory:** none. CWE-94 / CWE-78 (model-written code is untrusted), CWE-502 (private tests are a
+  pickle), CWE-400 (resource exhaustion), CWE-345 (result forging), CWE-522 (API key handling)
+- **Severity:** n/a (preventive)
+- **Affected:** `scripts/lcb/nexus_lcb.py`, `scripts/lcb/lcb_child.py` (new)
+- **What changed:** generated programs never run inside the harness process. Each test case starts a fresh
+  `python -I` child, under `unshare -rn` where available (no network), in a temporary working directory, with an
+  environment of only `PATH` and `PYTHONHASHSEED`, and with rlimits (CPU seconds, 4 GiB address space, 16 MiB file
+  size, 64 open files, 64 processes), a wall-clock timeout and an 8 MiB output cap. The child is given only the
+  inputs; the grader compares outputs itself, so a solution cannot print a fake "passed". Private tests (base64 +
+  zlib + pickle) are decoded with a size-bounded zlib read, a pickletools opcode allow-list (strings and framing
+  only) and an unpickler that refuses every global, so a hostile dataset file cannot run code. `fn_name` must be a
+  Python identifier. API keys are read only from an environment variable named by `--api-key-env`, never from
+  flags or files, and never logged. Dataset downloads are limited to allow-listed file names, a 2 GiB cap and a
+  recorded SHA-256.
+- **Why it is secure now:** least privilege and isolation for untrusted code (NIST SC-39, AC-6), input validation
+  (CWE-20), safe deserialisation (CWE-502). Without `unshare` the network is not isolated: the harness says so
+  (`SECURITY-WARNING` in code and docs) and is meant for trusted machines only.
+- **Verification:** `python3 -I -m unittest scripts/lcb/test_nexus_lcb.py` 16/16 (hostile pickle refused, forged
+  result marker cannot pass, timeout, network blocked, bad `fn_name` refused); real problem abc387_b: correct solution passes, `print(2025)` fails;
+  smoke run `HistoryTest/runs/2026-12-12_124334Z_lcb_3589a9e`; gitleaks 8.28.0 over the scripts and the run: no leaks.
+
+## 2026-12-12 — TwIL-8B licence: weights never committed (accepted risk, TWL)
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** none
+- **Severity:** n/a
+- **Affected:** TwIL-8B tests and evidence runs
+- **What changed:** TwIL-8B is under the webAI Non-Commercial License 1.0 (research and education only). Its GGUF
+  and the `.dbrt` made from it stay on the test machine; runs record only names, sizes and SHA-256 digests.
+- **Why it is secure now:** licence compliance (NIST SA-4 acquisition terms; SSDF PO.1). LIC routing keeps
+  non-commercial models out of shared pools.
+- **Verification:** `git ls-files | grep -i twil` lists only the test file and evidence runs, no weights.
+## 2026-12-12 — Zero-knowledge verifier receipts for public-mesh rows (CAP-225)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-345, CWE-20, CWE-400)
+- **Severity:** not scored; opt-in feature `zk` of `nexus-mesh`
+- **Affected:** `crates/nexus-mesh/src/zkreceipt.rs` (new), `crates/nexus-mesh/Cargo.toml` (optional dependency
+  `nexus-zk-audit`)
+- **What changed:** a public-mesh submitter can attach a Groth16 (BLS12-381) proof that a verifier artifact's literal
+  must-not checks passed on the exact row bytes with a given SHA-256, so a peer holding only the digest can refuse an
+  unverified row before downloading it. Receipts are Ed25519-signed under a `zk|` body prefix (no replay as a
+  re-execution receipt); proofs are checked only against the verifying peer's own setup; rows over 256 bytes or with
+  NUL are refused; unsupported artifacts stay on the re-execution branch.
+- **Why it is secure now:** NIST SI-7 / SC-13 with vetted zkcrypto libraries (no home-made cryptography); soundness
+  does not depend on parameters from the submitter.
+- **Verification:** `cargo test --release -p nexus-mesh --features zk --test fourth_mode_mesh_zk` (1/1; lying proof,
+  foreign setup, other row, swapped key and artifact all refused); run folder in the CHANGELOG entry.
+## 2026-12-12 — XIV quality 10: answers can be scrubbed of secrets and PII before egress
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-200, CWE-312, CWE-359, CWE-532, CWE-636
+- **Severity:** n/a (new opt-in control)
+- **Affected:** crates/nexus-runtime/src/xiv_layer.rs (also nexus-proxy); reuses nexus-mesh scrubber (regex, linear time, CWE-1333)
+- **What changed:** opt-in or operator-always answer scrubbing; reports counts only; refuses non-text, residue and streamed answers when
+  requested; idempotency cache keys include the flag so an unscrubbed cached answer is never replayed to a scrubbing caller.
+- **Why it is secure now:** information flow enforcement at egress (NIST AC-4, SC-7(10)); fail closed.
+- **Verification:** runtime `fourth_mode_xiv_layer` 13/13, proxy `fourth_mode_xiv_proxy_layer` 12/12; HistoryTest run `2026-12-12_124318Z_fourth-mode-caps_e5daa7c`.
+
 ## 2026-12-12 — XIV quality 22 policy hooks run with zero capabilities
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-94 (untrusted code confinement), CWE-400, CWE-835, CWE-20
