@@ -16,7 +16,7 @@
   ".mcp.json": "f489930f3cab5e1ed6fb8e43df33512582b96e4947742201f23cbbf0fe9fb06c",
   "CHANGELOG.md": "056303060855ef0a23fb818bf71b69b524741c0c197ea7a3b0a2b15d521fb053",
   "CONTRIBUTORS.md": "49b38df44dcc7387f60a89e38109e0d22e4115809294bb8dba2f9b2389f9289e",
-  "Cargo.lock": "92e106677282d4ef89fb8b97c34bab0244c1ca79923a0774bdf7aebc6ae094e4",
+  "Cargo.lock": "c3cff994deb9a05e3ed6e9646cc38cca88168e2b6a31bd5d9311fd5a5b375e49",
   "Cargo.toml": "fb5e4b2bee0f2c839382c23ba2d9214b283e09cb782c2d99a28f3d6206aff4c7",
   "LICENSE-APACHE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
   "LICENSE-MIT": "d81d0037e3a29a01ccfefaae420d5ba73e905cabf3995700e9075c7205c06cc5",
@@ -171,7 +171,19 @@
   "tests/plugin_manifests.rs": "af47db80a7d2f4d033e755ac63f9e762a3b7776e734c4703b3283c8a9501a877"
  },
  "licence": "MIT OR Apache-2.0 (LICENSE-MIT, LICENSE-APACHE in the vendored tree)",
- "synced_at": "2026-12-12T12:29:46Z",
+ "patches": [
+  {
+   "added": "2026-12-12",
+   "advisories": "RUSTSEC-2026-0649, RUSTSEC-2026-0650, RUSTSEC-2026-0659",
+   "crate": "serde_json",
+   "from": "1.0.154",
+   "path": "Cargo.lock",
+   "sha256": "c3cff994deb9a05e3ed6e9646cc38cca88168e2b6a31bd5d9311fd5a5b375e49",
+   "to": "1.0.157",
+   "upstream_sha256": "92e106677282d4ef89fb8b97c34bab0244c1ca79923a0774bdf7aebc6ae094e4"
+  }
+ ],
+ "synced_at": "2026-12-12T12:43:33Z",
  "upstream": "https://github.com/EL4CTEO/fast-anything",
  "version": "1.8.2"
 }

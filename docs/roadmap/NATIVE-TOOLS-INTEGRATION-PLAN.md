@@ -44,7 +44,7 @@ Labels used below, the same as the other plans:
 | LM Studio + LM Studio Bionic (closed source) | **Native** API compatibility + parity map (`NTI-14`, `NTI-15`) | NEXUS already loads LM Studio's model folder (`NFL-1`); add an LM Studio-compatible API so LM Studio clients work against NEXUS. Built from public docs and the MIT `lms` / `lmstudio-js` sources, not by reverse engineering the app. |
 | Inkling 2 Mini (Thinking Machines, Apache-2.0) | **Native** model support (`NTI-17`) | Looped mixture-of-experts: a new architecture idea (re-running shared layers) the native runtime does not have. |
 | llama.cpp (MIT) | **Support** as reference only (`NTI-18`) | Owner rule 2026-11-30: llama.cpp runs count as a mock; NEXUS is native. Keep it as the correctness oracle and GGUF reference. |
-| fast-anything (MIT/Apache-2.0) | **Skip** for the engine, **Support** in Develop (`NTI-19`) | NEXUS's hot paths are already Rust; the idea (port one hot function, replay real calls to prove it) fits the Develop tab as a recipe. |
+| fast-anything (MIT/Apache-2.0) | **Native** (owner 2026-12-12): pinned upstream fork + `nexus fast` + NEXUS model as its agent (`NTI-19`, `NTI-39`..`NTI-44`) | Ports a user's hot functions to Rust and proves them on real calls; built 2026-12-12 ([feature page](../features/fast-anything.md)). |
 | Model routers: OmniRoute, FreeLLMAPI, LiteLLM, claude-code-proxy, free-claude-code | **Study** vs `router9` (`NTI-21`) | 9router is already ported; check what the others add. Free-key aggregators can break provider terms. |
 | Awesome lists, glama.ai | **Native-import** catalog (`NTI-22`) | Feed a searchable connector/tool catalog with licence detection; no code imported. |
 | Firecrawl, Odysseus, EdgeEver, ChatTTS (AGPL-3.0) | **Support only** (`NTI-27`) | AGPL: talk to a separately run copy, never link or copy (same rule as ARTEX). |
@@ -286,11 +286,15 @@ LRN feedback loop). No code is copied; ideas are credited.
 Kept as the correctness oracle (logit comparisons in native-runtime tests), the GGUF reference, and the
 `ggml-ternary-bridge` study. Not a runtime dependency (owner 2026-11-30).
 
-### 5.11 fast-anything (`NTI-19`) — Skip for the engine
+### 5.11 fast-anything (`NTI-19`, `NTI-39`..`NTI-44`) — Native (changed 2026-12-12 by the owner)
 
-Its idea (profile, port the one hot function to Rust, replay real recorded calls, keep the port only if it is
-faster) is sound, but NEXUS's hot paths are already Rust. It fits the Develop tab as a recipe for *users'* projects
-(it is driven by a coding agent); list it in the Develop "recipes" catalog via `NTI-22`.
+First pass said Skip for the engine. The owner then asked to include it natively and keep a constant fork of upstream
+main in NEXUS's source. Built the same day: the whole upstream tree pinned in `third_party/fast-anything/` with a
+SHA-256 manifest and a sync tool (with recorded lockfile security bumps), `nexus fast ARGS...`, and `nexus ... -`
+so the local NEXUS model can be its porting agent (the plumbing is proven end to end with a mock model). It is for
+*users'* apps (Python, Node, Go, Java, C/C++, ...); NEXUS's own hot paths are already Rust. Next: a Develop-tab card,
+MCP registration, installer packaging, and a real-model porting eval. Full review:
+[`nti-items/02-fast-anything.md`](../research/nti-items/02-fast-anything.md).
 
 ### 5.12 Inkling 2 Mini (`NTI-17`) — Native model support
 
@@ -429,7 +433,7 @@ A pointer page with these experiments is in `arena-nexus-engine` at
 | NTI-16 | REA as a supported developer MCP tool, with usage rules | Support | not started | docs page |
 | NTI-17 | Inkling 2 Mini: looped-layer schedule, NVFP4/MXFP8 decode, local/global attention (handed to NRT/NFL) | Native | not started | logits match reference; PC check |
 | NTI-18 | Keep llama.cpp as reference oracle only | Support | done (existing) | native-runtime parity tests |
-| NTI-19 | fast-anything as a Develop recipe for users' projects | Support | not started | catalog entry |
+| NTI-19 | fast-anything for users' projects (owner 2026-12-12: native, keep a constant fork) | Native | done (2026-12-12) via `NTI-39`/`NTI-40` | [feature page](../features/fast-anything.md) |
 | NTI-20 | Token/cost usage ledger view | Plan | not started | check telemetry first |
 | NTI-21 | Router feature diff (OmniRoute, FreeLLMAPI, LiteLLM, claude-code-proxy) vs router9 | Study | not started | build only measured gaps |
 | NTI-22 | Tool/MCP/app catalog imported from curated lists, with licence detection | Native-import | not started | catalog entries carry licence + source |
@@ -449,6 +453,12 @@ A pointer page with these experiments is in `arena-nexus-engine` at
 | NTI-36 | Experience levels (Simple / Power / Developer) + live RAM/CPU/GPU status bar | Native | not started | UI tests |
 | NTI-37 | "Add to NEXUS" MCP install link with a mandatory confirmation card | Native | not started | link without confirmation never saves |
 | NTI-38 | Bionic-style project view: running/unread markers, branch/role/context footer, `@` palette, skill-from-session, file previews | Native | not started | UI tests |
+| NTI-39 | Pinned upstream fork of fast-anything in `third_party/` + `fast_anything_sync.py` (status/apply/verify/test, recorded `Cargo.lock` security bumps) | Native | done (2026-12-12) | verify 162/162; upstream tests 302/304 (2 need Java 22+); OSV 0 after `serde_json` 1.0.157 |
+| NTI-40 | `nexus fast ARGS...` passthrough + `nexus ... -` task on stdin, so the NEXUS model is fast-anything's agent | Native | done (2026-12-12) | 8 unit tests; e2e plumbing (mock model) port verified 33/33 |
+| NTI-41 | Develop tab "Speed up this project" card: scan → ranked list → port with the NEXUS model → verify → enable, with an approval card before `enable` | Native | not started | desktop click-through; enable never runs without the card |
+| NTI-42 | Register `fast-anything mcp` in the MCP gateway catalog (off by default, per-tool side-effect levels: scan/port/verify = write in `.fast/`, enable = write to the app) | Native | not started | gateway policy test: `fast_enable` held for approval |
+| NTI-43 | Ship the fast-anything program next to `nexus` in the installers (deb/NSIS/MSI) built from the pinned fork | Native | not started | `nexus fast --version` from PATH after install |
+| NTI-44 | Real-model porting eval: NEXUS coder models as the agent on upstream's 15 example apps, scored like LiveCodeBench (pass@1 = verified port), vs the reference ports | Study | not started | archived eval; PC run `NTI-PC-4` |
 
 A one-item-at-a-time review of every listed tool lives in [`docs/research/nti-items/`](../research/nti-items/README.md) (2026-12-12 onward); it adds rows from `NTI-31`.
 
@@ -480,4 +490,7 @@ parallel in the cloud; `NTI-17` handed to the native runtime thread.
   abc/Vojta announcement summary, LM Studio Bionic docs and launch post, the Inkling 2 Mini model card, and each
   repository's README and LICENSE.
 - PC checks for later rows: `NTI-PC-1` Inkling 2 Mini native run on A: (CPU), `NTI-PC-2` coding-agent client matrix
-  (`NTI-28`), `NTI-PC-3` LM Studio wire-compatibility run with a local LM Studio server (`NTI-14`).
+  (`NTI-28`), `NTI-PC-3` LM Studio wire-compatibility run with a local LM Studio server (`NTI-14`), `NTI-PC-4`
+fast-anything porting eval with real local coder models on A: (`NTI-44`; also checks Java 22+, .NET and the Windows
+`cmd /C` agent shim).
+- fast-anything (`NTI-39`/`NTI-40`): runs listed in [`features/fast-anything.md`](../features/fast-anything.md#8-test-evidence).

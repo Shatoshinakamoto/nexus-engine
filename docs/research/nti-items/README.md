@@ -7,7 +7,8 @@ can offer the same. Plan and status table: [NATIVE-TOOLS-INTEGRATION-PLAN.md](..
 | # | Item | Page | Rows added |
 |---|---|---|---|
 | 01 | LM Studio and LM Studio Bionic | [01-lmstudio-and-bionic.md](01-lmstudio-and-bionic.md) | NTI-31..NTI-38 |
+| 02 | fast-anything (built natively: pinned fork + `nexus fast`) | [02-fast-anything.md](02-fast-anything.md) | NTI-39..NTI-44 |
 
-Order of the next items: fast-anything, the math results, then MarkItDown, Repomix, LLMLingua, Caveman, TokenSave,
+Order of the next items: the math results, then MarkItDown, Repomix, LLMLingua, Caveman, TokenSave,
 TokenEconomizer, browser-use, agency-agents, agentic-flow, oh-my-claudecode, REA, llama.cpp, Inkling 2 Mini, then the
 video list by group.

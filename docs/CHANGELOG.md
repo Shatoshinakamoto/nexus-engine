@@ -1,3 +1,25 @@
+## 2026-12-12 - fast-anything included natively as a pinned upstream fork (NTI-19, NTI-39, NTI-40)
+
+### Added
+- `third_party/fast-anything/`: the whole upstream tree of fast-anything 1.8.2 (`EL4CTEO/fast-anything` @ `b72f9e1`,
+  MIT OR Apache-2.0), pinned with a per-file SHA-256 manifest in `third_party/fast-anything.UPSTREAM.json` and
+  excluded from the root Cargo workspace (owner 2026-12-12: include it natively, keep a constant fork).
+- `scripts/vendor/fast_anything_sync.py` (`status`, `apply [--ref]`, `verify`, `test`) with `LOCK_PATCHES`, recorded
+  security bumps of the fork's `Cargo.lock` re-applied after each sync ([command page](commands/fast-anything-sync.md)).
+- `nexus fast ARGS...` runs fast-anything; `nexus ... -` reads the task from standard input (256 KiB cap), so the local
+  NEXUS model can be fast-anything's porting agent (`claude-rust/core/src/agent_fast.rs`, 8 unit tests).
+- `scripts/research/fast_anything_nexus_e2e.sh` + `scripted_reference_model.py` (mock model, plumbing test) and
+  `scripts/research/osv_cargo_lock.py` (OSV.dev check of one `Cargo.lock`).
+- Docs: [features/fast-anything.md](features/fast-anything.md), item review
+  [research/nti-items/02-fast-anything.md](research/nti-items/02-fast-anything.md); plan rows `NTI-39`..`NTI-44`;
+  `NOTICE`, `CREDITS.md`, `third_party/README.md` and `third_party/licenses/fast-anything-*.txt`.
+
+### Changed
+- Plan row `NTI-19` (fast-anything) moved from Skip/Support to Native and done.
+
+### Security
+- Fork's `serde_json` raised 1.0.154 → 1.0.157 (RUSTSEC-2026-0649, -0650, -0659); see SECURITY-LOG.
+
 ## 2026-12-12 - ARTEX "Agent security" desktop panel (ARX-10)
 
 ### Added

@@ -13,9 +13,12 @@ Purpose
         verify   check that the vendored files still match the manifest (detects local edits)
         test     build and test the vendored copy (cargo build/test --locked, target dir outside the tree)
 
-    The vendored tree is kept byte-identical to upstream (minus .github/, docs/assets/ and __pycache__/). NEXUS changes never go
-    inside it: NEXUS integrates from outside (the `nexus fast` passthrough, docs, packaging), so every sync is a
-    clean replace and upstream's licences travel with the code.
+    The vendored tree is kept byte-identical to upstream (minus .github/, docs/assets/ and __pycache__/), with ONE
+    kind of exception: security bumps of pinned dependencies in the fork's Cargo.lock (LOCK_PATCHES below), which
+    `apply` re-applies after every sync while upstream still pins an affected version, and records in the pin file
+    (`patches`, with the upstream and patched SHA-256). Source code is never patched: NEXUS integrates from outside
+    (the `nexus fast` passthrough, docs, packaging), so every sync is a clean replace and upstream's licences travel
+    with the code.
 
 Inputs
     Command line only. The upstream URL is a constant, never taken from input. `--ref` must match an allow-list
@@ -37,7 +40,7 @@ Security controls
     - TLS verification is left on (git's default).
 
 Dependencies
-    Python 3.9+ standard library, `git`, and `cargo` (for `test` only).
+    Python 3.11+ standard library (tomllib), `git`, and `cargo` (for `test`, and for `apply` when a lock patch is due).
 """
 from __future__ import annotations
 
@@ -52,6 +55,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import tomllib
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -68,6 +72,14 @@ MAX_FILES = 5000
 # SECURITY: anchored allow-list for refs; `..` is refused separately (CWE-20, CWE-88 argument injection: no leading -).
 REF_RE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._/-]{0,99}$')
 ENV = dict(os.environ, GIT_TERMINAL_PROMPT='0')
+# Security bumps applied to the fork's Cargo.lock after each sync (NIST SP 800-161, SSDF RV.2 fix vulnerabilities).
+# (crate, lowest safe version, advisories, date added). Only applied while upstream pins a LOWER version; `status`
+# reports an entry as "no longer needed" once upstream catches up, and then it should be deleted here.
+LOCK_PATCHES = (
+    ('serde_json', '1.0.157', 'RUSTSEC-2026-0649, RUSTSEC-2026-0650, RUSTSEC-2026-0659', '2026-12-12'),
+)
+CRATE_RE = re.compile(r'^[a-z0-9_-]{1,64}$')
+SEMVER_RE = re.compile(r'^\d{1,6}\.\d{1,6}\.\d{1,6}$')
 
 
 def run(argv: list[str], cwd: Path | None = None, capture: bool = True, env: dict | None = None) -> subprocess.CompletedProcess:
@@ -160,6 +172,54 @@ def cargo_version(tree: Path) -> str:
     return m.group(1) if m else 'unknown'
 
 
+def semver_key(v: str) -> tuple[int, int, int, int]:
+    """Sort key for a crate version: (major, minor, patch, 1) for a release, 0 in the last place for a pre-release
+    (so 1.0.157-rc.1 sorts below 1.0.157)."""
+    core, _, pre = v.partition('-')
+    parts = (core.split('+')[0].split('.') + ['0', '0', '0'])[:3]
+    nums = tuple(int(x) if x.isdigit() else 0 for x in parts)
+    return (*nums, 0 if pre else 1)
+
+
+def locked_versions(tree: Path, crate: str) -> list[str]:
+    """All versions of `crate` from crates.io pinned in tree/Cargo.lock (parsed with tomllib, never executed)."""
+    lock = tomllib.loads((tree / 'Cargo.lock').read_text(encoding='utf-8'))
+    return [p['version'] for p in lock.get('package', [])
+            if p.get('name') == crate and str(p.get('source', '')).startswith('registry+')]
+
+
+def apply_lock_patches(tree: Path) -> list[dict]:
+    """Bump each LOCK_PATCHES crate that `tree` pins below its safe version; return what was done.
+
+    Runs `cargo update --manifest-path <tree>/Cargo.toml -p <crate>@<old> --precise <safe>` per affected version.
+    Security: argument vector, no shell (CWE-78); crate and versions come from the constant table and are checked
+    against allow-list patterns (CWE-20); cargo runs from a fresh empty folder so no `.cargo/config.toml` inside the
+    downloaded tree can redirect the registry (CWE-15 external control of configuration); `cargo update` resolves
+    only, it never runs build scripts; afterwards every file other than Cargo.lock must be unchanged, else the
+    patch is refused (the bump may not touch sources).
+    """
+    done = []
+    for crate, safe, advisories, added in LOCK_PATCHES:
+        if not CRATE_RE.match(crate) or not SEMVER_RE.match(safe):
+            raise ValueError(f'bad LOCK_PATCHES entry {crate!r}')
+        for old in locked_versions(tree, crate):
+            if semver_key(old) >= semver_key(safe):
+                continue
+            before = manifest_of(tree)
+            with tempfile.TemporaryDirectory(prefix='fa-lockpatch-') as neutral:
+                r = run(['cargo', 'update', '--manifest-path', str(tree / 'Cargo.toml'), '-p', f'{crate}@{old}',
+                         '--precise', safe], cwd=Path(neutral))
+            if r.returncode != 0:
+                raise RuntimeError(f'cargo update {crate} {old} -> {safe} failed: {r.stderr.strip()[:400]}')
+            after = manifest_of(tree)
+            touched = sorted(k for k in set(before) | set(after) if before.get(k) != after.get(k))
+            if touched != ['Cargo.lock']:
+                raise RuntimeError(f'lock patch touched more than Cargo.lock: {touched[:5]}')
+            done.append({'path': 'Cargo.lock', 'crate': crate, 'from': old, 'to': safe, 'advisories': advisories,
+                         'added': added, 'upstream_sha256': before['Cargo.lock'], 'sha256': after['Cargo.lock']})
+    return done
+
+
 def cmd_status(_: argparse.Namespace) -> int:
     """Print the pinned commit and upstream HEAD; exit 1 when upstream has moved on."""
     meta = load_meta()
@@ -170,6 +230,13 @@ def cmd_status(_: argparse.Namespace) -> int:
     pinned = meta.get('commit', '')
     print(f'pinned:   {pinned or "(nothing vendored)"} {meta.get("version", "")}')
     print(f'upstream: {head} (HEAD of {UPSTREAM_URL})')
+    for p in meta.get('patches', []):
+        print(f'patch:    {p["path"]}: {p["crate"]} {p["from"]} -> {p["to"]} ({p["advisories"]}; added {p["added"]})')
+    applied = {p['crate'] for p in meta.get('patches', [])}
+    for crate, safe, _adv, _added in LOCK_PATCHES:
+        if crate not in applied:
+            print(f'patch:    {crate} >= {safe}: no longer needed at this pin (delete it from LOCK_PATCHES once '
+                  'upstream HEAD also pins a safe version)')
     if pinned == head:
         print('up to date')
         return 0
@@ -204,6 +271,12 @@ def cmd_apply(args: argparse.Namespace) -> int:
         staging = Path(tmp) / 'staging'
         staging.mkdir()
         files = safe_extract(arc.stdout, staging)
+        # SECURITY: security bumps of the fork's lockfile, recorded with both hashes (NIST SP 800-161).
+        try:
+            patches = apply_lock_patches(staging)
+        except (RuntimeError, ValueError) as e:
+            print(f'lock patch failed, nothing changed: {e}', file=sys.stderr)
+            return 2
         new_manifest = manifest_of(staging)
         old_manifest = load_meta().get('files', {})
         added = sorted(set(new_manifest) - set(old_manifest))
@@ -223,10 +296,13 @@ def cmd_apply(args: argparse.Namespace) -> int:
         'excluded': list(EXCLUDE_PREFIXES) + sorted(p + '/' for p in EXCLUDE_PARTS),
         'synced_at': datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace('+00:00', 'Z'),
         'files': new_manifest,
+        'patches': patches,
     }
     META.write_text(json.dumps(meta, indent=1, sort_keys=True) + '\n', encoding='utf-8')
     print(f'vendored {UPSTREAM_URL} @ {commit} ({version}, {date}): {files} files')
     print(f'added {len(added)}, removed {len(removed)}, changed {len(changed)}')
+    for p in patches:
+        print(f'  patched {p["path"]}: {p["crate"]} {p["from"]} -> {p["to"]} ({p["advisories"]})')
     for label, items in (('+', added), ('-', removed), ('~', changed)):
         for item in items[:200]:
             print(f'  {label} {item}')
