@@ -1,3 +1,18 @@
+## 2026-12-12 - Approval surfaces audited: the raw action first, whole, and written text labelled (NTI-69)
+### Added
+- `docs/research/nti69-approval-surfaces.md`: 17 approval surfaces (desktop dialogs, `nexus` agent, stream mode,
+  MCP gateway, MCP-NX cards and elicitation, browser agent) read against one rule; plan row NTI-86 (desktop
+  Approvals view for gateway-held calls and MCP-NX cards).
+### Changed
+- `nexus` agent: a `FILE:` approval shows the change itself (first 40 diff lines), not only line counts; every
+  terminal question and detail (`TerminalApprover`, `--stream` `LineApprover`) drops control, zero-width and
+  direction characters (`agent_cli::terminal_safe`).
+- NEXUS Desktop: the check dialog's title names the program, the program and every argument come first and whole,
+  and the check's name is labelled with who wrote it; connector-tool arguments (`mcp.call`) and local connector
+  command lines are shown in full (the dialog pages them and refuses what does not fit) instead of cut at 600 / 200
+  characters; the Bypass dialog lists the NTI-81 refusals.
+- `nexus-browse`: the element and form details are labelled as page text.
+
 ## 2026-12-12 - Command risk tiers: a model cannot approve its own deleting or publishing command (NTI-81)
 ### Added
 - `claude-rust/core/src/command_risk.rs`: sorts a model's argument list into normal / destructive / catastrophic

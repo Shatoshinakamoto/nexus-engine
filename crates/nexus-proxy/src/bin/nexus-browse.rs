@@ -246,7 +246,7 @@ fn ask_tty(card: &ApprovalCard, req: &ApprovalRequest) -> Option<ApprovalCard> {
         .ok()?;
     let _ = writeln!(
         tty,
-        "\nApproval needed: {} on {}\n  element: {}\n  detail:  {}\n  card:    {} (one use, expires in 5 minutes)\nAllow this one action? Type yes to allow; anything else refuses: ",
+        "\nApproval needed: {} on {}\n  element (page text): {}\n  detail (page data):  {}\n  card:    {} (one use, expires in 5 minutes)\nAllow this one action? Type yes to allow; anything else refuses: ",
         req.kind.as_str(),
         display_safe(&req.url, 300),
         display_safe(&req.element, 200),

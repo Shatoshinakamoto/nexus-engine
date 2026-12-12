@@ -1,3 +1,23 @@
+## 2026-12-12 — Approval prompts showed cut or unfiltered text (NTI-69 audit)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-150 (terminal escape injection), CWE-451 (UI misrepresentation of critical
+  information), OWASP LLM08
+- **Severity:** no CVSS scored (found in our own audit, not exploited). A model's `EDIT:` lines reached the
+  terminal unfiltered, so an ESC sequence could erase or rewrite lines above the `[y/N]` question; a `FILE:`
+  approval showed only line counts; desktop dialogs cut model-written tool arguments at 600 characters, check
+  arguments at 300 and local connector arguments at 200, so padding could push the harmful part out of view; the
+  check dialog's title used a name the proposer chose.
+- **Affected:** `claude-rust/core/src/agent_cli.rs`, `agent_stream.rs`, `develop_bridge.rs`, `mcp_bridge.rs`,
+  `local_mcp_bridge.rs`; `crates/nexus-proxy/src/bin/nexus-browse.rs` (labels only); up to `6118af03`.
+- **What changed:** `agent_cli::terminal_safe` on every terminal approval; `FILE:` approvals show the diff; the three
+  desktop dialogs show the raw action whole through `describe::FULL` (the existing pager refuses a request too long
+  to show, never a cut copy); the check title names the program and the name is labelled with its author.
+- **Why it is secure now:** the person decides on the exact action (NIST AC-3, CWE-451) and written text cannot
+  steer the terminal (CWE-150). Open: no desktop view for the MCP gateway's held calls and MCP-NX cards, and tool
+  arguments past 2,000 characters are still cut on the terminal (row NTI-86).
+- **Verification:** `cargo test -p claude-rust-core` (392 lib tests incl. the two new NTI-69 tests);
+  HistoryTest run listed in the CHANGELOG entry for NTI-69.
+
 ## 2026-12-12 — Bypass permissions no longer let a model approve deleting, history-rewriting or publishing commands (NTI-81)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-862 (missing authorization), CWE-250, CWE-78 (defence in depth), OWASP LLM08

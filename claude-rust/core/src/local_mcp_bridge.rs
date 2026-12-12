@@ -64,8 +64,10 @@ fn isolation_line(iso: &ms::Isolation, c: &ms::LocalConnector) -> String {
 }
 
 fn describe_lines(c: &ms::LocalConnector, iso: &ms::Isolation) -> Vec<String> {
-    let argv = c.argv.iter().map(|a| crate::describe::quote(a, 200)).collect::<Vec<_>>().join(" ");
-    let mut d = vec![format!("Command: {}", utf16_prefix(&argv, 1_200))];
+    // SECURITY: NTI-69: the whole command line is shown (the dialog pages long text and refuses what does not fit),
+    // so nothing that runs is cut from view (CWE-451).
+    let argv = c.argv.iter().map(|a| crate::describe::quote(a, crate::describe::FULL)).collect::<Vec<_>>().join(" ");
+    let mut d = vec![format!("Command: {argv}")];
     d.push(if c.env.is_empty() {
         "Keys handed over: none".into()
     } else {
@@ -408,5 +410,27 @@ impl Bridge {
         })
         .await;
         Ok(out)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// NTI-69: a long argument is shown whole (the dialog pages it), never cut with an ellipsis.
+    #[test]
+    fn connector_dialog_shows_the_whole_command_line() {
+        let long = format!("--config={}", "a".repeat(480));
+        let c = ms::LocalConnector {
+            id: "stdio-test".into(),
+            name: "Test".into(),
+            argv: vec!["npx".into(), "-y".into(), "@scope/server".into(), long.clone()],
+            env: vec![],
+            folders: vec![],
+            network: false,
+        };
+        let lines = describe_lines(&c, &ms::Isolation::detect());
+        assert!(lines[0].contains(&long), "{}", lines[0]);
+        assert!(!lines[0].contains('\u{2026}'));
     }
 }
