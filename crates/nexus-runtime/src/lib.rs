@@ -41,6 +41,7 @@ pub mod backend_first;
 pub mod backend_health;
 pub mod backend_protocol;
 pub mod batch;
+pub mod batch_width;
 pub mod capability_graph;
 pub mod capability_router;
 pub mod cogentic;
@@ -69,6 +70,8 @@ pub mod desktop_tasks;
 pub mod dialects;
 pub mod direct_identity;
 pub mod direct_load;
+// NTI-45: office/PDF/EPUB -> Markdown in the isolated `nexus-docconv` helper (parser side behind feature `docconv`).
+pub mod doc_convert;
 pub mod documents;
 pub mod embed_rerank;
 pub mod engine;
@@ -109,6 +112,8 @@ pub mod xiv_routes2;
 pub mod xiv_growth;
 pub mod xiv_models;
 pub mod xiv_layer;
+pub mod xiv_api_shape;
+pub mod xiv_schemas;
 pub mod xiv_routes3;
 pub mod xiv_routes4;
 /// Fourth mode CAP-439: end-to-end encrypted status push to the tray and companion devices (Noise N).

@@ -63,6 +63,7 @@ sequenceDiagram
 | A model that needs more RAM than the machine has | Optional cap on transcoded bytes, checked before each allocation; the load is refused with a message | CWE-400 |
 | File changes between parse and map | The mapped length must equal the parsed length (every shard of a split set) | CWE-367 |
 | Split set incomplete or mixed with another set | Every shard must exist, carry `split.no` = its position and the same `split.count`; no tensor name twice; tensor total equal to `split.tensors.count`; at most 4096 shards; a shard linked from outside the models folder hides the set | CWE-754, CWE-345, CWE-59, CWE-400 |
+| A llamafile's program runs, or its ZIP records point outside the file | Only the ZIP records and the stored `.gguf` member are read; offsets checked with checked arithmetic against the file length; directory capped at 16 MiB / 65,536 entries; compressed, encrypted or size-mismatched members refused; member must start with `GGUF`; listing is opt-in | CWE-125, CWE-190, CWE-400, CWE-20 |
 | Pickle code execution | `.bin` / `.pt` are never loaded in-process (sandboxed converter only) | CWE-502 |
 | Unknown architecture runs as garbage | The converter's refusals apply unchanged | CWE-754 |
 | Anyone on the machine changes what files the server opens | `POST /v1/nexus/direct-load` is a management route (token + local origin), body `deny_unknown_fields`, security event recorded; the desktop asks for native confirmation | CWE-306, CWE-20, CWE-915, NIST AC-3, AU-2 |
@@ -116,7 +117,13 @@ cannot shadow a models-folder name. `NEXUS_DIRECT_HF_CACHE=1` lists the Hugging 
 `hf--<org>__<name>__<rev8>` (safetensors folder) or `hf--<org>__<name>__<rev8>--<file>` (GGUF). Snapshot files are
 symlinks into the cache's `blobs/`; they are followed only when they resolve inside the cache root (CWE-59, CWE-22).
 Example: `NEXUS_DIRECT_LOAD=1 NEXUS_DIRECT_HF_CACHE=1 NEXUS_DIRECT_DIRS=/data/models:/mnt/more nexus-runtime ...`.
-llamafile is not supported yet.
+**llamafile (PRC-12b, 2026-12-12).** A `*.llamafile` is a program with a ZIP archive appended; its weights are a
+stored `.gguf` member. `nexus_ollama::llamafile::find_gguf_member` reads only the ZIP end records, the central
+directory and one local header (absolute or archive-relative offsets, ZIP64 for files over 4 GiB), and the GGUF is
+then mapped in place at its member offset (`GgufFile::open_member`) and loaded like any GGUF. The program part is
+never run. Loading a llamafile by path works whenever direct loading is on; listing llamafiles in the models folder is
+opt-in: `NEXUS_DIRECT_LOAD=1 NEXUS_DIRECT_LLAMAFILE=1 nexus-runtime ...` lists `name.llamafile` as `name`. Vision
+projectors inside a llamafile are not used (text only).
 
 ## 5. Dependencies
 
@@ -160,6 +167,8 @@ the security log entry of 2026-11-30 (`cargo audit` run with the archived eviden
 | `dequantization of IQ2_XXS is not implemented` | IQ1-IQ3 types: use another quantisation of the model (`NFL-2b`). |
 
 ## 8. Test evidence
+
+- `PRC-12b` llamafile: unit + synthetic (absolute, relative and ZIP64 offsets, odd member offset, refusals, opt-in listing) [`2026-12-12_133902Z_runtime-llamafile_9bd34dd`](../../HistoryTest/runs/2026-12-12_133902Z_runtime-llamafile_9bd34dd/RUN.md); real llamafile `mofosyne/TinyLLama-v0-5M-F16-llamafile` (Apache-2.0) against its own GGUF: 75/75 tensors byte-identical and the same 16 greedy tokens [`2026-12-12_133904Z_runtime-llamafile-real_9bd34dd`](../../HistoryTest/runs/2026-12-12_133904Z_runtime-llamafile-real_9bd34dd/RUN.md).
 
 - `NFL-5` extra folders and HF hub cache: `direct_load::tests` 4/4, incl. a link out of the cache refused [`2026-12-12_122932Z_runtime-nfl5_94dcd67`](../../HistoryTest/runs/2026-12-12_122932Z_runtime-nfl5_94dcd67/RUN.md).
 - Unit and integration tests: `crates/nexus-runtime/tests/direct_load.rs` (14 tests, 3 for split sets), `direct_load::tests`,

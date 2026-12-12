@@ -171,7 +171,8 @@ impl<'a> ToolBox<'a> {
             clean(&args_text, 2000)
         );
         if !approver.ask("Call this tool?", &detail) {
-            return Err("the person said no".into());
+            // NTI-68: the text says the refusal is final (and why, when an earlier answer decided it).
+            return Err(crate::agent_cli::no_text(approver));
         }
         self.calls += 1;
         let mut out = self.gateway.call(id, args, None)?;

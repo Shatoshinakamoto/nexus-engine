@@ -334,6 +334,8 @@ pub struct RuntimeAppState {
     pub passive: Arc<crate::passive_scheduler::PassiveRuntime>,
     /// Domain XIV cross-cutting API qualities (idempotency, dry run, receipts, budgets, traces); opt-in per request.
     pub xiv_layer: Arc<crate::xiv_layer::LayerState>,
+    /// Domain XIV API-shape columns 1 (schema validation), 13 (SSE / WebSocket progress), 23 (SDK compatibility).
+    pub xiv_api_shape: Arc<crate::xiv_api_shape::ApiShapeState>,
     /// Runtime-level retrieval (sweep) settings (owner 2026-11-30). `Err` holds the reason a settings file was
     /// refused at start-up; sweeps then refuse until valid settings are saved (fail closed).
     pub retrieval_settings:
@@ -568,7 +570,15 @@ impl RuntimeAppState {
                 let l = crate::xiv_layer::LayerState::from_env();
                 // Profile rows 1825..1832: layered calls publish to the runtime telemetry bus (desktop + `telemetry tail`).
                 l.set_telemetry(Some(xiv_layer_telemetry));
+                // SLA header contract (profile rows 1809..1816): the runtime's cross-platform process-memory sampler.
+                crate::xiv_layer::set_ram_probe(xiv_layer_ram_probe);
                 l
+            },
+            // Column 1 schemas are traced from each grid handler's own request type (xiv_schemas.rs).
+            xiv_api_shape: {
+                let a = crate::xiv_api_shape::ApiShapeState::from_env();
+                a.register(crate::xiv_schemas::runtime_routes());
+                a
             },
             passive: Arc::new(if cfg!(test) {
                 crate::passive_scheduler::PassiveRuntime::disabled()
@@ -1888,7 +1898,8 @@ pub fn build_router(state: Arc<RuntimeAppState>) -> Router {
 pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usize) -> Router {
     // Mesh operations publish to the shared telemetry bus (fourth mode CAP-1209..1216).
     crate::mesh_routes::install_mesh_telemetry();
-    Router::new()
+    let shape = Arc::clone(&state.xiv_api_shape);
+    let app = Router::new()
         .route("/health", get(handle_health))
         // P2P-AI profile (backend idea 13): handshake, version and pull; 404 / plain answers while it is off.
         .route(
@@ -2762,6 +2773,14 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
                 .route("/v1/nexus/layer/audit/verify", get(crate::xiv_layer::handle_audit_verify))
                 .with_state(Arc::clone(&state.xiv_layer)),
         )
+        // Domain XIV API-shape columns: OpenAPI 3.1 document (column 1), multiplexed WebSocket (column 13), counters.
+        .merge(
+            Router::new()
+                .route("/v1/nexus/layer/openapi.json", get(crate::xiv_api_shape::handle_openapi))
+                .route("/v1/nexus/layer/ws", get(crate::xiv_api_shape::handle_ws))
+                .route("/v1/nexus/layer/api-shape/stats", get(crate::xiv_api_shape::handle_stats))
+                .with_state(Arc::clone(&state.xiv_api_shape)),
+        )
         // Domain XIV grid endpoints (batch 3).
         .route("/v1/nexus/skills/compose", post(crate::xiv_routes3::handle_skills_compose))
         .route("/v1/nexus/slices/telemetry", get(crate::xiv_routes3::handle_slices_telemetry))
@@ -3024,6 +3043,9 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .layer(middleware::from_fn(crate::sla_envelope::sla_contract_middleware))
         // Domain XIV quality columns (idempotency, dry run, receipts, budgets, traces); header opt-in, else untouched.
         .layer(middleware::from_fn_with_state(Arc::clone(&state.xiv_layer), crate::xiv_layer::layer_middleware))
+        // Domain XIV columns 1 + 13: strict schema validation and SSE progress (opt-in headers), outside the quality layer
+        // so a refused body never reaches a cache, receipt or handler, and the progress stream sees every layer header.
+        .layer(middleware::from_fn_with_state(Arc::clone(&state.xiv_api_shape), crate::xiv_api_shape::api_shape_middleware))
         // CAP-424: chat / completion requests hold the interactive QoS lane (background sweeps yield).
         .layer(middleware::from_fn(crate::qos::interactive_lane_middleware))
         // CAP-421: every request resets the idle clock.
@@ -3049,13 +3071,19 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             Arc::clone(&state),
             management_guard_middleware,
         ))
+        // Domain XIV column 23: OpenAI / Ollama / MCP client headers and error shapes. Outside the guard only so it can
+        // map `x-api-key` / `api-key` to the bearer form the guard checks and reshape the guard's own refusals.
+        .layer(middleware::from_fn(crate::xiv_api_shape::compat_middleware))
         // SECURITY: the P2P-AI profile's gate (token, allow-listed routes, limits); a no-op when it is off.
         .layer(middleware::from_fn(nexus_p2p_profile::profile_middleware))
         // SECURITY: fourth mode CAP-383 zero-retention mode refuses every non-inference route first (outermost).
         .layer(middleware::from_fn(crate::fourth_mode_assurance::ephemeral_guard_middleware))
         // Fourth mode CAP-395: identity headers on every response, including refusals (outermost).
         .layer(middleware::from_fn_with_state(Arc::clone(&state), identity_headers_middleware))
-        .with_state(state)
+        .with_state(state);
+    // Column 13: the WebSocket multiplexer dispatches each frame through this same router (guard and layers included).
+    shape.set_router(app.clone());
+    app
 }
 
 /// Starts the `nexus-runtime` Axum HTTP/SSE server bound to `config.host:config.port`.
@@ -4175,6 +4203,41 @@ async fn handle_v1_rerank(
     }
     let clean_model = validate_model_name(&req.model)?;
     let engine = state.get_or_load_engine(&clean_model).await?;
+    // PRC-14 (2026-12-12): a cross-encoder reranker scores each query/document pair natively; every other
+    // embedding model keeps the bi-encoder cosine path below.
+    if engine.is_reranker() {
+        let (docs, query, top_n) = (req.documents, req.query, req.top_n);
+        let (docs, scored, tokens, truncated) = tokio::task::spawn_blocking(move || {
+            let mut scored = Vec::with_capacity(docs.len());
+            let (mut tokens, mut truncated) = (0usize, 0usize);
+            for (i, d) in docs.iter().enumerate() {
+                let (logits, n, cut) = engine.rerank_pair(&query, d)?;
+                tokens += n;
+                truncated += usize::from(cut);
+                scored.push((i, logits[0]));
+            }
+            scored.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
+            scored.truncate(top_n.unwrap_or(scored.len()).min(scored.len()));
+            Ok::<_, RuntimeError>((docs, scored, tokens, truncated))
+        })
+        .await
+        .map_err(|e| RuntimeError::InvalidInput(format!("rerank task failed: {e}")))??;
+        let results: Vec<serde_json::Value> = scored
+            .into_iter()
+            .map(|(i, s)| serde_json::json!({ "index": i, "document": { "text": docs[i] }, "relevance_score": s }))
+            .collect();
+        return Ok(Json(serde_json::json!({
+            "model": clean_model,
+            "results": results,
+            "usage": { "prompt_tokens": tokens, "total_tokens": tokens },
+            "nexus": {
+                "method": "cross-encoder",
+                "note": "relevance_score is the reranker's raw logit for the query/document pair (higher is more relevant)",
+                "truncated_pairs": truncated,
+            },
+        }))
+        .into_response());
+    }
     let query_space = crate::embed_rerank::embedding_space(&engine, "query");
     let docs = req.documents;
     let query = req.query;
@@ -9291,7 +9354,7 @@ fn now_unix_secs() -> u64 {
 // =============================================================================
 
 #[derive(Debug, Deserialize)]
-struct SlicesConfigureInput {
+pub(crate) struct SlicesConfigureInput {
     #[serde(flatten)]
     config: crate::fourth_mode::SliceSwarmConfig,
     #[serde(default)]
@@ -9332,7 +9395,7 @@ async fn handle_v1_nexus_slices_configure(
 }
 
 #[derive(Debug, Deserialize)]
-struct StartSweepRequest {
+pub(crate) struct StartSweepRequest {
     sweep_id: String,
     workspace_id: String,
     config: crate::fourth_mode::SliceSwarmConfig,
@@ -9527,7 +9590,7 @@ async fn handle_v1_nexus_sweeps_certificates(
 }
 
 #[derive(Debug, Deserialize)]
-struct StateForkRequest {
+pub(crate) struct StateForkRequest {
     branch_name: String,
     #[serde(default)]
     ssm_delta: Vec<f32>,
@@ -9557,7 +9620,7 @@ async fn handle_v1_nexus_state_fork(
 }
 
 #[derive(Debug, Deserialize)]
-struct StateRevertRequest {
+pub(crate) struct StateRevertRequest {
     target_commit_id: String,
     failure_lesson: Option<String>,
 }
@@ -9687,7 +9750,7 @@ async fn handle_v1_nexus_state_context(
 }
 
 #[derive(Debug, Deserialize)]
-struct StateCheckoutRequest {
+pub(crate) struct StateCheckoutRequest {
     target_commit_id: String,
 }
 
@@ -9703,7 +9766,7 @@ async fn handle_v1_nexus_state_checkout(
 }
 
 #[derive(Debug, Deserialize)]
-struct StateDiffRequest {
+pub(crate) struct StateDiffRequest {
     commit_a: String,
     commit_b: String,
 }
@@ -9727,7 +9790,7 @@ async fn handle_v1_nexus_state_diff(
 }
 
 #[derive(Debug, Deserialize)]
-struct StateMergeRequest {
+pub(crate) struct StateMergeRequest {
     commit_a: String,
     commit_b: String,
     #[serde(default = "default_fisher_half")]
@@ -9808,7 +9871,7 @@ async fn handle_v1_nexus_state_persist(
 }
 
 #[derive(Debug, Deserialize)]
-struct DatasetAppendRequest {
+pub(crate) struct DatasetAppendRequest {
     row: crate::fourth_mode::NxDatasetRow,
     verifier_passed: bool,
 }
@@ -9838,7 +9901,7 @@ async fn handle_v1_nexus_datasets_append(
 
 /// Query of `GET /v1/nexus/datasets/ledger` (fourth mode CAP-530): every filter is optional.
 #[derive(Debug, Deserialize, Default)]
-struct LedgerQuery {
+pub(crate) struct LedgerQuery {
     /// Rows carrying this domain tag.
     domain: Option<String>,
     /// Rows with this SPDX licence id.
@@ -18939,6 +19002,12 @@ async fn handle_v1_nexus_retrieval_resolve(
         "model_defaults_from": model.as_ref().map(|m| m.1),
         "resolved": r,
     })))
+}
+
+/// Process memory (private bytes) for the layer's `x-nexus-sla-contract` RAM clause; `None` when unmeasurable.
+fn xiv_layer_ram_probe() -> Option<u64> {
+    let s = nexus_ollama::big_model::mem_sample();
+    (s.process_private > 0).then_some(s.process_private)
 }
 
 /// Telemetry sink for the quality layer: forwards to the runtime bus served at `/v1/nexus/telemetry/stream`.

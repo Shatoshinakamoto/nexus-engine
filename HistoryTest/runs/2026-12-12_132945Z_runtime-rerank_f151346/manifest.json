@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "da9063e73aa3858d421e6e6d45b60bd0107752d9f48a3365d4dc12a726b2a66a",
+   "size": 2340
+  },
+  "artifacts/jina-nopooler.ref.json": {
+   "sha256": "15153eaebfcf039dc895bb31581078df85ff6af1101109f36958e44f45eafaf6",
+   "size": 8352
+  },
+  "artifacts/jina_ref.py": {
+   "sha256": "7938d47d832709456fe3c0c035754483555b7ff94b76f3973d1f470c661cfbdf",
+   "size": 4740
+  },
+  "artifacts/rerank_pairs.py": {
+   "sha256": "0dc58cd1a7864de83f819d1e80d4ea9b44c6550ca2398f8fd15a5f593a1a6b82",
+   "size": 1734
+  },
+  "artifacts/rerank_ref.py": {
+   "sha256": "6a091de77275709af80d8c258d9e3d905ad047e1e5c6c1b773940e4a404be0c2",
+   "size": 1667
+  },
+  "command.txt": {
+   "sha256": "0bc3e76e7c5b1288339dcee65653942ff6b04bdf75aa891b640247c7aa6b2640",
+   "size": 135
+  },
+  "environment.md": {
+   "sha256": "d90cbd9f869dbce0b16b259e4b702fdadf757978edda4269c501e0370c644241",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "e55566a146707c47d63e2b592b5c5ad33c791016628495b592456bf8a25cf6a6",
+   "size": 1472
+  },
+  "results/summary.txt": {
+   "sha256": "2d1e3210c9d5be5e62965f50479630376d21f4c9b336fa622e3c0cbdb75e18c3",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "acbdbba1e5593c2d7cf56e13b1a228b53f4136e544f40e8020d62e99cebe1cad",
+  "run_id": "2026-12-12_132940Z_runtime-rerank_f151346"
+ },
+ "run": {
+  "area": "runtime-rerank",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "f15134657aabf9055b25708334055128bfb98285",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T13:29:45Z",
+  "dirty": false,
+  "duration_s": 1.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_132945Z_runtime-rerank_f151346",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "native-runtime-breadth-thread-PRC-14",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "jina-reranker-v1-tiny-en (jina-bert-v2, gpustack F16 GGUF without pooler) cross-encoder on the native encoder vs float64",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

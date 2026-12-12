@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "186f6bc4cf3f3084413f89c3abb46930400d02d77a1a529b8f7218cbb85f8bbe",
+   "size": 1671
+  },
+  "command.txt": {
+   "sha256": "4f1112469d167f47d1e98560035c226bc1b3c4c05cfc3f81dddd67ac7624cb95",
+   "size": 242
+  },
+  "environment.md": {
+   "sha256": "eb4095bff4104cecb25a927270ee788ee0414737c3d8e707a3afe493b4bc4d57",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "06a550673cfa47a4e3ff167ad840a35338f5fc690df93cc69fdc24c745f37f33",
+   "size": 3844
+  },
+  "results/summary.txt": {
+   "sha256": "7797ecd7334fc1a7066bb410e3b3608f57a21b4ce3061957e800a475fbe50821",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8d5c2c2e253df916be54ae40371934119063bba51c04d73feac48343f30bbb75",
+  "run_id": "2026-12-12_140231Z_fourth-mode-caps_0dd3138"
+ },
+ "run": {
+  "area": "fourth-mode-caps",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4930d06ccf4b26938e85eb3950441973b9df042e",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T14:06:15Z",
+  "dirty": false,
+  "duration_s": 234.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_140615Z_fourth-mode-caps_4930d06",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 46,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Domain XIV columns 1, 13, 23 (schema validation, SSE/WebSocket progress, SDK compatibility) on every grid route",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

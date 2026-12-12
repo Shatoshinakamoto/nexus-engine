@@ -1558,3 +1558,444 @@ fn xiv_proxy_layer_cancel_preempt_every_post_endpoint() {
         assert_eq!(call(&base, "POST", "/v1/nexus/layer/cancel", b"{\"request_id\":\"x\"}", &[], "", false).await.status, 401);
     });
 }
+
+/// CAP-1815: Bounded memory and worst-case latency for the proxy half of the co-processor group (`POST /v1/nexus/db/twin/index`, `/db/twin/impact`,
+/// `/db/query`; `/latent/exchange` is in the runtime layer test) through the `x-nexus-sla-contract` header: each route answers with
+/// `x-nexus-sla-verdict: met`, a report whose byte count matches the answer and whose RAM reading is present, and an `nxsla_` receipt that recomputes
+/// from SHA-256(request), SHA-256(answer) and the exact report bytes; `max_response_bytes` smaller than the answer is refused (`503
+/// sla_response_too_large`); `max_ram_mb` below the process's current memory is refused before the handler (`503 sla_ram_exceeded`, handler not run);
+/// malformed contracts get `400 sla_contract_invalid`.
+#[tokio::test]
+async fn xiv_proxy_layer_sla_header_bounds_db_group() {
+    let (base, _) = server("slahdr").await;
+    let full = r#"{"max_latency_ms":60000,"max_ram_mb":1048576,"max_response_bytes":16777216,"require_proof_receipt":true}"#;
+    for p in ["/v1/nexus/db/twin/index", "/v1/nexus/db/twin/impact", "/v1/nexus/db/query"] {
+        let body = b"{}".to_vec();
+        let a = call(&base, "POST", p, &body, &[("x-nexus-sla-contract", full)], "", true).await;
+        assert_eq!(h(&a, "x-nexus-sla-verdict"), Some("met"), "{p}: {} {:?}", a.status, h(&a, "x-nexus-sla-report"));
+        let rep = h(&a, "x-nexus-sla-report").unwrap().to_string();
+        let v: serde_json::Value = serde_json::from_str(&rep).unwrap();
+        assert_eq!(v["response_bytes"].as_u64(), Some(a.body.len() as u64), "{p}");
+        assert!(v["ram_mb_after"].as_u64().is_some(), "{p}");
+        let mut x = Sha256::new();
+        x.update(b"NXSLA_HEADER_RECEIPT_V1:");
+        x.update(Sha256::digest(&body));
+        x.update(Sha256::digest(&a.body));
+        x.update((rep.len() as u64).to_le_bytes());
+        x.update(rep.as_bytes());
+        assert_eq!(h(&a, "x-nexus-sla-receipt").unwrap(), format!("nxsla_{}", hex::encode(x.finalize())), "{p}");
+        let small = call(&base, "POST", p, &body, &[("x-nexus-sla-contract", r#"{"max_response_bytes":1}"#)], "", true).await;
+        assert_eq!((small.status, h(&small, "x-nexus-sla-verdict")), (503, Some("violated")), "{p}");
+        assert!(String::from_utf8_lossy(&small.body).contains("sla_response_too_large"));
+        let r0 = runs(&base).await;
+        let ram = call(&base, "POST", p, &body, &[("x-nexus-sla-contract", r#"{"max_ram_mb":16}"#), ("x-nexus-trace", "1")], "", true).await;
+        assert_eq!(ram.status, 503, "{p}");
+        assert!(String::from_utf8_lossy(&ram.body).contains("sla_ram_exceeded"));
+        assert_eq!(runs(&base).await, r0, "{p}: refused before the handler");
+        for bad in [r#"{"bogus":1}"#, r#"{"max_response_bytes":0}"#, "{}"] {
+            let b = call(&base, "POST", p, &body, &[("x-nexus-sla-contract", bad)], "", true).await;
+            assert_eq!(b.status, 400, "{p} {bad}");
+        }
+    }
+}
+
+// ------------------------------------------------------------------------------------------------------------------
+// Domain XIV API-shape columns 1, 13 and 23 (src/xiv_api_shape.rs). Doc-line ids are generated from ENDPOINTS:
+// column q of endpoint idx = 14861 + idx*25 + (q-1).
+// ------------------------------------------------------------------------------------------------------------------
+
+fn json_of(r: &Reply) -> serde_json::Value {
+    serde_json::from_slice(&r.body).unwrap_or(serde_json::Value::Null)
+}
+
+/// The layer refuses a malformed idempotency key on every route before anything else: a universal error trigger.
+const BAD_IDEM: (&str, &str) = ("idempotency-key", "bad key!");
+
+/// CAP-16208 CAP-16233 CAP-16258 CAP-16283 CAP-16308 CAP-16333 CAP-16358 CAP-16383 CAP-16408 CAP-16433 CAP-16458 CAP-16483: Cross-SDK polyglot compatibility (OpenAI / Ollama / MCP headers) on every existing grid endpoint: an OpenAI-SDK
+/// request (`x-stainless-*`, `OpenAI-Organization`, `x-request-id`) is answered with the same request id, `openai-version`,
+/// a numeric `openai-processing-ms` and the tenant namespace of its organisation; `x-api-key` works as the bearer credential
+/// (a wrong key is the guard's 401 in OpenAI's `authentication_error` shape); errors come back in the shape each SDK parses
+/// (OpenAI `{"error":{message,type,param,code}}`, Ollama `{"error":"..."}`, MCP JSON-RPC 2.0 error); an MCP client's
+/// `MCP-Protocol-Version` and `Mcp-Session-Id` are echoed and an unsupported protocol revision is refused with 400.
+#[tokio::test]
+async fn xiv_proxy_api_shape_sdk_compat_every_endpoint() {
+    let (base, _dir) = server("compat").await;
+    let mut bad = Vec::new();
+    for (idx, m, p) in ENDPOINTS {
+        let body = body_for(m);
+        // OpenAI SDK, success path (or the route's own answer): ids, versions, namespace.
+        let rid = format!("rid-{idx}");
+        let a = call(&base, m, p, &body, &[("x-stainless-lang", "python"), ("openai-organization", "org-a"), ("x-request-id", &rid)], "", true).await;
+        let t = call(&base, m, p, &body, &[("x-nexus-tenant", "org-a")], "", true).await;
+        if h(&a, "x-request-id") != Some(rid.as_str()) || h(&a, "x-nexus-compat") != Some("openai") || h(&a, "openai-version") != Some("2020-10-01")
+            || h(&a, "openai-processing-ms").and_then(|v| v.parse::<u64>().ok()).is_none()
+            || h(&a, "x-nexus-namespace") != h(&t, "x-nexus-namespace")
+        {
+            bad.push(format!("{idx} {p}: openai headers {:?}", a.headers));
+        }
+        // OpenAI error shape (universal trigger).
+        let e = call(&base, m, p, &body, &[("x-stainless-lang", "python"), BAD_IDEM], "", true).await;
+        let v = json_of(&e);
+        if e.status != 400 || v["error"]["type"] != "invalid_request_error" || v["error"]["code"] != "idempotency_key_invalid" || !v["error"]["message"].is_string() || !v["error"].as_object().map_or(false, |o| o.contains_key("param")) {
+            bad.push(format!("{idx} {p}: openai error {} {v}", e.status));
+        }
+        // Ollama error shape.
+        let e = call(&base, m, p, &body, &[("user-agent", "ollama-python/0.4.7"), BAD_IDEM], "", true).await;
+        let v = json_of(&e);
+        if e.status != 400 || !v["error"].is_string() || h(&e, "x-nexus-compat") != Some("ollama") {
+            bad.push(format!("{idx} {p}: ollama error {} {v}", e.status));
+        }
+        // MCP: headers echoed; error as JSON-RPC; unsupported revision refused.
+        let a = call(&base, m, p, &body, &[("mcp-protocol-version", "2025-06-18"), ("mcp-session-id", "sess-1")], "", true).await;
+        if h(&a, "mcp-protocol-version") != Some("2025-06-18") || h(&a, "mcp-session-id") != Some("sess-1") || h(&a, "x-nexus-compat") != Some("mcp") {
+            bad.push(format!("{idx} {p}: mcp headers"));
+        }
+        let e = call(&base, m, p, &body, &[("mcp-protocol-version", "2025-06-18"), BAD_IDEM], "", true).await;
+        let v = json_of(&e);
+        if e.status != 400 || v["jsonrpc"] != "2.0" || v["error"]["code"] != -32602 || v["error"]["data"]["code"] != "idempotency_key_invalid" {
+            bad.push(format!("{idx} {p}: mcp error {} {v}", e.status));
+        }
+        let e = call(&base, m, p, &body, &[("mcp-protocol-version", "1999-01-01")], "", true).await;
+        if e.status != 400 || json_of(&e)["error"]["data"]["code"] != "mcp_protocol_version_unsupported" {
+            bad.push(format!("{idx} {p}: mcp version {}", e.status));
+        }
+        // `x-api-key` as the credential: same answer class as the bearer call; a wrong key is the guard's 401, OpenAI-shaped.
+        let plain = call(&base, m, p, &body, &[], "", true).await;
+        let k = call(&base, m, p, &body, &[("x-api-key", TOKEN)], "", false).await;
+        if (k.status == 401) != (plain.status == 401) {
+            bad.push(format!("{idx} {p}: x-api-key {} vs bearer {}", k.status, plain.status));
+        }
+        let noauth = call(&base, m, p, &body, &[], "", false).await;
+        if noauth.status == 401 {
+            let w = call(&base, m, p, &body, &[("x-api-key", "wrong-key")], "", false).await;
+            if w.status != 401 || json_of(&w)["error"]["type"] != "authentication_error" {
+                bad.push(format!("{idx} {p}: wrong x-api-key {} {}", w.status, String::from_utf8_lossy(&w.body)));
+            }
+        }
+        // No SDK headers: untouched.
+        if h(&plain, "x-nexus-compat").is_some() {
+            bad.push(format!("{idx} {p}: compat without SDK headers"));
+        }
+    }
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
+
+/// The OpenAPI 3.1 document of the grid (column 1).
+async fn openapi(base: &str) -> serde_json::Value {
+    let r = call(base, "GET", "/v1/nexus/layer/openapi.json", b"", &[], "", true).await;
+    assert_eq!(r.status, 200);
+    json_of(&r)
+}
+
+/// The OpenAPI operation of a grid endpoint (`{id}`-style placeholders compared by position).
+fn op_of<'a>(doc: &'a serde_json::Value, m: &str, p: &str) -> Option<&'a serde_json::Value> {
+    let norm = |s: &str| s.split('/').map(|x| if x.starts_with('{') { "{}" } else { x }).collect::<Vec<_>>().join("/");
+    doc["paths"].as_object()?.iter().find(|(k, _)| norm(k) == norm(p)).and_then(|(_, v)| v.get(m.to_ascii_lowercase()))
+}
+
+/// A JSON value nested `n` arrays deep.
+fn nested(n: usize) -> serde_json::Value {
+    let mut v = serde_json::json!(0);
+    for _ in 0..n {
+        v = serde_json::json!([v]);
+    }
+    v
+}
+
+/// A value of a different JSON type than `schema` allows (None when the schema accepts anything).
+fn wrong_type(schema: &serde_json::Value) -> Option<serde_json::Value> {
+    if let Some(any) = schema.get("anyOf").and_then(|a| a.as_array()) {
+        // Every branch here is string/object/null-typed in practice; a number fits none of them unless one is numeric.
+        let numeric = any.iter().any(|b| matches!(b["type"].as_str(), Some("integer" | "number")) || b.as_object().map_or(false, |o| o.is_empty()));
+        return if numeric { None } else { Some(serde_json::json!(12345)) };
+    }
+    match schema["type"].as_str()? {
+        "string" => Some(serde_json::json!(12345)),
+        "integer" | "number" | "boolean" | "array" | "object" => Some(serde_json::json!("not-the-declared-type")),
+        _ => None,
+    }
+}
+
+/// CAP-16186 CAP-16211 CAP-16236 CAP-16261 CAP-16286 CAP-16311 CAP-16336 CAP-16361 CAP-16386 CAP-16411 CAP-16436 CAP-16461: OpenAPI 3.1 and canonical JSON-Schema request validation on every existing grid endpoint: the route is published in
+/// `GET /v1/nexus/layer/openapi.json` with the JSON Schema traced from its handler's own request type (closed objects, a generated
+/// example the handler type accepts); with `x-nexus-schema: strict` that example passes to the handler, while an unknown field
+/// (`400 schema_unknown_field`), a body nested deeper than 16 (`400 schema_too_deep`), a value of the wrong type (`400 schema_type`),
+/// an unknown query key on a GET (`400 schema_unknown_query`) and a malformed binary frame are refused before the handler runs; without
+/// the opt-in nothing is refused by this column.
+#[tokio::test]
+async fn xiv_proxy_api_shape_schema_validation_every_endpoint() {
+    let (base, _dir) = server("schema").await;
+    let doc = openapi(&base).await;
+    assert_eq!(doc["openapi"], "3.1.0");
+    let strict = [("x-nexus-schema", "strict")];
+    let mut bad = Vec::new();
+    let refused = |r: &Reply, codes: &[&str]| r.status == 400 && h(r, "x-nexus-schema") == Some("refused") && codes.contains(&json_of(r)["error"]["code"].as_str().unwrap_or(""));
+    for (idx, m, p) in ENDPOINTS {
+        let Some(op) = op_of(&doc, m, p) else {
+            bad.push(format!("{idx} {p}: not in the OpenAPI document"));
+            continue;
+        };
+        if *m == "GET" {
+            let ok = call(&base, m, p, b"", &strict, "", true).await;
+            if h(&ok, "x-nexus-schema") != Some("validated") {
+                bad.push(format!("{idx} {p}: plain GET not validated ({})", ok.status));
+            }
+            let u = call(&base, m, p, b"", &strict, "?__nexus_unknown=1", true).await;
+            if !refused(&u, &["schema_unknown_query"]) {
+                bad.push(format!("{idx} {p}: unknown query {} {}", u.status, String::from_utf8_lossy(&u.body)));
+            }
+            let deep = serde_json::to_vec(&nested(17)).unwrap();
+            // reqwest's GET in `call` sends no body, so this one is built by hand.
+            let d = reqwest::Client::new().get(url(&base, p)).bearer_auth(TOKEN).header("x-nexus-schema", "strict").header("content-type", "application/json").body(deep).send().await.unwrap();
+            let (ds, dh) = (d.status().as_u16(), d.headers().get("x-nexus-schema").map(|v| v.to_str().unwrap().to_string()));
+            let dv: serde_json::Value = serde_json::from_slice(&d.bytes().await.unwrap()).unwrap_or_default();
+            if ds != 400 || dh.as_deref() != Some("refused") || dv["error"]["code"] != "schema_too_deep" {
+                bad.push(format!("{idx} {p}: deep GET body {ds}"));
+            }
+            // A declared integer / boolean query parameter with a malformed value.
+            let params = op["parameters"].as_array().cloned().unwrap_or_default();
+            if let Some(q) = params.iter().find(|q| q["in"] == "query" && matches!(q["schema"]["type"].as_str().or(q["schema"]["anyOf"][0]["type"].as_str()), Some("integer" | "boolean" | "number"))) {
+                let t = call(&base, m, p, b"", &strict, &format!("?{}=not-a-number", q["name"].as_str().unwrap()), true).await;
+                if !refused(&t, &["schema_type"]) {
+                    bad.push(format!("{idx} {p}: malformed query value {}", t.status));
+                }
+            }
+            continue;
+        }
+        let media = &op["requestBody"]["content"];
+        if let Some(bin) = media.get("application/octet-stream") {
+            // The raw airlock ingest route (any non-empty payload is archived losslessly; the query is allow-listed).
+            assert!(bin.is_object());
+            let ok = call(&base, m, p, b"raw bytes", &strict, "?source=fmv", true).await;
+            let e = call(&base, m, p, b"", &strict, "", true).await;
+            let u = call(&base, m, p, b"raw bytes", &strict, "?__nexus_unknown=1", true).await;
+            if h(&ok, "x-nexus-schema") != Some("validated") || !refused(&e, &["schema_mismatch"]) || !refused(&u, &["schema_unknown_query"]) {
+                bad.push(format!("{idx} {p}: raw ingest {} {} {}", ok.status, e.status, u.status));
+            }
+            continue;
+        }
+        let schema = &media["application/json"]["schema"];
+        let closed = |s: &serde_json::Value| s["additionalProperties"] == false;
+        if !closed(schema) && !schema["anyOf"].as_array().map_or(false, |a| a.iter().all(closed)) {
+            bad.push(format!("{idx} {p}: schema is not closed: {schema}"));
+        }
+        let Some(example) = media["application/json"].get("example").cloned() else {
+            bad.push(format!("{idx} {p}: no valid example"));
+            continue;
+        };
+        let ok = call(&base, m, p, example.to_string().as_bytes(), &strict, "", true).await;
+        if h(&ok, "x-nexus-schema") != Some("validated") {
+            bad.push(format!("{idx} {p}: example refused {} {}", ok.status, String::from_utf8_lossy(&ok.body)));
+        }
+        let mut unknown = example.clone();
+        unknown["__nexus_unknown_field"] = serde_json::json!(1);
+        let u = call(&base, m, p, unknown.to_string().as_bytes(), &strict, "", true).await;
+        if !refused(&u, &["schema_unknown_field"]) {
+            bad.push(format!("{idx} {p}: unknown field {} {}", u.status, String::from_utf8_lossy(&u.body)));
+        }
+        let lax = call(&base, m, p, unknown.to_string().as_bytes(), &[], "", true).await;
+        if h(&lax, "x-nexus-schema").is_some() {
+            bad.push(format!("{idx} {p}: schema ran without the opt-in"));
+        }
+        let mut deep = example.clone();
+        deep["__deep"] = nested(17);
+        let d = call(&base, m, p, deep.to_string().as_bytes(), &strict, "", true).await;
+        if !refused(&d, &["schema_too_deep"]) {
+            bad.push(format!("{idx} {p}: deep body {}", d.status));
+        }
+        // Wrong type: the first property with a definite type, or the whole body when there is none.
+        let props = schema["properties"].as_object().cloned().unwrap_or_default();
+        let wrong = props.iter().find_map(|(k, s)| wrong_type(s).map(|w| {
+            let mut b = example.clone();
+            b[k] = w;
+            b
+        }));
+        let wrong = wrong.unwrap_or_else(|| serde_json::json!([]));
+        let w = call(&base, m, p, wrong.to_string().as_bytes(), &strict, "", true).await;
+        if !refused(&w, &["schema_type", "schema_mismatch"]) {
+            bad.push(format!("{idx} {p}: wrong type {wrong} -> {} {}", w.status, String::from_utf8_lossy(&w.body)));
+        }
+    }
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
+
+/// Parses an SSE text into (event, data JSON) pairs.
+fn sse_events(text: &str) -> Vec<(String, serde_json::Value)> {
+    text.split("\n\n")
+        .filter(|e| !e.trim().is_empty())
+        .map(|e| {
+            let mut name = String::from("message");
+            let mut data = String::new();
+            for l in e.lines() {
+                if let Some(n) = l.strip_prefix("event: ") {
+                    name = n.to_string();
+                } else if let Some(d) = l.strip_prefix("data: ") {
+                    data.push_str(d);
+                }
+            }
+            (name, serde_json::from_str(&data).unwrap_or(serde_json::Value::String(data)))
+        })
+        .collect()
+}
+
+/// An independent RFC 6902 applier (add / remove / replace) used to check the server's patches.
+fn apply_patch(doc: &serde_json::Value, ops: &[serde_json::Value]) -> Option<serde_json::Value> {
+    let mut doc = doc.clone();
+    for op in ops {
+        let path = op["path"].as_str()?;
+        if path.is_empty() {
+            match op["op"].as_str()? {
+                "replace" | "add" => doc = op["value"].clone(),
+                _ => return None,
+            }
+            continue;
+        }
+        let toks: Vec<String> = path[1..].split('/').map(|t| t.replace("~1", "/").replace("~0", "~")).collect();
+        let (last, parents) = toks.split_last()?;
+        let mut cur = &mut doc;
+        for t in parents {
+            cur = match cur {
+                serde_json::Value::Object(m) => m.get_mut(t)?,
+                serde_json::Value::Array(a) => a.get_mut(t.parse::<usize>().ok()?)?,
+                _ => return None,
+            };
+        }
+        match (op["op"].as_str()?, cur) {
+            ("add" | "replace", serde_json::Value::Object(m)) => {
+                m.insert(last.clone(), op["value"].clone());
+            }
+            ("remove", serde_json::Value::Object(m)) => {
+                m.remove(last)?;
+            }
+            ("add", serde_json::Value::Array(a)) => {
+                let i = last.parse::<usize>().ok()?;
+                (i <= a.len()).then_some(())?;
+                a.insert(i, op["value"].clone());
+            }
+            ("replace", serde_json::Value::Array(a)) => *a.get_mut(last.parse::<usize>().ok()?)? = op["value"].clone(),
+            ("remove", serde_json::Value::Array(a)) => {
+                let i = last.parse::<usize>().ok()?;
+                (i < a.len()).then_some(())?;
+                a.remove(i);
+            }
+            _ => return None,
+        }
+    }
+    Some(doc)
+}
+
+/// Checks one progress stream; returns the `result` body.
+fn check_progress(text: &str, first: bool, prev: &serde_json::Value) -> Result<serde_json::Value, String> {
+    let ev = sse_events(text);
+    let names: Vec<&str> = ev.iter().map(|(n, _)| n.as_str()).collect();
+    let mut last = 0u64;
+    for (n, d) in &ev {
+        if n == "progress" {
+            let b = d["bitmap"].as_u64().ok_or("bitmap")?;
+            if b & last != last {
+                return Err(format!("bitmap lost a stage: {last:08b} -> {b:08b}"));
+            }
+            last = b;
+        }
+    }
+    if last != 255 || names.last() != Some(&"done") {
+        return Err(format!("stream did not seal: {last:08b} {names:?}"));
+    }
+    let get = |k: &str| ev.iter().find(|(n, _)| n == k).map(|(_, d)| d.clone()).ok_or(format!("no {k} event in {names:?}"));
+    let result = get("result")?;
+    let patch = get("patch")?;
+    let epi = get("epistemic")?;
+    if !result["status"].is_u64() || !matches!(epi["source"].as_str(), Some("none" | "answer")) {
+        return Err(format!("result/epistemic {result} {epi}"));
+    }
+    if patch["base"] != if first { "none" } else { "previous" } {
+        return Err(format!("patch base {}", patch["base"]));
+    }
+    let base = if first { serde_json::Value::Null } else { prev.clone() };
+    let applied = apply_patch(&base, patch["ops"].as_array().ok_or("ops")?).ok_or("patch does not apply")?;
+    if applied != result["body"] {
+        return Err(format!("patch result differs: {applied} vs {}", result["body"]));
+    }
+    if result["content_type"].as_str().map_or(false, |c| c.starts_with("text/event-stream")) && !names.contains(&"chunk") {
+        return Err("streamed answer without chunk events".into());
+    }
+    Ok(result["body"].clone())
+}
+
+/// CAP-16198 CAP-16223 CAP-16248 CAP-16273 CAP-16298 CAP-16323 CAP-16348 CAP-16373 CAP-16398 CAP-16423 CAP-16448 CAP-16473: Streaming SSE and multiplexed WebSocket frames on every existing grid endpoint: with `x-nexus-progress: 1` the call
+/// is answered as `text/event-stream` whose `progress` events carry a monotonic stage bitmap that seals at 0xFF, a streamed answer is
+/// relayed live as `chunk` events, the `patch` event is an RFC 6902 patch that an independent applier turns from the previous answer
+/// (or null) into this answer, `epistemic` lists the answer's confidence signals (or says there are none) and `result` / `done` close
+/// it; and one WebSocket (`GET /v1/nexus/layer/ws`) carries many calls at once, every frame tagged with its call id, frames of
+/// different calls interleaved, each call ending with result and done; frames naming a layer path or a disallowed header are refused.
+#[tokio::test]
+async fn xiv_proxy_api_shape_progress_sse_and_ws_every_endpoint() {
+    let (base, _dir) = server("progress").await;
+    let mut bad = Vec::new();
+    for (idx, m, p) in ENDPOINTS {
+        let body = body_for(m);
+        let a = call(&base, m, p, &body, &[("x-nexus-progress", "1")], "", true).await;
+        if !h(&a, "content-type").map_or(false, |c| c.starts_with("text/event-stream")) || h(&a, "x-nexus-progress") != Some("sse") {
+            bad.push(format!("{idx} {p}: not an SSE progress answer ({})", a.status));
+            continue;
+        }
+        let first = match check_progress(&String::from_utf8_lossy(&a.body), true, &serde_json::Value::Null) {
+            Ok(v) => v,
+            Err(e) => {
+                bad.push(format!("{idx} {p}: first stream: {e}"));
+                continue;
+            }
+        };
+        let b = call(&base, m, p, &body, &[("x-nexus-progress", "1")], "", true).await;
+        if let Err(e) = check_progress(&String::from_utf8_lossy(&b.body), false, &first) {
+            bad.push(format!("{idx} {p}: second stream: {e}"));
+        }
+    }
+    // One WebSocket, 16 calls in flight at a time, all endpoints.
+    use futures_util::{SinkExt, StreamExt};
+    use tokio_tungstenite::tungstenite::{client::IntoClientRequest, Message};
+    let mut req = format!("{}/v1/nexus/layer/ws", base.replace("http://", "ws://")).into_client_request().unwrap();
+    req.headers_mut().insert("authorization", format!("Bearer {TOKEN}").parse().unwrap());
+    let (mut ws, _) = tokio_tungstenite::connect_async(req).await.unwrap();
+    let mut interleaved = false;
+    for chunk in ENDPOINTS.chunks(16) {
+        for (idx, m, p) in chunk {
+            let path = url("", p);
+            let f = serde_json::json!({"id": format!("c{idx}"), "method": m, "path": path, "body": if *m == "POST" { serde_json::json!({}) } else { serde_json::Value::Null }});
+            ws.send(Message::Text(f.to_string())).await.unwrap();
+        }
+        let mut open: std::collections::HashMap<String, (bool, bool)> = chunk.iter().map(|(i, _, _)| (format!("c{i}"), (false, false))).collect();
+        let mut last_id = String::new();
+        let mut started: std::collections::HashSet<String> = Default::default();
+        while open.values().any(|(r, d)| !(*r && *d)) {
+            let msg = tokio::time::timeout(std::time::Duration::from_secs(60), ws.next()).await.expect("ws frame in time").unwrap().unwrap();
+            let Message::Text(t) = msg else { continue };
+            let v: serde_json::Value = serde_json::from_str(&t).unwrap();
+            let id = v["id"].as_str().unwrap().to_string();
+            if !last_id.is_empty() && last_id != id && started.contains(&id) && open.get(&last_id).map_or(false, |(_, d)| !*d) {
+                interleaved = true; // a frame of another call arrived while `last_id` was still open
+            }
+            started.insert(id.clone());
+            last_id = id.clone();
+            let e = open.get_mut(&id).unwrap_or_else(|| panic!("frame for unknown id {id}"));
+            match v["event"].as_str().unwrap() {
+                "result" => e.0 = v["data"]["status"].is_u64(),
+                "done" => e.1 = true,
+                "error" => panic!("ws error frame {v}"),
+                _ => {}
+            }
+        }
+    }
+    // Refusals: a layer path and an identity header.
+    for (f, code) in [
+        (serde_json::json!({"id": "x1", "method": "GET", "path": "/v1/nexus/layer/ws"}), "ws_path_invalid"),
+        (serde_json::json!({"id": "x2", "method": "GET", "path": "/v1/nexus/state/commits", "headers": {"authorization": "Bearer other"}}), "ws_headers_invalid"),
+    ] {
+        ws.send(Message::Text(f.to_string())).await.unwrap();
+        let Message::Text(t) = ws.next().await.unwrap().unwrap() else { panic!() };
+        let v: serde_json::Value = serde_json::from_str(&t).unwrap();
+        assert_eq!((v["event"].as_str(), v["data"]["code"].as_str()), (Some("error"), Some(code)), "{v}");
+    }
+    assert!(interleaved, "frames of concurrent calls were never interleaved");
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+}

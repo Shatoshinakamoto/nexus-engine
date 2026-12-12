@@ -120,7 +120,7 @@ Delivered: Q4_K, Q5_K, Q6_K and BF16 native kernels (portable + AVX2, same bits)
 Delivered: split GGUF done (`GgufFile::open_split`, direct loader, converter). Source: `docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md:148`.
 
 - [x] PRC-12 (BUILD) HF hub cache listing (symlinks resolved inside the cache root only) and the `NEXUS_DIRECT_DIRS` extra folders: built 2026-12-12 ([run](../../HistoryTest/runs/2026-12-12_122932Z_runtime-nfl5_94dcd67/RUN.md))
-- [ ] PRC-12b (BUILD) llamafile: find the stored GGUF member in the APE zip and map it at its offset
+- [x] PRC-12b (BUILD) llamafile: find the stored GGUF member in the APE zip and map it at its offset. Done 2026-12-12 ([tests](../../HistoryTest/runs/2026-12-12_133902Z_runtime-llamafile_9bd34dd/RUN.md), [real llamafile](../../HistoryTest/runs/2026-12-12_133904Z_runtime-llamafile-real_9bd34dd/RUN.md)).
 
 ## NRT-1
 
@@ -132,7 +132,8 @@ Delivered: Gemma 3 describes PNG and JPEG pictures natively (7/7 camera-size). S
 
 Delivered: EmbeddingGemma, Qwen3-Embedding and the BERT family run natively and beat the mean-row baseline. Source: `docs/roadmap/NATIVE-RUNTIME-PLAN.md:53`.
 
-- [ ] PRC-14 (BUILD) cross-encoder rerank; nomic-bert-moe, Jina and ModernBERT
+- [x] PRC-14 (BUILD) cross-encoder rerank; nomic-bert-moe, Jina and ModernBERT: built 2026-12-12 (rerank for BERT, ModernBERT and Jina v2; [run](../../HistoryTest/runs/2026-12-12_132940Z_runtime-rerank_f151346/RUN.md), [page](../features/native-rerank.md))
+- [ ] PRC-14b (BUILD) `nomic-bert-moe` encoder; reference runs for Jina v2 and ModernBERT embedding models (no head)
 
 ## NRT-3
 
@@ -176,7 +177,8 @@ Delivered: Voxtral Mini 3B listens natively (`input_audio`, `run --audio`). Sour
 
 Delivered: dense models and DeepSeek-V2/V3 train natively with archived runs. Source: `docs/roadmap/NATIVE-RUNTIME-PLAN.md:60`.
 
-- [ ] PRC-22 (BUILD) backward pass for other MoE families and Gemma layers
+- [x] PRC-22 (BUILD) backward pass for other MoE families and Gemma layers. Done 2026-12-12 (commit 522b63f0): Qwen2-MoE, Qwen3-MoE, Mixtral, Granite-MoE, Gemma / Gemma 2 / Gemma 3; runs [`140950Z`](../../HistoryTest/runs/2026-12-12_140950Z_runtime-lora_522b63f/RUN.md), [`141018Z`](../../HistoryTest/runs/2026-12-12_141018Z_runtime-lora_522b63f/RUN.md) (real Gemma 3 270M). Leftover PRC-22b.
+- [ ] PRC-22b (PC) real MoE training check: a real Qwen3-MoE / Mixtral-class GGUF (Qwen3-30B-A3B Q4_K_M) trainer logits vs engine, swept, on the owner's PC; plus Gemma 4 / SSM layers in the trainer (BUILD)
 
 ## NRT-10
 
@@ -340,7 +342,8 @@ Delivered: exact kernel 1.03-1.48x, opt-in `fast` 1.55x with identical tokens, p
 Delivered: batched Q8_0 kernel and the adaptive draft scheduler (`NEXUS_SPEC_ADAPTIVE=1`, 1.28-1.36x) built. Source: `docs/roadmap/RUNTIME-METHODS-PLAN.md:52`.
 
 - [x] PRC-45 (BUILD) keep the measured `c(W)` per loaded model so new sessions start from it: done 2026-12-12 ([run](../../HistoryTest/runs/2026-12-12_124743Z_runtime-rtm6_bc2acae/RUN.md))
-- [ ] PRC-45b (BUILD) write the `c(W)` table into the fit card on disk, and choose batch width for parallel chats (Fibonacci search on measured throughput)
+- [x] PRC-45b (BUILD) write the `c(W)` table into the fit card on disk, and choose batch width for parallel chats (Fibonacci search on measured throughput). Done 2026-12-12 ([tests](../../HistoryTest/runs/2026-12-12_141116Z_runtime-batchwidth_cf8279c/RUN.md), [cloud run](../../HistoryTest/runs/2026-12-12_141214Z_runtime-batchwidth-real_cf8279c/RUN.md): search pick 81-84 % of the exhaustive best with 6-7 of 16 measurements on a flat, noisy 4 vCPU curve)
+- [ ] PRC-45c (PC) `nexus-fit --batch-width --model <Qwen2.5 0.5B Q8_0> --max-batch 32 --exhaustive --json` on 12 cores, then 8 parallel chats with `serve --max-sessions <pick>` vs `--max-sessions 1`: throughput with the pick >= the fixed-width baseline
 
 ## RTM-9
 

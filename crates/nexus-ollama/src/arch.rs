@@ -1851,6 +1851,18 @@ fn gguf_variant(
             // The rotary size describes the rotary part only; the engine reads it from `mla`.
             v.rope_dim = None;
         }
+        "qwen2moe" => {
+            // Qwen1.5-MoE / Qwen2-MoE (llama.cpp `build_qwen2moe`, Hugging Face `norm_topk_prob = false`): softmax
+            // routing WITHOUT renormalising the chosen weights, unlike the default top-k rule (fixed 2026-12-12,
+            // PRC-22; before, the engine renormalised and computed a different model).
+            v.moe_routing = Some(MoeRouting {
+                gating: "softmax".into(),
+                norm_topk: false,
+                scale: f("expert_weights_scale").filter(|x| x.is_finite() && *x > 0.0).unwrap_or(1.0),
+                groups: None,
+            });
+            v.shared_expert_gated = gguf.tensors.iter().any(|t| t.name.ends_with(".ffn_gate_inp_shexp.weight"));
+        }
         "granite" | "granitemoe" => {
             // Granite 3: four scalars (llama.cpp `build_granite`): embedding times `embedding_scale`, attention score
             // scale `attention.scale`, each branch output times `residual_scale`, logits divided by `logit_scale`.

@@ -1,0 +1,85 @@
+    Finished `release` profile [optimized] target(s) in 0.63s
+     Running tests/lora_deepseek.rs (target/release/deps/lora_deepseek-f80f5afe25badbe1)
+
+running 6 tests
+test deepseek_models_are_trainable_and_layouts_are_recognised ... ok
+test gradients_match_finite_differences ... ok
+test real_deepseek_trainer_matches_engine ... skipped: NEXUS_REAL_DEEPSEEK_MODEL not set
+ok
+test swept_training_equals_resident_training ... ok
+test trainer_forward_equals_engine_forward ... v3=false Resident: max |diff| 0.0000026226044, logit range 5.1232376
+v3=false Swept: max |diff| 0.0000026226044, logit range 5.1232376
+v3=true Resident: max |diff| 0.0000035762787, logit range 4.618245
+v3=true Swept: max |diff| 0.0000035762787, logit range 4.618245
+ok
+test training_lowers_loss_and_engine_runs_the_adapter ... v3=false: loss 6.139182090759277 -> 0.007743695750832558
+v3=true: loss 6.303207874298096 -> 0.008989429101347923
+ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.78s
+
+     Running tests/lora_moe_gemma.rs (target/release/deps/lora_moe_gemma-0df7d747c134bb25)
+
+running 6 tests
+test gradients_match_finite_differences ... gemma2: 56 gradient entries match finite differences
+gemma3: 56 gradient entries match finite differences
+granite: 56 gradient entries match finite differences
+granitemoe: 32 gradient entries match finite differences
+qwen3moe: 32 gradient entries match finite differences
+qwen2moe: 56 gradient entries match finite differences
+mixtral: 32 gradient entries match finite differences
+ok
+test layouts_are_recognised_as_trainable ... ok
+test real_gemma3_trainer_matches_engine ... skipped: NEXUS_REAL_GEMMA3_MODEL not set
+ok
+test trainer_forward_equals_engine_forward ... gemma2 Resident: max |diff| 0.0000015497208, logit range 2.772131
+gemma2 Swept: max |diff| 0.0000015497208, logit range 2.772131
+gemma3 Resident: max |diff| 0.00000166893, logit range 3.102313
+gemma3 Swept: max |diff| 0.00000166893, logit range 3.102313
+granite Resident: max |diff| 0.0000006854534, logit range 1.6157916
+granite Swept: max |diff| 0.0000006854534, logit range 1.6157916
+granitemoe Resident: max |diff| 0.0000006556511, logit range 1.6790214
+granitemoe Swept: max |diff| 0.0000006556511, logit range 1.6790214
+qwen3moe Resident: max |diff| 0.00000166893, logit range 3.0235405
+qwen3moe Swept: max |diff| 0.00000166893, logit range 3.0235405
+qwen2moe Resident: max |diff| 0.0000019669533, logit range 2.7418623
+qwen2moe Swept: max |diff| 0.0000019669533, logit range 2.7418623
+mixtral Resident: max |diff| 0.00000166893, logit range 2.8980632
+mixtral Swept: max |diff| 0.00000166893, logit range 2.8980632
+ok
+test training_lowers_loss_and_engine_runs_the_adapter ... gemma2: loss 4.520648956298828 -> 1.4105899333953857
+gemma2: engine with adapter vs trainer max |diff| 0.0000051259995
+gemma3: loss 4.407357692718506 -> 0.1242985725402832
+gemma3: engine with adapter vs trainer max |diff| 0.0000019073486
+granite: loss 4.872275352478027 -> 1.466239094734192
+granite: engine with adapter vs trainer max |diff| 0.0000019073486
+granitemoe: loss 4.960476875305176 -> 1.4921820163726807
+granitemoe: engine with adapter vs trainer max |diff| 0.0000013113022
+qwen3moe: loss 4.986772060394287 -> 0.11660434305667877
+qwen3moe: engine with adapter vs trainer max |diff| 0.0000059604645
+qwen2moe: loss 5.095815181732178 -> 1.5895068645477295
+qwen2moe: engine with adapter vs trainer max |diff| 0.00002503395
+mixtral: loss 5.0224289894104 -> 0.12749996781349182
+mixtral: engine with adapter vs trainer max |diff| 0.000002861023
+ok
+test unsupported_layouts_stay_refused ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.21s
+
+     Running tests/lora_native.rs (target/release/deps/lora_native-31142555530a3843)
+
+running 10 tests
+test gradients_match_finite_differences ... ok
+test hebbian_write_is_bounded_and_clears_exactly ... ok
+test real_model_trainer_matches_engine ... skipped: NEXUS_REAL_TRAIN_MODEL not set
+ok
+test set_adapter_tensors_round_trips_and_refuses_bad_input ... ok
+test swept_training_equals_resident_training ... ok
+test trainer_forward_equals_engine_forward ... ok
+test training_lowers_loss_and_engine_runs_the_adapter ... ok
+test unsupported_models_and_settings_are_refused ... ok
+test update_replay_accepts_only_the_same_training ... ok
+test update_verify_cli_accepts_a_nexus_base ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.89s
+

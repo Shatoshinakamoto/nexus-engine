@@ -217,6 +217,13 @@ impl SiteLearner {
         resolver: Arc<dyn Resolver>,
     ) -> Result<Self, SiteLearnError> {
         cfg.validate()?;
+        // SECURITY (CWE-732, NIST AC-3/AC-6; PC run 2026-12-12): on Windows a new file inherits its folder's ACL, and
+        // on the owner's A: drive that let `Authenticated Users` modify the ledger, the `.catdb` files (and their
+        // SQLite -wal/-shm files) and exported `.dbrt` models. The data folder gets one inheritable owner-only ACE
+        // (inheritance from the parent cut), which also re-applies to the files already in it. Only a folder this
+        // account owns is tightened; another account's folder is left as it is (documented limitation).
+        #[cfg(windows)]
+        restrict_data_dir(catdb_dir)?;
         let ledger = Ledger::open(catdb_dir.join(LEDGER_FILE))?;
         Ok(Self {
             cfg,
@@ -316,14 +323,23 @@ impl SiteLearner {
                 dir.join(format!("site-{site_id}-{now}.dbrt"))
             }
         };
-        db.export_dbrt(
-            &path,
-            &nexus_catdb::dbrt_export::DbrtExportOptions {
-                category: Some(site.category.clone()),
-                f32,
-            },
-        )
-        .map_err(|e| SiteLearnError(e.0))
+        let report = db
+            .export_dbrt(
+                &path,
+                &nexus_catdb::dbrt_export::DbrtExportOptions {
+                    category: Some(site.category.clone()),
+                    f32,
+                },
+            )
+            .map_err(|e| SiteLearnError(e.0))?;
+        // SECURITY (CWE-732): a `.dbrt` the person wrote outside the data folder would inherit that folder's ACL
+        // on Windows; make it owner-only. A failure removes the file rather than leave it world-writable.
+        #[cfg(windows)]
+        if crate::winacl::restrict_to_owner(&path).is_err() {
+            let _ = std::fs::remove_file(&path);
+            return Err(SiteLearnError("io"));
+        }
+        Ok(report)
     }
 
     fn catdb_path(&self, name: &str) -> PathBuf {
@@ -1121,7 +1137,14 @@ impl SiteLearner {
         if !(ex.nofollow || f.nofollow) && (link.depth as u32) < site.max_depth as u32 {
             let cap = site.max_pages * 4;
             let mut size = self.ledger.frontier_size(site.id)?;
-            for href in &ex.links {
+            // GitHub draws folder lists with a script; take folder/file links from the page's embedded JSON too
+            // (PC run SL-PC-2). They are untrusted like any href and pass the same scope + SSRF checks below.
+            let gh: Vec<String> = if scope.github_repo && f.content_type.contains("html") {
+                crate::github::embedded_tree_links(&f.body, &scope.prefix)
+            } else {
+                Vec::new()
+            };
+            for href in ex.links.iter().chain(gh.iter()) {
                 if size >= cap {
                     break;
                 }
@@ -1275,6 +1298,21 @@ pub fn host_key(scheme: &str, host: &str, port: u16) -> String {
 /// Frontier key of a normalised link (SHA-256, same as catdb's research key).
 fn key_of(norm: &str) -> String {
     nexus_catdb::research::url_key(norm)
+}
+
+/// Windows only: makes the site-learning data folder owner-only (inheritable), creating it if needed.
+///
+/// Errors: `io` when the folder cannot be created or its ACL cannot be set.
+///
+/// Security: CWE-732. The ACL comes from this process's own token (see `winacl`). A folder owned by another
+/// account is not changed, so a shared folder chosen on purpose keeps its sharing.
+#[cfg(windows)]
+fn restrict_data_dir(dir: &Path) -> Result<(), SiteLearnError> {
+    std::fs::create_dir_all(dir).map_err(|_| SiteLearnError("io"))?;
+    if crate::winacl::owned_by_current_user(dir).map_err(|_| SiteLearnError("io"))? {
+        crate::winacl::restrict_dir_to_owner(dir).map_err(|_| SiteLearnError("io"))?;
+    }
+    Ok(())
 }
 
 /// Sub-category for a page: the site's category plus the page's section under the scope

@@ -1443,6 +1443,21 @@ impl NexusEngine {
         *self.width_costs.lock().unwrap_or_else(|p| p.into_inner())
     }
 
+    /// RTM-6 (PRC-45b): seeds this model's shared width-cost table from a stored measurement (milliseconds per
+    /// width, e.g. `fit_card::width_cost_table` of a measured card), so the first adaptive session skips its probes.
+    /// Only finite, positive entries under 10 minutes are taken; existing measurements of this process are kept.
+    ///
+    /// # Security
+    /// Values are range-checked (CWE-20); they only steer draft length, never sizes or memory.
+    pub fn seed_width_costs(&self, table: &crate::spec_adaptive::CostTable) {
+        let mut shared = self.width_costs.lock().unwrap_or_else(|p| p.into_inner());
+        for (w, &ms) in table.iter().enumerate().skip(1) {
+            if shared[w] == 0.0 && ms.is_finite() && ms > 0.0 && ms < 600_000.0 {
+                shared[w] = ms;
+            }
+        }
+    }
+
     /// Opens a `.nexus` v1 model container zero-copy via `memmap2`, probes host
     /// hardware, plans layer tiering, and prepares norm/SSM parameter views.
     ///
@@ -2367,15 +2382,22 @@ impl NexusEngine {
         let mut file_backed = true;
         // All three projections share one source type: `Q8_0` (4- or 2-bit copies) or `Q4_0` (2-bit copies).
         let mut source = None;
+        let mut dtypes = [NexusTensorDtype::F32; 3];
+        // MRG-R1 follow-up: `bits=3` (CQ3 copies) also takes K-quant experts, mixed per projection (`Q4_K_M` files
+        // keep `down` in `Q6_K`); their widths must be multiples of 128 (K-quant blocks are 256 wide).
+        let cq3 = el.bits == 3;
         for (i, n) in names.iter().enumerate() {
             let Some(e) = self.file.tensor_entry(n) else { return Ok(None) };
-            if !matches!(e.dtype, NexusTensorDtype::Q8_0 | NexusTensorDtype::Q4_0)
-                || source.is_some_and(|d| d != e.dtype)
+            let kq = matches!(e.dtype, NexusTensorDtype::Q4_K | NexusTensorDtype::Q5_K | NexusTensorDtype::Q6_K);
+            if !(matches!(e.dtype, NexusTensorDtype::Q8_0 | NexusTensorDtype::Q4_0) || (cq3 && kq))
+                || (!cq3 && source.is_some_and(|d| d != e.dtype))
                 || e.shape.len() != 2
                 || e.shape[1] % 32 != 0
+                || (cq3 && kq && e.shape[1] % 128 != 0)
             {
                 return Ok(None);
             }
+            dtypes[i] = e.dtype;
             source = Some(e.dtype);
             cols[i] = e.shape[1];
             file_backed &= self.file.tensor_is_file_backed(e);
@@ -2411,7 +2433,13 @@ impl NexusEngine {
             return Ok(Some(c));
         }
         // MRG-R1: `bits=3` builds CQ3 copies (needs the input widths; falls back to 2-bit when not 128-aligned).
-        let copy = crate::neuro_elastic::build_copy_shaped(source == Some(NexusTensorDtype::Q8_0), el.bits, slices, cols)
+        let mixed_or_k = dtypes.iter().any(|d| !matches!(d, NexusTensorDtype::Q8_0 | NexusTensorDtype::Q4_0))
+            || dtypes.iter().any(|d| *d != dtypes[0]);
+        let copy = if cq3 && mixed_or_k {
+            crate::neuro_elastic::build_copy_cq3_mixed(dtypes, slices, cols)
+        } else {
+            crate::neuro_elastic::build_copy_shaped(source == Some(NexusTensorDtype::Q8_0), el.bits, slices, cols)
+        }
             .map_err(RuntimeError::Format)?;
         let released: u64 =
             if file_backed { slices.iter().map(|s| crate::neuro_elastic::release_pages(s)).sum() } else { 0 };
@@ -3263,6 +3291,78 @@ impl NexusEngine {
         self.reuse_texts.get_or_compute(key, |v| v.0.len() * 4 + 32, || self.embed_text_uncached(text))
     }
 
+    /// The loaded BERT-family encoder of this model (built once, on first use).
+    fn bert_encoder(&self, enc_spec: &nexus_ollama::EncoderSpec) -> Result<&crate::encoder_bert::BertEncoder> {
+        let enc = self.encoder.get_or_init(|| {
+            crate::encoder_bert::BertEncoder::load(&self.file, enc_spec, self.file.manifest().architecture.vocab_size)
+                .map_err(|e| e.to_string())
+        });
+        enc.as_ref().map_err(|e| RuntimeError::Format(e.clone()))
+    }
+
+    /// True when this model is a cross-encoder reranker (an encoder with a classification head, PRC-14).
+    pub fn is_reranker(&self) -> bool {
+        self.file.manifest().architecture.variant.encoder.as_ref().is_some_and(|e| e.rank_head.is_some())
+    }
+
+    /// Scores one query/document pair with a cross-encoder reranker (PRC-14, 2026-12-12): builds the pair input
+    /// `BOS query SEP [SEP] document EOS` (token type 1 on the document for BERT), runs the encoder and the
+    /// classification head and returns the raw logits, the tokens used and whether the pair was truncated (the
+    /// document is shortened first, then the query, so the pair fits the model's exact length).
+    ///
+    /// # Errors
+    /// The model is not a reranker; either text exceeds `MAX_PROMPT_BYTES` (CWE-400); a non-finite score.
+    pub fn rerank_pair(&self, query: &str, document: &str) -> Result<(Vec<f32>, usize, bool)> {
+        let arch = &self.file.manifest().architecture;
+        let (Some(enc_spec), Some(spec)) = (arch.variant.encoder.as_ref(), arch.variant.embedding.as_ref()) else {
+            return Err(RuntimeError::InvalidInput("this model is not a reranker".into()));
+        };
+        let Some(head) = enc_spec.rank_head.as_ref() else {
+            return Err(RuntimeError::InvalidInput("this model is not a reranker".into()));
+        };
+        // SECURITY: both texts are bounded before tokenisation (CWE-400).
+        if query.len() > MAX_PROMPT_BYTES || document.len() > MAX_PROMPT_BYTES {
+            return Err(RuntimeError::Security("rerank input exceeds safety limit".into()));
+        }
+        let bos = self.tokenizer.bos_token_id().unwrap_or(0);
+        let sep = self
+            .tokenizer
+            .eos_token_id()
+            .ok_or_else(|| RuntimeError::Format("reranker tokenizer has no separator token".into()))?;
+        let mut q = self.tokenizer.encode(query, false);
+        let mut d = self.tokenizer.encode(document, false);
+        let specials = 3 + usize::from(head.double_sep);
+        let limit = spec.max_tokens.clamp(specials + 2, MAX_EMBED_BLOCK);
+        let truncated = q.len() + d.len() + specials > limit;
+        // Keep at least one token of each text; shorten the document first (Hugging Face `longest_first` cuts the
+        // longer side; the document is usually the longer one).
+        while q.len() + d.len() + specials > limit {
+            if d.len() >= q.len() && d.len() > 1 {
+                d.pop();
+            } else if q.len() > 1 {
+                q.pop();
+            } else {
+                d.pop();
+            }
+        }
+        let mut ids = Vec::with_capacity(q.len() + d.len() + specials);
+        ids.push(bos);
+        ids.extend(&q);
+        ids.push(sep);
+        if head.double_sep {
+            ids.push(sep);
+        }
+        let first = ids.len();
+        ids.extend(&d);
+        ids.push(sep);
+        let types: Option<Vec<u32>> =
+            head.type_b.then(|| (0..ids.len()).map(|i| u32::from(i >= first)).collect());
+        let embeds: Vec<Vec<f32>> = ids.iter().map(|&t| self.token_embedding(t)).collect::<Result<_>>()?;
+        let enc = self.bert_encoder(enc_spec)?;
+        let hidden = enc.forward_typed(&embeds, types.as_deref())?;
+        Ok((enc.score(&hidden)?, ids.len(), truncated))
+    }
+
     /// The pooled-embedding computation behind [`Self::embed_text`], without the reuse cache.
     fn embed_text_uncached(&self, text: &str) -> Result<(Vec<f32>, usize, bool)> {
         let spec = self.embedding_spec().ok_or_else(|| {
@@ -3287,11 +3387,12 @@ impl NexusEngine {
         // NRT-2b: BERT-family encoders run their own post-LayerNorm graph; the last block's LayerNorm is the final
         // norm, so the hidden states are pooled as they are.
         if let Some(enc_spec) = self.file.manifest().architecture.variant.encoder.as_ref() {
-            let enc = self.encoder.get_or_init(|| {
-                crate::encoder_bert::BertEncoder::load(&self.file, enc_spec, self.file.manifest().architecture.vocab_size)
-                    .map_err(|e| e.to_string())
-            });
-            let enc = enc.as_ref().map_err(|e| RuntimeError::Format(e.clone()))?;
+            if enc_spec.rank_head.is_some() {
+                return Err(RuntimeError::InvalidInput(
+                    "this model is a reranker: score query/document pairs with /v1/rerank".into(),
+                ));
+            }
+            let enc = self.bert_encoder(enc_spec)?;
             let hidden = enc.forward(&embeds)?;
             let mut v = match spec.pooling.as_str() {
                 "mean" => {

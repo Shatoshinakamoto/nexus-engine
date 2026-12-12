@@ -1,0 +1,11 @@
+id: 2026-12-12_140950Z_runtime-lora_522b63f
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 22
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 20.7
+commit: 522b63f0372223ab7f76cd29c0fe5416544e2e37
+machine: cloud

@@ -75,6 +75,8 @@ pub enum DirectSourceKind {
     Gguf,
     /// A `.safetensors` file, a `*.safetensors.index.json`, or a Hugging Face folder with `config.json`.
     Safetensors,
+    /// A `*.llamafile` whose ZIP part holds a stored GGUF member (PRC-12b). The program part is never run.
+    Llamafile,
 }
 
 /// Returns the foreign source kind of `path`, or `None` when it is not a GGUF / safetensors source (for example a
@@ -91,6 +93,10 @@ pub fn sniff_direct_source(path: &Path) -> Option<DirectSourceKind> {
     if name.ends_with(".safetensors") || name.ends_with(".safetensors.index.json") {
         return Some(DirectSourceKind::Safetensors);
     }
+    // PRC-12b: a llamafile is recognised by name first (cheap), then by its content (a stored GGUF member).
+    if crate::llamafile::has_llamafile_name(path) {
+        return crate::llamafile::find_gguf_member(path).ok().map(|_| DirectSourceKind::Llamafile);
+    }
     let mut magic = [0u8; 4];
     let mut f = File::open(path).ok()?;
     std::io::Read::read_exact(&mut f, &mut magic).ok()?;
@@ -106,6 +112,7 @@ pub fn open_direct(path: &Path, opts: &DirectLoadOptions) -> Result<NexusFile> {
             open_gguf_direct(path, mmproj.as_deref(), opts)
         }
         Some(DirectSourceKind::Safetensors) => open_safetensors_direct(path, opts),
+        Some(DirectSourceKind::Llamafile) => open_llamafile_direct(path, opts),
         None => fmt_err(format!("'{}' is not a GGUF or safetensors model", file_label(path))),
     }
 }
@@ -129,6 +136,7 @@ pub fn direct_source_files(path: &Path) -> Result<Vec<PathBuf>> {
             Ok(files)
         }
         Some(DirectSourceKind::Safetensors) => SafetensorsModel::resolve_shards(path),
+        Some(DirectSourceKind::Llamafile) => Ok(vec![path.to_path_buf()]),
         None => fmt_err(format!("'{}' is not a GGUF or safetensors model", file_label(path))),
     }
 }
@@ -142,6 +150,25 @@ pub fn open_gguf_direct(path: &Path, mmproj: Option<&Path>, opts: &DirectLoadOpt
         quant_policy: opts.transcode.to_string(),
     };
     load_gguf(path, mmproj, GgufTextMeta::default(), source, opts)
+}
+
+/// Opens the GGUF weights inside a llamafile (PRC-12b) without running it: the stored `.gguf` ZIP member is found
+/// (`llamafile::find_gguf_member`) and mapped in place at its offset, then loaded exactly like a `.gguf` file.
+/// Vision projectors inside the archive are not used (text only).
+///
+/// # Security
+/// Only the archive records and the member range are read; nothing in the program part is executed. The member
+/// range is bounds-checked before mapping and its mapped length re-checked (CWE-125, CWE-367).
+pub fn open_llamafile_direct(path: &Path, opts: &DirectLoadOptions) -> Result<NexusFile> {
+    let member = crate::llamafile::find_gguf_member(path)?;
+    let gguf = GgufFile::open_member(path, member.offset, Some(member.len))?;
+    let source = NexusSourceInfo {
+        format: "llamafile-direct".into(),
+        origin: file_label(path),
+        digest: None,
+        quant_policy: opts.transcode.to_string(),
+    };
+    load_parsed_gguf(gguf, path, None, GgufTextMeta::default(), source, opts)
 }
 
 /// Opens an installed Ollama model (`name:tag`) directly from its blob, with the chat template, system prompt,
@@ -197,6 +224,18 @@ fn load_gguf(
 ) -> Result<NexusFile> {
     // A split set (`*-00001-of-0000N.gguf`) is opened whole and each shard is mapped as its own source.
     let gguf = GgufFile::open_split(path)?;
+    load_parsed_gguf(gguf, path, mmproj, meta, source, opts)
+}
+
+/// Shared tail of [`load_gguf`] and [`open_llamafile_direct`]: maps every source and runs the conversion loop.
+fn load_parsed_gguf(
+    gguf: GgufFile,
+    path: &Path,
+    mmproj: Option<&Path>,
+    meta: GgufTextMeta,
+    source: NexusSourceInfo,
+    opts: &DirectLoadOptions,
+) -> Result<NexusFile> {
     if gguf.architecture() == Some("clip") {
         return fmt_err(format!(
             "'{}' is a vision projector (mmproj), not a language model; load the model file instead",
@@ -224,8 +263,13 @@ fn load_gguf(
     };
     // SECURITY: every shard's mapped length must equal the length it was parsed with (CWE-367).
     let mut maps = Vec::new();
-    for (p, len) in gguf.shard_files() {
-        maps.push(map_file(p, Some(len))?);
+    for (i, (p, len)) in gguf.shard_files().into_iter().enumerate() {
+        if i == 0 && gguf.member_offset > 0 {
+            // PRC-12b: a llamafile member is mapped at its own offset, never the whole program file.
+            maps.push(map_member(p, gguf.member_offset, len)?);
+        } else {
+            maps.push(map_file(p, Some(len))?);
+        }
     }
     if let (Some(p), Some(mm)) = (mmproj, projector.as_ref()) {
         maps.push(map_file(p, Some(mm.file_size))?);
@@ -244,6 +288,25 @@ fn policy_label(opts: &DirectLoadOptions) -> String {
     } else {
         format!("direct (all {})", opts.transcode)
     }
+}
+
+/// Maps `len` bytes of `path` starting at `offset`, read-only (llamafile members, PRC-12b).
+///
+/// # Security
+/// The range must lie inside the file (checked arithmetic, CWE-125/CWE-190) and the map must have exactly `len`
+/// bytes (CWE-367).
+fn map_member(path: &Path, offset: u64, len: u64) -> Result<Mmap> {
+    let file = File::open(path)?;
+    let meta = file.metadata()?;
+    if !meta.is_file() || offset.checked_add(len).is_none_or(|e| e > meta.len()) {
+        return fmt_err(format!("'{}' changed while it was being opened", file_label(path)));
+    }
+    // SAFETY: read-only map of a range of a regular file; every slice taken from it is bounds-checked.
+    let map = unsafe { memmap2::MmapOptions::new().offset(offset).len(len as usize).map(&file)? };
+    if map.len() as u64 != len {
+        return fmt_err(format!("'{}' changed while it was being opened", file_label(path)));
+    }
+    Ok(map)
 }
 
 /// Maps `path` read-only. When `expected_len` is given the map must have exactly that length.

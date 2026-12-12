@@ -46,6 +46,9 @@ sha2.workspace = true
 hex.workspace = true
 regex.workspace = true
 futures-util = "0.3"
+# Domain XIV column 13 (xiv_api_shape.rs): `ServiceExt::oneshot` dispatches WebSocket frames through the router.
+# Same version and feature the runtime crate already uses (in Cargo.lock; no new download).
+tower = { version = "0.5.3", features = ["util"] }
 # OS CSPRNG for mid-prompt injection session ids (MPI-11, CWE-330); same version the runtime crate uses.
 getrandom = "0.2"
 # MCP-NX (fourth mode Domain VIII, src/mcp_nx/): Ed25519 receipts + HMAC approval cards (ring), the per-ToolCard
@@ -67,6 +70,9 @@ nexus-mesh.workspace = true
 # CanaryGuard). Test-only: the proxy library and binary do not link the runtime. Workspace path
 # crate, no new third-party code.
 nexus-runtime = { path = "../nexus-runtime" }
+# TEST ONLY: tests/fourth_mode_xiv_proxy_layer.rs speaks to the Domain XIV column 13 multiplexed WebSocket.
+# Same exact pin the runtime crate's tests use (already in Cargo.lock via axum "ws"); OSV checked 2026-12-08.
+tokio-tungstenite = { version = "=0.24.0", default-features = false, features = ["connect"] }
 [target.'cfg(windows)'.dependencies]
 # SECURITY: wasmi pinned to 2.0.6 (2026-12-12). Root cause of the Windows debug STATUS_ACCESS_VIOLATION in the
 # MCP-NX WASM tests: wasmi <= 2.0.5 let the generic `Caller::get_export` (called by our WASI host functions) be
