@@ -36,7 +36,8 @@ PROMPT = "a red fox in the snow, photo"
 
 
 def make_models():
-    m = tempfile.mkdtemp(prefix="rr_sdxl_models_")
+    # Created next to the model folder so the hard links below stay on one volume (Windows: models on A:, %TEMP% on C:).
+    m = tempfile.mkdtemp(prefix="rr_sdxl_models_", dir=ROOT)
     # The folder is a real directory holding symlinked files: `find_sdxl_dir` skips symlinked FOLDERS (CWE-59), and the
     # weight reader refuses symlinked weight FILES, so the big weight files are hard-linked (same disk, no copy).
     src, dst = os.path.join(ROOT, "sdxl-base"), os.path.join(m, "sdxl-base")

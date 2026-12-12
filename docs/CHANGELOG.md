@@ -1,3 +1,33 @@
+## 2026-12-12 - Native SDXL text-to-image (PRC-20)
+
+- **Added** `crates/nexus-runtime/src/image_diffusion_sdxl.rs`: SDXL base 1.0 runs natively. It has both CLIP text
+  encoders (penultimate hidden states concatenated to 2048, plus the pooled and projected bigG output), the Euler
+  discrete scheduler SDXL ships with (DDIM and UniPC too), a streaming safetensors reader (one tensor at a time,
+  half precision to f32), allow-listed config parsers, `SdxlPipeline` with everything in memory, and
+  `generate_low_memory`, which loads one component at a time (10.5 GB peak).
+- **Added** SDXL's `text_time` add-embedding to the NEXUS-owned U-Net (`unet_deepcache.rs`: `with_text_time`,
+  `forward_pass_added`, `AddedCond`); candle-transformers 0.11.1 lacks it. The SD 2 path is unchanged (the
+  bit-identity test against candle still passes).
+- **Added** an opt-in image route backend: with `NEXUS_SDXL=1`, plain text-to-image on `/v1/nexus/image/generate`
+  goes to an installed `sdxl*` folder (sides up to 1024, default cfg 5, Euler). `NEXUS_SDXL_LOW_MEMORY=1` turns on
+  low-memory mode. Fetch id `sdxl-base` (CreativeML Open RAIL++-M, `--allow-large`).
+- **Added** test tooling: `examples/sdxl_probe.rs`, `tests/real/runtime/sdxl_ref.py` (reduced-size random SDXL maker
+  plus a diffusers float32 comparison that fails on a miss), `tests/real/runtime/run_sdxl_parity.sh`, and
+  `tests/real/production/live_sdxl_route.py`.
+- **Changed** `sd_blocks/clip.rs`: `Config::custom` (the model's own config). `image_diffusion_candle.rs`:
+  `build_tokenizer_in` (SDXL's second tokenizer folder).
+- **Docs:** `features/native-sdxl.md`, two new variables in `configuration/environment-variables.md`, and a
+  cross-link from `features/native-multistep-diffusion.md`.
+- **Tests:** these runs pass.
+  - Unit tests, 24 of 24: `2026-12-12_183729Z_runtime-diffusion_4885b55`.
+  - Reduced-size full pipeline against diffusers float32, 3 requests: latents within 1.9e-6 of range, pixels at
+    most 1/255 apart. Run `184150Z`.
+  - Real SDXL text encoders (2.6e-7) and one guided U-Net pass at 512 x 512 (5.1e-7 of range): `184210Z`.
+  - Real 512 x 512, 20 Euler steps, cfg 5: pixels at most 1/255 apart, PSNR 77 dB. NEXUS took 412 s; diffusers
+    float32 on the same box took about 150 s. Run `184306Z`.
+  - Live route, 7 of 7: the route's pixels are identical to the probe's, and the output gate and provenance ran.
+    Run `185229Z`.
+
 ## 2026-12-12 - LM Studio-compatible REST API on the native runtime (NTI-14)
 ### Added
 - `crates/nexus-runtime/src/lmstudio_api.rs`: opt-in (`NEXUS_LMSTUDIO_API=1`) LM Studio REST shape on `nexus-runtime serve`:

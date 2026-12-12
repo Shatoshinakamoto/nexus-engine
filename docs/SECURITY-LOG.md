@@ -1,3 +1,28 @@
+## 2026-12-12 - Native SDXL loader, add-embedding and opt-in route (PRC-20)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-502, CWE-119, CWE-190, CWE-20, CWE-59, CWE-400, CWE-754, CWE-532 controls)
+- **Severity:** n/a (new opt-in code path, no known vulnerability)
+- **Affected:** `crates/nexus-runtime/src/{image_diffusion_sdxl.rs,unet_deepcache.rs,image_produce.rs,sd_blocks/clip.rs,image_diffusion_candle.rs}`, `scripts/real/{fetch_models.py,models.lock.json}`
+- **What changed:** SDXL weights are read by our own safetensors parser:
+  - The dtype comes from an allow-list (F16/BF16/F32).
+  - Checked shape times width must equal the byte length.
+  - The tensors must tile the data section with no gap or overlap.
+  - The header and the tensor count have caps, and symlinked files are refused.
+  - The SHA-256 is hashed while the file streams.
+
+  Every U-Net, text encoder, VAE and scheduler config value that builds the graph comes from an allow-list. Unknown
+  features are refused instead of ignored. The add-embedding U-Net refuses a pass without its conditioning and
+  checks shapes. The route backend is off unless `NEXUS_SDXL` is exactly `1`. Sides are capped at 1024, steps at 100
+  and guidance at 20 (NaN refused). Pictures go through the same prompt gate, classifier requirement, output gate
+  and provenance mark as every image backend. `sdxl-base` is pinned by revision and SHA-256, and fetched only with
+  `--allow-large`.
+- **Why it is secure now:** crafted weight files cannot cause out-of-bounds reads, huge allocations or silent misuse
+  (CWE-119, CWE-190, CWE-400, CWE-754). Models this graph does not run exactly are refused (CWE-20). A PC-sized load
+  never starts unless the operator turns it on (CWE-400). Pictures are never returned unchecked (NIST SC-24), and
+  prompts are not logged (CWE-532). There are no new dependencies.
+- **Verification:** `HistoryTest/runs/2026-12-12_183729Z_runtime-diffusion_4885b55` (unit, including reader and
+  shape refusals), `184150Z` / `184210Z` / `184306Z` (parity), `185229Z` (live route, size refusal, off-switch).
+
 ## 2026-12-12 — LM Studio-compatible REST API (NTI-14), opt-in
 - **Type:** hardening (new opt-in surface with its controls)
 - **CVE / CWE / advisory:** none (CWE-306, CWE-346, CWE-918, CWE-20, CWE-400, CWE-312, CWE-330, CWE-248 considered)

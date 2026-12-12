@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cdc0cbc7662b918051acf05ce1435aae00bc4a67ffc488e87a9cd4e3e643b7fb",
+   "size": 1717
+  },
+  "command.txt": {
+   "sha256": "7eeb83d82eefc1210d3594aea122c3ed1f4758f57a4db83dc8ee85830f3edc9d",
+   "size": 108
+  },
+  "environment.md": {
+   "sha256": "358919f89289b984b66d582f6f0c96076e501bb924bb29999c6737a10929f4db",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "c5818d278f8d2acd857a5b4f60386dc887f15dda026971b8209c9280f21957da",
+   "size": 1117
+  },
+  "results/summary.txt": {
+   "sha256": "5c42d7a7c16cb33ad2d65793f0d374d68de8ec3298670778064351b59f10abf4",
+   "size": 298
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c163215e027eeedcfa88e878aef1844e1b37d233d35fe49e488d027fb2fa9efe",
+  "run_id": "2026-12-12_184150Z_runtime-diffusion_4885b55"
+ },
+ "run": {
+  "area": "runtime-diffusion",
+  "branch_or_pr": "main",
+  "collected_utc": "",
+  "commit": "4885b550397c8fa44b6e1a3dc6dce77d89b885cd",
+  "count_unit": "",
+  "date_utc": "2026-12-12T18:42:10Z",
+  "dirty": false,
+  "duration_s": 55.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_184210Z_runtime-diffusion_4885b55",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "PRC-20",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PRC-20 real SDXL base: text encoders + one U-Net pass vs diffusers float32 (512)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

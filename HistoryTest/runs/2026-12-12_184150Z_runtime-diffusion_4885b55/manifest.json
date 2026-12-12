@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2d38a36d4b07bf61e6782e99c71e980bd83eb5c18bff2adb9ca02e21dcbe8147",
+   "size": 1747
+  },
+  "command.txt": {
+   "sha256": "50ee4b00229f76149ea65f6c4b2fea945986182a04daa2db2ec4844f0fafc6e2",
+   "size": 106
+  },
+  "environment.md": {
+   "sha256": "00d479196de11593edf75eed4120472e8a959058f0811e0306ad204b74168ff6",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "8aa52764d522ced987f6c91e82b459d88501e2393256a2671b38beef6c3e818f",
+   "size": 2022
+  },
+  "results/summary.txt": {
+   "sha256": "f18a2a639d34e9fd35d26467116c58c3e9bf059b725e8282309fb26c5169e9b1",
+   "size": 298
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ca8d8810085db2b8ae5bd6fda9db35f1926256eae0868e267560ca2cfabba0b0",
+  "run_id": "2026-12-12_183729Z_runtime-diffusion_4885b55"
+ },
+ "run": {
+  "area": "runtime-diffusion",
+  "branch_or_pr": "main",
+  "collected_utc": "",
+  "commit": "4885b550397c8fa44b6e1a3dc6dce77d89b885cd",
+  "count_unit": "",
+  "date_utc": "2026-12-12T18:41:50Z",
+  "dirty": false,
+  "duration_s": 19.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_184150Z_runtime-diffusion_4885b55",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "PRC-20",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PRC-20 SDXL reduced-size full-pipeline parity vs diffusers float32",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

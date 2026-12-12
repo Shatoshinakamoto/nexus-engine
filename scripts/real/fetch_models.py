@@ -495,6 +495,10 @@ def cmd_pin(a: argparse.Namespace) -> int:
         # A card that says `other` names its licence in `license_name` (LFM2: lfm1.0); that name is what the gate checks.
         if lic == "other" and isinstance(card.get("license_name"), str):
             lic = card["license_name"]
+        # A card that already names the override licence (e.g. `gemma`) still gets the recorded terms note: the lock
+        # test requires a note for every opt-in licence (fixed 2026-12-12, PRC-20 thread; Gemma pins had none).
+        if not lic_note and "licence_override" in s and lic == s["licence_override"][0]:
+            lic_note = s["licence_override"][1]
         by_name = {x["rfilename"]: x for x in info["siblings"]}
         files = []
         for p in s["files"]:

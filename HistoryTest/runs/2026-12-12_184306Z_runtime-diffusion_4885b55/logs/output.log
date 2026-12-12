@@ -1,0 +1,6 @@
+{"model_sha256":"83e012a805b84c7ca28e5646747c90a243c65c8ba4f070e2d7ddc9d74661e139"}
+{"stage":"full","seconds":411.8}
+{"stage": "eps0", "max_abs": 3.123283386230469e-05, "rel_range": 3.5113392939613382e-06, "cosine": 0.9999999999953354, "ref_range": 8.894849300384521, "pass": true}
+{"stage": "latents", "max_abs": 0.0008809417486190796, "rel_range": 0.0001637578801225949, "cosine": 0.9999999992262684, "ref_range": 5.379538059234619, "pass": true}
+{"stage": "pixels", "max_abs": 1.0, "rel_range": 0.00392156862745098, "cosine": 0.9999999689142911, "ref_range": 255.0, "psnr_db": 77.24214224195441, "mean_abs": 0.0012270609537760417, "pass": true}
+{"mode":"full","out":"/home/user/scratch/run-full"}

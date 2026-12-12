@@ -1603,7 +1603,7 @@
       "repo": "ggml-org/gemma-3-4b-it-GGUF",
       "revision": "d0976223747697cb51e056d85c532013931fe52e",
       "licence": "gemma",
-      "licence_note": "",
+      "licence_note": "Gemma Terms of Use (https://ai.google.dev/gemma/terms); the ggml-org card has no licence field; fetched only with --accept-licence",
       "role": "Gemma 3 4B instruct + SigLIP mmproj (gemma3 vision: pan-and-scan check, PRC-13) as GGUF Q4_K_M + F16 projector",
       "files": [
         {
@@ -1720,7 +1720,7 @@
       "repo": "ggml-org/gemma-3n-E2B-it-GGUF",
       "revision": "989cffaba23976934324f5e3abfabe31b30eb73b",
       "licence": "gemma",
-      "licence_note": "",
+      "licence_note": "Gemma Terms of Use (https://ai.google.dev/gemma/terms); the ggml-org card has no licence field; fetched only with --accept-licence",
       "role": "Gemma 3n E2B instruct text model (gemma3n family) as GGUF Q8_0 for the native gemma3n tests (PRC-21b); 4.5 GiB",
       "files": [
         {
@@ -1735,7 +1735,7 @@
       "repo": "unsloth/gemma-3n-E2B-it",
       "revision": "c4291af6285b4f90d88bdf6f9a634a8d2f262cc8",
       "licence": "gemma",
-      "licence_note": "",
+      "licence_note": "Gemma Terms of Use (https://ai.google.dev/gemma/terms); copy of google/gemma-3n-E2B-it; fetched only with --accept-licence",
       "role": "Gemma 3n E2B instruct safetensors (text + USM Conformer audio + MobileNet vision) for the float64 reference and the local gemma3na mmproj conversion (PRC-21b); 10.1 GiB",
       "files": [
         {

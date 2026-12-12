@@ -137,5 +137,16 @@ diffusers 0.43.0 and transformers 5.27.1.
 
 ## 8. Test evidence
 
-See the run folders listed in [`../CHANGELOG.md`](../CHANGELOG.md) under "2026-12-12 - Native SDXL" (unit tests, the
-reduced-size full-pipeline parity, the real SDXL text, U-Net and 512 x 512 pipeline parity, and the live route run).
+- Unit tests (config allow-lists, Euler numbers vs diffusers, safetensors reader refusals, text_time U-Net refusals,
+  SD 2 U-Net still bit-identical to candle, route limits), 24/24:
+  [`2026-12-12_183729Z_runtime-diffusion_4885b55`](../../HistoryTest/runs/2026-12-12_183729Z_runtime-diffusion_4885b55/RUN.md).
+- Reduced-size random SDXL, whole pipeline vs diffusers `StableDiffusionXLPipeline` float32 from the same noise, 3
+  requests: latents within 1.9e-6 of range, pixels max 1/255:
+  [`184150Z`](../../HistoryTest/runs/2026-12-12_184150Z_runtime-diffusion_4885b55/RUN.md).
+- Real SDXL base, text encoders (2.6e-7 of range) and one guided U-Net pass at 512 x 512 (5.1e-7):
+  [`184210Z`](../../HistoryTest/runs/2026-12-12_184210Z_runtime-diffusion_4885b55/RUN.md).
+- Real SDXL base, 512 x 512, 20 Euler steps, cfg 5: latents 1.6e-4 of range, pixels max 1/255, PSNR 77 dB (both
+  pictures archived): [`184306Z`](../../HistoryTest/runs/2026-12-12_184306Z_runtime-diffusion_4885b55/RUN.md).
+- Live route with the safety gate, 7/7, route pixels identical to the probe:
+  [`185229Z`](../../HistoryTest/runs/2026-12-12_185229Z_runtime-diffusion_4885b55/RUN.md).
+- Open: PRC-20b, the 1024 x 1024 check on the owner's PC (CPU only).
