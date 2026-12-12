@@ -1,3 +1,25 @@
+## 2026-12-12 - LiveCodeBench becomes the main test method (LCB-0..2); TwIL-8B .dbrt parity (TWL-1..3)
+
+### Added
+- `scripts/lcb/nexus_lcb.py` + `scripts/lcb/lcb_child.py`: LiveCodeBench harness (fetch, select, gen, eval, score,
+  compare) against any OpenAI-compatible endpoint, first of all the native NEXUS runtime. pass@k with the unbiased
+  estimator, Wilson intervals, paired bootstrap for A/B. Sandboxed grading (see SECURITY-LOG). 16 tests in
+  `scripts/lcb/test_nexus_lcb.py`. Docs: [qa/livecodebench-method.md](qa/livecodebench-method.md),
+  [commands/nexus-lcb.md](commands/nexus-lcb.md).
+- Owner standing rule (2026-12-12): LiveCodeBench-style scoring is the main method for all model tests and all model
+  formats; written into [project-memory/STANDING-RULES.md](project-memory/STANDING-RULES.md).
+- `crates/nexus-runtime/tests/twil_dbrt_parity_real.rs` (ignored, needs local weights): GGUF-direct vs `.dbrt`
+  full-vocabulary logits compared bit for bit.
+- Evidence: smoke run Qwen2.5-Coder-1.5B Q4_K_M on the native runtime, v6 easy 20 seed 1, pass@1 25.0 % (5/20,
+  Wilson 11.2-46.9 %) - `HistoryTest/runs/2026-12-12_124334Z_lcb_3589a9e`. TwIL-8B `.dbrt` vs GGUF logits
+  bit-identical (2,408,448 values, 0 differ) - `HistoryTest/runs/2026-12-12_124348Z_twil-dbrt_3589a9e`. TwIL-8B
+  native CPU run and dbrt-pack - `HistoryTest/runs/2026-12-12_124403Z_twil-dbrt_3589a9e`.
+
+### Known gap
+- The NEXUS chat-template renderer does not add TwIL's `<think>\n` generation prefix, so TwIL answers without
+  thinking. Vendor scores were measured with thinking on; fix before any TwIL LiveCodeBench comparison (TWL-4b in
+  the nexus-database NXDB plan).
+
 ## 2026-12-12 - ARTEX "Agent security" desktop panel (ARX-10)
 
 ### Added

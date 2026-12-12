@@ -270,6 +270,9 @@ def sandbox_prefix() -> list:
     exe = shutil.which("unshare")
     if exe and subprocess.run([exe, "-rn", "true"], capture_output=True).returncode == 0:
         return [exe, "-rn"]
+    # SECURITY-WARNING: without a network namespace, graded (untrusted, model-written) code can reach the
+    # network. rlimits, the empty environment and the temp working directory still apply. Run evals only on a
+    # machine where that is acceptable, or one where unprivileged user namespaces are enabled (CWE-94).
     print("WARNING: no network namespace available; graded code is NOT network-isolated", file=sys.stderr)
     return []
 

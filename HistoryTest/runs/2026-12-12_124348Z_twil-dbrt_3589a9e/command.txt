@@ -1,0 +1,1 @@
+cargo test --release -p nexus-runtime --test twil_dbrt_parity_real -- --ignored --nocapture

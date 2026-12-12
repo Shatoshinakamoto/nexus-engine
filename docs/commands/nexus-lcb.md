@@ -3,6 +3,8 @@
 **Purpose.** Runs the LiveCodeBench method against any OpenAI-compatible endpoint (the native `nexus-runtime serve`
 first) and scores the result with confidence intervals. Why and when: [LiveCodeBench method](../qa/livecodebench-method.md).
 **Privileges:** normal user. Grading uses `unshare -rn` (an unprivileged user + network namespace); no root needed.
+If the kernel refuses unprivileged user namespaces, `eval` prints a warning and runs **without network isolation**
+(the other limits still apply). Only grade on a machine where that is acceptable.
 **Dependencies:** Python 3.11+ standard library only.
 
 **Synopsis.**

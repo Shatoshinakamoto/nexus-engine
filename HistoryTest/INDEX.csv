@@ -1974,3 +1974,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_121411Z_catdb_b9fe105,2026-12-12T12:14:11Z,catdb,b9fe105,,cloud container,fail,50,0,0,"LRN re-check on main before resolve: catdb, proxy lessons, lessons swarm lab"
 2026-12-12_121802Z_catdb_ceede49,2026-12-12T12:18:02Z,catdb,ceede49,,cloud container,pass,52,0,0,"LRN re-check on main before resolve (after runtime build fix ceede49): catdb, proxy lessons, lessons swarm lab"
 2026-12-12_121907Z_desktop-artex_77f42fc,2026-12-12T12:19:07Z,desktop-artex,77f42fc,,cloud container,pass,13,0,0,ARTEX desktop panel (ARX-10): shell parity after adding artex proxy actions
+2026-12-12_124334Z_lcb_3589a9e,2026-12-12T12:43:34Z,lcb,3589a9e,,cloud container,pass,5,15,,"LiveCodeBench smoke (v6 easy 20, seed 1): Qwen2.5-Coder-1.5B Q4_K_M on native NEXUS runtime"
+2026-12-12_124348Z_twil-dbrt_3589a9e,2026-12-12T12:43:48Z,twil-dbrt,3589a9e,,cloud container,pass,1,0,,TwIL-8B: GGUF-direct vs .dbrt full-vocabulary logits are bit-identical (24 positions)
+2026-12-12_124403Z_twil-dbrt_3589a9e,2026-12-12T12:44:03Z,twil-dbrt,3589a9e,,cloud container,pass,2,0,,"TwIL-8B Q4_K_M runs natively on NEXUS (gguf-direct, CPU) and packs to .dbrt"

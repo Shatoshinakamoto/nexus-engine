@@ -1,3 +1,37 @@
+## 2026-12-12 — LiveCodeBench grader runs untrusted model code in a sandbox (LCB-1)
+- **Type:** hardening (new test tooling; development only, not shipped)
+- **CVE / CWE / advisory:** none. CWE-94 / CWE-78 (model-written code is untrusted), CWE-502 (private tests are a
+  pickle), CWE-400 (resource exhaustion), CWE-345 (result forging), CWE-522 (API key handling)
+- **Severity:** n/a (preventive)
+- **Affected:** `scripts/lcb/nexus_lcb.py`, `scripts/lcb/lcb_child.py` (new)
+- **What changed:** generated programs never run inside the harness process. Each test case starts a fresh
+  `python -I` child, under `unshare -rn` where available (no network), in a temporary working directory, with an
+  environment of only `PATH` and `PYTHONHASHSEED`, and with rlimits (CPU seconds, 4 GiB address space, 16 MiB file
+  size, 64 open files, 64 processes), a wall-clock timeout and an 8 MiB output cap. The child is given only the
+  inputs; the grader compares outputs itself, so a solution cannot print a fake "passed". Private tests (base64 +
+  zlib + pickle) are decoded with a size-bounded zlib read, a pickletools opcode allow-list (strings and framing
+  only) and an unpickler that refuses every global, so a hostile dataset file cannot run code. `fn_name` must be a
+  Python identifier. API keys are read only from an environment variable named by `--api-key-env`, never from
+  flags or files, and never logged. Dataset downloads are limited to allow-listed file names, a 2 GiB cap and a
+  recorded SHA-256.
+- **Why it is secure now:** least privilege and isolation for untrusted code (NIST SC-39, AC-6), input validation
+  (CWE-20), safe deserialisation (CWE-502). Without `unshare` the network is not isolated: the harness says so
+  (`SECURITY-WARNING` in code and docs) and is meant for trusted machines only.
+- **Verification:** `python3 -I -m unittest scripts/lcb/test_nexus_lcb.py` 16/16 (hostile pickle refused, forged
+  result marker cannot pass, timeout, network blocked, bad `fn_name` refused); real problem abc387_b: correct solution passes, `print(2025)` fails;
+  smoke run `HistoryTest/runs/2026-12-12_124334Z_lcb_3589a9e`; gitleaks 8.28.0 over the scripts and the run: no leaks.
+
+## 2026-12-12 — TwIL-8B licence: weights never committed (accepted risk, TWL)
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** none
+- **Severity:** n/a
+- **Affected:** TwIL-8B tests and evidence runs
+- **What changed:** TwIL-8B is under the webAI Non-Commercial License 1.0 (research and education only). Its GGUF
+  and the `.dbrt` made from it stay on the test machine; runs record only names, sizes and SHA-256 digests.
+- **Why it is secure now:** licence compliance (NIST SA-4 acquisition terms; SSDF PO.1). LIC routing keeps
+  non-commercial models out of shared pools.
+- **Verification:** `git ls-files | grep -i twil` lists only the test file and evidence runs, no weights.
+
 ## 2026-12-12 — ARTEX desktop panel is a thin, gated surface (ARX-10)
 - **Type:** hardening (new opt-in UI; off by default — no live surface unless NEXUS_ARTEX=1 on the proxy)
 - **CVE / CWE / advisory:** none. CWE-862 (sensitive create needs a native approval dialog), CWE-522/CWE-200 (`/status` returns no token; the renderer never holds it), CWE-22/CWE-918 (action→fixed path; no window input in the path), CWE-915 (only name/goal/scope_targets forwarded).
