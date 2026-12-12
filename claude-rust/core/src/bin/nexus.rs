@@ -19,6 +19,7 @@ use std::process::ExitCode;
 
 use claude_rust_core::agent_cli::{self, AgentSpec, AgentState, Mode, Sandbox, SessionMeta, SessionStore, TerminalApprover};
 use claude_rust_core::develop::{self, DevelopStore};
+use claude_rust_core::roster;
 use claude_rust_core::work_loop::HttpModel;
 
 /// The desktop app's bundle id: its data folder holds the Develop board (same rule as nexus-develop).
@@ -83,6 +84,13 @@ fn usage() -> &'static str {
      \x20 --warm                  keep the model's KV between steps (nexus-runtime only; same answers, less prefill)\n\
      \x20 --resume ID             continue session ID (task, folder, endpoint, model, mode and check come from it unless given)\n\
      \x20 --no-save               do not save this run as a session\n\
+     \x20 --plan-files            keep .nexus-plan/plan.md, progress.md and findings.md in the folder and show them every\n\
+     \x20                         step, so the run picks up after compaction or --resume (the model may edit plan.md\n\
+     \x20                         and findings.md without asking; NEXUS writes progress.md)\n\
+     \x20 --agent SLUG            work as an imported specialist (persona text in front of the system prompt only; it\n\
+     \x20                         cannot change tools, approvals or the sandbox); list them with: nexus agents [DIVISION]\n\
+     \x20 --roster FILE           roster JSON for --agent / agents (default <data dir>/roles/roster.json, made by\n\
+     \x20                         nexus-catdb roles import --out)\n\
      \x20 TASK \"-\"                read the task from standard input (at most 256 KiB of UTF-8 text)\n\
      \x20 --nexus-data-dir=PATH   NEXUS Desktop data folder (absolute; default: this user's)\n\
      \x20 -h, --help              this text\n\
@@ -541,6 +549,51 @@ fn run_code_cmd(rest: &[String]) -> ExitCode {
     }
 }
 
+/// NTI-57: loads the roster from `--roster FILE` or `<data dir>/roles/roster.json` (crate::roster::load: no links,
+/// size-capped, JSON only).
+fn load_roster(path: Option<&String>, data_dir: Option<&std::path::Path>) -> Result<roster::Roster, String> {
+    let p = match (path, data_dir) {
+        (Some(p), _) => PathBuf::from(p),
+        (None, Some(d)) => roster::default_path(d),
+        (None, None) => return Err("cannot tell where the roster is; pass --roster FILE".into()),
+    };
+    roster::load(&p).map_err(|e| format!("{e} (make one with: nexus-catdb roles import --from third_party/agency-agents --out {})", p.display()))
+}
+
+/// NTI-57: `nexus agents [DIVISION] [--roster FILE]`: one JSON line per agent (slug, division, name, description),
+/// fields cleaned of control characters (CWE-150).
+fn agents_cmd(args: &[String], data_dir: Option<&std::path::Path>) -> ExitCode {
+    let mut roster_path = None;
+    let mut division = None;
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--roster" => {
+                roster_path = args.get(i + 1).cloned();
+                i += 1;
+            }
+            a if a.starts_with("--nexus-data-dir=") => {}
+            a if a.starts_with('-') => {
+                eprintln!("nexus agents: unknown option {a}");
+                return ExitCode::from(2);
+            }
+            a => division = Some(a.to_string()),
+        }
+        i += 1;
+    }
+    let r = match load_roster(roster_path.as_ref(), data_dir) {
+        Ok(r) => r,
+        Err(e) => {
+            eprintln!("nexus agents: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    for p in r.profiles.iter().filter(|p| division.as_deref().is_none_or(|d| d == p.division)) {
+        println!("{}", serde_json::json!({"slug": p.slug, "division": p.division, "name": roster::clean(&p.name, 200), "description": roster::clean(&p.description, 400)}));
+    }
+    ExitCode::SUCCESS
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     // CLI-9: the installer packaging checks that each bundled program names itself (scripts/package.mjs).
@@ -590,11 +643,16 @@ fn main() -> ExitCode {
         let rest: Vec<String> = args[1..].iter().filter(|a| !a.starts_with("--nexus-data-dir=")).cloned().collect();
         return sessions_cmd(st, &rest);
     }
+    // NTI-57: `nexus agents [DIVISION] [--roster FILE]` lists the imported roster.
+    if args.first().map(String::as_str) == Some("agents") {
+        return agents_cmd(&args[1..], data_dir.as_deref());
+    }
     // Flags with a value; the one argument left over is the task.
-    let valued = ["--resume", "--sandbox", "--check", "--challenge", "--challenge-sha256", "--endpoint", "--model", "--mode", "--root", "--project", "--max-steps", "--max-tokens", "--command-timeout", "--tools"];
+    let valued = ["--resume", "--sandbox", "--check", "--challenge", "--challenge-sha256", "--endpoint", "--model", "--mode", "--root", "--project", "--max-steps", "--max-tokens", "--command-timeout", "--tools", "--agent", "--roster"];
     let mut opts: std::collections::HashMap<&str, String> = Default::default();
     let mut task: Option<String> = None;
     let (mut warm, mut show, mut net, mut no_save, mut auto, mut auto_refresh, mut live) = (false, false, false, false, false, false, false);
+    let mut plan_files = false;
     let mut i = 0;
     while i < args.len() {
         let a = args[i].as_str();
@@ -614,6 +672,8 @@ fn main() -> ExitCode {
             no_save = true;
         } else if a == "--live" {
             live = true;
+        } else if a == "--plan-files" {
+            plan_files = true;
         } else if a == "--auto" {
             auto = true;
         } else if a == "--auto-refresh" {
@@ -740,8 +800,36 @@ fn main() -> ExitCode {
             Err(e) => return fail(&e),
         },
     };
+    // NTI-57 --agent SLUG: an imported role profile as a system-prompt prefix only (crate::roster). It cannot change
+    // the mode, tools, sandbox, check or approvals set above (OWASP LLM01/LLM06, NIST AC-6).
+    let persona = match opts.get("--agent") {
+        None => None,
+        Some(slug) => match load_roster(opts.get("--roster"), data_dir.as_deref()) {
+            Err(e) => return fail(&e),
+            Ok(r) => match r.get(slug) {
+                Some(p) => {
+                    eprintln!("agent: {} ({}), {}", roster::clean(&p.name, 200), p.division, roster::clean(&p.source, 300));
+                    if !p.flags.is_empty() {
+                        eprintln!("agent: this profile was flagged at import ({}); it still cannot change tools or approvals", p.flags.join(", "));
+                    }
+                    if !p.tools_requested.is_empty() {
+                        eprintln!("agent: the profile asks for tools ({}); not granted, NEXUS settings decide", roster::clean(&p.tools_requested.join(", "), 200));
+                    }
+                    Some(roster::persona_prefix(p))
+                }
+                None => {
+                    let near = r.near(slug, 5);
+                    return fail(&format!("no agent {:?} in the roster{}", roster::clean(slug, 96), if near.is_empty() { String::new() } else { format!("; did you mean {}", near.join(", ")) }));
+                }
+            },
+        },
+    };
+    // NTI-49: a resumed run keeps its plan files on when the folder has them.
+    let plan_files = plan_files || (opts.contains_key("--resume") && root.join(claude_rust_core::plan_files::DIR).is_dir());
     let spec = AgentSpec {
         challenge,
+        persona,
+        plan_files,
         task: task.clone(),
         root: root.clone(),
         mode,
