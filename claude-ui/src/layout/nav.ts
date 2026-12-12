@@ -36,6 +36,7 @@ export const NAV: NavItem[] = [
   { id: "router9", label: "9router", icon: "flow", group: "Engine", description: "9router port: combos, fallback, round robin, smart switch and fusion for Claude Code, Hermes and others", badge: "Experimental" },
   { id: "swarm", label: "Swarm & Graph", icon: "layers", group: "Engine", description: "Visual slicing‑swarm editor", badge: "Experimental" },
   { id: "fourth", label: "Fourth mode", icon: "zap", group: "Engine", description: "Dynamic slicing & auto‑slice control", badge: "Experimental" },
+  { id: "artex", label: "Agent security", icon: "shield", group: "Engine", description: "ARTEX: run your own authorized pentest engagements and read findings, with guardrails", badge: "Experimental" },
   { id: "ide", label: "IDE / ADE", icon: "terminal", group: "Work", description: "Reserved for the integrated development and agent environment", badge: "Planned" },
   { id: "research", label: "Research", icon: "sparkles", group: "Engine", description: "Cogentic-style prove/verify proof-discovery sessions", badge: "Experimental" },
 ];

@@ -166,3 +166,44 @@ async fn a_manager_without_peers_says_so() {
     let e = m.fetch([9; 32], &tmp("lonely_dl"), vec!["x.gguf".into()], Duration::from_millis(500)).await.unwrap_err();
     assert_eq!(e, ManagerError::NoPeers);
 }
+
+/// RTM-19 (2026-12-12): with `advert_fit` on, the manager reads `<state>/fit-summary.json` and its adverts carry
+/// the fit facts, narrowed to the swarms the advert lists (a row for a swarm it does not serve is dropped, so readers
+/// never refuse the advert). With the switch off the key is absent (older readers refuse unknown keys).
+#[tokio::test]
+async fn advert_carries_fit_facts_only_when_switched_on() {
+    use nexus_swarm::advert;
+    let dir = tmp("fit_model");
+    let (m, files) = model(&dir, 7);
+    let swarm = m.swarm_id();
+    let summary = serde_json::json!({
+        "card": "ab".repeat(32),
+        "bw_mb_s": 38_900,
+        "ram_gib": 16,
+        "decode": [
+            {"swarm": hex::encode(swarm), "milli_tok_s": 23_000},
+            {"swarm": "cd".repeat(32), "milli_tok_s": 5_000},
+        ],
+    });
+    for on in [true, false] {
+        let mut s = settings(vec![], 64, false);
+        s.advert_fit = on;
+        let id = Arc::new(NodeIdentity::ephemeral().unwrap());
+        let state = tmp(&format!("fit_state_{on}"));
+        std::fs::write(state.join("fit-summary.json"), serde_json::to_vec(&summary).unwrap()).unwrap();
+        let mut cfg = ManagerConfig::new(s, id, state);
+        cfg.bind = "127.0.0.1:0".parse().unwrap();
+        cfg.lab = true;
+        let mgr = SwarmManager::start(cfg).await.unwrap();
+        mgr.share(m.clone(), files.clone()).unwrap();
+        let ad = advert::verify(&mgr.advert().expect("advert"), discovery::unix_now()).unwrap();
+        if on {
+            let fit = ad.fit.expect("fit facts in the advert");
+            assert_eq!(fit.bw_mb_s, 38_900);
+            assert_eq!(fit.decode, vec![(swarm, 23_000)], "row for an unlisted swarm must be dropped");
+        } else {
+            assert!(ad.fit.is_none());
+        }
+        mgr.stop();
+    }
+}

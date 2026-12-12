@@ -4,6 +4,68 @@
   `check_gpu_coexec`; all GPU work through `gpu_safety`. 360 `#[ignore]`d cell tests for Domains III-V, VII-XI, XIII (never
   `ok` without a real GPU). Page: [features/fourth-mode-gpu-column.md](features/fourth-mode-gpu-column.md).
 - PC checks FM-PC-GPU-1..3 in [qa/single-pc-pass-2026-12.md](qa/single-pc-pass-2026-12.md).
+## 2026-12-12 - RTM-19 fit facts in swarm adverts (opt-in)
+- **Added** swarm setting `advert_fit` (off): the manager reads `<state dir>/fit-summary.json` and adverts carry the
+  `fit` key, narrowed to listed swarms ([feature](features/peer-swarm.md), [config](configuration/swarm-json.md)).
+- **Tests** [`2026-12-12_123252Z_swarm-fitroute_fee4345`](../HistoryTest/runs/2026-12-12_123252Z_swarm-fitroute_fee4345/RUN.md).
+
+## 2026-12-12 - NFL-5 extra model folders and Hugging Face hub cache (opt-in)
+- **Added** `NEXUS_DIRECT_DIRS` (up to 8 extra folders, listed as `dir--<name>`) and `NEXUS_DIRECT_HF_CACHE=1` (hub
+  snapshots listed as `hf--<org>__<name>__<rev8>`) in the direct loader ([feature](features/direct-model-loading.md)).
+- **Tests** [`2026-12-12_122932Z_runtime-nfl5_94dcd67`](../HistoryTest/runs/2026-12-12_122932Z_runtime-nfl5_94dcd67/RUN.md) 4/4.
+
+## 2026-12-12 - GPU load and power readings, paging guard fix, PC pass runs imported
+
+### Added
+- DRV-14/DIAG-2: `gpu_telemetry.rs` reads GPU load and power from driver counters only. Sources are Linux sysfs,
+  `nvidia-smi` and Windows `typeperf`. It never creates a GPU device or submits GPU work.
+- `nexus-ollama gpu-read` prints one reading as JSON. `--resource-gpu` and `--max-gpu-pct` work on `slice-run`,
+  `slice-fuse` and `compile`. Resource reports gain the GPU's highest load, highest power and the source used.
+- Seven PC pass run folders from 2026-12-08/09 were imported from the PC pass archive (hash verified).
+
+
+
+### Fixed
+- DRV-9 paging guard: Windows counts a mapped model's resident pages as used RAM. That made the guard refuse every
+  DRV-5 hot-expert copy during the 671B PC run (at 0.4 GiB free). Free RAM is now the larger of available RAM and
+  RAM not yet committed to private memory, minus an eighth of RAM. The resource guard's RAM floor uses the same
+  reading.
+
+### Evidence
+- `HistoryTest/runs/2026-12-12_122644Z_drive-safeguards_b5926e8` (cloud: nexus-ollama lib 171 pass, runtime compiles).
+## 2026-12-12 - Fourth mode XIV quality 20: Merkle ETag and differential page answers
+- **Added** opt-in `x-nexus-delta: 1` in the Domain XIV quality layer (`crates/nexus-runtime/src/xiv_layer.rs`, shared by
+  nexus-proxy): 4 KiB page Merkle root as `etag`, `if-none-match` 304, and `x-nexus-delta-base` differential answers holding only
+  changed pages. Tested on every non-streaming grid endpoint by `xiv_layer_merkle_etag_every_endpoint`
+  ([feature page](features/fourth-mode-domain-xiv-quality-layer.md#quality-20-merkle-etag-and-differential-page-answers-2026-12-12)). Run [`2026-12-12_122446Z_fourth-mode-caps_e3f10ef`](../HistoryTest/runs/2026-12-12_122446Z_fourth-mode-caps_e3f10ef/RUN.md): runtime 11/11 + proxy 9/9, +63 CAP ids.
+## 2026-12-12 - Fourth mode grid topic 11: WebGPU storage-buffer page mapping (GPU, opt-in)
+### Added
+- `fourth_mode_webgpu_paging.rs`: GPU page pool with host-visible uploads, a page-table gather kernel, lazy paging and
+  LRU slot reuse, for CAP-781..800. Off unless `NEXUS_GPU_CELLS=1`; follows the GPU safety rules. Its test is `#[ignore]`
+  in the cloud and the ids tick only after the PC pass (FM-PC-33).
+
+## 2026-12-12 - ARTEX "Agent security" desktop panel (ARX-10)
+
+### Added
+- NEXUS Desktop **Agent security** tab (`claude-ui/src/views/Artex.tsx`, Engine group, Experimental): an opt-in,
+  thin surface over the proxy's clean-room ARTEX adapter. Shows adapter status (no secrets), pings the developer's
+  own ARTEX, creates an authorized engagement, and lists findings. Shows how to enable it when the proxy reports
+  `artex_off`. Honest "Demo data" in the browser preview (no real ARTEX connected).
+- Four allow-listed proxy actions wired through both endpoint tables (`claude-ui/src/shared/endpoints.ts`,
+  `claude-rust/core/src/endpoints.rs`) and both action lists (`claude-ui/src/bridge/types.ts`,
+  `claude-rust/core/src/methods.rs`): `artexStatus`, `artexHealth`, `artexCreateEngagement` (sensitive — native
+  approval dialog), `artexFindings`. Parity fixtures regenerated. No new native capability or dependency; the
+  adapter and its routes already shipped (ARX-1..9). AGPL boundary unchanged (clean-room, our licence).
+
+### Changed
+- `claude-ui` mock (`src/bridge/mock.ts`) answers the four ARTEX actions with honest off/empty demo shapes.
+
+## 2026-12-12 - Fourth mode Domains I-II: PCIe valve, placement map, waterfall cache, LAN swarm
+### Added
+- `fourth_mode_pcie.rs`: CAP-022 PCIe congestion valve + host-CPU fallback, CAP-021 hybrid placement map, grid topic 9
+  waterfall cache (CAP-741..760), grid column 6 PCIe valve on every topic, CAP-057 LAN swarm sweeping with Merkle-CRDT
+  merge over TCP. GPU parts run on scripted stand-ins; real hardware is PC check FM-PC-33. See
+  [features/fourth-mode-pcie-lan-swarm.md](features/fourth-mode-pcie-lan-swarm.md).
 
 ## 2026-12-12 - nexus-embodb Windows fixes from EMB-PC-11
 ### Fixed

@@ -120,6 +120,8 @@ pub mod uncertainty;
 /// Per-request `sla_contract` envelope middleware (CAP-545).
 pub mod sla_envelope;
 pub mod fourth_mode_domains;
+pub mod fourth_mode_pcie;
+pub mod fourth_mode_webgpu_paging;
 // Fourth-mode Domains I-II opt-in builds (2026-12-07): core tiles, sweep engine, combinatorial grid, API.
 pub mod fourth_mode_core;
 pub mod fourth_mode_sweep_engine;

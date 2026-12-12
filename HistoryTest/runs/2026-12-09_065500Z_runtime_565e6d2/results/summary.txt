@@ -1,0 +1,11 @@
+id: 2026-12-09_065500Z_runtime_565e6d2
+verdict: partial
+verdict_reason: not recorded
+passed: 1696
+failed: 3
+skipped: 10
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 565e6d28d17d1ac7fed31c390bbeece8618b2319
+machine: pc

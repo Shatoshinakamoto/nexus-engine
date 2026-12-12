@@ -1,0 +1,11 @@
+id: 2026-12-08_190000Z_drive-safeguards_8883a36
+verdict: fail
+verdict_reason: not recorded
+passed: 0
+failed: 2
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 9894.0
+commit: 8883a362
+machine: pc

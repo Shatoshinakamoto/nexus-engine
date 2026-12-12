@@ -166,6 +166,14 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-12 12:34:34 | fourth-mode-gpu-col | `250df00` | pass | [GPU column 16 module unit tests + cell tests compile and stay ignored in the cloud](runs/2026-12-12_123434Z_fourth-mode-gpu-col_250df00/RUN.md) |
+| 2026-12-12 12:32:52 | swarm-fitroute | `fee4345` | pass | [RTM-19 manager sends fit facts behind advert_fit](runs/2026-12-12_123252Z_swarm-fitroute_fee4345/RUN.md) |
+| 2026-12-12 12:29:32 | runtime-nfl5 | `94dcd67` | pass | [NFL-5 extra folders and HF hub cache listing](runs/2026-12-12_122932Z_runtime-nfl5_94dcd67/RUN.md) |
+| 2026-12-12 12:26:45 | fourth-mode-caps | `0893dd8` | pass | [Fourth mode Domains I-II: PCIe valve, placement map, waterfall topic, LAN swarm](runs/2026-12-12_122645Z_fourth-mode-caps_0893dd8/RUN.md) |
+| 2026-12-12 12:26:44 | drive-safeguards | `b5926e8` | pass | [DRV-14 GPU source, DIAG-2 GPU power, DRV-9 reclaimable RAM fix](runs/2026-12-12_122644Z_drive-safeguards_b5926e8/RUN.md) |
+| 2026-12-12 12:24:46 | fourth-mode-caps | `e3f10ef` | pass | [XIV quality 20 Merkle ETag on every grid endpoint (runtime + proxy layer suites)](runs/2026-12-12_122446Z_fourth-mode-caps_e3f10ef/RUN.md) |
+| 2026-12-12 12:19:07 | desktop-artex | `77f42fc` | pass | [ARTEX desktop panel (ARX-10): shell parity after adding artex proxy actions](runs/2026-12-12_121907Z_desktop-artex_77f42fc/RUN.md) |
+| 2026-12-12 12:18:02 | catdb | `ceede49` | pass | [LRN re-check on main before resolve (after runtime build fix ceede49): catdb, proxy lessons, lessons swarm lab](runs/2026-12-12_121802Z_catdb_ceede49/RUN.md) |
+| 2026-12-12 12:14:11 | catdb | `b9fe105` | fail | [LRN re-check on main before resolve: catdb, proxy lessons, lessons swarm lab](runs/2026-12-12_121411Z_catdb_b9fe105/RUN.md) |
 | 2026-12-12 12:12:56 | nti-link-check | `ddef509` | pass | [NTI-0: all GitHub repos in the owner's tool list exist](runs/2026-12-12_121256Z_nti-link-check_ddef509/RUN.md) |
 | 2026-12-12 12:12:47 | embodb-study | `673435f` | pass | [EMB-18b journal bench: 300 scripted organise/edit/settings actions x 3 seeds, undo, conflict run](runs/2026-12-12_121247Z_embodb-study_673435f/RUN.md) |
 | 2026-12-12 12:12:06 | embodb | `673435f` | pass | [nexus-embodb full suite after EMB-18b file journal + saga_record approval fix](runs/2026-12-12_121206Z_embodb_673435f/RUN.md) |
@@ -203,6 +211,8 @@ runs.
 | 2026-12-09 07:21:48 | embodb | `4dd63b6` | pass | [Code graph Windows fixes from EMB-PC-3 (line endings, backslash paths)](runs/2026-12-09_072148Z_embodb_4dd63b6/RUN.md) |
 | 2026-12-09 07:19:55 | embodb-study | `cc7a909` | pass | [EMB-9 blackboard + EMB-12 cliche study (Qwen2.5-Coder 1.5B, native runtime)](runs/2026-12-09_071955Z_embodb-study_cc7a909/RUN.md) |
 | 2026-12-09 07:16:48 | pc-pass-fixes | `ec74876` | pass | [pc-pass-fixes](runs/2026-12-09_071648Z_pc-pass-fixes_ec74876/RUN.md) |
+| 2026-12-09 07:13:55 | drive-safeguards | `565e6d2` | fail | [PC-DRV-5 hot expert copies and PC-DRV-6 ordered reader on the 671B .nexus](runs/2026-12-09_071355Z_drive-safeguards_565e6d2/RUN.md) |
+| 2026-12-09 06:55:00 | runtime | `565e6d2` | partial | [Single PC pass: Windows-fix reruns + SL-PC-1, EMB-PC-0, PC-MRG-2 on main 565e6d28](runs/2026-12-09_065500Z_runtime_565e6d2/RUN.md) |
 | 2026-12-09 06:54:03 | drive-safeguards | `565e6d2` | pass | [DRV-13 report shows the throttle values in force (not raw 0 = default)](runs/2026-12-09_065403Z_drive-safeguards_565e6d2/RUN.md) |
 | 2026-12-09 06:52:58 | catdb-sitelearn | `766514c` | pass | [Bundle signing key permissions on Windows PC (catdb, sitelearn)](runs/2026-12-09_065258Z_catdb-sitelearn_766514c/RUN.md) |
 | 2026-12-09 06:50:53 | fourth-mode-caps | `b70368a` | pass | [fourth-mode-caps](runs/2026-12-09_065053Z_fourth-mode-caps_b70368a/RUN.md) |
@@ -266,6 +276,7 @@ runs.
 | 2026-12-08 19:10:45 | runtime-kquant-native | `3af4e13` | pass | [runtime-kquant-native](runs/2026-12-08_191045Z_runtime-kquant-native_3af4e13/RUN.md) |
 | 2026-12-08 19:10:41 | kernels-kquant | `3af4e13` | pass | [kernels-kquant](runs/2026-12-08_191041Z_kernels-kquant_3af4e13/RUN.md) |
 | 2026-12-08 19:00:06 | claude-ui | `7d1467a` | pass | [claude-ui full suite after endpoints traversal test fix](runs/2026-12-08_190006Z_claude-ui_7d1467a/RUN.md) |
+| 2026-12-08 19:00:00 | drive-safeguards | `8883a36` | fail | [PC-DRV-16 + DRV-10 re-hash: 671B slice-run 3 sweeps, 4 workers](runs/2026-12-08_190000Z_drive-safeguards_8883a36/RUN.md) |
 | 2026-12-08 12:33:41 | nxllm-n9-measured-tune | `76c9f24` | pass | [NXLLM N9 exit gate: measured tune trials on Qwen3-0.6B (run 2, deterministic tie rule)](runs/2026-12-08_123341Z_nxllm-n9-measured-tune_76c9f24/RUN.md) |
 | 2026-12-08 12:25:09 | nxllm-n9-measured-tune | `1fbf62f` | partial | [NXLLM N9 measured tune trials on Qwen3-0.6B (run 1: tie-break unstable)](runs/2026-12-08_122509Z_nxllm-n9-measured-tune_1fbf62f/RUN.md) |
 | 2026-12-08 11:45:00 | nxllm-n4-graph-swarm | `38c4ad2` | pass | [NXLLM N4: graph editor router/cluster/peer nodes drive the swarm split](runs/2026-12-08_114500Z_nxllm-n4-graph-swarm_38c4ad2/RUN.md) |
@@ -273,10 +284,14 @@ runs.
 | 2026-12-08 11:05:02 | nxllm-n5-studies | `1fe26f0` | pass | [NXLLM N5: dense->MoE clustering and attention->SSM distillation on SmolLM2-135M (+5% ppl budget)](runs/2026-12-08_110502Z_nxllm-n5-studies_1fe26f0/RUN.md) |
 | 2026-12-08 11:00:00 | nxm-v21-reader | `fa2ceb9` | pass | [.nxm v2 reader: v2.1 composites with absent legacy segments open again (PC-pass report)](runs/2026-12-08_110000Z_nxm-v21-reader_fa2ceb9/RUN.md) |
 | 2026-12-08 10:57:03 | fourth-mode-caps | `89b36ce` | pass | [Domain XIV batch 3 layer grid](runs/2026-12-08_105703Z_fourth-mode-caps_89b36ce/RUN.md) |
+| 2026-12-08 10:52:01 | runtime-nns-elastic-671b | `8883a36` | pass | [NNS 7.20: 671B .nexus sidecar, verify, elastic off / budget 8 / cold start](runs/2026-12-08_105201Z_runtime-nns-elastic-671b_8883a36/RUN.md) |
+| 2026-12-08 10:45:00 | gpu | `8883a36` | pass | [FM-PC-XI-4: CAP-436 GPU Q8 probe on RX 7900 XT (Vulkan)](runs/2026-12-08_104500Z_gpu_8883a36/RUN.md) |
 | 2026-12-08 10:35:49 | unx-qa09-mechanism-studies | `f3d4b45` | pass | [QA-09 studies for the eight M cells of the mechanism matrix](runs/2026-12-08_103549Z_unx-qa09-mechanism-studies_f3d4b45/RUN.md) |
 | 2026-12-08 10:35:00 | unx-det03-fixtures | `03f9700` | pass | [DET-03 real-file fixtures for vocoder + audio codec; nexus-detect tests and verifiers](runs/2026-12-08_103500Z_unx-det03-fixtures_03f9700/RUN.md) |
+| 2026-12-08 10:30:00 | runtime | `8883a36` | partial | [Single PC pass batch 2: swarm, P2P, latency and full runtime release tests on Windows](runs/2026-12-08_103000Z_runtime_8883a36/RUN.md) |
 | 2026-12-08 10:29:52 | unx-qa11-recipe-repeat | `dfab7d1` | pass | [QA-11 recipe reproducibility through the production jobs on SmolLM2-135M](runs/2026-12-08_102952Z_unx-qa11-recipe-repeat_dfab7d1/RUN.md) |
 | 2026-12-08 10:13:56 | unx-run09-lora-reference | `2d35387` | pass | [RUN-09 LoRA reference re-run on patched diffusers 0.38.0](runs/2026-12-08_101356Z_unx-run09-lora-reference_2d35387/RUN.md) |
+| 2026-12-08 10:06:00 | fourth-mode | `8883a36` | partial | [Single PC pass batch 1: fourth mode CPU tests on Windows](runs/2026-12-08_100600Z_fourth-mode_8883a36/RUN.md) |
 | 2026-12-08 10:01:21 | proxy | `49fe7b4` | pass | [ARTEX arm's-length adapter e2e socket test (ARX-7)](runs/2026-12-08_100121Z_proxy_49fe7b4/RUN.md) |
 | 2026-12-08 09:50:52 | unx-run09-lora-live | `2d35387` | pass | [RUN-09 LoRA adapters on the image route + measured CLIP quality score](runs/2026-12-08_095052Z_unx-run09-lora-live_2d35387/RUN.md) |
 | 2026-12-08 09:50:23 | fourth-mode-caps | `0bd1dfa` | pass | [Domain XIV batch 2b: layer tests with streaming exclusions and profile rows](runs/2026-12-08_095023Z_fourth-mode-caps_0bd1dfa/RUN.md) |
