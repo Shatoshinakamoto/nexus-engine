@@ -1,3 +1,28 @@
+## 2026-12-12 — NTI-45: document parsers run only in a seccomp-imprisoned helper
+- **Type:** hardening (new opt-in feature) + accepted risk
+- **CVE / CWE / advisory:** no CVE. Controls for CWE-250, CWE-400, CWE-409, CWE-611, CWE-776, CWE-78/88, CWE-150,
+  CWE-117, CWE-209, CWE-59, CWE-426. Accepted: RUSTSEC-2026-0192 (`ttf-parser` 0.25.1 unmaintained, informational).
+- **Severity:** n/a for the hardening; the advisory is informational (no CVSS, not in CISA KEV).
+- **Affected:** crates/nexus-runtime (`doc_convert.rs`, `bin/nexus_docconv.rs`, `documents.rs`, `unx_routes.rs`
+  ingest route, Cargo feature `docconv`); new locked crates anydoc 0.2.5, pdf-inspector 1.27.2, lopdf 0.45.0,
+  ttf-parser 0.25.1 and 14 small helpers.
+- **What changed:** office/PDF/e-book parsing was refused before (`helper-required`); it is now done by
+  `nexus-docconv`, which reads stdin (32 MiB cap), installs the CPU-parser seccomp filter (no open/openat/unlink/
+  execve/network), confirms a file open fails, converts under `catch_unwind`, strips control characters and answers
+  JSON. The parent spawns it with a fixed argv, an empty environment, no-new-privs, die-with-parent and rlimits
+  (2 GiB AS, 600 s CPU, FSIZE 0, 64 files), a wall-clock kill, a capped answer read, and refuses answers from a
+  helper that was not imprisoned. Off Linux x86_64 the spawn is refused (fail closed) until `NTI-70`.
+  `cbc`/`ecb`/`md-5` arrive with lopdf only to read PDF files' own legacy encryption; NEXUS uses none of them for its
+  own security. `ttf-parser` is unmaintained upstream; it is only reached inside the imprisoned helper, so a fault
+  there cannot reach files, network or the runtime. Revisit if pdf-inspector moves to `skrifa`.
+- **Why it is secure now:** untrusted parsers are isolated per UNX-SR-07 (NIST SC-39 process isolation, SC-7, AC-6
+  least privilege), resources are bounded (SC-5), output cannot carry terminal escapes or forged log lines, errors
+  carry fixed codes only (SI-11).
+- **Verification:** HistoryTest `2026-12-12_133945Z_docconv_c439687` (7/7; zip bombs, 100,000-deep XML, entity chain,
+  XXE refused or inert; 4,400 mutated documents, no crash/hang/escape; helper imprisoned even when spawned without
+  the parent hardening), `2026-12-12_134200Z_security-scan_c439687` (OSV.dev, 923 crates), unit tests 14/14 for
+  `doc_convert::` and `documents::`, clippy clean on the new files.
+
 ## 2026-12-12 — wasmi 2.0.6: fix memory-unsafe crash in Windows debug builds
 - **Type:** patch
 - **CVE / CWE / advisory:** no CVE/GHSA; upstream fix wasmi #2102 (LLVM FastISel miscompile, llvm-project#242844); CWE-119 class symptom (access violation). OSV query 2026-12-12: no advisories for wasmi 2.0.6.

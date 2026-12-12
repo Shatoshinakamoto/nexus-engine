@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0492da35a14a44cd90ea791c3f620505fefbb0d00211f6d3c5cb80028c52a4c7",
+   "size": 1944
+  },
+  "command.txt": {
+   "sha256": "eafa657e88869a52f9665bc0be1b8a86f45d679ad5c98cd6c8c3ae4da46c9c79",
+   "size": 163
+  },
+  "environment.md": {
+   "sha256": "d40408aeb7ab440f1176b4cd6b185996b0cb31f85758e9202a3450b3df72ded4",
+   "size": 225
+  },
+  "logs/output.log": {
+   "sha256": "cbccdca299f6840a85fd3a30f2016a860f11fbd9d86b9b74986370c899f7ba38",
+   "size": 1923
+  },
+  "results/summary.txt": {
+   "sha256": "c5de5b382ec3b25a6900f33f63cabbc5bcfe8bffd746ec0a1ff7e59568835752",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "545a8bfa7dd8d4e71fd0402442fd7a273cef953a5fb863058ba5dd59f509a738",
+  "run_id": "2026-12-12_130410Z_fourth-mode-caps_6c3edaf"
+ },
+ "run": {
+  "area": "docconv",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "c4396878da8684c12198bce4a45dbcb458f5e1c4",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T13:39:16Z",
+  "dirty": false,
+  "duration_s": 13.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_133916Z_docconv_c439687",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 7,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI-45 (thread: Plan native tools and integrations for NEXUS)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-45 isolated document converter: integration tests, hostile files, 400-per-fixture mutation fuzz",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

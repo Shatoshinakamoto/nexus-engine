@@ -1,3 +1,33 @@
+## 2026-12-12 - NTI-45: office files, PDFs and e-books to Markdown in an isolated helper
+
+### Added
+- `nexus-docconv` (nexus-runtime feature `docconv`, crate `anydoc` =0.2.5, MIT): converts DOCX/DOC/ODT, PPTX/PPT/ODP,
+  XLSX/XLS/XLSB/ODS, RTF, EPUB, CSV and PDF text layers to Markdown with headings, lists and tables kept. The parser
+  runs only in a child process that imprisons itself with the CPU-parser seccomp profile before reading a byte of
+  the document ([feature page](features/document-conversion.md), [command page](commands/nexus-docconv.md)).
+- `POST /v1/nexus/documents/ingest` takes an optional base64 `document` field; the document index stores the
+  Markdown with `converted:anydoc-0.2.5` provenance (`DocumentIndex::ingest_converted`). Without the helper the
+  answer stays `helper-required:<ext>:docconv-unavailable`.
+- Fixtures and tools: `crates/nexus-runtime/tests/fixtures/docconv/` (self-written), `scripts/research/nti45_make_fixtures.py`,
+  `scripts/research/nti45_recall_compare.py`; 7 integration tests (`tests/nti45_docconv.rs`), 6 unit tests.
+- Plan rows `NTI-70` (Windows AppContainer path + installers, PC check `NTI-PC-5`), `NTI-71` (catdb teach and site
+  learning), `NTI-72` (PDF table structure gap).
+
+### Changed
+- `NTI-45` done; `NTI-1` and `NTI-2` partly done. `text` in the ingest request is now optional (defaults to empty).
+
+### Evidence
+- [`2026-12-12_133945Z_docconv_c439687`](../HistoryTest/runs/2026-12-12_133945Z_docconv_c439687/RUN.md): 7/7 tests,
+  4,400 mutated documents with no crash, hang or broken answer; hostile files refused in under 0.1 s.
+  ([`..._133916Z_docconv_c439687`](../HistoryTest/runs/2026-12-12_133916Z_docconv_c439687/RUN.md) is the same suite
+  with the default 25 mutations per fixture; see its note.)
+- [`2026-12-12_134143Z_docconv-recall_c439687`](../HistoryTest/runs/2026-12-12_134143Z_docconv-recall_c439687/RUN.md)
+  (partial): word recall min 99.25 % on 11 fixtures, every office/e-book/sheet table kept 4 x 3; the PDF table came
+  out 4 x 4 with a list merged in (MarkItDown 0.1.10 kept it), tracked as `NTI-72`. MarkItDown could not open ODT,
+  ODS or DOC.
+- [`2026-12-12_134200Z_security-scan_c439687`](../HistoryTest/runs/2026-12-12_134200Z_security-scan_c439687/RUN.md):
+  OSV.dev over the whole lock; the only new hit is ttf-parser RUSTSEC-2026-0192 (unmaintained).
+
 ## 2026-12-12 - Fourth mode Domain XIV batch 12: live telemetry for the API profile rows (Domain XIV 1,216 / 2,116 verified)
 ### Added
 - Quality layer opt-in `x-nexus-telemetry: 1`: each call publishes one `progress` event (topic `api.<first path segment>`, id = span id, value = latency in
