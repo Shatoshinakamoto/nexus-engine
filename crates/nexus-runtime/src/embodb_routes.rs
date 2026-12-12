@@ -192,6 +192,8 @@ fn open_server(dir: &Path, allow_write: bool) -> Result<Server, EmbError> {
         vault: None,
         doctwin: None,
         saga: Some(nexus_embodb::saga::SagaJournal::open(f("saga.db"))?),
+        // EMB-18b file journal needs a root folder chosen by the person: not offered by the runtime route.
+        journal: None,
         prospective: Some(nexus_embodb::prospective::ProspectiveMemory::open(f(
             "prospective.db",
         ))?),

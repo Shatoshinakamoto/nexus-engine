@@ -23,6 +23,7 @@ use nexus_embodb::codegraph::CodeGraph;
 use nexus_embodb::ledger::Ledger;
 use nexus_embodb::mcp::{Server, MAX_LINE_BYTES};
 use nexus_embodb::pack;
+use nexus_embodb::saga_fs::FileSaga;
 use nexus_embodb::skills::SkillLibrary;
 use nexus_embodb::EmbError;
 use serde_json::{json, Value};
@@ -74,6 +75,13 @@ enum Cmd {
         /// Saga journal file (EMB-18).
         #[arg(long)]
         saga: Option<PathBuf>,
+        /// File-acting journal (EMB-18b); needs --journal-root. Offers journal_status, and with --allow-write the
+        /// journal_* action and undo tools. Approvals for irreversible steps are given only with `journal-approve`.
+        #[arg(long)]
+        journal: Option<PathBuf>,
+        /// Folder the journal tools may change (give the narrowest folder that covers the task).
+        #[arg(long)]
+        journal_root: Option<PathBuf>,
         /// Prospective memory triggers file (EMB-19).
         #[arg(long)]
         prospective: Option<PathBuf>,
@@ -351,6 +359,47 @@ enum Cmd {
         root: PathBuf,
         handle: String,
     },
+    /// File journal (EMB-18b): list a saga's steps and the approvals waiting for the person.
+    JournalStatus {
+        #[arg(long)]
+        journal: PathBuf,
+        #[arg(long)]
+        root: PathBuf,
+        /// Saga id; without it only pending approvals are listed.
+        #[arg(long)]
+        saga: Option<i64>,
+    },
+    /// The person approves one pending irreversible step (shown by journal-status). Never offered as a model tool.
+    JournalApprove {
+        #[arg(long)]
+        journal: PathBuf,
+        #[arg(long)]
+        root: PathBuf,
+        #[arg(long)]
+        step: i64,
+    },
+    /// Undo a journal saga, or every step of the last N minutes, newest first; stops at a step changed since.
+    JournalUndo {
+        #[arg(long)]
+        journal: PathBuf,
+        #[arg(long)]
+        root: PathBuf,
+        #[arg(long, conflicts_with = "since_minutes")]
+        saga: Option<i64>,
+        /// Undo everything done in the last N minutes (1..=10080).
+        #[arg(long)]
+        since_minutes: Option<i64>,
+    },
+    /// EMB-18b measurement: scripted organise/edit/settings run in an EMPTY scratch folder, then undo.
+    JournalBench {
+        /// Empty folder for the generated test tree (only generated test data is ever written there).
+        #[arg(long)]
+        scratch: PathBuf,
+        #[arg(long, default_value_t = 300)]
+        actions: usize,
+        #[arg(long, default_value_t = 18)]
+        seed: u64,
+    },
     /// List recorded saga journal actions (EMB-18).
     SagaList {
         #[arg(long)]
@@ -422,7 +471,14 @@ fn run(cli: Cli) -> Result<Value, EmbError> {
             done_criteria,
             turn_taking,
             allow_write,
+            journal,
+            journal_root,
         } => {
+            let journal = match (journal, journal_root) {
+                (Some(db), Some(root)) => Some(FileSaga::open(Some(&db), root)?),
+                (None, None) => None,
+                _ => return Err(EmbError("journal_needs_root")),
+            };
             let vault = match (vault, vault_key_dir) {
                 (Some(db), Some(kd)) => Some(nexus_embodb::vault::Vault::open(
                     db,
@@ -465,6 +521,7 @@ fn run(cli: Cli) -> Result<Value, EmbError> {
                     .map(nexus_embodb::voice::VoiceBank::open)
                     .transpose()?,
                 vault,
+                journal,
                 saga: saga
                     .map(nexus_embodb::saga::SagaJournal::open)
                     .transpose()?,
@@ -753,6 +810,43 @@ fn run(cli: Cli) -> Result<Value, EmbError> {
             dt.index()?;
             json!(dt.read_handle(&handle)?)
         }
+        Cmd::JournalStatus {
+            journal,
+            root,
+            saga,
+        } => {
+            let g = FileSaga::open(Some(&journal), root)?;
+            let steps = match saga {
+                Some(id) => json!(g.steps(id)?),
+                None => Value::Null,
+            };
+            json!({"steps": steps, "pending_approvals": g.pending()?})
+        }
+        Cmd::JournalApprove {
+            journal,
+            root,
+            step,
+        } => json!({"approved": FileSaga::open(Some(&journal), root)?.approve(step)?}),
+        Cmd::JournalUndo {
+            journal,
+            root,
+            saga,
+            since_minutes,
+        } => {
+            let g = FileSaga::open(Some(&journal), root)?;
+            match (saga, since_minutes) {
+                (Some(id), None) => json!(g.undo(id)?),
+                (None, Some(m)) if (1..=10_080).contains(&m) => {
+                    json!(g.undo_since(nexus_embodb::store::now_ms() - m * 60_000)?)
+                }
+                _ => return Err(EmbError("bad_arguments")),
+            }
+        }
+        Cmd::JournalBench {
+            scratch,
+            actions,
+            seed,
+        } => json!(nexus_embodb::saga_fs::bench(&scratch, actions, seed)?),
         Cmd::SagaList {
             saga,
             session,

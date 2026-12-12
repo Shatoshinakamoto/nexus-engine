@@ -49,6 +49,7 @@ pub mod prospective;
 pub mod receipts;
 pub mod rehearsal;
 pub mod saga;
+pub mod saga_fs;
 pub mod skills;
 pub mod store;
 pub mod trails;
@@ -57,9 +58,9 @@ pub mod vault;
 pub mod vocal_gestures;
 pub mod voice;
 pub mod waits;
-pub mod world_atlas;
 /// Owner-only file ACLs on Windows (the Unix side uses mode 0600).
 #[cfg(windows)]
 mod winacl;
+pub mod world_atlas;
 
 pub use store::EmbError;

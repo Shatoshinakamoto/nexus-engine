@@ -67,6 +67,9 @@ pub struct Server {
     pub vault: Option<crate::vault::Vault>,
     /// Saga journal (EMB-18).
     pub saga: Option<SagaJournal>,
+    /// File-acting saga journal (EMB-18b): file/settings actions with exact undo; irreversible steps need the
+    /// person's approval, granted only with the CLI `journal-approve`, never through a tool.
+    pub journal: Option<crate::saga_fs::FileSaga>,
     /// Prospective memory triggers (EMB-19).
     pub prospective: Option<ProspectiveMemory>,
     /// Per-control affordance manual (EMB-20).
@@ -220,11 +223,41 @@ fn defs() -> Vec<ToolDef> {
         ToolDef { name: "explain_task", write: false, faculty: "explain",
             description: "Single-query trace joining a ledger task, children, skill competence, preferences, affordances, saga steps and signed receipts.",
             input: schema(json!({"task_id": id, "app": app, "session": {"type": "string", "maxLength": 64}, "pref_scope": {"type": "string", "maxLength": 64}}), &["task_id"]) },
+        ToolDef { name: "journal_status", write: false, faculty: "journal",
+            description: "Steps of a journal saga (a task's real file/settings actions) with reversibility class (undoable, compensable, irreversible) and status, plus approvals waiting for the person.",
+            input: schema(json!({"saga": id}), &["saga"]) },
+        ToolDef { name: "journal_begin", write: true, faculty: "journal",
+            description: "Start a journal saga for one task. Every file or settings change made through journal_* tools can then be undone exactly.",
+            input: schema(json!({"label": {"type": "string", "maxLength": 2048}}), &["label"]) },
+        ToolDef { name: "journal_write", write: true, faculty: "journal",
+            description: "Create or replace a text file (relative path under the journal root). Undoable. Overwriting a file over 16 MiB is irreversible: the reply is needs_approval and the person must approve the listed request.",
+            input: schema(json!({"saga": id, "path": {"type": "string", "maxLength": 1024}, "text": {"type": "string", "maxLength": 1048576}, "approval": id}), &["saga", "path", "text"]) },
+        ToolDef { name: "journal_mkdir", write: true, faculty: "journal",
+            description: "Create a folder (its parent must exist). Undoable while it stays empty.",
+            input: schema(json!({"saga": id, "path": {"type": "string", "maxLength": 1024}}), &["saga", "path"]) },
+        ToolDef { name: "journal_move", write: true, faculty: "journal",
+            description: "Move or rename a file or folder; never replaces something already at the destination. Undoable.",
+            input: schema(json!({"saga": id, "from": {"type": "string", "maxLength": 1024}, "to": {"type": "string", "maxLength": 1024}}), &["saga", "from", "to"]) },
+        ToolDef { name: "journal_delete", write: true, faculty: "journal",
+            description: "Delete a file into the journal (undoable). Files over 16 MiB would be gone for good and need the person's approval.",
+            input: schema(json!({"saga": id, "path": {"type": "string", "maxLength": 1024}, "approval": id}), &["saga", "path"]) },
+        ToolDef { name: "journal_set", write: true, faculty: "journal",
+            description: "Set one key (dotted for nested objects) in a JSON settings file. Undo restores only that key, keeping other changes.",
+            input: schema(json!({"saga": id, "path": {"type": "string", "maxLength": 1024}, "key": {"type": "string", "maxLength": 600}, "value": {}}), &["saga", "path", "key", "value"]) },
+        ToolDef { name: "journal_external", write: true, faculty: "journal",
+            description: "Record an action done in an app or site. compensable needs a compensation (draft created -> delete draft). irreversible (send, pay, delete for good) first returns needs_approval; after the person approves, call again with the approval id and the same intent.",
+            input: schema(json!({"saga": id, "class": {"type": "string", "enum": ["compensable", "irreversible"]}, "intent": {"type": "string", "maxLength": 2048}, "compensation": {"type": "string", "maxLength": 2048}, "approval": id}), &["saga", "class", "intent"]) },
+        ToolDef { name: "journal_undo", write: true, faculty: "journal",
+            description: "Undo a journal saga newest step first. Stops at the first step whose result was changed since (the person's change is kept). Lists compensations to run and irreversible steps.",
+            input: schema(json!({"saga": id}), &["saga"]) },
+        ToolDef { name: "journal_compensated", write: true, faculty: "journal",
+            description: "Mark a due compensation as done after running it.",
+            input: schema(json!({"step": id}), &["step"]) },
         ToolDef { name: "saga_list", write: false, faculty: "saga",
             description: "List recorded real-world actions and their reversibility classes.",
             input: schema(json!({"session": {"type": "string", "maxLength": 64}, "limit": {"type": "integer", "minimum": 1, "maximum": 200}}), &[]) },
         ToolDef { name: "saga_record", write: true, faculty: "saga",
-            description: "Record an effector action and compensating inverse; irreversible actions fail closed without approved_by_person=true.",
+            description: "Record an effector action and compensating inverse. Irreversible actions are refused here (needs_approval): a model cannot approve them; the person records them with the CLI, or use journal_external, which asks the person.",
             input: schema(json!({"session": {"type": "string", "maxLength": 64}, "action_kind": {"type": "string", "maxLength": 64}, "target": {"type": "string", "maxLength": 512},
                 "reversibility": {"type": "string", "enum": ["undoable", "compensable", "irreversible"]},
                 "comp_kind": {"type": "string", "maxLength": 64}, "comp_target": {"type": "string", "maxLength": 512}, "comp_payload": {"type": "string", "maxLength": 16384},
@@ -340,6 +373,7 @@ impl Server {
             "trails" => self.trails.is_some(),
             "vault" => self.vault.is_some(),
             "saga" => self.saga.is_some(),
+            "journal" => self.journal.is_some(),
             "prospective" => self.prospective.is_some(),
             "affordance" => self.affordance.is_some(),
             "rehearsal" => self.rehearsal.is_some(),
@@ -774,6 +808,55 @@ impl Server {
                 )?;
                 Ok(serde_json::to_value(rep).unwrap_or(Value::Null))
             }
+            "journal_status"
+            | "journal_begin"
+            | "journal_write"
+            | "journal_mkdir"
+            | "journal_move"
+            | "journal_delete"
+            | "journal_set"
+            | "journal_external"
+            | "journal_undo"
+            | "journal_compensated" => {
+                let g = self.journal.as_ref().ok_or(EmbError("not_configured"))?;
+                let appr = i("approval");
+                match name {
+                    "journal_status" => Ok(
+                        json!({"steps": g.steps(req_i("saga")?)?, "pending_approvals": g.pending()?}),
+                    ),
+                    "journal_begin" => Ok(json!({"saga": g.begin(req_s("label")?)?})),
+                    "journal_write" => Ok(json!(g.write(
+                        req_i("saga")?,
+                        req_s("path")?,
+                        req_s("text")?.as_bytes(),
+                        appr
+                    )?)),
+                    "journal_mkdir" => Ok(json!(g.mkdir(req_i("saga")?, req_s("path")?)?)),
+                    "journal_move" => Ok(json!(g.move_path(
+                        req_i("saga")?,
+                        req_s("from")?,
+                        req_s("to")?
+                    )?)),
+                    "journal_delete" => {
+                        Ok(json!(g.delete(req_i("saga")?, req_s("path")?, appr)?))
+                    }
+                    "journal_set" => Ok(json!(g.set_json(
+                        req_i("saga")?,
+                        req_s("path")?,
+                        req_s("key")?,
+                        args.get("value").ok_or(EmbError("bad_arguments"))?
+                    )?)),
+                    "journal_external" => Ok(json!(g.external(
+                        req_i("saga")?,
+                        crate::saga_fs::Class::parse(req_s("class")?)?,
+                        req_s("intent")?,
+                        s("compensation"),
+                        appr
+                    )?)),
+                    "journal_undo" => Ok(json!(g.undo(req_i("saga")?)?)),
+                    _ => Ok(json!(g.compensated(req_i("step")?)?)),
+                }
+            }
             "saga_list" => {
                 let sg = self.saga.as_ref().ok_or(EmbError("not_configured"))?;
                 let lim = i("limit").unwrap_or(50).clamp(1, 200) as usize;
@@ -792,13 +875,19 @@ impl Server {
                     target: s("comp_target").unwrap_or("").to_string(),
                     payload_json: s("comp_payload").unwrap_or("{}").to_string(),
                 });
+                // SECURITY: the approval bit must come from the person, never from the model calling this tool;
+                // accepting `approved_by_person: true` here made the gate a prompt-level control (OWASP LLM06,
+                // CWE-862). The argument stays in the schema so old callers get a clear refusal.
+                if b("approved_by_person") == Some(true) {
+                    return Err(EmbError("approval_not_from_model"));
+                }
                 let seq = sg.record(
                     req_s("session")?,
                     req_s("action_kind")?,
                     req_s("target")?,
                     rev,
                     comp.as_ref(),
-                    b("approved_by_person").unwrap_or(false),
+                    false,
                 )?;
                 Ok(json!({"seq": seq}))
             }
