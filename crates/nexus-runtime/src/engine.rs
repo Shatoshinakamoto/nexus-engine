@@ -1231,6 +1231,8 @@ pub struct NexusEngine {
     kv_store: std::sync::atomic::AtomicU8,
     /// AR-07: free out-of-window KV pages of sliding-window layers in new sessions; from `NEXUS_KV_SWA_RECLAIM`.
     swa_reclaim: std::sync::atomic::AtomicBool,
+    /// RTM-6: measured verification pass time per width, shared by this model's sessions (adaptive drafting).
+    width_costs: std::sync::Mutex<crate::spec_adaptive::CostTable>,
     /// RCR-5 part 2: verified adapters a request can name (`nexus_adapter`); bounded.
     pub(crate) adapter_library: std::sync::Mutex<crate::adapter_library::AdapterLibrary>,
     /// Native vision encoder (Gemma 3 SigLIP + projector), built on the first image a request carries; `Err` keeps
@@ -1393,6 +1395,12 @@ fn verify_weights_enabled() -> bool {
 }
 
 impl NexusEngine {
+    /// RTM-6: the verification pass time per width (ms, index = width, 0 = not measured) this model's sessions
+    /// have measured so far with adaptive drafting on.
+    pub fn width_costs(&self) -> crate::spec_adaptive::CostTable {
+        *self.width_costs.lock().unwrap_or_else(|p| p.into_inner())
+    }
+
     /// Opens a `.nexus` v1 model container zero-copy via `memmap2`, probes host
     /// hardware, plans layer tiering, and prepares norm/SSM parameter views.
     ///
@@ -1879,6 +1887,7 @@ impl NexusEngine {
             prefix_cache: std::sync::Mutex::new(PrefixCache::from_env()),
             kv_store: std::sync::atomic::AtomicU8::new(crate::kv_store::KvStore::from_env().as_u8()),
             swa_reclaim: std::sync::atomic::AtomicBool::new(swa_reclaim_enabled()),
+            width_costs: std::sync::Mutex::new([0.0; crate::spec_adaptive::MAX_WIDTH + 1]),
             adapter_library: std::sync::Mutex::new(Default::default()),
             vision: std::sync::OnceLock::new(),
             audio: std::sync::OnceLock::new(),
@@ -7278,8 +7287,10 @@ impl NexusEngine {
             max_gen,
             done: false,
             // RTM-6: opt-in adaptive draft length, only with the prompt-lookup drafter.
-            draft_tuner: (drafter.is_some() && crate::spec_adaptive::enabled())
-                .then(crate::spec_adaptive::DraftTuner::new),
+            // RTM-6 (2026-12-12): seeded with the widths earlier sessions of this model measured.
+            draft_tuner: (drafter.is_some() && crate::spec_adaptive::enabled()).then(|| {
+                crate::spec_adaptive::DraftTuner::with_costs(&self.width_costs.lock().unwrap_or_else(|p| p.into_inner()))
+            }),
             drafter,
             early_exit,
             draft_run,
@@ -9236,6 +9247,8 @@ impl<'e> GenSession<'e> {
             .unwrap_or(0);
         if let Some(t) = &mut self.draft_tuner {
             t.on_complete(drafts.len(), accepted);
+            // RTM-6: share the measured widths with the model's later sessions.
+            t.publish(&mut self.engine.width_costs.lock().unwrap_or_else(|p| p.into_inner()));
         }
         self.spec_report.rounds += 1;
         self.spec_report.proposed += drafts.len() as u64;
