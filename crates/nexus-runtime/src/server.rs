@@ -12461,6 +12461,7 @@ mod tests {
         // 2. Test POST /v1/nexus/sweeps/start (exhaustive 600B sweep)
         let Json(sweep_res) = handle_v1_nexus_sweeps_start(
             State(Arc::clone(&state)),
+            None,
             Json(StartSweepRequest {
                 sweep_id: "sweep_api_1".to_string(),
                 workspace_id: "ws_1".to_string(),
@@ -12481,6 +12482,7 @@ mod tests {
         // 3. Test POST /v1/nexus/state/fork, diff, merge, and revert
         let Json(fork_a) = handle_v1_nexus_state_fork(
             State(Arc::clone(&state)),
+            None,
             Json(StateForkRequest {
                 branch_name: "branch_a".to_string(),
                 ssm_delta: vec![0.25, -0.25],
@@ -12497,6 +12499,7 @@ mod tests {
 
         let Json(fork_b) = handle_v1_nexus_state_fork(
             State(Arc::clone(&state)),
+            None,
             Json(StateForkRequest {
                 branch_name: "branch_b".to_string(),
                 ssm_delta: vec![0.5, 0.5],
@@ -12513,6 +12516,7 @@ mod tests {
 
         let Json(diff) = handle_v1_nexus_state_diff(
             State(Arc::clone(&state)),
+            None,
             Json(StateDiffRequest {
                 commit_a: commit_a.clone(),
                 commit_b: commit_b.clone(),
@@ -12525,6 +12529,7 @@ mod tests {
 
         let Json(merged) = handle_v1_nexus_state_merge(
             State(Arc::clone(&state)),
+            None,
             Json(StateMergeRequest {
                 commit_a: commit_a.clone(),
                 commit_b,
@@ -12541,6 +12546,7 @@ mod tests {
 
         let Json(reverted) = handle_v1_nexus_state_revert(
             State(Arc::clone(&state)),
+            None,
             Json(StateRevertRequest {
                 target_commit_id: commit_a,
                 failure_lesson: Some("Reverted speculative branch".to_string()),
@@ -12649,6 +12655,7 @@ mod tests {
         };
         let Json(inc_start) = handle_v1_nexus_sweeps_start(
             State(Arc::clone(&state)),
+            None,
             Json(StartSweepRequest {
                 sweep_id: "sweep_inc_1".to_string(),
                 workspace_id: "ws_inc".to_string(),
@@ -12933,6 +12940,7 @@ mod tests {
             ));
             let _ = handle_v1_nexus_state_fork(
                 State(Arc::clone(&state)),
+                None,
                 Json(StateForkRequest {
                     branch_name: "persisted_branch".to_string(),
                     ssm_delta: vec![0.1, 0.2],
