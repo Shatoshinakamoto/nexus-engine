@@ -1,0 +1,11 @@
+id: 2026-12-12_161227Z_runtime-audio_437b3ed
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 94.8
+commit: 437b3ed16f780fcdb210786d2ee247da493b2b99
+machine: cloud
