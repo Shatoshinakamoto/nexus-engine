@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+python3 -I scripts/research/nti84_transcripts_gate.py --catdb target/debug/nexus-catdb --probe target/debug/examples/nti84_redaction_probe --work /tmp/nti84/w --out /tmp/nti84/gate.json

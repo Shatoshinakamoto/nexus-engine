@@ -1,0 +1,203 @@
+{
+ "note": "NTI-8 study corpus (2026-12-12). Each case: a real tool output from this repository or its HistoryTest logs, the ask an agent had, and substrings of the lines the answer needs (gold). Tokens are estimated with nexus_airlock::estimate_tokens. Cases with set=held-out were written after fold.rs was frozen (2026-12-12) and never used to tune it.",
+ "cases": [
+  {
+   "id": "test-small",
+   "tool": "cargo_test",
+   "file": "cargo-test-small.txt",
+   "query": "why does the formats_and_roots test fail?",
+   "gold": [
+    "panicked at core\\src\\models.rs:540",
+    "Folders must be absolute paths"
+   ],
+   "set": "design"
+  },
+  {
+   "id": "test-core",
+   "tool": "cargo_test",
+   "file": "cargo-test-core.txt",
+   "query": "why did checks_ports_and_versions fail?",
+   "gold": [
+    "panicked at core/src/spawn.rs:1039",
+    "port_in_use(port)"
+   ],
+   "set": "design"
+  },
+  {
+   "id": "test-ws-1",
+   "tool": "cargo_test",
+   "file": "cargo-test-workspace.txt",
+   "query": "why did desktop_tasks_cover_slices_gpu_updates_and_media fail?",
+   "gold": [
+    "desktop_tasks_server.rs:137:9",
+    "left: 200",
+    "right: 422"
+   ],
+   "set": "design"
+  },
+  {
+   "id": "test-ws-2",
+   "tool": "cargo_test",
+   "file": "cargo-test-workspace.txt",
+   "query": "which assertion failed in links_leading_outside_the_models_folder_are_not_listed?",
+   "gold": [
+    "list_direct_models(&models)",
+    "m.name != \"linked\""
+   ],
+   "set": "design"
+  },
+  {
+   "id": "git-log",
+   "tool": "git_log",
+   "file": "git-log-stat.txt",
+   "query": "which commit added the command risk tiers for NTI-81?",
+   "gold": [
+    "NTI-81: command risk tiers"
+   ],
+   "set": "design"
+  },
+  {
+   "id": "git-show",
+   "tool": "git_show",
+   "file": "git-show-router9.txt",
+   "query": "what default value does cooldown_max_s get?",
+   "gold": [
+    "cooldown_max_s: 300"
+   ],
+   "set": "design"
+  },
+  {
+   "id": "json-providers",
+   "tool": "read_file",
+   "file": "providers.json",
+   "query": "what is the base_url of the groq provider?",
+   "gold": [
+    "https://api.groq.com/openai/v1"
+   ],
+   "set": "design"
+  },
+  {
+   "id": "grep",
+   "tool": "grep",
+   "file": "grep-estimate-tokens.txt",
+   "query": "where is estimate_tokens defined in the nexus-airlock crate?",
+   "gold": [
+    "crates/nexus-airlock/src/lib.rs:193:pub fn estimate_tokens"
+   ],
+   "set": "design"
+  },
+  {
+   "id": "read-rs",
+   "tool": "read_file",
+   "file": "read-server-rs.txt",
+   "query": "how does client_auth check the router key?",
+   "gold": [
+    "NEXUS_ROUTER9_KEY",
+    "ct_eq(p.as_bytes(), k.as_bytes())"
+   ],
+   "set": "design"
+  },
+  {
+   "id": "cargo-tree",
+   "tool": "cargo_tree",
+   "file": "cargo-tree.txt",
+   "query": "which axum version does nexus-router9 use?",
+   "gold": [
+    "1axum v0.7.9"
+   ],
+   "set": "design"
+  },
+  {
+   "id": "ls",
+   "tool": "ls",
+   "file": "ls-features.txt",
+   "query": "is there a feature page for the tool catalog?",
+   "gold": [
+    "tool-catalog.md"
+   ],
+   "set": "design"
+  },
+  {
+   "id": "json-licences",
+   "tool": "read_file",
+   "file": "licence-flags.json",
+   "query": "what spdx id does agpl-3.0 map to?",
+   "gold": [
+    "AGPL-3.0-or-later"
+   ],
+   "set": "design"
+  },
+  {
+   "id": "csv",
+   "tool": "read_file",
+   "file": "history-index.csv",
+   "query": "what was the verdict of the bench-windows-bundle run?",
+   "gold": [
+    "bench-windows-bundle,0000000,,user PC (Windows),partial"
+   ],
+   "set": "design"
+  },
+  {
+   "id": "h-proxy-test",
+   "set": "held-out",
+   "tool": "cargo_test",
+   "file": "cargo-test-proxy.txt",
+   "query": "why does slots_are_capped fail?",
+   "gold": [
+    "events.rs:365:9",
+    "take_slot().is_none()"
+   ]
+  },
+  {
+   "id": "h-runtime-test",
+   "set": "held-out",
+   "tool": "cargo_test",
+   "file": "cargo-test-runtime.txt",
+   "query": "why did real_smollm2_merge_and_quantise_match_the_references fail?",
+   "gold": [
+    "native_backends.rs:164:9",
+    "did not finish"
+   ]
+  },
+  {
+   "id": "h-formats",
+   "set": "held-out",
+   "tool": "read_file",
+   "file": "unx-formats.json",
+   "query": "what file extensions does the gguf format have?",
+   "gold": [
+    "\".gguf\""
+   ]
+  },
+  {
+   "id": "h-git-oneline",
+   "set": "held-out",
+   "tool": "git_log",
+   "file": "git-log-oneline.txt",
+   "query": "which commit added the isolated nexus-docconv helper for NTI-45?",
+   "gold": [
+    "c4396878"
+   ]
+  },
+  {
+   "id": "h-grep",
+   "set": "held-out",
+   "tool": "grep",
+   "file": "grep-max-body.txt",
+   "query": "how large is MAX_BODY in nexus-router9?",
+   "gold": [
+    "crates/nexus-router9/src/server.rs:44:pub const MAX_BODY: usize = 24 * 1024 * 1024"
+   ]
+  },
+  {
+   "id": "h-cargo-toml",
+   "set": "held-out",
+   "tool": "read_file",
+   "file": "read-cargo-toml.txt",
+   "query": "is rusqlite a dependency of nexus-detect?",
+   "gold": [
+    "rusqlite.workspace = true"
+   ]
+  }
+ ]
+}

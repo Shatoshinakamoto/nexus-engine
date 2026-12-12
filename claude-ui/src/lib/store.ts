@@ -99,6 +99,8 @@ export interface AppState {
   shortcutsOpen: boolean;
   sidebarCollapsed: boolean;
   vaultAvailable: boolean;
+  /** NTI-96: an "Add to NEXUS" link the OS opened the app with, waiting for the Local connectors card to read it. */
+  pendingLink: string | null;
   /** Prompt handed from the palette's "route:" command to the Tools view. */
   routeQuery: string | null;
   /** True while the first-run wizard was opened again from Settings or Home (plan section 5.5). */
@@ -135,6 +137,7 @@ let state: AppState = {
   shortcutsOpen: false,
   sidebarCollapsed: typeof window === "undefined" ? false : readCollapsed(),
   vaultAvailable: true,
+  pendingLink: null,
   routeQuery: null,
   setupOpen: false,
 };

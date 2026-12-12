@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b2fc4cf397c5d30e90ba00d008ed65791621cac111b78e5c9c84acc324de3dfd",
+   "size": 1392
+  },
+  "command.txt": {
+   "sha256": "b2654d03c5b179c3b32d24cd2a90d7c8267782165fcd0d3b64e3405b90e7665c",
+   "size": 89
+  },
+  "environment.md": {
+   "sha256": "883188d2bb9be753be3f0f8b3c538401f9f8858c2f3312ff0eba4516e4cb572b",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "2a972cceb72d379434ee8caf86b4ab38fdb4f2d89de7ad89991ac068aac2a074",
+   "size": 7928
+  },
+  "results/summary.txt": {
+   "sha256": "bc7fdb12d283d2452baf346844d2b1bfdb9a8a30492e4ba96cb75abfff1423f9",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7b54262af8a6c007d49c3e7968e57ff63b9a37ca6a6319b5f35984f9e7c89c98",
+  "run_id": "2026-12-12_223207Z_agent-memory_8439687"
+ },
+ "run": {
+  "area": "agent-memory",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "8439687ef26fe91d9c4012ce5e3f52f98b2e6593",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T22:32:14Z",
+  "dirty": false,
+  "duration_s": 22.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_223214Z_agent-memory_8439687",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 82,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-58: nexus-catdb tests (memory unit, nti58 MCP contracts, lessons, all targets)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

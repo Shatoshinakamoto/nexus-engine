@@ -1,0 +1,50 @@
+crates/nexus-packer/src/lib.rs:444:        let tokens = estimate_tokens(&turn.content);
+crates/nexus-packer/src/lib.rs:743:            .map(|t| estimate_tokens(&t.content))
+crates/nexus-packer/src/lib.rs:749:            estimate_tokens(&s)
+crates/nexus-packer/src/lib.rs:931:            working_memory_tokens += estimate_tokens(&turn.content);
+crates/nexus-packer/src/rtk.rs:183:                    let saved_est = estimate_tokens(trimmed);
+crates/nexus-packer/src/rtk.rs:205:    let original_tokens = estimate_tokens(raw_text);
+crates/nexus-packer/src/rtk.rs:213:    let compacted_tokens = estimate_tokens(&compacted_text);
+crates/nexus-packer/tests/fourth_mode_cap_contracts.rs:55:            .map(|t| nexus_airlock::estimate_tokens(&t.content))
+crates/nexus-airlock/src/build_logs.rs:368:    let compressed_tokens = estimate_tokens(&summary);
+crates/nexus-airlock/src/build_logs.rs:395:    let original_tokens = estimate_tokens(raw_log);
+crates/nexus-airlock/src/build_logs.rs:415:            let token_count = estimate_tokens(&wrapped);
+crates/nexus-airlock/src/build_logs.rs:458:    let compressed_tokens = estimate_tokens(&out);
+crates/nexus-airlock/tests/build_log_airlock.rs:68:    assert!(estimate_tokens(&raw_log) > 1000);
+crates/nexus-airlock/tests/build_log_airlock.rs:83:    assert!(comp.compressed_tokens * 4 < estimate_tokens(&raw_log));
+crates/nexus-airlock/tests/fourth_mode_cap_contracts.rs:278:    let original_tokens = nexus_airlock::estimate_tokens(&payload);
+crates/nexus-airlock/tests/fourth_mode_cap_contracts.rs:282:    let cm_tokens = nexus_airlock::estimate_tokens(&cm);
+crates/nexus-airlock/tests/fourth_mode_cap_contracts.rs:418:    assert!(nexus_airlock::estimate_tokens(header) <= 45, "{header}");
+crates/nexus-airlock/src/lib.rs:193:pub fn estimate_tokens(text: &str) -> usize {
+crates/nexus-airlock/src/lib.rs:337:            let token_count = estimate_tokens(text);
+crates/nexus-airlock/src/lib.rs:365:                let ct = estimate_tokens(&cm);
+crates/nexus-airlock/src/lib.rs:377:                    let ct = estimate_tokens(&cm);
+crates/nexus-airlock/src/lib.rs:418:            let compressed_tokens = estimate_tokens(&concept_map);
+crates/nexus-airlock/src/lib.rs:1432:        assert_eq!(estimate_tokens(""), 0);
+crates/nexus-airlock/src/lib.rs:1433:        assert_eq!(estimate_tokens("   \n\t  "), 0);
+crates/nexus-airlock/src/lib.rs:1435:        let count = estimate_tokens(short);
+crates/nexus-airlock/src/lib.rs:1449:        assert_eq!(estimate_tokens(&payload_250), 250);
+crates/nexus-airlock/src/lib.rs:1479:        assert_eq!(estimate_tokens(&payload_251), 251);
+crates/nexus-proxy/src/routes/tools.rs:114:        let est = crate::mcp_nx::estimate_tokens(&req.args.to_string());
+crates/nexus-proxy/src/routes/chat.rs:556:                estimate_tokens(&Value::Array(raw_tools.clone()).to_string())
+crates/nexus-proxy/src/routes/chat.rs:568:                estimate_tokens(&Value::Array(filtered.clone()).to_string())
+crates/nexus-proxy/src/routes/chat.rs:661:        let mut msg_tokens = estimate_tokens(&text);
+crates/nexus-proxy/src/routes/chat.rs:702:                if estimate_tokens(&payload) > tuning.airlock_threshold {
+crates/nexus-proxy/src/routes/chat.rs:974:    let packed_prompt_tokens = estimate_tokens(&packed.full_prompt);
+crates/nexus-proxy/src/routes/chat.rs:1619:    let original_tokens = estimate_tokens(prompt);
+crates/nexus-proxy/src/mcp_nx/catalog.rs:414:        self.tokens_spent += estimate_tokens(&t);
+crates/nexus-proxy/src/mcp_nx/catalog.rs:433:        self.tokens_spent += estimate_tokens(&s);
+crates/nexus-proxy/src/mcp_nx/mod.rs:143:pub fn estimate_tokens(text: &str) -> usize {
+crates/nexus-proxy/src/mcp_nx/guardrail.rs:162:            Action::Exec { argv } => estimate_tokens(&argv.join(" ")),
+crates/nexus-proxy/src/mcp_nx/guardrail.rs:163:            Action::Net { host, .. } => estimate_tokens(host),
+crates/nexus-proxy/src/mcp_nx/guardrail.rs:164:            Action::ReadFile { path } | Action::WriteFile { path } => estimate_tokens(path),
+crates/nexus-runtime/src/fourth_mode_world_swe_deep.rs:626:    let small_tokens = estimate_tokens(&String::from_utf8_lossy(&os));
+crates/nexus-runtime/src/context_fold.rs:297:        let total_tokens = nexus_airlock::estimate_tokens(text);
+crates/nexus-router9/src/server.rs:360:    let prompt_tokens = ollama::estimate_tokens(&job.body);
+crates/nexus-router9/src/server.rs:665:    let n = strategy::needs(&panel_body, ollama::estimate_tokens(&panel_body), false);
+crates/nexus-router9/src/server.rs:725:    let n2 = strategy::needs(&job2.body, ollama::estimate_tokens(&job2.body), job2.wants_thinking);
+crates/nexus-router9/src/server.rs:910:    Json(json!({"input_tokens": ollama::estimate_tokens(&body)})).into_response()
+crates/nexus-router9/src/orchestra.rs:58:    let n = strategy::needs(&body, ollama::estimate_tokens(&body), false);
+crates/nexus-router9/src/orchestra.rs:378:    let n = strategy::needs(&job.body, ollama::estimate_tokens(&job.body), job.wants_thinking);
+crates/nexus-router9/src/bench.rs:688:        let toks = ollama::estimate_tokens(&long.body);
+crates/nexus-router9/src/ollama.rs:239:pub fn estimate_tokens(body: &Value) -> u64 {

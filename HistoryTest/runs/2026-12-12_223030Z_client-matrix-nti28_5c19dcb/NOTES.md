@@ -1,0 +1,5 @@
+# Notes for 2026-12-12_223030Z_client-matrix-nti28_5c19dcb
+
+## 2026-12-12 22:39 UTC
+
+Reproduce: (1) nexus-runtime serve --models-dir <dir with the GGUF hard-linked> --port 11500, then POST /v1/nexus/dialects {"adapter":"anthropic-messages","enable":true} and the responses adapter; (2) nexus-router9 --config r9.json (provider nexus-runtime, format ollama, max_output_tokens 4096, alias * -> local) on 20129; (3) python3 scripts/research/nti28_client_matrix.py --endpoint-name router9 --openai-base http://127.0.0.1:20129/v1 --anthropic-base http://127.0.0.1:20129 --model <model> --clients claude-code,codex,gemini-cli,qwen-code,aider --cells chat,task --out matrix.jsonl --logs logs; (4) protocol cells: python3 -I scripts/research/nti28_toolbot.py --port 18998 plus a router9 on 20130 whose only provider is http://127.0.0.1:18998/v1, then the same matrix command with --endpoint-name router9-protocol --cells task. Toolbot fix during the run: the working-folder regex now also matches Qwen Code's 'working in the directory:' and reads raw message text (it had captured a JSON-escaped newline).

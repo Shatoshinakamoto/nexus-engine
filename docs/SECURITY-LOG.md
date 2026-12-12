@@ -1,3 +1,100 @@
+## 2026-12-12 — Clickable MCP install links and bounded GGUF header reads in NEXUS Desktop (NTI-96, NTI-97)
+- **Type:** hardening (new feature built with controls); new dependency
+- **CVE / CWE / advisory:** none; controls for CWE-20, CWE-352, CWE-532, CWE-400, CWE-789, CWE-190
+- **Severity:** no CVSS scored (no vulnerability found; new attack surface reviewed before release)
+- **Affected:** `claude-rust/Cargo.toml`, `src-tauri/{Cargo.toml,tauri.conf.json,src/main.rs,src/deep_link.rs}`,
+  `core/src/{mcp_link,gguf_head,hub_bridge,hub_downloads,bridge,methods}.rs`; `claude-ui/src/lib/deepLink.ts`,
+  `App.tsx`, `LocalConnectors.tsx`, `AddFromLink.tsx`, `ModelDiscover.tsx`.
+- **What changed:** a web page can now hand NEXUS a link. The shell accepts only `nexus://add_mcp?...` (no user,
+  password, port or fragment, 16 KiB cap), never logs the link text, and only opens the review card; the window
+  re-checks the shape. Nothing is saved without Save plus the native dialog (NTI-37 control unchanged). The plugin
+  is called from Rust only: no `deep-link` permission was added to the window's capabilities (least functionality).
+  `lmstudio://` is deliberately not registered. GGUF headers from the Hub are read in a bounded stream (48 MiB cap,
+  count/length/dim/type checks before allocation, at most 64 shards, context 1..1,048,576).
+- **Why it is secure now:** a link cannot act without the person (NIST AC-3, OWASP ASVS V4); untrusted input is
+  allow-listed and size-capped (CWE-20, CWE-400); hostile headers cannot force large allocations (CWE-789).
+- **Dependency check:** `tauri-plugin-deep-link` 2.6.3 (pinned `=`) and `tauri-plugin-single-instance` 2.5.5 queried
+  on OSV.dev 2026-12-12: no advisories. Transitive additions (`rust-ini`, `windows-registry`, `dunce`) had none.
+- **Verification:** `cargo build -p claude-rust` (no warnings), `cargo test -p claude-rust-core` (479 + parity),
+  `npm test` in claude-ui (508 pass, 0 fail), NTI-97 real-Hub gate 16/16. Real browser click on Windows is PC check
+  NTI-PC-MM-6.
+
+## 2026-12-12 — Other agents' transcripts: opt-in, read-only, two-stage redaction (NTI-84, NTI-46)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (new feature); CWE-532, CWE-200, CWE-798, CWE-59, CWE-150, CWE-400, CWE-770, CWE-20; OWASP LLM01, LLM06
+- **Severity:** n/a
+- **Affected:** `crates/nexus-catdb/src/transcripts.rs` (new), `bin/nexus_catdb.rs`, new crate `crates/nexus-redact`,
+  `claude-rust/core/src/redact.rs`, `claude-rust/core/src/pack.rs`
+- **What changed:** NEXUS can now read Claude Code and Codex transcripts into catdb. Every source is off until the
+  person enables it on the CLI (no MCP path); files are read only, links are not followed, sizes are capped; all
+  text passes the `nexus pack` redactor and then the catdb scrubber before storage; citations and provenance use
+  session hashes, never paths or ids; successful tool outputs are never imported; fixes from logs are low-confidence
+  `agent` candidates; `transcripts forget` removes a source's passages with secure delete. The redaction rules moved
+  unchanged into the shared crate `nexus-redact`.
+- **Why it is secure now:** privacy and deny by default (NIST AC-3), no secrets at rest from imported text (CWE-532;
+  measured 0 of 20 planted secrets stored; the pack rules alone would have stored 3), bounded input (CWE-400).
+- **Verification:** `HistoryTest/runs/2026-12-12_224455Z_agent-transcripts_fa5f6c7` (gate 15/15), `HistoryTest/runs/2026-12-12_224511Z_agent-transcripts_fa5f6c7` (regression incl. the
+  NTI-5 pack secret comparison with the moved rules).
+
+## 2026-12-12 — Router cooldown, Responses route, output-token cap, catalog importer and Airlock folding (NTI-21/22/28/8)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400 (resource use), CWE-20 (input validation), CWE-150 / Trojan-Source (control and bidi characters), CWE-209, CWE-918 (fetch helper), CWE-1333 (ReDoS)
+- **Severity:** n/a (no vulnerability fixed; new surfaces hardened as they were added)
+- **Affected:** `crates/nexus-router9` (`upstream.rs`, `server.rs`, `config.rs`, new `responses.rs`),
+  `registry/router9-providers.json`, `crates/nexus-detect` (new `catalog.rs`, `bin/nexus-catalog.rs`),
+  `registry/catalog/`, `crates/nexus-airlock/src/fold.rs`, `crates/nexus-proxy/src/executor.rs`,
+  `scripts/research/nti22_fetch_licences.py`, `scripts/research/nti28_*.py` (research only)
+- **What changed:** router9 moves a member that answered 429/503 to the end of the order for its `Retry-After`
+  (delta-seconds only, capped by `cooldown_max_s` ≤ 3600; the member is never removed). Providers can carry
+  `max_output_tokens`; client requests above it are lowered (never raised). New `/v1/responses` route behind the same
+  client-key check as the other client routes, with caps of 4,096 items, 256 tools and 4 MiB per item; unknown
+  tool kinds are dropped, not forwarded. The catalog importer reads untrusted lists offline: size caps, hex-only commit
+  ids, cleaned text, inline HTML removed from headings, a list-licence gate (NoDerivatives / NonCommercial refused),
+  unsure licences flagged for review instead of guessed, no install commands stored. The licence fetcher only talks to
+  `raw.githubusercontent.com` with allow-listed owner/repo names, re-checks the host after redirects, caps bodies at
+  64 KiB and keeps TLS verification on. Airlock folding (opt-in `NEXUS_AIRLOCK_FOLD=1`) matches literal words only
+  (ask capped at 2,000 bytes, no regex built from it), caps each line at 400 bytes and stays inside a 250-token budget.
+- **Why it is secure now:** bounded inputs and outputs on every new path (NIST SI-10, SC-5), no new network reach in
+  product code, licence terms of imported lists respected (NIST SA-4, SP 800-161 supply-chain provenance: every entry
+  names list, commit, path and line).
+- **Verification:** `cargo test -p nexus-router9 -p nexus-airlock -p nexus-detect` pass; `nexus-proxy` suite pass
+  except four tests that fail only without `claude-ui` packages installed or under load (pass when run alone);
+  clippy clean on the changed crates; gitleaks on fixtures, catalog data and runs: no leaks. Runs
+  `HistoryTest/runs/2026-12-12_215910Z_router9-nti21_186ebd1`, `2026-12-12_215939Z_catalog-nti22_186ebd1`,
+  `2026-12-12_223014Z_airlock-nti8_5c19dcb`, `2026-12-12_223030Z_client-matrix-nti28_5c19dcb`. No new crates were
+  added (nothing new to check against RustSec/OSV).
+## 2026-12-12 — Chat code blocks can run from the desktop, behind the native dialog and the sandbox (NTI-89)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (controls for CWE-94, CWE-862, CWE-269, CWE-918, CWE-400, CWE-79, CWE-200)
+- **Severity:** n/a (new feature; no known vulnerability)
+- **Affected:** `claude-rust/core/src/usage_run_bridge.rs`, `bridge.rs`, `methods.rs`; `claude-ui/src/lib/markdown.tsx`, `views/Chat.tsx`, `components/develop/UsagePanel.tsx`
+- **What changed:** new window → shell path for model-written code. Language allow-listed and size/NUL checked before
+  asking; the shell's native approval dialog (default Cancel, audited with the request digest) shows language,
+  network and the code; the window has no way to skip it; the run is forced to `Sandbox::On` (no sandbox = no run),
+  no network unless the payload asks and the dialog says so, 60 s, 16 KiB output tail shown as React text.
+  `usage.summary` is read-only on fixed paths and returns counts, model names and dates only.
+- **Why it is secure now:** deny by default with a person's explicit yes (NIST AC-3), isolation of untrusted code
+  (SC-39, AC-6), boundary protection (SC-7), audit (AU-2), input validation (SI-10), output encoding (CWE-79).
+- **Verification:** `code_run_asks_first_and_runs_only_in_the_sandbox` and
+  `usage_summary_reads_fixed_files_and_refuses_bad_input` (`HistoryTest/runs/2026-12-12_222942Z_claude-rust_4844f5e`);
+  UI test "NTI-89: only python/js/sh blocks get a Run button" (`..._223047Z_claude-ui_4844f5e`).
+
+## 2026-12-12 — Agent memories: writes gated, secrets scrubbed, rollback never deletes (NTI-58)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (new feature); CWE-532, CWE-20, CWE-74, CWE-89, CWE-362, CWE-400, CWE-770; OWASP LLM01, LLM06
+- **Severity:** n/a
+- **Affected:** `crates/nexus-catdb/src/memory.rs` (new), `mcp.rs`, `bin/nexus_catdb.rs`
+- **What changed:** agents can store and roll back memories over MCP. `remember` / `rollback` exist only with
+  `--allow-write`; text is scrubbed of secrets before SQLite sees it and the number of redactions is returned; keys,
+  tags and agent labels are allow-listed; FTS5 queries use allow-listed tokens; each write is one `BEGIN IMMEDIATE`
+  transaction; caps (32 KiB text, 16 tags, 50 results, 50,000 versions; a full store refuses rather than evicting);
+  rollback appends a copy and never deletes; deletion is person-only on the CLI with `secure_delete`; results are
+  labelled as reference data.
+- **Why it is secure now:** deny-by-default writes (NIST AC-6), append-only history with per-version SHA-256 (NIST
+  AU-10), input allow-lists (ASVS V5), no secrets at rest from agent text (CWE-532, best effort, see the feature page).
+- **Verification:** unit tests (hostile inputs, raw file has no planted secret), MCP tests (tools absent and refused
+  without the flag, fixed error codes), gate 22/22 including a planted secret redacted and a read-only server
+  refusing writes: `HistoryTest/runs/2026-12-12_223207Z_agent-memory_8439687`, `HistoryTest/runs/2026-12-12_223214Z_agent-memory_8439687`.
 ## 2026-12-12 — Tool arguments are shown whole before a yes on the `nexus` terminal (NTI-86, terminal part)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-451 (user interface misrepresentation of critical information)

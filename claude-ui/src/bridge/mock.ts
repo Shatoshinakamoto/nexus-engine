@@ -1941,6 +1941,23 @@ export function createMockBridge(): Bridge {
     roster: {
       get: ((slug?: string) => delay(mockRosterGet(slug))) as Bridge["roster"]["get"],
     },
+    // NTI-88 / NTI-89 in the browser preview: sample usage; code never runs here (no shell, no sandbox).
+    usage: {
+      summary: (days) =>
+        delay({
+          ok: true as const,
+          days: days ?? 30,
+          pricesFile: false,
+          summary: {
+            total: { sessions: 3, modelCalls: 14, promptTokens: 41200, completionTokens: 5300, seconds: 96.4, cost: 0 },
+            byModel: [{ model: "qwen2.5-coder:7b", sessions: 3, modelCalls: 14, promptTokens: 41200, completionTokens: 5300, seconds: 96.4, cost: 0 }],
+            byDay: [{ day: "2026-12-12", sessions: 3, modelCalls: 14, promptTokens: 41200, completionTokens: 5300, seconds: 96.4 }],
+          },
+        }),
+    },
+    code: {
+      run: () => delay({ ok: false, error: "The browser preview cannot run code. Use NEXUS Desktop." }),
+    },
     docs: {
       async get(id, projectId) {
         return delay(mockDocsGet(id, projectId));

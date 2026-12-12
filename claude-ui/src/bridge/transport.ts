@@ -26,7 +26,7 @@ export interface Transport {
   subscribe(handler: (event: unknown) => void): () => void;
 }
 
-const EVENT_TYPES = new Set(["service", "log", "chat", "audit", "navigate", "pull", "approvals", "drop", "drag"]);
+const EVENT_TYPES = new Set(["service", "log", "chat", "audit", "navigate", "pull", "approvals", "drop", "drag", "link"]);
 
 function isEvent(value: unknown): value is BridgeEvent {
   return !!value && typeof value === "object" && EVENT_TYPES.has((value as { type?: unknown }).type as string);
@@ -156,6 +156,7 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
       downloads: () => c("hub.downloads"),
       control: (id, action) => c("hub.control", { id, action }),
       shelf: () => c("hub.shelf"),
+      fit: (repo, revision, variant, contextLength) => c("hub.fit", { repo, revision, variant, contextLength }),
     },
     modelPrefs: {
       get: () => c("modelPrefs.get"),
@@ -193,6 +194,12 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
     },
     roster: {
       get: ((slug?: string) => c("roster.get", slug ? { slug } : {})) as Bridge["roster"]["get"],
+    },
+    usage: {
+      summary: (days) => c("usage.summary", days === undefined ? {} : { days }),
+    },
+    code: {
+      run: (lang, code, allowNet) => c("code.run", allowNet ? { lang, code, allowNet: true } : { lang, code }),
     },
     docs: {
       get: (id, projectId) => c("docs.get", projectId ? { id, projectId } : { id }),

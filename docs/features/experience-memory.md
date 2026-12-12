@@ -15,6 +15,11 @@ tree under `lessons/<tool>`, so routed context brings them into prompts. Agents 
 proxy's loop blocker feeds it automatically; the HistoryTest archive can be imported; verified lessons can be shared
 between nodes as signed bundles; and a person's thumbs-up/down on routed answers adjusts routing.
 
+Since 2026-12-12 (`NTI-46`), failed tool calls in other coding agents' local transcripts (Claude Code, Codex) can
+become lessons too, once the person turns that source on: tool label `<source>:<tool>`, the error redacted, and a
+later successful call of the same tool recorded as a low-confidence `agent` fix. The lesson keeps only a SHA-256 of
+the session id (`lesson_source` table), never the log. See [agent transcripts](agent-transcripts.md).
+
 ## 2. How it works
 
 | Step | What happens |

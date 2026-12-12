@@ -105,6 +105,7 @@ pub mod mcp_client;
 pub mod mcp_oauth;
 pub mod mcp_stdio;
 pub mod http;
+pub mod gguf_head;
 pub mod hub;
 pub mod hub_downloads;
 pub mod hub_shelf;

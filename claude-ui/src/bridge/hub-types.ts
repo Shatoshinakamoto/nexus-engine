@@ -13,12 +13,25 @@
 /** A failure envelope (same shape as the other bridge methods). */
 export type HubFail = { ok: false; error: string; code?: string; declined?: boolean };
 
-/** Fit of a model on this computer, the nexus-fit formula on the file size (basis "file-size"). */
+/**
+ * Fit of a model on this computer with the nexus-fit formula: on the file size (basis "file-size"), or from the
+ * GGUF header on the NEXUS layout with the KV cache at `ctx` (basis "gguf-header", NTI-97).
+ */
 export interface HubFit {
   verdict: "fits" | "tight" | "wont-fit";
   badge: string;
-  basis: "file-size";
+  basis: "file-size" | "gguf-header";
   ctx: number;
+}
+
+/** Header facts behind an exact fit (NTI-97). */
+export interface HubHeaderFacts {
+  arch: string;
+  params: number;
+  residentBytes: number;
+  kvBytesPerToken: number;
+  kvBytesAtCtx: number;
+  headerBytesRead: number;
 }
 
 /** One search row. */
@@ -141,6 +154,8 @@ export interface HubBridgeParts {
     download(req: { repo: string; revision: string; variant: string } | { shelf: string }): Promise<{ ok: true; id: string } | HubFail>;
     downloads(): Promise<{ ok: true; jobs: HubJob[] } | HubFail>;
     control(id: string, action: "pause" | "resume" | "retry" | "cancel" | "remove"): Promise<{ ok: true } | HubFail>;
+    /** NTI-97: exact fit from the variant's GGUF header at `contextLength` (header bytes only are read). */
+    fit(repo: string, revision: string, variant: string, contextLength: number): Promise<{ ok: true; fit: HubFit | null; facts: HubHeaderFacts } | HubFail>;
     shelf(): Promise<{ ok: true; entries: ShelfEntry[]; packs: { memoryGiB: number; title: string; entries: string[] }[]; recommended: string[]; memory: { total: number | null; available: number | null } } | HubFail>;
   };
   modelPrefs: {

@@ -104,6 +104,9 @@ export const BRIDGE_METHODS = [
   "docs.get",
   "docs.act",
   "roster.get",
+  // NTI-88 usage panel (read-only) and NTI-89 chat Run button (native dialog first, sandbox only).
+  "usage.summary",
+  "code.run",
   "quality.plan",
   "quality.findings",
   "quality.head",
@@ -124,6 +127,8 @@ export const BRIDGE_METHODS = [
   "hub.downloads",
   "hub.control",
   "hub.shelf",
+  // NTI-97: exact fit badge from the GGUF header.
+  "hub.fit",
   "modelPrefs.get",
   "modelPrefs.set",
   "models.load",

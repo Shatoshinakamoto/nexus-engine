@@ -19,6 +19,7 @@ Gateway security settings are constructor options, not process environment varia
 | `NEXUS_MOCK_TOOLS` | unset | Opts in to deterministic local mock tool adapters with `1` or `true`; independent of mock Ollama mode. Do not use their responses as proof of live tool behavior. |
 | `NEXUS_TOKEN_BUDGET` | `2048` | Active prompt/working-memory token budget. |
 | `NEXUS_AIRLOCK_THRESHOLD` | `250` | Tool output threshold above which the Airlock archives the payload. |
+| `NEXUS_AIRLOCK_FOLD` | unset (off) | `1` turns on query-aware folding (`NTI-8`): an intercepted tool output is shown as the lines matching the ask (250-token budget) instead of the Concept Map; the raw output is still archived. See [nexus-airlock](../features/nexus-airlock.md#query-aware-folding-opt-in-nti-8-added-2026-12-12). |
 | `NEXUS_TOP_K_TOOLS` | `5` | Maximum number of ToolCards routed per turn. |
 
 Command-line flags take precedence over the corresponding host, port, upstream URL,

@@ -49,6 +49,8 @@ clap.workspace = true
 blake2 = "=0.11.0"
 # Zero-copy memory mapping for `.dbex` extent stores (DBA-3) and `.dbrt` CNB classifier trees (DBA-6); already pinned in workspace Cargo.toml.
 memmap2.workspace = true
+# NTI-84 / NTI-46: the `nexus pack` redaction rules (shared crate, regex already in Cargo.lock) for imported transcripts.
+nexus-redact.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 # Owner-only ACL for the signing key on Windows (src/winacl.rs, CWE-732). Same =0.61.2 already in Cargo.lock

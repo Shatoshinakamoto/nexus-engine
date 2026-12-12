@@ -630,6 +630,9 @@ impl Bridge {
             "docs.act" => self.docs_act(&p).await,
             // Agents library (NTI-56): the imported roster, read-only data.
             "roster.get" => self.roster_get(&p).await,
+            // NTI-88: usage panel (read-only). NTI-89: chat Run button (native dialog first, sandbox only).
+            "usage.summary" => self.usage_summary(&p).await,
+            "code.run" => self.code_run(&p).await,
             "quality.plan" => self.audit_plan(&p).await,
             "quality.findings" => self.audit_findings(&p).await,
             "quality.head" => self.audit_head(&p).await,
@@ -649,6 +652,7 @@ impl Bridge {
             "hub.downloads" => Ok(self.hub_downloads()),
             "hub.control" => self.hub_control(&p).await,
             "hub.shelf" => Ok(self.hub_shelf()),
+            "hub.fit" => self.hub_fit(&p).await,
             "modelPrefs.get" => self.model_prefs_get().await,
             "modelPrefs.set" => self.model_prefs_set(&p).await,
             "models.load" => self.models_load(&p).await,
@@ -1908,6 +1912,9 @@ mod coord_bridge;
 // NTI-56: Agents library (roster.get), read-only.
 #[path = "roster_bridge.rs"]
 mod roster_bridge;
+// NTI-88 / NTI-89: usage.summary and code.run.
+#[path = "usage_run_bridge.rs"]
+mod usage_run_bridge;
 
 // Documenter panel (plan DOC-10); remove with its two match arms to drop it.
 #[path = "docs_bridge.rs"]
@@ -4028,6 +4035,56 @@ mod tests {
         assert!(one["profile"]["wrapped"].as_str().unwrap().contains("cannot grant tools"), "{one}");
         assert_eq!(one["profile"]["command"], "nexus --agent engineering-x");
         assert_eq!(code(&s.ok("roster.get", json!({"slug": "../etc"})).await), "E_BAD_REQUEST");
+    }
+
+    #[tokio::test]
+    async fn usage_summary_reads_fixed_files_and_refuses_bad_input() {
+        // NTI-88: no sessions -> zero totals; bad days and a damaged prices file are refused with fixed texts.
+        let s = setup("bridge-usage", vec![]);
+        let r = s.ok("usage.summary", json!({})).await;
+        assert_eq!(r["ok"], true, "{r}");
+        assert_eq!(r["days"], 30);
+        assert_eq!(r["pricesFile"], false);
+        assert_eq!(code(&s.ok("usage.summary", json!({"days": -1})).await), "E_BAD_REQUEST");
+        assert_eq!(code(&s.ok("usage.summary", json!({"days": "7"})).await), "E_BAD_REQUEST");
+        std::fs::create_dir_all(s.dir.join("cli")).unwrap();
+        std::fs::write(s.dir.join("cli/prices.json"), "{not json").unwrap();
+        let bad = s.ok("usage.summary", json!({"days": 7})).await;
+        assert_eq!(code(&bad), "E_BAD_REQUEST");
+        assert!(!bad["error"].as_str().unwrap().contains(s.dir.to_str().unwrap()), "no paths in errors");
+    }
+
+    #[tokio::test]
+    async fn code_run_asks_first_and_runs_only_in_the_sandbox() {
+        // NTI-89: bad input is refused before the dialog; a declined dialog runs nothing; an allowed block runs in
+        // the sandbox (skipped when this machine has no sandbox: then the run is refused, never run unisolated).
+        let s = setup("bridge-coderun", vec![]);
+        assert_eq!(code(&s.ok("code.run", json!({"lang": "ruby", "code": "puts 1"})).await), "E_BAD_REQUEST");
+        assert_eq!(code(&s.ok("code.run", json!({"lang": "python", "code": "  "})).await), "E_BAD_REQUEST");
+        assert_eq!(code(&s.ok("code.run", json!({"lang": "python", "code": "x", "allowNet": "yes"})).await), "E_BAD_REQUEST");
+        assert_eq!(s.asked(), 0, "nothing asked for refused input");
+        let marker = s.dir.join("ran.txt");
+        let code_text = format!("open({:?}, 'w').write('x')\nprint(6 * 7)", marker.to_string_lossy());
+        s.answers(Some(false));
+        let r = s.ok("code.run", json!({"lang": "python", "code": code_text})).await;
+        assert_eq!(r["ok"], false, "{r}");
+        assert_eq!(s.asked(), 1);
+        assert!(!marker.exists(), "declined = not run");
+        let detail = s.dialog.asked.lock().unwrap()[0].detail.clone();
+        assert!(detail.contains("Network: off") && detail.contains("print(6 * 7)"), "{detail}");
+        s.answers(Some(true));
+        let r = s.ok("code.run", json!({"lang": "python", "code": "print(6 * 7)"})).await;
+        if r["ok"] == false {
+            assert_eq!(code(&r), "E_UNAVAILABLE", "{r}");
+            eprintln!("skipped run: {}", r["error"]);
+            return;
+        }
+        assert_eq!(r["passed"], true, "{r}");
+        assert!(r["output"].as_str().unwrap().contains("42"), "{r}");
+        // The block cannot write into the data folder (outside its own folder).
+        let r = s.ok("code.run", json!({"lang": "python", "code": code_text})).await;
+        assert_eq!(r["passed"], false, "{r}");
+        assert!(!marker.exists(), "sandboxed block wrote outside its folder");
     }
     #[tokio::test]
     async fn docs_get_and_act_use_attached_folders_and_opt_in() {

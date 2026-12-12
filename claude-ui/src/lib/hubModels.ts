@@ -9,7 +9,16 @@
  * Dependencies: ../bridge/hub-types.
  */
 
-import type { HubFit, HubJob, ModelLoadSettings } from "../bridge/hub-types";
+import type { HubFit, HubHeaderFacts, HubJob, ModelLoadSettings } from "../bridge/hub-types";
+
+/** Context lengths offered for an exact fit (NTI-97). */
+export const FIT_CONTEXTS = [4096, 8192, 32768, 131072] as const;
+
+/** "Needs about 4.3 GB for weights + 1.2 GB for 32,768 tokens of context (from the file's header)". */
+export function exactFitText(f: HubHeaderFacts): string {
+  const ctx = f.kvBytesPerToken > 0 ? Math.round(f.kvBytesAtCtx / f.kvBytesPerToken) : 0;
+  return `Needs about ${gb(f.residentBytes)} for weights + ${gb(f.kvBytesAtCtx)} for ${ctx.toLocaleString("en-US")} tokens of context (read from the file's header, ${gb(f.headerBytesRead)} fetched).`;
+}
 
 export function fitTone(fit: HubFit | null | undefined): "ok" | "warn" | "danger" | "neutral" {
   if (!fit) return "neutral";

@@ -11,7 +11,7 @@
 //! Dependencies: none.
 
 /// Every bridge method the window may call, in the TypeScript order.
-pub const BRIDGE_METHODS: [&str; 106] = [
+pub const BRIDGE_METHODS: [&str; 109] = [
     "app.info",
     "app.openExternal",
     "app.diagnostics",
@@ -104,6 +104,9 @@ pub const BRIDGE_METHODS: [&str; 106] = [
     "docs.get",
     "docs.act",
     "roster.get",
+    // NTI-88 usage panel (read-only) and NTI-89 chat Run button (native dialog, sandbox only), 2026-12-12.
+    "usage.summary",
+    "code.run",
     "quality.plan",
     "quality.findings",
     "quality.head",
@@ -124,6 +127,8 @@ pub const BRIDGE_METHODS: [&str; 106] = [
     "hub.downloads",
     "hub.control",
     "hub.shelf",
+    // NTI-97: exact fit badge from the GGUF header.
+    "hub.fit",
     "modelPrefs.get",
     "modelPrefs.set",
     "models.load",

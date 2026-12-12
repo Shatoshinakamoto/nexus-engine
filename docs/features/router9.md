@@ -93,7 +93,8 @@ Components (`crates/nexus-router9/src/`):
 | `translate.rs` | Anthropic Messages ⇄ internal (OpenAI shape) ⇄ Ollama `/api/chat`, streaming parsers, SSE encoder with heartbeats, tool-call rescue. |
 | `ollama.rs` | `/api/ps`, `/api/show` (cached 5 min), token estimate, `plan_ctx`, preload. |
 | `strategy.rs` | Fallback, round robin (warm-only for local), smart (tags + needs + stickiness), fusion order, warm-first. |
-| `upstream.rs` | Opens the provider stream, reads the API key from the named environment variable at call time. |
+| `upstream.rs` | Opens the provider stream, reads the API key from the named environment variable at call time; reads `Retry-After` on 429/503 and trims output-token requests to the provider's `max_output_tokens`. |
+| `responses.rs` | OpenAI Responses API ⇄ internal chat, and the Responses SSE event encoder (`NTI-28`). |
 | `status.rs` | Bounded status ring and counters, cleaned text (no control characters). |
 | `server.rs` | axum routes, auth, resolve, dispatch, attempts, fusion, streaming. |
 | `bin/nexus-router9.rs` | Stand-alone server. |
@@ -105,6 +106,7 @@ Endpoints (prefix `/r9` when nested in `nexus-proxy`):
 | `GET /health` | Liveness | none |
 | `POST /v1/chat/completions` | OpenAI clients (Hermes, OpenAI SDKs) | client key if set |
 | `POST /v1/messages`, `POST /v1/messages/count_tokens` | Anthropic clients (Claude Code) | client key if set |
+| `POST /v1/responses` | OpenAI Responses clients (Codex CLI), streaming and not; items mapped to chat, function tools kept, other tool kinds dropped with a status note (added 2026-12-12, `NTI-28`) | client key if set |
 | `GET /v1/models` | Combos, aliases and provider models with honest context lengths | client key if set |
 | `GET /api/status` | Active and recent requests, phases, attempts, loaded models, counters | management |
 | `GET/PUT/POST /api/config` | Read or replace the config (atomic write) | management |
@@ -202,6 +204,11 @@ audited lockfile. Run `cargo audit` on the PC to confirm.
 - Token counts are estimates (characters / 3.2); a prompt very near the limit can still be refused by Ollama.
 - Fusion panel attempts are not listed per member in the status ring; fusion of local models runs one after another.
 - The OpenAI response `model` field shows the model the client asked for.
+- `/v1/responses` keeps only `function` tools; built-in Responses tools (`web_search`, namespaces) are dropped and
+  named in the status ring, and stored-response features (`previous_response_id`, background mode) are not
+  supported. The cooldown is per router process (not shared between replicas) and only reads delta-seconds
+  `Retry-After` values.
+- Gemini CLI cannot use router9 yet (no Gemini-API surface, row `NTI-99`).
 - Small models (≤ 3B) often write tool calls as text or malformed JSON; rescue handles only well-formed single
   calls. Use 7B+ models for agents.
 - OAuth/subscription providers from 9router are intentionally not ported.
@@ -261,3 +268,5 @@ curl -s http://127.0.0.1:20129/api/bench
 | [`201513Z_router9-runtime_d5dcfb6`](../../HistoryTest/runs/2026-12-06_201513Z_router9-runtime_d5dcfb6/RUN.md) | NEXUS runtime as a provider, live (Qwen2.5 0.5B) + OSV dependency check | pass after two router fixes |
 | [`034406Z_router9-bench_2c7dc1b`](../../HistoryTest/runs/2026-12-07_034406Z_router9-bench_2c7dc1b/RUN.md) | PC GPU rerun of the warm pool (7900 XT) | pass: gpt-oss:20b + qwen2.5:3b stayed loaded, 0 reloads; chats 45 and 205 correct |
 | [`035201Z_router9_e23c014`](../../HistoryTest/runs/2026-12-07_035201Z_router9_e23c014/RUN.md) | Unit tests after candidate/keeper fixes | pass, 32 |
+| [`215910Z_router9-nti21_186ebd1`](../../HistoryTest/runs/2026-12-12_215910Z_router9-nti21_186ebd1/RUN.md) | Rate-limit cooldown (`NTI-21`), 20 requests, fallback `[limited, healthy]` | pass: limited member asked 1 time with the cooldown, 20 times without |
+| [`223030Z_client-matrix-nti28_5c19dcb`](../../HistoryTest/runs/2026-12-12_223030Z_client-matrix-nti28_5c19dcb/RUN.md) | Client matrix (`NTI-28`): Claude Code, Codex, Gemini CLI, Qwen Code, Aider vs runtime and router9 | partial: 4/5 clients carry chat + tool calls through router9 (Codex after `/v1/responses`); real-model task fails are the 1.5B model; Gemini CLI has no surface ([item 12](../research/nti-items/12-client-matrix.md)) |
