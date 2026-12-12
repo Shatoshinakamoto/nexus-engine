@@ -1,3 +1,19 @@
+## 2026-12-12 - Desktop "Teach a file": a new upload path from the window to the runtime (NTI-75)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-22, CWE-20, CWE-400, CWE-532 controls)
+- **Severity:** n/a (new feature; no known vulnerability)
+- **Affected:** `claude-rust/core/src/catdb_bridge.rs`, `bridge.rs`, `limits.rs`, `methods.rs`, `endpoints.rs`; `claude-ui/src/components/CategoryDatabase.tsx`, `src/lib/catdb.ts`, `src/shared/endpoints.ts`
+- **What changed:** The window can send a picked document (base64) to the runtime's catdb `teach`. The file name is a
+  bare label with an allow-listed extension (no separators, `..` or control characters); the size is capped at 2.5
+  MiB before decoding (method payload cap 3.5 MiB); database name, category and passage size are checked natively
+  before any request; the document is only parsed in the runtime's imprisoned `nexus-docconv` helper; Activity keeps
+  the database and file name, never the content. `runtime.call` keeps its 256 KiB body cap.
+- **Why it is secure now:** input validation at the bridge (ASVS V5.1, NIST SI-10), bounded resources (CWE-400),
+  parser isolation unchanged (UNX-SR-07, NIST SC-39), audit without content (NIST AU-2/AU-3, CWE-532).
+- **Verification:** `teach_a_file_sends_the_document_to_catdb_teach_and_logs_no_content` (7 refusals before any
+  request, exact body, refusal code shown, no content in Activity), catdb_bridge unit tests, claude-ui catdb and
+  traversal tests, parity 13/13 (run `HistoryTest/runs/2026-12-12_220659Z_claude-rust_084f47e`).
+
 ## 2026-12-12 - SDXL fast CPU kernels: one bounds-checked unsafe call, vendored candle blocks (PRC-20 speed)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-119, CWE-787, CWE-190, CWE-400 controls)

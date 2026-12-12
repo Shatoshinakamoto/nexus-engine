@@ -1,3 +1,13 @@
+## 2026-12-12 - "Teach a file" in NEXUS Desktop's Category database (NTI-75)
+### Added
+- Model Workshop › Category database › **Teach a file…**: picks an office file, PDF, e-book, HTML, JSON or Markdown
+  file (up to 2.5 MiB) and teaches it into the chosen category, one passage per section, each citing the file.
+- Bridge method `catdb.teachFile` (`claude-rust/core/src/catdb_bridge.rs`, own 3.5 MiB payload cap) and the
+  matching claude-ui bridge, types and honest browser-preview answer.
+### Changed
+- `catdbOp` allow-lists (`endpoints.rs`, `endpoints.ts`) pass `document`, `name` and `chunk_chars`; parity
+  fixtures regenerated; the endpoint traversal test body carries the new keys.
+
 ## 2026-12-12 - PDF tables keep their shape (NTI-72, closes NTI-2)
 ### Fixed
 - PDFs whose table swallowed the following list or paragraph (pdf-inspector 1.27.2 adds a "ghost" column and merges

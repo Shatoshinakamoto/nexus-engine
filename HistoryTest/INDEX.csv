@@ -2171,3 +2171,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_215552Z_docconv_db12455,2026-12-12T21:55:52Z,docconv,db12455,,cloud container,pass,16,0,0,NTI-72 repair unit tests + NTI-45/NTI-71 docconv integration tests
 2026-12-12_215601Z_docconv-recall_db12455,2026-12-12T21:56:01Z,docconv-recall,db12455,,cloud container,pass,,,,NTI-45 recall compare re-run after NTI-72 (PDF table shape)
 2026-12-12_215612Z_security-scan_db12455,2026-12-12T21:56:12Z,security-scan,db12455,,cloud container,fail,,,,"NTI-2 close-out: OSV check of the whole Cargo.lock (PDF crates pdf-inspector 1.27.2, lopdf 0.45.0, ttf-parser 0.25.1)"
+2026-12-12_220506Z_claude-rust_ece2f5a,2026-12-12T22:05:06Z,claude-rust,ece2f5a,,cloud container,invalid,482,0,0,"INVALID (Ran on an uncommitted tree (NTI-75 changes not yet committed), so the commit id ece2f5a does not match the code tested; re-run after the commit.): NTI-75 Teach a file: claude-rust core lib +"
+2026-12-12_220659Z_claude-rust_084f47e,2026-12-12T22:06:59Z,claude-rust,084f47e,,cloud container,pass,482,0,0,"NTI-75 Teach a file: claude-rust core lib + parity tests, claude-ui tests + typecheck"
