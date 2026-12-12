@@ -2092,3 +2092,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_153514Z_runtime_7833d31,2026-12-12T15:35:14Z,runtime,7833d31,,cloud container,pass,26,0,1,"P2P-AI Network Split, Files and Account control routes (nexus-runtime p2p tests)"
 2026-12-12_153523Z_claude-ui_7833d31,2026-12-12T15:35:23Z,claude-ui,7833d31,,cloud container,partial,474,1,2,"claude-ui suite with the Split, Files and Account pages"
 2026-12-12_153539Z_claude-rust_7833d31,2026-12-12T15:35:39Z,claude-rust,7833d31,,cloud container,pass,13,0,0,claude-rust parity test with the new bridge actions
+2026-12-12_160825Z_claude-ui_f1ff7a6,2026-12-12T16:08:25Z,claude-ui,f1ff7a6,,cloud container,pass,479,0,2,Develop editable boards (G-17): npm test
