@@ -502,7 +502,7 @@ A pointer page with these experiments is in `arena-nexus-engine` at
 | NTI-65 | Notebook view: pick sources, cited answers, optional podcast-style audio overview on native TTS (Open Notebook / NotebookLM idea) | Study | not started | citations resolve to the source; owner listens to one overview |
 | NTI-66 | Blind model compare: two models answer, names hidden until the person votes; votes feed local scores next to LiveCodeBench-style evals (Odysseus Compare idea; extends `NTI-35`) | Native | not started | vote stored; names revealed only after the vote; model judges get the same blinding (sycophancy rule, item 07) |
 | NTI-67 | Screenshot-to-UI-code study on native vision models in the Develop tab (screenshot-to-code idea, MIT) | Study | not started | scored against hand-made pages |
-| NTI-68 | Refusals stick for the run: a command the person refused is remembered by digest and not asked again, and the model is told the refusal is final (anti-nagging, anti route-around; [item 07](../research/nti-items/07-debate-and-angles.md)) | Native | not started | a re-request of a refused command is denied without a prompt |
+| NTI-68 | Refusals stick for the run: a command the person refused is remembered by digest and not asked again, and the model is told the refusal is final (anti-nagging, anti route-around; [item 07](../research/nti-items/07-debate-and-angles.md)) | Native | done 2026-12-12 (`claude-rust/core/src/agent_cli.rs` `StickyApprover`; covers commands, file changes and MCP tool calls; quiet after 3 refusals; [nexus.md](../commands/nexus.md)) | a re-request of a refused command is denied without a prompt |
 | NTI-69 | Audit every approval surface (CLI, desktop cards, MCP gateway, browser agent): the raw action is shown first and any model-written summary is labelled as such | Study | not started | audit table with one row per surface |
 | NTI-70 | Windows (and macOS) path for the `nexus-docconv` helper: AppContainer + Job Object like the S2 converter (`sandbox_windows.rs`), the helper checks it is contained before parsing; ship the helper in the installers | Native | not started | PC check `NTI-PC-5`: converts the fixtures in the AppContainer; a file open from the helper fails |
 | NTI-71 | Use the helper from `nexus-catdb teach` (office/PDF files) and site learning (follow the PDF/DOCX links it skips today), through a converter hook the runtime supplies | Native | not started | a taught DOCX answers with a citation; a crawled PDF is learned |
@@ -511,7 +511,7 @@ A pointer page with these experiments is in `arena-nexus-engine` at
 A one-item-at-a-time review of every listed tool lives in [`docs/research/nti-items/`](../research/nti-items/README.md) (2026-12-12 onward); it adds rows from `NTI-31`. The second-pass inventory ([item 00](../research/nti-items/00-inventory.md)) found that `firecrawl/anydoc` (MIT, Rust) already does most of `NTI-1`/`NTI-2`, so those start with `NTI-45`.
 
 **Suggested order** (auto-decided, owner prefers moving on the recommended option): `NTI-45` (done 2026-12-12) →
-`NTI-68` (small, safety) → `NTI-5` → `NTI-71` → `NTI-3` study → `NTI-12` → `NTI-10` → `NTI-14`; `NTI-70` with the next PC
+`NTI-68` (done 2026-12-12) → `NTI-5` → `NTI-71` → `NTI-3` study → `NTI-12` → `NTI-10` → `NTI-14`; `NTI-70` with the next PC
 pass; studies `NTI-6`/`NTI-9` in parallel in the cloud; `NTI-17` handed to the native runtime thread.
 
 ## 11. Security, dependencies and risks
