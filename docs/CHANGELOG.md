@@ -28,6 +28,7 @@
 - `nexus-browse`: the element and form details are labelled as page text.
 ### Tests
 - `HistoryTest/runs/2026-12-12_215507Z_approval-surfaces_9f1508a`: claude-rust-core 406 passed, 0 failed (1 ignored: the NTI-81 replay gate); `nexus-browse` builds.
+- `HistoryTest/runs/2026-12-12_215803Z_approval-surfaces_ac3b553`: the same suite after merging main (NTI-49 plan files changed the same approval line): 450 passed, 0 failed.
 
 ## 2026-12-12 - Native SDXL about 1.8x faster (PRC-20 speed follow-up)
 
