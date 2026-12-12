@@ -1,0 +1,11 @@
+id: 2026-12-12_134055Z_docconv-recall_c439687
+verdict: partial
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 10.1
+commit: c4396878da8684c12198bce4a45dbcb458f5e1c4
+machine: cloud

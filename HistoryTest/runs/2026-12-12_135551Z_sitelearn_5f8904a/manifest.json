@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "27faaf0d26708d01d6b6d7b4094a380e2545f71c49e3b7430488b7d5634ac34a",
+   "size": 1450
+  },
+  "command.txt": {
+   "sha256": "74f8e7d5dd0f6b9330777f473f8ce9543aaf745b56202b3d01b41bd477e1cbeb",
+   "size": 93
+  },
+  "environment.md": {
+   "sha256": "27168096700b942917bb2f278f6830eca351cab533400a418463bf7841aeee19",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "b8d826e6ec26b3e4e8803e47cac85b8c76a771d8eaa1a626d16ff9a694ebfa61",
+   "size": 3544
+  },
+  "results/summary.txt": {
+   "sha256": "f2deeccebb98812b6e49aa63bb547258e99b1f5fc485dfce30532b9aa6e27a82",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7ed37d587fa931215ed1b28cbd468807c488b98bff8dda16d0ad6b0783b5353e",
+  "run_id": "2026-12-12_134917Z_proxy_a341b73"
+ },
+ "run": {
+  "area": "sitelearn",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "5f8904ad4bef54e155491aa11543ebffddb44934",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T13:55:51Z",
+  "dirty": false,
+  "duration_s": 32.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_135551Z_sitelearn_5f8904a",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 43,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Site learning PC-finding fixes",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

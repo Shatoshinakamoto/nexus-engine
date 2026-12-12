@@ -1,3 +1,88 @@
+## 2026-12-12 — SLA header contract in the dev API layer (rows CAP-1810/1812/1815)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-400, CWE-20, CWE-532 addressed)
+- **Severity:** n/a (new opt-in control)
+- **Affected:** `crates/nexus-runtime/src/xiv_layer.rs` (runtime and nexus-proxy), `crates/nexus-runtime/src/server.rs`
+- **What changed:** callers can bound a call's wall time, process memory and answer size with `x-nexus-sla-contract` on any `/v1/nexus/*` route,
+  including GET and streamed answers, on the runtime and on the proxy.
+- **Why it is secure now:** the header is length-capped (1 KiB), parsed with `deny_unknown_fields` and range-checked (CWE-20, ASVS V5.1); buffered
+  answers never exceed 16 MiB and streams are cut at the caller's bound (CWE-400, NIST SC-5); a memory clause that cannot be measured is refused,
+  not skipped (fail closed, NIST SI-10); the RAM check runs before the handler; reports carry numbers only (CWE-532). The `nxsla_` receipt is an
+  integrity binding (SHA-256), not a signature (use `x-nexus-receipt-request` for an Ed25519 signature).
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_xiv_layer` 22/22 and `cargo test -p nexus-proxy --test fourth_mode_xiv_proxy_layer`
+  19/19, HistoryTest/runs/2026-12-12_135912Z_fourth-mode-caps_bdc614a.
+
+## 2026-12-12 — Elastic CQ3 copies read K-quant expert bytes
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-125, CWE-190 considered)
+- **Severity:** none known; new input path into an existing loader
+- **Affected:** crates/nexus-runtime/src/neuro_elastic.rs (`dequant_source`, `build_copy_cq3_mixed`), engine.rs elastic source check; .cargo/config.toml (build only)
+- **What changed:** `NEXUS_NNS_ELASTIC` bits=3 now accepts Q4_K/Q5_K/Q6_K experts. Source bytes are decoded only in whole blocks (`chunks_exact` after a whole-block length check), and the decoded size must divide evenly by the tensor's columns; widths must be multiples of 128 (CQ3 group), otherwise the copy is refused and the model loads without copies. `.cargo/config.toml` only raises the rustc thread stack (no network, no code change).
+- **Why it is secure now:** lengths are validated before any block is read (no out-of-bounds read, CWE-125); the existing loader's size checks use checked multiplication (CWE-190); failure is closed to "no copy" (NIST SI-10, SI-11).
+- **Verification:** `cargo test -p nexus-runtime --lib neuro_elastic` 9 passed, 1 ignored; HistoryTest/runs/2026-12-12_135455Z_runtime-elastic_89d7810.
+## 2026-12-12 — Site learning: owner-only data files on Windows; GitHub scope allow-list
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-732 (incorrect permission assignment), CWE-183 (permissive deny-list), CWE-22/CWE-20 for the new link builder
+- **Severity:** medium (local: another standard account on the PC could change or replace learned databases and exported models); no CVSS (not a published flaw)
+- **Affected:** crates/nexus-sitelearn (`learner.rs` open + `export_dbrt`, `scope.rs`, new `github.rs`)
+- **What changed:** the PC pass found `.catdb`, `.ledger` and exported `.dbrt` files inheriting a drive ACL that let `Authenticated Users` modify them (only the signing key was owner-only). The learner now sets one inheritable owner-only ACE on its data folder (re-applied to existing files) and an owner-only ACL on an exported `.dbrt` (file removed on failure). GitHub repository scope moved from a skip list to an allow-list. Folder links from GitHub's embedded JSON are bounded (16 blocks, 8 MiB each, depth 48, 2,000 links), allow-listed (no `..`/empty/control segments) and percent-encoded before the usual scope and SSRF checks.
+- **Why it is secure now:** NIST AC-3/AC-6 (only the owner can change the learned data); allow-list scope per CWE-183; untrusted JSON parsed as data only with size caps (CWE-400).
+- **Verification:** `cargo test -p nexus-sitelearn` (new tests `github::tests::*`, extended `scope::tests::github_repo_scope`); the Windows ACL path needs the PC check SL-PC-2b. 43/43 in run `HistoryTest/runs/2026-12-12_135551Z_sitelearn_5f8904a`.
+
+## 2026-12-12 — nexus-proxy refused to start (duplicate layer routes); router-build test added
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-754 (start-up check missing), availability
+- **Severity:** medium (availability: the proxy did not start at 7f2411c5; no data exposure)
+- **Affected:** crates/nexus-proxy/src/server.rs (`xiv_layer_routes`), commits 7f2411c5 and later until this fix
+- **What changed:** removed the duplicate `GET /v1/nexus/layer/events` and `GET /v1/nexus/layer/audit/verify` registrations left by a merge; kept `POST /v1/nexus/layer/cancel` once, behind the same management-token gate.
+- **Why it is secure now:** the router builds again, and a new test builds it in both the default and the all-opt-in configuration and checks the layer management routes return 401 without `NEXUS_MANAGEMENT_TOKEN` (NIST AC-3, CWE-306), so a repeat is caught before push (NIST SSDF PW.8).
+- **Verification:** `cargo test -p nexus-proxy --test router_builds` 1/1 and the proxy layer suite; run `HistoryTest/runs/2026-12-12_134917Z_proxy_a341b73` (router_builds 1/1, proxy layer 18/18).
+
+## 2026-12-12 — NTI-68: refusals stick for the run in the `nexus` agent
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; OWASP LLM06 (excessive agency), NIST AC-3; counters approval fatigue (repeated
+  prompts until a person gives in) and route-around (re-asking the same action in another form)
+- **Severity:** n/a (behaviour hardening of an existing approval flow)
+- **Affected:** claude-rust/core/src/agent_cli.rs (`StickyApprover`, `no_text`, `run_state_tools`), agent_tools.rs
+- **What changed:** before, a refused command could be proposed again and the person was asked again each time.
+  Now a refusal is keyed by the SHA-256 of the exact question and detail and is never re-asked in the run; after 3
+  refusals the run stops asking and refuses every further request without a prompt; the model gets text saying the
+  refusal is final. Yes answers are not widened (commands still need their own digest-bound yes).
+- **Why it is secure now:** deny by default after the person has said no (NIST AC-3), fewer prompts to tire a person
+  into a yes (NIST SSDF PW.1 secure design for human approval), and no new persistence (memory only, per run).
+- **Verification:** HistoryTest `2026-12-12_135019Z_claude-rust_6a92883` (373/373), tests
+  `sticky_approver_remembers_refusals_and_goes_quiet` and `a_refused_command_is_not_asked_again_in_the_run`.
+
+## 2026-12-12 — Mirage official engine: third-party telemetry disabled
+- **Type:** hardening (privacy)
+- **CVE / CWE / advisory:** none; CWE-359 (exposure of private information), NIST SP 800-53 PT-2 / SC-7
+- **Severity:** n/a (no known vulnerability). Upstream sends anonymous usage events, which leave the machine without
+  the operator's consent.
+- **Affected:** `crates/nexus-runtime/src/vision_mirage_official.rs` (CLI `nexus-mirage --engine official|both`,
+  route `POST /v1/nexus/vision/mirage` with `NEXUS_MIRAGE_OFFICIAL=1`)
+- **What changed:** `privacy_env()` sets `CACTUS_TELEMETRY=0` and `DO_NOT_TRACK=1` and removes
+  `CACTUS_TELEMETRY_URL` on both child commands (availability probe and describe). Both opt-out variables are
+  honoured upstream (`cactus/_telemetry.py`). Python `-I` does not cover them, because it only ignores `PYTHON*`
+  variables.
+- **Why it is secure now:** no usage data leaves through the package by NEXUS's doing, and an inherited endpoint
+  override cannot redirect it.
+- **Verification:** unit test `children_get_telemetry_off` (`cargo test -p nexus-runtime --lib vision_mirage_official`,
+  4/4, `HistoryTest/runs/2026-12-12_134408Z_runtime-mirage_7506919`). Live confirmation on the PC (no outbound telemetry connection during `--engine official`) is part of PC-MRG-1.
+## 2026-12-12 — PRC-22: trainer layouts widened with fail-closed checks; Qwen2-MoE routing fidelity
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-20, CWE-369, CWE-754 controls)
+- **Severity:** n/a (no vulnerability; correctness of trained adapters)
+- **Affected:** `crates/nexus-runtime/src/lora_train.rs`, `crates/nexus-ollama/src/arch.rs`
+- **What changed:** the trainer now accepts MoE families and Gemma layers it computes exactly; every scalar it
+  multiplies or divides by (soft-caps, residual / logit / embedding scales, local RoPE base, RoPE scale) must be finite
+  and positive and a window non-empty, else the model is refused (CWE-369, CWE-20). Unknown layer tensors, SSM layers
+  and Gemma 4 geometry stay refused by name (CWE-754). The engine's Qwen2-MoE routing now matches the reference
+  (no renormalisation), so adapters and inference compute the published model.
+- **Why it is secure now:** a model that would be computed differently from inference fails closed before any weight
+  is read; tests prove trainer = engine on each layout (NIST SP 800-53 SI-10, SSDF PW.8).
+- **Verification:** `cargo test --release -p nexus-runtime --test lora_moe_gemma --test lora_native --test lora_deepseek`
+  (16 passed) and the real Gemma 3 run; HistoryTest `2026-12-12_140950Z_runtime-lora_522b63f`, `2026-12-12_141018Z_runtime-lora_522b63f`.
+
 ## 2026-12-12 — Experience memory: wrong-lesson fixes no longer offered across different tests
 - **Type:** patch
 - **CVE / CWE / advisory:** none; OWASP LLM09 (misinformation), CWE-200 (paths now keep only a file name)
@@ -128,6 +213,32 @@
   rows routed to it (`SWM-D7`, scope `trusted` by default).
 - **Verification:** [`2026-12-12_130839Z_swarm_ca1a408`](../HistoryTest/runs/2026-12-12_130839Z_swarm_ca1a408/RUN.md): 123 passed (malformed expert calls refused;
   poisoned trainer clipped or dropped).
+
+## 2026-12-12 — NTI-45: document parsers run only in a seccomp-imprisoned helper
+- **Type:** hardening (new opt-in feature) + accepted risk
+- **CVE / CWE / advisory:** no CVE. Controls for CWE-250, CWE-400, CWE-409, CWE-611, CWE-776, CWE-78/88, CWE-150,
+  CWE-117, CWE-209, CWE-59, CWE-426. Accepted: RUSTSEC-2026-0192 (`ttf-parser` 0.25.1 unmaintained, informational).
+- **Severity:** n/a for the hardening; the advisory is informational (no CVSS, not in CISA KEV).
+- **Affected:** crates/nexus-runtime (`doc_convert.rs`, `bin/nexus_docconv.rs`, `documents.rs`, `unx_routes.rs`
+  ingest route, Cargo feature `docconv`); new locked crates anydoc 0.2.5, pdf-inspector 1.27.2, lopdf 0.45.0,
+  ttf-parser 0.25.1 and 14 small helpers.
+- **What changed:** office/PDF/e-book parsing was refused before (`helper-required`); it is now done by
+  `nexus-docconv`, which reads stdin (32 MiB cap), installs the CPU-parser seccomp filter (no open/openat/unlink/
+  execve/network), confirms a file open fails, converts under `catch_unwind`, strips control characters and answers
+  JSON. The parent spawns it with a fixed argv, an empty environment, no-new-privs, die-with-parent and rlimits
+  (2 GiB AS, 600 s CPU, FSIZE 0, 64 files), a wall-clock kill, a capped answer read, and refuses answers from a
+  helper that was not imprisoned. Off Linux x86_64 the spawn is refused (fail closed) until `NTI-70`.
+  `cbc`/`ecb`/`md-5` arrive with lopdf only to read PDF files' own legacy encryption; NEXUS uses none of them for its
+  own security. `ttf-parser` is unmaintained upstream; it is only reached inside the imprisoned helper, so a fault
+  there cannot reach files, network or the runtime. Revisit if pdf-inspector moves to `skrifa`.
+- **Why it is secure now:** untrusted parsers are isolated per UNX-SR-07 (NIST SC-39 process isolation, SC-7, AC-6
+  least privilege), resources are bounded (SC-5), output cannot carry terminal escapes or forged log lines, errors
+  carry fixed codes only (SI-11).
+- **Verification:** HistoryTest `2026-12-12_133945Z_docconv_c439687` (7/7; zip bombs, 100,000-deep XML, entity chain,
+  XXE refused or inert; 4,400 mutated documents, no crash/hang/escape; helper imprisoned even when spawned without
+  the parent hardening), `2026-12-12_134200Z_security-scan_c439687` (OSV.dev, 923 crates), unit tests 14/14 for
+  `doc_convert::` and `documents::`, clippy clean on the new files.
+
 ## 2026-12-12 — wasmi 2.0.6: fix memory-unsafe crash in Windows debug builds
 - **Type:** patch
 - **CVE / CWE / advisory:** no CVE/GHSA; upstream fix wasmi #2102 (LLVM FastISel miscompile, llvm-project#242844); CWE-119 class symptom (access violation). OSV query 2026-12-12: no advisories for wasmi 2.0.6.
@@ -144,6 +255,14 @@
 - **What changed:** the model client accepts only plain-HTTP loopback endpoints (no proxy, no redirects, bounded time and 256 KiB answers); a model answer is stored only if every technical token (versions, flags, paths, commands, URLs) appears in the lesson, has no control characters, and is scrubbed and capped; the extractive summary is never replaced; feature is CLI-only.
 - **Why it is secure now:** NIST SC-7 / CWE-918 (no outbound or internal-service calls), OWASP LLM09 (no invented commands stored), AU-9 (no secrets stored via a model answer).
 - **Verification:** `cargo test -p nexus-catdb --test model_summary` 4/4 + unit tests 2/2 (invented curl command, token-like string, control characters, non-loopback and path/userinfo URLs all refused); live run HistoryTest/runs/2026-12-12_124558Z_catdb_5c7a5f0 (4 real ungrounded answers and 1 copy refused).
+## 2026-12-12 — Native rerankers: head and new encoder families validated fail-closed (PRC-14)
+- **Type:** hardening (new model families; same fail-closed loader rules)
+- **CVE / CWE / advisory:** none. CWE-20, CWE-129, CWE-400, CWE-754, CWE-209
+- **Severity:** n/a (preventive)
+- **Affected:** `crates/nexus-ollama/src/encoder.rs`, `compiler.rs`; `crates/nexus-runtime/src/encoder_bert.rs`, `engine.rs`, `server.rs`, `tokenizer.rs`
+- **What changed:** reranker heads, `jina-bert-v2` and `modern-bert` are accepted only when every tensor matches the expected name and shape; geometry, labels, window and head width are capped; token-type ids are range-checked; query and documents are byte-capped and pairs length-capped; non-finite logits are refused. Encoder BPE tokenizers are an allow-list (`jina-v1-en`, `modern-bert`) built from the model's own vocabulary.
+- **Why it is secure now:** input validation and bounded resources (NIST SI-10, SC-5; OWASP ASVS V5.1).
+- **Verification:** `rerank_real` on three real models (runs `2026-12-12_132937Z/132940Z/132945Z_runtime-rerank_f151346`, all pass); unit tests `encoder::tests`, `encoder_bert::tests`, `tokenizer::tests` pass.
 
 ## 2026-12-12 — XIV quality 21 webhooks: operator sinks only, signed, no redirects
 - **Type:** hardening
@@ -7069,3 +7188,12 @@ This log records every security control, hardening change, vulnerability check, 
   parity proof, and per-device safety (MDC-D5) exist; the code path cannot create a device or mark execution
   consumed. Display/ineligible refusal stays in the planner (MDC-SR-4).
 - **Verification:** `cargo test -p nexus-runtime --lib placement` 30 passed (includes contiguous `DeviceExecutionGroup` handoff, `from_report` compatibility-surface, and gate tests); `server::` 51 passed; full `nexus-runtime` lib 1188 passed / 0 failed / 7 ignored. `cargo check -p nexus-runtime --all-targets` clean (pre-existing dead-code warnings only). HistoryTest [`2026-12-11_101439Z_runtime_5005d38`](../HistoryTest/runs/2026-12-11_101439Z_runtime_5005d38/RUN.md) (pass, 27), [`2026-12-11_104435Z_runtime_ec3811b`](../HistoryTest/runs/2026-12-11_104435Z_runtime_ec3811b/RUN.md) (pass, 28) and [`2026-12-11_211643Z_runtime_6457b11`](../HistoryTest/runs/2026-12-11_211643Z_runtime_6457b11/RUN.md) (pass, 30). No live SCA/CVE scan performed (no dependency added); no secrets/PII in logs (CWE-532).
+
+## 2026-12-12 — Tenant-scoped sweep ids in the dev API layer (row CAP-1834)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-639 addressed)
+- **Severity:** n/a (opt-in control)
+- **Affected:** crates/nexus-runtime/src/xiv_layer.rs, crates/nexus-runtime/src/fourth_mode_api.rs
+- **What changed:** with a tenant header, sweep ids are mapped into the tenant's namespace (secret-keyed HMAC prefix) in bodies and paths.
+- **Why it is secure now:** another tenant cannot name, pause, steer, export or stream a tenant's sweep; unknown ids answer 404 (no existence oracle). NIST AC-4.
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_xiv_layer` (xiv_layer_tenant_scoped_sweeps); HistoryTest run 2026-12-12_133818Z_fourth-mode-caps_6dca6ef.

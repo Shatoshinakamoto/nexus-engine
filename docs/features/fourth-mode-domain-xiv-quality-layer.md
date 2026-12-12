@@ -198,3 +198,26 @@ carries the SHA-256 of all chunk payloads). `x-nexus-receipt-request: 1` on an S
 `{receipt: "nxr1.<sig hex>", key, stream_sha256, status}`; the signature covers `receipt_message(method, path, status, sha256(request), stream_sha256)`
 where `stream_sha256` hashes every byte before the receipt event. A non-SSE stream gets no trailer (it would corrupt the format). Rows CAP-1786, 1789,
 1802, 1805. Evidence: HistoryTest/runs/2026-12-12_132127Z_fourth-mode-caps_fc6e9b6.
+
+## Tenant-scoped sweep ids (2026-12-12)
+With `x-nexus-tenant` the layer maps sweep ids to `t-<16 hex>-<id>` (body ids of `sweeps/start`, `sweeps/step`, `slices/resize-inflight`; path ids
+through the `TenantScope` extension read by the sweep lifecycle, certificate and heatmap handlers). Answers show the caller's id. Ids may be at most 109
+characters with a tenant (400 `tenant_sweep_id_too_long`). Row CAP-1834. Evidence: HistoryTest/runs/2026-12-12_133818Z_fourth-mode-caps_6dca6ef.
+
+## SLA header contract (2026-12-12)
+`x-nexus-sla-contract` carries `{"max_latency_ms", "max_ram_mb", "max_response_bytes", "require_proof_receipt"}` (at least one clause, 1 KiB max,
+unknown fields refused) and wraps the whole layer, so it covers GET routes, streamed answers and nexus-proxy, which the body `sla_contract` cannot.
+
+| Clause | Buffered answer | Streamed (SSE) answer |
+|---|---|---|
+| `max_latency_ms` (1..=3,600,000) | 504 `sla_latency_exceeded` if the head or the body is late | cut at the deadline, trailer verdict `violated` |
+| `max_ram_mb` (16..=1,048,576) | 503 `sla_ram_exceeded` before the handler; re-measured after | same before; re-measured at the trailer |
+| `max_response_bytes` (1..=1 GiB) | 503 `sla_response_too_large` (buffering never exceeds 16 MiB) | cut at the bound, trailer verdict `violated` |
+| `require_proof_receipt` | `x-nexus-sla-receipt: nxsla_<hex>` | `sla_receipt` + `stream_sha256` + `report_json` in the trailer |
+
+Buffered answers get `x-nexus-sla-verdict: met|violated` and `x-nexus-sla-report` (latency_ms, response_bytes, ram_mb_after, violations, streamed).
+Streams get `x-nexus-sla-verdict: trailer` and end with `event: nexus-sla`. Receipt: `nxsla_` + SHA-256(`NXSLA_HEADER_RECEIPT_V1:` || sha256(request body)
+|| sha256(answer bytes) || u64le(len(report)) || report JSON). Memory comes from the runtime's sampler (Linux and Windows) or Linux `VmRSS` on the
+proxy; where it cannot be measured a RAM clause is refused (`sla_ram_unmeasurable`). Limitation: the deadline cancels async work at its next await
+point; a blocking task already running finishes in the background. Rows CAP-1810, 1812, 1815. Evidence: HistoryTest/runs/2026-12-12_135912Z_fourth-mode-caps_bdc614a.
+

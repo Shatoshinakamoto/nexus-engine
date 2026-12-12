@@ -75,6 +75,7 @@ flowchart LR
 | Malicious model file (huge, wrong offsets, wrong shapes) | `mirage.safetensors` capped at 400 MB, regular file only (no symlink), header offsets bounds-checked, every tensor's shape checked against the config before use; `.cact` parser caps size and tensor count and bounds-checks every record | CWE-20, CWE-125, CWE-400, CWE-59 |
 | Malicious picture | decoded by the shared NEXUS image codec (PNG/JPEG only, pixel caps); text strips capped at 10,000 px; at most 64 objects and 32 text lines | CWE-400, CWE-20 |
 | Command injection through the official path | no shell; fixed argv `-I -c SCRIPT`; image path and options sent as JSON on stdin; script text is a constant (unit-tested) | CWE-78, CWE-94 |
+| Third-party usage telemetry from the official package | cactus-compute reports anonymous usage to its vendor's server by default (found on the PC pass 2026-12-12). Every child NEXUS starts gets `CACTUS_TELEMETRY=0` and `DO_NOT_TRACK=1`, and an inherited `CACTUS_TELEMETRY_URL` is removed (unit-tested). If you use the package outside NEXUS, set `CACTUS_TELEMETRY=0` yourself | NIST SP 800-53 PT-2, SC-7; CWE-359 |
 | Planted Python module next to the picture | Python isolated mode `-I` (no cwd on sys.path, PYTHON* ignored); `NEXUS_MIRAGE_PYTHON` must be an absolute path | CWE-427 |
 | Unbounded official engine | stdout capped at 16 MB, wall-clock timeout (default 300 s, 1..3600) kills the child | CWE-400 |
 | Information leak in errors | fixed error codes; the child's stderr is discarded | CWE-209 |

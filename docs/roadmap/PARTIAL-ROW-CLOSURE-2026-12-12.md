@@ -132,7 +132,8 @@ Delivered: Gemma 3 describes PNG and JPEG pictures natively (7/7 camera-size). S
 
 Delivered: EmbeddingGemma, Qwen3-Embedding and the BERT family run natively and beat the mean-row baseline. Source: `docs/roadmap/NATIVE-RUNTIME-PLAN.md:53`.
 
-- [ ] PRC-14 (BUILD) cross-encoder rerank; nomic-bert-moe, Jina and ModernBERT
+- [x] PRC-14 (BUILD) cross-encoder rerank; nomic-bert-moe, Jina and ModernBERT: built 2026-12-12 (rerank for BERT, ModernBERT and Jina v2; [run](../../HistoryTest/runs/2026-12-12_132940Z_runtime-rerank_f151346/RUN.md), [page](../features/native-rerank.md))
+- [ ] PRC-14b (BUILD) `nomic-bert-moe` encoder; reference runs for Jina v2 and ModernBERT embedding models (no head)
 
 ## NRT-3
 
@@ -176,7 +177,8 @@ Delivered: Voxtral Mini 3B listens natively (`input_audio`, `run --audio`). Sour
 
 Delivered: dense models and DeepSeek-V2/V3 train natively with archived runs. Source: `docs/roadmap/NATIVE-RUNTIME-PLAN.md:60`.
 
-- [ ] PRC-22 (BUILD) backward pass for other MoE families and Gemma layers
+- [x] PRC-22 (BUILD) backward pass for other MoE families and Gemma layers. Done 2026-12-12 (commit 522b63f0): Qwen2-MoE, Qwen3-MoE, Mixtral, Granite-MoE, Gemma / Gemma 2 / Gemma 3; runs [`140950Z`](../../HistoryTest/runs/2026-12-12_140950Z_runtime-lora_522b63f/RUN.md), [`141018Z`](../../HistoryTest/runs/2026-12-12_141018Z_runtime-lora_522b63f/RUN.md) (real Gemma 3 270M). Leftover PRC-22b.
+- [ ] PRC-22b (PC) real MoE training check: a real Qwen3-MoE / Mixtral-class GGUF (Qwen3-30B-A3B Q4_K_M) trainer logits vs engine, swept, on the owner's PC; plus Gemma 4 / SSM layers in the trainer (BUILD)
 
 ## NRT-10
 

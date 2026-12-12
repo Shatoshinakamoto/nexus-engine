@@ -1,3 +1,84 @@
+## 2026-12-12 - Fourth mode Domain XIV batch 15: SLA header contract for GET, streams and the proxy (Domain XIV 1,285 / 2,116 verified)
+### Added
+- `x-nexus-sla-contract: {"max_latency_ms":..,"max_ram_mb":..,"max_response_bytes":..,"require_proof_receipt":true}` in the Domain XIV
+  quality layer (`crates/nexus-runtime/src/xiv_layer.rs`, shared with nexus-proxy). Unlike the body `sla_contract` (runtime JSON POST only) it
+  works on every method, on streamed (SSE) answers and on the proxy: one deadline for the whole call (504 before the answer head; a stream is cut
+  and ends with an `event: nexus-sla` trailer), a process-memory cap checked before (503 `sla_ram_exceeded`, handler not run) and after the call,
+  an answer-size bound (503 `sla_response_too_large`, streams cut at the bound) and an `nxsla_` SHA-256 receipt. The runtime installs its
+  cross-platform memory sampler; the proxy uses Linux `VmRSS` and refuses RAM clauses where memory cannot be measured.
+- Tests `xiv_layer_sla_header_bounds_sweep_growth_latent` (runtime) and `xiv_proxy_layer_sla_header_bounds_db_group` (proxy). Profile rows
+  CAP-1810, CAP-1812, CAP-1815. FM-V 15,753 / 16,860. Evidence: `HistoryTest/runs/2026-12-12_135912Z_fourth-mode-caps_bdc614a` (runtime 22/22, proxy 19/19).
+
+## 2026-12-12 — CQ3 copies from K-quant experts; Windows rustc stack
+
+### Added
+- `NEXUS_NNS_ELASTIC=...,bits=3` also builds CQ3 copies from `Q4_K` / `Q5_K` / `Q6_K` experts, with types mixed
+  per projection (`Q4_K_M` files). New functions: `neuro_elastic::{dequant_source, build_copy_cq3_mixed}`. This
+  unblocks PC-MRG-5, because the PC has only `Q4_K_M` MoE files.
+- `.cargo/config.toml` sets `RUST_MIN_STACK=64 MiB` for rustc (`force = false`). It fixes the repeatable Windows
+  rustc `0xC0000005` crash on `candle-transformers` 0.11.1 found on the PC pass. See
+  `docs/configuration/cargo-config.md`.
+## 2026-12-12 - Site learning: GitHub folders as categories, GitHub tabs skipped, owner-only files on Windows
+### Fixed
+- PC run SL-PC-2 learned a whole GitHub repository into one category: folder links live in the page's embedded JSON,
+  which the HTML extractor drops. New `crates/nexus-sitelearn/src/github.rs` turns those entries into `tree`/`blob`
+  links (same scope and SSRF checks), so pages land in `web/github-com/<owner>-<repo>/<folder>`.
+- GitHub repository scope is now an allow-list (front page, `tree/`, `blob/`, wiki); tabs like `community`,
+  `custom-properties` and `insights` are no longer fetched.
+### Security
+- On Windows the site-learning data folder (ledger, `.catdb` files, exports) is made owner-only when the learner
+  opens it, and a `.dbrt` exported elsewhere is made owner-only after it is written (they inherited `Authenticated
+  Users: Modify` on the owner's A: drive). New PC check SL-PC-2b.
+
+## 2026-12-12 - nexus-proxy start-up panic fixed (duplicate layer routes) + router-build test
+### Fixed
+- `nexus-proxy` panicked at start-up from 7f2411c5 ("Overlapping method route ... GET /v1/nexus/layer/events"): a merge kept two copies of the
+  layer's events and audit/verify routes in `xiv_layer_routes` (crates/nexus-proxy/src/server.rs). Each layer route is registered once now
+  (spans, metrics, stats, events, audit/verify, cancel).
+### Added
+- `crates/nexus-proxy/tests/router_builds.rs`: builds the proxy router with every opt-in off and with every route-adding opt-in on (SQLite-NX,
+  MCP-NX, 9router, ARTEX), so an overlapping route fails in the cloud instead of on start-up; also checks the layer management routes refuse
+  callers without the token. Run `cargo test -p nexus-proxy --test router_builds` before pushing proxy route changes. Run `HistoryTest/runs/2026-12-12_134917Z_proxy_a341b73` (1/1 + 18/18).
+- PC pass doc: Windows release builds of nexus-runtime need `RUST_MIN_STACK=67108864` (rustc 1.99.1 stack overflow on candle-transformers 0.11.1).
+
+## 2026-12-12 — Mirage official engine: vendor telemetry turned off
+
+### Security
+- `vision_mirage_official.rs` now gives every `cactus` child process `CACTUS_TELEMETRY=0` and `DO_NOT_TRACK=1`, and
+  removes `CACTUS_TELEMETRY_URL`. The cactus-compute package sends usage telemetry to a third-party server by default
+  (found during the owner's PC pass, PC-MRG-2). A unit test covers it, and the docs are updated.
+
+## 2026-12-12 - NTI-68: a refusal is final for the run in the `nexus` agent
+
+### Changed
+- The `nexus` terminal agent remembers the person's refusals for the whole run (`StickyApprover` in
+  `claude-rust/core/src/agent_cli.rs`): the identical request (same question and detail) is never asked again, and
+  after 3 refusals nothing more is asked; later requests are refused without a prompt. The model is told the refusal
+  is final and not to do the same thing another way. Covers `RUN` commands, `FILE`/`EDIT` approvals in ask mode and
+  MCP tool calls. Lesson from the AI-debate review (item 07: approval fatigue and route-around).
+  [commands/nexus.md](commands/nexus.md).
+
+### Evidence
+- [`2026-12-12_135019Z_claude-rust_6a92883`](../HistoryTest/runs/2026-12-12_135019Z_claude-rust_6a92883/RUN.md):
+  claude-rust-core lib 373/373, including the two new NTI-68 tests.
+
+## 2026-12-12 - Fourth mode Domain XIV batch 14: tenant-scoped sweep ids (Domain XIV 1,282 / 2,116 verified)
+### Security
+- With `x-nexus-tenant` (and optional `x-nexus-workspace`) the quality layer scopes sweep ids to that namespace: body ids of `sweeps/start`, `sweeps/step`
+  and `slices/resize-inflight` are mapped to `t-<16 hex of the namespace HMAC>-<id>`, path ids of `sweeps/{id}/...` (lifecycle, certificate, heatmap)
+  are mapped by the handlers from the `TenantScope` request extension, and answers name the caller's own id. Two tenants can both use `s1`; another
+  tenant, another workspace or an untenanted caller gets 404 for a tenant's sweep (CWE-639). Profile row CAP-1834.
+  Run `HistoryTest/runs/2026-12-12_133818Z_fourth-mode-caps_6dca6ef`.
+## 2026-12-12 - PRC-22 (NRT-9): native LoRA training for more MoE families and Gemma layers
+### Added
+- `lora_train.rs` trains Qwen2-MoE, Qwen3-MoE, Mixtral, Granite-MoE and Gemma / Gemma 2 / Gemma 3 bases: sliding
+  windows, local RoPE base, linear RoPE scaling, attention and final soft-caps, sandwich post-norms, Granite residual /
+  logit scales, sigmoid-gated shared expert. `tests/lora_moe_gemma.rs` (synthetic gemma3 / qwen3moe / qwen2moe variants
+  added to `build_synthetic_variant_gguf`). Runs `2026-12-12_140950Z_runtime-lora_522b63f`, `2026-12-12_141018Z_runtime-lora_522b63f`.
+### Fixed
+- The engine renormalised Qwen2-MoE expert weights; llama.cpp and Hugging Face do not (`norm_topk_prob = false`).
+  Qwen2-MoE GGUFs now record `moe_routing.norm_topk = false` and their scale.
+
 ## 2026-12-12 - PRC-45b: width costs in fit cards and batch-width search
 - **Added** `crates/nexus-runtime/src/batch_width.rs` (measured c(W), batch decode step timing, Fibonacci/golden-section
   `fibonacci_argmax`, `choose_batch_width`), `nexus-fit --batch-width [--max-batch N] [--exhaustive]`,
@@ -127,6 +208,37 @@
 ### Changed
 - `run_sparse_moe_block`'s per-expert work moved into `moe_expert_forward` (shared by the local and the peer path;
   no numeric change: `nns_moe` and `cube_moe_batch` unchanged).
+
+## 2026-12-12 - NTI-45: office files, PDFs and e-books to Markdown in an isolated helper
+
+### Added
+- `nexus-docconv` (nexus-runtime feature `docconv`, crate `anydoc` =0.2.5, MIT): converts DOCX/DOC/ODT, PPTX/PPT/ODP,
+  XLSX/XLS/XLSB/ODS, RTF, EPUB, CSV and PDF text layers to Markdown with headings, lists and tables kept. The parser
+  runs only in a child process that imprisons itself with the CPU-parser seccomp profile before reading a byte of
+  the document ([feature page](features/document-conversion.md), [command page](commands/nexus-docconv.md)).
+- `POST /v1/nexus/documents/ingest` takes an optional base64 `document` field; the document index stores the
+  Markdown with `converted:anydoc-0.2.5` provenance (`DocumentIndex::ingest_converted`). Without the helper the
+  answer stays `helper-required:<ext>:docconv-unavailable`.
+- Fixtures and tools: `crates/nexus-runtime/tests/fixtures/docconv/` (self-written), `scripts/research/nti45_make_fixtures.py`,
+  `scripts/research/nti45_recall_compare.py`; 7 integration tests (`tests/nti45_docconv.rs`), 6 unit tests.
+- Plan rows `NTI-70` (Windows AppContainer path + installers, PC check `NTI-PC-5`), `NTI-71` (catdb teach and site
+  learning), `NTI-72` (PDF table structure gap).
+
+### Changed
+- `NTI-45` done; `NTI-1` and `NTI-2` partly done. `text` in the ingest request is now optional (defaults to empty).
+
+### Evidence
+- [`2026-12-12_133945Z_docconv_c439687`](../HistoryTest/runs/2026-12-12_133945Z_docconv_c439687/RUN.md): 7/7 tests,
+  4,400 mutated documents with no crash, hang or broken answer; hostile files refused in under 0.1 s.
+  ([`..._133916Z_docconv_c439687`](../HistoryTest/runs/2026-12-12_133916Z_docconv_c439687/RUN.md) is the same suite
+  with the default 25 mutations per fixture; see its note.)
+- [`2026-12-12_134143Z_docconv-recall_c439687`](../HistoryTest/runs/2026-12-12_134143Z_docconv-recall_c439687/RUN.md)
+  (partial): word recall min 99.25 % on 11 fixtures, every office/e-book/sheet table kept 4 x 3; the PDF table came
+  out 4 x 4 with a list merged in (MarkItDown 0.1.10 kept it), tracked as `NTI-72`. MarkItDown could not open ODT,
+  ODS or DOC.
+- [`2026-12-12_134200Z_security-scan_c439687`](../HistoryTest/runs/2026-12-12_134200Z_security-scan_c439687/RUN.md):
+  OSV.dev over the whole lock; the only new hit is ttf-parser RUSTSEC-2026-0192 (unmaintained).
+
 ## 2026-12-12 - Fourth mode Domain XIV batch 12: live telemetry for the API profile rows (Domain XIV 1,216 / 2,116 verified)
 ### Added
 - Quality layer opt-in `x-nexus-telemetry: 1`: each call publishes one `progress` event (topic `api.<first path segment>`, id = span id, value = latency in
@@ -250,6 +362,20 @@ Runs `HistoryTest/runs/2026-12-12_122645Z_fourth-mode-caps_8ba8583` and post-mer
   `safetensors-header` or `nexus-manifest` for those models instead of `file-size`. `.nxm` v2 stays file-size (PRC-39b).
   Runs [`2026-12-12_130900Z_runtime-fitfacts_31341e8`](../HistoryTest/runs/2026-12-12_130900Z_runtime-fitfacts_31341e8/RUN.md) (3/3) and
   [`2026-12-12_130957Z_runtime-fitfacts_31341e8`](../HistoryTest/runs/2026-12-12_130957Z_runtime-fitfacts_31341e8/RUN.md) (real SmolLM2-135M: 0 % error vs the engine).
+## 2026-12-12 - Native cross-encoder rerank, Jina v2 and ModernBERT encoders (PRC-14, NRT-2)
+
+### Added
+- `/v1/rerank` scores query/document pairs natively when the model is a cross-encoder reranker (`"nexus.method":
+  "cross-encoder"`); embedding models keep the labelled bi-encoder path. `NexusEngine::rerank_pair`, `is_reranker`.
+- Encoder families `jina-bert-v2` (ALiBi, GeGLU) and `modern-bert` (pre-LN, sliding/global RoPE, GLU) and the
+  classification head (`RankHead`) in `crates/nexus-ollama/src/encoder.rs` and `crates/nexus-runtime/src/encoder_bert.rs`;
+  Jina v1 and ModernBERT BPE tokenizers (`build_hf_bpe`).
+- Test `crates/nexus-runtime/tests/rerank_real.rs`; page [features/native-rerank.md](features/native-rerank.md).
+- Evidence: MiniLM cross-encoder 3e-6, ModernBERT reranker 6e-6 vs Hugging Face float64; Jina v1 tiny 1e-6 vs an
+  independent NumPy reference (runs `2026-12-12_132937Z`, `132940Z`, `132945Z` `_runtime-rerank_f151346`).
+
+### Changed
+- BERT encoders add the token-type row of each token (was always row 0); single texts are unchanged.
 
 ## 2026-12-12 - Fourth mode XIV quality 21: signed webhooks and sentinel event log
 - **Added** `x-nexus-webhook: <sink>` with operator sinks (`NEXUS_XIV_WEBHOOKS`) and `GET /v1/nexus/layer/events` in the Domain XIV

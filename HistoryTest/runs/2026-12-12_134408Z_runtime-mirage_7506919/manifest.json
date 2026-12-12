@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "598cd0818574aa5c74f6a210d6ac12b56d4f4fe02c6ce4da27f754c1f6d3368d",
+   "size": 1618
+  },
+  "command.txt": {
+   "sha256": "058c8056ad7d8774c64096675e1edc2d2907d753478e5d7743b18abade537838",
+   "size": 130
+  },
+  "environment.md": {
+   "sha256": "c49c88d92fba76c5e45cd552c731211b47efe568b917fb43746842df20dc1392",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "81a40e967367e9fdf04c707463d968b32958d8f3367286499ef3e902287cb4ee",
+   "size": 541
+  },
+  "results/summary.txt": {
+   "sha256": "a0018c9eb5e6f5c433767f2a2aa85fe9d07c06df282f43ae760a4503d619bc1f",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d8c7eb10d3b058789fc8b7dbfd9f7eb65b1d0f4adca7af3372e866bf7a20f684",
+  "run_id": "2026-12-12_133759Z_twil-thinking_6239385"
+ },
+ "run": {
+  "area": "runtime-mirage",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "75069194e8614a4c9999e32e0794dfc667af563c",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T13:44:08Z",
+  "dirty": true,
+  "duration_s": 0.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_134408Z_runtime-mirage_7506919",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Mirage vision thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Mirage official adapter: vendor telemetry off in child processes",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

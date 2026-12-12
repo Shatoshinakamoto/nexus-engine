@@ -167,11 +167,28 @@ runs.
 |---|---|---|---|---|
 | 2026-12-12 14:12:14 | runtime-batchwidth-real | `cf8279c` | pass | [PRC-45b batch width on SmolLM2-135M Q8 (cloud 4 vCPU)](runs/2026-12-12_141214Z_runtime-batchwidth-real_cf8279c/RUN.md) |
 | 2026-12-12 14:11:16 | runtime-batchwidth | `cf8279c` | pass | [PRC-45b batch width + width costs (tests)](runs/2026-12-12_141116Z_runtime-batchwidth_cf8279c/RUN.md) |
+| 2026-12-12 14:10:18 | runtime-lora | `522b63f` | pass | [PRC-22: LoRA trainer vs engine on real Gemma 3 270M (Q8_0), incl. 576-token prompt past the 512 window](runs/2026-12-12_141018Z_runtime-lora_522b63f/RUN.md) |
+| 2026-12-12 14:09:50 | runtime-lora | `522b63f` | pass | [PRC-22: LoRA trainer vs engine on 7 synthetic MoE/Gemma layouts + lora_native/lora_deepseek regressions](runs/2026-12-12_140950Z_runtime-lora_522b63f/RUN.md) |
+| 2026-12-12 13:59:12 | fourth-mode-caps | `bdc614a` | pass | [fourth-mode-caps](runs/2026-12-12_135912Z_fourth-mode-caps_bdc614a/RUN.md) |
+| 2026-12-12 13:55:51 | sitelearn | `5f8904a` | pass | [Site learning PC-finding fixes](runs/2026-12-12_135551Z_sitelearn_5f8904a/RUN.md) |
+| 2026-12-12 13:54:55 | runtime-elastic | `89d7810` | pass | [CQ3 elastic copies from K-quant experts: unit tests](runs/2026-12-12_135455Z_runtime-elastic_89d7810/RUN.md) |
+| 2026-12-12 13:50:19 | claude-rust | `6a92883` | pass | [NTI-68 refusals stick for the run: claude-rust-core lib suite](runs/2026-12-12_135019Z_claude-rust_6a92883/RUN.md) |
+| 2026-12-12 13:49:17 | proxy | `a341b73` | pass | [nexus-proxy router builds (duplicate layer route fix)](runs/2026-12-12_134917Z_proxy_a341b73/RUN.md) |
+| 2026-12-12 13:44:08 | runtime-mirage | `7506919` | pass | [Mirage official adapter: vendor telemetry off in child processes](runs/2026-12-12_134408Z_runtime-mirage_7506919/RUN.md) |
+| 2026-12-12 13:42:00 | security-scan | `c439687` | pass | [OSV.dev check of the workspace Cargo.lock after adding anydoc 0.2.5 (18 new crates)](runs/2026-12-12_134200Z_security-scan_c439687/RUN.md) |
+| 2026-12-12 13:41:43 | docconv-recall | `c439687` | partial | [NTI-1/NTI-2 recall gate re-run with converted outputs archived (nexus-docconv vs MarkItDown 0.1.10)](runs/2026-12-12_134143Z_docconv-recall_c439687/RUN.md) |
+| 2026-12-12 13:40:55 | docconv-recall | `c439687` | partial | [NTI-1/NTI-2 recall gate: nexus-docconv vs MarkItDown 0.1.10 on 11 self-written fixtures](runs/2026-12-12_134055Z_docconv-recall_c439687/RUN.md) |
+| 2026-12-12 13:39:45 | docconv | `c439687` | pass | [NTI-45 isolated document converter: full suite with NTI45_FUZZ_ITERS=400 (4,400 mutated documents)](runs/2026-12-12_133945Z_docconv_c439687/RUN.md) |
+| 2026-12-12 13:39:16 | docconv | `c439687` | pass | [NTI-45 isolated document converter: integration tests, hostile files, 400-per-fixture mutation fuzz](runs/2026-12-12_133916Z_docconv_c439687/RUN.md) |
 | 2026-12-12 13:39:04 | runtime-llamafile-real | `9bd34dd` | pass | [PRC-12b real llamafile vs its GGUF](runs/2026-12-12_133904Z_runtime-llamafile-real_9bd34dd/RUN.md) |
 | 2026-12-12 13:39:02 | runtime-llamafile | `9bd34dd` | pass | [PRC-12b llamafile direct load (synthetic + unit)](runs/2026-12-12_133902Z_runtime-llamafile_9bd34dd/RUN.md) |
+| 2026-12-12 13:38:18 | fourth-mode-caps | `6dca6ef` | pass | [fourth-mode-caps](runs/2026-12-12_133818Z_fourth-mode-caps_6dca6ef/RUN.md) |
 | 2026-12-12 13:37:59 | twil-thinking | `6239385` | pass | [TwIL-8B answers with its reasoning after the TWL-4b template fix](runs/2026-12-12_133759Z_twil-thinking_6239385/RUN.md) |
 | 2026-12-12 13:34:25 | mcp-nx-wasmi-opt3 | `0b41c42` | pass | [MCP-NX tests with wasmi 2.0.6 back at dev opt-level 3 (Linux debug), after E0062 fix](runs/2026-12-12_133425Z_mcp-nx-wasmi-opt3_0b41c42/RUN.md) |
 | 2026-12-12 13:30:26 | mcp-nx-wasmi-opt3 | `259afd0` | invalid | [INVALID (Build failed before any test ran: main at 259afd0e had a merge-duplicated history_always field in nexus-runtime xiv_layer.rs (E0062), unrelated to the wasmi change. Rerun after the one-line f](runs/2026-12-12_133026Z_mcp-nx-wasmi-opt3_259afd0/RUN.md) |
+| 2026-12-12 13:29:45 | runtime-rerank | `f151346` | pass | [jina-reranker-v1-tiny-en (jina-bert-v2, gpustack F16 GGUF without pooler) cross-encoder on the native encoder vs float64](runs/2026-12-12_132945Z_runtime-rerank_f151346/RUN.md) |
+| 2026-12-12 13:29:40 | runtime-rerank | `f151346` | pass | [gte-reranker-modernbert-base (modern-bert) cross-encoder on the native encoder vs float64 reference](runs/2026-12-12_132940Z_runtime-rerank_f151346/RUN.md) |
+| 2026-12-12 13:29:37 | runtime-rerank | `f151346` | pass | [ms-marco-MiniLM-L6-v2 (bert) cross-encoder on the native encoder vs float64 reference](runs/2026-12-12_132937Z_runtime-rerank_f151346/RUN.md) |
 | 2026-12-12 13:28:13 | mesh | `561ffa6` | pass | [FM-PC-13 TPM key sealing with the real TPM](runs/2026-12-12_132813Z_mesh_561ffa6/RUN.md) |
 | 2026-12-12 13:27:34 | fourth-mode-caps | `a07b630` | pass | [wasmi 2.0.6 on Windows: the debug crash is gone](runs/2026-12-12_132734Z_fourth-mode-caps_a07b630/RUN.md) |
 | 2026-12-12 13:27:33 | fourth-mode-caps | `78b3f58` | pass | [FM-PC-GPU-2 topic 4: gateway GPU cell after the wasmi update](runs/2026-12-12_132733Z_fourth-mode-caps_78b3f58-2/RUN.md) |

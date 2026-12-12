@@ -1355,8 +1355,15 @@ pub async fn handle_v1_nexus_backend_load_plan_post(
 pub struct DocumentIngestRequest {
     /// File name (extension decides the extraction path).
     pub name: String,
-    /// Extracted text for native formats; bytes-as-text for `.txt`/`.md`.
+    /// Extracted text for native formats; bytes-as-text for `.txt`/`.md`. May be empty when `document` is set.
+    #[serde(default)]
     pub text: String,
+    /// NTI-45: the original office/PDF/e-book file (base64 or `data:...;base64,`) for a name such as `report.docx`
+    /// or `paper.pdf`. It is converted to Markdown in the isolated `nexus-docconv` helper (never in this process,
+    /// `UNX-SR-07`) and the Markdown is indexed with citations. Without the helper the answer stays
+    /// `helper-required:<ext>:docconv-unavailable`.
+    #[serde(default)]
+    pub document: Option<String>,
     /// `UNX-RUN-14`: when set, an embedding job embeds the new chunks with this model right after the ingest.
     #[serde(default)]
     pub embed_model: Option<String>,
@@ -1406,6 +1413,42 @@ pub async fn handle_v1_nexus_documents_ingest(
                 req.embed_model.as_deref(),
                 "documents",
                 serde_json::json!({ "ok": true, "outcome": outcome, "ocr": { "model": engine, "lines": page.lines, "truncated": page.truncated } }),
+            )
+            .await,
+            Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
+        };
+    }
+    // NTI-45: an office/PDF/e-book file is converted in the isolated helper, then its Markdown is indexed.
+    if let Some(document) = req.document {
+        let Some(label) = crate::doc_convert::label_for_name(&req.name) else {
+            return Json(serde_json::json!({ "ok": false, "refused": "docconv-unsupported-format" })).into_response();
+        };
+        let Some(helper) = crate::doc_convert::locate_helper_from_env() else {
+            return Json(serde_json::json!({ "ok": false, "refused": format!("helper-required:{label}:docconv-unavailable") }))
+                .into_response();
+        };
+        let converted = tokio::task::spawn_blocking(move || -> Result<(Vec<u8>, crate::doc_convert::Converted), String> {
+            let raw = document.split_once(";base64,").map(|(_, b)| b).unwrap_or(&document);
+            // SECURITY: decode with an output cap (CWE-400); the route body limit bounds it further.
+            let bytes = crate::image_codec::base64_decode(raw, crate::doc_convert::MAX_INPUT_BYTES)
+                .map_err(|_| "document-invalid-base64".to_string())?;
+            let c = crate::doc_convert::convert_isolated(&helper, &bytes, label, crate::doc_convert::DEFAULT_TIMEOUT)?;
+            Ok((bytes, c))
+        })
+        .await
+        .map_err(|_| "docconv-task-failed".to_string())
+        .and_then(|r| r);
+        let (bytes, c) = match converted {
+            Ok(v) => v,
+            Err(reason) => return Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
+        };
+        let result = state.documents.write().await.ingest_converted(&req.name, &bytes, &c.markdown, c.converter);
+        return match result {
+            Ok(outcome) => embed_after(
+                &state,
+                req.embed_model.as_deref(),
+                "documents",
+                serde_json::json!({ "ok": true, "outcome": outcome, "converted": { "label": c.label, "converter": c.converter, "markdown_bytes": c.markdown.len() } }),
             )
             .await,
             Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),

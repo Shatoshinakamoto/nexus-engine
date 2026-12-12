@@ -37,7 +37,9 @@ or other dtypes, experts run as before.
   4% more bytes ([run](../../HistoryTest/runs/2026-12-12_130559Z_runtime-elastic_079de45/RUN.md)). A `CQ3` matvec
   is slower than `Q2A` (1.9 ms vs 1.0 ms for 2048 x 7168 on 4 cloud cores) and still faster than `Q4_0` (2.9 ms).
   Projections whose input width is not a multiple of 128 fall back to the `bits=2` rules. The `.q2a` sidecar
-  stays 2-bit.
+  stays 2-bit. Since 2026-12-12 `bits=3` also copies `Q4_K` / `Q5_K` / `Q6_K` experts. The types may be mixed per
+  projection, as in llama.cpp `Q4_K_M` files where `down` is `Q6_K`. Those copies are always `CQ3`; the other bits
+  settings still need `Q8_0` or `Q4_0` experts.
 - For models whose experts are far larger than RAM (DeepSeek 671B: about 370 GB of `Q4_0` experts), copies cannot
   live in RAM. `nexus-runtime elastic sidecar` writes every routed expert's `Q2A` copy once into a `.q2a` file
   ([command page](../commands/elastic.md)); with `NEXUS_NNS_ELASTIC_SIDECAR=<file>` cold experts read from that

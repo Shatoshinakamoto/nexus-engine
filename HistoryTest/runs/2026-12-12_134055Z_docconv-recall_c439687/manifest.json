@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "baf8112bf11563b2c4c2966d10bb9ee1d0be507e8d08c00f648279d67882b0be",
+   "size": 2477
+  },
+  "command.txt": {
+   "sha256": "907852b97093b0275cda85f83d61c4d8f4831495f40d6fe8d509be41b321a45e",
+   "size": 242
+  },
+  "environment.md": {
+   "sha256": "6ea7525910058c7f5adf7aac7bf6e2948f1cf2dd26d1f9d49757b07a06d5c352",
+   "size": 249
+  },
+  "logs/output.log": {
+   "sha256": "5cbd606279064b6c6f42d119841f190e24e1ef6391399e7df03c5d677759d9fe",
+   "size": 868
+  },
+  "results/summary.txt": {
+   "sha256": "140302c721e3462bb3b7c37f82f8aad3c36ab2dd1d77e1eda99c715a7fe61f7a",
+   "size": 298
+  }
+ },
+ "previous": {
+  "manifest_sha256": "badc9c0894654f328eea0e25e4266a97075b2e228dc6a2d87cf66cd746c96b52",
+  "run_id": "2026-12-12_133945Z_docconv_c439687"
+ },
+ "run": {
+  "area": "docconv-recall",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "c4396878da8684c12198bce4a45dbcb458f5e1c4",
+  "count_unit": "",
+  "date_utc": "2026-12-12T13:40:55Z",
+  "dirty": false,
+  "duration_s": 10.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_134055Z_docconv-recall_c439687",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI-45 (thread: Plan native tools and integrations for NEXUS)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-1/NTI-2 recall gate: nexus-docconv vs MarkItDown 0.1.10 on 11 self-written fixtures",
+  "verdict": "partial",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
