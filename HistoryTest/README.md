@@ -166,6 +166,8 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-12 13:59:12 | fourth-mode-caps | `bdc614a` | pass | [fourth-mode-caps](runs/2026-12-12_135912Z_fourth-mode-caps_bdc614a/RUN.md) |
+| 2026-12-12 13:55:51 | sitelearn | `5f8904a` | pass | [Site learning PC-finding fixes](runs/2026-12-12_135551Z_sitelearn_5f8904a/RUN.md) |
+| 2026-12-12 13:54:55 | runtime-elastic | `89d7810` | pass | [CQ3 elastic copies from K-quant experts: unit tests](runs/2026-12-12_135455Z_runtime-elastic_89d7810/RUN.md) |
 | 2026-12-12 13:50:19 | claude-rust | `6a92883` | pass | [NTI-68 refusals stick for the run: claude-rust-core lib suite](runs/2026-12-12_135019Z_claude-rust_6a92883/RUN.md) |
 | 2026-12-12 13:49:17 | proxy | `a341b73` | pass | [nexus-proxy router builds (duplicate layer route fix)](runs/2026-12-12_134917Z_proxy_a341b73/RUN.md) |
 | 2026-12-12 13:44:08 | runtime-mirage | `7506919` | pass | [Mirage official adapter: vendor telemetry off in child processes](runs/2026-12-12_134408Z_runtime-mirage_7506919/RUN.md) |

@@ -1,3 +1,24 @@
+## 2026-12-12 — CQ3 copies from K-quant experts; Windows rustc stack
+
+### Added
+- `NEXUS_NNS_ELASTIC=...,bits=3` also builds CQ3 copies from `Q4_K` / `Q5_K` / `Q6_K` experts, with types mixed
+  per projection (`Q4_K_M` files). New functions: `neuro_elastic::{dequant_source, build_copy_cq3_mixed}`. This
+  unblocks PC-MRG-5, because the PC has only `Q4_K_M` MoE files.
+- `.cargo/config.toml` sets `RUST_MIN_STACK=64 MiB` for rustc (`force = false`). It fixes the repeatable Windows
+  rustc `0xC0000005` crash on `candle-transformers` 0.11.1 found on the PC pass. See
+  `docs/configuration/cargo-config.md`.
+## 2026-12-12 - Site learning: GitHub folders as categories, GitHub tabs skipped, owner-only files on Windows
+### Fixed
+- PC run SL-PC-2 learned a whole GitHub repository into one category: folder links live in the page's embedded JSON,
+  which the HTML extractor drops. New `crates/nexus-sitelearn/src/github.rs` turns those entries into `tree`/`blob`
+  links (same scope and SSRF checks), so pages land in `web/github-com/<owner>-<repo>/<folder>`.
+- GitHub repository scope is now an allow-list (front page, `tree/`, `blob/`, wiki); tabs like `community`,
+  `custom-properties` and `insights` are no longer fetched.
+### Security
+- On Windows the site-learning data folder (ledger, `.catdb` files, exports) is made owner-only when the learner
+  opens it, and a `.dbrt` exported elsewhere is made owner-only after it is written (they inherited `Authenticated
+  Users: Modify` on the owner's A: drive). New PC check SL-PC-2b.
+
 ## 2026-12-12 - nexus-proxy start-up panic fixed (duplicate layer routes) + router-build test
 ### Fixed
 - `nexus-proxy` panicked at start-up from 7f2411c5 ("Overlapping method route ... GET /v1/nexus/layer/events"): a merge kept two copies of the

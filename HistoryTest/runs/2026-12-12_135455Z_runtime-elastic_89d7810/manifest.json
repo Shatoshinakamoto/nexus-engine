@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1ea13a807c982f70f5cb5dc26f6a8562694231f4c6431eb7424fcbf16719c4e8",
+   "size": 1590
+  },
+  "command.txt": {
+   "sha256": "32b019e293f5308afe19a6d4332a7178afe8db1bdaed3ca9c561bcdc22a1e88a",
+   "size": 121
+  },
+  "environment.md": {
+   "sha256": "f51d947b37eda0d9577d3fd8a250a866ef8247b2d2566da4b10d44c0dfc0245e",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "8c4c0fce5ce3bc985463dc38bbab22aee5409bb85567e1378976e659a1c62771",
+   "size": 992
+  },
+  "results/summary.txt": {
+   "sha256": "a17b0aa45dbd81a5ee27e5c53b7db8563025d611b7557996ccae8858bb2ac4df",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ad1ff30594db38d90c86597ced2ca532ae8d2c04821971f9604c41f683162112",
+  "run_id": "2026-12-12_134408Z_runtime-mirage_7506919"
+ },
+ "run": {
+  "area": "runtime-elastic",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "89d7810d989f325bdcf447005549072eb1ae74fb",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T13:54:55Z",
+  "dirty": true,
+  "duration_s": 0.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_135455Z_runtime-elastic_89d7810",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 9,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Mirage vision thread",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "CQ3 elastic copies from K-quant experts: unit tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
