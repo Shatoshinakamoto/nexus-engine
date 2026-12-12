@@ -5729,7 +5729,7 @@ Domain XIV Extended (CAP-1785–CAP-1860): 76 Additional Built-In Developer API 
 1833. [x] CAP-1833 — POST /v1/nexus/slices/configure & /v1/nexus/models/carve Elastic Slicer API: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 49]:
      - *Gap Today*: In current open-source LLM stacks, no framework API exists to resize #B slices or carve sub-models live, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by (tenant_id, workspace_id) for post /v1/nexus/slices/configure & /v1/nexus/models/carve elastic slicer api, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1834. [ ] CAP-1834 — POST /v1/nexus/sweeps/{start,pause,resume} & GET /heatmap 600B Sweep API: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 50]:
+1834. [x] CAP-1834 — POST /v1/nexus/sweeps/{start,pause,resume} & GET /heatmap 600B Sweep API: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 50]:
      - *Gap Today*: In current open-source LLM stacks, no API exists to cycle a 600B model across a repo inside 1B RAM, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by (tenant_id, workspace_id) for post /v1/nexus/sweeps/{start,pause,resume} & get /heatmap 600b sweep api, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
 1835. [x] CAP-1835 — POST /v1/nexus/state/{fork,revert,diff,merge} Cognitive Git State API: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 51]:

@@ -7077,3 +7077,12 @@ This log records every security control, hardening change, vulnerability check, 
   parity proof, and per-device safety (MDC-D5) exist; the code path cannot create a device or mark execution
   consumed. Display/ineligible refusal stays in the planner (MDC-SR-4).
 - **Verification:** `cargo test -p nexus-runtime --lib placement` 30 passed (includes contiguous `DeviceExecutionGroup` handoff, `from_report` compatibility-surface, and gate tests); `server::` 51 passed; full `nexus-runtime` lib 1188 passed / 0 failed / 7 ignored. `cargo check -p nexus-runtime --all-targets` clean (pre-existing dead-code warnings only). HistoryTest [`2026-12-11_101439Z_runtime_5005d38`](../HistoryTest/runs/2026-12-11_101439Z_runtime_5005d38/RUN.md) (pass, 27), [`2026-12-11_104435Z_runtime_ec3811b`](../HistoryTest/runs/2026-12-11_104435Z_runtime_ec3811b/RUN.md) (pass, 28) and [`2026-12-11_211643Z_runtime_6457b11`](../HistoryTest/runs/2026-12-11_211643Z_runtime_6457b11/RUN.md) (pass, 30). No live SCA/CVE scan performed (no dependency added); no secrets/PII in logs (CWE-532).
+
+## 2026-12-12 — Tenant-scoped sweep ids in the dev API layer (row CAP-1834)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-639 addressed)
+- **Severity:** n/a (opt-in control)
+- **Affected:** crates/nexus-runtime/src/xiv_layer.rs, crates/nexus-runtime/src/fourth_mode_api.rs
+- **What changed:** with a tenant header, sweep ids are mapped into the tenant's namespace (secret-keyed HMAC prefix) in bodies and paths.
+- **Why it is secure now:** another tenant cannot name, pause, steer, export or stream a tenant's sweep; unknown ids answer 404 (no existence oracle). NIST AC-4.
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_xiv_layer` (xiv_layer_tenant_scoped_sweeps); HistoryTest run 2026-12-12_133818Z_fourth-mode-caps_6dca6ef.
