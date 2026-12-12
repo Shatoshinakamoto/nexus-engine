@@ -1991,3 +1991,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_124403Z_twil-dbrt_3589a9e,2026-12-12T12:44:03Z,twil-dbrt,3589a9e,,cloud container,pass,2,0,,"TwIL-8B Q4_K_M runs natively on NEXUS (gguf-direct, CPU) and packs to .dbrt"
 2026-12-12_124743Z_runtime-rtm6_bc2acae,2026-12-12T12:47:43Z,runtime-rtm6,bc2acae,,cloud container,pass,7,0,0,RTM-6 shared width costs across sessions
 2026-12-12_124931Z_fourth-mode-caps_0193bcb,2026-12-12T12:49:31Z,fourth-mode-caps,0193bcb,,cloud container,pass,27,0,0,XIV quality 21 signed webhooks on every grid endpoint (runtime + proxy)
+2026-12-12_131834Z_twil-template_4eedb61,2026-12-12T13:18:34Z,twil-template,4eedb61,,cloud container,pass,1217,0,7,"TWL-4b: native ChatML prompt equals the model's own template text (TwIL-8B, Qwen2.5-Coder) + runtime lib suite"

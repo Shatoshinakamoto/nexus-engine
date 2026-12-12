@@ -1,3 +1,19 @@
+## 2026-12-12 - ChatML prompts follow the model's own template: thinking prefix, empty system turn (TWL-4b)
+
+### Fixed
+- TwIL-8B ran with thinking off by accident: its template opens `<think>\n` after the assistant header and NEXUS did
+  not. Vendor scores (LiveCodeBench 81.6) assume thinking on.
+- Every TwIL-8B prompt began with a garbled system turn (`<|im_start|>assistant\n<|im_end|>\n` as text), picked up
+  by the literal default-system scan from an unrelated template branch. The template writes an empty system turn.
+
+### Changed
+- ChatML tokenizers probe their chat template once at load (sandboxed minijinja, Hugging Face `trim_blocks` /
+  `lstrip_blocks`) and use the rendered default system turn and generation prefix. Templates that are not plain
+  ChatML keep the old renderer. Qwen2.5 prompts are unchanged (checked on the real model). See
+  [features/chat-template-fidelity.md](features/chat-template-fidelity.md).
+- Evidence: `HistoryTest/runs/2026-12-12_131834Z_twil-template_4eedb61` (lib 1215 pass; real TwIL-8B and
+  Qwen2.5-Coder prompts equal their templates' text).
+
 ## 2026-12-12 - Fourth mode XIV quality 21: signed webhooks and sentinel event log
 - **Added** `x-nexus-webhook: <sink>` with operator sinks (`NEXUS_XIV_WEBHOOKS`) and `GET /v1/nexus/layer/events` in the Domain XIV
   quality layer (runtime + nexus-proxy): Ed25519-signed completion events, background delivery with 3 attempts. See

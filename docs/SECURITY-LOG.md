@@ -1,3 +1,22 @@
+## 2026-12-12 — Chat templates rendered at load in a bounded sandbox (TWL-4b)
+- **Type:** hardening (new use of an existing dependency)
+- **CVE / CWE / advisory:** none. CWE-94 (template is untrusted code), CWE-400 / CWE-835 (resource exhaustion),
+  CWE-74 (prompt control-token injection), CWE-209
+- **Severity:** n/a (preventive)
+- **Affected:** `crates/nexus-runtime/src/tokenizer.rs` (`chatml_probe`, ChatML renderer)
+- **What changed:** ChatML chat templates from model files are now rendered once at load to learn the default system
+  turn and generation prefix. The template is treated as untrusted code. It is rendered in minijinja `=3.1.0` with
+  no loader and no filesystem access, a 64 KiB size cap and a fuel limit, and render errors are ignored. Only
+  validated pieces are kept: a system body without ChatML markers, and a generation extra made only of `<think>`,
+  `</think>` and whitespace, at most 64 bytes. Anything else disables the probe, and the old renderer is used.
+  Message text is still always encoded as text, so a user cannot forge the `<think>` id.
+- **Why it is secure now:** least functionality and bounded evaluation for untrusted content (NIST CM-7, SC-39,
+  SI-10); fail-safe default (old behaviour) on anything unexpected.
+- **Verification:** unit tests `chatml_probe_refuses_unexpected_or_hostile_templates` (instruction text after the
+  header refused; a 10^10-step loop stopped by fuel; oversized template refused; a forged `<think>` stays text) and
+  two more; nexus-runtime lib 1215 pass; real TwIL-8B and Qwen2.5-Coder checks. Run
+  `HistoryTest/runs/2026-12-12_131834Z_twil-template_4eedb61`.
+
 ## 2026-12-12 — XIV quality 21 webhooks: operator sinks only, signed, no redirects
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-918 (SSRF), CWE-400, CWE-532, CWE-345
