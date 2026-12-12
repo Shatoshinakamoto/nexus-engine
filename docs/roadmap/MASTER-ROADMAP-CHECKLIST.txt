@@ -2777,174 +2777,174 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/architecture/rubiks-cube-runtime/omnimodal_generative_efferent_cortex_continuous_synthesis_specification.md:145 | source-checked | independently-verified=no | section=6. Developer Implementation Roadmap for OGEC (`nexus-engine`)
 [ ] docs/architecture/rubiks-cube-runtime/omnimodal_generative_efferent_cortex_continuous_synthesis_specification.md:146 | **Phase E — Predictive Video Delta Synthesis:** Add optical-flow latent warping and surprise-masked cortical slice refinement for real-time streaming video generation. *(Open — tracked under `OGEC-9` in `docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md`.)*
     source=docs/architecture/rubiks-cube-runtime/omnimodal_generative_efferent_cortex_continuous_synthesis_specification.md:146 | source-unchecked | independently-verified=no | section=6. Developer Implementation Roadmap for OGEC (`nexus-engine`)
-[ ] docs/qa/single-pc-pass-2026-12.md:45 | FM-PC-1: `cargo test -p nexus-ollama --test fourth_mode_cap_contracts`, `-p nexus-runtime --test
-    source=docs/qa/single-pc-pass-2026-12.md:45 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:48 | FM-PC-2: CAP-028 segment encryption on Windows: the same test exercises ring's AES-GCM on x86-64 Windows
-    source=docs/qa/single-pc-pass-2026-12.md:48 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:51 | FM-PC-3: CAP-541 slice latency in a release build on the PC (the test prints debug-build medians; record the
-    source=docs/qa/single-pc-pass-2026-12.md:51 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:53 | FM-PC-XI-1: CAP-545 `max_ram_mb` on Windows reads private bytes through `K32GetProcessMemoryInfo`: the
+[ ] docs/qa/single-pc-pass-2026-12.md:50 | FM-PC-1: `cargo test -p nexus-ollama --test fourth_mode_cap_contracts`, `-p nexus-runtime --test
+    source=docs/qa/single-pc-pass-2026-12.md:50 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:53 | FM-PC-2: CAP-028 segment encryption on Windows: the same test exercises ring's AES-GCM on x86-64 Windows
     source=docs/qa/single-pc-pass-2026-12.md:53 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:56 | FM-PC-XI-2: CAP-426 cross-machine replay: record a `.nxrepro` capsule in the cloud on the synthetic test model
+[ ] docs/qa/single-pc-pass-2026-12.md:56 | FM-PC-3: CAP-541 slice latency in a release build on the PC (the test prints debug-build medians; record the
     source=docs/qa/single-pc-pass-2026-12.md:56 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:60 | FM-PC-XI-3: CAP-418..420 on NTFS: `cargo test -p nexus-store --test fourth_mode_coordination_caps` on the PC
-    source=docs/qa/single-pc-pass-2026-12.md:60 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:63 | FM-PC-XI-4: CAP-436 GPU probe on a real adapter: with the owner's yes for GPU work, enable GPU Q8
-    source=docs/qa/single-pc-pass-2026-12.md:63 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:67 | FM-PC-XI-5: CAP-424 on a large model: start `/v1/nexus/sweep/stream` on a big `.nexus` model, send a
-    source=docs/qa/single-pc-pass-2026-12.md:67 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:70 | FM-PC-XI-6: CAP-421 on Windows: run the runtime with a large model, leave it idle for 60 s, and compare
-    source=docs/qa/single-pc-pass-2026-12.md:70 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:73 | FM-PC-XI-7: CAP-423 on the PC: with a large model, post a 64 x 8B plan to `/v1/nexus/slices/configure` and
-    source=docs/qa/single-pc-pass-2026-12.md:73 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:76 | FM-PC-XI-8: CAP-411 wiring: once the desktop Stop button / CLI Ctrl+C call `interrupt::run_until_interrupt`,
-    source=docs/qa/single-pc-pass-2026-12.md:76 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:78 | FM-PC-XI-9: CAP-430 stagnation escape: run the desktop agent with `NEXUS_STAGNATION_ESCAPE=1` on a task that loops on one search; check the third repeat is refused and the agent changes tool (the agent loop must first read `pivot:*`).
+[ ] docs/qa/single-pc-pass-2026-12.md:58 | FM-PC-XI-1: CAP-545 `max_ram_mb` on Windows reads private bytes through `K32GetProcessMemoryInfo`: the
+    source=docs/qa/single-pc-pass-2026-12.md:58 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:61 | FM-PC-XI-2: CAP-426 cross-machine replay: record a `.nxrepro` capsule in the cloud on the synthetic test model
+    source=docs/qa/single-pc-pass-2026-12.md:61 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:65 | FM-PC-XI-3: CAP-418..420 on NTFS: `cargo test -p nexus-store --test fourth_mode_coordination_caps` on the PC
+    source=docs/qa/single-pc-pass-2026-12.md:65 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:68 | FM-PC-XI-4: CAP-436 GPU probe on a real adapter: with the owner's yes for GPU work, enable GPU Q8
+    source=docs/qa/single-pc-pass-2026-12.md:68 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:72 | FM-PC-XI-5: CAP-424 on a large model: start `/v1/nexus/sweep/stream` on a big `.nexus` model, send a
+    source=docs/qa/single-pc-pass-2026-12.md:72 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:75 | FM-PC-XI-6: CAP-421 on Windows: run the runtime with a large model, leave it idle for 60 s, and compare
+    source=docs/qa/single-pc-pass-2026-12.md:75 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:78 | FM-PC-XI-7: CAP-423 on the PC: with a large model, post a 64 x 8B plan to `/v1/nexus/slices/configure` and
     source=docs/qa/single-pc-pass-2026-12.md:78 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:79 | FM-PC-XI-10: power-budget scaling on Windows: `power_budget::read_headroom` reads nothing there yet (`measured: false`); build the Windows reading (GlobalMemoryStatusEx, battery via GetSystemPowerStatus) and check the factor drops on battery below 20 %.
-    source=docs/qa/single-pc-pass-2026-12.md:79 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:80 | FM-PC-XI-11: tenant root key in hardware: seal `tenancy.key` with the TPM (Windows CNG Platform Crypto Provider) and check `ScopeKeys` derive the same keys after reboot; until then it is a 0600 file.
-    source=docs/qa/single-pc-pass-2026-12.md:80 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:81 | FM-PC-XI-13: dream verifier on Windows: today the verifier refuses to spawn outside Linux x86_64 (no seccomp). Build/run a Job Object + restricted token verifier and check a dream cycle consolidates on the PC, and that the child cannot open files.
+[ ] docs/qa/single-pc-pass-2026-12.md:81 | FM-PC-XI-8: CAP-411 wiring: once the desktop Stop button / CLI Ctrl+C call `interrupt::run_until_interrupt`,
     source=docs/qa/single-pc-pass-2026-12.md:81 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:82 | FM-PC-XI-12: desktop telemetry view: open the desktop (Electron and Tauri), Runtime > **Live telemetry** tab, run a cognitive git merge, a latent exchange and a mesh sync, and check the tab shows the events (topic filter, quick filters, coalesced counts, counters, Pause/Clear) without UI stutter; also run `nexus-runtime telemetry tail --topics mesh.sync --stats` in a terminal and `curl -N` against `/v1/nexus/telemetry/stream` with the management token (at most 60 events per second per id). Built 2026-12-08 by the knowledge mesh thread.
-    source=docs/qa/single-pc-pass-2026-12.md:82 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:83 | FM-PC-XI-14: anchor subspace on real models: fit `anchor_subspace::AnchorMap` for two local models of different widths on the same 2,048 calibration prompts (hidden states of the last layer) and check that translating hidden states from one to the other keeps next-token agreement above the text-relay baseline; also time a 512-D latent packet against sending the same thought as text.
+[ ] docs/qa/single-pc-pass-2026-12.md:83 | FM-PC-XI-9: CAP-430 stagnation escape: run the desktop agent with `NEXUS_STAGNATION_ESCAPE=1` on a task that loops on one search; check the third repeat is refused and the agent changes tool (the agent loop must first read `pivot:*`).
     source=docs/qa/single-pc-pass-2026-12.md:83 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:84 | FM-PC-XI-15: energy per task on the PC: `energy_task::RaplMeter` needs readable RAPL counters (Linux root or a WSL2 kernel that exposes powercap); on Windows record the same per-route numbers from the Energy Meter / EMI interface and check `EnergyLedger::best_route`.
+[ ] docs/qa/single-pc-pass-2026-12.md:84 | FM-PC-XI-10: power-budget scaling on Windows: `power_budget::read_headroom` reads nothing there yet (`measured: false`); build the Windows reading (GlobalMemoryStatusEx, battery via GetSystemPowerStatus) and check the factor drops on battery below 20 %.
     source=docs/qa/single-pc-pass-2026-12.md:84 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:85 | FM-PC-XI-16: tray + phone companion for CAP-439: build a small client that generates `DeviceKeys`, registers with `/v1/nexus/notify/devices`, polls `/v1/nexus/notify/poll` and shows the opened status events in the Windows tray (claude-rust Tauri tray); check that a revoked device gets nothing and that a replayed event is refused.
+[ ] docs/qa/single-pc-pass-2026-12.md:85 | FM-PC-XI-11: tenant root key in hardware: seal `tenancy.key` with the TPM (Windows CNG Platform Crypto Provider) and check `ScopeKeys` derive the same keys after reboot; until then it is a 0600 file.
     source=docs/qa/single-pc-pass-2026-12.md:85 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:89 | FM-PC-XI-17: CAP-435 ring IPC off the cloud box: on the Linux server (owner's P2P-AI master host) set `NEXUS_IPC_RING_DIR` for the runtime and `NEXUS_RUNTIME_RING_DIR` for the proxy and run `cargo test -p nexus-proxy --test fourth_mode_ring_ipc -- --nocapture`; note the Node p50/p99 line. On Windows the ring is NOT built (the listener is `cfg(unix)`): decide named pipes vs WSL2 (the PC check is only "the HTTP path still works with the env vars unset").
-    source=docs/qa/single-pc-pass-2026-12.md:89 | source-unchecked | independently-verified=no | section=Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:90 | FM-PC-XI-18: Domain XI deep grid column 16 (WebGPU / Vulkan co-execution, CAP-11877 + 25 per copy, 40 ids) and the DMA-BUF profile rows CAP-1638/1646/1654/1662/1670: GPU work needs the owner's yes and the GPU safety rules (`docs/security/gpu-safety-rules.md`); run after the PC GPU harness exists.
-    source=docs/qa/single-pc-pass-2026-12.md:90 | source-unchecked | independently-verified=no | section=Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:91 | FM-PC-4: on Windows, `cargo test -p nexus-store --features sqlite-nx --test fourth_mode_cap_contracts` and
-    source=docs/qa/single-pc-pass-2026-12.md:91 | source-unchecked | independently-verified=no | section=Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:94 | FM-PC-5: CAP-247 timing in a release build on the PC: run the store test with `--release -- --nocapture` and
+[ ] docs/qa/single-pc-pass-2026-12.md:86 | FM-PC-XI-13: dream verifier on Windows: today the verifier refuses to spawn outside Linux x86_64 (no seccomp). Build/run a Job Object + restricted token verifier and check a dream cycle consolidates on the PC, and that the child cannot open files.
+    source=docs/qa/single-pc-pass-2026-12.md:86 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:87 | FM-PC-XI-12: desktop telemetry view: open the desktop (Electron and Tauri), Runtime > **Live telemetry** tab, run a cognitive git merge, a latent exchange and a mesh sync, and check the tab shows the events (topic filter, quick filters, coalesced counts, counters, Pause/Clear) without UI stutter; also run `nexus-runtime telemetry tail --topics mesh.sync --stats` in a terminal and `curl -N` against `/v1/nexus/telemetry/stream` with the management token (at most 60 events per second per id). Built 2026-12-08 by the knowledge mesh thread.
+    source=docs/qa/single-pc-pass-2026-12.md:87 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:88 | FM-PC-XI-14: anchor subspace on real models: fit `anchor_subspace::AnchorMap` for two local models of different widths on the same 2,048 calibration prompts (hidden states of the last layer) and check that translating hidden states from one to the other keeps next-token agreement above the text-relay baseline; also time a 512-D latent packet against sending the same thought as text.
+    source=docs/qa/single-pc-pass-2026-12.md:88 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:89 | FM-PC-XI-15: energy per task on the PC: `energy_task::RaplMeter` needs readable RAPL counters (Linux root or a WSL2 kernel that exposes powercap); on Windows record the same per-route numbers from the Energy Meter / EMI interface and check `EnergyLedger::best_route`.
+    source=docs/qa/single-pc-pass-2026-12.md:89 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:90 | FM-PC-XI-16: tray + phone companion for CAP-439: build a small client that generates `DeviceKeys`, registers with `/v1/nexus/notify/devices`, polls `/v1/nexus/notify/poll` and shows the opened status events in the Windows tray (claude-rust Tauri tray); check that a revoked device gets nothing and that a replayed event is refused.
+    source=docs/qa/single-pc-pass-2026-12.md:90 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:94 | FM-PC-XI-17: CAP-435 ring IPC off the cloud box: on the Linux server (owner's P2P-AI master host) set `NEXUS_IPC_RING_DIR` for the runtime and `NEXUS_RUNTIME_RING_DIR` for the proxy and run `cargo test -p nexus-proxy --test fourth_mode_ring_ipc -- --nocapture`; note the Node p50/p99 line. On Windows the ring is NOT built (the listener is `cfg(unix)`): decide named pipes vs WSL2 (the PC check is only "the HTTP path still works with the env vars unset").
     source=docs/qa/single-pc-pass-2026-12.md:94 | source-unchecked | independently-verified=no | section=Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:97 | FM-PC-6: CAP-280 hardware key: seal the SQLite-NX page-codec key with Windows DPAPI / TPM (not built yet);
-    source=docs/qa/single-pc-pass-2026-12.md:97 | source-unchecked | independently-verified=no | section=Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:99 | FM-PC-VII-1 (added 2026-12-08): on Windows, `cargo test -p nexus-store --features sqlite-nx --test
+[ ] docs/qa/single-pc-pass-2026-12.md:95 | FM-PC-XI-18: Domain XI deep grid column 16 (WebGPU / Vulkan co-execution, CAP-11877 + 25 per copy, 40 ids) and the DMA-BUF profile rows CAP-1638/1646/1654/1662/1670: GPU work needs the owner's yes and the GPU safety rules (`docs/security/gpu-safety-rules.md`); run after the PC GPU harness exists.
+    source=docs/qa/single-pc-pass-2026-12.md:95 | source-unchecked | independently-verified=no | section=Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:96 | FM-PC-4: on Windows, `cargo test -p nexus-store --features sqlite-nx --test fourth_mode_cap_contracts` and
+    source=docs/qa/single-pc-pass-2026-12.md:96 | source-unchecked | independently-verified=no | section=Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:99 | FM-PC-5: CAP-247 timing in a release build on the PC: run the store test with `--release -- --nocapture` and
     source=docs/qa/single-pc-pass-2026-12.md:99 | source-unchecked | independently-verified=no | section=Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:103 | FM-PC-VII-2 (added 2026-12-08): start nexus-proxy with `NEXUS_SQLITE_NX=1` and the desktop app; open Runtime >
-    source=docs/qa/single-pc-pass-2026-12.md:103 | source-unchecked | independently-verified=no | section=Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:110 | FM-PC-7: on Windows, `cargo test -p nexus-runtime --test fourth_mode_swarm_sweep_caps -- --test-threads=1`;
-    source=docs/qa/single-pc-pass-2026-12.md:110 | source-unchecked | independently-verified=no | section=Fourth mode Domains I-II: slice swarms and sweeps (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:113 | FM-PC-8: 600-slice sweep migration between two machines or two runtime processes: start a 600 x 1B sweep
-    source=docs/qa/single-pc-pass-2026-12.md:113 | source-unchecked | independently-verified=no | section=Fourth mode Domains I-II: slice swarms and sweeps (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:116 | FM-PC-9: hot core and Horizon-K on a real large model manifest: run `plan_hot_core` over the 671B DeepSeek
-    source=docs/qa/single-pc-pass-2026-12.md:116 | source-unchecked | independently-verified=no | section=Fourth mode Domains I-II: slice swarms and sweeps (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:121 | FM-PC-30: on Windows 11, `cargo test -p nexus-fm-sys -- --test-threads=1` and
-    source=docs/qa/single-pc-pass-2026-12.md:121 | source-unchecked | independently-verified=no | section=Fourth mode hardware primitives (added 2026-12-08, docs/features/fourth-mode-hw-primitives.md)
-[ ] docs/qa/single-pc-pass-2026-12.md:128 | FM-PC-31: real sensors.
-    source=docs/qa/single-pc-pass-2026-12.md:128 | source-unchecked | independently-verified=no | section=Fourth mode hardware primitives (added 2026-12-08, docs/features/fourth-mode-hw-primitives.md)
-[ ] docs/qa/single-pc-pass-2026-12.md:132 | FM-PC-32: real NVMe numbers on A: for a 4 GiB weight file:
-    source=docs/qa/single-pc-pass-2026-12.md:132 | source-unchecked | independently-verified=no | section=Fourth mode hardware primitives (added 2026-12-08, docs/features/fourth-mode-hw-primitives.md)
-[ ] docs/qa/single-pc-pass-2026-12.md:136 | FM-PC-33 (GPU; owner said yes 2026-12-12; rules in docs/security/gpu-safety-rules.md). Use a commit at or after
-    source=docs/qa/single-pc-pass-2026-12.md:136 | source-unchecked | independently-verified=no | section=Fourth mode hardware primitives (added 2026-12-08, docs/features/fourth-mode-hw-primitives.md)
-[ ] docs/qa/single-pc-pass-2026-12.md:153 | FM-PC-35: CAP-057 on two real LAN machines: run `plan_lan_partition` + `serve_export` / `fetch_export` between
-    source=docs/qa/single-pc-pass-2026-12.md:153 | source-unchecked | independently-verified=no | section=Fourth mode hardware primitives (added 2026-12-08, docs/features/fourth-mode-hw-primitives.md)
-[ ] docs/qa/single-pc-pass-2026-12.md:155 | FM-PC-34: hardware-key tenant isolation (grid B CAP-909..916) against the PC's TPM 2.0 / Windows CNG key
-    source=docs/qa/single-pc-pass-2026-12.md:155 | source-unchecked | independently-verified=no | section=Fourth mode hardware primitives (added 2026-12-08, docs/features/fourth-mode-hw-primitives.md)
-[ ] docs/qa/single-pc-pass-2026-12.md:160 | FM-PC-11 (knowledge mesh, added 2026-12-07): `cargo test -p nexus-mesh --test fourth_mode_cap_contracts` and
-    source=docs/qa/single-pc-pass-2026-12.md:160 | source-unchecked | independently-verified=no | section=Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:166 | FM-PC-11b (knowledge mesh, added 2026-12-08, CAP-215): desktop Runtime > **Publish preview** in Electron and Tauri: pick a `.nxskill` made with `POST /v1/nexus/skills/export`, check every claim/row/tag is listed, the Approve button stays off until the box is ticked and the digest prefix typed, the native confirmation appears, and "Save approval" writes a file `nexus-mesh` publish accepts. Also `nexus-mesh preview-skill` / `approve-skill` on Windows.
-    source=docs/qa/single-pc-pass-2026-12.md:166 | source-unchecked | independently-verified=no | section=Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:167 | FM-PC-12 (optional, needs a second machine on the LAN): two nodes with one CA; `export-bundle` on one,
-    source=docs/qa/single-pc-pass-2026-12.md:167 | source-unchecked | independently-verified=no | section=Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:172 | FM-PC-13 (CAP-236, Windows only; first run 2026-12-12 FAILED closed with `tpm_rsa3072_unsupported`, run
+[ ] docs/qa/single-pc-pass-2026-12.md:102 | FM-PC-6: CAP-280 hardware key: seal the SQLite-NX page-codec key with Windows DPAPI / TPM (not built yet);
+    source=docs/qa/single-pc-pass-2026-12.md:102 | source-unchecked | independently-verified=no | section=Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:104 | FM-PC-VII-1 (added 2026-12-08): on Windows, `cargo test -p nexus-store --features sqlite-nx --test
+    source=docs/qa/single-pc-pass-2026-12.md:104 | source-unchecked | independently-verified=no | section=Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:108 | FM-PC-VII-2 (added 2026-12-08): start nexus-proxy with `NEXUS_SQLITE_NX=1` and the desktop app; open Runtime >
+    source=docs/qa/single-pc-pass-2026-12.md:108 | source-unchecked | independently-verified=no | section=Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:115 | FM-PC-7: on Windows, `cargo test -p nexus-runtime --test fourth_mode_swarm_sweep_caps -- --test-threads=1`;
+    source=docs/qa/single-pc-pass-2026-12.md:115 | source-unchecked | independently-verified=no | section=Fourth mode Domains I-II: slice swarms and sweeps (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:118 | FM-PC-8: 600-slice sweep migration between two machines or two runtime processes: start a 600 x 1B sweep
+    source=docs/qa/single-pc-pass-2026-12.md:118 | source-unchecked | independently-verified=no | section=Fourth mode Domains I-II: slice swarms and sweeps (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:121 | FM-PC-9: hot core and Horizon-K on a real large model manifest: run `plan_hot_core` over the 671B DeepSeek
+    source=docs/qa/single-pc-pass-2026-12.md:121 | source-unchecked | independently-verified=no | section=Fourth mode Domains I-II: slice swarms and sweeps (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:126 | FM-PC-30: on Windows 11, `cargo test -p nexus-fm-sys -- --test-threads=1` and
+    source=docs/qa/single-pc-pass-2026-12.md:126 | source-unchecked | independently-verified=no | section=Fourth mode hardware primitives (added 2026-12-08, docs/features/fourth-mode-hw-primitives.md)
+[ ] docs/qa/single-pc-pass-2026-12.md:133 | FM-PC-31: real sensors.
+    source=docs/qa/single-pc-pass-2026-12.md:133 | source-unchecked | independently-verified=no | section=Fourth mode hardware primitives (added 2026-12-08, docs/features/fourth-mode-hw-primitives.md)
+[ ] docs/qa/single-pc-pass-2026-12.md:137 | FM-PC-32: real NVMe numbers on A: for a 4 GiB weight file:
+    source=docs/qa/single-pc-pass-2026-12.md:137 | source-unchecked | independently-verified=no | section=Fourth mode hardware primitives (added 2026-12-08, docs/features/fourth-mode-hw-primitives.md)
+[ ] docs/qa/single-pc-pass-2026-12.md:141 | FM-PC-33 (GPU; owner said yes 2026-12-12; rules in docs/security/gpu-safety-rules.md). Use a commit at or after
+    source=docs/qa/single-pc-pass-2026-12.md:141 | source-unchecked | independently-verified=no | section=Fourth mode hardware primitives (added 2026-12-08, docs/features/fourth-mode-hw-primitives.md)
+[ ] docs/qa/single-pc-pass-2026-12.md:158 | FM-PC-35: CAP-057 on two real LAN machines: run `plan_lan_partition` + `serve_export` / `fetch_export` between
+    source=docs/qa/single-pc-pass-2026-12.md:158 | source-unchecked | independently-verified=no | section=Fourth mode hardware primitives (added 2026-12-08, docs/features/fourth-mode-hw-primitives.md)
+[ ] docs/qa/single-pc-pass-2026-12.md:160 | FM-PC-34: hardware-key tenant isolation (grid B CAP-909..916) against the PC's TPM 2.0 / Windows CNG key
+    source=docs/qa/single-pc-pass-2026-12.md:160 | source-unchecked | independently-verified=no | section=Fourth mode hardware primitives (added 2026-12-08, docs/features/fourth-mode-hw-primitives.md)
+[ ] docs/qa/single-pc-pass-2026-12.md:165 | FM-PC-11 (knowledge mesh, added 2026-12-07): `cargo test -p nexus-mesh --test fourth_mode_cap_contracts` and
+    source=docs/qa/single-pc-pass-2026-12.md:165 | source-unchecked | independently-verified=no | section=Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:171 | FM-PC-11b (knowledge mesh, added 2026-12-08, CAP-215): desktop Runtime > **Publish preview** in Electron and Tauri: pick a `.nxskill` made with `POST /v1/nexus/skills/export`, check every claim/row/tag is listed, the Approve button stays off until the box is ticked and the digest prefix typed, the native confirmation appears, and "Save approval" writes a file `nexus-mesh` publish accepts. Also `nexus-mesh preview-skill` / `approve-skill` on Windows.
+    source=docs/qa/single-pc-pass-2026-12.md:171 | source-unchecked | independently-verified=no | section=Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:172 | FM-PC-12 (optional, needs a second machine on the LAN): two nodes with one CA; `export-bundle` on one,
     source=docs/qa/single-pc-pass-2026-12.md:172 | source-unchecked | independently-verified=no | section=Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:190 | FM-PC-13b (added 2026-12-12, CAP-236 tick evidence, ~1 min, TPM only): `cargo test -p nexus-mesh --features tpm --test
-    source=docs/qa/single-pc-pass-2026-12.md:190 | source-unchecked | independently-verified=no | section=Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:192 | FM-PC-VI-14 (added 2026-12-12, CAP-225 zk branch): on Windows, `cargo test --release -p nexus-mesh --features zk
-    source=docs/qa/single-pc-pass-2026-12.md:192 | source-unchecked | independently-verified=no | section=Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:194 | FM-PC-VI-15 (added 2026-12-12): Domain VI deep-grid column 16 (WebGPU / Vulkan host-visible buffer
-    source=docs/qa/single-pc-pass-2026-12.md:194 | source-unchecked | independently-verified=no | section=Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:205 | FM-PC-20: on Windows, `cargo test -p nexus-runtime --test fourth_mode_ix_x_contracts`,
-    source=docs/qa/single-pc-pass-2026-12.md:205 | source-unchecked | independently-verified=no | section=Fourth mode Domains IX–X (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:209 | FM-PC-21: start `nexus-runtime` on the PC with a management token and call `POST /v1/nexus/contracts/trap`,
-    source=docs/qa/single-pc-pass-2026-12.md:209 | source-unchecked | independently-verified=no | section=Fourth mode Domains IX–X (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:212 | FM-PC-IX-1 (added 2026-12-08): on Windows, run every IX-X test file of the evidence list
-    source=docs/qa/single-pc-pass-2026-12.md:212 | source-unchecked | independently-verified=no | section=Fourth mode Domains IX–X (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:217 | FM-PC-IX-2: CAP-340 at the scale the title names: a large expert (the 671B DeepSeek .nxm on A:, or the largest
+[ ] docs/qa/single-pc-pass-2026-12.md:177 | FM-PC-13 (CAP-236, Windows only; first run 2026-12-12 FAILED closed with `tpm_rsa3072_unsupported`, run
+    source=docs/qa/single-pc-pass-2026-12.md:177 | source-unchecked | independently-verified=no | section=Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:195 | FM-PC-13b (added 2026-12-12, CAP-236 tick evidence, ~1 min, TPM only): `cargo test -p nexus-mesh --features tpm --test
+    source=docs/qa/single-pc-pass-2026-12.md:195 | source-unchecked | independently-verified=no | section=Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:197 | FM-PC-VI-14 (added 2026-12-12, CAP-225 zk branch): on Windows, `cargo test --release -p nexus-mesh --features zk
+    source=docs/qa/single-pc-pass-2026-12.md:197 | source-unchecked | independently-verified=no | section=Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:199 | FM-PC-VI-15 (added 2026-12-12): Domain VI deep-grid column 16 (WebGPU / Vulkan host-visible buffer
+    source=docs/qa/single-pc-pass-2026-12.md:199 | source-unchecked | independently-verified=no | section=Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:210 | FM-PC-20: on Windows, `cargo test -p nexus-runtime --test fourth_mode_ix_x_contracts`,
+    source=docs/qa/single-pc-pass-2026-12.md:210 | source-unchecked | independently-verified=no | section=Fourth mode Domains IX–X (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:214 | FM-PC-21: start `nexus-runtime` on the PC with a management token and call `POST /v1/nexus/contracts/trap`,
+    source=docs/qa/single-pc-pass-2026-12.md:214 | source-unchecked | independently-verified=no | section=Fourth mode Domains IX–X (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:217 | FM-PC-IX-1 (added 2026-12-08): on Windows, run every IX-X test file of the evidence list
     source=docs/qa/single-pc-pass-2026-12.md:217 | source-unchecked | independently-verified=no | section=Fourth mode Domains IX–X (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:220 | FM-PC-IX-3: CAP-358 click-through in NEXUS Desktop: pick a direct (runtime) model, tick "Confidence colours",
-    source=docs/qa/single-pc-pass-2026-12.md:220 | source-unchecked | independently-verified=no | section=Fourth mode Domains IX–X (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:224 | FM-PC-IX-4: CAP-396 on the PC: `cargo test --release -p nexus-zk-audit --test fourth_mode_zk_disclosure`;
-    source=docs/qa/single-pc-pass-2026-12.md:224 | source-unchecked | independently-verified=no | section=Fourth mode Domains IX–X (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:226 | FM-PC-IX-5: Windows has no `mlock` path for the profile journal savepoint buffers (`VirtualLock` is not called);
-    source=docs/qa/single-pc-pass-2026-12.md:226 | source-unchecked | independently-verified=no | section=Fourth mode Domains IX–X (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:228 | FM-PC-IX-6: deep grids column 16 (WebGPU / Vulkan co-execution) for Domains IX-X: the 80 ids CAP-`base+16`
-    source=docs/qa/single-pc-pass-2026-12.md:228 | source-unchecked | independently-verified=no | section=Fourth mode Domains IX–X (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:237 | FM-PC-III-1: on Windows, `cargo test -p nexus-runtime --test fourth_mode_iii_v_caps -- --test-threads=1`;
-    source=docs/qa/single-pc-pass-2026-12.md:237 | source-unchecked | independently-verified=no | section=Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:240 | FM-PC-IV-1: in the same run, confirm the SQLite ledger round-trip (CAP-124) and the double-buffer
-    source=docs/qa/single-pc-pass-2026-12.md:240 | source-unchecked | independently-verified=no | section=Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:243 | FM-PC-V-1: point `discover_and_verify_ollama` at the real Ollama store on the PC (read-only, e.g. via a
-    source=docs/qa/single-pc-pass-2026-12.md:243 | source-unchecked | independently-verified=no | section=Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:247 | FM-PC-III-2 (2026-12-08): on Windows, `cargo test -p nexus-runtime --test fourth_mode_iii_v_caps cap142`
-    source=docs/qa/single-pc-pass-2026-12.md:247 | source-unchecked | independently-verified=no | section=Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:250 | FM-PC-III-3 (2026-12-08, CAP-114): desktop Runtime > Neural firing: Start capture, chat with a real local
-    source=docs/qa/single-pc-pass-2026-12.md:250 | source-unchecked | independently-verified=no | section=Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:254 | FM-PC-V-2 (2026-12-08): real pull: `pull_and_transcode` of a small HF safetensors file (e.g. a 100M
-    source=docs/qa/single-pc-pass-2026-12.md:254 | source-unchecked | independently-verified=no | section=Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:257 | FM-PC-V-3 (2026-12-08): run the built-in capability scorecard against a real local model and stamp its
-    source=docs/qa/single-pc-pass-2026-12.md:257 | source-unchecked | independently-verified=no | section=Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:259 | FM-PC-V-4 (2026-12-08): CAP-200 on Windows: serve a projection with `serve_projections` on loopback and
+[ ] docs/qa/single-pc-pass-2026-12.md:222 | FM-PC-IX-2: CAP-340 at the scale the title names: a large expert (the 671B DeepSeek .nxm on A:, or the largest
+    source=docs/qa/single-pc-pass-2026-12.md:222 | source-unchecked | independently-verified=no | section=Fourth mode Domains IX–X (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:225 | FM-PC-IX-3: CAP-358 click-through in NEXUS Desktop: pick a direct (runtime) model, tick "Confidence colours",
+    source=docs/qa/single-pc-pass-2026-12.md:225 | source-unchecked | independently-verified=no | section=Fourth mode Domains IX–X (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:229 | FM-PC-IX-4: CAP-396 on the PC: `cargo test --release -p nexus-zk-audit --test fourth_mode_zk_disclosure`;
+    source=docs/qa/single-pc-pass-2026-12.md:229 | source-unchecked | independently-verified=no | section=Fourth mode Domains IX–X (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:231 | FM-PC-IX-5: Windows has no `mlock` path for the profile journal savepoint buffers (`VirtualLock` is not called);
+    source=docs/qa/single-pc-pass-2026-12.md:231 | source-unchecked | independently-verified=no | section=Fourth mode Domains IX–X (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:233 | FM-PC-IX-6: deep grids column 16 (WebGPU / Vulkan co-execution) for Domains IX-X: the 80 ids CAP-`base+16`
+    source=docs/qa/single-pc-pass-2026-12.md:233 | source-unchecked | independently-verified=no | section=Fourth mode Domains IX–X (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:242 | FM-PC-III-1: on Windows, `cargo test -p nexus-runtime --test fourth_mode_iii_v_caps -- --test-threads=1`;
+    source=docs/qa/single-pc-pass-2026-12.md:242 | source-unchecked | independently-verified=no | section=Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:245 | FM-PC-IV-1: in the same run, confirm the SQLite ledger round-trip (CAP-124) and the double-buffer
+    source=docs/qa/single-pc-pass-2026-12.md:245 | source-unchecked | independently-verified=no | section=Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:248 | FM-PC-V-1: point `discover_and_verify_ollama` at the real Ollama store on the PC (read-only, e.g. via a
+    source=docs/qa/single-pc-pass-2026-12.md:248 | source-unchecked | independently-verified=no | section=Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:252 | FM-PC-III-2 (2026-12-08): on Windows, `cargo test -p nexus-runtime --test fourth_mode_iii_v_caps cap142`
+    source=docs/qa/single-pc-pass-2026-12.md:252 | source-unchecked | independently-verified=no | section=Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:255 | FM-PC-III-3 (2026-12-08, CAP-114): desktop Runtime > Neural firing: Start capture, chat with a real local
+    source=docs/qa/single-pc-pass-2026-12.md:255 | source-unchecked | independently-verified=no | section=Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:259 | FM-PC-V-2 (2026-12-08): real pull: `pull_and_transcode` of a small HF safetensors file (e.g. a 100M
     source=docs/qa/single-pc-pass-2026-12.md:259 | source-unchecked | independently-verified=no | section=Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:266 | FM-PC-XII-1: on Windows, `cargo test -p nexus-runtime --test fourth_mode_xii_xiii_contracts --test
-    source=docs/qa/single-pc-pass-2026-12.md:266 | source-unchecked | independently-verified=no | section=Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:270 | FM-PC-XIII-1: in the same run, confirm CAP-489 (`git bisect` in temporary worktrees) and CAP-490 (atomic
-    source=docs/qa/single-pc-pass-2026-12.md:270 | source-unchecked | independently-verified=no | section=Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:272 | FM-PC-XII-2: camera / microphone interlock (CAP-465, added 2026-12-08). With a webcam attached, open it in
-    source=docs/qa/single-pc-pass-2026-12.md:272 | source-unchecked | independently-verified=no | section=Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:277 | FM-PC-XII-3: CAP-470 GPU texture-to-tensor + SEG 6 patch projection (built 2026-12-12 with the owner's GPU yes,
+[ ] docs/qa/single-pc-pass-2026-12.md:262 | FM-PC-V-3 (2026-12-08): run the built-in capability scorecard against a real local model and stamp its
+    source=docs/qa/single-pc-pass-2026-12.md:262 | source-unchecked | independently-verified=no | section=Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:264 | FM-PC-V-4 (2026-12-08): CAP-200 on Windows: serve a projection with `serve_projections` on loopback and
+    source=docs/qa/single-pc-pass-2026-12.md:264 | source-unchecked | independently-verified=no | section=Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:271 | FM-PC-XII-1: on Windows, `cargo test -p nexus-runtime --test fourth_mode_xii_xiii_contracts --test
+    source=docs/qa/single-pc-pass-2026-12.md:271 | source-unchecked | independently-verified=no | section=Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:275 | FM-PC-XIII-1: in the same run, confirm CAP-489 (`git bisect` in temporary worktrees) and CAP-490 (atomic
+    source=docs/qa/single-pc-pass-2026-12.md:275 | source-unchecked | independently-verified=no | section=Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:277 | FM-PC-XII-2: camera / microphone interlock (CAP-465, added 2026-12-08). With a webcam attached, open it in
     source=docs/qa/single-pc-pass-2026-12.md:277 | source-unchecked | independently-verified=no | section=Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:281 | FM-PC-XII-4: extended XII topic 7 (CAP-1638, 1646, 1654, 1662, 1670, 1678, 1686, 1694, 1702; tests
-    source=docs/qa/single-pc-pass-2026-12.md:281 | source-unchecked | independently-verified=no | section=Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:287 | FM-PC-XII-5: deep-grid column 16 (WebGPU / Vulkan host-visible buffer co-execution) for Domain XII deep topics
-    source=docs/qa/single-pc-pass-2026-12.md:287 | source-unchecked | independently-verified=no | section=Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:292 | FM-PC-XII-6: the Domain XII GPU test commands (owner's PC, on the A: drive checkout, PowerShell):
+[ ] docs/qa/single-pc-pass-2026-12.md:282 | FM-PC-XII-3: CAP-470 GPU texture-to-tensor + SEG 6 patch projection (built 2026-12-12 with the owner's GPU yes,
+    source=docs/qa/single-pc-pass-2026-12.md:282 | source-unchecked | independently-verified=no | section=Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:286 | FM-PC-XII-4: extended XII topic 7 (CAP-1638, 1646, 1654, 1662, 1670, 1678, 1686, 1694, 1702; tests
+    source=docs/qa/single-pc-pass-2026-12.md:286 | source-unchecked | independently-verified=no | section=Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:292 | FM-PC-XII-5: deep-grid column 16 (WebGPU / Vulkan host-visible buffer co-execution) for Domain XII deep topics
     source=docs/qa/single-pc-pass-2026-12.md:292 | source-unchecked | independently-verified=no | section=Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:298 | FM-PC-XII-7 (LINUX SERVER, not the Windows PC): true DMA-BUF import (`crates/nexus-runtime/src/fourth_mode_dmabuf.rs`,
-    source=docs/qa/single-pc-pass-2026-12.md:298 | source-unchecked | independently-verified=no | section=Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:307 | FM-PC-XIII-2 (optional): run the static auditors over the real nexus-engine tree with a small scratch binary
-    source=docs/qa/single-pc-pass-2026-12.md:307 | source-unchecked | independently-verified=no | section=Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:316 | DBC-PC-1: on Windows, `cargo test -p nexus-catdb` and `cargo test -p nexus-runtime --test
-    source=docs/qa/single-pc-pass-2026-12.md:316 | source-unchecked | independently-verified=no | section=Desktop `.dbrt` conversion and category database (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:319 | DBC-PC-2: build the Tauri shell (`claude-rust/src-tauri`, not buildable in the cloud: no GTK) and click through
-    source=docs/qa/single-pc-pass-2026-12.md:319 | source-unchecked | independently-verified=no | section=Desktop `.dbrt` conversion and category database (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:322 | DBC-PC-3: Model Workshop › Category database: turn on (native confirmation appears and is audited), create a
-    source=docs/qa/single-pc-pass-2026-12.md:322 | source-unchecked | independently-verified=no | section=Desktop `.dbrt` conversion and category database (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:325 | DBC-PC-4: research cache from the desktop: look up a link (missing), store a page for it, look up the same link
-    source=docs/qa/single-pc-pass-2026-12.md:325 | source-unchecked | independently-verified=no | section=Desktop `.dbrt` conversion and category database (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:331 | DBA-PC-1: on A:, run `scripts/dbrt_store_bench.py` at `--scale 64` (about 1.5 M passages) for the embedded
-    source=docs/qa/single-pc-pass-2026-12.md:331 | source-unchecked | independently-verified=no | section=`.dbrt` store and architecture (added 2026-12-08)
-[ ] docs/qa/single-pc-pass-2026-12.md:335 | DBA-PC-2 (needs DBA-1): chat-quality check of routed context with a real local model: the same 50 questions
-    source=docs/qa/single-pc-pass-2026-12.md:335 | source-unchecked | independently-verified=no | section=`.dbrt` store and architecture (added 2026-12-08)
-[ ] docs/qa/single-pc-pass-2026-12.md:356 | FM-PC-VIII-1: on Windows, `cargo test -p nexus-proxy --test fourth_mode_mcp_nx_caps -- --test-threads=1`;
-    source=docs/qa/single-pc-pass-2026-12.md:356 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:360 | FM-PC-VIII-2: CAP-314 on Windows: start `cmd /c "start /b ping -n 60 127.0.0.1 & ping -n 60 127.0.0.1"` through
-    source=docs/qa/single-pc-pass-2026-12.md:360 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:365 | FM-PC-VIII-3: CAP-300/304 on Windows: same as the Unix tests with `cmd /c` scripts (stream lines, sentinel
+[ ] docs/qa/single-pc-pass-2026-12.md:297 | FM-PC-XII-6: the Domain XII GPU test commands (owner's PC, on the A: drive checkout, PowerShell):
+    source=docs/qa/single-pc-pass-2026-12.md:297 | source-unchecked | independently-verified=no | section=Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:303 | FM-PC-XII-7 (LINUX SERVER, not the Windows PC): true DMA-BUF import (`crates/nexus-runtime/src/fourth_mode_dmabuf.rs`,
+    source=docs/qa/single-pc-pass-2026-12.md:303 | source-unchecked | independently-verified=no | section=Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:312 | FM-PC-XIII-2 (optional): run the static auditors over the real nexus-engine tree with a small scratch binary
+    source=docs/qa/single-pc-pass-2026-12.md:312 | source-unchecked | independently-verified=no | section=Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:321 | DBC-PC-1: on Windows, `cargo test -p nexus-catdb` and `cargo test -p nexus-runtime --test
+    source=docs/qa/single-pc-pass-2026-12.md:321 | source-unchecked | independently-verified=no | section=Desktop `.dbrt` conversion and category database (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:324 | DBC-PC-2: build the Tauri shell (`claude-rust/src-tauri`, not buildable in the cloud: no GTK) and click through
+    source=docs/qa/single-pc-pass-2026-12.md:324 | source-unchecked | independently-verified=no | section=Desktop `.dbrt` conversion and category database (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:327 | DBC-PC-3: Model Workshop › Category database: turn on (native confirmation appears and is audited), create a
+    source=docs/qa/single-pc-pass-2026-12.md:327 | source-unchecked | independently-verified=no | section=Desktop `.dbrt` conversion and category database (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:330 | DBC-PC-4: research cache from the desktop: look up a link (missing), store a page for it, look up the same link
+    source=docs/qa/single-pc-pass-2026-12.md:330 | source-unchecked | independently-verified=no | section=Desktop `.dbrt` conversion and category database (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:336 | DBA-PC-1: on A:, run `scripts/dbrt_store_bench.py` at `--scale 64` (about 1.5 M passages) for the embedded
+    source=docs/qa/single-pc-pass-2026-12.md:336 | source-unchecked | independently-verified=no | section=`.dbrt` store and architecture (added 2026-12-08)
+[ ] docs/qa/single-pc-pass-2026-12.md:340 | DBA-PC-2 (needs DBA-1): chat-quality check of routed context with a real local model: the same 50 questions
+    source=docs/qa/single-pc-pass-2026-12.md:340 | source-unchecked | independently-verified=no | section=`.dbrt` store and architecture (added 2026-12-08)
+[ ] docs/qa/single-pc-pass-2026-12.md:361 | FM-PC-VIII-1: on Windows, `cargo test -p nexus-proxy --test fourth_mode_mcp_nx_caps -- --test-threads=1`;
+    source=docs/qa/single-pc-pass-2026-12.md:361 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:365 | FM-PC-VIII-2: CAP-314 on Windows: start `cmd /c "start /b ping -n 60 127.0.0.1 & ping -n 60 127.0.0.1"` through
     source=docs/qa/single-pc-pass-2026-12.md:365 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:367 | FM-PC-VIII-4 (added 2026-12-08): CAP-314 Job Object. On Windows run
-    source=docs/qa/single-pc-pass-2026-12.md:367 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:372 | FM-PC-VIII-5 (added 2026-12-08): desktop cards and macros (CAP-292, CAP-320) in the real NEXUS Desktop on
+[ ] docs/qa/single-pc-pass-2026-12.md:370 | FM-PC-VIII-3: CAP-300/304 on Windows: same as the Unix tests with `cmd /c` scripts (stream lines, sentinel
+    source=docs/qa/single-pc-pass-2026-12.md:370 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:372 | FM-PC-VIII-4 (added 2026-12-08): CAP-314 Job Object. On Windows run
     source=docs/qa/single-pc-pass-2026-12.md:372 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:377 | FM-PC-VIII-6 (added 2026-12-08): CAP-306 browser broker on Windows is not supported (the DevTools pipe uses
+[ ] docs/qa/single-pc-pass-2026-12.md:377 | FM-PC-VIII-5 (added 2026-12-08): desktop cards and macros (CAP-292, CAP-320) in the real NEXUS Desktop on
     source=docs/qa/single-pc-pass-2026-12.md:377 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:381 | FM-PC-VIII-7 (added 2026-12-08): deep-grid column 16 (WebGPU), the 40 rows CAP-8861..9860 with column 16
-    source=docs/qa/single-pc-pass-2026-12.md:381 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:386 | ARX-PC-1 (added 2026-12-08): live test of the arm's-length ARTEX adapter against a REAL,
+[ ] docs/qa/single-pc-pass-2026-12.md:382 | FM-PC-VIII-6 (added 2026-12-08): CAP-306 browser broker on Windows is not supported (the DevTools pipe uses
+    source=docs/qa/single-pc-pass-2026-12.md:382 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:386 | FM-PC-VIII-7 (added 2026-12-08): deep-grid column 16 (WebGPU), the 40 rows CAP-8861..9860 with column 16
     source=docs/qa/single-pc-pass-2026-12.md:386 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:468 | FM-PC-GPU-1: `cargo test -p nexus-runtime --test fourth_mode_gpu_cells -- --ignored --test-threads=1` (35 tests, 280 ids:
-    source=docs/qa/single-pc-pass-2026-12.md:468 | source-unchecked | independently-verified=no | section=Fourth mode GPU column (col 16) checks, added 2026-12-12
-[ ] docs/qa/single-pc-pass-2026-12.md:471 | FM-PC-GPU-2: `cargo test -p nexus-proxy --test fourth_mode_vii_deep_grid --test fourth_mode_mcp_nx_deep_grid -- --ignored
-    source=docs/qa/single-pc-pass-2026-12.md:471 | source-unchecked | independently-verified=no | section=Fourth mode GPU column (col 16) checks, added 2026-12-12
-[ ] docs/qa/single-pc-pass-2026-12.md:473 | FM-PC-GPU-3: negative check: unset `NEXUS_GPU_CELLS` and run one cell with `--ignored`; it must fail with "needs the
+[ ] docs/qa/single-pc-pass-2026-12.md:391 | ARX-PC-1 (added 2026-12-08): live test of the arm's-length ARTEX adapter against a REAL,
+    source=docs/qa/single-pc-pass-2026-12.md:391 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:473 | FM-PC-GPU-1: `cargo test -p nexus-runtime --test fourth_mode_gpu_cells -- --ignored --test-threads=1` (35 tests, 280 ids:
     source=docs/qa/single-pc-pass-2026-12.md:473 | source-unchecked | independently-verified=no | section=Fourth mode GPU column (col 16) checks, added 2026-12-12
+[ ] docs/qa/single-pc-pass-2026-12.md:476 | FM-PC-GPU-2: `cargo test -p nexus-proxy --test fourth_mode_vii_deep_grid --test fourth_mode_mcp_nx_deep_grid -- --ignored
+    source=docs/qa/single-pc-pass-2026-12.md:476 | source-unchecked | independently-verified=no | section=Fourth mode GPU column (col 16) checks, added 2026-12-12
+[ ] docs/qa/single-pc-pass-2026-12.md:478 | FM-PC-GPU-3: negative check: unset `NEXUS_GPU_CELLS` and run one cell with `--ignored`; it must fail with "needs the
+    source=docs/qa/single-pc-pass-2026-12.md:478 | source-unchecked | independently-verified=no | section=Fourth mode GPU column (col 16) checks, added 2026-12-12
 [x] docs/reports/20261120-comprehensive-remediation-plan.md:92 | 1. **Contain now:** trusted single-user/separate stores, external authenticated access control, no untrusted code execution or host Docker socket; avoid deploying mock/synthetic endpoints as real services. Use external side-effect controls and backups. *(2026-12-07: met for the single-user design: loopback binds and the management token/Origin/Host guard (AUD-NEX-01, AUD-NEX-05), the container needs a bearer token (p2p-ai profile), no Docker socket in `docker-compose.yml`, mock answers labelled `nexus_execution_mode: mock`.)*
     source=docs/reports/20261120-comprehensive-remediation-plan.md:92 | source-checked | independently-verified=no | section=Resolution sequence and acceptance evidence
 [x] docs/reports/20261120-comprehensive-remediation-plan.md:93 | 2. **Release reproducibility (A1, A12, A15, A16):** clean revision, binary hashes, full commands, dependencies/driver/backend, model digests, opt-in/redacted evidence and cross-platform subprocess tests. Keep expected failures, skipped tests and blocked cases separate. *(2026-12-07: met by `scripts/history_test.py` (commit, command, environment, SHA-256 manifest chain, verdicts incl. invalid), `package-manifest.json` + SBOM + SHA256SUMS for installers, and Windows PC + cloud runs of the same suites.)*
