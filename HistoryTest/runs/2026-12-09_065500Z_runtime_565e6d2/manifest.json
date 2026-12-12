@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e952d12296987954b4f3d51df700aaa561f57fd38789735d39a3d058822e926f",
+   "size": 3231
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "3a890af2cb2fccfb488ab07513d5db2a7993287a39826d79227b266643e0c1a2",
+   "size": 128
+  },
+  "logs/summary-f.tsv": {
+   "sha256": "11682bc291c83421187a55db8c17110a14d384329d2950d250dd486237dc4a6c",
+   "size": 510
+  },
+  "results/summary.txt": {
+   "sha256": "f84680dad4688f65554abd5d4dc296e4001f88c9c1b0aa54f9d60fcc48fe81b9",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a369c5817a39a4f0a2adc53a06ef00a65b3ca82e442eed98166b7ce2b9afa531",
+  "run_id": "2026-12-09_064238Z_fourth-mode-caps_108d5e6"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-09T07:12:57Z",
+  "commit": "565e6d28d17d1ac7fed31c390bbeece8618b2319",
+  "count_unit": "",
+  "date_utc": "2026-12-09T06:55:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 3,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-09_065500Z_runtime_565e6d2",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 1696,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "single PC pass 2026-12",
+  "shortened_logs": [],
+  "skipped": 10,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Single PC pass: Windows-fix reruns + SL-PC-1, EMB-PC-0, PC-MRG-2 on main 565e6d28",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

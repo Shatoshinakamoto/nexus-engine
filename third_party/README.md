@@ -1,7 +1,11 @@
 # third_party/
 
 Licence texts of upstream projects whose code NEXUS Engine reimplements or
-includes. Nothing in this folder is compiled or read by the product; it exists
+includes, and (since 2026-12-12) the vendored fast-anything fork in
+[`fast-anything/`](fast-anything/), pinned in
+[`fast-anything.UPSTREAM.json`](fast-anything.UPSTREAM.json) and excluded from the
+root Cargo workspace. Nothing else in this folder is compiled or read by the
+product; the licence texts exist
 so that the licence conditions (for example the MIT condition that "the above
 copyright notice and this permission notice shall be included") travel with the
 source and with every release archive.
@@ -10,6 +14,7 @@ source and with every release archive.
 |---|---|---|---|---|
 | [`licenses/llama.cpp-ggml-MIT.txt`](licenses/llama.cpp-ggml-MIT.txt) | <https://github.com/ggml-org/llama.cpp> (`LICENSE`, fetched 2026-11-30, unchanged) | MIT | GGML block dequantizers, ternary quantizers and type tables are reimplemented from the ggml reference code (see `NOTICE`, `CREDITS.md` §3) | 2026-11-30 |
 | [`licenses/9router-MIT.txt`](licenses/9router-MIT.txt) | <https://github.com/decolua/9router> (`LICENSE`, v0.5.128, fetched 2026-12-06, unchanged) | MIT | `crates/nexus-router9` reimplements 9router's routing (combos, fallback, round robin, smart switch, fusion, format translation) in Rust, and `registry/router9-providers.json` is derived from its provider list (see `NOTICE`, `CREDITS.md` §3) | 2026-12-06 |
+| [`licenses/fast-anything-MIT.txt`](licenses/fast-anything-MIT.txt), [`licenses/fast-anything-Apache-2.0.txt`](licenses/fast-anything-Apache-2.0.txt) | <https://github.com/EL4CTEO/fast-anything> (`LICENSE-MIT`, `LICENSE-APACHE` at commit `b72f9e1`, v1.8.2, fetched 2026-12-12, unchanged) | MIT OR Apache-2.0 | [`fast-anything/`](fast-anything/) is a vendored, pinned fork of the whole upstream tree (owner 2026-12-12: include it natively, keep a constant fork); the same texts also sit unchanged inside that folder. Synced by `scripts/vendor/fast_anything_sync.py` (see `NOTICE`, `CREDITS.md` §5) | 2026-12-12 |
 
 Rules for this folder: [`docs/files/credits-and-citations.md`](../docs/files/credits-and-citations.md).
 Copy a licence text unchanged from the upstream repository; never edit it.

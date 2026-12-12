@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c2bb3f03a0726ed20365096ed35e92ad51b611f7417a0252807d4d3c155e6206",
+   "size": 1318
+  },
+  "command.txt": {
+   "sha256": "850004d094168dbbc110cd34b1cae746c34e359823ddb7eef4671b91fa235b1d",
+   "size": 109
+  },
+  "environment.md": {
+   "sha256": "ed1a657ffe45f84e3bc9916f35fb4f35bf14b00506ad9877d6329a0df5036280",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "29a9e2deca914796393ca92d886fbca7059fd4bb8de527d7a3689f16fda72d26",
+   "size": 558
+  },
+  "results/summary.txt": {
+   "sha256": "b28b46565563c521387ac171bd14a06e5efe4e8e474fb5db4a98cc0d817dcf90",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d4a3c7bddb84d2fa8190eb066d9377ab3d33eea3a75f952d795f4c3b62e98f4e",
+  "run_id": "2026-12-12_121256Z_nti-link-check_ddef509"
+ },
+ "run": {
+  "area": "runtime-nfl5",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "94dcd67b30672e309bf583f53261d6fe0474648a",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T12:29:32Z",
+  "dirty": false,
+  "duration_s": 0.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_122932Z_runtime-nfl5_94dcd67",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NFL-5 extra folders and HF hub cache listing",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

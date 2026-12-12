@@ -303,8 +303,10 @@ fn imported_fix_on_a_known_lesson_is_a_candidate_and_secrets_are_scrubbed() {
     // A secret inside a (validly signed) peer fix is scrubbed on our side.
     let body: serde_json::Value = serde_json::from_str(&bundle.body).unwrap();
     let mut body = body;
-    body["lessons"][0]["fix"] =
-        serde_json::json!(concat!("export TOKEN=ghp_", "A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8 then retry"));
+    body["lessons"][0]["fix"] = serde_json::json!(concat!(
+        "export TOKEN=ghp_",
+        "A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8 then retry"
+    ));
     bundle.body = body.to_string();
     // Re-sign as A (A's own key file) so only the scrubber stands between the secret and the store.
     let resigned = {

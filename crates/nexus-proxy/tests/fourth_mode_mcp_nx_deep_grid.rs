@@ -1198,3 +1198,46 @@ fn deep_viii_wasi_anchor() {
 fn deep_viii_wasi_telemetry() {
     grid(4, DeepColumn::Telemetry, &[9685, 9710, 9735, 9760, 9785, 9810, 9835, 9860], &|e| check_telemetry(e, &inputs()));
 }
+
+// ---- Column 16 (WebGPU / Vulkan host-visible co-execution), PC-only: every test is #[ignore]d so a cloud run shows `ignored`, never `ok`.
+// Run on the owner's PC after the owner's yes (docs/security/gpu-safety-rules.md): NEXUS_GPU_CELLS=1 cargo test -p nexus-proxy --test fourth_mode_mcp_nx_deep_grid -- --ignored --test-threads=1
+// All GPU work goes through nexus_runtime::fourth_mode_gpu_coexec -> nexus_ternary_kernels::gpu_safety (bounded, one job at a time, cancellable).
+
+fn gpu_grid(topic: u8, want: &[u32; 8]) {
+    grid(topic, DeepColumn::GpuCoExec, want, &|e| nexus_runtime::fourth_mode_gpu_coexec::check_gpu_coexec(e, X));
+}
+
+#[ignore = "needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored"]
+/// CAP-8877 CAP-8902 CAP-8927 CAP-8952 CAP-8977 CAP-9002 CAP-9027 CAP-9052: MCP-NX zero-copy binary transport (nexus-binary-v1 frames) copies #1..#8 x WebGPU / Vulkan host-visible buffer co-execution: the engine's input, real output and saved state are uploaded through host-visible buffers, digested by a bounded GPU kernel while a CPU thread digests the same bytes, read back, and must agree; a flipped byte must change the GPU digest (PC-only: needs NEXUS_GPU_CELLS=1 and a hardware adapter).
+#[test]
+fn deep_mcpnx_gpu_coexec_t0() {
+    gpu_grid(0, &[8877, 8902, 8927, 8952, 8977, 9002, 9027, 9052]);
+}
+
+#[ignore = "needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored"]
+/// CAP-9077 CAP-9102 CAP-9127 CAP-9152 CAP-9177 CAP-9202 CAP-9227 CAP-9252: Top-k ToolCard router + two-phase lazy schema expander copies #1..#8 x WebGPU / Vulkan host-visible buffer co-execution: the engine's input, real output and saved state are uploaded through host-visible buffers, digested by a bounded GPU kernel while a CPU thread digests the same bytes, read back, and must agree; a flipped byte must change the GPU digest (PC-only: needs NEXUS_GPU_CELLS=1 and a hardware adapter).
+#[test]
+fn deep_mcpnx_gpu_coexec_t1() {
+    gpu_grid(1, &[9077, 9102, 9127, 9152, 9177, 9202, 9227, 9252]);
+}
+
+#[ignore = "needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored"]
+/// CAP-9277 CAP-9302 CAP-9327 CAP-9352 CAP-9377 CAP-9402 CAP-9427 CAP-9452: canonical SHA-256 schema pinning + argument validator copies #1..#8 x WebGPU / Vulkan host-visible buffer co-execution: the engine's input, real output and saved state are uploaded through host-visible buffers, digested by a bounded GPU kernel while a CPU thread digests the same bytes, read back, and must agree; a flipped byte must change the GPU digest (PC-only: needs NEXUS_GPU_CELLS=1 and a hardware adapter).
+#[test]
+fn deep_mcpnx_gpu_coexec_t2() {
+    gpu_grid(2, &[9277, 9302, 9327, 9352, 9377, 9402, 9427, 9452]);
+}
+
+#[ignore = "needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored"]
+/// CAP-9477 CAP-9502 CAP-9527 CAP-9552 CAP-9577 CAP-9602 CAP-9627 CAP-9652: direct tool-to-tool $ref artifact pipe copies #1..#8 x WebGPU / Vulkan host-visible buffer co-execution: the engine's input, real output and saved state are uploaded through host-visible buffers, digested by a bounded GPU kernel while a CPU thread digests the same bytes, read back, and must agree; a flipped byte must change the GPU digest (PC-only: needs NEXUS_GPU_CELLS=1 and a hardware adapter).
+#[test]
+fn deep_mcpnx_gpu_coexec_t3() {
+    gpu_grid(3, &[9477, 9502, 9527, 9552, 9577, 9602, 9627, 9652]);
+}
+
+#[ignore = "needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored"]
+/// CAP-9677 CAP-9702 CAP-9727 CAP-9752 CAP-9777 CAP-9802 CAP-9827 CAP-9852: in-process WASI micro-tool sandbox + tool synthesizer copies #1..#8 x WebGPU / Vulkan host-visible buffer co-execution: the engine's input, real output and saved state are uploaded through host-visible buffers, digested by a bounded GPU kernel while a CPU thread digests the same bytes, read back, and must agree; a flipped byte must change the GPU digest (PC-only: needs NEXUS_GPU_CELLS=1 and a hardware adapter).
+#[test]
+fn deep_mcpnx_gpu_coexec_t4() {
+    gpu_grid(4, &[9677, 9702, 9727, 9752, 9777, 9802, 9827, 9852]);
+}

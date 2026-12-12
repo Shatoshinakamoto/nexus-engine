@@ -1005,9 +1005,51 @@ pub struct InferenceState {
     /// SWM-17: this state's own calibrated gate profile for `GateMode::Profile` (`None` = the engine's profile),
     /// so a peer stage can run a profile the requesting node chose. Same rules as `gate`.
     pub(crate) gate_profile: Option<std::sync::Arc<crate::neuro_gate::GateProfile>>,
+    /// PRC-35 (`SWM-17` expert-sharded stages): routed experts held by peers; `None` = every expert runs here.
+    /// Set only by `swarm_stage` for states that never use the prefix cache or the batched pass.
+    pub(crate) expert_offload: Option<ExpertOffloadRef>,
+}
+
+/// Most routed experts one remote expert call may name (CWE-400). Larger than any shipped `top_k`.
+pub const MAX_REMOTE_EXPERTS: usize = 16;
+
+/// PRC-35 (`SWM-17` expert-sharded MoE stages), requesting side: who computes which routed experts.
+///
+/// The engine calls [`ExpertOffload::run`] from inside a sparse MoE layer with the layer's normed input row and the
+/// selected experts this offload [`ExpertOffload::owns`]; the answer is their unweighted outputs in the given order.
+/// The engine adds every expert's output in routing order, so the result equals one node computing all of them.
+pub trait ExpertOffload: Send + Sync {
+    /// Whether expert `expert` of layer `layer` is computed elsewhere.
+    fn owns(&self, layer: usize, expert: usize) -> bool;
+    /// The outputs of `experts` (all owned) of `layer` for the normed row `x`: `experts.len() x x.len()` values.
+    ///
+    /// # Errors
+    /// Any failure ends the token (fail closed); the engine never mixes in a partial answer.
+    fn run(&self, layer: usize, x: &[f32], experts: &[usize]) -> Result<Vec<f32>>;
+}
+
+/// A shared [`ExpertOffload`] (newtype so [`InferenceState`] keeps `Debug` and `Clone`).
+#[derive(Clone)]
+pub struct ExpertOffloadRef(pub std::sync::Arc<dyn ExpertOffload>);
+
+impl std::fmt::Debug for ExpertOffloadRef {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("ExpertOffload")
+    }
 }
 
 impl InferenceState {
+    /// PRC-35: route the experts `offload` owns to it (`None` = all experts here). Crate-internal: only stage
+    /// drivers set it.
+    pub(crate) fn set_expert_offload(&mut self, offload: Option<ExpertOffloadRef>) {
+        self.expert_offload = offload;
+    }
+
+    /// Whether this state sends some experts to peers (the batched pass is then not used).
+    pub fn has_expert_offload(&self) -> bool {
+        self.expert_offload.is_some()
+    }
+
     /// Sets this state's own activation gate (SWM-17), or `None` to follow the engine-wide gate. Set it before the
     /// first token: KV rows already computed under another gate are not recomputed.
     ///
@@ -1231,6 +1273,8 @@ pub struct NexusEngine {
     kv_store: std::sync::atomic::AtomicU8,
     /// AR-07: free out-of-window KV pages of sliding-window layers in new sessions; from `NEXUS_KV_SWA_RECLAIM`.
     swa_reclaim: std::sync::atomic::AtomicBool,
+    /// RTM-6: measured verification pass time per width, shared by this model's sessions (adaptive drafting).
+    width_costs: std::sync::Mutex<crate::spec_adaptive::CostTable>,
     /// RCR-5 part 2: verified adapters a request can name (`nexus_adapter`); bounded.
     pub(crate) adapter_library: std::sync::Mutex<crate::adapter_library::AdapterLibrary>,
     /// Native vision encoder (Gemma 3 SigLIP + projector), built on the first image a request carries; `Err` keeps
@@ -1393,6 +1437,12 @@ fn verify_weights_enabled() -> bool {
 }
 
 impl NexusEngine {
+    /// RTM-6: the verification pass time per width (ms, index = width, 0 = not measured) this model's sessions
+    /// have measured so far with adaptive drafting on.
+    pub fn width_costs(&self) -> crate::spec_adaptive::CostTable {
+        *self.width_costs.lock().unwrap_or_else(|p| p.into_inner())
+    }
+
     /// Opens a `.nexus` v1 model container zero-copy via `memmap2`, probes host
     /// hardware, plans layer tiering, and prepares norm/SSM parameter views.
     ///
@@ -1879,6 +1929,7 @@ impl NexusEngine {
             prefix_cache: std::sync::Mutex::new(PrefixCache::from_env()),
             kv_store: std::sync::atomic::AtomicU8::new(crate::kv_store::KvStore::from_env().as_u8()),
             swa_reclaim: std::sync::atomic::AtomicBool::new(swa_reclaim_enabled()),
+            width_costs: std::sync::Mutex::new([0.0; crate::spec_adaptive::MAX_WIDTH + 1]),
             adapter_library: std::sync::Mutex::new(Default::default()),
             vision: std::sync::OnceLock::new(),
             audio: std::sync::OnceLock::new(),
@@ -2855,6 +2906,7 @@ impl NexusEngine {
             ple: None,
             gate: None,
             gate_profile: None,
+            expert_offload: None,
         })
     }
 
@@ -6540,57 +6592,32 @@ impl NexusEngine {
 
         // TRUE sparse execution: inactive expert weight tensors are never touched!
         let t_experts = layer_profile::start();
-        self.prefetch_experts(layer, selected.iter().map(|&(e, _)| e));
+        // SWM-17 / PRC-35 expert-sharded stages: the selected experts this state's offload holds (on peers) are
+        // asked in one call per peer; only the peers holding a selected expert are asked. Every expert output is
+        // then added in routing order, so the sum is bit-identical to one node computing all of them.
+        let remote: Vec<usize> = match &state.expert_offload {
+            Some(o) => selected.iter().map(|&(e, _)| e).filter(|&e| o.0.owns(layer.index, e)).collect(),
+            None => Vec::new(),
+        };
+        let remote_out = match (&state.expert_offload, remote.is_empty()) {
+            (Some(o), false) => {
+                let o = std::sync::Arc::clone(&o.0);
+                let out = o.run(layer.index, norm_buf, &remote)?;
+                // SECURITY: exact length before any row is read (CWE-125, CWE-20).
+                if out.len() != remote.len() * proj_buf.len() || out.iter().any(|v| !v.is_finite()) {
+                    return Err(RuntimeError::InvalidInput("remote expert answer has the wrong shape".into()));
+                }
+                out
+            }
+            _ => Vec::new(),
+        };
+        self.prefetch_experts(layer, selected.iter().map(|&(e, _)| e).filter(|e| !remote.contains(e)));
         layer_profile::EXPERT_PASSES.fetch_add(selected.len() as u64, std::sync::atomic::Ordering::Relaxed);
         for (expert_idx, weight) in selected {
-            let gate_role = format!("expert.{expert_idx}.gate_proj");
-            let up_role = format!("expert.{expert_idx}.up_proj");
-            let down_role = format!("expert.{expert_idx}.down_proj");
-
-            let gate_name = require_role(layer, &gate_role)?;
-            let up_name = require_role(layer, &up_role)?;
-            let down_name = require_role(layer, &down_role)?;
-
-            let inter = self.tensor_out_rows(gate_name)?;
-            let mut gate = vec![0.0f32; inter];
-            let mut up = vec![0.0f32; inter];
-            let mut swiglu = vec![0.0f32; inter];
-
-            // NNS-9: a cold expert runs from its 4-bit copy (only when no NNS-2 gate needs the full tensors).
-            let cold = if sparse_in.is_none() && down_keep.is_none() && !nns.is_on() {
-                self.elastic_copy(layer.index, expert_idx, [gate_name, up_name, down_name])?
-            } else {
-                None
-            };
-            let kerr = |e: String| RuntimeError::Format(format!("elastic expert: {e}"));
-            if let Some(c) = &cold {
-                let mv = crate::neuro_elastic::copy_matvec;
-                mv(c.kind, inter, norm_buf.len(), c.gate(), norm_buf, &mut gate).map_err(kerr)?;
-                mv(c.kind, inter, norm_buf.len(), c.up(), norm_buf, &mut up).map_err(kerr)?;
-            } else {
-                // NNS-2: under `sffn` (or a profile row with an input keep) every expert reads only the kept inputs.
-                self.nns_gate_up(gate_name, up_name, norm_buf, sparse_in.as_ref(), &mut gate, &mut up, state)?;
+            match remote.iter().position(|&e| e == expert_idx) {
+                Some(k) => proj_buf.copy_from_slice(&remote_out[k * proj_buf.len()..(k + 1) * proj_buf.len()]),
+                None => self.moe_expert_forward(layer, expert_idx, norm_buf, sparse_in.as_ref(), down_keep, &nns, proj_buf, state)?,
             }
-            self.add_bias(layer, &format!("expert.{expert_idx}.gate_bias"), &mut gate)?;
-            self.add_bias(layer, &format!("expert.{expert_idx}.up_bias"), &mut up)?;
-            match (arch.variant.expert_activation.as_deref(), arch.variant.expert_activation_params) {
-                (Some("swiglu_oai"), Some((alpha, limit))) => {
-                    // gpt-oss: clamped SwiGLU with a +1 on the linear half (llama.cpp `ggml_swiglu_oai`).
-                    for ((o, &g), &u) in swiglu.iter_mut().zip(&gate).zip(&up) {
-                        let g = g.min(limit);
-                        let u = u.clamp(-limit, limit);
-                        *o = g / (1.0 + (-alpha * g).exp()) * (u + 1.0);
-                    }
-                }
-                _ => swiglu_elementwise(&gate, &up, &mut swiglu)?,
-            }
-            match &cold {
-                Some(c) => crate::neuro_elastic::copy_matvec(c.kind, proj_buf.len(), inter, c.down(), &swiglu, proj_buf)
-                    .map_err(kerr)?,
-                None => self.nns_down(&nns, down_keep, down_name, &mut swiglu, proj_buf, state)?,
-            }
-            self.add_bias(layer, &format!("expert.{expert_idx}.down_bias"), proj_buf)?;
-
             for (acc, &v) in moe_accum.iter_mut().zip(proj_buf.iter()) {
                 *acc += weight * v;
             }
@@ -6620,6 +6647,133 @@ impl NexusEngine {
             *h += rs * m;
         }
         Ok(())
+    }
+
+    /// One routed expert of a sparse MoE layer on the normed input `norm_buf`, written to `proj_buf` (unweighted):
+    /// the exact per-expert work of [`Self::run_sparse_moe_block`] (same kernels, gates and biases), shared with the
+    /// peer side of expert-sharded stages ([`Self::moe_expert_outputs`]) so both give the same bits.
+    #[allow(clippy::too_many_arguments)]
+    fn moe_expert_forward(
+        &self,
+        layer: &LayerDescriptor,
+        expert_idx: usize,
+        norm_buf: &[f32],
+        sparse_in: Option<&(Vec<f32>, Vec<u32>)>,
+        down_keep: Option<f32>,
+        nns: &crate::neuro_gate::ActivationGate,
+        proj_buf: &mut [f32],
+        state: &mut InferenceState,
+    ) -> Result<()> {
+        let arch = &self.file.manifest().architecture;
+        let gate_role = format!("expert.{expert_idx}.gate_proj");
+        let up_role = format!("expert.{expert_idx}.up_proj");
+        let down_role = format!("expert.{expert_idx}.down_proj");
+
+        let gate_name = require_role(layer, &gate_role)?;
+        let up_name = require_role(layer, &up_role)?;
+        let down_name = require_role(layer, &down_role)?;
+
+        let inter = self.tensor_out_rows(gate_name)?;
+        let mut gate = vec![0.0f32; inter];
+        let mut up = vec![0.0f32; inter];
+        let mut swiglu = vec![0.0f32; inter];
+
+        // NNS-9: a cold expert runs from its 4-bit copy (only when no NNS-2 gate needs the full tensors).
+        let cold = if sparse_in.is_none() && down_keep.is_none() && !nns.is_on() {
+            self.elastic_copy(layer.index, expert_idx, [gate_name, up_name, down_name])?
+        } else {
+            None
+        };
+        let kerr = |e: String| RuntimeError::Format(format!("elastic expert: {e}"));
+        if let Some(c) = &cold {
+            let mv = crate::neuro_elastic::copy_matvec;
+            mv(c.kind, inter, norm_buf.len(), c.gate(), norm_buf, &mut gate).map_err(kerr)?;
+            mv(c.kind, inter, norm_buf.len(), c.up(), norm_buf, &mut up).map_err(kerr)?;
+        } else {
+            // NNS-2: under `sffn` (or a profile row with an input keep) every expert reads only the kept inputs.
+            self.nns_gate_up(gate_name, up_name, norm_buf, sparse_in, &mut gate, &mut up, state)?;
+        }
+        self.add_bias(layer, &format!("expert.{expert_idx}.gate_bias"), &mut gate)?;
+        self.add_bias(layer, &format!("expert.{expert_idx}.up_bias"), &mut up)?;
+        match (arch.variant.expert_activation.as_deref(), arch.variant.expert_activation_params) {
+            (Some("swiglu_oai"), Some((alpha, limit))) => {
+                // gpt-oss: clamped SwiGLU with a +1 on the linear half (llama.cpp `ggml_swiglu_oai`).
+                for ((o, &g), &u) in swiglu.iter_mut().zip(&gate).zip(&up) {
+                    let g = g.min(limit);
+                    let u = u.clamp(-limit, limit);
+                    *o = g / (1.0 + (-alpha * g).exp()) * (u + 1.0);
+                }
+            }
+            _ => swiglu_elementwise(&gate, &up, &mut swiglu)?,
+        }
+        match &cold {
+            Some(c) => crate::neuro_elastic::copy_matvec(c.kind, proj_buf.len(), inter, c.down(), &swiglu, proj_buf)
+                .map_err(kerr)?,
+            None => self.nns_down(nns, down_keep, down_name, &mut swiglu, proj_buf, state)?,
+        }
+        self.add_bias(layer, &format!("expert.{expert_idx}.down_bias"), proj_buf)?;
+
+        Ok(())
+    }
+
+    /// PRC-35: the plain sparse MoE layers of this model and their routed expert counts, `(layer index, experts)`
+    /// (the layers [`Self::moe_expert_outputs`] serves; Gemma 4's combined block is left out).
+    ///
+    /// # Errors
+    /// A router tensor missing from the file.
+    pub fn moe_layer_experts(&self) -> Result<Vec<(usize, usize)>> {
+        let mut v = Vec::new();
+        for l in &self.file.manifest().layers {
+            if let Some(r) = l.tensors.get("router").filter(|_| !l.tensors.contains_key("pre_ffn_norm_2")) {
+                v.push((l.index, self.tensor_out_rows(r)?));
+            }
+        }
+        Ok(v)
+    }
+
+    /// PRC-35 (`SWM-17` expert-sharded stages), serving side: the unweighted outputs of routed experts `experts` of
+    /// sparse MoE layer `layer_index` for one normed input row `x` (`experts.len() x hidden`, in the given order),
+    /// computed exactly as one node computes them inside the layer, with `state`'s gate.
+    ///
+    /// # Errors
+    /// `InvalidInput` for a layer that is not a plain sparse MoE layer (Gemma 4's combined block is not sharded), an
+    /// expert index past the router's rows, a repeated expert, more than [`MAX_REMOTE_EXPERTS`] experts or a row of
+    /// the wrong width.
+    ///
+    /// # Security
+    /// Every index is checked against the loaded model before a tensor name is built (CWE-129, CWE-125); the work
+    /// per call is bounded by [`MAX_REMOTE_EXPERTS`] (CWE-400).
+    pub fn moe_expert_outputs(&self, layer_index: usize, x: &[f32], experts: &[usize], state: &mut InferenceState) -> Result<Vec<f32>> {
+        let bad = |m: &str| RuntimeError::InvalidInput(m.to_string());
+        let layer = self.file.manifest().layers.iter().find(|l| l.index == layer_index).ok_or_else(|| bad("expert layer out of range"))?;
+        let dim = self.embedding_dim();
+        if x.len() != dim || experts.is_empty() || experts.len() > MAX_REMOTE_EXPERTS {
+            return Err(bad("expert request has the wrong shape"));
+        }
+        // SECURITY: only plain sparse MoE layers (the per-expert path above) are sharded (CWE-20).
+        if !layer.tensors.contains_key("router") || layer.tensors.contains_key("pre_ffn_norm_2") {
+            return Err(bad("layer has no sharded experts"));
+        }
+        let num_experts = self.tensor_out_rows(require_role(layer, "router")?)?;
+        for (i, &e) in experts.iter().enumerate() {
+            if e >= num_experts || experts[..i].contains(&e) {
+                return Err(bad("expert index out of range or repeated"));
+            }
+        }
+        let nns = self.gate_for(state);
+        let own_profile = state.gate_profile.clone();
+        let (in_keep, down_keep) = self.nns_keeps(&nns, layer.index, own_profile.as_deref());
+        let sparse_in = in_keep.map(|keep| {
+            let mut xs = x.to_vec();
+            let mut idx = Vec::new();
+            crate::neuro_gate::sparsify_top(&mut xs, keep, Some(&mut idx));
+            (xs, idx)
+        });
+        let mut out = vec![0.0f32; experts.len() * dim];
+        for (row, &e) in out.chunks_exact_mut(dim).zip(experts) {
+            self.moe_expert_forward(layer, e, x, sparse_in.as_ref(), down_keep, &nns, row, state)?;
+        }
+        Ok(out)
     }
 
     /// NRT-3 Gemma 4 26B-A4B feed-forward (llama.cpp `llm_build_gemma4`, Hugging Face `Gemma4TextDecoderLayer`):
@@ -7281,8 +7435,10 @@ impl NexusEngine {
             max_gen,
             done: false,
             // RTM-6: opt-in adaptive draft length, only with the prompt-lookup drafter.
-            draft_tuner: (drafter.is_some() && crate::spec_adaptive::enabled())
-                .then(crate::spec_adaptive::DraftTuner::new),
+            // RTM-6 (2026-12-12): seeded with the widths earlier sessions of this model measured.
+            draft_tuner: (drafter.is_some() && crate::spec_adaptive::enabled()).then(|| {
+                crate::spec_adaptive::DraftTuner::with_costs(&self.width_costs.lock().unwrap_or_else(|p| p.into_inner()))
+            }),
             drafter,
             early_exit,
             draft_run,
@@ -9228,6 +9384,8 @@ impl<'e> GenSession<'e> {
         if drafts.is_empty() {
             if let Some(t) = &mut self.draft_tuner {
                 t.on_complete(0, 0);
+                // RTM-6: width 1 (no drafts) is a measured cost too.
+                t.publish(&mut self.engine.width_costs.lock().unwrap_or_else(|p| p.into_inner()));
             }
             self.last_logits = chain.swap_remove(0);
             return Ok(());
@@ -9239,6 +9397,8 @@ impl<'e> GenSession<'e> {
             .unwrap_or(0);
         if let Some(t) = &mut self.draft_tuner {
             t.on_complete(drafts.len(), accepted);
+            // RTM-6: share the measured widths with the model's later sessions.
+            t.publish(&mut self.engine.width_costs.lock().unwrap_or_else(|p| p.into_inner()));
         }
         self.spec_report.rounds += 1;
         self.spec_report.proposed += drafts.len() as u64;
@@ -10604,6 +10764,7 @@ mod mrope_tests {
             ple: None,
             gate: None,
             gate_profile: None,
+            expert_offload: None,
         };
         assert_eq!(st.rope_pos(12).unwrap(), 7);
         assert!(st.rope_pos(4).is_err());

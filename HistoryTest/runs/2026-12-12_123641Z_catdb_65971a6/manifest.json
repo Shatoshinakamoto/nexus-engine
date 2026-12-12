@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2df0cd108514b46c276ea32c3efbe1ace277039e1891dea2babf0932f16787f0",
+   "size": 1859
+  },
+  "command.txt": {
+   "sha256": "cba2427089b57ff5c150cf78a28f04531b0b38c4dd64d76c0625d050ae895b84",
+   "size": 84
+  },
+  "environment.md": {
+   "sha256": "4399dd43c05936e40f3143a3c0bdec58814d606b8df75da72e163c44980257ba",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "f63b60cda85ee6d0ea6909738ac3bb6d116f1d184336c8e46d13899de468c248",
+   "size": 10248
+  },
+  "results/summary.txt": {
+   "sha256": "0d7dbe4a02ef66bf34cef86eb2ab5bf4df8e278a7b70147ef7735a2aff07b737",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0df7f6577391d6e8d5d3753210ddc5d2138e06210b52b2cbdbe3c19f980230ca",
+  "run_id": "2026-12-12_123628Z_catdb_65971a6"
+ },
+ "run": {
+  "area": "catdb",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "65971a64543e21f475e1aa49cd060dcaed192523",
+  "count_unit": "",
+  "date_utc": "2026-12-12T12:36:41Z",
+  "dirty": true,
+  "duration_s": 234.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_123641Z_catdb_65971a6",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LRN-7 live smoke (re-run): real lessons summarized by Qwen2.5-Coder-1.5B and Qwen2.5-0.5B (Q8 GGUF) on the native NEXUS ",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

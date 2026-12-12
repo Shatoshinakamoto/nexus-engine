@@ -119,7 +119,8 @@ Delivered: Q4_K, Q5_K, Q6_K and BF16 native kernels (portable + AVX2, same bits)
 
 Delivered: split GGUF done (`GgufFile::open_split`, direct loader, converter). Source: `docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md:148`.
 
-- [ ] PRC-12 (BUILD) HF hub cache listing (symlinks resolved inside the cache root only), llamafile, and the `NEXUS_DIRECT_DIRS` extra folders
+- [x] PRC-12 (BUILD) HF hub cache listing (symlinks resolved inside the cache root only) and the `NEXUS_DIRECT_DIRS` extra folders: built 2026-12-12 ([run](../../HistoryTest/runs/2026-12-12_122932Z_runtime-nfl5_94dcd67/RUN.md))
+- [ ] PRC-12b (BUILD) llamafile: find the stored GGUF member in the APE zip and map it at its offset
 
 ## NRT-1
 
@@ -193,7 +194,8 @@ Delivered: Sybil controls, proof-of-work on adverts, trusted-signers mode and th
 
 Delivered: `ThalamusMux` with typed packets and a full-duplex voice test on real models. Source: `docs/roadmap/NEURO-SYNAPTIC-PLAN.md:219`.
 
-- [ ] PRC-25 (BUILD) wire the mux into the realtime socket route (`realtime_ws.rs` now exists)
+- [x] PRC-25 (BUILD) wire the mux into the realtime socket route: done 2026-12-12, `realtime_thalamus.rs`, opt-in `NEXUS_REALTIME_THALAMUS=1` ([run](../../HistoryTest/runs/2026-12-12_123747Z_runtime-nns8_58407e1/RUN.md))
+- [ ] PRC-25b (PC) live realtime voice run with `NEXUS_REALTIME_THALAMUS=1` (`tests/real/production/live_realtime_voice.py`; needs the speech models)
 
 ## NNS-9
 
@@ -259,14 +261,15 @@ Delivered: cloud and PC runs archived: relayed 676 MB GGUF byte-identical, two-N
 
 Delivered: stage failover, slow-peer re-placement and shared stage peers built with archived runs. Source: `docs/roadmap/PEER-SWARM-PLAN.md:178`.
 
-- [ ] PRC-33 (BUILD) ring scheduler that interleaves many sessions' tiles per peer
+- [x] PRC-33 (BUILD) ring scheduler that interleaves many sessions' tiles per peer. Built 2026-12-12 (`nexus_swarm::ring`, `StagedGeneration::set_ring`, `NEXUS_SWARM_RING=1` on the split routes); run [`2026-12-12_130839Z_swarm_ca1a408`](../../HistoryTest/runs/2026-12-12_130839Z_swarm_ca1a408/RUN.md).
 - [ ] PRC-34 (PC) throughput per extra peer on real separate machines
 
 ## SWM-17
 
 Delivered: profile sharing, gated stages and per-state `profile=<id>` gates built; real Qwen3-0.6B split equals one profiled node. Source: `docs/roadmap/PEER-SWARM-PLAN.md:179`.
 
-- [ ] PRC-35 (BUILD) ask only the peers a gate needs (needs expert-sharded MoE stages)
+- [x] PRC-35 (BUILD) ask only the peers a gate needs (needs expert-sharded MoE stages). Built 2026-12-12 (stage type 44, `ExpertOffload`, `swarm_experts`); run [`2026-12-12_130839Z_swarm_ca1a408`](../../HistoryTest/runs/2026-12-12_130839Z_swarm_ca1a408/RUN.md).
+- [ ] PRC-35b (PC) expert shards of a real MoE model across two real machines (`PEER-SWARM-PLAN.md` section 8a item 14)
 
 ## SWM-18
 
@@ -278,7 +281,8 @@ Delivered: gate prompts are refused before any peer is dialed, answers are check
 
 Delivered: training stages (type 43) built; split loss and peer adapters equal one node on real Qwen2.5-0.5B and Qwen3-0.6B. Source: `docs/roadmap/PEER-SWARM-PLAN.md:181`.
 
-- [ ] PRC-37 (BUILD) robust per-target aggregation of several trainers
+- [x] PRC-37 (BUILD) robust per-target aggregation of several trainers. Built 2026-12-12 (`swarm_train_agg::aggregate_slice`); run [`2026-12-12_130839Z_swarm_ca1a408`](../../HistoryTest/runs/2026-12-12_130839Z_swarm_ca1a408/RUN.md).
+- [ ] PRC-37b (PC) several trainers on separate machines share signed slice `.nxu` and one combines them (section 8a item 15)
 
 ## RCR-2
 
@@ -308,7 +312,8 @@ Delivered: bandwidth probe and knee rule built and unit-tested; cloud 38.9 GB/s 
 
 Delivered: bar met for GGUF: resident and KV bytes equal the engine on 9 files. Source: `docs/roadmap/RUNTIME-METHODS-PLAN.md:48`.
 
-- [ ] PRC-39 (BUILD) same facts for `.nexus`, `.nxm` and safetensors, and move the function into `nexus-detect`
+- [x] PRC-39 (BUILD) same facts for `.nexus`, `.nxm` and safetensors, and move the function into `nexus-detect`. Done 2026-12-12 for safetensors and `.nexus` ([run](../HistoryTest/runs/2026-12-12_130957Z_runtime-fitfacts_31341e8/RUN.md)); the move was decided against (crate cycle: `nexus-ollama` depends on `nexus-detect`).
+- [ ] PRC-39b (BUILD) header facts for `.nxm` v2 containers (today they fall back to file size)
 
 ## RTM-3
 
@@ -334,7 +339,8 @@ Delivered: exact kernel 1.03-1.48x, opt-in `fast` 1.55x with identical tokens, p
 
 Delivered: batched Q8_0 kernel and the adaptive draft scheduler (`NEXUS_SPEC_ADAPTIVE=1`, 1.28-1.36x) built. Source: `docs/roadmap/RUNTIME-METHODS-PLAN.md:52`.
 
-- [ ] PRC-45 (BUILD) store `c(W)` in the fit profile and choose batch width for parallel chats
+- [x] PRC-45 (BUILD) keep the measured `c(W)` per loaded model so new sessions start from it: done 2026-12-12 ([run](../../HistoryTest/runs/2026-12-12_124743Z_runtime-rtm6_bc2acae/RUN.md))
+- [ ] PRC-45b (BUILD) write the `c(W)` table into the fit card on disk, and choose batch width for parallel chats (Fibonacci search on measured throughput)
 
 ## RTM-9
 
@@ -371,7 +377,7 @@ Delivered: CLI `nexus-fit --auto` built with reasons; cloud A/B 0.99-1.20x same 
 
 Delivered: NEXUS swarm side built (signed `fit` key in adverts, heavy/light rank). Source: `docs/roadmap/RUNTIME-METHODS-PLAN.md:65`.
 
-- [ ] PRC-52 (BUILD) send the fit key from `manager.rs` behind a setting
+- [x] PRC-52 (BUILD) send the fit key from `manager.rs` behind a setting: done 2026-12-12, setting `advert_fit` ([run](../../HistoryTest/runs/2026-12-12_123252Z_swarm-fitroute_fee4345/RUN.md))
 - [ ] PRC-53 (BUILD) P2P-AI gateway side (P2P restructure thread)
 
 ## BENCH-6
@@ -384,13 +390,13 @@ Delivered: checklist written in `HistoryTest/benchmarks/README.md`; nothing left
 
 Delivered: hot expert cache built (`NEXUS_HOT_EXPERT_CACHE`); hot slices for sweeps dropped on purpose. Source: `docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:50`.
 
-- [ ] PRC-55 (PC) PC-DRV-5: 671B decode reads at least 30 % fewer bytes per token
+- [ ] PRC-55 (PC) PC-DRV-5: 671B decode reads at least 30 % fewer bytes per token. 2026-12-09 run (`HistoryTest/runs/2026-12-09_071355Z_drive-safeguards_565e6d2`) was not exercised: the DRV-9 guard refused every copy because Windows counts mapped-file pages as used RAM; fixed 2026-12-12 (`paging_guard::room_without_paging`); repeat with that build
 
 ## DRV-6
 
 Delivered: ordered reader built (`NEXUS_ORDERED_READER`). Source: `docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:51`.
 
-- [ ] PRC-56 (PC) 671B time to first token timing
+- [ ] PRC-56 (PC) 671B time to first token timing. 2026-12-09 single run was 1017 s on vs 165 s off with the drive already slow; repeat off/on/off
 
 ## DRV-9
 
@@ -414,7 +420,7 @@ Delivered: cause investigated on the PC with archived runs; the reader is cleare
 
 Delivered: Linux RAPL energy, drive temperature via DRV-8; each sensor reports not available or not permitted plainly. Source: `docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:80`.
 
-- [ ] PRC-60 (HW) Windows CPU energy needs a driver IOCTL; GPU power waits for the owner's yes (GPU safety rules)
+- [ ] PRC-60 (HW) Windows CPU energy needs a driver IOCTL (or the owner's wall meter, PRC-61). GPU power done 2026-12-12 (`gpu_telemetry.rs`, `nexus-ollama gpu-read`; driver counters only); AMD and Intel GPUs on Windows expose no power counter
 
 ## DIAG-3
 

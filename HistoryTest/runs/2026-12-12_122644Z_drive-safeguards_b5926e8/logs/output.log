@@ -1,0 +1,25 @@
+test gpu_telemetry::tests::merge_keeps_first_values_and_records_sources ... ok
+test gpu_telemetry::tests::nvidia_smi_lines_are_parsed_and_checked ... ok
+test gpu_telemetry::tests::read_never_panics_here ... ok
+test gpu_telemetry::tests::sysfs_takes_busiest_card_and_sums_power ... ok
+test gpu_telemetry::tests::typeperf_sums_engines_and_drops_the_header ... ok
+test paging_guard::tests::decide_keeps_headroom_and_respects_the_commit_limit ... ok
+test paging_guard::tests::mapped_file_pages_do_not_count_as_used_ram ... ok
+test paging_guard::tests::small_copies_are_allowed_on_a_normal_machine ... ok
+test resource_monitor::tests::a_short_dip_or_plenty_of_ram_does_nothing ... ok
+test resource_monitor::tests::bad_settings_are_refused ... ok
+test resource_monitor::tests::off_only_reports ... ok
+test resource_monitor::tests::pauses_timeline_and_events_are_bounded ... ok
+test resource_monitor::tests::proc_stat_parses_and_rejects_junk ... ok
+test resource_monitor::tests::sustained_cpu_load_pauses_and_100_percent_means_never ... ok
+test resource_monitor::tests::sustained_gpu_load_pauses_only_with_a_ceiling_and_fresh_readings ... ok
+test resource_monitor::tests::sustained_low_ram_asks_for_a_bounded_pause ... ok
+test resource_monitor::tests::unknown_readings_never_pause ... ok
+test result: ok. 171 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.68s
+{
+  "busy": null,
+  "power_w": null,
+  "source": "",
+  "gpus": 0
+}
+runtime-check-ok

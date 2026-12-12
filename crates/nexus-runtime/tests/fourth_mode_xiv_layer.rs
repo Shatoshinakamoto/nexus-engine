@@ -232,7 +232,7 @@ async fn xiv_layer_dry_run_every_post_endpoint() {
     assert!(bad.is_empty(), "{bad:?}");
 }
 
-/// CAP-14864 CAP-14889 CAP-14964 CAP-14989 CAP-15014 CAP-15039 CAP-15064 CAP-15089 CAP-15114 CAP-15164 CAP-15189 CAP-15214 CAP-15239 CAP-15264 CAP-15289 CAP-15314 CAP-15339 CAP-15364 CAP-15389 CAP-15414 CAP-15439 CAP-15464 CAP-15489 CAP-15514 CAP-15539 CAP-15564 CAP-15589 CAP-15614 CAP-15639 CAP-15664 CAP-15689 CAP-15739 CAP-15789 CAP-15864 CAP-15914 CAP-15939 CAP-15964 CAP-15989 CAP-16014 CAP-16089 CAP-16114 CAP-16139 CAP-16164 CAP-16489 CAP-16539 CAP-16564 CAP-16589 CAP-16639 CAP-16664 CAP-16689 CAP-16714 CAP-16739 CAP-16764 CAP-16789 CAP-16814 CAP-16839 CAP-1801 CAP-1803 CAP-1804 CAP-1806 CAP-1808 CAP-14914 CAP-15714 CAP-16514 CAP-16039 CAP-16064 CAP-15814 CAP-15889: Proof-carrying execution receipt header on every existing grid endpoint: with `x-nexus-receipt-request: 1` the answer carries an Ed25519 signature over method, path, status and the SHA-256 of the exact request and response bytes; the signature verifies against the advertised public key (checked here with an independent verifier) and fails for a changed response byte.
+/// CAP-14864 CAP-14889 CAP-14964 CAP-14989 CAP-15014 CAP-15039 CAP-15064 CAP-15089 CAP-15114 CAP-15164 CAP-15189 CAP-15214 CAP-15239 CAP-15264 CAP-15289 CAP-15314 CAP-15339 CAP-15364 CAP-15389 CAP-15414 CAP-15439 CAP-15464 CAP-15489 CAP-15514 CAP-15539 CAP-15564 CAP-15589 CAP-15614 CAP-15639 CAP-15664 CAP-15689 CAP-15739 CAP-15789 CAP-15864 CAP-15914 CAP-15939 CAP-15964 CAP-15989 CAP-16014 CAP-16089 CAP-16114 CAP-16139 CAP-16164 CAP-16489 CAP-16539 CAP-16564 CAP-16589 CAP-16639 CAP-16664 CAP-16689 CAP-16714 CAP-16739 CAP-16764 CAP-16789 CAP-16814 CAP-16839 CAP-1801 CAP-1803 CAP-1804 CAP-1806 CAP-1808 CAP-14914 CAP-15714 CAP-16514 CAP-16039 CAP-16064 CAP-15814 CAP-15889 CAP-1807: Proof-carrying execution receipt header on every existing grid endpoint: with `x-nexus-receipt-request: 1` the answer carries an Ed25519 signature over method, path, status and the SHA-256 of the exact request and response bytes; the signature verifies against the advertised public key (checked here with an independent verifier) and fails for a changed response byte.
 #[tokio::test]
 async fn xiv_layer_receipt_every_endpoint() {
     let (base, _dir) = server("receipt").await;
@@ -342,7 +342,7 @@ async fn xiv_layer_sla_contract_every_post_endpoint() {
     assert!(bad.is_empty(), "{bad:?}");
 }
 
-/// CAP-14869 CAP-14894 CAP-14969 CAP-14994 CAP-15019 CAP-15044 CAP-15069 CAP-15094 CAP-15119 CAP-15169 CAP-15194 CAP-15219 CAP-15244 CAP-15269 CAP-15294 CAP-15319 CAP-15344 CAP-15369 CAP-15394 CAP-15419 CAP-15444 CAP-15469 CAP-15494 CAP-15519 CAP-15544 CAP-15569 CAP-15594 CAP-15619 CAP-15644 CAP-15669 CAP-15694 CAP-15744 CAP-15794 CAP-15869 CAP-15919 CAP-15944 CAP-15969 CAP-15994 CAP-16019 CAP-16094 CAP-16119 CAP-16144 CAP-16169 CAP-16494 CAP-16544 CAP-16569 CAP-16594 CAP-16644 CAP-16669 CAP-16694 CAP-16719 CAP-16744 CAP-16769 CAP-16794 CAP-16819 CAP-16844 CAP-1833 CAP-1835 CAP-1836 CAP-1838 CAP-1840 CAP-14919 CAP-15719 CAP-16519 CAP-16044 CAP-16069 CAP-15819 CAP-15894: Multi-tenant `(tenant_id, workspace_id)` isolation on every existing grid endpoint: the same idempotency key under tenant A replays A's answer (handler not re-run) but is a fresh call for tenant B and for the same tenant's other workspace, the three namespaces differ, budgets of two tenants with the same budget name are independent (A exhausted, B still admitted), and a malformed tenant or workspace id is refused (400).
+/// CAP-14869 CAP-14894 CAP-14969 CAP-14994 CAP-15019 CAP-15044 CAP-15069 CAP-15094 CAP-15119 CAP-15169 CAP-15194 CAP-15219 CAP-15244 CAP-15269 CAP-15294 CAP-15319 CAP-15344 CAP-15369 CAP-15394 CAP-15419 CAP-15444 CAP-15469 CAP-15494 CAP-15519 CAP-15544 CAP-15569 CAP-15594 CAP-15619 CAP-15644 CAP-15669 CAP-15694 CAP-15744 CAP-15794 CAP-15869 CAP-15919 CAP-15944 CAP-15969 CAP-15994 CAP-16019 CAP-16094 CAP-16119 CAP-16144 CAP-16169 CAP-16494 CAP-16544 CAP-16569 CAP-16594 CAP-16644 CAP-16669 CAP-16694 CAP-16719 CAP-16744 CAP-16769 CAP-16794 CAP-16819 CAP-16844 CAP-1833 CAP-1835 CAP-1836 CAP-1838 CAP-1840 CAP-14919 CAP-15719 CAP-16519 CAP-16044 CAP-16069 CAP-15819 CAP-15894 CAP-1839: Multi-tenant `(tenant_id, workspace_id)` isolation on every existing grid endpoint: the same idempotency key under tenant A replays A's answer (handler not re-run) but is a fresh call for tenant B and for the same tenant's other workspace, the three namespaces differ, budgets of two tenants with the same budget name are independent (A exhausted, B still admitted), and a malformed tenant or workspace id is refused (400).
 #[tokio::test]
 async fn xiv_layer_tenant_isolation_every_endpoint() {
     let (base, _dir) = server("tenant").await;
@@ -549,4 +549,543 @@ async fn xiv_layer_audit_chain_every_endpoint() {
     assert_eq!(runs(&plain_base).await, before);
     let r = call(&base, "POST", "/v1/nexus/slices/configure", b"{}", &[("x-nexus-audit", "yes")], "", true).await;
     assert_eq!(r.status, 400);
+}
+
+/// CAP-14880 CAP-14905 CAP-14930 CAP-14980 CAP-15005 CAP-15030 CAP-15055 CAP-15080 CAP-15105 CAP-15130 CAP-15180 CAP-15205 CAP-15230 CAP-15255 CAP-15280 CAP-15305 CAP-15330 CAP-15355 CAP-15380 CAP-15405 CAP-15430 CAP-15455 CAP-15480 CAP-15505 CAP-15530 CAP-15555 CAP-15580 CAP-15605 CAP-15630 CAP-15655 CAP-15680 CAP-15705 CAP-15730 CAP-15755 CAP-15805 CAP-15880 CAP-15830 CAP-15905 CAP-15930 CAP-15955 CAP-15980 CAP-16005 CAP-16030 CAP-16055 CAP-16080 CAP-16105 CAP-16130 CAP-16155 CAP-16180 CAP-16505 CAP-16530 CAP-16555 CAP-16580 CAP-16605 CAP-16655 CAP-16680 CAP-16705 CAP-16730 CAP-16755 CAP-16780 CAP-16805 CAP-16830 CAP-16855: Merkle ETag and differential page answer on every existing non-streaming grid endpoint: with `x-nexus-delta: 1` the answer is cut into 4 KiB
+/// pages and carries `etag: "nxm1-<root>"`, `x-nexus-merkle-root` and `x-nexus-pages`, the root equal to an independently computed Merkle root of the page hashes; a
+/// request whose `if-none-match` is the current root gets `304` with no body, a request with `x-nexus-delta-base: <root>` of a remembered answer gets
+/// `application/vnd.nexus.delta+json` holding only the pages whose hash changed (rebuilding the base from them reproduces the new root, and a changed page in a
+/// five-page answer is the only page returned), an unknown base falls back to the full body, and malformed delta headers are refused with 400.
+#[tokio::test]
+async fn xiv_layer_merkle_etag_every_endpoint() {
+    // Independent reference (not the server's code): leaf = SHA-256(0x00 || page), node = SHA-256(0x01 || l || r), odd node promoted.
+    fn ref_root(body: &[u8]) -> String {
+        let mut level: Vec<Vec<u8>> = if body.is_empty() { vec![Sha256::digest([0u8]).to_vec()] } else { body.chunks(4096).map(|c| { let mut h = Sha256::new(); h.update([0u8]); h.update(c); h.finalize().to_vec() }).collect() };
+        while level.len() > 1 {
+            level = level.chunks(2).map(|p| if p.len() == 2 { let mut h = Sha256::new(); h.update([1u8]); h.update(&p[0]); h.update(&p[1]); h.finalize().to_vec() } else { p[0].clone() }).collect();
+        }
+        hex::encode(&level[0])
+    }
+    let (base, _dir) = server("merkle").await;
+    let mut bad = Vec::new();
+    for (idx, m, p) in ENDPOINTS {
+        if matches!(idx, 11 | 36 | 70) {
+            continue; // SSE answers are never buffered (bypass-streaming)
+        }
+        let body = body_for(m);
+        let a = call(&base, m, p, &body, &[("x-nexus-delta", "1")], "", true).await;
+        let root_a = h(&a, "x-nexus-merkle-root").unwrap_or("").to_string();
+        let pages = a.body.len().div_ceil(4096).max(1).to_string();
+        let mut ok = a.status < 500 && root_a == ref_root(&a.body) && h(&a, "etag") == Some(format!("\"nxm1-{root_a}\"").as_str()) && h(&a, "x-nexus-pages") == Some(pages.as_str());
+        // Conditional request with the first answer's root: 304 only when the root really is unchanged, never otherwise.
+        let inm = format!("\"nxm1-{root_a}\"");
+        let b = call(&base, m, p, &body, &[("x-nexus-delta", "1"), ("if-none-match", &inm)], "", true).await;
+        let root_b = h(&b, "x-nexus-merkle-root").unwrap_or("").to_string();
+        if b.status == 304 {
+            ok &= b.body.is_empty() && root_b == root_a && a.status < 300;
+        } else {
+            ok &= root_b != root_a || a.status >= 300;
+        }
+        // Differential answer against the remembered root: rebuilding from the changed pages must reproduce the new root.
+        let d = call(&base, m, p, &body, &[("x-nexus-delta", "1"), ("x-nexus-delta-base", &root_a)], "", true).await;
+        let root_d = h(&d, "x-nexus-merkle-root").unwrap_or("").to_string();
+        if h(&d, "content-type") == Some("application/vnd.nexus.delta+json") {
+            let v: serde_json::Value = serde_json::from_slice(&d.body).unwrap_or_default();
+            let total = v["total_len"].as_u64().unwrap_or(0) as usize;
+            let mut rebuilt = a.body.clone();
+            rebuilt.resize(total.div_ceil(4096) * 4096, 0);
+            for c in v["changed"].as_array().cloned().unwrap_or_default() {
+                let i = c["index"].as_u64().unwrap_or(0) as usize;
+                let data = hex::decode(c["data_hex"].as_str().unwrap_or("")).unwrap_or_default();
+                rebuilt[i * 4096..i * 4096 + data.len()].copy_from_slice(&data);
+            }
+            rebuilt.truncate(total);
+            ok &= v["delta"] == true && v["base"] == root_a.as_str() && ref_root(&rebuilt) == root_d && v["root"] == root_d.as_str() && h(&d, "x-nexus-delta").map_or(false, |x| x.starts_with("pages="));
+        } else {
+            ok &= root_d == ref_root(&d.body) && a.status >= 300;
+        }
+        // Unknown base: the full answer, labelled.
+        let u = call(&base, m, p, &body, &[("x-nexus-delta", "1"), ("x-nexus-delta-base", &"a".repeat(64))], "", true).await;
+        ok &= h(&u, "x-nexus-delta") == Some("full-base-unknown") && h(&u, "x-nexus-merkle-root").unwrap_or("") == ref_root(&u.body);
+        // Malformed headers are refused before the handler runs.
+        let e1 = call(&base, m, p, &body, &[("x-nexus-delta", "2")], "", true).await;
+        let e2 = call(&base, m, p, &body, &[("x-nexus-delta-base", &"a".repeat(64))], "", true).await;
+        let e3 = call(&base, m, p, &body, &[("x-nexus-delta", "1"), ("x-nexus-delta-base", &"A".repeat(64))], "", true).await;
+        ok &= e1.status == 400 && e2.status == 400 && e3.status == 400;
+        if !ok {
+            bad.push(format!("{idx} {m} {p}: a={} b={} d={} roota={} ref={} etag={:?} pages={:?} dct={:?} dnote={:?} u={:?} e={} {} {}", a.status, b.status, d.status, root_a, ref_root(&a.body), h(&a, "etag"), h(&a, "x-nexus-pages"), h(&d, "content-type"), h(&d, "x-nexus-delta"), h(&u, "x-nexus-delta"), e1.status, e2.status, e3.status));
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
+
+    // Multi-page behaviour of the server's own helpers: one edited page in a five-page answer is the only one reported.
+    use nexus_runtime::xiv_layer::{changed_pages, merkle_root, page_leaves};
+    let old: Vec<u8> = (0..5 * 4096 - 100).map(|i| (i % 251) as u8).collect();
+    let mut new = old.clone();
+    new[2 * 4096 + 5] ^= 0xff;
+    let (lo, ln) = (page_leaves(&old), page_leaves(&new));
+    assert_eq!(lo.len(), 5);
+    assert_eq!(changed_pages(&lo, &ln), vec![2]);
+    assert_eq!(hex::encode(merkle_root(&lo)), ref_root(&old));
+    assert_eq!(hex::encode(merkle_root(&ln)), ref_root(&new));
+    assert_ne!(merkle_root(&lo), merkle_root(&ln));
+    let mut longer = new.clone();
+    longer.extend_from_slice(&[1u8; 5000]);
+    assert_eq!(changed_pages(&ln, &page_leaves(&longer)), vec![4, 5, 6]); // last page grew; pages 5 and 6 are new
+}
+
+/// Router with WebAssembly policy hooks installed by the operator (quality 22 tests).
+async fn server_hooks(tag: &str, always: &[&str]) -> String {
+    use nexus_runtime::server::{build_router, RuntimeAppState};
+    let dir = std::env::temp_dir().join(format!("nexus_fmv_xivhook_{tag}_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut st = RuntimeAppState::new(&dir, Some(512));
+    st.management_token = Some(TOKEN.into());
+    let l = &st.xiv_layer;
+    // allow: both hooks answer 0.
+    l.add_hook("allow", &wat::parse_str(r#"(module (memory (export "memory") 2) (func (export "pre") (param i32) (result i32) i32.const 0) (func (export "post") (param i32 i32) (result i32) i32.const 0))"#).unwrap()).unwrap();
+    // bang: pre denies (verdict 7) when any input byte is '!' (only a caller body can hold one).
+    l.add_hook("bang", &wat::parse_str(r#"(module (memory (export "memory") 2)
+      (func (export "pre") (param $len i32) (result i32) (local $i i32)
+        (block $out (loop $l
+          (br_if $out (i32.ge_u (local.get $i) (local.get $len)))
+          (if (i32.eq (i32.load8_u (local.get $i)) (i32.const 33)) (then (return (i32.const 7))))
+          (local.set $i (i32.add (local.get $i) (i32.const 1)))
+          (br $l)))
+        i32.const 0))"#).unwrap()).unwrap();
+    // echo_status: post answers the status it was shown (non-zero, so it always denies and reveals what it saw).
+    l.add_hook("echo_status", &wat::parse_str(r#"(module (memory (export "memory") 2) (func (export "post") (param i32 i32) (result i32) local.get 0))"#).unwrap()).unwrap();
+    // spin: never returns; must be stopped by fuel.
+    l.add_hook("spin", &wat::parse_str(r#"(module (memory (export "memory") 2) (func (export "pre") (param i32) (result i32) (loop $l (br $l)) i32.const 0))"#).unwrap()).unwrap();
+    if !always.is_empty() {
+        l.set_hooks_always(always).unwrap();
+    }
+    let app = build_router(std::sync::Arc::new(st));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    base
+}
+
+/// CAP-14882 CAP-14907 CAP-14932 CAP-14982 CAP-15007 CAP-15032 CAP-15057 CAP-15082 CAP-15107 CAP-15132 CAP-15182 CAP-15207 CAP-15232 CAP-15257 CAP-15282 CAP-15307 CAP-15332 CAP-15357 CAP-15382 CAP-15407 CAP-15432 CAP-15457 CAP-15482 CAP-15507 CAP-15532 CAP-15557 CAP-15582 CAP-15607 CAP-15632 CAP-15657 CAP-15682 CAP-15707 CAP-15732 CAP-15757 CAP-15807 CAP-15882 CAP-15832 CAP-15907 CAP-15932 CAP-15957 CAP-15982 CAP-16007 CAP-16032 CAP-16057 CAP-16082 CAP-16107 CAP-16132 CAP-16157 CAP-16182 CAP-16507 CAP-16532 CAP-16557 CAP-16582 CAP-16607 CAP-16657 CAP-16682 CAP-16707 CAP-16732 CAP-16757 CAP-16782 CAP-16807 CAP-16832 CAP-16857: WASI-style plugin pre-hook and post-hook policy extension point on every existing non-streaming grid endpoint: operator-installed
+/// WebAssembly hooks with no imports (no WASI or host capability), fuel and a 1 MiB memory cap run before the handler and on the answer; a pre-hook
+/// deny is `403 hook_denied` and the handler never runs, a post-hook sees the real status and its deny replaces the answer with `403 hook_denied_post`,
+/// a runaway hook is stopped by fuel and refused, unknown hooks are 400, always-on hooks apply without a header, modules with imports or without
+/// `memory` are refused at install, and the median allow-hook decision takes under 0.2 ms.
+#[tokio::test]
+async fn xiv_layer_policy_hooks_every_endpoint() {
+    let base = server_hooks("main", &[]).await;
+    let mut bad = Vec::new();
+    for (idx, m, p) in ENDPOINTS {
+        if matches!(idx, 11 | 36 | 70) {
+            continue; // post-hooks cannot filter SSE streams (labelled skipped-streaming)
+        }
+        let body = body_for(m);
+        let plain = call(&base, m, p, &body, &[], "", true).await;
+        let allow = call(&base, m, p, &body, &[("x-nexus-hook", "allow")], "", true).await;
+        let mut ok = allow.status == plain.status && h(&allow, "x-nexus-hook-micros").is_some();
+        // Pre-hook deny with the handler not run (POST: the "!" rides in the body; GET pre-deny is covered by the spin hook below).
+        if *m == "POST" {
+            let before = runs(&base).await;
+            let d = call(&base, m, p, br#"{"x":"!"}"#, &[("x-nexus-hook", "allow,bang")], "", true).await;
+            let after = runs(&base).await;
+            ok &= d.status == 403 && h(&d, "x-nexus-hook-denied") == Some("bang") && h(&d, "x-nexus-hook-verdict") == Some("7") && after == before;
+            let pass = call(&base, m, p, &body, &[("x-nexus-hook", "bang")], "", true).await;
+            ok &= pass.status == plain.status;
+        }
+        // Post-hook sees the real status and its deny replaces the answer.
+        let e = call(&base, m, p, &body, &[("x-nexus-hook", "echo_status")], "", true).await;
+        ok &= e.status == 403 && String::from_utf8_lossy(&e.body).contains("hook_denied_post") && h(&e, "x-nexus-hook-verdict") == Some(plain.status.to_string().as_str());
+        // Runaway hook: stopped by fuel, refused, handler not run.
+        let before = runs(&base).await;
+        let s = call(&base, m, p, &body, &[("x-nexus-hook", "spin")], "", true).await;
+        ok &= s.status == 403 && h(&s, "x-nexus-hook-verdict") == Some("hook_ran_out_of_fuel") && runs(&base).await == before;
+        let u = call(&base, m, p, &body, &[("x-nexus-hook", "nope")], "", true).await;
+        let b = call(&base, m, p, &body, &[("x-nexus-hook", "bad name")], "", true).await;
+        ok &= u.status == 400 && b.status == 400;
+        if !ok {
+            bad.push(format!("{idx} {m} {p}: plain={} allow={} echo={} {:?} spin={} {:?}", plain.status, allow.status, e.status, h(&e, "x-nexus-hook-verdict"), s.status, h(&s, "x-nexus-hook-verdict")));
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
+
+    // Always-on hooks apply with no request header.
+    let always = server_hooks("always", &["echo_status"]).await;
+    let r = call(&always, "GET", "/v1/nexus/mesh/config", b"", &[], "", true).await;
+    assert_eq!(r.status, 403);
+    assert_eq!(h(&r, "x-nexus-hook-denied"), Some("echo_status"));
+
+    // Install-time refusals: imports (a WASI function), no memory, neither pre nor post.
+    use nexus_runtime::xiv_layer::{hook_input, PolicyHook};
+    assert!(PolicyHook::compile(&wat::parse_str(r#"(module (import "wasi_snapshot_preview1" "fd_write" (func (param i32 i32 i32 i32) (result i32))) (memory (export "memory") 1) (func (export "pre") (param i32) (result i32) i32.const 0))"#).unwrap()).is_err());
+    assert!(PolicyHook::compile(&wat::parse_str(r#"(module (func (export "pre") (param i32) (result i32) i32.const 0))"#).unwrap()).is_err());
+    assert!(PolicyHook::compile(&wat::parse_str(r#"(module (memory (export "memory") 1) (func (export "other") (param i32) (result i32) i32.const 0))"#).unwrap()).is_err());
+
+    // Latency: median of 200 allow decisions on a 1 KiB request is under 0.2 ms.
+    let hook = PolicyHook::compile(&wat::parse_str(r#"(module (memory (export "memory") 2) (func (export "pre") (param i32) (result i32) i32.const 0))"#).unwrap()).unwrap();
+    let input = hook_input("POST", "/v1/nexus/slices/configure", &[b'a'; 1024]);
+    let mut t: Vec<u128> = (0..200).map(|_| { let s = std::time::Instant::now(); assert_eq!(hook.run(None, &input), Ok(0)); s.elapsed().as_micros() }).collect();
+    t.sort_unstable();
+    println!("policy hook median {} us, p95 {} us", t[100], t[190]);
+    assert!(t[100] < 200, "median {} us", t[100]);
+}
+
+/// CAP-14870 CAP-14895 CAP-14920 CAP-14970 CAP-14995 CAP-15020 CAP-15045 CAP-15070 CAP-15095 CAP-15120 CAP-15170 CAP-15195 CAP-15220 CAP-15245 CAP-15270 CAP-15295 CAP-15320 CAP-15345 CAP-15370 CAP-15395 CAP-15420 CAP-15445 CAP-15470 CAP-15495 CAP-15520 CAP-15545 CAP-15570 CAP-15595 CAP-15620 CAP-15645 CAP-15670 CAP-15695 CAP-15720 CAP-15745 CAP-15795 CAP-15870 CAP-15820 CAP-15895 CAP-15920 CAP-15945 CAP-15970 CAP-15995 CAP-16020 CAP-16045 CAP-16070 CAP-16095 CAP-16120 CAP-16145 CAP-16170 CAP-16495 CAP-16520 CAP-16545 CAP-16570 CAP-16595 CAP-16645 CAP-16670 CAP-16695 CAP-16720 CAP-16745 CAP-16770 CAP-16795 CAP-16820 CAP-16845: Pre-egress airlock secret, token and PII scrubbing filter on every existing non-streaming grid endpoint: with `x-nexus-scrub: 1`
+/// the real answer passes the mesh airlock scrubber before it is signed, cached or sent; planted credentials (AWS key id, GitHub token, e-mail)
+/// that a route echoes never leave, every scrubbed answer is clean under the scrubber's own residue detectors, the redaction counts (never the
+/// text) are reported in `x-nexus-scrub`, idempotent replays never cross the scrub flag, an always-on operator setting scrubs without a header,
+/// and a malformed header is refused with 400.
+#[tokio::test]
+async fn xiv_layer_scrub_every_endpoint() {
+    use nexus_mesh::scrubber::{is_clean, Policy};
+    let (base, _dir) = server("scrub").await;
+    let policy = Policy { strip_code_literals: false, ..Default::default() };
+    // Fake credentials assembled at run time so secret scanners do not flag this file.
+    let fakes = [format!("AKIA{}", "QWERTYUIOPASDFGH"), format!("ghp_{}", "abcdefghijklmnopqrstuvwxyz0123456789"), format!("{}@{}", "someone.private", "example.org")];
+    let planted = serde_json::json!({"name": fakes[0], "id": fakes[1], "goal": fakes[2], "text": format!("{} {} {}", fakes[0], fakes[1], fakes[2])}).to_string();
+    let mut bad = Vec::new();
+    let mut echoed = 0;
+    for (idx, m, p) in ENDPOINTS {
+        if matches!(idx, 11 | 36 | 70) {
+            continue;
+        }
+        let body = if *m == "POST" { planted.clone().into_bytes() } else { Vec::new() };
+        let query = if *m == "GET" { format!("?q={}&name={}", fakes[0], fakes[2]) } else { String::new() };
+        let plain = call(&base, m, p, &body, &[], &query, true).await;
+        let s = call(&base, m, p, &body, &[("x-nexus-scrub", "1")], &query, true).await;
+        let text = String::from_utf8_lossy(&s.body).to_string();
+        let leaked = fakes.iter().any(|f| text.contains(f.as_str()));
+        let plain_had = fakes.iter().any(|f| String::from_utf8_lossy(&plain.body).contains(f.as_str()));
+        if plain_had {
+            echoed += 1;
+        }
+        let mut ok = h(&s, "x-nexus-scrub").is_some() && !leaked;
+        if std::str::from_utf8(&plain.body).is_ok() {
+            ok &= s.status == plain.status && is_clean(&text, &policy);
+            if plain_had {
+                ok &= h(&s, "x-nexus-scrub") != Some("clean");
+            }
+        } else {
+            ok &= s.status == 502;
+        }
+        let e = call(&base, m, p, &body, &[("x-nexus-scrub", "yes")], &query, true).await;
+        ok &= e.status == 400;
+        // An idempotent replay never hands a scrubbed request an answer cached without scrubbing.
+        let key = format!("scrub-{idx}");
+        let _first = call(&base, m, p, &body, &[("idempotency-key", &key)], &query, true).await;
+        let second = call(&base, m, p, &body, &[("idempotency-key", &key), ("x-nexus-scrub", "1")], &query, true).await;
+        ok &= h(&second, "x-nexus-idempotent-replay").is_none() && !fakes.iter().any(|f| String::from_utf8_lossy(&second.body).contains(f.as_str()));
+        if !ok {
+            bad.push(format!("{idx} {m} {p}: plain={} scrub={} hdr={:?} leaked={leaked}", plain.status, s.status, h(&s, "x-nexus-scrub")));
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
+    println!("routes that echoed a planted secret in the plain answer: {echoed}");
+
+    // End to end on real stored data: a dataset row holding planted credentials is appended (scrubbing is egress-only), the plain
+    // ledger answer shows them, and the scrubbed ledger answer redacts every one.
+    let row = serde_json::json!({"row": {
+        "row_id": "", "domain_tags": ["scrub", "fm-v"], "problem_ast_hash": "ast-scrub",
+        "failed_attempt_dpo_negative": null, "verified_solution_dpo_positive": format!("deploy with {} and {} then mail {}", fakes[0], fakes[1], fakes[2]),
+        "verifier_proof_hash": "proof-scrub", "origin_trust": "VERIFIED_SANDBOX_TEST", "surprise_score": 0.5,
+        "spdx_license": "MIT", "merkle_lineage_hash": "lin-scrub", "origin_peer_pubkey": "local"
+    }, "verifier_passed": true}).to_string();
+    let ap = call(&base, "POST", "/v1/nexus/datasets/append", row.as_bytes(), &[], "", true).await;
+    assert!(ap.status < 300, "append {}", ap.status);
+    let plain = call(&base, "GET", "/v1/nexus/datasets/ledger", b"", &[], "", true).await;
+    let plain_t = String::from_utf8_lossy(&plain.body).to_string();
+    // The dataset ingest already masks GitHub tokens itself; the AWS key id and the e-mail are stored and shown as sent.
+    assert!(plain_t.contains(fakes[0].as_str()) && plain_t.contains(fakes[2].as_str()), "plain ledger should show the stored row");
+    let sc = call(&base, "GET", "/v1/nexus/datasets/ledger", b"", &[("x-nexus-scrub", "1"), ("x-nexus-receipt-request", "1")], "", true).await;
+    let sc_t = String::from_utf8_lossy(&sc.body).to_string();
+    assert_eq!(sc.status, 200);
+    assert!(fakes.iter().all(|f| !sc_t.contains(f.as_str())), "{sc_t}");
+    assert!(serde_json::from_str::<serde_json::Value>(&sc_t).is_ok(), "scrubbed answer stays valid JSON");
+    let hdr_v = h(&sc, "x-nexus-scrub").unwrap_or("");
+    assert!(hdr_v.contains("email") && !hdr_v.contains(fakes[2].as_str()), "{hdr_v}");
+    // The receipt signs the scrubbed bytes, i.e. what actually left.
+    let msg = format!("nxr1\nGET\n/v1/nexus/datasets/ledger\n200\n{}\n{}", hex::encode(Sha256::digest(b"")), hex::encode(Sha256::digest(&sc.body)));
+    let sig = hex::decode(h(&sc, "x-nexus-receipt").unwrap().trim_start_matches("nxr1.")).unwrap();
+    assert!(UnparsedPublicKey::new(&ED25519, &hex::decode(h(&sc, "x-nexus-receipt-key").unwrap()).unwrap()).verify(msg.as_bytes(), &sig).is_ok());
+
+    // Operator always-on: same row, no request header, still scrubbed.
+    use nexus_runtime::server::{build_router, RuntimeAppState};
+    let dir = std::env::temp_dir().join(format!("nexus_fmv_xivscrub_always_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut st = RuntimeAppState::new(&dir, Some(512));
+    st.management_token = Some(TOKEN.into());
+    st.xiv_layer.set_scrub_always(true);
+    let app = build_router(std::sync::Arc::new(st));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let ab = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    assert!(call(&ab, "POST", "/v1/nexus/datasets/append", row.as_bytes(), &[], "", true).await.status < 300);
+    let al = call(&ab, "GET", "/v1/nexus/datasets/ledger", b"", &[], "", true).await;
+    let al_t = String::from_utf8_lossy(&al.body).to_string();
+    assert!(h(&al, "x-nexus-scrub").is_some() && fakes.iter().all(|f| !al_t.contains(f.as_str())), "{al_t}");
+}
+
+type Inbox = std::sync::Arc<std::sync::Mutex<Vec<(String, String, String, Vec<u8>)>>>;
+
+/// Local webhook sink on 127.0.0.1:0: records (event id, signature, key, body); answers `status`.
+async fn sink(status: u16) -> (String, Inbox) {
+    let inbox: Inbox = Default::default();
+    let ib = inbox.clone();
+    let app = axum::Router::new().route("/hook", axum::routing::post(move |headers: axum::http::HeaderMap, body: axum::body::Bytes| {
+        let ib = ib.clone();
+        async move {
+            let g = |k: &str| headers.get(k).and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+            ib.lock().unwrap().push((g("x-nexus-event-id"), g("x-nexus-event-sig"), g("x-nexus-event-key"), body.to_vec()));
+            axum::http::StatusCode::from_u16(status).unwrap()
+        }
+    }));
+    let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}/hook", l.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(l, app).await.unwrap() });
+    (url, inbox)
+}
+
+/// CAP-14881 CAP-14906 CAP-14931 CAP-14981 CAP-15006 CAP-15031 CAP-15056 CAP-15081 CAP-15106 CAP-15131 CAP-15181 CAP-15206 CAP-15231 CAP-15256 CAP-15281 CAP-15306 CAP-15331 CAP-15356 CAP-15381 CAP-15406 CAP-15431 CAP-15456 CAP-15481 CAP-15506 CAP-15531 CAP-15556 CAP-15581 CAP-15606 CAP-15631 CAP-15656 CAP-15681 CAP-15706 CAP-15731 CAP-15756 CAP-15806 CAP-15881 CAP-15831 CAP-15906 CAP-15931 CAP-15956 CAP-15981 CAP-16006 CAP-16031 CAP-16056 CAP-16081 CAP-16106 CAP-16131 CAP-16156 CAP-16181 CAP-16506 CAP-16531 CAP-16556 CAP-16581 CAP-16606 CAP-16656 CAP-16681 CAP-16706 CAP-16731 CAP-16756 CAP-16781 CAP-16806 CAP-16831 CAP-16856: Asynchronous webhook and reactive sentinel event trigger on every existing non-streaming grid endpoint: with `x-nexus-webhook: <sink>`
+/// the completed call is recorded in the local sentinel log (`GET /v1/nexus/layer/events`) and POSTed in the background to the operator-registered sink
+/// with an Ed25519 signature (`x-nexus-event-sig`) that verifies against the server's receipt key and fails on a tampered body; the event carries the
+/// real status and the SHA-256 of the exact answer bytes, the answer carries `x-nexus-event-id`; a failing sink is retried 3 times and marked failed
+/// without delaying the answer; unknown or malformed sink names are refused with 400 before the handler runs; registration refuses non-http(s) URLs.
+#[tokio::test]
+async fn xiv_layer_webhook_every_endpoint() {
+    use nexus_runtime::server::{build_router, RuntimeAppState};
+    let (good_url, inbox) = sink(204).await;
+    let (bad_url, bad_inbox) = sink(500).await;
+    let dir = std::env::temp_dir().join(format!("nexus_fmv_xivhook_wh_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut st = RuntimeAppState::new(&dir, Some(512));
+    st.management_token = Some(TOKEN.into());
+    st.xiv_layer.add_webhook("ops", &good_url).unwrap();
+    st.xiv_layer.add_webhook("broken", &bad_url).unwrap();
+    assert!(st.xiv_layer.add_webhook("files", "file:///etc/passwd").is_err());
+    assert!(st.xiv_layer.add_webhook("creds", "http://user:pw@127.0.0.1/x").is_err());
+    let app = build_router(std::sync::Arc::new(st));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+
+    let mut bad = Vec::new();
+    let mut want: Vec<String> = Vec::new();
+    for (idx, m, p) in ENDPOINTS {
+        if matches!(idx, 11 | 36 | 70) {
+            continue;
+        }
+        let body = body_for(m);
+        let a = call(&base, m, p, &body, &[("x-nexus-webhook", "ops")], "", true).await;
+        let Some(id) = h(&a, "x-nexus-event-id").map(str::to_string) else {
+            bad.push(format!("{idx} {p}: no event id"));
+            continue;
+        };
+        // Wait (bounded) for background delivery.
+        let mut got = None;
+        for _ in 0..100 {
+            if let Some(e) = inbox.lock().unwrap().iter().find(|e| e.0 == id).cloned() {
+                got = Some(e);
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        }
+        let Some((_, sig, key, ev_body)) = got else {
+            bad.push(format!("{idx} {p}: not delivered"));
+            continue;
+        };
+        let pk = hex::decode(&key).unwrap_or_default();
+        let sigb = hex::decode(sig.trim_start_matches("nxe1.")).unwrap_or_default();
+        let verifies = UnparsedPublicKey::new(&ED25519, &pk).verify(&ev_body, &sigb).is_ok();
+        let mut tampered = ev_body.clone();
+        tampered[10] ^= 1;
+        let tamper_fails = UnparsedPublicKey::new(&ED25519, &pk).verify(&tampered, &sigb).is_err();
+        let ev: serde_json::Value = serde_json::from_slice(&ev_body).unwrap_or_default();
+        let seen_path = p.replace("{id}", "probe1").replace("{job_id}", "probe1");
+        let ok = verifies && tamper_fails && ev["event_id"] == id.as_str() && ev["status"].as_u64() == Some(a.status as u64)
+            && ev["response_sha256"] == hex::encode(Sha256::digest(&a.body)).as_str() && ev["request_sha256"] == hex::encode(Sha256::digest(&body)).as_str()
+            && ev["path"] == seen_path.as_str() && ev["method"] == *m && ev["kind"] == "nexus.api.completed";
+        let before = runs(&base).await;
+        let u = call(&base, m, p, &body, &[("x-nexus-webhook", "nobody")], "", true).await;
+        let mf = call(&base, m, p, &body, &[("x-nexus-webhook", "bad name")], "", true).await;
+        let ok = ok && u.status == 400 && mf.status == 400 && runs(&base).await == before;
+        if !ok {
+            bad.push(format!("{idx} {m} {p}: verify={verifies} tamper={tamper_fails} ev={ev}"));
+        }
+        want.push(id);
+    }
+    assert!(bad.is_empty(), "{bad:?}");
+    // The local sentinel log has every event, marked delivered, and the key in the event header is the receipt key.
+    let log: serde_json::Value = serde_json::from_slice(&call(&base, "GET", "/v1/nexus/layer/events", b"", &[], "", true).await.body).unwrap();
+    let evs = log["events"].as_array().unwrap();
+    for id in &want {
+        assert!(evs.iter().any(|e| e["event"]["event_id"] == id.as_str() && e["delivery"] == "delivered" && e["attempts"] == 1), "{id} not logged as delivered");
+    }
+    let stats: serde_json::Value = serde_json::from_slice(&call(&base, "GET", "/v1/nexus/layer/stats", b"", &[], "", true).await.body).unwrap();
+    assert_eq!(stats["receipt_public_key"], inbox.lock().unwrap()[0].2.as_str());
+    assert_eq!(call(&base, "GET", "/v1/nexus/layer/events", b"", &[], "", false).await.status, 401);
+
+    // A failing sink: the answer is not delayed, delivery is retried 3 times and marked failed.
+    let t = std::time::Instant::now();
+    let a = call(&base, "GET", "/v1/nexus/mesh/config", b"", &[("x-nexus-webhook", "broken")], "", true).await;
+    assert!(t.elapsed() < std::time::Duration::from_millis(500), "answer waited for delivery");
+    let id = h(&a, "x-nexus-event-id").unwrap().to_string();
+    let mut state = String::new();
+    for _ in 0..150 {
+        let log: serde_json::Value = serde_json::from_slice(&call(&base, "GET", "/v1/nexus/layer/events", b"", &[], "", true).await.body).unwrap();
+        if let Some(e) = log["events"].as_array().unwrap().iter().find(|e| e["event"]["event_id"] == id.as_str()) {
+            state = format!("{} {}", e["delivery"].as_str().unwrap_or(""), e["attempts"]);
+            if state.starts_with("failed") {
+                break;
+            }
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
+    assert_eq!(state, "failed 3");
+    assert_eq!(bad_inbox.lock().unwrap().iter().filter(|e| e.0 == id).count(), 3);
+}
+
+/// CAP-1793 CAP-1794 CAP-1795 CAP-1796 CAP-1797 CAP-1798 CAP-1799 CAP-1800: Deterministic pre-execution verifier gate (opt-in `x-nexus-verify: 1`) on every runtime grid endpoint: a well-formed request passes to the
+/// real handler and the answer carries `x-nexus-verified: 1`; a GET with a body, a non-JSON body and a 40-level-deep body are refused with 422 and a
+/// stable `verifier_*` code before the handler runs (the handler counter does not move); a malformed header value is refused with 400.
+#[tokio::test]
+async fn xiv_layer_verifier_gate_every_endpoint() {
+    let (base, _x) = server("verify").await;
+    let mut bad = Vec::new();
+    for (idx, m, p) in ENDPOINTS {
+        let body = body_for(m);
+        let before = runs(&base).await;
+        let ok = call(&base, m, p, &body, &[("x-nexus-verify", "1")], "", true).await;
+        let after_ok = runs(&base).await;
+        let deep = format!("{}{}", "[".repeat(40), "]".repeat(40));
+        let (refuse_body, expect_code, deep_body): (Vec<u8>, &str, Vec<u8>) =
+            if *m == "GET" { (b"{}".to_vec(), "verifier_get_body", Vec::new()) } else { (b"[1,2".to_vec(), "verifier_not_json", deep.into_bytes()) };
+        let c = reqwest::Client::new();
+        let raw = |b: Vec<u8>| {
+            let u = url(&base, p);
+            let c = c.clone();
+            let m = m.to_string();
+            async move {
+                let r = if m == "POST" { c.post(u).header("content-type", "application/json") } else { c.get(u) };
+                let r = r.bearer_auth(TOKEN).header("x-nexus-verify", "1").body(b).send().await.unwrap();
+                (r.status().as_u16(), String::from_utf8_lossy(&r.bytes().await.unwrap()).to_string())
+            }
+        };
+        let (s1, b1) = raw(refuse_body).await;
+        let deep_ok = if *m == "POST" { let (s2, b2) = raw(deep_body).await; s2 == 422 && b2.contains("verifier_too_deep") } else { true };
+        let after_bad = runs(&base).await;
+        let hdr_bad = call(&base, m, p, &body, &[("x-nexus-verify", "2")], "", true).await;
+        let good = h(&ok, "x-nexus-verified") == Some("1") && after_ok - before == 1;
+        if !(good && s1 == 422 && b1.contains(expect_code) && deep_ok && after_bad == after_ok && hdr_bad.status == 400) {
+            bad.push(format!("{idx} {p}: ok {} verified {:?} refuse {s1} {b1}", ok.status, h(&ok, "x-nexus-verified")));
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
+}
+
+/// CAP-1785 CAP-1787 CAP-1788 CAP-1790 CAP-1791 CAP-1792: Zero-copy binary frame encoding (opt-in `x-nexus-bin: 1`) on every runtime grid endpoint: the answer is a 64-byte descriptor (magic `NXB1`, version, HTTP
+/// status, body length, SHA-256 of the body, content-type code) followed by the unchanged body and zero padding to a multiple of 64 bytes; the body inside the frame equals
+/// the plain JSON answer byte for byte (checked through an idempotent replay), the descriptor hash matches it, and a malformed header value is refused with 400.
+#[tokio::test]
+async fn xiv_layer_binary_frame_every_endpoint() {
+    let (base, _x) = server("bin").await;
+    let mut bad = Vec::new();
+    for (idx, m, p) in ENDPOINTS {
+        let body = body_for(m);
+        let key = format!("bin-{idx}");
+        let a = call(&base, m, p, &body, &[("x-nexus-bin", "1"), ("idempotency-key", &key)], "", true).await;
+        let plain = call(&base, m, p, &body, &[("idempotency-key", &key)], "", true).await;
+        let f = &a.body;
+        let len = if f.len() >= 16 { u64::from_be_bytes(f[8..16].try_into().unwrap()) as usize } else { usize::MAX };
+        let ok = f.len() >= 64 && f.len() % 64 == 0 && &f[0..4] == b"NXB1" && f[4] == 1
+            && u16::from_be_bytes([f[6], f[7]]) == plain.status && a.status == plain.status
+            && len <= f.len() - 64 && f.len() - 64 - len < 64
+            && f[64..64 + len] == plain.body[..] && f[16..48] == Sha256::digest(&plain.body)[..]
+            && f[64 + len..].iter().all(|b| *b == 0) && f[49..64].iter().all(|b| *b == 0)
+            && h(&a, "content-type") == Some("application/x-nexus-bin") && h(&a, "x-nexus-bin") == Some("NXB1");
+        let hdr_bad = call(&base, m, p, &body, &[("x-nexus-bin", "yes")], "", true).await;
+        if !(ok && hdr_bad.status == 400) {
+            bad.push(format!("{idx} {p}: status {} frame {} bytes", a.status, f.len()));
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
+}
+
+/// CAP-14872 CAP-14897 CAP-14922 CAP-14972 CAP-14997 CAP-15022 CAP-15047 CAP-15072 CAP-15097 CAP-15122 CAP-15172 CAP-15197 CAP-15222 CAP-15247 CAP-15272 CAP-15297 CAP-15322 CAP-15347 CAP-15372 CAP-15397 CAP-15422 CAP-15447 CAP-15472 CAP-15497 CAP-15522 CAP-15547 CAP-15572 CAP-15597 CAP-15622 CAP-15647 CAP-15672 CAP-15697 CAP-15722 CAP-15747 CAP-15797 CAP-15872 CAP-15822 CAP-15897 CAP-15922 CAP-15947 CAP-15972 CAP-15997 CAP-16022 CAP-16047 CAP-16072 CAP-16097 CAP-16122 CAP-16147 CAP-16172 CAP-16497 CAP-16522 CAP-16547 CAP-16572 CAP-16597 CAP-16647 CAP-16672 CAP-16697 CAP-16722 CAP-16747 CAP-16772 CAP-16797 CAP-16822 CAP-16847: Bitemporal `as_of_utc` point-in-time historical query support on every existing non-streaming grid endpoint: answers recorded with
+/// `x-nexus-history: 1` carry their transaction time (`x-nexus-history-tx`); a later request with `?as_of_utc=` (unix ms or RFC 3339 UTC) or
+/// `x-nexus-as-of` returns, without running the handler, exactly the answer that was current at that instant (status and bytes), picking the right
+/// version among several; an instant before the first record is `404 no_history_at_as_of`; another tenant never sees the history; malformed
+/// timestamps are 400.
+#[tokio::test]
+async fn xiv_layer_as_of_every_endpoint() {
+    use nexus_runtime::xiv_layer::parse_as_of;
+    // Independent check of the RFC 3339 parser against known instants.
+    assert_eq!(parse_as_of("1970-01-01T00:00:00Z"), Some(0));
+    assert_eq!(parse_as_of("2026-12-12T10:00:00Z"), Some(1_797_069_600_000));
+    assert_eq!(parse_as_of("2000-02-29T23:59:59.250Z"), Some(951_868_799_250));
+    assert_eq!(parse_as_of("1797069600000"), Some(1_797_069_600_000));
+    for badv in ["2026-13-01T00:00:00Z", "2026-12-12 10:00:00Z", "2026-12-12T10:00:00+01:00", "yesterday", ""] {
+        assert_eq!(parse_as_of(badv), None, "{badv}");
+    }
+    let (base, _dir) = server("asof").await;
+    let mut bad = Vec::new();
+    for (idx, m, p) in ENDPOINTS {
+        if matches!(idx, 11 | 36 | 70) {
+            continue;
+        }
+        let body = body_for(m);
+        let t_before = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as u64 - 5;
+        let v1 = call(&base, m, p, &body, &[("x-nexus-history", "1"), ("x-nexus-tenant", "t1")], "", true).await;
+        let tx1: u64 = h(&v1, "x-nexus-history-tx").and_then(|v| v.parse().ok()).unwrap_or(0);
+        tokio::time::sleep(std::time::Duration::from_millis(3)).await;
+        let v2 = call(&base, m, p, &body, &[("x-nexus-history", "1"), ("x-nexus-tenant", "t1")], "", true).await;
+        let tx2: u64 = h(&v2, "x-nexus-history-tx").and_then(|v| v.parse().ok()).unwrap_or(0);
+        let before = runs(&base).await;
+        let q1 = call(&base, m, p, &body, &[("x-nexus-tenant", "t1")], &format!("?as_of_utc={tx1}"), true).await;
+        let q2 = call(&base, m, p, &body, &[("x-nexus-tenant", "t1"), ("x-nexus-as-of", &tx2.to_string())], "", true).await;
+        let qmid = call(&base, m, p, &body, &[("x-nexus-tenant", "t1")], &format!("?as_of_utc={}", tx2 - 1), true).await;
+        let early = call(&base, m, p, &body, &[("x-nexus-tenant", "t1")], &format!("?as_of_utc={t_before}"), true).await;
+        let other = call(&base, m, p, &body, &[("x-nexus-tenant", "t2")], &format!("?as_of_utc={tx2}"), true).await;
+        let malformed = call(&base, m, p, &body, &[("x-nexus-tenant", "t1")], "?as_of_utc=yesterday", true).await;
+        let after = runs(&base).await;
+        let ok = tx1 > 0 && tx2 > tx1
+            && q1.status == v1.status && q1.body == v1.body && h(&q1, "x-nexus-as-of-tx") == Some(tx1.to_string().as_str()) && h(&q1, "x-nexus-history") == Some("hit")
+            && q2.status == v2.status && q2.body == v2.body && h(&q2, "x-nexus-as-of-tx") == Some(tx2.to_string().as_str())
+            && qmid.body == v1.body && h(&qmid, "x-nexus-as-of-tx") == Some(tx1.to_string().as_str())
+            && early.status == 404 && String::from_utf8_lossy(&early.body).contains("no_history_at_as_of")
+            && other.status == 404 && malformed.status == 400 && after == before;
+        if !ok {
+            bad.push(format!("{idx} {m} {p}: tx {tx1}/{tx2} q1={} q2={} mid={:?} early={} other={} bad={} runs {before}->{after}", q1.status, q2.status, h(&qmid, "x-nexus-as-of-tx"), early.status, other.status, malformed.status));
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
+}
+
+
+/// CAP-1825 CAP-1826 CAP-1827 CAP-1828 CAP-1829 CAP-1830 CAP-1831 CAP-1832: Real-time desktop UI and CLI telemetry stream on every runtime grid endpoint: with `x-nexus-telemetry: 1` each call publishes one structured
+/// `progress` event (topic `api.<group>`, id = the call's span id, value = handler latency in ms, done) to the live bus the desktop Live panel and
+/// `telemetry tail` read; the answer names the event (`x-nexus-telemetry-id` / `-topic`) and `GET /v1/nexus/telemetry/recent?topics=<topic>` returns it; a malformed header is 400.
+#[tokio::test]
+async fn xiv_layer_telemetry_stream_every_endpoint() {
+    let (base, _x) = server("telemetry").await;
+    let mut bad = Vec::new();
+    for (idx, m, p) in ENDPOINTS {
+        let body = body_for(m);
+        let a = call(&base, m, p, &body, &[("x-nexus-telemetry", "1")], "", true).await;
+        let (Some(id), Some(topic)) = (h(&a, "x-nexus-telemetry-id").map(str::to_string), h(&a, "x-nexus-telemetry-topic").map(str::to_string)) else {
+            bad.push(format!("{idx} {p}: no telemetry headers (status {})", a.status));
+            continue;
+        };
+        let want_topic = format!("api.{}", p.trim_start_matches("/v1/nexus/").split('/').next().unwrap());
+        let r = call(&base, "GET", "/v1/nexus/telemetry/recent", b"", &[], &format!("?topics={topic}"), true).await;
+        let v: serde_json::Value = serde_json::from_slice(&r.body).unwrap_or_default();
+        let found = v["events"].as_array().map_or(false, |es| es.iter().any(|e| e["id"] == id.as_str() && e["topic"] == topic.as_str() && e["kind"] == "progress" && e["done"] == true && e["value"].as_f64().map_or(false, |x| x >= 0.0)));
+        let hdr_bad = call(&base, m, p, &body, &[("x-nexus-telemetry", "on")], "", true).await;
+        if !(found && topic == want_topic && hdr_bad.status == 400) {
+            bad.push(format!("{idx} {p}: found {found} topic {topic} recent {} {}", r.status, String::from_utf8_lossy(&r.body).chars().take(200).collect::<String>()));
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
 }

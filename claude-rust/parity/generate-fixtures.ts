@@ -427,6 +427,12 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   "r9BenchStart",
   "r9BenchStop",
   "dbTelemetryRecent",
+  // ARTEX agent-security panel (ARX-10, 2026-12-12): /v1/nexus/artex/* on the proxy; core/src/describe.rs tests the
+  // approval wording for the sensitive artexCreateEngagement.
+  "artexStatus",
+  "artexHealth",
+  "artexCreateEngagement",
+  "artexFindings",
   "modelWarm",
   "metricsTokens",
   "sessionRootGet",

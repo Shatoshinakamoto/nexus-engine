@@ -1,0 +1,479 @@
+   Compiling cfg-if v1.0.5
+   Compiling bitflags v2.13.2
+   Compiling libc v0.2.191
+   Compiling smallvec v1.16.6
+   Compiling typenum v1.20.1
+   Compiling libm v0.2.16
+   Compiling log v0.4.35
+   Compiling once_cell v1.21.4
+   Compiling serde_core v1.0.229
+   Compiling bytemuck v1.25.2
+   Compiling memchr v2.8.3
+   Compiling itoa v1.0.19
+   Compiling zerocopy v0.8.66
+   Compiling num-traits v0.2.19
+   Compiling allocator-api2 v0.2.22
+   Compiling foldhash v0.2.0
+   Compiling equivalent v1.0.3
+   Compiling subtle v2.6.1
+   Compiling getrandom v0.3.4
+   Compiling generic-array v0.14.7
+   Compiling rand_core v0.9.5
+   Compiling hashbrown v0.17.1
+   Compiling scopeguard v1.2.0
+   Compiling lock_api v0.4.14
+   Compiling serde v1.0.229
+   Compiling parking_lot_core v0.9.12
+   Compiling hybrid-array v0.4.15
+   Compiling parking_lot v0.12.5
+   Compiling getrandom v0.2.17
+   Compiling crypto-common v0.1.7
+   Compiling bytes v1.12.2
+   Compiling thiserror v2.0.21
+   Compiling crypto-common v0.2.2
+   Compiling num-complex v0.4.6
+   Compiling zmij v1.0.23
+   Compiling stable_deref_trait v1.2.1
+   Compiling pin-project-lite v0.2.19
+   Compiling serde_json v1.0.157
+   Compiling block-buffer v0.10.4
+   Compiling zeroize v1.9.2
+   Compiling digest v0.10.7
+   Compiling cpufeatures v0.2.17
+   Compiling zerofrom v0.1.8
+   Compiling rand_core v0.10.1
+   Compiling yoke v0.8.4
+   Compiling ppv-lite86 v0.2.21
+   Compiling block-buffer v0.12.2
+   Compiling untrusted v0.9.0
+   Compiling ring v0.17.14
+   Compiling cpufeatures v0.3.1
+   Compiling crossbeam-utils v0.8.23
+   Compiling rand_chacha v0.9.0
+   Compiling rand v0.9.5
+   Compiling http v1.5.0
+   Compiling socket2 v0.6.5
+   Compiling errno v0.3.15
+   Compiling rand_distr v0.5.1
+   Compiling futures-core v0.3.34
+   Compiling signal-hook-registry v1.4.8
+   Compiling crossbeam-epoch v0.9.21
+   Compiling getrandom v0.4.3
+   Compiling half v2.7.1
+   Compiling indexmap v2.14.2
+   Compiling aho-corasick v1.1.5
+   Compiling mio v1.2.5
+   Compiling tracing-core v0.1.36
+   Compiling regex-syntax v0.8.12
+   Compiling thiserror v1.0.69
+   Compiling tokio v1.54.1
+   Compiling tracing v0.1.44
+   Compiling crossbeam-deque v0.8.8
+   Compiling sha2 v0.10.9
+   Compiling inout v0.2.6
+   Compiling cmov v0.5.4
+   Compiling slab v0.4.12
+   Compiling either v1.19.0
+   Compiling static_assertions v1.1.0
+   Compiling ctutils v0.4.9
+   Compiling zerovec v0.11.9
+   Compiling rayon-core v1.13.0
+   Compiling regex-automata v0.4.19
+   Compiling rustls-pki-types v1.16.0
+   Compiling lazy_static v1.5.1
+   Compiling rayon v1.12.0
+   Compiling httparse v1.10.1
+   Compiling cipher v0.5.2
+   Compiling hashbrown v0.16.1
+   Compiling futures-sink v0.3.34
+   Compiling unicode-width v0.2.3
+   Compiling percent-encoding v2.3.2
+   Compiling symphonia-core v0.6.1
+   Compiling raw-cpuid v11.6.0
+   Compiling regex v1.13.2
+   Compiling reborrow v0.5.5
+   Compiling base64 v0.23.1
+   Compiling minimal-lexical v0.2.1
+   Compiling rustc-hash v1.1.0
+   Compiling utf8parse v0.2.2
+   Compiling futures-task v0.3.34
+   Compiling pulp-wasm-simd-flag v0.1.1
+   Compiling pulp v0.22.3
+   Compiling futures-util v0.3.34
+   Compiling dyn-stack v0.13.2
+   Compiling nom v7.1.3
+   Compiling anstyle-parse v1.0.0
+   Compiling naga-types v30.0.2
+   Compiling libsqlite3-sys v0.40.0
+   Compiling rustls-webpki v0.103.17
+   Compiling tinystr v0.8.5
+   Compiling http-body v1.1.0
+   Compiling hashlink v0.12.2
+   Compiling ryu v1.0.23
+   Compiling litemap v0.8.3
+   Compiling utf_types v1.0.0
+   Compiling writeable v0.6.4
+   Compiling anstyle-query v1.1.5
+   Compiling anstyle v1.0.14
+   Compiling arrayvec v0.7.8
+   Compiling fallible-streaming-iterator v0.1.9
+   Compiling colorchoice v1.0.5
+   Compiling bit-vec v0.9.1
+   Compiling fallible-iterator v0.3.0
+   Compiling hex v0.4.3
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling anstream v1.0.0
+   Compiling bit-set v0.10.0
+   Compiling rusqlite v0.43.0
+   Compiling gemm-common v0.19.0
+   Compiling icu_locale_core v2.4.0
+   Compiling utf8_iter v1.1.0
+   Compiling rustls v0.23.46
+   Compiling codespan-reporting v0.13.1
+   Compiling potential_utf v0.1.6
+   Compiling zerotrie v0.2.5
+   Compiling spirv v0.4.0+sdk-1.4.341.0
+   Compiling libloading v0.8.9
+   Compiling regex-lite v0.1.9
+   Compiling clap_lex v1.1.2
+   Compiling tower-service v0.3.3
+   Compiling raw-window-handle v0.6.2
+   Compiling wgpu-types v30.0.2
+   Compiling symphonia-metadata v0.6.1
+   Compiling naga v30.0.2
+   Compiling clap_builder v4.6.7
+   Compiling icu_provider v2.4.0
+   Compiling ash v0.38.0+1.3.281
+   Compiling icu_collections v2.4.0
+   Compiling chacha20 v0.10.2
+   Compiling byteorder v1.5.0
+   Compiling presser v0.3.1
+   Compiling try-lock v0.2.5
+   Compiling want v0.3.2
+   Compiling clap v4.6.8
+   Compiling icu_normalizer_data v2.4.0
+   Compiling icu_properties_data v2.4.0
+   Compiling form_urlencoded v1.2.3
+   Compiling universal-hash v0.6.1
+   Compiling sync_wrapper v1.0.2
+   Compiling ordered-float v5.5.1
+   Compiling bit-vec v0.8.0
+   Compiling profiling v1.0.18
+   Compiling deranged v0.5.9
+   Compiling httpdate v1.0.3
+   Compiling powerfmt v0.2.1
+   Compiling atomic-waker v1.1.2
+   Compiling renderdoc-sys v1.1.0
+   Compiling tower-layer v0.3.3
+   Compiling hyper v1.12.0
+   Compiling time v0.3.55
+   Compiling bit-set v0.8.0
+   Compiling icu_properties v2.4.0
+   Compiling icu_normalizer v2.4.0
+   Compiling symphonia-common v0.6.1
+   Compiling digest v0.11.3
+   Compiling futures-channel v0.3.34
+   Compiling memmap2 v0.9.12
+   Compiling rand_core v0.6.4
+   Compiling wgpu-naga-bridge v30.0.2
+   Compiling cpubits v0.1.1
+   Compiling ipnet v2.12.2
+   Compiling linux-raw-sys v0.12.1
+   Compiling rustix v1.1.6
+   Compiling hyper-util v0.1.21
+   Compiling rand_chacha v0.3.1
+   Compiling idna_adapter v1.2.2
+   Compiling constant_time_eq v0.6.2
+   Compiling onig_sys v69.9.3
+   Compiling crc32fast v1.5.6
+   Compiling tower v0.5.3
+   Compiling rand v0.10.4
+   Compiling gemm-f32 v0.19.0
+   Compiling http-body-util v0.1.5
+   Compiling webpki-roots v1.0.12
+   Compiling itertools v0.14.0
+   Compiling castaway v0.2.4
+   Compiling fastrand v2.5.0
+   Compiling unicode-segmentation v1.13.3
+   Compiling gpu-allocator v0.28.0
+   Compiling data-encoding v2.11.1
+   Compiling wgpu-hal v30.0.2
+   Compiling base64 v0.22.1
+   Compiling base64 v0.13.1
+   Compiling macro_rules_attribute v0.2.3
+   Compiling spm_precompiled v0.1.4
+   Compiling rayon-cond v0.4.0
+   Compiling tempfile v3.27.0
+   Compiling monostate v0.1.18
+   Compiling compact_str v0.9.1
+   Compiling gemm-f16 v0.19.0
+   Compiling onig v6.5.3
+   Compiling derive_builder v0.20.2
+   Compiling idna v1.1.0
+   Compiling rand v0.8.8
+   Compiling ahash v0.8.15
+   Compiling esaxx-rs v0.1.10
+   Compiling polyval v0.7.3
+   Compiling blake2 v0.11.0
+   Compiling fancy-regex v0.17.0
+   Compiling serde_urlencoded v0.7.1
+   Compiling tokio-rustls v0.26.6
+   Compiling gemm-c64 v0.19.0
+   Compiling gemm-c32 v0.19.0
+   Compiling wgpu-core-deps-windows-linux-android v30.0.2
+   Compiling wgpu-core v30.0.2
+   Compiling gemm-f64 v0.19.0
+   Compiling rusticata-macros v4.1.0
+   Compiling aead v0.6.1
+   Compiling sha1 v0.10.7
+   Compiling dary_heap v0.3.9
+   Compiling unicode-normalization-alignments v0.1.12
+   Compiling daachorse v3.0.3
+   Compiling unicode_categories v0.1.1
+   Compiling typed-path v0.13.0
+   Compiling utf-8 v0.7.6
+   Compiling tokenizers v0.23.2
+   Compiling tungstenite v0.24.0
+   Compiling zip v9.9.0
+   Compiling asn1-rs v0.7.2
+   Compiling gemm v0.19.0
+   Compiling ghash v0.6.0
+   Compiling url v2.5.9
+   Compiling safetensors v0.8.0
+   Compiling aes v0.9.4
+   Compiling poly1305 v0.9.1
+   Compiling nexus-store v0.1.0 (/home/user/nexus-engine/crates/nexus-store)
+   Compiling ctr v0.10.1
+   Compiling float8 v0.7.0
+   Compiling rand_pcg v0.10.3
+   Compiling inout v0.1.4
+   Compiling num-integer v0.1.47
+   Compiling wgpu v30.0.2
+   Compiling num_cpus v1.17.0
+   Compiling leb128fmt v0.1.0
+   Compiling mime v0.3.18
+   Compiling pollster v0.3.0
+   Compiling tinyvec v1.13.3
+   Compiling rustc-hash v2.1.3
+   Compiling lru-slab v0.1.3
+   Compiling winnow v1.0.5
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling quinn-proto v0.11.19
+   Compiling nexus-ternary-kernels v0.1.0 (/home/user/nexus-engine/crates/nexus-ternary-kernels)
+   Compiling axum-core v0.4.5
+   Compiling wasm-encoder v0.264.0
+   Compiling curve25519-dalek v5.1.0
+   Compiling candle-core v0.11.1
+   Compiling nexus-airlock v0.1.0 (/home/user/nexus-engine/crates/nexus-airlock)
+   Compiling num-bigint v0.4.8
+   Compiling cipher v0.4.4
+   Compiling aes-gcm v0.11.1
+   Compiling chacha20poly1305 v0.11.0
+   Compiling tower-http v0.6.11
+   Compiling quinn-udp v0.5.16
+   Compiling tokio-tungstenite v0.24.0
+   Compiling hyper-rustls v0.27.10
+   Compiling sha2 v0.11.3
+   Compiling ureq-proto v0.7.1
+   Compiling tokio-util v0.7.20
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling serde_spanned v1.1.3
+   Compiling serde_path_to_error v0.1.20
+   Compiling wasmi_core v2.0.5
+   Compiling bumpalo v3.20.4
+   Compiling ciborium-io v0.2.2
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling extended v0.1.0
+   Compiling matchit v0.7.3
+   Compiling utf8-zero v0.8.1
+   Compiling adler2 v2.0.1
+   Compiling miniz_oxide v0.9.1
+   Compiling axum v0.7.9
+   Compiling ureq v3.5.2
+   Compiling wasmi_ir v2.0.5
+   Compiling candle-nn v0.11.1
+   Compiling toml v1.2.3+spec-1.1.0
+   Compiling symphonia-format-riff v0.6.1
+   Compiling ciborium-ll v0.2.2
+   Compiling wast v264.0.0
+   Compiling reqwest v0.12.28
+   Compiling snow v0.10.3
+   Compiling quinn v0.11.12
+   Compiling der-parser v10.0.0
+   Compiling io-uring v0.7.17
+   Compiling oid-registry v0.8.1
+   Compiling wasmparser v0.228.0
+   Compiling nexus-catdb v0.1.0 (/home/user/nexus-engine/crates/nexus-catdb)
+   Compiling blahaj v0.7.0
+   Compiling symphonia-codec-aac v0.6.1
+   Compiling symphonia-format-isomp4 v0.6.1
+   Compiling symphonia-bundle-flac v0.6.1
+   Compiling symphonia-codec-vorbis v0.6.1
+   Compiling symphonia-format-ogg v0.6.1
+   Compiling yasna v0.6.0
+   Compiling fancy-regex v0.19.2
+   Compiling nexus-detect v0.1.0 (/home/user/nexus-engine/crates/nexus-detect)
+   Compiling pem v4.0.0
+   Compiling symphonia-codec-pcm v0.6.1
+   Compiling symphonia-bundle-mp3 v0.6.1
+   Compiling serde_plain v1.0.2
+   Compiling weezl v0.1.12
+   Compiling zune-core v0.5.4
+   Compiling wasmi_collections v2.0.5
+   Compiling spin v0.9.9
+   Compiling zune-jpeg v0.5.15
+   Compiling wasmi v2.0.5
+   Compiling gif v0.14.2
+   Compiling candle-transformers v0.11.1
+   Compiling nexus-ollama v0.1.0 (/home/user/nexus-engine/crates/nexus-ollama)
+   Compiling symphonia v0.6.1
+   Compiling rcgen v0.14.12
+   Compiling nexus-mesh v0.1.0 (/home/user/nexus-engine/crates/nexus-mesh)
+   Compiling nexus-sitelearn v0.1.0 (/home/user/nexus-engine/crates/nexus-sitelearn)
+   Compiling wat v1.264.0
+   Compiling nexus-fm-sys v0.1.0 (/home/user/nexus-engine/crates/nexus-fm-sys)
+   Compiling x509-parser v0.18.1
+   Compiling nexus-swarm v0.1.0 (/home/user/nexus-engine/crates/nexus-swarm)
+   Compiling blake3 v1.8.9
+   Compiling nexus-p2p-profile v0.1.0 (/home/user/nexus-engine/crates/nexus-p2p-profile)
+   Compiling ciborium v0.2.2
+   Compiling nexus-p2p-core v0.1.0 (/home/user/nexus-engine/crates/nexus-p2p-core)
+   Compiling xts-mode v0.5.1
+   Compiling aes v0.8.4
+   Compiling nexus-packer v0.1.0 (/home/user/nexus-engine/crates/nexus-packer)
+   Compiling nexus-gpu-backends v0.1.0 (/home/user/nexus-engine/crates/nexus-gpu-backends)
+   Compiling nexus-p2pg v0.1.0 (/home/user/nexus-engine/crates/nexus-p2pg)
+   Compiling nexus-embodb v0.1.0 (/home/user/nexus-engine/crates/nexus-embodb)
+   Compiling hmac v0.12.1
+   Compiling minijinja v3.1.0
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 3m 58s
+     Running unittests src/lib.rs (target/debug/deps/nexus_runtime-667bdbb42dfade5d)
+
+running 2 tests
+test fourth_mode_gpu_texture::tests::gpu_refuses_without_opt_in_or_when_cancelled ... ok
+test fourth_mode_gpu_texture::tests::cpu_reference_is_exact_and_validates ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 1209 filtered out; finished in 0.01s
+
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 2m 11s
+     Running tests/fourth_mode_xii_xiii_profiles.rs (target/debug/deps/fourth_mode_xii_xiii_profiles-579396579371ef88)
+
+running 22 tests
+test xii_cap470_gpu_texture_to_tensor ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-3)
+test xii_ext_t7_q0_gpu_binary_frames ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_ext_t7_q1_gpu_pre_execution_gate ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_ext_t7_q2_gpu_provenance ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_ext_t7_q3_gpu_bounded_sla ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_ext_t7_q4_gpu_savepoints ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_ext_t7_q5_gpu_telemetry ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_ext_t7_q6_gpu_tenant_isolation ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_ext_t7_q7_gpu_canary ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_ext_t7_q8_gpu_power_budget ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_xiii_ext_q0_binary_frames ... ok
+test xii_xiii_ext_new_topic_outputs ... ok
+test xii_xiii_ext_q2_provenance_binding ... ok
+test xii_ext_dwarf_matches_gcc_and_llvm_dwarfdump ... ok
+test xii_xiii_ext_q4_savepoint_rollback_recovery ... ok
+test xii_xiii_ext_q3_bounded_sla ... ok
+test xii_xiii_ext_q6_tenant_isolation ... ok
+test xii_xiii_ext_q1_pre_execution_gate ... ok
+test xii_xiii_ext_q9_divergence ... ok
+test xii_xiii_ext_q5_telemetry_stream ... ok
+test xii_xiii_ext_q7_canary_fallback ... ok
+test xii_xiii_ext_q8_power_budget ... ok
+
+test result: ok. 12 passed; 0 failed; 10 ignored; 0 measured; 0 filtered out; finished in 4.97s
+
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 2.50s
+     Running tests/fourth_mode_xii_xiii_deep.rs (target/debug/deps/fourth_mode_xii_xiii_deep-f4a8fbb3559c933f)
+
+running 83 tests
+test xii_deep_t0_airlock_copy4 ... ok
+test xii_deep_t0_airlock_copy1 ... ok
+test xii_deep_t0_airlock_copy2 ... ok
+test xii_deep_t0_airlock_copy3 ... ok
+test xii_deep_t0_airlock_copy5 ... ok
+test xii_deep_t0_airlock_copy7 ... ok
+test xii_deep_t0_airlock_copy6 ... ok
+test xii_deep_t0_airlock_copy8 ... ok
+test xii_deep_t1_roi_copy1 ... ok
+test xii_deep_t1_roi_copy2 ... ok
+test xii_deep_t1_roi_copy3 ... ok
+test xii_deep_t1_roi_copy4 ... ok
+test xii_deep_t1_roi_copy5 ... ok
+test xii_deep_t1_roi_copy6 ... ok
+test xii_deep_t2_gap_delta_copy1 ... ok
+test xii_deep_t2_gap_delta_copy2 ... ok
+test xii_deep_t1_roi_copy7 ... ok
+test xii_deep_t2_gap_delta_copy3 ... ok
+test xii_deep_t1_roi_copy8 ... ok
+test xii_deep_t2_gap_delta_copy4 ... ok
+test xii_deep_t2_gap_delta_copy5 ... ok
+test xii_deep_t3_a11y_copy1 ... ok
+test xii_deep_t2_gap_delta_copy6 ... ok
+test xii_deep_t3_a11y_copy2 ... ok
+test xii_deep_t2_gap_delta_copy7 ... ok
+test xii_deep_t3_a11y_copy4 ... ok
+test xii_deep_t3_a11y_copy3 ... ok
+test xii_deep_t2_gap_delta_copy8 ... ok
+test xii_deep_t3_a11y_copy5 ... ok
+test xii_deep_t4_pty_gpu_copy1 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_deep_t4_pty_gpu_copy2 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_deep_t4_pty_gpu_copy3 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_deep_t4_pty_gpu_copy4 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_deep_t4_pty_gpu_copy5 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_deep_t4_pty_gpu_copy6 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_deep_t4_pty_gpu_copy7 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_deep_t4_pty_gpu_copy8 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_deep_t3_a11y_copy7 ... ok
+test xii_deep_t3_a11y_copy6 ... ok
+test xii_xiii_deep_framing_and_state_refusals ... ok
+test xiii_deep_avx2_kernel_matches_scalar ... ok
+test xii_xiii_deep_extra_columns_refuse_bad_evidence ... ok
+test xiii_deep_t0_fuzz_copy1 ... ok
+test xiii_deep_t0_fuzz_copy3 ... ok
+test xiii_deep_t0_fuzz_copy2 ... ok
+test xii_deep_t3_a11y_copy8 ... ok
+test xiii_deep_t0_fuzz_copy4 ... ok
+test xiii_deep_t0_fuzz_copy6 ... ok
+test xiii_deep_t0_fuzz_copy5 ... ok
+test xiii_deep_t0_fuzz_copy7 ... ok
+test xiii_deep_t1_differential_copy1 ... ok
+test xiii_deep_t1_differential_copy3 ... ok
+test xiii_deep_t0_fuzz_copy8 ... ok
+test xiii_deep_t1_differential_copy2 ... ok
+test xiii_deep_t1_differential_copy4 ... ok
+test xiii_deep_t1_differential_copy5 ... ok
+test xiii_deep_t1_differential_copy6 ... ok
+test xiii_deep_t1_differential_copy7 ... ok
+test xiii_deep_t1_differential_copy8 ... ok
+test xiii_deep_t2_taint_lock_copy1 ... ok
+test xiii_deep_t2_taint_lock_copy3 ... ok
+test xiii_deep_t2_taint_lock_copy2 ... ok
+test xiii_deep_t2_taint_lock_copy4 ... ok
+test xiii_deep_t2_taint_lock_copy5 ... ok
+test xiii_deep_t2_taint_lock_copy7 ... ok
+test xiii_deep_t2_taint_lock_copy6 ... ok
+test xiii_deep_t2_taint_lock_copy8 ... ok
+test xiii_deep_t3_alloc_atomic_copy1 ... ok
+test xiii_deep_t3_alloc_atomic_copy2 ... ok
+test xiii_deep_t3_alloc_atomic_copy3 ... ok
+test xiii_deep_t3_alloc_atomic_copy4 ... ok
+test xiii_deep_t3_alloc_atomic_copy5 ... ok
+test xiii_deep_t3_alloc_atomic_copy6 ... ok
+test xiii_deep_t3_alloc_atomic_copy7 ... ok
+test xiii_deep_t3_alloc_atomic_copy8 ... ok
+test xiii_deep_t4_comment_resweep_copy4 ... ok
+test xiii_deep_t4_comment_resweep_copy2 ... ok
+test xiii_deep_t4_comment_resweep_copy3 ... ok
+test xiii_deep_t4_comment_resweep_copy1 ... ok
+test xiii_deep_t4_comment_resweep_copy6 ... ok
+test xiii_deep_t4_comment_resweep_copy8 ... ok
+test xiii_deep_t4_comment_resweep_copy5 ... ok
+test xiii_deep_t4_comment_resweep_copy7 ... ok
+
+test result: ok. 75 passed; 0 failed; 8 ignored; 0 measured; 0 filtered out; finished in 12.04s
+

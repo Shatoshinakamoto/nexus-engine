@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cargo test -p nexus-swarm --lib fit_route && cargo test -p nexus-swarm --test manager_lab

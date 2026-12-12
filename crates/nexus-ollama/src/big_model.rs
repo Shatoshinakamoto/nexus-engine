@@ -91,6 +91,11 @@ pub struct MemSample {
     /// (`ullAvailPageFile`, RAM plus page file), Linux `MemAvailable + SwapFree`. 0 = unknown.
     #[serde(default)]
     pub commit_avail: u64,
+    /// DRV-9: private memory the whole machine has committed now (Windows commit charge, `ullTotalPageFile -
+    /// ullAvailPageFile`; Linux `Committed_AS`). RAM above this is held only by file cache and mapped files,
+    /// which the OS can drop without writing to the page file. 0 = unknown.
+    #[serde(default)]
+    pub commit_used: u64,
 }
 
 #[cfg(windows)]
@@ -142,6 +147,7 @@ mod memsys {
                 out.total_phys = ms.ullTotalPhys;
                 out.avail_phys = ms.ullAvailPhys;
                 out.commit_avail = ms.ullAvailPageFile;
+                out.commit_used = ms.ullTotalPageFile.saturating_sub(ms.ullAvailPageFile);
             }
             let mut pc: ProcessMemoryCounters = std::mem::zeroed();
             let cb = std::mem::size_of::<ProcessMemoryCounters>() as u32;
@@ -175,6 +181,7 @@ mod memsys {
             process_private: kib(&st, "VmRSS:"),
             process_private_peak: kib(&st, "VmHWM:"),
             commit_avail: kib(&mi, "MemAvailable:").saturating_add(kib(&mi, "SwapFree:")),
+            commit_used: kib(&mi, "Committed_AS:"),
         }
     }
 }

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "df84a8a77c01042df50969610f5aad8a3d3b142e95b331e9200d4dc0fa6e2896",
+   "size": 1576
+  },
+  "command.txt": {
+   "sha256": "2ef206c33a53cd10a8b4131452e822ea8e2ad4d125783a38731c5b4a3544fa3d",
+   "size": 84
+  },
+  "environment.md": {
+   "sha256": "d17888ce261650b1052931556088d903001ec830103ad3f8f341f7827c568bff",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "bd017e754cab176c18d0d53da1e3d472f7361550f070970ef8f56f3f7510cb46",
+   "size": 18804
+  },
+  "results/summary.txt": {
+   "sha256": "3f2fb32aa9910d3d4497632d46349d831d51644cae000c21744b22e7472feea9",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3980dafcda2a7a11182d86415211bb5937e4e065fa0e039691876ac02ece4e67",
+  "run_id": "2026-12-12_122645Z_fourth-mode-caps_0893dd8"
+ },
+ "run": {
+  "area": "fourth-mode-caps",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "6ef8e5690b90c870de481bd85665bfdb50572ca3",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T12:38:41Z",
+  "dirty": false,
+  "duration_s": 390.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_123841Z_fourth-mode-caps_6ef8e56",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 89,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 18,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Domain XII GPU texture-to-tensor: CPU side + XII/XIII profile and deep suites (GPU tests ignored in cloud)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,11 @@
+id: 2026-12-12_121802Z_catdb_ceede49
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 52
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 255.1
+commit: ceede496601104f62af29a963dcd5b77c2e78463
+machine: cloud

@@ -62,7 +62,8 @@ pub fn run_rows(engine: &NexusEngine, state: &mut InferenceState, positions: &[u
         }
         engine.check_rope_limit(p)?;
     }
-    if positions.len() > 1 && batched_forward_enabled() && engine.batched_forward_supported() && engine.batched_prefill_fits_ram() {
+    // PRC-35: a state that sends experts to peers runs token by token (the batched MoE pass has no offload).
+    if positions.len() > 1 && !state.has_expert_offload() && batched_forward_enabled() && engine.batched_forward_supported() && engine.batched_prefill_fits_ram() {
         // SECURITY: at most `MAX_BATCH_ITEMS` rows per batched call (the engine's own cap, CWE-400); chunks run in
         // position order on the same state, as consecutive prompt chunks do in `forward_batch`.
         for (pos_chunk, hid_chunk) in positions.chunks(crate::MAX_BATCH_ITEMS).zip(hidden.chunks_mut(crate::MAX_BATCH_ITEMS * dim)) {
@@ -299,6 +300,14 @@ impl StageRun for EngineStage {
         // Batched when exact and faster, else token by token: the computation a whole local pass does for these layers.
         run_rows(&self.engine, &mut self.state, &pos, hidden, self.layers.clone()).map_err(|_| Status::BadRequest)
     }
+
+    /// PRC-35 expert-sharded stages: routed experts of one MoE layer of this stage's range for one normed row,
+    /// computed with this stage's state (its gate), exactly as one node computes them inside the layer.
+    fn experts(&mut self, layer: u32, x: &[f32], experts: &[u16]) -> std::result::Result<Vec<f32>, Status> {
+        let ids: Vec<usize> = experts.iter().map(|&e| e as usize).collect();
+        // SECURITY: the engine checks layer kind, expert indexes and width against the loaded model (CWE-129).
+        self.engine.moe_expert_outputs(layer as usize, x, &ids, &mut self.state).map_err(|_| Status::BadRequest)
+    }
 }
 
 /// One part of the requesting node's layer plan.
@@ -349,6 +358,8 @@ pub struct StagedGeneration<'e> {
     slow_strikes: Vec<u32>,
     /// Stages moved off a slow (but working) peer.
     migrations: usize,
+    /// PRC-33 ring scheduler: tiles of this session wait their turn on each peer with the other sessions' tiles.
+    ring: Option<nexus_swarm::ring::RingSession>,
 }
 
 /// Consecutive slow decode steps before a stage is moved to another peer (`SWM-16`).
@@ -392,6 +403,7 @@ impl<'e> StagedGeneration<'e> {
             slow_limit: None,
             slow_strikes: vec![0; n],
             migrations: 0,
+            ring: None,
         })
     }
 
@@ -418,6 +430,34 @@ impl<'e> StagedGeneration<'e> {
     /// Moves count toward [`MAX_FAILOVERS`] (bounded work, CWE-400).
     pub fn set_slow_limit(&mut self, limit: std::time::Duration) {
         self.slow_limit = Some(limit);
+    }
+
+    /// Join a ring (`SWM-16` ring scheduler, PRC-33): from now on this session's work is cut into tiles of at most
+    /// the ring's tile size, and each tile waits its turn on its peer with the tiles of every other session on the
+    /// same ring, so the peers of a shared ring stay busy with many sessions at once. Tokens do not change (stage
+    /// rows give the same bits batched or one by one). Set it before the first token.
+    ///
+    /// # Security
+    /// The ring bounds tiles per peer and tile size (CWE-400) and serves waiting sessions in turn (NIST SC-5).
+    pub fn set_ring(&mut self, session: nexus_swarm::ring::RingSession) {
+        self.ring = Some(session);
+    }
+
+    /// PRC-35 expert-sharded MoE stages: the routed experts `offload` owns run on peers; only the peers holding a
+    /// selected expert are asked for each token. Local layers then run token by token (the batched pass has no
+    /// offload). Tokens equal one node. Set it before the first token.
+    ///
+    /// # Errors
+    /// `InvalidInput` when this generation runs its own activation gate (expert peers would compute without it).
+    ///
+    /// # Security
+    /// Fail closed: a refused gate combination is an error, never a silently different answer (CWE-754).
+    pub fn set_expert_offload(&mut self, offload: Arc<dyn crate::engine::ExpertOffload>) -> Result<()> {
+        if self.state.gate.is_some() || self.state.gate_profile.is_some() {
+            return Err(RuntimeError::InvalidInput("expert shards do not run with a per-generation gate".into()));
+        }
+        self.state.set_expert_offload(Some(crate::engine::ExpertOffloadRef(offload)));
+        Ok(())
     }
 
     /// Stages moved off a slow peer so far in this generation.
@@ -553,7 +593,9 @@ impl<'e> StagedGeneration<'e> {
             return Ok(());
         }
         let dim = self.engine.embedding_dim();
-        for chunk in tokens.chunks(nexus_swarm::stage::MAX_STAGE_ITEMS) {
+        // PRC-33: on a ring, tiles of the ring's size (a long prompt does not hold a peer for its whole prefill).
+        let tile = self.ring.as_ref().map_or(nexus_swarm::stage::MAX_STAGE_ITEMS, |r| r.ring().tile_rows());
+        for chunk in tokens.chunks(tile) {
             let positions: Vec<u32> = (0..chunk.len()).map(|i| (self.next_pos + i) as u32).collect();
             let mut hidden = Vec::with_capacity(chunk.len() * dim);
             for &t in chunk {
@@ -572,7 +614,11 @@ impl<'e> StagedGeneration<'e> {
                 let input = (self.reopen.is_some() && !self.replay_dropped).then(|| hidden.clone());
                 let t0 = std::time::Instant::now();
                 let mut slow = false;
-                match s.run(&positions, &mut hidden).await {
+                let ran = match &self.ring {
+                    Some(r) => r.tile(s.peer_key(), positions.len(), s.run(&positions, &mut hidden)).await.unwrap_or_else(Err),
+                    None => s.run(&positions, &mut hidden).await,
+                };
+                match ran {
                     Err(e) => match &input {
                         Some(inp) => self.fail_over(i, &positions, inp, &mut hidden, e).await?,
                         None => return Err(RuntimeError::InvalidInput(format!("stage peer: {e}"))),

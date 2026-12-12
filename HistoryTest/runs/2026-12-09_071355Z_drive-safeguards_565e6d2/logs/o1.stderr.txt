@@ -1,0 +1,2 @@
+[nexus-runtime] prompt_tokens=18 generated_tokens=7 ttft_ms=1017050.49 tok/s=0.01 active_ratio=0.063 kv_bytes=7027200 ssm_bytes=0 simd=avx2
+[nexus-runtime] layer_profile attention_s=60.94 attention_kernel_s=0.00 moe_block_s=1085.21 routed_experts_s=1082.96 dense_ffn_s=1.36 expert_passes=11600

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "16b8d41452214f59d0ada5f6dd18d695c00a7f9709a8603f8b34cf395cfaac10",
+   "size": 1388
+  },
+  "command.txt": {
+   "sha256": "d90db3468425b8ec58fcbaf233907c8fb692dac6d3df985e751578cda88140f4",
+   "size": 176
+  },
+  "environment.md": {
+   "sha256": "e77bed21d850e43978f8966aa4dba6a2da7c1539cca57c21411fa7d47476bb68",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "33a3fb2e623f192d47d8c9f7fe7695d3e0c1edd5e47e4fa41d5b479156c1c7db",
+   "size": 955
+  },
+  "results/summary.txt": {
+   "sha256": "693f204d6ffcb4c7488a221432afbe9e187831b363011f3ea0a01615c00bf1fa",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e1c0b048bf9e44369f8bad4f50e9f75737898ccc23f584339c2b5149c9b748ea",
+  "run_id": "2026-12-12_124931Z_fourth-mode-caps_0193bcb"
+ },
+ "run": {
+  "area": "runtime-fitfacts",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "31341e858187260a88db0bdb5c4c7ef1a6993d15",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T13:09:00Z",
+  "dirty": false,
+  "duration_s": 56.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_130900Z_runtime-fitfacts_31341e8",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RTM-2 fit facts for safetensors and .nexus (synthetic)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

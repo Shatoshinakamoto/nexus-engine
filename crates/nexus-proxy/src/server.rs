@@ -423,6 +423,8 @@ pub fn build_router(state: AppState) -> Router {
     let artex_http = state.http_client.clone();
     // Domain XIV quality layer (opt-in per request through headers; untouched pass-through otherwise).
     let xiv_layer = crate::xiv_layer::LayerState::from_env();
+    // Profile rows 1825..1832: layered calls publish to the nexus-store telemetry bus (served at /v1/nexus/db/telemetry/stream).
+    xiv_layer.set_telemetry(Some(xiv_layer_telemetry));
     Router::new()
         // Core diagnostic & state endpoints
         .route("/health", get(health_handler))
@@ -658,6 +660,8 @@ fn xiv_layer_routes(layer: Arc<crate::xiv_layer::LayerState>) -> Router<AppState
         .route("/v1/nexus/layer/spans", get(crate::xiv_layer::handle_spans))
         .route("/v1/nexus/layer/metrics", get(crate::xiv_layer::handle_metrics))
         .route("/v1/nexus/layer/stats", get(crate::xiv_layer::handle_stats))
+                .route("/v1/nexus/layer/events", get(crate::xiv_layer::handle_events))
+                .route("/v1/nexus/layer/cancel", axum::routing::post(crate::xiv_layer::handle_cancel))
                 .route("/v1/nexus/layer/audit/verify", get(crate::xiv_layer::handle_audit_verify))
         .layer(middleware::from_fn(gate))
         .with_state(layer)
@@ -1178,4 +1182,10 @@ mod router_inspector_tests {
 
         server_task.abort();
     }
+}
+
+/// Telemetry sink for the quality layer in the proxy: forwards to the nexus-store bus (switched on here; off by default).
+fn xiv_layer_telemetry(topic: &str, id: &str, value_ms: f64, done: bool) {
+    nexus_store::telemetry::enable(true);
+    nexus_store::telemetry::publish(topic, id, nexus_store::telemetry::TelemetryKind::Progress, value_ms, None, done);
 }

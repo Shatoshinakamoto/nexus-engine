@@ -13,8 +13,8 @@
 //!   quality mechanism and asserts the observable effect, returning a [`DeepEvidence`] record.
 //!   Generic qualities reuse the shared modules (`tenancy`, `power_budget`, `uncertainty`).
 //!
-//! Column NOT covered (no check function, so nothing can tick it): WebGPU/Vulkan co-execution
-//! (owner's PC only). Its ids stay open. io_uring prefetch, Airlock interception and 512-D anchor
+//! Column covered only on the owner's PC: WebGPU/Vulkan co-execution is `fourth_mode_gpu_coexec::check_gpu_coexec`
+//! (opt-in, `#[ignore]`d tests, needs a hardware adapter; cloud runs never tick it). io_uring prefetch, Airlock interception and 512-D anchor
 //! alignment (columns 2/12/13) are re-exported
 //! from `fourth_mode_world_swe_deep`; telemetry (column 24) publishes to the shared telemetry bus.
 //! A generic framed-record engine any domain can plug a topic into is in `fourth_mode_deep_record`.
@@ -237,7 +237,7 @@ pub struct DeepEvidence {
     pub detail: String,
 }
 
-fn evidence(e: &dyn DeepEngine, col: DeepColumn, detail: String) -> Result<DeepEvidence> {
+pub(crate) fn evidence(e: &dyn DeepEngine, col: DeepColumn, detail: String) -> Result<DeepEvidence> {
     let c = e.config();
     c.validate()?;
     Ok(DeepEvidence {
@@ -451,6 +451,46 @@ pub fn check_ssm_coupling(e: &mut dyn DeepEngine, input: &[u8]) -> Result<DeepEv
         return Err(bad("ssm: recurrent state size depends on input length"));
     }
     evidence(e, DeepColumn::SsmCoupling, format!("state {d0} floats for {} and {} B inputs; chunked == one pass", mid, input.len()))
+}
+
+/// Column 3 for STREAM engines whose `run` wraps its content in per-call framing (e.g. an AEAD
+/// transport that seals each call's bytes into length-prefixed frames with a running nonce): the
+/// frames differ when the input is cut, but the carried state must make the CONTENT stream equal.
+/// `unframe(state_before, output)` returns the content of one call's output, decoded with the
+/// state that call started from (so it also proves the carried counters line up). Passes when
+/// content(whole) == content(first half) ++ content(second half), the recurrent state after both
+/// paths is bit-identical, and its size does not depend on input length (O(1) memory).
+/// Added 2026-12-12 (Domain VI Noise transport); documented in fourth-mode-deep-grid-harness.md.
+pub fn check_ssm_coupling_stream(
+    e: &mut dyn DeepEngine,
+    input: &[u8],
+    unframe: &dyn Fn(&[u8], &[u8]) -> Result<Vec<u8>>,
+) -> Result<DeepEvidence> {
+    let s0 = checked_state(e)?;
+    let d0 = e.recurrent_state_mut().ok_or_else(|| bad("ssm: engine is not recurrent"))?.len();
+    let whole = checked_run(e, input)?;
+    let h_whole: Vec<u32> = e.recurrent_state_mut().map(|s| s.iter().map(|x| x.to_bits()).collect()).unwrap_or_default();
+    let c_whole = unframe(&s0, &whole)?;
+    e.load_state(&s0)?;
+    let mid = input.len() / 2;
+    let first = checked_run(e, &input[..mid])?;
+    let s1 = checked_state(e)?;
+    let d_half = e.recurrent_state_mut().map(|s| s.len()).unwrap_or(0);
+    let second = checked_run(e, &input[mid..])?;
+    let h_split: Vec<u32> = e.recurrent_state_mut().map(|s| s.iter().map(|x| x.to_bits()).collect()).unwrap_or_default();
+    let mut c_split = unframe(&s0, &first)?;
+    c_split.extend(unframe(&s1, &second)?);
+    e.load_state(&s0)?;
+    if c_whole != c_split || c_whole != input {
+        return Err(bad("ssm-stream: chunked content differs from one pass"));
+    }
+    if h_whole != h_split {
+        return Err(bad("ssm-stream: recurrent state after chunks differs from one pass"));
+    }
+    if d0 != h_whole.len() || d0 != d_half || d0 == 0 {
+        return Err(bad("ssm-stream: recurrent state size depends on input length"));
+    }
+    evidence(e, DeepColumn::SsmCoupling, format!("stream content {} B equal for one pass and {mid}+{} B chunks; state {d0} floats bit-identical", input.len(), input.len() - mid))
 }
 
 // ---------------------------------------------------------------------------------------------
