@@ -148,7 +148,7 @@ curl -s -X POST "$RT/v1/nexus/catdb/op" -H "Authorization: Bearer $TOKEN" -H 'Co
   -d "{\"op\": \"teach\", \"db\": \"notes\", \"category\": \"reports\", \"name\": \"report.docx\",
        \"document\": \"$(base64 -w0 report.docx)\"}"
 # {"category":"reports","source":"report.docx","passage_ids":[1],"passages":1,"new":1,"truncated":false,
-#  "format":"docx","converter":"anydoc-0.2.5","input_sha256":"...","markdown_bytes":878}
+#  "format":"docx","converter":"anydoc-0.2.5-nexus-1","input_sha256":"...","markdown_bytes":878}
 ```
 
 Operations of `POST /v1/nexus/catdb/op` (`{op, db, ...}`): `create` (`model`), `stats`, `categories`,

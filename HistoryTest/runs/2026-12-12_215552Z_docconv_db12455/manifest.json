@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3ba233b917c694a6c47ed2117c87717d6d292224449aadb73c5f5c7b61634bab",
+   "size": 1612
+  },
+  "command.txt": {
+   "sha256": "29c8d26b5ca50d3241464934ca23be1cdf1ab223c4bcd48a37b84da277c99c58",
+   "size": 363
+  },
+  "environment.md": {
+   "sha256": "8ad0dc59b733f5943142db194acfeb51e53a8ead6d13b2f7166464230279b6e2",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "a653cc25770758a9f9c986b53d5821a3195f75c7cd832cd7d6f4631ba086fa35",
+   "size": 307
+  },
+  "results/summary.txt": {
+   "sha256": "62c9fa31d92ad75b666fe2ee60926a5186f8bb2f7442e2cfabb9e59df02bbe5d",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e04b2c293f275b5feb9f9f75a9184c77d4163aa0940eb9594604ffde6afd2256",
+  "run_id": "2026-12-12_215530Z_docconv_db12455"
+ },
+ "run": {
+  "area": "docconv",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "db124555eeede13fc7a2b939bb75c10cdf308638",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T21:55:52Z",
+  "dirty": false,
+  "duration_s": 9.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_215552Z_docconv_db12455",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 16,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI-72 thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-72 repair unit tests + NTI-45/NTI-71 docconv integration tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

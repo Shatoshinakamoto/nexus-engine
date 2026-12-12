@@ -166,6 +166,10 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-12 21:58:03 | approval-surfaces | `ac3b553` | pass | [NTI-69 after merging main: claude-rust-core tests (write approval diff + plan-file auto-approval from NTI-49 combined)](runs/2026-12-12_215803Z_approval-surfaces_ac3b553/RUN.md) |
+| 2026-12-12 21:56:12 | security-scan | `db12455` | fail | [NTI-2 close-out: OSV check of the whole Cargo.lock (PDF crates pdf-inspector 1.27.2, lopdf 0.45.0, ttf-parser 0.25.1)](runs/2026-12-12_215612Z_security-scan_db12455/RUN.md) |
+| 2026-12-12 21:56:01 | docconv-recall | `db12455` | pass | [NTI-45 recall compare re-run after NTI-72 (PDF table shape)](runs/2026-12-12_215601Z_docconv-recall_db12455/RUN.md) |
+| 2026-12-12 21:55:52 | docconv | `db12455` | pass | [NTI-72 repair unit tests + NTI-45/NTI-71 docconv integration tests](runs/2026-12-12_215552Z_docconv_db12455/RUN.md) |
+| 2026-12-12 21:55:30 | docconv | `db12455` | pass | [NTI-72 PDF table repair gate (48 self-made PDFs, stock vs repair)](runs/2026-12-12_215530Z_docconv_db12455/RUN.md) |
 | 2026-12-12 21:55:07 | approval-surfaces | `9f1508a` | pass | [NTI-69: claude-rust-core tests after the approval-surface fixes (terminal escapes dropped, write diffs, full commands in](runs/2026-12-12_215507Z_approval-surfaces_9f1508a/RUN.md) |
 | 2026-12-12 21:54:25 | browser-agent-gate | `c4216de` | fail | [NTI-10 quality gate: 20 local browser tasks with Qwen2.5-7B-Instruct on the native runtime (14/20, gate needs 18)](runs/2026-12-12_215425Z_browser-agent-gate_c4216de/RUN.md) |
 | 2026-12-12 21:49:36 | guard-model | `81e6453` | pass | [NXDB-9c: native Qwen3Guard-Gen-0.6B on 4,158 public guard prompts (F1 vs technical report, token parity, CPU latency)](runs/2026-12-12_214936Z_guard-model_81e6453/RUN.md) |

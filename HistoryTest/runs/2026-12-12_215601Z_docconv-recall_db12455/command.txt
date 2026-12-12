@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+python3 scripts/research/nti45_recall_compare.py /home/user/nexus-engine/target/debug/nexus-docconv crates/nexus-runtime/tests/fixtures/docconv /tmp/nti72/recall -

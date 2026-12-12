@@ -154,7 +154,7 @@ async fn taught_docx_answers_with_a_citation() {
     assert_eq!(st, 200, "{v}");
     assert_eq!(v["source"], "report.docx", "{v}");
     assert_eq!(v["format"], "docx", "{v}");
-    assert_eq!(v["converter"], "anydoc-0.2.5", "{v}");
+    assert_eq!(v["converter"], "anydoc-0.2.5-nexus-1", "{v}");
     assert_eq!(
         v["input_sha256"].as_str().unwrap(),
         hex::encode(Sha256::digest(&docx)),
