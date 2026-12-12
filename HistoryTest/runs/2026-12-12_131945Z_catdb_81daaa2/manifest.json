@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "134b7e4a14176967cdb87c902424c623545c4ccc594a304ee10bb9444b7ef578",
+   "size": 1625
+  },
+  "command.txt": {
+   "sha256": "da491c5b8f634aa337359279a440b77f3980c9e22bb20e702e5a0a98607383d5",
+   "size": 82
+  },
+  "environment.md": {
+   "sha256": "cb86943ef38ed44bc43329afde820076a5a4e66390760ee9ed563889932b6cb0",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "3691046c544868aa51aa21e0f5a748cba4f7661228a729887ed88b4b4b6d7e11",
+   "size": 8003
+  },
+  "results/summary.txt": {
+   "sha256": "5e8795b70cfde4220087e62a2992c945f0b6f7c5b51d13715082388b634d9209",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "de818b83f9cc463474f68d8a82105b79c7ac11ad7570de21bacc558e14fe9469",
+  "run_id": "2026-12-12_130839Z_swarm_ca1a408"
+ },
+ "run": {
+  "area": "catdb",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "81daaa27bb9f8ca52b74220c3445a0f2d4c84225",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T13:19:45Z",
+  "dirty": false,
+  "duration_s": 271.3,
+  "exit_code": 1,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_131945Z_catdb_81daaa2",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 59,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Fixes from PC checks LRN-PC-2 (shapes keep test/file names, hints off) and LRN-PC-4 (fresh fix on blocked retry)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

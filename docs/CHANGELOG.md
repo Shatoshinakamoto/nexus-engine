@@ -1,3 +1,25 @@
+## 2026-12-12 - wasmi dev opt-level back to 3 after the Windows PC pass
+### Changed
+- The wasmi 2.0.6 fix passed on the owner's Windows PC at a07b6304 (HistoryTest run
+  `2026-12-12_132734Z_fourth-mode-caps_a07b630`), including MCP-NX deep_grid and more_caps with wasmi at opt-level 3.
+  The dev-profile override for wasmi/wasmi_core/wasmi_ir/wasmi_collections goes back from 1 to 3, so the latency
+  budgets are measured on optimised interpreter code again.
+- **Fixed** a merge-duplicated `history_always` initialiser in `nexus-runtime` `xiv_layer.rs` (E0062) that stopped main
+  from compiling at 259afd0e.
+## 2026-12-12 - CAP-236 tick test for the PC (FM-PC-13b)
+### Added
+- `crates/nexus-mesh/tests/fourth_mode_mesh_tpm.rs`: `cap236_tpm_sealed_master_key` drives the real TPM create /
+  reopen / other-key refusal / tamper flow; compiled only on Windows with `--features tpm` (cloud runs contain nothing).
+  Added to the FM-V TEST_FILES. FM-PC-13 itself passed on the PC (run `2026-12-12_132813Z_mesh_561ffa6`).
+
+## 2026-12-12 - Experience memory: fixes from the PC checks (LRN-PC-2, LRN-PC-4)
+### Changed
+- Error shapes keep quoted test/symbol names and file names (paths lose folders and `:line:col`), so different failing
+  tests are different lessons. Lessons stored earlier keep their old shapes.
+- Similar-lesson hints: Jaccard removed, one-slot only for ordinary words, off by default in MCP
+  (`nexus-catdb mcp --similar-hints` to turn on).
+### Fixed
+- Proxy loop blocker: a fix recorded after a session's first failure now shows on that session's blocked retry.
 ## 2026-12-12 - ChatML prompts follow the model's own template: thinking prefix, empty system turn (TWL-4b)
 
 ### Fixed
@@ -62,6 +84,14 @@
   [feature page](features/fourth-mode-domain-xiv-quality-layer.md#quality-25-instant-cancellation-and-preemptive-qos-yield-2026-12-12).
   Run [`2026-12-12_131504Z_fourth-mode-caps_1f3be4d`](../HistoryTest/runs/2026-12-12_131504Z_fourth-mode-caps_1f3be4d/RUN.md), runtime and proxy layer suites all ok.
 - **Archived** owner PC runs `2026-12-12_131235Z_fourth-mode-caps_001c0d2` (pass 67/67, GPU cells ticked), `2026-12-12_131236Z_gpu_001c0d2` (fail: XII texture shader does not compile) and `2026-12-12_131236Z_catdb_6ef782c` (LRN-PC-4 pass).
+
+## 2026-12-12 - RTM-4: fit model card inside .nxm files
+- **Added** `nexus-ollama compile-nxm --fit-card CARD.json` embeds a `nexus-fit --card model` card in SEG 0 (`fit_card`),
+  `fit_card::nxm_model_card` reads it from Page 0 + SEG 0 only, `nexus-fit --verify-card model.nxm` checks it, and fit
+  facts / `GET /v1/nexus/fit` use it for `.nxm` files (`basis: nxm-card`). New API:
+  `compile_{gguf,safetensors}_to_nxm_v2_with_card`, `read_nxm_v2_seg0_json`, `check_fit_card_shape`.
+  Runs [`2026-12-12_132624Z_runtime-nxmcard_3b0ff79`](../HistoryTest/runs/2026-12-12_132624Z_runtime-nxmcard_3b0ff79/RUN.md) (10/10) and
+  [`2026-12-12_132634Z_runtime-nxmcard-cli_3b0ff79`](../HistoryTest/runs/2026-12-12_132634Z_runtime-nxmcard-cli_3b0ff79/RUN.md) (CLI, 3 checks).
 
 ## 2026-12-12 - Peer swarm: ring scheduler, expert-sharded MoE stages, robust aggregation of trainers (PRC-33/35/37)
 

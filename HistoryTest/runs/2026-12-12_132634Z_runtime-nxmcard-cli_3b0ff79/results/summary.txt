@@ -1,0 +1,11 @@
+id: 2026-12-12_132634Z_runtime-nxmcard-cli_3b0ff79
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.1
+commit: 3b0ff79b72a0cdd460a39fb87fd59d2000ac0250
+machine: cloud

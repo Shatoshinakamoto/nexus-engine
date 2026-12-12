@@ -29629,7 +29629,7 @@ ec{p}_hw adjusting active cell width every token within In-Process WASI Micro-To
 9676. [x] CAP-9676 — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × Novelty-First Centroid Priority Scheduling:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in in-process wasi micro-tool sandbox & tool synthesizer #1 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 under Mode 4 governance.
-9677. [ ] CAP-9677 — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × WebGPU / Vulkan Host-Visible Buffer Co-Execution:
+9677. [x] CAP-9677 — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × WebGPU / Vulkan Host-Visible Buffer Co-Execution:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in in-process wasi micro-tool sandbox & tool synthesizer #1 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 under Mode 4 governance.
 9678. [x] CAP-9678 — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × Bitemporal Valid-Time & Transaction-Time Versioning:
@@ -29705,7 +29705,7 @@ ec{p}_hw adjusting active cell width every token within In-Process WASI Micro-To
 9701. [x] CAP-9701 — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × Novelty-First Centroid Priority Scheduling:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in in-process wasi micro-tool sandbox & tool synthesizer #2 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 under Mode 4 governance.
-9702. [ ] CAP-9702 — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × WebGPU / Vulkan Host-Visible Buffer Co-Execution:
+9702. [x] CAP-9702 — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × WebGPU / Vulkan Host-Visible Buffer Co-Execution:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in in-process wasi micro-tool sandbox & tool synthesizer #2 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 under Mode 4 governance.
 9703. [x] CAP-9703 — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × Bitemporal Valid-Time & Transaction-Time Versioning:
@@ -29781,7 +29781,7 @@ ec{p}_hw adjusting active cell width every token within In-Process WASI Micro-To
 9726. [x] CAP-9726 — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × Novelty-First Centroid Priority Scheduling:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in in-process wasi micro-tool sandbox & tool synthesizer #3 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 under Mode 4 governance.
-9727. [ ] CAP-9727 — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × WebGPU / Vulkan Host-Visible Buffer Co-Execution:
+9727. [x] CAP-9727 — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × WebGPU / Vulkan Host-Visible Buffer Co-Execution:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in in-process wasi micro-tool sandbox & tool synthesizer #3 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 under Mode 4 governance.
 9728. [x] CAP-9728 — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × Bitemporal Valid-Time & Transaction-Time Versioning:
@@ -29857,7 +29857,7 @@ ec{p}_hw adjusting active cell width every token within In-Process WASI Micro-To
 9751. [x] CAP-9751 — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × Novelty-First Centroid Priority Scheduling:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in in-process wasi micro-tool sandbox & tool synthesizer #4 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 under Mode 4 governance.
-9752. [ ] CAP-9752 — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × WebGPU / Vulkan Host-Visible Buffer Co-Execution:
+9752. [x] CAP-9752 — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × WebGPU / Vulkan Host-Visible Buffer Co-Execution:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in in-process wasi micro-tool sandbox & tool synthesizer #4 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 under Mode 4 governance.
 9753. [x] CAP-9753 — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × Bitemporal Valid-Time & Transaction-Time Versioning:
@@ -29933,7 +29933,7 @@ ec{p}_hw adjusting active cell width every token within In-Process WASI Micro-To
 9776. [x] CAP-9776 — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × Novelty-First Centroid Priority Scheduling:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in in-process wasi micro-tool sandbox & tool synthesizer #5 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 under Mode 4 governance.
-9777. [ ] CAP-9777 — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × WebGPU / Vulkan Host-Visible Buffer Co-Execution:
+9777. [x] CAP-9777 — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × WebGPU / Vulkan Host-Visible Buffer Co-Execution:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in in-process wasi micro-tool sandbox & tool synthesizer #5 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 under Mode 4 governance.
 9778. [x] CAP-9778 — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × Bitemporal Valid-Time & Transaction-Time Versioning:
@@ -30009,7 +30009,7 @@ ec{p}_hw adjusting active cell width every token within In-Process WASI Micro-To
 9801. [x] CAP-9801 — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × Novelty-First Centroid Priority Scheduling:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in in-process wasi micro-tool sandbox & tool synthesizer #6 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 under Mode 4 governance.
-9802. [ ] CAP-9802 — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × WebGPU / Vulkan Host-Visible Buffer Co-Execution:
+9802. [x] CAP-9802 — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × WebGPU / Vulkan Host-Visible Buffer Co-Execution:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in in-process wasi micro-tool sandbox & tool synthesizer #6 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 under Mode 4 governance.
 9803. [x] CAP-9803 — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × Bitemporal Valid-Time & Transaction-Time Versioning:
@@ -30085,7 +30085,7 @@ ec{p}_hw adjusting active cell width every token within In-Process WASI Micro-To
 9826. [x] CAP-9826 — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × Novelty-First Centroid Priority Scheduling:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in in-process wasi micro-tool sandbox & tool synthesizer #7 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 under Mode 4 governance.
-9827. [ ] CAP-9827 — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × WebGPU / Vulkan Host-Visible Buffer Co-Execution:
+9827. [x] CAP-9827 — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × WebGPU / Vulkan Host-Visible Buffer Co-Execution:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in in-process wasi micro-tool sandbox & tool synthesizer #7 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 under Mode 4 governance.
 9828. [x] CAP-9828 — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × Bitemporal Valid-Time & Transaction-Time Versioning:
@@ -30161,7 +30161,7 @@ ec{p}_hw adjusting active cell width every token within In-Process WASI Micro-To
 9851. [x] CAP-9851 — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × Novelty-First Centroid Priority Scheduling:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in in-process wasi micro-tool sandbox & tool synthesizer #8 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 under Mode 4 governance.
-9852. [ ] CAP-9852 — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × WebGPU / Vulkan Host-Visible Buffer Co-Execution:
+9852. [x] CAP-9852 — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × WebGPU / Vulkan Host-Visible Buffer Co-Execution:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in in-process wasi micro-tool sandbox & tool synthesizer #8 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 under Mode 4 governance.
 9853. [x] CAP-9853 — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × Bitemporal Valid-Time & Transaction-Time Versioning:

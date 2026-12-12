@@ -101,33 +101,26 @@ pub struct SimilarLesson {
     pub similarity: f64,
 }
 
-fn shingles(shape: &str) -> std::collections::BTreeSet<String> {
-    let w: Vec<&str> = shape.split_whitespace().collect();
-    if w.len() < 3 {
-        return std::iter::once(w.join(" ")).collect();
-    }
-    w.windows(3).map(|x| x.join(" ")).collect()
-}
-
 /// LRN-10 similarity between two shapes: one differing word at the same position, else shingle Jaccard.
 /// Measured on labelled synthetic errors (docs/research/lrn-studies.md): one-slot precision 1.0 / recall 0.94,
 /// Jaccard >= 0.5 precision 1.0 / recall 0.49; exact shapes recall 0.19.
 fn shape_similarity(a: &str, b: &str) -> Option<(&'static str, f64)> {
+    // LRN-PC-2 (300 real errors, 2026-12-12): 3-shingle Jaccard had precision 0.015 and is gone; one-slot matches
+    // had 0.20, mostly because the differing word was a test name or file. Only a one-word difference in an
+    // ordinary word counts now, and hints are off by default until the PC re-measure shows a gain.
     let (wa, wb): (Vec<&str>, Vec<&str>) = (
         a.split_whitespace().collect(),
         b.split_whitespace().collect(),
     );
-    if wa.len() == wb.len() && wa.len() >= 3 {
-        let diff = wa.iter().zip(&wb).filter(|(x, y)| x != y).count();
-        if diff == 1 {
-            return Some(("one_slot", 1.0 - 1.0 / wa.len() as f64));
-        }
+    if wa.len() != wb.len() || wa.len() < 4 {
+        return None;
     }
-    let (sa, sb) = (shingles(a), shingles(b));
-    let inter = sa.intersection(&sb).count() as f64;
-    let uni = sa.union(&sb).count().max(1) as f64;
-    let j = inter / uni;
-    (j >= 0.5).then_some(("jaccard", j))
+    let diffs: Vec<(&&str, &&str)> = wa.iter().zip(&wb).filter(|(x, y)| x != y).collect();
+    let names = |w: &str| w.starts_with('\'') || w.starts_with("<path");
+    match diffs.as_slice() {
+        [(x, y)] if !names(x) && !names(y) => Some(("one_slot", 1.0 - 1.0 / wa.len() as f64)),
+        _ => None,
+    }
 }
 
 /// Most other shapes listed on a family head (LRN-6).
@@ -459,16 +452,32 @@ pub fn scrub(text: &str) -> String {
 /// paths, numbers, ids or quoted names gives the same shape.
 pub fn normalize(error: &str) -> String {
     let s = scrub(error).to_lowercase();
-    // Quoted values first: '…', "…", `…` -> <q>.
+    // Quoted values first: '…', "…", `…` -> <q>, EXCEPT a test or symbol name (LRN-PC-2, 2026-12-12: on real
+    // errors every "thread <q> panicked at <path>" became one lesson, mixing 13 different failing tests). A quoted
+    // value is kept verbatim when it names a symbol path (`a::b`) or follows `thread` (Rust's panicking test).
     let mut q = String::with_capacity(s.len());
     let mut open: Option<char> = None;
+    let mut inner = String::new();
     for c in s.chars() {
         match open {
             Some(o) if c == o => {
-                q.push_str("<q>");
+                let keep = inner.len() <= 96
+                    && !inner.is_empty()
+                    && inner
+                        .bytes()
+                        .all(|b| b.is_ascii_alphanumeric() || b"_:.<>-".contains(&b))
+                    && (inner.contains("::") || q.trim_end().ends_with("thread"));
+                if keep {
+                    q.push('\'');
+                    q.push_str(&inner);
+                    q.push('\'');
+                } else {
+                    q.push_str("<q>");
+                }
+                inner.clear();
                 open = None;
             }
-            Some(_) => {}
+            Some(_) => inner.push(c),
             None if matches!(c, '\'' | '"' | '`') => open = Some(c),
             None => q.push(c),
         }
@@ -480,8 +489,38 @@ pub fn normalize(error: &str) -> String {
     for w in q.split_whitespace() {
         let core =
             w.trim_matches(|c: char| matches!(c, ',' | ';' | '(' | ')' | '[' | ']' | '{' | '}'));
-        let token = if core.contains('/') || core.contains('\\') {
-            "<path>".to_string()
+        let token = if core.len() > 2 && core.starts_with('\'') && core.ends_with('\'') {
+            // A kept test/symbol name (see above): verbatim, digits included (cap_281 is not cap_282).
+            core.to_string()
+        } else if core.contains('/') || core.contains('\\') {
+            // Keep the file name, drop the folders (they hold user names and temp dirs) and `:line:col`
+            // (lines move with every edit): `crates/x/src/executor.rs:1246:9` -> `<path:executor.rs>`.
+            let base = core.rsplit(['/', '\\']).next().unwrap_or("");
+            let base = base.split(':').next().unwrap_or("");
+            if !base.is_empty()
+                && base.len() <= 64
+                && base
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b"_.-".contains(&b))
+            {
+                // Digit runs -> '#' here too: temp and build folders differ only by number (`build-99`).
+                let mut nb = String::new();
+                let mut prev = false;
+                for c in base.chars() {
+                    if c.is_ascii_digit() {
+                        if !prev {
+                            nb.push('#');
+                        }
+                        prev = true;
+                    } else {
+                        nb.push(c);
+                        prev = false;
+                    }
+                }
+                format!("<path:{nb}>")
+            } else {
+                "<path>".to_string()
+            }
         } else if core.starts_with("0x") && core.len() > 2 {
             "<hex>".to_string()
         } else if core.len() >= 8
@@ -1462,6 +1501,15 @@ impl CatDb {
         self.lesson_get(&sig)
     }
 
+    /// The current lesson for a signature, following family merges (LRN-6 aliases). Used by the proxy to re-read a
+    /// fix recorded after a session's first failure (LRN-PC-4 follow-up). Errors: `bad_signature`, `store`.
+    pub fn lesson_lookup_signature(&self, sig: &str) -> Result<Option<Lesson>, CatDbError> {
+        self.lessons_schema()?;
+        let sig = check_signature(sig)?;
+        let head = self.resolve_signature(sig)?;
+        self.lesson_get(&head)
+    }
+
     /// Lessons, newest first; optional `tool` and `status` filters; `limit` 1..=500.
     pub fn lessons_list(
         &self,
@@ -1554,13 +1602,70 @@ mod tests {
     #[test]
     fn normalize_groups_value_variants() {
         let a = normalize("file /tmp/a1/x.rs:12 not found (os error 2) id 9f3c2a1b7d");
-        let b = normalize("File /tmp/b7/y.rs:40 not found (os error 2) id 0a1b2c3d4e");
+        let b = normalize("File /tmp/b7/x.rs:40 not found (os error 2) id 0a1b2c3d4e");
         assert_eq!(a, b);
+        assert_eq!(a, "file <path:x.rs> not found os error # id <id>");
         assert_eq!(
             normalize("unknown column 'foo' at line 3"),
             normalize("unknown column \"bar_baz\" at line 99")
         );
         assert_ne!(normalize("permission denied"), normalize("not found"));
+    }
+
+    /// LRN-PC-2 (real errors, 2026-12-12): different failing tests must not share one lesson.
+    #[test]
+    fn panics_of_different_tests_are_different_shapes() {
+        let p = |t: &str, f: &str, l: u32| {
+            normalize(&format!(
+                "thread '{t}' panicked at {f}:{l}:9:\nassertion `left == right` failed\n  left: 3\n right: 4"
+            ))
+        };
+        let a = p(
+            "tests::cap_281_pins",
+            "crates/nexus-proxy/tests/caps.rs",
+            120,
+        );
+        assert_eq!(
+            a,
+            p(
+                "tests::cap_281_pins",
+                "/home/someone/w/crates/nexus-proxy/tests/caps.rs",
+                133
+            )
+        );
+        assert_ne!(
+            a,
+            p(
+                "tests::cap_282_pins",
+                "crates/nexus-proxy/tests/caps.rs",
+                120
+            )
+        );
+        assert_ne!(
+            a,
+            p(
+                "tests::cap_281_pins",
+                "crates/nexus-proxy/tests/other.rs",
+                120
+            )
+        );
+        assert!(
+            a.starts_with("thread 'tests::cap_281_pins' panicked at <path:caps.rs>"),
+            "{a}"
+        );
+        assert_eq!(normalize("no file /tmp/build-99"), normalize("no file /var/build-7"));
+        // Top-level integration tests have no `::`; `thread` before the quote keeps them apart too.
+        assert_ne!(
+            normalize("thread 'alpha_test' panicked at a.rs:1:1"),
+            normalize("thread 'beta_test' panicked at a.rs:1:1")
+        );
+        // Ordinary quoted values still group, and so do short command names.
+        assert_eq!(
+            normalize("linker `cc` not found"),
+            normalize("linker `gcc` not found")
+        );
+        // A quoted value with spaces or odd characters is never kept, even after `thread`.
+        assert_eq!(normalize("thread 'a b' x"), "thread <q> x");
     }
 
     #[test]

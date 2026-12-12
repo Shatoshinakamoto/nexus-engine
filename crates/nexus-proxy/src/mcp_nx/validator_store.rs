@@ -51,12 +51,16 @@ pub fn admit_schema(schema: &Value) -> Result<String> {
     const MAX_JSON_DEPTH: usize = 4 * MAX_SCHEMA_DEPTH;
     fn patterns_ok(v: &Value, depth: usize, count: &mut usize) -> Result<()> {
         if depth > MAX_JSON_DEPTH {
-            return Err(McpNxError::Invalid(format!("schema nests deeper than {MAX_SCHEMA_DEPTH}")));
+            return Err(McpNxError::Invalid(format!(
+                "schema nests deeper than {MAX_SCHEMA_DEPTH}"
+            )));
         }
         match v {
             Value::Object(m) => {
                 if let Some(p) = m.get("pattern") {
-                    let p = p.as_str().ok_or_else(|| McpNxError::Invalid("pattern must be a string".into()))?;
+                    let p = p
+                        .as_str()
+                        .ok_or_else(|| McpNxError::Invalid("pattern must be a string".into()))?;
                     *count += 1;
                     if *count > MAX_PATTERNS {
                         return Err(McpNxError::Limit("patterns per schema".into()));
@@ -66,9 +70,12 @@ pub fn admit_schema(schema: &Value) -> Result<String> {
                         .size_limit(1 << 20)
                         .dfa_size_limit(1 << 20)
                         .build()
-                        .map_err(|_| McpNxError::Invalid("pattern is not a linear-time regex".into()))?;
+                        .map_err(|_| {
+                            McpNxError::Invalid("pattern is not a linear-time regex".into())
+                        })?;
                 }
-                m.values().try_for_each(|x| patterns_ok(x, depth + 1, count))
+                m.values()
+                    .try_for_each(|x| patterns_ok(x, depth + 1, count))
             }
             Value::Array(a) => a.iter().try_for_each(|x| patterns_ok(x, depth + 1, count)),
             _ => Ok(()),
@@ -87,9 +94,13 @@ pub fn admit_schema(schema: &Value) -> Result<String> {
 /// additionalProperties/$defs entries).
 fn walk_levels(v: &Value, level: usize) -> Result<()> {
     if level > MAX_SCHEMA_DEPTH {
-        return Err(McpNxError::Invalid(format!("schema nests deeper than {MAX_SCHEMA_DEPTH}")));
+        return Err(McpNxError::Invalid(format!(
+            "schema nests deeper than {MAX_SCHEMA_DEPTH}"
+        )));
     }
-    let Some(m) = v.as_object() else { return Ok(()) };
+    let Some(m) = v.as_object() else {
+        return Ok(());
+    };
     for key in ["properties", "$defs", "definitions", "patternProperties"] {
         if let Some(props) = m.get(key).and_then(Value::as_object) {
             for sub in props.values() {
@@ -135,7 +146,13 @@ impl ValidatorStore {
 
     /// Current committed version (one per successful batch).
     pub fn version(&self) -> Result<i64> {
-        self.conn.query_row("SELECT v FROM mcp_nx_validator_meta WHERE k='version'", [], |r| r.get(0)).map_err(sql)
+        self.conn
+            .query_row(
+                "SELECT v FROM mcp_nx_validator_meta WHERE k='version'",
+                [],
+                |r| r.get(0),
+            )
+            .map_err(sql)
     }
 
     /// Applies a batch of schema updates atomically.
@@ -146,14 +163,17 @@ impl ValidatorStore {
         if updates.len() > MAX_BATCH {
             return Err(McpNxError::Limit("validator batch".into()));
         }
-        self.conn.execute_batch("SAVEPOINT validator_batch").map_err(sql)?;
+        self.conn
+            .execute_batch("SAVEPOINT validator_batch")
+            .map_err(sql)?;
         let r = (|| -> Result<i64> {
             let v: i64 = self.version()? + 1;
             for (tool, schema) in updates {
                 if !valid_tool(tool) {
                     return Err(McpNxError::Invalid(format!("tool id {tool:?}")));
                 }
-                let canon = admit_schema(schema).map_err(|e| McpNxError::Invalid(format!("{tool}: {e}")))?;
+                let canon = admit_schema(schema)
+                    .map_err(|e| McpNxError::Invalid(format!("{tool}: {e}")))?;
                 self.conn
                     .execute(
                         "INSERT INTO mcp_nx_validators(tool_id, schema, fingerprint, version) VALUES(?1, ?2, ?3, ?4)
@@ -162,17 +182,26 @@ impl ValidatorStore {
                     )
                     .map_err(sql)?;
             }
-            self.conn.execute("UPDATE mcp_nx_validator_meta SET v=?1 WHERE k='version'", params![v]).map_err(sql)?;
+            self.conn
+                .execute(
+                    "UPDATE mcp_nx_validator_meta SET v=?1 WHERE k='version'",
+                    params![v],
+                )
+                .map_err(sql)?;
             Ok(v)
         })();
         match r {
             Ok(v) => {
-                self.conn.execute_batch("RELEASE validator_batch").map_err(sql)?;
+                self.conn
+                    .execute_batch("RELEASE validator_batch")
+                    .map_err(sql)?;
                 Ok(v)
             }
             Err(e) => {
                 // SECURITY: all-or-nothing: the validator keeps enforcing the previous set.
-                self.conn.execute_batch("ROLLBACK TO validator_batch; RELEASE validator_batch").map_err(sql)?;
+                self.conn
+                    .execute_batch("ROLLBACK TO validator_batch; RELEASE validator_batch")
+                    .map_err(sql)?;
                 Err(e)
             }
         }
@@ -192,7 +221,11 @@ impl ValidatorStore {
     pub fn schema(&self, tool: &str) -> Result<Option<Value>> {
         let s: Option<String> = self
             .conn
-            .query_row("SELECT schema FROM mcp_nx_validators WHERE tool_id=?1", params![tool], |r| r.get(0))
+            .query_row(
+                "SELECT schema FROM mcp_nx_validators WHERE tool_id=?1",
+                params![tool],
+                |r| r.get(0),
+            )
             .optional()
             .map_err(sql)?;
         Ok(s.and_then(|s| serde_json::from_str(&s).ok()))
@@ -200,12 +233,21 @@ impl ValidatorStore {
 
     /// Validates arguments against the stored schema (unknown tools are refused).
     pub fn validate(&self, tool: &str, args: &Value) -> Result<()> {
-        let schema = self.schema(tool)?.ok_or_else(|| McpNxError::NotFound(tool.into()))?;
+        let schema = self
+            .schema(tool)?
+            .ok_or_else(|| McpNxError::NotFound(tool.into()))?;
         let r = Verifier::new()
             .validate_args_against_schema(args, &json!({"inputSchema": schema}).to_string())
             .map_err(|e| McpNxError::Refused(e.to_string()));
         // CAP-1366: validator telemetry (1 = valid, 0 = refused) per tool.
-        super::telemetry::emit("mcp_nx.validator", tool, super::telemetry::MetricKind::Coverage, if r.is_ok() { 1.0 } else { 0.0 }, Some(1.0), true);
+        super::telemetry::emit(
+            "mcp_nx.validator",
+            tool,
+            super::telemetry::MetricKind::Coverage,
+            if r.is_ok() { 1.0 } else { 0.0 },
+            Some(1.0),
+            true,
+        );
         r
     }
 }

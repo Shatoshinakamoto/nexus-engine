@@ -156,6 +156,9 @@ enum Cmd {
         /// Let agents record failures, fixes and verifications.
         #[arg(long)]
         allow_write: bool,
+        /// Include similar-lesson hints in lesson_lookup (off: measured precision 0.06 on real errors, LRN-PC-2).
+        #[arg(long)]
+        similar_hints: bool,
     },
     /// Bind the database to a model name (its chats get this context), or clear with --clear.
     Bind {
@@ -554,9 +557,13 @@ fn run(cli: Cli) -> Result<serde_json::Value, CatDbError> {
                 &nexus_catdb::lessons::LessonLimits::default(),
             )?))
         }
-        Cmd::Mcp { allow_write } => {
+        Cmd::Mcp {
+            allow_write,
+            similar_hints,
+        } => {
             let o = nexus_catdb::mcp::McpOptions {
                 allow_write,
+                similar_hints,
                 ..Default::default()
             };
             serve_mcp(&mut db, &o)?;

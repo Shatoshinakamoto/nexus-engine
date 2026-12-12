@@ -65,7 +65,10 @@ impl ApprovalCard {
             tool: s("tool")?,
             level: s("side_effect_level")?,
             args_sha256: s("args_sha256")?,
-            expires_ms: v.get("expires_ms").and_then(Value::as_u64).ok_or_else(|| McpNxError::Invalid("approval field expires_ms".into()))?,
+            expires_ms: v
+                .get("expires_ms")
+                .and_then(Value::as_u64)
+                .ok_or_else(|| McpNxError::Invalid("approval field expires_ms".into()))?,
             signature: s("signature")?,
         })
     }

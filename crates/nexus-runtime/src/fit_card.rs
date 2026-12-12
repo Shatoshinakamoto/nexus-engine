@@ -441,6 +441,35 @@ pub fn parse_and_verify(bytes: &[u8]) -> Result<(FitCard, Option<String>), &'sta
     Ok((card, key))
 }
 
+/// Reads the model card embedded in a `.nxm` v2 file's SEG 0 (`fit_card` key, written by
+/// `nexus-ollama compile-nxm --fit-card`, RTM-4). `Ok(None)` when the file has no card.
+///
+/// Only Page 0 and SEG 0 are read (`nexus_ollama::compile_nxm_v2::read_nxm_v2_seg0_json`, capped at 16 MiB), so
+/// this works for models of any size.
+///
+/// # Errors
+/// Fixed strings: `nxm-unreadable` (not an `.nxm` v2 file or bad SEG 0), `card-*` from [`parse_and_verify`],
+/// `card-not-model` when the embedded card is a machine or measured card.
+///
+/// # Security
+/// The card goes through the same size cap, `deny_unknown_fields`, validation and signature check as a card file
+/// (CWE-20, CWE-400, NIST SI-7). SEG 0 integrity itself is checked only by a full-file verify
+/// (`verify_nxm_v2_preimage_sha256`); an unsigned embedded card is therefore advisory, a signed one is
+/// self-authenticating and the caller decides which key ids to trust.
+pub fn nxm_model_card(path: &std::path::Path) -> Result<Option<(FitCard, Option<String>)>, &'static str> {
+    let seg0 = nexus_ollama::compile_nxm_v2::read_nxm_v2_seg0_json(path).map_err(|_| "nxm-unreadable")?;
+    let v: serde_json::Value = serde_json::from_str(&seg0).map_err(|_| "nxm-unreadable")?;
+    let Some(card) = v.get("fit_card") else {
+        return Ok(None);
+    };
+    let bytes = serde_json::to_vec(card).map_err(|_| "card-malformed")?;
+    let (card, key) = parse_and_verify(&bytes)?;
+    if !matches!(card.card, CardBody::Model(_)) {
+        return Err("card-not-model");
+    }
+    Ok(Some((card, key)))
+}
+
 /// Reads allow-listed `NEXUS_*` settings from the environment (cleaned values).
 pub fn settings_from_env() -> BTreeMap<String, String> {
     SETTINGS_ALLOW_LIST
