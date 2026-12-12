@@ -4,6 +4,7 @@
   `check_gpu_coexec`; all GPU work through `gpu_safety`. 360 `#[ignore]`d cell tests for Domains III-V, VII-XI, XIII (never
   `ok` without a real GPU). Page: [features/fourth-mode-gpu-column.md](features/fourth-mode-gpu-column.md).
 - PC checks FM-PC-GPU-1..3 in [qa/single-pc-pass-2026-12.md](qa/single-pc-pass-2026-12.md).
+
 ## 2026-12-12 - RTM-19 fit facts in swarm adverts (opt-in)
 - **Added** swarm setting `advert_fit` (off): the manager reads `<state dir>/fit-summary.json` and adverts carry the
   `fit` key, narrowed to listed swarms ([feature](features/peer-swarm.md), [config](configuration/swarm-json.md)).
