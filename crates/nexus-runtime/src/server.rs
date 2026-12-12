@@ -4162,6 +4162,41 @@ async fn handle_v1_rerank(
     }
     let clean_model = validate_model_name(&req.model)?;
     let engine = state.get_or_load_engine(&clean_model).await?;
+    // PRC-14 (2026-12-12): a cross-encoder reranker scores each query/document pair natively; every other
+    // embedding model keeps the bi-encoder cosine path below.
+    if engine.is_reranker() {
+        let (docs, query, top_n) = (req.documents, req.query, req.top_n);
+        let (docs, scored, tokens, truncated) = tokio::task::spawn_blocking(move || {
+            let mut scored = Vec::with_capacity(docs.len());
+            let (mut tokens, mut truncated) = (0usize, 0usize);
+            for (i, d) in docs.iter().enumerate() {
+                let (logits, n, cut) = engine.rerank_pair(&query, d)?;
+                tokens += n;
+                truncated += usize::from(cut);
+                scored.push((i, logits[0]));
+            }
+            scored.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
+            scored.truncate(top_n.unwrap_or(scored.len()).min(scored.len()));
+            Ok::<_, RuntimeError>((docs, scored, tokens, truncated))
+        })
+        .await
+        .map_err(|e| RuntimeError::InvalidInput(format!("rerank task failed: {e}")))??;
+        let results: Vec<serde_json::Value> = scored
+            .into_iter()
+            .map(|(i, s)| serde_json::json!({ "index": i, "document": { "text": docs[i] }, "relevance_score": s }))
+            .collect();
+        return Ok(Json(serde_json::json!({
+            "model": clean_model,
+            "results": results,
+            "usage": { "prompt_tokens": tokens, "total_tokens": tokens },
+            "nexus": {
+                "method": "cross-encoder",
+                "note": "relevance_score is the reranker's raw logit for the query/document pair (higher is more relevant)",
+                "truncated_pairs": truncated,
+            },
+        }))
+        .into_response());
+    }
     let query_space = crate::embed_rerank::embedding_space(&engine, "query");
     let docs = req.documents;
     let query = req.query;

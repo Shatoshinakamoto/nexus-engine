@@ -184,7 +184,8 @@ pub struct RuntimeTokenizer {
     bos_token_id: Option<u32>,
     eos_token_id: Option<u32>,
     unk_token_id: u32,
-    /// WordPiece (BERT) tokenizer for GGUF tokenizer kind `bert` (NRT-2b), built from the manifest vocabulary.
+    /// WordPiece (BERT) tokenizer for GGUF tokenizer kind `bert` (NRT-2b), or a Hugging Face BPE tokenizer for the
+    /// encoder pre-tokenizers in [`HF_BPE_PRETOKENIZERS`] (PRC-14), built from the manifest vocabulary.
     wordpiece: Option<std::sync::Arc<tokenizers::Tokenizer>>,
     chat_renderer: Option<String>,
     chat_template: Option<String>,
@@ -233,6 +234,62 @@ fn build_wordpiece(vocab: &[String], unk_id: u32) -> Option<tokenizers::Tokenize
     tok.with_normalizer(Some(BertNormalizer::new(true, true, None, true))).ok()?;
     tok.with_pre_tokenizer(Some(BertPreTokenizer));
     Some(tok)
+}
+
+/// Pre-tokenizer names (`tokenizer.ggml.pre`) of BPE encoder tokenizers built with the Hugging Face library
+/// (PRC-14, 2026-12-12).
+pub const HF_BPE_PRETOKENIZERS: &[&str] = &["jina-v1-en", "modern-bert"];
+
+/// Builds a Hugging Face BPE tokenizer for an encoder model whose tokenizer the generic BPE path does not model:
+///
+/// - `jina-v1-en` (Jina reranker / embeddings v1 English): NFC + lowercase normaliser, `Whitespace` pre-tokenizer
+///   (`\w+|[^\w\s]+`), character-level BPE (no byte mapping) with `<unk>` for unknown characters;
+/// - `modern-bert` (ModernBERT): NFC normaliser, GPT-2 byte-level pre-tokenizer with its regex, byte-level BPE.
+///
+/// Returns `None` for any other name, an empty vocabulary or a library refusal (the generic path then applies).
+///
+/// # Security
+/// Only the model's own vocabulary and merges are read; no files, no network (CWE-829). The library is the
+/// workspace-pinned `tokenizers` crate already used for WordPiece.
+fn build_hf_bpe(vocab: &[String], merges: &[String], pre: &str, unk_id: u32) -> Option<tokenizers::Tokenizer> {
+    if !HF_BPE_PRETOKENIZERS.contains(&pre) || vocab.is_empty() || merges.is_empty() {
+        return None;
+    }
+    let mut map = serde_json::Map::with_capacity(vocab.len());
+    for (i, tok) in vocab.iter().enumerate() {
+        map.entry(tok.clone()).or_insert(serde_json::Value::from(i as u32));
+    }
+    let byte_level = serde_json::json!({"type": "ByteLevel", "add_prefix_space": false, "trim_offsets": true, "use_regex": true});
+    let (normalizer, pre_tokenizer, unk) = match pre {
+        "jina-v1-en" => (
+            serde_json::json!({"type": "Sequence", "normalizers": [{"type": "NFC"}, {"type": "Lowercase"}]}),
+            serde_json::json!({"type": "Whitespace"}),
+            vocab.get(unk_id as usize).cloned().map(serde_json::Value::from).unwrap_or(serde_json::Value::Null),
+        ),
+        _ => (serde_json::json!({"type": "NFC"}), byte_level.clone(), serde_json::Value::Null),
+    };
+    let json = serde_json::json!({
+        "version": "1.0",
+        "truncation": null,
+        "padding": null,
+        "added_tokens": [],
+        "normalizer": normalizer,
+        "pre_tokenizer": pre_tokenizer,
+        "post_processor": null,
+        "decoder": if pre == "modern-bert" { byte_level } else { serde_json::Value::Null },
+        "model": {
+            "type": "BPE",
+            "dropout": null,
+            "unk_token": unk,
+            "continuing_subword_prefix": null,
+            "end_of_word_suffix": null,
+            "fuse_unk": false,
+            "byte_fallback": false,
+            "vocab": map,
+            "merges": merges,
+        },
+    });
+    json.to_string().parse::<tokenizers::Tokenizer>().ok()
 }
 
 #[derive(Debug)]
@@ -519,6 +576,12 @@ impl RuntimeTokenizer {
 
         let wordpiece = if spec.kind == "bert" {
             build_wordpiece(&vocab, unk_token_id).map(std::sync::Arc::new)
+        } else if spec.kind.eq_ignore_ascii_case("gpt2") {
+            // PRC-14: encoder tokenizers whose normaliser / pre-tokenizer the generic BPE path does not model.
+            spec.pre_tokenizer
+                .as_deref()
+                .and_then(|pre| build_hf_bpe(&vocab, &spec.merges, pre, unk_token_id))
+                .map(std::sync::Arc::new)
         } else {
             None
         };
