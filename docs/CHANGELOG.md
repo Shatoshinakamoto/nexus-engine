@@ -1,3 +1,20 @@
+## 2026-12-12 - Router cooldown and Responses route, tool catalog, Airlock folding, client matrix (NTI-21/22/61/8/28)
+### Added
+- `nexus-router9`: rate-limit cooldown (429/503 + `Retry-After` move a member to the end of the order; settings
+  `cooldown_max_s`, `cooldown_default_s`); per-provider `max_output_tokens`; `POST /v1/responses` (OpenAI Responses
+  API, streaming) so Codex CLI works through NEXUS. Gate: limited member asked 1 time in 20 requests instead of 20.
+- `nexus-catalog` (`crates/nexus-detect`) and `registry/catalog/`: 1,363 self-hosted apps, 5,066 MCP servers and 676
+  curated lists, every entry with licence, evidence and source line; ND/NC lists refused. Pages
+  `docs/features/tool-catalog.md`, `docs/commands/nexus-catalog.md`, `docs/files/tool-catalog.md`.
+- Airlock query-aware folding (`crates/nexus-airlock/src/fold.rs`, opt-in `NEXUS_AIRLOCK_FOLD=1`, optional `ask`
+  field on `POST /v1/tools/execute`): held-out study 6/6 solved with 0 follow-ups vs 2/6 for the Concept Map.
+- Research: `docs/research/nti-items/11-router-feature-diff.md`, `12-client-matrix.md`; scripts
+  `scripts/research/nti22_fetch_licences.py`, `nti28_client_matrix.py`, `nti28_toolbot.py`.
+- Plan rows `NTI-96` (Gemini-API surface), `NTI-97` (runtime dialect gaps), `NTI-98` (folding with a model in the loop).
+### Changed
+- `registry/router9-providers.json`: both `nexus-runtime` entries set `max_output_tokens` 4096 (the runtime's cap).
+- Plan rows `NTI-8`, `NTI-21`, `NTI-22`, `NTI-28` (cloud half), `NTI-61` marked done.
+
 ## 2026-12-12 - `nexus pack` signatures from the code graph, and a Pack button in Develop (NTI-74)
 ### Added
 - Crate `crates/nexus-codescan`: the EMB-3 code graph scanners (`clean`, `scan`, `Lang`, `Symbol`) moved out of

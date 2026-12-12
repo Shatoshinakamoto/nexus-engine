@@ -241,6 +241,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/research/nti69-approval-surfaces.md`](./research/nti69-approval-surfaces.md) | Approval-surface audit (NTI-69, 2026-12-12): 17 places where NEXUS asks before acting, read against "raw action first and whole, written text labelled"; what was fixed and what is open (NTI-86). |
 | [`docs/features/command-risk.md`](./features/command-risk.md) | Command risk tiers (NTI-81, 2026-12-12): a model's command is sorted into normal / destructive / catastrophic; Bypass never covers deleting, history-rewriting or publishing commands, the `nexus` agent asks for them every time with a warning; 49/50 real agent-incident commands stopped, 0 of 2,924 everyday commands flagged. |
 | [`docs/features/nexus-pack.md`](./features/nexus-pack.md) | `nexus pack` (NTI-5, 2026-12-12): one project folder packed into one model-ready Markdown/XML file; gitignore rules, token estimate and budget, signatures mode, secret redaction (0 of 11 planted secrets leak vs Repomix 8), reproducible bytes. |
+| [`docs/features/tool-catalog.md`](./features/tool-catalog.md) | Tool, MCP-server and app catalog (NTI-22/61, 2026-12-12): 7,105 entries imported from curated lists, each with licence, evidence and source line; ND/NC lists refused; search by words, kind and allowed licences. |
 | [`docs/features/agent-roster.md`](./features/agent-roster.md) | Agent roster (NTI-12, 2026-12-12): the pinned agency-agents roster (283 roles, 18 divisions) imported as data into `roles/<division>/<slug>`; `nexus-catdb roles import/pick/eval`; personas never grant tools; routing 64% top-1 (gate 80% not met), so picks are suggestions. |
 | [`docs/features/plan-files.md`](./features/plan-files.md) | Plan files (NTI-49, 2026-12-12): `nexus --plan-files` keeps `.nexus-plan/{plan,progress,findings}.md` and shows them at the top of every step, so a run survives compaction and `--resume`. |
 | [`docs/features/skill-import.md`](./features/skill-import.md) | Agent Skills import (NTI-26, 2026-12-12): `nexus-catdb skills import/pick` reads `SKILL.md` folders into `skills/<collection>/<name>`; scripts listed with SHA-256, never run; 213/213 from four collections. |
@@ -392,6 +393,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | Document | One-Line Description |
 |---|---|
 | [`docs/commands/nexus-router9.md`](./commands/nexus-router9.md) | `nexus-router9`: stand-alone 9router-compatible endpoint (`--host`, `--port`, `--config`, `--print-default-config`). |
+| [`docs/commands/nexus-catalog.md`](./commands/nexus-catalog.md) | `nexus-catalog`: `import-selfhosted`, `import-markdown`, `search`, `stats` for the tool catalog; refresh steps. |
 | [`docs/commands/nexus-settings.md`](./commands/nexus-settings.md) | `nexus-settings`: export, offline codes, share codes (folder or relay), import preview/apply, revoke, codec bench. |
 | [`docs/commands/nexus.md`](./commands/nexus.md) | `nexus`: terminal coding agent on local models (read, search, edit, approved commands; ask / auto-edit / plan modes; `--check`) (CLI-2, 2026-12-07). |
 | [`docs/commands/nexus-develop.md`](./commands/nexus-develop.md) | `nexus-develop`: read and change the Develop board from a terminal (`show`, `act`, `actions`) and serve it to MCP clients (`mcp`). |
@@ -473,6 +475,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 
 | Document | One-Line Description |
 |---|---|
+| [`docs/files/tool-catalog.md`](./files/tool-catalog.md) | `registry/catalog/`: shipped catalog data files, entry format, source lists and commits, refused lists, how to refresh. |
 | [`docs/files/router9-providers.md`](./files/router9-providers.md) | `registry/router9-providers.json`: the 69-provider catalogue for the 9router tab, every entry with its reason and source, and what was left out. |
 | [`docs/files/settings-bundle-format.md`](./files/settings-bundle-format.md) | `nexus-settings/1` bundle, NXS packed form and offline code, NXE envelope, share token, folder store and relay protocol v1. |
 | [`docs/files/settings-dictionary.md`](./files/settings-dictionary.md) | Frozen settings dictionary v1 (SHA-256 pinned) that primes the settings codecs. |

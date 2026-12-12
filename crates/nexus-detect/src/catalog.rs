@@ -602,6 +602,25 @@ fn strip_images(line: &str) -> String {
     s
 }
 
+/// Removes `<...>` tag fragments from one heading line (plain text scan, no regex: linear time, CWE-1333).
+/// A `<` with no closing `>` is kept as text.
+fn strip_tags(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    let mut rest = s;
+    while let Some(i) = rest.find('<') {
+        out.push_str(&rest[..i]);
+        match rest[i..].find('>') {
+            Some(j) => rest = &rest[i + j + 1..],
+            None => {
+                out.push_str(&rest[i..]);
+                rest = "";
+            }
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
 /// Imports one Markdown list. Entry lines start with `- [name](url)`; the description is the text after the first
 /// ` - ` that follows the link; the nearest `##`/`###` heading becomes a tag (category).
 pub fn import_markdown(text: &str, o: &MarkdownList) -> Result<Vec<CatalogEntry>, CatalogError> {
@@ -618,6 +637,8 @@ pub fn import_markdown(text: &str, o: &MarkdownList) -> Result<Vec<CatalogEntry>
         }
         let t = raw.trim_start();
         if let Some(h) = t.strip_prefix("## ").or_else(|| t.strip_prefix("### ")) {
+            // Inline HTML such as `<a name="x"></a>` anchors is dropped so the tag is the visible heading text.
+            let h = strip_tags(h);
             heading = clean(h.trim_start_matches(|c: char| !c.is_alphanumeric()), 80);
             continue;
         }
@@ -895,5 +916,14 @@ mod tests {
         );
         assert_eq!(r.len(), 1);
         assert_eq!(r[0].name, "pg");
+    }
+
+    #[test]
+    fn heading_html_anchor_is_dropped() {
+        assert_eq!(
+            strip_tags("\u{1F517} <a name=\"aggregators\"></a>Aggregators"),
+            "\u{1F517} Aggregators"
+        );
+        assert_eq!(strip_tags("a < b"), "a < b");
     }
 }

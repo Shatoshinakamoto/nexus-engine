@@ -1,4 +1,4 @@
-# Item 10: model routers and free-API tools vs `nexus-router9` (`NTI-21`)
+# Item 11: model routers and free-API tools vs `nexus-router9` (`NTI-21`)
 
 Plan row `NTI-21` ([plan §5.13](../../roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md#513-model-routers-and-free-api-tools-nti-21--study)):
 a feature-diff table of the routers in the owner's list against NEXUS's 9router port
@@ -35,8 +35,8 @@ source, not measured here unless this page says so.
 | Context sizing (`num_ctx` from prompt) | yes (NEXUS fix) | NEXUS ahead | covered |
 | Warm pool, setup benchmark | yes (NEXUS additions) | NEXUS ahead | covered |
 | Anthropic ⇄ OpenAI translation (claude-code-proxy, free-claude-code, FreeLLMAPI) | `/v1/messages` + `/v1/chat/completions` both ways, tool calls, streaming | none | covered |
-| OpenAI Responses API `/v1/responses` (FreeLLMAPI; Codex CLI needs it) | **none in router9**; the native runtime has a non-streaming `/v1/responses` dialect | depends on `NTI-28` result | decided by the client matrix (item 11) |
-| Gemini `/v1beta` surface (FreeLLMAPI) | none | Gemini CLI can also use an OpenAI base URL? (it cannot: it speaks Gemini only) | decided by the client matrix (item 11) |
+| OpenAI Responses API `/v1/responses` (FreeLLMAPI; Codex CLI needs it) | **none in router9**; the native runtime has a non-streaming `/v1/responses` dialect | Codex CLI cannot use router9 without it (client matrix) | **built** (streaming, `crates/nexus-router9/src/responses.rs`, item 12) |
+| Gemini `/v1beta` surface (FreeLLMAPI) | none | Gemini CLI speaks only the Gemini API, so it cannot use NEXUS today | not built yet: follow-up row (item 12) |
 | Plain-text tool-call rescue (FreeLLMAPI) | yes (`rescue_text_tool_calls`) | none | covered |
 | Response cache / idempotency (FreeLLMAPI, LiteLLM) | none | agents rarely repeat identical requests; risk of stale answers | not built: no measured benefit on agent traffic |
 | Prompt compression in the router (OmniRoute, FreeLLMAPI) | Airlock/Packer in nexus-proxy; `NTI-3` study | `NTI-3` gate not met | not built (router stays a router) |
@@ -67,4 +67,12 @@ subscription pooling). `free-claude-code` is AGPL and `claude-code-proxy` has no
 
 ## 5. Test evidence
 
-Filled in by the run archived in `HistoryTest/runs/` (area `router9-nti21`).
+- Cooldown gate: [`HistoryTest/runs/2026-12-12_215910Z_router9-nti21_186ebd1`](../../../HistoryTest/runs/2026-12-12_215910Z_router9-nti21_186ebd1/RUN.md),
+  verdict pass. Fallback combo `[limited, healthy]`, 20 requests: with the cooldown **20/20 answered, the limited
+  member was asked once** (it sent `429 Retry-After: 2`, then sat at the end of the order); baseline without the
+  cooldown: the limited member was asked **20 times** (one wasted round trip per request). A cooled member is still
+  tried last when every other member fails (test `cooled_member_is_still_last_resort`).
+- Two more gaps were found by the client matrix ([item 12](12-client-matrix.md)) and built in the same pass:
+  `/v1/responses` (Codex) and a per-provider `max_output_tokens` trim (Claude Code asks for 8,172+ output tokens,
+  the native runtime refuses more than 4,096), both evidenced in
+  [`HistoryTest/runs/2026-12-12_223030Z_client-matrix-nti28_5c19dcb`](../../../HistoryTest/runs/2026-12-12_223030Z_client-matrix-nti28_5c19dcb/RUN.md).

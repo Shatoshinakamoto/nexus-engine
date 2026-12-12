@@ -18,6 +18,7 @@ JSON, schema `nexus.router9.providers/v1`. Top-level: `schema`, `generated`, `no
 | `format` | `openai` \| `anthropic` \| `ollama` | Wire format. 9router's `claude` format is mapped to `anthropic`. |
 | `base_url` | string | API base URL (passes `check_base_url`). |
 | `key_env` | string or null | Suggested environment variable NAME for the key. Never a key. |
+| `max_output_tokens` | integer, optional | Most output tokens the provider accepts; copied into a config when the entry is added (2026-12-12, `NTI-28`). Set to 4096 on `nexus-runtime` and `nexus-runtime-openai` (the native runtime refuses more). |
 | `local` | bool | Runs on this machine. |
 | `website` | string | Provider home page. |
 | `example_models` | string[] | A few model ids, when 9router listed them. |

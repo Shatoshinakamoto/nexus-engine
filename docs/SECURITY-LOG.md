@@ -1,3 +1,31 @@
+## 2026-12-12 — Router cooldown, Responses route, output-token cap, catalog importer and Airlock folding (NTI-21/22/28/8)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400 (resource use), CWE-20 (input validation), CWE-150 / Trojan-Source (control and bidi characters), CWE-209, CWE-918 (fetch helper), CWE-1333 (ReDoS)
+- **Severity:** n/a (no vulnerability fixed; new surfaces hardened as they were added)
+- **Affected:** `crates/nexus-router9` (`upstream.rs`, `server.rs`, `config.rs`, new `responses.rs`),
+  `registry/router9-providers.json`, `crates/nexus-detect` (new `catalog.rs`, `bin/nexus-catalog.rs`),
+  `registry/catalog/`, `crates/nexus-airlock/src/fold.rs`, `crates/nexus-proxy/src/executor.rs`,
+  `scripts/research/nti22_fetch_licences.py`, `scripts/research/nti28_*.py` (research only)
+- **What changed:** router9 moves a member that answered 429/503 to the end of the order for its `Retry-After`
+  (delta-seconds only, capped by `cooldown_max_s` ≤ 3600; the member is never removed). Providers can carry
+  `max_output_tokens`; client requests above it are lowered (never raised). New `/v1/responses` route behind the same
+  client-key check as the other client routes, with caps of 4,096 items, 256 tools and 4 MiB per item; unknown
+  tool kinds are dropped, not forwarded. The catalog importer reads untrusted lists offline: size caps, hex-only commit
+  ids, cleaned text, inline HTML removed from headings, a list-licence gate (NoDerivatives / NonCommercial refused),
+  unsure licences flagged for review instead of guessed, no install commands stored. The licence fetcher only talks to
+  `raw.githubusercontent.com` with allow-listed owner/repo names, re-checks the host after redirects, caps bodies at
+  64 KiB and keeps TLS verification on. Airlock folding (opt-in `NEXUS_AIRLOCK_FOLD=1`) matches literal words only
+  (ask capped at 2,000 bytes, no regex built from it), caps each line at 400 bytes and stays inside a 250-token budget.
+- **Why it is secure now:** bounded inputs and outputs on every new path (NIST SI-10, SC-5), no new network reach in
+  product code, licence terms of imported lists respected (NIST SA-4, SP 800-161 supply-chain provenance: every entry
+  names list, commit, path and line).
+- **Verification:** `cargo test -p nexus-router9 -p nexus-airlock -p nexus-detect` pass; `nexus-proxy` suite pass
+  except four tests that fail only without `claude-ui` packages installed or under load (pass when run alone);
+  clippy clean on the changed crates; gitleaks on fixtures, catalog data and runs: no leaks. Runs
+  `HistoryTest/runs/2026-12-12_215910Z_router9-nti21_186ebd1`, `2026-12-12_215939Z_catalog-nti22_186ebd1`,
+  `2026-12-12_223014Z_airlock-nti8_5c19dcb`, `2026-12-12_223030Z_client-matrix-nti28_5c19dcb`. No new crates were
+  added (nothing new to check against RustSec/OSV).
+
 ## 2026-12-12 — A single-file `git checkout` no longer passes as a branch switch (NTI-85)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-862 (a model approving its own destructive action), OWASP LLM08

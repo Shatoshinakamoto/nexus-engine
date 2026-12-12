@@ -3,7 +3,7 @@
 //! Purpose: `NTI-28` OpenAI Responses API surface (`POST /v1/responses`) for clients that speak only it, first of
 //! all the Codex CLI (0.177 sends `wire_api = "responses"` with streaming, `developer` messages, flat `function`
 //! tools, `namespace` tools and `web_search`). FreeLLMAPI serves the same surface; 9router and the NEXUS port did
-//! not, so Codex could not use NEXUS at all (client matrix, docs/research/nti-items/11-client-matrix.md).
+//! not, so Codex could not use NEXUS at all (client matrix, docs/research/nti-items/12-client-matrix.md).
 //! The request is translated to the router's internal OpenAI-chat shape and runs through the same dispatcher
 //! (combos, fallback, cooldown, context sizing); the answer events are encoded back as Responses SSE events
 //! (`response.created` ... `response.completed`) or one Responses object.
