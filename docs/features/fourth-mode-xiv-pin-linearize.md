@@ -133,4 +133,4 @@ and no version changed (Cargo.lock untouched), so no new CVE lookup was needed f
   `xiv_grid_convert_linearize_ssm_distils_attention`. Both routes are also in `ENDPOINTS`, so every per-quality loop
   covers them.
 - Unit tests: `xiv_linearize::tests::*`, `xiv_schemas::tests::every_runtime_route_has_a_closed_traced_schema`.
-- Evidence run: see `docs/CHANGELOG.md` entry of 2026-12-12 "Domain XIV grid endpoints 3 and 39".
+- Evidence run: `HistoryTest/runs/2026-12-12_150743Z_fourth-mode-caps_ea6744a` (pass: 28/28 layer tests, 3/3 unit, router_builds 1/1).

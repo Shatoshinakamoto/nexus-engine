@@ -9,7 +9,7 @@
   shape, layers and calibration size, runs one job at a time, and never overwrites an existing file.
 - **Why it is secure now:** every new buffer, lock and computation has a hard bound (NIST SC-5). Paths are canonicalised inside the models
   folder (OWASP ASVS V12.3). Both routes are management routes behind the bearer token (NIST AC-3).
-- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_xiv_layer` (28/28) and the evidence run `HistoryTest/runs/RUNID`.
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_xiv_layer` (28/28) and the evidence run `HistoryTest/runs/2026-12-12_150743Z_fourth-mode-caps_ea6744a`.
 
 ## 2026-12-12 — Domain XIV savepoints on nexus-proxy (SQLite-NX + store images)
 - **Type:** hardening
