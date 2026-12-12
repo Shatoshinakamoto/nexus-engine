@@ -168,6 +168,17 @@ runs.
 | 2026-12-12 12:44:03 | twil-dbrt | `3589a9e` | pass | [TwIL-8B Q4_K_M runs natively on NEXUS (gguf-direct, CPU) and packs to .dbrt](runs/2026-12-12_124403Z_twil-dbrt_3589a9e/RUN.md) |
 | 2026-12-12 12:43:48 | twil-dbrt | `3589a9e` | pass | [TwIL-8B: GGUF-direct vs .dbrt full-vocabulary logits are bit-identical (24 positions)](runs/2026-12-12_124348Z_twil-dbrt_3589a9e/RUN.md) |
 | 2026-12-12 12:43:34 | lcb | `3589a9e` | pass | [LiveCodeBench smoke (v6 easy 20, seed 1): Qwen2.5-Coder-1.5B Q4_K_M on native NEXUS runtime](runs/2026-12-12_124334Z_lcb_3589a9e/RUN.md) |
+| 2026-12-12 12:43:18 | fourth-mode-caps | `e5daa7c` | pass | [XIV quality 10 answer scrubbing on every grid endpoint (runtime + proxy)](runs/2026-12-12_124318Z_fourth-mode-caps_e5daa7c/RUN.md) |
+| 2026-12-12 12:39:47 | fourth-mode-caps | `4de8d81` | pass | [Domains I-II GPU rows in the cloud: topic 11 + deep column 16 (GPU tests ignored)](runs/2026-12-12_123947Z_fourth-mode-caps_4de8d81/RUN.md) |
+| 2026-12-12 12:37:49 | fourth-mode-caps | `05559b8` | pass | [Domain VI: novelty-meter ternary column + CAP-225 zk receipts](runs/2026-12-12_123749Z_fourth-mode-caps_05559b8/RUN.md) |
+| 2026-12-12 12:37:47 | runtime-nns8 | `58407e1` | pass | [NNS-8 realtime socket mux wiring](runs/2026-12-12_123747Z_runtime-nns8_58407e1/RUN.md) |
+| 2026-12-12 12:35:41 | fourth-mode-caps | `a0a3f10` | pass | [XIV quality 22 policy hooks + proxy quality 20 on every grid endpoint](runs/2026-12-12_123541Z_fourth-mode-caps_a0a3f10/RUN.md) |
+| 2026-12-12 12:34:34 | fourth-mode-gpu-col | `250df00` | pass | [GPU column 16 module unit tests + cell tests compile and stay ignored in the cloud](runs/2026-12-12_123434Z_fourth-mode-gpu-col_250df00/RUN.md) |
+| 2026-12-12 12:32:52 | swarm-fitroute | `fee4345` | pass | [RTM-19 manager sends fit facts behind advert_fit](runs/2026-12-12_123252Z_swarm-fitroute_fee4345/RUN.md) |
+| 2026-12-12 12:29:32 | runtime-nfl5 | `94dcd67` | pass | [NFL-5 extra folders and HF hub cache listing](runs/2026-12-12_122932Z_runtime-nfl5_94dcd67/RUN.md) |
+| 2026-12-12 12:26:45 | fourth-mode-caps | `0893dd8` | pass | [Fourth mode Domains I-II: PCIe valve, placement map, waterfall topic, LAN swarm](runs/2026-12-12_122645Z_fourth-mode-caps_0893dd8/RUN.md) |
+| 2026-12-12 12:26:44 | drive-safeguards | `b5926e8` | pass | [DRV-14 GPU source, DIAG-2 GPU power, DRV-9 reclaimable RAM fix](runs/2026-12-12_122644Z_drive-safeguards_b5926e8/RUN.md) |
+| 2026-12-12 12:24:46 | fourth-mode-caps | `e3f10ef` | pass | [XIV quality 20 Merkle ETag on every grid endpoint (runtime + proxy layer suites)](runs/2026-12-12_122446Z_fourth-mode-caps_e3f10ef/RUN.md) |
 | 2026-12-12 12:19:07 | desktop-artex | `77f42fc` | pass | [ARTEX desktop panel (ARX-10): shell parity after adding artex proxy actions](runs/2026-12-12_121907Z_desktop-artex_77f42fc/RUN.md) |
 | 2026-12-12 12:18:02 | catdb | `ceede49` | pass | [LRN re-check on main before resolve (after runtime build fix ceede49): catdb, proxy lessons, lessons swarm lab](runs/2026-12-12_121802Z_catdb_ceede49/RUN.md) |
 | 2026-12-12 12:14:11 | catdb | `b9fe105` | fail | [LRN re-check on main before resolve: catdb, proxy lessons, lessons swarm lab](runs/2026-12-12_121411Z_catdb_b9fe105/RUN.md) |

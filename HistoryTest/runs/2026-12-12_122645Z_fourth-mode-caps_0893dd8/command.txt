@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cargo test -p nexus-runtime --test fourth_mode_pcie_caps --test fourth_mode_swarm_sweep_caps -- --nocapture

@@ -65,6 +65,8 @@ async fn server(_tag: &str) -> (String, ()) {
     std::env::set_var("NEXUS_MANAGEMENT_TOKEN", TOKEN);
     std::env::set_var("NEXUS_SQLITE_NX", "1");
     std::env::set_var("NEXUS_MCP_NX", "1");
+    // Quality 22: operator hooks installed the production way (NEXUS_XIV_HOOKS file list read when the router is built).
+    std::env::set_var("NEXUS_XIV_HOOKS", hook_files());
     let state = AppState {
         config: ProxyConfig { mock_ollama: true, ..ProxyConfig::default() },
         store: std::sync::Arc::new(NexusStore::open_in_memory().unwrap()),
@@ -464,4 +466,150 @@ async fn xiv_proxy_layer_audit_chain_every_endpoint() {
     let v: serde_json::Value = serde_json::from_slice(&v.body).unwrap();
     assert_eq!(v["ok"], false);
     assert!(v["broken"].as_array().unwrap().iter().any(|x| x == 2), "{v}");
+}
+
+/// Writes the test hook modules once and returns the `NEXUS_XIV_HOOKS` value naming them.
+fn hook_files() -> String {
+    let dir = std::env::temp_dir().join(format!("nexus_fmv_proxyhooks_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let mods = [
+        ("allow", r#"(module (memory (export "memory") 2) (func (export "pre") (param i32) (result i32) i32.const 0) (func (export "post") (param i32 i32) (result i32) i32.const 0))"#),
+        ("bang", r#"(module (memory (export "memory") 2)
+          (func (export "pre") (param $len i32) (result i32) (local $i i32)
+            (block $out (loop $l
+              (br_if $out (i32.ge_u (local.get $i) (local.get $len)))
+              (if (i32.eq (i32.load8_u (local.get $i)) (i32.const 33)) (then (return (i32.const 7))))
+              (local.set $i (i32.add (local.get $i) (i32.const 1)))
+              (br $l)))
+            i32.const 0))"#),
+        ("echo_status", r#"(module (memory (export "memory") 2) (func (export "post") (param i32 i32) (result i32) local.get 0))"#),
+        ("spin", r#"(module (memory (export "memory") 2) (func (export "pre") (param i32) (result i32) (loop $l (br $l)) i32.const 0))"#),
+    ];
+    let mut out = Vec::new();
+    for (name, w) in mods {
+        let f = dir.join(format!("{name}.wasm"));
+        if !f.exists() {
+            let tmp = dir.join(format!("{name}.{}.tmp", std::process::id()));
+            std::fs::write(&tmp, wat::parse_str(w).unwrap()).unwrap();
+            let _ = std::fs::rename(&tmp, &f);
+        }
+        out.push(format!("{name}={}", f.display()));
+    }
+    out.join(",")
+}
+
+/// CAP-16205 CAP-16230 CAP-16255 CAP-16280 CAP-16305 CAP-16330 CAP-16355 CAP-16380 CAP-16405 CAP-16430 CAP-16455 CAP-16480: Merkle ETag and differential page answer on every proxy-served grid endpoint: `x-nexus-delta: 1` gives `etag: "nxm1-<root>"`
+/// with the independently recomputed Merkle root of the 4 KiB page hashes, `if-none-match` equal to the root gives 304 only when unchanged,
+/// `x-nexus-delta-base` of a remembered answer gives only the changed pages (rebuilding reproduces the new root), an unknown base falls back to
+/// the full body and malformed delta headers are refused with 400.
+#[tokio::test]
+async fn xiv_proxy_layer_merkle_etag_every_endpoint() {
+    fn ref_root(body: &[u8]) -> String {
+        let mut level: Vec<Vec<u8>> = if body.is_empty() { vec![Sha256::digest([0u8]).to_vec()] } else { body.chunks(4096).map(|c| { let mut h = Sha256::new(); h.update([0u8]); h.update(c); h.finalize().to_vec() }).collect() };
+        while level.len() > 1 {
+            level = level.chunks(2).map(|p| if p.len() == 2 { let mut h = Sha256::new(); h.update([1u8]); h.update(&p[0]); h.update(&p[1]); h.finalize().to_vec() } else { p[0].clone() }).collect();
+        }
+        hex::encode(&level[0])
+    }
+    let (base, _dir) = server("merkle").await;
+    let mut bad = Vec::new();
+    for (idx, m, p) in ENDPOINTS {
+        let body = body_for(m);
+        let a = call(&base, m, p, &body, &[("x-nexus-delta", "1")], "", true).await;
+        let root_a = h(&a, "x-nexus-merkle-root").unwrap_or("").to_string();
+        let mut ok = a.status < 500 && root_a == ref_root(&a.body) && h(&a, "etag") == Some(format!("\"nxm1-{root_a}\"").as_str());
+        let inm = format!("\"nxm1-{root_a}\"");
+        let b = call(&base, m, p, &body, &[("x-nexus-delta", "1"), ("if-none-match", &inm)], "", true).await;
+        let root_b = h(&b, "x-nexus-merkle-root").unwrap_or("").to_string();
+        ok &= if b.status == 304 { b.body.is_empty() && root_b == root_a && a.status < 300 } else { root_b != root_a || a.status >= 300 };
+        let d = call(&base, m, p, &body, &[("x-nexus-delta", "1"), ("x-nexus-delta-base", &root_a)], "", true).await;
+        let root_d = h(&d, "x-nexus-merkle-root").unwrap_or("").to_string();
+        if h(&d, "content-type") == Some("application/vnd.nexus.delta+json") {
+            let v: serde_json::Value = serde_json::from_slice(&d.body).unwrap_or_default();
+            let total = v["total_len"].as_u64().unwrap_or(0) as usize;
+            let mut rebuilt = a.body.clone();
+            rebuilt.resize(total.div_ceil(4096) * 4096, 0);
+            for c in v["changed"].as_array().cloned().unwrap_or_default() {
+                let i = c["index"].as_u64().unwrap_or(0) as usize;
+                let data = hex::decode(c["data_hex"].as_str().unwrap_or("")).unwrap_or_default();
+                rebuilt[i * 4096..i * 4096 + data.len()].copy_from_slice(&data);
+            }
+            rebuilt.truncate(total);
+            ok &= ref_root(&rebuilt) == root_d && v["base"] == root_a.as_str();
+        } else {
+            ok &= root_d == ref_root(&d.body) && a.status >= 300;
+        }
+        let u = call(&base, m, p, &body, &[("x-nexus-delta", "1"), ("x-nexus-delta-base", &"a".repeat(64))], "", true).await;
+        ok &= h(&u, "x-nexus-delta") == Some("full-base-unknown");
+        let e1 = call(&base, m, p, &body, &[("x-nexus-delta", "2")], "", true).await;
+        let e2 = call(&base, m, p, &body, &[("x-nexus-delta-base", &"a".repeat(64))], "", true).await;
+        ok &= e1.status == 400 && e2.status == 400;
+        if !ok {
+            bad.push(format!("{idx} {m} {p}: a={} b={} d={}", a.status, b.status, d.status));
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
+}
+
+/// CAP-16207 CAP-16232 CAP-16257 CAP-16282 CAP-16307 CAP-16332 CAP-16357 CAP-16382 CAP-16407 CAP-16432 CAP-16457 CAP-16482: WASI-style plugin pre-hook and post-hook policy extension point on every proxy-served grid endpoint: hooks installed from
+/// `NEXUS_XIV_HOOKS` (import-free WebAssembly, fuel, 1 MiB memory) run before the handler and on the answer; a pre-hook deny is 403 with the
+/// handler not run, a post-hook sees the real status and its deny replaces the answer, a runaway hook is stopped by fuel and refused, and unknown
+/// hook names are 400.
+#[tokio::test]
+async fn xiv_proxy_layer_policy_hooks_every_endpoint() {
+    let (base, _dir) = server("hooks").await;
+    let mut bad = Vec::new();
+    for (idx, m, p) in ENDPOINTS {
+        let body = body_for(m);
+        let plain = call(&base, m, p, &body, &[], "", true).await;
+        let allow = call(&base, m, p, &body, &[("x-nexus-hook", "allow")], "", true).await;
+        let mut ok = allow.status == plain.status && h(&allow, "x-nexus-hook-micros").is_some();
+        if *m == "POST" {
+            let before = runs(&base).await;
+            let d = call(&base, m, p, br#"{"x":"!"}"#, &[("x-nexus-hook", "bang")], "", true).await;
+            ok &= d.status == 403 && h(&d, "x-nexus-hook-verdict") == Some("7") && runs(&base).await == before;
+        }
+        let e = call(&base, m, p, &body, &[("x-nexus-hook", "echo_status")], "", true).await;
+        ok &= e.status == 403 && String::from_utf8_lossy(&e.body).contains("hook_denied_post") && h(&e, "x-nexus-hook-verdict") == Some(plain.status.to_string().as_str());
+        let before = runs(&base).await;
+        let s = call(&base, m, p, &body, &[("x-nexus-hook", "spin")], "", true).await;
+        ok &= s.status == 403 && h(&s, "x-nexus-hook-verdict") == Some("hook_ran_out_of_fuel") && runs(&base).await == before;
+        let u = call(&base, m, p, &body, &[("x-nexus-hook", "nope")], "", true).await;
+        ok &= u.status == 400;
+        if !ok {
+            bad.push(format!("{idx} {m} {p}: plain={} allow={} echo={} {:?} spin={}", plain.status, allow.status, e.status, h(&e, "x-nexus-hook-verdict"), s.status));
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
+}
+
+/// CAP-16195 CAP-16220 CAP-16245 CAP-16270 CAP-16295 CAP-16320 CAP-16345 CAP-16370 CAP-16395 CAP-16420 CAP-16445 CAP-16470: Pre-egress airlock secret, token and PII scrubbing filter on every proxy-served grid endpoint: with `x-nexus-scrub: 1` the real
+/// answer passes the mesh airlock scrubber before it is signed, cached or sent; planted credentials in the request never appear in the scrubbed
+/// answer, every scrubbed text answer is clean under the scrubber's residue detectors, counts are reported in `x-nexus-scrub`, a non-text answer
+/// is refused with 502 (fail closed) and a malformed header with 400.
+#[tokio::test]
+async fn xiv_proxy_layer_scrub_every_endpoint() {
+    use nexus_mesh::scrubber::{is_clean, Policy};
+    let (base, _dir) = server("scrub").await;
+    let policy = Policy { strip_code_literals: false, ..Default::default() };
+    let fakes = [format!("AKIA{}", "QWERTYUIOPASDFGH"), format!("{}@{}", "someone.private", "example.org")];
+    let planted = serde_json::json!({"text": format!("{} {}", fakes[0], fakes[1]), "query": fakes[1], "name": fakes[0]}).to_string();
+    let mut bad = Vec::new();
+    for (idx, m, p) in ENDPOINTS {
+        let body = if *m == "POST" { planted.clone().into_bytes() } else { Vec::new() };
+        let plain = call(&base, m, p, &body, &[], "", true).await;
+        let s = call(&base, m, p, &body, &[("x-nexus-scrub", "1")], "", true).await;
+        let text = String::from_utf8_lossy(&s.body).to_string();
+        let mut ok = !fakes.iter().any(|f| text.contains(f.as_str()));
+        if std::str::from_utf8(&plain.body).is_ok() {
+            ok &= s.status == plain.status && h(&s, "x-nexus-scrub").is_some() && is_clean(&text, &policy);
+        } else {
+            ok &= s.status == 502;
+        }
+        ok &= call(&base, m, p, &body, &[("x-nexus-scrub", "2")], "", true).await.status == 400;
+        if !ok {
+            bad.push(format!("{idx} {m} {p}: plain={} scrub={} {:?}", plain.status, s.status, h(&s, "x-nexus-scrub")));
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
 }

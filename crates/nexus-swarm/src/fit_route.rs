@@ -99,6 +99,34 @@ impl FitSummary {
     }
 }
 
+/// Largest accepted `fit-summary.json` (bytes). SECURITY: bounded read (CWE-400).
+pub const MAX_SUMMARY_FILE: u64 = 64 * 1024;
+
+impl FitSummary {
+    /// A copy with only the decode rows for `listed` swarms, so an advert never carries rows readers would refuse
+    /// (a swarm left or its capability switched off since the summary was written).
+    pub fn restricted_to(&self, listed: &[[u8; 32]]) -> FitSummary {
+        FitSummary { decode: self.decode.iter().filter(|(s, _)| listed.contains(s)).cloned().collect(), ..self.clone() }
+    }
+}
+
+/// Reads this node's own fit summary (the advert `fit` JSON shape) from `path` (RTM-19).
+///
+/// Returns `None` when the file is missing, larger than [`MAX_SUMMARY_FILE`], not a regular file, or fails the same
+/// checks a reader applies ([`parse`]). Security: the file is the user's own data but is still parsed as untrusted
+/// bytes with exact keys and ranges (CWE-20); a bad file only turns the feature off, it never fails the node.
+pub fn load_summary(path: &std::path::Path) -> Option<FitSummary> {
+    let meta = std::fs::symlink_metadata(path).ok()?;
+    if !meta.is_file() || meta.len() > MAX_SUMMARY_FILE {
+        return None;
+    }
+    let v: Value = serde_json::from_slice(&std::fs::read(path).ok()?).ok()?;
+    // The swarms named in the file's own rows are the advertised set for this check; the manager narrows them to
+    // the swarms it lists when it builds each advert.
+    let own: Vec<[u8; 32]> = v.get("decode")?.as_array()?.iter().filter_map(|r| r.get("swarm")?.as_str().and_then(hex32)).collect();
+    parse(&v, &own).ok()
+}
+
 fn hex32(s: &str) -> Option<[u8; 32]> {
     if s.len() != 64
         || !s
@@ -345,5 +373,29 @@ mod tests {
             "light job -> the node whose speed costs least bandwidth"
         );
         assert_eq!(light.len(), 3);
+    }
+
+    #[test]
+    fn summary_file_loads_and_narrows_to_listed_swarms() {
+        let dir = std::env::temp_dir().join(format!("rtm19-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let p = dir.join("fit-summary.json");
+        let f = fit(38_900, 8_300, 35_000);
+        std::fs::write(&p, serde_json::to_vec(&f.to_json()).unwrap()).unwrap();
+        let got = load_summary(&p).expect("loads");
+        assert_eq!(got, f);
+        let only_big = got.restricted_to(&[BIG]);
+        assert_eq!(only_big.decode.len(), 1);
+        assert_eq!(only_big.decode_for(&BIG), Some(8_300));
+        // SECURITY: an extra key, a wrong range or an oversized file turns the feature off instead of failing.
+        let mut v = f.to_json();
+        v["extra"] = serde_json::json!(1);
+        std::fs::write(&p, serde_json::to_vec(&v).unwrap()).unwrap();
+        assert!(load_summary(&p).is_none());
+        std::fs::write(&p, vec![b' '; (MAX_SUMMARY_FILE + 1) as usize]).unwrap();
+        assert!(load_summary(&p).is_none());
+        assert!(load_summary(&dir.join("missing.json")).is_none());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

@@ -120,6 +120,8 @@ pub mod uncertainty;
 /// Per-request `sla_contract` envelope middleware (CAP-545).
 pub mod sla_envelope;
 pub mod fourth_mode_domains;
+pub mod fourth_mode_pcie;
+pub mod fourth_mode_webgpu_paging;
 // Fourth-mode Domains I-II opt-in builds (2026-12-07): core tiles, sweep engine, combinatorial grid, API.
 pub mod fourth_mode_core;
 pub mod fourth_mode_sweep_engine;
@@ -152,6 +154,8 @@ pub mod fourth_mode_assimilation;
 pub mod fourth_mode_iii_v_closure;
 // Shared deep-expansion grid harness (CAP-1861..16860) used by every fourth-mode domain thread.
 pub mod fourth_mode_deep_grid;
+// Deep-grid column 16 (WebGPU/Vulkan host-visible co-execution), opt-in, PC-only evidence. Uses gpu_safety only.
+pub mod fourth_mode_gpu_coexec;
 pub mod fourth_mode_deep_i_ii;
 /// CAP-114: opt-in live neural firing capture (engine hook, firing page / stream / capture routes).
 pub mod firing_capture;
@@ -345,6 +349,8 @@ pub mod quant_convert_backend;
 pub mod quantize_native;
 pub mod realtime;
 pub mod realtime_ws;
+/// NNS-8 route wiring: one ThalamusMux session per realtime socket (opt-in `NEXUS_REALTIME_THALAMUS=1`).
+pub mod realtime_thalamus;
 pub mod remote_records;
 pub mod retrieval_settings;
 pub mod reuse_cache;
