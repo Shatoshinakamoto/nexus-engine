@@ -25,6 +25,7 @@ path = "src/lib.rs"
 [dependencies]
 serde.workspace = true
 nexus-codescan.workspace = true
+nexus-redact.workspace = true
 serde_json.workspace = true
 regex.workspace = true
 sha2.workspace = true

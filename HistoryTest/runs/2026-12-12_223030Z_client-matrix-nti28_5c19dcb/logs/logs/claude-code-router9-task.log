@@ -1,0 +1,16 @@
+$ exit=0 seconds=115.7
+--- stdout
+<system-reminder>
+Attribution for git commits and pull requests you create from here on (this replaces Claude Code's own earlier attribution guidance, such as a previous copy of this reminder; the user's own instructions about these lines, such as a CLAUDE.md or memory rule, take precedence over this reminder, but do not add attribution lines this reminder leaves out):
+- End git commit messages with:
+Co-Authored-By: Claude Code <[REDACTED:email]>
+- End pull request descriptions with:
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+</system-reminder>
+
+Create a file named hello.py in the current folder containing exactly: print('hello from nexus')
+
+--- stderr
+Claude Code doesn't recognize the model "qwen2.5-coder-1.5b-instruct-q4_k_m", so it assumes a context window of 1m tokens. Update Claude Code, or see https://code.claude.com/docs/en/model-config#correct-the-window-for-a-gateway-or-custom-model-id to set the window.
+[claude-code:unrecognized_model] {"model":"qwen2.5-coder-1.5b-instruct-q4_k_m","query_source":"sdk"}
+

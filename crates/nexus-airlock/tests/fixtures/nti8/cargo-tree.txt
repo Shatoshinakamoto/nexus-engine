@@ -1,0 +1,349 @@
+0nexus-router9 v0.1.0 (/home/user/nexus-engine/crates/nexus-router9)
+1axum v0.7.9
+2async-trait v0.1.92 (proc-macro)
+3proc-macro2 v1.0.107
+4unicode-ident v1.0.27
+3quote v1.0.47
+4proc-macro2 v1.0.107 (*)
+3syn v3.0.10
+4proc-macro2 v1.0.107 (*)
+4quote v1.0.47 (*)
+4unicode-ident v1.0.27
+2axum-core v0.4.5
+3async-trait v0.1.92 (proc-macro) (*)
+3bytes v1.12.2
+3futures-util v0.3.34
+4futures-core v0.3.34
+4futures-macro v0.3.34 (proc-macro)
+5proc-macro2 v1.0.107 (*)
+5quote v1.0.47 (*)
+5syn v3.0.10 (*)
+4futures-sink v0.3.34
+4futures-task v0.3.34
+4pin-project-lite v0.2.19
+4slab v0.4.12
+3http v1.5.0
+4bytes v1.12.2
+4itoa v1.0.19
+3http-body v1.1.0
+4bytes v1.12.2
+4http v1.5.0 (*)
+3http-body-util v0.1.5
+4bytes v1.12.2
+4futures-core v0.3.34
+4http v1.5.0 (*)
+4http-body v1.1.0 (*)
+4pin-project-lite v0.2.19
+3mime v0.3.18
+3pin-project-lite v0.2.19
+3rustversion v1.0.23 (proc-macro)
+3sync_wrapper v1.0.2
+4futures-core v0.3.34
+3tower-layer v0.3.3
+3tower-service v0.3.3
+3tracing v0.1.44
+4log v0.4.35
+4pin-project-lite v0.2.19
+4tracing-core v0.1.36
+5once_cell v1.21.4
+2base64 v0.22.1
+2bytes v1.12.2
+2futures-util v0.3.34 (*)
+2http v1.5.0 (*)
+2http-body v1.1.0 (*)
+2http-body-util v0.1.5 (*)
+2hyper v1.12.0
+3atomic-waker v1.1.2
+3bytes v1.12.2
+3futures-core v0.3.34
+3http v1.5.0 (*)
+3http-body v1.1.0 (*)
+3httparse v1.10.1
+3httpdate v1.0.3
+3itoa v1.0.19
+3pin-project-lite v0.2.19
+3smallvec v1.16.6
+3tokio v1.54.1
+4bytes v1.12.2
+4libc v0.2.191
+4mio v1.2.5
+5libc v0.2.191
+4parking_lot v0.12.5
+5lock_api v0.4.14
+6scopeguard v1.2.0
+5parking_lot_core v0.9.12
+6cfg-if v1.0.5
+6libc v0.2.191
+6smallvec v1.16.6
+4pin-project-lite v0.2.19
+4signal-hook-registry v1.4.8
+5errno v0.3.15
+6libc v0.2.191
+5libc v0.2.191
+4socket2 v0.6.5
+5libc v0.2.191
+4tokio-macros v2.7.2 (proc-macro)
+5proc-macro2 v1.0.107 (*)
+5quote v1.0.47 (*)
+5syn v3.0.10 (*)
+3want v0.3.2
+4try-lock v0.2.5
+2hyper-util v0.1.21
+3base64 v0.23.1
+3bytes v1.12.2
+3futures-channel v0.3.34
+4futures-core v0.3.34
+3futures-util v0.3.34 (*)
+3http v1.5.0 (*)
+3http-body v1.1.0 (*)
+3httparse v1.10.1
+3hyper v1.12.0 (*)
+3ipnet v2.12.2
+3libc v0.2.191
+3percent-encoding v2.3.2
+3pin-project-lite v0.2.19
+3socket2 v0.6.5 (*)
+3tokio v1.54.1 (*)
+3tower-service v0.3.3
+3tracing v0.1.44 (*)
+2itoa v1.0.19
+2matchit v0.7.3
+2memchr v2.8.3
+2mime v0.3.18
+2percent-encoding v2.3.2
+2pin-project-lite v0.2.19
+2rustversion v1.0.23 (proc-macro)
+2serde v1.0.229
+3serde_core v1.0.229
+3serde_derive v1.0.229 (proc-macro)
+4proc-macro2 v1.0.107 (*)
+4quote v1.0.47 (*)
+4syn v3.0.10 (*)
+2serde_json v1.0.157
+3itoa v1.0.19
+3memchr v2.8.3
+3serde_core v1.0.229
+3zmij v1.0.23
+2serde_path_to_error v0.1.20
+3itoa v1.0.19
+3serde_core v1.0.229
+2serde_urlencoded v0.7.1
+3form_urlencoded v1.2.3
+4percent-encoding v2.3.2
+3itoa v1.0.19
+3ryu v1.0.23
+3serde v1.0.229 (*)
+2sha1 v0.10.7
+3cfg-if v1.0.5
+3cpufeatures v0.2.17
+3digest v0.10.7
+4block-buffer v0.10.4
+5generic-array v0.14.7
+6typenum v1.20.1
+4crypto-common v0.1.7
+5generic-array v0.14.7 (*)
+5typenum v1.20.1
+2sync_wrapper v1.0.2 (*)
+2tokio v1.54.1 (*)
+2tokio-tungstenite v0.24.0
+3futures-util v0.3.34 (*)
+3log v0.4.35
+3tokio v1.54.1 (*)
+3tungstenite v0.24.0
+4byteorder v1.5.0
+4bytes v1.12.2
+4data-encoding v2.11.1
+4http v1.5.0 (*)
+4httparse v1.10.1
+4log v0.4.35
+4rand v0.8.8
+5libc v0.2.191
+5rand_chacha v0.3.1
+6ppv-lite86 v0.2.21
+7zerocopy v0.8.66
+6rand_core v0.6.4
+7getrandom v0.2.17
+8cfg-if v1.0.5
+8libc v0.2.191
+5rand_core v0.6.4 (*)
+4sha1 v0.10.7 (*)
+4thiserror v1.0.69
+5thiserror-impl v1.0.69 (proc-macro)
+6proc-macro2 v1.0.107 (*)
+6quote v1.0.47 (*)
+6syn v2.0.119
+7proc-macro2 v1.0.107 (*)
+7quote v1.0.47 (*)
+7unicode-ident v1.0.27
+4utf-8 v0.7.6
+2tower v0.5.3
+3futures-core v0.3.34
+3futures-util v0.3.34 (*)
+3pin-project-lite v0.2.19
+3sync_wrapper v1.0.2 (*)
+3tokio v1.54.1 (*)
+3tower-layer v0.3.3
+3tower-service v0.3.3
+3tracing v0.1.44 (*)
+2tower-layer v0.3.3
+2tower-service v0.3.3
+2tracing v0.1.44 (*)
+1clap v4.6.8
+2clap_builder v4.6.7
+3anstream v1.0.0
+4anstyle v1.0.14
+4anstyle-parse v1.0.0
+5utf8parse v0.2.2
+4anstyle-query v1.1.5
+4colorchoice v1.0.5
+4is_terminal_polyfill v1.70.2
+4utf8parse v0.2.2
+3anstyle v1.0.14
+3clap_lex v1.1.2
+3strsim v0.11.1
+2clap_derive v4.6.8 (proc-macro)
+3heck v0.5.0
+3proc-macro2 v1.0.107 (*)
+3quote v1.0.47 (*)
+3syn v3.0.10 (*)
+1futures-util v0.3.34 (*)
+1getrandom v0.2.17 (*)
+1reqwest v0.12.28
+2base64 v0.22.1
+2bytes v1.12.2
+2futures-core v0.3.34
+2futures-util v0.3.34 (*)
+2http v1.5.0 (*)
+2http-body v1.1.0 (*)
+2http-body-util v0.1.5 (*)
+2hyper v1.12.0 (*)
+2hyper-rustls v0.27.10
+3http v1.5.0 (*)
+3hyper v1.12.0 (*)
+3hyper-util v0.1.21 (*)
+3rustls v0.23.46
+4once_cell v1.21.4
+4ring v0.17.14
+5cfg-if v1.0.5
+5getrandom v0.2.17 (*)
+5untrusted v0.9.0
+4rustls-pki-types v1.16.0
+5zeroize v1.9.2
+4rustls-webpki v0.103.17
+5ring v0.17.14 (*)
+5rustls-pki-types v1.16.0 (*)
+5untrusted v0.9.0
+4subtle v2.6.1
+4zeroize v1.9.2
+3tokio v1.54.1 (*)
+3tokio-rustls v0.26.6
+4rustls v0.23.46 (*)
+4tokio v1.54.1 (*)
+3tower-service v0.3.3
+3webpki-roots v1.0.12
+4rustls-pki-types v1.16.0 (*)
+2hyper-util v0.1.21 (*)
+2log v0.4.35
+2percent-encoding v2.3.2
+2pin-project-lite v0.2.19
+2rustls v0.23.46 (*)
+2rustls-pki-types v1.16.0 (*)
+2serde v1.0.229 (*)
+2serde_json v1.0.157 (*)
+2serde_urlencoded v0.7.1 (*)
+2sync_wrapper v1.0.2 (*)
+2tokio v1.54.1 (*)
+2tokio-rustls v0.26.6 (*)
+2tokio-util v0.7.20
+3bytes v1.12.2
+3futures-core v0.3.34
+3futures-sink v0.3.34
+3pin-project-lite v0.2.19
+3tokio v1.54.1 (*)
+2tower v0.5.3 (*)
+2tower-http v0.6.11
+3bitflags v2.13.2
+3bytes v1.12.2
+3futures-util v0.3.34 (*)
+3http v1.5.0 (*)
+3http-body v1.1.0 (*)
+3pin-project-lite v0.2.19
+3tower v0.5.3 (*)
+3tower-layer v0.3.3
+3tower-service v0.3.3
+3url v2.5.9
+4form_urlencoded v1.2.3 (*)
+4idna v1.1.0
+5idna_adapter v1.2.2
+6icu_normalizer v2.4.0
+7icu_collections v2.4.0
+8displaydoc v0.2.7 (proc-macro)
+9proc-macro2 v1.0.107 (*)
+9quote v1.0.47 (*)
+9syn v3.0.10 (*)
+8potential_utf v0.1.6
+9zerovec v0.11.9
+10yoke v0.8.4
+11stable_deref_trait v1.2.1
+11yoke-derive v0.8.4 (proc-macro)
+12proc-macro2 v1.0.107 (*)
+12quote v1.0.47 (*)
+12syn v3.0.10 (*)
+12synstructure v0.14.0
+13proc-macro2 v1.0.107 (*)
+13quote v1.0.47 (*)
+13syn v3.0.10 (*)
+11zerofrom v0.1.8
+12zerofrom-derive v0.1.8 (proc-macro)
+13proc-macro2 v1.0.107 (*)
+13quote v1.0.47 (*)
+13syn v3.0.10 (*)
+13synstructure v0.14.0 (*)
+10zerofrom v0.1.8 (*)
+10zerovec-derive v0.11.7 (proc-macro)
+11proc-macro2 v1.0.107 (*)
+11quote v1.0.47 (*)
+11syn v3.0.10 (*)
+8utf8_iter v1.1.0
+9utf_types v1.0.0
+8yoke v0.8.4 (*)
+8zerofrom v0.1.8 (*)
+8zerovec v0.11.9 (*)
+7icu_normalizer_data v2.4.0
+7icu_provider v2.4.0
+8displaydoc v0.2.7 (proc-macro) (*)
+8icu_locale_core v2.4.0
+9displaydoc v0.2.7 (proc-macro) (*)
+9litemap v0.8.3
+9tinystr v0.8.5
+10displaydoc v0.2.7 (proc-macro) (*)
+10zerovec v0.11.9 (*)
+9writeable v0.6.4
+9zerovec v0.11.9 (*)
+8writeable v0.6.4
+8yoke v0.8.4 (*)
+8zerofrom v0.1.8 (*)
+8zerotrie v0.2.5
+9displaydoc v0.2.7 (proc-macro) (*)
+9yoke v0.8.4 (*)
+9zerofrom v0.1.8 (*)
+8zerovec v0.11.9 (*)
+7smallvec v1.16.6
+7zerovec v0.11.9 (*)
+6icu_properties v2.4.0
+7displaydoc v0.2.7 (proc-macro) (*)
+7icu_collections v2.4.0 (*)
+7icu_locale_core v2.4.0 (*)
+7icu_properties_data v2.4.0
+7icu_provider v2.4.0 (*)
+7zerotrie v0.2.5 (*)
+7zerovec v0.11.9 (*)
+5smallvec v1.16.6
+5utf8_iter v1.1.0 (*)
+4percent-encoding v2.3.2
+2tower-service v0.3.3
+2url v2.5.9 (*)
+2webpki-roots v1.0.12 (*)
+1serde v1.0.229 (*)
+1serde_json v1.0.157 (*)
+1tokio v1.54.1 (*)

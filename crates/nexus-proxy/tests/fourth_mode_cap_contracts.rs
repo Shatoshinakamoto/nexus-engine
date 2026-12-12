@@ -638,6 +638,7 @@ fn calc(session: &str, expr: &str) -> nexus_proxy::executor::ToolExecuteRequest 
         mock_output: None,
         simulate_failure: None,
         approval_id: None,
+        ask: None,
     }
 }
 

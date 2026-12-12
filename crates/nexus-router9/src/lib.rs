@@ -22,6 +22,7 @@ pub mod config;
 pub mod ollama;
 pub mod orchestra;
 pub mod pool;
+pub mod responses;
 pub mod server;
 pub mod status;
 pub mod strategy;

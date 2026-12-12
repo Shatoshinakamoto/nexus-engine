@@ -592,6 +592,7 @@ mod tests {
             mock_output: Some("read-only fixture".into()),
             simulate_failure: None,
             approval_id: None,
+            ask: None,
         };
         let read_resp = execute_tool_pipeline(
             spoofed_risk,
@@ -623,6 +624,7 @@ mod tests {
             mock_output: Some("must not execute".into()),
             simulate_failure: None,
             approval_id: None,
+            ask: None,
         };
         let delete_resp = execute_tool_pipeline(
             self_approved_delete,

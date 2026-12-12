@@ -2182,6 +2182,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_215730Z_skills-import_1dd1e7a,2026-12-12T21:57:30Z,skills-import,1dd1e7a,,cloud container,pass,,,,NTI-26 skill import gate: 4 real collections at pinned commits
 2026-12-12_215757Z_roster-followups_1dd1e7a,2026-12-12T21:57:57Z,roster-followups,1dd1e7a,,cloud container,pass,10,0,0,"NTI-57/49/55/56/26 unit, gate and UI tests"
 2026-12-12_215803Z_approval-surfaces_ac3b553,2026-12-12T21:58:03Z,approval-surfaces,ac3b553,,cloud container,pass,450,0,2,NTI-69 after merging main: claude-rust-core tests (write approval diff + plan-file auto-approval from NTI-49 combined)
+2026-12-12_215910Z_router9-nti21_186ebd1,2026-12-12T21:59:10Z,router9-nti21,186ebd1,,cloud container,pass,37,0,0,NTI-21 router9 rate-limit cooldown gate (+ NTI-28 output cap unit test)
+2026-12-12_215939Z_catalog-nti22_186ebd1,2026-12-12T21:59:39Z,catalog-nti22,186ebd1,,cloud container,pass,7,0,0,NTI-22/NTI-61 tool/MCP/app catalog import: licence + source on every entry
 2026-12-12_215942Z_claude-rust_8967f79,2026-12-12T21:59:42Z,claude-rust,8967f79,,cloud container,pass,17,0,,"NTI-23/51/52/63/64/20 end-to-end gate (real nexus binary, Lean 4.22.0, bubblewrap)"
 2026-12-12_215959Z_claude-rust_8967f79,2026-12-12T21:59:59Z,claude-rust,8967f79,,cloud container,pass,432,0,1,"claude-rust-core lib tests incl. lean_check, challenge, code_runner, schedule, usage"
 2026-12-12_220051Z_claude-rust_8967f79,2026-12-12T22:00:51Z,claude-rust,8967f79,,cloud container,pass,1,0,0,"NTI-23 real Lean gate (good proof, sorry, axiom, weaker statement, evil instance, native_decide, olean overwrite)"
@@ -2200,9 +2202,21 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_222033Z_nti32-real-hub_f54a37f,2026-12-12T22:20:33Z,nti32-real-hub,f54a37f,,cloud container,pass,2,0,0,"NTI-32 gate against the real Hugging Face Hub: resume after restart, hash mismatch refused"
 2026-12-12_222035Z_command-risk_57d0425,2026-12-12T22:20:35Z,command-risk,57d0425,,cloud container,pass,456,0,2,NTI-85: claude-rust-core tests after fixing the flaky develop_channel_cli helper
 2026-12-12_222052Z_claude-rust-core_f54a37f,2026-12-12T22:20:52Z,claude-rust-core,f54a37f,,cloud container,pass,474,0,4,claude-rust-core unit + parity tests after NTI-31..37/66
+2026-12-12_222134Z_nti67-screenshot-ui_e72935b,2026-12-12T22:21:34Z,nti67-screenshot-ui,e72935b,,cloud container,pass,,,,NTI-67 screenshot-to-UI study: Qwen3-VL-2B Q8_0 native vs 5 hand-made pages
 2026-12-12_222135Z_nexus-runtime-ttl_f54a37f,2026-12-12T22:21:35Z,nexus-runtime-ttl,f54a37f,,cloud container,pass,5,0,0,nexus-runtime per-model TTL (NTI-34) and shared fit fixture (NTI-31)
 2026-12-12_222136Z_claude-ui_f54a37f,2026-12-12T22:21:36Z,claude-ui,f54a37f,,cloud container,pass,501,0,3,claude-ui full test suite after NTI-31..37/66
 2026-12-12_222216Z_claude-rust_6c6047f,2026-12-12T22:22:16Z,claude-rust,6c6047f,,cloud container,pass,17,0,1,fast card tests after merging origin/main
 2026-12-12_222311Z_claude-rust_e72935b,2026-12-12T22:23:11Z,claude-rust,e72935b,,cloud container,fail,0,2,0,NTI-90 BEFORE: rustls without prefer-post-quantum (expected to fail: X25519 negotiated)
 2026-12-12_222332Z_claude-rust_e72935b,2026-12-12T22:23:32Z,claude-rust,e72935b,,cloud container,pass,2,0,0,"NTI-90 AFTER: prefer-post-quantum on; hybrid X25519MLKEM768 negotiated, X25519 fallback"
 2026-12-12_222332Z_claude-rust_e72935b-2,2026-12-12T22:23:32Z,claude-rust,e72935b,,cloud container,pass,438,0,1,claude-rust-core lib after NTI-90 TLS feature change
+2026-12-12_222635Z_approval-pager_4efaec8,2026-12-12T22:26:35Z,approval-pager,4efaec8,,cloud container,pass,457,0,2,NTI-86 terminal pager: claude-rust-core suite
+2026-12-12_222942Z_claude-rust_4844f5e,2026-12-12T22:29:42Z,claude-rust,4844f5e,,cloud container,pass,456,0,1,"NTI-88/89 bridge: usage.summary + code.run (native dialog, real bubblewrap run), claude-rust-core lib + parity"
+2026-12-12_223014Z_airlock-nti8_5c19dcb,2026-12-12T22:30:14Z,airlock-nti8,5c19dcb,,cloud container,pass,1,0,0,"NTI-8 query-aware folding vs concept map (19 cases, 6 held out)"
+2026-12-12_223030Z_client-matrix-nti28_5c19dcb,2026-12-12T22:30:30Z,client-matrix-nti28,5c19dcb,,cloud container,partial,,,,"NTI-28 coding-agent client matrix vs nexus-runtime and router9 (cloud, Qwen2.5-Coder-1.5B)"
+2026-12-12_223047Z_claude-ui_4844f5e,2026-12-12T22:30:47Z,claude-ui,4844f5e,,cloud container,pass,483,0,3,"NTI-88/89 UI: Usage panel, chat Run button, bridge allow-list"
+2026-12-12_223207Z_agent-memory_8439687,2026-12-12T22:32:07Z,agent-memory,8439687,,cloud container,pass,,,,NTI-58 gate: Agency workflow-with-memory against nexus-catdb mcp (official MCP Python SDK 2.3.0)
+2026-12-12_223214Z_agent-memory_8439687,2026-12-12T22:32:14Z,agent-memory,8439687,,cloud container,pass,82,0,0,"NTI-58: nexus-catdb tests (memory unit, nti58 MCP contracts, lessons, all targets)"
+2026-12-12_224115Z_claude-rust_69e6455,2026-12-12T22:41:15Z,claude-rust,69e6455,,cloud container,pass,,,,"NTI-94 Mathlib gate: nexus lean check --lake-project (Mathlib v4.22.0 cache, Lean 4.22.0, bubblewrap)"
+2026-12-12_224134Z_claude-rust_69e6455,2026-12-12T22:41:34Z,claude-rust,69e6455,,cloud container,pass,10,0,1,NTI-94 lean_check unit tests incl. lake_project_folders_are_found_without_running_lake
+2026-12-12_224455Z_agent-transcripts_fa5f6c7,2026-12-12T22:44:55Z,agent-transcripts,fa5f6c7,,cloud container,pass,,,,NTI-84/NTI-46 gate: Claude Code + Codex transcripts into catdb with 20 planted secrets; lessons recalled in a later run
+2026-12-12_224511Z_agent-transcripts_fa5f6c7,2026-12-12T22:45:11Z,agent-transcripts,fa5f6c7,,cloud container,pass,579,0,2,"NTI-84 regression: nexus-redact, nexus-catdb, claude-rust-core lib + pack window + parity, NTI-5 pack secret comparison"

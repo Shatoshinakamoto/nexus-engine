@@ -141,7 +141,7 @@ The model answers with one action line per step. It may put change blocks before
 | `SEARCH: text` | Finds lines containing the text. It is a literal, case-insensitive match (no regex), with at most 40 hits. |
 | `RUN: ["prog", "arg"]` | Runs a command after your yes. It never goes through a shell. |
 | `TODO: title` | Plan mode only: adds a plan item. |
-| `TOOL: id {json}` | With `--tools`: calls one listed MCP tool after your yes. The result (summary and up to 20 facts, 8 KiB) comes back as untrusted data. |
+| `TOOL: id {json}` | With `--tools`: calls one listed MCP tool after your yes. The question shows the arguments whole (up to 16 KiB), 40 lines a page: Enter for more, `q` to decline (NTI-86). The result (summary and up to 20 facts, 8 KiB) comes back as untrusted data. |
 | `TOOLS: words` | With `--tools`: asks the router for other tools and adds them to the list. |
 | `DONE: summary` | Ends the run. With `--check`, your check must pass first. |
 | `FILE: path` + fenced block | Writes the whole new content of a new or short file. |
@@ -312,7 +312,8 @@ nexus pack . --tokenizer qwen2.5-1.5b-instruct-q4_k_m \
 
 Checks a Lean 4 proof against a frozen challenge with the Lean kernel; `nexus lean mcp` offers it as the MCP tool
 `lean_check`. Options: `--challenge FILE`, `--solution FILE`, `--challenge-sha256 HEX`, `--cogentic-attempt ID`,
-`--lean PROGRAM` (default `lean` on PATH), `--lean-path DIR` (repeatable, absolute; trusted), `--timeout S` (1–86400,
+`--lean PROGRAM` (default `lean` on PATH), `--lean-path DIR` (repeatable, absolute; trusted), `--lake-project DIR`
+(NTI-94: adds a built Lake project's library folders, e.g. Mathlib; Lake is not run), `--timeout S` (1–86400,
 default 600), `--sandbox on|auto|off` (default `on`; `off` lets the solution run code while it compiles),
 `--evidence DIR` (default `<data>/lean-evidence`), `--no-evidence`. Exit 0 passed, 1 refused, 2 usage or setup.
 Details: [features/lean-checker.md](../features/lean-checker.md).
@@ -382,6 +383,7 @@ One run (or more) per CLI piece (CLI-10). Feature-level notes are in
 | NTI-40 `nexus fast` + task `-` | 8 unit tests (`agent_fast`); fast-anything → `nexus` → MOCK scripted model → port verified 33/33; stdin refusals | `HistoryTest/runs/2026-12-12_123946Z_fast-anything-nexus-e2e_74b5306`, `..._124342Z_fast-anything-vendor_74b5306` | pass (plumbing; mock model) |
 | NTI-5 `nexus pack` | 9 unit tests (`pack::tests`); 0 of 11 planted fake secrets leak (Repomix 1.19.0: 8); same bytes twice on nexus-engine and `crates/nexus-runtime` | `HistoryTest/runs/2026-12-12_142429Z_claude-rust_8dc80f2`, `..._142515Z_nexus-pack_8dc80f2`, `..._142801Z_nexus-pack_8dc80f2` | pass |
 | NTI-23/51/52/63/64/20 | end-to-end gate through the real `nexus` binary and Lean 4.22.0 under bubblewrap, 17/17; `claude-rust-core` lib 432 passed; real Lean gate; Cogentic 12 passed | `HistoryTest/runs/2026-12-12_215942Z_claude-rust_8967f79`, `..._215959Z_claude-rust_8967f79`, `..._220051Z_claude-rust_8967f79`, `..._220105Z_runtime_8967f79` | pass |
+| NTI-86 terminal pager | `long_approval_details_are_paged_not_cut` and the whole `claude-rust-core` suite, 457 passed | `HistoryTest/runs/2026-12-12_222635Z_approval-pager_4efaec8` | pass |
 | CLI-9 packaging | deb installs `/usr/bin/nexus` + `/usr/bin/nexus-develop`, `--version` from PATH, removed on uninstall | `HistoryTest/runs/2026-12-07_223020Z_claude-rust-package_6a3c510` | pass |
 
 Still for the PC pass: NSIS/MSI install of the programs, CLI-3 Windows Job and macOS Seatbelt, CLI-5 music (MusicGen

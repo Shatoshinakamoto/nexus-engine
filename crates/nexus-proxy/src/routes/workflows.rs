@@ -122,6 +122,7 @@ async fn execute_gateway_workflow(req: WorkflowRequest, state: &AppState) -> Wor
             mock_output: None,
             simulate_failure: None,
             approval_id: None,
+            ask: None,
         };
         let step_resp = if virtual_tool {
             execute_tool_pipeline_tuned(

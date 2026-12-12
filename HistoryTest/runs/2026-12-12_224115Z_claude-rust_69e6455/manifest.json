@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "50b21f067ad746ae6c80ca721b3660ae983802e7fdfd35d2fb6e8d0e2f576a4a",
+   "size": 1483
+  },
+  "command.txt": {
+   "sha256": "79b007bc3159e7dbce1c9f286f2a21a228902374a4835c983210c0c470a7dfb8",
+   "size": 107
+  },
+  "environment.md": {
+   "sha256": "4698094c8b162c1fc1c5a58d20e461e776dfe985ce3fe5a1dedc59e9f38a9c8e",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "353b277543ec1117caeafa003f6394c8dedf949701caedf01dc4ff942c15b81a",
+   "size": 190
+  },
+  "results/summary.txt": {
+   "sha256": "de179108ad594ef940b41f26b2241f249ec4e025eee96d405b49df65b0291c4f",
+   "size": 292
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a59fbd56803774890d303214c409ddd04c0971e0b4369b67f948f29f837c53fd",
+  "run_id": "2026-12-12_223214Z_agent-memory_8439687"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "69e6455cda3ec58407da58a492dd3f897acc2626",
+  "count_unit": "",
+  "date_utc": "2026-12-12T22:41:15Z",
+  "dirty": true,
+  "duration_s": 14.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_224115Z_claude-rust_69e6455",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI verification rows",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-94 Mathlib gate: nexus lean check --lake-project (Mathlib v4.22.0 cache, Lean 4.22.0, bubblewrap)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

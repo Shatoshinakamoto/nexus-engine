@@ -260,6 +260,9 @@ fn mcp_write_tools_are_off_by_default_and_full_cycle_works_with_the_flag() {
             "lessons_list",
             "catdb_context",
             "catdb_explain",
+            // NTI-58: the read-only half of the memory contract is always offered.
+            "recall",
+            "search",
             "lessons_digest"
         ]
     );

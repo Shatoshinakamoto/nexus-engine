@@ -116,7 +116,9 @@ attached can be packed; Activity records the folder name and counts, never the t
 ## 5. Dependencies
 
 No new crates. `regex` (already a direct dependency of `claude-rust-core`), `serde_json`, `sha2` (through
-`crate::audit`), and the crate's own `redact` and `agent_cli::is_secret_path`. Repomix 1.19.0 (MIT, npm) was used
+`crate::audit`), the redaction rules and `agent_cli::is_secret_path`. Since 2026-12-12 (`NTI-84`) the redaction
+rules live, unchanged, in the shared workspace crate `crates/nexus-redact` (regex only), so the nexus-catdb transcript
+importer redacts exactly like a pack; `redact.rs` and `pack.rs` re-export it. Repomix 1.19.0 (MIT, npm) was used
 only as a comparison tool in a throwaway folder (`--ignore-scripts`); nothing from it ships. CVE check: no
 dependency changed, so `Cargo.lock` is unchanged (2026-12-12).
 

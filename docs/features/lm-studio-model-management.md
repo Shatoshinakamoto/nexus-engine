@@ -158,7 +158,7 @@ unchanged from the last `cargo audit` / OSV check of the existing lockfiles (see
   per Qwen file); safetensors variants have no header check yet.
 - **The runtime's own fit route reads only the first shard of a split GGUF set** (found by the `NTI-97` gate: for
   Qwen2.5-7B Q4_K_M split, shard 1 alone gives 6.93 GB resident, the set 8.09 GB). The desktop sums every shard;
-  the runtime fix is row `NTI-98`.
+  the runtime fix is row `NTI-102`.
 - **Shelf is "signed" by a pinned digest**, not a separate signature: its trust is the app's code signature. A
   shelf update ships as an app update.
 - **Non-LFS files** (config.json, tokenizer files) have no Hub hash; they are fetched over TLS and capped at 16 MiB.

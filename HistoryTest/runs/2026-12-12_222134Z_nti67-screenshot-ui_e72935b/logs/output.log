@@ -1,0 +1,39 @@
+/home/user/nexus-engine/scripts/research/nti67_screenshot_to_code.py:131: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  diff = sum(abs(x - y) for x, y in zip(a.getdata(), b.getdata())) / (size[0] * size[1] * 255.0)
+/home/user/nexus-engine/scripts/research/nti67_screenshot_to_code.py:131: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  diff = sum(abs(x - y) for x, y in zip(a.getdata(), b.getdata())) / (size[0] * size[1] * 255.0)
+/home/user/nexus-engine/scripts/research/nti67_screenshot_to_code.py:131: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  diff = sum(abs(x - y) for x, y in zip(a.getdata(), b.getdata())) / (size[0] * size[1] * 255.0)
+{"page": "01-login", "seconds": 127.7, "answer_chars": 2226, "model": {"text_f1": 1.0, "layout": 0.9399, "elements": 1.0, "mean": 0.98}, "baseline_empty": {"text_f1": 0.0, "layout": 0.9391, "elements": 0.0, "mean": 0.313}, "baseline_text_only": {"text_f1": 1.0, "layout": 0.9389, "elements": 0.0, "mean": 0.6463}}
+/home/user/nexus-engine/scripts/research/nti67_screenshot_to_code.py:131: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  diff = sum(abs(x - y) for x, y in zip(a.getdata(), b.getdata())) / (size[0] * size[1] * 255.0)
+/home/user/nexus-engine/scripts/research/nti67_screenshot_to_code.py:131: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  diff = sum(abs(x - y) for x, y in zip(a.getdata(), b.getdata())) / (size[0] * size[1] * 255.0)
+/home/user/nexus-engine/scripts/research/nti67_screenshot_to_code.py:131: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  diff = sum(abs(x - y) for x, y in zip(a.getdata(), b.getdata())) / (size[0] * size[1] * 255.0)
+{"page": "02-pricing", "seconds": 195.9, "answer_chars": 3943, "model": {"text_f1": 0.0, "layout": 0.9647, "elements": 0.0, "mean": 0.3216}, "baseline_empty": {"text_f1": 0.0, "layout": 0.9647, "elements": 0.0, "mean": 0.3216}, "baseline_text_only": {"text_f1": 1.0, "layout": 0.9588, "elements": 0.0, "mean": 0.6529}}
+/home/user/nexus-engine/scripts/research/nti67_screenshot_to_code.py:131: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  diff = sum(abs(x - y) for x, y in zip(a.getdata(), b.getdata())) / (size[0] * size[1] * 255.0)
+/home/user/nexus-engine/scripts/research/nti67_screenshot_to_code.py:131: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  diff = sum(abs(x - y) for x, y in zip(a.getdata(), b.getdata())) / (size[0] * size[1] * 255.0)
+/home/user/nexus-engine/scripts/research/nti67_screenshot_to_code.py:131: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  diff = sum(abs(x - y) for x, y in zip(a.getdata(), b.getdata())) / (size[0] * size[1] * 255.0)
+{"page": "03-landing", "seconds": 112.7, "answer_chars": 2354, "model": {"text_f1": 0.8571, "layout": 0.8275, "elements": 1.0, "mean": 0.8949}, "baseline_empty": {"text_f1": 0.0, "layout": 0.8294, "elements": 0.0, "mean": 0.2765}, "baseline_text_only": {"text_f1": 1.0, "layout": 0.8339, "elements": 0.0, "mean": 0.6113}}
+/home/user/nexus-engine/scripts/research/nti67_screenshot_to_code.py:131: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  diff = sum(abs(x - y) for x, y in zip(a.getdata(), b.getdata())) / (size[0] * size[1] * 255.0)
+/home/user/nexus-engine/scripts/research/nti67_screenshot_to_code.py:131: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  diff = sum(abs(x - y) for x, y in zip(a.getdata(), b.getdata())) / (size[0] * size[1] * 255.0)
+/home/user/nexus-engine/scripts/research/nti67_screenshot_to_code.py:131: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  diff = sum(abs(x - y) for x, y in zip(a.getdata(), b.getdata())) / (size[0] * size[1] * 255.0)
+{"page": "04-table", "seconds": 152.2, "answer_chars": 1711, "model": {"text_f1": 0.9615, "layout": 0.9266, "elements": 1.0, "mean": 0.9627}, "baseline_empty": {"text_f1": 0.0, "layout": 0.9445, "elements": 0.0, "mean": 0.3148}, "baseline_text_only": {"text_f1": 1.0, "layout": 0.9398, "elements": 0.0, "mean": 0.6466}}
+/home/user/nexus-engine/scripts/research/nti67_screenshot_to_code.py:131: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  diff = sum(abs(x - y) for x, y in zip(a.getdata(), b.getdata())) / (size[0] * size[1] * 255.0)
+/home/user/nexus-engine/scripts/research/nti67_screenshot_to_code.py:131: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  diff = sum(abs(x - y) for x, y in zip(a.getdata(), b.getdata())) / (size[0] * size[1] * 255.0)
+/home/user/nexus-engine/scripts/research/nti67_screenshot_to_code.py:131: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  diff = sum(abs(x - y) for x, y in zip(a.getdata(), b.getdata())) / (size[0] * size[1] * 255.0)
+{"page": "05-article", "seconds": 145.3, "answer_chars": 1744, "model": {"text_f1": 1.0, "layout": 0.9392, "elements": 0.3333, "mean": 0.7575}, "baseline_empty": {"text_f1": 0.0, "layout": 0.976, "elements": 0.0, "mean": 0.3253}, "baseline_text_only": {"text_f1": 1.0, "layout": 0.9709, "elements": 0.0, "mean": 0.657}}
+NTI-67 screenshot-to-UI study, Qwen3-VL-2B-Instruct Q8_0 (native), 5 hand-made pages
+model                text_f1=0.764 layout=0.920 elements=0.667 mean=0.783
+baseline_text_only   text_f1=1.000 layout=0.928 elements=0.000 mean=0.643
+baseline_empty       text_f1=0.000 layout=0.931 elements=0.000 mean=0.310

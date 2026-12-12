@@ -42,6 +42,8 @@ interface Provider {
   base_url: string;
   key_env?: string | null;
   enabled?: boolean;
+  /** NTI-28: output-token cap the router trims client requests to (the NEXUS runtime refuses more than 4096). */
+  max_output_tokens?: number | null;
 }
 interface Settings {
   keep_alive: string;
@@ -94,6 +96,7 @@ interface CatalogEntry {
   key_env: string | null;
   local: boolean;
   website?: string | null;
+  max_output_tokens?: number | null;
 }
 
 const STRATEGIES: { value: Strategy; label: string }[] = [
@@ -509,7 +512,7 @@ function Providers({ cfg, catalog, keysSet, edit, fetchModels }: { cfg: Config; 
             <li key={c.id} className="row">
               <strong>{c.name}</strong> <Badge tone={c.local ? "ok" : "neutral"}>{c.local ? "local" : "cloud"}</Badge> <Badge>{c.format}</Badge>
               <span className="small muted" style={{ flex: 1 }}>{c.base_url}{c.key_env ? ` · key from ${c.key_env}` : ""}</span>
-              <Button size="sm" variant="ghost" disabled={c.base_url.includes("{")} onClick={() => edit((x) => ({ ...x, providers: [...x.providers, { id: c.id, format: c.format, base_url: c.base_url, key_env: c.key_env, enabled: true }] }))}>Add</Button>
+              <Button size="sm" variant="ghost" disabled={c.base_url.includes("{")} onClick={() => edit((x) => ({ ...x, providers: [...x.providers, { id: c.id, format: c.format, base_url: c.base_url, key_env: c.key_env, enabled: true, ...(c.max_output_tokens ? { max_output_tokens: c.max_output_tokens } : {}) }] }))}>Add</Button>
             </li>
           ))}
         </ul>

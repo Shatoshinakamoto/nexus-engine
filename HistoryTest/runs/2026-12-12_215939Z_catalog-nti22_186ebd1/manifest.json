@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "45f049173262779c4ed16f279d7c3ef648ba84d9919c72458bc29c5bccdfbd85",
+   "size": 3011
+  },
+  "artifacts/fetch.log": {
+   "sha256": "c1cbc8e8e8da292f1f4d2e4e31d1c8f3ce500788cb9af80afadc88ee1e097233",
+   "size": 31
+  },
+  "artifacts/fetch2.log": {
+   "sha256": "ca1163e7173f13d416d8ee20f4bf30e3a6228abe90875aff0b96cb18b02db614",
+   "size": 43
+  },
+  "artifacts/gate.sh": {
+   "sha256": "a2c7bb0a43ed7d8b12261a7a05f4eb072a5683682c314c652d42f841e03ce513",
+   "size": 1965
+  },
+  "artifacts/spotcheck.txt": {
+   "sha256": "7755b5a267b6c0f8e61ffcb162d3591c83f751f143e9c5f630e5fac9d8202000",
+   "size": 3359
+  },
+  "command.txt": {
+   "sha256": "6be33b33275f22139f25594ea851deb3707663c72b82f69e92adb941b1ccbc21",
+   "size": 87
+  },
+  "environment.md": {
+   "sha256": "7d3a9bf7d23637edf38767508f03dc30f4715e97135c8af2d4d44d8bf30c783e",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "f3a351862322f8085d36f25a4cc9e52d6aa1c0aa55ce782b287fe31ae82fd95c",
+   "size": 1883
+  },
+  "results/summary.txt": {
+   "sha256": "bf890d4564ebd3d272250dbea2ce8ff7baecc760c36eec75088345ae1308ac67",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "61e195dd6f118c7a2162ae2208b2aaea56499a1a111ecd018d63be02935b89a4",
+  "run_id": "2026-12-12_215910Z_router9-nti21_186ebd1"
+ },
+ "run": {
+  "area": "catalog-nti22",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "186ebd10094cde3359b63aaf76502d8ed7b4a032",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T21:59:39Z",
+  "dirty": false,
+  "duration_s": 17.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_215939Z_catalog-nti22_186ebd1",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 7,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Run tool, router and client studies",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-22/NTI-61 tool/MCP/app catalog import: licence + source on every entry",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
