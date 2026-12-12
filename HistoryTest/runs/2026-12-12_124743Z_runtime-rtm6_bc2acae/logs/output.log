@@ -1,0 +1,23 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 47.28s
+     Running unittests src/lib.rs (target/debug/deps/nexus_runtime-a4e3e2eae5d271cc)
+
+running 6 tests
+test spec_adaptive::tests::cost_interpolates_and_clamps ... ok
+test spec_adaptive::tests::expected_tokens_formula ... ok
+test spec_adaptive::tests::a_seeded_tuner_starts_from_measured_costs_and_publishes_back ... ok
+test spec_adaptive::tests::decayed_acceptance_follows_the_text ... ok
+test spec_adaptive::tests::high_acceptance_and_cheap_width_picks_long_drafts ... ok
+test spec_adaptive::tests::low_acceptance_or_costly_width_picks_short_or_none ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 1211 filtered out; finished in 0.00s
+
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.04s
+     Running tests/rtm6_width_costs.rs (target/debug/deps/rtm6_width_costs-0c6283827f8ebf97)
+
+running 1 test
+test sessions_share_measured_width_costs_and_output_is_unchanged ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s
+

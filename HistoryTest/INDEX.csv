@@ -1982,3 +1982,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_123434Z_fourth-mode-gpu-col_250df00,2026-12-12T12:34:34Z,fourth-mode-gpu-col,250df00,,cloud container,pass,2,0,45,GPU column 16 module unit tests + cell tests compile and stay ignored in the cloud
 2026-12-12_123541Z_fourth-mode-caps_a0a3f10,2026-12-12T12:35:41Z,fourth-mode-caps,a0a3f10,,cloud container,pass,23,0,0,XIV quality 22 policy hooks + proxy quality 20 on every grid endpoint
 2026-12-12_123747Z_runtime-nns8_58407e1,2026-12-12T12:37:47Z,runtime-nns8,58407e1,,cloud container,pass,11,0,0,NNS-8 realtime socket mux wiring
+2026-12-12_124743Z_runtime-rtm6_bc2acae,2026-12-12T12:47:43Z,runtime-rtm6,bc2acae,,cloud container,pass,7,0,0,RTM-6 shared width costs across sessions
