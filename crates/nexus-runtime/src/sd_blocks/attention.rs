@@ -41,6 +41,8 @@ struct GeGlu {
     proj: nn::Linear,
     // NEXUS change: exact (erf) GELU like diffusers/PyTorch `F.gelu`, instead of candle's tanh approximation.
     exact: bool,
+    // NEXUS change (PRC-20 speed): built inside sd_blocks::fast::build_fast -> one parallel fused pass.
+    fast: bool,
     span: tracing::Span,
 }
 
@@ -48,13 +50,16 @@ impl GeGlu {
     fn new(vs: nn::VarBuilder, dim_in: usize, dim_out: usize, exact: bool) -> Result<Self> {
         let proj = nn::linear(dim_in, dim_out * 2, vs.pp("proj"))?;
         let span = tracing::span!(tracing::Level::TRACE, "geglu");
-        Ok(Self { proj, exact, span })
+        Ok(Self { proj, exact, fast: super::fast::building_fast(), span })
     }
 }
 
 impl Module for GeGlu {
     fn forward(&self, xs: &Tensor) -> Result<Tensor> {
         let _enter = self.span.enter();
+        if self.fast && self.exact {
+            return super::fast::geglu_erf(&self.proj.forward(xs)?);
+        }
         let hidden_states_and_gate = self.proj.forward(xs)?.chunk(2, D::Minus1)?;
         let gate = if self.exact { hidden_states_and_gate[1].gelu_erf()? } else { hidden_states_and_gate[1].gelu()? };
         &hidden_states_and_gate[0] * gate
@@ -116,6 +121,8 @@ pub struct CrossAttention {
     span_attn: tracing::Span,
     span_softmax: tracing::Span,
     use_flash_attn: bool,
+    // NEXUS change (PRC-20 speed): built inside sd_blocks::fast::build_fast -> layout-preserving fast attention.
+    fast: bool,
 }
 
 impl CrossAttention {
@@ -151,6 +158,7 @@ impl CrossAttention {
             span_attn,
             span_softmax,
             use_flash_attn,
+            fast: super::fast::building_fast(),
         })
     }
 
@@ -243,6 +251,12 @@ impl CrossAttention {
         };
         let key = self.to_k.forward(&context)?;
         let value = self.to_v.forward(&context)?;
+        // NEXUS change (PRC-20 speed): no head copies; same maths (tests in sd_blocks/fast.rs).
+        if self.fast && self.slice_size.is_none() && !self.use_flash_attn {
+            let _enter = self.span_attn.enter();
+            let xs = super::fast::attention(&query, &key, &value, self.heads, self.scale)?;
+            return self.to_out.forward(&xs);
+        }
         let query = self.reshape_heads_to_batch_dim(&query)?;
         let key = self.reshape_heads_to_batch_dim(&key)?;
         let value = self.reshape_heads_to_batch_dim(&value)?;

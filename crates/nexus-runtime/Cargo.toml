@@ -121,7 +121,11 @@ candle-core.workspace = true
 # NNS-10 persistent matvec pool: rayon is already in Cargo.lock through candle (same version, no new crate).
 rayon = "=1.12.0"
 # OGEC-6c VITS decoder: the matrix kernel candle already uses (same version in Cargo.lock, no new crate).
-gemm = "=0.19.0"
+# PRC-20 speed (2026-12-12): "x86-v4" turns on gemm's AVX-512 kernels (picked at run time by CPU feature detection;
+# AVX2/scalar machines are unaffected). Same crate and version, no new code fetched.
+gemm = { version = "=0.19.0", features = ["x86-v4"] }
+# PRC-20 speed: safe runtime SIMD dispatch for the SDXL softmax (already in Cargo.lock through gemm; no new crate).
+pulp = { version = "=0.22.3", features = ["x86-v4"] }
 candle-nn.workspace = true
 candle-transformers.workspace = true
 tokenizers.workspace = true

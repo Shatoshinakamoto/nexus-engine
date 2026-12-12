@@ -1,0 +1,6 @@
+{"model_sha256":"83e012a805b84c7ca28e5646747c90a243c65c8ba4f070e2d7ddc9d74661e139"}
+{"stage":"full","seconds":230.8}
+{"stage": "eps0", "max_abs": 1.239776611328125e-05, "rel_range": 1.3938140708854166e-06, "cosine": 0.9999999999986315, "ref_range": 8.894849300384521, "pass": true}
+{"stage": "latents", "max_abs": 0.002152681350708008, "rel_range": 0.00040016100397555015, "cosine": 0.9999999981056614, "ref_range": 5.379538059234619, "pass": true}
+{"stage": "pixels", "max_abs": 1.0, "rel_range": 0.00392156862745098, "cosine": 0.9999999402114959, "ref_range": 255.0, "psnr_db": 74.40163565656391, "mean_abs": 0.0023600260416666665, "pass": true}
+{"mode":"full","out":"/tmp/tmp.5GWoCqAK3S"}
