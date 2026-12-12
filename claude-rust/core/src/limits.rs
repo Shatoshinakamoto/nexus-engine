@@ -42,6 +42,10 @@ pub fn method_payload_bytes(method: &str) -> usize {
         "mcp.call" => 128 * KIB,
         // A local connector: 32 arguments of at most 512 characters (crate::mcp_stdio), escaped, plus keys/folders.
         "localMcp.save" => 64 * KIB,
+        // NTI-34: a system prompt of at most 4,000 characters (four bytes each at most) plus the other settings.
+        "modelPrefs.set" => 20 * KIB,
+        // NTI-37: a link of at most 16 KiB plus the envelope.
+        "localMcp.fromLink" => 17 * KIB,
         // One WAV recording of at most 4 MiB (crate::voice::MAX_WAV_BYTES), base64-encoded, plus the envelope.
         "voice.transcribe" => 6 * MIB,
         // Read aloud: at most 1000 characters (up to 4 bytes each) plus JSON.

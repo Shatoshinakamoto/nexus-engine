@@ -1,0 +1,160 @@
+/**
+ * File: claude-ui/src/bridge/hub-types.ts
+ * Purpose: the bridge contract for LM Studio-style model management (plan rows NTI-31..34, 36, 37 of
+ *          docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md): Hugging Face Discover, the download manager, the curated
+ *          shelf, per-model load settings with load / eject / TTL, the status bar readout and "Add to NEXUS" links.
+ *          The privileged side is claude-rust/core/src/hub_bridge.rs; the mock is bridge/mockHub.ts.
+ * Inputs/outputs: types only.
+ * Security: the window never sends file lists, hashes or paths for a download (only a variant id or a shelf id; the
+ *           shell rebuilds the list from the Hub), and a link read never saves anything (CWE-20, CWE-352).
+ * Dependencies: none.
+ */
+
+/** A failure envelope (same shape as the other bridge methods). */
+export type HubFail = { ok: false; error: string; code?: string; declined?: boolean };
+
+/** Fit of a model on this computer, the nexus-fit formula on the file size (basis "file-size"). */
+export interface HubFit {
+  verdict: "fits" | "tight" | "wont-fit";
+  badge: string;
+  basis: "file-size";
+  ctx: number;
+}
+
+/** One search row. */
+export interface HubSearchItem {
+  id: string;
+  author: string;
+  likes: number;
+  downloads: number;
+  updatedAt: string;
+  task: string;
+  gated: boolean;
+  formats: string[];
+  license: string;
+  url: string;
+}
+
+/** Repository details. */
+export interface HubRepoInfo {
+  id: string;
+  likes: number;
+  downloads: number;
+  updatedAt: string;
+  task: string;
+  gated: boolean;
+  license: string;
+  baseModel: string | null;
+  commit: string | null;
+  url: string;
+}
+
+/** One file of a variant. */
+export interface HubVariantFile {
+  path: string;
+  size: number;
+  sha256: string | null;
+}
+
+/** One download option ("Choose a download option"). */
+export interface HubVariant {
+  id: string;
+  label: string;
+  kind: "gguf" | "safetensors" | "nxm" | "pickle";
+  name: string;
+  sizeBytes: number;
+  files: HubVariantFile[];
+  projectors?: HubVariantFile[];
+  loadable: boolean;
+  note: string | null;
+  fit: HubFit | null;
+  recommended: boolean;
+}
+
+/** System memory / CPU reading (status bar, NTI-36). */
+export interface SystemStats {
+  memTotal: number | null;
+  memAvailable: number | null;
+  cpuPercent: number | null;
+  cores: number;
+}
+
+/** One download job (NTI-32). */
+export interface HubJob {
+  id: string;
+  repo: string;
+  revision: string;
+  label: string;
+  state: "queued" | "running" | "paused" | "failed" | "done" | "cancelled";
+  doneBytes: number;
+  totalBytes: number;
+  files: { path: string; size: number; sha256: string | null; verified: boolean }[];
+  error: string | null;
+  mismatch: boolean;
+  resumes: number;
+  restarts: number;
+}
+
+/** One curated shelf entry (NTI-33). */
+export interface ShelfEntry {
+  id: string;
+  repo: string;
+  revision: string;
+  label: string;
+  task: "chat" | "code" | "embedding" | string;
+  family: string;
+  paramsB: number;
+  license: string;
+  why: string;
+  sizeBytes: number;
+  fileCount: number;
+  fit: HubFit | null;
+}
+
+/** Per-model load settings (NTI-34). */
+export interface ModelLoadSettings {
+  contextLength?: number;
+  ttlSeconds?: number;
+  temperature?: number;
+  topP?: number;
+  systemPrompt?: string;
+}
+
+/** A local connector draft read from an "Add to NEXUS" link (NTI-37). */
+export interface LinkDraft {
+  id: string;
+  name: string;
+  argv: string[];
+  env: { var: string; key: string }[];
+  folders: string[];
+  network: boolean;
+}
+
+/** The hub-related parts of the bridge. */
+export interface HubBridgeParts {
+  hub: {
+    /** Keywords search the Hub; an exact `owner/repo` or a pasted address returns `open` instead of items. */
+    search(text: string, format?: string, sort?: string): Promise<{ ok: true; items: HubSearchItem[]; open?: { repo: string; revision: string; file: string | null } } | HubFail>;
+    repo(repo: string, revision?: string): Promise<{ ok: true; repo: HubRepoInfo; revision?: string; variants: HubVariant[]; memory?: SystemStats; note?: string } | HubFail>;
+    card(repo: string, revision?: string): Promise<{ ok: true; text: string } | HubFail>;
+    /** Asks natively, then queues. Pass a variant id of `repo`, or a shelf id. */
+    download(req: { repo: string; revision: string; variant: string } | { shelf: string }): Promise<{ ok: true; id: string } | HubFail>;
+    downloads(): Promise<{ ok: true; jobs: HubJob[] } | HubFail>;
+    control(id: string, action: "pause" | "resume" | "retry" | "cancel" | "remove"): Promise<{ ok: true } | HubFail>;
+    shelf(): Promise<{ ok: true; entries: ShelfEntry[]; packs: { memoryGiB: number; title: string; entries: string[] }[]; recommended: string[]; memory: { total: number | null; available: number | null } } | HubFail>;
+  };
+  modelPrefs: {
+    get(): Promise<{ ok: true; models: Record<string, ModelLoadSettings> } | HubFail>;
+    /** `{}` clears the model's settings. */
+    set(model: string, settings: ModelLoadSettings): Promise<{ ok: true; settings: ModelLoadSettings } | HubFail>;
+  };
+  runtimeModels: {
+    load(model: string): Promise<{ ok: true; data: unknown } | HubFail>;
+    eject(model: string): Promise<{ ok: true; data: unknown } | HubFail>;
+    loaded(): Promise<{ ok: true; data: { models: { name: string; size: number; expires_at: string }[] } } | HubFail>;
+    estimate(path: string, contextLength?: number): Promise<{ ok: true; data: unknown } | HubFail>;
+  };
+  system: {
+    stats(): Promise<SystemStats>;
+  };
+}

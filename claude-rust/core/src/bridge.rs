@@ -371,6 +371,8 @@ pub struct Bridge {
     workspaces: Arc<Workspaces>,
     /// Connections changes run one at a time, so a confirmation always applies to the list it was shown for.
     connections_turn: tokio::sync::Mutex<()>,
+    /// Hugging Face download manager (plan NTI-32), created on first use (crate::hub_bridge).
+    hub: std::sync::OnceLock<Arc<crate::hub_downloads::Downloads>>,
 }
 
 impl Bridge {
@@ -388,6 +390,7 @@ impl Bridge {
             offered: crate::updates::Offered::default(),
             workspaces: Arc::new(Workspaces::default()),
             connections_turn: tokio::sync::Mutex::new(()),
+            hub: std::sync::OnceLock::new(),
         })
     }
 
@@ -629,6 +632,22 @@ impl Bridge {
             // Web search and page reading (plan DEV-26): behind the Connections switch.
             "web.search" => self.web_search(&p).await,
             "web.fetch" => self.web_fetch(&p).await,
+            // LM Studio-style model management (plan NTI-31..37, 2026-12-12; crate::hub_bridge).
+            "hub.search" => self.hub_search(&p).await,
+            "hub.repo" => self.hub_repo(&p).await,
+            "hub.card" => self.hub_card(&p).await,
+            "hub.download" => self.hub_download(&p).await,
+            "hub.downloads" => Ok(self.hub_downloads()),
+            "hub.control" => self.hub_control(&p).await,
+            "hub.shelf" => Ok(self.hub_shelf()),
+            "modelPrefs.get" => self.model_prefs_get().await,
+            "modelPrefs.set" => self.model_prefs_set(&p).await,
+            "models.load" => self.models_load(&p).await,
+            "models.eject" => self.models_eject(&p).await,
+            "models.loaded" => self.models_loaded().await,
+            "models.estimate" => self.models_estimate(&p).await,
+            "system.stats" => Ok(crate::sysstats::read()),
+            "localMcp.fromLink" => self.local_mcp_from_link(&p).await,
 
             // Connections (desktop plan P26): other services the person added, behind their own switch.
             "connections.list" => match self.connections_state().await {
@@ -1824,6 +1843,9 @@ mod github_bridge;
 // Web search and page reading for Develop chats (plan DEV-26); remove with its two match arms to drop it.
 #[path = "web_bridge.rs"]
 mod web_bridge;
+// LM Studio-style model management (plan NTI-31..37, 2026-12-12).
+#[path = "hub_bridge.rs"]
+mod hub_bridge;
 
 // Connectors: remote MCP servers with token or OAuth sign-in (owner request 2026-12-06); remove with its four
 // match arms and the Mcp kind to drop it.

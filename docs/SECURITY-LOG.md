@@ -1,3 +1,29 @@
+## 2026-12-12 — Model downloads, shelf, MCP install links and blind compare in NEXUS Desktop (NTI-31..37, NTI-66)
+- **Type:** hardening (new feature built with controls) and accepted risk
+- **CVE / CWE / advisory:** none; controls for CWE-918, CWE-22, CWE-494, CWE-502, CWE-400, CWE-77, CWE-522,
+  CWE-1321, CWE-330, CWE-200, CWE-79
+- **Severity:** no CVSS scored (no vulnerability found; new attack surface reviewed before release)
+- **Affected:** `claude-rust/core/src/{hub,hub_bridge,hub_downloads,hub_shelf,model_prefs,mcp_link,sysstats}.rs`,
+  `bridge.rs`, `methods.rs`, `limits.rs`; `crates/nexus-runtime/src/{model_ttl,server}.rs`;
+  `claude-ui/src/lib/chatPlus.ts`, `components/{ModelDiscover,MyModels,AddFromLink,ChatPlus}.tsx`.
+- **What changed:** Hub calls only to `https://huggingface.co` (re-checked per request) and download redirects only
+  to `huggingface.co` / `hf.co` hosts over https, at most 5 hops; allow-list patterns for repo ids, revisions and
+  file names; SHA-256 of every LFS file checked before it is kept, mismatch deletes; pickle weights never offered;
+  free-space floor, size and job caps; native approval + audit entry for each download and for each link-added
+  connector; shelf compiled in with a pinned digest; link env values dropped and local commands checked by
+  `mcp_stdio::check_local`; preset imports size-capped and field allow-listed; blind compare uses the CSPRNG, hides
+  names until the vote is stored, stores only a SHA-256 of the prompt, and blinds judge models (no names, no vote).
+- **Accepted risk:** non-LFS repository files (config.json, tokenizer files) have no Hub SHA-256; they are fetched
+  over TLS from the fixed hosts and capped at 16 MiB. They are data files read by the loader, not executed.
+  Mitigation: cap, TLS, fixed hosts; revisit if the Hub publishes hashes for them.
+- **Why it is secure now:** least functionality and deny-by-default network targets (NIST SC-7, CM-7, OWASP API7),
+  integrity verification before use (NIST SI-7), user approval and audit for downloads/installs (NIST AC-3, AU-2),
+  input validation at the bridge (ASVS V5).
+- **Verification:** `cargo test -p claude-rust-core` 458 passed, parity 13/13; real-Hub gate
+  `cargo test -p claude-rust-core --test nti32_real_hub -- --ignored` 2/2; `cargo test -p nexus-runtime --test
+  nti34_model_ttl` pass; claude-ui `npm test` 501 passed / 0 failed; gitleaks on the new files: none. HistoryTest
+  runs listed in `docs/CHANGELOG.md`.
+
 ## 2026-12-12 — Approval prompts showed cut or unfiltered text (NTI-69 audit)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-150 (terminal escape injection), CWE-451 (UI misrepresentation of critical

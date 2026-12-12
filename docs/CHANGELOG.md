@@ -1,3 +1,35 @@
+## 2026-12-12 - LM Studio-style model management in NEXUS Desktop (NTI-31..37, NTI-66)
+### Added
+- Models › Discover (`claude-rust/core/src/hub.rs`, `hub_bridge.rs`, `claude-ui/src/components/ModelDiscover.tsx`):
+  Hugging Face search and pasted `huggingface.co` addresses, README as text, variants with size and a fit badge that
+  uses the `nexus-fit` formula (shared fixture `claude-rust/parity/fit-verdict-cases.json`, 59 cases, tested in the
+  shell and in `nexus-runtime`).
+- Download manager (`hub_downloads.rs`): resumable (HTTP Range) after pause, crash or restart; SHA-256 checked
+  against the Hub before a file is kept; mismatch deletes; disk-space floor; pause/resume/cancel/retry/remove; every
+  download asks in a native dialog and is audited. Real-Hub gate `claude-rust/core/tests/nti32_real_hub.rs` (ignored).
+- Curated model shelf (`claude-rust/core/model-shelf/model-shelf.json`, `hub_shelf.rs`): 15 Apache-2.0/MIT models
+  at pinned commits and hashes, compiled in with a pinned digest; recommended-for-this-PC and 8/16/32/64 GiB packs;
+  builder `scripts/research/nti33_shelf_build.py`.
+- My Models (`model_prefs.rs`, `MyModels.tsx`): Load/Eject, setting chips, per-model context length, idle unload
+  TTL, temperature, top-p and system prompt; Estimate memory. Runtime `crates/nexus-runtime/src/model_ttl.rs`:
+  NEXUS-only `nexus_ttl_secs` on `/api/generate`, `expires_at` in `/api/ps`, 5 s unload sweep.
+- Experience levels Simple / Power / Developer and a RAM/CPU/next-unload status bar (`sysstats.rs`, `StatusBar.tsx`).
+- "Add from link" for `nexus://add_mcp` / `lmstudio://add_mcp` links (`mcp_link.rs`, `AddFromLink.tsx`): fills the
+  local-connector form only; env values dropped; Save still asks natively.
+- Chat (`claude-ui/src/lib/chatPlus.ts`, `components/ChatPlus.tsx`): two-model split view, Branch, Edit and resend /
+  edit an answer, tok/s per answer, presets with import/export, and Blind compare (names hidden until the vote,
+  votes and local Elo scores on this computer, blinded third-model judge).
+- 15 bridge methods: `hub.search`, `hub.repo`, `hub.card`, `hub.download`, `hub.downloads`, `hub.control`,
+  `hub.shelf`, `modelPrefs.get`, `modelPrefs.set`, `models.load`, `models.eject`, `models.loaded`,
+  `models.estimate`, `system.stats`, `localMcp.fromLink` (TS/Rust parity fixtures regenerated).
+- Docs: `docs/features/lm-studio-model-management.md`, `docs/files/model-shelf.md`,
+  `docs/commands/nti33-shelf-build.md`; plan rows NTI-88 (OS link registration) and NTI-89 (header-based fit badge).
+- Tests: `claude-ui/tests/model-hub.test.ts`, `claude-ui/tests/chat-plus.test.ts`,
+  `crates/nexus-runtime/tests/nti34_model_ttl.rs`, unit tests in each new shell module.
+### Changed
+- `nexus-runtime` `/api/ps` reports `expires_at` for models loaded with a TTL; a cache hit refreshes the TTL.
+- Layout preferences accept `"power"`; the chat list hides temporary split-view and blind-compare conversations.
+
 ## 2026-12-12 - Browser agent quality gate run with a 7B model: 14 of 20, not met (NTI-10); review-panel study script (NTI-80)
 ### Tests
 - `HistoryTest/runs/2026-12-12_215425Z_browser-agent-gate_c4216de`: the `NTI-10` gate, Qwen2.5-7B-Instruct Q4_K_M on

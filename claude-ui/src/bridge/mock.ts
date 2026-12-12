@@ -18,6 +18,7 @@ import { configChanges } from "../shared/config-diff";
 import { candidatePaths, checkFolder, checkProgramPath, downloadBytes, parseOllamaTags } from "../shared/setup";
 import { mapStudioSettings } from "../shared/studio-import";
 import { SENSITIVE_PROXY_ACTIONS, SENSITIVE_RUNTIME_ACTIONS } from "./types";
+import { createMockHub, readLinkDemo } from "./mockHub";
 import RT from "./fixtures/runtime.json";
 import { mockDevelopAct, mockDevelopGet } from "./mockDevelop";
 import { localProblem } from "../lib/localConnectors";
@@ -1342,8 +1343,11 @@ export function createMockBridge(): Bridge {
 
   const streams = new Map<string, ReturnType<typeof setInterval>>();
 
+  // LM Studio-style model management demo (plan NTI-31..37).
+  const hubParts = createMockHub((a, t, d, x) => addAudit(a, t, d as AuditEntry["decision"], x));
   const bridge: Bridge = {
     kind: "mock",
+    ...hubParts,
     app: {
       info: () => delay({ name: "NEXUS Desktop", version: "1.0.0", shell: "mock", shellVersion: "browser", platform: "browser", arch: "n/a", configPath: "(in memory)", dataDir: "(in memory)" }),
       openExternal: async (url) => {
@@ -1737,6 +1741,10 @@ export function createMockBridge(): Bridge {
       },
     },
     localMcp: {
+      // NTI-37: reading a link never saves; the card's Add button calls save(), which asks.
+      async fromLink(link) {
+        return delay(readLinkDemo(link));
+      },
       async list() {
         return delay({ ok: true as const, enabled: demoConnections.enabled, isolation: "bubblewrap" as const, items: demoLocal.map((c) => ({ ...c, running: demoLocalRunning.has(c.id) })) });
       },

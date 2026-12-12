@@ -284,6 +284,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Agent roster: specialist roles imported as data, suggested per task (NTI-12)](../features/agent-roster.md)
 - [Browser agent: a local model drives a throw-away browser, risky actions need a yes (NTI-10)](../features/browser-agent.md)
 - [LM Studio-compatible REST API on the native runtime, opt-in (NTI-14)](../features/lmstudio-api.md)
+- [LM Studio-style model management in NEXUS Desktop: Discover, downloads, shelf, My Models, chat split view and blind compare (NTI-31..37, NTI-66)](../features/lm-studio-model-management.md); shelf file [`model-shelf.json`](../files/model-shelf.md) and its builder [`nti33_shelf_build.py`](../commands/nti33-shelf-build.md)
 - [ChatML template fidelity: system turn and thinking prefix from the model's own template (TWL-4b)](../features/chat-template-fidelity.md)
 - [Native rerank: cross-encoder rerankers, Jina v2 and ModernBERT encoders (PRC-14)](../features/native-rerank.md)
 - [Decision primitives (`nexus-runtime decide`, NXDB-27)](../features/decision-primitives.md)
