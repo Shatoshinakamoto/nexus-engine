@@ -117,3 +117,12 @@ Security: a hook may not import anything, so it has no WASI or host function at 
 (no state between requests), 200,000 instructions of fuel and a 1 MiB memory cap (CWE-400, CWE-835); a trap or out-of-fuel is a
 deny (fail closed). Idempotent replays are keyed by the selected hooks, so a cached unfiltered answer is never replayed to a hooked call.
 Limits: post-hooks cannot hold back SSE/octet streams (labelled `x-nexus-hook-post: skipped-streaming`); only the first 60 KiB of a body is shown.
+
+## Profile rows: verifier gate and binary frames (2026-12-12)
+- `x-nexus-verify: 1` runs `verify_request` before any handler work: GET must have no body; a POST body is empty or a JSON object/array (<= 1 MiB,
+  no NUL, depth <= 32, <= 100,000 values). Refusals are 422 with `verifier_get_body`, `verifier_body_too_large`, `verifier_nul_byte`, `verifier_not_json`,
+  `verifier_not_container`, `verifier_too_deep` or `verifier_too_many_values`. Rows CAP-1793..1800.
+- `x-nexus-bin: 1` returns `application/x-nexus-bin`: bytes 0..4 `NXB1`, 4 version 1, 5 flags, 6..8 status (BE), 8..16 body length (BE u64), 16..48
+  SHA-256 of the body, 48 content-type code (0 other, 1 json, 2 text, 3 octet-stream), 49..64 zero, then the body and zero padding to a multiple of 64.
+  Streamed answers are not framed. Rows CAP-1785, 1787, 1788, 1790..1792.
+- Evidence: HistoryTest/runs/2026-12-12_122645Z_fourth-mode-caps_8ba8583, 2026-12-12_124415Z_fourth-mode-caps_76b1814.

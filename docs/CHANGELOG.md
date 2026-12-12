@@ -1,3 +1,15 @@
+## 2026-12-12 - Fourth mode Domain XIV batch 11: verifier gate and binary frames for the API profile rows (CAP ids 983 / 2,116 verified)
+### Added
+- Quality layer (runtime and nexus-proxy), opt-in `x-nexus-verify: 1`: deterministic pre-execution verifier gate. A GET carries no body; a POST body is
+  empty or one JSON object/array, at most 1 MiB, no NUL byte, depth <= 32, <= 100,000 values. Violations answer 422 `verifier_*` before the handler,
+  a dry run or a replay; passing answers carry `x-nexus-verified: 1`. Profile rows CAP-1793..1800.
+- Opt-in `x-nexus-bin: 1`: the answer is an `NXB1` frame, a 64-byte descriptor (magic, version, status, length, SHA-256, content-type code) + body +
+  zero padding to 64 bytes. Profile rows CAP-1785, 1787, 1788, 1790..1792 (sweeps and convert groups stay open: their SSE answers bypass the layer).
+- Rows CAP-1807 (provenance) and CAP-1839 (tenant) for the db/latent group, whose db routes now exist in nexus-proxy.
+### Fixed
+- `device_inventory.rs` Linux build (`?` inside a non-Option closure).
+Runs `HistoryTest/runs/2026-12-12_122645Z_fourth-mode-caps_8ba8583` and post-merge `2026-12-12_124415Z_fourth-mode-caps_76b1814`.
+
 ## 2026-12-12 - Fourth mode XIV quality 22: WebAssembly policy hooks
 - **Added** operator-installed, import-free WebAssembly pre/post policy hooks in the Domain XIV quality layer (`x-nexus-hook`,
   `NEXUS_XIV_HOOKS`, `NEXUS_XIV_HOOKS_ALWAYS`; runtime and nexus-proxy). Proxy layer tests also cover quality 20 (Merkle ETag).

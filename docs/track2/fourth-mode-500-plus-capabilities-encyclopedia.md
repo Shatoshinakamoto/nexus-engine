@@ -5502,52 +5502,52 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 ---
 
 ## Domain XIV Extended (`CAP-1785`–`CAP-1860`): 76 Additional Built-In Developer API Services (`/v1/nexus/*`), SLA Governors & Multi-Tenant Workspaces Capabilities
-1785. [ ] **`CAP-1785` — `POST /v1/nexus/slices/configure` & `/v1/nexus/models/carve` Elastic Slicer API: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 1]**:
+1785. [x] **`CAP-1785` — `POST /v1/nexus/slices/configure` & `/v1/nexus/models/carve` Elastic Slicer API: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 1]**:
      - *Gap Today*: In current open-source LLM stacks, no framework API exists to resize `#B` slices or carve sub-models live, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for `post /v1/nexus/slices/configure` & `/v1/nexus/models/carve` elastic slicer api, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1786. [ ] **`CAP-1786` — `POST /v1/nexus/sweeps/{start,pause,resume}` & `GET /heatmap` 600B Sweep API: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 2]**:
      - *Gap Today*: In current open-source LLM stacks, no API exists to cycle a 600B model across a repo inside 1B RAM, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for `post /v1/nexus/sweeps/{start,pause,resume}` & `get /heatmap` 600b sweep api, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1787. [ ] **`CAP-1787` — `POST /v1/nexus/state/{fork,revert,diff,merge}` Cognitive Git State API: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 3]**:
+1787. [x] **`CAP-1787` — `POST /v1/nexus/state/{fork,revert,diff,merge}` Cognitive Git State API: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 3]**:
      - *Gap Today*: In current open-source LLM stacks, branching conversations requires resending full token histories, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for `post /v1/nexus/state/{fork,revert,diff,merge}` cognitive git state api, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1788. [ ] **`CAP-1788` — `POST /v1/nexus/growth/{consolidate,unlearn}` & `GET /stacktrace` Evolution API: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 4]**:
+1788. [x] **`CAP-1788` — `POST /v1/nexus/growth/{consolidate,unlearn}` & `GET /stacktrace` Evolution API: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 4]**:
      - *Gap Today*: In current open-source LLM stacks, no API exists for online cell mitosis, neural stack traces, or `<5ms` unlearning, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for `post /v1/nexus/growth/{consolidate,unlearn}` & `get /stacktrace` evolution api, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1789. [ ] **`CAP-1789` — `POST /v1/nexus/convert/stream`, `/harvest/teacher` & `/chimera/graft` API: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 5]**:
      - *Gap Today*: In current open-source LLM stacks, conversion, distillation, and model grafting lack streaming server APIs, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for `post /v1/nexus/convert/stream`, `/harvest/teacher` & `/chimera/graft` api, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1790. [ ] **`CAP-1790` — `POST /v1/nexus/mesh/{peers,sync}` & `/v1/nexus/skills/{export,import}` Mesh API: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 6]**:
+1790. [x] **`CAP-1790` — `POST /v1/nexus/mesh/{peers,sync}` & `/v1/nexus/skills/{export,import}` Mesh API: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 6]**:
      - *Gap Today*: In current open-source LLM stacks, open-source LLM servers have no private mesh dataset/skill sync endpoints, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for `post /v1/nexus/mesh/{peers,sync}` & `/v1/nexus/skills/{export,import}` mesh api, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1791. [ ] **`CAP-1791` — `POST /v1/nexus/db/{twin,query}` & `/v1/nexus/latent/exchange` Co-Processor API: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 7]**:
+1791. [x] **`CAP-1791` — `POST /v1/nexus/db/{twin,query}` & `/v1/nexus/latent/exchange` Co-Processor API: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 7]**:
      - *Gap Today*: In current open-source LLM stacks, servers lack native AST twin, hybrid SQL/Graph, and binary Latent Bus APIs, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for `post /v1/nexus/db/{twin,query}` & `/v1/nexus/latent/exchange` co-processor api, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1792. [ ] **`CAP-1792` — Per-Request `sla_contract` Governor & Cryptographic Multi-Tenant Workspace API: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 8]**:
+1792. [x] **`CAP-1792` — Per-Request `sla_contract` Governor & Cryptographic Multi-Tenant Workspace API: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 8]**:
      - *Gap Today*: In current open-source LLM stacks, serving multiple private workspaces on one model risks cross-tenant leakage, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for per-request `sla_contract` governor & cryptographic multi-tenant workspace api, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1793. [ ] **`CAP-1793` — `POST /v1/nexus/slices/configure` & `/v1/nexus/models/carve` Elastic Slicer API: Deterministic Pre-Execution Verifier Invariant Gate [Profile 9]**:
+1793. [x] **`CAP-1793` — `POST /v1/nexus/slices/configure` & `/v1/nexus/models/carve` Elastic Slicer API: Deterministic Pre-Execution Verifier Invariant Gate [Profile 9]**:
      - *Gap Today*: In current open-source LLM stacks, no framework API exists to resize `#B` slices or carve sub-models live, lacking deterministic pre-execution verifier invariant gate.
      - *NEXUS Mechanism*: Implements enforces fail-closed pre-conditions in compiled Rust before any state mutation occurs for `post /v1/nexus/slices/configure` & `/v1/nexus/models/carve` elastic slicer api, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1794. [ ] **`CAP-1794` — `POST /v1/nexus/sweeps/{start,pause,resume}` & `GET /heatmap` 600B Sweep API: Deterministic Pre-Execution Verifier Invariant Gate [Profile 10]**:
+1794. [x] **`CAP-1794` — `POST /v1/nexus/sweeps/{start,pause,resume}` & `GET /heatmap` 600B Sweep API: Deterministic Pre-Execution Verifier Invariant Gate [Profile 10]**:
      - *Gap Today*: In current open-source LLM stacks, no API exists to cycle a 600B model across a repo inside 1B RAM, lacking deterministic pre-execution verifier invariant gate.
      - *NEXUS Mechanism*: Implements enforces fail-closed pre-conditions in compiled Rust before any state mutation occurs for `post /v1/nexus/sweeps/{start,pause,resume}` & `get /heatmap` 600b sweep api, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1795. [ ] **`CAP-1795` — `POST /v1/nexus/state/{fork,revert,diff,merge}` Cognitive Git State API: Deterministic Pre-Execution Verifier Invariant Gate [Profile 11]**:
+1795. [x] **`CAP-1795` — `POST /v1/nexus/state/{fork,revert,diff,merge}` Cognitive Git State API: Deterministic Pre-Execution Verifier Invariant Gate [Profile 11]**:
      - *Gap Today*: In current open-source LLM stacks, branching conversations requires resending full token histories, lacking deterministic pre-execution verifier invariant gate.
      - *NEXUS Mechanism*: Implements enforces fail-closed pre-conditions in compiled Rust before any state mutation occurs for `post /v1/nexus/state/{fork,revert,diff,merge}` cognitive git state api, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1796. [ ] **`CAP-1796` — `POST /v1/nexus/growth/{consolidate,unlearn}` & `GET /stacktrace` Evolution API: Deterministic Pre-Execution Verifier Invariant Gate [Profile 12]**:
+1796. [x] **`CAP-1796` — `POST /v1/nexus/growth/{consolidate,unlearn}` & `GET /stacktrace` Evolution API: Deterministic Pre-Execution Verifier Invariant Gate [Profile 12]**:
      - *Gap Today*: In current open-source LLM stacks, no API exists for online cell mitosis, neural stack traces, or `<5ms` unlearning, lacking deterministic pre-execution verifier invariant gate.
      - *NEXUS Mechanism*: Implements enforces fail-closed pre-conditions in compiled Rust before any state mutation occurs for `post /v1/nexus/growth/{consolidate,unlearn}` & `get /stacktrace` evolution api, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1797. [ ] **`CAP-1797` — `POST /v1/nexus/convert/stream`, `/harvest/teacher` & `/chimera/graft` API: Deterministic Pre-Execution Verifier Invariant Gate [Profile 13]**:
+1797. [x] **`CAP-1797` — `POST /v1/nexus/convert/stream`, `/harvest/teacher` & `/chimera/graft` API: Deterministic Pre-Execution Verifier Invariant Gate [Profile 13]**:
      - *Gap Today*: In current open-source LLM stacks, conversion, distillation, and model grafting lack streaming server APIs, lacking deterministic pre-execution verifier invariant gate.
      - *NEXUS Mechanism*: Implements enforces fail-closed pre-conditions in compiled Rust before any state mutation occurs for `post /v1/nexus/convert/stream`, `/harvest/teacher` & `/chimera/graft` api, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1798. [ ] **`CAP-1798` — `POST /v1/nexus/mesh/{peers,sync}` & `/v1/nexus/skills/{export,import}` Mesh API: Deterministic Pre-Execution Verifier Invariant Gate [Profile 14]**:
+1798. [x] **`CAP-1798` — `POST /v1/nexus/mesh/{peers,sync}` & `/v1/nexus/skills/{export,import}` Mesh API: Deterministic Pre-Execution Verifier Invariant Gate [Profile 14]**:
      - *Gap Today*: In current open-source LLM stacks, open-source LLM servers have no private mesh dataset/skill sync endpoints, lacking deterministic pre-execution verifier invariant gate.
      - *NEXUS Mechanism*: Implements enforces fail-closed pre-conditions in compiled Rust before any state mutation occurs for `post /v1/nexus/mesh/{peers,sync}` & `/v1/nexus/skills/{export,import}` mesh api, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1799. [ ] **`CAP-1799` — `POST /v1/nexus/db/{twin,query}` & `/v1/nexus/latent/exchange` Co-Processor API: Deterministic Pre-Execution Verifier Invariant Gate [Profile 15]**:
+1799. [x] **`CAP-1799` — `POST /v1/nexus/db/{twin,query}` & `/v1/nexus/latent/exchange` Co-Processor API: Deterministic Pre-Execution Verifier Invariant Gate [Profile 15]**:
      - *Gap Today*: In current open-source LLM stacks, servers lack native AST twin, hybrid SQL/Graph, and binary Latent Bus APIs, lacking deterministic pre-execution verifier invariant gate.
      - *NEXUS Mechanism*: Implements enforces fail-closed pre-conditions in compiled Rust before any state mutation occurs for `post /v1/nexus/db/{twin,query}` & `/v1/nexus/latent/exchange` co-processor api, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1800. [ ] **`CAP-1800` — Per-Request `sla_contract` Governor & Cryptographic Multi-Tenant Workspace API: Deterministic Pre-Execution Verifier Invariant Gate [Profile 16]**:
+1800. [x] **`CAP-1800` — Per-Request `sla_contract` Governor & Cryptographic Multi-Tenant Workspace API: Deterministic Pre-Execution Verifier Invariant Gate [Profile 16]**:
      - *Gap Today*: In current open-source LLM stacks, serving multiple private workspaces on one model risks cross-tenant leakage, lacking deterministic pre-execution verifier invariant gate.
      - *NEXUS Mechanism*: Implements enforces fail-closed pre-conditions in compiled Rust before any state mutation occurs for per-request `sla_contract` governor & cryptographic multi-tenant workspace api, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1801. [x] **`CAP-1801` — `POST /v1/nexus/slices/configure` & `/v1/nexus/models/carve` Elastic Slicer API: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 17]**:
@@ -5568,7 +5568,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 1806. [x] **`CAP-1806` — `POST /v1/nexus/mesh/{peers,sync}` & `/v1/nexus/skills/{export,import}` Mesh API: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 22]**:
      - *Gap Today*: In current open-source LLM stacks, open-source LLM servers have no private mesh dataset/skill sync endpoints, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for `post /v1/nexus/mesh/{peers,sync}` & `/v1/nexus/skills/{export,import}` mesh api, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1807. [ ] **`CAP-1807` — `POST /v1/nexus/db/{twin,query}` & `/v1/nexus/latent/exchange` Co-Processor API: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 23]**:
+1807. [x] **`CAP-1807` — `POST /v1/nexus/db/{twin,query}` & `/v1/nexus/latent/exchange` Co-Processor API: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 23]**:
      - *Gap Today*: In current open-source LLM stacks, servers lack native AST twin, hybrid SQL/Graph, and binary Latent Bus APIs, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for `post /v1/nexus/db/{twin,query}` & `/v1/nexus/latent/exchange` co-processor api, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1808. [x] **`CAP-1808` — Per-Request `sla_contract` Governor & Cryptographic Multi-Tenant Workspace API: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 24]**:
@@ -5664,7 +5664,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 1838. [x] **`CAP-1838` — `POST /v1/nexus/mesh/{peers,sync}` & `/v1/nexus/skills/{export,import}` Mesh API: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 54]**:
      - *Gap Today*: In current open-source LLM stacks, open-source LLM servers have no private mesh dataset/skill sync endpoints, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by `(tenant_id, workspace_id)` for `post /v1/nexus/mesh/{peers,sync}` & `/v1/nexus/skills/{export,import}` mesh api, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1839. [ ] **`CAP-1839` — `POST /v1/nexus/db/{twin,query}` & `/v1/nexus/latent/exchange` Co-Processor API: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 55]**:
+1839. [x] **`CAP-1839` — `POST /v1/nexus/db/{twin,query}` & `/v1/nexus/latent/exchange` Co-Processor API: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 55]**:
      - *Gap Today*: In current open-source LLM stacks, servers lack native AST twin, hybrid SQL/Graph, and binary Latent Bus APIs, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by `(tenant_id, workspace_id)` for `post /v1/nexus/db/{twin,query}` & `/v1/nexus/latent/exchange` co-processor api, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1840. [x] **`CAP-1840` — Per-Request `sla_contract` Governor & Cryptographic Multi-Tenant Workspace API: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 56]**:
