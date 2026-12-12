@@ -2085,3 +2085,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_145751Z_fourth-mode-caps_e56dc7e,2026-12-12T14:57:51Z,fourth-mode-caps,e56dc7e,,cloud container,pass,29,0,0,XIV proxy savepoints incl. MCP grid state
 2026-12-12_150127Z_catdb-docs_a8d93e7,2026-12-12T15:01:27Z,catdb-docs,a8d93e7,,cloud container,pass,122,0,0,"NTI-71: office/PDF files into catdb (teach op, CLI, site learning) with the real isolated helper"
 2026-12-12_150527Z_catdb-docs-cli_a8d93e7,2026-12-12T15:05:27Z,catdb-docs-cli,a8d93e7,,cloud container,pass,6,0,0,"NTI-71: nexus-catdb teach converts PDF/DOCX through the real nexus-docconv helper (CLI smoke, 6 checks)"
+2026-12-12_155600Z_roster_4df7426,2026-12-12T15:56:00Z,roster,4df7426,,cloud container,pass,73,0,0,NTI-12: agent roster import (283/283) and role picker on the pinned agency-agents copy; full nexus-catdb suite
+2026-12-12_155718Z_roster_4df7426,2026-12-12T15:57:18Z,roster,4df7426,,cloud container,pass,9,0,0,NTI-12: agency_agents_sync.py refusal tests and manifest verify of the pinned roster
+2026-12-12_155753Z_roster-routing_6451bb0,2026-12-12T15:57:53Z,roster-routing,6451bb0,,cloud container,partial,,,,NTI-12 routing study: lexical tree/search and embedding role pickers on the 50-task labelled set (80% gate not met)

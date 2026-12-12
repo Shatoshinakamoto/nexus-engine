@@ -17,6 +17,9 @@
 ### Measured
 - Routing on the 50-task set: 64% top-1 division (plan gate 80%: **not met**), 88% with a right-division role among
   5 suggestions; tree routing 54%; an embedding picker 56% top-1 (not built). Picks ship as suggestions only.
+- Evidence: `HistoryTest/runs/2026-12-12_155600Z_roster_4df7426` (catdb suite 73/73),
+  `HistoryTest/runs/2026-12-12_155718Z_roster_4df7426` (sync tool 9/9 + verify),
+  `HistoryTest/runs/2026-12-12_155753Z_roster-routing_6451bb0` (routing study, partial: gate not met).
 
 ## 2026-12-12 - Domain XIV engine columns on nexus-proxy
 ### Added

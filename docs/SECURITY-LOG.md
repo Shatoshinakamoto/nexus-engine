@@ -13,8 +13,8 @@
 - **Why it is secure now:** third-party text cannot change what an agent may do (NIST AC-6 least privilege, OWASP
   LLM06); tampering with the pinned copy is detected (NIST SI-7, SP 800-161); file handling fails closed (CWE-22/59/400).
 - **Verification:** `cargo test -p nexus-catdb --lib roles::` 6/6, `--test nti12_roster` 2/2, sync-tool unit tests 9/9,
-  `agency_agents_sync.py verify` 285 files 0 mismatched, gitleaks on the pinned files: no leaks; HistoryTest areas
-  `roster` and `roster-routing`.
+  `agency_agents_sync.py verify` 285 files 0 mismatched, gitleaks on the pinned files: no leaks; runs
+  `HistoryTest/runs/2026-12-12_155600Z_roster_4df7426` and `HistoryTest/runs/2026-12-12_155718Z_roster_4df7426` (pass).
 
 ## 2026-12-12 — Domain XIV savepoints on nexus-proxy (SQLite-NX + store images)
 - **Type:** hardening

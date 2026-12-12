@@ -136,12 +136,14 @@ files and a scan found no hidden or bidi characters (2026-12-12).
 
 ## 8. Test evidence
 
-- `HistoryTest/runs/*_roster_*` (area `roster`): `cargo test -p nexus-catdb --lib roles::` (6 unit tests) and
-  `--test nti12_roster` (2 tests on the real pinned roster: 283/283 import, persona wrapper on every profile, the
-  flagged profile, routing regression floors), `scripts/vendor/test_agency_agents_sync.py` (9 tests: allow-list,
+- `HistoryTest/runs/2026-12-12_155600Z_roster_4df7426` (pass, 73/73): the whole `nexus-catdb` suite, including
+  the 6 `roles` unit tests and `--test nti12_roster` (2 tests on the real pinned roster: 283/283 import, persona wrapper on every profile, the
+  flagged profile, routing regression floors).
+- `HistoryTest/runs/2026-12-12_155718Z_roster_4df7426` (pass, 9/9): `scripts/vendor/test_agency_agents_sync.py` (allow-list,
   bidi and tag-character refusal, links, `..`, over-cap files, unsafe division names, bad refs), plus
   `agency_agents_sync.py verify`.
-- `HistoryTest/runs/*_roster-routing_*` (area `roster-routing`): the routing study. Pre-declared pickers on the
+- `HistoryTest/runs/2026-12-12_155753Z_roster-routing_6451bb0` (partial: ran completely, gate not met): the
+  routing study (`scripts/research/nti12_routing_study.sh`). Pre-declared pickers on the
   50-task set: tree 54%, search k=1 64%, search k=5 64% top-1 (88% in suggestions); embedding picker
   (nomic-embed-text-v1.5 Q8_0 on the native runtime, `scripts/research/nti12_embed_picker.py`) 56% top-1, 88% in
   the top 5. The embedding picker is not built: it adds a model and does not beat the lexical picker.

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "366fe666385e68e36a17c7479bfdf4f79475c33859fe018ccefb60123339863e",
+   "size": 1958
+  },
+  "command.txt": {
+   "sha256": "081b7f074e449c4de90c3c05a6fda24750f42808e4a3fa698b9725673d1b59d2",
+   "size": 228
+  },
+  "environment.md": {
+   "sha256": "7b85a8e5f84cbf9e50720429e1ea145f6195137fa72552a1718652f9ab70d386",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "c05850b1ab9018d79878c273d392151b6526dfa41d63af3ec6c1ab7145eb6deb",
+   "size": 1059
+  },
+  "results/summary.txt": {
+   "sha256": "f307777f10e614d44d7e649d7e0545490d6305626c43e18f06f38bf950367fe5",
+   "size": 246
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bf3300f0cb8b956f6d86943ad94c5ca707af8cb939a08bae402f269c0f1cb67e",
+  "run_id": "2026-12-12_155600Z_roster_4df7426"
+ },
+ "run": {
+  "area": "roster",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4df7426ccc42379833059a49aba9d701874b4464",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T15:57:18Z",
+  "dirty": false,
+  "duration_s": 0.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_155718Z_roster_4df7426",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 9,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Plan native tools and integrations for NEXUS (NTI-12)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-12: agency_agents_sync.py refusal tests and manifest verify of the pinned roster",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
