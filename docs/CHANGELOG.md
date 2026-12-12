@@ -1,3 +1,8 @@
+## 2026-12-12 - RTM-19 fit facts in swarm adverts (opt-in)
+- **Added** swarm setting `advert_fit` (off): the manager reads `<state dir>/fit-summary.json` and adverts carry the
+  `fit` key, narrowed to listed swarms ([feature](features/peer-swarm.md), [config](configuration/swarm-json.md)).
+- **Tests** [`2026-12-12_123252Z_swarm-fitroute_fee4345`](../HistoryTest/runs/2026-12-12_123252Z_swarm-fitroute_fee4345/RUN.md).
+
 ## 2026-12-12 - NFL-5 extra model folders and Hugging Face hub cache (opt-in)
 - **Added** `NEXUS_DIRECT_DIRS` (up to 8 extra folders, listed as `dir--<name>`) and `NEXUS_DIRECT_HF_CACHE=1` (hub
   snapshots listed as `hf--<org>__<name>__<rev8>`) in the direct loader ([feature](features/direct-model-loading.md)).

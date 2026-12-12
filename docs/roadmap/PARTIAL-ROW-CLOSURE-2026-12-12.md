@@ -372,7 +372,7 @@ Delivered: CLI `nexus-fit --auto` built with reasons; cloud A/B 0.99-1.20x same 
 
 Delivered: NEXUS swarm side built (signed `fit` key in adverts, heavy/light rank). Source: `docs/roadmap/RUNTIME-METHODS-PLAN.md:65`.
 
-- [ ] PRC-52 (BUILD) send the fit key from `manager.rs` behind a setting
+- [x] PRC-52 (BUILD) send the fit key from `manager.rs` behind a setting: done 2026-12-12, setting `advert_fit` ([run](../../HistoryTest/runs/2026-12-12_123252Z_swarm-fitroute_fee4345/RUN.md))
 - [ ] PRC-53 (BUILD) P2P-AI gateway side (P2P restructure thread)
 
 ## BENCH-6

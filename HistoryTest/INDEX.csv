@@ -1978,3 +1978,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_122644Z_drive-safeguards_b5926e8,2026-12-12T12:26:44Z,drive-safeguards,b5926e8,,cloud container,pass,171,0,0,"DRV-14 GPU source, DIAG-2 GPU power, DRV-9 reclaimable RAM fix"
 2026-12-12_122645Z_fourth-mode-caps_0893dd8,2026-12-12T12:26:45Z,fourth-mode-caps,0893dd8,,cloud container,pass,101,0,0,"Fourth mode Domains I-II: PCIe valve, placement map, waterfall topic, LAN swarm"
 2026-12-12_122932Z_runtime-nfl5_94dcd67,2026-12-12T12:29:32Z,runtime-nfl5,94dcd67,,cloud container,pass,4,0,0,NFL-5 extra folders and HF hub cache listing
+2026-12-12_123252Z_swarm-fitroute_fee4345,2026-12-12T12:32:52Z,swarm-fitroute,fee4345,,cloud container,pass,8,0,0,RTM-19 manager sends fit facts behind advert_fit

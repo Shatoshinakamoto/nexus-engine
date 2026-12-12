@@ -79,6 +79,7 @@ Only these keys can be changed here; other keys (limits, port, rendezvous list) 
 | `inference_peers` | `trusted` / `all` | `trusted` | `all` lets any authenticated NEXUS peer compute for you or with you. Prints a warning and writes an audit event. |
 | `training_peers` | `trusted` / `all` | `trusted` | Same, for training. |
 | `advert_work_bits` | 0-28 | 0 | Proof-of-work bits for this node's key, carried in its adverts (NT-10). |
+| `advert_fit` | true/false | false | Send fit facts from `<state dir>/fit-summary.json` in adverts (RTM-19). |
 | `min_peer_work_bits` | 0-28 | 0 | Ignore peer adverts with fewer proof-of-work bits (Sybil cost per identity). |
 
 **Dangerous values:** `inference_peers all` and `training_peers all`. The owner asked for this switch on 2026-12-01
