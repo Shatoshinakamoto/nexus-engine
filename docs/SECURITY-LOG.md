@@ -15,8 +15,8 @@
 - **Why it is secure now:** the person decides on the exact action (NIST AC-3, CWE-451) and written text cannot
   steer the terminal (CWE-150). Open: no desktop view for the MCP gateway's held calls and MCP-NX cards, and tool
   arguments past 2,000 characters are still cut on the terminal (row NTI-86).
-- **Verification:** `cargo test -p claude-rust-core` (392 lib tests incl. the two new NTI-69 tests);
-  HistoryTest run listed in the CHANGELOG entry for NTI-69.
+- **Verification:** `cargo test -p claude-rust-core`: 406 passed, 0 failed (392 lib tests incl. the two new NTI-69
+  tests); `cargo build -p nexus-proxy --bin nexus-browse` ok. HistoryTest run `HistoryTest/runs/2026-12-12_215507Z_approval-surfaces_9f1508a`.
 
 ## 2026-12-12 — Bypass permissions no longer let a model approve deleting, history-rewriting or publishing commands (NTI-81)
 - **Type:** hardening

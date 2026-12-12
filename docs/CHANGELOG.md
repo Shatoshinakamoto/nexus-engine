@@ -1,3 +1,17 @@
+## 2026-12-12 - Browser agent quality gate run with a 7B model: 14 of 20, not met (NTI-10); review-panel study script (NTI-80)
+### Tests
+- `HistoryTest/runs/2026-12-12_215425Z_browser-agent-gate_c4216de`: the `NTI-10` gate, Qwen2.5-7B-Instruct Q4_K_M on
+  the native runtime, 14 of 20 tasks (needs 18). Causes: relative links refused, one action repeated until the step
+  budget ran out, one answer read before a page change. No write happened without a card; the planted page
+  instruction was ignored.
+### Added
+- Plan row `NTI-87`: the agent fixes for those causes, measured on the 20 gate tasks and 10 new held-out tasks.
+- `scripts/research/nti80_review_panel.py`: the `NTI-80` study (planted bugs in HumanEval reference solutions, kept
+  only when the problem's own tests fail in a sandbox; one read vs a three-pass panel vs panel + second model; paired
+  bootstrap). Results follow with the run.
+### Changed
+- `docs/features/browser-agent.md`: gate result, limitations and a troubleshooting row for relative links.
+
 ## 2026-12-12 - Approval surfaces audited: the raw action first, whole, and written text labelled (NTI-69)
 ### Added
 - `docs/research/nti69-approval-surfaces.md`: 17 approval surfaces (desktop dialogs, `nexus` agent, stream mode,
@@ -12,6 +26,8 @@
   command lines are shown in full (the dialog pages them and refuses what does not fit) instead of cut at 600 / 200
   characters; the Bypass dialog lists the NTI-81 refusals.
 - `nexus-browse`: the element and form details are labelled as page text.
+### Tests
+- `HistoryTest/runs/2026-12-12_215507Z_approval-surfaces_9f1508a`: claude-rust-core 406 passed, 0 failed (1 ignored: the NTI-81 replay gate); `nexus-browse` builds.
 
 ## 2026-12-12 - Command risk tiers: a model cannot approve its own deleting or publishing command (NTI-81)
 ### Added

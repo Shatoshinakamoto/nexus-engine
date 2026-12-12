@@ -64,4 +64,4 @@ Out of scope here: the frozen Electron twin (`claude-electron`) shows the same t
 
 Unit tests: `agent_cli::tests::approvals_show_the_change_and_print_no_escapes`,
 `local_mcp_bridge::tests::connector_dialog_shows_the_whole_command_line`, and the whole claude-rust-core suite.
-Archived run: see the CHANGELOG entry for NTI-69 (HistoryTest `*_approval-surfaces_*`).
+Archived run: [`HistoryTest/runs/2026-12-12_215507Z_approval-surfaces_9f1508a`](../../HistoryTest/runs/2026-12-12_215507Z_approval-surfaces_9f1508a/RUN.md) (406 passed, 0 failed).
