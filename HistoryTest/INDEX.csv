@@ -2027,8 +2027,12 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_131236Z_catdb_6ef782c,2026-12-12T13:12:36Z,catdb,6ef782c,,user PC (Windows),pass,4,0,0,LRN-PC-4 proxy loop blocker learns
 2026-12-12_131236Z_gpu_001c0d2,2026-12-12T13:12:36Z,gpu,001c0d2,,user PC (Windows),fail,0,1,0,FM-PC-XII-3 to 6 texture tests: shader does not compile; pass with a local rename
 2026-12-12_131322Z_runtime-fitroute_adea6b0,2026-12-12T13:13:22Z,runtime-fitroute,adea6b0,,cloud container,pass,4,0,0,RTM-2 fit route basis labels
+2026-12-12_131431Z_catdb_6ef782c,2026-12-12T13:14:31Z,catdb,6ef782c,,user PC (Windows),fail,0,1,0,LRN-PC-2 similar lessons on 300 real errors
 2026-12-12_131504Z_fourth-mode-caps_1f3be4d,2026-12-12T13:15:04Z,fourth-mode-caps,1f3be4d,,cloud container,pass,35,0,0,XIV quality 25 preemption/cancel on every POST grid endpoint (runtime + proxy)
 2026-12-12_131510Z_fourth-mode-caps_a5048f0,2026-12-12T13:15:10Z,fourth-mode-caps,a5048f0,,cloud container,pass,93,0,42,"Domain XII DMA-BUF import + shader fix: llvmpipe self-check, naga WGSL validation, XII/XIII suites (GPU tests ignored)"
+2026-12-12_131532Z_fourth-mode-caps_001c0d2,2026-12-12T13:15:32Z,fourth-mode-caps,001c0d2,,user PC (Windows),pass,1,0,0,FM-PC-VI-14 zk proof of verifier execution on Windows
+2026-12-12_131532Z_mesh_001c0d2,2026-12-12T13:15:32Z,mesh,001c0d2,,user PC (Windows),fail,1,1,0,FM-PC-13 TPM key sealing fails on this PC
+2026-12-12_131726Z_catdb_6ef782c,2026-12-12T13:17:26Z,catdb,6ef782c,,user PC (Windows),pass,1,0,0,LRN-PC-6 local model rewrites lesson summaries (readability not judged)
 2026-12-12_131834Z_twil-template_4eedb61,2026-12-12T13:18:34Z,twil-template,4eedb61,,cloud container,pass,1217,0,7,"TWL-4b: native ChatML prompt equals the model's own template text (TwIL-8B, Qwen2.5-Coder) + runtime lib suite"
 2026-12-12_131945Z_catdb_81daaa2,2026-12-12T13:19:45Z,catdb,81daaa2,,cloud container,fail,59,1,0,"Fixes from PC checks LRN-PC-2 (shapes keep test/file names, hints off) and LRN-PC-4 (fresh fix on blocked retry)"
 2026-12-12_132008Z_fourth-mode-caps_d4eda14,2026-12-12T13:20:08Z,fourth-mode-caps,d4eda14,,cloud container,pass,37,0,0,XIV layer suites after merging quality 25 with profile-row telemetry (runtime + proxy)
@@ -2037,3 +2041,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_132440Z_catdb_87137bd,2026-12-12T13:24:40Z,catdb,87137bd,,cloud container,pass,60,0,0,Fixes from PC checks LRN-PC-2 and LRN-PC-4 (re-run after path digit rule)
 2026-12-12_132624Z_runtime-nxmcard_3b0ff79,2026-12-12T13:26:24Z,runtime-nxmcard,3b0ff79,,cloud container,pass,10,0,0,RTM-4 .nxm embedded model card
 2026-12-12_132634Z_runtime-nxmcard-cli_3b0ff79,2026-12-12T13:26:34Z,runtime-nxmcard-cli,3b0ff79,,cloud container,pass,,,,RTM-4 .nxm card CLI end to end
+2026-12-12_132733Z_fourth-mode-caps_78b3f58,2026-12-12T13:27:33Z,fourth-mode-caps,78b3f58,,user PC (Windows),pass,23,0,0,FM-PC-XII-3 to 6 official rerun on the RX 7900 XT
+2026-12-12_132733Z_fourth-mode-caps_78b3f58-2,2026-12-12T13:27:33Z,fourth-mode-caps,78b3f58,,user PC (Windows),pass,1,0,0,FM-PC-GPU-2 topic 4: gateway GPU cell after the wasmi update
+2026-12-12_132734Z_fourth-mode-caps_a07b630,2026-12-12T13:27:34Z,fourth-mode-caps,a07b630,,user PC (Windows),pass,285,0,7,wasmi 2.0.6 on Windows: the debug crash is gone
+2026-12-12_132813Z_mesh_561ffa6,2026-12-12T13:28:13Z,mesh,561ffa6,,user PC (Windows),pass,8,0,0,FM-PC-13 TPM key sealing with the real TPM
