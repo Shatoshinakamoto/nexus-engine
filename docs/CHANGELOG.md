@@ -8,8 +8,8 @@
   owner's auto-decide rule; see [features/p2p-ai-network-workspace.md](./features/p2p-ai-network-workspace.md).
 - **Changed** `store.ts` (`workspace`, `p2pPage`, `p2pRole`, `openP2pPage`, `setWorkspace`, `setP2pRole`; `navigate`
   returns to the NEXUS workspace), `Shell.tsx`, `App.tsx`, `CommandPalette.tsx`.
-- **Tests:** `claude-ui/tests/p2p-workspace.test.ts` (10 tests); full `claude-ui` suite 467 pass, 0 fail, 3 skipped (before
-  the HistoryTest record: see the feature page); `tsc --noEmit` and `vite build` clean; `check:i18n` OK.
+- **Tests:** `claude-ui/tests/p2p-workspace.test.ts` (10 tests); full `claude-ui` suite 467 pass, 0 fail, 3 skipped, archived in
+  [`2026-12-12_143649Z_claude-ui_231337a`](../HistoryTest/runs/2026-12-12_143649Z_claude-ui_231337a/RUN.md); `tsc --noEmit` and `vite build` clean; `check:i18n` OK.
 - **Sidecars in installers:** already packaged by `package.mjs --p2p` (2026-12-07); documented as E7's packaging config.
 
 ## 2026-12-11 - MDC-9 execution scaffolding (parity-gated, advisory-only; no device creation)

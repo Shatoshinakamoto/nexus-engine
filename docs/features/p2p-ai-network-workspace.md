@@ -98,3 +98,7 @@ installed 31 packages from the existing lockfile; no `npm audit` was run in this
 
 "The P2P-AI control routes are not available": start the runtime with `--enable-p2p-control`. Gateway pages empty:
 set `NEXUS_P2P_GATEWAY_SETUP_DIR`. A role does not show a page: it is gateway-only; switch to Both or Gateway.
+
+## 8. Test evidence
+
+[`HistoryTest/runs/2026-12-12_143649Z_claude-ui_231337a`](../../HistoryTest/runs/2026-12-12_143649Z_claude-ui_231337a/RUN.md): `claude-ui` suite, exit 0.
