@@ -446,7 +446,7 @@ async fn documents_route_converts_a_docx_in_the_helper() {
         .as_array()
         .unwrap()
         .iter()
-        .any(|n| n == "converted:anydoc-0.2.5"));
+        .any(|n| n == "converted:anydoc-0.2.5-nexus-1"));
     let hits: serde_json::Value = client
         .get(format!(
             "{base}/v1/nexus/documents/search?q=rainwater%20tank&k=3"

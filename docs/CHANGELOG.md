@@ -21,6 +21,95 @@
   `scripts/research/nti76_llm_picker.py`. Result in [nti76-role-routing-study](research/nti76-role-routing-study.md):
   80% gate not met, picks stay suggestions.
 
+## 2026-12-12 - Verification tools and misc rows: `nexus lean`, `--challenge`, `run-code`, `schedule`, `usage` (NTI-15/16/20/23/24/25/50/51/52/63/64)
+### Added
+- `nexus lean check|mcp` (`claude-rust/core/src/lean_check.rs`, trusted script `lean/NexusLeanCheck.lean`): Lean 4
+  proofs checked by kernel replay against a frozen challenge, solution compiled in the sandbox, receipts stored as
+  evidence; MCP tool `lean_check` (NTI-23).
+- Cogentic checker receipts: `challenge_sha256` / `require_checker` on problems, `proof_sha256` on attempts, a
+  `checker` receipt on verdicts, `CheckedProof` ledger entries with `verified_by` (`cogentic.rs`, NTI-51).
+- `nexus --challenge FILE [--challenge-sha256 HEX]` (`challenge.rs`): frozen files and 1..8 blind checkers that must
+  all pass before DONE, verdicts in the session report (NTI-52).
+- `nexus run-code` (`code_runner.rs`): one chat code block, after a yes, in a fresh sandboxed folder (NTI-64).
+- `nexus schedule` (`schedule.rs`): local scheduled agent tasks with an unattended approver that answers no and
+  lists the questions (NTI-63).
+- `nexus usage` (`usage.rs`): tokens per model and day from saved sessions, optional prices (NTI-20).
+- Docs: feature pages lean-checker, nexus-challenge, nexus-run-code, nexus-schedule, nexus-usage,
+  rea-developer-tool (NTI-16); research pages NTI item 10 Bionic parity map (NTI-15), NTI-24 post-quantum inventory,
+  NTI-25/50 media licences and the diffusers oracle; `docs/commands/nexus.md` sections; plan rows NTI-88..NTI-94.
+- `scripts/research/nti_verification_gate.sh` + `nti_fake_llm.py` (end-to-end gate), `nti67_screenshot_to_code.py`
+  and `tests/fixtures/nti67/pages` (NTI-67 study).
+### Changed
+- `work_loop::run_command` delegates to `run_command_with` (extra environment, output tail cap).
+### Tests
+- `HistoryTest/runs/2026-12-12_215942Z_claude-rust_8967f79` (gate 17/17), `..._215959Z_claude-rust_8967f79`
+  (claude-rust-core lib 432 passed), `..._220051Z_claude-rust_8967f79` (real Lean gate),
+  `..._220105Z_runtime_8967f79` (Cogentic 12 passed).
+
+## 2026-12-12 - Browser agent: relative links, repeat feedback and an answer check (NTI-87)
+### Changed
+- `browser_agent::run_task`: a `navigate` to a relative link is resolved against the current page (same site only,
+  `resolve_relative`); a repeated action and a click that changed nothing are pointed out in the history; an answer
+  given after leaving the extracted page is sent back once.
+### Added
+- 10 held-out gate tasks on new test-site pages (`gate_held_out_ten_tasks_with_a_local_model`, needs 8/10) and the
+  deterministic test `relative_links_repeats_and_early_answers_get_feedback`.
+### Tests
+- `HistoryTest/runs/2026-12-12_220956Z_browser-agent_f32c041` (9/9) and `..._221012Z_browser-agent_f32c041` (12/12).
+  The 7B re-run is pending.
+## 2026-12-12 - "Teach a file" in NEXUS Desktop's Category database (NTI-75)
+### Added
+- Model Workshop › Category database › **Teach a file…**: picks an office file, PDF, e-book, HTML, JSON or Markdown
+  file (up to 2.5 MiB) and teaches it into the chosen category, one passage per section, each citing the file.
+- Bridge method `catdb.teachFile` (`claude-rust/core/src/catdb_bridge.rs`, own 3.5 MiB payload cap) and the
+  matching claude-ui bridge, types and honest browser-preview answer.
+### Changed
+- `catdbOp` allow-lists (`endpoints.rs`, `endpoints.ts`) pass `document`, `name` and `chunk_chars`; parity
+  fixtures regenerated; the endpoint traversal test body carries the new keys.
+
+## 2026-12-12 - Browser agent quality gate run with a 7B model: 14 of 20, not met (NTI-10); review-panel study script (NTI-80)
+### Tests
+- `HistoryTest/runs/2026-12-12_215425Z_browser-agent-gate_c4216de`: the `NTI-10` gate, Qwen2.5-7B-Instruct Q4_K_M on
+  the native runtime, 14 of 20 tasks (needs 18). Causes: relative links refused, one action repeated until the step
+  budget ran out, one answer read before a page change. No write happened without a card; the planted page
+  instruction was ignored.
+### Added
+- Plan row `NTI-87`: the agent fixes for those causes, measured on the 20 gate tasks and 10 new held-out tasks.
+- `scripts/research/nti80_review_panel.py`: the `NTI-80` study (planted bugs in HumanEval reference solutions, kept
+  only when the problem's own tests fail in a sandbox; one read vs a three-pass panel vs panel + second model; paired
+  bootstrap). Results follow with the run.
+### Changed
+- `docs/features/browser-agent.md`: gate result, limitations and a troubleshooting row for relative links.
+
+## 2026-12-12 - Approval surfaces audited: the raw action first, whole, and written text labelled (NTI-69)
+### Added
+- `docs/research/nti69-approval-surfaces.md`: 17 approval surfaces (desktop dialogs, `nexus` agent, stream mode,
+  MCP gateway, MCP-NX cards and elicitation, browser agent) read against one rule; plan row NTI-86 (desktop
+  Approvals view for gateway-held calls and MCP-NX cards).
+### Changed
+- `nexus` agent: a `FILE:` approval shows the change itself (first 40 diff lines), not only line counts; every
+  terminal question and detail (`TerminalApprover`, `--stream` `LineApprover`) drops control, zero-width and
+  direction characters (`agent_cli::terminal_safe`).
+- NEXUS Desktop: the check dialog's title names the program, the program and every argument come first and whole,
+  and the check's name is labelled with who wrote it; connector-tool arguments (`mcp.call`) and local connector
+  command lines are shown in full (the dialog pages them and refuses what does not fit) instead of cut at 600 / 200
+  characters; the Bypass dialog lists the NTI-81 refusals.
+- `nexus-browse`: the element and form details are labelled as page text.
+### Tests
+- `HistoryTest/runs/2026-12-12_215507Z_approval-surfaces_9f1508a`: claude-rust-core 406 passed, 0 failed (1 ignored: the NTI-81 replay gate); `nexus-browse` builds.
+- `HistoryTest/runs/2026-12-12_215803Z_approval-surfaces_ac3b553`: the same suite after merging main (NTI-49 plan files changed the same approval line): 450 passed, 0 failed.
+## 2026-12-12 - PDF tables keep their shape (NTI-72, closes NTI-2)
+### Fixed
+- PDFs whose table swallowed the following list or paragraph (pdf-inspector 1.27.2 adds a "ghost" column and merges
+  the text into the last row) are repaired inside the `nexus-docconv` helper by
+  `crates/nexus-runtime/src/pdf_table_repair.rs`; the spilled text comes back below the table as a list or paragraph.
+  48 self-made PDFs: table shape kept 48/48 (was 27/48), word recall 100 %; the NTI-45 fixture table is 4 x 3.
+### Changed
+- Converter id `anydoc-0.2.5` -> `anydoc-0.2.5-nexus-1` (documents converted before the repair are detectable).
+### Added
+- `scripts/research/nti72_pdf_table_gate.py`, `docs/research/nti72-pdf-tables.md` (root cause, measurement, draft
+  upstream report), `docs/research/data/nti72-pdf-inspector-tagged-table-gate.patch` (tried, not shipped).
+
 ## 2026-12-12 - Native SDXL about 1.8x faster (PRC-20 speed follow-up)
 
 - **Added** `crates/nexus-runtime/src/sd_blocks/fast.rs`: NEXUS CPU kernels for diffusion blocks. 3x3 convolution

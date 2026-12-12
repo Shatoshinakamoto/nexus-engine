@@ -202,6 +202,21 @@ pub fn no_text(approver: &dyn Approver) -> String {
     }
 }
 
+/// NTI-69: text made safe to print on a terminal before the person reads it. Drops control characters (ESC
+/// sequences could erase or rewrite the lines above the question) except newline and tab, and the invisible
+/// direction and zero-width characters that can make shown text differ from what runs.
+///
+/// Security: CWE-150 (terminal escape injection), CWE-451 (UI misrepresentation of critical information); the
+/// question and detail of every terminal approval go through this, whatever wrote them (model, page or tool).
+pub fn terminal_safe(s: &str) -> String {
+    s.chars()
+        .filter(|&c| {
+            (!c.is_control() || c == '\n' || c == '\t')
+                && !matches!(c, '\u{200B}'..='\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2060}'..='\u{2069}' | '\u{FEFF}')
+        })
+        .collect()
+}
+
 /// Asks on the terminal (stderr for the question, stdin for the answer). Without a terminal the answer is no.
 pub struct TerminalApprover;
 
@@ -209,6 +224,8 @@ impl Approver for TerminalApprover {
     fn ask(&mut self, question: &str, detail: &str) -> bool {
         // SECURITY: deny by default when nobody can answer (piped stdin, CI): a script cannot pre-feed "y" lines to
         // approve whatever the model proposes (NIST AC-3).
+        // SECURITY: NTI-69: nothing a model, page or tool wrote can move the cursor or hide text (CWE-150).
+        let (question, detail) = (terminal_safe(question), terminal_safe(detail));
         if !std::io::stdin().is_terminal() {
             eprintln!("nexus: {question} -> no (no terminal to ask on)");
             return false;
@@ -764,12 +781,8 @@ fn apply_changes(
             if old.as_deref() == Some(content.as_str()) {
                 return Err(format!("{rel}: your new content is the same as the file; nothing changed, so the problem is still there"));
             }
-            let detail = format!(
-                "{} {rel}: {} -> {} lines",
-                if old.is_some() { "Rewrite" } else { "Create" },
-                old.as_ref().map_or(0, |o| o.lines().count()),
-                content.lines().count()
-            );
+            // NTI-69: the person sees the change itself (the raw action), not only its size.
+            let detail = write_detail(&rel, old.as_deref(), &content);
             if spec.mode == Mode::Ask && !plan_ok(&rel) && !approver.ask(&format!("Write {rel}?"), &detail) {
                 return Err(format!("{rel}: {}", no_text(approver)));
             }
@@ -832,6 +845,31 @@ fn apply_changes(
         }));
     }
     results
+}
+
+/// Most diff lines shown on a FILE: approval; the rest is counted.
+const MAX_WRITE_PREVIEW_LINES: usize = 40;
+
+/// The detail of a FILE: approval: the size line, then the change as unified-style lines (the first
+/// [`MAX_WRITE_PREVIEW_LINES`], each cut at 160 characters), so the person approves what is written, not a count.
+fn write_detail(rel: &str, old: Option<&str>, content: &str) -> String {
+    let mut out = format!(
+        "{} {rel}: {} -> {} lines\n",
+        if old.is_some() { "Rewrite" } else { "Create" },
+        old.map_or(0, |o| o.lines().count()),
+        content.lines().count()
+    );
+    let diff = crate::workspace::line_diff(old.unwrap_or(""), content);
+    let lines: Vec<&str> = diff.text.lines().collect();
+    for l in lines.iter().take(MAX_WRITE_PREVIEW_LINES) {
+        out.push_str(&l.chars().take(160).collect::<String>());
+        out.push('\n');
+    }
+    if lines.len() > MAX_WRITE_PREVIEW_LINES {
+        let more = lines.len() - MAX_WRITE_PREVIEW_LINES;
+        out.push_str(&format!("... {more} more diff lines not shown\n"));
+    }
+    out
 }
 
 /// RUN: refusal list, the person's yes (remembered per digest), then the bounded runner.
@@ -1731,6 +1769,19 @@ mod tests {
         assert!(rep.refused.len() >= 4, "{:?}", rep.refused);
         assert!(!r.parent().unwrap().join("escape.txt").exists());
         let _ = std::fs::remove_dir_all(&r);
+    }
+
+    #[test]
+    fn approvals_show_the_change_and_print_no_escapes() {
+        // NTI-69: a FILE: approval shows the lines, and terminal text loses ESC and invisible direction marks.
+        let d = write_detail("a.py", Some("x = 1\ny = 2\n"), "x = 1\ny = 3\n");
+        assert!(d.contains("-y = 2") && d.contains("+y = 3"), "{d}");
+        let created = write_detail("n.txt", None, &"line\n".repeat(100));
+        assert!(created.starts_with("Create n.txt: 0 -> 100 lines"), "{created}");
+        assert!(created.contains("more diff lines"), "{created}");
+        let hostile = "rm -rf src\u{1b}[1A\u{1b}[2Kls\u{202E}gnp.exe\u{200B}";
+        assert_eq!(terminal_safe(hostile), "rm -rf src[1A[2Klsgnp.exe");
+        assert_eq!(terminal_safe("a\tb\nc"), "a\tb\nc");
     }
 
     /// Records every question and detail; answers with a fixed choice.

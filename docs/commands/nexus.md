@@ -29,6 +29,11 @@ nexus [options] --agent SLUG [--roster FILE] "TASK"   # NTI-57: work as an impor
 nexus [options] --plan-files "TASK"                   # NTI-49: keep .nexus-plan/ notes that survive compaction
 nexus agents [DIVISION] [--roster FILE]              # NTI-57: list the imported roster
 nexus team list | show SLUG [--format md|json] | deploy SLUG --project ID  [--from DIR] [--roster FILE]   # NTI-55
+nexus [options] --challenge FILE [--challenge-sha256 HEX] "TASK"                      # NTI-52
+nexus lean check --challenge FILE --solution FILE [options] | nexus lean mcp [options]  # NTI-23, NTI-51
+nexus run-code [FILE | -] [--block N] [--lang python|js|sh] [--sandbox on|auto|off] [--allow-net] [--timeout S] [--yes]  # NTI-64
+nexus schedule add|list|log|pause|resume|rm|run-due|loop ...                           # NTI-63
+nexus usage [--days N] [--prices FILE] [--local-free]                                  # NTI-20
 ```
 
 Privileges: an ordinary user. Never run it as root or administrator. The model's commands run with your
@@ -67,6 +72,8 @@ is printed when the run starts and is also in the JSON report.
 | `--mode` | word | `ask` | `ask`, `auto-edit`, `plan` | `ask`: every file change and every command asks you. `auto-edit`: file changes inside the folder are applied and commands ask. `plan`: read-only, so no changes and no commands; the model may add plan items (`TODO:`). | `auto-edit` lets the model change any file in the folder except secret files and your check's files. Use it on a git working tree, so `git diff` and `git checkout` can review and undo. |
 | `--root DIR` | path | the current folder | an existing folder | The project folder. Every path the model names stays inside it. | Links are never followed. |
 | `--check 'JSON'` | JSON array | none | 1–64 arguments | Your own check, such as `'["python3","-m","pytest","-q"]'`. It runs when the model says `DONE`. If it fails, its output goes back to the model and the run continues. The files named in it cannot be changed by the model. | You typed it, so it needs no further yes. It still runs without a shell, with a cleared environment and a time limit. |
+| `--challenge FILE` | path | none | JSON, at most 64 KiB | NTI-52: a frozen challenge: files the model may not change and 1–8 checkers that must all pass before `DONE` ([features/nexus-challenge.md](../features/nexus-challenge.md)). | Frozen files are refused at edit time and re-hashed before checking; a change refuses the run. Checkers run in the sandbox with a cleared environment and never learn which model wrote the work. |
+| `--challenge-sha256 HEX` | 64 hex | none | needs `--challenge` | Refuse the run unless the challenge file hashes to HEX. | Stops a swapped challenge (CWE-494). |
 | `--project ID` | board id | none | a Develop board project id | `TODO:` items in plan mode go on this board project, added as the model actor (state `triage`). | The model actor cannot take person-only board actions. |
 | `--max-steps N` | integer | 30 | 1–60 | The most model steps. | Bounds the run (CWE-400). |
 | `--max-tokens N` | integer | 2048 | 64–8192 | The answer length per step. | — |
@@ -301,6 +308,58 @@ nexus pack . --tokenizer qwen2.5-1.5b-instruct-q4_k_m \
   --max-tokens 30000 -o fits-qwen.md                            # exact counts for one model (NTI-73)
 ```
 
+## `nexus lean` (NTI-23, NTI-51)
+
+Checks a Lean 4 proof against a frozen challenge with the Lean kernel; `nexus lean mcp` offers it as the MCP tool
+`lean_check`. Options: `--challenge FILE`, `--solution FILE`, `--challenge-sha256 HEX`, `--cogentic-attempt ID`,
+`--lean PROGRAM` (default `lean` on PATH), `--lean-path DIR` (repeatable, absolute; trusted), `--timeout S` (1–86400,
+default 600), `--sandbox on|auto|off` (default `on`; `off` lets the solution run code while it compiles),
+`--evidence DIR` (default `<data>/lean-evidence`), `--no-evidence`. Exit 0 passed, 1 refused, 2 usage or setup.
+Details: [features/lean-checker.md](../features/lean-checker.md).
+
+```bash
+nexus lean check --challenge ch.lean --solution sol.lean --lean /opt/lean-4.22.0/bin/lean            # basic
+nexus lean check --challenge ch.lean --solution sol.lean --challenge-sha256 "$PIN" --cogentic-attempt a1  # Cogentic
+nexus lean mcp --lean /opt/lean-4.22.0/bin/lean --sandbox on                                       # MCP server
+```
+
+## `nexus run-code` (NTI-64)
+
+Runs one fenced code block (python, js, sh) from a saved chat answer, or a source file, after your yes, in a fresh
+empty folder in the sandbox. Options: `--block N`, `--lang python|js|sh`, `--sandbox on|auto|off` (default `on`:
+refuse without a sandbox; `off` = **no isolation**), `--allow-net` (default off), `--timeout S` (1–3600, default 60),
+`--yes` (skip the question; required with `-`). Exit 0 passed, 1 failed, 2 not run.
+Details: [features/nexus-run-code.md](../features/nexus-run-code.md).
+
+```bash
+nexus run-code answer.md --block 2
+cat snippet.py | nexus run-code - --lang python --yes --timeout 10
+```
+
+## `nexus schedule` (NTI-63)
+
+Saved tasks on an interval (5m–30d), local only, with the same approvals and budgets as a manual run; questions are
+answered no and listed in `log`. `add --every 30m|2h|1d --endpoint URL --model NAME [--root DIR]
+[--mode ask|auto-edit|plan] [--max-steps N] [--check JSON] [--now] "TASK"`; `list`; `log ID`; `pause ID`;
+`resume ID`; `rm ID`; `run-due` (for cron / systemd / Task Scheduler); `loop`. Reads `NEXUS_API_KEY` at run time
+(never stored). File: `<data>/cli/schedules.json` (0600). Details:
+[features/nexus-schedule.md](../features/nexus-schedule.md).
+
+```bash
+nexus schedule add --every 1d --endpoint http://127.0.0.1:11434/v1 --model qwen2.5-coder --mode plan "update REPORT.md"
+nexus schedule run-due     # from cron: */10 * * * *
+```
+
+## `nexus usage` (NTI-20)
+
+Tokens per model and per day from saved sessions (endpoint-reported counts). `--days N` (default 30, 0 = all),
+`--prices FILE` (JSON prices per million tokens), `--local-free` (unpriced models cost 0). Output JSON has no task
+text, folders or endpoints. Details: [features/nexus-usage.md](../features/nexus-usage.md).
+
+```bash
+nexus usage --days 7 --local-free
+```
+
 ## How it is secured
 
 See [features/nexus-agent-cli.md](../features/nexus-agent-cli.md#how-it-is-secure).
@@ -322,6 +381,7 @@ One run (or more) per CLI piece (CLI-10). Feature-level notes are in
 | CLI-5 media | Unit tests; real SD 2.1 image and VITS voice with valid provenance | `HistoryTest/runs/2026-12-07_220622Z_nexus-cli-agent_ce38533`, `..._ce38533-2` | pass |
 | NTI-40 `nexus fast` + task `-` | 8 unit tests (`agent_fast`); fast-anything → `nexus` → MOCK scripted model → port verified 33/33; stdin refusals | `HistoryTest/runs/2026-12-12_123946Z_fast-anything-nexus-e2e_74b5306`, `..._124342Z_fast-anything-vendor_74b5306` | pass (plumbing; mock model) |
 | NTI-5 `nexus pack` | 9 unit tests (`pack::tests`); 0 of 11 planted fake secrets leak (Repomix 1.19.0: 8); same bytes twice on nexus-engine and `crates/nexus-runtime` | `HistoryTest/runs/2026-12-12_142429Z_claude-rust_8dc80f2`, `..._142515Z_nexus-pack_8dc80f2`, `..._142801Z_nexus-pack_8dc80f2` | pass |
+| NTI-23/51/52/63/64/20 | end-to-end gate through the real `nexus` binary and Lean 4.22.0 under bubblewrap, 17/17; `claude-rust-core` lib 432 passed; real Lean gate; Cogentic 12 passed | `HistoryTest/runs/2026-12-12_215942Z_claude-rust_8967f79`, `..._215959Z_claude-rust_8967f79`, `..._220051Z_claude-rust_8967f79`, `..._220105Z_runtime_8967f79` | pass |
 | CLI-9 packaging | deb installs `/usr/bin/nexus` + `/usr/bin/nexus-develop`, `--version` from PATH, removed on uninstall | `HistoryTest/runs/2026-12-07_223020Z_claude-rust-package_6a3c510` | pass |
 
 Still for the PC pass: NSIS/MSI install of the programs, CLI-3 Windows Job and macOS Seatbelt, CLI-5 music (MusicGen

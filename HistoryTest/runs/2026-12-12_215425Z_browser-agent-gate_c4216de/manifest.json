@@ -1,0 +1,69 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0c033d9a51960a838518fdf1e9436cc57b44547ad0c2d099e82d68336f330746",
+   "size": 3524
+  },
+  "command.txt": {
+   "sha256": "c6b07bc45e68761090a52f728c73d9109a92795181072f8173cca1997bd46205",
+   "size": 239
+  },
+  "environment.md": {
+   "sha256": "48013773cd28fad29632781c3c438a25950bfbd16d7ea9b782e8a658b12dd948",
+   "size": 155
+  },
+  "logs/gate.log": {
+   "sha256": "341eef923e2a9965ff314eddf20cb4e0af3a474dc0b9dd8fd815052301e997a8",
+   "size": 6419
+  },
+  "results/gate-report.json": {
+   "sha256": "c45cdedc3f57ede1d6480cfe624e1aa911d7b757b9dd55c5bb10fd3d400edb44",
+   "size": 11875
+  },
+  "results/summary.txt": {
+   "sha256": "c61d2cfb70853f86ff947df99ad0a2a2aa9e409af737089b6c9e33b92035045f",
+   "size": 238
+  }
+ },
+ "previous": {
+  "manifest_sha256": "148e7d28f47135e138d885571e35da0ca9f266d38859dafc194b3f979ea57b5e",
+  "run_id": "2026-12-12_212159Z_command-risk_7b4eba4"
+ },
+ "run": {
+  "area": "browser-agent-gate",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-12T21:54:25Z",
+  "commit": "c4216de3",
+  "count_unit": "",
+  "date_utc": "2026-12-12T21:54:25Z",
+  "dirty": false,
+  "duration_s": 3349.0,
+  "exit_code": null,
+  "failed": 6,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_215425Z_browser-agent-gate_c4216de",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 14,
+  "record": "imported",
+  "redactions": {
+   "logs/gate.log": {
+    "email": 2
+   },
+   "results/gate-report.json": {
+    "email": 2
+   }
+  },
+  "requested_by": "NTI-10 browser agent gate",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-10 quality gate: 20 local browser tasks with Qwen2.5-7B-Instruct on the native runtime (14/20, gate needs 18)",
+  "verdict": "fail",
+  "verdict_reason": "14/20 < 18/20."
+ },
+ "schema": 1
+}

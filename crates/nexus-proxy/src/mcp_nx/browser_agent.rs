@@ -1099,6 +1099,88 @@ pub struct RunReport {
     pub downloads: Vec<(String, u64, String)>,
 }
 
+/// NTI-87: resolves a relative link the model wrote (`/contact`, `product/green-mug`, `?page=2`, `../faq`) against
+/// the current page URL, keeping the page's scheme and host.
+///
+/// Returns `None` (the caller then passes the text on unchanged, and the broker decides as before) for anything that
+/// is not a plain same-site relative link: text with a scheme (`https:`, `javascript:`, `mailto:`), scheme-relative
+/// `//host` links, fragment-only links, and any backslash, whitespace or control character. A base that is not
+/// `http(s)://` or carries user info also gives `None`.
+///
+/// # Security
+/// The result can only point at the current page's own host, and it still goes through the broker's `check_url`
+/// allow-list and the egress proxy on every connection (CWE-918, NIST SC-7). Backslashes are refused because
+/// browsers read `/\host` as `//host`, a host switch hidden in a path (CWE-601). Dot segments are removed (RFC 3986
+/// section 5.2.4) and can never climb above the root.
+pub fn resolve_relative(base: &str, link: &str) -> Option<String> {
+    let link = link.trim();
+    if link.is_empty()
+        || link.starts_with("//")
+        || link.starts_with('#')
+        || link
+            .chars()
+            .any(|c| c == '\\' || c.is_whitespace() || c.is_control())
+    {
+        return None;
+    }
+    // A ':' before the first '/', '?' or '#' means a scheme (or a host:port written without one): not relative.
+    let head_end = link.find(['/', '?', '#']).unwrap_or(link.len());
+    if link[..head_end].contains(':') {
+        return None;
+    }
+    let (scheme, rest) = if let Some(r) = base.strip_prefix("https://") {
+        ("https://", r)
+    } else if let Some(r) = base.strip_prefix("http://") {
+        ("http://", r)
+    } else {
+        return None;
+    };
+    let auth_end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
+    let authority = &rest[..auth_end];
+    if authority.is_empty() || authority.contains('@') {
+        return None;
+    }
+    let tail = &rest[auth_end..];
+    let base_path = &tail[..tail.find(['?', '#']).unwrap_or(tail.len())];
+    let base_path = if base_path.starts_with('/') {
+        base_path
+    } else {
+        "/"
+    };
+    let joined = if link.starts_with('/') {
+        link.to_string()
+    } else if link.starts_with('?') {
+        format!("{base_path}{link}")
+    } else {
+        // The "directory" of the current page: everything up to and including its last '/'.
+        let dir = &base_path[..=base_path.rfind('/').unwrap_or(0)];
+        format!("{dir}{link}")
+    };
+    let split = joined.find(['?', '#']).unwrap_or(joined.len());
+    let (path, suffix) = joined.split_at(split);
+    let segs: Vec<&str> = path.split('/').skip(1).collect();
+    let mut out: Vec<&str> = Vec::new();
+    for (i, seg) in segs.iter().enumerate() {
+        let last = i + 1 == segs.len();
+        match *seg {
+            "." => {
+                if last {
+                    out.push("");
+                }
+            }
+            ".." => {
+                out.pop(); // SECURITY: popping an empty list is a no-op, so ".." never leaves the root
+                if last {
+                    out.push("");
+                }
+            }
+            other => out.push(other),
+        }
+    }
+    let url = format!("{scheme}{authority}/{}{suffix}", out.join("/"));
+    (url.len() <= MAX_URL_CHARS).then_some(url)
+}
+
 fn display(a: &Action, state: &PageState) -> String {
     match a {
         Action::Click(i) => format!("click [{i}]"),
@@ -1341,15 +1423,22 @@ impl Run<'_> {
                 Ok(()) => "ok".into(),
                 Err(_) => "no such tab".into(),
             },
-            Action::Navigate(url) => match self.session.navigate(url) {
-                Ok(()) => "ok".into(),
-                // SECURITY: the broker's allow-list decides, whatever the page or the model asked (CWE-918).
-                Err(McpNxError::Refused(m)) => {
-                    format!("refused: {m}; use a link or a URL exactly as shown")
+            Action::Navigate(url) => {
+                // NTI-87: a relative link ("/contact") is resolved against the current page, same site only.
+                let resolved = resolve_relative(&state.url, url);
+                match self.session.navigate(resolved.as_deref().unwrap_or(url)) {
+                    Ok(()) => match &resolved {
+                        Some(r) => format!("ok (opened {r})"),
+                        None => "ok".into(),
+                    },
+                    // SECURITY: the broker's allow-list decides, whatever the page or the model asked (CWE-918).
+                    Err(McpNxError::Refused(m)) => {
+                        format!("refused: {m}; use a link or a URL exactly as shown")
+                    }
+                    Err(McpNxError::Limit(m)) => format!("failed: {m}"),
+                    Err(e) => return Err(e),
                 }
-                Err(McpNxError::Limit(m)) => format!("failed: {m}"),
-                Err(e) => return Err(e),
-            },
+            }
             Action::Extract => {
                 let v = self
                     .session
@@ -1426,6 +1515,10 @@ pub fn run_task(
     let mut history: Vec<String> = Vec::new();
     let mut extra: Option<String> = None;
     let mut failures = 0usize;
+    // NTI-87: the last action shown, the page the last `extract` read, and whether an early answer was sent back.
+    let mut last_shown: Option<String> = None;
+    let mut last_extract_url: Option<String> = None;
+    let mut done_rechecked = false;
     for n in 1..=cfg.budgets.max_steps {
         if started.elapsed().as_secs() >= cfg.budgets.max_seconds {
             run.report.stop = "time_budget".into();
@@ -1475,6 +1568,31 @@ pub fn run_task(
             }
         };
         let shown = display(&action, &state);
+        if let Action::Done(_) = &action {
+            // NTI-87: an answer given after leaving the page the model last extracted is sent back once, so the
+            // model looks at the page it is on (the 7B gate run answered from the previous page this way).
+            if let Some(read) = last_extract_url
+                .as_deref()
+                .filter(|u| *u != state.url && !done_rechecked)
+            {
+                done_rechecked = true;
+                let note = format!(
+                    "not accepted yet: the text you extracted came from {read}, but you are now on {}; check this page \
+                     (extract) and answer again",
+                    state.url
+                );
+                history.push(format!("{n}. {shown} -> {note}"));
+                run.report.steps.push(StepLog {
+                    n,
+                    action: shown,
+                    outcome: note,
+                    approval: None,
+                    url: state.url.clone(),
+                    blocked_writes: Vec::new(),
+                });
+                continue;
+            }
+        }
         if let Action::Done(answer) = &action {
             run.report.answer = Some(answer.clone());
             run.report.stop = "done".into();
@@ -1511,7 +1629,22 @@ pub fn run_task(
         let ok = outcome == "ok" || outcome.starts_with("ok ");
         failures = if ok { 0 } else { failures + 1 };
         extra = extracted;
-        let url = observe(run.session).map(|s| s.url).unwrap_or_default();
+        let after = observe(run.session).ok();
+        let url = after.as_ref().map(|s| s.url.clone()).unwrap_or_default();
+        if ok {
+            if matches!(action, Action::Extract) {
+                last_extract_url = Some(state.url.clone());
+            }
+            // NTI-87: small models repeat one action until the budget runs out; say so in the history line.
+            if last_shown.as_deref() == Some(shown.as_str()) {
+                outcome.push_str(" (same as your previous step; if the task is not finished, try a different action)");
+            } else if matches!(action, Action::Click(_) | Action::Select { .. })
+                && after.as_ref().is_some_and(|a| *a == state)
+            {
+                outcome.push_str(" (the page did not change)");
+            }
+        }
+        last_shown = Some(shown.clone());
         history.push(format!("{n}. {shown} -> {outcome}"));
         run.report.steps.push(StepLog {
             n,
@@ -1533,6 +1666,64 @@ pub fn run_task(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn relative_links_resolve_on_the_same_site_only() {
+        let base = "http://shop.test:8080/products?page=2";
+        let r = |l: &str| resolve_relative(base, l);
+        assert_eq!(
+            r("/contact").as_deref(),
+            Some("http://shop.test:8080/contact")
+        );
+        assert_eq!(
+            r("product/green-mug").as_deref(),
+            Some("http://shop.test:8080/product/green-mug")
+        );
+        assert_eq!(
+            r("?page=3").as_deref(),
+            Some("http://shop.test:8080/products?page=3")
+        );
+        assert_eq!(r("/").as_deref(), Some("http://shop.test:8080/"));
+        assert_eq!(
+            resolve_relative("https://a.test/x/y/z", "../b?q=1#f").as_deref(),
+            Some("https://a.test/x/b?q=1#f")
+        );
+        assert_eq!(
+            resolve_relative("https://a.test/x/", "./").as_deref(),
+            Some("https://a.test/x/")
+        );
+        // SECURITY: ".." never climbs above the root.
+        assert_eq!(
+            resolve_relative("https://a.test/a", "/../../etc/passwd").as_deref(),
+            Some("https://a.test/etc/passwd")
+        );
+        assert_eq!(
+            resolve_relative("https://a.test", "faq").as_deref(),
+            Some("https://a.test/faq")
+        );
+        // SECURITY: anything that could change scheme or host is left to the broker unchanged (and refused there).
+        for bad in [
+            "https://evil.test/x",
+            "//evil.test/x",
+            "/\\evil.test/x",
+            "javascript:alert(1)",
+            "mailto:a@b.test",
+            "evil.test:443/x",
+            "#top",
+            "/a b",
+            "/a\nb",
+            "",
+        ] {
+            assert_eq!(r(bad), None, "{bad:?}");
+        }
+        // A base that is not http(s) or carries user info gives nothing to resolve against.
+        assert_eq!(resolve_relative("about:blank", "/x"), None);
+        assert_eq!(resolve_relative("http://u:p@a.test/", "/x"), None);
+        assert_eq!(
+            resolve_relative("http://a.test/", &format!("/{}", "a".repeat(MAX_URL_CHARS))),
+            None
+        );
+    }
 
     #[test]
     fn parses_actions_with_prose_fences_and_aliases() {

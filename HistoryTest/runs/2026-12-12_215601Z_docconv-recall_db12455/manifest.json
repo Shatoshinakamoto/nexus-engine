@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "11d0ba3c3aa6f17eb7b3e970d0b6b5e5da716e2853adda5f5d1b1a58a0bf7986",
+   "size": 1578
+  },
+  "command.txt": {
+   "sha256": "e4a122bd83825181994999d2ffa477cfddec0be26319e59d7a84f13ba93ef388",
+   "size": 227
+  },
+  "environment.md": {
+   "sha256": "3a394fffa2637af9240194871354138506a7f35957b61be52d79cc565f8c091a",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "c778cce8fa61177cec9bd247c100106e793dc174058c86c8e86d436b8ca0b0b2",
+   "size": 1026
+  },
+  "results/summary.txt": {
+   "sha256": "13214adb464a702b1b611eb925ce43ef19b0b898bb50e091ea4eecf73addae48",
+   "size": 294
+  }
+ },
+ "previous": {
+  "manifest_sha256": "dad26debfe4469b26b5ed9246dae40ba0c42835b19a3a5f8ba117056a4ac01f9",
+  "run_id": "2026-12-12_215552Z_docconv_db12455"
+ },
+ "run": {
+  "area": "docconv-recall",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "db124555eeede13fc7a2b939bb75c10cdf308638",
+  "count_unit": "",
+  "date_utc": "2026-12-12T21:56:01Z",
+  "dirty": false,
+  "duration_s": 0.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_215601Z_docconv-recall_db12455",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI-72 thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-45 recall compare re-run after NTI-72 (PDF table shape)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

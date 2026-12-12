@@ -132,6 +132,9 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
       transcribe: (audio) => c("voice.transcribe", { audio }),
       speak: (text) => c("voice.speak", { text }),
     },
+    catdb: {
+      teachFile: (req) => c("catdb.teachFile", req),
+    },
     localMcp: {
       list: () => c("localMcp.list"),
       save: (connector) => c("localMcp.save", { connector }),

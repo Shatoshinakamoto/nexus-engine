@@ -89,6 +89,11 @@ pub struct LineApprover<'a> {
 impl Approver for LineApprover<'_> {
     fn ask(&mut self, question: &str, detail: &str) -> bool {
         while self.lines.try_next().is_some() {}
+        // SECURITY: NTI-69: same terminal cleaning as TerminalApprover (CWE-150).
+        let (question, detail) = (
+            crate::agent_cli::terminal_safe(question),
+            crate::agent_cli::terminal_safe(detail),
+        );
         eprintln!("\n{detail}\n{question} [y/N] ");
         let _ = std::io::stderr().flush();
         self.lines

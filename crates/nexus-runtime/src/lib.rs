@@ -78,6 +78,8 @@ pub mod lmstudio_api;
 pub mod lmstudio_ws;
 // NTI-45: office/PDF/EPUB -> Markdown in the isolated `nexus-docconv` helper (parser side behind feature `docconv`).
 pub mod doc_convert;
+// NTI-72: repairs PDF tables that swallowed the following list (runs inside the docconv helper).
+pub mod pdf_table_repair;
 // NTI-1: native HTML/JSON -> Markdown (std only, all platforms); docs/features/document-conversion.md
 pub mod html_markdown;
 // NTI-73: POST /v1/nexus/tokens/count (exact token counts with a model's own tokenizer).

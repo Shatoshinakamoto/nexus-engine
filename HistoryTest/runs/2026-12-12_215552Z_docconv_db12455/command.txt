@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -euo pipefail; cargo test -q -p nexus-runtime --features docconv --lib pdf_table_repair 2>&1 | tail -3; cargo test -q -p nexus-runtime --features docconv --test nti45_docconv 2>&1 | tail -3; cargo test -q -p nexus-runtime --features docconv --test nti71_documents_in_catdb 2>&1 | tail -3

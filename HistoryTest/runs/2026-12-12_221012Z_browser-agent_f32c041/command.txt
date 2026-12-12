@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+cargo test -q -j 2 -p nexus-proxy --test nti10_browser_agent

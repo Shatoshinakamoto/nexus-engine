@@ -1,0 +1,1 @@
+NEXUS_BROWSER_AGENT_ENDPOINT=http://127.0.0.1:11531 NEXUS_BROWSER_AGENT_MODEL=qwen2.5-7b-instruct-q4_k_m NEXUS_BROWSER_AGENT_REPORT=<report.json> cargo test -q -p nexus-proxy --test nti10_browser_agent -- --ignored --nocapture gate_twenty
