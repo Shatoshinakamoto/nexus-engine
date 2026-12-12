@@ -1,0 +1,11 @@
+id: 2026-12-12_131236Z_catdb_6ef782c
+verdict: pass
+verdict_reason: All steps of the check behaved as described.
+passed: 4
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 6ef782c81
+machine: pc

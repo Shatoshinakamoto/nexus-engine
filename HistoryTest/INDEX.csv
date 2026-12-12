@@ -2019,4 +2019,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_130839Z_swarm_ca1a408,2026-12-12T13:08:39Z,swarm,ca1a408,,cloud container,pass,123,0,0,"PRC-33/35/37: ring scheduler, expert-sharded MoE stages, robust aggregation of several trainers"
 2026-12-12_130900Z_runtime-fitfacts_31341e8,2026-12-12T13:09:00Z,runtime-fitfacts,31341e8,,cloud container,pass,5,0,0,RTM-2 fit facts for safetensors and .nexus (synthetic)
 2026-12-12_130957Z_runtime-fitfacts_31341e8,2026-12-12T13:09:57Z,runtime-fitfacts,31341e8,,cloud container,pass,,,,RTM-2 header facts vs engine on real SmolLM2-135M (BF16 safetensors + q8_0 .nexus)
+2026-12-12_131235Z_fourth-mode-caps_001c0d2,2026-12-12T13:12:35Z,fourth-mode-caps,001c0d2,,user PC (Windows),pass,67,0,0,"Fourth-mode GPU cells on the RX 7900 XT, passing filters"
+2026-12-12_131236Z_catdb_6ef782c,2026-12-12T13:12:36Z,catdb,6ef782c,,user PC (Windows),pass,4,0,0,LRN-PC-4 proxy loop blocker learns
+2026-12-12_131236Z_gpu_001c0d2,2026-12-12T13:12:36Z,gpu,001c0d2,,user PC (Windows),fail,0,1,0,FM-PC-XII-3 to 6 texture tests: shader does not compile; pass with a local rename
 2026-12-12_131322Z_runtime-fitroute_adea6b0,2026-12-12T13:13:22Z,runtime-fitroute,adea6b0,,cloud container,pass,4,0,0,RTM-2 fit route basis labels
+2026-12-12_131504Z_fourth-mode-caps_1f3be4d,2026-12-12T13:15:04Z,fourth-mode-caps,1f3be4d,,cloud container,pass,35,0,0,XIV quality 25 preemption/cancel on every POST grid endpoint (runtime + proxy)

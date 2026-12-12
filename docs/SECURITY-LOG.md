@@ -7,7 +7,7 @@
 - **What changed:** cancel needs the management token; preemption only touches the caller's tenant namespace; bounded in-flight table with
   drop-guard removal.
 - **Why it is secure now:** NIST AC-3 / AC-4 / SC-5 / SC-6.
-- **Verification:** runtime and proxy layer suites (incl. unauthenticated cancel = 401); HistoryTest run in the changelog.
+- **Verification:** runtime and proxy layer suites (incl. unauthenticated cancel = 401); HistoryTest run `2026-12-12_131504Z_fourth-mode-caps_1f3be4d`.
 
 ## 2026-12-12 — Swarm ring, expert calls and trainer aggregation are bounded and fail closed (PRC-33/35/37)
 - **Type:** hardening (new opt-in features)
