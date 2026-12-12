@@ -1,0 +1,7 @@
+$ exit=1 seconds=22.3
+--- stdout
+
+--- stderr
+Warning: running headless with --yolo / approval-mode=yolo and no sandbox. All tool calls (shell, write, edit) auto-execute at this process's privilege level. Configure tools.executionSandbox on Linux or a supported legacy sandbox via --sandbox / QWEN_SANDBOX, or set QWEN_CODE_SUPPRESS_YOLO_WARNING=1 to silence this notice.
+[API Error: 400 Security violation: max_tokens 32768 exceeds safety cap 4096]
+

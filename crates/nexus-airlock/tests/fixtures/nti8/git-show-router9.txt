@@ -1,0 +1,460 @@
+commit 186ebd10094cde3359b63aaf76502d8ed7b4a032
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 21:58:40 2026 +0000
+
+    NTI-21/22/28: router9 rate-limit cooldown + output-token cap; tool/MCP/app catalog importer (nexus-catalog)
+    
+    - router9: members answering 429/503 cool down for Retry-After (capped, cooldown_max_s/cooldown_default_s),
+      moved last not dropped; gate test tests/nti21_cooldown.rs (baseline 20/20 limited hits -> 1/20).
+    - router9: provider max_output_tokens trims max_tokens/num_predict (NEXUS runtime refuses > 4096; Claude Code and
+      Qwen Code ask 32000+); registry nexus-runtime entries set 4096; 9router tab Add keeps it.
+    - nexus-detect catalog.rs + nexus-catalog bin: awesome-selfhosted-data YAML (NTI-61) and Markdown awesome lists,
+      licence from list data or licence-file text (fail closed), list-licence gate (ND/NC refused), search.
+    - scripts/research: nti22_fetch_licences.py, nti28_client_matrix.py.
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdtAXSS5D6CTYeCZD13
+
+diff --git a/crates/nexus-router9/src/config.rs b/crates/nexus-router9/src/config.rs
+index 21dfc7bc..d55608a3 100644
+--- a/crates/nexus-router9/src/config.rs
++++ b/crates/nexus-router9/src/config.rs
+@@ -56,6 +56,12 @@ pub struct Provider {
+     /// Disabled providers are skipped by routing.
+     #[serde(default = "yes")]
+     pub enabled: bool,
++    /// `NTI-28`: largest output-token count this provider accepts per request. Clients such as Claude Code (32000)
++    /// and Qwen Code (32768) ask for more than the NEXUS runtime's hard cap (4096, which refuses rather than trims);
++    /// the router trims `max_tokens` / `num_predict` to this value instead of letting every request fail. `None` =
++    /// pass the client's value through.
++    #[serde(default, skip_serializing_if = "Option::is_none")]
++    pub max_output_tokens: Option<u64>,
+ }
+ 
+ fn yes() -> bool {
+@@ -269,6 +275,11 @@ pub struct Settings {
+     pub warm_first_everywhere: bool,
+     /// Turn an answer that is only a JSON tool call written as text into a real tool call (small local models).
+     pub rescue_text_tool_calls: bool,
++    /// `NTI-21`: a member that answers HTTP 429 or 503 is moved to the end of the order for its `Retry-After`
++    /// seconds (or `cooldown_default_s` when it sends none), at most this many seconds. 0 turns cooldowns off.
++    pub cooldown_max_s: u64,
++    /// `NTI-21`: cooldown when a rate-limited answer has no usable `Retry-After` header, seconds.
++    pub cooldown_default_s: u64,
+ }
+ 
+ impl Default for Settings {
+@@ -285,6 +296,8 @@ impl Default for Settings {
+             local_round_robin_warm_only: true,
+             warm_first_everywhere: false,
+             rescue_text_tool_calls: true,
++            cooldown_max_s: 300,
++            cooldown_default_s: 30,
+         }
+     }
+ }
+@@ -316,6 +329,7 @@ fn default_providers() -> Vec<Provider> {
+         base_url: "http://127.0.0.1:11434".into(),
+         key_env: None,
+         enabled: true,
++        max_output_tokens: None,
+     }]
+ }
+ 
+@@ -493,6 +507,9 @@ impl Config {
+         s.first_token_timeout_s = c(s.first_token_timeout_s);
+         s.stall_timeout_s = c(s.stall_timeout_s);
+         s.heartbeat_s = s.heartbeat_s.clamp(1, 60);
++        // NTI-21: a cooldown never exceeds one hour, whatever the file says (a typo must not bench a provider for days).
++        s.cooldown_max_s = s.cooldown_max_s.min(3600);
++        s.cooldown_default_s = s.cooldown_default_s.clamp(1, 3600);
+         s
+     }
+ 
+diff --git a/crates/nexus-router9/src/server.rs b/crates/nexus-router9/src/server.rs
+index 595d33fc..055a5440 100644
+--- a/crates/nexus-router9/src/server.rs
++++ b/crates/nexus-router9/src/server.rs
+@@ -55,6 +55,8 @@ pub struct AppState {
+     pub(crate) strat: Mutex<StrategyState>,
+     pub status: Mutex<Status>,
+     gates: Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>,
++    /// `NTI-21`: members cooled down after HTTP 429/503, with the moment the cooldown ends.
++    cooldowns: Mutex<HashMap<String, Instant>>,
+     /// Warm-pool keeper status (pool.rs) and a wake-up for the keeper task after a plan is applied.
+     pub(crate) keeper: Mutex<crate::pool::KeeperStatus>,
+     pub(crate) keeper_wake: tokio::sync::Notify,
+@@ -78,6 +80,7 @@ impl AppState {
+             strat: Mutex::new(StrategyState::default()),
+             status: Mutex::new(Status::default()),
+             gates: Mutex::new(HashMap::new()),
++            cooldowns: Mutex::new(HashMap::new()),
+             keeper: Mutex::new(Default::default()),
+             keeper_wake: tokio::sync::Notify::new(),
+             bench: Mutex::new(Default::default()),
+@@ -95,6 +98,45 @@ impl AppState {
+         g.entry(base.to_string()).or_insert_with(|| Arc::new(tokio::sync::Mutex::new(()))).clone()
+     }
+ 
++    /// `NTI-21`: moves members that are cooling down after a rate limit to the end of `order`, keeping their relative
++    /// order, so they are tried only when every other member failed (last resort, never silently dropped).
++    /// Returns how many were moved.
++    pub(crate) fn demote_cooling(&self, order: &mut Vec<String>) -> usize {
++        let now = Instant::now();
++        let mut cd = self.cooldowns.lock().unwrap_or_else(|e| e.into_inner());
++        cd.retain(|_, until| *until > now);
++        let (warm, cold): (Vec<String>, Vec<String>) = order.drain(..).partition(|m| !cd.contains_key(m));
++        let moved = cold.len();
++        order.extend(warm);
++        order.extend(cold);
++        moved
++    }
++
++    /// `NTI-21`: starts (or extends) a member's cooldown after a 429/503. `retry_after_s` 0 = use the default.
++    pub(crate) fn cool(&self, member: &str, retry_after_s: u64, s: &crate::config::Settings) {
++        if s.cooldown_max_s == 0 {
++            return;
++        }
++        let secs = if retry_after_s == 0 { s.cooldown_default_s } else { retry_after_s };
++        // SECURITY: capped (CWE-400) so an upstream's huge Retry-After cannot bench a member for long.
++        let until = Instant::now() + Duration::from_secs(secs.clamp(1, s.cooldown_max_s));
++        let mut cd = self.cooldowns.lock().unwrap_or_else(|e| e.into_inner());
++        // Bounded map: one entry per configured member at most in practice; trim if a config churns names.
++        if cd.len() >= 4096 {
++            let now = Instant::now();
++            cd.retain(|_, u| *u > now);
++        }
++        let e = cd.entry(member.to_string()).or_insert(until);
++        if *e < until {
++            *e = until;
++        }
++    }
++
++    /// `NTI-21`: a member answered; any cooldown on it ends.
++    pub(crate) fn uncool(&self, member: &str) {
++        self.cooldowns.lock().unwrap_or_else(|e| e.into_inner()).remove(member);
++    }
++
+     pub(crate) fn st<R>(&self, f: impl FnOnce(&mut Status) -> R) -> R {
+         let mut s = self.status.lock().unwrap_or_else(|e| e.into_inner());
+         f(&mut s)
+@@ -336,6 +378,12 @@ async fn dispatch(state: Arc<AppState>, job: Job, tx: mpsc::Sender<Out>) {
+             Err(e) => why = format!("{why}; router model unavailable ({e})"),
+         }
+     }
++    // NTI-21: rate-limited members go last until their Retry-After passes (OmniRoute / FreeLLMAPI / LiteLLM do the
++    // same; 9router retried them first on every request).
++    let cooling = state.demote_cooling(&mut order);
++    if cooling > 0 {
++        why = format!("{why}; {cooling} rate-limited member(s) moved last");
++    }
+     state.st(|st| st.route(&job.id, &format!("{} [{}]: {why}", combo.name, order.join(", "))));
+ 
+     if combo.strategy == Strategy::Fusion && order.len() > 1 {
+@@ -351,6 +399,7 @@ async fn dispatch(state: Arc<AppState>, job: Job, tx: mpsc::Sender<Out>) {
+         let t0 = Instant::now();
+         match attempt(&state, &cfg, &job, cand, &n, facts.get(cand), &tx, last).await {
+             Ok((tin, tout)) => {
++                state.uncool(cand);
+                 state.st(|st| {
+                     st.attempt(&job.id, cand, "ok", t0.elapsed().as_millis());
+                     st.finish(&job.id, true, tin, tout, "done")
+@@ -370,6 +419,9 @@ async fn dispatch(state: Arc<AppState>, job: Job, tx: mpsc::Sender<Out>) {
+                 return;
+             }
+             Err(AttemptErr::Next(f)) => {
++                if let Some(ra) = f.retry_after_s {
++                    state.cool(cand, ra, &s);
++                }
+                 state.st(|st| st.attempt(&job.id, cand, &f.reason, t0.elapsed().as_millis()));
+                 if let (Some(sess), Strategy::Smart) = (&job.session, combo.strategy) {
+                     state.strat.lock().unwrap_or_else(|e| e.into_inner()).clear_sticky(&combo.name, sess);
+@@ -495,6 +547,8 @@ pub(crate) async fn attempt(state: &Arc<AppState>, cfg: &Config, job: &Job, cand
+             }
+         }
+         let _ = fact;
++        // NTI-28: never ask for more output than the provider accepts (the NEXUS runtime refuses > 4096).
++        let num_predict = p.max_output_tokens.map_or(num_predict, |cap| num_predict.min(cap.max(1)));
+         ol = Some((num_ctx, Some(num_predict), think, keep_alive));
+     }
+     state.st(|st| st.phase(&job.id, cand, "waiting for first token"));
+diff --git a/crates/nexus-router9/src/upstream.rs b/crates/nexus-router9/src/upstream.rs
+index 8d71d0a3..6f055050 100644
+--- a/crates/nexus-router9/src/upstream.rs
++++ b/crates/nexus-router9/src/upstream.rs
+@@ -28,14 +28,37 @@ pub struct Fail {
+     /// The request itself is bad for every member (e.g. 400 schema error on an OpenAI upstream is still worth
+     /// one more member, so this is only set for authentication problems of the router's own client).
+     pub fatal: bool,
++    /// `NTI-21`: the provider said "slow down" (HTTP 429 or 503). `Some(seconds)` is its `Retry-After` value when it
++    /// sent a usable one, `Some(0)` when it sent none; the dispatcher turns this into a capped member cooldown.
++    pub retry_after_s: Option<u64>,
+ }
+ 
+ impl Fail {
+     pub fn soft(reason: impl Into<String>) -> Self {
+-        Fail { reason: reason.into(), fatal: false }
++        Fail { reason: reason.into(), fatal: false, retry_after_s: None }
+     }
+ }
+ 
++/// `NTI-28`: trims `max_tokens` / `max_completion_tokens` in an outgoing body to the provider's cap (when set).
++/// SECURITY: only lowers a client value (never raises it), so a provider's own limit stays the upper bound (CWE-400).
++pub fn cap_output_tokens(b: &mut Value, cap: Option<u64>) {
++    let Some(cap) = cap else { return };
++    for k in ["max_tokens", "max_completion_tokens"] {
++        if let Some(n) = b.get(k).and_then(Value::as_u64) {
++            if n > cap {
++                b[k] = Value::from(cap.max(1));
++            }
++        }
++    }
++}
++
++/// `NTI-21`: reads an HTTP `Retry-After` value given as delta-seconds. An HTTP-date or anything else gives `Some(0)`
++/// ("use the default cooldown"). SECURITY: the number is parsed with a length cap and later clamped by the
++/// dispatcher (`cooldown_max_s`), so a hostile or broken upstream cannot bench a member for days (CWE-400, CWE-20).
++pub fn parse_retry_after(v: Option<&str>) -> u64 {
++    v.map(str::trim).filter(|t| !t.is_empty() && t.len() <= 10).and_then(|t| t.parse::<u64>().ok()).unwrap_or(0)
++}
++
+ /// One live upstream stream.
+ pub struct UpStream {
+     resp: reqwest::Response,
+@@ -76,6 +99,7 @@ pub async fn open(http: &reqwest::Client, p: &Provider, model: &str, body: &Valu
+         }
+         Format::Openai => {
+             let mut b = body.clone();
++            cap_output_tokens(&mut b, p.max_output_tokens);
+             b["model"] = Value::String(model.to_string());
+             b["stream"] = Value::Bool(true);
+             if let Some(o) = b.as_object_mut() {
+@@ -88,7 +112,8 @@ pub async fn open(http: &reqwest::Client, p: &Provider, model: &str, body: &Valu
+             r
+         }
+         Format::Anthropic => {
+-            let b = internal_to_anthropic(model, body);
++            let mut b = internal_to_anthropic(model, body);
++            cap_output_tokens(&mut b, p.max_output_tokens);
+             let mut r = http.post(format!("{base}/messages")).header("anthropic-version", "2023-06-01").json(&b);
+             if let Some(k) = &key {
+                 r = r.header("x-api-key", k);
+@@ -99,6 +124,9 @@ pub async fn open(http: &reqwest::Client, p: &Provider, model: &str, body: &Valu
+     let resp = req.send().await.map_err(|e| Fail::soft(format!("{}: {}", p.id, short(&e))))?;
+     let status = resp.status();
+     if !status.is_success() {
++        // NTI-21: remember a rate limit / overload signal before the body is read (headers are consumed with it).
++        let slow_down = matches!(status.as_u16(), 429 | 503)
++            .then(|| parse_retry_after(resp.headers().get("retry-after").and_then(|h| h.to_str().ok())));
+         let text = resp.text().await.unwrap_or_default();
+         let msg = serde_json::from_str::<Value>(&text)
+             .ok()
+@@ -110,7 +138,9 @@ pub async fn open(http: &reqwest::Client, p: &Provider, model: &str, body: &Valu
+             })
+             .unwrap_or_else(|| "no details".into());
+         let msg: String = msg.chars().filter(|c| !c.is_control()).take(240).collect();
+-        return Err(Fail::soft(format!("HTTP {} from {}: {msg}", status.as_u16(), p.id)));
++        let mut f = Fail::soft(format!("HTTP {} from {}: {msg}", status.as_u16(), p.id));
++        f.retry_after_s = slow_down;
++        return Err(f);
+     }
+     Ok(UpStream { resp, fmt: p.format, buf: Vec::new(), tool_index: 0, saw_tool: false, oa_ids: HashMap::new(), an_blocks: HashMap::new(), an_usage: None, ended: false })
+ }
+@@ -166,3 +196,30 @@ impl UpStream {
+         }
+     }
+ }
++
++#[cfg(test)]
++mod nti21_tests {
++    use super::parse_retry_after;
++
++    #[test]
++    fn output_tokens_are_trimmed_not_raised() {
++        let mut b = serde_json::json!({"max_tokens": 32000, "max_completion_tokens": 100});
++        super::cap_output_tokens(&mut b, Some(4096));
++        assert_eq!((b["max_tokens"].as_u64(), b["max_completion_tokens"].as_u64()), (Some(4096), Some(100)));
++        let mut c = serde_json::json!({"max_tokens": 32000});
++        super::cap_output_tokens(&mut c, None);
++        assert_eq!(c["max_tokens"], 32000);
++    }
++
++    #[test]
++    fn retry_after_values() {
++        assert_eq!(parse_retry_after(Some("30")), 30);
++        assert_eq!(parse_retry_after(Some(" 7 ")), 7);
++        // HTTP-date, junk, empty, absent and absurdly long values fall back to the default (0 = default).
++        assert_eq!(parse_retry_after(Some("Wed, 21 Oct 2015 07:28:00 GMT")), 0);
++        assert_eq!(parse_retry_after(Some("-5")), 0);
++        assert_eq!(parse_retry_after(Some("")), 0);
++        assert_eq!(parse_retry_after(None), 0);
++        assert_eq!(parse_retry_after(Some("99999999999")), 0);
++    }
++}
+diff --git a/crates/nexus-router9/tests/nti21_cooldown.rs b/crates/nexus-router9/tests/nti21_cooldown.rs
+new file mode 100644
+index 00000000..605efd7c
+--- /dev/null
++++ b/crates/nexus-router9/tests/nti21_cooldown.rs
+@@ -0,0 +1,161 @@
++//! File: crates/nexus-router9/tests/nti21_cooldown.rs
++//!
++//! Purpose: `NTI-21` gate for the one router gap the feature diff picked to build: a member that answers HTTP 429
++//! (rate limited) or 503 is cooled down for the time its `Retry-After` header names (capped), so the next requests
++//! go straight to the fallback member instead of hitting the limited provider again first. OmniRoute, FreeLLMAPI and
++//! LiteLLM all do this; 9router and the NEXUS port before `NTI-21` retried the limited member on every request.
++//! Measures, on one fallback combo [limited, healthy] and 20 requests: how many times the limited upstream is hit,
++//! and how many requests still succeed. Also checks that a cooled member is still tried as a last resort and that
++//! the cooldown expires.
++//! Inputs: none from outside; two local loopback test upstreams speak the OpenAI streaming wire format.
++//! Security: loopback only; the router's own validation (base URL, sizes) is used unchanged; no secrets.
++//! Dependencies: tokio, axum, reqwest, serde_json (already workspace dependencies of the crate).
++
++use axum::extract::State;
++use axum::http::{HeaderMap, StatusCode};
++use axum::response::{IntoResponse, Response};
++use axum::routing::post;
++use axum::Router;
++use nexus_router9::{build_router, AppState, Config};
++use serde_json::{json, Value};
++use std::sync::atomic::{AtomicUsize, Ordering};
++use std::sync::Arc;
++
++/// Counters of the fake upstreams: hits on the limited one and on the healthy one.
++#[derive(Default)]
++struct Hits {
++    limited: AtomicUsize,
++    healthy: AtomicUsize,
++    /// When set, the limited upstream answers normally (used to show the cooldown ends).
++    recovered: std::sync::atomic::AtomicBool,
++}
++
++fn sse_ok(text: &str) -> Response {
++    let body = format!(
++        "data: {}\n\ndata: {}\n\ndata: [DONE]\n\n",
++        json!({"choices":[{"index":0,"delta":{"role":"assistant","content":text}}]}),
++        json!({"choices":[{"index":0,"delta":{},"finish_reason":"stop"}]})
++    );
++    ([(axum::http::header::CONTENT_TYPE, "text/event-stream")], body).into_response()
++}
++
++async fn limited(State(h): State<Arc<Hits>>) -> Response {
++    h.limited.fetch_add(1, Ordering::SeqCst);
++    if h.recovered.load(Ordering::SeqCst) {
++        return sse_ok("from limited");
++    }
++    let mut hm = HeaderMap::new();
++    hm.insert("retry-after", "2".parse().unwrap());
++    (
++        StatusCode::TOO_MANY_REQUESTS,
++        hm,
++        r#"{"error":{"message":"rate limit reached"}}"#,
++    )
++        .into_response()
++}
++
++async fn healthy(State(h): State<Arc<Hits>>) -> Response {
++    h.healthy.fetch_add(1, Ordering::SeqCst);
++    sse_ok("from healthy")
++}
++
++/// Starts the two fake upstreams and the router; returns (router base URL, hit counters).
++async fn start(healthy_enabled: bool, cooldown_max_s: u64) -> (String, Arc<Hits>) {
++    let hits = Arc::new(Hits::default());
++    let up = Router::new()
++        .route("/limited/chat/completions", post(limited))
++        .route("/healthy/chat/completions", post(healthy))
++        .with_state(hits.clone());
++    let ul = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
++    let ua = ul.local_addr().unwrap();
++    tokio::spawn(async move { axum::serve(ul, up).await.unwrap() });
++    let cfg = json!({
++        "providers": [
++            {"id":"limited","format":"openai","base_url":format!("http://{ua}/limited")},
++            {"id":"healthy","format":"openai","base_url":format!("http://{ua}/healthy"),"enabled":healthy_enabled}
++        ],
++        "combos": [{"name":"c","strategy":"fallback","models":["limited/m","healthy/m"]}],
++        "settings": {"cooldown_max_s": cooldown_max_s}
++    });
++    let cfg = Config::from_json(&cfg.to_string()).expect("config");
++    let app = build_router(AppState::new(cfg, None));
++    let rl = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
++    let ra = rl.local_addr().unwrap();
++    tokio::spawn(async move { axum::serve(rl, app).await.unwrap() });
++    (format!("http://{ra}"), hits)
++}
++
++async fn ask(base: &str) -> (u16, String) {
++    let r = reqwest::Client::new()
++        .post(format!("{base}/v1/chat/completions"))
++        .json(&json!({"model":"c","stream":false,"messages":[{"role":"user","content":"hello"}]}))
++        .send()
++        .await
++        .unwrap();
++    let code = r.status().as_u16();
++    let v: Value = r.json().await.unwrap_or(Value::Null);
++    (
++        code,
++        v.pointer("/choices/0/message/content")
++            .and_then(Value::as_str)
++            .unwrap_or("")
++            .to_string(),
++    )
++}
++
++/// The measured gate: 20 requests, limited member first. Before NTI-21: 20 hits on the limited upstream.
++#[tokio::test]
++async fn rate_limited_member_is_cooled_down() {
++    let (base, hits) = start(true, 300).await;
++    let mut ok = 0;
++    for _ in 0..20 {
++        let (code, text) = ask(&base).await;
++        if code == 200 && text == "from healthy" {
++            ok += 1;
++        }
++    }
++    let lim = hits.limited.load(Ordering::SeqCst);
++    eprintln!(
++        "NTI21_GATE requests=20 ok={ok} limited_hits={lim} healthy_hits={}",
++        hits.healthy.load(Ordering::SeqCst)
++    );
++    assert_eq!(ok, 20, "every request still succeeds through the fallback");
++    assert_eq!(
++        lim, 1,
++        "the limited member is hit once, then cooled down for Retry-After"
++    );
++
++    // After Retry-After (2 s) the member is tried first again.
++    hits.recovered.store(true, Ordering::SeqCst);
++    tokio::time::sleep(std::time::Duration::from_millis(2300)).await;
++    let (code, text) = ask(&base).await;
++    assert_eq!(
++        (code, text.as_str()),
++        (200, "from limited"),
++        "cooldown ends after Retry-After"
++    );
++}
++
++/// Baseline (the router before `NTI-21`, same as `cooldown_max_s: 0`): the limited member is hit on every request.
++#[tokio::test]
++async fn baseline_without_cooldown_hits_limited_member_every_time() {
++    let (base, hits) = start(true, 0).await;
++    let mut ok = 0;
++    for _ in 0..20 {
++        if ask(&base).await.0 == 200 {
++            ok += 1;
++        }
++    }
++    let lim = hits.limited.load(Ordering::SeqCst);
++    eprintln!("NTI21_BASELINE requests=20 ok={ok} limited_hits={lim}");
++    assert_eq!((ok, lim), (20, 20));
++}
++
++/// A cooled member stays in the list as a last resort: with no other member up, it is still tried.
++#[tokio::test]
++async fn cooled_member_is_still_last_resort() {
++    let (base, hits) = start(false, 300).await;
++    let _ = ask(&base).await; // 429 -> cooled
++    let _ = ask(&base).await; // only member left: tried again rather than refusing without trying
++    assert_eq!(hits.limited.load(Ordering::SeqCst), 2);
++}

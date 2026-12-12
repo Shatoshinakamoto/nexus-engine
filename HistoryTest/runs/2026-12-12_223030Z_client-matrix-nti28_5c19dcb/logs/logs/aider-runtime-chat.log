@@ -1,0 +1,21 @@
+$ exit=0 seconds=22.0
+--- stdout
+Analytics have been permanently disabled.
+Detected dumb terminal, disabling fancy input and pretty output.
+
+HTTPSConnectionPool(host='raw.githubusercontent.com', port=443): Max retries exceeded with url: /BerriAI/litellm/main/model_prices_and_context_window.json (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1000)')))
+Creating empty file <work>/hello.py
+Aider v0.86.2
+Model: openai/qwen2.5-coder-1.5b-instruct-q4_k_m with whole edit format
+Git repo: none
+Repo-map: disabled
+Added hello.py to the chat.
+
+
+https://aider.chat/HISTORY.html#release-notes
+
+ready
+Tokens: 639 sent, 1 received.
+
+--- stderr
+

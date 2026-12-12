@@ -14,6 +14,39 @@
 ### Tests
 - `HistoryTest/runs/2026-12-12_224455Z_agent-transcripts_fa5f6c7`: gate 15/15 (0 of 20 planted secrets stored).
 - `HistoryTest/runs/2026-12-12_224511Z_agent-transcripts_fa5f6c7`: regression 579 passed, 0 failed; NTI-5 fixture pack bytes unchanged.
+## 2026-12-12 - Router cooldown and Responses route, tool catalog, Airlock folding, client matrix (NTI-21/22/61/8/28)
+### Added
+- `nexus-router9`: rate-limit cooldown (429/503 + `Retry-After` move a member to the end of the order; settings
+  `cooldown_max_s`, `cooldown_default_s`); per-provider `max_output_tokens`; `POST /v1/responses` (OpenAI Responses
+  API, streaming) so Codex CLI works through NEXUS. Gate: limited member asked 1 time in 20 requests instead of 20.
+- `nexus-catalog` (`crates/nexus-detect`) and `registry/catalog/`: 1,363 self-hosted apps, 5,066 MCP servers and 676
+  curated lists, every entry with licence, evidence and source line; ND/NC lists refused. Pages
+  `docs/features/tool-catalog.md`, `docs/commands/nexus-catalog.md`, `docs/files/tool-catalog.md`.
+- Airlock query-aware folding (`crates/nexus-airlock/src/fold.rs`, opt-in `NEXUS_AIRLOCK_FOLD=1`, optional `ask`
+  field on `POST /v1/tools/execute`): held-out study 6/6 solved with 0 follow-ups vs 2/6 for the Concept Map.
+- Research: `docs/research/nti-items/11-router-feature-diff.md`, `12-client-matrix.md`; scripts
+  `scripts/research/nti22_fetch_licences.py`, `nti28_client_matrix.py`, `nti28_toolbot.py`.
+- Plan rows `NTI-99` (Gemini-API surface), `NTI-100` (runtime dialect gaps), `NTI-101` (folding with a model in the loop).
+### Changed
+- `registry/router9-providers.json`: both `nexus-runtime` entries set `max_output_tokens` 4096 (the runtime's cap).
+- Plan rows `NTI-8`, `NTI-21`, `NTI-22`, `NTI-28` (cloud half), `NTI-61` marked done.
+## 2026-12-12 - `nexus lean --lake-project` for Mathlib (NTI-94); Noise post-quantum study (NTI-93)
+### Added
+- `nexus lean check|mcp --lake-project DIR` (`lean_check::lake_library_folders`): a built Lake project's library
+  folders on the search path, Lake never run. Gate script `scripts/research/nti94_mathlib_gate.sh`, fixtures
+  `tests/fixtures/nti94/`.
+- `docs/research/nti93-noise-post-quantum.md`: design for an ML-KEM-768 step in the mesh's Noise channel.
+### Tests
+- `HistoryTest/runs/2026-12-12_224115Z_claude-rust_69e6455` (Mathlib gate 4/4), `..._224134Z_claude-rust_69e6455`
+  (lean_check unit tests 10 passed).
+
+## 2026-12-12 - Screenshot-to-UI study on the native runtime (NTI-67)
+### Added
+- `docs/research/nti67-screenshot-to-ui-study.md`, harness `scripts/research/nti67_screenshot_to_code.py` +
+  `nti67_render.mjs`, five hand-made pages in `tests/fixtures/nti67/pages/`; plan row `NTI-98`.
+### Tests
+- `HistoryTest/runs/2026-12-12_222134Z_nti67-screenshot-ui_e72935b`: Qwen3-VL-2B, text F1 0.76, elements 0.67;
+  `..._221857Z_nti67-screenshot-ui_2871812` marked invalid (harness bug).
 
 ## 2026-12-12 - Desktop Usage panel and chat "Run in sandbox" (NTI-88, NTI-89)
 ### Added

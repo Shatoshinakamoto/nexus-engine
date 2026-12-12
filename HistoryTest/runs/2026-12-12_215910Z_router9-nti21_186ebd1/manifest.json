@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e57e83600294c8250ffc6b70a930b16ab824dee1fce67e3cafd6244c1c155c00",
+   "size": 2299
+  },
+  "command.txt": {
+   "sha256": "19135202dad88ee56fac016e697b0b70306b6237cde19341cf7562e597d47231",
+   "size": 106
+  },
+  "environment.md": {
+   "sha256": "04c407de5e054013322e26e7122b6d338a1ce6c4e38e9cb35831946aa8fabc92",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "eae2955307c0d6008f75e76ad0527f3f1c3a5949d3a510ef306fd2824a35b74d",
+   "size": 3134
+  },
+  "results/summary.txt": {
+   "sha256": "f843658e834573fc7ac54c9010e5abb7cd046d830a0ba16ee74801db61e13e0c",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "148e7d28f47135e138d885571e35da0ca9f266d38859dafc194b3f979ea57b5e",
+  "run_id": "2026-12-12_212159Z_command-risk_7b4eba4"
+ },
+ "run": {
+  "area": "router9-nti21",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "186ebd10094cde3359b63aaf76502d8ed7b4a032",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T21:59:10Z",
+  "dirty": false,
+  "duration_s": 3.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_215910Z_router9-nti21_186ebd1",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 37,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Run tool, router and client studies",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-21 router9 rate-limit cooldown gate (+ NTI-28 output cap unit test)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

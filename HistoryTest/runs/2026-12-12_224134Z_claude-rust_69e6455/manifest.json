@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "dac9cf553155e9dd78f0986d8bb0ec8752b72232d5697348c9f9758fd7f96ff5",
+   "size": 1422
+  },
+  "command.txt": {
+   "sha256": "7011af397d4351390c590e54d2631228c3e307f42077b577767ce9e23fcf4759",
+   "size": 124
+  },
+  "environment.md": {
+   "sha256": "c5f07b16781db0124ca46ecaaa629f639fad945d9034dc8d29aa03922e5ebd6d",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "9864162537b289db82d6d4a7c0097f62a290371c2edd4ad378ed5ced4ea398bf",
+   "size": 128
+  },
+  "results/summary.txt": {
+   "sha256": "1b6923f05213ac10e167102e6f81c91a51478cf95425d6e86d6bbf967f827ffe",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5b57f3051c99fbcb3bf0e63c8b1e331015a20a05fdb44c37e5152203d8ba5f93",
+  "run_id": "2026-12-12_224115Z_claude-rust_69e6455"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "69e6455cda3ec58407da58a492dd3f897acc2626",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T22:41:34Z",
+  "dirty": true,
+  "duration_s": 22.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_224134Z_claude-rust_69e6455",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 10,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI verification rows",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-94 lean_check unit tests incl. lake_project_folders_are_found_without_running_lake",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

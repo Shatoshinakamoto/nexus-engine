@@ -167,9 +167,13 @@ runs.
 |---|---|---|---|---|
 | 2026-12-12 22:45:11 | agent-transcripts | `fa5f6c7` | pass | [NTI-84 regression: nexus-redact, nexus-catdb, claude-rust-core lib + pack window + parity, NTI-5 pack secret comparison](runs/2026-12-12_224511Z_agent-transcripts_fa5f6c7/RUN.md) |
 | 2026-12-12 22:44:55 | agent-transcripts | `fa5f6c7` | pass | [NTI-84/NTI-46 gate: Claude Code + Codex transcripts into catdb with 20 planted secrets; lessons recalled in a later run](runs/2026-12-12_224455Z_agent-transcripts_fa5f6c7/RUN.md) |
+| 2026-12-12 22:41:34 | claude-rust | `69e6455` | pass | [NTI-94 lean_check unit tests incl. lake_project_folders_are_found_without_running_lake](runs/2026-12-12_224134Z_claude-rust_69e6455/RUN.md) |
+| 2026-12-12 22:41:15 | claude-rust | `69e6455` | pass | [NTI-94 Mathlib gate: nexus lean check --lake-project (Mathlib v4.22.0 cache, Lean 4.22.0, bubblewrap)](runs/2026-12-12_224115Z_claude-rust_69e6455/RUN.md) |
 | 2026-12-12 22:32:14 | agent-memory | `8439687` | pass | [NTI-58: nexus-catdb tests (memory unit, nti58 MCP contracts, lessons, all targets)](runs/2026-12-12_223214Z_agent-memory_8439687/RUN.md) |
 | 2026-12-12 22:32:07 | agent-memory | `8439687` | pass | [NTI-58 gate: Agency workflow-with-memory against nexus-catdb mcp (official MCP Python SDK 2.3.0)](runs/2026-12-12_223207Z_agent-memory_8439687/RUN.md) |
 | 2026-12-12 22:30:47 | claude-ui | `4844f5e` | pass | [NTI-88/89 UI: Usage panel, chat Run button, bridge allow-list](runs/2026-12-12_223047Z_claude-ui_4844f5e/RUN.md) |
+| 2026-12-12 22:30:30 | client-matrix-nti28 | `5c19dcb` | partial | [NTI-28 coding-agent client matrix vs nexus-runtime and router9 (cloud, Qwen2.5-Coder-1.5B)](runs/2026-12-12_223030Z_client-matrix-nti28_5c19dcb/RUN.md) |
+| 2026-12-12 22:30:14 | airlock-nti8 | `5c19dcb` | pass | [NTI-8 query-aware folding vs concept map (19 cases, 6 held out)](runs/2026-12-12_223014Z_airlock-nti8_5c19dcb/RUN.md) |
 | 2026-12-12 22:29:42 | claude-rust | `4844f5e` | pass | [NTI-88/89 bridge: usage.summary + code.run (native dialog, real bubblewrap run), claude-rust-core lib + parity](runs/2026-12-12_222942Z_claude-rust_4844f5e/RUN.md) |
 | 2026-12-12 22:26:35 | approval-pager | `4efaec8` | pass | [NTI-86 terminal pager: claude-rust-core suite](runs/2026-12-12_222635Z_approval-pager_4efaec8/RUN.md) |
 | 2026-12-12 22:23:32 | claude-rust | `e72935b` | pass | [claude-rust-core lib after NTI-90 TLS feature change](runs/2026-12-12_222332Z_claude-rust_e72935b-2/RUN.md) |
@@ -178,6 +182,7 @@ runs.
 | 2026-12-12 22:22:16 | claude-rust | `6c6047f` | pass | [fast card tests after merging origin/main](runs/2026-12-12_222216Z_claude-rust_6c6047f/RUN.md) |
 | 2026-12-12 22:21:36 | claude-ui | `f54a37f` | pass | [claude-ui full test suite after NTI-31..37/66](runs/2026-12-12_222136Z_claude-ui_f54a37f/RUN.md) |
 | 2026-12-12 22:21:35 | nexus-runtime-ttl | `f54a37f` | pass | [nexus-runtime per-model TTL (NTI-34) and shared fit fixture (NTI-31)](runs/2026-12-12_222135Z_nexus-runtime-ttl_f54a37f/RUN.md) |
+| 2026-12-12 22:21:34 | nti67-screenshot-ui | `e72935b` | pass | [NTI-67 screenshot-to-UI study: Qwen3-VL-2B Q8_0 native vs 5 hand-made pages](runs/2026-12-12_222134Z_nti67-screenshot-ui_e72935b/RUN.md) |
 | 2026-12-12 22:20:52 | claude-rust-core | `f54a37f` | pass | [claude-rust-core unit + parity tests after NTI-31..37/66](runs/2026-12-12_222052Z_claude-rust-core_f54a37f/RUN.md) |
 | 2026-12-12 22:20:35 | command-risk | `57d0425` | pass | [NTI-85: claude-rust-core tests after fixing the flaky develop_channel_cli helper](runs/2026-12-12_222035Z_command-risk_57d0425/RUN.md) |
 | 2026-12-12 22:20:33 | nti32-real-hub | `f54a37f` | pass | [NTI-32 gate against the real Hugging Face Hub: resume after restart, hash mismatch refused](runs/2026-12-12_222033Z_nti32-real-hub_f54a37f/RUN.md) |
@@ -196,6 +201,8 @@ runs.
 | 2026-12-12 22:00:51 | claude-rust | `8967f79` | pass | [NTI-23 real Lean gate (good proof, sorry, axiom, weaker statement, evil instance, native_decide, olean overwrite)](runs/2026-12-12_220051Z_claude-rust_8967f79/RUN.md) |
 | 2026-12-12 21:59:59 | claude-rust | `8967f79` | pass | [claude-rust-core lib tests incl. lean_check, challenge, code_runner, schedule, usage](runs/2026-12-12_215959Z_claude-rust_8967f79/RUN.md) |
 | 2026-12-12 21:59:42 | claude-rust | `8967f79` | pass | [NTI-23/51/52/63/64/20 end-to-end gate (real nexus binary, Lean 4.22.0, bubblewrap)](runs/2026-12-12_215942Z_claude-rust_8967f79/RUN.md) |
+| 2026-12-12 21:59:39 | catalog-nti22 | `186ebd1` | pass | [NTI-22/NTI-61 tool/MCP/app catalog import: licence + source on every entry](runs/2026-12-12_215939Z_catalog-nti22_186ebd1/RUN.md) |
+| 2026-12-12 21:59:10 | router9-nti21 | `186ebd1` | pass | [NTI-21 router9 rate-limit cooldown gate (+ NTI-28 output cap unit test)](runs/2026-12-12_215910Z_router9-nti21_186ebd1/RUN.md) |
 | 2026-12-12 21:58:03 | approval-surfaces | `ac3b553` | pass | [NTI-69 after merging main: claude-rust-core tests (write approval diff + plan-file auto-approval from NTI-49 combined)](runs/2026-12-12_215803Z_approval-surfaces_ac3b553/RUN.md) |
 | 2026-12-12 21:57:57 | roster-followups | `1dd1e7a` | pass | [NTI-57/49/55/56/26 unit, gate and UI tests](runs/2026-12-12_215757Z_roster-followups_1dd1e7a/RUN.md) |
 | 2026-12-12 21:57:30 | skills-import | `1dd1e7a` | pass | [NTI-26 skill import gate: 4 real collections at pinned commits](runs/2026-12-12_215730Z_skills-import_1dd1e7a/RUN.md) |

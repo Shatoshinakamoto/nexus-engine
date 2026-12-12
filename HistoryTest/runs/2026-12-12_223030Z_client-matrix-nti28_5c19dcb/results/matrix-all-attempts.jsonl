@@ -1,0 +1,24 @@
+{"client": "claude-code", "endpoint": "runtime", "model": "qwen2.5-coder-1.5b-instruct-q4_k_m", "cell": "chat", "result": "fail", "exit": 1, "seconds": 0.2, "file_written": false}
+{"client": "codex", "endpoint": "runtime", "model": "qwen2.5-coder-1.5b-instruct-q4_k_m", "cell": "chat", "result": "fail", "exit": 1, "seconds": 0.4, "file_written": false}
+{"client": "gemini-cli", "endpoint": "runtime", "model": "qwen2.5-coder-1.5b-instruct-q4_k_m", "cell": "chat", "result": "n/a", "reason": "endpoint has no API this client speaks"}
+{"client": "qwen-code", "endpoint": "runtime", "model": "qwen2.5-coder-1.5b-instruct-q4_k_m", "cell": "chat", "result": "fail", "exit": 1, "seconds": 22.3, "file_written": false}
+{"client": "aider", "endpoint": "runtime", "model": "qwen2.5-coder-1.5b-instruct-q4_k_m", "cell": "chat", "result": "pass", "exit": 0, "seconds": 22.0, "file_written": true}
+{"client": "claude-code", "endpoint": "router9", "model": "qwen2.5-coder-1.5b-instruct-q4_k_m", "cell": "chat", "result": "pass", "exit": 0, "seconds": 159.1, "file_written": false}
+{"client": "codex", "endpoint": "router9", "model": "qwen2.5-coder-1.5b-instruct-q4_k_m", "cell": "chat", "result": "fail", "exit": 1, "seconds": 6.6, "file_written": false}
+{"client": "gemini-cli", "endpoint": "router9", "model": "qwen2.5-coder-1.5b-instruct-q4_k_m", "cell": "chat", "result": "n/a", "reason": "endpoint has no API this client speaks"}
+{"client": "qwen-code", "endpoint": "router9", "model": "qwen2.5-coder-1.5b-instruct-q4_k_m", "cell": "chat", "result": "pass", "exit": 0, "seconds": 174.0, "file_written": false}
+{"client": "aider", "endpoint": "router9", "model": "qwen2.5-coder-1.5b-instruct-q4_k_m", "cell": "chat", "result": "pass", "exit": 0, "seconds": 17.6, "file_written": true}
+{"client": "codex", "endpoint": "router9-responses", "model": "qwen2.5-coder-1.5b-instruct-q4_k_m", "cell": "chat", "result": "pass", "exit": 0, "seconds": 134.3, "file_written": false}
+{"client": "claude-code", "endpoint": "router9", "model": "qwen2.5-coder-1.5b-instruct-q4_k_m", "cell": "task", "result": "fail", "exit": 0, "seconds": 115.7, "file_written": false}
+{"client": "codex", "endpoint": "router9", "model": "qwen2.5-coder-1.5b-instruct-q4_k_m", "cell": "task", "result": "fail", "exit": 0, "seconds": 46.2, "file_written": false}
+{"client": "qwen-code", "endpoint": "router9", "model": "qwen2.5-coder-1.5b-instruct-q4_k_m", "cell": "task", "result": "fail", "exit": 0, "seconds": 526.9, "file_written": false}
+{"client": "aider", "endpoint": "router9", "model": "qwen2.5-coder-1.5b-instruct-q4_k_m", "cell": "task", "result": "pass", "exit": 0, "seconds": 42.5, "file_written": true}
+{"client": "claude-code", "endpoint": "router9-protocol", "model": "qwen2.5-coder-1.5b-instruct-q4_k_m", "cell": "task", "result": "pass", "exit": 0, "seconds": 0.4, "file_written": true}
+{"client": "codex", "endpoint": "router9-protocol", "model": "qwen2.5-coder-1.5b-instruct-q4_k_m", "cell": "task", "result": "pass", "exit": 0, "seconds": 1.1, "file_written": true}
+{"client": "qwen-code", "endpoint": "router9-protocol", "model": "qwen2.5-coder-1.5b-instruct-q4_k_m", "cell": "task", "result": "fail", "exit": 0, "seconds": 1.7, "file_written": false}
+{"client": "qwen-code", "endpoint": "router9-protocol", "model": "qwen2.5-coder-1.5b", "cell": "task", "result": "fail", "exit": 0, "seconds": 1.4, "file_written": false}
+{"client": "qwen-code", "endpoint": "router9-protocol", "model": "qwen2.5-coder-1.5b", "cell": "task", "result": "pass", "exit": 0, "seconds": 1.1, "file_written": true}
+{"client": "claude-code", "endpoint": "router9-protocol", "model": "qwen2.5-coder-1.5b", "cell": "task", "result": "pass", "exit": 0, "seconds": 0.2, "file_written": true}
+{"client": "codex", "endpoint": "router9-protocol", "model": "qwen2.5-coder-1.5b", "cell": "task", "result": "pass", "exit": 0, "seconds": 0.7, "file_written": true}
+{"client": "aider", "endpoint": "router9", "model": "qwen2.5-coder-1.5b", "cell": "task", "result": "pass", "exit": 0, "seconds": 5.7, "file_written": true}
+{"client": "aider", "endpoint": "runtime-direct", "model": "qwen2.5-coder-1.5b-instruct-q4_k_m", "cell": "task", "result": "pass", "exit": 0, "seconds": 5.0, "file_written": true}

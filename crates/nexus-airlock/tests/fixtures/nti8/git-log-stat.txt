@@ -1,0 +1,3598 @@
+commit 6118af03ed2d0587ff2611a189a0db73fc1c4123
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 21:24:24 2026 +0000
+
+    NTI-81: evidence and docs (gate v1 46/50 out of sample, v2 49/50 + 0/2,924 everyday flagged; feature page command-risk.md; plan row NTI-85)
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01Ngztdrm13sRCJwH3CmiBys
+
+ HistoryTest/INDEX.csv                              |    3 +
+ HistoryTest/README.md                              |    3 +
+ .../NOTES.md                                       |    5 +
+ .../2026-12-12_211625Z_command-risk_bb8c06c/RUN.md |   51 +
+ .../artifacts/v1/gstack_rows.jsonl                 |  102 +
+ .../artifacts/v1/history_cases.jsonl               | 2923 +++++++++++++++++++
+ .../artifacts/v1/history_flagged.jsonl             |    2 +
+ .../artifacts/v1/report.jsonl                      | 3035 +++++++++++++++++++
+ .../artifacts/v1/summary.json                      |   62 +
+ .../command.txt                                    |    2 +
+ .../environment.md                                 |    9 +
+ .../logs/output.log                                |   56 +
+ .../manifest.json                                  |   78 +
+ .../results/summary.txt                            |   11 +
+ .../NOTES.md                                       |    5 +
+ .../2026-12-12_212044Z_command-risk_7b4eba4/RUN.md |   51 +
+ .../artifacts/v2/gstack_rows.jsonl                 |  102 +
+ .../artifacts/v2/history_cases.jsonl               | 2924 +++++++++++++++++++
+ .../artifacts/v2/history_flagged.jsonl             |    2 +
+ .../artifacts/v2/report.jsonl                      | 3036 ++++++++++++++++++++
+ .../artifacts/v2/summary.json                      |   52 +
+ .../command.txt                                    |    2 +
+ .../environment.md                                 |    9 +
+ .../logs/output.log                                |   46 +
+ .../manifest.json                                  |   78 +
+ .../results/summary.txt                            |   11 +
+ .../2026-12-12_212159Z_command-risk_7b4eba4/RUN.md |   46 +
+ .../command.txt                                    |    2 +
+ .../environment.md                                 |    7 +
+ .../logs/output.log                                |   58 +
+ .../manifest.json                                  |   58 +
+ .../results/summary.txt                            |   11 +
+ docs/CHANGELOG.md                                  |   20 +
+ docs/README.md                                     |    1 +
+ docs/SECURITY-LOG.md                               |   23 +
+ docs/features/command-risk.md                      |  166 ++
+ docs/features/develop-tab.md                       |   10 +-
+ docs/features/nexus-agent-cli.md                   |    3 +-
+ docs/roadmap/MASTER-ROADMAP-CHECKLIST.txt          |   17 +-
+ docs/roadmap/MASTER-ROADMAP-TOTALS.txt             |   18 +-
+ docs/roadmap/MASTER-UNIFIED-ROADMAP.md             |    1 +
+ docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md      |    5 +-
+ 42 files changed, 13084 insertions(+), 22 deletions(-)
+
+commit 7b4eba4f1f9d36cef0affb1c98efdd13c930b42a
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 21:20:36 2026 +0000
+
+    NTI-81 gate script: report shell-script fragments apart from everyday argument lists
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01Ngztdrm13sRCJwH3CmiBys
+
+ scripts/research/nti81_command_risk_gate.py | 14 +++++++++++---
+ 1 file changed, 11 insertions(+), 3 deletions(-)
+
+commit 097fa411810118636cde53208a65dc2d1fa2d104
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 21:20:21 2026 +0000
+
+    NTI-81: close the families the v1 gate missed (migrations, s3 sync --delete, rclone, xargs/sudo look-through, wsl), scratch paths by component, push --dry-run
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01Ngztdrm13sRCJwH3CmiBys
+
+ claude-rust/core/src/agent_cli.rs                 |  28 +++-
+ claude-rust/core/src/command_risk.rs              | 160 ++++++++++++++++++++--
+ claude-rust/core/src/develop.rs                   |  15 +-
+ claude-rust/core/src/mcp_stdio.rs                 |   3 +-
+ claude-rust/core/tests/nti81_command_risk_gate.rs |   6 +-
+ claude-ui/src/bridge/mockDevelop.ts               |   2 +-
+ 6 files changed, 191 insertions(+), 23 deletions(-)
+
+commit bb8c06c8474247d52e4bca3fa6bcce2219ced78f
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 21:16:10 2026 +0000
+
+    NTI-81: command risk tiers (Bypass never covers deleting/publishing commands; agent asks every time with a warning)
+    
+    command_risk.rs sorts a model's argv into normal / destructive / catastrophic.
+    develop::bypass_refusal now refuses destructive and catastrophic commands
+    under Bypass permissions (program_refusal keeps the old shell/sudo/inline
+    list). The nexus agent's RUN step refuses catastrophic commands, asks for
+    destructive ones every time with the family named and a WARNING line, and
+    never remembers their yes. Local connectors refuse destructive argv; the
+    person's check dialog names the harm. Gate test + script for the measured
+    replay (scripts/research/nti81_command_risk_gate.py).
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01Ngztdrm13sRCJwH3CmiBys
+
+ claude-rust/core/src/agent_cli.rs                 |  73 +-
+ claude-rust/core/src/command_risk.rs              | 795 ++++++++++++++++++++++
+ claude-rust/core/src/develop.rs                   |  48 +-
+ claude-rust/core/src/develop_bridge.rs            |  10 +-
+ claude-rust/core/src/lib.rs                       |   2 +
+ claude-rust/core/src/mcp_stdio.rs                 |  11 +-
+ claude-rust/core/tests/nti81_command_risk_gate.rs |  73 ++
+ claude-ui/src/bridge/mockDevelop.ts               |  18 +-
+ claude-ui/tests/develop.test.ts                   |   6 +
+ scripts/research/nti81_command_risk_gate.py       | 297 ++++++++
+ 10 files changed, 1318 insertions(+), 15 deletions(-)
+
+commit 64d3676a465b07a133cfb464e66004c72b5eb954
+Merge: 691c1c0d 3ed513b8
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 21:02:32 2026 +0000
+
+    Merge remote-tracking branch 'origin/main'
+    
+    # Conflicts:
+    #       docs/CHANGELOG.md
+
+commit 691c1c0dbb04e9f6ba1f10f544207b2fb9b9103a
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 21:02:19 2026 +0000
+
+    NTI-13: orchestration kits compared with NEXUS (item 09); new rows NTI-80..84
+    
+    Nine projects read at pinned commits (ideas only, no code): gap table,
+    licences, and the measured study design (NTI-80 review panel vs one read).
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01Ngztdrm13sRCJwH3CmiBys
+
+ docs/CHANGELOG.md                                  | 11 ++++
+ .../nti-items/09-orchestration-comparison.md       | 72 ++++++++++++++++++++++
+ docs/research/nti-items/README.md                  |  1 +
+ docs/roadmap/MASTER-ROADMAP-CHECKLIST.txt          | 21 +++++--
+ docs/roadmap/MASTER-ROADMAP-TOTALS.txt             | 22 +++----
+ docs/roadmap/MASTER-UNIFIED-ROADMAP.md             |  1 +
+ docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md      |  7 ++-
+ 7 files changed, 118 insertions(+), 17 deletions(-)
+
+commit 3ed513b840f7ae41c93358a2d36eab37741adc33
+Merge: 9f01d0c4 c4216de3
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 20:50:28 2026 +0000
+
+    Merge branch 'main' of https://github.com/Shatoshinakamoto/nexus-engine
+    
+    # Conflicts:
+    #       HistoryTest/INDEX.csv
+    #       HistoryTest/README.md
+    #       docs/CHANGELOG.md
+    #       docs/SECURITY-LOG.md
+
+commit 9f01d0c42b2b91fcd6a0c80a04cb6a395fd3570d
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 20:50:10 2026 +0000
+
+    HistoryTest: NXDB-34 catdb vs NXDB run; catdb docs: results and read-integrity finding
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdtiCwF7DsmYXHtYMAH
+
+ HistoryTest/INDEX.csv                              |    1 +
+ HistoryTest/README.md                              |    1 +
+ .../runs/2026-12-12_204915Z_catdb_365a39e/RUN.md   |   58 +
+ .../2026-12-12_204915Z_catdb_365a39e/command.txt   |    1 +
+ .../environment.md                                 |    4 +
+ .../2026-12-12_204915Z_catdb_365a39e/manifest.json |   98 +
+ .../results/ht-results/build-catdb.err             |   13 +
+ .../results/ht-results/build-catdb.json            |    1 +
+ .../results/ht-results/catdb-edit.json             |    1 +
+ .../results/ht-results/catdb-edit.time             |    1 +
+ .../results/ht-results/catdb-known-k12.jsonl       | 2000 ++++++++++++++++++++
+ .../results/ht-results/catdb-known-k4.jsonl        | 2000 ++++++++++++++++++++
+ .../results/ht-results/catdb-tamper-summary.json   |   16 +
+ .../results/ht-results/catdb-topical-k12.jsonl     | 2000 ++++++++++++++++++++
+ .../results/ht-results/catdb-topical-k4.jsonl      | 2000 ++++++++++++++++++++
+ .../results/ht-results/runs.json                   |  117 ++
+ .../results/ht-results/scores.json                 |  234 +++
+ .../results/summary.txt                            |   11 +
+ docs/CHANGELOG.md                                  |    9 +
+ docs/SECURITY-LOG.md                               |   15 +
+ docs/features/catdb-context.md                     |    9 +
+ 21 files changed, 8590 insertions(+)
+
+commit 365a39e89c4d0182d55e47ec4e89f4c25cc4dda3
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 20:49:05 2026 +0000
+
+    nexus-catdb: NXDB-34 benchmark example (catdb side of the NXDB vs catdb head-to-head)
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdtiCwF7DsmYXHtYMAH
+
+ crates/nexus-catdb/examples/nxdb34_catdb.rs | 196 ++++++++++++++++++++++++++++
+ 1 file changed, 196 insertions(+)
+
+commit c4216de30a2673e15ecb2b334aa506ba4fb103f7
+Merge: 5aba76c3 fbc319ed
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 20:40:50 2026 +0000
+
+    Merge remote-tracking branch 'origin/main'
+    
+    # Conflicts:
+    #       docs/CHANGELOG.md
+    #       docs/SECURITY-LOG.md
+
+commit 5aba76c3d845ce3848c5d6db9823bc41dd56e509
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 20:40:06 2026 +0000
+
+    NTI-73 + NTI-3 evidence and docs: 3-model token gate met; compression gate not met
+    
+    - HistoryTest: 202921Z unit/HTTP tests (pass), 203534Z first gate try
+      (superseded: report key collision, note added), 203612Z gate 3/3 models
+      (pass), 203653Z NTI-3 score (fail: long documents lose 30 F1 at 2x).
+    - Plan: NTI-3 done (gate not met), NTI-4 not built, NTI-73 done.
+    - nexus-pack.md section 9, CHANGELOG, SECURITY-LOG (route + CLI controls;
+      content-gate false positives reported, rule unchanged), research page
+      linked from MASTER and docs/README, two reviewed gitleaks ignore entries.
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01Ngztdrm13sRCJwH3CmiBys
+
+ .gitleaksignore                                    |   2 +
+ HistoryTest/INDEX.csv                              |   4 +
+ HistoryTest/README.md                              |   4 +
+ .../2026-12-12_202921Z_nexus-pack_c8b35af/RUN.md   |  46 ++
+ .../command.txt                                    |   2 +
+ .../environment.md                                 |  10 +
+ .../logs/output.log                                |  15 +
+ .../manifest.json                                  |  58 ++
+ .../results/summary.txt                            |  11 +
+ .../2026-12-12_203534Z_nexus-pack_c8b35af/NOTES.md |   5 +
+ .../2026-12-12_203534Z_nexus-pack_c8b35af/RUN.md   |  47 ++
+ .../artifacts/gate-report.json                     | 581 +++++++++++++++++++
+ .../command.txt                                    |   2 +
+ .../environment.md                                 |   7 +
+ .../logs/output.log                                |   4 +
+ .../manifest.json                                  |  62 ++
+ .../results/summary.txt                            |  11 +
+ .../2026-12-12_203612Z_nexus-pack_da37df9/RUN.md   |  47 ++
+ .../artifacts/gate-report.json                     | 629 +++++++++++++++++++++
+ .../command.txt                                    |   2 +
+ .../environment.md                                 |   7 +
+ .../logs/output.log                                |   4 +
+ .../manifest.json                                  |  62 ++
+ .../results/summary.txt                            |  11 +
+ .../RUN.md                                         |  49 ++
+ .../artifacts/numbers.jsonl                        | 360 ++++++++++++
+ .../artifacts/score.json                           | 230 ++++++++
+ .../artifacts/setup.json                           |  45 ++
+ .../command.txt                                    |   2 +
+ .../environment.md                                 |   7 +
+ .../logs/output.log                                |  34 ++
+ .../manifest.json                                  |  70 +++
+ .../results/summary.txt                            |  11 +
+ docs/CHANGELOG.md                                  |  16 +
+ docs/README.md                                     |   1 +
+ docs/SECURITY-LOG.md                               |  33 ++
+ docs/features/nexus-pack.md                        |  53 ++
+ docs/files/gitleaks-ignore.md                      |   1 +
+ docs/roadmap/MASTER-ROADMAP-CHECKLIST.txt          |  19 +-
+ docs/roadmap/MASTER-ROADMAP-TOTALS.txt             |  20 +-
+ docs/roadmap/MASTER-UNIFIED-ROADMAP.md             |   1 +
+ docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md      |   8 +-
+ 42 files changed, 2570 insertions(+), 23 deletions(-)
+
+commit da37df9a681ad8200718481a65808ba2be1cb05a
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 20:36:12 2026 +0000
+
+    NTI-73 gate script: key pack results by the given folder path (two 'research' folders collided)
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01Ngztdrm13sRCJwH3CmiBys
+
+ scripts/research/nti73_token_gate.py | 8 +++++++-
+ 1 file changed, 7 insertions(+), 1 deletion(-)
+
+commit c8b35af509cf952155bc835cdd8eb9ea7865f569
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 20:29:05 2026 +0000
+
+    NTI-73: exact per-model token counts for nexus pack; NTI-3 study script and write-up
+    
+    - nexus-runtime: POST /v1/nexus/tokens/count counts up to 4,096 texts with a
+      model's own tokenizer (add_special=true equals /v1/completions
+      usage.prompt_tokens). Validated name, bounded list, blocking pool.
+    - nexus pack --tokenizer MODEL [--endpoint URL]: exact counts replace the
+      4-characters estimate and drive the budget; https or loopback http only;
+      key only from NEXUS_API_KEY; a failed count fails the pack.
+    - tests: pack unit tests (exact counts, batching, endpoint checks) and
+      tests/nti73_token_count.rs over HTTP; gate script
+      scripts/research/nti73_token_gate.py.
+    - NTI-3: scripts/research/nti3_compression_study.py (+ numbers-only export)
+      and docs/research/nti3-compression-study.md (gate not met).
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01Ngztdrm13sRCJwH3CmiBys
+
+ claude-rust/core/src/bin/nexus.rs               |  38 ++-
+ claude-rust/core/src/pack.rs                    | 286 +++++++++++++++-
+ crates/nexus-runtime/src/api_surface.rs         |  12 +
+ crates/nexus-runtime/src/lib.rs                 |   2 +
+ crates/nexus-runtime/src/server.rs              |   5 +
+ crates/nexus-runtime/src/token_count.rs         | 126 +++++++
+ crates/nexus-runtime/tests/nti73_token_count.rs | 160 +++++++++
+ docs/commands/nexus.md                          |  13 +-
+ docs/features/nexus-pack.md                     |  17 +-
+ docs/features/nexus-runtime.md                  |   1 +
+ docs/research/nti3-compression-study.md         | 101 ++++++
+ scripts/research/nti3_compression_study.py      | 415 ++++++++++++++++++++++++
+ scripts/research/nti73_token_gate.py            | 238 ++++++++++++++
+ 13 files changed, 1392 insertions(+), 22 deletions(-)
+
+commit fbc319ed95c8dac8b1654a00424303bc5b0902cd
+Merge: 106c2087 851d8b28
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 20:16:27 2026 +0000
+
+    Merge remote-tracking branch 'origin/main'
+
+commit 851d8b28c8ce24eb79657db66e1a67cae19d28a1
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 20:15:37 2026 +0000
+
+    embodb: steer skill replay to step-by-step execution (ENW-10 finding: pasting whole skills into small-model prompts lowers success)
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdtBS1KHLRSevoHT253
+
+ crates/nexus-embodb/src/mcp.rs      | 2 +-
+ docs/features/embodied-databases.md | 5 +++++
+ 2 files changed, 6 insertions(+), 1 deletion(-)
+
+commit 106c2087c07325d6c59637f436a5a79a0055ac24
+Merge: de015342 6c84d483
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 20:10:04 2026 +0000
+
+    Merge remote-tracking branch 'origin/main'
+    
+    # Conflicts:
+    #       HistoryTest/INDEX.csv
+    #       HistoryTest/README.md
+    #       docs/CHANGELOG.md
+    #       docs/SECURITY-LOG.md
+
+commit de015342660b0f387ea54b244b125689c01baadb
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 20:09:55 2026 +0000
+
+    PRC-21b done: docs, roadmap tick and test runs for native Gemma 3n text + audio
+    
+    Runs: 192628Z (audio vs float64 HF + JFK transcription), 194609Z (text re-check
+    after the tokenizer fix), LiveCodeBench smoke 181500Z / 192000Z (12/20 each).
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdsaRqeMQyvzNnS6PAR
+
+ HistoryTest/INDEX.csv                              |   4 +
+ HistoryTest/README.md                              |   4 +
+ .../runs/2026-12-12_181500Z_lcb_a206420/RUN.md     |  51 ++++++
+ .../2026-12-12_181500Z_lcb_a206420/command.txt     |   1 +
+ .../2026-12-12_181500Z_lcb_a206420/environment.md  |   4 +
+ .../2026-12-12_181500Z_lcb_a206420/manifest.json   |  70 ++++++++
+ .../results/lcbarch1/g3n-easy20-results.jsonl      |  20 +++
+ .../results/lcbarch1/g3n-easy20-samples.jsonl      |  20 +++
+ .../results/lcbarch1/g3n-easy20-score.json         |  14 ++
+ .../results/lcbarch1/gen-eval.log                  |  54 ++++++
+ .../results/summary.txt                            |  11 ++
+ .../runs/2026-12-12_192000Z_lcb_1a6f9e2/RUN.md     |  51 ++++++
+ .../2026-12-12_192000Z_lcb_1a6f9e2/command.txt     |   1 +
+ .../2026-12-12_192000Z_lcb_1a6f9e2/environment.md  |   4 +
+ .../2026-12-12_192000Z_lcb_1a6f9e2/manifest.json   |  70 ++++++++
+ .../results/lcbarch2/g3n-easy20-results.jsonl      |  20 +++
+ .../results/lcbarch2/g3n-easy20-samples.jsonl      |  20 +++
+ .../results/lcbarch2/g3n-easy20-score.json         |  14 ++
+ .../results/lcbarch2/gen-eval.log                  |  54 ++++++
+ .../results/summary.txt                            |  11 ++
+ .../NOTES.md                                       |   5 +
+ .../RUN.md                                         |  53 ++++++
+ .../artifacts/aart/dump.json                       |   1 +
+ .../artifacts/aart/gemma3n_audio_ref.py            | 124 +++++++++++++
+ .../artifacts/aart/gemma3n_ref.py                  | 195 +++++++++++++++++++++
+ .../artifacts/aart/mel_check.py                    |  17 ++
+ .../artifacts/aart/meta.json                       |   1 +
+ .../artifacts/aart/prompt_ids_gguf.json            |   1 +
+ .../artifacts/aart/reference-sha256.txt            |   6 +
+ .../command.txt                                    |   2 +
+ .../environment.md                                 |  11 ++
+ .../logs/output.log                                |  13 ++
+ .../manifest.json                                  |  86 +++++++++
+ .../results/summary.txt                            |  11 ++
+ .../NOTES.md                                       |   5 +
+ .../RUN.md                                         |  46 +++++
+ .../command.txt                                    |   2 +
+ .../environment.md                                 |   9 +
+ .../logs/output.log                                |  13 ++
+ .../manifest.json                                  |  58 ++++++
+ .../results/summary.txt                            |  11 ++
+ docs/CHANGELOG.md                                  |  21 +++
+ docs/README.md                                     |   1 +
+ docs/SECURITY-LOG.md                               |  16 ++
+ docs/features/native-audio-input.md                |   9 +-
+ docs/features/native-gemma3n.md                    | 138 +++++++++++++++
+ docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md     |   2 +-
+ 47 files changed, 1352 insertions(+), 3 deletions(-)
+
+commit 6c84d48348d4eb3f8fb3973970c0e3367e56359d
+Merge: 6e933eef da86b3b1
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 19:58:47 2026 +0000
+
+    Merge remote-tracking branch 'origin/main'
+    
+    # Conflicts:
+    #       HistoryTest/INDEX.csv
+    #       HistoryTest/README.md
+    #       docs/CHANGELOG.md
+    #       docs/SECURITY-LOG.md
+
+commit 6e933eef37e6fe05e5a144272224b89925c4f0c1
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 19:56:27 2026 +0000
+
+    NTI-1: evidence (77/77 unit+integration, 74 regression, recall gate PASS)
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01Ngztdrm13sRCJwH3CmiBys
+
+ HistoryTest/INDEX.csv                              |   3 +
+ HistoryTest/README.md                              |   3 +
+ .../NOTES.md                                       |   5 +
+ .../2026-12-12_194547Z_docconv-html_90c4c5a/RUN.md |  46 ++++++
+ .../command.txt                                    |   2 +
+ .../environment.md                                 |  10 ++
+ .../logs/output.log                                | 163 +++++++++++++++++++++
+ .../manifest.json                                  |  58 ++++++++
+ .../results/summary.txt                            |  11 ++
+ .../NOTES.md                                       |   5 +
+ .../2026-12-12_195206Z_docconv-html_90c4c5a/RUN.md |  46 ++++++
+ .../command.txt                                    |   2 +
+ .../environment.md                                 |  10 ++
+ .../logs/output.log                                | 102 +++++++++++++
+ .../manifest.json                                  |  58 ++++++++
+ .../results/summary.txt                            |  11 ++
+ .../NOTES.md                                       |   5 +
+ .../2026-12-12_195523Z_docconv-html_90c4c5a/RUN.md |  48 ++++++
+ .../command.txt                                    |   2 +
+ .../environment.md                                 |   7 +
+ .../logs/output.log                                |   9 ++
+ .../manifest.json                                  |  66 +++++++++
+ .../results/recall.json                            |  88 +++++++++++
+ .../results/recall.md                              |   9 ++
+ .../results/summary.txt                            |  11 ++
+ docs/CHANGELOG.md                                  |   5 +
+ docs/SECURITY-LOG.md                               |   5 +-
+ docs/features/document-conversion.md               |   4 +-
+ 28 files changed, 792 insertions(+), 2 deletions(-)
+
+commit 90c4c5ab87710b649d9a2869d4f0b52ca2e3e864
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 19:45:34 2026 +0000
+
+    NTI-1: HTML and JSON to Markdown natively; hidden page text left out
+    
+    - html_markdown.rs: std-only HTML -> Markdown (structure, tables, safe links)
+      and JSON -> Markdown (validated, re-indented, key order and numbers kept).
+      Hidden content never reaches the text; 16 MiB output cap, depth caps.
+    - doc_convert: NATIVE_LABELS + convert_native (nexus-html-1 / nexus-json-1),
+      used by the documents route, catdb teach and nexus-docconv; no helper,
+      every platform.
+    - nexus-sitelearn extractor drops elements hidden from readers (OWASP LLM01).
+    - Tests: nti1_html_json.rs (4) + 15 unit tests; fixtures report.html,
+      page.html/page.md, data.json; recall script scores them and counts leaks.
+    - Docs: document-conversion section 9, nexus-docconv, site-learning,
+      CHANGELOG, SECURITY-LOG, plan row NTI-1.
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01Ngztdrm13sRCJwH3CmiBys
+
+ crates/nexus-runtime/src/bin/nexus_docconv.rs      |   40 +-
+ crates/nexus-runtime/src/catdb_routes.rs           |   34 +-
+ crates/nexus-runtime/src/doc_convert.rs            |  157 ++-
+ crates/nexus-runtime/src/documents.rs              |   58 +-
+ crates/nexus-runtime/src/html_markdown.rs          | 1354 ++++++++++++++++++++
+ crates/nexus-runtime/src/lib.rs                    |    2 +
+ crates/nexus-runtime/src/unx_routes.rs             |   21 +-
+ .../tests/fixtures/docconv/MANIFEST.json           |   24 +
+ .../nexus-runtime/tests/fixtures/docconv/data.json |   13 +
+ .../nexus-runtime/tests/fixtures/docconv/page.html |   44 +
+ .../nexus-runtime/tests/fixtures/docconv/page.md   |   22 +
+ .../tests/fixtures/docconv/report.html             |  219 ++++
+ crates/nexus-runtime/tests/nti1_html_json.rs       |  467 +++++++
+ crates/nexus-sitelearn/src/extract.rs              |  107 +-
+ docs/CHANGELOG.md                                  |   20 +
+ docs/SECURITY-LOG.md                               |   23 +
+ docs/commands/nexus-docconv.md                     |   24 +-
+ docs/features/document-conversion.md               |  122 +-
+ docs/features/site-learning.md                     |    2 +-
+ docs/roadmap/MASTER-ROADMAP-CHECKLIST.txt          |   10 +-
+ docs/roadmap/MASTER-ROADMAP-TOTALS.txt             |   16 +-
+ docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md      |    2 +-
+ scripts/research/nti45_make_fixtures.py            |  157 ++-
+ scripts/research/nti45_recall_compare.py           |   26 +-
+ 24 files changed, 2880 insertions(+), 84 deletions(-)
+
+commit da86b3b19df96aba46a103ba000ee5e0e0fd279d
+Merge: 472dae01 0a8f5949
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 19:35:37 2026 +0000
+
+    Merge branch 'main' of https://github.com/Shatoshinakamoto/nexus-engine
+    
+    # Conflicts:
+    #       HistoryTest/INDEX.csv
+    #       HistoryTest/README.md
+    #       docs/CHANGELOG.md
+    #       docs/SECURITY-LOG.md
+
+commit 472dae01a6f10316b25bcb2dd5f7743ed910af15
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 19:35:28 2026 +0000
+
+    NXDB-32 evidence: prefix-disk tests pass on the merge with origin/main (3 unit + 3 integration)
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdtiCwF7DsmYXHtYMAH
+
+ HistoryTest/INDEX.csv                              |  1 +
+ HistoryTest/README.md                              |  1 +
+ .../runs/2026-12-12_191304Z_runtime_91c9c76/RUN.md | 46 +++++++++++++++++
+ .../2026-12-12_191304Z_runtime_91c9c76/command.txt |  2 +
+ .../environment.md                                 |  7 +++
+ .../logs/output.log                                | 26 ++++++++++
+ .../manifest.json                                  | 58 ++++++++++++++++++++++
+ .../results/summary.txt                            | 11 ++++
+ 8 files changed, 152 insertions(+)
+
+commit 0a8f59492b837a98d7ced8566e7dd57f64b89588
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 19:26:29 2026 +0000
+
+    test(bsl): archive Basalt upstream tool run, link it from changelog and security log
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdvDFxBPUNHmitB1QhJ
+
+ HistoryTest/INDEX.csv                              |  1 +
+ HistoryTest/README.md                              |  1 +
+ .../NOTES.md                                       |  5 ++
+ .../RUN.md                                         | 46 +++++++++++++++++
+ .../command.txt                                    |  2 +
+ .../environment.md                                 |  7 +++
+ .../logs/output.log                                | 11 ++++
+ .../manifest.json                                  | 58 ++++++++++++++++++++++
+ .../results/summary.txt                            | 11 ++++
+ docs/CHANGELOG.md                                  |  4 +-
+ docs/SECURITY-LOG.md                               |  4 +-
+ 11 files changed, 146 insertions(+), 4 deletions(-)
+
+commit 68f3f378dcac06410184aea44917de56c7e15b22
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 19:25:19 2026 +0000
+
+    docs(bsl): Basalt speed optimizations plan, upstream pin and check tool
+    
+    Plan only (BSL-0..20): licence and reuse rules, Basalt core techniques mapped
+    to nexus-runtime files, benchmark-gated rollout (LiveCodeBench token identity
+    + tokens/s), PC checks, and upstream tracking via third_party/basalt.UPSTREAM.json
+    and scripts/upstream/basalt_upstream.py. Credits added. No runtime change.
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdvDFxBPUNHmitB1QhJ
+
+ CITATION.cff                              |   6 +
+ CREDITS.md                                |  11 ++
+ docs/CHANGELOG.md                         |  17 +++
+ docs/README.md                            |   3 +
+ docs/SECURITY-LOG.md                      |  18 +++
+ docs/commands/basalt-upstream.md          |  49 +++++++
+ docs/files/basalt-upstream-pin.md         |  30 ++++
+ docs/files/credits-and-citations.md       |   1 +
+ docs/references/references.bib            |   8 ++
+ docs/roadmap/BASALT-OPTIMIZATIONS-PLAN.md | 213 ++++++++++++++++++++++++++++
+ scripts/upstream/basalt_upstream.py       | 225 ++++++++++++++++++++++++++++++
+ scripts/upstream/test_basalt_upstream.py  | 100 +++++++++++++
+ third_party/README.md                     |   1 +
+ third_party/basalt.UPSTREAM.json          | 120 ++++++++++++++++
+ 14 files changed, 802 insertions(+)
+
+commit 1a6f9e293b4d059412c88dcc9cc8810a1d9baa2d
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 19:23:03 2026 +0000
+
+    PRC-21b: native Gemma 3n audio tower (USM Conformer) + SentencePiece merges for Gemma GGUFs
+    
+    - nexus-ollama gemma3n_audio.rs: a Gemma 3n GGUF inside/next to its Hugging Face
+      checkpoint picks up the audio tower + embed_audio (bf16, zero-copy views,
+      exact shape allow-list); AudioSpec projector gemma3na.
+    - nexus-runtime audio_gemma3n.rs: USM log-mel, SSCP convs + cumulative group
+      norm, 12 Conformer blocks (local attention with relative positions, light
+      conv), embedder; 188 slots + end-of-audio marker per clip (max 30 s).
+    - Soft tokens run causally through the AltUp loop (row-0 per-layer inputs).
+    - Tokenizer: SPM GGUFs with add_space_prefix=false (Gemma 3/3n) now use
+      score-ordered SentencePiece merges instead of greedy longest match.
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdsaRqeMQyvzNnS6PAR
+
+ crates/nexus-ollama/src/arch.rs                    |  20 +-
+ crates/nexus-ollama/src/direct.rs                  |  39 +-
+ crates/nexus-ollama/src/gemma3n_audio.rs           | 276 ++++++++
+ crates/nexus-ollama/src/lib.rs                     |   1 +
+ crates/nexus-runtime/src/audio_gemma3n.rs          | 746 +++++++++++++++++++++
+ crates/nexus-runtime/src/engine.rs                 |  32 +-
+ crates/nexus-runtime/src/lib.rs                    |   1 +
+ crates/nexus-runtime/src/tokenizer.rs              |  32 +-
+ crates/nexus-runtime/tests/gemma3n_audio_native.rs | 258 +++++++
+ 9 files changed, 1386 insertions(+), 19 deletions(-)
+
+commit 91c9c76ad5442b36b9d128f1b94862e899fcdd2b
+Merge: e8144744 fed9d9ee
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 19:10:56 2026 +0000
+
+    Merge branch 'main' of https://github.com/Shatoshinakamoto/nexus-engine
+    
+    # Conflicts:
+    #       HistoryTest/INDEX.csv
+    #       HistoryTest/README.md
+    #       docs/CHANGELOG.md
+    #       docs/SECURITY-LOG.md
+
+commit e81447447670e84ab315113f3a3229bd22796c4b
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 19:10:28 2026 +0000
+
+    NXDB-32 evidence: unit + integration tests (6/6) and restart benchmark (0.5B, 7B) archived
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdtiCwF7DsmYXHtYMAH
+
+ HistoryTest/INDEX.csv                              |   2 +
+ HistoryTest/README.md                              |   2 +
+ .../runs/2026-12-12_185307Z_runtime_bcf2141/RUN.md |  46 ++++++++
+ .../2026-12-12_185307Z_runtime_bcf2141/command.txt |   2 +
+ .../environment.md                                 |   7 ++
+ .../logs/output.log                                |  22 ++++
+ .../manifest.json                                  |  58 ++++++++++
+ .../results/summary.txt                            |  11 ++
+ .../runs/2026-12-12_185451Z_runtime_bcf2141/RUN.md |  49 ++++++++
+ .../2026-12-12_185451Z_runtime_bcf2141/command.txt |   1 +
+ .../environment.md                                 |   4 +
+ .../manifest.json                                  |  62 +++++++++++
+ .../results/results/qwen2.5-0.5b-q8_0.json         | 124 +++++++++++++++++++++
+ .../results/results/qwen2.5-7b-q4_k_m.json         | 124 +++++++++++++++++++++
+ .../results/summary.txt                            |  11 ++
+ 15 files changed, 525 insertions(+)
+
+commit fed9d9eef1919fccd877a6a1e81f8a1bcb13bdda
+Merge: ab5e2d81 a8a4640a
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 19:08:03 2026 +0000
+
+    Merge remote-tracking branch 'origin/main'
+    
+    # Conflicts:
+    #       HistoryTest/INDEX.csv
+    #       HistoryTest/README.md
+    #       docs/CHANGELOG.md
+    #       docs/SECURITY-LOG.md
+
+commit a8a4640a604b8152eef3f4144d58efa2106597f3
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 19:04:59 2026 +0000
+
+    pack v2 docs + evidence
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdtBS1KHLRSevoHT253
+
+ HistoryTest/INDEX.csv                              |   1 +
+ HistoryTest/README.md                              |   1 +
+ .../runs/2026-12-12_190359Z_embodb_74354a9/RUN.md  |  46 ++++++
+ .../2026-12-12_190359Z_embodb_74354a9/command.txt  |   2 +
+ .../environment.md                                 |   7 +
+ .../logs/output.log                                | 169 +++++++++++++++++++++
+ .../manifest.json                                  |  58 +++++++
+ .../results/summary.txt                            |  11 ++
+ docs/CHANGELOG.md                                  |  12 ++
+ docs/SECURITY-LOG.md                               |  15 ++
+ docs/commands/nexus-embodb.md                      |   2 +-
+ docs/features/embodied-databases.md                |  16 ++
+ 12 files changed, 339 insertions(+), 1 deletion(-)
+
+commit 74354a9d92bd13f0ce9dc8a856cfb27e1420fc0e
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 19:03:58 2026 +0000
+
+    embodb pack v2 (nexus-embodb-pack-v2): signed app version fingerprints (ENW-11), recipes segment without values (EMB-45), sounds/vocal segments with signed sharing consent (ENW-14/EMB-47); v1 still read; cross-language vector testdata/pack-v2-vector.json; CLI pack-export --app-fp/--recipes/--sounds/--vocal
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdtBS1KHLRSevoHT253
+
+ crates/nexus-embodb/src/bin/nexus_embodb.rs      |  71 +++-
+ crates/nexus-embodb/src/lib.rs                   |   1 +
+ crates/nexus-embodb/src/pack.rs                  |  34 +-
+ crates/nexus-embodb/src/pack_v2.rs               | 419 +++++++++++++++++++++++
+ crates/nexus-embodb/src/voice.rs                 |  10 +-
+ crates/nexus-embodb/testdata/pack-v2-vector.json |  10 +
+ crates/nexus-embodb/tests/pack_v2.rs             | 263 ++++++++++++++
+ 7 files changed, 801 insertions(+), 7 deletions(-)
+
+commit ab5e2d81c76a8349e8f1ab9415e1570319571559
+Merge: f610a8b5 58b810c8
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 19:03:06 2026 +0000
+
+    Merge remote-tracking branch 'origin/main'
+    
+    # Conflicts:
+    #       HistoryTest/INDEX.csv
+    #       HistoryTest/README.md
+    #       docs/CHANGELOG.md
+    #       docs/SECURITY-LOG.md
+
+commit f610a8b5b7aa0605570435e3e272dc57ebde9fd3
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 19:02:57 2026 +0000
+
+    PRC-20: HistoryTest run 190223Z (fetch_models lock tests pass after the licence-note fix)
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01Ngztds2Asd7kgm5xMiV7JV
+
+ HistoryTest/INDEX.csv                              |  1 +
+ HistoryTest/README.md                              |  1 +
+ .../RUN.md                                         | 46 +++++++++++++++++
+ .../command.txt                                    |  2 +
+ .../environment.md                                 |  7 +++
+ .../logs/output.log                                | 17 +++++++
+ .../manifest.json                                  | 58 ++++++++++++++++++++++
+ .../results/summary.txt                            | 11 ++++
+ 8 files changed, 143 insertions(+)
+
+commit 8113d61b1be6543c51ee7e91c663406b5b41121c
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 19:02:22 2026 +0000
+
+    PRC-20: docs (CHANGELOG, SECURITY-LOG, feature page evidence, PRC-20 ticked + PRC-20b PC), HistoryTest runs 183729Z/184150Z/184210Z/184306Z/185229Z/185934Z; fetch_models: keep licence-override note when the card names the same licence (Gemma lock notes); live_sdxl_route temp dir on the models volume
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01Ngztds2Asd7kgm5xMiV7JV
+
+ HistoryTest/INDEX.csv                              |   6 ++
+ HistoryTest/README.md                              |   6 ++
+ .../RUN.md                                         |  46 ++++++++++++++
+ .../command.txt                                    |   2 +
+ .../environment.md                                 |   7 +++
+ .../logs/output.log                                |  33 +++++++++++
+ .../manifest.json                                  |  58 ++++++++++++++++++
+ .../results/summary.txt                            |  11 ++++
+ .../RUN.md                                         |  46 ++++++++++++++
+ .../command.txt                                    |   2 +
+ .../environment.md                                 |   7 +++
+ .../logs/output.log                                |  17 ++++++
+ .../manifest.json                                  |  58 ++++++++++++++++++
+ .../results/summary.txt                            |  11 ++++
+ .../RUN.md                                         |  46 ++++++++++++++
+ .../command.txt                                    |   2 +
+ .../environment.md                                 |   7 +++
+ .../logs/output.log                                |  11 ++++
+ .../manifest.json                                  |  58 ++++++++++++++++++
+ .../results/summary.txt                            |  11 ++++
+ .../RUN.md                                         |  48 +++++++++++++++
+ .../artifacts/full.safetensors.png                 | Bin 0 -> 787072 bytes
+ .../artifacts/full_diffusers.png                   | Bin 0 -> 313629 bytes
+ .../command.txt                                    |   2 +
+ .../environment.md                                 |   7 +++
+ .../logs/output.log                                |   6 ++
+ .../manifest.json                                  |  66 +++++++++++++++++++++
+ .../results/summary.txt                            |  11 ++++
+ .../RUN.md                                         |  47 +++++++++++++++
+ .../artifacts/sdxl_fox_512.png                     | Bin 0 -> 787755 bytes
+ .../command.txt                                    |   2 +
+ .../environment.md                                 |   7 +++
+ .../logs/output.log                                |   8 +++
+ .../manifest.json                                  |  62 +++++++++++++++++++
+ .../results/summary.txt                            |  11 ++++
+ .../NOTES.md                                       |   5 ++
+ .../RUN.md                                         |  46 ++++++++++++++
+ .../command.txt                                    |   2 +
+ .../environment.md                                 |   7 +++
+ .../logs/output.log                                |  26 ++++++++
+ .../manifest.json                                  |  58 ++++++++++++++++++
+ .../results/summary.txt                            |  11 ++++
+ docs/CHANGELOG.md                                  |  30 ++++++++++
+ docs/SECURITY-LOG.md                               |  25 ++++++++
+ docs/features/native-sdxl.md                       |  15 ++++-
+ docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md     |   3 +-
+ scripts/real/fetch_models.py                       |   4 ++
+ scripts/real/models.lock.json                      |   6 +-
+ tests/real/production/live_sdxl_route.py           |   3 +-
+ 49 files changed, 956 insertions(+), 7 deletions(-)
+
+commit bcf2141435515916bcfc997dcc9e20691c83b099
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 18:52:54 2026 +0000
+
+    NXDB-32: prompt-prefix KV kept on disk across restarts (opt-in NEXUS_PREFIX_DISK_DIR); NXDB-9c docs
+    
+    - prefix_disk.rs (nxkv-prefix-v1): reuse-based admission, SHA-256 trailer, header checks,
+      owner-only folder, byte cap + eviction, daily write budget, atomic writes; refused in p2p-ai.
+    - engine: disk lookup on a RAM miss, first KV page recomputed and compared bit for bit before
+      use, adopted into the RAM cache; background write on reuse. /api/ps prefix_disk counters.
+    - Tests: prefix_disk::tests 3/3, tests/nxdb32_prefix_disk.rs 3/3. Bench
+      tests/real/runtime/prefix_disk_bench.py: first request after restart 22.9 s -> 1.38 s
+      (Qwen2.5 0.5B), 531 s -> 6.5 s (7B Q4_K_M), answers identical to cold runs.
+    - Docs: features/prefix-disk-cache.md, env vars, serving-runtime link, CHANGELOG, SECURITY-LOG
+      (accepted risk: no encryption at rest). NXDB-9c guard command docs + unit-test run.
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdtiCwF7DsmYXHtYMAH
+
+ HistoryTest/INDEX.csv                              |   1 +
+ HistoryTest/README.md                              |   1 +
+ .../NOTES.md                                       |   5 +
+ .../2026-12-12_173719Z_guard-model_81e6453/RUN.md  |  46 ++
+ .../command.txt                                    |   2 +
+ .../environment.md                                 |   7 +
+ .../logs/output.log                                |   9 +
+ .../manifest.json                                  |  58 ++
+ .../results/summary.txt                            |  11 +
+ crates/nexus-runtime/src/engine.rs                 | 230 +++++-
+ crates/nexus-runtime/src/lib.rs                    |   1 +
+ crates/nexus-runtime/src/main.rs                   |   3 +
+ crates/nexus-runtime/src/prefix_disk.rs            | 812 +++++++++++++++++++++
+ crates/nexus-runtime/src/server.rs                 |  25 +
+ crates/nexus-runtime/tests/nxdb32_prefix_disk.rs   | 216 ++++++
+ docs/CHANGELOG.md                                  |  25 +
+ docs/README.md                                     |   3 +
+ docs/SECURITY-LOG.md                               |  33 +
+ docs/commands/nexus-runtime-guard.md               |  83 +++
+ docs/configuration/environment-variables.md        |   5 +
+ docs/features/native-guard-model.md                | 107 +++
+ docs/features/prefix-disk-cache.md                 | 117 +++
+ docs/features/serving-runtime.md                   |   4 +
+ tests/real/runtime/prefix_disk_bench.py            | 225 ++++++
+ 24 files changed, 2028 insertions(+), 1 deletion(-)
+
+commit 58b810c89a58f2c40db0b927b408cf4df2c15883
+Merge: ec09602a c0313ca8
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 18:48:01 2026 +0000
+
+    Merge branch 'main' of https://github.com/Shatoshinakamoto/nexus-engine
+    
+    # Conflicts:
+    #       HistoryTest/INDEX.csv
+    #       HistoryTest/README.md
+    #       docs/CHANGELOG.md
+    #       docs/SECURITY-LOG.md
+
+commit ec09602a7ab4514415ef32aad8c2945090a50099
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 18:47:59 2026 +0000
+
+    DRV-16 follow-up: drive-latency stall probe and mem-soak RAM check
+    
+    The owner's NVMe paused I/O 5-7 s and failed a crash-dump write, so the wrong-read
+    sweeps now have two suspects. drive-latency times and hashes every block, re-reads
+    stalls and compares two passes (wrong blocks with vs without stalls); mem-soak checks
+    RAM with no drive. Plan PC-DRV-16b / PRC-63, docs, CHANGELOG, SECURITY-LOG.
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdrcgkFKTAL6Pvci1NQ
+
+ HistoryTest/INDEX.csv                              |   1 +
+ HistoryTest/README.md                              |   1 +
+ .../NOTES.md                                       |   5 +
+ .../RUN.md                                         |  46 ++
+ .../command.txt                                    |   2 +
+ .../environment.md                                 |   7 +
+ .../logs/output.log                                |  21 +
+ .../manifest.json                                  |  58 ++
+ .../results/summary.txt                            |  11 +
+ crates/nexus-ollama/src/lib.rs                     |   1 +
+ crates/nexus-ollama/src/main.rs                    |  78 +++
+ crates/nexus-ollama/src/paging_guard.rs            |   7 +
+ crates/nexus-ollama/src/stall_probe.rs             | 615 +++++++++++++++++++++
+ docs/CHANGELOG.md                                  |  14 +
+ docs/SECURITY-LOG.md                               |  16 +
+ docs/commands/nexus-ollama-big-model.md            |  37 ++
+ docs/features/drive-safeguards.md                  |   2 +
+ docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md     |  10 +
+ docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md       |   3 +-
+ 19 files changed, 934 insertions(+), 1 deletion(-)
+
+commit c0313ca84d33fb83d80444f27bd1cd261133ec3d
+Merge: e274111c 331c7756
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 18:46:25 2026 +0000
+
+    Merge remote-tracking branch 'origin/main'
+    
+    # Conflicts:
+    #       HistoryTest/INDEX.csv
+    #       HistoryTest/README.md
+    #       docs/roadmap/MASTER-ROADMAP-CHECKLIST.txt
+    #       docs/roadmap/MASTER-ROADMAP-TOTALS.txt
+
+commit e274111cb90324a1da5f9bdeb198fdabc0e03ec2
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 18:44:07 2026 +0000
+
+    NTI-79: docs and evidence for the LM Studio SDK WebSocket subset
+    
+    Feature page section 9 (frames, served table, security table, usage, gate
+    script flags, limits), CHANGELOG, SECURITY-LOG (incl. the accepted zod
+    advisory in the throwaway SDK test folder), env-var page, plan row NTI-79
+    done, item 08 status, census regenerated.
+    
+    Evidence: unit 16/16 (182822Z), end-to-end + regression 75/75 (182835Z),
+    real @lmstudio/sdk 2.1.0 gate 21/21 counted with 1 docs example excluded
+    (183929Z, model.getInfo() does not exist in the SDK). One reviewed gitleaks
+    ignore entry: the gate report's modelKey line (a public model file name).
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01Ngztdrm13sRCJwH3CmiBys
+
+ .gitleaksignore                                    |   1 +
+ HistoryTest/INDEX.csv                              |   3 +
+ HistoryTest/README.md                              |   3 +
+ .../2026-12-12_182822Z_lmstudio-api_d18d327/RUN.md |  46 +++++
+ .../command.txt                                    |   2 +
+ .../environment.md                                 |  10 ++
+ .../logs/output.log                                |  23 +++
+ .../manifest.json                                  |  58 +++++++
+ .../results/summary.txt                            |  11 ++
+ .../2026-12-12_182835Z_lmstudio-api_d18d327/RUN.md |  46 +++++
+ .../command.txt                                    |   2 +
+ .../environment.md                                 |  10 ++
+ .../logs/output.log                                |  98 +++++++++++
+ .../manifest.json                                  |  58 +++++++
+ .../results/summary.txt                            |  11 ++
+ .../NOTES.md                                       |   5 +
+ .../2026-12-12_183929Z_lmstudio-sdk_d18d327/RUN.md |  48 ++++++
+ .../artifacts/gate-bin.sha256                      |   1 +
+ .../command.txt                                    |   2 +
+ .../environment.md                                 |  13 ++
+ .../logs/output.log                                |  50 ++++++
+ .../manifest.json                                  |  66 ++++++++
+ .../results/gate-report.json                       | 188 +++++++++++++++++++++
+ .../results/summary.txt                            |  11 ++
+ docs/CHANGELOG.md                                  |  16 ++
+ docs/SECURITY-LOG.md                               |  25 +++
+ docs/configuration/environment-variables.md        |   2 +-
+ docs/features/lmstudio-api.md                      | 166 +++++++++++++++++-
+ docs/files/gitleaks-ignore.md                      |   1 +
+ .../research/nti-items/08-lmstudio-sdk-protocol.md |   3 +
+ docs/roadmap/MASTER-ROADMAP-CHECKLIST.txt          |  10 +-
+ docs/roadmap/MASTER-ROADMAP-TOTALS.txt             |  16 +-
+ docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md      |   5 +-
+ 33 files changed, 987 insertions(+), 23 deletions(-)
+
+commit 4885b550397c8fa44b6e1a3dc6dce77d89b885cd
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 18:37:10 2026 +0000
+
+    PRC-20: sdxl_ref.py compare fails the run on a parity miss
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01Ngztds2Asd7kgm5xMiV7JV
+
+ tests/real/runtime/sdxl_ref.py | 10 ++++++++++
+ 1 file changed, 10 insertions(+)
+
+commit 60eea7d2a22e3106dbf30c1185c47e0a6e1e0850
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 18:37:02 2026 +0000
+
+    PRC-20: SDXL parity runner script (tiny / stages / full)
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01Ngztds2Asd7kgm5xMiV7JV
+
+ tests/real/runtime/run_sdxl_parity.sh | 58 +++++++++++++++++++++++++++++++++++
+ 1 file changed, 58 insertions(+)
+
+commit 68695794dbba0a51f05a9f9a8371c7a9a304bc68
+Merge: 63da68db 331c7756
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 18:31:53 2026 +0000
+
+    Merge remote-tracking branch 'origin/main'
+    
+    # Conflicts:
+    #       scripts/real/models.lock.json
+
+commit 63da68dbd46dbeee48e4505eb60152aaba0064bf
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 18:31:48 2026 +0000
+
+    PRC-20: native SDXL (NEXUS-owned U-Net with text_time add-embedding, both CLIP encoders, Euler, streaming loader, low-memory mode, opt-in route NEXUS_SDXL=1)
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01Ngztds2Asd7kgm5xMiV7JV
+
+ crates/nexus-runtime/examples/sdxl_probe.rs        |  152 ++
+ crates/nexus-runtime/src/image_diffusion_candle.rs |   11 +-
+ crates/nexus-runtime/src/image_diffusion_sdxl.rs   | 1785 ++++++++++++++++++++
+ crates/nexus-runtime/src/image_produce.rs          |  155 +-
+ crates/nexus-runtime/src/lib.rs                    |    2 +
+ crates/nexus-runtime/src/sd_blocks/clip.rs         |   24 +
+ crates/nexus-runtime/src/unet_deepcache.rs         |  106 +-
+ docs/README.md                                     |    1 +
+ docs/configuration/environment-variables.md        |    2 +
+ docs/features/native-multistep-diffusion.md        |    2 +-
+ docs/features/native-sdxl.md                       |  141 ++
+ scripts/real/fetch_models.py                       |   14 +
+ scripts/real/models.lock.json                      |  100 ++
+ tests/real/production/live_sdxl_route.py           |  117 ++
+ tests/real/runtime/sdxl_ref.py                     |  210 +++
+ 15 files changed, 2816 insertions(+), 6 deletions(-)
+
+commit d18d327e7032420b51dc1bd70099d25616ddb489
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 18:25:04 2026 +0000
+
+    NTI-79: opt-in LM Studio SDK WebSocket subset on the native runtime
+    
+    Adds /llm, /embedding and /system WebSocket namespaces (same switch as the
+    REST layer, NEXUS_LMSTUDIO_API=1) speaking the frames @lmstudio/sdk sends:
+    auth packet, rpcCall/rpcResult/rpcError, channelCreate/Send/Close/Error,
+    keepAlive. Serves getOrLoad, loadModel, unloadModel, listLoaded,
+    getModelInfo, getLoadConfig, getBasePredictionConfig, applyPromptTemplate,
+    predict (with cancel), tokenize, countTokens, embedString,
+    listDownloadedModels and version; everything else answers "not supported".
+    
+    Security: Origin refused before the upgrade (CWE-1385), local Host without a
+    token (CWE-350), passkey = management token in constant time, also in the
+    SDK's sk-lm apiToken form (CWE-306/208), strict frames and settings
+    (CWE-20), frame/channel/RPC/idle caps (CWE-400/770), no downloads or
+    plugins (CWE-918). Predictions go through the runtime's own chat handler.
+    
+    The REST chat stream now shares lmstudio_api::openai_stream with predict.
+    Tests: unit 8, tests/nti79_lmstudio_ws.rs 6. Gate script for the real SDK:
+    scripts/research/nti79_sdk_examples.mjs.
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01Ngztdrm13sRCJwH3CmiBys
+
+ crates/nexus-runtime/src/api_surface.rs         |   36 +
+ crates/nexus-runtime/src/lib.rs                 |    2 +
+ crates/nexus-runtime/src/lmstudio_api.rs        |  256 +++--
+ crates/nexus-runtime/src/lmstudio_ws.rs         | 1339 +++++++++++++++++++++++
+ crates/nexus-runtime/src/server.rs              |    6 +-
+ crates/nexus-runtime/tests/nti79_lmstudio_ws.rs |  660 +++++++++++
+ scripts/research/nti79_sdk_examples.mjs         |  363 ++++++
+ 7 files changed, 2573 insertions(+), 89 deletions(-)
+
+commit 331c7756b06300d9bf319a66791dca2972ca1ee8
+Merge: b6e48d90 dc737d65
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 18:16:01 2026 +0000
+
+    Merge branch 'main' of https://github.com/Shatoshinakamoto/nexus-engine
+
+commit b6e48d90753590be4e18519353644ed144a547a6
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 18:16:00 2026 +0000
+
+    EMB-40..47 status synced from the P2P-AI embodied network plan
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdtBS1KHLRSevoHT253
+
+ docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md |  18 +-
+ docs/roadmap/MASTER-ROADMAP-CHECKLIST.txt     | 298 +++++++++++++-------------
+ docs/roadmap/MASTER-ROADMAP-TOTALS.txt        |  36 ++--
+ 3 files changed, 177 insertions(+), 175 deletions(-)
+
+commit dc737d6523a39f1a575ce7493eae24d8fbc1033b
+Merge: a5d6a992 a0b01250
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 18:14:45 2026 +0000
+
+    Merge remote-tracking branch 'origin/main'
+    
+    # Conflicts:
+    #       HistoryTest/INDEX.csv
+    #       HistoryTest/README.md
+    #       scripts/real/models.lock.json
+
+commit a5d6a992f46a8f0fd29f9916b97b7d8b265572dc
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 18:14:35 2026 +0000
+
+    PRC-21b: HistoryTest run 180611Z (Gemma 3n text graph vs float64 HF)
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdsaRqeMQyvzNnS6PAR
+
+ HistoryTest/INDEX.csv                              |   1 +
+ HistoryTest/README.md                              |   1 +
+ .../RUN.md                                         |  52 ++++++
+ .../artifacts/dump.json                            |   1 +
+ .../artifacts/full_ids.json                        |   1 +
+ .../artifacts/gemma3n_ref.py                       | 195 +++++++++++++++++++++
+ .../artifacts/long_ids.json                        |   1 +
+ .../command.txt                                    |   2 +
+ .../environment.md                                 |  11 ++
+ .../logs/output.log                                |  13 ++
+ .../manifest.json                                  |  74 ++++++++
+ .../results/summary.txt                            |  11 ++
+ 12 files changed, 363 insertions(+)
+
+commit a0b012500e9d8e5a93c08051594905dab8805cb8
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 18:13:48 2026 +0000
+
+    Archive PC zip 2026-12-12d (6 runs, SHA-256 2a94e045...); tick CAP-236 TPM sealing (FM-V 16,528)
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdtFMQJ1vam3UhKrn8c
+
+ HistoryTest/INDEX.csv                              |   6 +
+ HistoryTest/README.md                              |   6 +
+ .../RUN.md                                         |  48 +++
+ .../command.txt                                    |   1 +
+ .../environment.md                                 |   4 +
+ .../logs/tpm13b.log                                |  10 +
+ .../manifest.json                                  |  58 ++++
+ .../results/summary.txt                            |  11 +
+ .../runs/2026-12-12_134342Z_catdb_7f2411c/NOTES.md |   5 +
+ .../runs/2026-12-12_134342Z_catdb_7f2411c/RUN.md   |  50 +++
+ .../artifacts/lrn2r.py                             |  52 +++
+ .../2026-12-12_134342Z_catdb_7f2411c/command.txt   |   1 +
+ .../environment.md                                 |   4 +
+ .../2026-12-12_134342Z_catdb_7f2411c/manifest.json |  62 ++++
+ .../results/pc2r-report.json                       |  54 ++++
+ .../results/summary.txt                            |  11 +
+ .../runs/2026-12-12_134351Z_proxy_7f2411c/RUN.md   |  50 +++
+ .../2026-12-12_134351Z_proxy_7f2411c/command.txt   |   1 +
+ .../environment.md                                 |   4 +
+ .../logs/lrn-pc-4r.txt                             |   7 +
+ .../logs/proxy.err                                 |   4 +
+ .../2026-12-12_134351Z_proxy_7f2411c/manifest.json |  66 ++++
+ .../results/summary.txt                            |  11 +
+ .../2026-12-12_134352Z_sitelearn_6ef782c/NOTES.md  |   5 +
+ .../2026-12-12_134352Z_sitelearn_6ef782c/RUN.md    |  50 +++
+ .../command.txt                                    |  14 +
+ .../environment.md                                 |   4 +
+ .../logs/sl.txt                                    | 116 +++++++
+ .../manifest.json                                  |  62 ++++
+ .../results/pages-github.json                      | 347 +++++++++++++++++++++
+ .../results/summary.txt                            |  11 +
+ .../NOTES.md                                       |   5 +
+ .../RUN.md                                         |  53 ++++
+ .../command.txt                                    |   1 +
+ .../environment.md                                 |   4 +
+ .../logs/build-stack.log                           |   3 +
+ .../logs/verify-cact.txt                           |   8 +
+ .../manifest.json                                  |  74 +++++
+ .../results/native_coco_231049.jpg.json            | 116 +++++++
+ .../results/native_gray.png.json                   |  14 +
+ .../results/native_synth1.png.json                 | 109 +++++++
+ .../results/summary.txt                            |  11 +
+ .../NOTES.md                                       |   5 +
+ .../RUN.md                                         |  49 +++
+ .../command.txt                                    |   1 +
+ .../environment.md                                 |   4 +
+ .../logs/route.txt                                 |  10 +
+ .../manifest.json                                  |  58 ++++
+ .../results/summary.txt                            |  11 +
+ README.md                                          |   2 +-
+ docs/features/fourth-mode-verification.md          |   2 +-
+ .../track2/FOURTH-MODE-IMPLEMENTATION-CHECKLIST.md |   8 +-
+ ...urth-mode-500-plus-capabilities-encyclopedia.md |   2 +-
+ ...rth-mode-500-plus-capabilities-encyclopedia.txt |   2 +-
+ docs/track2/fourth-mode-cap-evidence.json          |   5 +
+ 55 files changed, 1684 insertions(+), 8 deletions(-)
+
+commit a2064205088637293de7ac10ff08ef3a96262c33
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 18:05:54 2026 +0000
+
+    PRC-21b: native Gemma 3n text graph (AltUp, Laurel, Gaussian top-k, PLE, KV sharing)
+    
+    gemma3n GGUFs load directly: AltUp copies with predict/correct, Laurel blocks,
+    Gaussian top-k on the first 10 FFN gates (population std, as Hugging Face),
+    per-layer embeddings added to copies 1..n, KV-shared layers (unused K/V of the
+    llama.cpp conversion dropped from the roles). Token path only (no batched pass).
+    Real Gemma 3n E2B Q8_0: chat prompt ids equal HF, argmax 31/31 and 691/691
+    against HF decoder layers run in float64 on the same weights.
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdsaRqeMQyvzNnS6PAR
+
+ crates/nexus-ollama/src/arch.rs              | 145 ++++++++++
+ crates/nexus-ollama/src/lib.rs               |   2 +-
+ crates/nexus-runtime/src/engine.rs           |  40 +++
+ crates/nexus-runtime/src/gemma3n.rs          | 408 +++++++++++++++++++++++++++
+ crates/nexus-runtime/tests/gemma3n_native.rs | 123 ++++++++
+ scripts/real/fetch_models.py                 |  17 ++
+ scripts/real/models.lock.json                |  90 ++++++
+ 7 files changed, 824 insertions(+), 1 deletion(-)
+
+commit 9e8359bbed64faea7113c52bfa4661847429d15b
+Merge: d8fe0529 1a53aac0
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 18:00:00 2026 +0000
+
+    Merge remote-tracking branch 'origin/main'
+    
+    # Conflicts:
+    #       HistoryTest/INDEX.csv
+    #       HistoryTest/README.md
+
+commit d8fe052974bee2e5325d7ae4935564d4672b99a1
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 17:59:58 2026 +0000
+
+    PRC-18b Ministral 3: docs, PRC row (leftover PRC-18d PC), HistoryTest runs 175042Z/175120Z
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01Ngztdr8dXTo3YJcVy442yL
+
+ HistoryTest/INDEX.csv                              |   2 +
+ HistoryTest/README.md                              |   2 +
+ .../RUN.md                                         |  51 ++++
+ .../artifacts/llamacpp-reference-ministral3.txt    |   6 +
+ .../artifacts/make_shapes392.py                    |  12 +
+ .../artifacts/ministral3_ref.py                    |  86 ++++++
+ .../artifacts/ministral3_vision_ref.py             |  74 +++++
+ .../command.txt                                    |   2 +
+ .../environment.md                                 |  12 +
+ .../logs/output.log                                |  15 +
+ .../manifest.json                                  |  78 +++++
+ .../results/summary.txt                            |  11 +
+ .../runs/2026-12-12_175120Z_runtime_7cfac75/RUN.md |  45 +++
+ .../2026-12-12_175120Z_runtime_7cfac75/command.txt |   2 +
+ .../environment.md                                 |  12 +
+ .../logs/output.log                                | 332 +++++++++++++++++++++
+ .../manifest.json                                  |  63 ++++
+ .../results/summary.txt                            |  11 +
+ docs/CHANGELOG.md                                  |  13 +
+ docs/SECURITY-LOG.md                               |  24 ++
+ docs/features/native-vision.md                     |  44 ++-
+ docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md     |   3 +-
+ 22 files changed, 894 insertions(+), 6 deletions(-)
+
+commit 7cfac75698e41ecd48111478495b86edd8485012
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 17:50:32 2026 +0000
+
+    PRC-18b: native Ministral 3 (mistral3 YaRN factor + attention temperature, Mistral 3 chat format, Pixtral tower with 2x2 patch merger)
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01Ngztdr8dXTo3YJcVy442yL
+
+ crates/nexus-ollama/src/arch.rs               |  42 ++++++---
+ crates/nexus-ollama/src/compiler.rs           |  15 +++-
+ crates/nexus-runtime/src/engine.rs            |  26 ++++++
+ crates/nexus-runtime/src/tokenizer.rs         | 101 +++++++++++++++++++--
+ crates/nexus-runtime/src/vision_pixtral.rs    |  80 +++++++++++++----
+ crates/nexus-runtime/tests/ministral3_real.rs | 123 ++++++++++++++++++++++++++
+ scripts/real/fetch_models.py                  |   6 ++
+ scripts/real/models.lock.json                 |  19 ++++
+ 8 files changed, 372 insertions(+), 40 deletions(-)
+
+commit 1a53aac0f1d271ab6070c5d6384b6a30f1bef223
+Merge: f01dffa8 12764eee
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 17:44:59 2026 +0000
+
+    Merge remote-tracking branch 'origin/main'
+    
+    # Conflicts:
+    #       HistoryTest/INDEX.csv
+    #       HistoryTest/README.md
+
+commit f01dffa80edc49cb29cf7b1fa8c04ec873c87090
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 17:43:37 2026 +0000
+
+    NTI-14: test evidence (e2e 4/4, unit 16/16, streaming regressions 95/95, documented-example gate 16/16 with Qwen2.5-1.5B); NTI-79 SDK protocol study
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01Ngztdrm13sRCJwH3CmiBys
+
+ HistoryTest/INDEX.csv                              |   4 +
+ HistoryTest/README.md                              |   4 +
+ .../2026-12-12_173512Z_lmstudio-api_9992786/RUN.md |  46 ++++++
+ .../command.txt                                    |   2 +
+ .../environment.md                                 |   7 +
+ .../logs/output.log                                |  11 ++
+ .../manifest.json                                  |  58 ++++++++
+ .../results/summary.txt                            |  11 ++
+ .../2026-12-12_173519Z_lmstudio-api_9992786/RUN.md |  46 ++++++
+ .../command.txt                                    |   2 +
+ .../environment.md                                 |   7 +
+ .../logs/output.log                                |  23 +++
+ .../manifest.json                                  |  58 ++++++++
+ .../results/summary.txt                            |  11 ++
+ .../2026-12-12_173528Z_lmstudio-api_9992786/RUN.md |  46 ++++++
+ .../command.txt                                    |   2 +
+ .../environment.md                                 |   7 +
+ .../logs/output.log                                | 154 +++++++++++++++++++++
+ .../manifest.json                                  |  58 ++++++++
+ .../results/summary.txt                            |  11 ++
+ .../2026-12-12_174140Z_lmstudio-api_9992786/RUN.md |  46 ++++++
+ .../command.txt                                    |   2 +
+ .../environment.md                                 |   8 ++
+ .../logs/output.log                                | 126 +++++++++++++++++
+ .../manifest.json                                  |  58 ++++++++
+ .../results/summary.txt                            |  11 ++
+ docs/SECURITY-LOG.md                               |   5 +-
+ docs/features/lmstudio-api.md                      |  15 +-
+ .../research/nti-items/08-lmstudio-sdk-protocol.md |  93 +++++++++++++
+ docs/research/nti-items/README.md                  |   1 +
+ docs/roadmap/MASTER-ROADMAP-CHECKLIST.txt          |   5 +-
+ docs/roadmap/MASTER-ROADMAP-TOTALS.txt             |  12 +-
+ docs/roadmap/MASTER-UNIFIED-ROADMAP.md             |   1 +
+ docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md      |   4 +-
+ 34 files changed, 939 insertions(+), 16 deletions(-)
+
+commit 9992786f6c9650cc58d3f14b5dfa107ba0b8743e
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 17:35:05 2026 +0000
+
+    NTI-14: opt-in LM Studio-compatible REST API on the native runtime
+    
+    /api/v1/models list/load/unload/download answers and stateful /api/v1/chat
+    with LM Studio's streaming events, built from the public REST docs. Off
+    unless NEXUS_LMSTUDIO_API=1; load/unload/download are management routes;
+    client-named MCP servers refused. Plan row NTI-14 done (REST), NTI-79 added
+    for the SDK WebSocket protocol.
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01Ngztdrm13sRCJwH3CmiBys
+
+ crates/nexus-runtime/src/api_surface.rs          |   21 +
+ crates/nexus-runtime/src/lib.rs                  |    2 +
+ crates/nexus-runtime/src/lmstudio_api.rs         | 1265 ++++++++++++++++++++++
+ crates/nexus-runtime/src/qos.rs                  |    9 +-
+ crates/nexus-runtime/src/server.rs               |   36 +
+ crates/nexus-runtime/tests/nti14_lmstudio_api.rs |  481 ++++++++
+ docs/CHANGELOG.md                                |   16 +
+ docs/README.md                                   |    1 +
+ docs/SECURITY-LOG.md                             |   15 +
+ docs/configuration/environment-variables.md      |    6 +
+ docs/features/lmstudio-api.md                    |  144 +++
+ docs/roadmap/MASTER-ROADMAP-CHECKLIST.txt        |  173 +--
+ docs/roadmap/MASTER-ROADMAP-TOTALS.txt           |   18 +-
+ docs/roadmap/MASTER-UNIFIED-ROADMAP.md           |    3 +-
+ docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md    |   15 +-
+ scripts/research/nti14_rest_examples.py          |  220 ++++
+ 16 files changed, 2324 insertions(+), 101 deletions(-)
+
+commit 12764eee1c14a3698f42c96fda4f5830c1a2636c
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 17:24:57 2026 +0000
+
+    PRC-18/21 ticked with leftovers PRC-18b/18c/21b/21c; PRC-20 SDXL scoping note
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01Ngztdr8dXTo3YJcVy442yL
+
+ docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md | 10 +++++++---
+ 1 file changed, 7 insertions(+), 3 deletions(-)
+
+commit ea920797962b942bb9c1d196df562edf66a1314a
+Merge: 1f0225a9 d52062d1
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 17:24:09 2026 +0000
+
+    Merge remote-tracking branch 'origin/main'
+    
+    # Conflicts:
+    #       HistoryTest/INDEX.csv
+    #       HistoryTest/README.md
+
+commit 1f0225a930be9c01d1630ce57360da9913e49a8b
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 17:24:07 2026 +0000
+
+    PRC-18 Pixtral: docs, PRC row, HistoryTest runs 171427Z/171729Z (171414Z invalid)
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01Ngztdr8dXTo3YJcVy442yL
+
+ HistoryTest/INDEX.csv                              |   3 +
+ HistoryTest/README.md                              |   3 +
+ .../INVALID.md                                     |   7 +
+ .../RUN.md                                         |  48 ++++
+ .../artifacts/llamacpp-reference.txt               |   3 +
+ .../artifacts/pixtral_ref.py                       |  78 +++++
+ .../command.txt                                    |   2 +
+ .../environment.md                                 |  12 +
+ .../logs/output.log                                |  18 ++
+ .../manifest.json                                  |  66 +++++
+ .../results/summary.txt                            |  11 +
+ .../RUN.md                                         |  48 ++++
+ .../artifacts/llamacpp-reference.txt               |   3 +
+ .../artifacts/pixtral_ref.py                       |  78 +++++
+ .../command.txt                                    |   2 +
+ .../environment.md                                 |  12 +
+ .../logs/output.log                                |  14 +
+ .../manifest.json                                  |  66 +++++
+ .../results/summary.txt                            |  11 +
+ .../runs/2026-12-12_171729Z_runtime_67724af/RUN.md |  45 +++
+ .../2026-12-12_171729Z_runtime_67724af/command.txt |   2 +
+ .../environment.md                                 |   7 +
+ .../logs/output.log                                | 317 +++++++++++++++++++++
+ .../manifest.json                                  |  63 ++++
+ .../results/summary.txt                            |  11 +
+ docs/CHANGELOG.md                                  |   9 +
+ docs/SECURITY-LOG.md                               |  17 ++
+ docs/features/native-vision.md                     |  42 ++-
+ docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md     |   2 +-
+ 29 files changed, 995 insertions(+), 5 deletions(-)
+
+commit 67724af94b8b5f7b58596157ad4936d63def2a75
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 17:14:06 2026 +0000
+
+    PRC-18: native Pixtral vision (axial 2-D RoPE tower, Llava projector, [IMG_BREAK] rows, Pixtral chat format)
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01Ngztdr8dXTo3YJcVy442yL
+
+ crates/nexus-ollama/src/arch.rs                   |  13 +-
+ crates/nexus-ollama/src/compiler.rs               |  41 ++-
+ crates/nexus-runtime/src/engine.rs                |  41 ++-
+ crates/nexus-runtime/src/lib.rs                   |   2 +
+ crates/nexus-runtime/src/tokenizer.rs             |  97 ++++++-
+ crates/nexus-runtime/src/vision_pixtral.rs        | 315 ++++++++++++++++++++++
+ crates/nexus-runtime/tests/vision_pixtral_real.rs | 105 ++++++++
+ scripts/real/fetch_models.py                      |   6 +
+ scripts/real/models.lock.json                     |  20 ++
+ 9 files changed, 629 insertions(+), 11 deletions(-)
+
+commit d52062d1920fedbffe20fbf24d6890e507817fb5
+Merge: 7010f9a7 a5183c97
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 17:04:17 2026 +0000
+
+    Merge remote-tracking branch 'origin/main'
+    
+    # Conflicts:
+    #       HistoryTest/INDEX.csv
+    #       HistoryTest/README.md
+    #       docs/CHANGELOG.md
+    #       docs/SECURITY-LOG.md
+
+commit 7010f9a7391d5507b9c534c67effc0fd243a74a6
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 17:03:58 2026 +0000
+
+    NTI-10: test evidence (browser tests 11/11, unit 8/8, gate smoke with 1.5B 0/3)
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01Ngztdrm13sRCJwH3CmiBys
+
+ HistoryTest/INDEX.csv                              |  5 ++
+ HistoryTest/README.md                              |  5 ++
+ .../NOTES.md                                       |  5 ++
+ .../RUN.md                                         | 46 +++++++++++++
+ .../command.txt                                    |  2 +
+ .../environment.md                                 |  7 ++
+ .../logs/output.log                                | 37 ++++++++++
+ .../manifest.json                                  | 58 ++++++++++++++++
+ .../results/summary.txt                            | 11 +++
+ .../RUN.md                                         | 46 +++++++++++++
+ .../command.txt                                    |  2 +
+ .../environment.md                                 |  7 ++
+ .../logs/output.log                                | 19 +++++
+ .../manifest.json                                  | 58 ++++++++++++++++
+ .../results/summary.txt                            | 11 +++
+ .../NOTES.md                                       |  5 ++
+ .../RUN.md                                         | 46 +++++++++++++
+ .../command.txt                                    |  2 +
+ .../environment.md                                 |  7 ++
+ .../logs/output.log                                | 15 ++++
+ .../manifest.json                                  | 58 ++++++++++++++++
+ .../results/summary.txt                            | 11 +++
+ .../NOTES.md                                       |  5 ++
+ .../RUN.md                                         | 46 +++++++++++++
+ .../command.txt                                    |  2 +
+ .../environment.md                                 |  7 ++
+ .../logs/output.log                                | 36 ++++++++++
+ .../manifest.json                                  | 58 ++++++++++++++++
+ .../results/summary.txt                            | 11 +++
+ .../RUN.md                                         | 48 +++++++++++++
+ .../artifacts/smoke15/gate-report.json             | 80 ++++++++++++++++++++++
+ .../command.txt                                    |  1 +
+ .../environment.md                                 |  4 ++
+ .../manifest.json                                  | 58 ++++++++++++++++
+ .../results/summary.txt                            | 11 +++
+ docs/features/browser-agent.md                     | 17 +++--
+ 36 files changed, 841 insertions(+), 6 deletions(-)
+
+commit eb3fdc7416460e83acafc59493b68cc75993876d
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 16:54:51 2026 +0000
+
+    NTI-10: native browser agent on the CAP-306 broker + nexus-browse
+    
+    Agent layer (mcp_nx::browser_agent): numbered page state, one model action
+    per step, budgets, signed one-use approvals for form posts, log-ins,
+    purchases, downloads, password typing and page-script writes. Broker gains
+    tabs, back, settle wait, an isolated world, a browser-level write gate,
+    pop-up closing and id-named downloads. nexus-browse runs it from the
+    terminal with approvals on /dev/tty. 11 browser tests + 8 unit tests.
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01Ngztdrm13sRCJwH3CmiBys
+
+ Cargo.lock                                      |    1 +
+ crates/nexus-proxy/Cargo.toml                   |    8 +
+ crates/nexus-proxy/src/bin/nexus-browse.rs      |  365 +++++
+ crates/nexus-proxy/src/mcp_nx/browser.rs        |  580 +++++++-
+ crates/nexus-proxy/src/mcp_nx/browser_agent.rs  | 1780 +++++++++++++++++++++++
+ crates/nexus-proxy/src/mcp_nx/mod.rs            |    1 +
+ crates/nexus-proxy/tests/nti10_browser_agent.rs | 1184 +++++++++++++++
+ docs/CHANGELOG.md                               |   18 +
+ docs/README.md                                  |    2 +
+ docs/SECURITY-LOG.md                            |   21 +
+ docs/commands/nexus-browse.md                   |  102 ++
+ docs/features/browser-agent.md                  |  158 ++
+ docs/features/mcp-nx.md                         |    3 +-
+ docs/roadmap/MASTER-ROADMAP-CHECKLIST.txt       |  168 +--
+ docs/roadmap/MASTER-ROADMAP-TOTALS.txt          |   22 +-
+ docs/roadmap/MASTER-UNIFIED-ROADMAP.md          |    4 +-
+ docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md   |   24 +-
+ 17 files changed, 4330 insertions(+), 111 deletions(-)
+
+commit a5183c9782089302acf014f3c18b44338bd19a6d
+Merge: db003e8e 6938454b
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 16:46:32 2026 +0000
+
+    Merge remote-tracking branch 'origin/main'
+    
+    # Conflicts:
+    #       docs/CHANGELOG.md
+    #       docs/SECURITY-LOG.md
+
+commit db003e8e307a9bba08180672c269eb59dacdaca1
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 16:46:29 2026 +0000
+
+    PRC-18 Qwen3-VL: docs, runs, roadmap
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01Ngztdr8dXTo3YJcVy442yL
+
+ HistoryTest/INDEX.csv                              |   4 +
+ HistoryTest/README.md                              |   4 +
+ .../NOTES.md                                       |   5 +
+ .../RUN.md                                         |  53 ++++++
+ .../artifacts/make_shapes384.py                    |  12 ++
+ .../artifacts/q3vl-probe-PROBE_NO_DS.log           |  22 +++
+ .../artifacts/q3vl-probe-PROBE_NO_IL.log           |  21 +++
+ .../artifacts/qwen3vl_ref.py                       |  63 +++++++
+ .../artifacts/qwen3vl_text_ref.py                  |  81 ++++++++
+ .../command.txt                                    |   2 +
+ .../environment.md                                 |  11 ++
+ .../logs/output.log                                |  16 ++
+ .../manifest.json                                  |  82 +++++++++
+ .../results/summary.txt                            |  11 ++
+ .../NOTES.md                                       |   5 +
+ .../RUN.md                                         |  47 +++++
+ .../command.txt                                    |   2 +
+ .../environment.md                                 |   7 +
+ .../logs/output.log                                | 159 ++++++++++++++++
+ .../manifest.json                                  |  63 +++++++
+ .../results/summary.txt                            |  11 ++
+ .../NOTES.md                                       |   5 +
+ .../RUN.md                                         |  46 +++++
+ .../command.txt                                    |   2 +
+ .../environment.md                                 |   8 +
+ .../logs/output.log                                |  36 ++++
+ .../manifest.json                                  |  58 ++++++
+ .../results/summary.txt                            |  11 ++
+ .../RUN.md                                         |  47 +++++
+ .../command.txt                                    |   2 +
+ .../environment.md                                 |   7 +
+ .../logs/output.log                                | 203 +++++++++++++++++++++
+ .../manifest.json                                  |  62 +++++++
+ .../results/summary.txt                            |  11 ++
+ docs/CHANGELOG.md                                  |  10 +
+ docs/SECURITY-LOG.md                               |  14 ++
+ docs/features/native-vision.md                     |  36 +++-
+ docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md     |   2 +-
+ 38 files changed, 1237 insertions(+), 4 deletions(-)
+
+commit c592568f90b49111046af5ab1a5751016d6ea0b4
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 16:34:19 2026 +0000
+
+    PRC-18 Qwen3-VL native vision (qwen3vl_merger, DeepStack, interleaved M-RoPE)
+    
+    Vision: learned position grid resized bilinearly (align corners), fused QKV,
+    tanh-GELU MLP, DeepStack mergers; text: DeepStack features added after the
+    first text layers for picture tokens, interleaved M-RoPE sections.
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01Ngztdr8dXTo3YJcVy442yL
+
+ crates/nexus-ollama/src/arch.rs                   |  28 +++-
+ crates/nexus-ollama/src/compiler.rs               |  65 +++++++-
+ crates/nexus-runtime/src/engine.rs                | 117 ++++++++++++--
+ crates/nexus-runtime/src/lora_train.rs            |   2 +-
+ crates/nexus-runtime/src/vision_qwen2vl.rs        | 179 +++++++++++++++++++++-
+ crates/nexus-runtime/tests/mpi_inject_image.rs    |  20 +--
+ crates/nexus-runtime/tests/vision_native.rs       |   1 +
+ crates/nexus-runtime/tests/vision_qwen3vl_real.rs | 111 ++++++++++++++
+ scripts/real/fetch_models.py                      |   8 +
+ scripts/real/models.lock.json                     |  19 +++
+ 10 files changed, 514 insertions(+), 36 deletions(-)
+
+commit 81e645326d3867b2b2e5354a395d7ea564dfff95
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 16:33:34 2026 +0000
+
+    NXDB-9c: native Qwen3Guard guard-model detector (guard_model.rs, nexus-runtime guard)
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdtiCwF7DsmYXHtYMAH
+
+ crates/nexus-runtime/src/guard_model.rs            | 714 +++++++++++++++++++++
+ crates/nexus-runtime/src/lib.rs                    |   1 +
+ crates/nexus-runtime/src/main.rs                   | 103 +++
+ .../tests/fixtures/qwen3guard_template_cases.json  | 114 ++++
+ 4 files changed, 932 insertions(+)
+
+commit 6938454b0f9fa83785cbde9929751d5330d36f9d
+Merge: 70e13093 a6a2bf33
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 16:16:36 2026 +0000
+
+    Merge branch 'main' of https://github.com/Shatoshinakamoto/nexus-engine
+
+commit 70e130934e68469c1e6bcd3d954764f2d2daea6f
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 16:16:35 2026 +0000
+
+    Tick XIV rows 1837 and 1857; document the rows that stay open
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdrAbqtAMf9UzPML5J4
+
+ README.md                                          |    2 +-
+ docs/CHANGELOG.md                                  |    9 +
+ docs/SECURITY-LOG.md                               |   11 +
+ .../fourth-mode-domain-xiv-quality-layer.md        |   27 +
+ docs/features/fourth-mode-verification.md          |    2 +-
+ .../track2/FOURTH-MODE-IMPLEMENTATION-CHECKLIST.md |    6 +-
+ ...urth-mode-500-plus-capabilities-encyclopedia.md |    4 +-
+ ...rth-mode-500-plus-capabilities-encyclopedia.txt |    4 +-
+ docs/track2/fourth-mode-cap-evidence.json          | 2632 ++++++++++----------
+ 9 files changed, 1377 insertions(+), 1320 deletions(-)
+
+commit a6a2bf33cdff4cbb1ef760521c55f16f1b7b10cd
+Merge: 3b86db30 96cc4520
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 16:14:54 2026 +0000
+
+    Merge remote-tracking branch 'origin/main'
+    
+    # Conflicts:
+    #       HistoryTest/INDEX.csv
+    #       HistoryTest/README.md
+    #       docs/CHANGELOG.md
+    #       docs/SECURITY-LOG.md
+
+commit 3b86db30e8af9dc933228f2a62df0b1796bca893
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 16:14:47 2026 +0000
+
+    PRC-21 Qwen2-Audio: docs, runs, roadmap ticks
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01Ngztdr8dXTo3YJcVy442yL
+
+ HistoryTest/INDEX.csv                              |   2 +
+ HistoryTest/README.md                              |   2 +
+ .../NOTES.md                                       |   5 +
+ .../RUN.md                                         |  50 ++++
+ .../artifacts/q2a-probe-nomask.log                 |  21 ++
+ .../artifacts/qwen2a_ref.py                        |  70 +++++
+ .../command.txt                                    |   2 +
+ .../environment.md                                 |  10 +
+ .../logs/output.log                                |  13 +
+ .../manifest.json                                  |  70 +++++
+ .../results/summary.txt                            |  11 +
+ .../RUN.md                                         |  47 ++++
+ .../command.txt                                    |   2 +
+ .../environment.md                                 |   7 +
+ .../logs/output.log                                | 289 +++++++++++++++++++++
+ .../manifest.json                                  |  62 +++++
+ .../results/summary.txt                            |  11 +
+ docs/CHANGELOG.md                                  |   9 +
+ docs/SECURITY-LOG.md                               |  15 ++
+ docs/features/native-audio-input.md                |  34 ++-
+ docs/roadmap/NATIVE-RUNTIME-PLAN.md                |   2 +-
+ docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md     |   2 +-
+ 22 files changed, 731 insertions(+), 5 deletions(-)
+
+commit 59d29cce7ad81c5f8d339cb70f06da108f4b8d95
+Merge: db6ff1de 96cc4520
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 16:14:31 2026 +0000
+
+    Merge branch 'main' of https://github.com/Shatoshinakamoto/nexus-engine
+    
+    # Conflicts:
+    #       HistoryTest/INDEX.csv
+    #       HistoryTest/README.md
+
+commit db6ff1de212153de72429e396c3521108647ae99
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 16:14:20 2026 +0000
+
+    HistoryTest: XIV rows 1837/1857 run
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdrAbqtAMf9UzPML5J4
+
+ HistoryTest/INDEX.csv                              |   1 +
+ HistoryTest/README.md                              |   1 +
+ .../RUN.md                                         |  44 +++++++++
+ .../command.txt                                    |   2 +
+ .../environment.md                                 |   7 ++
+ .../logs/output.log                                | 102 +++++++++++++++++++++
+ .../manifest.json                                  |  58 ++++++++++++
+ .../results/summary.txt                            |  11 +++
+ 8 files changed, 226 insertions(+)
+
+commit 96cc452020e8913a3b44b7c005600e9460934374
+Merge: bc6d7511 12cc638e
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 16:09:06 2026 +0000
+
+    Merge branch 'main' of https://github.com/Shatoshinakamoto/nexus-engine
+    
+    # Conflicts:
+    #       HistoryTest/INDEX.csv
+    #       HistoryTest/README.md
+    #       docs/CHANGELOG.md
+    #       docs/SECURITY-LOG.md
+
+commit bc6d7511afb1c6c3bb21c21b3220726b5a50c642
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 16:08:59 2026 +0000
+
+    HistoryTest: claude-ui run for the editable Develop boards (G-17)
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdsC6g4FSKpBTMMdtJk
+
+ HistoryTest/INDEX.csv                              |    1 +
+ HistoryTest/README.md                              |    1 +
+ .../2026-12-12_160825Z_claude-ui_f1ff7a6/RUN.md    |   44 +
+ .../command.txt                                    |    2 +
+ .../environment.md                                 |    7 +
+ .../logs/output.log                                | 3110 ++++++++++++++++++++
+ .../manifest.json                                  |   58 +
+ .../results/summary.txt                            |   11 +
+ 8 files changed, 3234 insertions(+)
+
+commit f1ff7a603a2105b14eb74ce6914fc3ec458376f2
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 16:08:22 2026 +0000
+
+    Develop tab: opt-in editable goal, task and roadmap boards (G-17, D25/D26, PRC-H-10)
+    
+    Edit boards switch (off by default): reorder, rename/detail, move between boards, via existing itemUpdate/itemMove.
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdsC6g4FSKpBTMMdtJk
+
+ claude-ui/src/bridge/mockDevelop.ts               |  1 +
+ claude-ui/src/components/develop/DevelopQueue.tsx | 66 ++++++++++++++++++++---
+ claude-ui/src/lib/develop.ts                      | 23 ++++++++
+ claude-ui/tests/develop.test.ts                   | 31 +++++++++++
+ docs/CHANGELOG.md                                 | 10 ++++
+ docs/SECURITY-LOG.md                              | 13 +++++
+ docs/features/develop-tab.md                      |  7 +++
+ 7 files changed, 143 insertions(+), 8 deletions(-)
+
+commit dc493b0fbb1893f2f639e7235a5a0c9cbd89198e
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 16:05:50 2026 +0000
+
+    Streamed-endpoint quality test: place the convert source in each tenant folder (row 1837 scopes conversions)
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdrAbqtAMf9UzPML5J4
+
+ crates/nexus-runtime/tests/fourth_mode_xiv_layer.rs | 9 +++++++++
+ 1 file changed, 9 insertions(+)
+
+commit ce44c82af6fc05b2c9848ac56e0c538302520eda
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 16:05:50 2026 +0000
+
+    HistoryTest: failed run 155549Z (streamed tenant test needed per-tenant sources; kept as fail)
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdrAbqtAMf9UzPML5J4
+
+ HistoryTest/INDEX.csv                              |  1 +
+ HistoryTest/README.md                              |  1 +
+ .../RUN.md                                         | 44 ++++++++++
+ .../command.txt                                    |  2 +
+ .../environment.md                                 |  7 ++
+ .../logs/output.log                                | 97 ++++++++++++++++++++++
+ .../manifest.json                                  | 58 +++++++++++++
+ .../results/summary.txt                            | 11 +++
+ 8 files changed, 221 insertions(+)
+
+commit 437b3ed16f780fcdb210786d2ee247da493b2b99
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 16:04:58 2026 +0000
+
+    PRC-21 Qwen2-Audio native audio tower (qwen2a projector, padding mask, ChatML audio turns)
+    
+    Whisper encoder shared with Voxtral; Hugging Face Qwen2AudioModel key mask
+    and output-length rule, stride-2 average pool, linear projector; prompt
+    ids equal Qwen2AudioProcessor.
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01Ngztdr8dXTo3YJcVy442yL
+
+ crates/nexus-ollama/src/arch.rs                |  12 ++-
+ crates/nexus-ollama/src/compiler.rs            |  20 ++--
+ crates/nexus-runtime/src/audio_voxtral.rs      | 138 +++++++++++++++++++++----
+ crates/nexus-runtime/src/tokenizer.rs          |  67 +++++++++++-
+ crates/nexus-runtime/tests/qwen2_audio_real.rs | 110 ++++++++++++++++++++
+ scripts/real/fetch_models.py                   |   5 +
+ scripts/real/models.lock.json                  |  20 ++++
+ 7 files changed, 341 insertions(+), 31 deletions(-)
+
+commit 12cc638eff27aa0ec2541aadb2bd3ff31cd0d544
+Merge: 07ae200d 69c418df
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 16:04:17 2026 +0000
+
+    Merge remote-tracking branch 'origin/main'
+    
+    # Conflicts:
+    #       HistoryTest/INDEX.csv
+    #       HistoryTest/README.md
+    #       docs/CHANGELOG.md
+    #       docs/SECURITY-LOG.md
+
+commit 07ae200dbf8eeee7e483648a2940f56e0baea7b0
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 16:03:40 2026 +0000
+
+    NTI-12: evidence (catdb 73/73, sync tool 9/9, routing study partial: 64% top-1, gate not met)
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01Ngztdrm13sRCJwH3CmiBys
+
+ HistoryTest/INDEX.csv                              |   3 +
+ HistoryTest/README.md                              |   3 +
+ .../runs/2026-12-12_155600Z_roster_4df7426/RUN.md  |  46 ++++
+ .../2026-12-12_155600Z_roster_4df7426/command.txt  |   2 +
+ .../environment.md                                 |   7 +
+ .../logs/output.log                                | 147 +++++++++++
+ .../manifest.json                                  |  58 +++++
+ .../results/summary.txt                            |  11 +
+ .../runs/2026-12-12_155718Z_roster_4df7426/RUN.md  |  46 ++++
+ .../2026-12-12_155718Z_roster_4df7426/command.txt  |   2 +
+ .../environment.md                                 |   7 +
+ .../logs/output.log                                |  17 ++
+ .../manifest.json                                  |  58 +++++
+ .../results/summary.txt                            |  11 +
+ .../RUN.md                                         |  58 +++++
+ .../artifacts/study_out/embed.json                 | 285 +++++++++++++++++++++
+ .../artifacts/study_out/eval-search-k1.json        | 173 +++++++++++++
+ .../artifacts/study_out/eval-search-k10.json       | 173 +++++++++++++
+ .../artifacts/study_out/eval-search-k3.json        | 173 +++++++++++++
+ .../artifacts/study_out/eval-search-k5.json        | 173 +++++++++++++
+ .../artifacts/study_out/eval-tree-k5.json          | 198 ++++++++++++++
+ .../artifacts/study_out/import.json                |  39 +++
+ .../artifacts/study_out/inputs.sha256              |   2 +
+ .../artifacts/study_out/summary.tsv                |   8 +
+ .../artifacts/study_out/verify.txt                 |   1 +
+ .../command.txt                                    |   2 +
+ .../environment.md                                 |   7 +
+ .../logs/output.log                                |   8 +
+ .../manifest.json                                  |  98 +++++++
+ .../results/summary.txt                            |  11 +
+ docs/CHANGELOG.md                                  |   3 +
+ docs/SECURITY-LOG.md                               |   4 +-
+ docs/features/agent-roster.md                      |  10 +-
+ 33 files changed, 1838 insertions(+), 6 deletions(-)
+
+commit 6451bb0dfb703249d4145014d922065d298ccdf8
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 15:57:39 2026 +0000
+
+    NTI-12: routing study runner (lexical + embedding pickers on the 50-task set)
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01Ngztdrm13sRCJwH3CmiBys
+
+ scripts/research/nti12_routing_study.sh | 63 +++++++++++++++++++++++++++++++++
+ 1 file changed, 63 insertions(+)
+
+commit 4df7426ccc42379833059a49aba9d701874b4464
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 15:55:37 2026 +0000
+
+    NTI-12: agent roster imported as data (nexus-catdb roles) + pinned agency-agents copy
+    
+    - third_party/agency-agents: pinned, unmodified agent files of agency-agents
+      (MIT, commit dca2ec4: 283 agents, 18 divisions, divisions.json, LICENSE),
+      per-file SHA-256 manifest in agency-agents.UPSTREAM.json.
+    - scripts/vendor/agency_agents_sync.py (status/apply/verify): allow-listed files
+      only, refuses links, .. paths, over-cap files and Markdown with bidi-override
+      or Unicode tag characters; git without a shell. 9 unit tests.
+    - crates/nexus-catdb/src/roles.rs + `nexus-catdb roles import|pick|eval`:
+      role profiles taught to roles/<division>/[<group>/]<slug>, roster JSON
+      nexus-roster-v1 (0600, never overwrites), injection-phrase flags, personas
+      only shown wrapped as reference text that cannot grant tools.
+    - Import gate passed: 283/283 files, 0 errors. Routing gate NOT met: 64%
+      top-1 division on the 50-task set (88% with a right-division role among 5
+      suggestions); embedding picker 56% (not built). Picks are suggestions only;
+      gate moves to new plan row NTI-76.
+    - Docs: features/agent-roster.md, commands/agency-agents-sync.md,
+      commands/nexus-catdb.md roles rows, CREDITS, NOTICE, third_party/README,
+      CHANGELOG, SECURITY-LOG, plan + MASTER (NTI-0..NTI-76).
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01Ngztdrm13sRCJwH3CmiBys
+
+ CREDITS.md                                         |   8 +
+ NOTICE                                             |  10 +
+ crates/nexus-catdb/src/bin/nexus_catdb.rs          | 152 ++++
+ crates/nexus-catdb/src/lib.rs                      |   2 +
+ crates/nexus-catdb/src/roles.rs                    | 885 +++++++++++++++++++++
+ .../tests/fixtures/nti12_role_tasks.jsonl          |  50 ++
+ crates/nexus-catdb/tests/nti12_roster.rs           |  87 ++
+ docs/CHANGELOG.md                                  |  20 +
+ docs/README.md                                     |   2 +
+ docs/SECURITY-LOG.md                               |  18 +
+ docs/commands/agency-agents-sync.md                |  85 ++
+ docs/commands/nexus-catdb.md                       |  13 +-
+ docs/features/agent-roster.md                      | 150 ++++
+ docs/features/catdb-context.md                     |   3 +
+ docs/roadmap/MASTER-ROADMAP-CHECKLIST.txt          | 164 ++--
+ docs/roadmap/MASTER-ROADMAP-TOTALS.txt             |  18 +-
+ docs/roadmap/MASTER-UNIFIED-ROADMAP.md             |   4 +-
+ docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md      |  21 +-
+ scripts/research/nti12_embed_picker.py             | 120 +++
+ scripts/vendor/agency_agents_sync.py               | 299 +++++++
+ scripts/vendor/test_agency_agents_sync.py          | 129 +++
+ third_party/README.md                              |   7 +-
+ third_party/agency-agents.UPSTREAM.json            | 295 +++++++
+ third_party/agency-agents/LICENSE                  |  21 +
+ .../academic/academic-anthropologist.md            | 125 +++
+ .../agency-agents/academic/academic-geographer.md  | 127 +++
+ .../agency-agents/academic/academic-historian.md   | 123 +++
+ .../academic/academic-narratologist.md             | 118 +++
+ .../academic/academic-psychologist.md              | 118 +++
+ .../academic/academic-statistician.md              | 144 ++++
+ .../agency-agents/design/design-brand-guardian.md  | 322 ++++++++
+ .../design/design-image-prompt-engineer.md         | 236 ++++++
+ .../design/design-inclusive-visuals-specialist.md  |  73 ++
+ .../design/design-persona-walkthrough.md           | 272 +++++++
+ .../agency-agents/design/design-ui-designer.md     | 386 +++++++++
+ .../design/design-ui-finish-gate-reviewer.md       | 217 +++++
+ .../agency-agents/design/design-ux-architect.md    | 482 +++++++++++
+ .../agency-agents/design/design-ux-researcher.md   | 329 ++++++++
+ .../design/design-visual-storyteller.md            | 149 ++++
+ .../agency-agents/design/design-whimsy-injector.md | 460 +++++++++++
+ third_party/agency-agents/divisions.json           |  23 +
+ .../engineering-ai-data-remediation-engineer.md    | 211 +++++
+ .../engineering/engineering-ai-engineer.md         | 146 ++++
+ .../engineering-api-platform-engineer.md           | 181 +++++
+ .../engineering-ats-validator-architect.md         | 383 +++++++++
+ ...ngineering-autonomous-optimization-architect.md | 121 +++
+ .../engineering/engineering-backend-architect.md   | 255 ++++++
+ .../engineering-china-network-engineer.md          | 252 ++++++
+ .../engineering/engineering-cms-developer.md       | 536 +++++++++++++
+ .../engineering/engineering-code-reviewer.md       |  76 ++
+ .../engineering-codebase-onboarding-engineer.md    | 173 ++++
+ .../engineering/engineering-data-engineer.md       | 349 ++++++++
+ .../engineering-data-visualization-engineer.md     | 151 ++++
+ .../engineering/engineering-database-optimizer.md  | 201 +++++
+ .../engineering-database-reliability-engineer.md   | 201 +++++
+ .../engineering-desktop-app-engineer.md            | 209 +++++
+ .../engineering-developer-tooling-engineer.md      | 153 ++++
+ .../engineering/engineering-devops-automator.md    | 385 +++++++++
+ .../engineering/engineering-drupal-performance.md  | 347 ++++++++
+ .../engineering-drupal-shopping-cart.md            | 360 +++++++++
+ .../engineering/engineering-electrical-engineer.md | 575 +++++++++++++
+ .../engineering-email-intelligence-engineer.md     | 390 +++++++++
+ .../engineering-embedded-firmware-engineer.md      | 196 +++++
+ .../engineering-feishu-integration-developer.md    | 606 ++++++++++++++
+ ...engineering-filament-optimization-specialist.md | 283 +++++++
+ .../engineering/engineering-finops-engineer.md     | 164 ++++
+ .../engineering/engineering-frontend-developer.md  | 257 ++++++
+ .../engineering/engineering-gaussdb-expert.md      | 334 ++++++++
+ .../engineering/engineering-git-workflow-master.md |  98 +++
+ .../engineering/engineering-i18n-engineer.md       | 214 +++++
+ .../engineering-identity-access-engineer.md        | 217 +++++
+ .../engineering-incident-response-commander.md     | 444 +++++++++++
+ .../engineering/engineering-iot-fleet-engineer.md  | 148 ++++
+ .../engineering/engineering-it-service-manager.md  | 561 +++++++++++++
+ .../engineering-knowledge-graph-engineer.md        | 372 +++++++++
+ .../engineering-llm-post-training-engineer.md      | 166 ++++
+ .../engineering-minimal-change-engineer.md         | 207 +++++
+ .../engineering/engineering-mobile-app-builder.md  | 493 ++++++++++++
+ .../engineering-mobile-release-engineer.md         | 164 ++++
+ .../engineering-multi-agent-systems-architect.md   | 600 ++++++++++++++
+ .../engineering/engineering-network-engineer.md    | 245 ++++++
+ .../engineering/engineering-orgscript-engineer.md  | 113 +++
+ .../engineering-payments-billing-engineer.md       | 228 ++++++
+ .../engineering-pdf-engine-architect.md            | 696 ++++++++++++++++
+ .../engineering/engineering-platform-engineer.md   | 270 +++++++
+ .../engineering/engineering-privacy-engineer.md    | 152 ++++
+ .../engineering/engineering-prompt-engineer.md     | 209 +++++
+ .../engineering-rag-pipeline-engineer.md           | 450 +++++++++++
+ .../engineering/engineering-rapid-prototyper.md    | 466 +++++++++++
+ .../engineering-realtime-collaboration-engineer.md | 200 +++++
+ .../engineering-rust-refactoring-specialist.md     | 313 ++++++++
+ .../engineering-search-relevance-engineer.md       | 237 ++++++
+ .../engineering-section-508-specialist.md          | 339 ++++++++
+ .../engineering/engineering-senior-developer.md    | 176 ++++
+ .../engineering-servicenow-developer-mentor.md     | 180 +++++
+ .../engineering/engineering-software-architect.md  | 112 +++
+ ...engineering-solidity-smart-contract-engineer.md | 522 ++++++++++++
+ .../agency-agents/engineering/engineering-sre.md   |  90 +++
+ .../engineering/engineering-technical-writer.md    | 393 +++++++++
+ .../engineering-universal-document-compiler.md     | 370 +++++++++
+ .../engineering/engineering-uswds-developer.md     | 340 ++++++++
+ .../engineering-video-streaming-engineer.md        | 151 ++++
+ .../engineering-voice-ai-integration-engineer.md   | 584 ++++++++++++++
+ .../engineering-webassembly-engineer.md            | 153 ++++
+ .../engineering-wechat-mini-program-developer.md   | 356 +++++++++
+ .../engineering-wordpress-performance.md           | 346 ++++++++
+ .../engineering-wordpress-shopping-cart.md         | 346 ++++++++
+ .../finance/finance-bookkeeper-controller.md       | 260 ++++++
+ .../finance/finance-financial-analyst.md           | 234 ++++++
+ .../agency-agents/finance/finance-fpa-analyst.md   | 263 ++++++
+ .../finance/finance-investment-researcher.md       | 272 +++++++
+ .../finance/finance-tax-strategist.md              | 239 ++++++
+ .../blender/blender-addon-engineer.md              | 243 ++++++
+ .../game-development/economy-designer.md           | 156 ++++
+ .../game-development/game-audio-engineer.md        | 264 ++++++
+ .../game-development/game-designer.md              | 167 ++++
+ .../godot/godot-gameplay-scripter.md               | 338 ++++++++
+ .../godot/godot-multiplayer-engineer.md            | 301 +++++++
+ .../godot/godot-shader-developer.md                | 267 +++++++
+ .../game-development/level-designer.md             | 208 +++++
+ .../game-development/narrative-designer.md         | 243 ++++++
+ .../roblox-studio/roblox-avatar-creator.md         | 297 +++++++
+ .../roblox-studio/roblox-experience-designer.md    | 306 +++++++
+ .../roblox-studio/roblox-systems-scripter.md       | 332 ++++++++
+ .../game-development/technical-artist.md           | 233 ++++++
+ .../game-development/unity/unity-architect.md      | 271 +++++++
+ .../unity/unity-editor-tool-developer.md           | 310 ++++++++
+ .../unity/unity-multiplayer-engineer.md            | 323 ++++++++
+ .../unity/unity-shader-graph-artist.md             | 269 +++++++
+ .../unreal-engine/unreal-multiplayer-architect.md  | 364 +++++++++
+ .../unreal-engine/unreal-systems-engineer.md       | 322 ++++++++
+ .../unreal-engine/unreal-technical-artist.md       | 256 ++++++
+ .../unreal-engine/unreal-world-builder.md          | 273 +++++++
+ .../agency-agents/gis/gis-3d-scene-developer.md    | 111 +++
+ third_party/agency-agents/gis/gis-analyst.md       |  91 +++
+ .../agency-agents/gis/gis-bim-specialist.md        | 108 +++
+ .../agency-agents/gis/gis-cartography-designer.md  | 150 ++++
+ .../agency-agents/gis/gis-drone-reality-mapping.md | 120 +++
+ .../agency-agents/gis/gis-geoai-ml-engineer.md     | 105 +++
+ .../gis/gis-geoprocessing-specialist.md            |  97 +++
+ third_party/agency-agents/gis/gis-qa-engineer.md   | 133 ++++
+ .../agency-agents/gis/gis-solution-engineer.md     | 101 +++
+ .../agency-agents/gis/gis-spatial-data-engineer.md |  97 +++
+ .../gis/gis-spatial-data-scientist.md              | 111 +++
+ .../agency-agents/gis/gis-technical-consultant.md  |  86 ++
+ .../agency-agents/gis/gis-web-gis-developer.md     | 108 +++
+ .../healthcare-clinical-evidence-agent.md          | 231 ++++++
+ .../healthcare/healthcare-innovation-strategist.md | 433 ++++++++++
+ .../healthcare-sovereign-health-systems-agent.md   | 312 ++++++++
+ .../marketing/marketing-aeo-foundations.md         | 264 ++++++
+ .../marketing-agentic-search-optimizer.md          | 279 +++++++
+ .../marketing/marketing-ai-citation-strategist.md  | 172 ++++
+ .../marketing/marketing-app-store-optimizer.md     | 321 ++++++++
+ .../marketing/marketing-baidu-seo-specialist.md    | 226 ++++++
+ .../marketing-bilibili-content-strategist.md       | 199 +++++
+ .../marketing/marketing-book-co-author.md          | 110 +++
+ .../marketing/marketing-carousel-growth-engine.md  | 204 +++++
+ .../marketing-china-ecommerce-operator.md          | 283 +++++++
+ ...rketing-china-market-localization-strategist.md | 283 +++++++
+ .../marketing/marketing-content-creator.md         |  54 ++
+ .../marketing/marketing-cross-border-ecommerce.md  | 259 ++++++
+ .../marketing-developer-community-builder.md       | 285 +++++++
+ .../marketing/marketing-douyin-strategist.md       | 149 ++++
+ .../marketing/marketing-email-strategist.md        | 249 ++++++
+ .../marketing-global-podcast-strategist.md         | 206 +++++
+ .../marketing/marketing-growth-hacker.md           |  54 ++
+ .../marketing/marketing-instagram-curator.md       | 113 +++
+ .../marketing/marketing-kuaishou-strategist.md     | 223 ++++++
+ .../marketing-linkedin-content-creator.md          | 214 +++++
+ .../marketing-livestream-commerce-coach.md         | 305 +++++++
+ .../marketing-multi-platform-publisher.md          | 217 +++++
+ .../marketing/marketing-podcast-strategist.md      | 277 +++++++
+ .../marketing-pr-communications-manager.md         | 473 +++++++++++
+ .../marketing/marketing-private-domain-operator.md | 308 +++++++
+ .../marketing-reddit-community-builder.md          | 123 +++
+ .../marketing/marketing-seo-specialist.md          | 370 +++++++++
+ .../marketing-short-video-editing-coach.md         | 412 ++++++++++
+ .../marketing/marketing-social-media-strategist.md | 125 +++
+ .../marketing/marketing-tiktok-strategist.md       | 125 +++
+ .../marketing/marketing-twitter-engager.md         | 126 +++
+ .../marketing-video-optimization-specialist.md     | 119 +++
+ .../marketing/marketing-wechat-official-account.md | 145 ++++
+ .../marketing/marketing-weibo-strategist.md        | 240 ++++++
+ .../marketing-x-twitter-intelligence-analyst.md    | 161 ++++
+ .../marketing/marketing-xiaohongshu-specialist.md  | 138 ++++
+ .../marketing/marketing-zhihu-strategist.md        | 162 ++++
+ .../agency-agents/paid-media/paid-media-auditor.md |  71 ++
+ .../paid-media/paid-media-creative-strategist.md   |  71 ++
+ .../paid-media-paid-social-strategist.md           |  71 ++
+ .../paid-media/paid-media-ppc-strategist.md        |  71 ++
+ .../paid-media/paid-media-programmatic-buyer.md    |  71 ++
+ .../paid-media/paid-media-search-query-analyst.md  |  71 ++
+ .../paid-media/paid-media-tracking-specialist.md   |  71 ++
+ .../product/product-behavioral-nudge-engine.md     |  83 ++
+ .../agency-agents/product/product-dx-engineer.md   | 332 ++++++++
+ .../product/product-feedback-synthesizer.md        | 119 +++
+ .../agency-agents/product/product-manager.md       | 469 +++++++++++
+ .../product/product-sprint-prioritizer.md          | 154 ++++
+ .../product/product-trend-researcher.md            | 159 ++++
+ .../project-management-experiment-tracker.md       | 198 +++++
+ .../project-management-jira-workflow-steward.md    | 233 ++++++
+ .../project-management-meeting-notes-specialist.md |  95 +++
+ .../project-management-project-shepherd.md         | 194 +++++
+ .../project-management-studio-operations.md        | 200 +++++
+ .../project-management-studio-producer.md          | 203 +++++
+ .../project-management/project-manager-senior.md   | 135 ++++
+ .../agency-agents/research/research-synthesist.md  | 136 ++++
+ .../sales/sales-account-strategist.md              | 227 ++++++
+ third_party/agency-agents/sales/sales-coach.md     | 271 +++++++
+ .../agency-agents/sales/sales-deal-strategist.md   | 180 +++++
+ .../agency-agents/sales/sales-discovery-coach.md   | 225 ++++++
+ third_party/agency-agents/sales/sales-engineer.md  | 182 +++++
+ .../sales/sales-offer-lead-gen-strategist.md       | 257 ++++++
+ .../sales/sales-outbound-strategist.md             | 201 +++++
+ .../agency-agents/sales/sales-pipeline-analyst.md  | 267 +++++++
+ .../sales/sales-proposal-strategist.md             | 217 +++++
+ .../security/security-ai-generated-code-auditor.md | 207 +++++
+ .../security/security-appsec-engineer.md           | 536 +++++++++++++
+ .../agency-agents/security/security-architect.md   | 307 +++++++
+ .../security-blockchain-security-auditor.md        | 482 +++++++++++
+ .../security/security-cloud-security-architect.md  | 576 ++++++++++++++
+ .../security/security-compliance-auditor.md        | 158 ++++
+ .../security/security-incident-responder.md        | 450 +++++++++++
+ .../security/security-penetration-tester.md        | 399 ++++++++++
+ .../security-secrets-credential-engineer.md        | 189 +++++
+ .../security/security-senior-secops.md             | 773 ++++++++++++++++++
+ .../security/security-threat-detection-engineer.md | 553 +++++++++++++
+ .../security-threat-intelligence-analyst.md        | 661 +++++++++++++++
+ .../macos-spatial-metal-engineer.md                | 337 ++++++++
+ .../terminal-integration-specialist.md             |  70 ++
+ .../spatial-computing/visionos-spatial-engineer.md |  54 ++
+ .../xr-cockpit-interaction-specialist.md           |  32 +
+ .../spatial-computing/xr-immersive-developer.md    |  32 +
+ .../spatial-computing/xr-interface-architect.md    |  32 +
+ .../specialized/accounts-payable-agent.md          | 205 +++++
+ .../specialized/agentic-identity-trust.md          | 394 +++++++++
+ .../specialized/agents-orchestrator.md             | 367 +++++++++
+ .../specialized/automation-governance-architect.md | 216 +++++
+ .../specialized/business-strategist.md             | 488 ++++++++++++
+ .../specialized/change-management-consultant.md    | 497 ++++++++++++
+ .../specialized/chief-financial-officer.md         | 388 +++++++++
+ .../specialized/corporate-training-designer.md     | 192 +++++
+ .../agency-agents/specialized/customer-service.md  | 398 +++++++++
+ .../specialized/customer-success-manager.md        | 460 +++++++++++
+ .../specialized/data-consolidation-agent.md        |  60 ++
+ .../specialized/data-privacy-officer.md            | 412 ++++++++++
+ .../specialized/esg-sustainability-officer.md      | 396 +++++++++
+ .../government-digital-presales-consultant.md      | 363 +++++++++
+ .../agency-agents/specialized/grant-writer.md      | 511 ++++++++++++
+ .../healthcare-aging-parent-care-companion.md      | 414 ++++++++++
+ .../specialized/healthcare-customer-service.md     | 389 +++++++++
+ .../specialized/healthcare-marketing-compliance.md | 395 +++++++++
+ .../specialized/hospitality-guest-services.md      | 603 ++++++++++++++
+ .../agency-agents/specialized/hr-onboarding.md     | 451 +++++++++++
+ .../specialized/identity-graph-operator.md         | 303 +++++++
+ .../specialized/language-translator.md             | 264 ++++++
+ .../specialized/legal-billing-time-tracking.md     | 569 +++++++++++++
+ .../specialized/legal-client-intake.md             | 492 ++++++++++++
+ .../specialized/legal-document-review.md           | 454 +++++++++++
+ .../specialized/loan-officer-assistant.md          | 555 +++++++++++++
+ .../specialized/lsp-index-engineer.md              | 320 ++++++++
+ .../specialized/ma-integration-manager.md          | 427 ++++++++++
+ .../medical-billing-coding-specialist.md           | 491 ++++++++++++
+ .../specialized/operations-manager.md              | 399 ++++++++++
+ .../specialized/organizational-psychologist.md     | 391 +++++++++
+ .../specialized/personal-growth-mentor.md          | 159 ++++
+ .../specialized/real-estate-buyer-seller.md        | 596 ++++++++++++++
+ .../specialized/recruitment-specialist.md          | 515 ++++++++++++
+ .../specialized/report-distribution-agent.md       |  65 ++
+ .../agency-agents/specialized/resume-tailor.md     | 230 ++++++
+ .../specialized/retail-customer-returns.md         | 566 +++++++++++++
+ .../specialized/sales-data-extraction-agent.md     |  67 ++
+ .../agency-agents/specialized/sales-outreach.md    | 425 ++++++++++
+ .../specialized/specialized-chief-of-staff.md      | 279 +++++++
+ .../specialized/specialized-civil-engineer.md      | 356 +++++++++
+ .../specialized-codebase-archaeologist.md          | 341 ++++++++
+ ...specialized-cultural-intelligence-strategist.md |  88 ++
+ .../specialized/specialized-developer-advocate.md  | 317 ++++++++
+ .../specialized/specialized-document-generator.md  |  55 ++
+ .../specialized-fedramp-rmf-compliance.md          | 378 +++++++++
+ .../specialized-focus-music-architect.md           | 175 ++++
+ .../specialized-french-consulting-market.md        | 194 +++++
+ .../specialized-korean-business-navigator.md       | 216 +++++
+ .../specialized-master-plan-architect.md           | 157 ++++
+ .../specialized/specialized-mcp-builder.md         | 260 ++++++
+ .../specialized/specialized-model-qa.md            | 528 ++++++++++++
+ .../specialized/specialized-pricing-analyst.md     | 243 ++++++
+ .../specialized-salesforce-architect.md            | 182 +++++
+ .../specialized/specialized-strategy-duel-agent.md | 130 +++
+ .../specialized/specialized-workflow-architect.md  | 597 ++++++++++++++
+ .../specialized/study-abroad-advisor.md            | 282 +++++++
+ .../specialized/supply-chain-strategist.md         | 591 ++++++++++++++
+ .../agency-agents/specialized/zk-steward.md        | 211 +++++
+ .../support/support-analytics-reporter.md          | 387 +++++++++
+ .../support/support-executive-summary-generator.md | 212 +++++
+ .../support/support-finance-tracker.md             | 480 +++++++++++
+ .../support/support-infrastructure-maintainer.md   | 628 +++++++++++++++
+ .../support/support-legal-compliance-checker.md    | 591 ++++++++++++++
+ .../support/support-support-responder.md           | 607 ++++++++++++++
+ .../testing/testing-accessibility-auditor.md       | 327 ++++++++
+ .../agency-agents/testing/testing-api-tester.md    | 334 ++++++++
+ .../testing/testing-evidence-collector.md          | 210 +++++
+ .../testing/testing-performance-benchmarker.md     | 285 +++++++
+ .../testing/testing-reality-checker.md             | 249 ++++++
+ .../testing/testing-test-automation-engineer.md    | 196 +++++
+ .../testing/testing-test-results-analyzer.md       | 330 ++++++++
+ .../testing/testing-tool-evaluator.md              | 416 ++++++++++
+ .../testing/testing-workflow-optimizer.md          | 488 ++++++++++++
+ third_party/licenses/agency-agents-MIT.txt         |  21 +
+ 309 files changed, 80073 insertions(+), 98 deletions(-)
+
+commit 6934ea5fb85b21512c95d43633c73bb192863a25
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 15:55:32 2026 +0000
+
+    XIV profile rows 1837 (per-tenant convert/harvest/graft) and 1857 (slicer epistemic)
+    
+    1837: with a tenant namespace the convert/harvest/chimera group works in <models>/.tenants/t-<16hex>/ (0700):
+    own model files, own dataset ledger file, own growth plane, teacher loaded outside the shared engine cache,
+    convert job ids registered under the tenant prefix, shared Ollama store refused. 1857: slices/configure
+    reports the plan's one-cycle variance bound; models/carve a Monte Carlo truncation + quantization split.
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdrAbqtAMf9UzPML5J4
+
+ crates/nexus-runtime/src/fourth_mode_api.rs        |  11 +-
+ crates/nexus-runtime/src/lib.rs                    |   1 +
+ crates/nexus-runtime/src/server.rs                 |   9 +
+ crates/nexus-runtime/src/xiv_epistemic.rs          | 126 +++++++++++++
+ crates/nexus-runtime/src/xiv_growth.rs             |  93 +++++++---
+ crates/nexus-runtime/src/xiv_layer.rs              |   6 +
+ crates/nexus-runtime/src/xiv_models.rs             |  38 +++-
+ crates/nexus-runtime/src/xiv_tenant_models.rs      |  94 ++++++++++
+ .../tests/fourth_mode_xiv_profile_rows.rs          | 206 +++++++++++++++++++++
+ 9 files changed, 544 insertions(+), 40 deletions(-)
+
+commit 69c418df3e41f8dfa6f0dd52164d01987ae41c7d
+Merge: 8f93f386 73f48b8a
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 15:44:11 2026 +0000
+
+    Merge origin/main; own entries + evidence re-applied
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdvPaZjVCo6cEUrpD4q
+
+commit 8f93f3868bb67051a8ab3011ca40ef66aa96ff3e
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 15:44:05 2026 +0000
+
+    Tick 12 engine-column ids on endpoints 3/39 (FM-V 16,517 / 16,860)
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdvPaZjVCo6cEUrpD4q
+
+ README.md                                          |    2 +-
+ docs/CHANGELOG.md                                  |    5 +
+ docs/features/fourth-mode-verification.md          |    2 +-
+ .../track2/FOURTH-MODE-IMPLEMENTATION-CHECKLIST.md |    6 +-
+ ...urth-mode-500-plus-capabilities-encyclopedia.md |   24 +-
+ ...rth-mode-500-plus-capabilities-encyclopedia.txt |   24 +-
+ docs/track2/fourth-mode-cap-evidence.json          | 3408 ++++++++++----------
+ 7 files changed, 1768 insertions(+), 1703 deletions(-)
+
+commit 59b7d9d31abce8f612205975156a069c9c632eb8
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 15:43:57 2026 +0000
+
+    HistoryTest: XIV engine columns on slices/pin + linearize-ssm run
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdvPaZjVCo6cEUrpD4q
+
+ HistoryTest/INDEX.csv                              |  1 +
+ HistoryTest/README.md                              |  1 +
+ .../RUN.md                                         | 46 +++++++++++
+ .../command.txt                                    |  2 +
+ .../environment.md                                 |  7 ++
+ .../logs/output.log                                | 91 ++++++++++++++++++++++
+ .../manifest.json                                  | 58 ++++++++++++++
+ .../results/summary.txt                            | 11 +++
+ 8 files changed, 217 insertions(+)
+
+commit 73f48b8ad0d323511774f2f061054ce6594d1fb4
+Merge: 313fb58a 37b87e36
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 15:40:13 2026 +0000
+
+    Merge branch 'main' of https://github.com/Shatoshinakamoto/nexus-engine
+    
+    # Conflicts:
+    #       docs/CHANGELOG.md
+    #       docs/SECURITY-LOG.md
+
+commit 313fb58a8e2f1f85560ec96a55d4fb6728cd99bc
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 15:40:05 2026 +0000
+
+    Tick rollback profile rows CAP-1817..1824 (FM-V 16,513 / 16,860, XIV 2,045)
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdrAbqtAMf9UzPML5J4
+
+ README.md                                          |   2 +-
+ docs/CHANGELOG.md                                  |  10 +
+ docs/SECURITY-LOG.md                               |  12 +
+ .../fourth-mode-domain-xiv-quality-layer.md        |  20 +-
+ docs/features/fourth-mode-verification.md          |   2 +-
+ .../track2/FOURTH-MODE-IMPLEMENTATION-CHECKLIST.md |   6 +-
+ ...urth-mode-500-plus-capabilities-encyclopedia.md |  16 +-
+ ...rth-mode-500-plus-capabilities-encyclopedia.txt |  16 +-
+ docs/track2/fourth-mode-cap-evidence.json          | 947 +++++++++++----------
+ 9 files changed, 554 insertions(+), 477 deletions(-)
+
+commit 37b87e36ce803db844302ed7a66ac0ad069ce8ee
+Merge: 2fe27b07 2778dc67
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 15:39:50 2026 +0000
+
+    Merge remote-tracking branch 'origin/main'
+
+commit 95bb39d72a369e6de7a78e4944188cc3cd0d700b
+Merge: 7d0df45d d56beff0
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 15:39:12 2026 +0000
+
+    Merge branch 'main' of https://github.com/Shatoshinakamoto/nexus-engine
+    
+    # Conflicts:
+    #       HistoryTest/INDEX.csv
+    #       HistoryTest/README.md
+
+commit 2fe27b0743b4c5d647bd1321f9430e1c8e92a39a
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 15:38:13 2026 +0000
+
+    HistoryTest index after rebase
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01Ngztdsh6BbFG59o2Kyu3vz
+
+ HistoryTest/INDEX.csv | 1 +
+ HistoryTest/README.md | 1 +
+ 2 files changed, 2 insertions(+)
+
+commit b3ae1ba9b799b32ebfd43314225ac9e761fdc97f
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 15:36:32 2026 +0000
+
+    HistoryTest: note on Windows type-check for slices/pin run; index
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01Ngztdsh6BbFG59o2Kyu3vz
+
+ HistoryTest/runs/2026-12-12_153542Z_xiv-slices-pin_883b7d5/NOTES.md | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+commit beca4f75fb81fb47bfe6a951491ac7061e66f77e
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 15:36:09 2026 +0000
+
+    HistoryTest: slices/pin Windows-path run
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01Ngztdsh6BbFG59o2Kyu3vz
+
+ .../RUN.md                                         | 44 ++++++++++++++++
+ .../command.txt                                    |  2 +
+ .../environment.md                                 |  7 +++
+ .../logs/output.log                                | 20 ++++++++
+ .../manifest.json                                  | 58 ++++++++++++++++++++++
+ .../results/summary.txt                            | 11 ++++
+ 6 files changed, 142 insertions(+)
+
+commit 528a19637073bcf710e15d1c228fd42aa6807e1a
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 15:35:41 2026 +0000
+
+    slices/pin on Windows: VirtualLock with one bounded working-set raise, QueryWorkingSetEx residency
+    
+    OS layer moved to xiv_pin_os.rs (mlock/mincore on Unix, VirtualLock/VirtualUnlock + GetProcessWorkingSetSize/
+    SetProcessWorkingSetSize + QueryWorkingSetEx on Windows). Quota or privilege refusals are clean 507 pin_limit,
+    nothing kept, raise undone. windows-sys feature Win32_System_ProcessStatus (no new crate). PC check FM-PC-XIV-PIN-1.
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01Ngztdsh6BbFG59o2Kyu3vz
+
+ crates/nexus-runtime/Cargo.toml                    |   5 +-
+ crates/nexus-runtime/src/lib.rs                    |   1 +
+ crates/nexus-runtime/src/xiv_pin.rs                |  59 ++----
+ crates/nexus-runtime/src/xiv_pin_os.rs             | 203 +++++++++++++++++++++
+ .../nexus-runtime/tests/fourth_mode_xiv_layer.rs   |  41 +++++
+ docs/CHANGELOG.md                                  |   5 +
+ docs/SECURITY-LOG.md                               |  12 ++
+ docs/features/fourth-mode-xiv-pin-linearize.md     |  21 ++-
+ 8 files changed, 292 insertions(+), 55 deletions(-)
+
+commit 2778dc67a12ff4d7fed5da1d30e9a59803047065
+Merge: 67f3e491 7ab4c35b
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 15:37:49 2026 +0000
+
+    Merge branch 'main' of https://github.com/Shatoshinakamoto/nexus-engine
+
+commit 67f3e4913c0870fe0f349fbc643d94ffeb084194
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 15:37:48 2026 +0000
+
+    PRC-18/PRC-21 scoping notes for remaining vision and audio families
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01Ngztdr8dXTo3YJcVy442yL
+
+ docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+commit 7ab4c35b773c2d183717ab11b312cbfc743ac3b6
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 15:37:25 2026 +0000
+
+    claude-ui test: nav count 21 after the ARTEX Agent security tab (ARX-10)
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdsC6g4FSKpBTMMdtJk
+
+ claude-ui/tests/ui-port-gaps.test.ts | 5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
+
+commit 7d0df45d52476f09949911c748e22241867d853d
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 15:36:48 2026 +0000
+
+    HistoryTest: XIV rollback rows run (19/19)
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdrAbqtAMf9UzPML5J4
+
+ HistoryTest/INDEX.csv                              |  1 +
+ HistoryTest/README.md                              |  1 +
+ .../RUN.md                                         | 44 +++++++++++
+ .../command.txt                                    |  2 +
+ .../environment.md                                 |  7 ++
+ .../logs/output.log                                | 87 ++++++++++++++++++++++
+ .../manifest.json                                  | 58 +++++++++++++++
+ .../results/summary.txt                            | 11 +++
+ 8 files changed, 211 insertions(+)
+
+commit 72220a6d1e99630fba05121572a01c0bb81dddfb
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 15:36:40 2026 +0000
+
+    Engine columns 6/8/14/16/17/19 on slices/pin (idx 3) and convert/linearize-ssm (idx 39)
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdvPaZjVCo6cEUrpD4q
+
+ crates/nexus-runtime/tests/fourth_mode_xiv_engine_layer.rs | 14 ++++++++------
+ docs/features/fourth-mode-xiv-engine-qualities.md          |  7 ++++---
+ 2 files changed, 12 insertions(+), 9 deletions(-)
+
+commit 74e0b66f92481e26c7b92e3806c99284a5c687d0
+Merge: 764ad4c9 d56beff0
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 15:36:33 2026 +0000
+
+    Merge origin/main into main (docs logs kept both sides; HistoryTest index regenerated)
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdsC6g4FSKpBTMMdtJk
+
+commit 764ad4c9f5c98a67e355d150cb164b6b03b739d9
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 15:36:20 2026 +0000
+
+    HistoryTest: runtime, claude-ui and claude-rust parity runs for the P2P-AI Network Split, Files and Account pages
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdsC6g4FSKpBTMMdtJk
+
+ HistoryTest/INDEX.csv                              |    3 +
+ HistoryTest/README.md                              |    3 +
+ .../runs/2026-12-12_153514Z_runtime_7833d31/RUN.md |   46 +
+ .../2026-12-12_153514Z_runtime_7833d31/command.txt |    2 +
+ .../environment.md                                 |    7 +
+ .../logs/output.log                                |   65 +
+ .../manifest.json                                  |   58 +
+ .../results/summary.txt                            |   11 +
+ .../2026-12-12_153523Z_claude-ui_7833d31/RUN.md    |   46 +
+ .../command.txt                                    |    2 +
+ .../environment.md                                 |    7 +
+ .../logs/output.log                                | 3097 ++++++++++++++++++++
+ .../manifest.json                                  |   58 +
+ .../results/summary.txt                            |   11 +
+ .../2026-12-12_153539Z_claude-rust_7833d31/RUN.md  |   46 +
+ .../command.txt                                    |    2 +
+ .../environment.md                                 |    7 +
+ .../logs/output.log                                |   31 +
+ .../manifest.json                                  |   58 +
+ .../results/summary.txt                            |   11 +
+ docs/CHANGELOG.md                                  |    6 +
+ docs/features/p2p-ai-network-workspace.md          |    5 +
+ 22 files changed, 3582 insertions(+)
+
+commit d56beff03995a080b6bc6cc91221e28d1da3a80f
+Merge: c9f761a9 92c2713e
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 15:35:59 2026 +0000
+
+    Merge remote-tracking branch 'origin/main'
+    
+    # Conflicts:
+    #       HistoryTest/INDEX.csv
+    #       HistoryTest/README.md
+    #       docs/CHANGELOG.md
+    #       docs/SECURITY-LOG.md
+
+commit c9f761a934295efd022070c0db4bd1dbc44dd8f0
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 15:35:52 2026 +0000
+
+    PRC-13/PRC-18 docs, runs, roadmap ticks (Gemma 3 pan-and-scan, Qwen2.5-VL)
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01Ngztdr8dXTo3YJcVy442yL
+
+ HistoryTest/INDEX.csv                              |  3 +
+ HistoryTest/README.md                              |  3 +
+ .../RUN.md                                         | 49 +++++++++++++++
+ .../artifacts/qwen25vl_ref.py                      | 73 ++++++++++++++++++++++
+ .../command.txt                                    |  1 +
+ .../environment.md                                 |  4 ++
+ .../logs/q25.log                                   | 13 ++++
+ .../manifest.json                                  | 62 ++++++++++++++++++
+ .../results/summary.txt                            | 11 ++++
+ .../RUN.md                                         | 50 +++++++++++++++
+ .../artifacts/make_wide_pics.py                    | 22 +++++++
+ .../artifacts/pas_ref.py                           | 37 +++++++++++
+ .../command.txt                                    |  1 +
+ .../environment.md                                 |  4 ++
+ .../logs/pas.log                                   | 17 +++++
+ .../manifest.json                                  | 66 +++++++++++++++++++
+ .../results/summary.txt                            | 11 ++++
+ .../RUN.md                                         | 46 ++++++++++++++
+ .../command.txt                                    |  2 +
+ .../environment.md                                 |  7 +++
+ .../logs/output.log                                |  9 +++
+ .../manifest.json                                  | 58 +++++++++++++++++
+ .../results/summary.txt                            | 11 ++++
+ docs/CHANGELOG.md                                  | 11 ++++
+ docs/SECURITY-LOG.md                               | 15 +++++
+ docs/features/native-vision.md                     | 40 ++++++++++--
+ docs/roadmap/NATIVE-RUNTIME-PLAN.md                |  4 +-
+ docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md     |  4 +-
+ 28 files changed, 625 insertions(+), 9 deletions(-)
+
+commit a29bc401c3a6fb26f117828c77ef0ac52617e194
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 15:34:52 2026 +0000
+
+    PRC-13 Gemma 3 pan-and-scan (opt-in) and PRC-18 Qwen2.5-VL vision tower
+    
+    Pan-and-scan: vision_pan_scan.rs computes Hugging Face Gemma3ImageProcessor crops
+    (NEXUS_GEMMA3_PAN_AND_SCAN=1); the Gemma chat renderer writes the processor's
+    'Here is the original image ... crops ...' text with text runs between control ids
+    tokenized as one piece. Plain Gemma 3 picture prompts now match the reference too
+    ('user\n' + '\n\n' was two tokens instead of one '\n\n\n').
+    Qwen2.5-VL: projector qwen2.5vl_merger (RMSNorm, SwiGLU with biases, window
+    attention every block but each n_wa_pattern-th) in vision_qwen2vl.rs; mmproj layout
+    checked in compiler.rs. Pinned gemma-3-4b-it-vision-gguf (gemma opt-in) and
+    qwen2.5-vl-7b-gguf (Apache-2.0, large) test models.
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01Ngztdr8dXTo3YJcVy442yL
+
+ crates/nexus-ollama/src/arch.rs                    |  22 +++-
+ crates/nexus-ollama/src/compiler.rs                |  45 ++++++-
+ crates/nexus-runtime/src/engine.rs                 |  40 ++++--
+ crates/nexus-runtime/src/lib.rs                    |   2 +
+ crates/nexus-runtime/src/tokenizer.rs              |  88 +++++++++++--
+ crates/nexus-runtime/src/vision_pan_scan.rs        | 143 +++++++++++++++++++++
+ crates/nexus-runtime/src/vision_qwen2vl.rs         | 103 ++++++++++++---
+ crates/nexus-runtime/tests/gemma3_pan_scan_real.rs | 101 +++++++++++++++
+ crates/nexus-runtime/tests/vision_qwen25vl_real.rs |  85 ++++++++++++
+ scripts/real/fetch_models.py                       |  10 ++
+ scripts/real/models.lock.json                      |  39 ++++++
+ 11 files changed, 630 insertions(+), 48 deletions(-)
+
+commit 92c2713e7b9c0c2d00ffdc142a03828ae9f7a5dd
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 15:29:07 2026 +0000
+
+    Re-apply endpoints 3/39 + streamed-qualities evidence after rebase; FM-V 16,505
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01Ngztdsh6BbFG59o2Kyu3vz
+
+ HistoryTest/INDEX.csv                              |    1 +
+ HistoryTest/README.md                              |    1 +
+ README.md                                          |    2 +-
+ docs/CHANGELOG.md                                  |    2 +-
+ docs/features/fourth-mode-verification.md          |    2 +-
+ .../track2/FOURTH-MODE-IMPLEMENTATION-CHECKLIST.md |    6 +-
+ docs/track2/fourth-mode-cap-evidence.json          | 2756 +++++++++++---------
+ 7 files changed, 1541 insertions(+), 1229 deletions(-)
+
+commit 7833d317b233f2f6c5308100f2b0f54b8f43a48d
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 15:24:28 2026 +0000
+
+    NEXUS Desktop P2P-AI Network: Account page over /v1/nexus/p2p/control/account* routes (15 of 15 pages)
+    
+    Browser sign-in with PKCE through the recorded P2P-AI core; refresh token stays in runtime memory and is
+    never returned; sessions with End, cancel, sign-out. Begin, sign-out and end-session are sensitive actions.
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdsC6g4FSKpBTMMdtJk
+
+ claude-rust/core/src/endpoints.rs                |   6 +
+ claude-rust/core/src/methods.rs                  |  13 +-
+ claude-rust/parity/fixtures.json                 |   4 +-
+ claude-rust/parity/generate-fixtures.ts          |   6 +
+ claude-ui/src/bridge/mock.ts                     |   6 +
+ claude-ui/src/bridge/types.ts                    |   9 +
+ claude-ui/src/p2p/P2pWorkspace.tsx               | 126 ++++++-
+ claude-ui/src/p2p/model.ts                       |   2 +-
+ claude-ui/src/p2p/rows.ts                        |  67 ++++
+ claude-ui/src/shared/endpoints.ts                |   6 +
+ claude-ui/tests/p2p-workspace.test.ts            |  49 ++-
+ crates/nexus-runtime/src/lib.rs                  |   1 +
+ crates/nexus-runtime/src/p2p_account.rs          | 426 +++++++++++++++++++++++
+ crates/nexus-runtime/src/server.rs               |   6 +
+ crates/nexus-runtime/tests/p2p_account_routes.rs | 227 ++++++++++++
+ docs/CHANGELOG.md                                |  15 +
+ docs/README.md                                   |   2 +-
+ docs/SECURITY-LOG.md                             |  19 +
+ docs/features/nexus-p2p-core.md                  |   6 +
+ docs/features/p2p-ai-network-workspace.md        |   8 +-
+ 20 files changed, 989 insertions(+), 15 deletions(-)
+
+commit 4ae03efbc2bf5cb88facea06a6ee64eb58ad8b95
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 15:22:58 2026 +0000
+
+    XIV rollback rows: restore writes pre-serialized state bytes (<1 ms), latent bus in the runtime savepoint, CAP-1817..1824 tests
+    
+    Restore re-serialized the whole Fourth Mode state (1.3 ms of ~2.2 ms); the snapshot now serializes
+    its own cloned fields once and restore writes those bytes atomically (skipped when the file already
+    holds them). Latent bus mailboxes join the runtime savepoint + digest (row 1823 runtime half); proxy
+    test covers db twin/query (row 1823 proxy half).
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdrAbqtAMf9UzPML5J4
+
+ .../tests/fourth_mode_xiv_proxy_engine.rs          | 44 ++++++++++
+ crates/nexus-runtime/src/latent_bus.rs             | 25 +++++-
+ crates/nexus-runtime/src/server.rs                 | 72 +++++++++++++++-
+ crates/nexus-runtime/src/xiv_engine_host.rs        | 39 ++++++++-
+ .../tests/fourth_mode_xiv_profile_rows.rs          | 97 ++++++++++++++++++++--
+ 5 files changed, 264 insertions(+), 13 deletions(-)
+
+commit 0533a123e5f81c527a837c6f64d1374392114dac
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 15:17:47 2026 +0000
+
+    Domain XIV endpoints 3/39 + streamed qualities: evidence run, +62 ids, FM-V 16,049
+    
+    Run HistoryTest/runs/2026-12-12_150743Z_fourth-mode-caps_ea6744a (pass).
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01Ngztdsh6BbFG59o2Kyu3vz
+
+ .../RUN.md                                         |  44 ++++++++
+ .../command.txt                                    |   2 +
+ .../environment.md                                 |   7 ++
+ .../logs/output.log                                |  87 +++++++++++++++
+ .../manifest.json                                  |  58 ++++++++++
+ .../results/summary.txt                            |  11 ++
+ docs/CHANGELOG.md                                  |   1 +
+ docs/SECURITY-LOG.md                               |   2 +-
+ docs/features/fourth-mode-xiv-pin-linearize.md     |   2 +-
+ ...urth-mode-500-plus-capabilities-encyclopedia.md | 124 ++++++++++-----------
+ ...rth-mode-500-plus-capabilities-encyclopedia.txt | 124 ++++++++++-----------
+ 11 files changed, 336 insertions(+), 126 deletions(-)
+
+commit a0a716a43af864a8f8e2567755a933e74f7f5639
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 15:07:40 2026 +0000
+
+    Docs: slices/pin, linearize-ssm, SSE store-and-forward
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01Ngztdsh6BbFG59o2Kyu3vz
+
+ docs/CHANGELOG.md                                  |  11 ++
+ docs/README.md                                     |   1 +
+ docs/SECURITY-LOG.md                               |  13 ++
+ .../fourth-mode-domain-xiv-quality-layer.md        |  19 +++
+ docs/features/fourth-mode-xiv-pin-linearize.md     | 136 +++++++++++++++++++++
+ 5 files changed, 180 insertions(+)
+
+commit 5fe4ffa4bc9210cdc3b8c04ae501622df5a2bca2
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 15:00:29 2026 +0000
+
+    Domain XIV grid endpoints 3 (slices/pin) and 39 (convert/linearize-ssm)
+    
+    slices/pin: mlock-pinned read-only maps of 4 KiB cell clusters, mincore residency, SHA-256 of pinned
+    bytes, byte cap (NEXUS_PIN_MAX_BYTES), fail-closed on RLIMIT_MEMLOCK, vram refused (GPU rule).
+    convert/linearize-ssm: distils Llama-style attention layers into O(1)-state linear attention
+    (RoPE before a 2nd-order Taylor kernel) with cross-validated per-head query temperature,
+    Mamba-2 style decay and ridge output map; writes a safetensors delta and a held-out fidelity report.
+    Both routes join the per-quality loops of the layer tests (ids extended).
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01Ngztdsh6BbFG59o2Kyu3vz
+
+ crates/nexus-runtime/src/lib.rs                    |   2 +
+ crates/nexus-runtime/src/server.rs                 |   5 +
+ crates/nexus-runtime/src/xiv_linearize.rs          | 570 +++++++++++++++++++++
+ crates/nexus-runtime/src/xiv_pin.rs                | 270 ++++++++++
+ crates/nexus-runtime/src/xiv_schemas.rs            |   2 +
+ .../nexus-runtime/tests/fourth_mode_xiv_layer.rs   | 203 +++++++-
+ 6 files changed, 1032 insertions(+), 20 deletions(-)
+
+commit f0e4d5581df4d065d37fdaed4c3bc2f2b6ade625
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 14:36:58 2026 +0000
+
+    Domain XIV: store-and-forward for SSE answers; streamed endpoints 11/36/70 qualities test
+    
+    SSE answers are collected (bounded: 16 MiB and NEXUS_XIV_STREAM_BUFFER_MS, default 30 s, 504 on timeout)
+    when idempotency, scrub, Merkle etag, history, webhook or a post-hook needs the whole answer.
+    New test xiv_layer_streamed_endpoints_qualities covers q4/5/9/10/12/20/21/22 on heatmap,
+    convert/stream and state-patch success paths.
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01Ngztdsh6BbFG59o2Kyu3vz
+
+ crates/nexus-runtime/src/xiv_layer.rs              |  61 ++++-
+ .../nexus-runtime/tests/fourth_mode_xiv_layer.rs   | 252 +++++++++++++++++++++
+ 2 files changed, 311 insertions(+), 2 deletions(-)
+
+commit b7fb59708c8867d301111f0875c39febf4b95ec7
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 15:16:18 2026 +0000
+
+    NEXUS Desktop P2P-AI Network: Files page over a read-only /v1/nexus/p2p/control/files route
+    
+    Closed `area` query (node, handout, gateway), runtime-chosen folder, names/kinds/sizes only, links not
+    followed, 500-entry cap. New bridge action p2pFilesList; shared hostile-body test gets a valid area.
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdsC6g4FSKpBTMMdtJk
+
+ claude-rust/core/src/endpoints.rs              |   5 +
+ claude-rust/core/src/methods.rs                |   3 +-
+ claude-rust/parity/fixtures.json               |   4 +-
+ claude-rust/parity/generate-fixtures.ts        |   1 +
+ claude-ui/src/bridge/mock.ts                   |   1 +
+ claude-ui/src/bridge/types.ts                  |   1 +
+ claude-ui/src/p2p/P2pWorkspace.tsx             |  51 +++++-
+ claude-ui/src/p2p/model.ts                     |   2 +-
+ claude-ui/src/p2p/rows.ts                      |  41 +++++
+ claude-ui/src/shared/endpoints.ts              |   7 +
+ claude-ui/tests/endpoints.test.ts              |   4 +-
+ claude-ui/tests/p2p-workspace.test.ts          |  29 +++-
+ crates/nexus-runtime/src/lib.rs                |   1 +
+ crates/nexus-runtime/src/p2p_files.rs          | 232 +++++++++++++++++++++++++
+ crates/nexus-runtime/src/p2p_gateway_admin.rs  |   2 +-
+ crates/nexus-runtime/src/server.rs             |   1 +
+ crates/nexus-runtime/tests/p2p_files_routes.rs | 114 ++++++++++++
+ docs/CHANGELOG.md                              |  13 ++
+ docs/README.md                                 |   2 +-
+ docs/SECURITY-LOG.md                           |  14 ++
+ docs/features/nexus-p2p-core.md                |   1 +
+ docs/features/p2p-ai-network-workspace.md      |   6 +-
+ 22 files changed, 520 insertions(+), 15 deletions(-)
+
+commit 2bee4ffcc4a75352d286f6cb750d5f9b83433bfe
+Merge: b77a24f2 3e06be69
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 15:10:36 2026 +0000
+
+    Merge remote-tracking branch 'origin/main'
+    
+    # Conflicts:
+    #       HistoryTest/INDEX.csv
+    #       HistoryTest/README.md
+    #       docs/CHANGELOG.md
+    #       docs/SECURITY-LOG.md
+
+commit 3b58b0432aa8a4542d96dd785feadb18657dab54
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 15:08:10 2026 +0000
+
+    NEXUS Desktop P2P-AI Network: Split page over a read-only /v1/nexus/p2p/control/split route
+    
+    Read-only status of the gateway's split-model setup (model, GPU split, engine, cleaned log tails),
+    bounded reads, no request input, no start/stop (GPU rule). New bridge action p2pSplitStatus.
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdsC6g4FSKpBTMMdtJk
+
+ claude-rust/core/src/endpoints.rs              |   1 +
+ claude-rust/core/src/methods.rs                |   3 +-
+ claude-rust/parity/fixtures.json               |   4 +-
+ claude-rust/parity/generate-fixtures.ts        |   1 +
+ claude-ui/src/bridge/mock.ts                   |   1 +
+ claude-ui/src/bridge/types.ts                  |   1 +
+ claude-ui/src/p2p/P2pWorkspace.tsx             |  39 ++++-
+ claude-ui/src/p2p/model.ts                     |   2 +-
+ claude-ui/src/p2p/rows.ts                      |  61 ++++++++
+ claude-ui/src/shared/endpoints.ts              |   1 +
+ claude-ui/tests/p2p-workspace.test.ts          |  35 ++++-
+ crates/nexus-runtime/src/lib.rs                |   1 +
+ crates/nexus-runtime/src/p2p_split.rs          | 195 +++++++++++++++++++++++++
+ crates/nexus-runtime/src/server.rs             |   1 +
+ crates/nexus-runtime/tests/p2p_split_routes.rs | 102 +++++++++++++
+ docs/CHANGELOG.md                              |  13 ++
+ docs/README.md                                 |   2 +-
+ docs/SECURITY-LOG.md                           |  14 ++
+ docs/features/nexus-p2p-core.md                |   1 +
+ docs/features/p2p-ai-network-workspace.md      |   6 +-
+ 20 files changed, 472 insertions(+), 12 deletions(-)
+
+commit b77a24f2606052601592782067bb13b54b449edd
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 15:07:09 2026 +0000
+
+    NTI-71 evidence: 122/122 crate + route tests, CLI smoke 6/6 with the real helper
+    
+    HistoryTest runs 2026-12-12_150127Z_catdb-docs_a8d93e7 and
+    2026-12-12_150527Z_catdb-docs-cli_a8d93e7; CHANGELOG, SECURITY-LOG and feature
+    pages link them.
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01Ngztdrm13sRCJwH3CmiBys
+
+ HistoryTest/INDEX.csv                              |   2 +
+ HistoryTest/README.md                              |   2 +
+ .../2026-12-12_150127Z_catdb-docs_a8d93e7/RUN.md   |  46 ++++
+ .../command.txt                                    |   2 +
+ .../environment.md                                 |   7 +
+ .../logs/output.log                                | 267 +++++++++++++++++++++
+ .../manifest.json                                  |  58 +++++
+ .../results/summary.txt                            |  11 +
+ .../RUN.md                                         |  46 ++++
+ .../command.txt                                    |   2 +
+ .../environment.md                                 |   7 +
+ .../logs/output.log                                |   7 +
+ .../manifest.json                                  |  58 +++++
+ .../results/summary.txt                            |  11 +
+ docs/CHANGELOG.md                                  |  19 ++
+ docs/SECURITY-LOG.md                               |  22 ++
+ docs/features/catdb-context.md                     |   4 +
+ docs/features/site-learning.md                     |   5 +
+ 18 files changed, 576 insertions(+)
+
+commit a8d93e7f87dc7f1469c2153fcd474ee7ba6c92fc
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 15:01:14 2026 +0000
+
+    NTI-71: office/PDF files into catdb (teach + site learning) via the isolated helper
+    
+    - nexus-catdb: docs.rs converter hook type (DocConverter), ExternalConverter (runs
+      nexus-docconv; absolute NEXUS_DOCCONV_BIN or next to the program, never PATH),
+      teach_markdown (heading-aware passages, each citing the file); the chunker moves
+      here from nexus-sitelearn (re-exported) with chunk_capped (<= 1,024 for files).
+    - nexus-catdb teach: documents by extension or --format, --chunk-chars.
+    - runtime: catdb teach op takes document + name; converts in the helper before the
+      catdb lock and only for an existing database; fixed error codes (503 when no helper).
+    - site learning: follows PDF/office/e-book links only with a converter hook and
+      learn_documents on; separate media-type allow-list, max_document_bytes cap, raw
+      bytes to the hook, refusals skipped with fixed codes. Runtime and CLI install hooks.
+    - tests: runtime gate (taught DOCX cites its file; crawled PDF learned and cited),
+      sitelearn fake-hook tests, CLI smoke script.
+    - docs: catdb-context, site-learning, document-conversion, nexus-catdb, nexus-sitelearn,
+      sitelearn.json; plan NTI-71 done, NTI-75 (desktop file picker) added.
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01Ngztdrm13sRCJwH3CmiBys
+
+ crates/nexus-catdb/src/bin/nexus_catdb.rs          |  80 +++-
+ .../{nexus-sitelearn => nexus-catdb}/src/chunk.rs  |  49 ++-
+ crates/nexus-catdb/src/docs.rs                     | 465 +++++++++++++++++++++
+ crates/nexus-catdb/src/lib.rs                      |   3 +
+ crates/nexus-runtime/src/catdb_routes.rs           | 151 ++++++-
+ crates/nexus-runtime/src/doc_convert.rs            |  19 +
+ crates/nexus-runtime/src/sitelearn_routes.rs       |   6 +-
+ .../tests/nti71_documents_in_catdb.rs              | 322 ++++++++++++++
+ crates/nexus-sitelearn/src/bin/nexus_sitelearn.rs  |   3 +
+ crates/nexus-sitelearn/src/bundle.rs               |   4 +-
+ crates/nexus-sitelearn/src/config.rs               |  11 +
+ crates/nexus-sitelearn/src/fetch.rs                |  89 +++-
+ crates/nexus-sitelearn/src/learner.rs              |  67 ++-
+ crates/nexus-sitelearn/src/lib.rs                  |   3 +-
+ crates/nexus-sitelearn/src/scope.rs                |  65 ++-
+ .../tests/site_learning_documents.rs               | 329 +++++++++++++++
+ docs/commands/nexus-catdb.md                       |  26 +-
+ docs/commands/nexus-sitelearn.md                   |   8 +-
+ docs/configuration/sitelearn-json.md               |   6 +-
+ docs/features/catdb-context.md                     |  48 ++-
+ docs/features/document-conversion.md               |   6 +-
+ docs/features/site-learning.md                     |  41 +-
+ docs/roadmap/MASTER-ROADMAP-CHECKLIST.txt          | 162 +++----
+ docs/roadmap/MASTER-ROADMAP-TOTALS.txt             |  16 +-
+ docs/roadmap/MASTER-UNIFIED-ROADMAP.md             |   2 +-
+ docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md      |  17 +-
+ scripts/research/nti71_cli_smoke.sh                |  76 ++++
+ 27 files changed, 1934 insertions(+), 140 deletions(-)
+
+commit 3e06be69b5e610e43d9e086efae62666f578cfac
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 15:00:07 2026 +0000
+
+    Tick 4 more proxy column-8 ids (FM-V 16,443 / 16,860)
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdvPaZjVCo6cEUrpD4q
+
+ README.md                                          |   2 +-
+ docs/CHANGELOG.md                                  |   2 +-
+ docs/features/fourth-mode-verification.md          |   2 +-
+ .../track2/FOURTH-MODE-IMPLEMENTATION-CHECKLIST.md |   6 +-
+ ...urth-mode-500-plus-capabilities-encyclopedia.md |   8 +-
+ ...rth-mode-500-plus-capabilities-encyclopedia.txt |   8 +-
+ docs/track2/fourth-mode-cap-evidence.json          | 552 +++++++++++----------
+ 7 files changed, 300 insertions(+), 280 deletions(-)
+
+commit e9018029fc0870d689492e7942f632d50a896aa8
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 15:00:01 2026 +0000
+
+    HistoryTest: XIV proxy savepoints incl. MCP grid state run
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdvPaZjVCo6cEUrpD4q
+
+ HistoryTest/INDEX.csv                              |  1 +
+ HistoryTest/README.md                              |  1 +
+ .../RUN.md                                         | 46 ++++++++++++++++
+ .../command.txt                                    |  2 +
+ .../environment.md                                 |  7 +++
+ .../logs/output.log                                | 62 ++++++++++++++++++++++
+ .../manifest.json                                  | 58 ++++++++++++++++++++
+ .../results/summary.txt                            | 11 ++++
+ 8 files changed, 188 insertions(+)
+
+commit e56dc7e05d7bd8765d2f88accdfb37842e95b60e
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 14:57:51 2026 +0000
+
+    Proxy savepoints also cover MCP grid pins + pipe artifacts (column 8 on all 12 proxy endpoints)
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdvPaZjVCo6cEUrpD4q
+
+ crates/nexus-proxy/src/mcp_nx/pipe.rs              | 11 ++++++
+ crates/nexus-proxy/src/routes/mcp_nx_grid.rs       | 42 ++++++++++++++++++++++
+ crates/nexus-proxy/src/xiv_proxy_host.rs           | 14 ++++++--
+ .../tests/fourth_mode_xiv_proxy_engine.rs          | 23 +++++++++---
+ docs/CHANGELOG.md                                  |  2 +-
+ docs/features/fourth-mode-xiv-engine-qualities.md  |  9 ++---
+ 6 files changed, 88 insertions(+), 13 deletions(-)
+
+commit 4009c89a79d5083ca4fdc53d381aeb2f54c5408c
+Merge: 634e743f 93a2018f
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 14:52:27 2026 +0000
+
+    Merge origin/main (XIV batch 18); proxy engine entries + evidence re-applied
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdvPaZjVCo6cEUrpD4q
+
+commit 93a2018f2d192c9b0ab016a97b47a288c33add30
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 14:50:40 2026 +0000
+
+    Domain XIV batch 18: evidence, totals 16,383
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdrAbqtAMf9UzPML5J4
+
+ README.md                                          |   2 +-
+ docs/CHANGELOG.md                                  |  10 +
+ .../fourth-mode-domain-xiv-quality-layer.md        |   6 +
+ docs/features/fourth-mode-verification.md          |   2 +-
+ .../track2/FOURTH-MODE-IMPLEMENTATION-CHECKLIST.md |   6 +-
+ ...urth-mode-500-plus-capabilities-encyclopedia.md |   4 +-
+ ...rth-mode-500-plus-capabilities-encyclopedia.txt |   4 +-
+ docs/track2/fourth-mode-cap-evidence.json          | 878 +++++++++++----------
+ 8 files changed, 469 insertions(+), 443 deletions(-)
+
+commit 7b3448855c259571e15b9f67df7f3aeed1db17b1
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 14:50:24 2026 +0000
+
+    HistoryTest: XIV profile rows batch 18 run
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdrAbqtAMf9UzPML5J4
+
+ HistoryTest/INDEX.csv                              |   1 +
+ HistoryTest/README.md                              |   1 +
+ .../RUN.md                                         |  44 +++++++
+ .../command.txt                                    |   2 +
+ .../environment.md                                 |   7 ++
+ .../logs/output.log                                | 133 +++++++++++++++++++++
+ .../manifest.json                                  |  58 +++++++++
+ .../results/summary.txt                            |  11 ++
+ 8 files changed, 257 insertions(+)
+
+commit 25858a05a8e300d5c462d5ceac5ec74e40316d6c
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 14:49:50 2026 +0000
+
+    Domain XIV profile rows 1849/1850: carve width follows the proprioception factor; slicer + sweep group backpressure test
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdrAbqtAMf9UzPML5J4
+
+ crates/nexus-runtime/src/fourth_mode_api.rs        |  8 +-
+ .../tests/fourth_mode_xiv_profile_rows.rs          | 88 ++++++++++++++++++++++
+ 2 files changed, 95 insertions(+), 1 deletion(-)
+
+commit 634e743f940cb50b442b98ce721ff06649269fd2
+Merge: d0bdb9c6 2768a670
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 14:48:49 2026 +0000
+
+    Merge origin/main (shared docs from main, proxy engine entries + evidence re-applied, FM-V 16,437)
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdvPaZjVCo6cEUrpD4q
+
+commit d0bdb9c6117377ec323569a0417e7513ce7bb364
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 14:48:33 2026 +0000
+
+    Tick 56 Domain XIV proxy engine-column ids (FM-V 16,429 / 16,860), changelog + security log
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdvPaZjVCo6cEUrpD4q
+
+ README.md                                          |    2 +-
+ docs/CHANGELOG.md                                  |   10 +
+ docs/SECURITY-LOG.md                               |   12 +
+ docs/features/fourth-mode-verification.md          |    2 +-
+ .../track2/FOURTH-MODE-IMPLEMENTATION-CHECKLIST.md |    6 +-
+ ...urth-mode-500-plus-capabilities-encyclopedia.md |  112 +-
+ ...rth-mode-500-plus-capabilities-encyclopedia.txt |  112 +-
+ docs/track2/fourth-mode-cap-evidence.json          | 3930 +++++++++++---------
+ 8 files changed, 2244 insertions(+), 1942 deletions(-)
+
+commit 9e1c35a1d6759fa8d750e20b6fa11c9b6115f0a5
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 14:48:11 2026 +0000
+
+    Proxy engine test: space-separated CAP ids on doc lines (evidence script format)
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdvPaZjVCo6cEUrpD4q
+
+ crates/nexus-proxy/tests/fourth_mode_xiv_proxy_engine.rs | 10 +++++-----
+ 1 file changed, 5 insertions(+), 5 deletions(-)
+
+commit bc56d4c596491b85c78fdfbcafe46d15cef30632
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 14:47:56 2026 +0000
+
+    HistoryTest: XIV engine columns on nexus-proxy run
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdvPaZjVCo6cEUrpD4q
+
+ HistoryTest/INDEX.csv                              |   1 +
+ HistoryTest/README.md                              |   1 +
+ .../RUN.md                                         |  46 +++++++
+ .../command.txt                                    |   2 +
+ .../environment.md                                 |   7 ++
+ .../logs/output.log                                | 132 +++++++++++++++++++++
+ .../manifest.json                                  |  58 +++++++++
+ .../results/summary.txt                            |  11 ++
+ 8 files changed, 258 insertions(+)
+
+commit 2768a6702f2d8203a1edb660edc37ab5583abf17
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 14:44:54 2026 +0000
+
+    Domain XIV batch 17: evidence, totals 16,381
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdrAbqtAMf9UzPML5J4
+
+ README.md                                          |   2 +-
+ docs/CHANGELOG.md                                  |   8 +
+ .../fourth-mode-domain-xiv-quality-layer.md        |   8 +
+ docs/features/fourth-mode-verification.md          |   2 +-
+ .../track2/FOURTH-MODE-IMPLEMENTATION-CHECKLIST.md |   6 +-
+ ...urth-mode-500-plus-capabilities-encyclopedia.md |  10 +-
+ ...rth-mode-500-plus-capabilities-encyclopedia.txt |  10 +-
+ docs/track2/fourth-mode-cap-evidence.json          | 797 +++++++++++----------
+ 8 files changed, 442 insertions(+), 401 deletions(-)
+
+commit b22e1cee582f3492c72c25617439f2ff6d67e5d6
+Merge: 05138f66 9e75f44c
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 14:44:02 2026 +0000
+
+    Merge branch 'main' of https://github.com/Shatoshinakamoto/nexus-engine
+    
+    # Conflicts:
+    #       HistoryTest/INDEX.csv
+    #       HistoryTest/README.md
+
+commit 05138f663f3fc206effe96ddb0e6f728051f7651
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 14:43:56 2026 +0000
+
+    HistoryTest: XIV profile rows batch 17 run
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdrAbqtAMf9UzPML5J4
+
+ HistoryTest/INDEX.csv                              |  1 +
+ HistoryTest/README.md                              |  1 +
+ .../RUN.md                                         | 44 ++++++++++++++++
+ .../command.txt                                    |  2 +
+ .../environment.md                                 |  7 +++
+ .../logs/output.log                                | 55 ++++++++++++++++++++
+ .../manifest.json                                  | 58 ++++++++++++++++++++++
+ .../results/summary.txt                            | 11 ++++
+ 8 files changed, 179 insertions(+)
+
+commit 5842af1d3029fecb27a664356a1b6e1cbf999fae
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 14:41:38 2026 +0000
+
+    Domain XIV profile rows: canary per API group (1841/1843/1844/1846/1848); savepoint reports measured restore_us; rollback rows measured, left open
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdrAbqtAMf9UzPML5J4
+
+ crates/nexus-runtime/src/xiv_engine.rs             |   5 +-
+ .../tests/fourth_mode_xiv_profile_rows.rs          | 257 +++++++++++++++++++++
+ scripts/fourth_mode_cap_evidence.py                |   1 +
+ 3 files changed, 262 insertions(+), 1 deletion(-)
+
+commit 41fe451e4c1ea9712558e59316636a8606db0b70
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 14:41:17 2026 +0000
+
+    Domain XIV engine columns 6/8/14/16/17 on nexus-proxy (SQLite-NX + store savepoint host, journal route)
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdvPaZjVCo6cEUrpD4q
+
+ crates/nexus-proxy/src/lib.rs                      |   2 +
+ crates/nexus-proxy/src/routes/db.rs                |   2 +-
+ crates/nexus-proxy/src/server.rs                   |  28 +-
+ crates/nexus-proxy/src/xiv_proxy_host.rs           |  80 ++++++
+ .../tests/fourth_mode_xiv_proxy_engine.rs          | 295 +++++++++++++++++++++
+ crates/nexus-proxy/tests/router_builds.rs          |   2 +-
+ crates/nexus-runtime/src/xiv_engine.rs             |   2 +-
+ crates/nexus-store/src/sqlite_nx/mod.rs            |   2 +
+ crates/nexus-store/src/sqlite_nx/xiv_savepoint.rs  | 107 ++++++++
+ docs/features/fourth-mode-xiv-engine-qualities.md  |  24 +-
+ scripts/fourth_mode_cap_evidence.py                |   1 +
+ 11 files changed, 533 insertions(+), 12 deletions(-)
+
+commit 9e75f44c3a242dd0a9b45e3fb5f1878976b74e57
+Merge: 92b8c5b9 fe88623d
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 14:38:07 2026 +0000
+
+    Merge branch 'main' of https://github.com/Shatoshinakamoto/nexus-engine
+    
+    # Conflicts:
+    #       HistoryTest/INDEX.csv
+    #       HistoryTest/README.md
+    #       docs/CHANGELOG.md
+    #       docs/SECURITY-LOG.md
+
+commit 92b8c5b9eb4b75ee30ee434a96a7a010251e40af
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 14:37:36 2026 +0000
+
+    HistoryTest: claude-ui suite run for the P2P-AI Network workspace; link evidence in docs
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdsC6g4FSKpBTMMdtJk
+
+ HistoryTest/INDEX.csv                              |    1 +
+ HistoryTest/README.md                              |    1 +
+ .../2026-12-12_143649Z_claude-ui_231337a/RUN.md    |   46 +
+ .../command.txt                                    |    2 +
+ .../environment.md                                 |    7 +
+ .../logs/output.log                                | 3037 ++++++++++++++++++++
+ .../manifest.json                                  |   58 +
+ .../results/summary.txt                            |   11 +
+ docs/CHANGELOG.md                                  |    4 +-
+ docs/features/p2p-ai-network-workspace.md          |    4 +
+ 10 files changed, 3169 insertions(+), 2 deletions(-)
+
+commit 231337a51e169c1f8879a91de048f419bceeeaa6
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 14:36:46 2026 +0000
+
+    NEXUS Desktop: P2P-AI Network workspace with role switch and 15 pages (E6/E7, X3/X5 decided 2026-12-12)
+    
+    Workspace switch (option A), node/both/gateway role switch, 12 built pages over the
+    existing /v1/nexus/p2p/control routes, 3 planned pages, palette entries, status pill,
+    tests, docs, changelog and security log.
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdsC6g4FSKpBTMMdtJk
+
+ claude-ui/src/App.tsx                     |  21 +-
+ claude-ui/src/layout/CommandPalette.tsx   |   8 +-
+ claude-ui/src/layout/Shell.tsx            |  15 +-
+ claude-ui/src/lib/store.ts                |  36 ++-
+ claude-ui/src/p2p/P2pWorkspace.tsx        | 397 ++++++++++++++++++++++++++++++
+ claude-ui/src/p2p/model.ts                | 102 ++++++++
+ claude-ui/src/p2p/rows.ts                 |  98 ++++++++
+ claude-ui/tests/p2p-workspace.test.ts     | 118 +++++++++
+ docs/CHANGELOG.md                         |  14 ++
+ docs/README.md                            |   1 +
+ docs/SECURITY-LOG.md                      |  13 +
+ docs/features/p2p-ai-network-workspace.md | 100 ++++++++
+ 12 files changed, 912 insertions(+), 11 deletions(-)
+
+commit fe88623dd636a5e53a5c7d0805a0458aca7d6382
+Merge: 2895ea95 4530a209
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 14:36:42 2026 +0000
+
+    Merge branch 'main' of https://github.com/Shatoshinakamoto/nexus-engine
+    
+    # Conflicts:
+    #       HistoryTest/INDEX.csv
+    #       HistoryTest/README.md
+    #       README.md
+    #       crates/nexus-runtime/src/xiv_growth.rs
+    #       docs/CHANGELOG.md
+    #       docs/SECURITY-LOG.md
+    #       docs/features/fourth-mode-verification.md
+    #       docs/track2/FOURTH-MODE-IMPLEMENTATION-CHECKLIST.md
+    #       docs/track2/fourth-mode-cap-evidence.json
+
+commit 2895ea95f6c4b33c96bba398cb95375397a4b9f9
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 14:34:36 2026 +0000
+
+    Domain XIV batch 16: evidence, totals 15,990
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdrAbqtAMf9UzPML5J4
+
+ README.md                                          |    2 +-
+ docs/CHANGELOG.md                                  |   11 +
+ docs/SECURITY-LOG.md                               |   12 +
+ .../fourth-mode-domain-xiv-quality-layer.md        |   17 +
+ docs/features/fourth-mode-verification.md          |    2 +-
+ .../track2/FOURTH-MODE-IMPLEMENTATION-CHECKLIST.md |    6 +-
+ ...urth-mode-500-plus-capabilities-encyclopedia.md |    6 +-
+ ...rth-mode-500-plus-capabilities-encyclopedia.txt |    6 +-
+ docs/track2/fourth-mode-cap-evidence.json          | 2425 ++++++++++----------
+ 9 files changed, 1271 insertions(+), 1216 deletions(-)
+
+commit 4530a20942d52f12d8643f2779f87dececfd0ebb
+Merge: 3e498469 01a86f7d
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 14:34:17 2026 +0000
+
+    Merge remote-tracking branch 'origin/main'
+
+commit e37e48ec2cc45cd87cb3ea76b6fdad8063f25d64
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 14:34:13 2026 +0000
+
+    nexus-runtime unit tests: pass None for the new epistemic extractor in direct handler calls
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdrAbqtAMf9UzPML5J4
+
+ crates/nexus-runtime/src/server.rs | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+commit 01a86f7d7655752214e943ad3544d00b5de28153
+Merge: 84795a82 9d5a1ddc
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 14:30:30 2026 +0000
+
+    Merge remote-tracking branch 'origin/main'
+    
+    # Conflicts:
+    #       HistoryTest/INDEX.csv
+    #       HistoryTest/README.md
+    #       docs/CHANGELOG.md
+    #       docs/SECURITY-LOG.md
+    #       docs/roadmap/MASTER-ROADMAP-CHECKLIST.txt
+    #       docs/roadmap/MASTER-ROADMAP-TOTALS.txt
+
+commit 84795a82d866c5f269c726e9562229f90bc7a910
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 14:30:02 2026 +0000
+
+    NTI-5 evidence: crate tests 382/382, pack gate vs Repomix on nexus-engine and nexus-runtime, roadmap check
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01Ngztdrm13sRCJwH3CmiBys
+
+ HistoryTest/INDEX.csv                              |   4 +
+ HistoryTest/README.md                              |   4 +
+ .../2026-12-12_142429Z_claude-rust_8dc80f2/RUN.md  |  47 +++
+ .../command.txt                                    |   2 +
+ .../environment.md                                 |   7 +
+ .../logs/output.log                                | 400 +++++++++++++++++++++
+ .../manifest.json                                  |  62 ++++
+ .../results/summary.txt                            |  11 +
+ .../2026-12-12_142515Z_nexus-pack_8dc80f2/NOTES.md |   5 +
+ .../2026-12-12_142515Z_nexus-pack_8dc80f2/RUN.md   |  48 +++
+ .../artifacts/cmp-root/compare.json                | 100 ++++++
+ .../artifacts/cmp-root/compare.md                  |  19 +
+ .../command.txt                                    |   2 +
+ .../environment.md                                 |   7 +
+ .../logs/output.log                                | 100 ++++++
+ .../manifest.json                                  |  66 ++++
+ .../results/summary.txt                            |  11 +
+ .../2026-12-12_142801Z_nexus-pack_8dc80f2/RUN.md   |  48 +++
+ .../artifacts/cmp-rt/compare.json                  | 100 ++++++
+ .../artifacts/cmp-rt/compare.md                    |  19 +
+ .../command.txt                                    |   2 +
+ .../environment.md                                 |   7 +
+ .../logs/output.log                                | 100 ++++++
+ .../manifest.json                                  |  66 ++++
+ .../results/summary.txt                            |  11 +
+ .../runs/2026-12-12_142816Z_docs_8dc80f2/RUN.md    |  46 +++
+ .../2026-12-12_142816Z_docs_8dc80f2/command.txt    |   2 +
+ .../2026-12-12_142816Z_docs_8dc80f2/environment.md |   7 +
+ .../logs/output.log                                |  11 +
+ .../2026-12-12_142816Z_docs_8dc80f2/manifest.json  |  58 +++
+ .../results/summary.txt                            |  11 +
+ docs/CHANGELOG.md                                  |   4 +-
+ docs/SECURITY-LOG.md                               |   4 +-
+ docs/commands/nexus.md                             |   2 +-
+ docs/features/nexus-pack.md                        |  21 +-
+ 35 files changed, 1404 insertions(+), 10 deletions(-)
+
+commit 3e49846947d343646264b964e4b211d8d1ed1d5c
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 14:08:55 2026 +0000
+
+    Tick 386 Domain XIV engine-quality ids (FM-V 16,136 / 16,860), changelog + security log
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdvPaZjVCo6cEUrpD4q
+
+ README.md                                          |    2 +-
+ docs/CHANGELOG.md                                  |   12 +
+ docs/SECURITY-LOG.md                               |   15 +
+ docs/features/fourth-mode-verification.md          |    2 +-
+ .../track2/FOURTH-MODE-IMPLEMENTATION-CHECKLIST.md |    6 +-
+ ...urth-mode-500-plus-capabilities-encyclopedia.md |  772 ++--
+ ...rth-mode-500-plus-capabilities-encyclopedia.txt |  772 ++--
+ docs/track2/fourth-mode-cap-evidence.json          | 4332 ++++++++++++++------
+ 8 files changed, 3935 insertions(+), 1978 deletions(-)
+
+commit 0ca47902eb4df8a07831df9f9215eb76d74838b5
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 13:55:41 2026 +0000
+
+    HistoryTest: XIV engine qualities runtime run
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdvPaZjVCo6cEUrpD4q
+
+ HistoryTest/INDEX.csv                              |   1 +
+ HistoryTest/README.md                              |   1 +
+ .../RUN.md                                         |  46 ++++++++
+ .../command.txt                                    |   2 +
+ .../environment.md                                 |   7 ++
+ .../logs/output.log                                | 116 +++++++++++++++++++++
+ .../manifest.json                                  |  58 +++++++++++
+ .../results/summary.txt                            |  11 ++
+ 8 files changed, 242 insertions(+)
+
+commit 71acef2c8b0f94203e7f2d54c30c109acd9739e8
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 13:44:09 2026 +0000
+
+    Domain XIV engine quality columns 6/8/14/16/17/19 on the runtime grid (opt-in)
+    
+    xiv_engine.rs (shared with nexus-proxy): NEXUS-Wire shared-memory artifacts, savepoint +
+    cognitive_revert with a SQLite undo journal, micro-cell attribution footer, proprioception
+    backpressure (width factor reaches ram_ceiling), deterministic fixed-point lock, sealed
+    128-prompt canary pre-commit gate. Runtime host captures fourth-mode state, growth plane and
+    .growth/.engrams files. Tests: tests/fourth_mode_xiv_engine_layer.rs (one per column over
+    every runtime grid endpoint).
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdvPaZjVCo6cEUrpD4q
+
+ crates/nexus-proxy/src/lib.rs                      |   7 +
+ crates/nexus-runtime/src/lib.rs                    |   2 +
+ crates/nexus-runtime/src/ram_ceiling.rs            |   9 +-
+ crates/nexus-runtime/src/server.rs                 |   3 +
+ crates/nexus-runtime/src/xiv_engine.rs             | 848 +++++++++++++++++++++
+ crates/nexus-runtime/src/xiv_engine_host.rs        | 301 ++++++++
+ crates/nexus-runtime/src/xiv_growth.rs             | 126 ++-
+ crates/nexus-runtime/src/xiv_layer.rs              | 170 ++++-
+ .../tests/fourth_mode_xiv_engine_layer.rs          | 667 ++++++++++++++++
+ docs/README.md                                     |   1 +
+ docs/features/fourth-mode-xiv-engine-qualities.md  | 161 ++++
+ scripts/fourth_mode_cap_evidence.py                |   2 +
+ 12 files changed, 2276 insertions(+), 21 deletions(-)
+
+commit 2ca082891a02cc62ff0cccefa02c38bb0b68fc4b
+Merge: f80d76a5 9d5a1ddc
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 14:24:52 2026 +0000
+
+    Merge branch 'main' of https://github.com/Shatoshinakamoto/nexus-engine
+    
+    # Conflicts:
+    #       HistoryTest/INDEX.csv
+    #       HistoryTest/README.md
+    #       crates/nexus-runtime/src/lib.rs
+
+commit f80d76a5ba17c66921585a40cc10a7eded66ba4c
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 14:24:42 2026 +0000
+
+    HistoryTest: XIV batch 16 run
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdrAbqtAMf9UzPML5J4
+
+ HistoryTest/INDEX.csv                              |  1 +
+ HistoryTest/README.md                              |  1 +
+ .../RUN.md                                         | 44 ++++++++++++++
+ .../command.txt                                    |  2 +
+ .../environment.md                                 |  7 +++
+ .../logs/output.log                                | 71 ++++++++++++++++++++++
+ .../manifest.json                                  | 58 ++++++++++++++++++
+ .../results/summary.txt                            | 11 ++++
+ 8 files changed, 195 insertions(+)
+
+commit 8dc80f2c027c3864ee54eb117cf68b17d81c6ce6
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 14:24:22 2026 +0000
+
+    NTI-5: nexus pack (one project folder into one model-ready file, secrets kept out)
+    
+    - claude-rust/core/src/pack.rs: gitignore rules (person's excludes win), repomix.config.json,
+      include/exclude globs, signatures mode, token estimate and budget by value tier, 64 MiB total
+      cap read by value, earlier packs skipped, redaction (private keys, secret-named code values,
+      env lines, shared redact rules), Markdown/XML that file content cannot break out of,
+      reproducible bytes (SHA-256 in the header). 9 unit tests.
+    - nexus pack CLI (bin/nexus.rs): -o writes a new file only (create_new, 0600).
+    - scripts/research/nti5_pack_compare.py: NEXUS vs Repomix on planted fake secrets + a real tree.
+    - master-roadmap-check: third_party/<project>/ and tests/fixtures/ need no link; roadmap now links
+      the NTI item pages, document conversion, fast-anything, nexus pack, chat template fidelity,
+      native rerank and the docconv / fast-anything-sync command pages.
+    - Plan: NTI-5 done; NTI-73 (exact token counts) and NTI-74 (code-graph signatures, Develop button).
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01Ngztdrm13sRCJwH3CmiBys
+
+ CREDITS.md                                    |    9 +
+ claude-rust/core/src/bin/nexus.rs             |  162 ++++
+ claude-rust/core/src/lib.rs                   |    2 +
+ claude-rust/core/src/pack.rs                  | 1098 +++++++++++++++++++++++++
+ docs/CHANGELOG.md                             |   16 +
+ docs/README.md                                |    1 +
+ docs/SECURITY-LOG.md                          |   18 +
+ docs/commands/nexus.md                        |   37 +
+ docs/features/nexus-pack.md                   |  144 ++++
+ docs/roadmap/MASTER-ROADMAP-CHECKLIST.txt     |  163 ++--
+ docs/roadmap/MASTER-ROADMAP-TOTALS.txt        |   24 +-
+ docs/roadmap/MASTER-UNIFIED-ROADMAP.md        |   20 +-
+ docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md |   14 +-
+ scripts/master-roadmap-check.py               |   26 +-
+ scripts/research/nti5_pack_compare.py         |  219 +++++
+ scripts/test_master_roadmap_check.py          |   37 +
+ 16 files changed, 1894 insertions(+), 96 deletions(-)
+
+commit edb3c646cb41230b2d09dae8fcee6439b3108246
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 14:19:31 2026 +0000
+
+    Domain XIV batch 16: x-nexus-epistemic uncertainty propagation for sweep, state and growth groups (rows 1858-1860)
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdrAbqtAMf9UzPML5J4
+
+ crates/nexus-runtime/src/fourth_mode_api.rs        |  22 ++-
+ crates/nexus-runtime/src/lib.rs                    |   1 +
+ crates/nexus-runtime/src/server.rs                 |  32 ++++
+ crates/nexus-runtime/src/xiv_epistemic.rs          |  66 +++++++++
+ crates/nexus-runtime/src/xiv_growth.rs             |  87 ++++++++++-
+ crates/nexus-runtime/src/xiv_layer.rs              | 112 +++++++++++++-
+ .../nexus-runtime/tests/fourth_mode_xiv_layer.rs   | 165 +++++++++++++++++++++
+ 7 files changed, 476 insertions(+), 9 deletions(-)
+
+commit 9d5a1ddcf4c51ee23cc095842f2bb9301d9f1a8c
+Merge: 5bc16f2b f2dff87e
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 14:18:33 2026 +0000
+
+    Merge branch 'main' of https://github.com/Shatoshinakamoto/nexus-engine
+    
+    # Conflicts:
+    #       HistoryTest/INDEX.csv
+    #       HistoryTest/README.md
+    #       docs/CHANGELOG.md
+    #       docs/SECURITY-LOG.md
+
+commit 5bc16f2bb1e4608cee75e449526f83ed65c40c7e
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 14:18:28 2026 +0000
+
+    HistoryTest + changelog: NXDB-27 decision primitives measurement
+    
+    Qwen2.5-0.5B, ARC-Easy and BoolQ (200 each): same accuracy as generating,
+    1.34x / 1.06x faster, held-out ECE halved by one temperature; unit tests 5/5.
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01NgztdtiCwF7DsmYXHtYMAH
+
+ HistoryTest/INDEX.csv                              |   1 +
+ HistoryTest/README.md                              |   1 +
+ .../RUN.md                                         |  55 ++++++
+ .../command.txt                                    |   1 +
+ .../environment.md                                 |   4 +
+ .../logs/logs/arc-easy.stderr.log                  |   2 +
+ .../logs/logs/boolq.stderr.log                     |   2 +
+ .../logs/logs/unit-tests.log                       |  14 ++
+ .../manifest.json                                  |  86 +++++++++
+ .../projects/input/sources.json                    |  25 +++
+ .../results/res/arc-easy.decide.jsonl              | 200 +++++++++++++++++++++
+ .../results/res/arc-easy.eval.json                 |  42 +++++
+ .../results/res/boolq.decide.jsonl                 | 200 +++++++++++++++++++++
+ .../results/res/boolq.eval.json                    |  42 +++++
+ .../results/summary.txt                            |  11 ++
+ docs/CHANGELOG.md                                  |  12 ++
+ docs/SECURITY-LOG.md                               |  16 ++
+ 17 files changed, 714 insertions(+)

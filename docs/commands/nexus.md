@@ -312,7 +312,8 @@ nexus pack . --tokenizer qwen2.5-1.5b-instruct-q4_k_m \
 
 Checks a Lean 4 proof against a frozen challenge with the Lean kernel; `nexus lean mcp` offers it as the MCP tool
 `lean_check`. Options: `--challenge FILE`, `--solution FILE`, `--challenge-sha256 HEX`, `--cogentic-attempt ID`,
-`--lean PROGRAM` (default `lean` on PATH), `--lean-path DIR` (repeatable, absolute; trusted), `--timeout S` (1–86400,
+`--lean PROGRAM` (default `lean` on PATH), `--lean-path DIR` (repeatable, absolute; trusted), `--lake-project DIR`
+(NTI-94: adds a built Lake project's library folders, e.g. Mathlib; Lake is not run), `--timeout S` (1–86400,
 default 600), `--sandbox on|auto|off` (default `on`; `off` lets the solution run code while it compiles),
 `--evidence DIR` (default `<data>/lean-evidence`), `--no-evidence`. Exit 0 passed, 1 refused, 2 usage or setup.
 Details: [features/lean-checker.md](../features/lean-checker.md).

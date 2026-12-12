@@ -1,0 +1,138 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "944298bcb80721cec269f6add535608e51208fa7f3cf6a3afadc58403da1565f",
+   "size": 3819
+  },
+  "command.txt": {
+   "sha256": "c1bd5fe9039f1bbbff729f220cdde1459e333cd0d1ff99ee95cfe5fbfa80b7ff",
+   "size": 157
+  },
+  "environment.md": {
+   "sha256": "b3fc18fe465ee4e345eb5bb7e2fb8ac1c3a63bc453bfce36e20d99b370ccc2d2",
+   "size": 209
+  },
+  "logs/logs/aider-router9-chat.log": {
+   "sha256": "ba62d0867c250d3087ffe29b5a6365ea9751bde543222245652c01adcd30841f",
+   "size": 750
+  },
+  "logs/logs/aider-router9-task.log": {
+   "sha256": "a4f6a27f08b7149eb05528b6f93c82115739431d6be07f0257092aa587bd180c",
+   "size": 796
+  },
+  "logs/logs/aider-runtime-chat.log": {
+   "sha256": "de90b05bf7935081114e0cb7216a4270c5c25221391b23e7eb61c2ffd990b758",
+   "size": 750
+  },
+  "logs/logs/aider-runtime-direct-task.log": {
+   "sha256": "be0914dbd28b2161dfa4c3a0219dceda0aa5ae0ed35bcac6e3b6a5a1fcc0ae8b",
+   "size": 812
+  },
+  "logs/logs/claude-code-router9-chat.log": {
+   "sha256": "4e87ad92420a8cf7e7a6c5455ac5e43f7670332b34c9b6c31530a4b3dff10bb6",
+   "size": 420
+  },
+  "logs/logs/claude-code-router9-protocol-task.log": {
+   "sha256": "dfdcdb81c0a7cf0fd95d03ab1a75b1f10dc031c65661d95715e4e0c914a45a4a",
+   "size": 385
+  },
+  "logs/logs/claude-code-router9-task.log": {
+   "sha256": "66925d7ce63d7f9105ffa259061feab729942d4e3c6b4b7b21d2e7eb6610084e",
+   "size": 1086
+  },
+  "logs/logs/claude-code-runtime-chat.log": {
+   "sha256": "46920ee7d112d7bf9974bd29cea8ae2d4a2094be139c4a70fcf70d5f6036e5b9",
+   "size": 786
+  },
+  "logs/logs/codex-router9-chat.log": {
+   "sha256": "fc2e5082ef885083fcf57da146d63b51cdfd90fc9bad1181f11197f35de37536",
+   "size": 1882
+  },
+  "logs/logs/codex-router9-protocol-task.log": {
+   "sha256": "dbca91f7a4d71bd8b47a88199c96e532dd6fac36fe4417c4b66f4e25be86ed4d",
+   "size": 1717
+  },
+  "logs/logs/codex-router9-responses-chat.log": {
+   "sha256": "b0ede0742001a16ac436fd55e0a38aba82c7c1c2f099cc9bc7aff5b679e45f85",
+   "size": 1593
+  },
+  "logs/logs/codex-router9-task.log": {
+   "sha256": "5e7004dabade343f03322fd7ca22a5d4b02776a8b0ed28d3fe2c17a91b5a9038",
+   "size": 1741
+  },
+  "logs/logs/codex-runtime-chat.log": {
+   "sha256": "82dc94277305696857ca079a09ba7d7c92da4e04799e3c303028e4117fb2b7b7",
+   "size": 1755
+  },
+  "logs/logs/qwen-code-router9-chat.log": {
+   "sha256": "e22b4038bd423ada2b0eb3998b42d9b6b8583c9c12f7b5d0add388494a21c448",
+   "size": 379
+  },
+  "logs/logs/qwen-code-router9-protocol-task.log": {
+   "sha256": "39e608ed32d03ed6929e8e3056874c705e87994dc0fa7c5afa16453637cc619e",
+   "size": 376
+  },
+  "logs/logs/qwen-code-router9-task.log": {
+   "sha256": "5c48d5ef1148623dc148127013406d2fb9850f10eb5f46ccafe9248b9e7ccff2",
+   "size": 701
+  },
+  "logs/logs/qwen-code-runtime-chat.log": {
+   "sha256": "69b9d4cd17aeb26909ae2d2ee92fc2a0b950dc9b63253f4cd51e103384d6b109",
+   "size": 450
+  },
+  "logs/output.log": {
+   "sha256": "c54a06a7377607735cd8dce8bbdb86039054448825b99ec9b3e235831baab851",
+   "size": 3345
+  },
+  "results/matrix-all-attempts.jsonl": {
+   "sha256": "76d6ccbea3594b7244a0894cda0aa4aafe38ce815d6dfe3eb0131e7e1caf25c9",
+   "size": 4247
+  },
+  "results/matrix-final.jsonl": {
+   "sha256": "c54a06a7377607735cd8dce8bbdb86039054448825b99ec9b3e235831baab851",
+   "size": 3345
+  },
+  "results/summary.txt": {
+   "sha256": "990102f696a6f8a0d06680f33f5ce7d85e69c7f5e31a7381ebc49a4345c0205a",
+   "size": 302
+  }
+ },
+ "previous": {
+  "manifest_sha256": "818067849a5f71f47a56dc0e77cb6982441e27f7e7c3395231df15a418875c2d",
+  "run_id": "2026-12-12_223014Z_airlock-nti8_5c19dcb"
+ },
+ "run": {
+  "area": "client-matrix-nti28",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "5c19dcb05bd27a391963d5dbb3383fc691701b80",
+  "count_unit": "",
+  "date_utc": "2026-12-12T22:30:30Z",
+  "dirty": false,
+  "duration_s": 0.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_223030Z_client-matrix-nti28_5c19dcb",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/logs/claude-code-router9-task.log": {
+    "email": 1
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-28 coding-agent client matrix vs nexus-runtime and router9 (cloud, Qwen2.5-Coder-1.5B)",
+  "verdict": "partial",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
