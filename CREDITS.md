@@ -98,6 +98,15 @@ projects. Only ideas were taken; no source code was copied (checked 2026-12-05).
 | **bubblewrap** (containers project) | LGPL-2.0-or-later | Sandbox for local connectors on Linux, used from the system when installed; not bundled | <https://github.com/containers/bubblewrap> |
 | **9router** (decolua) | MIT | Which providers Browse providers features first (its API-key provider list) | <https://github.com/decolua/9router> |
 
+### Repomix (idea for `nexus pack`, 2026-12-12)
+
+`nexus pack` (`claude-rust/core/src/pack.rs`, plan row `NTI-5`) follows the idea of
+[Repomix](https://github.com/yamadashy/repomix) by Kazuki Yamada and contributors (MIT): one AI-friendly file of a
+repository with a file list, token counts, `.gitignore` handling, a `repomix.config.json` and a "compress" mode.
+NEXUS reads the same config keys. Only the idea and the config key names were taken; no Repomix code was read into
+or copied into NEXUS. Repomix 1.19.0 was run once, outside the product, as a comparison tool
+(`scripts/research/nti5_pack_compare.py`).
+
 ## 3. Algorithms reimplemented from other code
 
 | Upstream | Licence | What NEXUS reimplements | Files |

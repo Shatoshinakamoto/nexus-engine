@@ -1,3 +1,21 @@
+## 2026-12-12 — NTI-5: `nexus pack` keeps secrets and break-out text out of repository packs
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-200, CWE-312, CWE-538, CWE-798 (secrets in packed text), CWE-59/CWE-22 (links, paths), CWE-150 (escape sequences), CWE-116/CWE-91 (block break-out), CWE-400/CWE-1333 (resources), CWE-367/CWE-276 (output file), OWASP LLM01
+- **Severity:** n/a (new feature, built secure by default)
+- **Affected:** new `claude-rust/core/src/pack.rs`; `claude-rust/core/src/bin/nexus.rs` (`nexus pack`)
+- **What changed:** a repository packer that never opens secret-looking files, redacts private-key blocks, secret-named values in code
+  (`DB_PASSWORD = "..."`, a case the shared `redact` rule misses because it needs a word boundary), env-style lines, known token prefixes,
+  e-mails, home-folder user names and private IPs; never follows links or enters `.git`; strips control characters; makes Markdown
+  fences longer than any backtick run and splits `]]>` in XML CDATA; tells the reading model the content is data, not instructions; caps
+  entries, depth, file and total size, and patterns; `-o` uses `create_new` with mode 0600.
+- **Why it is secure now:** a pack can be handed to a model or a service without carrying the repository's credentials or personal
+  details in the shapes tested (NIST SC-28, AU-9; CWE-798), and file content cannot change the structure the model sees (CWE-116).
+  Redaction is pattern based (best effort): a secret with no recognisable name or shape is still packed. Comparison: Repomix 1.19.0 let 8
+  of the same 11 planted fake secrets through.
+- **Verification:** `cargo test -p claude-rust-core --lib -- pack::tests` 9/9; `python3 -I scripts/research/nti5_pack_compare.py` (0 of 11
+  leaked; same bytes twice on nexus-engine and `crates/nexus-runtime`); HistoryTest runs `*_claude-rust_*` and `*_nexus-pack_*` of
+  2026-12-12 (listed in `docs/features/nexus-pack.md` section 8).
+
 ## 2026-12-12 — nexus-proxy refused to start (duplicate layer routes); router-build test added
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-754 (start-up check missing), availability

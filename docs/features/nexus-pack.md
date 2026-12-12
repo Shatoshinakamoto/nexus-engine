@@ -1,0 +1,144 @@
+# `nexus pack`: one project folder packed into one model-ready file
+
+Plan row: `NTI-5` (done 2026-12-12), follow-ups `NTI-73` and `NTI-74` in
+[`roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md`](../roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md) (section 5.2). Command
+reference: [`commands/nexus.md`](../commands/nexus.md#nexus-pack-nti-5). Idea from Repomix (MIT); no Repomix code is
+used.
+
+## 1. Overview
+
+A model answers questions about a code base best when it can read the whole of it at once. `nexus pack` walks one
+project folder and writes a single Markdown (default) or XML file that a model can take in one go:
+
+- a file list with an estimated token count per file and per pack,
+- a "left out" list that names every file not packed and why (secret-looking, binary, too large, link, over the
+  token budget, an earlier pack),
+- then the text of every packed file, each in its own block.
+
+It reads `.gitignore` files (nested ones too) and a `repomix.config.json` when the folder has one, takes include and
+exclude globs, can shrink code files to their declarations (`--signatures`), and can fit a token budget by dropping
+the lowest-value files first (`--max-tokens`). The same tree always gives the same bytes.
+
+Before this, NEXUS had no way to hand a model a whole repository; people used Repomix (Node.js) by hand, which
+leaves most kinds of secret in the output (section 8).
+
+## 2. How it works
+
+```mermaid
+flowchart LR
+  F[project folder] -->|1 walk: sorted, no links, no .git| W[names + sizes]
+  G[.gitignore files, repomix.config.json, --include/--exclude] --> W
+  W -->|2 filter: secret-looking names never read, too-large| C[candidates]
+  C -->|3 read by value: source first, then docs/tests, lock/fixtures/vendor/HistoryTest last; 64 MiB cap| T[texts]
+  T -->|4 drop binary / non-UTF-8 / earlier packs| T2[texts]
+  T2 -->|5 redact: private keys, secret-named values, env lines, tokens, e-mails, home user names, private IPs| R[clean text]
+  R -->|6 optional signatures, token estimate| P[Pack]
+  P -->|7 optional budget: drop tier 0, then 1, biggest first| P2[Pack]
+  P2 -->|8 render Markdown or XML, SHA-256 over path+content| O[stdout or a NEW file]
+```
+
+Code: `claude-rust/core/src/pack.rs` (`PackOptions`, `collect`, `render`) and `pack_cmd` in
+`claude-rust/core/src/bin/nexus.rs`.
+
+- **Ignore rules.** gitignore syntax: `*`, `**`, `?`, `[a-c]`/`[!a-c]`, leading `/` (anchored), trailing `/`
+  (folders only), `!` (re-include), `\` escapes; the last matching rule wins; a nested `.gitignore` applies only
+  under its own folder. The person's `--exclude` patterns are kept apart and always win: a repository's `!pattern`
+  cannot bring back a file the person excluded.
+- **Value tiers** (used by the budget and by the 64 MiB total cap): tier 0 = lock files, `*.min.*`, `fixtures/`,
+  `testdata/`, `__snapshots__/`, `vendor/`, `third_party/`, `HistoryTest/`; tier 1 = `docs/`, `doc/`, `tests/`,
+  `test/`, `examples/`, `*.md`, `*.txt`, `*.rst`; tier 2 = everything else (source). Tier 0 goes first, then tier 1;
+  within a tier the biggest file goes first.
+- **Signatures mode** keeps declarations and doc comments of Rust, Python, JavaScript/TypeScript and Go files, and
+  cuts a body that starts on the declaration line to `{ ... }`. It is a line heuristic, not a parser (`NTI-74`
+  moves it to the EMB-3 code graph). Other files are packed whole.
+- **Token counts** are an estimate: 4 characters per token. On `crates/nexus-runtime` the real ratio measured by
+  Repomix's tokenizer (o200k) was 3.75 characters per token, so the estimate is about 6% low (`NTI-73` adds exact
+  per-model counts from the runtime tokenizer).
+- **Reproducible.** No time stamps; the walk is sorted; files are listed by path; the header carries the SHA-256 of
+  every packed `path NUL content NUL` in order.
+
+## 3. How it is secure
+
+Threat model: the folder's file names and contents are untrusted. They may hold secrets the person did not mean to
+share, terminal escape sequences, Markdown or XML that tries to close its own block, prompt-injection text aimed at
+the model that reads the pack, huge files, deep folders, links to files outside the folder, and pathological
+`.gitignore` files. The pack is usually pasted into a model or a cloud service, so a leak is a disclosure.
+
+| Control | Standard |
+|---|---|
+| Secret-looking files (`.env*`, `id_rsa*`, `id_ed25519*`, `id_ecdsa*`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `*.jks`, `*.keystore`, `*.kdbx`, `.npmrc`, `.netrc`, `.pypirc`) are never opened; they are listed as left out | CWE-200, CWE-538, NIST SC-28 |
+| Every packed file is redacted: private-key blocks; quoted values of names that contain a secret word (`DB_PASSWORD = "..."`, `"apiKey": "..."`, `clientSecret: '...'`); env-style lines (`export STRIPE_SECRET_KEY=...`); known token prefixes (`sk-`, `hf_`, `ghp_`, `xox?-`, `AKIA`); `key=value` secrets; e-mail addresses; home-folder user names; private IPv4. Counts are shown per file | CWE-798, CWE-312, CWE-532, NIST AU-9 |
+| Links are never followed (lstat only); `.git` is never entered; non-UTF-8 names are skipped | CWE-59, CWE-22 |
+| Control characters other than tab and newline are removed (no terminal escapes in the output) | CWE-150 |
+| Markdown fences are longer than any backtick run in the file; table cells escape `|`, backticks and newlines; XML content is in CDATA with `]]>` split, attributes escaped | CWE-116, CWE-91 |
+| The header tells the reading model that file content is data, not instructions | OWASP LLM01 (prompt injection) |
+| Caps: 200,000 entries walked, depth 64, 256 KiB per file by default (at most 4 MiB), 64 MiB total, 4,096 patterns of at most 512 characters, 256 KiB rule files; globs compile to the `regex` crate (linear time) | CWE-400, CWE-1333 |
+| `-o` creates a new file only (`create_new`: never overwrites, truncates or follows an existing name), mode 0600 on Unix | CWE-59, CWE-367, CWE-276 |
+| Error messages name no absolute path and carry no OS error text; the pack header shows only the folder's last name | CWE-209, CWE-200 |
+| Numbers are range-checked (`--max-tokens` 1..100,000,000, `--max-file-kb` 1..4096) | CWE-20 |
+
+Redaction is best effort: a secret with no recognisable name or shape (a bare random string in a comment) is not
+found. Read the pack before you share it, and keep real secrets out of repositories (gitleaks pre-commit).
+
+## 4. How to use it
+
+```sh
+# Whole project to stdout (Markdown), summary on stderr.
+nexus pack > pack.md
+# A folder, XML, to a new file.
+nexus pack ~/src/app --format xml -o app-pack.xml
+# Only Rust sources, shrunk to signatures, at most about 100,000 tokens.
+nexus pack . --include "**/*.rs" --signatures --max-tokens 100000 -o rust-api.md
+# Leave generated code and a big data folder out; do not read repomix.config.json.
+nexus pack . --exclude "**/*.gen.rs" --exclude data/ --no-config -o pack.md
+```
+
+The summary line on stderr looks like
+`nexus pack: 556 files, about 3346537 tokens, 26 left out, 131 redactions, sha256 176a3d5c...`. Every flag is listed
+in [`commands/nexus.md`](../commands/nexus.md#nexus-pack-nti-5) and in `nexus pack --help`.
+
+A `repomix.config.json` in the folder is read first (`include`, `ignore.customPatterns`, `ignore.useGitignore`,
+`output.style`, `output.compress`); flags on the command line win over it.
+
+## 5. Dependencies
+
+No new crates. `regex` (already a direct dependency of `claude-rust-core`), `serde_json`, `sha2` (through
+`crate::audit`), and the crate's own `redact` and `agent_cli::is_secret_path`. Repomix 1.19.0 (MIT, npm) was used
+only as a comparison tool in a throwaway folder (`--ignore-scripts`); nothing from it ships. CVE check: no
+dependency changed, so `Cargo.lock` is unchanged (2026-12-12).
+
+## 6. Limitations and known risks
+
+- Token counts are estimates (about 6% low on Rust-heavy code). Use a margin with `--max-tokens` (`NTI-73`).
+- Signatures mode is a line heuristic: multi-line declarations keep only their first line, and macros or nested
+  items can be missed (`NTI-74`).
+- Redaction is pattern based (section 3). Files whose name looks harmless but which hold secrets in an unusual
+  shape are packed with those secrets.
+- The pack holds the project's text; anyone you give it to can read it. Files are written owner-only on Unix; on
+  Windows they inherit the folder's permissions.
+- No Develop tab button yet (`NTI-74`); the command line only.
+
+## 7. Troubleshooting
+
+| Message | Cause and fix |
+|---|---|
+| `the output file already exists; pick a new name` | `-o` never overwrites. Remove the old file yourself or use a new name. |
+| `the folder has more than 200000 entries` | Pack a sub-folder, or exclude big generated folders (`--exclude target/`). |
+| `exclude pattern "..." is empty or invalid` | The glob compiled to nothing (for example only `/`). |
+| `repomix.config.json is not valid JSON` | Fix the file, or skip it with `--no-config`. |
+| A file you expected is missing | Look for it in the "Left out" table; check `.gitignore` and your `--include` globs. |
+| `total size cap reached` in the left-out list | More than 64 MiB of text: add `--include` globs, `--exclude` folders or `--max-tokens`. |
+
+## 8. Test evidence
+
+- Unit tests (9, `claude-rust/core/src/pack.rs`): gitignore semantics, planted secrets (including prefixed names
+  and env lines) and over-redaction guards, reproducibility and skipped links/binaries/big files, budget order,
+  total-cap order, signatures mode, block break-out (Markdown fence, XML CDATA, escape characters), the person's
+  excludes over a repository `!pattern`, earlier packs, Repomix config and pattern caps.
+- Comparison with Repomix 1.19.0 (`scripts/research/nti5_pack_compare.py`, 2026-12-12), fixture with 11 planted
+  fake secrets: NEXUS leaked 0, Repomix leaked 8 (AWS key, `sk-` key, password, private-key body, e-mail, home path,
+  private IP, SSH key file); Repomix also passed an escape character through and has no data-not-instructions
+  notice. Both were byte-identical over two runs. On `crates/nexus-runtime` both packed about the same files
+  (556 vs 558) in about the same time (0.2–1.5 s).
+- Runs: see the [plan's evidence list](../roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md) and the
+  `HistoryTest/runs/*_nexus-pack_*` and `*_claude-rust_*` folders of 2026-12-12.
