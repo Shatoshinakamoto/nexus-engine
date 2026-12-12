@@ -1,0 +1,44 @@
+{
+ "verdict": "pass",
+ "summary": {
+  "stock/tagged": {
+   "pdfs": 24,
+   "shape_ok": 21,
+   "cells_ok": 21,
+   "order_ok": 23,
+   "after_ok": 21,
+   "min_recall": 1.0,
+   "mean_recall": 1.0
+  },
+  "stock/untagged": {
+   "pdfs": 24,
+   "shape_ok": 6,
+   "cells_ok": 6,
+   "order_ok": 18,
+   "after_ok": 6,
+   "min_recall": 1.0,
+   "mean_recall": 1.0
+  },
+  "repair/tagged": {
+   "pdfs": 24,
+   "shape_ok": 24,
+   "cells_ok": 24,
+   "order_ok": 23,
+   "after_ok": 24,
+   "min_recall": 1.0,
+   "mean_recall": 1.0
+  },
+  "repair/untagged": {
+   "pdfs": 24,
+   "shape_ok": 24,
+   "cells_ok": 24,
+   "order_ok": 18,
+   "after_ok": 24,
+   "min_recall": 1.0,
+   "mean_recall": 1.0
+  },
+  "worse_than_stock": []
+ },
+ "struct_tagged": 24,
+ "struct_untagged": 0
+}

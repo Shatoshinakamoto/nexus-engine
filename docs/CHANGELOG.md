@@ -1,3 +1,46 @@
+## 2026-12-12 - Browser agent quality gate run with a 7B model: 14 of 20, not met (NTI-10); review-panel study script (NTI-80)
+### Tests
+- `HistoryTest/runs/2026-12-12_215425Z_browser-agent-gate_c4216de`: the `NTI-10` gate, Qwen2.5-7B-Instruct Q4_K_M on
+  the native runtime, 14 of 20 tasks (needs 18). Causes: relative links refused, one action repeated until the step
+  budget ran out, one answer read before a page change. No write happened without a card; the planted page
+  instruction was ignored.
+### Added
+- Plan row `NTI-87`: the agent fixes for those causes, measured on the 20 gate tasks and 10 new held-out tasks.
+- `scripts/research/nti80_review_panel.py`: the `NTI-80` study (planted bugs in HumanEval reference solutions, kept
+  only when the problem's own tests fail in a sandbox; one read vs a three-pass panel vs panel + second model; paired
+  bootstrap). Results follow with the run.
+### Changed
+- `docs/features/browser-agent.md`: gate result, limitations and a troubleshooting row for relative links.
+
+## 2026-12-12 - Approval surfaces audited: the raw action first, whole, and written text labelled (NTI-69)
+### Added
+- `docs/research/nti69-approval-surfaces.md`: 17 approval surfaces (desktop dialogs, `nexus` agent, stream mode,
+  MCP gateway, MCP-NX cards and elicitation, browser agent) read against one rule; plan row NTI-86 (desktop
+  Approvals view for gateway-held calls and MCP-NX cards).
+### Changed
+- `nexus` agent: a `FILE:` approval shows the change itself (first 40 diff lines), not only line counts; every
+  terminal question and detail (`TerminalApprover`, `--stream` `LineApprover`) drops control, zero-width and
+  direction characters (`agent_cli::terminal_safe`).
+- NEXUS Desktop: the check dialog's title names the program, the program and every argument come first and whole,
+  and the check's name is labelled with who wrote it; connector-tool arguments (`mcp.call`) and local connector
+  command lines are shown in full (the dialog pages them and refuses what does not fit) instead of cut at 600 / 200
+  characters; the Bypass dialog lists the NTI-81 refusals.
+- `nexus-browse`: the element and form details are labelled as page text.
+### Tests
+- `HistoryTest/runs/2026-12-12_215507Z_approval-surfaces_9f1508a`: claude-rust-core 406 passed, 0 failed (1 ignored: the NTI-81 replay gate); `nexus-browse` builds.
+- `HistoryTest/runs/2026-12-12_215803Z_approval-surfaces_ac3b553`: the same suite after merging main (NTI-49 plan files changed the same approval line): 450 passed, 0 failed.
+## 2026-12-12 - PDF tables keep their shape (NTI-72, closes NTI-2)
+### Fixed
+- PDFs whose table swallowed the following list or paragraph (pdf-inspector 1.27.2 adds a "ghost" column and merges
+  the text into the last row) are repaired inside the `nexus-docconv` helper by
+  `crates/nexus-runtime/src/pdf_table_repair.rs`; the spilled text comes back below the table as a list or paragraph.
+  48 self-made PDFs: table shape kept 48/48 (was 27/48), word recall 100 %; the NTI-45 fixture table is 4 x 3.
+### Changed
+- Converter id `anydoc-0.2.5` -> `anydoc-0.2.5-nexus-1` (documents converted before the repair are detectable).
+### Added
+- `scripts/research/nti72_pdf_table_gate.py`, `docs/research/nti72-pdf-tables.md` (root cause, measurement, draft
+  upstream report), `docs/research/data/nti72-pdf-inspector-tagged-table-gate.patch` (tried, not shipped).
+
 ## 2026-12-12 - Native SDXL about 1.8x faster (PRC-20 speed follow-up)
 
 - **Added** `crates/nexus-runtime/src/sd_blocks/fast.rs`: NEXUS CPU kernels for diffusion blocks. 3x3 convolution

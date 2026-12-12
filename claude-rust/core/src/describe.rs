@@ -107,7 +107,8 @@ fn brief(value: Option<&Value>, max: usize) -> String {
 // is listed: crate::approvals wraps long lines and shows long requests on pages, or refuses one that would need
 // more than 8 pages (layout_dialog_detail), so nothing that decides what runs is hidden (CWE-451). Only the audit
 // target stays short (it is a label; the digest covers the whole request). Port of claude-electron describe.ts.
-const FULL: usize = usize::MAX;
+/// Shown in full (public so the bridges' own dialogs follow the same rule, NTI-69).
+pub const FULL: usize = usize::MAX;
 
 fn risk_words(r: ToolRisk) -> &'static str {
     match r {

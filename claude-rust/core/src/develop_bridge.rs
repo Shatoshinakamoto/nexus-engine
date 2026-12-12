@@ -200,7 +200,7 @@ impl Bridge {
                 detail: vec![
                     "For this time, models in this project's chats may approve and run its checks without asking you for each command.".into(),
                     "Warning: build tools such as cargo or npm run the project's own scripts. Only turn this on for code you trust.".into(),
-                    "Still asked every time: shell commands, inline code (python -c, node -e) and anything that raises privileges.".into(),
+                    "Still asked every time: shell commands, inline code (python -c, node -e), anything that raises privileges, and commands that delete, overwrite, rewrite history or publish.".into(),
                     "Runs stay inside the attached folder, without your keys, with a time limit, and every run is logged.".into(),
                     "You can turn it off at any moment with Stop bypass.".into(),
                 ],
@@ -310,9 +310,32 @@ impl Bridge {
                 "bash" | "sh" | "zsh" | "pwsh" | "powershell" | "cmd"
             )
         });
-        let mut detail = vec![
-            format!("Check: {}", crate::describe::quote(&c.name, 120)),
-            format!("Proposed by: {}", c.source),
+        // NTI-69: the raw command comes first; the name is text whoever proposed the check wrote, so it is labelled.
+        let mut detail: Vec<String> = c
+            .argv
+            .iter()
+            .enumerate()
+            .take(24)
+            .map(|(i, a)| {
+                format!(
+                    "{} {}",
+                    if i == 0 { "Program:" } else { "  arg:" },
+                    // SECURITY: NTI-69: never cut (a long argument could hide what runs); the dialog pages it.
+                    crate::describe::quote(a, crate::describe::FULL)
+                )
+            })
+            .collect();
+        detail.extend([
+            format!(
+                "Name (written by {}): {}",
+                match c.source.as_str() {
+                    "person" => "you",
+                    "model" => "a model",
+                    "github-actions" => "an imported GitHub Actions workflow",
+                    _ => "an unknown source",
+                },
+                crate::describe::quote(&c.name, 120)
+            ),
             format!(
                 "Folder: {}",
                 if c.workdir.is_empty() {
@@ -322,14 +345,7 @@ impl Bridge {
                 }
             ),
             format!("Time limit: {} s", c.timeout_secs),
-        ];
-        for (i, a) in c.argv.iter().enumerate().take(24) {
-            detail.push(format!(
-                "{} {}",
-                if i == 0 { "Program:" } else { "  arg:" },
-                crate::describe::quote(a, 300)
-            ));
-        }
+        ]);
         if shell {
             // SECURITY-WARNING: a shell runs whatever the script says; the person sees the whole text first.
             detail.push(
@@ -346,9 +362,10 @@ impl Bridge {
         let req = ApprovalRequest {
             action: "develop.checkApprove".into(),
             target: utf16_prefix(&c.name, 200),
+            // The title names the program (the raw action), not the proposer's chosen name.
             title: format!(
-                "Allow the check {} to run?",
-                crate::describe::quote(&c.name, 80)
+                "Allow this check to run {}?",
+                crate::describe::quote(c.argv.first().map(String::as_str).unwrap_or(""), 80)
             ),
             detail,
             body: json!({ "id": c.id, "argv": c.argv, "workdir": c.workdir, "sha256": digest }),

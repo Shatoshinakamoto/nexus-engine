@@ -1,0 +1,11 @@
+id: 2026-12-12_215425Z_browser-agent-gate_c4216de
+verdict: fail
+verdict_reason: 14/20 < 18/20.
+passed: 14
+failed: 6
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 3349.0
+commit: c4216de3
+machine: cloud

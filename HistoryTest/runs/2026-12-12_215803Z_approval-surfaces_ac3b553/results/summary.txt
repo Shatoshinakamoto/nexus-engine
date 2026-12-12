@@ -1,0 +1,11 @@
+id: 2026-12-12_215803Z_approval-surfaces_ac3b553
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 450
+failed: 0
+skipped: 2
+count_unit: tests
+exit_code: 0
+duration_s: 69.1
+commit: ac3b55335ce451713dbac627a300ad6e9325613e
+machine: cloud

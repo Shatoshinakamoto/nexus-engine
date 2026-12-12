@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "068a37df13deefc835a3a6599e88b2f0c65d1afa939cb34bfcb568851c729cec",
+   "size": 1624
+  },
+  "command.txt": {
+   "sha256": "efad7842114d0c4ac3815ac4d5b6727f3a73d89852eaf650d07cde05c45e82f2",
+   "size": 117
+  },
+  "environment.md": {
+   "sha256": "9aa060b1881c947ad2cc112ab9bc18e0f3226b8ce34f432087cc9e7d5087596b",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "24aaa456abe504aed656d84e982362e45f1a7ead28c90c1f9d9de02fb711e6d2",
+   "size": 336
+  },
+  "results/summary.txt": {
+   "sha256": "95707f73d46c8b660e1340f98b736c5caec11a6e0e3a7d7e6e2915aed8ae632b",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6a11f36621932c966489707f25ef466489d7b82b7808cd70bdd11addd8901406",
+  "run_id": "2026-12-12_215601Z_docconv-recall_db12455"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "db124555eeede13fc7a2b939bb75c10cdf308638",
+  "count_unit": "",
+  "date_utc": "2026-12-12T21:56:12Z",
+  "dirty": false,
+  "duration_s": 1.5,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_215612Z_security-scan_db12455",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI-72 thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-2 close-out: OSV check of the whole Cargo.lock (PDF crates pdf-inspector 1.27.2, lopdf 0.45.0, ttf-parser 0.25.1)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}
