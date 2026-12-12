@@ -1462,6 +1462,15 @@ impl CatDb {
         self.lesson_get(&sig)
     }
 
+    /// The current lesson for a signature, following family merges (LRN-6 aliases). Used by the proxy to re-read a
+    /// fix recorded after a session's first failure (LRN-PC-4 follow-up). Errors: `bad_signature`, `store`.
+    pub fn lesson_lookup_signature(&self, sig: &str) -> Result<Option<Lesson>, CatDbError> {
+        self.lessons_schema()?;
+        let sig = check_signature(sig)?;
+        let head = self.resolve_signature(sig)?;
+        self.lesson_get(&head)
+    }
+
     /// Lessons, newest first; optional `tool` and `status` filters; `limit` 1..=500.
     pub fn lessons_list(
         &self,
