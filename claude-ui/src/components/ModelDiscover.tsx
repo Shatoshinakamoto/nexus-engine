@@ -17,9 +17,9 @@ import { useEffect, useState } from "react";
 import { Badge, Button, Callout, Card, EmptyState, Input, Meter, Select, fmtCompact, fmtRelative } from "./ui";
 import { useBridge } from "../lib/bridge-context";
 import { toast } from "../lib/store";
-import { fitTone, gb, jobActions, jobText } from "../lib/hubModels";
+import { exactFitText, FIT_CONTEXTS, fitTone, gb, jobActions, jobText } from "../lib/hubModels";
 import { showsDeveloper, useLayoutPrefs } from "../lib/layoutPrefs";
-import type { HubJob, HubRepoInfo, HubSearchItem, HubVariant, ShelfEntry } from "../bridge/hub-types";
+import type { HubFit, HubHeaderFacts, HubJob, HubRepoInfo, HubSearchItem, HubVariant, ShelfEntry } from "../bridge/hub-types";
 
 type ShelfData = { entries: ShelfEntry[]; packs: { memoryGiB: number; title: string; entries: string[] }[]; recommended: string[] };
 
@@ -63,7 +63,13 @@ function Downloads({ jobs, refresh }: { jobs: HubJob[]; refresh: () => void }) {
   );
 }
 
-function VariantRow({ v, onDownload, dev }: { v: HubVariant; onDownload: (v: HubVariant) => void; dev: boolean }) {
+/** NTI-97: the result of "Check exact fit" for one variant. */
+type Exact = { busy: true } | { busy: false; fit: HubFit | null; facts: HubHeaderFacts } | { busy: false; error: string };
+
+function VariantRow({ v, onDownload, dev, exact, onExact }: { v: HubVariant; onDownload: (v: HubVariant) => void; dev: boolean; exact?: Exact; onExact: (v: HubVariant) => void }) {
+  const done = exact && !exact.busy && "facts" in exact ? exact : null;
+  // The header-based badge replaces the file-size one once it is known.
+  const shown = done?.fit ?? v.fit;
   return (
     <div className="card flat" style={{ padding: 10 }} data-testid="hub-variant">
       <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
@@ -73,8 +79,13 @@ function VariantRow({ v, onDownload, dev }: { v: HubVariant; onDownload: (v: Hub
           {v.files.length > 1 ? ` (+${v.files.length - 1} files)` : ""}
         </span>
         {v.recommended ? <Badge tone="ok" icon="check">Recommended</Badge> : null}
-        {v.fit ? <Badge tone={fitTone(v.fit)}>{v.fit.badge}</Badge> : null}
+        {shown ? <Badge tone={fitTone(shown)}>{shown.badge}{shown.basis === "gguf-header" ? ` (${shown.ctx.toLocaleString()} ctx)` : ""}</Badge> : null}
         <span className="small muted num">{gb(v.sizeBytes)}</span>
+        {v.kind === "gguf" && v.loadable && !done ? (
+          <Button size="sm" variant="ghost" busy={exact?.busy === true} disabled={exact?.busy === true} onClick={() => onExact(v)} title="Reads only the file's header from the Hub (a few MB) and counts the context memory like nexus-fit">
+            Check exact fit
+          </Button>
+        ) : null}
         {v.loadable ? (
           <Button size="sm" variant={v.recommended ? "primary" : "default"} icon="download" onClick={() => onDownload(v)}>
             Download
@@ -84,6 +95,8 @@ function VariantRow({ v, onDownload, dev }: { v: HubVariant; onDownload: (v: Hub
         )}
       </div>
       {v.note ? <div className="small muted" style={{ marginTop: 4 }}>{v.note}</div> : null}
+      {done ? <div className="small muted" style={{ marginTop: 4 }}>{exactFitText(done.facts)}</div> : null}
+      {exact && !exact.busy && "error" in exact ? <div className="small muted" style={{ marginTop: 4 }}>Exact fit not available: {exact.error}</div> : null}
       {v.projectors?.length ? <div className="small muted" style={{ marginTop: 4 }}>Includes the vision projector ({v.projectors.map((p) => p.path).join(", ")}).</div> : null}
       {dev ? (
         <div className="small muted" style={{ marginTop: 4, wordBreak: "break-all" }}>
@@ -152,6 +165,18 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
   const [card, setCard] = useState<string | null>(null);
   const [jobs, setJobs] = useState<HubJob[]>([]);
   const [shelf, setShelf] = useState<ShelfData | null>(null);
+  // NTI-97: context length for exact fits, and the results per variant id (cleared when either changes).
+  const [ctx, setCtx] = useState(4096);
+  const [exact, setExact] = useState<Record<string, Exact>>({});
+  useEffect(() => setExact({}), [ctx, open]);
+  const checkExact = (v: HubVariant) => {
+    if (!detail) return;
+    setExact((m) => ({ ...m, [v.id]: { busy: true } }));
+    void bridge.hub.fit(detail.repo.id, open?.revision ?? "main", v.id, ctx).then(
+      (r) => setExact((m) => ({ ...m, [v.id]: r.ok ? { busy: false, fit: r.fit, facts: r.facts } : { busy: false, error: r.error } })),
+      () => setExact((m) => ({ ...m, [v.id]: { busy: false, error: "The check did not finish." } })),
+    );
+  };
 
   const refreshJobs = () => void bridge.hub.downloads().then((r) => r.ok && setJobs(r.jobs), () => undefined);
   useEffect(() => {
@@ -254,10 +279,16 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
                   </div>
                   {detail.note ? <div style={{ marginTop: 8 }}><Callout tone="warn">{detail.note}</Callout></div> : null}
                 </Card>
-                <Card title="Choose a download option" subtitle={`${variants.filter((v) => v.loadable).length} options; the fit badge uses the nexus-fit formula on file size (4,096-token context)`}>
+                <Card
+                  title="Choose a download option"
+                  subtitle={`${variants.filter((v) => v.loadable).length} options; badges use the nexus-fit formula on file size until you check the exact fit from the file's header`}
+                  actions={
+                    <Select aria-label="Context length for exact fit" value={String(ctx)} options={FIT_CONTEXTS.map((c) => ({ value: String(c), label: `${c.toLocaleString()} tokens` }))} onChange={(e) => setCtx(Number(e.target.value))} style={{ width: 150 }} />
+                  }
+                >
                   <div className="stack" data-testid="hub-variants">
                     {(highlighted.length ? [...highlighted, ...variants.filter((v) => !highlighted.includes(v))] : variants).map((v) => (
-                      <VariantRow key={v.id} v={v} dev={dev} onDownload={(x) => void download({ repo: detail.repo.id, revision: open?.revision ?? "main", variant: x.id })} />
+                      <VariantRow key={v.id} v={v} dev={dev} exact={exact[v.id]} onExact={checkExact} onDownload={(x) => void download({ repo: detail.repo.id, revision: open?.revision ?? "main", variant: x.id })} />
                     ))}
                     {variants.length === 0 && !detail.note ? <div className="muted small">No GGUF, safetensors or .nxm files in this repository.</div> : null}
                   </div>

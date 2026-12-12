@@ -16,7 +16,7 @@ import { AddFromLink } from "./AddFromLink";
 import { useEffect, useMemo, useState } from "react";
 import { Badge, Button, Callout, Card, Field, Input, Select, Switch } from "./ui";
 import { useBridge } from "../lib/bridge-context";
-import { toast } from "../lib/store";
+import { setState, toast, useApp } from "../lib/store";
 import type { LocalConnectorDraft, LocalConnectorInfo, SecretMeta } from "../bridge/types";
 import { LOCAL_PRESETS, envVarAllowed, joinCommandLine, localId, localProblem, presetArgv, splitCommandLine } from "../lib/localConnectors";
 
@@ -47,6 +47,15 @@ export function LocalConnectors({ enabled, keys }: { enabled: boolean; keys: Sec
   const [results, setResults] = useState<Record<string, { ok: boolean; text: string }>>({});
   // NTI-37: "Add to NEXUS" link reader; its draft only pre-fills the form below (Save still asks natively).
   const [linkOpen, setLinkOpen] = useState(false);
+  // NTI-96: a link the OS opened the app with is taken once and shown in the review card.
+  const pendingLink = useApp((s) => s.pendingLink);
+  const [initialLink, setInitialLink] = useState<string | undefined>(undefined);
+  useEffect(() => {
+    if (!pendingLink) return;
+    setInitialLink(pendingLink);
+    setLinkOpen(true);
+    setState({ pendingLink: null });
+  }, [pendingLink]);
 
   const reload = async () => {
     const r = await bridge.localMcp.list();
@@ -129,7 +138,9 @@ export function LocalConnectors({ enabled, keys }: { enabled: boolean; keys: Sec
       <div className="stack small">
         {linkOpen ? (
           <AddFromLink
-            onClose={() => setLinkOpen(false)}
+            key={initialLink ?? "manual"}
+            initialLink={initialLink}
+            onClose={() => (setLinkOpen(false), setInitialLink(undefined))}
             onDraft={(d) => {
               setLinkOpen(false);
               setForm({ id: localId(d.name, items.map((i) => i.id)), name: d.name, command: joinCommandLine(d.argv), folder: "", env: d.env, network: d.network, preset: "" });

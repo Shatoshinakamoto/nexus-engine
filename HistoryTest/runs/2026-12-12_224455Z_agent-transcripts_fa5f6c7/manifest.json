@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a3cd7e7356164d928b4d858922f64f738ea88ecf099e7edeea9bc2930988a319",
+   "size": 1922
+  },
+  "command.txt": {
+   "sha256": "ce83f2ab587fff3afea620f9a5819b63977a54932035db1ed2096642545e1b30",
+   "size": 249
+  },
+  "environment.md": {
+   "sha256": "bb53722432304974ee989abf2e691a82f1daac441055358459c02acf53094114",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "1a20e2097c7ad5e144fb5d023401f439c5d595d86881118eac55a5730d4eb07d",
+   "size": 1104
+  },
+  "results/gate.json": {
+   "sha256": "038635b71564eb29436ccb593cae29ccd23905ecfe6d9ec550c41d506cb67478",
+   "size": 4778
+  },
+  "results/summary.txt": {
+   "sha256": "1d149f7b063f6eee02f80a092a8066467495a8f555cde661b2b86831c3b6b347",
+   "size": 297
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a59fbd56803774890d303214c409ddd04c0971e0b4369b67f948f29f837c53fd",
+  "run_id": "2026-12-12_223214Z_agent-memory_8439687"
+ },
+ "run": {
+  "area": "agent-transcripts",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "fa5f6c7260a88e4a05c3bd0573dd842d7cc6f04c",
+  "count_unit": "",
+  "date_utc": "2026-12-12T22:44:55Z",
+  "dirty": false,
+  "duration_s": 0.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_224455Z_agent-transcripts_fa5f6c7",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-84/NTI-46 gate: Claude Code + Codex transcripts into catdb with 20 planted secrets; lessons recalled in a later run",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

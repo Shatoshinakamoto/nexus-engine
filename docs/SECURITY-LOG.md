@@ -1,3 +1,83 @@
+## 2026-12-12 — Held MCP gateway calls approved only in the native dialog (NTI-86)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-862, CWE-451, CWE-200, CWE-522, CWE-345, CWE-294, CWE-150,
+  CWE-20, CWE-400, CWE-532
+- **Severity:** no CVSS scored (no vulnerability found). Gap closed: the gateway could hold a call for the owner, but
+  no desktop screen could list or answer it (audit `NTI-69` row 14), so destructive tools were simply never granted.
+- **Affected:** `claude-rust/core/src/{config,config_diff,launch,supervisor,bridge,gateway_approvals_bridge,methods}.rs`,
+  `claude-rust/core/tests/parity.rs`, `claude-rust/parity/{generate-fixtures.ts,fixtures.json}`;
+  `claude-ui/src/{shared/config.ts,shared/launch.ts,shared/config-diff.ts,bridge/types.ts,bridge/methods.ts,`
+  `bridge/transport.ts,bridge/mock.ts,views/Activity.tsx,views/Tools.tsx,views/Setup.tsx,components/McpStudioCard.tsx}`.
+- **What changed:** per-tool "Ask me first" starts the gateway with a hold list and a second session token
+  (CSPRNG, 32 bytes, refused if short or equal to the gateway token). The window lists held calls and can decline;
+  approving needs **Run once** in the native dialog, which shows the gateway's own record of the call re-read at
+  approve time, whole and paged. The approver token never reaches the window or the proxy. Lists are parsed field by
+  field and refused whole on any surprise (32-hex ids, names without control or bidi characters, at most 16, byte cap,
+  10 s timeout). A destructive tool is granted to the proxy only while it is on the list; taking a tool off the list
+  is a sensitive change that asks for confirmation. Decline and each dialog answer are audited with a digest, not the
+  arguments.
+- **Why it is secure now:** approval is a person's act in the native dialog only (NIST AC-3, ASVS V4.1); separate
+  tokens for calling and approving (NIST AC-5); what the dialog shows is what the gateway binds and runs once
+  (CWE-345, CWE-294, CWE-451); audit per NIST AU-2/AU-3 without the arguments (CWE-532).
+- **Verification:** runs `2026-12-12_224712Z_approval-desktop_d61e82d` (claude-rust-core 499 passed, 0 failed),
+  `2026-12-12_224834Z_approval-desktop_d61e82d` (claude-ui 510/511; the failing allow-list test fixed in `ed2174a`),
+  `2026-12-12_224922Z_approval-desktop_ed2174a` (19/19), `2026-12-12_224930Z_approval-desktop_ed2174a` (typecheck,
+  i18n, parity check) and `2026-12-12_225339Z_approval-desktop_d059cf3` (real MCP gateway 12/12: gateway token
+  refused, desktop parser on the gateway's own list, approve 200, run once then 403, decline 200, 404 when no longer
+  waiting). After merging main: `2026-12-12_225608Z_approval-desktop_b1281ff` (Rust 508 passed, 0 failed) and
+  `2026-12-12_225709Z_approval-desktop_b1281ff` (UI 514 passed, 0 failed, 3 skipped; typecheck and i18n pass).
+  gitleaks clean on all seven run folders. No new dependency.
+
+## 2026-12-12 — Skill export keeps learned page text out of SKILL.md (NTI-48)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (new feature); CWE-59, CWE-732, CWE-22, CWE-400; OWASP LLM01, LLM06
+- **Severity:** n/a
+- **Affected:** `crates/nexus-catdb/src/skill_export.rs` (new), `bin/nexus_catdb.rs`
+- **What changed:** `skills export` writes untrusted page text only into `references/`; `SKILL.md` gets generated text
+  and cleaned titles/links, a data-not-instructions note and no `allowed-tools`; injection phrases are reported; the
+  folder must not exist and is created 0700 (files 0600, `create_new`, no links followed); caps on passages, pages and
+  file sizes. The export is checked by the same importer as downloaded skills.
+- **Why it is secure now:** least privilege for skills (no tools, NIST AC-6), injection text cannot reach the skill's
+  instructions (OWASP LLM01), no overwrite or link-follow on output (CWE-59).
+- **Verification:** `HistoryTest/runs/2026-12-12_225333Z_site-skill_61b0172` (0 import errors, 0 SKILL.md flags), unit tests in `HistoryTest/runs/2026-12-12_225513Z_site-skill_61b0172`.
+## 2026-12-12 — Clickable MCP install links and bounded GGUF header reads in NEXUS Desktop (NTI-96, NTI-97)
+- **Type:** hardening (new feature built with controls); new dependency
+- **CVE / CWE / advisory:** none; controls for CWE-20, CWE-352, CWE-532, CWE-400, CWE-789, CWE-190
+- **Severity:** no CVSS scored (no vulnerability found; new attack surface reviewed before release)
+- **Affected:** `claude-rust/Cargo.toml`, `src-tauri/{Cargo.toml,tauri.conf.json,src/main.rs,src/deep_link.rs}`,
+  `core/src/{mcp_link,gguf_head,hub_bridge,hub_downloads,bridge,methods}.rs`; `claude-ui/src/lib/deepLink.ts`,
+  `App.tsx`, `LocalConnectors.tsx`, `AddFromLink.tsx`, `ModelDiscover.tsx`.
+- **What changed:** a web page can now hand NEXUS a link. The shell accepts only `nexus://add_mcp?...` (no user,
+  password, port or fragment, 16 KiB cap), never logs the link text, and only opens the review card; the window
+  re-checks the shape. Nothing is saved without Save plus the native dialog (NTI-37 control unchanged). The plugin
+  is called from Rust only: no `deep-link` permission was added to the window's capabilities (least functionality).
+  `lmstudio://` is deliberately not registered. GGUF headers from the Hub are read in a bounded stream (48 MiB cap,
+  count/length/dim/type checks before allocation, at most 64 shards, context 1..1,048,576).
+- **Why it is secure now:** a link cannot act without the person (NIST AC-3, OWASP ASVS V4); untrusted input is
+  allow-listed and size-capped (CWE-20, CWE-400); hostile headers cannot force large allocations (CWE-789).
+- **Dependency check:** `tauri-plugin-deep-link` 2.6.3 (pinned `=`) and `tauri-plugin-single-instance` 2.5.5 queried
+  on OSV.dev 2026-12-12: no advisories. Transitive additions (`rust-ini`, `windows-registry`, `dunce`) had none.
+- **Verification:** `cargo build -p claude-rust` (no warnings), `cargo test -p claude-rust-core` (479 + parity),
+  `npm test` in claude-ui (508 pass, 0 fail), NTI-97 real-Hub gate 16/16. Real browser click on Windows is PC check
+  NTI-PC-MM-6.
+
+## 2026-12-12 — Other agents' transcripts: opt-in, read-only, two-stage redaction (NTI-84, NTI-46)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (new feature); CWE-532, CWE-200, CWE-798, CWE-59, CWE-150, CWE-400, CWE-770, CWE-20; OWASP LLM01, LLM06
+- **Severity:** n/a
+- **Affected:** `crates/nexus-catdb/src/transcripts.rs` (new), `bin/nexus_catdb.rs`, new crate `crates/nexus-redact`,
+  `claude-rust/core/src/redact.rs`, `claude-rust/core/src/pack.rs`
+- **What changed:** NEXUS can now read Claude Code and Codex transcripts into catdb. Every source is off until the
+  person enables it on the CLI (no MCP path); files are read only, links are not followed, sizes are capped; all
+  text passes the `nexus pack` redactor and then the catdb scrubber before storage; citations and provenance use
+  session hashes, never paths or ids; successful tool outputs are never imported; fixes from logs are low-confidence
+  `agent` candidates; `transcripts forget` removes a source's passages with secure delete. The redaction rules moved
+  unchanged into the shared crate `nexus-redact`.
+- **Why it is secure now:** privacy and deny by default (NIST AC-3), no secrets at rest from imported text (CWE-532;
+  measured 0 of 20 planted secrets stored; the pack rules alone would have stored 3), bounded input (CWE-400).
+- **Verification:** `HistoryTest/runs/2026-12-12_224455Z_agent-transcripts_fa5f6c7` (gate 15/15), `HistoryTest/runs/2026-12-12_224511Z_agent-transcripts_fa5f6c7` (regression incl. the
+  NTI-5 pack secret comparison with the moved rules).
+
 ## 2026-12-12 — Router cooldown, Responses route, output-token cap, catalog importer and Airlock folding (NTI-21/22/28/8)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-400 (resource use), CWE-20 (input validation), CWE-150 / Trojan-Source (control and bidi characters), CWE-209, CWE-918 (fetch helper), CWE-1333 (ReDoS)

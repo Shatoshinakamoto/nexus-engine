@@ -5178,6 +5178,7 @@ dependencies = [
  "clap",
  "hex",
  "memmap2",
+ "nexus-redact",
  "ring",
  "rusqlite",
  "serde",
@@ -5400,6 +5401,13 @@ dependencies = [
  "wasmi",
  "wat",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "nexus-redact"
+version = "0.1.0"
+dependencies = [
+ "regex",
 ]
 
 [[package]]

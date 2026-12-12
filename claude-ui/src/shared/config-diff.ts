@@ -102,6 +102,14 @@ export function configChanges(prev: DesktopConfig, next: DesktopConfig): ConfigC
     // SECURITY: lowering a risk level weakens approvals and workflow pauses (CWE-269).
     add(`mcp.toolPolicies.${tool}`, `Risk level of ${tool}: ${RISK_LABEL[a]} → ${RISK_LABEL[b]}`, RISK_RANK[b] < RISK_RANK[a]);
   }
+  // NTI-86: "Ask me first". Turning it on adds a per-call native approval; turning it off for a tool that stays
+  // allowed lets that tool run without one, so it is confirmed (CWE-269, NIST AC-3).
+  const askBefore = prev.mcp.approvalTools ?? [];
+  const askAfter = next.mcp.approvalTools ?? [];
+  const asks = askAfter.filter((t) => !askBefore.includes(t));
+  const stops = askBefore.filter((t) => next.mcp.allowedTools.includes(t) && !askAfter.includes(t));
+  if (asks.length) add("mcp.approvalTools", `Ask before each call: ${asks.join(", ")}`);
+  if (stops.length) add("mcp.approvalTools", `No longer asks before each call: ${stops.join(", ")}`, true);
 
   if (!same(prev.modelRoots, next.modelRoots)) add("modelRoots", `Model folders: ${next.modelRoots.length ? next.modelRoots.join(", ") : "(none)"}`);
   for (const k of ["defaultModel", "temperature", "showReceipts", "keepHistory"] as const) {

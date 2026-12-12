@@ -1,0 +1,11 @@
+id: 2026-12-12_224511Z_agent-transcripts_fa5f6c7
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 579
+failed: 0
+skipped: 2
+count_unit: tests
+exit_code: 0
+duration_s: 75.7
+commit: fa5f6c7260a88e4a05c3bd0573dd842d7cc6f04c
+machine: cloud

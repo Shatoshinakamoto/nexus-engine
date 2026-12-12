@@ -30,12 +30,11 @@
 //!   counts. Only file text leaves this process, to the counter the caller chose; a counter failure fails the pack
 //!   (no silent fall-back to the estimate, so a budget is never met on wrong numbers).
 //!
-//! Dependencies: regex, serde_json, sha2 (via crate::audit) - all already used by this crate; crate::redact,
-//! crate::agent_cli::is_secret_path. No new crates.
+//! Dependencies: regex, serde_json, sha2 (via crate::audit) - all already used by this crate; nexus-redact (the
+//! redaction rules, shared with the nexus-catdb transcript importer), crate::agent_cli::is_secret_path.
 
 use regex::Regex;
 use std::path::{Path, PathBuf};
-use std::sync::LazyLock;
 
 /// Most directory entries the walk looks at before it stops (CWE-400).
 pub const MAX_ENTRIES: usize = 200_000;
@@ -344,71 +343,10 @@ fn included(rules: &[Rule], rel: &str) -> bool {
 // content handling
 // =============================================================================
 
-static PRIVATE_KEY: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?s)-----BEGIN [A-Z0-9 ]{0,40}PRIVATE KEY-----.*?-----END [A-Z0-9 ]{0,40}PRIVATE KEY-----")
-        .expect("static pattern")
-});
-
-/// Secret-named identifiers in code (`DB_PASSWORD = "..."`, `"apiKey": '...'`, `client_secret: "..."`). The
-/// shared `redact` key=value rule needs a word boundary before the name, so a prefixed name such as `DB_PASSWORD`
-/// slips past it; this rule takes any identifier that CONTAINS a secret word. Only quoted values with no white
-/// space, 6 or more characters, are replaced, so UI text such as `passwordLabel = "Enter password"` and code such
-/// as `token = next_token()` stay readable. The regex crate matches in linear time (CWE-1333).
-static CODE_SECRET: LazyLock<[Regex; 2]> = LazyLock::new(|| {
-    let name = r#"(?i)(\b[A-Za-z0-9_.-]*(?:password|passwd|secret|token|api[_-]?key|apikey|private[_-]?key|access[_-]?key|credentials?)[A-Za-z0-9_.-]*["']?[ \t]*[:=][ \t]*)"#;
-    [
-        Regex::new(&format!(r#"{name}"[^"\s$<{{%][^"\s]{{5,}}""#)).expect("static pattern"),
-        Regex::new(&format!(r#"{name}'[^'\s$<{{%][^'\s]{{5,}}'"#)).expect("static pattern"),
-    ]
-});
-
-/// Environment-style lines (`export STRIPE_SECRET_KEY=...`, `DB_PASSWORD=...` in shell, compose and CI files):
-/// an upper-case name containing a secret word and an unquoted value. Values that are references (`$VAR`,
-/// `${{ secrets.X }}`, `<placeholder>`, `%VAR%`) are left alone.
-static ENV_SECRET: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r#"(?m)^([ \t]*(?:export[ \t]+)?[A-Z0-9_]*(?:PASSWORD|PASSWD|SECRET|TOKEN|API_?KEY|PRIVATE_?KEY|ACCESS_?KEY|CREDENTIALS?)[A-Z0-9_]*[ \t]*=[ \t]*)[^\s"'$<{%#][^\s]{5,}"#)
-        .expect("static pattern")
-});
-
-/// Applies [`CODE_SECRET`] and [`ENV_SECRET`] line by line, and only to lines that hold a secret word and a `=` or
-/// `:` (a cheap ASCII pre-check). Same result as running the rules over the whole text, because no rule crosses a
-/// line; about 4x faster on a real source tree, since most lines are skipped without running a regex.
-fn redact_secret_lines(text: &str) -> String {
-    const WORDS: [&str; 8] = ["password", "passwd", "secret", "token", "key", "private", "access", "credential"];
-    let mut out = String::with_capacity(text.len());
-    for line in text.split_inclusive('\n') {
-        let worth = (line.contains('=') || line.contains(':')) && {
-            let lower = line.to_ascii_lowercase();
-            WORDS.iter().any(|w| lower.contains(w))
-        };
-        if !worth {
-            out.push_str(line);
-            continue;
-        }
-        let l = CODE_SECRET[0].replace_all(line, "${1}\"[REDACTED]\"");
-        let l = CODE_SECRET[1].replace_all(&l, "${1}'[REDACTED]'");
-        let l = ENV_SECRET.replace_all(&l, "${1}[REDACTED]");
-        out.push_str(&l);
-    }
-    out
-}
-
-/// Redacts secrets and personal details; returns the text and how many spans were replaced.
-///
-/// Order: private-key blocks, secret-named code values, environment-style lines, then the shared `redact` rules
-/// (tokens with known prefixes, `key=value`, e-mail addresses, home-folder user names, private IPv4).
-fn redact_counted(text: &str) -> (String, usize) {
-    let markers = |s: &str| {
-        s.matches("[REDACTED").count() + s.matches("[USER]").count() + s.matches("[PRIVATE_IP]").count()
-    };
-    let before = markers(text);
-    let step = PRIVATE_KEY.replace_all(text, "[REDACTED_PRIVATE_KEY]").into_owned();
-    // SECURITY: secret-named values in code and env-style lines (CWE-798 hard-coded credentials, CWE-200).
-    let step = redact_secret_lines(&step);
-    let out = crate::redact::redact(&step);
-    let n = markers(&out).saturating_sub(before);
-    (out, n)
-}
+// Secret and personal-detail redaction: the rules moved unchanged to the shared crate `nexus-redact` (NTI-84) so the
+// transcript importer redacts exactly like a pack. Order: private-key blocks, secret-named code values,
+// environment-style lines, then the shared `redact` rules.
+use nexus_redact::redact_counted;
 
 /// Removes control characters except tab and newline (CWE-150); carriage returns go too.
 fn strip_controls(s: &str) -> String {

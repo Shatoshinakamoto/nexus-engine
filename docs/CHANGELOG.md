@@ -1,3 +1,59 @@
+## 2026-12-12 - Held tool calls: "Ask me first" for MCP gateway tools in NEXUS Desktop (NTI-86)
+### Added
+- `mcp.approvalTools` desktop setting and an **Ask me first** switch per allowed tool in Tools › Gateway (catalog
+  tools marked `requires_approval` start with it on). The launch gives the gateway `NEXUS_MCP_APPROVAL_TOOLS` and a
+  separate session approver token, and the proxy `NEXUS_ALLOW_DESTRUCTIVE_TOOLS` for destructive tools on the list
+  (`launch.rs`/`launch.ts`, `supervisor.rs`, `config.rs`/`config.ts`, `config_diff.rs`/`config-diff.ts`).
+- Activity › **Held tool calls** (`Activity.tsx`) and bridge methods `gatewayApprovals.list` and
+  `gatewayApprovals.decide` (`claude-rust/core/src/gateway_approvals_bridge.rs`): whole arguments in the window;
+  Decline from the window; approve only with **Run once** in the native dialog built from the gateway's own record.
+- `scripts/research/nti86_real_gateway_check.mjs` (real gateway, 12 checks) and the ignored Rust test
+  `a_list_from_the_real_gateway_parses`.
+- Feature page [`features/held-tool-calls.md`](features/held-tool-calls.md); config rows in
+  [`configuration/claude-desktop-json.md`](configuration/claude-desktop-json.md); plan row NTI-103 (MCP-NX cards).
+### Changed
+- The TypeScript launch now also emits `NEXUS_ALLOW_WRITE_TOOLS`, as the Rust launch already did (parity).
+- `nexus` terminal approvals page long details instead of cutting them; tool arguments shown up to 16 KiB (NTI-86
+  first half, run `2026-12-12_222635Z_approval-pager_4efaec8`).
+
+## 2026-12-12 - Export a learned site as an Agent Skill (NTI-48)
+### Added
+- `nexus-catdb skills export --category PATH --name NAME [--description TEXT] --out DIR`
+  (`crates/nexus-catdb/src/skill_export.rs`): writes a learned site (or any catdb category) as `DIR/NAME/SKILL.md` +
+  `references/` and runs the skill-import checks on it. Gate `scripts/research/nti48_site_skill_gate.py`, questions
+  `tests/fixtures/nti48/questions.json`; plan row `NTI-48` done.
+### Tests
+- `HistoryTest/runs/2026-12-12_225333Z_site-skill_61b0172`: three Rust doc folders learned live, every export passes the importer; pick top-1 13/15.
+- `HistoryTest/runs/2026-12-12_225513Z_site-skill_61b0172`: nexus-catdb 86 passed, 0 failed.
+## 2026-12-12 - Exact GGUF fit and clickable "Add to NEXUS" links in NEXUS Desktop (NTI-96, NTI-97)
+### Added
+- `hub.fit` bridge method and Discover "Check exact fit" with a context picker (`claude-rust/core/src/gguf_head.rs`,
+  `hub_bridge.rs`, `ModelDiscover.tsx`): reads only the GGUF header (each shard of a split set) and computes the
+  `nexus-fit` verdict with the KV cache at the chosen context. Gate: 16/16 shelf files equal `nexus-runtime`
+  `fit_facts` (`claude-rust/parity/gguf-header-facts.json`, `core/tests/nti97_header_fit.rs`).
+- OS `nexus://` scheme registration (`tauri-plugin-deep-link` 2.6.3, `src-tauri/src/deep_link.rs`,
+  `mcp_link::os_link_event`, `claude-ui/src/lib/deepLink.ts`): a clicked `nexus://add_mcp?...` link opens Settings ›
+  Local connectors with the "Add from link" card filled; saving still needs Save plus the native dialog.
+- Plan row NTI-102: runtime fit should sum every shard of a split GGUF set.
+### Changed
+- `tauri-plugin-single-instance` now built with its `deep-link` feature.
+
+## 2026-12-12 - Other agents' transcripts into catdb, and lessons from them (NTI-84, NTI-46)
+### Added
+- `crates/nexus-catdb/src/transcripts.rs` and `nexus-catdb transcripts status|enable|disable|import|forget`: opt-in,
+  read-only import of Claude Code and Codex session transcripts, redacted, taught under
+  `transcripts/<source>/<project>`; failed tool calls become experience-memory lessons with a session-hash provenance
+  table `lesson_source`.
+- Crate `crates/nexus-redact`: the claude-rust redaction rules (`redact`, and the `nexus pack` `redact_counted`),
+  moved unchanged so nexus-catdb can use them.
+- Gate `scripts/research/nti84_transcripts_gate.py`, probe `crates/nexus-catdb/examples/nti84_redaction_probe.rs`,
+  tests `crates/nexus-catdb/tests/nti84_transcripts.rs`; feature page `docs/features/agent-transcripts.md`.
+### Changed
+- claude-rust `redact.rs` and `pack.rs` re-export the rules from `nexus-redact` (no behaviour change).
+- Plan rows `NTI-84` and `NTI-46` done.
+### Tests
+- `HistoryTest/runs/2026-12-12_224455Z_agent-transcripts_fa5f6c7`: gate 15/15 (0 of 20 planted secrets stored).
+- `HistoryTest/runs/2026-12-12_224511Z_agent-transcripts_fa5f6c7`: regression 579 passed, 0 failed; NTI-5 fixture pack bytes unchanged.
 ## 2026-12-12 - Router cooldown and Responses route, tool catalog, Airlock folding, client matrix (NTI-21/22/61/8/28)
 ### Added
 - `nexus-router9`: rate-limit cooldown (429/503 + `Retry-After` move a member to the end of the order; settings

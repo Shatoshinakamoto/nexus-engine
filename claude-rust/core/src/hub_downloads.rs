@@ -399,6 +399,11 @@ impl Downloads {
     }
 
     /// The folder files of `repo` go to (validated segments only, CWE-22).
+    /// The checked Hub transport, shared with the header-only fit check (NTI-97).
+    pub fn source(&self) -> Arc<dyn RangeSource> {
+        Arc::clone(&self.source)
+    }
+
     pub fn job_dir(&self, repo: &RepoId) -> PathBuf {
         self.root.join(&repo.owner).join(&repo.name)
     }

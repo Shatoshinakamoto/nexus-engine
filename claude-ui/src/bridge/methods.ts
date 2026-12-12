@@ -127,6 +127,8 @@ export const BRIDGE_METHODS = [
   "hub.downloads",
   "hub.control",
   "hub.shelf",
+  // NTI-97: exact fit badge from the GGUF header.
+  "hub.fit",
   "modelPrefs.get",
   "modelPrefs.set",
   "models.load",
@@ -135,6 +137,9 @@ export const BRIDGE_METHODS = [
   "models.estimate",
   "system.stats",
   "localMcp.fromLink",
+  // NTI-86: the MCP gateway's held tool calls (list, decline, approve after the native dialog).
+  "gatewayApprovals.list",
+  "gatewayApprovals.decide",
 ] as const;
 export type BridgeMethod = (typeof BRIDGE_METHODS)[number];
 
