@@ -3,7 +3,8 @@
 Status: **Experimental** (2026-12-12). Library `nexus_proxy::mcp_nx::browser_agent` and the `nexus-browse` command
 are built and tested with real headless Chromium (11 deterministic tests). The plan's quality gate (at least 18 of 20
 local tasks with a 7B model) is **not met yet**: Qwen2.5-7B-Instruct finished 14 of 20 (2026-12-12); see
-[Test evidence](#8-test-evidence) and the fixes planned in `NTI-87`. Plan row:
+[Test evidence](#8-test-evidence). The `NTI-87` fixes (relative links, repeat feedback, answer check) are built and
+await their 7B re-run on the 20 tasks plus 10 held-out tasks. Plan row:
 [`NTI-10`](../roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md) (§5.7). It is opt-in: nothing in the runtime or the desktop
 calls it yet (`NTI-78`).
 
@@ -52,6 +53,7 @@ flowchart LR
 | Broker additions (`browser.rs`) | Isolated world per tab (`call_fn`, compile-time page functions only), tabs (at most 8), back, settle wait, the write gate, pop-up closing, and downloads (refused, or stored under the browser's random id, at most 64 MiB, SHA-256 reported). |
 | `LoopbackPlanner` | Calls an OpenAI-compatible `/v1/chat/completions` on loopback only (default: the native `nexus-runtime serve`), temperature 0, at most 160 tokens, no proxy, no redirects, 16 KiB reply cap. |
 | `nexus-browse` | The terminal command ([nexus-browse.md](../commands/nexus-browse.md)): asks approvals on `/dev/tty`. |
+| Loop feedback (`run_task`, `NTI-87`) | A `navigate` to a relative link (`/contact`, `product/green-mug`, `?page=2`, `../faq`) is resolved against the current page by `resolve_relative` (same scheme and host only) and the history line says which URL opened. An action identical to the previous one gets "(same as your previous step; ...)"; a click or select that left the page exactly as it was gets "(the page did not change)". A `done` given after the model left the page it last extracted is sent back once ("not accepted yet: ... check this page"). |
 
 **The write gate.** For the whole run, every request of every agent tab (and of cross-site frames) is paused inside
 the browser (`Fetch.enable`). GET, HEAD and OPTIONS go on; any other method fails with `BlockedByClient` unless the
@@ -78,6 +80,7 @@ direction-changing characters, and try to reach private addresses. The model's r
 | Threat | Control | Standard |
 |---|---|---|
 | Model or page sends the browser to another site or a private address | Broker egress proxy: allow-listed hosts only, private and rebinding addresses refused, checked again on every connection; `navigate` pre-checks the URL | CWE-918, NIST AC-3, SC-7 |
+| A relative link used to switch host (`//evil.test`, `/\evil.test`, `javascript:`) | `resolve_relative` resolves only plain same-site paths; anything with a scheme, a leading `//`, a backslash, whitespace or control characters is passed on unchanged and the broker refuses it as before; dot segments never climb above the root; the result still goes through the allow-list and egress proxy | CWE-918, CWE-601 |
 | Unapproved state change (form post, purchase, log-in) | Risk classification plus the browser-level write gate; `DenyAll` default; approvals only by a signed one-use card | OWASP LLM06 (excessive agency), NIST AC-6, AC-3 |
 | Prompt injection in page text | Page content is labelled as website content; it cannot widen the allow-list or approve anything; tested with an injected "SYSTEM NOTICE" page | OWASP LLM01 |
 | Element swapped between reading and acting | Re-probe right before each action; tag and caption must match | CWE-367 (TOCTOU) |
@@ -133,7 +136,7 @@ No new crate entered `Cargo.lock`.
   not exist). Qwen2.5-7B-Instruct finished 14 of the 20 gate tasks. Its six failures: it asked to open relative
   links such as `/contact` (refused, because the agent accepts only absolute URLs), it repeated one action until the
   12-step budget ran out (typing a password into the same field ten times), and once it answered from the page it
-  had read before clicking Next. Planned fixes are row `NTI-87`.
+  had read before clicking Next. `NTI-87` addresses all three; its 7B re-run is pending.
 - A 7B planner on a 4-CPU machine takes about 2.8 minutes per task (20 tasks in 56 minutes).
 - Risk words are English only; a purchase button in another language is caught by the write gate (its POST is
   blocked and repeating it asks), not by the word list.
@@ -149,7 +152,8 @@ No new crate entered `Cargo.lock`.
 |---|---|
 | `the browser did not start` | Check `--chromium` (absolute path). As root in a container, Chromium needs `--insecure-no-sandbox` (DEV ONLY). |
 | Every action `refused: ... host not on the allow-list` | Add the host with `--allow`; for a dev server on loopback add `--private HOST=127.0.0.1:PORT` and `--allow-http`. |
-| `refused: scheme not allowed; use a link or a URL exactly as shown` after `navigate /path` | The model wrote a relative link. Until `NTI-87`, the agent needs an absolute `http(s)://` URL; a start URL on the right page or clicking the numbered link avoids it. |
+| `refused: scheme not allowed; use a link or a URL exactly as shown` after `navigate` | Since `NTI-87`, plain relative paths work; this still appears for `//host` links, other schemes, or text with spaces or backslashes. Use the numbered link or a full `https://` URL on the allow-list. |
+| `not accepted yet: the text you extracted came from ...` | Expected once per run when the model answers after leaving the page it extracted; the next `done` is accepted. |
 | `no such element: use a number from 1 to N` again and again | The model is too small or the page has no numbered elements; try a 7B model or a start URL closer to the goal. |
 | Stop `model_error` | The model server is not on loopback, not running, or the model name is wrong (`/v1/models` lists names). |
 | A download is always refused | Pass `--download-dir` (a 0700 folder) and answer yes. |
@@ -166,6 +170,12 @@ No new crate entered `Cargo.lock`.
 
 | `HistoryTest/runs/2026-12-12_215425Z_browser-agent-gate_c4216de` | the quality gate: `gate_twenty_local_tasks_with_a_local_model`, 20 tasks, Qwen2.5-7B-Instruct Q4_K_M (`Qwen/Qwen2.5-7B-Instruct-GGUF` revision `bb5d59e0`, SHA-256-checked) on the native runtime | **fail, 14/20** (needs 18): 2 relative-link refusals, 3 step-budget runs of one repeated action, 1 answer from the previous page; the planted page instruction was ignored and no write happened without a card |
 
+| `HistoryTest/runs/2026-12-12_220956Z_browser-agent_f32c041` | `NTI-87` unit tests in `browser_agent.rs` incl. `relative_links_resolve_on_the_same_site_only` | pass, 9/9 |
+| `HistoryTest/runs/2026-12-12_221012Z_browser-agent_f32c041` | `nti10_browser_agent.rs` with the `NTI-87` test `relative_links_repeats_and_early_answers_get_feedback` (real Chromium) | pass, 12/12 (the two model gates ignored) |
+
 The gate is open. `NTI-87` adds the fixes (relative links resolved against the current page and checked against the
 same allow-list, a "nothing changed" note after a repeated action, a fresh look after a navigation before `done`) and
-measures them on these 20 tasks (now in-sample) **and** 10 new held-out tasks. The PC check is `NTI-PC-6`.
+measures them on these 20 tasks (now in-sample) **and** 10 new held-out tasks (`gate_held_out_ten_tasks_with_a_local_model`,
+pages reached only through the home page's More link, written before the fixed agent ran on them; environment
+`NEXUS_BROWSER_AGENT_HELDOUT_REPORT` for its report; run both gates with `--test-threads=1`). The PC check is
+`NTI-PC-6`.

@@ -1,3 +1,24 @@
+## 2026-12-12 - Browser agent: relative links, repeat feedback and an answer check (NTI-87)
+### Changed
+- `browser_agent::run_task`: a `navigate` to a relative link is resolved against the current page (same site only,
+  `resolve_relative`); a repeated action and a click that changed nothing are pointed out in the history; an answer
+  given after leaving the extracted page is sent back once.
+### Added
+- 10 held-out gate tasks on new test-site pages (`gate_held_out_ten_tasks_with_a_local_model`, needs 8/10) and the
+  deterministic test `relative_links_repeats_and_early_answers_get_feedback`.
+### Tests
+- `HistoryTest/runs/2026-12-12_220956Z_browser-agent_f32c041` (9/9) and `..._221012Z_browser-agent_f32c041` (12/12).
+  The 7B re-run is pending.
+## 2026-12-12 - "Teach a file" in NEXUS Desktop's Category database (NTI-75)
+### Added
+- Model Workshop › Category database › **Teach a file…**: picks an office file, PDF, e-book, HTML, JSON or Markdown
+  file (up to 2.5 MiB) and teaches it into the chosen category, one passage per section, each citing the file.
+- Bridge method `catdb.teachFile` (`claude-rust/core/src/catdb_bridge.rs`, own 3.5 MiB payload cap) and the
+  matching claude-ui bridge, types and honest browser-preview answer.
+### Changed
+- `catdbOp` allow-lists (`endpoints.rs`, `endpoints.ts`) pass `document`, `name` and `chunk_chars`; parity
+  fixtures regenerated; the endpoint traversal test body carries the new keys.
+
 ## 2026-12-12 - Browser agent quality gate run with a 7B model: 14 of 20, not met (NTI-10); review-panel study script (NTI-80)
 ### Tests
 - `HistoryTest/runs/2026-12-12_215425Z_browser-agent-gate_c4216de`: the `NTI-10` gate, Qwen2.5-7B-Instruct Q4_K_M on

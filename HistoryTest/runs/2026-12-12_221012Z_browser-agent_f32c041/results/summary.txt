@@ -1,0 +1,11 @@
+id: 2026-12-12_221012Z_browser-agent_f32c041
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 12
+failed: 0
+skipped: 2
+count_unit: tests
+exit_code: 0
+duration_s: 22.1
+commit: f32c041302504505a12ee5883dca30dd838dfbf6
+machine: cloud

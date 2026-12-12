@@ -17,6 +17,7 @@ import { chainEntry, requestDigest, verifyChain, webSha256Hex } from "../shared/
 import { configChanges } from "../shared/config-diff";
 import { candidatePaths, checkFolder, checkProgramPath, downloadBytes, parseOllamaTags } from "../shared/setup";
 import { mapStudioSettings } from "../shared/studio-import";
+import { teachFileProblem } from "../lib/catdb";
 import { SENSITIVE_PROXY_ACTIONS, SENSITIVE_RUNTIME_ACTIONS } from "./types";
 import RT from "./fixtures/runtime.json";
 import { mockDevelopAct, mockDevelopGet } from "./mockDevelop";
@@ -1734,6 +1735,14 @@ export function createMockBridge(): Bridge {
         const rate = 16000;
         const tone = new Float32Array(rate * 1.5).map((_, i) => 0.05 * Math.sin((2 * Math.PI * 440 * i) / rate));
         return delay({ ok: true as const, audio: toBase64(encodeWav(tone, rate)), seconds: 1.5 }, 200);
+      },
+    },
+    catdb: {
+      async teachFile(req) {
+        // Honest preview (mock audit rule): converting a document needs the runtime's isolated helper.
+        const problem = teachFileProblem(req.name, Math.floor((req.document.length * 3) / 4));
+        if (problem) return delay({ ok: false as const, error: problem, code: "E_BAD_REQUEST" as const });
+        return delay({ ok: false as const, error: "Teaching a file converts it in the NEXUS runtime; start the desktop app with the runtime to use it.", code: "E_UNAVAILABLE" as const });
       },
     },
     localMcp: {
