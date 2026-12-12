@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0333e0f5bfa7dab8e423d7f0863979cee4209aa8c97c50474ba0d229cd9f3bdc",
+   "size": 2973
+  },
+  "artifacts/gate-report.json": {
+   "sha256": "bf8500fcbe14142e992baa792ea77b7c7e01320664e0c9dcf09f1c4ef5279209",
+   "size": 14991
+  },
+  "command.txt": {
+   "sha256": "22f52de397318c54b536939955c7a658b6266ca95cc7301320904223964aa1d5",
+   "size": 405
+  },
+  "environment.md": {
+   "sha256": "4a93bc2f18dfa9afb5bc503b9ab1265b470dd276456ed72232b416c6a2397f57",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "c01cf5ae3fd96d9ca9ed70d5f70b7450e994d8c224ea52726ff21ca2d94e09c2",
+   "size": 121
+  },
+  "results/summary.txt": {
+   "sha256": "395c57b72e5490238af740df1fceafce3c64a792a0529e32f3fc4aadd13a1f1d",
+   "size": 290
+  }
+ },
+ "previous": {
+  "manifest_sha256": "482c2ac831883b647f38bd78564242dc3ec033a3843cca3161a377cb963f3faa",
+  "run_id": "2026-12-12_203534Z_nexus-pack_c8b35af"
+ },
+ "run": {
+  "area": "nexus-pack",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "da37df9a681ad8200718481a65808ba2be1cb05a",
+  "count_unit": "",
+  "date_utc": "2026-12-12T20:36:12Z",
+  "dirty": false,
+  "duration_s": 9.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_203612Z_nexus-pack_da37df9",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI-73 exact token counts",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-73 gate (re-run with fixed folder keys): exact counts match the runtime's prompt token count on 3 models",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

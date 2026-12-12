@@ -1,3 +1,19 @@
+## 2026-12-12 - Exact per-model token counts for `nexus pack` (NTI-73); NTI-3 compression study result
+### Added
+- `POST /v1/nexus/tokens/count` (`crates/nexus-runtime/src/token_count.rs`): token counts of up to 4,096 texts with a
+  model's own tokenizer; with `add_special: true` a count equals `/v1/completions` `usage.prompt_tokens`.
+- `nexus pack --tokenizer MODEL [--endpoint URL]`: exact counts from the runtime replace the 4-characters estimate and
+  drive `--max-tokens`; the header, table and XML name the tokenizer; a failed count fails the pack (exit 2).
+- Tests: 3 new `pack::tests`, `crates/nexus-runtime/tests/nti73_token_count.rs`; gate script
+  `scripts/research/nti73_token_gate.py` (3 of 3 models, run `2026-12-12_203612Z_nexus-pack_da37df9`).
+- NTI-3 study: `scripts/research/nti3_compression_study.py` (prepare / compress / gen / score / numbers-only export)
+  and `docs/research/nti3-compression-study.md` (run `2026-12-12_203653Z_nti3-compression_da37df9`).
+### Changed
+- NTI plan rows NTI-3 (done, gate not met), NTI-4 (not built), NTI-73 (done); `docs/features/nexus-pack.md` section
+  9, `docs/commands/nexus.md`, `docs/features/nexus-runtime.md` route table.
+### Fixed
+- `pack.rs` `redact_counted`: an unneeded `mut` (compiler warning).
+
 ## 2026-12-12 - HTML and JSON to Markdown natively, hidden page text left out (NTI-1)
 ### Added
 - `crates/nexus-runtime/src/html_markdown.rs`: std-only HTML -> Markdown (headings, nested lists, links, images, emphasis,

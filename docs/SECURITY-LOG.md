@@ -1,3 +1,36 @@
+## 2026-12-12 — Token count route and `nexus pack --tokenizer` (NTI-73)
+- **Type:** hardening (new local route and a new outbound call from the CLI, with their controls)
+- **CVE / CWE / advisory:** none (CWE-20, CWE-22, CWE-209, CWE-214, CWE-319, CWE-400, CWE-532, CWE-770, CWE-918
+  considered)
+- **Severity:** n/a (no known vulnerability fixed)
+- **Affected:** crates/nexus-runtime/src/{token_count.rs,server.rs,api_surface.rs,lib.rs};
+  claude-rust/core/src/{pack.rs,bin/nexus.rs}.
+- **What changed:** the runtime counts tokens for a client: JSON body with unknown fields refused, model name through
+  `validate_model_name`, 1..4,096 texts, 4 MiB route body limit, tokenizing on the blocking pool, nothing stored,
+  logged or generated (inference-class route like `/v1/completions`, loopback by default). `nexus pack --tokenizer`
+  sends the already redacted packed text to the runtime: https, or http on loopback only (proxy bypassed for
+  loopback); model name allow-listed; key only from `NEXUS_API_KEY` (never a flag, never printed); answers capped at
+  1 MiB; errors show only the HTTP status; a failed count fails the pack instead of falling back silently.
+- **Why it is secure now:** input validation and bounded work (OWASP ASVS V5, NIST SI-10), no clear-text transfer off
+  the computer (NIST SC-8), secrets kept out of arguments and logs (NIST IA-5, AU-9).
+- **Verification:** `HistoryTest/runs/2026-12-12_202921Z_nexus-pack_c8b35af` (unit + HTTP tests incl. traversal
+  names, unknown fields, oversized lists, remote http refused; pass), `..._203612Z_nexus-pack_da37df9` (3-model gate;
+  pass). gitleaks: no leaks with two reviewed `.gitleaksignore` entries for the word "tokenizer" in two RUN.md files
+  (docs/files/gitleaks-ignore.md). No dependency added (Cargo.lock unchanged).
+
+## 2026-12-12 — NTI-3 study: content-gate false positives reported, not changed
+- **Type:** accepted risk (finding reported; locked rule unchanged by owner decision D10)
+- **CVE / CWE / advisory:** none
+- **Severity:** n/a (availability of answers, not a vulnerability)
+- **Affected:** the runtime's locked child-safety rule on `/v1/chat/completions`.
+- **What changed:** nothing. The study measured that the rule refused (HTTP 400) 21 of 360 requests whose context was
+  benign Wikipedia text (HotpotQA, SQuAD): 12 of 120 with the full context, 6 with 2x compressed and 3 with 4x
+  compressed context. The study left such items out pairwise and also reported refusals as wrong answers.
+- **Why it is acceptable:** only the child-safety rule is locked (owner decision D10); false positives cost answers,
+  not safety. Tuning it is the owner's call and belongs to the guard's own thread, not to this study.
+- **Verification:** `HistoryTest/runs/2026-12-12_203653Z_nti3-compression_da37df9` (numbers-only rows with the
+  refusal per item).
+
 ## 2026-12-12 — HTML/JSON conversion in the runtime and hidden page text (NTI-1)
 - **Type:** hardening (new in-process converter with its controls; site-learning extractor hardened)
 - **CVE / CWE / advisory:** none (OWASP LLM01, CWE-79, CWE-400, CWE-674, CWE-770, CWE-1333, CWE-248, CWE-150, CWE-117,

@@ -1,0 +1,11 @@
+id: 2026-12-12_202921Z_nexus-pack_c8b35af
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 34
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 357.1
+commit: c8b35af509cf952155bc835cdd8eb9ea7865f569
+machine: cloud

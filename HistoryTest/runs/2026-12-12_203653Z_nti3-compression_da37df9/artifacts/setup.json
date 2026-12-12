@@ -1,0 +1,45 @@
+{
+  "study": "NTI-3 LLMLingua-2 prompt compression",
+  "answer_model": {
+    "name": "qwen2.5-1.5b-instruct-q4_k_m",
+    "source": "Qwen/Qwen2.5-1.5B-Instruct-GGUF",
+    "file_sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+    "runtime": "nexus-runtime serve (release, native), /v1/chat/completions, temperature 0, max_tokens 32"
+  },
+  "compressor": {
+    "model": "microsoft/llmlingua-2-xlm-roberta-large-meetingbank",
+    "revision": "ebaba9b0e874dadd3003ffcff828e4397e568089",
+    "llmlingua": "0.2.2",
+    "torch": "2.15.0+cpu",
+    "transformers": "5.27.1",
+    "rates": {
+      "ll2-large-2x": 0.5,
+      "ll2-large-4x": 0.25
+    }
+  },
+  "datasets": {
+    "hotpot": {
+      "source": "hotpot_qa distractor validation parquet",
+      "revision": "1908d6afbbead072334abe2965f91bd2709910ab",
+      "parquet_sha256": "c20b638ca82b21d04fe12e14ff417ad05153d4d215a65de54497fca4e972f7c6",
+      "licence": "CC BY-SA 4.0"
+    },
+    "squad-long": {
+      "source": "squad plain_text validation parquet",
+      "revision": "7b6d24c440a36b6815f21b70d25016731768db1f",
+      "parquet_sha256": "8c6646d36bd5a95061e076788cf3161d11f6f3e7d625dac7a83bbed0a49f69f7",
+      "licence": "CC BY-SA 4.0"
+    }
+  },
+  "items": {
+    "per_set": 60,
+    "seed": 0,
+    "items_jsonl_sha256": "63b40ee686fee7bb5804575b1e97e0317b11ad1e5219eb778e1b66d729efcc3c"
+  },
+  "inputs_sha256": {
+    "answers.jsonl": "3da0b9dd049f6f2a2de90580e5344013c3dc49d1f6c4158686ff8f65c88d7b24",
+    "comp_l50.jsonl": "b59e3d379831d4aac16ddd54f4be8934cb16ef089bd49b8dc36a86e1c6e995d8",
+    "comp_l25.jsonl": "667d76a84b8c2c25559540d914e636b9e3b17380560b9aa3b2c5f706429022d7"
+  },
+  "note": "Dataset text, compressed text and model answers are not archived (CC BY-SA; numbers only). Refusals (HTTP 400) come from the locked child-safety rule (owner D10) on benign Wikipedia text and are reported, not changed."
+}

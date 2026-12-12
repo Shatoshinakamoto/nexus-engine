@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4ab40cb0a2ff11b1a1e731e3b9594d9da4f2b85b70fc41dce8a2d017a277e1c3",
+   "size": 2701
+  },
+  "artifacts/numbers.jsonl": {
+   "sha256": "5a1fd937ac8cfe86135152550ad31f50d356b671d9ab277919fffb3f91f29b21",
+   "size": 107767
+  },
+  "artifacts/score.json": {
+   "sha256": "97acd9e50cae8dcc403ed0d13ea71e71458d3d1f5af5ca5e2dcb1a26a6ef8509",
+   "size": 4757
+  },
+  "artifacts/setup.json": {
+   "sha256": "b9809237601e68cf17f821adaf95472aff2e250f70194d1ec6b041d446ae5519",
+   "size": 1900
+  },
+  "command.txt": {
+   "sha256": "535bfc8de14909dae392d80a8b5d0c8118e61f309efee39060dccd348eb459bd",
+   "size": 725
+  },
+  "environment.md": {
+   "sha256": "b0e10e4bb2732f50710034999d1421712058d325087acc8f8bcb1921fcf50a75",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "7237743ecd318d428e8b6e8d17af8a6e6db39a5ed04ba656d0071c0b74383ede",
+   "size": 648
+  },
+  "results/summary.txt": {
+   "sha256": "2d405f18763902c65ed4735fa81aaa6375ea13c3b2f6ebc46ee35c221ba9918e",
+   "size": 296
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c17a1e456c2cf7c0c9ede7c0c1428922830202320ad55350c08aef3d4c23f215",
+  "run_id": "2026-12-12_203612Z_nexus-pack_da37df9"
+ },
+ "run": {
+  "area": "nti3-compression",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "da37df9a681ad8200718481a65808ba2be1cb05a",
+  "count_unit": "",
+  "date_utc": "2026-12-12T20:36:53Z",
+  "dirty": false,
+  "duration_s": 2.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_203653Z_nti3-compression_da37df9",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI-3 compression study",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-3 study score: LLMLingua-2 context compression at 2x and 4x vs full context (gate not met)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

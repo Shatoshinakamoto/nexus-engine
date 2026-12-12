@@ -2148,3 +2148,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_194547Z_docconv-html_90c4c5a,2026-12-12T19:45:47Z,docconv-html,90c4c5a,,cloud container,pass,77,0,0,NTI-1 native HTML/JSON converter: unit tests + new integration tests + site-learning extractor
 2026-12-12_195206Z_docconv-html_90c4c5a,2026-12-12T19:52:06Z,docconv-html,90c4c5a,,cloud container,pass,74,0,3,"NTI-1 regression: NTI-45 helper tests, NTI-71 catdb/site-learning documents, runtime integration suite"
 2026-12-12_195523Z_docconv-html_90c4c5a,2026-12-12T19:55:23Z,docconv-html,90c4c5a,,cloud container,pass,,,,"NTI-1 recall gate: NEXUS native HTML/JSON vs MarkItDown 0.1.10 on self-written fixtures, with hidden-text leak count"
+2026-12-12_202921Z_nexus-pack_c8b35af,2026-12-12T20:29:21Z,nexus-pack,c8b35af,,cloud container,pass,34,0,0,NTI-73 unit and HTTP tests: pack exact counts + /v1/nexus/tokens/count
+2026-12-12_203534Z_nexus-pack_c8b35af,2026-12-12T20:35:34Z,nexus-pack,c8b35af,,cloud container,pass,,,,NTI-73 gate: exact counts match the runtime's prompt token count on 3 models
+2026-12-12_203612Z_nexus-pack_da37df9,2026-12-12T20:36:12Z,nexus-pack,da37df9,,cloud container,pass,,,,NTI-73 gate (re-run with fixed folder keys): exact counts match the runtime's prompt token count on 3 models
+2026-12-12_203653Z_nti3-compression_da37df9,2026-12-12T20:36:53Z,nti3-compression,da37df9,,cloud container,fail,,,,NTI-3 study score: LLMLingua-2 context compression at 2x and 4x vs full context (gate not met)
