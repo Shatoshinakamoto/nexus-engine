@@ -1,3 +1,8 @@
+## 2026-12-12 - `slices/pin` on Windows (VirtualLock)
+### Added
+- Windows DRAM pinning for `POST /v1/nexus/slices/pin` (was 501): `VirtualLock`, one bounded working-set raise on `ERROR_WORKING_SET_QUOTA`
+  (undone on unpin), residency via `QueryWorkingSetEx`. OS code moved to `crates/nexus-runtime/src/xiv_pin_os.rs`; windows-sys feature
+  `Win32_System_ProcessStatus` enabled (no new crate). New test `xiv_grid_slices_pin_large_region_bounded`. PC check FM-PC-XIV-PIN-1.
 ## 2026-12-12 - P2P-AI Network: test evidence for the Split, Files and Account pages
 
 - Archived under `HistoryTest/runs/`: [runtime](../HistoryTest/runs/2026-12-12_153514Z_runtime_7833d31/RUN.md) (pass),

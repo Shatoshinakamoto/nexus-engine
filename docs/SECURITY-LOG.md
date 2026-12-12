@@ -1,3 +1,15 @@
+## 2026-12-12 — Windows VirtualLock path for slices/pin
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-400, CWE-362, CWE-755 addressed by design)
+- **Severity:** n/a
+- **Affected:** `crates/nexus-runtime/src/xiv_pin.rs`, new `xiv_pin_os.rs`, `crates/nexus-runtime/Cargo.toml` (windows-sys feature only)
+- **What changed:** on Windows, pins are locked with VirtualLock. When the working-set quota refuses the lock, the working-set minimum is raised once by
+  the region size + 64 KiB (the region is already under the pin byte cap), the lock is retried once, and on any failure the raise is undone and
+  `507 pin_limit` is answered with nothing kept. Working-set changes are serialised by a mutex, and unpin calls VirtualUnlock and gives the raise back.
+- **Why it is secure now:** memory growth is bounded by the existing byte cap (NIST SC-5), every OS failure is a clean refusal (fail closed), and the
+  maps stay read-only.
+- **Verification:** Linux `cargo test -p nexus-runtime --test fourth_mode_xiv_layer xiv_grid_slices` (2/2). Windows code type-checked with
+  `--target x86_64-pc-windows-gnu`. The Windows run is pending as PC check FM-PC-XIV-PIN-1.
 ## 2026-12-12 - P2P-AI Network Account routes: tokens stay in the runtime, home address allow-listed
 
 - **Type:** hardening

@@ -18,9 +18,14 @@ management routes of the runtime (`nexus-runtime`), so every opt-in quality of t
 1. The body names a file in the models folder and inclusive cell ranges `[first, last]` (cell = 4096 bytes, the `.nxm`
    cell-major tile size).
 2. Every range is checked against the file length; the total is checked against the byte cap.
-3. Each cluster is mapped read-only (`memmap2`) and locked with `mlock`. If the OS refuses (RLIMIT_MEMLOCK), nothing is
-   kept and the call answers `507 pin_limit`.
-4. The answer reports the SHA-256 of the pinned bytes and `resident_bytes` measured with `mincore`.
+3. Each cluster is mapped read-only (`memmap2`) and locked (`crates/nexus-runtime/src/xiv_pin_os.rs`):
+   - **Unix**: `mlock`. If the OS refuses (RLIMIT_MEMLOCK), nothing is kept and the call answers `507 pin_limit`.
+   - **Windows**: `VirtualLock`. Locked pages count against the process working-set minimum. If VirtualLock answers
+     `ERROR_WORKING_SET_QUOTA`, the minimum (and the maximum, if needed) is raised once by the region size plus 64 KiB, and the
+     lock is retried once. If either step fails, the raise is undone, nothing is kept, and the call answers `507 pin_limit`.
+     Unpinning calls `VirtualUnlock` and gives the raise back.
+4. The answer reports the SHA-256 of the pinned bytes and `resident_bytes`, measured with `mincore` (Unix) or
+   `QueryWorkingSetEx` Valid bits (Windows).
 5. A pin lives in a process-wide table; `{"action":"unpin","pin_id":..}` drops its maps, which unlocks them.
    `{"action":"list"}` lists pins and the total.
 
@@ -109,8 +114,10 @@ and no version changed (Cargo.lock untouched), so no new CVE lookup was needed f
 
 ## 6. Limitations & known risks
 
-- DRAM pinning is implemented for Unix (`mlock`). On Windows the route answers 501 until a `VirtualLock` path is built
-  and verified on the owner's PC (PC check FM-PC-XIV-PIN-1). VRAM pinning is not built.
+- The Windows path (`VirtualLock`) type-checks for `x86_64-pc-windows-gnu` in the cloud. It has not run on Windows yet: that
+  is PC check FM-PC-XIV-PIN-1 (`cargo test -p nexus-runtime --test fourth_mode_xiv_layer xiv_grid_slices`). VRAM pinning is not built.
+- Raising the working-set minimum needs the "Increase a process working set" right (granted to Users by default). Without it,
+  large pins are refused with 507.
 - Pins are per process and are not persisted. A restart unpins everything.
 - Linearisation inputs for layers after 0 skip the earlier layers. A full-forward calibration is a follow-up.
 - The fidelity measured so far comes from random-weight test models only. Gains on real models are not measured yet.
@@ -120,7 +127,7 @@ and no version changed (Cargo.lock untouched), so no new CVE lookup was needed f
 
 | Answer | Cause | Fix |
 |---|---|---|
-| `507 pin_limit` "the OS refused to lock" | RLIMIT_MEMLOCK is lower than the pin | `ulimit -l` / systemd `LimitMEMLOCK=`, or pin fewer cells |
+| `507 pin_limit` "the OS refused to lock" | RLIMIT_MEMLOCK is lower than the pin (Unix), or Windows refused the working-set raise or the lock | `ulimit -l` / systemd `LimitMEMLOCK=` on Unix; free RAM or pin fewer cells on Windows |
 | `507 pin_limit` "would exceed the cap" | `NEXUS_PIN_MAX_BYTES` reached | Unpin, or raise the cap within range |
 | `409 pin_exists` | `pin_id` already used | Unpin it first or choose another id |
 | `409` on linearize | `out` already exists | Choose a new file name |
@@ -129,7 +136,7 @@ and no version changed (Cargo.lock untouched), so no new CVE lookup was needed f
 
 ## 8. Test evidence
 
-- `crates/nexus-runtime/tests/fourth_mode_xiv_layer.rs`: `xiv_grid_slices_pin_locks_cells_in_ram`,
+- `crates/nexus-runtime/tests/fourth_mode_xiv_layer.rs`: `xiv_grid_slices_pin_locks_cells_in_ram`, `xiv_grid_slices_pin_large_region_bounded` (32 MiB; exercises the Windows working-set raise),
   `xiv_grid_convert_linearize_ssm_distils_attention`. Both routes are also in `ENDPOINTS`, so every per-quality loop
   covers them.
 - Unit tests: `xiv_linearize::tests::*`, `xiv_schemas::tests::every_runtime_route_has_a_closed_traced_schema`.

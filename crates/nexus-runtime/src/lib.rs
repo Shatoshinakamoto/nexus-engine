@@ -118,6 +118,7 @@ pub mod xiv_schemas;
 pub mod xiv_engine;
 pub mod xiv_engine_host;
 pub mod xiv_pin;
+pub mod xiv_pin_os;
 pub mod xiv_linearize;
 pub mod xiv_routes3;
 pub mod xiv_routes4;
