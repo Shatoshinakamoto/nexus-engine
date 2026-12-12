@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ae95fba8fbace2b590b12efa44658e28f099aca9e0a24c220e3331b9df3f5fd4",
+   "size": 1954
+  },
+  "command.txt": {
+   "sha256": "6d06f92fd7de0166bf851860bc17a85b6cba7482db262643d45741e956ac27b3",
+   "size": 253
+  },
+  "environment.md": {
+   "sha256": "a0c746b4901f6526725fa8167b4ec654f82fd17337194a93510d9190b8e63d82",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "f9715e5625f8fa99ca08e070afa90e088e887f3295c246252ce5e6d2b1acf423",
+   "size": 2973
+  },
+  "results/summary.txt": {
+   "sha256": "17b5accffe91e27505e7beefab1b755222b3e740bf9e4a42caa0d4c78e716430",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d4a3c7bddb84d2fa8190eb066d9377ab3d33eea3a75f952d795f4c3b62e98f4e",
+  "run_id": "2026-12-12_121256Z_nti-link-check_ddef509"
+ },
+ "run": {
+  "area": "runtime-mirage",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "079de451f9980d1575ce08335c207b2bf32ab689",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T13:01:08Z",
+  "dirty": true,
+  "duration_s": 240.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_130108Z_runtime-mirage_079de45",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 29,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Mirage vision thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Mirage masks/route + CQ3 cold-expert copies: unit tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

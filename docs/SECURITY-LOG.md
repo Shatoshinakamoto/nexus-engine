@@ -1,3 +1,25 @@
+## 2026-12-12 — Mirage HTTP route, mask geometry and CQ3 copies
+- **Type:** hardening (new HTTP input surface + new parsers)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-59, CWE-78, CWE-125, CWE-209, CWE-377, CWE-400, CWE-835 addressed by design
+- **Severity:** n/a (no known vulnerability)
+- **Affected:** `crates/nexus-runtime/src/vision_mirage_route.rs`, `vision_mirage_mask.rs`, `vision_mirage.rs`,
+  `neuro_elastic.rs`, `engine.rs`, `server.rs`
+- **What changed:**
+  - Route input: unknown JSON fields are refused, and every field is allow-listed (engine, masks, 0..1
+    thresholds). The model name must be a single safe path component naming a real directory (no symlink) under
+    `--models-dir`. Heavy work runs on the blocking pool, and one model is cached.
+  - Official engine: deny by default (`NEXUS_MIRAGE_OFFICIAL=1` needed). Its picture goes to a random create-new
+    0600 temp file that is removed afterwards. No command line is ever built from input.
+  - Mask geometry: fixed 128 grid, capped contour and point counts, NaN treated as background, and a hard stop on
+    contour walking.
+  - CQ3 copies: whole groups only, non-finite weights refused, matvec sizes checked before any read.
+- **Why it is secure now:** NIST SP 800-53 AC-3 (deny by default) and SI-10 (input validation), OWASP API4
+  (resource limits), CWE-209 (fixed error codes).
+- **Dependencies:** no new crates (getrandom, axum and serde were already used).
+- **Verification:** route live check 9/9
+  [`2026-12-12_130545Z_runtime-mirage_079de45`](../HistoryTest/runs/2026-12-12_130545Z_runtime-mirage_079de45/RUN.md);
+  unit tests [`2026-12-12_130108Z_runtime-mirage_079de45`](../HistoryTest/runs/2026-12-12_130108Z_runtime-mirage_079de45/RUN.md).
+
 ## 2026-12-12 — Model could approve its own irreversible saga step (EMB-18)
 - **Type:** patch
 - **CVE / CWE / advisory:** none (CWE-862, OWASP LLM06 excessive agency)

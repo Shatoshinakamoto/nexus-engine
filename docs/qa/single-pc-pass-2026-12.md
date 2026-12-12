@@ -347,6 +347,8 @@ Feature page `docs/features/mirage-vision.md`. CPU only, no GPU. Model folder: `
 | PC-MRG-2 | Windows build + timing | `cargo build --release -p nexus-runtime --bin nexus-mirage`; `describe` timing (encode_ms/read_ms) and `verify-cact` (expect match_fraction >= 0.9999) |
 | PC-MRG-3 | Real camera pictures | 5 own photos with signs/labels (no faces or private documents); native vs official; note misses |
 | PC-MRG-4 | MRG-6 pole/tree gap | if PC-MRG-1 shows the same gap on COCO 231049, dump the official package's intermediate tensors if it exposes them; otherwise record the gap |
+| PC-MRG-5 | CQ3 elastic copies on a real MoE (MRG-R1, added 2026-12-12) | Granite 4 Tiny (or another Q4_0 MoE on A:): NNS-9 harness with `NEXUS_NNS_ELASTIC=budget=<GiB>,bits=2` vs `bits=3` at the same budget; perplexity and tok/s; if bits=3 wins on both quality and acceptable speed, propose making it the default for Q4_0 experts |
+| PC-MRG-6 | HTTP route on Windows (added 2026-12-12) | `nexus-runtime serve` with a `mirage` folder in `--models-dir`; `scripts/research/mirage/route_check.sh` from Git Bash (or the same requests with curl.exe); then with `NEXUS_MIRAGE_OFFICIAL=1` and the PC-MRG-1 venv, `engine: both` returns both answers |
 
 ## Site learning (SL, added 2026-12-08)
 

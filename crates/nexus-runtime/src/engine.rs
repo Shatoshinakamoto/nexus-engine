@@ -2311,6 +2311,7 @@ impl NexusEngine {
             el.count_released(freed);
         }
         let mut slices: [&[u8]; 3] = [&[], &[], &[]];
+        let mut cols = [0usize; 3];
         let mut bytes = 0u64;
         let mut file_backed = true;
         // All three projections share one source type: `Q8_0` (4- or 2-bit copies) or `Q4_0` (2-bit copies).
@@ -2325,6 +2326,7 @@ impl NexusEngine {
                 return Ok(None);
             }
             source = Some(e.dtype);
+            cols[i] = e.shape[1];
             file_backed &= self.file.tensor_is_file_backed(e);
             // SECURITY: the mapped bytes, never a DRV-5 RAM copy: these ranges may be advised away (CWE-119).
             slices[i] = self.file.tensor_file_bytes(e)?;
@@ -2357,7 +2359,8 @@ impl NexusEngine {
         if let Some(c) = el.copy(layer, expert) {
             return Ok(Some(c));
         }
-        let copy = crate::neuro_elastic::build_copy(source == Some(NexusTensorDtype::Q8_0), el.bits, slices)
+        // MRG-R1: `bits=3` builds CQ3 copies (needs the input widths; falls back to 2-bit when not 128-aligned).
+        let copy = crate::neuro_elastic::build_copy_shaped(source == Some(NexusTensorDtype::Q8_0), el.bits, slices, cols)
             .map_err(RuntimeError::Format)?;
         let released: u64 =
             if file_backed { slices.iter().map(|s| crate::neuro_elastic::release_pages(s)).sum() } else { 0 };

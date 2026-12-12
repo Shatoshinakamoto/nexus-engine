@@ -2127,6 +2127,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         )
         .route("/v1/nexus/vision/embed", post(crate::unx_routes::handle_v1_nexus_vision_embed))
         .route("/v1/nexus/ocr", post(crate::unx_routes::handle_v1_nexus_ocr))
+        // Mirage vision (objects, text, masks): native engine; official engine only with NEXUS_MIRAGE_OFFICIAL=1.
+        .route(
+            "/v1/nexus/vision/mirage",
+            post(crate::vision_mirage_route::handle_v1_nexus_vision_mirage),
+        )
         .route(
             "/v1/nexus/speech/contract",
             get(crate::unx_routes::handle_v1_nexus_speech_contract),

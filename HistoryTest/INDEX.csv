@@ -1964,3 +1964,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_121206Z_embodb_673435f,2026-12-12T12:12:06Z,embodb,673435f,,cloud container,pass,73,0,0,nexus-embodb full suite after EMB-18b file journal + saga_record approval fix
 2026-12-12_121247Z_embodb-study_673435f,2026-12-12T12:12:47Z,embodb-study,673435f,,cloud container,pass,,,,"EMB-18b journal bench: 300 scripted organise/edit/settings actions x 3 seeds, undo, conflict run"
 2026-12-12_121256Z_nti-link-check_ddef509,2026-12-12T12:12:56Z,nti-link-check,ddef509,,cloud container,pass,,,,NTI-0: all GitHub repos in the owner's tool list exist
+2026-12-12_130108Z_runtime-mirage_079de45,2026-12-12T13:01:08Z,runtime-mirage,079de45,,cloud container,pass,29,0,0,Mirage masks/route + CQ3 cold-expert copies: unit tests
+2026-12-12_130531Z_runtime-mirage_079de45,2026-12-12T13:05:31Z,runtime-mirage,079de45,,cloud container,partial,,,,Mirage native vs official engine with masks (FP16 deploy weights)
+2026-12-12_130545Z_runtime-mirage_079de45,2026-12-12T13:05:45Z,runtime-mirage,079de45,,cloud container,pass,,,,POST /v1/nexus/vision/mirage live check on a loopback runtime server
+2026-12-12_130559Z_runtime-elastic_079de45,2026-12-12T13:05:59Z,runtime-elastic,079de45,,cloud container,pass,,,,"MRG-R1: CQ3 vs Q2A cold-expert copies, perplexity on Qwen2.5 0.5B"

@@ -1,3 +1,22 @@
+## 2026-12-12 — Mirage: native masks, HTTP route, FP16 deploy weights; CQ3 cold-expert copies (MRG-R1)
+
+### Added
+- Native Mirage instance masks (`vision_mirage_mask.rs`, `--masks largest|polygons|bitmap`). They follow the
+  published shared-prototype head. On the test sign they match the official masks at IoU 0.88-0.99.
+- `POST /v1/nexus/vision/mirage` on the runtime server (`vision_mirage_route.rs`). The official engine is off unless
+  `NEXUS_MIRAGE_OFFICIAL=1` is set.
+- `NEXUS_NNS_ELASTIC=...,bits=3`: CQ3 cold-expert copies (Hadamard-128, f16 norm, 3-bit Lloyd-Max levels,
+  3.125 bpw). On Qwen2.5 0.5B with Q4_0 MLP copies, perplexity is 45.9 against 341 with Q2A.
+  [Run](../HistoryTest/runs/2026-12-12_130559Z_runtime-elastic_079de45/RUN.md).
+- Scripts `scripts/research/mirage/{route_check.sh,cq_ppl_measure.py}`; `compare_native.py` now also scores masks.
+
+### Changed
+- Mirage deploy precision rounds every non-CQ tensor to FP16, as the released file stores them (MRG-6). The grey
+  test picture now matches the official engine's boxes.
+  [Run](../HistoryTest/runs/2026-12-12_130531Z_runtime-mirage_079de45/RUN.md).
+- MRG-5 closed: object names and scene text stay with the official engine, because the decoder's prompt and
+  box-reference format are unpublished.
+
 ## 2026-12-12 - Partial master roadmap rows closed with tracked residuals
 - **Changed** 77 feature-plan rows that the master census counted as partial are marked `[x]` where the row's own
   scope is delivered. Every missing piece moved to its own unchecked item (`PRC-01`..`PRC-74`) on
