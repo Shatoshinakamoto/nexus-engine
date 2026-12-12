@@ -1,3 +1,13 @@
+## 2026-12-12 — CQ3 copies from K-quant experts; Windows rustc stack
+
+### Added
+- `NEXUS_NNS_ELASTIC=...,bits=3` also builds CQ3 copies from `Q4_K` / `Q5_K` / `Q6_K` experts, with types mixed
+  per projection (`Q4_K_M` files). New functions: `neuro_elastic::{dequant_source, build_copy_cq3_mixed}`. This
+  unblocks PC-MRG-5, because the PC has only `Q4_K_M` MoE files.
+- `.cargo/config.toml` sets `RUST_MIN_STACK=64 MiB` for rustc (`force = false`). It fixes the repeatable Windows
+  rustc `0xC0000005` crash on `candle-transformers` 0.11.1 found on the PC pass. See
+  `docs/configuration/cargo-config.md`.
+
 ## 2026-12-12 — Mirage official engine: vendor telemetry turned off
 
 ### Security

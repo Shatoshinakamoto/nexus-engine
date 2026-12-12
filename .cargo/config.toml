@@ -1,0 +1,12 @@
+# =============================================================================
+# File: .cargo/config.toml
+# Purpose: Cargo settings shared by everyone who builds this workspace.
+# Security: no credentials, registries or network settings here; only a build-environment value.
+# =============================================================================
+
+[env]
+# Windows release builds crashed rustc with STATUS_ACCESS_VIOLATION (0xC0000005) while compiling
+# candle-transformers 0.11.1 (owner's PC pass, 2026-12-12): rustc ran out of stack on that large crate.
+# A 64 MiB stack for rustc's threads fixed it there (repeatable). Harmless on Linux/macOS; an explicit
+# RUST_MIN_STACK in the environment still wins (force = false).
+RUST_MIN_STACK = { value = "67108864", force = false }

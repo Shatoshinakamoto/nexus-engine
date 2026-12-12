@@ -1,0 +1,11 @@
+id: 2026-12-12_135455Z_runtime-elastic_89d7810
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 9
+failed: 0
+skipped: 1
+count_unit: tests
+exit_code: 0
+duration_s: 0.4
+commit: 89d7810d989f325bdcf447005549072eb1ae74fb
+machine: cloud

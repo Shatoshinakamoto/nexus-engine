@@ -2055,3 +2055,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_133902Z_runtime-llamafile_9bd34dd,2026-12-12T13:39:02Z,runtime-llamafile,9bd34dd,,cloud container,pass,176,0,0,PRC-12b llamafile direct load (synthetic + unit)
 2026-12-12_133904Z_runtime-llamafile-real_9bd34dd,2026-12-12T13:39:04Z,runtime-llamafile-real,9bd34dd,,cloud container,pass,1,0,0,PRC-12b real llamafile vs its GGUF
 2026-12-12_134408Z_runtime-mirage_7506919,2026-12-12T13:44:08Z,runtime-mirage,7506919,,cloud container,pass,4,0,0,Mirage official adapter: vendor telemetry off in child processes
+2026-12-12_135455Z_runtime-elastic_89d7810,2026-12-12T13:54:55Z,runtime-elastic,89d7810,,cloud container,pass,9,0,1,CQ3 elastic copies from K-quant experts: unit tests

@@ -1,3 +1,12 @@
+## 2026-12-12 — Elastic CQ3 copies read K-quant expert bytes
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-125, CWE-190 considered)
+- **Severity:** none known; new input path into an existing loader
+- **Affected:** crates/nexus-runtime/src/neuro_elastic.rs (`dequant_source`, `build_copy_cq3_mixed`), engine.rs elastic source check; .cargo/config.toml (build only)
+- **What changed:** `NEXUS_NNS_ELASTIC` bits=3 now accepts Q4_K/Q5_K/Q6_K experts. Source bytes are decoded only in whole blocks (`chunks_exact` after a whole-block length check), and the decoded size must divide evenly by the tensor's columns; widths must be multiples of 128 (CQ3 group), otherwise the copy is refused and the model loads without copies. `.cargo/config.toml` only raises the rustc thread stack (no network, no code change).
+- **Why it is secure now:** lengths are validated before any block is read (no out-of-bounds read, CWE-125); the existing loader's size checks use checked multiplication (CWE-190); failure is closed to "no copy" (NIST SI-10, SI-11).
+- **Verification:** `cargo test -p nexus-runtime --lib neuro_elastic` 9 passed, 1 ignored; HistoryTest/runs/2026-12-12_135455Z_runtime-elastic_89d7810.
+
 ## 2026-12-12 — Mirage official engine: third-party telemetry disabled
 - **Type:** hardening (privacy)
 - **CVE / CWE / advisory:** none; CWE-359 (exposure of private information), NIST SP 800-53 PT-2 / SC-7
