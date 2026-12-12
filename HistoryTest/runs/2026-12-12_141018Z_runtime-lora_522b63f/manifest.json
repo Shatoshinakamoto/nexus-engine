@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f0e252db329731f7d0be2b473f96c39fc2d59624305ed4ad9f5255303824215a",
+   "size": 1955
+  },
+  "command.txt": {
+   "sha256": "6886ad9af8baf50703075a71bacf251afc8f5c45b4123645a7f2544ea110494f",
+   "size": 150
+  },
+  "environment.md": {
+   "sha256": "7d81f97ea915e995980bd94507f337633f701305332a7f97fc67024fb95d4dcb",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "bd296ba398833341976f9b5fb0434e5178681ace2c51f7550f11edd5274d368c",
+   "size": 872
+  },
+  "results/summary.txt": {
+   "sha256": "4a948220c6bc2db852df80d7b3390b1bef88b7fdd59ef5157beb07b6852423fd",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fde8d6ebddd96acafa8f715e5f6fd58e01d327c00fb05f19bc16a1a1aa4748fb",
+  "run_id": "2026-12-12_140950Z_runtime-lora_522b63f"
+ },
+ "run": {
+  "area": "runtime-lora",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "522b63f0372223ab7f76cd29c0fe5416544e2e37",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T14:10:18Z",
+  "dirty": false,
+  "duration_s": 37.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_141018Z_runtime-lora_522b63f",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PRC-22: LoRA trainer vs engine on real Gemma 3 270M (Q8_0), incl. 576-token prompt past the 512 window",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

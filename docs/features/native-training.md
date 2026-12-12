@@ -77,9 +77,29 @@ checks equality in f64 over four optimiser steps). Base memory is one layer plus
 layer-at-a-time interface (forward from a checkpoint, backward from an incoming gradient) is what a pipeline of peers
 needs, each peer holding a range of layers; wiring it over the network is the network plan's `NT-08` and later.
 
-Supported bases: dense Llama, Mistral, Qwen 2 / 2.5, Qwen 3 and Granite layers, and DeepSeek-V2 / V3 (section 2.2).
-Sliding windows, soft-caps, scaled embeddings / residuals / logits, post-norms, partial or YaRN RoPE outside DeepSeek,
-other MoE families and SSM layers are refused by name.
+Supported bases: dense Llama, Mistral, Qwen 2 / 2.5, Qwen 3 and Granite layers, DeepSeek-V2 / V3 (section 2.2), and
+since PRC-22 the attention + MoE families Qwen2-MoE, Qwen3-MoE, Mixtral and Granite-MoE plus Gemma / Gemma 2 / Gemma 3
+layers (section 2.3). SSM and Gated DeltaNet layers, Gemma 4 per-layer head geometry, partial or YaRN RoPE outside
+DeepSeek and any unknown layer tensor are refused by name.
+
+### 2.3 Other MoE families and Gemma layers (PRC-22, 2026-12-12)
+
+Each feature is computed exactly as the engine computes it (the test compares logits with `forward_token`):
+
+- **MoE routing**: the manifest's routing rule, or the engine default (softmax, top-k, renormalise) for Qwen3-MoE,
+  Mixtral and Granite-MoE. Qwen2-MoE does **not** renormalise the chosen weights (llama.cpp `build_qwen2moe`, Hugging
+  Face `norm_topk_prob = false`) and multiplies its shared expert by `sigmoid(x . shared.gate_inp)`. Routed experts
+  stay frozen; the shared expert's projections can be adapted.
+- **Sliding windows** (Gemma 2 / 3): on a windowed layer, query `i` sees keys `j` with `i - j < window`; layers follow
+  the same rule as the engine (`sliding_window_pattern`). Gemma 3 windowed layers use the local RoPE base and no
+  linear scaling; global layers use the global base times `rope_freq_scale`.
+- **Soft-caps** (Gemma 2): attention scores `c * tanh(s / c)` after the score scale, final logits likewise.
+- **Sandwich norms**: `post_attn_norm` and `post_ffn_norm` RMSNorms on each branch output before the residual add.
+- **Granite scales**: residual branches times `residual_scale`, logits divided by `logit_scale`; embedding scales
+  come from the engine's own `token_embedding`.
+
+Fix found on the way: before PRC-22 the **inference engine** also renormalised Qwen2-MoE expert weights, so it
+computed a slightly different model than llama.cpp and Hugging Face. Qwen2-MoE GGUFs now record `norm_topk = false`.
 
 ### 2.2 DeepSeek: multi-head latent attention and DeepSeek MoE (NRT-3b)
 
@@ -164,7 +184,8 @@ No new crates.
   sliced loader; routed experts are never adapted.
 - `serve` applies a model's enabled adapter generation every time it loads the model
   ([adapter-generations.md](adapter-generations.md), `NT-05`); `run` uses `--adapter`.
-- Dense models and DeepSeek only (no other MoE family, SSM, Gemma 2/3/4 or Phi yet).
+- No SSM / Gated DeltaNet (Qwen3.5, Granite 4 hybrid), Gemma 4 or Phi layers yet. Qwen2-MoE, Qwen3-MoE, Mixtral and
+  Granite-MoE are proven on synthetic files only (real ones are 14 GB or more); Gemma 3 is proven on the real 270M.
 - `train-lora` has no differential privacy yet; passive native training does (`NT-06`, [differential-privacy.md](differential-privacy.md)). Do not share LLM adapters trained on personal data.
 - Small datasets overfit fast: watch the held-out loss (`--eval`) and use replay rows.
 
@@ -213,3 +234,9 @@ No new crates.
   (no replay rows: the fact was learned but France was forgotten) and
   [`2026-11-30_090036Z_runtime-training_dc7b708`](../../HistoryTest/runs/2026-11-30_090036Z_runtime-training_dc7b708/RUN.md)
   (a test-harness mistake in the wrong-base check).
+- PRC-22 (other MoE families, Gemma layers): [`2026-12-12_140950Z_runtime-lora_522b63f`](../../HistoryTest/runs/2026-12-12_140950Z_runtime-lora_522b63f/RUN.md)
+  (7 synthetic layouts: trainer = engine within 2e-6, 32-56 gradient entries each equal f64 finite differences, loss
+  falls, engine with the adapter = trainer; lora_native and lora_deepseek still pass) and
+  [`2026-12-12_141018Z_runtime-lora_522b63f`](../../HistoryTest/runs/2026-12-12_141018Z_runtime-lora_522b63f/RUN.md)
+  (real Gemma 3 270M Q8_0: 576-token prompt past the 512 window max |diff| 2.8e-3 of range 60, argmax 576/576; short
+  prompt 2.4e-4, 20/20; 8 swept steps lower the loss).

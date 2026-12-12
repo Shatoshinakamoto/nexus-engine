@@ -1,3 +1,13 @@
+## 2026-12-12 - PRC-22 (NRT-9): native LoRA training for more MoE families and Gemma layers
+### Added
+- `lora_train.rs` trains Qwen2-MoE, Qwen3-MoE, Mixtral, Granite-MoE and Gemma / Gemma 2 / Gemma 3 bases: sliding
+  windows, local RoPE base, linear RoPE scaling, attention and final soft-caps, sandwich post-norms, Granite residual /
+  logit scales, sigmoid-gated shared expert. `tests/lora_moe_gemma.rs` (synthetic gemma3 / qwen3moe / qwen2moe variants
+  added to `build_synthetic_variant_gguf`). Runs `2026-12-12_140950Z_runtime-lora_522b63f`, `2026-12-12_141018Z_runtime-lora_522b63f`.
+### Fixed
+- The engine renormalised Qwen2-MoE expert weights; llama.cpp and Hugging Face do not (`norm_topk_prob = false`).
+  Qwen2-MoE GGUFs now record `moe_routing.norm_topk = false` and their scale.
+
 ## 2026-12-12 - wasmi dev opt-level back to 3 after the Windows PC pass
 ### Changed
 - The wasmi 2.0.6 fix passed on the owner's Windows PC at a07b6304 (HistoryTest run

@@ -1,3 +1,18 @@
+## 2026-12-12 — PRC-22: trainer layouts widened with fail-closed checks; Qwen2-MoE routing fidelity
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-20, CWE-369, CWE-754 controls)
+- **Severity:** n/a (no vulnerability; correctness of trained adapters)
+- **Affected:** `crates/nexus-runtime/src/lora_train.rs`, `crates/nexus-ollama/src/arch.rs`
+- **What changed:** the trainer now accepts MoE families and Gemma layers it computes exactly; every scalar it
+  multiplies or divides by (soft-caps, residual / logit / embedding scales, local RoPE base, RoPE scale) must be finite
+  and positive and a window non-empty, else the model is refused (CWE-369, CWE-20). Unknown layer tensors, SSM layers
+  and Gemma 4 geometry stay refused by name (CWE-754). The engine's Qwen2-MoE routing now matches the reference
+  (no renormalisation), so adapters and inference compute the published model.
+- **Why it is secure now:** a model that would be computed differently from inference fails closed before any weight
+  is read; tests prove trainer = engine on each layout (NIST SP 800-53 SI-10, SSDF PW.8).
+- **Verification:** `cargo test --release -p nexus-runtime --test lora_moe_gemma --test lora_native --test lora_deepseek`
+  (16 passed) and the real Gemma 3 run; HistoryTest `2026-12-12_140950Z_runtime-lora_522b63f`, `2026-12-12_141018Z_runtime-lora_522b63f`.
+
 ## 2026-12-12 — Experience memory: wrong-lesson fixes no longer offered across different tests
 - **Type:** patch
 - **CVE / CWE / advisory:** none; OWASP LLM09 (misinformation), CWE-200 (paths now keep only a file name)

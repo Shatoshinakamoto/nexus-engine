@@ -2053,3 +2053,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_133759Z_twil-thinking_6239385,2026-12-12T13:37:59Z,twil-thinking,6239385,,cloud container,pass,1,0,,TwIL-8B answers with its reasoning after the TWL-4b template fix
 2026-12-12_133902Z_runtime-llamafile_9bd34dd,2026-12-12T13:39:02Z,runtime-llamafile,9bd34dd,,cloud container,pass,176,0,0,PRC-12b llamafile direct load (synthetic + unit)
 2026-12-12_133904Z_runtime-llamafile-real_9bd34dd,2026-12-12T13:39:04Z,runtime-llamafile-real,9bd34dd,,cloud container,pass,1,0,0,PRC-12b real llamafile vs its GGUF
+2026-12-12_140950Z_runtime-lora_522b63f,2026-12-12T14:09:50Z,runtime-lora,522b63f,,cloud container,pass,22,0,0,PRC-22: LoRA trainer vs engine on 7 synthetic MoE/Gemma layouts + lora_native/lora_deepseek regressions
+2026-12-12_141018Z_runtime-lora_522b63f,2026-12-12T14:10:18Z,runtime-lora,522b63f,,cloud container,pass,1,0,0,"PRC-22: LoRA trainer vs engine on real Gemma 3 270M (Q8_0), incl. 576-token prompt past the 512 window"
