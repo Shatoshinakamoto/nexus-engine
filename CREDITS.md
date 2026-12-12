@@ -185,6 +185,14 @@ unmodified fork in `third_party/fast-anything/` (only its `Cargo.lock` carries a
 [`third_party/licenses/fast-anything-MIT.txt`](third_party/licenses/fast-anything-MIT.txt),
 [`third_party/licenses/fast-anything-Apache-2.0.txt`](third_party/licenses/fast-anything-Apache-2.0.txt).
 
+### agency-agents (pinned agent roster, imported as data, 2026-12-12)
+
+[agency-agents](https://github.com/msitarzewski/agency-agents) by AgentLand Contributors (MIT) is included as a
+pinned copy of its agent files (`third_party/agency-agents/`: the division folders, `divisions.json` and `LICENSE`,
+unmodified, commit `dca2ec4`). NEXUS imports the files as text into role categories (`nexus-catdb roles`); none of
+upstream's code is copied or run. See [`docs/features/agent-roster.md`](docs/features/agent-roster.md). Licence text:
+[`third_party/licenses/agency-agents-MIT.txt`](third_party/licenses/agency-agents-MIT.txt).
+
 ### ARTEX (safety-pattern inspiration; arm's-length runtime dependency, 2026-12-08)
 
 NEXUS's run-level **agent guardrail** (`crates/nexus-proxy/src/mcp_nx/guardrail.rs`:

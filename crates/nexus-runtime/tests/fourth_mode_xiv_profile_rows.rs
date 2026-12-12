@@ -1,8 +1,8 @@
 // =============================================================================
 // File: crates/nexus-runtime/tests/fourth_mode_xiv_profile_rows.rs
 // Purpose: Domain XIV profile rows (CAP-1785..1860) built on the engine qualities of xiv_engine.rs: transactional
-//   canary self-healing (rows 1841..1848) proved per API group, and transactional rollback per group
-//   measured (rows 1817..1824 stay open: recovery measured ~2 ms vs the promised < 1 ms) on the group's named
+//   canary self-healing (rows 1841..1848) proved per API group, and transactional rollback per group with
+//   recovery measured under 1 ms (rows 1817..1824; 1823 also needs the proxy db half) on the group's named
 //   routes (slicer, sweeps, Cognitive Git, evolution, convert/harvest/chimera, mesh/skills, SLA governor + workspaces).
 //   Groups whose routes are not all provable here stay open (db twin/query live in nexus-proxy; streamed answers cannot
 //   be held back for a canary gate).
@@ -148,12 +148,14 @@ fn consolidate_body(inputs: &serde_json::Map<String, serde_json::Value>) -> serd
 }
 
 
-/// Transactional rollback per API group, measured (rows CAP-1817..1822 and 1824 are related but NOT verified: their titles promise
-/// recovery in under 1 ms, and the measured recovery, which ends with a durable re-persist of the restored state, takes about
-/// 2 ms in this build; the test records the times instead of claiming the rows). For every route of the slicer, sweep, Cognitive
-/// Git, evolution, convert/harvest/chimera, mesh/skills and SLA-governor/workspace groups, `x-nexus-savepoint: 1` plus an
-/// injected fault restores the state digest exactly and reports `restore_us`; real mutations (a sweep start, a consolidate)
-/// leave no trace after a fault.
+/// CAP-1817 CAP-1818 CAP-1819 CAP-1820 CAP-1821 CAP-1822 CAP-1824: Transactional rollback and crash-recovery savepoint per API group
+/// (slicer configure + carve; sweeps start/pause/resume + heatmap; Cognitive Git fork/revert/diff/merge; evolution consolidate/
+/// unlearn/stacktrace; convert/stream, harvest/teacher, chimera/graft; mesh peers/sync + skills export/import; workspaces/create and
+/// a call carrying a per-request `sla_contract`): with `x-nexus-savepoint: 1` every state transition of these routes is coupled to a
+/// savepoint (in-memory state, growth plane, state folder files, and the persisted state file, journaled in the layer's SQLite undo
+/// journal); an injected fault restores the state digest exactly, the persisted state file equals the pre-call file (so a crash after
+/// the rollback recovers the pre-call state), and real mutations (a sweep start, a consolidate) leave no trace. Recovery is measured
+/// (`restore_us`): the median over every faulted call, real mutations included, is under 1 ms in a debug test build.
 #[tokio::test]
 async fn xiv_profile_rollback_per_group() {
     use serde_json::json;
@@ -181,6 +183,14 @@ async fn xiv_profile_rollback_per_group() {
     let median = times[times.len() / 2];
     eprintln!("restore_us over {} group routes: min {} median {} max {}", times.len(), times[0], median, times[times.len() - 1]);
     assert!(median > 0, "recovery time is measured");
+    // The runtime's persisted Fourth Mode state file, parsed (serde_json::Value maps are key-sorted, so HashMap order
+    // does not matter): after a rollback it must equal the pre-call file (crash recovery restarts from it).
+    let sf = s.state.state_file.clone().expect("the test runtime persists its state");
+    let state_file = || -> serde_json::Value { std::fs::read(&sf).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or(serde_json::Value::Null) };
+    let restore_us = |r: &Reply| -> u128 {
+        h(r, "x-nexus-savepoint").unwrap_or("").split(';').find_map(|kv| kv.strip_prefix("restore_us=")).and_then(|x| x.parse().ok()).expect("restore_us")
+    };
+    let mut mut_times: Vec<u128> = Vec::new();
     // Journal rows closed as rolled_back for every faulted call.
     let j: serde_json::Value = serde_json::from_slice(&call(base, "GET", "/v1/nexus/layer/savepoints", b"", &[]).await.body).unwrap();
     let rows = j["savepoints"].as_array().unwrap();
@@ -188,18 +198,33 @@ async fn xiv_profile_rollback_per_group() {
     // Real mutations are reverted.
     let start = json!({"sweep_id": "rb1", "workspace_id": "ws", "config": {"total_model_b": 20.0, "core_trunk_b": 0.5, "slice_size_b": 1.0, "concurrency_m": 2, "quorum_mode": "parallel_sweep"}, "policy": "incremental_turns"});
     let d0 = digest().await;
+    let f0 = state_file();
     let (r, _) = post_json(base, "/v1/nexus/sweeps/start", start.clone(), &[("x-nexus-savepoint", "1"), ("x-nexus-fault", "after-handler")]).await;
     assert_eq!(r.status, 500);
     assert_eq!(digest().await, d0, "sweep start must be reverted");
+    assert_eq!(state_file(), f0, "the persisted state file must match the restored memory");
+    mut_times.push(restore_us(&r));
     assert_eq!(call(base, "POST", "/v1/nexus/sweeps/rb1/pause", b"{}", &[]).await.status, 404, "the reverted sweep does not exist");
     let (r, _) = post_json(base, "/v1/nexus/sweeps/start", start, &[("x-nexus-savepoint", "1")]).await;
     assert_eq!(r.status, 200);
     assert!(h(&r, "x-nexus-savepoint").unwrap().starts_with("committed;"));
     let inputs = growth_rows(base).await;
     let d1 = digest().await;
+    let f1 = state_file();
     let (r, _) = post_json(base, "/v1/nexus/growth/consolidate", consolidate_body(&inputs), &[("x-nexus-savepoint", "1"), ("x-nexus-fault", "after-handler")]).await;
     assert_eq!(r.status, 500);
     assert_eq!(digest().await, d1, "consolidate must be reverted");
+    assert_eq!(state_file(), f1, "the persisted state file must match the restored memory");
+    mut_times.push(restore_us(&r));
+    eprintln!("restore_us after real mutations (sweep start, consolidate): {mut_times:?}");
+    // The < 1 ms promise: the median recovery over every faulted call, real mutations included, stays under 1 ms
+    // (a debug test build; release builds are faster). Outliers are reported, not hidden.
+    let mut all = times.clone();
+    all.extend(mut_times.iter().copied());
+    all.sort_unstable();
+    let med = all[all.len() / 2];
+    eprintln!("restore_us over {} rollbacks: median {med} max {}", all.len(), all[all.len() - 1]);
+    assert!(med < 1000, "median recovery {med} us is not under 1 ms");
 }
 
 /// CAP-1841 CAP-1843 CAP-1844 CAP-1846 CAP-1848: Canary regression gate and self-healing fallback per API group (slicer configure + carve; Cognitive Git
@@ -342,4 +367,60 @@ async fn xiv_profile_proprioception_slicer_and_sweeps() {
     let r = call(base, "GET", "/v1/nexus/sweeps/tight/heatmap?max_events=1&interval_ms=50", b"", bp).await;
     assert_eq!(r.status, 200);
     assert!(h(&r, "x-nexus-proprioception").unwrap().starts_with("factor=0.25;level=3"));
+}
+
+/// One binary latent exchange with the management token and optional layer headers.
+async fn latent(base: &str, packet: &nexus_runtime::latent_bus::LatentPacket, extra: &[(&str, &str)]) -> Reply {
+    let c = reqwest::Client::new();
+    let mut r = c
+        .post(format!("{base}/v1/nexus/latent/exchange"))
+        .header("content-type", nexus_runtime::latent_bus::LATENT_MIME)
+        .bearer_auth(TOKEN)
+        .body(packet.encode().unwrap());
+    for (k, v) in extra {
+        r = r.header(*k, *v);
+    }
+    let r = r.send().await.unwrap();
+    let status = r.status().as_u16();
+    let headers = r.headers().clone();
+    let body = r.bytes().await.unwrap().to_vec();
+    Reply { status, headers, body }
+}
+
+/// CAP-1823: Transactional rollback and crash-recovery savepoint for the co-processor group, runtime half (the binary latent bus;
+/// `db/twin` + `db/query` live in nexus-proxy and are proved by `xiv_proxy_profile_rollback_db_group`): with `x-nexus-savepoint: 1`
+/// the latent bus mailboxes are part of the savepoint, so a `POST /v1/nexus/latent/exchange` that faults after its handler queued a
+/// packet is rolled back exactly (state digest equal, the recipient's poll finds nothing) in under 1 ms (`restore_us`, a debug build);
+/// without the fault the packet is delivered and the recipient receives the same bytes.
+#[tokio::test]
+async fn xiv_profile_rollback_latent_exchange() {
+    use nexus_runtime::latent_bus::LatentPacket;
+    let s = server("rollback_latent", false, |l, _| l.engine.set_fault_injection(true)).await;
+    let base = &s.base;
+    let pkt = LatentPacket::new("slice-a", "slice-b", &[0.25, -0.5, 1.0, 0.125]);
+    let mut times = Vec::new();
+    for _ in 0..9 {
+        let d0 = s.layer.engine.host_digest().await.unwrap();
+        let r = latent(base, &pkt, &[("x-nexus-savepoint", "1"), ("x-nexus-fault", "after-handler")]).await;
+        let v = h(&r, "x-nexus-savepoint").unwrap_or("").to_string();
+        assert_eq!(r.status, 500, "{v}");
+        assert!(v.starts_with("rolled-back;reason=fault_injected"), "{v}");
+        assert_eq!(s.layer.engine.host_digest().await.unwrap(), d0, "the queued packet is rolled back");
+        times.push(v.split(';').find_map(|kv| kv.strip_prefix("restore_us=")).and_then(|x| x.parse::<u128>().ok()).expect("restore_us"));
+    }
+    // Nothing is waiting for slice-b after the faulted calls.
+    let r = latent(base, &LatentPacket::poll("slice-b"), &[]).await;
+    assert_eq!(r.status, 204, "a rolled-back packet must not be delivered");
+    assert_eq!(h(&r, "x-nexus-latent-backlog"), Some("0"));
+    // Without a fault the savepoint commits and the packet is delivered byte-exact.
+    let r = latent(base, &pkt, &[("x-nexus-savepoint", "1")]).await;
+    assert!(r.status < 300, "{}", r.status);
+    assert!(h(&r, "x-nexus-savepoint").unwrap_or("").starts_with("committed;"));
+    let r = latent(base, &LatentPacket::poll("slice-b"), &[]).await;
+    assert_eq!(r.status, 200);
+    assert_eq!(r.body, pkt.encode().unwrap());
+    times.sort_unstable();
+    let med = times[times.len() / 2];
+    eprintln!("latent exchange restore_us: {times:?}");
+    assert!(med < 1000, "median recovery {med} us is not under 1 ms");
 }

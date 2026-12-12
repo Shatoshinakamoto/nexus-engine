@@ -44,7 +44,13 @@ struct RtSnap {
     governor_config: crate::fourth_mode::AutonomousGovernorConfig,
     p2p_sweep_peers: Vec<crate::fourth_mode::P2pSweepPeer>,
     plane: crate::xiv_growth::PlaneSave,
+    /// The binary latent bus mailboxes (`/v1/nexus/latent/exchange`, profile row CAP-1823).
+    latent_bus: crate::latent_bus::LatentBus,
     files: Vec<(PathBuf, Vec<u8>)>,
+    /// The state-file bytes for exactly these fields, serialized at snapshot time (None when the
+    /// runtime has no state file). Restore writes them instead of serializing again: that second
+    /// serialization was ~90% of the measured rollback time (rows CAP-1817..1824 promise < 1 ms).
+    state_json: Option<Vec<u8>>,
 }
 
 /// The runtime savepoint participant (holds a weak reference: the state owns the layer that owns this).
@@ -134,6 +140,11 @@ impl RuntimeSavepointHost {
         // serde_json::Value objects are key-sorted maps here, so the bytes do not depend on HashMap order.
         h.update(serde_json::to_vec(&v).unwrap_or_default());
         h.update(crate::xiv_growth::plane_digest(&st.models_dir).as_bytes());
+        // A poisoned lock digests as a fixed marker, so a restore can never be reported as exact over it.
+        match st.latent_bus.lock() {
+            Ok(b) => h.update(b.digest()),
+            Err(_) => h.update(b"latent-bus-poisoned"),
+        }
         h.update(files_digest(&st.models_dir).as_bytes());
         hex::encode(h.finalize())
     }
@@ -143,7 +154,7 @@ impl SavepointHost for RuntimeSavepointHost {
     fn snapshot(&self) -> BoxFut<'_, Result<(Snapshot, String), String>> {
         Box::pin(async move {
             let st = self.state.upgrade().ok_or("runtime stopped")?;
-            let snap = RtSnap {
+            let mut snap = RtSnap {
                 cognitive_git: st.cognitive_git.read().await.clone(),
                 dataset_ledger: st.dataset_ledger.read().await.clone(),
                 active_sweeps: st.active_sweeps.read().await.clone(),
@@ -154,8 +165,26 @@ impl SavepointHost for RuntimeSavepointHost {
                 governor_config: st.governor_config.read().await.clone(),
                 p2p_sweep_peers: st.p2p_sweep_peers.read().await.clone(),
                 plane: crate::xiv_growth::plane_save(&st.models_dir),
+                // SECURITY: a poisoned lock fails the savepoint closed rather than snapshotting partial state.
+                latent_bus: st.latent_bus.lock().map_err(|_| "latent bus unavailable")?.clone(),
                 files: read_files(&st.models_dir)?,
+                state_json: None,
             };
+            // Serialize from the cloned fields themselves (not a second read of the live state), so
+            // the bytes and the in-memory snapshot can never disagree.
+            if st.state_file.is_some() {
+                snap.state_json = Some(crate::server::fourth_mode_state_json_parts(
+                    &snap.cognitive_git,
+                    &snap.dataset_ledger,
+                    &snap.active_sweeps,
+                    &snap.distributed_clusters,
+                    &snap.safeguards,
+                    &snap.runtime_config,
+                    &snap.quorum_registry,
+                    &snap.governor_config,
+                    &snap.p2p_sweep_peers,
+                )?);
+            }
             let d = Self::state_digest(&st).await;
             Ok((Box::new(snap) as Snapshot, d))
         })
@@ -187,8 +216,14 @@ impl SavepointHost for RuntimeSavepointHost {
             *st.quorum_registry.write().await = s.quorum_registry;
             *st.governor_config.write().await = s.governor_config;
             *st.p2p_sweep_peers.write().await = s.p2p_sweep_peers;
+            *st.latent_bus.lock().map_err(|_| "latent bus unavailable")? = s.latent_bus;
             // The persisted state file must match the restored memory (no torn persistence after a revert).
-            st.persist_fourth_mode_state().await.map_err(|_| "cannot persist the restored state")?;
+            // The snapshot carries the bytes for exactly the restored fields; write them atomically.
+            match s.state_json {
+                Some(bytes) => st.write_fourth_mode_state_bytes(&bytes).await.map(|_| ()),
+                None => st.persist_fourth_mode_state().await.map(|_| ()),
+            }
+            .map_err(|_| "cannot persist the restored state")?;
             Ok(())
         })
     }

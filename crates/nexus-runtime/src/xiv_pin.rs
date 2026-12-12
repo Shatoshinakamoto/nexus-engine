@@ -3,9 +3,10 @@
 // Purpose: Fourth mode Domain XIV grid endpoint 3, `POST /v1/nexus/slices/pin` (2026-12-12):
 //   permanent DRAM pinning of selected domain Micro-Cell clusters of a model file. A cluster is a
 //   run of 4 KiB cells (the `.nxm` cell-major tile size) of a file in the models folder; pinning maps
-//   the cells read-only and locks them in RAM (mlock), so the OS can neither page them out nor drop
+//   the cells read-only and locks them in RAM (mlock on Unix, VirtualLock on Windows; see xiv_pin_os.rs), so the
+//   OS can neither page them out nor drop
 //   them under memory pressure. Pins stay until `action: "unpin"` or process exit.
-//   Residency is proven with mincore() after locking, and the SHA-256 of the pinned bytes is returned
+//   Residency is measured after locking (mincore / QueryWorkingSetEx), and the SHA-256 of the pinned bytes is returned
 //   so a caller can check that the pinned cells are the ones it meant.
 // Inputs:  JSON body (untrusted): action pin|unpin|list, pin_id, file, domain, cells [[first, last]], tier.
 // Outputs: JSON report (pins, bytes locked, resident pages, limits).
@@ -15,12 +16,13 @@
 //     the models folder; symlinks that leave it are refused.
 //   - CWE-400 / NIST SC-5: at most 64 clusters per request, 256 pins, and a global byte cap
 //     (`NEXUS_PIN_MAX_BYTES`, default 256 MiB, max 16 GiB). mlock beyond RLIMIT_MEMLOCK fails closed
-//     (507 `pin_limit`, nothing kept), so one caller cannot exhaust physical memory.
+//     and a Windows working-set quota refusal
+//     (after one bounded raise) both fail closed (507 `pin_limit`, nothing kept), so one caller cannot exhaust physical memory.
 //   - CWE-129: cell ranges are checked against the file length with checked arithmetic.
 //   - The map is read-only (PROT_READ): a pin can never write to the model file.
 //   - GPU rule (docs/security/gpu-safety-rules.md): `tier: "vram"` is refused (501); no GPU device is
 //     created here.
-// Dependencies: memmap2 (workspace, already used), libc (mincore; already a dependency). No new crate.
+// Dependencies: memmap2 (workspace, already used); OS calls live in xiv_pin_os.rs (libc / windows-sys). No new crate.
 // =============================================================================
 
 use std::collections::BTreeMap;
@@ -76,14 +78,13 @@ struct Pin {
     bytes: u64,
     sha256: String,
     pinned_at_ms: u64,
-    // Kept alive on purpose: dropping a map unmaps it, which also releases its lock.
-    #[allow(dead_code)]
-    maps: Vec<memmap2::Mmap>,
+    // Kept alive on purpose: dropping a LockedMap unlocks it (and undoes any Windows working-set raise).
+    maps: Vec<crate::xiv_pin_os::LockedMap>,
 }
 
 impl Pin {
     fn report(&self, id: &str) -> Value {
-        let resident: u64 = self.maps.iter().map(|m| resident_bytes(m)).sum();
+        let resident: u64 = self.maps.iter().map(|m| m.resident_bytes()).sum();
         json!({"pin_id": id, "file": self.file, "domain": self.domain, "cells": self.cells, "bytes": self.bytes,
                "resident_bytes": resident, "sha256": self.sha256, "pinned_at_ms": self.pinned_at_ms, "tier": "dram"})
     }
@@ -128,32 +129,6 @@ fn inside(models_dir: &Path, name: &str) -> Option<PathBuf> {
     let c = root.join(name).canonicalize().ok()?;
     // SECURITY: a symlink inside the folder that points outside it is refused (CWE-59).
     (c.starts_with(&root) && c.is_file()).then_some(c)
-}
-
-/// Bytes of `m` that are resident in RAM right now (mincore), rounded to whole pages.
-fn resident_bytes(m: &memmap2::Mmap) -> u64 {
-    #[cfg(unix)]
-    {
-        // SAFETY: sysconf has no preconditions.
-        let page = unsafe { libc::sysconf(libc::_SC_PAGESIZE) }.max(4096) as usize;
-        let base = m.as_ptr() as usize;
-        let start = base - base % page;
-        let len = base + m.len() - start;
-        let pages = len.div_ceil(page);
-        let mut vec = vec![0u8; pages];
-        // SAFETY: [start, start+len) covers the live mapping `m` (aligned down to its page); `vec` has one byte per page.
-        let rc = unsafe { libc::mincore(start as *mut libc::c_void, len, vec.as_mut_ptr() as *mut _) };
-        if rc != 0 {
-            return 0;
-        }
-        let resident = vec.iter().filter(|b| **b & 1 == 1).count();
-        (resident * page).min(len) as u64
-    }
-    #[cfg(not(unix))]
-    {
-        let _ = m;
-        0
-    }
 }
 
 fn now_ms() -> u64 {
@@ -215,18 +190,10 @@ pub fn pin(models_dir: &Path, req: &PinRequest) -> Result<Value, (StatusCode, &'
         // process could fault (SIGBUS), the usual mmap caveat; model files are written once and not truncated in place.
         let m = unsafe { memmap2::MmapOptions::new().offset(off).len(len as usize).map(&file) }
             .map_err(|_| (StatusCode::INTERNAL_SERVER_ERROR, "map_failed", "cannot map the cells".to_string()))?;
-        #[cfg(unix)]
-        if let Err(e) = m.lock() {
-            // SECURITY: fail closed: nothing stays pinned when the OS refuses the lock (RLIMIT_MEMLOCK / ENOMEM).
-            return Err((StatusCode::INSUFFICIENT_STORAGE, "pin_limit", format!("the OS refused to lock {len} bytes ({}); raise RLIMIT_MEMLOCK or pin fewer cells", e.kind())));
-        }
-        #[cfg(not(unix))]
-        {
-            // TODO(security): VirtualLock path for Windows (PC check FM-PC-XIV-PIN-1); refuse rather than claim a pin.
-            let _ = &m;
-            return Err((StatusCode::NOT_IMPLEMENTED, "tier_unavailable", "DRAM pinning is implemented for Unix (mlock) only".into()));
-        }
-        h.update(&m[..]);
+        // SECURITY: fail closed: nothing stays pinned when the OS refuses the lock (RLIMIT_MEMLOCK on Unix,
+        // working-set quota on Windows); maps locked earlier in this request are released as `maps` drops.
+        let m = crate::xiv_pin_os::LockedMap::lock(m).map_err(|why| (StatusCode::INSUFFICIENT_STORAGE, "pin_limit", format!("the OS refused to lock {len} bytes: {why}")))?;
+        h.update(m.bytes());
         maps.push(m);
     }
     let p = Pin { file: name.to_string(), domain, cells: req.cells.clone(), bytes: total, sha256: hex::encode(h.finalize()), pinned_at_ms: now_ms(), maps };

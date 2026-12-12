@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "38fcef49840301d67c4a841bbcabc309fe1d87058eb4eee2fb665f6088f1c7de",
+   "size": 1336
+  },
+  "command.txt": {
+   "sha256": "ac97d913f5c39ae25886ef6bb36b5e83add9f5ed14b949ef35d5183b2cbcbc75",
+   "size": 96
+  },
+  "environment.md": {
+   "sha256": "880d3b6f15bcf6210d2bdeb45a9bcba9c889b41e63cf54ff1ebe7694c83262d0",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "f9db888373ac4d0a92b48c24ddd7cfeb49e92aacc391b03ecb77854ea8c0aa6d",
+   "size": 98667
+  },
+  "results/summary.txt": {
+   "sha256": "1e9afb0b616d64ccf48c8377050966231fefde80852bd58e9c7458b06c515137",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "eda702f5b4547e3eae3d298cfda21236f7edd4ffe97d59145f3b9f95bec23c1f",
+  "run_id": "2026-12-12_153539Z_claude-rust_7833d31"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "f1ff7a603a2105b14eb74ce6914fc3ec458376f2",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T16:08:25Z",
+  "dirty": false,
+  "duration_s": 15.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_160825Z_claude-ui_f1ff7a6",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 479,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Develop editable boards (G-17): npm test",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

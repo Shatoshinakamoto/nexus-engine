@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bce65c41b5d705ccfda2a2e2816fb4194ab8f96c91968c659bfb5193d82af83d",
+   "size": 2149
+  },
+  "command.txt": {
+   "sha256": "871db9d0bb1549a0b10f04421abdc5f6aad963bb48c001f6514ecd82ebaaf590",
+   "size": 94
+  },
+  "environment.md": {
+   "sha256": "bfdf85147c39aecd4967516524c0bb3c8ec900ebc3de4fe94273f8aa2095e2c9",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "18d03cb376a6f29e8d42ea016c99b43b414b4c1097ceadfb679ad907e7bf3c12",
+   "size": 7071
+  },
+  "results/summary.txt": {
+   "sha256": "47c999722373bedd9afe88c98dceb878b6551ad90a9074a58ca548c386f31ce2",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a0049015638ec46310fd78a8412daddb400fc12fc0a4ce0e601bc0b74dd77977",
+  "run_id": "2026-12-12_150527Z_catdb-docs-cli_a8d93e7"
+ },
+ "run": {
+  "area": "roster",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4df7426ccc42379833059a49aba9d701874b4464",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T15:56:00Z",
+  "dirty": false,
+  "duration_s": 62.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_155600Z_roster_4df7426",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 73,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Plan native tools and integrations for NEXUS (NTI-12)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-12: agent roster import (283/283) and role picker on the pinned agency-agents copy; full nexus-catdb suite",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
