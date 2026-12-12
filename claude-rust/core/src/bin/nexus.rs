@@ -19,6 +19,7 @@ use std::process::ExitCode;
 
 use claude_rust_core::agent_cli::{self, AgentSpec, AgentState, Mode, Sandbox, SessionMeta, SessionStore, TerminalApprover};
 use claude_rust_core::develop::{self, DevelopStore};
+use claude_rust_core::roster;
 use claude_rust_core::work_loop::HttpModel;
 
 /// The desktop app's bundle id: its data folder holds the Develop board (same rule as nexus-develop).
@@ -45,8 +46,19 @@ fn usage() -> &'static str {
      \x20 nexus fast ARGS...       run fast-anything (pinned fork, third_party/fast-anything) with ARGS; see\n\
      \x20                         docs/features/fast-anything.md. As its agent: --agent \"nexus --endpoint URL --model NAME\n\
      \x20                         --mode auto-edit -\" (task on standard input; commands are then always refused)\n\
+     \x20 nexus agents [DIVISION] [--roster FILE]   list the imported agent roster (one JSON line per agent)\n\
+     \x20 nexus team list | show SLUG [--format md|json] | deploy SLUG --project ID  [--from DIR] [--roster FILE]\n\
+     \x20                         runbook team templates from The Agency's playbook (third_party/agency-agents)\n\
      \x20 nexus pack [FOLDER] [-o FILE] [--format md|xml] [--include GLOB] [--exclude GLOB] [--signatures]\n\
      \x20       [--max-tokens N]   pack a project folder into one model-ready file, secrets kept out (nexus pack --help)\n\
+     \x20 nexus lean check --challenge FILE --solution FILE | nexus lean mcp   check Lean 4 proofs with the Lean kernel;\n\
+     \x20                         receipts kept as evidence (nexus lean --help)\n\
+     \x20 nexus usage [--days N] [--prices FILE] [--local-free]   tokens (and cost, when priced) of saved runs per\n\
+     \x20                         model and per day\n\
+     \x20 nexus schedule add|list|log|pause|resume|rm|run-due|loop   saved tasks on an interval; nobody is asked,\n\
+     \x20                         every question is answered no and listed (nexus schedule --help)\n\
+     \x20 nexus run-code [FILE|-] [--block N] [--lang L] [--allow-net]   run one chat code block (python, js, sh) in\n\
+     \x20                         the sandbox after your yes (nexus run-code --help)\n\
      \x20 nexus image|music|voice|video \"PROMPT\" [--out FILE] [--endpoint URL] [--size WxH] [--steps N] [--seconds S]\n\
      \x20       [--seed N] [--voice NAME] [--consent ID]   make one file on the native runtime (default\n\
      \x20       http://127.0.0.1:11436); its AI-generated mark and signature are verified; FILE.provenance.json is written\n\
@@ -65,6 +77,9 @@ fn usage() -> &'static str {
      \x20 --command-timeout S     seconds per command, 1..3600 (default 300)\n\
      \x20 --check 'JSON'          your own check, argv as a JSON array (no shell): run when the model says DONE; if it\n\
      \x20                         fails, the output goes back to the model instead of ending\n\
+     \x20 --challenge FILE        a challenge (JSON: frozen files + independent checkers); on DONE the frozen files must\n\
+     \x20                         be unchanged and EVERY checker must pass; each verdict is in the report\n\
+     \x20 --challenge-sha256 HEX  refuse to start unless the challenge file hashes to HEX\n\
      \x20 --sandbox auto|on|off   isolate commands and the check (default auto: Linux bubblewrap, macOS Seatbelt,\n\
      \x20                         Windows job; on: refuse commands without a sandbox; off: no isolation)\n\
      \x20 --allow-net             let sandboxed commands use the network (default: no network)\n\
@@ -76,6 +91,13 @@ fn usage() -> &'static str {
      \x20 --warm                  keep the model's KV between steps (nexus-runtime only; same answers, less prefill)\n\
      \x20 --resume ID             continue session ID (task, folder, endpoint, model, mode and check come from it unless given)\n\
      \x20 --no-save               do not save this run as a session\n\
+     \x20 --plan-files            keep .nexus-plan/plan.md, progress.md and findings.md in the folder and show them every\n\
+     \x20                         step, so the run picks up after compaction or --resume (the model may edit plan.md\n\
+     \x20                         and findings.md without asking; NEXUS writes progress.md)\n\
+     \x20 --agent SLUG            work as an imported specialist (persona text in front of the system prompt only; it\n\
+     \x20                         cannot change tools, approvals or the sandbox); list them with: nexus agents [DIVISION]\n\
+     \x20 --roster FILE           roster JSON for --agent / agents (default <data dir>/roles/roster.json, made by\n\
+     \x20                         nexus-catdb roles import --out)\n\
      \x20 TASK \"-\"                read the task from standard input (at most 256 KiB of UTF-8 text)\n\
      \x20 --nexus-data-dir=PATH   NEXUS Desktop data folder (absolute; default: this user's)\n\
      \x20 -h, --help              this text\n\
@@ -416,6 +438,481 @@ fn pack_cmd(rest: &[String]) -> ExitCode {
     ExitCode::SUCCESS
 }
 
+/// NTI-64: `nexus run-code [FILE|-] [options]`: run one code block from a chat answer in the sandbox after a yes.
+///
+/// Security: model code is never run without the person's yes (the terminal question, or `--yes` typed by the
+/// person after reading the block; standard input used for the code means no terminal question, so `--yes` is then
+/// required). The sandbox is on by default (no sandbox = no run, unless `--sandbox off`), no network unless
+/// `--allow-net` (NIST SC-7). Input capped at 1 MiB (CWE-400); output has control characters removed (CWE-150).
+fn run_code_cmd(rest: &[String]) -> ExitCode {
+    use claude_rust_core::agent_cli::Approver;
+    use claude_rust_core::code_runner::{self, Lang, RunRequest};
+    let fail = |m: &str| {
+        eprintln!("nexus run-code: {m}");
+        ExitCode::from(2)
+    };
+    let usage = "nexus run-code: run one code block from a chat answer in the sandbox, after your yes (NTI-64)\n\
+                 \n\
+                 usage: nexus run-code [FILE | -] [options]   FILE: a saved chat answer (Markdown) or a source file\n\
+                 \n\
+                 options:\n\
+                 \x20 --block N            which runnable block (1 = first; default: the only one, else asks for N)\n\
+                 \x20 --lang python|js|sh  the language (default: the block's fence tag, or the file extension)\n\
+                 \x20 --sandbox on|auto|off  on (default): refuse without a sandbox; off: no isolation\n\
+                 \x20 --allow-net          let the code use the network (default: none)\n\
+                 \x20 --timeout S          seconds, 1..3600 (default 60)\n\
+                 \x20 --yes                run without the terminal question (you read the block; needed with -)\n\
+                 \n\
+                 The block runs in a fresh empty folder that is removed afterwards. Exit: the block's result (0 passed,\n\
+                 1 failed), 2 not run.\n";
+    let (mut file, mut block, mut lang, mut net, mut yes) = (None::<String>, None::<usize>, None::<Lang>, false, false);
+    let (mut sandbox, mut timeout) = (Sandbox::On, 60u64);
+    let mut it = rest.iter();
+    while let Some(a) = it.next() {
+        let mut value = |n: &str| it.next().cloned().ok_or_else(|| format!("{n} needs a value"));
+        match a.as_str() {
+            "-h" | "--help" => {
+                print!("{usage}");
+                return ExitCode::SUCCESS;
+            }
+            "--allow-net" => net = true,
+            "--yes" => yes = true,
+            "--block" => match value(a).map(|v| v.parse::<usize>()) {
+                Ok(Ok(n)) if n >= 1 => block = Some(n),
+                _ => return fail("--block is a number from 1"),
+            },
+            "--lang" => match value(a).map(|v| Lang::parse(&v)) {
+                Ok(Some(l)) => lang = Some(l),
+                _ => return fail("--lang is python, js or sh"),
+            },
+            "--sandbox" => match value(a).map(|v| Sandbox::parse(&v)) {
+                Ok(Some(s)) => sandbox = s,
+                _ => return fail("--sandbox is on, auto or off"),
+            },
+            "--timeout" => match value(a).map(|v| v.parse::<u64>()) {
+                Ok(Ok(n)) if (1..=3600).contains(&n) => timeout = n,
+                _ => return fail("--timeout is 1..3600 seconds"),
+            },
+            x if x.starts_with("--") => return fail(&format!("unknown option {x} (see --help)")),
+            x if file.is_none() => file = Some(x.to_string()),
+            _ => return fail("give one FILE (or -)"),
+        }
+    }
+    let Some(file) = file else { return fail("give a FILE, or - for standard input (see --help)") };
+    let text = if file == "-" {
+        if !yes {
+            return fail("with code on standard input there is no terminal to ask; read the block and add --yes");
+        }
+        let mut b = Vec::new();
+        if io::Read::read_to_end(&mut io::Read::take(io::stdin().lock(), 1 << 20), &mut b).is_err() {
+            return fail("standard input could not be read");
+        }
+        String::from_utf8_lossy(&b).into_owned()
+    } else {
+        match claude_rust_core::fsutil::read_text_capped(std::path::Path::new(&file), 1 << 20) {
+            Ok(Some(t)) => t,
+            Ok(None) => return fail("the file does not exist"),
+            Err(_) => return fail("the file could not be read (larger than 1 MiB, a link, or unreadable)"),
+        }
+    };
+    let found = code_runner::blocks(&text);
+    let (lang, code) = if found.is_empty() {
+        // A bare source file: the language from --lang or the extension.
+        let ext = std::path::Path::new(&file).extension().map(|e| e.to_string_lossy().into_owned()).unwrap_or_default();
+        match lang.or_else(|| Lang::parse(&ext)) {
+            Some(l) => (l, text),
+            None => return fail("no fenced code block found and no --lang given"),
+        }
+    } else {
+        let runnable: Vec<(Lang, String)> = found.into_iter().filter_map(|(t, c)| lang.or_else(|| Lang::parse(&t)).map(|l| (l, c))).collect();
+        match (block, runnable.len()) {
+            (_, 0) => return fail("no python, js or sh block found (or give --lang)"),
+            (None, 1) => runnable.into_iter().next().unwrap_or((Lang::Shell, String::new())),
+            (None, n) => return fail(&format!("{n} runnable blocks found; pick one with --block 1..{n}")),
+            (Some(i), n) if i <= n => runnable.into_iter().nth(i - 1).unwrap_or((Lang::Shell, String::new())),
+            (Some(_), n) => return fail(&format!("there are only {n} runnable blocks")),
+        }
+    };
+    struct Yes;
+    impl Approver for Yes {
+        fn ask(&mut self, q: &str, d: &str) -> bool {
+            eprintln!("{d}\n{q} yes (--yes)");
+            true
+        }
+    }
+    let req = RunRequest { lang, code, sandbox, allow_net: net, timeout_secs: timeout };
+    let res = if yes { code_runner::run(&req, &mut Yes) } else { code_runner::run(&req, &mut TerminalApprover) };
+    match res {
+        Ok(r) => {
+            print!("{}", r.output);
+            eprintln!("nexus run-code: exit {} ({}; sandbox: {})", r.exit.map_or("none".into(), |c| c.to_string()), if r.passed { "passed" } else { "failed" }, r.sandbox);
+            if r.passed {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::from(1)
+            }
+        }
+        Err(e) => fail(&e),
+    }
+}
+
+/// NTI-57: loads the roster from `--roster FILE` or `<data dir>/roles/roster.json` (crate::roster::load: no links,
+/// size-capped, JSON only).
+fn load_roster(path: Option<&String>, data_dir: Option<&std::path::Path>) -> Result<roster::Roster, String> {
+    let p = match (path, data_dir) {
+        (Some(p), _) => PathBuf::from(p),
+        (None, Some(d)) => roster::default_path(d),
+        (None, None) => return Err("cannot tell where the roster is; pass --roster FILE".into()),
+    };
+    roster::load(&p).map_err(|e| format!("{e} (make one with: nexus-catdb roles import --from third_party/agency-agents --out {})", p.display()))
+}
+
+/// NTI-57: `nexus agents [DIVISION] [--roster FILE]`: one JSON line per agent (slug, division, name, description),
+/// fields cleaned of control characters (CWE-150).
+fn agents_cmd(args: &[String], data_dir: Option<&std::path::Path>) -> ExitCode {
+    let mut roster_path = None;
+    let mut division = None;
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--roster" => {
+                roster_path = args.get(i + 1).cloned();
+                i += 1;
+            }
+            a if a.starts_with("--nexus-data-dir=") => {}
+            a if a.starts_with('-') => {
+                eprintln!("nexus agents: unknown option {a}");
+                return ExitCode::from(2);
+            }
+            a => division = Some(a.to_string()),
+        }
+        i += 1;
+    }
+    let r = match load_roster(roster_path.as_ref(), data_dir) {
+        Ok(r) => r,
+        Err(e) => {
+            eprintln!("nexus agents: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    for p in r.profiles.iter().filter(|p| division.as_deref().is_none_or(|d| d == p.division)) {
+        println!("{}", serde_json::json!({"slug": p.slug, "division": p.division, "name": roster::clean(&p.name, 200), "description": roster::clean(&p.description, 400)}));
+    }
+    ExitCode::SUCCESS
+}
+
+/// NTI-55: `nexus team list [--from DIR]`, `nexus team show SLUG [--format md|json] [--from DIR] [--roster FILE]`,
+/// `nexus team deploy SLUG --project ID [--from DIR] [--roster FILE]`. `--from` defaults to ./third_party/agency-agents.
+/// Deploy adds one board item per stage as the MODEL actor (every board rule applies; no checks are created), each
+/// depending on the one before (crate::runbook::board_items).
+fn team_cmd(args: &[String], data_dir: Option<&std::path::Path>) -> ExitCode {
+    use claude_rust_core::runbook;
+    let fail = |m: &str| {
+        eprintln!("nexus team: {m}");
+        ExitCode::from(2)
+    };
+    let mut pos: Vec<&str> = Vec::new();
+    let mut opt: std::collections::HashMap<&str, String> = Default::default();
+    let mut i = 0;
+    while i < args.len() {
+        let a = args[i].as_str();
+        if ["--from", "--roster", "--format", "--project"].contains(&a) {
+            let Some(v) = args.get(i + 1) else { return fail(&format!("{a} needs a value")) };
+            opt.insert(a, v.clone());
+            i += 2;
+            continue;
+        }
+        if a.starts_with("--nexus-data-dir=") {
+        } else if a.starts_with('-') {
+            return fail(&format!("unknown option {a}"));
+        } else {
+            pos.push(a);
+        }
+        i += 1;
+    }
+    let from = PathBuf::from(opt.get("--from").cloned().unwrap_or_else(|| "third_party/agency-agents".into()));
+    // The roster is optional for list/show (names stay unresolved without it).
+    let roster = load_roster(opt.get("--roster"), data_dir).ok();
+    match pos.as_slice() {
+        ["list"] => match runbook::load(&from) {
+            Ok(rbs) => {
+                for r in rbs {
+                    println!("{}", serde_json::json!({"slug": r.slug, "title": roster::clean(&r.title, 200), "mode": roster::clean(&r.mode, 60),
+                        "duration": roster::clean(&r.duration, 60), "agents": r.roster.iter().map(|g| g.agents.len()).sum::<usize>()}));
+                }
+                ExitCode::SUCCESS
+            }
+            Err(e) => fail(&e),
+        },
+        ["show", slug] => match runbook::build(&from, slug, roster.as_ref()) {
+            Ok(t) => {
+                match opt.get("--format").map_or("md", String::as_str) {
+                    "md" => print!("{}", runbook::outline_md(&t)),
+                    "json" => println!("{}", serde_json::to_string_pretty(&t).unwrap_or_default()),
+                    _ => return fail("--format is md or json"),
+                }
+                ExitCode::SUCCESS
+            }
+            Err(e) => fail(&e),
+        },
+        ["deploy", slug] => {
+            let Some(project) = opt.get("--project") else { return fail("deploy needs --project ID") };
+            if !develop::is_id(project) {
+                return fail("--project needs a board project id");
+            }
+            let Some(d) = data_dir else { return fail("cannot tell where the NEXUS data folder is; pass --nexus-data-dir=PATH") };
+            let t = match runbook::build(&from, slug, roster.as_ref()) {
+                Ok(t) => t,
+                Err(e) => return fail(&e),
+            };
+            let store = DevelopStore::new(d.join("develop"));
+            let mut prev: Option<String> = None;
+            let mut added = Vec::new();
+            for mut item in runbook::board_items(&t) {
+                item["projectId"] = serde_json::json!(project);
+                if let Some(p) = &prev {
+                    item["dependsOn"] = serde_json::json!([p]);
+                }
+                // SECURITY: as the model actor, through the board's own validation (NIST AC-6).
+                match store.act(develop::Actor::Model, "itemAdd", &item) {
+                    Ok((v, _)) => {
+                        prev = v.get("id").and_then(serde_json::Value::as_str).map(str::to_string);
+                        added.push(v.get("title").cloned().unwrap_or_default());
+                    }
+                    Err(e) => return fail(&format!("the board refused a stage: {e}")),
+                }
+            }
+            println!("{}", serde_json::json!({"team": t.slug, "items": added, "members": t.members.len()}));
+            ExitCode::SUCCESS
+        }
+        _ => fail("use: nexus team list | show SLUG [--format md|json] | deploy SLUG --project ID  [--from DIR] [--roster FILE]"),
+    }
+}
+
+/// NTI-63: `nexus schedule ...`: saved tasks that run on an interval with the same rules as a manual run.
+///
+/// Security: nobody is at the terminal during a scheduled run, so every question is answered no and recorded
+/// (claude_rust_core::schedule::Unattended; NIST AC-3); the endpoint key only from NEXUS_API_KEY (never stored,
+/// CWE-256); schedules live in the owner-only data folder; ids are checked before use (CWE-22).
+fn schedule_cmd(rest: &[String], data_dir: Option<&std::path::Path>) -> ExitCode {
+    use claude_rust_core::schedule::{self, RunRecord, Schedule, ScheduleStore, Unattended};
+    let fail = |m: &str| {
+        eprintln!("nexus schedule: {m}");
+        ExitCode::from(2)
+    };
+    let usage = "nexus schedule: run a saved task on an interval, with the same approvals and budgets as a manual run (NTI-63)\n\
+                 \n\
+                 usage:\n\
+                 \x20 nexus schedule add --every 30m|2h|1d --endpoint URL --model NAME [--root DIR] [--mode ask|auto-edit|plan]\n\
+                 \x20       [--max-steps N] [--check 'JSON'] [--now] \"TASK\"\n\
+                 \x20 nexus schedule list | log ID | pause ID | resume ID | rm ID\n\
+                 \x20 nexus schedule run-due     run every due schedule once (for cron, a systemd timer or Task Scheduler)\n\
+                 \x20 nexus schedule loop        check every minute until stopped (Ctrl+C)\n\
+                 \n\
+                 Nobody is asked during a scheduled run: every command or change that would ask is answered no and listed\n\
+                 in `nexus schedule log ID`; answer it with `nexus --resume SESSION`. Interval 5m..30d.\n\
+                 environment: NEXUS_API_KEY  bearer key for the endpoint, if it needs one (never stored)\n";
+    let Some(d) = data_dir else { return fail("cannot tell where the NEXUS data folder is; pass --nexus-data-dir=PATH") };
+    let cli_dir = d.join("cli");
+    let store = ScheduleStore::new(&cli_dir);
+    let now = || std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |x| x.as_secs());
+    let sub = rest.first().map(String::as_str).unwrap_or("list");
+    let arg_id = || rest.get(1).cloned().unwrap_or_default();
+    let done = |r: Result<(), String>| match r {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => fail(&e),
+    };
+    let sessions = SessionStore::new(cli_dir.join("sessions"));
+    let mut runner = |s: &Schedule| -> RunRecord {
+        let at = now();
+        let rec = |session, finished, steps, unanswered, error| RunRecord { at, session, finished, steps, unanswered, error };
+        let key = std::env::var("NEXUS_API_KEY").ok().filter(|k| !k.is_empty());
+        let mut m = match HttpModel::new(&s.endpoint, &s.model, key, 2048) {
+            Ok(m) => m,
+            Err(e) => return rec(None, false, 0, vec![], Some(e)),
+        };
+        let Some(mode) = Mode::parse(&s.mode) else { return rec(None, false, 0, vec![], Some("bad mode".into())) };
+        let spec = AgentSpec {
+            task: s.task.clone(),
+            root: PathBuf::from(&s.root),
+            mode,
+            max_steps: s.max_steps as usize,
+            project_id: None,
+            command_timeout_secs: 300,
+            check: s.check.clone(),
+            show_answers: false,
+            sandbox: Sandbox::Auto,
+            allow_net: false,
+            persona: None,
+            plan_files: false,
+            challenge: None,
+        };
+        let id = SessionStore::new_id().ok();
+        let meta = id.as_ref().map(|id| SessionMeta { id: id.clone(), task: s.task.clone(), root: s.root.clone(), mode: s.mode.clone(), endpoint: s.endpoint.clone(), model: s.model.clone(), check: s.check.clone(), created: at, updated: at });
+        let mut state = AgentState::default();
+        let mut ap = Unattended::default();
+        let mut save = |st: &AgentState| {
+            if let Some(m) = &meta {
+                let _ = sessions.save(m, st);
+            }
+        };
+        let out = agent_cli::run_state_tools(&spec, &mut m, &mut ap, None, &mut io::stderr(), &mut state, &mut save, None);
+        rec(id, state.report.finished, state.report.steps, ap.asked, out.err())
+    };
+    match sub {
+        "-h" | "--help" => {
+            print!("{usage}");
+            ExitCode::SUCCESS
+        }
+        "list" => match store.load() {
+            Ok(all) => {
+                for s in all {
+                    let task: String = s.task.chars().take(60).collect::<String>().replace(['\n', '\r'], " ");
+                    println!("{}  every {}s  {}  next {}  {} runs  {}", s.id, s.every_secs, if s.paused { "paused" } else { "active" }, s.next_at, s.runs.len(), task);
+                }
+                ExitCode::SUCCESS
+            }
+            Err(e) => fail(&e),
+        },
+        "log" => match store.load().map(|a| a.into_iter().find(|s| s.id == arg_id())) {
+            Ok(Some(s)) => {
+                println!("{}", serde_json::to_string_pretty(&s.to_json()).unwrap_or_default());
+                ExitCode::SUCCESS
+            }
+            Ok(None) => fail("no such schedule"),
+            Err(e) => fail(&e),
+        },
+        "pause" => done(store.set_paused(&arg_id(), true, now())),
+        "resume" => done(store.set_paused(&arg_id(), false, now())),
+        "rm" => done(store.remove(&arg_id())),
+        "run-due" => match store.run_due(now(), &mut runner) {
+            Ok(ran) => {
+                eprintln!("nexus schedule: {} ran", ran.len());
+                ExitCode::SUCCESS
+            }
+            Err(e) => fail(&e),
+        },
+        "loop" => loop {
+            if let Err(e) = store.run_due(now(), &mut runner) {
+                return fail(&e);
+            }
+            std::thread::sleep(std::time::Duration::from_secs(60));
+        },
+        "add" => {
+            let mut o: std::collections::HashMap<&str, String> = Default::default();
+            let (mut task, mut run_now) = (None, false);
+            let mut i = 1;
+            while i < rest.len() {
+                let a = rest[i].as_str();
+                if let Some(k) = ["--every", "--endpoint", "--model", "--root", "--mode", "--max-steps", "--check"].iter().find(|k| **k == a) {
+                    let Some(v) = rest.get(i + 1) else { return fail(&format!("{a} needs a value")) };
+                    o.insert(k, v.clone());
+                    i += 2;
+                    continue;
+                }
+                if a == "--now" {
+                    run_now = true;
+                } else if a.starts_with("--") {
+                    return fail(&format!("unknown option {a}"));
+                } else if task.is_some() {
+                    return fail("give the task as one quoted argument");
+                } else {
+                    task = Some(a.to_string());
+                }
+                i += 1;
+            }
+            let (Some(every), Some(endpoint), Some(model), Some(task)) = (o.get("--every"), o.get("--endpoint"), o.get("--model"), task) else {
+                return fail("add needs --every, --endpoint, --model and a task (see --help)");
+            };
+            let every = match schedule::parse_every(every) {
+                Ok(e) => e,
+                Err(e) => return fail(&e),
+            };
+            // The endpoint is checked now (https, or http on this computer) so a bad one fails at once.
+            if let Err(e) = HttpModel::new(endpoint, model, None, 64) {
+                return fail(&e);
+            }
+            let root = match o.get("--root").map(PathBuf::from).or_else(|| std::env::current_dir().ok()).and_then(|r| r.canonicalize().ok()) {
+                Some(r) if r.is_dir() => r,
+                _ => return fail("the project folder does not exist"),
+            };
+            let max_steps = match o.get("--max-steps").map(|v| v.parse::<u64>()) {
+                None => 30,
+                Some(Ok(n)) if (1..=60).contains(&n) => n,
+                _ => return fail("--max-steps is 1..60"),
+            };
+            let check: Vec<String> = match o.get("--check") {
+                None => vec![],
+                Some(j) => match serde_json::from_str::<Vec<String>>(j) {
+                    Ok(v) if !v.is_empty() && v.len() <= 64 => v,
+                    _ => return fail("--check takes a JSON array such as '[\"python3\",\"-m\",\"pytest\"]'"),
+                },
+            };
+            let mode = o.get("--mode").cloned().unwrap_or_else(|| "ask".into());
+            match store.add(&task, endpoint, model, &root.to_string_lossy(), &mode, max_steps, check, every, now(), run_now) {
+                Ok(id) => {
+                    println!("{id}");
+                    eprintln!("nexus schedule: added {id}; run `nexus schedule run-due` from cron or Task Scheduler, or `nexus schedule loop`");
+                    ExitCode::SUCCESS
+                }
+                Err(e) => fail(&e),
+            }
+        }
+        _ => fail("unknown subcommand (see nexus schedule --help)"),
+    }
+}
+
+/// NTI-20: `nexus usage [--days N] [--prices FILE] [--local-free]`: tokens (and cost, when priced) of saved runs.
+///
+/// Security: reads only the person's own session files (owner-only folder, size-capped by SessionStore) and a
+/// prices file capped at 64 KiB; prints counts and model names only, never tasks or file contents (CWE-200).
+fn usage_cmd(rest: &[String], data_dir: Option<&std::path::Path>) -> ExitCode {
+    use claude_rust_core::usage;
+    let fail = |m: &str| {
+        eprintln!("nexus usage: {m}");
+        ExitCode::from(2)
+    };
+    let (mut days, mut prices, mut local_free) = (30u64, None, false);
+    let mut it = rest.iter();
+    while let Some(a) = it.next() {
+        match a.as_str() {
+            "-h" | "--help" => {
+                print!("nexus usage: tokens and cost of saved nexus runs, per model and per day (NTI-20)\n\n\
+                        usage: nexus usage [--days N] [--prices FILE] [--local-free]\n\
+                        \x20 --days N        only runs updated in the last N days (default 30; 0 = all)\n\
+                        \x20 --prices FILE   JSON {{\"currency\": \"USD\", \"models\": {{\"NAME\": {{\"input_per_mtok\": 3, \"output_per_mtok\": 15}}}}}}\n\
+                        \x20 --local-free    models missing from the prices cost 0 (local models); otherwise their cost is unknown\n\
+                        Tokens are what the endpoint reported for each run (saved sessions, scheduled runs included).\n");
+                return ExitCode::SUCCESS;
+            }
+            "--local-free" => local_free = true,
+            "--days" => match it.next().map(|v| v.parse::<u64>()) {
+                Some(Ok(n)) if n <= 36_500 => days = n,
+                _ => return fail("--days is 0..36500"),
+            },
+            "--prices" => match it.next() {
+                Some(p) => match claude_rust_core::fsutil::read_text_capped(std::path::Path::new(p), 64 * 1024) {
+                    Ok(Some(t)) => match usage::parse_prices(&t) {
+                        Ok(x) => prices = Some(x),
+                        Err(e) => return fail(&e),
+                    },
+                    Ok(None) => return fail("the prices file does not exist"),
+                    Err(_) => return fail("the prices file could not be read (larger than 64 KiB, a link, or unreadable)"),
+                },
+                None => return fail("--prices needs a file"),
+            },
+            x => return fail(&format!("unknown option {x} (see --help)")),
+        }
+    }
+    let Some(d) = data_dir else { return fail("cannot tell where the NEXUS data folder is; pass --nexus-data-dir=PATH") };
+    let store = SessionStore::new(d.join("cli").join("sessions"));
+    let runs: Vec<_> = store.list().into_iter().filter_map(|(m, _, _)| store.load(&m.id).ok().map(|(m, st)| (m, st.report))).collect();
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |x| x.as_secs());
+    let since = if days == 0 { 0 } else { now.saturating_sub(days * 86_400) };
+    println!("{}", serde_json::to_string_pretty(&usage::summarize(&runs, since, prices.as_ref(), local_free)).unwrap_or_default());
+    ExitCode::SUCCESS
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     // CLI-9: the installer packaging checks that each bundled program names itself (scripts/package.mjs).
@@ -427,6 +924,16 @@ fn main() -> ExitCode {
     // argument vector with no shell (CWE-78); the program is found only at absolute locations (agent_fast::locate).
     if args.first().map(String::as_str) == Some("fast") {
         return fast_cmd(&args[1..]);
+    }
+    // NTI-23/NTI-51: `nexus lean check|mcp` (Lean kernel proof checker; claude_rust_core::lean_check).
+    if args.first().map(String::as_str) == Some("lean") {
+        let data_dir = args.iter().rev().find_map(|a| a.strip_prefix("--nexus-data-dir=")).map(PathBuf::from).or_else(default_data_dir);
+        let rest: Vec<String> = args[1..].iter().filter(|a| !a.starts_with("--nexus-data-dir=")).cloned().collect();
+        return ExitCode::from(claude_rust_core::lean_check::cli_main(&rest, data_dir.filter(|d| d.is_absolute())));
+    }
+    // NTI-64: `nexus run-code` (one chat code block in the sandbox after a yes).
+    if args.first().map(String::as_str) == Some("run-code") {
+        return run_code_cmd(&args[1..]);
     }
     // NTI-5: `nexus pack` handles its own --help, so it is dispatched before the agent's help check.
     if args.first().map(String::as_str) == Some("pack") {
@@ -455,11 +962,30 @@ fn main() -> ExitCode {
         let rest: Vec<String> = args[1..].iter().filter(|a| !a.starts_with("--nexus-data-dir=")).cloned().collect();
         return sessions_cmd(st, &rest);
     }
+    // NTI-55: `nexus team list|show|deploy` turns The Agency's runbooks into team templates.
+    if args.first().map(String::as_str) == Some("team") {
+        return team_cmd(&args[1..], data_dir.as_deref());
+    }
+    // NTI-20: `nexus usage` (token/cost ledger view over saved sessions).
+    if args.first().map(String::as_str) == Some("usage") {
+        let rest: Vec<String> = args[1..].iter().filter(|a| !a.starts_with("--nexus-data-dir=")).cloned().collect();
+        return usage_cmd(&rest, data_dir.as_deref());
+    }
+    // NTI-63: `nexus schedule ...` (saved tasks on an interval; nobody is asked, every question is answered no).
+    if args.first().map(String::as_str) == Some("schedule") {
+        let rest: Vec<String> = args[1..].iter().filter(|a| !a.starts_with("--nexus-data-dir=")).cloned().collect();
+        return schedule_cmd(&rest, data_dir.as_deref());
+    }
+    // NTI-57: `nexus agents [DIVISION] [--roster FILE]` lists the imported roster.
+    if args.first().map(String::as_str) == Some("agents") {
+        return agents_cmd(&args[1..], data_dir.as_deref());
+    }
     // Flags with a value; the one argument left over is the task.
-    let valued = ["--resume", "--sandbox", "--check", "--endpoint", "--model", "--mode", "--root", "--project", "--max-steps", "--max-tokens", "--command-timeout", "--tools"];
+    let valued = ["--resume", "--sandbox", "--check", "--challenge", "--challenge-sha256", "--endpoint", "--model", "--mode", "--root", "--project", "--max-steps", "--max-tokens", "--command-timeout", "--tools", "--agent", "--roster"];
     let mut opts: std::collections::HashMap<&str, String> = Default::default();
     let mut task: Option<String> = None;
     let (mut warm, mut show, mut net, mut no_save, mut auto, mut auto_refresh, mut live) = (false, false, false, false, false, false, false);
+    let mut plan_files = false;
     let mut i = 0;
     while i < args.len() {
         let a = args[i].as_str();
@@ -479,6 +1005,8 @@ fn main() -> ExitCode {
             no_save = true;
         } else if a == "--live" {
             live = true;
+        } else if a == "--plan-files" {
+            plan_files = true;
         } else if a == "--auto" {
             auto = true;
         } else if a == "--auto-refresh" {
@@ -593,7 +1121,48 @@ fn main() -> ExitCode {
     let Some(sandbox) = Sandbox::parse(opts.get("--sandbox").map_or("auto", String::as_str)) else {
         return fail("--sandbox is auto, on or off");
     };
+    // NTI-52: --challenge FILE (frozen files + independent checkers), optionally pinned with --challenge-sha256.
+    let challenge = match opts.get("--challenge") {
+        None if opts.contains_key("--challenge-sha256") => return fail("--challenge-sha256 needs --challenge FILE"),
+        None => None,
+        Some(p) => match claude_rust_core::challenge::Challenge::load(std::path::Path::new(p), &root, opts.get("--challenge-sha256").map(String::as_str), &model) {
+            Ok(c) => {
+                eprintln!("challenge {} ({} checkers, {} frozen files)", c.sha256, c.checkers.len(), c.frozen.len());
+                Some(c)
+            }
+            Err(e) => return fail(&e),
+        },
+    };
+    // NTI-57 --agent SLUG: an imported role profile as a system-prompt prefix only (crate::roster). It cannot change
+    // the mode, tools, sandbox, check or approvals set above (OWASP LLM01/LLM06, NIST AC-6).
+    let persona = match opts.get("--agent") {
+        None => None,
+        Some(slug) => match load_roster(opts.get("--roster"), data_dir.as_deref()) {
+            Err(e) => return fail(&e),
+            Ok(r) => match r.get(slug) {
+                Some(p) => {
+                    eprintln!("agent: {} ({}), {}", roster::clean(&p.name, 200), p.division, roster::clean(&p.source, 300));
+                    if !p.flags.is_empty() {
+                        eprintln!("agent: this profile was flagged at import ({}); it still cannot change tools or approvals", p.flags.join(", "));
+                    }
+                    if !p.tools_requested.is_empty() {
+                        eprintln!("agent: the profile asks for tools ({}); not granted, NEXUS settings decide", roster::clean(&p.tools_requested.join(", "), 200));
+                    }
+                    Some(roster::persona_prefix(p))
+                }
+                None => {
+                    let near = r.near(slug, 5);
+                    return fail(&format!("no agent {:?} in the roster{}", roster::clean(slug, 96), if near.is_empty() { String::new() } else { format!("; did you mean {}", near.join(", ")) }));
+                }
+            },
+        },
+    };
+    // NTI-49: a resumed run keeps its plan files on when the folder has them.
+    let plan_files = plan_files || (opts.contains_key("--resume") && root.join(claude_rust_core::plan_files::DIR).is_dir());
     let spec = AgentSpec {
+        challenge,
+        persona,
+        plan_files,
         task: task.clone(),
         root: root.clone(),
         mode,

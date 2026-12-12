@@ -41,7 +41,8 @@ use crate::sd_blocks::unet_2d_blocks::{
     CrossAttnDownBlock2D, CrossAttnDownBlock2DConfig, CrossAttnUpBlock2D, CrossAttnUpBlock2DConfig, DownBlock2D,
     DownBlock2DConfig, UNetMidBlock2DCrossAttn, UNetMidBlock2DCrossAttnConfig, UpBlock2D, UpBlock2DConfig,
 };
-use candle_transformers::models::with_tracing::{conv2d, Conv2d};
+// PRC-20 speed: FastConv2d = candle's conv unless the U-Net is built inside sd_blocks::fast::build_fast.
+use crate::sd_blocks::fast::{conv2d, FastConv2d as Conv2d};
 
 /// Deepest `depth` a shallow step may use (outer blocks recomputed). Deeper gives closer pictures, less saving.
 pub const MAX_DEPTH: usize = 2;

@@ -10,12 +10,14 @@
 
 import { mockCoordAct, mockCoordGet } from "./mockCoord";
 import { mockDocsAct, mockDocsGet } from "./mockDocs";
+import { mockRosterGet } from "./mockRoster";
 import { markDemoRun, mockAuditFindings, mockAuditPlan, mockAuditGitignore, mockAuditHead, advanceDemoHead } from "./mockAudit";
 import { defaultConfig, validateConfig, parseConfigJson } from "../shared/config";
 import { chainEntry, requestDigest, verifyChain, webSha256Hex } from "../shared/audit";
 import { configChanges } from "../shared/config-diff";
 import { candidatePaths, checkFolder, checkProgramPath, downloadBytes, parseOllamaTags } from "../shared/setup";
 import { mapStudioSettings } from "../shared/studio-import";
+import { teachFileProblem } from "../lib/catdb";
 import { SENSITIVE_PROXY_ACTIONS, SENSITIVE_RUNTIME_ACTIONS } from "./types";
 import RT from "./fixtures/runtime.json";
 import { mockDevelopAct, mockDevelopGet } from "./mockDevelop";
@@ -1735,6 +1737,14 @@ export function createMockBridge(): Bridge {
         return delay({ ok: true as const, audio: toBase64(encodeWav(tone, rate)), seconds: 1.5 }, 200);
       },
     },
+    catdb: {
+      async teachFile(req) {
+        // Honest preview (mock audit rule): converting a document needs the runtime's isolated helper.
+        const problem = teachFileProblem(req.name, Math.floor((req.document.length * 3) / 4));
+        if (problem) return delay({ ok: false as const, error: problem, code: "E_BAD_REQUEST" as const });
+        return delay({ ok: false as const, error: "Teaching a file converts it in the NEXUS runtime; start the desktop app with the runtime to use it.", code: "E_UNAVAILABLE" as const });
+      },
+    },
     localMcp: {
       async list() {
         return delay({ ok: true as const, enabled: demoConnections.enabled, isolation: "bubblewrap" as const, items: demoLocal.map((c) => ({ ...c, running: demoLocalRunning.has(c.id) })) });
@@ -1893,6 +1903,9 @@ export function createMockBridge(): Bridge {
         // The browser demo has no folders: answer like the app does for a project without one.
         return delay({ ok: false as const, error: "Attach a folder to this project first: the export goes to its docs/project-memory.", code: "E_BAD_REQUEST" });
       },
+    },
+    roster: {
+      get: ((slug?: string) => delay(mockRosterGet(slug))) as Bridge["roster"]["get"],
     },
     docs: {
       async get(id, projectId) {

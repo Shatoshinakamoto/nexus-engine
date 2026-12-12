@@ -43,7 +43,7 @@ flowchart LR
   protocol; started by a person it reads a file and runs a copy of itself in helper mode, so person-mode
   conversions are isolated too.
 - `DocumentIndex::ingest_converted` (in `documents.rs`) stores the converted Markdown under the original name. The
-  original bytes stay the identity (SHA-256, dedupe) and the notes record `converted:anydoc-0.2.5`, so documents
+  original bytes stay the identity (SHA-256, dedupe) and the notes record `converted:anydoc-0.2.5-nexus-1` (`anydoc-0.2.5` before NTI-72), so documents
   converted by an older converter can be found and converted again.
 - `POST /v1/nexus/documents/ingest` takes a new optional `document` field (base64 or a `data:` URL) next to the
   existing `text` and `image` fields. The route finds the helper (`NEXUS_DOCCONV_BIN`, else next to the runtime
@@ -52,7 +52,7 @@ flowchart LR
 
 Helper protocol (version 1): argv is exactly `--docconv-helper-v1 LABEL`, where `LABEL` is one of the format labels
 listed by `nexus-docconv --formats`. stdin is the document; stdout is one JSON object
-`{"v":1,"imprisoned":true,"label":"docx","converter":"anydoc-0.2.5","markdown":"..."}` or the same with
+`{"v":1,"imprisoned":true,"label":"docx","converter":"anydoc-0.2.5-nexus-1","markdown":"..."}` or the same with
 `"refused":"<code>"` (and `ocr_pages`/`page_count` for `needs-ocr`). Exit codes: 0 converted, 2 refused, 3 I/O,
 64 usage.
 
@@ -134,9 +134,11 @@ none of them for its own security.
   refuses (`docconv-unavailable:platform`) instead of running the parser unconfined. `NTI-70` adds the Windows
   AppContainer + Job Object path (the S2 converter's `sandbox_windows.rs`) and ships the helper in the installers;
   it needs a check on the owner's PC.
-- **PDF tables.** The PDF text layer converts with full word recall, but on the fixture pdf-inspector merged the
-  numbered list after the budget table into the table's last row and added an empty column; MarkItDown kept that
-  table correct. `NTI-72` tracks it (report upstream with the fixture, or post-process).
+- **PDF tables (fixed 2026-12-12, `NTI-72`).** pdf-inspector sometimes merged the list after a table into the
+  table and added an empty column. NEXUS now repairs that inside the helper (`pdf_table_repair.rs`: a "ghost" column
+  that only the spilled rows use is moved back out as a list or paragraph, no word lost); on 48 self-made PDFs the
+  table shape is kept 48/48 instead of 27/48 ([study](../research/nti72-pdf-tables.md)). Still open: in some
+  untagged PDFs a heading right after a table is printed after the list that follows it (reading order).
 - **Wired into `nexus-catdb teach`, the runtime catdb `teach` op and site learning** since 2026-12-12 (`NTI-71`,
   see [catdb-context.md](catdb-context.md) and [site-learning.md](site-learning.md)); all three run this same helper
   in its isolated child. The desktop file picker for catdb is `NTI-75`.
@@ -164,7 +166,8 @@ none of them for its own security.
 - `crates/nexus-runtime/tests/nti45_docconv.rs` (7 tests) and unit tests in `doc_convert.rs` (5) and `documents.rs`
   (`converted_documents_are_stored_with_provenance_and_bounded`).
 - Recall gate (self-written ground truth, 11 fixtures): NEXUS minimum 99.25 %, mean 99.93 %, every office/e-book
-  table kept 4 × 3; MarkItDown 0.1.10 could not convert ODT, ODS or DOC. PDF table shape: see section 6.
+  table kept 4 × 3; MarkItDown 0.1.10 could not convert ODT, ODS or DOC. Since `NTI-72` the PDF table is kept 4 × 3
+  too (run `2026-12-12_215601Z_docconv-recall_db12455`); PDF table gate: `2026-12-12_215530Z_docconv_db12455`.
 - Hostile files: honest zip bomb refused `resource-limit:max_entry_bytes`, lying-size bomb `malformed`, XML nested
   100,000 deep `resource-limit:max_xml_depth`, billion-laughs and external-entity files produced 8 and 18 bytes
   (nothing expanded or fetched); each under 0.1 s.

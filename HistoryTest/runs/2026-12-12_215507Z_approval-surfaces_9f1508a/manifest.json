@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f19bd977eb9ed0eb4dcd9fdd0f40781483e747e27358f2dd93a2e7e9c1a912b9",
+   "size": 1930
+  },
+  "command.txt": {
+   "sha256": "7045331007fe29e2243b581c27a3058191da8c259e6a2d33610f7b7997825b03",
+   "size": 112
+  },
+  "environment.md": {
+   "sha256": "da1c902be7c5ddc1f57fe2a2df005f090a654fad3d7d31475a42ef32f8c6e256",
+   "size": 297
+  },
+  "logs/output.log": {
+   "sha256": "81445168734336c99769a0e4139b0bed3202d66f3261d933c23139c6ffe9bc1f",
+   "size": 1451
+  },
+  "results/summary.txt": {
+   "sha256": "75b37a5ba07d54ec203290fdcb7cd0cbcf09d710133d8be04d25523df5ed1979",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "842a3ef2eb25a1d3a105017fab4e65cea0a1c000940771910cb0530ab1c0e44e",
+  "run_id": "2026-12-12_215425Z_browser-agent-gate_c4216de"
+ },
+ "run": {
+  "area": "approval-surfaces",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "9f1508a81c86fedd85d4264e1e5ee8f3cc80cb06",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T21:55:07Z",
+  "dirty": false,
+  "duration_s": 60.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_215507Z_approval-surfaces_9f1508a",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 406,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI-69 approval-surface audit",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-69: claude-rust-core tests after the approval-surface fixes (terminal escapes dropped, write diffs, full commands in",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

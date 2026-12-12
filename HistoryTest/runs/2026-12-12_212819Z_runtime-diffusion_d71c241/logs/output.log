@@ -1,0 +1,80 @@
+== unet pre-change (no AVX-512 gemm, candle kernels) (NEXUS_SDXL_FAST_KERNELS=0)
+{"load_s":13.3,"threads":4}
+{"side":512,"batch":2,"pass_s_min":18.344,"pass_s_all":[18.343702085, 19.130237101]}
+{"span":"spatial-transformer","s":11.718,"calls":11}
+{"span":"basic-transformer","s":11.495,"calls":70}
+{"span":"xa-up2d","s":9.252,"calls":2}
+{"span":"conv2d","s":7.085,"calls":51}
+{"span":"resnet2d","s":6.384,"calls":17}
+{"span":"xa","s":5.818,"calls":140}
+{"span":"ff","s":5.420,"calls":70}
+{"span":"xa-down2d","s":5.229,"calls":2}
+{"span":"geglu","s":4.018,"calls":70}
+{"span":"xa-attn","s":2.866,"calls":140}
+{"span":"xa-mid2d","s":2.068,"calls":1}
+{"span":"up2d","s":1.627,"calls":1}
+{"span":"down2d","s":0.837,"calls":1}
+{"span":"upsample2d","s":0.768,"calls":2}
+{"span":"xa-softmax","s":0.575,"calls":140}
+{"span":"downsample2d","s":0.118,"calls":2}
+== vae pre-change (no AVX-512 gemm, candle kernels) (NEXUS_SDXL_FAST_KERNELS=0)
+{"vae_load_s":0.3,"side":512,"decode_s_all":[36.555598166, 35.206227073]}
+{"span":"up-dec2d","s":32.667,"calls":4}
+{"span":"conv2d","s":31.441,"calls":36}
+{"span":"resnet2d","s":26.500,"calls":14}
+{"span":"upsample2d","s":6.955,"calls":3}
+{"span":"mid2d","s":1.121,"calls":1}
+{"span":"attn-block","s":0.302,"calls":1}
+== unet now, kernels off (AVX-512 gemm only) (NEXUS_SDXL_FAST_KERNELS=0)
+{"load_s":12.4,"threads":4}
+{"side":512,"batch":2,"pass_s_min":15.210,"pass_s_all":[15.209503012, 16.964251658]}
+{"span":"spatial-transformer","s":9.966,"calls":11}
+{"span":"basic-transformer","s":9.770,"calls":70}
+{"span":"xa-up2d","s":8.479,"calls":2}
+{"span":"conv2d","s":6.681,"calls":51}
+{"span":"resnet2d","s":6.004,"calls":17}
+{"span":"xa","s":5.071,"calls":140}
+{"span":"ff","s":4.438,"calls":70}
+{"span":"xa-down2d","s":3.976,"calls":2}
+{"span":"geglu","s":3.050,"calls":70}
+{"span":"xa-attn","s":2.442,"calls":140}
+{"span":"up2d","s":1.998,"calls":1}
+{"span":"xa-mid2d","s":1.804,"calls":1}
+{"span":"upsample2d","s":0.731,"calls":2}
+{"span":"xa-softmax","s":0.585,"calls":140}
+{"span":"down2d","s":0.553,"calls":1}
+{"span":"downsample2d","s":0.079,"calls":2}
+== unet now, fast kernels (NEXUS_SDXL_FAST_KERNELS=1)
+{"load_s":15.4,"threads":4}
+{"side":512,"batch":2,"pass_s_min":9.247,"pass_s_all":[9.246681241, 9.500093143]}
+{"span":"spatial-transformer","s":6.935,"calls":11}
+{"span":"basic-transformer","s":6.763,"calls":70}
+{"span":"xa-up2d","s":4.569,"calls":2}
+{"span":"ff","s":3.638,"calls":70}
+{"span":"xa","s":2.895,"calls":140}
+{"span":"xa-down2d","s":2.738,"calls":2}
+{"span":"geglu","s":2.336,"calls":70}
+{"span":"conv2d","s":2.016,"calls":51}
+{"span":"resnet2d","s":1.918,"calls":17}
+{"span":"xa-attn","s":1.233,"calls":140}
+{"span":"xa-mid2d","s":1.094,"calls":1}
+{"span":"up2d","s":0.587,"calls":1}
+{"span":"upsample2d","s":0.251,"calls":2}
+{"span":"down2d","s":0.224,"calls":1}
+{"span":"downsample2d","s":0.083,"calls":2}
+== vae now, kernels off (NEXUS_SDXL_FAST_KERNELS=0)
+{"vae_load_s":0.3,"side":512,"decode_s_all":[31.125069985, 30.491341854]}
+{"span":"up-dec2d","s":28.246,"calls":4}
+{"span":"conv2d","s":27.066,"calls":36}
+{"span":"resnet2d","s":23.123,"calls":14}
+{"span":"upsample2d","s":5.877,"calls":3}
+{"span":"mid2d","s":1.022,"calls":1}
+{"span":"attn-block","s":0.245,"calls":1}
+== vae now, fast kernels (NEXUS_SDXL_FAST_KERNELS=1)
+{"vae_load_s":0.6,"side":512,"decode_s_all":[10.676599037, 10.682581435]}
+{"span":"up-dec2d","s":9.865,"calls":4}
+{"span":"resnet2d","s":8.276,"calls":14}
+{"span":"conv2d","s":7.090,"calls":36}
+{"span":"upsample2d","s":1.819,"calls":3}
+{"span":"mid2d","s":0.495,"calls":1}
+{"span":"attn-block","s":0.241,"calls":1}

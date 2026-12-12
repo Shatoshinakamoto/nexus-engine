@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4d2e76fdfaa560c37a3d83debdc6e579156f1e1cf6815038b9665c1dac7c0282",
+   "size": 2061
+  },
+  "command.txt": {
+   "sha256": "78c45eb2ccc2b54ff07f859b3979d423e913ae87033898cb589d9a5d76fa7388",
+   "size": 124
+  },
+  "environment.md": {
+   "sha256": "cbe4290789fac552356975f015253f87abacbe31881934d5bb676939e44393e6",
+   "size": 274
+  },
+  "logs/output.log": {
+   "sha256": "6d88a84a06e52dde9036d85941c07854157d9d533a1f44894c9084db16519b2b",
+   "size": 129
+  },
+  "results/summary.txt": {
+   "sha256": "edd812508a9949f40bb870ba1ba518c3ad3c903ec02b60a605f63363be0c936a",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4d02fc0f77fc6fb27b1c40e4952f0e1574fdb83ea986190ca4d4190476aedc6d",
+  "run_id": "2026-12-12_220956Z_browser-agent_f32c041"
+ },
+ "run": {
+  "area": "browser-agent",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "f32c041302504505a12ee5883dca30dd838dfbf6",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T22:10:12Z",
+  "dirty": false,
+  "duration_s": 22.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_221012Z_browser-agent_f32c041",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 12,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI-87 browser agent fixes",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-87: nexus-proxy --test nti10_browser_agent after the relative-link, repeat and early-answer fixes",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

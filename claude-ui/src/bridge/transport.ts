@@ -132,6 +132,9 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
       transcribe: (audio) => c("voice.transcribe", { audio }),
       speak: (text) => c("voice.speak", { text }),
     },
+    catdb: {
+      teachFile: (req) => c("catdb.teachFile", req),
+    },
     localMcp: {
       list: () => c("localMcp.list"),
       save: (connector) => c("localMcp.save", { connector }),
@@ -158,6 +161,9 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
       get: (projectId) => c("coord.get", projectId ? { projectId } : {}),
       act: (action, payload) => c("coord.act", { action, payload }),
       exportMemory: (projectId, privacy) => c("coord.export", { projectId, privacy }),
+    },
+    roster: {
+      get: ((slug?: string) => c("roster.get", slug ? { slug } : {})) as Bridge["roster"]["get"],
     },
     docs: {
       get: (id, projectId) => c("docs.get", projectId ? { id, projectId } : { id }),

@@ -5,8 +5,9 @@
 use super::attention::{
     AttentionBlock, AttentionBlockConfig, SpatialTransformer, SpatialTransformerConfig,
 };
-use candle_transformers::models::stable_diffusion::resnet::{ResnetBlock2D, ResnetBlock2DConfig};
-use candle_transformers::models::with_tracing::{conv2d, Conv2d};
+// NEXUS change (PRC-20 speed): vendored resnet + FastConv2d (candle's kernels unless built inside fast::build_fast).
+use super::fast::{conv2d, FastConv2d as Conv2d};
+use super::resnet::{ResnetBlock2D, ResnetBlock2DConfig};
 use candle_core::{Module, Result, Tensor, D};
 use candle_nn as nn;
 

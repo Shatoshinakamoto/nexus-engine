@@ -53,8 +53,9 @@ pub const HELPER_FLAG: &str = "--docconv-helper-v1";
 /// Version number carried in every answer; the parent refuses any other.
 pub const PROTOCOL_VERSION: u32 = 1;
 /// Converter id recorded next to every converted document (so a later re-convert with a newer converter is
-/// detectable, plan section 8).
-pub const CONVERTER_ID: &str = "anydoc-0.2.5";
+/// detectable, plan section 8). `-nexus-1` = NEXUS's own PDF table repair on top of anydoc (NTI-72,
+/// [`crate::pdf_table_repair`]), so PDFs converted before the repair can be found and re-converted.
+pub const CONVERTER_ID: &str = "anydoc-0.2.5-nexus-1";
 /// Largest input document either side accepts (`CWE-400`).
 pub const MAX_INPUT_BYTES: usize = 32 * 1024 * 1024;
 /// Largest Markdown the helper returns; bigger results are refused by name, never truncated silently.
@@ -345,7 +346,12 @@ pub fn convert_in_process(bytes: &[u8], label: &'static str, imprisoned: bool) -
             answer.refused = Some(code);
         }
         Ok(Ok(md)) => {
-            let clean = strip_controls(&md);
+            let mut clean = strip_controls(&md);
+            if label == "pdf" {
+                // NTI-72: move a list/paragraph the PDF layout heuristic pulled into a table back out below it.
+                // Runs here, inside the imprisoned helper, on text only; the output cap is checked below.
+                clean = crate::pdf_table_repair::repair(&clean).0;
+            }
             if clean.trim().is_empty() {
                 answer.refused = Some("empty".into());
             } else if clean.len() > MAX_MARKDOWN_BYTES {
@@ -769,7 +775,7 @@ mod tests {
         )
         .is_err());
         assert!(parse_answer(b"not json", EXIT_OK, "docx", "h".into()).is_err());
-        let extra = br#"{"v":1,"imprisoned":true,"label":"docx","converter":"anydoc-0.2.5","markdown":"x","cmd":"rm"}"#;
+        let extra = br#"{"v":1,"imprisoned":true,"label":"docx","converter":"anydoc-0.2.5-nexus-1","markdown":"x","cmd":"rm"}"#;
         assert!(parse_answer(extra, EXIT_OK, "docx", "h".into()).is_err());
         // Refusals become display-safe codes.
         assert_eq!(

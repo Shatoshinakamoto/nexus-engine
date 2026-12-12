@@ -8,7 +8,8 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { bareModelName, dbNameProblem, normalizeCategory, rememberBody, teachBody } from "../src/lib/catdb";
+import { bareModelName, dbNameProblem, MAX_TEACH_FILE_BYTES, normalizeCategory, rememberBody, teachBody, teachFileProblem } from "../src/lib/catdb";
+import { RUNTIME_ENDPOINTS, resolveEndpoint } from "../src/shared/endpoints";
 
 test("database names and categories follow the runtime's allow-lists", () => {
   assert.equal(dbNameProblem("notes_1-a"), null);
@@ -27,4 +28,18 @@ test("teach and research bodies are exact and refuse hostile input", () => {
   for (const bad of ["file:///etc/passwd", "https://u:p@example.org/", "javascript:alert(1)"]) assert.ok("problem" in rememberBody("notes", bad, "", "a", "x", 0), bad);
   assert.equal((rememberBody("notes", "https://e.org/", "", "a", "x", 99999) as { body: { ttl_days: number } }).body.ttl_days, 0);
   assert.equal(bareModelName("/m/qwen.dbrt"), "qwen");
+});
+
+test("NTI-75: Teach a file checks the picked file and catdbOp passes the document keys only", () => {
+  for (const ok of ["report.docx", "Budget 2026.PDF", "notes.md", "a.b.epub"]) assert.equal(teachFileProblem(ok, 10), null, ok);
+  for (const bad of ["", "../x.pdf", "dir/x.pdf", "c:\\x.pdf", "x.exe", "x", ".pdf", "..", "a\u0000.pdf", "x".repeat(300)]) {
+    assert.notEqual(teachFileProblem(bad, 10), null, bad);
+  }
+  assert.notEqual(teachFileProblem("a.pdf", 0), null);
+  assert.notEqual(teachFileProblem("a.pdf", MAX_TEACH_FILE_BYTES + 1), null);
+  assert.equal(teachFileProblem("a.pdf", MAX_TEACH_FILE_BYTES), null);
+  const call = resolveEndpoint(RUNTIME_ENDPOINTS as never, "catdbOp", {
+    op: "teach", db: "notes", category: "a", document: "UEsDBA==", name: "r.docx", chunk_chars: 4000, path: "/etc/passwd", __proto__x: 1,
+  }) as { body: Record<string, unknown> };
+  assert.deepEqual(call.body, { op: "teach", db: "notes", category: "a", document: "UEsDBA==", name: "r.docx", chunk_chars: 4000 });
 });

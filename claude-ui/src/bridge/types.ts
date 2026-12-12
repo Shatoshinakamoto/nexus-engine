@@ -13,6 +13,7 @@
 import type { DevBoard, DevelopAction, DevelopActResult, DevelopFail } from "./develop-types";
 import type { CoordAction, CoordActResult, CoordFail, CoordView } from "./coord-types";
 import type { DocsAction, DocsActResult, DocsFail, DocsView } from "./docs-types";
+import type { RosterFail, RosterList, RosterProfileView } from "./roster-types";
 import type { AuditFail, AuditFindings, AuditPlan, AuditGitignore, AuditHead } from "./audit-types";
 
 /** Services the desktop app can supervise or detect. */
@@ -1011,6 +1012,16 @@ export interface Bridge {
     /** Read aloud (DEV-29b): at most 1000 characters to the local runtime's text-to-speech; a checked WAV back. */
     speak(text: string): Promise<{ ok: true; audio: string; seconds: number } | WorkspaceFail>;
   };
+  /**
+   * Category database "Teach a file" (NTI-75): one picked office file, PDF, e-book, HTML, JSON or Markdown file
+   * (base64, at most 2.5 MiB) goes to the runtime's catdb `teach`; the runtime converts it in its isolated helper
+   * and teaches one passage per section, each citing the file name.
+   */
+  catdb: {
+    teachFile(req: { db: string; category: string; name: string; document: string; chunk_chars?: number }): Promise<
+      ({ ok: true; category: string; source: string; passages: number; new: boolean; truncated?: boolean; format?: string; converter?: string } & Record<string, unknown>) | WorkspaceFail
+    >;
+  };
   /** GitHub repositories, read-only (plan DEV-25); behind the Connections switch; GITHUB_TOKEN key optional. */
   github: {
     repo(repo: string): Promise<{ ok: true; repo: GithubRepo } | WorkspaceFail>;
@@ -1055,6 +1066,11 @@ export interface Bridge {
    * Documenter and project summaries (plan DOC-10, 2026-12-07) for an attached folder (`id` = workspace id).
    * `get` is read-only; `act` runs as the person, and writes need the project's documenter switched on.
    */
+  /** Agents library (plan NTI-56): the imported agent roster, read-only data; a profile never changes tools or approvals. */
+  roster: {
+    get(): Promise<RosterList | RosterFail>;
+    get(slug: string): Promise<RosterProfileView | RosterFail>;
+  };
   docs: {
     get(id: string, projectId?: string): Promise<DocsView | DocsFail>;
     act(id: string, projectId: string, action: DocsAction, payload?: Record<string, unknown>): Promise<DocsActResult>;
