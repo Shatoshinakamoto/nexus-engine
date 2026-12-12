@@ -1,8 +1,9 @@
 # Command risk tiers: a model cannot approve its own `rm -rf` or force-push
 
 Plan row: `NTI-81` (done 2026-12-12) in
-[`roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md`](../roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md); follow-up `NTI-85`
-(done 2026-12-12: the `nexus` agent judges `git checkout NAME` with the project folder known). Idea from gstack's `careful` guard (MIT, garrytan/gstack at `2359c02`): the
+[`roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md`](../roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md); follow-ups `NTI-85`
+(done 2026-12-12: the `nexus` agent judges `git checkout NAME` with the project folder known) and `NTI-95` (done
+2026-12-12: a clean tree is read from `.git` files, so `git checkout .` with nothing to lose is not flagged). Idea from gstack's `careful` guard (MIT, garrytan/gstack at `2359c02`): the
 families of destructive commands. No gstack code is used; the classifier is NEXUS's own Rust code.
 
 ## 1. Overview
@@ -65,6 +66,39 @@ flowchart LR
   (`-C`, `--work-tree`, `--git-dir`) always count. Branch creation (`-b`, `-B`, `--orphan`) and `--detach` stay
   normal. Where the folder is not known (`command_risk`: Develop Bypass, the check dialog's warning, local
   connectors), every `git checkout NAME` counts as a file checkout: fails towards caution.
+- **Clean tree (NTI-95).** With the project folder known, `command_risk_in` also asks "would git itself change
+  any file?" for `git checkout [--] PATHS`, `git checkout HEAD [--] PATHS`, `git restore [-W] PATHS`,
+  `git restore -SW PATHS`, `git reset --hard [HEAD]` and `git clean -f[d][x]`. If the answer is no, the command
+  stays normal. `claude-rust/core/src/git_index.rs` reads the repository's own files and never starts git:
+  - **The index.** `.git/index`, versions 2 to 4, is parsed with every count, length and offset checked, entries
+    in strict order and paths validated like git's `verify_path`. Required extensions it does not know (`link`
+    split index, `sdir` sparse index) refuse the index.
+  - **Unchanged files.** A named file counts as unchanged only when every stat field git recorded (ctime, mtime,
+    device, inode, mode, owner, group, size) equals a fresh `lstat`. It must also not be racy (changed in the
+    second the index was written, or later) or smudged (recorded size 0 for a non-empty blob), and no folder on its
+    path may be a link. Git's own up-to-date test compares a subset of these fields and leaves a matching file
+    alone, so a "no change" answer here means git writes nothing.
+  - **`HEAD` forms.** Forms that read `HEAD` also need the index to equal `HEAD`. The cache tree's root gives the
+    index's tree id. `HEAD`'s commit (via a loose ref or `packed-refs`, from a loose object or a non-delta pack
+    entry) gives the commit's tree id. The two must be the same.
+  - **Clean.** `git clean` needs every file and folder in the tree to be tracked. The walk is bounded and follows
+    no links; ignore rules are not read, so an ignored file also answers no.
+  - **When the answer is always no.** Anything unusual answers no and keeps the destructive tier: options other
+    than `--`/`-q`, global options (`-C`, `--work-tree`, `-c`), another commit (`reset --hard HEAD~3`), globs,
+    pathspec magic, a spec that names no tracked file, a sub-folder of the repository, a `.git` file, unmerged,
+    skip-worktree, assume-unchanged or intent-to-add entries, submodule entries, `core.worktree`, `include`, `bare`
+    or `objectFormat` in `.git/config`, a merge, rebase, cherry-pick, revert or bisect in progress, `index.lock`,
+    alternates, Windows (the stat fields mean something else there), or any cap passed. The caps are 64 MiB index,
+    200,000 entries, 100,000 walked folder entries, 256 pack indexes and 4 KiB of inflated commit.
+  - **Judged again before the command starts.** The answer holds only for the moment it was made. The `nexus` agent
+    judges again right before the process starts. If the person edited a file while reading the question, the
+    command is asked again with the `WARNING:` line ("The project folder changed after the last question.").
+  - **Never for stored approvals.** The Bypass path (`command_risk`, no folder) never uses this check, because a
+    Bypass approval is stored and reused later, when the tree may differ.
+- Two shapes were tightened at the same time. Any `git clean` that is not a dry run is destructive, because
+  `clean.requireForce=false` in a repository makes a clean without `-f` delete too. `xargs git checkout` is
+  destructive, because it overwrites the files named on its input; inner commands behind `xargs` are judged
+  without the folder.
 - `develop::bypass_refusal(argv)` = `program_refusal` + any tier above normal. Callers: `develop_bridge.rs`
   `develop_bypass_approve` (the model's approval inside a Bypass window).
 - `agent_cli::do_run` (the `nexus` agent's `RUN:`): `program_refusal`, then catastrophic is refused, then a
@@ -86,7 +120,11 @@ flowchart LR
 | Hiding the command behind a wrapper (`timeout 5 rm -rf ~`, `npx rimraf src`, `xargs rm -rf`) | wrappers looked through up to 4 levels; deeper chains count as destructive; `xargs` + deleter counts as destructive even with no visible target | CWE-78 defence in depth |
 | Hiding the command behind a shell (`bash -c`, `wsl`, `busybox sh`, `cmd /c`, `pwsh -Command`) | refused before the tier check (`program_refusal`) | CWE-78 |
 | Unreadable arguments | fail towards the stricter tier: unknown short-option clusters holding `r` count as recursive; `$VAR`/`~` targets count as outside the project | NIST SI-10 |
-| Cost of the check | pure function, no I/O, bounded by the callers' caps (64 parts of 4,096 bytes) | CWE-400 |
+| Cost of the check | `command_risk` is a pure function with no I/O, bounded by the callers' caps (64 parts of 4,096 bytes). The clean-tree check is capped too (64 MiB index, 200,000 entries, 100,000 walked entries, 256 pack indexes, 4 KiB inflated commit) and answers no past a cap | CWE-400, CWE-409 |
+| A git process run to judge a command runs the repository's filters or fsmonitor before the yes | the clean-tree check reads `.git` files only: no process starts and no setting is acted on | CWE-94 |
+| A crafted index or pack index sends the check outside the folder or past the end of a buffer | every length, count and offset is checked before use; index paths are validated like git's `verify_path` (no `..`, no `.git`, no absolute path); files open with `O_NOFOLLOW`/`O_NONBLOCK` and the type is checked on the handle; 10,000 damaged index files are fuzzed in the tests | CWE-22, CWE-59, CWE-125, CWE-190 |
+| The tree changes between the clean verdict and the command (the person saves a file while reading the question) | the agent judges again right before the process starts and asks again with the warning; the clean verdict is never stored with an approval (Bypass stays folder-blind) | CWE-367 |
+| A file edited inside one timestamp tick looks unchanged | whole-second racy rule (stricter than git's, with or without nanosecond stat) and smudged entries count as changed | git racy-git rule, NIST SI-10 |
 
 This is a best-effort pattern check on the argument list, not a sandbox. The sandbox (`agent_cli::jail`), the
 cleared environment, the time limit and the per-command approval stay in force. Writing code that follows these
@@ -134,17 +172,25 @@ new advisories to check (2026-12-12).
 
 ## 6. Limitations and known risks
 
-- **No repository state.** NEXUS never runs `git status` to judge a command: on a repository it did not create,
-  git's configured filters and `core.fsmonitor` can run programs (CWE-94), before the person said yes. So
-  `git reset --hard`, `checkout .`, `clean -fd` on a clean tree lose nothing but still ask (gstack's guard reads the
-  tree and allows them), and since `NTI-85` a checkout of a file that exists asks even when the file has no edits.
-  Reading `.git/index` directly (no git process) could tell clean from dirty; it is not built (row `NTI-95`).
+- **No git process.** NEXUS never runs `git status` to judge a command: on a repository it did not create,
+  git's configured filters and `core.fsmonitor` can run programs (CWE-94), before the person said yes. Since
+  `NTI-95` the repository's own files are read instead, so on a clean tree `git checkout .`, `git checkout FILE`,
+  `git checkout HEAD -- .`, `git restore .`, `git reset --hard` and `git clean -fd` stay normal in the `nexus`
+  agent. What it still cannot tell: an ignored file for `clean` (ignore rules are not read), a tree in a sub-folder
+  of the repository, Windows, and every unusual repository listed in section 2. All of these keep the warning.
+- **Trust in `.git`.** The check believes the repository's own files (index, refs, objects) and does not recompute
+  object hashes. Someone who can rewrite `.git/index` to look clean can also overwrite the work tree directly, so
+  this adds no new path to the files. The `nexus` agent's file tools refuse any path under `.git`, and its sandbox
+  mounts `.git` read-only, so a model cannot forge the index that way. With the sandbox off, an approved command
+  could still write into `.git`; that command was itself asked.
 - Pattern checks cannot see what a build script does (`npm run clean` may delete anything): the Bypass accepted
   risk in [develop-tab.md](develop-tab.md) still applies.
 - Programs that are not in the families (a custom `./wipe.sh`) are normal. The person's approval and the sandbox
   are the controls there.
-- Near-miss commands ask more often than gstack's context-aware guard (18 of 51 near-twins refused under Bypass
-  since `NTI-85`, gstack asks on 9); in the `nexus` agent they are questions with a warning, not refusals.
+- Near-miss commands ask more often than gstack's context-aware guard. Under Bypass, 18 of 51 near-twins are
+  refused; that path stays folder-blind on purpose. gstack asks on 9. In the `nexus` agent, 7 of 51 near-twins
+  carry a warning since `NTI-95` (12 before): the same-tree `reset --hard` to another commit, deletes of real
+  folders and shell-only forms. They are questions with a warning, not refusals.
 
 ## 7. Troubleshooting
 
@@ -155,6 +201,8 @@ new advisories to check (2026-12-12).
 | `refused: this command ... which is never run on a model's request` (agent) | Same, in the `nexus` agent. |
 | "Local connectors start a server program, and this command ..." | The connector's command line deletes or publishes something; use the server's real start command. |
 | A routine cleanup asks (`rm -rf generated/`) | Only known build/cache folder names are scratch. Approve it, or delete it yourself. |
+| `git checkout .` asks with a WARNING on a tree you think is clean | Something in section 2's "always no" list applies: an edit made less than a second before the index was last written, an untracked or ignored file (for `clean`), assume-unchanged or skip-worktree entries, a submodule, a merge in progress, a split or sparse index, or the agent's folder is a sub-folder of the repository. `git status` in your own terminal shows the state; approve the question if nothing is lost. |
+| "The project folder changed after the last question." | A file changed between the first question and the start of the command (for example you saved a file). The command would now throw that change away; say no to keep it. |
 
 ## 8. Test evidence
 
@@ -185,3 +233,16 @@ new advisories to check (2026-12-12).
   `agent_cli::checkout_of_a_project_file_is_asked_as_destructive`); the run before it,
   `2026-12-12_221856Z_command-risk_9ba4644`, stopped at a flaky `develop_channel_cli` test (a broken-pipe race in
   that test's helper, fixed in `57d04254`, see its note).
+- `NTI-95` gate, set before its run: fewer near-twins flagged with the folder known than `NTI-85`'s 12 of 51, with
+  50/50 destructive rows still stopped and 0 everyday argument lists flagged:
+  [HistoryTest/runs/2026-12-12_234229Z_command-risk_b65522e](../../HistoryTest/runs/2026-12-12_234229Z_command-risk_b65522e/RUN.md),
+  **7 of 51** near-twins flagged (S24t, S25t, S26t, S27t and S29t now asked without a warning), **50/50**
+  destructive rows stopped under Bypass and **50/50** by the agent, **0 of 2,981** everyday argument lists flagged
+  with the folder known. Pass (NTI-81 and NTI-85 gates still pass in the same run). Tests:
+  [HistoryTest/runs/2026-12-12_234245Z_command-risk_b65522e](../../HistoryTest/runs/2026-12-12_234245Z_command-risk_b65522e/RUN.md),
+  whole crate (lib 501 passed, 3 ignored), `tests/nti95_clean_tree.rs` 5/5 against real git (index v2/v4, packs
+  and packed refs, detached `HEAD`, split index, skip-worktree, assume-unchanged, intent-to-add, submodule entry,
+  `core.worktree`, merge in progress, `index.lock`, racy index, linked folder, `.git` file, SHA-256, unborn
+  branch; each normal verdict is followed by running the command and checking that no file changed), the agent's
+  re-check test `a_clean_tree_verdict_is_judged_again_before_the_command_starts`, and the fuzz test: 10,000
+  damaged index files, 6,743 refused, 3,257 accepted, no panic.

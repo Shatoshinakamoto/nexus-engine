@@ -1,3 +1,20 @@
+## 2026-12-12 - Clean-tree git commands are not flagged as destructive (NTI-95)
+### Added
+- `claude-rust/core/src/git_index.rs`: reads `.git/index` (versions 2 to 4, cache tree), `HEAD`, refs and the
+  `HEAD` commit (loose or non-delta packed) without starting git, and answers whether `git checkout [HEAD] [--]
+  PATHS`, `git restore [-W|-SW] PATHS`, `git reset --hard [HEAD]` or `git clean -f[d][x]` would change any file.
+- Real-git tests `claude-rust/core/tests/nti95_clean_tree.rs`; fuzz test of 10,000 damaged index files; agent test
+  `a_clean_tree_verdict_is_judged_again_before_the_command_starts`.
+### Changed
+- `command_risk_in` (the `nexus` agent) keeps those commands normal when git would change nothing; the GEVA-560
+  replay now flags 7 of 51 near-twins with the folder known (12 before), with 50/50 destructive rows still stopped.
+- The `nexus` agent judges a normal command again right before it starts; if the tree changed while the person
+  read the question, it asks again with the `WARNING:` line.
+- Any `git clean` that is not a dry run is destructive (a repository may set `clean.requireForce=false`);
+  `xargs git checkout` is destructive.
+- `scripts/research/nti81_command_risk_gate.py`: scratch files are aged before git records them; new `gate_nti95`
+  block in `summary.json`.
+
 ## 2026-12-12 - Site learning can render JavaScript (NTI-11)
 ### Added
 - `nexus-render` helper (`crates/nexus-proxy/src/bin/nexus-render.rs`): renders one page in a throw-away headless

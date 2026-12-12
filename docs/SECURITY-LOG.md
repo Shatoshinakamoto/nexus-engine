@@ -1,3 +1,29 @@
+## 2026-12-12 — Clean-tree check reads `.git` files instead of running git; two command shapes tightened (NTI-95)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-94, CWE-22, CWE-59, CWE-125, CWE-190, CWE-367, CWE-400, CWE-409
+- **Severity:** no CVSS scored (no vulnerability found). Two gaps closed in the risk tiers: `git clean` without
+  `-f` deletes when a repository sets `clean.requireForce=false`, and `xargs git checkout` overwrote files with no
+  path visible in the argv; both were normal and are now destructive.
+- **Affected:** `claude-rust/core/src/{git_index,command_risk,agent_cli,lib}.rs`,
+  `claude-rust/core/tests/nti95_clean_tree.rs`, `scripts/research/nti81_command_risk_gate.py`.
+- **What changed:** with the project folder known, `git checkout`/`restore`/`reset --hard`/`clean -f` stay normal
+  only when the repository's own files show that git would change nothing. The check never starts git (a git
+  process would run a repository's filters or fsmonitor before the yes). It parses the index with every count,
+  length and offset checked and refuses unknown required extensions. It validates index paths like git's
+  `verify_path` and opens files with `O_NOFOLLOW|O_NONBLOCK`, checking the type on the handle. It compares a superset
+  of git's own stat fields and uses a whole-second racy rule. It caps every read, walk and inflation, and answers no
+  for anything unusual (Windows, sub-folders, submodules, split or sparse index, operations in progress, SHA-256,
+  `core.worktree`/`include` in config). The `nexus` agent judges again right before the process starts, and the
+  verdict is never stored with an approval (the Bypass path stays folder-blind).
+- **Why it is secure now:** no code from the repository runs during the check (CWE-94, NIST CM-7); untrusted bytes
+  are validated at the boundary (NIST SI-10, CWE-20); the time-of-check gap is closed by a second check before
+  the start (CWE-367); destructive commands still ask with a warning every time (OWASP LLM08, NIST AC-6).
+- **Verification:** run `2026-12-12_234229Z_command-risk_b65522e` (GEVA-560 replay: near-twins flagged with folder
+  7/51, was 12; destructive stopped 50/50 under Bypass and by the agent; 0 of 2,981 everyday argument lists
+  flagged; NTI-81/85/95 gates pass); run `2026-12-12_234245Z_command-risk_b65522e` (claude-rust-core lib 501
+  passed, `nti95_clean_tree` 5/5 against real git with each normal verdict followed by running the command and
+  checking no file changed, fuzz 10,000 damaged index files with no panic).
+
 ## 2026-12-12 — Site learning renders JavaScript only in a locked-down helper (NTI-11)
 - **Type:** hardening (new opt-in feature built with controls)
 - **CVE / CWE / advisory:** none; controls for CWE-918, CWE-94, CWE-400, CWE-601, CWE-214, CWE-209, CWE-426
