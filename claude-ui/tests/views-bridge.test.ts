@@ -402,6 +402,9 @@ test("the typed bridge only sends allow-listed method names and drops malformed 
     bridge.runtimeModels.estimate("/models/x.gguf", 4096),
     bridge.system.stats(),
     bridge.localMcp.fromLink("nexus://add_mcp?name=x&config=e30"),
+    // NTI-86: held MCP gateway calls.
+    bridge.gatewayApprovals.list(),
+    bridge.gatewayApprovals.decide("0123456789abcdef0123456789abcdef", "decline"),
   ]);
   assert.deepEqual([...sent].sort(), [...BRIDGE_METHODS].sort(), "each method is used once and only allow-listed names are sent");
 
