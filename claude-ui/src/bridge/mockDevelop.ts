@@ -234,7 +234,7 @@ export function bypassRefusal(argv: string[]): string | null {
   const first = argv[0];
   if (!first) return null;
   const base = (first.split(/[\\/]/).pop() ?? first).toLowerCase().replace(/\.exe$/, "");
-  if (["bash", "sh", "zsh", "dash", "fish", "pwsh", "powershell", "cmd", "env", "xargs"].includes(base)) return "Shell commands still need your approval, even with Bypass permissions.";
+  if (["bash", "sh", "zsh", "dash", "fish", "pwsh", "powershell", "cmd", "env", "xargs", "wsl", "busybox"].includes(base)) return "Shell commands still need your approval, even with Bypass permissions.";
   if (["sudo", "su", "doas", "runas", "pkexec", "gsudo"].includes(base)) return "Commands that raise privileges are never approved by a model.";
   const inline = argv.slice(1).some((a) => ["-c", "-e", "--eval", "-Command", "/c", "/C"].includes(a));
   if (inline && (base.startsWith("python") || ["node", "deno", "bun", "perl", "ruby", "php"].includes(base))) return "Inline code still needs your approval, even with Bypass permissions.";

@@ -187,7 +187,8 @@ pub fn check_local(v: &Value) -> Result<LocalConnector, String> {
     // SECURITY: NTI-81: a connector is a server program; a command that deletes, overwrites or publishes is not one
     // (a pasted "connector" line must not wipe a folder when the connector starts; CWE-862, OWASP LLM08).
     if let Some(family) = crate::command_risk::command_risk(&argv).reason() {
-        return Err(format!("Local connectors start a server program, and this command {family}."));
+        let why = format!("Local connectors start a server program, and this command {family}.");
+        return Err(why);
     }
     let mut env = Vec::new();
     if let Some(list) = o.get("env").filter(|v| !v.is_null()) {

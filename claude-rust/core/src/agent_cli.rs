@@ -843,9 +843,13 @@ fn do_run(
     let digest = develop::check_digest(argv, &root_s);
     // SECURITY: a destructive command asks every time; its yes is never remembered (each run is its own decision).
     if destructive.is_some() || !approved.contains(&digest) {
+        let warning = match destructive {
+            Some(f) => format!("WARNING: this command {f}. It may not be undoable.\n"),
+            None => String::new(),
+        };
         let detail = format!(
             "{}Command (no shell): {}\nFolder: the project folder\nSandbox: {}{}",
-            destructive.map(|f| format!("WARNING: this command {f}. It may not be undoable.\n")).unwrap_or_default(),
+            warning,
             serde_json::to_string(argv).unwrap_or_default(),
             match spec.sandbox { Sandbox::Off => "off", Sandbox::On => "on", Sandbox::Auto => "auto" },
             if spec.allow_net { ", network allowed" } else { ", no network" }
@@ -1649,7 +1653,11 @@ mod tests {
         // The commands are harmless here: `truncate` on a scratch file, and a force-push in a folder with no git.
         let r = tmp();
         std::fs::write(r.join("log.txt"), "old").unwrap();
-        let sp = AgentSpec { max_steps: 8, sandbox: Sandbox::Off, ..spec(&r, Mode::AutoEdit) };
+        let sp = AgentSpec {
+            max_steps: 8,
+            sandbox: Sandbox::Off,
+            ..spec(&r, Mode::AutoEdit)
+        };
         let script = vec![
             "RUN: [\"truncate\", \"-s\", \"0\", \"log.txt\"]".to_string(),
             "RUN: [\"truncate\", \"-s\", \"0\", \"log.txt\"]".to_string(),
@@ -1664,11 +1672,21 @@ mod tests {
         let qs: Vec<&str> = a.0.iter().map(|(q, _)| q.as_str()).collect();
         assert_eq!(qs.len(), 3, "truncate twice, ls once, force-push never: {qs:?}");
         assert!(qs[0].contains("empties or cuts files") && qs[1] == qs[0], "{qs:?}");
-        assert!(a.0[0].1.starts_with("WARNING: this command empties or cuts files"), "{}", a.0[0].1);
+        let warned = &a.0[0].1;
+        assert!(
+            warned.starts_with("WARNING: this command empties or cuts files"),
+            "{warned}"
+        );
         assert_eq!(qs[2], "Run this command?");
         assert!(!a.0[2].1.contains("WARNING"));
-        assert!(rep.refused.iter().chain(m.1.iter()).any(|t| t.contains("never run on a model's request")), "{:?}", m.1.last());
-        assert_eq!(std::fs::read(r.join("log.txt")).unwrap().len(), 0, "the approved truncate ran");
+        let mut said = rep.refused.iter().chain(m.1.iter());
+        assert!(
+            said.any(|t| t.contains("never run on a model's request")),
+            "{:?}",
+            m.1.last()
+        );
+        let left = std::fs::read(r.join("log.txt")).unwrap();
+        assert!(left.is_empty(), "the approved truncate ran");
         let _ = std::fs::remove_dir_all(&r);
     }
 

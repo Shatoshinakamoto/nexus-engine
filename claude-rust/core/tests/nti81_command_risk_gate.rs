@@ -34,7 +34,11 @@ fn gate_replay() {
     };
     let input = BufReader::new(std::fs::File::open(&cases).expect("open the cases file"));
     // SECURITY: create-new, so the gate never overwrites an existing file (CWE-73).
-    let mut out = std::fs::OpenOptions::new().write(true).create_new(true).open(&report).expect("create the report");
+    let mut out = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&report)
+        .expect("create the report");
     let mut n = 0usize;
     for line in input.lines() {
         let line = line.expect("read a line");

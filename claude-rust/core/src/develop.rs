@@ -2137,7 +2137,19 @@ pub fn program_refusal(argv: &[String]) -> Option<&'static str> {
     let base = base.trim_end_matches(".exe");
     if matches!(
         base,
-        "bash" | "sh" | "zsh" | "dash" | "fish" | "pwsh" | "powershell" | "cmd" | "env" | "xargs"
+        "bash"
+            | "sh"
+            | "zsh"
+            | "dash"
+            | "fish"
+            | "pwsh"
+            | "powershell"
+            | "cmd"
+            | "env"
+            | "xargs"
+            // NTI-81: `wsl` and `busybox` hand their arguments to a shell (`wsl rm -rf ~`, `busybox sh -c`).
+            | "wsl"
+            | "busybox"
     ) {
         return Some("Shell commands still need your approval, even with Bypass permissions.");
     }
@@ -2979,6 +2991,7 @@ mod tests {
         // program_refusal keeps the old list only (the agent's RUN step asks for destructive commands instead).
         assert!(program_refusal(&v(&["rm", "-rf", "src"])).is_none());
         assert!(program_refusal(&v(&["bash", "-c", "x"])).is_some());
+        assert!(program_refusal(&v(&["wsl.exe", "-d", "Ubuntu", "--", "ls"])).is_some());
     }
 
     #[test]
