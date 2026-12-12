@@ -9236,6 +9236,8 @@ impl<'e> GenSession<'e> {
         if drafts.is_empty() {
             if let Some(t) = &mut self.draft_tuner {
                 t.on_complete(0, 0);
+                // RTM-6: width 1 (no drafts) is a measured cost too.
+                t.publish(&mut self.engine.width_costs.lock().unwrap_or_else(|p| p.into_inner()));
             }
             self.last_logits = chain.swap_remove(0);
             return Ok(());
