@@ -112,7 +112,11 @@ pub(crate) async fn handle_models_carve(Json(req): Json<CarveRequest>) -> ApiRes
         return Err(bad("budget_cells must be 1..=4096"));
     }
     let parent = compile_ffn_to_cell_major(0, req.d_model, req.d_ff, req.neurons_per_cell, &req.gate, &req.up, &req.down, "carve-route", "unknown")?;
-    let carved = carve_submodel_cells(&parent, &req.domain_query, req.budget_cells);
+    // Profile row 1849: under proprioception backpressure (`x-nexus-backpressure: 1`) the carved model's active cell width
+    // follows the live headroom: floor(budget_cells * width factor), at least one cell. Without the header the factor is 1.
+    let factor = crate::xiv_engine::width_factor().clamp(0.0, 1.0) as f64;
+    let granted = ((req.budget_cells as f64 * factor).floor() as usize).clamp(1, req.budget_cells);
+    let carved = carve_submodel_cells(&parent, &req.domain_query, granted);
     let root = hex::encode(compute_cells_merkle_root(&parent));
     let carve_id = format!("nxcarve_{}", &hex::encode(ring::digest::digest(&ring::digest::SHA256, format!("{root}:{:?}", std::time::SystemTime::now()).as_bytes()))[..24]);
     {
@@ -129,6 +133,8 @@ pub(crate) async fn handle_models_carve(Json(req): Json<CarveRequest>) -> ApiRes
     }
     Ok(Json(serde_json::json!({
         "carve_id": carve_id,
+        "budget_cells_requested": req.budget_cells,
+        "budget_cells_granted": granted,
         "parent_merkle_root": root,
         "parent_cells": parent.len(),
         "carved_cell_ids": carved.iter().map(|c| c.cell_id).collect::<Vec<_>>(),
