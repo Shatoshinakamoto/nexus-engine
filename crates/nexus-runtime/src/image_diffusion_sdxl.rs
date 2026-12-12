@@ -745,6 +745,12 @@ pub struct SdxlUnet {
     pub sha256: String,
 }
 
+/// PRC-20 speed: NEXUS's fast CPU kernels for the SDXL U-Net (im2col 3x3 conv, layout-preserving attention) are
+/// on unless `NEXUS_SDXL_FAST_KERNELS=0` (then candle's kernels run, for comparison or if a problem shows up).
+pub fn fast_kernels() -> bool {
+    std::env::var("NEXUS_SDXL_FAST_KERNELS").map_or(true, |v| v.trim() != "0")
+}
+
 impl SdxlUnet {
     /// Loads `dir/unet` (streamed one tensor at a time; peak is the f32 weights plus one tensor).
     ///
@@ -757,10 +763,13 @@ impl SdxlUnet {
             weight_file(dir, "unet", "diffusion_pytorch_model").ok_or("unet-weights-missing")?;
         let (t, sha256) = read_safetensors_f32(&path, MAX_UNET_FILE, &device)?;
         let vb = VarBuilder::from_tensors(t, DType::F32, &device);
-        // Exact (erf) GELU in the GEGLU feed-forward, as diffusers runs it (QA-05).
-        let unet = DeepCacheUNet::new_with_gelu(vb.clone(), 4, 4, spec.config.clone(), true)
-            .and_then(|u| u.with_text_time(vb, spec.time_dim, spec.text_dim))
-            .map_err(|_| "unet-weights-invalid".to_string())?;
+        // Exact (erf) GELU in the GEGLU feed-forward, as diffusers runs it (QA-05). Built inside `build_fast` so
+        // the 3x3 convolutions and attention use NEXUS's CPU kernels (sd_blocks/fast.rs) unless switched off.
+        let unet = crate::sd_blocks::fast::build_fast(fast_kernels(), || {
+            DeepCacheUNet::new_with_gelu(vb.clone(), 4, 4, spec.config.clone(), true)
+                .and_then(|u| u.with_text_time(vb, spec.time_dim, spec.text_dim))
+        })
+        .map_err(|_| "unet-weights-invalid".to_string())?;
         Ok(Self { unet, spec, sha256 })
     }
 

@@ -13,6 +13,9 @@
 // Trust boundary: none new - the same safetensors weights as before; no file, network or env access here.
 // Security: no `unsafe`; shapes are checked by candle on every op (CWE-20); the copied code is otherwise
 //          unchanged so upstream fixes can be diffed in (NIST SA-15 / SSDF PS.3 provenance kept in this header).
+// NEXUS change (PRC-20 speed, 2026-12-12): fast.rs holds NEXUS CPU kernels (im2col 3x3 conv, layout-preserving
+//          attention) used only by blocks built inside `fast::build_fast` (SDXL); resnet.rs is candle's ResnetBlock2D
+//          vendored so its convolutions can use them. fast.rs has the one bounds-checked `unsafe` call (gemm).
 // Dependencies: candle-core / candle-nn / candle-transformers 0.11.1 and tracing 0.1.44 (all already in the
 //          lockfile through candle; no new crate).
 // =============================================================================
@@ -21,5 +24,7 @@
 
 pub mod attention;
 pub mod clip;
+pub mod fast;
+pub mod resnet;
 pub mod unet_2d_blocks;
 pub mod vae_encoder;
