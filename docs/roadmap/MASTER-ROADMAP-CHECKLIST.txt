@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-537 reachable local Markdown documents traced recursively from
+538 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -13,7 +13,7 @@ registered non-checkbox action/milestone sections. See PLAN_SECTIONS in the
 generator for exact section boundaries. Source lines are
 navigation hints; the full source supplies context and acceptance criteria.
 
-TOTAL INVENTORY ENTRIES = 18449. This is a source-entry count, NOT a
+TOTAL INVENTORY ENTRIES = 18451. This is a source-entry count, NOT a
 count of unique engineering tasks or a workload estimate. It deliberately
 includes overlapping plans, hierarchical milestones/subtasks, research
 proposals, recurring release work, historical items and templates. CAP mirror
@@ -486,6 +486,7 @@ docs/research/nti-items/03-math-results.md | checkbox-only | total=0 | source-cl
 docs/research/nti-items/04-headline-tools.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/nti-items/05-agency-agents.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/nti-items/06-video-list.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/research/nti-items/07-debate-and-angles.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/nti-items/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/nxllm-n1-fidelity-report.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/nxllm-n5-structural-studies.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -512,7 +513,7 @@ docs/roadmap/MID-PROMPT-INJECTION-PLAN.md | checkboxes + feature-plan task rows 
 docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md | checkboxes + feature-plan task rows | total=20 | source-claimed complete=3 | needs review=17 | independently verified=0 | not independently verified=20
 docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md | checkboxes + feature-plan task rows | total=10 | source-claimed complete=6 | needs review=4 | independently verified=0 | not independently verified=10
 docs/roadmap/NATIVE-RUNTIME-PLAN.md | checkboxes + feature-plan task rows | total=11 | source-claimed complete=11 | needs review=0 | independently verified=0 | not independently verified=11
-docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md | checkboxes + feature-plan task rows | total=68 | source-claimed complete=8 | needs review=60 | independently verified=0 | not independently verified=68
+docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md | checkboxes + feature-plan task rows | total=70 | source-claimed complete=8 | needs review=62 | independently verified=0 | not independently verified=70
 docs/roadmap/NETWORK-TRAINING-ROADMAP.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=18 | needs review=0 | independently verified=0 | not independently verified=18
 docs/roadmap/NEURO-SYNAPTIC-PLAN.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=18 | needs review=0 | independently verified=0 | not independently verified=18
 docs/roadmap/NXLLM-ROADMAP.md | checkboxes + registered plan section | total=63 | source-claimed complete=60 | needs review=3 | independently verified=0 | not independently verified=63
@@ -965,7 +966,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UNX-RSH-09 | Study: quantisation-aware training or distillation into the Nexus ternary layout, against today's round-to-nearest conversion, on one small public model
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:334 | source-claims-done | independently-verified=no | phase=P7; dependencies=`UNX-RSH-01`; label=Met on 2026-11-26 (Report with a verdict, task-level: [`../../research/qat-ternary-study.md`](../../research/qat-ternary-study.md)):
 
-===== Feature-plan task rows | total=542 | source-claimed complete=405 | needs review=137 | independently verified=0 | not independently verified=542 =====
+===== Feature-plan task rows | total=544 | source-claimed complete=405 | needs review=139 | independently verified=0 | not independently verified=544 =====
 [x] ALR-0 | This plan, index links, changelog (with `MDC-0`).
     source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:129 | source-claims-done | independently-verified=no | status=`[x]` this PR
 [ ] ALR-1 | **Engine protocol v1** spec in `docs/specs/`: OpenAI-compatible `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`; `/v1/nexus/engine/info` (name, language, version, devices, model formats, capabilities such as streaming, mid-prompt injection, images, audio); `/health`; error shape; JSON Schemas.
@@ -1507,141 +1508,145 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] NRT-11 | Adapter export and compression hand-off
     source=docs/roadmap/NATIVE-RUNTIME-PLAN.md:62 | source-claims-done | independently-verified=no | status=done 2026-12-07: a real Qwen 2.5 0.5B adapter (f32 and bf16) signs, verifies and loads back bit-exact (same factors, deltas and logits), `.nxz` packing round-tr
 [x] NTI-0 | Verify all repository links, licences and the claims in the owner's file
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:425 | source-claims-done | independently-verified=no | status=done (2026-12-12)
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:437 | source-claims-done | independently-verified=no | status=done (2026-12-12)
 [ ] NTI-1 | Native DOCX/PPTX/XLSX/EPUB/HTML/CSV/JSON → Markdown, wired into documents, catdb teach and site learning
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:426 | source-unchecked | independently-verified=no | status=not started
-[ ] NTI-2 | Native PDF text-layer extraction (dependency vetted first)
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:427 | source-unchecked | independently-verified=no | status=not started
-[ ] NTI-3 | Prompt-compression study: LLMLingua-2 vs Airlock+Packer on catdb/dbrt/long-doc/CLI sets
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:428 | source-unchecked | independently-verified=no | status=not started
-[ ] NTI-4 | Native LLMLingua-2-style compressor as an opt-in Packer stage and catdb slot
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:429 | source-unchecked | independently-verified=no | status=blocked by NTI-3
-[ ] NTI-5 | `nexus pack` repository packer (Repomix parity: ignore rules, token counts, secret redaction, signatures mode)
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:430 | source-unchecked | independently-verified=no | status=not started
-[ ] NTI-6 | Code-graph study: grep vs EMB-3 vs TokenSave vs Serena, tokens per solved task
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:431 | source-unchecked | independently-verified=no | status=not started
-[ ] NTI-7 | "Say less" answer-style mid-prompt extension
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:432 | source-unchecked | independently-verified=no | status=not started
-[ ] NTI-8 | Query-aware tool-output folding as an Airlock mode
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:433 | source-unchecked | independently-verified=no | status=not started
-[ ] NTI-9 | Tool pruning by usage + 3-confirmation micro-skills + judge redirect
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:434 | source-unchecked | independently-verified=no | status=not started
-[ ] NTI-10 | Native browser agent on the CAP-306 broker (indexed elements, action loop, approvals)
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:435 | source-unchecked | independently-verified=no | status=not started
-[ ] NTI-11 | Site learning "render JavaScript" option through the broker
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:436 | source-unchecked | independently-verified=no | status=blocked by NTI-10
-[ ] NTI-12 | Agent roster importer (agency-agents and same-shape files) + role routing
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:437 | source-unchecked | independently-verified=no | status=not started
-[ ] NTI-13 | Orchestration comparison (agentic-flow, oh-my-claudecode, superpowers, spec-kit, BMAD, Taskmaster) vs CWF/Develop
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:438 | source-unchecked | independently-verified=no | status=not started
-[ ] NTI-14 | LM Studio-compatible API on nexus-proxy (opt-in)
+[ ] NTI-2 | Native PDF text-layer extraction (dependency vetted first)
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:439 | source-unchecked | independently-verified=no | status=not started
-[ ] NTI-15 | Bionic feature parity map, gaps handed to owning plans
+[ ] NTI-3 | Prompt-compression study: LLMLingua-2 vs Airlock+Packer on catdb/dbrt/long-doc/CLI sets
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:440 | source-unchecked | independently-verified=no | status=not started
-[ ] NTI-16 | REA as a supported developer MCP tool, with usage rules
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:441 | source-unchecked | independently-verified=no | status=not started
-[ ] NTI-17 | Inkling 2 Mini: looped-layer schedule, NVFP4/MXFP8 decode, local/global attention (handed to NRT/NFL)
+[ ] NTI-4 | Native LLMLingua-2-style compressor as an opt-in Packer stage and catdb slot
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:441 | source-unchecked | independently-verified=no | status=blocked by NTI-3
+[ ] NTI-5 | `nexus pack` repository packer (Repomix parity: ignore rules, token counts, secret redaction, signatures mode)
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:442 | source-unchecked | independently-verified=no | status=not started
-[x] NTI-18 | Keep llama.cpp as reference oracle only
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:443 | source-claims-done | independently-verified=no | status=done (existing)
-[x] NTI-19 | fast-anything for users' projects (owner 2026-12-12: native, keep a constant fork)
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:444 | source-claims-done | independently-verified=no | status=done (2026-12-12) via `NTI-39`/`NTI-40`
-[ ] NTI-20 | Token/cost usage ledger view
+[ ] NTI-6 | Code-graph study: grep vs EMB-3 vs TokenSave vs Serena, tokens per solved task
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:443 | source-unchecked | independently-verified=no | status=not started
+[ ] NTI-7 | "Say less" answer-style mid-prompt extension
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:444 | source-unchecked | independently-verified=no | status=not started
+[ ] NTI-8 | Query-aware tool-output folding as an Airlock mode
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:445 | source-unchecked | independently-verified=no | status=not started
-[ ] NTI-21 | Router feature diff (OmniRoute, FreeLLMAPI, LiteLLM, claude-code-proxy) vs router9
+[ ] NTI-9 | Tool pruning by usage + 3-confirmation micro-skills + judge redirect
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:446 | source-unchecked | independently-verified=no | status=not started
-[ ] NTI-22 | Tool/MCP/app catalog imported from curated lists, with licence detection
+[ ] NTI-10 | Native browser agent on the CAP-306 broker (indexed elements, action loop, approvals)
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:447 | source-unchecked | independently-verified=no | status=not started
-[ ] NTI-23 | Lean 4 proof checker as a supported MCP tool; verdicts stored as evidence
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:448 | source-unchecked | independently-verified=no | status=not started
-[ ] NTI-24 | Post-quantum readiness inventory (ML-DSA/ML-KEM) for signatures and transport, including hybrid X25519+ML-KEM-768 TLS where offered ([item 03](../research/nti-items/03-math-results.md))
+[ ] NTI-11 | Site learning "render JavaScript" option through the broker
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:448 | source-unchecked | independently-verified=no | status=blocked by NTI-10
+[ ] NTI-12 | Agent roster importer (agency-agents and same-shape files) + role routing
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:449 | source-unchecked | independently-verified=no | status=not started
-[ ] NTI-25 | Media model candidates (Qwen-Image-2.1, Bernini, Wan2.1, WhisperX, Fish Speech, Audio8, Unlimited-OCR) after licence check
+[ ] NTI-13 | Orchestration comparison (agentic-flow, oh-my-claudecode, superpowers, spec-kit, BMAD, Taskmaster) vs CWF/Develop
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:450 | source-unchecked | independently-verified=no | status=not started
-[ ] NTI-26 | Skill-file import into the skill library (EMB-5)
+[ ] NTI-14 | LM Studio-compatible API on nexus-proxy (opt-in)
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:451 | source-unchecked | independently-verified=no | status=not started
-[x] NTI-27 | AGPL tools (Firecrawl, Odysseus, EdgeEver, ChatTTS) only as separate programs
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:452 | source-claims-done | independently-verified=no | status=done (rule)
-[ ] NTI-28 | Coding-agent client compatibility matrix against NEXUS proxy + router9
+[ ] NTI-15 | Bionic feature parity map, gaps handed to owning plans
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:452 | source-unchecked | independently-verified=no | status=not started
+[ ] NTI-16 | REA as a supported developer MCP tool, with usage rules
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:453 | source-unchecked | independently-verified=no | status=not started
-[x] NTI-29 | Web-motion libraries: out of engine scope
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:454 | source-claims-done | independently-verified=no | status=done (decision)
-[ ] NTI-30 | Chat/research/automation apps work through the OpenAI-compatible API
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:455 | source-unchecked | independently-verified=no | status=not started
-[ ] NTI-31 | Model Discover page: in-app Hugging Face search, variant list with per-variant fit badge, pasted URLs ([item 01](../research/nti-items/01-lmstudio-and-bionic.md))
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:456 | source-unchecked | independently-verified=no | status=not started
-[ ] NTI-32 | Download manager: resumable downloads, pause/resume/cancel/retry, SHA-256 check vs the Hub, disk checks
+[ ] NTI-17 | Inkling 2 Mini: looped-layer schedule, NVFP4/MXFP8 decode, local/global attention (handed to NRT/NFL)
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:454 | source-unchecked | independently-verified=no | status=not started
+[x] NTI-18 | Keep llama.cpp as reference oracle only
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:455 | source-claims-done | independently-verified=no | status=done (existing)
+[x] NTI-19 | fast-anything for users' projects (owner 2026-12-12: native, keep a constant fork)
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:456 | source-claims-done | independently-verified=no | status=done (2026-12-12) via `NTI-39`/`NTI-40`
+[ ] NTI-20 | Token/cost usage ledger view
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:457 | source-unchecked | independently-verified=no | status=not started
-[ ] NTI-33 | Curated model shelf (signed list in repo) + "recommended for this PC", grouped in memory-sized packs (Strata/Odysseus idea, item 06)
+[ ] NTI-21 | Router feature diff (OmniRoute, FreeLLMAPI, LiteLLM, claude-code-proxy) vs router9
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:458 | source-unchecked | independently-verified=no | status=not started
-[ ] NTI-34 | My Models upgrade: Load/Eject rows, chips, per-model default load settings, estimate before load, per-model TTL
+[ ] NTI-22 | Tool/MCP/app catalog imported from curated lists, with licence detection
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:459 | source-unchecked | independently-verified=no | status=not started
-[ ] NTI-35 | Chat upgrades: two-model split view, branch, edit-and-continue, per-message stats, presets
+[ ] NTI-23 | Lean 4 proof checker as a supported MCP tool; verdicts stored as evidence
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:460 | source-unchecked | independently-verified=no | status=not started
-[ ] NTI-36 | Experience levels (Simple / Power / Developer) + live RAM/CPU/GPU status bar
+[ ] NTI-24 | Post-quantum readiness inventory (ML-DSA/ML-KEM) for signatures and transport, including hybrid X25519+ML-KEM-768 TLS where offered ([item 03](../research/nti-items/03-math-results.md))
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:461 | source-unchecked | independently-verified=no | status=not started
-[ ] NTI-37 | "Add to NEXUS" MCP install link with a mandatory confirmation card
+[ ] NTI-25 | Media model candidates (Qwen-Image-2.1, Bernini, Wan2.1, WhisperX, Fish Speech, Audio8, Unlimited-OCR) after licence check
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:462 | source-unchecked | independently-verified=no | status=not started
-[ ] NTI-38 | Bionic-style project view: running/unread markers, branch/role/context footer, `@` palette, skill-from-session, file previews
+[ ] NTI-26 | Skill-file import into the skill library (EMB-5)
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:463 | source-unchecked | independently-verified=no | status=not started
-[x] NTI-39 | Pinned upstream fork of fast-anything in `third_party/` + `fast_anything_sync.py` (status/apply/verify/test, recorded `Cargo.lock` security bumps)
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:464 | source-claims-done | independently-verified=no | status=done (2026-12-12)
-[x] NTI-40 | `nexus fast ARGS...` passthrough + `nexus ... -` task on stdin, so the NEXUS model is fast-anything's agent
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:465 | source-claims-done | independently-verified=no | status=done (2026-12-12)
-[ ] NTI-41 | Develop tab "Speed up this project" card: scan → ranked list → port with the NEXUS model → verify → enable, with an approval card before `enable`
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:466 | source-unchecked | independently-verified=no | status=not started
-[ ] NTI-42 | Register `fast-anything mcp` in the MCP gateway catalog (off by default, per-tool side-effect levels: scan/port/verify = write in `.fast/`, enable = write to the app)
+[x] NTI-27 | AGPL tools (Firecrawl, Odysseus, EdgeEver, ChatTTS) only as separate programs
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:464 | source-claims-done | independently-verified=no | status=done (rule)
+[ ] NTI-28 | Coding-agent client compatibility matrix against NEXUS proxy + router9
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:465 | source-unchecked | independently-verified=no | status=not started
+[x] NTI-29 | Web-motion libraries: out of engine scope
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:466 | source-claims-done | independently-verified=no | status=done (decision)
+[ ] NTI-30 | Chat/research/automation apps work through the OpenAI-compatible API
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:467 | source-unchecked | independently-verified=no | status=not started
-[ ] NTI-43 | Ship the fast-anything program next to `nexus` in the installers (deb/NSIS/MSI) built from the pinned fork
+[ ] NTI-31 | Model Discover page: in-app Hugging Face search, variant list with per-variant fit badge, pasted URLs ([item 01](../research/nti-items/01-lmstudio-and-bionic.md))
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:468 | source-unchecked | independently-verified=no | status=not started
-[ ] NTI-44 | Real-model porting eval: NEXUS coder models as the agent on upstream's 15 example apps, scored like LiveCodeBench (pass@1 = verified port), vs the reference ports
+[ ] NTI-32 | Download manager: resumable downloads, pause/resume/cancel/retry, SHA-256 check vs the Hub, disk checks
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:469 | source-unchecked | independently-verified=no | status=not started
-[ ] NTI-45 | Use the `anydoc` crate (MIT, Rust, crates.io 0.2.5) as the converter behind `NTI-1`/`NTI-2`, wrapped with NEXUS size/ratio caps ([item 00](../research/nti-items/00-inventory.md))
+[ ] NTI-33 | Curated model shelf (signed list in repo) + "recommended for this PC", grouped in memory-sized packs (Strata/Odysseus idea, item 06)
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:470 | source-unchecked | independently-verified=no | status=not started
-[ ] NTI-46 | Opt-in import of local coding-agent session logs into experience memory (deja-vu pattern), secrets scrubbed
+[ ] NTI-34 | My Models upgrade: Load/Eject rows, chips, per-model default load settings, estimate before load, per-model TTL
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:471 | source-unchecked | independently-verified=no | status=not started
-[ ] NTI-47 | Scanned-PDF OCR study for `NTI-2` (Unlimited-OCR and smaller OCR models; licence check via `NTI-25`), GPU only under the GPU safety rule
+[ ] NTI-35 | Chat upgrades: two-model split view, branch, edit-and-continue, per-message stats, presets
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:472 | source-unchecked | independently-verified=no | status=not started
-[ ] NTI-48 | "Learn this site as a skill" on top of site learning (Skill_Seekers pattern)
+[ ] NTI-36 | Experience levels (Simple / Power / Developer) + live RAM/CPU/GPU status bar
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:473 | source-unchecked | independently-verified=no | status=not started
-[ ] NTI-49 | `nexus --plan-files`: keep plan/progress/findings Markdown files so a run resumes after a context reset (planning-with-files pattern)
+[ ] NTI-37 | "Add to NEXUS" MCP install link with a mandatory confirmation card
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:474 | source-unchecked | independently-verified=no | status=not started
-[ ] NTI-50 | diffusers as the correctness oracle for native diffusion (like llama.cpp for text); Audio8 TTS 0.6B noted for the native voice path
+[ ] NTI-38 | Bionic-style project view: running/unread markers, branch/role/context footer, `@` palette, skill-from-session, file previews
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:475 | source-unchecked | independently-verified=no | status=not started
-[ ] NTI-51 | Cogentic verifier backend on the `NTI-23` Lean checker: `lake build`, `#print axioms`, comparator in the `nexus` sandbox against a frozen challenge, verdict + hashes into the Cogentic ledger ([item 03](../research/nti-items/03-math-results.md))
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:476 | source-unchecked | independently-verified=no | status=blocked by NTI-23
-[ ] NTI-52 | Challenge + several independent checkers for agent runs (`nexus --challenge`): hashed frozen spec, every checker must pass, each verdict recorded
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:477 | source-unchecked | independently-verified=no | status=not started
-[ ] NTI-53 | Explain layer for large machine-made artifacts: dependency outline marking checked / assumed / unexplained parts (documenter + code graph)
+[x] NTI-39 | Pinned upstream fork of fast-anything in `third_party/` + `fast_anything_sync.py` (status/apply/verify/test, recorded `Cargo.lock` security bumps)
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:476 | source-claims-done | independently-verified=no | status=done (2026-12-12)
+[x] NTI-40 | `nexus fast ARGS...` passthrough + `nexus ... -` task on stdin, so the NEXUS model is fast-anything's agent
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:477 | source-claims-done | independently-verified=no | status=done (2026-12-12)
+[ ] NTI-41 | Develop tab "Speed up this project" card: scan → ranked list → port with the NEXUS model → verify → enable, with an approval card before `enable`
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:478 | source-unchecked | independently-verified=no | status=not started
-[ ] NTI-54 | Merged into `NTI-24` (2026-12-12 second pass): the same inventory, now also checking that hybrid X25519+ML-KEM-768 TLS key exchange is offered wherever the TLS stack supports it
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:479 | source-unmarked | independently-verified=no | status=merged
-[ ] NTI-55 | Agency runbook team templates: phases, gates (3 re-attempts then escalate), handoff and QA-feedback card templates, activation prompts, `runbooks.json` rosters → one-click team on the Develop board / coordinator ([item 05](../research/nti-items/05-agency-agents.md))
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:480 | source-unchecked | independently-verified=no | status=blocked by NTI-12
-[ ] NTI-56 | NEXUS Desktop **Agents** library view: 283 agents by 18 divisions (icons/colours from `divisions.json`), preview, "use in chat / `nexus` / Develop", pinned commit + per-file hash, credit
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:481 | source-unchecked | independently-verified=no | status=blocked by NTI-12
-[ ] NTI-57 | `nexus --agent SLUG`: run the terminal agent with an imported persona (system-prompt prefix only)
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:482 | source-unchecked | independently-verified=no | status=blocked by NTI-12
-[ ] NTI-58 | MCP memory contract on `nexus-catdb mcp`: `remember`, `recall`, `rollback`, `search` over lessons/research cache, so Agency agents with memory work on NEXUS
+[ ] NTI-42 | Register `fast-anything mcp` in the MCP gateway catalog (off by default, per-tool side-effect levels: scan/port/verify = write in `.fast/`, enable = write to the app)
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:479 | source-unchecked | independently-verified=no | status=not started
+[ ] NTI-43 | Ship the fast-anything program next to `nexus` in the installers (deb/NSIS/MSI) built from the pinned fork
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:480 | source-unchecked | independently-verified=no | status=not started
+[ ] NTI-44 | Real-model porting eval: NEXUS coder models as the agent on upstream's 15 example apps, scored like LiveCodeBench (pass@1 = verified port), vs the reference ports
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:481 | source-unchecked | independently-verified=no | status=not started
+[ ] NTI-45 | Use the `anydoc` crate (MIT, Rust, crates.io 0.2.5) as the converter behind `NTI-1`/`NTI-2`, wrapped with NEXUS size/ratio caps ([item 00](../research/nti-items/00-inventory.md))
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:482 | source-unchecked | independently-verified=no | status=not started
+[ ] NTI-46 | Opt-in import of local coding-agent session logs into experience memory (deja-vu pattern), secrets scrubbed
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:483 | source-unchecked | independently-verified=no | status=not started
-[x] NTI-59 | Rule: third-party tools in studies run with telemetry off (TokenSave, Caveman CLI, browser-use send usage data by default) and limited network ([item 04](../research/nti-items/04-headline-tools.md))
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:484 | source-claims-done | independently-verified=no | status=done (rule)
-[ ] NTI-60 | Optional structured-field front matter for converted documents (MarkItDown/Azure Content Understanding idea), local model only
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:485 | source-unchecked | independently-verified=no | status=blocked by NTI-45
-[ ] NTI-61 | `NTI-22` imports Awesome Self-Hosted from its `awesome-selfhosted-data` YAML (licence/platform fields), with CC-BY-SA attribution
+[ ] NTI-47 | Scanned-PDF OCR study for `NTI-2` (Unlimited-OCR and smaller OCR models; licence check via `NTI-25`), GPU only under the GPU safety rule
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:484 | source-unchecked | independently-verified=no | status=not started
+[ ] NTI-48 | "Learn this site as a skill" on top of site learning (Skill_Seekers pattern)
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:485 | source-unchecked | independently-verified=no | status=not started
+[ ] NTI-49 | `nexus --plan-files`: keep plan/progress/findings Markdown files so a run resumes after a context reset (planning-with-files pattern)
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:486 | source-unchecked | independently-verified=no | status=not started
-[ ] NTI-62 | External coding CLIs (Codex, Gemini CLI, Qwen Code, Aider...) as coordinator workers, oh-my-claudecode team-mode idea, via an agent-spec like fast-anything's
+[ ] NTI-50 | diffusers as the correctness oracle for native diffusion (like llama.cpp for text); Audio8 TTS 0.6B noted for the native voice path
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:487 | source-unchecked | independently-verified=no | status=not started
-[ ] NTI-63 | Scheduled agent tasks: run a saved prompt or agent on a schedule (AnythingLLM/Odysseus idea), local only, same approvals and budgets as a manual run ([item 06](../research/nti-items/06-video-list.md))
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:488 | source-unchecked | independently-verified=no | status=not started
-[ ] NTI-64 | Chat code runner: run a code block from chat in the `nexus` CLI sandbox (`jail`, no network by default) after a yes (LibreChat code-interpreter idea)
+[ ] NTI-51 | Cogentic verifier backend on the `NTI-23` Lean checker: `lake build`, `#print axioms`, comparator in the `nexus` sandbox against a frozen challenge, verdict + hashes into the Cogentic ledger ([item 03](../research/nti-items/03-math-results.md))
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:488 | source-unchecked | independently-verified=no | status=blocked by NTI-23
+[ ] NTI-52 | Challenge + several independent checkers for agent runs (`nexus --challenge`): hashed frozen spec, every checker must pass, each verdict recorded
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:489 | source-unchecked | independently-verified=no | status=not started
-[ ] NTI-65 | Notebook view: pick sources, cited answers, optional podcast-style audio overview on native TTS (Open Notebook / NotebookLM idea)
+[ ] NTI-53 | Explain layer for large machine-made artifacts: dependency outline marking checked / assumed / unexplained parts (documenter + code graph)
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:490 | source-unchecked | independently-verified=no | status=not started
+[ ] NTI-54 | Merged into `NTI-24` (2026-12-12 second pass): the same inventory, now also checking that hybrid X25519+ML-KEM-768 TLS key exchange is offered wherever the TLS stack supports it
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:491 | source-unmarked | independently-verified=no | status=merged
+[ ] NTI-55 | Agency runbook team templates: phases, gates (3 re-attempts then escalate), handoff and QA-feedback card templates, activation prompts, `runbooks.json` rosters → one-click team on the Develop board / coordinator ([item 05](../research/nti-items/05-agency-agents.md))
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:492 | source-unchecked | independently-verified=no | status=blocked by NTI-12
+[ ] NTI-56 | NEXUS Desktop **Agents** library view: 283 agents by 18 divisions (icons/colours from `divisions.json`), preview, "use in chat / `nexus` / Develop", pinned commit + per-file hash, credit
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:493 | source-unchecked | independently-verified=no | status=blocked by NTI-12
+[ ] NTI-57 | `nexus --agent SLUG`: run the terminal agent with an imported persona (system-prompt prefix only)
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:494 | source-unchecked | independently-verified=no | status=blocked by NTI-12
+[ ] NTI-58 | MCP memory contract on `nexus-catdb mcp`: `remember`, `recall`, `rollback`, `search` over lessons/research cache, so Agency agents with memory work on NEXUS
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:495 | source-unchecked | independently-verified=no | status=not started
+[x] NTI-59 | Rule: third-party tools in studies run with telemetry off (TokenSave, Caveman CLI, browser-use send usage data by default) and limited network ([item 04](../research/nti-items/04-headline-tools.md))
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:496 | source-claims-done | independently-verified=no | status=done (rule)
+[ ] NTI-60 | Optional structured-field front matter for converted documents (MarkItDown/Azure Content Understanding idea), local model only
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:497 | source-unchecked | independently-verified=no | status=blocked by NTI-45
+[ ] NTI-61 | `NTI-22` imports Awesome Self-Hosted from its `awesome-selfhosted-data` YAML (licence/platform fields), with CC-BY-SA attribution
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:498 | source-unchecked | independently-verified=no | status=not started
+[ ] NTI-62 | External coding CLIs (Codex, Gemini CLI, Qwen Code, Aider...) as coordinator workers, oh-my-claudecode team-mode idea, via an agent-spec like fast-anything's
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:499 | source-unchecked | independently-verified=no | status=not started
+[ ] NTI-63 | Scheduled agent tasks: run a saved prompt or agent on a schedule (AnythingLLM/Odysseus idea), local only, same approvals and budgets as a manual run ([item 06](../research/nti-items/06-video-list.md))
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:500 | source-unchecked | independently-verified=no | status=not started
+[ ] NTI-64 | Chat code runner: run a code block from chat in the `nexus` CLI sandbox (`jail`, no network by default) after a yes (LibreChat code-interpreter idea)
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:501 | source-unchecked | independently-verified=no | status=not started
+[ ] NTI-65 | Notebook view: pick sources, cited answers, optional podcast-style audio overview on native TTS (Open Notebook / NotebookLM idea)
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:502 | source-unchecked | independently-verified=no | status=not started
 [ ] NTI-66 | Blind model compare: two models answer, names hidden until the person votes; votes feed local scores next to LiveCodeBench-style evals (Odysseus Compare idea; extends `NTI-35`)
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:491 | source-unchecked | independently-verified=no | status=not started
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:503 | source-unchecked | independently-verified=no | status=not started
 [ ] NTI-67 | Screenshot-to-UI-code study on native vision models in the Develop tab (screenshot-to-code idea, MIT)
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:492 | source-unchecked | independently-verified=no | status=not started
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:504 | source-unchecked | independently-verified=no | status=not started
+[ ] NTI-68 | Refusals stick for the run: a command the person refused is remembered by digest and not asked again, and the model is told the refusal is final (anti-nagging, anti route-around; [item 07](../research/nti-items/07-debate-and-angles.md))
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:505 | source-unchecked | independently-verified=no | status=not started
+[ ] NTI-69 | Audit every approval surface (CLI, desktop cards, MCP gateway, browser agent): the raw action is shown first and any model-written summary is labelled as such
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:506 | source-unchecked | independently-verified=no | status=not started
 [x] NT-00 | Design, threat model, this roadmap
     source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:14 | source-claims-done | independently-verified=no | status=`[x]` #334
 [x] NT-01 | `.nxu` format: manifest, canonical JSON, Ed25519 signer, fail-closed verifier, CLI `update sign / verify / inspect`, `POST /v1/nexus/updates/verify`

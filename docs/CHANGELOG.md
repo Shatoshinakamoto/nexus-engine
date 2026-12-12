@@ -1,3 +1,15 @@
+## 2026-12-12 - NTI second pass: the AI debate lessons, seven angles and database tie-ins (item 07)
+
+### Added
+- [research/nti-items/07-debate-and-angles.md](research/nti-items/07-debate-and-angles.md): the model-debate transcript
+  read as eight agent failure patterns (approval fatigue, route-around, hallucinated self-improvement...) each mapped to
+  a NEXUS counter, and the whole list seen from seven angles (end user, developer, P2P, database model, security,
+  licensing, research). Rows `NTI-68` (refusals stick for the run) and `NTI-69` (approval-surface audit).
+
+### Changed
+- `NTI-52` and `NTI-66` gates gain the sycophancy rule: checkers and model judges never see who wrote the work.
+- Plan §8/§9: database tie-ins for `NTI-44/45/46/51/52/58/66/68`; arena page gains E-NTI-45/46/44.
+
 ## 2026-12-12 - NTI second pass: the video list, full-app features and licence check (item 06)
 
 ### Added

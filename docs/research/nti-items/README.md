@@ -13,5 +13,6 @@ can offer the same. Plan and status table: [NATIVE-TOOLS-INTEGRATION-PLAN.md](..
 | 04 | Headline tools, second look (telemetry defaults, Rust crates to depend on, per-tool changes) | [04-headline-tools.md](04-headline-tools.md) | NTI-59..NTI-62 |
 | 05 | agency-agents: all 283 agents, its playbook, runbooks, gates, handoffs, memory contract, app | [05-agency-agents.md](05-agency-agents.md) | NTI-55..NTI-58 |
 | 06 | The video list by group: full-app feature breakdown and a licence check of all 158 repositories | [06-video-list.md](06-video-list.md) | NTI-63..NTI-67 |
+| 07 | The AI debate transcript: eight failure patterns and their NEXUS counters; the whole list seen from seven angles | [07-debate-and-angles.md](07-debate-and-angles.md) | NTI-68..NTI-69 |
 
-Order of the next items: the debate lessons and other angles, then the database tie-ins.
+Order of the next items: the database tie-ins, then building the plan rows in the suggested order.

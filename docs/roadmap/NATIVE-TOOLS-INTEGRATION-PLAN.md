@@ -400,6 +400,12 @@ this table lists only the tool side and the hook it needs.
 | Inkling looped layers (`NTI-17`) | Evidence for "small resident core reused, experts streamed": the core loops, the experts come from storage | expert partitions loaded on demand |
 | Lean checker (`NTI-23`) | Proof attempts and their checker verdicts stored as evidence with provenance | evidence records (verdict ≠ accepted) |
 | safeguard modules (owner's `Database LLM.txt`) | owned by NXDB | — |
+| `anydoc` conversion (`NTI-45`) | The concrete converter behind `NTI-1`/`NTI-2`: DOCX/PPTX/XLSX/PDF → Markdown with per-section offsets | same ingest partition; record converter name + version per source so a re-convert is detectable |
+| Session-log import (`NTI-46`) | Past coding-agent sessions become lessons (failure → fix), secrets scrubbed first | lessons keep a source-session hash, never the raw log |
+| Memory contract (`NTI-58`) | `remember` / `recall` / `rollback` / `search` over catdb, so outside agents read and write lessons through one MCP surface | rollback needs per-write version ids on lessons |
+| Real-model porting eval (`NTI-44`), blind compare (`NTI-66`) | Scored runs (LiveCodeBench-style pass@1, blind votes) become training and routing signal for the database model | eval records stored with model id, task hash and verdict; votes never stored with the model name before the vote |
+| Lean verifier (`NTI-51`), challenge checkers (`NTI-52`) | Only verified results are promoted to high-trust knowledge; unverified ones stay as claims | a `verified_by` field (checker id + hash); promotion refuses records without it |
+| Refusals stick (`NTI-68`) | A refused action is itself a lesson ("the person said no to X here") | refusals are stored per project, never shared over P2P-AI |
 
 ## 9. How this feeds `arena-nexus-engine` research
 
@@ -414,6 +420,12 @@ CatDB tree and 76.3% flat). The study rows here should run on those same dataset
 - `NTI-12` roster: a labelled routing set (task → role) to test category routing outside topic classification.
 - `NTI-17` looped layers: does re-running a small resident core recover accuracy when fewer experts are read from
   storage?
+
+- `NTI-45` conversion: the same 20 Newsgroups-style routing test on converted office/PDF corpora, to see whether
+  conversion noise (tables, headers) costs routing accuracy.
+- `NTI-44` / `NTI-66`: every model study is scored the LiveCodeBench way (owner rule 2026-12-12) before a
+  database-model change is called an improvement; blind votes are a second, separate signal, never mixed into pass@1.
+- `NTI-46` / `NTI-58`: does recalling lessons from past sessions raise pass@1 on repeated task families?
 
 A pointer page with these experiments is in `arena-nexus-engine` at
 `docs/research/native-tools-for-database-research.md`.
@@ -474,7 +486,7 @@ A pointer page with these experiments is in `arena-nexus-engine` at
 | NTI-49 | `nexus --plan-files`: keep plan/progress/findings Markdown files so a run resumes after a context reset (planning-with-files pattern) | Native-import | not started | resume test after compaction |
 | NTI-50 | diffusers as the correctness oracle for native diffusion (like llama.cpp for text); Audio8 TTS 0.6B noted for the native voice path | Support | not started | oracle comparison in native runtime tests |
 | NTI-51 | Cogentic verifier backend on the `NTI-23` Lean checker: `lake build`, `#print axioms`, comparator in the `nexus` sandbox against a frozen challenge, verdict + hashes into the Cogentic ledger ([item 03](../research/nti-items/03-math-results.md)) | Support | blocked by NTI-23 | a `sorry` or extra axiom is refused; receipt in the ledger |
-| NTI-52 | Challenge + several independent checkers for agent runs (`nexus --challenge`): hashed frozen spec, every checker must pass, each verdict recorded | Native | not started | tampered challenge refused; one failing checker fails the run |
+| NTI-52 | Challenge + several independent checkers for agent runs (`nexus --challenge`): hashed frozen spec, every checker must pass, each verdict recorded | Native | not started | tampered challenge refused; one failing checker fails the run; checkers never see which model or person wrote the work (sycophancy rule, item 07) |
 | NTI-53 | Explain layer for large machine-made artifacts: dependency outline marking checked / assumed / unexplained parts (documenter + code graph) | Study | not started | outline of a real large diff reviewed by the owner |
 | NTI-54 | Merged into `NTI-24` (2026-12-12 second pass): the same inventory, now also checking that hybrid X25519+ML-KEM-768 TLS key exchange is offered wherever the TLS stack supports it | Study | merged | see `NTI-24` |
 | NTI-55 | Agency runbook team templates: phases, gates (3 re-attempts then escalate), handoff and QA-feedback card templates, activation prompts, `runbooks.json` rosters → one-click team on the Develop board / coordinator ([item 05](../research/nti-items/05-agency-agents.md)) | Native-import | blocked by NTI-12 | startup-MVP runbook reproduces the example deliverable outline |
@@ -488,8 +500,10 @@ A pointer page with these experiments is in `arena-nexus-engine` at
 | NTI-63 | Scheduled agent tasks: run a saved prompt or agent on a schedule (AnythingLLM/Odysseus idea), local only, same approvals and budgets as a manual run ([item 06](../research/nti-items/06-video-list.md)) | Native | not started | a scheduled run is recorded and can be paused; side effects still ask |
 | NTI-64 | Chat code runner: run a code block from chat in the `nexus` CLI sandbox (`jail`, no network by default) after a yes (LibreChat code-interpreter idea) | Native | not started | sandbox escape tests from the CLI-3 suite pass |
 | NTI-65 | Notebook view: pick sources, cited answers, optional podcast-style audio overview on native TTS (Open Notebook / NotebookLM idea) | Study | not started | citations resolve to the source; owner listens to one overview |
-| NTI-66 | Blind model compare: two models answer, names hidden until the person votes; votes feed local scores next to LiveCodeBench-style evals (Odysseus Compare idea; extends `NTI-35`) | Native | not started | vote stored; names revealed only after the vote |
+| NTI-66 | Blind model compare: two models answer, names hidden until the person votes; votes feed local scores next to LiveCodeBench-style evals (Odysseus Compare idea; extends `NTI-35`) | Native | not started | vote stored; names revealed only after the vote; model judges get the same blinding (sycophancy rule, item 07) |
 | NTI-67 | Screenshot-to-UI-code study on native vision models in the Develop tab (screenshot-to-code idea, MIT) | Study | not started | scored against hand-made pages |
+| NTI-68 | Refusals stick for the run: a command the person refused is remembered by digest and not asked again, and the model is told the refusal is final (anti-nagging, anti route-around; [item 07](../research/nti-items/07-debate-and-angles.md)) | Native | not started | a re-request of a refused command is denied without a prompt |
+| NTI-69 | Audit every approval surface (CLI, desktop cards, MCP gateway, browser agent): the raw action is shown first and any model-written summary is labelled as such | Study | not started | audit table with one row per surface |
 
 A one-item-at-a-time review of every listed tool lives in [`docs/research/nti-items/`](../research/nti-items/README.md) (2026-12-12 onward); it adds rows from `NTI-31`. The second-pass inventory ([item 00](../research/nti-items/00-inventory.md)) found that `firecrawl/anydoc` (MIT, Rust) already does most of `NTI-1`/`NTI-2`, so those start with `NTI-45`.
 
