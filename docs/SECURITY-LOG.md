@@ -1,3 +1,12 @@
+## 2026-12-12 — Domain XII DMA-BUF import into Vulkan is opt-in and bounded
+- **Type:** hardening (new opt-in GPU code, Linux only)
+- **CVE / CWE / advisory:** none. CWE-125/CWE-787 (fd size checked before import; naga ReadZeroSkipWrite on the GPU), CWE-775 (fd closed on failed import), CWE-400/CWE-835 (submission cap, 1.5 s fence wait), CWE-367 (sealed memfd in the dev self-check)
+- **Severity:** n/a (preventive).
+- **Affected:** `crates/nexus-runtime/src/fourth_mode_dmabuf.rs` (new), `Cargo.toml` (ash =0.38.0, naga =30.0.2, Linux target, both already in the lock; OSV checked 2026-12-12: no advisories), `fourth_mode_gpu_texture.rs` (WGSL keyword fix + naga validation test).
+- **What changed:** raw Vulkan import of DMA-BUF fds with the GPU lock, submission cap and bounded fence wait. Hardware devices only (the software switch is dev-only and refused by the CAP tests). A device with work still in flight after a timeout is leaked, never destroyed (avoids undefined behaviour).
+- **Why it is secure now:** owner GPU rule GS-1..GS-6 equivalents for raw Vulkan; NIST SI-7 (bit-exact proof), SC-5.
+- **Verification:** run [`2026-12-12_131510Z_fourth-mode-caps_a5048f0`](../HistoryTest/runs/2026-12-12_131510Z_fourth-mode-caps_a5048f0/RUN.md): llvmpipe self-check bit-exact, naga validation ok, XII/XIII suites 87 passed, 42 GPU tests ignored. Hardware evidence pending FM-PC-XII-7 (Linux).
+
 ## 2026-12-12 — Experience memory LRN-7: model summaries checked before storing
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; controls for CWE-918, CWE-601, CWE-400, CWE-312, CWE-117; OWASP LLM01, LLM09

@@ -1,3 +1,13 @@
+## 2026-12-12 - Domain XII true DMA-BUF import + WGSL fix
+
+### Added
+- `crates/nexus-runtime/src/fourth_mode_dmabuf.rs` (Linux, opt-in): DMA-BUF fd imported into Vulkan via ash, compute reads in
+  place (SPIR-V from naga), bit-exact CPU proof. Linux-only `*_dmabuf_*` tests claim the 210 DMA-BUF-titled XII ids;
+  Linux-server check FM-PC-XII-7. Deps: ash 0.38.0 and naga 30.0.2 (already locked by wgpu; OSV clean 2026-12-12).
+### Fixed
+- WebGPU texture shader used the reserved WGSL word `patch` (found by PC run 2026-12-12_131236Z_gpu_001c0d2); renamed,
+  plus a naga validation test so shader errors are caught in the cloud. Run [`2026-12-12_131510Z_fourth-mode-caps_a5048f0`](../HistoryTest/runs/2026-12-12_131510Z_fourth-mode-caps_a5048f0/RUN.md).
+
 ## 2026-12-12 - Domain XII DMA-BUF rows stay open (lead's ruling)
 
 ### Changed

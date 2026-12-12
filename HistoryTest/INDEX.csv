@@ -2011,3 +2011,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_125136Z_gpu_4173e44,2026-12-12T12:51:36Z,gpu,4173e44,,user PC (Windows),partial,45,1,0,FM-PC-GPU-1..3 and FM-PC-33 grid_781 on the RX 7900 XT
 2026-12-12_125137Z_proxy_4173e44,2026-12-12T12:51:37Z,proxy,4173e44,,user PC (Windows),pass,122,0,0,MCP-NX deep grid with wasmi at dev opt-level 1
 2026-12-12_125138Z_proxy_fbf1ea7,2026-12-12T12:51:38Z,proxy,fbf1ea7,,user PC (Windows),partial,59,2,3,Runtime integration rerun and MCP-NX debug crash isolation
+2026-12-12_131510Z_fourth-mode-caps_a5048f0,2026-12-12T13:15:10Z,fourth-mode-caps,a5048f0,,cloud container,pass,93,0,42,"Domain XII DMA-BUF import + shader fix: llvmpipe self-check, naga WGSL validation, XII/XIII suites (GPU tests ignored)"

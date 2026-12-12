@@ -272,7 +272,16 @@ CPU only, no GPU. Page: `docs/features/fourth-mode-world-state-and-software-agen
   then `cargo test -p nexus-runtime --test fourth_mode_xii_xiii_deep -- --include-ignored xii_deep_t4`. Optional
   `$env:NEXUS_GPU_ADAPTER="<index or name>"` picks the GPU. Archive both logs with
   `python scripts/history_test.py run --area fourth-mode-caps ...`, then `scripts/fourth_mode_cap_evidence.py --run <run>`.
-  Expect 1 + 9 + 8 tests `ok`. These are engineering checks: by the lead's ruling (2026-12-12) their 210 DMA-BUF-titled ids stay open (no wgpu DMA-BUF fd import, and it can't be verified on Windows).
+  Expect 1 + 9 + 8 tests `ok`. These are engineering checks: by the lead's ruling (2026-12-12) their 210 DMA-BUF-titled ids are claimed only by the Linux DMA-BUF tests (FM-PC-XII-7).
+- [ ] FM-PC-XII-7 (LINUX SERVER, not the Windows PC): true DMA-BUF import (`crates/nexus-runtime/src/fourth_mode_dmabuf.rs`,
+  added 2026-12-12). Needs Linux with a HARDWARE Vulkan GPU exposing `VK_EXT_external_memory_dma_buf` and
+  `VK_KHR_external_memory_fd` (check: `vulkaninfo | grep -i dma_buf`). Run on a checkout of main, NOT with
+  `NEXUS_DMABUF_ALLOW_SOFTWARE`:
+  `NEXUS_GPU_CELLS=1 cargo test -p nexus-runtime --test fourth_mode_xii_xiii_profiles -- --include-ignored --test-threads=1 dmabuf`
+  then `NEXUS_GPU_CELLS=1 cargo test -p nexus-runtime --test fourth_mode_xii_xiii_deep -- --include-ignored --test-threads=1 dmabuf`.
+  Expect 10 + 9 tests `ok`. They claim the 210 DMA-BUF-titled ids (CAP-470, 1638..1702 step 8, 13661..13860). Archive with
+  `history_test.py run --machine other`, then `fourth_mode_cap_evidence.py --run <run>`. Cloud self-check on llvmpipe passed
+  (run `2026-12-12_131510Z_fourth-mode-caps_a5048f0`, not evidence).
 - [ ] FM-PC-XIII-2 (optional): run the static auditors over the real nexus-engine tree with a small scratch binary
   (`audit_alloc_arithmetic`, `audit_toctou`, `redos_findings`, `audit_crypto_misuse`) and record the finding counts
   and false positives seen; write nothing outside `A:\nexus-tests\fmv\`.
