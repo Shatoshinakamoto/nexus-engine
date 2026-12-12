@@ -1012,6 +1012,16 @@ export interface Bridge {
     /** Read aloud (DEV-29b): at most 1000 characters to the local runtime's text-to-speech; a checked WAV back. */
     speak(text: string): Promise<{ ok: true; audio: string; seconds: number } | WorkspaceFail>;
   };
+  /**
+   * Category database "Teach a file" (NTI-75): one picked office file, PDF, e-book, HTML, JSON or Markdown file
+   * (base64, at most 2.5 MiB) goes to the runtime's catdb `teach`; the runtime converts it in its isolated helper
+   * and teaches one passage per section, each citing the file name.
+   */
+  catdb: {
+    teachFile(req: { db: string; category: string; name: string; document: string; chunk_chars?: number }): Promise<
+      ({ ok: true; category: string; source: string; passages: number; new: boolean; truncated?: boolean; format?: string; converter?: string } & Record<string, unknown>) | WorkspaceFail
+    >;
+  };
   /** GitHub repositories, read-only (plan DEV-25); behind the Connections switch; GITHUB_TOKEN key optional. */
   github: {
     repo(repo: string): Promise<{ ok: true; repo: GithubRepo } | WorkspaceFail>;

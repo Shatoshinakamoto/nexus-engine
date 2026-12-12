@@ -360,6 +360,7 @@ test("the typed bridge only sends allow-listed method names and drops malformed 
     bridge.voice.arm(true),
     bridge.voice.transcribe("UklGRg=="),
     bridge.voice.speak("Hello"),
+    bridge.catdb.teachFile({ db: "notes", category: "science", name: "report.docx", document: "UEsDBA==" }),
     bridge.localMcp.list(),
     bridge.localMcp.save({ id: "stdio-mem", name: "Memory", argv: ["npx", "-y", "x"], env: [], folders: [], network: true }),
     bridge.localMcp.remove("stdio-mem"),
