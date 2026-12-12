@@ -12,8 +12,8 @@
   `scripts/upstream/basalt_upstream.py` (`status`, `pin`), with tests in `scripts/upstream/test_basalt_upstream.py`.
 - **Docs:** `commands/basalt-upstream.md`, `files/basalt-upstream-pin.md`, and index rows. Basalt is credited in
   `CREDITS.md` §2, `CITATION.cff`, `references.bib` and `files/credits-and-citations.md`.
-- **Tests:** the upstream tool's tests pass, 4 of 4 (local throw-away repository, no network). A live `status`
-  against upstream reported "up to date" at the pin. Run `2026-12-12_basalt-upstream` (see HistoryTest).
+- **Tests:** the upstream tool's tests pass, 4 of 4 (local throw-away repository, no network). Run `HistoryTest/runs/2026-12-12_192519Z_basalt-upstream_68f3f37` (exit 1 there means
+  upstream had already moved one commit past the pin, touching no watched path; see its NOTES).
 
 ## 2026-12-12 - Native SDXL text-to-image (PRC-20)
 

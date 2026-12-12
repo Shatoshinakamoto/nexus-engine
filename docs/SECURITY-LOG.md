@@ -13,8 +13,8 @@
 - **Why it is secure now:** future ports start from a reviewed, pinned commit. Licence changes are caught before
   anything is taken (SA-4, CM-3). The plan's section 7 lists the controls each port must add (untrusted
   conversation-store files, bounded drafter tables, aligned unbuffered I/O).
-- **Verification:** `python3 -I -m unittest discover -s scripts/upstream` passed 4 of 4. `basalt_upstream.py status`
-  returned exit 0 (up to date) at the pin.
+- **Verification:** `python3 -I -m unittest discover -s scripts/upstream` passed 4 of 4. Live `status` worked;
+  run `HistoryTest/runs/2026-12-12_192519Z_basalt-upstream_68f3f37`.
 
 ## 2026-12-12 - Native SDXL loader, add-embedding and opt-in route (PRC-20)
 - **Type:** hardening

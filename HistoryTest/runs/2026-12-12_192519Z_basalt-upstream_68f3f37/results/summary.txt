@@ -1,0 +1,11 @@
+id: 2026-12-12_192519Z_basalt-upstream_68f3f37
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 4
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 1
+duration_s: 2.7
+commit: 68f3f378dcac06410184aea44917de56c7e15b22
+machine: cloud
