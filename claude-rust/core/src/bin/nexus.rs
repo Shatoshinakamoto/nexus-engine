@@ -50,6 +50,10 @@ fn usage() -> &'static str {
      \x20       [--max-tokens N]   pack a project folder into one model-ready file, secrets kept out (nexus pack --help)\n\
      \x20 nexus lean check --challenge FILE --solution FILE | nexus lean mcp   check Lean 4 proofs with the Lean kernel;\n\
      \x20                         receipts kept as evidence (nexus lean --help)\n\
+     \x20 nexus usage [--days N] [--prices FILE] [--local-free]   tokens (and cost, when priced) of saved runs per\n\
+     \x20                         model and per day\n\
+     \x20 nexus schedule add|list|log|pause|resume|rm|run-due|loop   saved tasks on an interval; nobody is asked,\n\
+     \x20                         every question is answered no and listed (nexus schedule --help)\n\
      \x20 nexus run-code [FILE|-] [--block N] [--lang L] [--allow-net]   run one chat code block (python, js, sh) in\n\
      \x20                         the sandbox after your yes (nexus run-code --help)\n\
      \x20 nexus image|music|voice|video \"PROMPT\" [--out FILE] [--endpoint URL] [--size WxH] [--steps N] [--seconds S]\n\
@@ -504,8 +508,8 @@ fn run_code_cmd(rest: &[String]) -> ExitCode {
     } else {
         match claude_rust_core::fsutil::read_text_capped(std::path::Path::new(&file), 1 << 20) {
             Ok(Some(t)) => t,
-            Ok(None) => return fail("the file is larger than 1 MiB"),
-            Err(_) => return fail("the file could not be read"),
+            Ok(None) => return fail("the file does not exist"),
+            Err(_) => return fail("the file could not be read (larger than 1 MiB, a link, or unreadable)"),
         }
     };
     let found = code_runner::blocks(&text);
@@ -594,6 +598,230 @@ fn agents_cmd(args: &[String], data_dir: Option<&std::path::Path>) -> ExitCode {
     ExitCode::SUCCESS
 }
 
+/// NTI-63: `nexus schedule ...`: saved tasks that run on an interval with the same rules as a manual run.
+///
+/// Security: nobody is at the terminal during a scheduled run, so every question is answered no and recorded
+/// (claude_rust_core::schedule::Unattended; NIST AC-3); the endpoint key only from NEXUS_API_KEY (never stored,
+/// CWE-256); schedules live in the owner-only data folder; ids are checked before use (CWE-22).
+fn schedule_cmd(rest: &[String], data_dir: Option<&std::path::Path>) -> ExitCode {
+    use claude_rust_core::schedule::{self, RunRecord, Schedule, ScheduleStore, Unattended};
+    let fail = |m: &str| {
+        eprintln!("nexus schedule: {m}");
+        ExitCode::from(2)
+    };
+    let usage = "nexus schedule: run a saved task on an interval, with the same approvals and budgets as a manual run (NTI-63)\n\
+                 \n\
+                 usage:\n\
+                 \x20 nexus schedule add --every 30m|2h|1d --endpoint URL --model NAME [--root DIR] [--mode ask|auto-edit|plan]\n\
+                 \x20       [--max-steps N] [--check 'JSON'] [--now] \"TASK\"\n\
+                 \x20 nexus schedule list | log ID | pause ID | resume ID | rm ID\n\
+                 \x20 nexus schedule run-due     run every due schedule once (for cron, a systemd timer or Task Scheduler)\n\
+                 \x20 nexus schedule loop        check every minute until stopped (Ctrl+C)\n\
+                 \n\
+                 Nobody is asked during a scheduled run: every command or change that would ask is answered no and listed\n\
+                 in `nexus schedule log ID`; answer it with `nexus --resume SESSION`. Interval 5m..30d.\n\
+                 environment: NEXUS_API_KEY  bearer key for the endpoint, if it needs one (never stored)\n";
+    let Some(d) = data_dir else { return fail("cannot tell where the NEXUS data folder is; pass --nexus-data-dir=PATH") };
+    let cli_dir = d.join("cli");
+    let store = ScheduleStore::new(&cli_dir);
+    let now = || std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |x| x.as_secs());
+    let sub = rest.first().map(String::as_str).unwrap_or("list");
+    let arg_id = || rest.get(1).cloned().unwrap_or_default();
+    let done = |r: Result<(), String>| match r {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => fail(&e),
+    };
+    let sessions = SessionStore::new(cli_dir.join("sessions"));
+    let mut runner = |s: &Schedule| -> RunRecord {
+        let at = now();
+        let rec = |session, finished, steps, unanswered, error| RunRecord { at, session, finished, steps, unanswered, error };
+        let key = std::env::var("NEXUS_API_KEY").ok().filter(|k| !k.is_empty());
+        let mut m = match HttpModel::new(&s.endpoint, &s.model, key, 2048) {
+            Ok(m) => m,
+            Err(e) => return rec(None, false, 0, vec![], Some(e)),
+        };
+        let Some(mode) = Mode::parse(&s.mode) else { return rec(None, false, 0, vec![], Some("bad mode".into())) };
+        let spec = AgentSpec {
+            task: s.task.clone(),
+            root: PathBuf::from(&s.root),
+            mode,
+            max_steps: s.max_steps as usize,
+            project_id: None,
+            command_timeout_secs: 300,
+            check: s.check.clone(),
+            show_answers: false,
+            sandbox: Sandbox::Auto,
+            allow_net: false,
+            persona: None,
+            plan_files: false,
+            challenge: None,
+        };
+        let id = SessionStore::new_id().ok();
+        let meta = id.as_ref().map(|id| SessionMeta { id: id.clone(), task: s.task.clone(), root: s.root.clone(), mode: s.mode.clone(), endpoint: s.endpoint.clone(), model: s.model.clone(), check: s.check.clone(), created: at, updated: at });
+        let mut state = AgentState::default();
+        let mut ap = Unattended::default();
+        let mut save = |st: &AgentState| {
+            if let Some(m) = &meta {
+                let _ = sessions.save(m, st);
+            }
+        };
+        let out = agent_cli::run_state_tools(&spec, &mut m, &mut ap, None, &mut io::stderr(), &mut state, &mut save, None);
+        rec(id, state.report.finished, state.report.steps, ap.asked, out.err())
+    };
+    match sub {
+        "-h" | "--help" => {
+            print!("{usage}");
+            ExitCode::SUCCESS
+        }
+        "list" => match store.load() {
+            Ok(all) => {
+                for s in all {
+                    let task: String = s.task.chars().take(60).collect::<String>().replace(['\n', '\r'], " ");
+                    println!("{}  every {}s  {}  next {}  {} runs  {}", s.id, s.every_secs, if s.paused { "paused" } else { "active" }, s.next_at, s.runs.len(), task);
+                }
+                ExitCode::SUCCESS
+            }
+            Err(e) => fail(&e),
+        },
+        "log" => match store.load().map(|a| a.into_iter().find(|s| s.id == arg_id())) {
+            Ok(Some(s)) => {
+                println!("{}", serde_json::to_string_pretty(&s.to_json()).unwrap_or_default());
+                ExitCode::SUCCESS
+            }
+            Ok(None) => fail("no such schedule"),
+            Err(e) => fail(&e),
+        },
+        "pause" => done(store.set_paused(&arg_id(), true, now())),
+        "resume" => done(store.set_paused(&arg_id(), false, now())),
+        "rm" => done(store.remove(&arg_id())),
+        "run-due" => match store.run_due(now(), &mut runner) {
+            Ok(ran) => {
+                eprintln!("nexus schedule: {} ran", ran.len());
+                ExitCode::SUCCESS
+            }
+            Err(e) => fail(&e),
+        },
+        "loop" => loop {
+            if let Err(e) = store.run_due(now(), &mut runner) {
+                return fail(&e);
+            }
+            std::thread::sleep(std::time::Duration::from_secs(60));
+        },
+        "add" => {
+            let mut o: std::collections::HashMap<&str, String> = Default::default();
+            let (mut task, mut run_now) = (None, false);
+            let mut i = 1;
+            while i < rest.len() {
+                let a = rest[i].as_str();
+                if let Some(k) = ["--every", "--endpoint", "--model", "--root", "--mode", "--max-steps", "--check"].iter().find(|k| **k == a) {
+                    let Some(v) = rest.get(i + 1) else { return fail(&format!("{a} needs a value")) };
+                    o.insert(k, v.clone());
+                    i += 2;
+                    continue;
+                }
+                if a == "--now" {
+                    run_now = true;
+                } else if a.starts_with("--") {
+                    return fail(&format!("unknown option {a}"));
+                } else if task.is_some() {
+                    return fail("give the task as one quoted argument");
+                } else {
+                    task = Some(a.to_string());
+                }
+                i += 1;
+            }
+            let (Some(every), Some(endpoint), Some(model), Some(task)) = (o.get("--every"), o.get("--endpoint"), o.get("--model"), task) else {
+                return fail("add needs --every, --endpoint, --model and a task (see --help)");
+            };
+            let every = match schedule::parse_every(every) {
+                Ok(e) => e,
+                Err(e) => return fail(&e),
+            };
+            // The endpoint is checked now (https, or http on this computer) so a bad one fails at once.
+            if let Err(e) = HttpModel::new(endpoint, model, None, 64) {
+                return fail(&e);
+            }
+            let root = match o.get("--root").map(PathBuf::from).or_else(|| std::env::current_dir().ok()).and_then(|r| r.canonicalize().ok()) {
+                Some(r) if r.is_dir() => r,
+                _ => return fail("the project folder does not exist"),
+            };
+            let max_steps = match o.get("--max-steps").map(|v| v.parse::<u64>()) {
+                None => 30,
+                Some(Ok(n)) if (1..=60).contains(&n) => n,
+                _ => return fail("--max-steps is 1..60"),
+            };
+            let check: Vec<String> = match o.get("--check") {
+                None => vec![],
+                Some(j) => match serde_json::from_str::<Vec<String>>(j) {
+                    Ok(v) if !v.is_empty() && v.len() <= 64 => v,
+                    _ => return fail("--check takes a JSON array such as '[\"python3\",\"-m\",\"pytest\"]'"),
+                },
+            };
+            let mode = o.get("--mode").cloned().unwrap_or_else(|| "ask".into());
+            match store.add(&task, endpoint, model, &root.to_string_lossy(), &mode, max_steps, check, every, now(), run_now) {
+                Ok(id) => {
+                    println!("{id}");
+                    eprintln!("nexus schedule: added {id}; run `nexus schedule run-due` from cron or Task Scheduler, or `nexus schedule loop`");
+                    ExitCode::SUCCESS
+                }
+                Err(e) => fail(&e),
+            }
+        }
+        _ => fail("unknown subcommand (see nexus schedule --help)"),
+    }
+}
+
+/// NTI-20: `nexus usage [--days N] [--prices FILE] [--local-free]`: tokens (and cost, when priced) of saved runs.
+///
+/// Security: reads only the person's own session files (owner-only folder, size-capped by SessionStore) and a
+/// prices file capped at 64 KiB; prints counts and model names only, never tasks or file contents (CWE-200).
+fn usage_cmd(rest: &[String], data_dir: Option<&std::path::Path>) -> ExitCode {
+    use claude_rust_core::usage;
+    let fail = |m: &str| {
+        eprintln!("nexus usage: {m}");
+        ExitCode::from(2)
+    };
+    let (mut days, mut prices, mut local_free) = (30u64, None, false);
+    let mut it = rest.iter();
+    while let Some(a) = it.next() {
+        match a.as_str() {
+            "-h" | "--help" => {
+                print!("nexus usage: tokens and cost of saved nexus runs, per model and per day (NTI-20)\n\n\
+                        usage: nexus usage [--days N] [--prices FILE] [--local-free]\n\
+                        \x20 --days N        only runs updated in the last N days (default 30; 0 = all)\n\
+                        \x20 --prices FILE   JSON {{\"currency\": \"USD\", \"models\": {{\"NAME\": {{\"input_per_mtok\": 3, \"output_per_mtok\": 15}}}}}}\n\
+                        \x20 --local-free    models missing from the prices cost 0 (local models); otherwise their cost is unknown\n\
+                        Tokens are what the endpoint reported for each run (saved sessions, scheduled runs included).\n");
+                return ExitCode::SUCCESS;
+            }
+            "--local-free" => local_free = true,
+            "--days" => match it.next().map(|v| v.parse::<u64>()) {
+                Some(Ok(n)) if n <= 36_500 => days = n,
+                _ => return fail("--days is 0..36500"),
+            },
+            "--prices" => match it.next() {
+                Some(p) => match claude_rust_core::fsutil::read_text_capped(std::path::Path::new(p), 64 * 1024) {
+                    Ok(Some(t)) => match usage::parse_prices(&t) {
+                        Ok(x) => prices = Some(x),
+                        Err(e) => return fail(&e),
+                    },
+                    Ok(None) => return fail("the prices file does not exist"),
+                    Err(_) => return fail("the prices file could not be read (larger than 64 KiB, a link, or unreadable)"),
+                },
+                None => return fail("--prices needs a file"),
+            },
+            x => return fail(&format!("unknown option {x} (see --help)")),
+        }
+    }
+    let Some(d) = data_dir else { return fail("cannot tell where the NEXUS data folder is; pass --nexus-data-dir=PATH") };
+    let store = SessionStore::new(d.join("cli").join("sessions"));
+    let runs: Vec<_> = store.list().into_iter().filter_map(|(m, _, _)| store.load(&m.id).ok().map(|(m, st)| (m, st.report))).collect();
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |x| x.as_secs());
+    let since = if days == 0 { 0 } else { now.saturating_sub(days * 86_400) };
+    println!("{}", serde_json::to_string_pretty(&usage::summarize(&runs, since, prices.as_ref(), local_free)).unwrap_or_default());
+    ExitCode::SUCCESS
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     // CLI-9: the installer packaging checks that each bundled program names itself (scripts/package.mjs).
@@ -642,6 +870,16 @@ fn main() -> ExitCode {
         let Some(st) = &sessions else { return fail("cannot tell where the NEXUS Desktop data folder is; pass --nexus-data-dir=PATH") };
         let rest: Vec<String> = args[1..].iter().filter(|a| !a.starts_with("--nexus-data-dir=")).cloned().collect();
         return sessions_cmd(st, &rest);
+    }
+    // NTI-20: `nexus usage` (token/cost ledger view over saved sessions).
+    if args.first().map(String::as_str) == Some("usage") {
+        let rest: Vec<String> = args[1..].iter().filter(|a| !a.starts_with("--nexus-data-dir=")).cloned().collect();
+        return usage_cmd(&rest, data_dir.as_deref());
+    }
+    // NTI-63: `nexus schedule ...` (saved tasks on an interval; nobody is asked, every question is answered no).
+    if args.first().map(String::as_str) == Some("schedule") {
+        let rest: Vec<String> = args[1..].iter().filter(|a| !a.starts_with("--nexus-data-dir=")).cloned().collect();
+        return schedule_cmd(&rest, data_dir.as_deref());
     }
     // NTI-57: `nexus agents [DIVISION] [--roster FILE]` lists the imported roster.
     if args.first().map(String::as_str) == Some("agents") {

@@ -124,8 +124,10 @@ impl Challenge {
             .map_err(|_| "the challenge file does not exist".to_string())?;
         let bytes = match crate::fsutil::read_bytes_capped(&path, MAX_CHALLENGE_BYTES) {
             Ok(Some(b)) => b,
-            Ok(None) => return Err("the challenge file is larger than 64 KiB".into()),
-            Err(_) => return Err("the challenge file could not be read".into()),
+            Ok(None) => return Err("the challenge file does not exist".into()),
+            Err(_) => {
+                return Err("the challenge file could not be read (larger than 64 KiB, a link, or unreadable)".into())
+            }
         };
         let sha256 = crate::rng::hex(&Sha256::digest(&bytes));
         // SECURITY: a pinned challenge that changed is refused before anything runs (CWE-494).

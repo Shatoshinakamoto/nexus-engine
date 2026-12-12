@@ -523,8 +523,10 @@ pub fn cli_main(rest: &[String], data_dir: Option<PathBuf>) -> u8 {
     let read = |p: &Path, cap: usize, what: &str| -> Result<String, String> {
         match crate::fsutil::read_text_capped(p, cap) {
             Ok(Some(s)) => Ok(s),
-            Ok(None) => Err(format!("the {what} file is too large")),
-            Err(_) => Err(format!("the {what} file could not be read")),
+            Ok(None) => Err(format!("the {what} file does not exist")),
+            Err(_) => Err(format!(
+                "the {what} file could not be read (too large, a link, or unreadable)"
+            )),
         }
     };
     let (ch, so) = match (

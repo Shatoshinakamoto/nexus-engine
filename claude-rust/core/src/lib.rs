@@ -88,6 +88,10 @@ pub mod lean_check;
 pub mod challenge;
 // NTI-64: run one chat code block in the `nexus` sandbox after a yes (`nexus run-code`).
 pub mod code_runner;
+// NTI-63: scheduled agent tasks (`nexus schedule`), same approvals and budgets as a manual run.
+pub mod schedule;
+// NTI-20: token/cost ledger view over saved CLI sessions (`nexus usage`).
+pub mod usage;
 pub mod docs_cli;
 pub mod audit_kit;
 pub mod docs_kit;
