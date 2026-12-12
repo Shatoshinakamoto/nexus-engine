@@ -2086,3 +2086,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_150127Z_catdb-docs_a8d93e7,2026-12-12T15:01:27Z,catdb-docs,a8d93e7,,cloud container,pass,122,0,0,"NTI-71: office/PDF files into catdb (teach op, CLI, site learning) with the real isolated helper"
 2026-12-12_150527Z_catdb-docs-cli_a8d93e7,2026-12-12T15:05:27Z,catdb-docs-cli,a8d93e7,,cloud container,pass,6,0,0,"NTI-71: nexus-catdb teach converts PDF/DOCX through the real nexus-docconv helper (CLI smoke, 6 checks)"
 2026-12-12_150743Z_fourth-mode-caps_ea6744a,2026-12-12T15:07:43Z,fourth-mode-caps,ea6744a,,cloud container,pass,32,0,0,fourth-mode-caps
+2026-12-12_153641Z_fourth-mode-caps_72220a6,2026-12-12T15:36:41Z,fourth-mode-caps,72220a6,,cloud container,pass,36,0,0,XIV engine columns on slices/pin + linearize-ssm
