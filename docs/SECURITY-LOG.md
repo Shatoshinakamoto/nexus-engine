@@ -1,3 +1,17 @@
+## 2026-12-12 - P2P-AI Network Files route: closed query, names only
+
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-22, CWE-59, CWE-73, CWE-200, CWE-532, CWE-400, CWE-915
+- **Severity:** n/a (new owner-local read-only route behind the existing guard); KEV: no
+- **Affected:** `crates/nexus-runtime/src/p2p_files.rs`, `server.rs`, `p2p_gateway_admin.rs` (constant made public); `claude-ui/src/shared/endpoints.ts`, `claude-rust/core/src/endpoints.rs`, `claude-ui/src/p2p/*`
+- **What changed:** the caller sends one closed value (`area`); the runtime chooses the folder, so no path from a page or
+  a request is ever used. The listing never opens a file (a key or join file in the folder is only a name), reports links
+  without following them, refuses a link in place of the folder, stops at 500 entries, cleans names, and does not echo the
+  absolute path. Both the bridge builders (TypeScript and Rust) refuse a bad `area` before any request.
+- **Why it is secure now:** deny by default (NIST AC-3, CM-7), input validation by allow-list (SI-10), no secret read
+  (SC-28 side: secrets stay in owner-only files), bounded work (CWE-400).
+- **Verification:** `cargo test -p nexus-runtime --test p2p_files_routes` ok; `cd claude-ui && npm test`.
+
 ## 2026-12-12 - P2P-AI Network Split route: read-only, bounded, no request input
 
 - **Type:** hardening

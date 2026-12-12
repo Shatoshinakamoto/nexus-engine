@@ -48,12 +48,12 @@ flowchart LR
 | Containers | all | built | `p2pNodeStatus` (the bundled node is a supervised native process; isolation line) |
 | Activity | all | built | this app's audit log, P2P-AI actions only |
 | Insight | gateway, both | built | `p2pGatewayKeys` (tokens and requests per key, keys at their cap) |
-| Files | all | planned | needs a read-only folder listing route |
+| Files | all | built | `p2pFilesList` (names, kinds, sizes, dates of the node folder, the handed-out files and the gateway setup folder; never contents) |
 | Security | all | built | `p2pControlStatus`, `p2pGatewayStatus` (routes on, options list pin, certificates) |
 | Account | all | planned | needs account routes (the core's `account` module is copied but not served) |
 | Other | all | built | tool share connector (`toolShare*`) |
 
-13 of 15 pages work today; the two planned pages say what they wait for on screen.
+14 of 15 pages work today; the planned page (Account) says what it waits for on screen.
 
 **Sidecars in the installers (E7).** `node claude-rust/scripts/package.mjs --out <dir> --services target/release --p2p
 <folder>` packs `bin/p2p-node`, `bin/p2p-gateway` and `share/p2p/options.json` into the installer resources
@@ -88,7 +88,7 @@ installed 31 packages from the existing lockfile; no `npm audit` was run in this
 
 ## 6. Limitations and known risks
 
-* Files and Account are planned pages (BUILD items: folder listing route, account routes). Split is read-only: Start and Stop of the split helper fill both GPUs, which is GPU work needing the person's yes on the owner's PC (owner rule 2026-12-01), so they stay in P2P-AI's own app.
+* Account is a planned page (BUILD item: account routes). Files lists names only and one level deep; P2P-AI's own Files page (the node's change history from the node container) needs the container loopback and is not ported. Split is read-only: Start and Stop of the split helper fill both GPUs, which is GPU work needing the person's yes on the owner's PC (owner rule 2026-12-01), so they stay in P2P-AI's own app.
 * The pages are NEXUS-native, not P2P-AI's own components; a `@p2p-ai/setup-ui` package would have to be cut in the
   P2P-AI repository first (P2P-AI-side BUILD item).
 * Not run in the real desktop shell here (no display); the logic and routes are covered by tests, the screens need a PC check.

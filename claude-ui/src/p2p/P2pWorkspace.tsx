@@ -25,7 +25,7 @@ import { Badge, Button, Callout, Card, Dot, Field, KeyValues, Segmented, Select,
 import { asLoad, useBridge } from "../lib/bridge-context";
 import { openP2pPage, setP2pRole, setWorkspace, useApp, useAsync } from "../lib/store";
 import { P2P_PAGES, P2P_ROLES, p2pPage, pagesForRole, roleLabel, statusPillText, type P2pPageId, type P2pRole } from "./model";
-import { bytesText, commandLine, engineName, keyTotals, keyUseRows, nodeView, p2pAuditRows, splitView } from "./rows";
+import { FILES_AREA_TEXT, bytesText, commandLine, engineName, filesAreas, filesView, keyTotals, keyUseRows, nodeView, p2pAuditRows, splitView, type FilesArea } from "./rows";
 
 const PAGE_ICON: Record<P2pPageId, IconName> = {
   setup: "settings", models: "cube", split: "layers", nodes: "users", keys: "key", gateway: "globe", network: "link",
@@ -191,6 +191,53 @@ function SplitPage() {
         </Card>
       ))}
     </div>
+  );
+}
+
+/** Files (read-only): names, sizes and dates of three folders the runtime chooses; contents are never read. */
+function FilesPage() {
+  const bridge = useBridge();
+  const role = useApp((s) => s.p2pRole);
+  const areas = filesAreas(role);
+  const [picked, setPicked] = useState<FilesArea>(areas[0]);
+  // A role change can remove the picked folder (node role has only its own); fall back to the first the role has.
+  const area = areas.includes(picked) ? picked : areas[0];
+  const list = useAsync(() => asLoad(bridge.runtime.call<unknown>("p2pFilesList", { area })), [area], 20_000);
+  // The runtime's own "control is off" answer gets the same how-to-turn-it-on message as every page; other errors (for example no gateway folder) stay on the page beside the folder switch.
+  if (list.error && /control is off|enable-p2p-control/i.test(list.error)) return <Off error={list.error} />;
+  const v = filesView(list.data);
+  const text = FILES_AREA_TEXT[area];
+  return (
+    <Card title={text.label} subtitle={text.about} actions={<Button onClick={list.refresh}>Refresh</Button>}>
+      <div className="stack">
+        {areas.length > 1 ? (
+          <Segmented<FilesArea> label="Folder" value={area} onChange={setPicked} options={areas.map((a) => ({ value: a, label: FILES_AREA_TEXT[a].label }))} />
+        ) : null}
+        {list.error ? <Callout tone="warn">{list.error}</Callout> : null}
+        {!list.error && !v.exists ? <div className="muted small">This folder does not exist yet. It appears after setup.</div> : null}
+        {v.exists && v.rows.length === 0 ? <div className="muted small">The folder is empty.</div> : null}
+        {v.rows.length > 0 ? (
+          <TableWrap label="Files">
+            <table>
+              <thead><tr><th>Name</th><th>Kind</th><th>Size</th><th>Changed</th><th>Private</th></tr></thead>
+              <tbody>
+                {v.rows.map((r) => (
+                  <tr key={r.name}>
+                    <td className="mono">{r.name}{r.kind === "dir" ? "/" : ""}</td>
+                    <td>{r.kind}</td>
+                    <td>{r.kind === "file" ? bytesText(r.bytes) : ""}</td>
+                    <td>{r.modified > 0 ? new Date(r.modified * 1000).toLocaleString() : ""}</td>
+                    <td>{r.ownerOnly ? "owner only" : ""}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableWrap>
+        ) : null}
+        {v.truncated ? <div className="muted small">Only the first 500 names are shown.</div> : null}
+        <p className="muted small">Names, sizes and dates only. A link is shown as a link and never followed. Nothing here opens or changes a file.</p>
+      </div>
+    </Card>
   );
 }
 
@@ -408,7 +455,7 @@ function PlannedPage({ id }: { id: P2pPageId }) {
 }
 
 const BUILT: Partial<Record<P2pPageId, () => ReactNode>> = {
-  setup: () => <SetupPage />, models: () => <ModelsPage />, split: () => <SplitPage />, nodes: () => <NodesPage />, keys: () => <KeysPage />,
+  setup: () => <SetupPage />, models: () => <ModelsPage />, split: () => <SplitPage />, files: () => <FilesPage />, nodes: () => <NodesPage />, keys: () => <KeysPage />,
   gateway: () => <GatewayPage />, network: () => <NetworkPage />, connectivity: () => <ConnectivityPage />,
   containers: () => <ContainersPage />, activity: () => <ActivityPage />, insight: () => <InsightPage />,
   security: () => <SecurityPage />, other: () => <OtherPage />,

@@ -157,3 +157,44 @@ export function bytesText(n: number): string {
   const mib = n / 1024 ** 2;
   return mib >= 1 ? `${mib.toFixed(0)} MiB` : `${n} B`;
 }
+
+/** The three folders the Files page can list (the runtime chooses each folder; this is only the name). */
+export type FilesArea = "node" | "handout" | "gateway";
+
+/** Which folders a role may ask for: the node's folder needs a node, the others need a gateway. */
+export function filesAreas(role: "node" | "both" | "gateway"): FilesArea[] {
+  return role === "node" ? ["node"] : role === "gateway" ? ["gateway", "handout"] : ["node", "gateway", "handout"];
+}
+
+/** What each folder is, for the person (never a path). */
+export const FILES_AREA_TEXT: Record<FilesArea, { label: string; about: string }> = {
+  node: { label: "This node's folder", about: "The bundled node's own folder: its settings file and the files written for it." },
+  handout: { label: "Handed-out files", about: "API-key files and join files this app wrote for you to send to someone. Their contents stay in the files." },
+  gateway: { label: "Gateway setup folder", about: "The folder you ran the gateway setup in (names only; the contents of keys and certificates are never read)." },
+};
+
+/** One listed entry, bounded. */
+export interface FileRow {
+  name: string;
+  kind: "file" | "dir" | "link" | "other";
+  bytes: number;
+  modified: number;
+  ownerOnly: boolean;
+}
+
+/** The files answer: well-formed rows only, at most 500, names cut to 120 characters. */
+export function filesView(v: unknown): { exists: boolean; truncated: boolean; rows: FileRow[] } {
+  const o = (typeof v === "object" && v !== null ? v : {}) as Record<string, unknown>;
+  const list = Array.isArray(o.entries) ? o.entries : [];
+  const rows = list
+    .filter((e): e is Record<string, unknown> => typeof e === "object" && e !== null && typeof (e as { name?: unknown }).name === "string")
+    .slice(0, 500)
+    .map((e) => ({
+      name: str(e.name, 120),
+      kind: (e.kind === "file" || e.kind === "dir" || e.kind === "link" ? e.kind : "other") as FileRow["kind"],
+      bytes: whole(e.bytes),
+      modified: whole(e.modified_unix),
+      ownerOnly: e.owner_only === true,
+    }));
+  return { exists: o.exists === true, truncated: o.truncated === true, rows };
+}

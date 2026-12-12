@@ -52,7 +52,7 @@ use crate::server::RuntimeAppState;
 /// Environment variable naming the gateway's setup folder (absolute, holds setup.sh).
 pub const SETUP_DIR_ENV: &str = "NEXUS_P2P_GATEWAY_SETUP_DIR";
 /// Folder (under the models folder) where new key files and join files are handed out.
-const HANDOUT_DIR: &str = ".nexus-p2p-handout";
+pub const HANDOUT_DIR: &str = ".nexus-p2p-handout";
 
 fn refuse(status: StatusCode, code: &str, msg: &str) -> Response {
     (status, Json(json!({ "error": msg, "code": code }))).into_response()

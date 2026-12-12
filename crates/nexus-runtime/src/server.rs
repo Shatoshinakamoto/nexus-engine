@@ -1937,6 +1937,7 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/p2p/control/gateway/join-file", post(crate::p2p_gateway_admin::handle_join_file))
         // Desktop redesign Phase 10 (P2P-AI N6): share local MCP tools into a P2P-AI project (same switch and guard).
         .route("/v1/nexus/p2p/control/split", get(crate::p2p_split::handle_status))
+        .route("/v1/nexus/p2p/control/files", get(crate::p2p_files::handle_list))
         .route("/v1/nexus/p2p/control/tool-share", get(crate::tool_share_connector::handle_status))
         .route("/v1/nexus/p2p/control/tool-share/local-tools", get(crate::tool_share_connector::handle_local_tools))
         .route("/v1/nexus/p2p/control/tool-share/start", post(crate::tool_share_connector::handle_start))

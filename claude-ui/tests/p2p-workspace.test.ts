@@ -11,7 +11,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { P2P_PAGES, builtCount, isP2pPage, p2pPaletteEntries, pagesForRole, readRole, resolveP2pPage, statusPillText } from "../src/p2p/model";
-import { bytesText, commandLine, engineName, keyTotals, keyUseRows, nodeView, p2pAuditRows, splitView } from "../src/p2p/rows";
+import { FILES_AREA_TEXT, bytesText, commandLine, engineName, filesAreas, filesView, keyTotals, keyUseRows, nodeView, p2pAuditRows, splitView } from "../src/p2p/rows";
 import { RUNTIME_ENDPOINTS, resolveEndpoint } from "../src/shared/endpoints";
 import { getState, navigate, openP2pPage, setP2pRole, setWorkspace } from "../src/lib/store";
 
@@ -21,7 +21,7 @@ test("there are 15 pages, in the order of the P2P-AI app", () => {
     ["setup", "models", "split", "nodes", "keys", "gateway", "network", "connectivity", "containers", "activity", "insight", "files", "security", "account", "other"],
   );
   assert.equal(P2P_PAGES.length, 15);
-  assert.equal(builtCount(), 13);
+  assert.equal(builtCount(), 14);
   for (const p of P2P_PAGES) if (!p.built) assert.ok(p.needs && p.needs.length > 10, `${p.id} says what it waits for`);
 });
 
@@ -146,4 +146,29 @@ test("the split action is read-only: GET, fixed path, no body, whatever the call
   assert.equal(c.method, "GET");
   assert.equal(c.path, "/v1/nexus/p2p/control/split");
   assert.equal(c.body, undefined);
+});
+
+test("files action: area is required and closed, nothing else reaches the route (Files page)", () => {
+  for (const area of ["node", "handout", "gateway"]) {
+    assert.equal(resolveEndpoint(RUNTIME_ENDPOINTS, "p2pFilesList", { area, path: "/etc", dir: ".." }).path, `/v1/nexus/p2p/control/files?area=${area}`);
+  }
+  for (const bad of [undefined, "", "Node", "../..", "/etc", "node&area=gateway", "node%00", "node\n", { toString: () => "node" }, ["node"], 1, null]) {
+    assert.throws(() => resolveEndpoint(RUNTIME_ENDPOINTS, "p2pFilesList", { area: bad }), /Invalid area/, String(bad));
+  }
+  assert.throws(() => resolveEndpoint(RUNTIME_ENDPOINTS, "p2pFilesList", {}), /Invalid area/);
+  assert.throws(() => resolveEndpoint(RUNTIME_ENDPOINTS, "p2pFilesList", null), /Invalid area/);
+});
+
+test("files view: roles pick folders, rows are bounded and shaped", () => {
+  assert.deepEqual(filesAreas("node"), ["node"]);
+  assert.deepEqual(filesAreas("gateway"), ["gateway", "handout"]);
+  assert.deepEqual(filesAreas("both"), ["node", "gateway", "handout"]);
+  for (const a of filesAreas("both")) assert.ok(FILES_AREA_TEXT[a].about.length > 20);
+  const many = Array.from({ length: 700 }, (_, i) => ({ name: `f${i}`, kind: "file", bytes: 1, modified_unix: 1, owner_only: i === 0 }));
+  const v = filesView({ exists: true, truncated: true, entries: [...many, { name: "n".repeat(500), kind: "device", bytes: -5 }, { kind: "file" }, null, "x"] });
+  assert.equal(v.rows.length, 500);
+  assert.equal(v.rows[0].ownerOnly, true);
+  const odd = filesView({ exists: true, entries: [{ name: "n".repeat(500), kind: "device", bytes: -5, modified_unix: "x" }] });
+  assert.deepEqual([odd.rows[0].name.length, odd.rows[0].kind, odd.rows[0].bytes, odd.rows[0].modified], [120, "other", 0, 0]);
+  assert.deepEqual(filesView("garbage"), { exists: false, truncated: false, rows: [] });
 });

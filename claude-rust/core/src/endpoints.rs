@@ -590,6 +590,11 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         "p2pGatewayKeyUpdate" => EndpointCall::post("/v1/nexus/p2p/control/gateway/keys/update", Value::Object(pick_keys(&o, &["id", "monthly_cap", "min_trust"]))),
         "p2pGatewayKeyDelete" => EndpointCall::post("/v1/nexus/p2p/control/gateway/keys/delete", Value::Object(pick_keys(&o, &["id"]))),
         "p2pGatewayJoinFile" => EndpointCall::post("/v1/nexus/p2p/control/gateway/join-file", Value::Object(pick_keys(&o, &["hours"]))),
+        // P2P Files page: `area` is required and closed; the runtime picks the folder (CWE-20, CWE-22).
+        "p2pFilesList" => match o.get("area").and_then(Value::as_str) {
+            Some(a @ ("node" | "handout" | "gateway")) => EndpointCall::get(format!("/v1/nexus/p2p/control/files?area={a}")),
+            _ => return Err("Invalid area".to_string()),
+        },
         "p2pSplitStatus" => EndpointCall::get("/v1/nexus/p2p/control/split"),
         // Phase 10 tool share connector (documented keys only, CWE-915).
         "toolShareStatus" => EndpointCall::get("/v1/nexus/p2p/control/tool-share"),

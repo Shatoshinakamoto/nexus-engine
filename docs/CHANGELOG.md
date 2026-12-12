@@ -1,3 +1,16 @@
+## 2026-12-12 - P2P-AI Network: Files page and `GET /v1/nexus/p2p/control/files`
+
+- **Added** `crates/nexus-runtime/src/p2p_files.rs`: a read-only, one-level folder listing (names, kinds, sizes, dates,
+  owner-only flag) of three folders the runtime chooses itself (node folder, handed-out key/join files, gateway setup
+  folder). New bridge action `p2pFilesList` with a required, closed `area`; `filesView` and `filesAreas` in `p2p/rows.ts`,
+  `FilesPage` in `P2pWorkspace.tsx`. The Files page is now built (14 of 15).
+- **Changed** `claude-ui/tests/endpoints.test.ts`: the shared hostile body now carries a valid `area: "node"` (the same
+  rule as `enabled`/`op`); the refusals of a bad `area` are tested in `tests/p2p-workspace.test.ts`.
+  `pub const HANDOUT_DIR` in `p2p_gateway_admin.rs`.
+- **Tests:** `cargo test -p nexus-runtime --test p2p_files_routes` (off 404, 13 hostile queries 400, missing folder, secret
+  contents never returned, absolute path not echoed, control characters in names, link as entry and as folder, 600 files cut to
+  500, gateway 409 without a folder, POST 405, foreign Origin 403) and 2 unit tests; `p2p-workspace.test.ts` (+2 tests).
+
 ## 2026-12-12 - P2P-AI Network: Split page and `GET /v1/nexus/p2p/control/split`
 
 - **Added** `crates/nexus-runtime/src/p2p_split.rs`: a read-only route over the gateway setup folder (`NEXUS_P2P_GATEWAY_SETUP_DIR`)

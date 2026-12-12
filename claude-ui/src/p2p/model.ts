@@ -47,7 +47,7 @@ export const P2P_PAGES: readonly P2pPageDef[] = [
   { id: "containers", label: "Containers", gatewayOnly: false, built: true, sub: "How the node is isolated here. The bundled node is a supervised native process, not a container." },
   { id: "activity", label: "Activity", gatewayOnly: false, built: true, sub: "Every P2P-AI action you confirmed in this app: what it was and how it ended." },
   { id: "insight", label: "Insight", gatewayOnly: true, built: true, sub: "Tokens and requests per API key this month." },
-  { id: "files", label: "Files", gatewayOnly: false, built: false, sub: "The node's folder and the files written for it.", needs: "A read-only folder listing route in the owner-local control routes (names and sizes only, never contents)." },
+  { id: "files", label: "Files", gatewayOnly: false, built: true, sub: "What is in the node's folder, the handed-out key and join files, and the gateway setup folder: names and sizes only, never contents." },
   { id: "security", label: "Security", gatewayOnly: false, built: true, sub: "Whether the control routes are on, the options list pin, and certificate warnings." },
   { id: "account", label: "Account", gatewayOnly: false, built: false, sub: "Sign in with a P2P-AI account.", needs: "Account routes in the owner-local control routes (the core's account module is copied but not served yet)." },
   { id: "other", label: "Other", gatewayOnly: false, built: true, sub: "Share this computer's tools with a gateway project (tool share)." },
