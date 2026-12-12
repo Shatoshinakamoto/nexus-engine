@@ -50,6 +50,7 @@ pub use composite_v21::{
 pub mod container;
 pub mod crypto_p256_jcs;
 pub mod direct;
+pub mod llamafile;
 pub mod encoder;
 pub mod error;
 pub mod ggml_ternary_bridge;
