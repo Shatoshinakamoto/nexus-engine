@@ -1,0 +1,11 @@
+id: 2026-12-12_221856Z_command-risk_9ba4644
+verdict: fail
+verdict_reason: The command ended with exit code 101.
+passed: 440
+failed: 1
+skipped: 1
+count_unit: tests
+exit_code: 101
+duration_s: 61.6
+commit: 9ba464464e9a4824beb004ac91318a5526a417d5
+machine: cloud

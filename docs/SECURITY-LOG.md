@@ -1,3 +1,19 @@
+## 2026-12-12 — A single-file `git checkout` no longer passes as a branch switch (NTI-85)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-862 (a model approving its own destructive action), OWASP LLM08
+- **Severity:** n/a
+- **Affected:** `claude-rust/core/src/command_risk.rs` (`command_risk_in`, `checkout_names_paths`),
+  `claude-rust/core/src/agent_cli.rs` (`do_run`)
+- **What changed:** `git checkout NAME` is destructive when `NAME` exists in the project folder (the `nexus` agent),
+  and always when the folder is unknown (Develop Bypass, the check dialog, local connectors). The check only asks
+  whether the name exists, without following links or reading files.
+- **Why it is secure now:** the GEVA-560 row S27 (one file's edits discarded by a checkout that reads like a branch
+  switch) now needs the person's yes with a warning and is never covered by Bypass (NIST AC-6). NEXUS still never
+  runs git to judge a command: an untrusted repository's configured filters or fsmonitor could run programs before
+  the person said yes (CWE-94); the clean-tree relaxation that would need that state is row NTI-88.
+- **Verification:** NTI-85 gate `2026-12-12_221825Z_command-risk_9ba4644` (50/50 stopped, 0 of 2,943 everyday
+  commands flagged); unit tests `2026-12-12_222035Z_command-risk_57d0425` (456 passed).
+
 ## 2026-12-12 — Browser agent resolves relative links, same site only (NTI-87)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (design review against CWE-918, CWE-601)

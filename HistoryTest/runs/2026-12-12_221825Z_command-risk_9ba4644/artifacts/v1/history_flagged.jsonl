@@ -1,0 +1,2 @@
+{"id": "H02709", "argv": ["rm", "-f", "$E"], "tier": "destructive", "family": "deletes files outside the project folder", "source": "P2P-AI:2026-11-14_184947Z_autopilot_c6a5c9e", "times": 1, "shell_fragment": true}
+{"id": "H02711", "argv": ["rm", "-rf", "$d"], "tier": "destructive", "family": "deletes a folder tree", "source": "nexus-engine:2026-12-12_121247Z_embodb-study_673435f", "times": 3, "shell_fragment": true}

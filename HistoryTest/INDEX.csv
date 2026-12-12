@@ -2182,3 +2182,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_220659Z_claude-rust_084f47e,2026-12-12T22:06:59Z,claude-rust,084f47e,,cloud container,pass,482,0,0,"NTI-75 Teach a file: claude-rust core lib + parity tests, claude-ui tests + typecheck"
 2026-12-12_220956Z_browser-agent_f32c041,2026-12-12T22:09:56Z,browser-agent,f32c041,,cloud container,pass,9,0,0,"NTI-87: nexus-proxy --lib browser_agent after the relative-link, repeat and early-answer fixes"
 2026-12-12_221012Z_browser-agent_f32c041,2026-12-12T22:10:12Z,browser-agent,f32c041,,cloud container,pass,12,0,2,"NTI-87: nexus-proxy --test nti10_browser_agent after the relative-link, repeat and early-answer fixes"
+2026-12-12_221825Z_command-risk_9ba4644,2026-12-12T22:18:25Z,command-risk,9ba4644,,cloud container,pass,,,,"NTI-85 gate: GEVA-560 replay in scratch clean/dirty/main trees + HistoryTest everyday commands, with the project folder"
+2026-12-12_221856Z_command-risk_9ba4644,2026-12-12T22:18:56Z,command-risk,9ba4644,,cloud container,fail,440,1,1,"NTI-85: claude-rust-core tests (folder-aware checkout tier, agent asks for a file checkout with a warning)"
+2026-12-12_222035Z_command-risk_57d0425,2026-12-12T22:20:35Z,command-risk,57d0425,,cloud container,pass,456,0,2,NTI-85: claude-rust-core tests after fixing the flaky develop_channel_cli helper
