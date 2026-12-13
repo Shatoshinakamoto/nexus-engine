@@ -464,6 +464,24 @@ async function developPalette(browser, theme) {
   await msg.fill("/sk");
   check(`[${theme}] /skill is offered`, await shows(page.getByRole("list", { name: "Commands" }).getByText("/skill")));
   await msg.fill("");
+  // NTI-38: another app's skills folder (the demo stands in for ~/.claude/skills) attached next to the project: the
+  // palette lists its skills, marked with the folder, and Tab attaches one as a labelled skill block.
+  await openView(page, "Chat");
+  await page.getByRole("button", { name: "Workspace: files from a folder" }).click();
+  await page.getByLabel("Attach a folder").fill("/home/you/.claude/skills");
+  await page.getByRole("button", { name: "Attach", exact: true }).click();
+  await page.getByRole("button", { name: "review/SKILL.md" }).waitFor({ timeout: 4000 });
+  await page.keyboard.press("Escape");
+  await openView(page, "Develop");
+  await page.getByText("NEXUS Engine").first().click();
+  await page.getByText("Plan the Develop tab").first().click();
+  await msg.waitFor({ timeout: 5000 });
+  await msg.fill("use @rev");
+  check(`[${theme}] the @ palette lists another app's skills, marked with their folder`, await shows(list.getByRole("button", { name: /review.*from skills/ })));
+  await axe(page, `[${theme}] Develop › @ palette with another app's skills`);
+  await msg.press("Tab");
+  check(`[${theme}] Tab attaches another app's skill as a skill block`, (await shows(page.getByLabel("Attachments").getByText("skill review"))) && (await msg.inputValue()) === "use @review ");
+  await msg.fill("");
   await page.getByRole("button", { name: "Delete chat", exact: true }).first().click();
   await page.getByRole("button", { name: "Delete chat", exact: true }).last().click();
   check(`[${theme}] deleting the open chat shows the empty state`, await shows(page.getByText("Open or start a chat")));

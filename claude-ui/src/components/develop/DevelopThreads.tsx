@@ -40,7 +40,7 @@ import { MAX_IMAGES_PER_MESSAGE, toPngAttachment, type AttachedImage } from "../
 import type { DevThread, ThreadKind } from "../../bridge/develop-types";
 import type { CoordRole } from "../../bridge/coord-types";
 import { footerRole } from "../../lib/thread-activity";
-import { atQuery, insertMention, paletteItems, previewText, skillBlock, skillFromChatPrompt, skillNameOf, type PaletteItem } from "../../lib/mention";
+import { atQuery, insertMention, paletteFrom, previewText, skillBlock, skillFromChatPrompt, skillNameOf, type PaletteItem } from "../../lib/mention";
 import type { WorkspaceFile } from "../../bridge/types";
 import {
   bypassLeft,
@@ -250,8 +250,9 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
   // Attachments for the next message. `kind: "skill"` holds a ready skillBlock (NTI-38 `@` palette); the rest are
   // files fenced as data by fileBlock when sent.
   const [files, setFiles] = useState<{ name: string; text: string; kind?: "skill" }[]>([]);
-  // NTI-38: the attached folder's file list for the `@` palette, loaded the first time `@` is typed.
-  const [atFiles, setAtFiles] = useState<{ ws: string; files: WorkspaceFile[] } | null>(null);
+  // NTI-38: the attached folders' file lists for the `@` palette, loaded the first time `@` is typed. `key` is the
+  // attached folder ids in order, so attaching or detaching a folder reloads the lists.
+  const [atFiles, setAtFiles] = useState<{ key: string; lists: { ws: string; name: string; files: WorkspaceFile[] }[] } | null>(null);
   // NTI-38: the palette item under the pointer or keyboard focus, and the short preview of its first lines.
   const [peek, setPeek] = useState<string | null>(null);
   const [preview, setPreview] = useState<{ ws: string; path: string; text: string; cut: boolean } | { ws: string; path: string; error: string } | null>(null);
@@ -919,45 +920,57 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
   // Hooks stay above the no-thread return below, so every render calls the same hooks in the same order.
   // NTI-38 (Bionic-style footer): the branch of the first attached folder, read from .git/HEAD by the shell.
   const branch = useBranch(workspaces[0]?.id, thread?.id);
-  // NTI-38 `@` palette: skills (skills/<name>/SKILL.md) and files of the first attached folder.
+  // NTI-38 `@` palette: skills (skills/<name>/SKILL.md) and files of the first attached folder, plus the skills of
+  // the other attached folders (another app's skills, such as ~/.claude/skills, attached by the person).
   const at = canAdd ? null : atQuery(text);
   const atWs = workspaces[0]?.id;
+  const atKey = workspaces.map((w) => w.id).join(",");
   useEffect(() => {
-    // Closing the palette drops the list, so the next `@` lists files made since (a fresh, capped folder walk).
+    // Closing the palette drops the lists, so the next `@` lists files made since (a fresh, capped folder walk).
     if (!at) {
       if (atFiles) setAtFiles(null);
       return;
     }
-    if (!atWs || atFiles?.ws === atWs) return;
+    if (!atKey || atFiles?.key === atKey) return;
     let stop = false;
-    void bridge.workspace.files(atWs).then((r) => {
-      if (!stop && r.ok) setAtFiles({ ws: atWs, files: r.files });
+    const wss = workspaces.slice();
+    // SECURITY: only folders the person attached (each through the shell's approval dialog) are walked; the walker
+    // stays inside each folder, skips links and secret stores and is capped (workspace::files; CWE-22/59/400).
+    void Promise.all(wss.map((w) => bridge.workspace.files(w.id))).then((rs) => {
+      if (stop) return;
+      const lists = rs.flatMap((r, i) => (r.ok ? [{ ws: wss[i].id, name: wss[i].name, files: r.files }] : []));
+      setAtFiles({ key: atKey, lists });
     });
     return () => {
       stop = true;
     };
-  }, [at !== null, atWs, atFiles, bridge]);
-  const palette: PaletteItem[] = at && atFiles && atFiles.ws === atWs ? paletteItems(atFiles.files, at.query) : [];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [at !== null, atKey, atFiles, bridge]);
+  const palette: PaletteItem[] =
+    at && atFiles && atFiles.key === atKey ? paletteFrom(atFiles.lists.map((l, i) => ({ ...l, skillsOnly: i > 0 })), at.query) : [];
   // The preview follows the item under the pointer or keyboard focus, else the first item (the one Tab picks).
-  const peekPath = palette.some((p) => p.path === peek) ? peek : (palette[0]?.path ?? null);
+  const keyOf = (p: PaletteItem) => `${p.ws ?? atWs ?? ""}\n${p.path}`;
+  const peeked = palette.find((p) => keyOf(p) === peek) ?? palette[0] ?? null;
+  const peekWs = peeked ? (peeked.ws ?? atWs ?? null) : null;
+  const peekPath = peeked?.path ?? null;
   useEffect(() => {
-    if (!atWs || !peekPath) return;
+    if (!peekWs || !peekPath) return;
     let stop = false;
     // A short pause, so typing past several names reads only the one the person stops on.
     const timer = setTimeout(() => {
       // SECURITY: the same capped, inside-the-folder, text-only read as attaching (workspace::read; CWE-22/59/400);
       // nothing is attached or sent by a preview.
-      void bridge.workspace.read(atWs, peekPath).then((r) => {
+      void bridge.workspace.read(peekWs, peekPath).then((r) => {
         if (stop) return;
-        setPreview(r.ok ? { ws: atWs, path: peekPath, ...previewText(r.text) } : { ws: atWs, path: peekPath, error: r.error });
+        setPreview(r.ok ? { ws: peekWs, path: peekPath, ...previewText(r.text) } : { ws: peekWs, path: peekPath, error: r.error });
       });
     }, 150);
     return () => {
       stop = true;
       clearTimeout(timer);
     };
-  }, [atWs, peekPath, bridge]);
-  const shownPreview = preview && preview.ws === atWs && preview.path === peekPath ? preview : null;
+  }, [peekWs, peekPath, bridge]);
+  const shownPreview = preview && preview.ws === peekWs && preview.path === peekPath ? preview : null;
 
   if (!thread) {
     return (
@@ -976,12 +989,13 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
   const slashHints = text.startsWith("/") && !text.includes(" ") && !canAdd ? SLASH_COMMANDS.filter((c) => c.cmd.startsWith(text.trim())) : [];
   /** Attaches a picked file or skill to the next message and writes `@name` into the composer. */
   const pickMention = async (item: PaletteItem) => {
-    if (!atWs || !at) return;
+    const ws = item.ws ?? atWs;
+    if (!ws || !at) return;
     if (files.length >= MAX_TEXT_FILES) return toast("info", "Attachment limit", `At most ${MAX_TEXT_FILES} files per message.`);
     // SECURITY: the shell reads inside the attached folder only, text only, capped (workspace::read; CWE-22/59/400).
-    const r = await bridge.workspace.read(atWs, item.path);
+    const r = await bridge.workspace.read(ws, item.path);
     if (!r.ok) return toast("danger", "Not attached", r.error);
-    const skill = item.kind === "skill" ? skillNameOf(item.path) : null;
+    const skill = item.kind === "skill" ? (item.skill ?? skillNameOf(item.path)) : null;
     const next = skill ? { name: `skill ${skill}`, text: skillBlock(skill, r.text), kind: "skill" as const } : { name: item.path, text: r.text };
     setFiles((cur) => [...cur, next].slice(0, MAX_TEXT_FILES));
     setText(insertMention(text, at.at, item));
@@ -1404,10 +1418,11 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
             <div className="dev-slash dev-palette">
               <ul className="plain-list" aria-label="Skills and files">
                 {palette.map((p, i) => (
-                  <li key={p.path}>
-                    <button type="button" className="dev-pane-row" onClick={() => void pickMention(p)} onMouseEnter={() => setPeek(p.path)} onFocus={() => setPeek(p.path)}>
+                  <li key={keyOf(p)}>
+                    <button type="button" className="dev-pane-row" onClick={() => void pickMention(p)} onMouseEnter={() => setPeek(keyOf(p))} onFocus={() => setPeek(keyOf(p))}>
                       <Badge tone={p.kind === "skill" ? "info" : "neutral"}>{p.kind}</Badge>
                       <span className="dev-tree-title">{p.label}</span>
+                      {p.from ? <span className="muted small">{`from ${p.from}`}</span> : null}
                       {i === 0 ? <kbd className="small">Tab</kbd> : null}
                     </button>
                   </li>
@@ -1425,7 +1440,7 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
                   </figure>
                 )
               ) : null}
-              <p className="muted small">Tab in the message box picks the first one. Skills come from skills/NAME/SKILL.md in the attached folder.</p>
+              <p className="muted small">Tab in the message box picks the first one. Skills come from skills/NAME/SKILL.md in the attached folders; attach another app's skills folder (such as ~/.claude/skills) in Chat › Workspace to list its skills too.</p>
             </div>
           ) : null}
           <TextArea

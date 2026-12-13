@@ -18,6 +18,7 @@ import {
   insertMention,
   MAX_PALETTE_ITEMS,
   MAX_SKILL_CHARS,
+  paletteFrom,
   paletteItems,
   parseSkill,
   PREVIEW_CHARS,
@@ -25,6 +26,7 @@ import {
   previewText,
   skillBlock,
   skillFromChatPrompt,
+  skillNameIn,
   skillNameOf,
 } from "../src/lib/mention";
 
@@ -199,5 +201,40 @@ describe("previewText", () => {
     assert.equal(previewText("x".repeat(PREVIEW_CHARS) + emoji).text, "x".repeat(PREVIEW_CHARS));
     // A lone surrogate in the file itself is shown as the mark.
     assert.equal(previewText(`a${ch(0xd83d)}b`).text, `a${mark}b`);
+  });
+});
+
+describe("paletteFrom (other apps' skills)", () => {
+  const project = { ws: "ws_a", name: "shop", skillsOnly: false, files: [{ path: "src/review.rs" }, { path: ".claude/skills/review/SKILL.md" }, { path: "README.md" }] };
+  const claude = { ws: "ws_b", name: "skills", skillsOnly: true, files: [{ path: "review/SKILL.md" }, { path: "release-notes/SKILL.md" }, { path: "review/notes.md" }, { path: "Bad Name/SKILL.md" }] };
+
+  it("finds skills directly inside an attached skills folder", () => {
+    assert.equal(skillNameIn("review/SKILL.md", "skills"), "review");
+    assert.equal(skillNameIn("review/SKILL.md", "shop"), null, "only when the folder itself is a skills folder");
+    assert.equal(skillNameIn("Bad Name/SKILL.md", "skills"), null);
+    assert.equal(skillNameIn("a/b/SKILL.md", "skills"), null);
+    assert.equal(skillNameIn(".claude/skills/review/SKILL.md", "shop"), "review");
+  });
+
+  it("lists other folders' skills (never their other files), after the project's own", () => {
+    const items = paletteFrom([project, claude], "re");
+    assert.deepEqual(
+      items.map((i) => [i.kind, i.label, i.ws, i.from ?? ""]),
+      [
+        ["skill", "review", "ws_a", ""],
+        ["skill", "review", "ws_b", "skills"],
+        ["skill", "release-notes", "ws_b", "skills"],
+        ["file", "README.md", "ws_a", ""],
+        ["file", "src/review.rs", "ws_a", ""],
+      ],
+    );
+    assert.ok(!items.some((i) => i.path === "review/notes.md"), "another folder gives skills only");
+    assert.equal(items[1].skill, "review");
+    assert.equal(paletteFrom([project, claude], "").length, 5);
+  });
+
+  it("matches paletteItems for one folder", () => {
+    const one = paletteFrom([project], "rev").map(({ kind, path, label }) => ({ kind, path, label }));
+    assert.deepEqual(one, paletteItems(project.files, "rev"));
   });
 });

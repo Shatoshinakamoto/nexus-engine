@@ -2,7 +2,8 @@
  * File: claude-ui/src/lib/mention.ts
  * Purpose: NTI-38 part 2 (Bionic-style project view): the `@` palette of the Develop chat composer and the
  *          "skill from this chat" prompt. Typing `@` followed by a few letters lists the project's own skills (any
- *          `skills/<name>/SKILL.md` in the attached folder, such as `.claude/skills/...`) and the folder's files;
+ *          `skills/<name>/SKILL.md` in the attached folder, such as `.claude/skills/...`), the skills of other
+ *          attached folders (another app's skills folder, such as `~/.claude/skills`) and the first folder's files;
  *          picking one attaches it to the next message. A file goes as a fenced data block (lib/develop fileBlock); a
  *          skill goes as a labelled guidance block that cannot grant tools or change approvals.
  * Inputs: the composer text, the attached folder's file list (workspace.files) and a picked file's text
@@ -29,6 +30,22 @@ export interface PaletteItem {
   path: string;
   /** What the list shows: the skill's folder name or the file's path. */
   label: string;
+  /** The attached folder the item is in (paletteFrom); absent = the first attached folder. */
+  ws?: string;
+  /** For an item from another attached folder (another app's skills): that folder's name, shown next to the label. */
+  from?: string;
+  /** The skill's name (paletteFrom), also for a skill directly inside an attached `skills` folder. */
+  skill?: string;
+}
+
+/** One attached folder the palette lists from. */
+export interface PaletteSource {
+  ws: string;
+  /** The folder's name as the shell reports it (shown as "from NAME" for other folders). */
+  name: string;
+  files: readonly { path: string }[];
+  /** Other folders (another app's skills, such as `~/.claude/skills`) give skills only, never their other files. */
+  skillsOnly: boolean;
 }
 
 /**
@@ -51,6 +68,49 @@ export function skillNameOf(path: string): string | null {
   const name = parts[parts.length - 2];
   // Agent Skills rule: lowercase letters, digits and hyphens, at most 64 characters.
   return /^[a-z0-9][a-z0-9-]{0,63}$/.test(name) ? name : null;
+}
+
+/**
+ * The skill name for a path inside an attached folder: `.../skills/<name>/SKILL.md` anywhere, or `<name>/SKILL.md`
+ * right inside a folder that is itself named `skills` (another app's skills folder attached on its own).
+ */
+export function skillNameIn(path: string, folderName: string): string | null {
+  const named = skillNameOf(path);
+  if (named) return named;
+  const parts = path.split("/");
+  if (folderName !== "skills" || parts.length !== 2 || parts[1] !== "SKILL.md") return null;
+  return /^[a-z0-9][a-z0-9-]{0,63}$/.test(parts[0]) ? parts[0] : null;
+}
+
+/**
+ * NTI-38: palette items from every attached folder: the first folder's skills and files, and the skills (only) of
+ * other attached folders, such as another app's `~/.claude/skills`. Attaching a folder is the person's consent (the
+ * shell's approval dialog); nothing outside an attached folder is listed. Ranking as in paletteItems, then the first
+ * folder before the others.
+ * Security: plain prefix/substring matching (CWE-1333); other folders give skills only, so a home-level folder cannot
+ * flood the list or offer its other files (least functionality, NIST CM-7).
+ */
+export function paletteFrom(sources: readonly PaletteSource[], query: string, limit = MAX_PALETTE_ITEMS): PaletteItem[] {
+  const q = query.toLowerCase();
+  const scored: { item: PaletteItem; rank: number; src: number }[] = [];
+  sources.forEach((src, si) => {
+    for (const f of src.files) {
+      const skill = skillNameIn(f.path, src.name);
+      if (!skill && src.skillsOnly) continue;
+      const label = skill ?? f.path;
+      const base = (skill ?? f.path.split("/").pop() ?? f.path).toLowerCase();
+      let rank: number;
+      if (!q || base.startsWith(q)) rank = 0;
+      else if (label.toLowerCase().includes(q)) rank = 1;
+      else continue;
+      const item: PaletteItem = { kind: skill ? "skill" : "file", path: f.path, label, ws: src.ws };
+      if (skill) item.skill = skill;
+      if (si > 0) item.from = src.name;
+      scored.push({ item, rank: (skill ? 0 : 2) + rank, src: si });
+    }
+  });
+  scored.sort((a, b) => a.rank - b.rank || a.src - b.src || a.item.label.length - b.item.label.length || a.item.label.localeCompare(b.item.label));
+  return scored.slice(0, limit).map((s) => s.item);
 }
 
 /**
