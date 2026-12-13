@@ -1,0 +1,42 @@
+{
+  "models": [
+    {
+      "details": {
+        "family": "",
+        "format": "gguf-direct",
+        "nexus_direct_label": "linked-copy.gguf",
+        "quantization_level": "source"
+      },
+      "digest": "",
+      "model": "imported--gate--linked",
+      "name": "imported--gate--linked",
+      "size": 19077344
+    },
+    {
+      "details": {
+        "family": "",
+        "format": "gguf-direct",
+        "nexus_direct_label": "moved-copy.gguf",
+        "quantization_level": "source"
+      },
+      "digest": "",
+      "model": "imported--gate--moved",
+      "name": "imported--gate--moved",
+      "size": 19077344
+    },
+    {
+      "details": {
+        "family": "",
+        "format": "gguf-direct",
+        "nexus_direct_label": "stories15M-q4_0.gguf",
+        "quantization_level": "source"
+      },
+      "digest": "",
+      "model": "imported--local--stories15M-q4_0",
+      "name": "imported--local--stories15M-q4_0",
+      "size": 19077344
+    }
+  ],
+  "offline": true,
+  "provider_declared_hidden_offline": 0
+}

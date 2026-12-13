@@ -1,0 +1,2 @@
+[nexus-runtime] listening on http://127.0.0.1:21590 (models_dir=<home>/runtime-models)
+[nexus-runtime] loaded 'stories15M-q4_0.gguf' directly (gguf-direct): 57 of 57 tensors used in place, 0 MiB transcoded into RAM

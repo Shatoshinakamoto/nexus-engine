@@ -1,0 +1,25 @@
+{
+  "done": true,
+  "done_reason": "length",
+  "eval_count": 24,
+  "model": "imported--local--stories15M-q4_0",
+  "nexus_telemetry": {
+    "active_param_ratio": 1.0,
+    "confidence": {
+      "low_fraction": 0.25,
+      "mean_top1": 0.7140631675720215,
+      "min_top1": 0.15819844603538513,
+      "steps": 24
+    },
+    "experts_evaluated": 0,
+    "experts_skipped": 0,
+    "kv_cache_bytes": 387072,
+    "ssm_state_bytes": 0,
+    "tokens_per_sec": 819.0574743891818,
+    "total_ms": 29.301973,
+    "ttft_ms": 2.885345
+  },
+  "prompt_eval_count": 5,
+  "response": ", there was a little girl named Lily. She loved to play outside in the park. One day, she saw",
+  "total_duration": 29301973
+}

@@ -2358,3 +2358,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_073715Z_nti125-real-openrouter_7ed4a41,2026-12-13T07:37:15Z,nti125-real-openrouter,7ed4a41,,cloud container,pass,1,0,0,"NTI-125 real OpenRouter catalog: rows, filters, open-weight links"
 2026-12-13_073722Z_claude-rust-core_7ed4a41,2026-12-13T07:37:22Z,claude-rust-core,7ed4a41,,cloud container,pass,574,0,5,claude-rust-core lib tests after NTI-125
 2026-12-13_073806Z_claude-ui_7ed4a41,2026-12-13T07:38:06Z,claude-ui,7ed4a41,,cloud container,pass,581,0,2,claude-ui tests after NTI-125
+2026-12-13_081345Z_nti128-import-gate_4350db9,2026-12-13T08:13:45Z,nti128-import-gate,4350db9,,cloud container,pass,,,,NTI-128 real GGUF import (copy/link/move) then nexus-runtime lists and generates
+2026-12-13_081359Z_claude-rust-core_4350db9,2026-12-13T08:13:59Z,claude-rust-core,4350db9,,cloud container,pass,578,0,5,claude-rust core lib tests after NTI-128
+2026-12-13_081522Z_nexus-runtime-direct-load_4350db9,2026-12-13T08:15:22Z,nexus-runtime-direct-load,4350db9,,cloud container,pass,5,0,0,nexus-runtime direct_load unit tests incl. NTI-128 library listing
+2026-12-13_082116Z_claude-ui_4350db9,2026-12-13T08:21:16Z,claude-ui,4350db9,,cloud container,pass,582,0,2,claude-ui tests after NTI-128

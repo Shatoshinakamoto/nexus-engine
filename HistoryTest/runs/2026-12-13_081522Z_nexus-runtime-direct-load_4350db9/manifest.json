@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "275bb515508a52d91cf353d970144cc7a62c187d289af938b5f03d59eb6f472f",
+   "size": 1409
+  },
+  "command.txt": {
+   "sha256": "850004d094168dbbc110cd34b1cae746c34e359823ddb7eef4671b91fa235b1d",
+   "size": 109
+  },
+  "environment.md": {
+   "sha256": "f0a947f02e954b97a85ff215909b1ee2f2eacc512d52e49a59f98cb2f7e0493d",
+   "size": 215
+  },
+  "logs/output.log": {
+   "sha256": "1372b0f73dedbe4de77891855bcaa554424fb72411b869a18ba8b3e5901d7c21",
+   "size": 14834
+  },
+  "results/summary.txt": {
+   "sha256": "ee4151f46d6d4b8fcb43b502781d186144e9c8101c4ca1f6e2ad5ac074cb89df",
+   "size": 267
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bb6241feb5777173ff0a8a514657cfede7e9e3e4bfddd4ac242eeedb6beca3d1",
+  "run_id": "2026-12-13_081359Z_claude-rust-core_4350db9"
+ },
+ "run": {
+  "area": "nexus-runtime-direct-load",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4350db9186f3b06efe4dfe1d985bab2f8fe11c47",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T08:15:22Z",
+  "dirty": false,
+  "duration_s": 353.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_081522Z_nexus-runtime-direct-load_4350db9",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-runtime direct_load unit tests incl. NTI-128 library listing",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

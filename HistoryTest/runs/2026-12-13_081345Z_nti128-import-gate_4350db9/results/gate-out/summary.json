@@ -1,0 +1,18 @@
+{
+  "verdict": "pass",
+  "gguf": "stories15M-q4_0.gguf",
+  "checks": {
+    "import_test_passed": true,
+    "tags_status_200": true,
+    "imports_listed": true,
+    "listed_names": [
+      "imported--gate--linked",
+      "imported--gate--moved",
+      "imported--local--stories15M-q4_0"
+    ],
+    "generate_status_200": true,
+    "generate_text_nonempty": true,
+    "generate_seconds": 0.06,
+    "generate_text": ", there was a little girl named Lily. She loved to play outside in the park. One day, she saw"
+  }
+}
