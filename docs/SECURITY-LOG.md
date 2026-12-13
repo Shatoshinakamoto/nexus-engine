@@ -1,3 +1,19 @@
+## 2026-12-13 — Agent with nobody to ask: only the person's check may run; stuck runs stop (NTI-PC-8)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-862 (authorization), CWE-835 / CWE-400 (unbounded repetition)
+- **Severity:** n/a
+- **Affected:** `claude-rust/core/src/agent_cli.rs` (`do_run`, `check_matches`, `Approver::can_ask`, run loop)
+- **What changed:** when no person can answer, a model RUN whose program and first argument match the run's
+  `--check` runs the check's fixed argv (chosen by the person or NEXUS, e.g. `cargo check --offline`) in the same
+  sandbox and folder as on DONE; every other command is still not run, catastrophic and destructive tiers and
+  shells are refused before this point, and the model's own arguments never reach a process. The refusal text no
+  longer claims a person said no. Three identical answers in a row end the run.
+- **Why it is secure now:** pre-approval is narrow and fixed (NIST AC-6 least privilege): it adds no command the
+  person had not already approved to run on DONE; rule refusals are still recorded (`refused_by_rule`). The repeat
+  stop bounds wasted compute (CWE-400).
+- **Verification:** run `2026-12-13_115025Z_claude-rust_87f9997` (26 passed); the PC re-run of the Speed up card
+  with a 7B is requeued (NTI-PC-8).
+
 ## 2026-12-13 — Cold-start link next to --nexus-data-dir, library listing and fit lookup
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-88 (argument injection), CWE-22, CWE-59

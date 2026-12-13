@@ -1,3 +1,12 @@
+## 2026-12-13 - `nexus` agent: truthful "nobody can be asked", check on request, repeat stop (NTI-PC-8)
+### Changed
+- With no terminal (Speed up card, piped task), a RUN matching the `--check` program and first argument runs the
+  check's own argv; other commands get "nobody can be asked in this run ... nobody said no" instead of "the person
+  said no". `Approver::can_ask`.
+- A run stops after 3 identical model answers in a row (`REPEAT_STOP`); before, a 7B repeated the same DONE 26 times.
+### Tests
+- `HistoryTest/runs/2026-12-13_115025Z_claude-rust_87f9997` (agent_cli 24 + Speed up card real flow 2).
+
 ## 2026-12-13 - PC re-check fixes: Edit and resend, cold-start links, library models in Estimate memory
 ### Fixed
 - Chat: "Edit and resend" now appears on a message as soon as its reply has finished, not only after the chat is
