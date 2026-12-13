@@ -1,3 +1,16 @@
+## 2026-12-13 - Basalt wave 0/1: suffix drafter, draft policy, epoch claim pool, LCB speed mode (BSL-0/1/2/5/18)
+### Added
+- `NEXUS_SPECULATIVE=suffix` (BSL-1, opt-in): indexed suffix drafter in `crates/nexus-runtime/src/spec_suffix.rs`
+  (trigram + 8-gram tables, longest earlier match, 3 to 32 tokens). Output unchanged. [Feature page](features/suffix-drafter.md).
+- `NEXUS_SPEC_POLICY=bucket` (BSL-2, opt-in): drafts only when expected tokens per millisecond, learned per
+  match-length bucket, beat plain decoding by 5 %. Cloud smoke subset: 1.06-1.18x vs prompt lookup, same tokens.
+- `NEXUS_MATVEC_POOL=epoch` (BSL-5, opt-in): `spin_pool_epoch.rs`, epoch-tagged job claims and spin-then-yield waits.
+  No measured gain on the idle cloud box; PC check BSL-PC-1. [Feature page](features/epoch-claim-pool.md).
+- `scripts/lcb/nexus_lcb.py speed` (BSL-0): tokens/s ratio with a bootstrap 95 % interval and byte identity of two
+  sample files. Study tool `crates/nexus-runtime/examples/bsl18_logit_dump.rs` (BSL-18: exact head bound gives no gain).
+- Basalt MIT text `third_party/licenses/basalt-MIT.txt`, `NOTICE` entry, `taken` list in `third_party/basalt.UPSTREAM.json`.
+### Tests
+- `HistoryTest/runs/*_basalt-wave1_*` (5 configs x 3 reps, 120/120 completions identical; 22 unit tests, 26 LCB tests).
 ## 2026-12-13 - NTI-PC-106 cross-verify (Linux half)
 ### Added
 - `scripts/research/nti106_pc_crossverify.sh`: verifies a PC-signed hybrid embodied pack on Linux with

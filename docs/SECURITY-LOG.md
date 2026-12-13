@@ -1,3 +1,17 @@
+## 2026-12-13 — Bounded suffix index and epoch-checked job claims (Basalt BSL-1/2/5)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-125, CWE-129, CWE-416, CWE-190, CWE-248, CWE-835
+- **Severity:** not scored (new opt-in code, off by default).
+- **Affected:** `crates/nexus-runtime/src/spec_suffix.rs`, `spin_pool_epoch.rs`, `matvec_pool.rs`, `engine.rs`
+- **What changed:** the suffix index indexes at most 2^19 history tokens with 8 positions per key and checks every slice
+  index; drafts are confirmed against real tokens and verified by the model. The epoch pool dereferences a job only
+  after a compare-and-swap claim on the epoch that published it, caps tasks at 16 bits, catches task panics, and
+  bounds spinning (50 µs, then yield, then park after `NEXUS_POOL_SPIN_US`). Settings are allow-listed.
+- **Why it is secure now:** bounded memory and CPU use (NIST SC-5), input validation of settings (NIST SI-10); the only
+  `unsafe` block carries the use-after-free argument at the use. No new dependencies (std only).
+- **Verification:** 22 unit tests (`cargo test --release -p nexus-runtime --lib -- spec_suffix spin_pool_epoch
+  spec_adaptive matvec_pool`), 120/120 identical LCB completions; `HistoryTest/runs/*_basalt-wave1_*`.
+
 ## 2026-12-13 — Pack "Save as" chosen by the person; plain-text teach path; plain refusal words
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-22, CWE-73 (file name or path from the page), CWE-209 (raw codes shown), CWE-150

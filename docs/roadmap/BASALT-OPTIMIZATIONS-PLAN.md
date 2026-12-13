@@ -208,6 +208,36 @@ removed. That follows the owner's 2026-12-06 rule and the latency thread's pract
 ## 8. Credits
 
 Basalt is credited in [`CREDITS.md`](../../CREDITS.md) §2 ("Basalt (study and planned port, 2026-12-12)"),
-`CITATION.cff` and `docs/references/references.bib` (`gulfo2026basalt`). When the first code lands, the same change adds
-Basalt's MIT text as `third_party/licenses/basalt-MIT.txt`, a `NOTICE` entry naming the files, an `Attribution:`
-header line in each ported file, and any Apache-2.0 notice an upstream file header requires.
+`CITATION.cff` and `docs/references/references.bib` (`gulfo2026basalt`). Since the first designs landed (2026-12-13,
+BSL-1/2/5) Basalt's MIT text is in `third_party/licenses/basalt-MIT.txt`, `NOTICE` names the NEXUS files, each file has
+an `Attribution:` header line, and the pin's `taken` list records item, upstream files and commit. Any Apache-2.0
+notice an upstream file header requires is added with the item that uses that file (none so far: the three files used
+are Basalt's own MIT code).
+
+## 9. Build status
+
+Updated 2026-12-13 (owner: "Start building the plan and implementing"). Upstream re-checked first: 33 commits past the
+pin, none touch a wave 0/1 path (BSL-4 and BSL-14/15 only), so the pin stays at `2b9ba7f` for wave 1.
+
+Cloud matrix: Qwen2.5-Coder-1.5B-Instruct Q8_0, native `nexus-runtime serve`, LCB v6 smoke set first 8 problems,
+temperature 0, 768 tokens, fresh server per config, 3 reps (order base, lookup, suffix, suffix+policy, epoch in each
+rep). Archive: `HistoryTest/runs/` folder `*_basalt-wave1_*` (see CHANGELOG 2026-12-13). Ratios are total completion
+tokens per wall second (prefill included), B over A, per rep; "vs lookup" compares with the existing prompt-lookup
+drafter in the same rep, which removes most of the base run's first-in-rep slowness.
+
+| Item | Status | Same tokens | vs base, reps 1/2/3 (median) | vs lookup, reps 1/2/3 | Next |
+|---|---|---|---|---|---|
+| BSL-0 | **done** (`nexus_lcb.py speed`, 1 new test, 26/26) | n/a | n/a | n/a | none |
+| BSL-1 | **built, opt-in** (`NEXUS_SPECULATIVE=suffix`, `spec_suffix.rs`, 10 unit tests) | 24/24 | 1.049 / 1.025 / 1.107 (1.049) | 1.000 / 1.006 / 1.000 | Same as prompt lookup on this set; BSL-PC-1 |
+| BSL-2 | **built, opt-in** (`NEXUS_SPEC_POLICY=bucket`) | 24/24 | 1.108 / 1.085 / 1.300 (**1.108**) | **1.057 / 1.065 / 1.175** | Passes the cloud +5 % bar on the smoke subset; needs the LCB standard set and BSL-PC-1 before it can be a default |
+| BSL-5 | **built, opt-in** (`NEXUS_MATVEC_POOL=epoch`, `spin_pool_epoch.rs`, 3 unit tests) | 24/24 | 1.048 / 0.986 / 1.107 (1.048) | 0.999 / 0.968 / 1.000 | No measured gain on the idle 4-vCPU box (expected: the gain is from descheduled workers). Kept as a switch; BSL-PC-1 on the 5900X |
+| BSL-18 | **studied, exact form: measured, no gain** | n/a | n/a | n/a | Qwen2.5-0.5B Q8_0 head, 256 greedy steps on 4 LCB prompts: the Cauchy-Schwarz bound (row and block level) never rules out a row (151,936 of 151,936 kept). Lossy top-K rescore: top-16 finds the argmax in 248/256 steps, top-64 in 256/256. New lossy candidate **BSL-18b** (switch only, never default; needs LCB delta + KLD). Study tool `crates/nexus-runtime/examples/bsl18_logit_dump.rs` |
+| BSL-8, BSL-19 | not started | | | | Wave 0 leftovers |
+
+LCB pass@1 of the base run on these 8 problems: 25.0 % (Wilson 95 % 7.2-59.1). Every candidate gave byte-identical
+completions, so its pass@1 is the same.
+
+Per the owner's 2026-12-13 rule (speed, accuracy, usage), nothing here is dropped: BSL-1 and BSL-5 stay as switches
+until the PC result is in. PC check BSL-PC-1 now covers: base, `prompt-lookup`, `suffix`, `suffix` + `bucket`, `epoch`
+on the LCB standard set (100 problems), 3 reps, Qwen2.5-Coder-1.5B Q8_0 and one 7B, with `nexus_lcb.py speed` against
+base.
