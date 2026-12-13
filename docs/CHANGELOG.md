@@ -1,3 +1,11 @@
+## 2026-12-13 - Spin pool no longer collapses on shared CPUs (BSL-OSUB)
+### Fixed
+- The default spin worker pool (`spin_pool.rs`) spun without yielding, so with two runtimes on the same cores each
+  waited for threads the OS had descheduled (two runtimes on 4 vCPU: 19 tok/s in total, rayon 27-32). Waits now spin
+  `NEXUS_POOL_YIELD_US` (50 µs) and then yield: 33-38 tok/s; idle machine unchanged. `NEXUS_POOL_YIELD=idle|0`
+  for A/B (0 = old pure spin, faster beside plain busy programs).
+### Tests
+- `HistoryTest/runs/2026-12-13_132703Z_runtime-pool-osub_ba50ab8` (pass).
 ## 2026-12-13 - Basalt wave 0: decode step clock (BSL-8), batch identity checks (BSL-19)
 ### Added
 - `NEXUS_STEP_CLOCK=1` (BSL-8, opt-in): `crates/nexus-runtime/src/step_clock.rs` splits each decode step into matvec,

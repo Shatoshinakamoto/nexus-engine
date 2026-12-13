@@ -2423,3 +2423,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_115742Z_runtime-nxmfacts_81ae622,2026-12-13T11:57:42Z,runtime-nxmfacts,81ae622,,cloud container,pass,7,0,0,PRC-39b .nxm fit facts from the embedded manifest (tests)
 2026-12-13_115743Z_runtime-nxmfacts-real_81ae622,2026-12-13T11:57:43Z,runtime-nxmfacts-real,81ae622,,cloud container,pass,,,,PRC-39b real SmolLM2-135M .nxm vs .nexus fit facts
 2026-12-13_121307Z_basalt-wave0_20130a9,2026-12-13T12:13:07Z,basalt-wave0,20130a9,,cloud container,pass,7,0,,Basalt wave 0: BSL-19 batch identity (engine + served) and BSL-8 step clock
+2026-12-13_132703Z_runtime-pool-osub_ba50ab8,2026-12-13T13:27:03Z,runtime-pool-osub,ba50ab8,,cloud container,pass,2,0,,"BSL-OSUB: spin pool on shared CPUs (two runtimes, busy loops, cargo build), yield fix"

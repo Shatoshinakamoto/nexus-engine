@@ -1,0 +1,18 @@
+BSL-OSUB measurements, cloud 4 vCPU, Qwen2.5-0.5B-Instruct Q8_0 GGUF unless noted, greedy chat requests.
+bench.sh = one runtime, 128 tokens, N busy-loop processes; bench3.sh = N runtimes each serving one 96-token request at once;
+bench2.sh = Qwen2.5-Coder-1.5B Q8_0, ~1,800-token prompt + 16 tokens while `cargo build --release -p nexus-runtime` runs.
+
+Before the fix (old pure-spin binary, commit 3f5767ba):
+  idle:            spin 26.26, rayon 20.33, epoch 28.15 tok/s
+  4 busy loops:    spin 8.0, rayon 5.25, epoch 6.44
+  8 busy loops:    spin 5.69, rayon 3.55, epoch 4.45
+  cargo build:     spin 114.8 s, rayon 139.9 s (no collapse reproduced)
+  2 runtimes:      spin 16.25, rayon 25.68, epoch 29.67 tok/s total
+  3 runtimes:      spin 14.59, rayon 26.15, epoch 28.78 tok/s total
+With the fix (NEXUS_POOL_YIELD modes on one binary):
+  2 runtimes:  all 34.08/31.73 (first build), all 37.89/36.87, idle 32.67/37.90, off(0) 18.82/17.73/18.98/19.15, rayon 26.64/32.41, epoch 32.63/31.74
+  idle machine: all 29.55/29.22/28.73 + 29.3/28.95, off 29.1/29.6/28.81 + 28.41/30.37, idle-mode 29.27/29.62
+  4 busy loops: all 9.13/6.79/7.14/7.42, idle-mode 7.02/7.45, off 12.95/13.4/12.33/10.72
+  NEXUS_POOL_YIELD_US sweep (mode all): 300 -> 2 runtimes 26.99, 4 loops 8.49; 1000 -> 22.63 / 8.08; 3000 -> 17.65 / 9.62
+Final default build (all, 50 us): 2 runtimes 33.44 tok/s total; idle 28.18 tok/s.
+Unit tests: spin_pool/matvec_pool/step_clock/spec_suffix 19/19; bsl19_batch_identity 3/3.

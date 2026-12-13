@@ -1,3 +1,14 @@
+## 2026-12-13 — Spin pool yields its core under contention (availability)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400 (uncontrolled resource consumption), CWE-835-like busy-wait starvation
+- **Severity:** not scored (availability: a long eval crawled for over an hour while the CPU was shared).
+- **Affected:** `crates/nexus-runtime/src/spin_pool.rs` (default `NEXUS_MATVEC_POOL=spin`)
+- **What changed:** every pool wait spins at most `NEXUS_POOL_YIELD_US` (default 50 µs, clamped to 20 ms) and then
+  yields on each check; settings are allow-listed.
+- **Why it is secure now:** a busy-wait can no longer hold a core the awaited thread needs (NIST SC-5 resource
+  availability); results are unchanged (scheduling only).
+- **Verification:** `HistoryTest/runs/2026-12-13_132703Z_runtime-pool-osub_ba50ab8`; unit tests 19/19, batch identity 3/3.
+
 ## 2026-12-13 — Agent with nobody to ask: only the person's check may run; stuck runs stop (NTI-PC-8)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-862 (authorization), CWE-835 / CWE-400 (unbounded repetition)
