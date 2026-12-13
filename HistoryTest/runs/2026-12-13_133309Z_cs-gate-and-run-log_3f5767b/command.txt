@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cargo test --release -q -p nexus-runtime --lib -- catdb_routes media_content_gate media_produce nxdb_routes 2>&1 | tail -3 && cd claude-rust && cargo test -q code_run 2>&1 | grep "test result"

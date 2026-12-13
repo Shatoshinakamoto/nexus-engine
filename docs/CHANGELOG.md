@@ -1,3 +1,17 @@
+## 2026-12-13 - Child safety: broad-screen refusals named as such; catdb leaves out refused passages; Run in sandbox refusal logged
+### Fixed
+- A refusal by the switchable broad screen alone now reads `content-blocked:ms-child-safety-broad-screen:child-safety-broad-<stage>`
+  (`locked: false`). It used to carry the locked rule's name `ms-child-safety-block`, so a broad-screen false flag
+  looked like the locked core. Core and model-layer refusals keep `ms-child-safety-block`. [Feature page](features/child-safety-broad-screen.md).
+- catdb chat context: when the content gate refuses the retrieved block, the passages it refuses are left out and the
+  rest is gated again and sent, instead of refusing the person's turn (same method as NXDB context). The person's own
+  message is still gated on its own. [Feature page](features/catdb-context.md).
+- Desktop Run in sandbox: a run refused before the dialog (Windows, `E_UNAVAILABLE`) now writes an Activity entry
+  (`code.run`, `failed`, "Refused before asking: ..."). [Feature page](features/nexus-run-code.md).
+### Tests
+- `HistoryTest/runs/2026-12-13_133257Z_cs-dbpedia-census_3f5767b` (partial: before the fix, 3 of 100 DBpedia turns refused with the broad screen on, 0 with it off; census 102
+  core / 904 broad-on of 240,942 DBpedia docs).
+- `HistoryTest/runs/2026-12-13_132022Z_cs-dbpedia-turns_3f5767b` (pass: broad on, 100/100 answered), `HistoryTest/runs/2026-12-13_132639Z_cs-dbpedia-turns_3f5767b` (pass: broad off, 100/100), `HistoryTest/runs/2026-12-13_133309Z_cs-gate-and-run-log_3f5767b` (pass: 32 + 8 + 89 unit tests).
 ## 2026-12-13 - Basalt wave 0: decode step clock (BSL-8), batch identity checks (BSL-19)
 ### Added
 - `NEXUS_STEP_CLOCK=1` (BSL-8, opt-in): `crates/nexus-runtime/src/step_clock.rs` splits each decode step into matvec,

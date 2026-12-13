@@ -4521,6 +4521,41 @@ mod tests {
         assert_eq!(code(&s.ok("code.run", json!({"lang": "python", "code": "  "})).await), "E_BAD_REQUEST");
         assert_eq!(code(&s.ok("code.run", json!({"lang": "python", "code": "x", "allowNet": "yes"})).await), "E_BAD_REQUEST");
         assert_eq!(s.asked(), 0, "nothing asked for refused input");
+        // PC check 2026-12-13: on Windows (no isolating sandbox) the refusal comes BEFORE the dialog and is logged.
+        if cfg!(windows) {
+            let r = s
+                .ok(
+                    "code.run",
+                    json!({"lang": "python", "code": "print(6 * 7)"}),
+                )
+                .await;
+            assert_eq!(
+                (r["ok"].clone(), code(&r)),
+                (json!(false), "E_UNAVAILABLE"),
+                "{r}"
+            );
+            assert!(!r["error"].as_str().unwrap().contains("sandbox off"), "{r}");
+            assert_eq!(
+                s.asked(),
+                0,
+                "nothing asked for a run that cannot be sandboxed"
+            );
+            let log: String = s
+                .audit
+                .list(20)
+                .await
+                .unwrap()
+                .iter()
+                .map(|e| e.to_value().to_string())
+                .collect();
+            assert!(
+                log.contains("code.run")
+                    && log.contains("Refused before asking")
+                    && !log.contains("6 * 7"),
+                "{log}"
+            );
+            return;
+        }
         let marker = s.dir.join("ran.txt");
         let code_text = format!("open({:?}, 'w').write('x')\nprint(6 * 7)", marker.to_string_lossy());
         s.answers(Some(false));
@@ -4532,12 +4567,7 @@ mod tests {
         assert!(detail.contains("Network: off") && detail.contains("print(6 * 7)"), "{detail}");
         s.answers(Some(true));
         let r = s.ok("code.run", json!({"lang": "python", "code": "print(6 * 7)"})).await;
-        // NTI-PC-64: Windows has no isolating sandbox yet, so the desktop button must refuse there (fail closed).
-        if cfg!(windows) {
-            assert_eq!(r["ok"], false, "{r}");
-            assert!(r["error"].as_str().unwrap().contains("Job Object"), "{r}");
-            return;
-        }
+
         if r["ok"] == false {
             assert_eq!(code(&r), "E_UNAVAILABLE", "{r}");
             eprintln!("skipped run: {}", r["error"]);
