@@ -2157,6 +2157,16 @@ mod tests {
                 r#"{{"schemaVersion":2,"layers":[{{"mediaType":"application/vnd.ollama.image.model","digest":"sha256:{m}","size":270885952}},{{"mediaType":"application/vnd.ollama.image.license","digest":"sha256:{l}","size":11357}}]}}"#
             ));
         }
+        // NTI-122: Civitai search (one safe, one mature-rated, one marked minor) and two models.
+        if url.starts_with("https://civitai.com/api/v1/models?") {
+            return Some(format!(r#"{{"items":[{},{},{}]}}"#, civitai_fake(10, 1, false), civitai_fake(11, 15, false), civitai_fake(12, 1, true)));
+        }
+        if url == "https://civitai.com/api/v1/models/10" {
+            return Some(civitai_fake(10, 1, false));
+        }
+        if url == "https://civitai.com/api/v1/models/11" {
+            return Some(civitai_fake(11, 15, false));
+        }
         // NTI-121: Docker Hub ai/ namespace search, repository and tags.
         if url.starts_with("https://hub.docker.com/v2/namespaces/ai/repositories?") {
             return Some(r#"{"count":2,"results":[{"namespace":"ai","name":"smollm2","pull_count":1238026,"star_count":40,"last_updated":"2026-08-12T17:52:33Z","description":"Small LLM"},{"namespace":"library","name":"nginx"}]}"#.into());
@@ -4509,13 +4519,51 @@ mod tests {
             .filter_map(|f| f["path"].as_str().map(String::from))
             .collect();
         assert_eq!(files, ["Qwen3-0.6B-Q8_0.gguf"], "only hashed, safe files: {rr}");
-        for bad in ["civitai"] {
-            let e = s.ok("hub.search", json!({"text": "qwen", "source": bad})).await;
-            assert!(e["error"].as_str().unwrap_or("").contains("not available in Discover yet"), "{e}");
-        }
         assert_eq!(code(&s.ok("hub.search", json!({"text": "qwen", "source": "evil.example"})).await), "E_BAD_REQUEST");
         assert!(s.fetcher.gets.lock().unwrap().iter().all(|u| u.starts_with("https://www.modelscope.cn/")
             || u.starts_with("https://huggingface.co/")), "only the two fixed hosts are asked");
+    }
+    /// A Civitai model answer for the fake fetcher (NTI-122): one version `<id>0` with one safetensors file.
+    fn civitai_fake(id: u64, level: u64, minor: bool) -> String {
+        let sha = "AB".repeat(32);
+        format!(
+            r#"{{"id":{id},"name":"m{id}","type":"LORA","nsfw":false,"nsfwLevel":{level},"minor":{minor},"poi":false,"tags":["style"],"creator":{{"username":"u"}},"stats":{{"downloadCount":1}},"description":"<p>Hello &amp; bye</p>","modelVersions":[{{"id":{id}0,"name":"v1","baseModel":"SD 1.5","nsfwLevel":{level},"files":[{{"name":"w.safetensors","type":"Model","primary":true,"metadata":{{"format":"SafeTensor"}},"pickleScanResult":"Success","virusScanResult":"Success","sizeKB":2.0,"hashes":{{"SHA256":"{sha}"}}}}]}}]}}"#
+        )
+    }
+    /// NTI-122: Civitai search keeps only rows that pass the safe-content lock, a mature model opens nothing even
+    /// by address, versions become safetensors options with Civitai's SHA-256 and the version id as the remote,
+    /// the card is plain text, and every request carries nsfw=false.
+    #[tokio::test]
+    async fn hub_civitai_safe_content_locked() {
+        let s = setup("bridge-civitai", vec![]);
+        let mut on = default_config();
+        on.privacy.allow_catalog_search = true;
+        s.config.save(&on.to_value()).unwrap();
+        let r = s.ok("hub.search", json!({"text": "watercolor", "source": "civitai"})).await;
+        let items = r["items"].as_array().cloned().unwrap_or_default();
+        assert_eq!(items.len(), 1, "{r}");
+        assert_eq!(items[0]["id"], "civitai/10");
+        assert_eq!(r["lockedHidden"], 2);
+        assert!(s.fetcher.gets.lock().unwrap().iter().filter(|u| u.contains("civitai.com/api/v1/models?")).all(|u| u.contains("nsfw=false")));
+        let none = s.ok("hub.search", json!({"text": "x", "source": "civitai", "capability": "embedding"})).await;
+        assert_eq!(none["items"], json!([]));
+        let o = s.ok("hub.search", json!({"text": "https://civitai.com/models/10/x?modelVersionId=100", "source": "civitai"})).await;
+        assert_eq!(o["open"], json!({"source": "civitai", "repo": "civitai/10", "revision": "100", "file": null}));
+        let rr = s.ok("hub.repo", json!({"repo": "civitai/10", "source": "civitai"})).await;
+        let v = rr["variants"].as_array().cloned().unwrap_or_default();
+        assert_eq!(v.len(), 1, "{rr}");
+        assert_eq!(v[0]["files"][0]["remote"], "100");
+        assert_eq!(v[0]["files"][0]["sha256"], "ab".repeat(32));
+        let card = s.ok("hub.card", json!({"repo": "civitai/10", "source": "civitai"})).await;
+        assert_eq!(card["text"], "Hello & bye", "{card}");
+        for m in ["hub.repo", "hub.card"] {
+            let e = s.ok(m, json!({"repo": "civitai/11", "source": "civitai"})).await;
+            assert!(e["error"].as_str().unwrap_or("").contains("does not offer"), "{m} {e}");
+        }
+        let d = s.ok("hub.download", json!({"repo": "civitai/11", "source": "civitai", "variant": "110"})).await;
+        assert_eq!(d["ok"], false, "{d}");
+        let other = s.ok("hub.repo", json!({"repo": "someone/10", "source": "civitai"})).await;
+        assert_eq!(other["ok"], false);
     }
     /// NTI-120: Ollama is pulled by name: keywords get the no-search message without any request, a name opens
     /// the tag, and the tag's manifest becomes one option whose files carry the layer digests.

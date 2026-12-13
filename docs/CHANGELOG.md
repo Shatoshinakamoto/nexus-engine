@@ -1,3 +1,14 @@
+## 2026-12-13 - Civitai image models in Discover, safe content locked on (NTI-122)
+### Added
+- **Civitai (images)** source chip: search Civitai's public API or paste a civitai.com/models address; checkpoints,
+  LoRA / LoCon / DoRA, embeddings and VAEs as safetensors only, each checked against Civitai's SHA-256
+  (`claude-rust/core/src/source_civitai.rs`). A safe-content lock (PG only, flagged models and blocked words hidden)
+  runs on every answer and cannot be turned off; the window shows how many rows it hid.
+- Real gate `claude-rust/core/tests/nti122_real_civitai.rs` (ignored by default).
+### Changed
+- Civitai downloads may also redirect to `b2.civitai.com` (Civitai's own storage front for older files).
+- Every Discover source is now offered (no more "not available in Discover yet").
+
 ## 2026-12-13 - Pull Ollama models by name in Discover (NTI-120)
 ### Added
 - **Ollama (by name)** source chip: `name[:tag]` or an ollama.com/library address reads that tag's registry

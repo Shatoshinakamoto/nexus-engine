@@ -36,7 +36,7 @@ export interface HubHeaderFacts {
 
 /** One search row. */
 /** NTI-118: where a model comes from. Discover searches Hugging Face and ModelScope; others arrive in later rows. */
-export type HubSource = "huggingface" | "modelscope" | "dockerhub" | "ollama";
+export type HubSource = "huggingface" | "modelscope" | "dockerhub" | "ollama" | "civitai";
 
 export interface HubSearchItem {
   id: string;
@@ -212,7 +212,7 @@ export interface ModelYamlSummary {
 export interface HubBridgeParts {
   hub: {
     /** Keywords search the Hub; an exact `owner/repo` or a pasted address returns `open` instead of items. */
-    search(text: string, format?: string, sort?: string, opts?: HubSearchOpts): Promise<{ ok: true; items: HubSearchItem[]; hidden?: number; open?: { source?: HubSource; repo: string; revision: string; file: string | null } } | HubFail>;
+    search(text: string, format?: string, sort?: string, opts?: HubSearchOpts): Promise<{ ok: true; items: HubSearchItem[]; hidden?: number; lockedHidden?: number; open?: { source?: HubSource; repo: string; revision: string; file: string | null } } | HubFail>;
     repo(repo: string, revision?: string, source?: HubSource): Promise<{ ok: true; repo: HubRepoInfo; revision?: string; variants: HubVariant[]; memory?: SystemStats; note?: string } | HubFail>;
     card(repo: string, revision?: string, source?: HubSource): Promise<{ ok: true; text: string } | HubFail>;
     /** Asks natively, then queues. Pass a variant id of `repo`, or a shelf id. */

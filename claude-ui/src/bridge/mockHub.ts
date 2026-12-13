@@ -153,6 +153,13 @@ export function createMockHub(audit: (action: string, target: string, decision: 
           if (!m) return { ok: false, error: "Ollama models are pulled by name, for example qwen2.5:0.5b." };
           return { ok: true, items: [], open: { source: "ollama", repo: `library/${m[1]}`, revision: m[2] ?? "latest", file: null } };
         }
+        // NTI-122 demo: Civitai image models (the shell screens real answers with the safe-content lock).
+        if (opts?.source === "civitai") {
+          const m = /^https:\/\/civitai\.com\/models\/(\d{1,12})/.exec(t);
+          if (m) return { ok: true, items: [], open: { source: "civitai", repo: `civitai/${m[1]}`, revision: "main", file: null } };
+          const ids = ["civitai/83761", "civitai/120096"];
+          return { ok: true, lockedHidden: 3, items: ids.map((id) => ({ id, source: "civitai" as const, author: "demo", likes: 9, downloads: 12000, updatedAt: "", task: "text-to-image", gated: false, formats: ["safetensors", "lora"], license: "", url: `https://civitai.com/models/${id.split("/")[1]}` })) };
+        }
         // NTI-121 demo: Docker Hub ai/ models.
         if (opts?.source === "dockerhub") {
           if (/^ai\/[\w.-]+$/.test(t)) return { ok: true, items: [], open: { source: "dockerhub", repo: t, revision: "main", file: null } };

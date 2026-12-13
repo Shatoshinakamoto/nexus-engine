@@ -58,9 +58,8 @@ flowchart LR
   **All sources** (both searched at once in the window and merged by `lib/hubModels.ts` `mergeSourceResults`; rows
   carry a source badge and the same `owner/name` on two sources stays two rows, because their files can differ).
   `core/src/model_sources.rs` holds each source's id, label, host allow-list and the kind of digest a file carries;
-  `hub.search`, `hub.repo`, `hub.card`, `hub.fit` and `hub.download` take `source` (absent = Hugging Face; Docker
-  Hub, Ollama and Civitai are known to the download manager but answer "not available in Discover yet" until their
-  rows land). ModelScope (`core/src/source_modelscope.rs`) uses its public OpenAPI search
+  `hub.search`, `hub.repo`, `hub.card`, `hub.fit` and `hub.download` take `source` (absent = Hugging Face; every
+  source in `model_sources.rs` is now offered: Hugging Face, ModelScope, Docker Hub, Ollama and Civitai). ModelScope (`core/src/source_modelscope.rs`) uses its public OpenAPI search
   (`/openapi/v1/models`: `search`, `owner`, `filter.library` for the format, `filter.task` for vision/embedding,
   `filter.custom_tag` for tool use/reasoning, sort) and the repository file list, which gives a SHA-256 for every
   file; files without one or with an unsafe path are dropped. Downloads use `resolve/master/<file>` and land in
@@ -83,6 +82,21 @@ flowchart LR
   against it; blobs redirect to Ollama's storage bucket, the only other host allowed. Keywords get a message
   instead of a request: NEXUS never searches ollama.com, whose terms (Aug 2026, s4) bar automated access. "All
   sources" leaves Ollama out for the same reason. Files land in `<models>/ollama/<namespace>/<name>`.
+- **Civitai image models (`NTI-122`).** The **Civitai (images)** chip searches Civitai's public REST API
+  (`civitai.com/api/v1/models`, `core/src/source_civitai.rs`) for checkpoints, LoRA / LoCon / DoRA, textual-inversion
+  embeddings and VAEs, or opens a pasted `civitai.com/models/<id>` address. Every request sends `nsfw=false`, and
+  every answer is screened again by a **safe-content lock that cannot be turned off**: a model (and each version)
+  is kept only when Civitai rates it PG (`nsfwLevel` 1), it is not marked `nsfw`, `minor` or `poi` (real person),
+  it is public, and neither its name nor its tags hold a blocked word (`BLOCKED_TAGS`). Anything missing hides the
+  row; the window shows how many rows the lock hid. The lock runs again on the fresh answer before a card, a file
+  list or a download, so a pasted link to a mature model opens nothing. Each safe version is one option: its
+  primary file only if it is safetensors (pickle `.ckpt`/`.pt` never listed), Civitai's pickle and virus scans both
+  passed, and it carries a SHA-256. Downloads go to `civitai.com/api/download/models/<version>`, which redirects to
+  `b2.civitai.com` or Civitai's R2 bucket (the only other hosts allowed); files land in `<models>/civitai/civitai/<id>`.
+  The card is the description reduced to plain text. Civitai has no licence ids, so licence filters hide its rows
+  (fail closed); other formats and non-image capabilities return no rows; "All sources" leaves Civitai out (image
+  models would crowd text-model searches). Public files only for now: a model that needs a Civitai sign-in fails
+  with the source's message (an optional key in the vault is a later step of this row).
 - **Filters beyond LM Studio (`NTI-127`).** Format adds ONNX, GPTQ, AWQ, FP8, diffusion pipelines and LoRA
   adapters; capability adds rerank, speech to text, text to speech, image and video generation; sort adds Newest.
   The source does what it can itself (Hugging Face `filter=license:<id>` for one licence, `gated=false` for "No
@@ -172,6 +186,7 @@ flowchart LR
 | A second source becomes a path to other hosts (`NTI-118`) | The window sends only a source id from a fixed list; each source has its own host allow-list, re-checked before every request and at every redirect hop (redirects followed by hand, at most 5); a Hugging Face address pasted while ModelScope is picked opens on Hugging Face | CWE-918, CWE-601, OWASP API7 |
 | A Docker Hub answer leads NEXUS elsewhere or writes outside the folder (`NTI-121`) | Only the `ai/` namespace; names and tags pass allow-lists before any URL; layer file names from annotations are used only without folder parts and after the Hub path checks, else a fixed name; digests must be `sha256:` + 64 hex; manifests capped at 1 MiB and 64 layers; the pull token is fetched from `auth.docker.io` and sent only to `registry-1.docker.io`, manifests are read without following redirects | CWE-918, CWE-22, CWE-494, CWE-522, CWE-400 |
 | An Ollama manifest names files or hosts (`NTI-120`) | File names are built by NEXUS from the checked name and tag, never from the manifest (its `from` paths are ignored); digests must be `sha256:` + 64 hex; at most 64 layers; only `registry.ollama.ai` and its storage bucket are reachable; ollama.com is never fetched | CWE-22, CWE-494, CWE-918, CWE-400 |
+| Civitai serves mature, pickled, mislabelled or redirected content (`NTI-122`) | Safe-content lock (PG only, not `nsfw`/`minor`/`poi`, blocked words in name and tags) on search, details, card, files and download, locked on with no switch; safetensors only with both Civitai scans passed; SHA-256 required; file names from an ASCII allow-list or a fixed name; description reduced to plain text; downloads only via `civitai.com`, `b2.civitai.com` and the R2 bucket | CWE-502, CWE-494, CWE-22, CWE-79, CWE-918, CWE-400 |
 | A file from a new source is swapped in transit (`NTI-119`) | Non-Hugging Face files are refused unless the source lists a SHA-256; ModelScope files without one are not shown; the hash is checked before the file is moved into place, a mismatch deletes it | CWE-494, NIST SI-7 |
 | Hostile filter values from the window (`NTI-127`) | Licence ids must exist in the compiled-in registry; sizes are finite numbers 0 to 10,000 billion with min <= max; formats, tasks, sorts and fit choices are allow-listed; all checked before any request | CWE-20, CWE-74 |
 | A filter shows a model whose licence or size is unknown as if it matched | Unknown licence, size or memory reading hides the row for any filter that needs it (LIC rule: unknown = fail closed); absurd parameter counts (> 10 trillion) are treated as unknown; size math is saturating | CWE-697, CWE-190 |
@@ -218,6 +233,8 @@ an assessment.
    tag and press Download.
 13. **Ollama.** Pick **Ollama (by name)**, type a name from ollama.com/library such as `qwen2.5:0.5b`, press Search,
    then Download the option shown.
+14. **Civitai.** Pick **Civitai (images)**, search (for example `watercolor`, with Format = LoRA to narrow it) or
+   paste a `civitai.com/models/...` address, open a model and Download a version. Mature content stays hidden.
 
 Example link (a local server started with `npx -y @scope/server`):
 `nexus://add_mcp?name=Files&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsIkBzY29wZS9zZXJ2ZXIiXX0`
@@ -271,6 +288,9 @@ unchanged from the last `cargo audit` / OSV check of the existing lockfiles (see
 | "ModelScope is not available…" / "Docker Hub is not available in Discover yet" | That source's row is not built yet; use Hugging Face or ModelScope. |
 | Ollama: "Ollama models are pulled by name" | Type the exact name from ollama.com/library, for example `qwen2.5:0.5b`; NEXUS does not search Ollama's site. |
 | Ollama: "This tag is an adapter" | The tag is a LoRA on top of another model; pull the base model's tag. |
+| Civitai: "NEXUS does not offer this Civitai model." | The model or version failed the safe-content lock (mature rating, flagged, or a blocked word). This cannot be changed. |
+| Civitai: a model opens with no download options | No version has a safetensors primary file with passed scans and a SHA-256 (for example pickle-only checkpoints). |
+| Civitai: "redirected outside its own hosts" | Civitai moved files to a new storage host; NEXUS refuses it until the allow-list in `model_sources.rs` is reviewed and updated. |
 | Docker Hub: "anonymous pull limit for this network was reached" | Docker allows 100 anonymous registry pulls an hour per network address; shared or office networks hit it. Wait for the window to pass and press Retry. |
 | "N hidden by your filters" but the list looks short | A filter needs a value the row lacks (no licence, no size) and fails closed; loosen that filter. |
 | "Sizes are numbers of billions of parameters" | Type plain numbers (`0.5`, `8`); leave a box empty for no bound. |

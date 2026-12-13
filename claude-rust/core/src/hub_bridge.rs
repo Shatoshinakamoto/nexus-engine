@@ -202,6 +202,44 @@ impl Bridge {
                 None => hub_bad(crate::source_ollama::NO_SEARCH),
             });
         }
+        // NTI-122: Civitai image models, safe content locked on (crate::source_civitai).
+        if source == SourceId::Civitai {
+            if let Some((r, version)) = crate::source_civitai::parse_address(text) {
+                let rev = version.map_or_else(|| "main".to_string(), |v| v.to_string());
+                return Ok(json!({ "ok": true, "open": { "source": "civitai", "repo": r.id(), "revision": rev, "file": null }, "items": [] }));
+            }
+            let Some(format) = hub::check_format(field(p, "format").and_then(Value::as_str).unwrap_or("")) else {
+                return Ok(hub_bad("Unknown format filter."));
+            };
+            // Civitai serves image models as safetensors only: other formats and capabilities have no rows there.
+            if !crate::source_civitai::serves(capability) || !matches!(format, None | Some("safetensors") | Some("lora")) {
+                return Ok(json!({ "ok": true, "items": [], "hidden": 0 }));
+            }
+            let words = text.trim();
+            // SECURITY: the same keyword rules as the other sources (length, characters) (CWE-20).
+            let words = if words.is_empty() {
+                String::new()
+            } else {
+                match hub::parse_query(words) {
+                    Ok(HubQuery::Keyword(k)) => k,
+                    Ok(_) => return Ok(hub_bad("Civitai models are opened by their civitai.com/models address.")),
+                    Err(e) => return Ok(hub_bad(e)),
+                }
+            };
+            let Some(sort) = hub::check_sort(field(p, "sort").and_then(Value::as_str).unwrap_or("")) else {
+                return Ok(hub_bad("Unknown sort order."));
+            };
+            let opts = hub::SearchOpts { format, sort, author, capability, limit: hub::MAX_RESULTS, ..Default::default() };
+            return match self.source_json(source, crate::source_civitai::search_url(&words, &opts), 4 << 20).await {
+                Ok(v) => {
+                    let (rows, locked) = crate::source_civitai::normalize_search(&v);
+                    let mut out = Self::filtered(rows, &post);
+                    out["lockedHidden"] = json!(locked);
+                    Ok(out)
+                }
+                Err(e) => Ok(e),
+            };
+        }
         // NTI-121: Docker Hub (`ai/` models only): a pasted address or `ai/<name>` opens it, words search it.
         if source == SourceId::DockerHub {
             if let Some((r, _tag)) = crate::source_docker::parse_address(text) {
@@ -301,6 +339,12 @@ impl Bridge {
     }
 
     /// NTI-121: the weight and config files of a Docker Hub tag, read from its registry manifest.
+    /// Reads one Civitai model (NTI-122). Only `civitai/<id>` repositories have an address.
+    async fn civitai_model(&self, repo: &RepoId) -> Result<Value, Value> {
+        let url = crate::source_civitai::info_url(repo).ok_or_else(|| hub_bad("Unknown Civitai model."))?;
+        self.source_json(SourceId::Civitai, url, 4 << 20).await
+    }
+
     async fn docker_files(&self, repo: &RepoId, tag: &str) -> Result<Vec<crate::source_docker::ManifestFile>, Value> {
         let Some(tag) = crate::source_docker::check_tag(tag) else {
             return Err(hub_bad("Unknown tag."));
@@ -362,8 +406,7 @@ impl Bridge {
     /// download are not built yet are refused here.
     fn source_arg(p: &Value) -> Result<SourceId, Value> {
         match SourceId::parse(field(p, "source").and_then(Value::as_str).unwrap_or("")) {
-            Some(s @ (SourceId::HuggingFace | SourceId::ModelScope | SourceId::DockerHub | SourceId::Ollama)) => Ok(s),
-            Some(other) => Err(hub_bad(format!("{} is not available in Discover yet.", other.label()))),
+            Some(s) => Ok(s),
             None => Err(hub_bad("Unknown model source.")),
         }
     }
@@ -394,6 +437,11 @@ impl Bridge {
                 return crate::source_ollama::variant(&m, repo, tag, avail, crate::hub_shelf::SHELF_CTX)
                     .map(|v| vec![v])
                     .map_err(hub_bad);
+            }
+            SourceId::Civitai => {
+                // NTI-122: one option per safe model version; the fresh answer is screened again here.
+                let m = self.civitai_model(repo).await?;
+                return Ok(crate::source_civitai::variants(&m));
             }
             SourceId::DockerHub => {
                 // NTI-121: one option per tag; files come from the tag's manifest when it is picked.
@@ -430,6 +478,13 @@ impl Bridge {
             return Ok(hub_bad("NEXUS offers Docker Hub models from the ai/ namespace only."));
         }
         let details = match source {
+            SourceId::Civitai => match self.civitai_model(&repo).await {
+                Ok(m) => match crate::source_civitai::normalize_info(&repo, &m) {
+                    Ok((d, _)) => d,
+                    Err(e) => return Ok(hub_bad(e)),
+                },
+                Err(e) => return Ok(e),
+            },
             SourceId::Ollama => crate::source_ollama::details(&repo),
             SourceId::DockerHub => match self.source_json(source, crate::source_docker::info_url(&repo), 2 << 20).await {
                 Ok(v) => crate::source_docker::normalize_info(&repo, &v).0,
@@ -471,6 +526,15 @@ impl Bridge {
         if Self::source_arg(p) == Ok(SourceId::Ollama) {
             // The registry has no model card; the page is only opened in the browser, never fetched.
             return Ok(json!({ "ok": true, "text": format!("The model card is on {}.", crate::source_ollama::page_url(&repo)) }));
+        }
+        if Self::source_arg(p) == Ok(SourceId::Civitai) {
+            return Ok(match self.civitai_model(&repo).await {
+                Ok(m) => match crate::source_civitai::normalize_info(&repo, &m) {
+                    Ok((_, text)) => json!({ "ok": true, "text": text }),
+                    Err(e) => hub_bad(e),
+                },
+                Err(e) => e,
+            });
         }
         if Self::source_arg(p) == Ok(SourceId::DockerHub) {
             return match self.source_json(SourceId::DockerHub, crate::source_docker::info_url(&repo), 2 << 20).await {

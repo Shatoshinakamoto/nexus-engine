@@ -212,7 +212,7 @@ test("NTI-116/117: capability choices match the shell, model.yaml facts line, de
 
 test("NTI-118/119: Discover sources match the shell's allow-list; ModelScope rows and opens carry their source", async () => {
   // Same ids the shell accepts in Discover (claude-rust/core/src/hub_bridge.rs source_arg).
-  assert.deepEqual(DISCOVER_SOURCES.map((s) => s.value), ["huggingface", "dockerhub", "ollama", "modelscope"]);
+  assert.deepEqual(DISCOVER_SOURCES.map((s) => s.value), ["huggingface", "dockerhub", "ollama", "civitai", "modelscope"]);
   assert.equal(sourceLabel(undefined), "Hugging Face");
   assert.equal(sourceLabel("modelscope"), "ModelScope");
   assert.equal(sourceLabel("other"), "other");
@@ -289,6 +289,15 @@ test("NTI-121: demo Docker Hub search keeps ai/ rows and opens ai/<name>", async
   const o = await hub.search("ai/smollm2", "gguf", "downloads", { source: "dockerhub" });
   assert.ok(o.ok && o.open?.source === "dockerhub" && o.open.repo === "ai/smollm2");
   assert.equal(sourceLabel("dockerhub"), "Docker Hub");
+});
+
+test("NTI-122: demo Civitai search reports rows hidden by the lock and opens civitai.com addresses", async () => {
+  const hub = createMockHub().hub;
+  const r = await hub.search("watercolor", "", "downloads", { source: "civitai" });
+  assert.ok(r.ok && r.items.every((i) => i.source === "civitai" && i.id.startsWith("civitai/")) && r.lockedHidden === 3);
+  const o = await hub.search("https://civitai.com/models/83761/x", "", "downloads", { source: "civitai" });
+  assert.ok(o.ok && o.open?.source === "civitai" && o.open.repo === "civitai/83761");
+  assert.equal(sourceLabel("civitai"), "Civitai (images)");
 });
 
 test("NTI-120: demo Ollama pulls by name and refuses keywords", async () => {

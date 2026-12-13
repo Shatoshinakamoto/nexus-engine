@@ -1,3 +1,25 @@
+## 2026-12-13 — Civitai source: locked safe-content check, safetensors only, SHA-256 (NTI-122)
+- **Type:** hardening (new feature built with controls)
+- **CVE / CWE / advisory:** none; controls for CWE-502, CWE-494, CWE-22, CWE-79, CWE-918, CWE-400, CWE-20
+- **Severity:** no CVSS scored (no vulnerability found; new network surface reviewed before release)
+- **Affected:** `claude-rust/core/src/{source_civitai,model_sources,hub_bridge,lib}.rs`, claude-ui source list.
+- **What changed:** Discover can search and download Civitai image models. Every request sends `nsfw=false`, and the
+  shell screens every answer (search, details, card, file list, download) with a lock that has no switch: Civitai
+  rating PG (`nsfwLevel` 1) only, not `nsfw`/`minor`/`poi`, public, no blocked word in name or tags; missing fields
+  fail closed. Only a version's primary safetensors file is offered, and only when Civitai's pickle and virus scans
+  both say Success and it lists a 64-hex SHA-256; the exact byte size is required. File names come from an ASCII
+  allow-list or are replaced by `civitai-<version>.safetensors`. Descriptions are reduced to plain text (script and
+  style contents dropped). Download redirects may go only to `b2.civitai.com` and Civitai's R2 bucket (added
+  `b2.civitai.com`, seen 2026-12-13 for older files).
+- **Why it is secure now:** mature content stays under the child-safety lock (D10, the only locked rule) because
+  Civitai's mature content cannot be reliably separated from depictions of minors; no pickle loading (CWE-502);
+  integrity by SHA-256 (CWE-494, NIST SI-7); no traversal (CWE-22); no markup from the source (CWE-79); fixed hosts
+  (CWE-918).
+- **Dependency check:** no new dependencies.
+- **Verification:** `cargo test -p claude-rust-core --lib` (567 passed, incl. `nti122_*`,
+  `hub_civitai_safe_content_locked`); real gate `nti122_real_civitai` passed (searches for "nude" and "lingerie"
+  kept 0 of 50 rows, "sexy" 0 of 50; watercolor LoRA 4.7 MB downloaded, SHA-256 matched, wrong digest refused).
+
 ## 2026-12-13 — Ollama pull by name: NEXUS-built file names and digest checks (NTI-120)
 - **Type:** hardening (new feature built with controls)
 - **CVE / CWE / advisory:** none; controls for CWE-22, CWE-494, CWE-918, CWE-400, CWE-20

@@ -193,6 +193,8 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
   const [saved, setSaved] = useState<SavedSearch[]>(() => loadSavedSearches());
   const [seenAt, setSeenAt] = useState(0);
   const [hidden, setHidden] = useState(0);
+  // NTI-122: rows the source answered but the locked safe-content check hid (Civitai).
+  const [locked, setLocked] = useState(0);
   const openYaml = async (file: File | undefined) => {
     if (!file) return;
     // SECURITY: size checked before reading (CWE-400); the shell re-checks and parses safely (model_yaml.rs).
@@ -267,7 +269,7 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
     setError(null);
     if (src === "all") {
       // NTI-118: every Discover source at once; one failing source does not hide the others.
-      const all = await Promise.all(DISCOVER_SOURCES.filter((s) => s.value !== "ollama").map((s) => bridge.hub.search(q, fmt, srt, { ...opts, source: s.value }).catch(() => null)));
+      const all = await Promise.all(DISCOVER_SOURCES.filter((s) => s.value !== "ollama" && s.value !== "civitai").map((s) => bridge.hub.search(q, fmt, srt, { ...opts, source: s.value }).catch(() => null)));
       setBusy(false);
       const okOnes = all.filter((x): x is Extract<typeof x, { ok: true }> => !!x && x.ok);
       if (!okOnes.length) {
@@ -280,6 +282,7 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
         return setOpen(opened.open);
       }
       setHidden(okOnes.reduce((n, x) => n + (x.hidden ?? 0), 0));
+      setLocked(0);
       return setItems(mergeSourceResults(okOnes.map((x) => x.items), srt));
     }
     const r = await bridge.hub.search(q, fmt, srt, { ...opts, source: src });
@@ -290,6 +293,7 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
       setOpen(r.open);
     } else {
       setHidden(r.hidden ?? 0);
+      setLocked(r.lockedHidden ?? 0);
       setItems(r.items);
     }
   };
@@ -456,7 +460,7 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
         <div className="discover-grid">
           <div className="discover-list" data-testid="hub-results">
             {items && items.length === 0 ? <EmptyState icon="search" title="No models found">Try other words or another format.</EmptyState> : null}
-            {items ? <div className="small muted">Showing {items.length} models from {srcInfo.label}{hidden ? ` · ${hidden} hidden by your filters` : ""}</div> : null}
+            {items ? <div className="small muted">Showing {items.length} models from {srcInfo.label}{hidden ? ` · ${hidden} hidden by your filters` : ""}{locked ? ` · ${locked} hidden by the safe-content lock` : ""}</div> : null}
             {items?.map((m) => (
               <button key={m.id} type="button" className="discover-row" aria-pressed={open?.repo === m.id && (open?.source ?? "huggingface") === (m.source ?? "huggingface")} onClick={() => setOpen({ source: m.source ?? "huggingface", repo: m.id, revision: m.source === "modelscope" ? "master" : "main", file: null })}>
                 <div className="truncate" style={{ fontWeight: 600 }}>{m.id}{source === "all" ? <> <Badge tone="info">{sourceLabel(m.source)}</Badge></> : null}</div>

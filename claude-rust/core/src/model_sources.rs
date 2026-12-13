@@ -50,6 +50,9 @@ pub const ALL_SOURCES: [SourceId; 5] = [
 
 /// Ollama's blob bucket (registry.ollama.ai redirects blob reads there; seen 2026-12-13).
 const OLLAMA_BUCKET: &str = "dd20bb891979d25aebc8bec07b2b3bbc.r2.cloudflarestorage.com";
+/// Civitai's own Backblaze B2 front, where older model files live (civitai.com/api/download redirects there for
+/// them; seen 2026-12-13 for version 89026).
+const CIVITAI_B2: &str = "b2.civitai.com";
 /// Civitai's delivery bucket (civitai.com/api/download redirects there; seen 2026-12-13).
 const CIVITAI_BUCKET: &str = "civitai-delivery-worker-prod.5ac0637cfd0766c97916cefa3764fbdf.r2.cloudflarestorage.com";
 
@@ -108,7 +111,7 @@ impl SourceId {
                 )
             }
             SourceId::Ollama => h == "registry.ollama.ai" || h == OLLAMA_BUCKET,
-            SourceId::Civitai => h == "civitai.com" || h == CIVITAI_BUCKET,
+            SourceId::Civitai => h == "civitai.com" || h == CIVITAI_B2 || h == CIVITAI_BUCKET,
         }
     }
 
@@ -209,6 +212,8 @@ mod tests {
         assert!(SourceId::ModelScope.allows_host("cdn-lfs-cn-1.modelscope.cn"));
         assert!(SourceId::Ollama.allows_host(OLLAMA_BUCKET));
         assert!(SourceId::Civitai.allows_host(CIVITAI_BUCKET));
+        assert!(SourceId::Civitai.allows_host(CIVITAI_B2));
+        assert!(!SourceId::Civitai.allows_host("evil.b2.civitai.com"));
         assert!(SourceId::DockerHub.allows_host("production.cloudfront.docker.com"));
         // SECURITY: no cross-source reuse, no look-alikes, no whole shared-storage domain (CWE-918).
         for (s, h) in [
