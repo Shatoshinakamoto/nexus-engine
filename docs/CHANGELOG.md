@@ -1,3 +1,12 @@
+## 2026-12-13 - Say-less and tool-pruning studies (NTI-7, NTI-9)
+### Added
+- `scripts/research/nti9_agent_study.py`: LCB agent loop with native tool calls and four arms (all tools, pruned by
+  design-half usage, 3-confirmation micro-skill, rule-based failure-loop redirect); report
+  `docs/research/nti9-tool-pruning-study.md`.
+- `docs/research/nti7-say-less-study.md`: "say less" line measured on LCB v6 easy 40 (gate not met; pass gain kept
+  as plan row NTI-111).
+- Plan: rows NTI-7 and NTI-9 updated, new row NTI-111, PC check NTI-PC-9.
+
 ## 2026-12-13 - Browser agent in NEXUS Desktop (NTI-78)
 ### Added
 - NEXUS Desktop **Tools › Browser agent** (`claude-ui/src/components/BrowserAgent.tsx`, helpers `src/lib/browse.ts`):

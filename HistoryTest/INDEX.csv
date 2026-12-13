@@ -2257,6 +2257,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_001117Z_codegraph-nti6_8188d3d,2026-12-13T00:11:17Z,codegraph-nti6,8188d3d,,cloud container,pass,,,,NTI-6 final-run raw answers (design + held-out jsonl)
 2026-12-13_001135Z_embodb_8188d3d,2026-12-13T00:11:35Z,embodb,8188d3d,,cloud container,pass,17,0,0,NTI-6: nexus-embodb tests after code_callers + compact code_outline; LCB harness tests
 2026-12-13_001152Z_claude-rust_efcb198,2026-12-13T00:11:52Z,claude-rust,efcb198,,cloud container,pass,,,,NTI verification gate re-run after the NTI-PC-64 fix (Linux behaviour unchanged)
+2026-12-13_001651Z_lcb-nti7_581dc49,2026-12-13T00:16:51Z,lcb-nti7,581dc49,,cloud container,fail,10,30,,"NTI-7 say-less study: LCB v6 easy 40, Qwen2.5-Coder-1.5B Q4_K_M native, normal vs terse instruction"
 2026-12-13_001825Z_pq-keys_f16a233,2026-12-13T00:18:25Z,pq-keys,f16a233,,cloud container,pass,34,0,0,"NTI-PC-91 fix: private key files (create owner-only, refuse wider ACL/mode)"
 2026-12-13_001841Z_pq-keys_f16a233,2026-12-13T00:18:41Z,pq-keys,f16a233,,cloud container,pass,,,,NTI-PC-91 Linux half: PC-signed v1/v2 .nxu verified on Linux; Linux-signed v2 made for the PC
 2026-12-13_002833Z_browser-agent-desktop_58891b4,2026-12-13T00:28:33Z,browser-agent-desktop,58891b4,,cloud container,pass,6,0,1,NTI-78 desktop bridge: browse.start/status/stop with a scripted nexus-browse
@@ -2264,3 +2265,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_002924Z_claude-rust_58891b4,2026-12-13T00:29:24Z,claude-rust,58891b4,,cloud container,pass,520,0,4,claude-rust-core lib + parity after NTI-78 (bridge methods 109 -> 112)
 2026-12-13_003029Z_claude-ui_58891b4,2026-12-13T00:30:29Z,claude-ui,58891b4,,cloud container,pass,518,0,3,"claude-ui typecheck, i18n and full test suite after the Browser agent panel (NTI-78)"
 2026-12-13_003115Z_browser-agent-desktop_58891b4,2026-12-13T00:31:15Z,browser-agent-desktop,58891b4,,cloud container,pass,,,,NTI-78 nexus-browse --approval-pipe flag surface (no browser)
+2026-12-13_003750Z_agent-nti9_581dc49,2026-12-13T00:37:50Z,agent-nti9,581dc49,,cloud container,partial,,,,"NTI-9 agent study: tool pruning, 3-confirmation micro-skill, failure-loop redirect; Qwen2.5-Coder-1.5B native, LCB v6 ea"
