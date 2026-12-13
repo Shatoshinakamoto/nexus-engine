@@ -8,8 +8,9 @@ Purpose
       (b) zero ungrounded values in the output (every title / organization / author is in the converted text,
           every date is a date written in the text);
       (c) documents never leave the machine: the CLI refuses a non-loopback endpoint before it reads the document.
-    Documents: tests/fixtures/nti105/docs.py (30 new hand-written docs, never used to tune anything) plus the 12
-    NTI-60 held-out docs (tests/fixtures/nti60/heldout, the set NTI-60 measured but did not tune on).
+    Documents: --set 2 (default, the final gate) = tests/fixtures/nti105/heldout2.py, 40 hand-written documents
+    committed before any prompt change and never used to choose wording. --set 1 = tests/fixtures/nti105/docs.py
+    (30 docs) plus the 12 NTI-60 held-out docs: the first gate set, inspected after its runs, now development data.
 
 Inputs
     --docconv BIN   nexus-docconv built with --features docconv
@@ -49,7 +50,6 @@ def _load(path: Path, name: str):
 
 
 STUDY = _load(ROOT / "scripts/research/nti60_front_matter_study.py", "nti60_study")
-DOCS = _load(ROOT / "tests/fixtures/nti105/docs.py", "nti105_docs").DOCS
 
 
 def run(argv: list[str], timeout: int = 600, **kw) -> subprocess.CompletedProcess:
@@ -152,9 +152,15 @@ def cmd_all(a) -> int:
     work = Path(a.work)
     work.mkdir()
     profile = Path(tempfile.mkdtemp(prefix="lo-profile-"))
-    items = [(n, f, md, t) for n, f, md, t in DOCS]
+    if a.set == "2":
+        # Final gate set (written after set 1 was inspected; never used to choose prompt wording).
+        items = list(_load(ROOT / "tests/fixtures/nti105/heldout2.py", "nti105_set2").DOCS)
+        truth_files = []
+    else:
+        items = list(_load(ROOT / "tests/fixtures/nti105/docs.py", "nti105_docs").DOCS)
+        truth_files = [ROOT / "tests/fixtures/nti60/heldout/truth.jsonl"]
     hd = ROOT / "tests/fixtures/nti60/heldout"
-    for t in map(json.loads, open(hd / "truth.jsonl", encoding="utf-8")):
+    for t in (json.loads(l) for tf in truth_files for l in open(tf, encoding="utf-8")):
         # NTI-60 held-out docs are Markdown; send them through the DOCX converter like an office document.
         items.append((t["file"].removesuffix(".md"), "docx", (hd / t["file"]).read_text(encoding="utf-8"),
                       {f: t[f] for f in FIELDS}))
@@ -199,7 +205,7 @@ def cmd_all(a) -> int:
         refusals.append({"endpoint": ep, "exit": r.returncode, "stderr": r.stderr.decode(errors="replace")[:160]})
     refused_ok = all(x["exit"] != 0 and "does-not-exist" not in x["stderr"] for x in refusals)
     report = {
-        "model": a.model, "docs": n, "formats": {f: sum(1 for i in items if i[1] == f) for f in ("docx", "odt",
+        "model": a.model, "set": a.set, "docs": n, "formats": {f: sum(1 for i in items if i[1] == f) for f in ("docx", "odt",
                                                                                                   "pdf", "html")},
         "field_accuracy": {f: round(per[f] / n, 3) for f in FIELDS}, "overall": round(acc, 4),
         "ungrounded_values": len(ungrounded), "ungrounded": ungrounded,
@@ -223,6 +229,8 @@ def main() -> int:
     p.add_argument("--docconv", required=True)
     p.add_argument("--model", required=True)
     p.add_argument("--endpoint", default="http://127.0.0.1:11436")
+    p.add_argument("--set", choices=["1", "2"], default="2",
+                   help="2 = final held-out set (default); 1 = development set (set 1 + NTI-60 held-out)")
     p.add_argument("--work", required=True)
     p.add_argument("--out", required=True)
     return cmd_all(p.parse_args())
