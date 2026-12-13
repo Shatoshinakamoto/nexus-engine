@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8ed7fd9e9fb571a456835928c48bbc24095541e96be073d348b697cb489bf6b0",
+   "size": 1784
+  },
+  "artifacts/after.png": {
+   "sha256": "b81c16c9bf7929f23faecfac67a8e7079eada45975ddc45a1d9325d2ec6b9bcf",
+   "size": 255039
+  },
+  "artifacts/before.png": {
+   "sha256": "a90b981c62870015e9aad1a6c729543c33ba5d86845c2cbaac026581b86b3d4b",
+   "size": 259452
+  },
+  "command.txt": {
+   "sha256": "088cc0edc76a7b3d9bd3bdd2598cec504fd21fc3b1b46b82936614906e19837d",
+   "size": 587
+  },
+  "environment.md": {
+   "sha256": "86315edb1936d7b662679dc3c63170a769d127e927585a55bf76c003c127a41d",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "f55803855ed86d3719f29a75b3325337f3be904aa3f2cc9d3d2e8a550dd2090f",
+   "size": 432
+  },
+  "results/summary.txt": {
+   "sha256": "619e8eb3a430aaa06d60c6acd654ff30229f3115dfb6abfafc5ddcc7f5a98cbb",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f0e6d00f3003f6f7f4d5bedd98f3f3445d56ae099aafa97444ca27f2c5d46261",
+  "run_id": "2026-12-13_102712Z_runtime_8a7053b"
+ },
+ "run": {
+  "area": "pc-findings-3",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "50531c4fe4d1feff48fd1956c1e01a7ec2b1dcc8",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T11:36:57Z",
+  "dirty": true,
+  "duration_s": 148.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_113657Z_pc-findings-3_50531c4",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (NTI thread)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC findings: Quality tabs wrap at 1280x820, catdb counters refresh, Run in sandbox refuses before the dialog",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

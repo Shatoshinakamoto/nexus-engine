@@ -73,12 +73,14 @@ None new. Needs `python3`, `node` or `sh` on the machine, and bubblewrap on Linu
 | Message | Fix |
 |---|---|
 | a sandbox error before the question | install bubblewrap (Linux), or `--sandbox auto` for code you would run yourself |
-| `this computer has no sandbox that keeps untrusted code away from your files and the network` (Windows) | expected until `NTI-109`; use `--sandbox off` only for code you would run yourself |
+| `this computer has no sandbox that keeps untrusted code away from your files and the network` (Windows) | expected until `NTI-109`. The desktop **Run in sandbox** button now says this before any dialog (PC check 2026-12-13: the dialog used to promise a sandbox and then refuse). In the terminal, `--sandbox off` is documented above for code you wrote yourself; the message no longer suggests it |
 | `with code on standard input there is no terminal to ask` | read the block, then add `--yes` |
 | `N runnable blocks found; pick one with --block 1..N` | pass `--block` |
 | `no working Python 3 was found (tried py -3, python, python3)` (Windows) | install Python from python.org, or run `py --list` and remove the broken entry |
 
 ## 8. Test evidence
+
+- `HistoryTest/runs/2026-12-13_113657Z_pc-findings-3_50531c4` (pass): `code_runner::preflight` runs before the desktop dialog; the refusal text no longer mentions `--sandbox off`.
 
 - `HistoryTest/runs/2026-12-13_100205Z_claude-rust_f9ffbf9`: `a_broken_py_launcher_falls_back_to_the_next_python` (NTI-PC-64b; the Windows probe itself is PC check
   `NTI-PC-64b`).

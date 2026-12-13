@@ -7922,8 +7922,29 @@ impl NexusEngine {
             }
             _ => None,
         };
-        let drafter = if spec_enabled && early_exit.is_none() && draft_run.is_none() {
+        // BSL-1 (Basalt plan): `NEXUS_SPECULATIVE=suffix` swaps the linear-scan drafter for the indexed suffix drafter.
+        let use_suffix = spec_enabled && early_exit.is_none() && draft_run.is_none() && crate::spec_suffix::selected();
+        let draft_m = spec.lookup.draft_m;
+        let drafter = if spec_enabled && early_exit.is_none() && draft_run.is_none() && !use_suffix {
             Some(PromptLookupDrafter::new(spec.lookup).map_err(RuntimeError::InvalidInput)?)
+        } else {
+            None
+        };
+        let suffix = if use_suffix {
+            // SECURITY: draft length range-checked (CWE-20, CWE-400).
+            if draft_m == 0 || draft_m > crate::speculative::PROMPT_LOOKUP_MAX_DRAFT_M {
+                return Err(RuntimeError::InvalidInput("draft length out of range".into()));
+            }
+            Some(crate::spec_suffix::SuffixRun {
+                drafter: crate::spec_suffix::SuffixDrafter::new(),
+                // BSL-2: opt-in match-length policy, seeded with this model's measured widths (RTM-6 table).
+                policy: crate::spec_suffix::policy_enabled().then(|| {
+                    crate::spec_suffix::BucketPolicy::with_costs(
+                        &self.width_costs.lock().unwrap_or_else(|p| p.into_inner()),
+                    )
+                }),
+                max_k: draft_m,
+            })
         } else {
             None
         };
@@ -7954,6 +7975,7 @@ impl NexusEngine {
                 crate::spec_adaptive::DraftTuner::with_costs(&self.width_costs.lock().unwrap_or_else(|p| p.into_inner()))
             }),
             drafter,
+            suffix,
             early_exit,
             draft_run,
             spec_report: SpecReport::default(),
@@ -8546,7 +8568,8 @@ impl SpecOptions {
     /// `NEXUS_SPEC_NGRAM` / `NEXUS_SPEC_DRAFT` bounds (invalid values keep the defaults, `CWE-20`).
     pub fn from_env() -> Self {
         let mode = std::env::var("NEXUS_SPECULATIVE").unwrap_or_default();
-        let enabled = mode == "prompt-lookup" || mode == "early-exit";
+        // BSL-1: `suffix` is prompt lookup with the indexed suffix drafter (crate::spec_suffix).
+        let enabled = mode == "prompt-lookup" || mode == "early-exit" || mode == "suffix";
         let mut lookup = PromptLookupConfig::default();
         let get = |k: &str| {
             std::env::var(k)
@@ -8624,6 +8647,8 @@ pub struct GenSession<'e> {
     max_gen: usize,
     done: bool,
     drafter: Option<PromptLookupDrafter>,
+    /// BSL-1/BSL-2: indexed suffix drafter (and optional policy) when `NEXUS_SPECULATIVE=suffix`.
+    suffix: Option<crate::spec_suffix::SuffixRun>,
     /// RTM-6: adaptive draft length for prompt lookup (`NEXUS_SPEC_ADAPTIVE=1`; `None` = fixed length).
     draft_tuner: Option<crate::spec_adaptive::DraftTuner>,
     /// RCR-8: `(exit layers, draft length)` when drafts come from the model's own early exit instead of `drafter`.
@@ -9154,11 +9179,12 @@ impl<'e> GenSession<'e> {
         let think_guard =
             (self.min_think > 0 && (self.in_think || !self.forced.is_empty())) || self.json.is_some();
         // AR-10: stop drafting for the rest of the session once its drafts keep failing (same tokens, less work).
-        if (self.drafter.is_some() || self.early_exit.is_some() || self.draft_run.is_some())
+        if (self.drafter.is_some() || self.suffix.is_some() || self.early_exit.is_some() || self.draft_run.is_some())
             && crate::spec_auto_off::should_stop(self.spec_report.proposed, self.spec_report.accepted)
             && crate::spec_auto_off::enabled()
         {
             self.drafter = None;
+            self.suffix = None;
             self.early_exit = None;
             self.draft_run = None;
             self.spec_report.auto_off = true;
@@ -9186,6 +9212,10 @@ impl<'e> GenSession<'e> {
                 v.truncate(t.choose(v.len()).max(1));
             }
             tokens.extend_from_slice(&v);
+        } else if let Some(s) = &mut self.suffix {
+            // BSL-1/BSL-2: indexed suffix lookup; drafts are verified greedily like every other drafter.
+            let v = s.plan(&self.history, remaining);
+            tokens.extend_from_slice(&v);
         } else if let Some((exit, n)) = self.early_exit {
             // RCR-8 cube folding: the first `exit` layers draft the next tokens; the full model verifies them in
             // the same forward chain as `tok`, so the output equals plain greedy decoding.
@@ -9196,6 +9226,9 @@ impl<'e> GenSession<'e> {
         }
         if let Some(t) = &mut self.draft_tuner {
             t.on_plan(tokens.len());
+        }
+        if let Some(p) = self.suffix.as_mut().and_then(|s| s.policy.as_mut()) {
+            p.on_plan(tokens.len());
         }
         Ok(Some(StepPlan { tokens, pos }))
     }
@@ -9526,6 +9559,7 @@ impl<'e> GenSession<'e> {
             && self.logit_bias.is_empty();
         if !greedy {
             self.drafter = None;
+            self.suffix = None;
             self.early_exit = None;
         }
         self.live_updates += 1;
@@ -9925,6 +9959,10 @@ impl<'e> GenSession<'e> {
                 // RTM-6: width 1 (no drafts) is a measured cost too.
                 t.publish(&mut self.engine.width_costs.lock().unwrap_or_else(|p| p.into_inner()));
             }
+            if let Some(p) = self.suffix.as_mut().and_then(|s| s.policy.as_mut()) {
+                p.on_complete(0, 0);
+                p.publish(&mut self.engine.width_costs.lock().unwrap_or_else(|p| p.into_inner()));
+            }
             self.last_logits = chain.swap_remove(0);
             return Ok(());
         }
@@ -9937,6 +9975,10 @@ impl<'e> GenSession<'e> {
             t.on_complete(drafts.len(), accepted);
             // RTM-6: share the measured widths with the model's later sessions.
             t.publish(&mut self.engine.width_costs.lock().unwrap_or_else(|p| p.into_inner()));
+        }
+        if let Some(p) = self.suffix.as_mut().and_then(|s| s.policy.as_mut()) {
+            p.on_complete(drafts.len(), accepted);
+            p.publish(&mut self.engine.width_costs.lock().unwrap_or_else(|p| p.into_inner()));
         }
         self.spec_report.rounds += 1;
         self.spec_report.proposed += drafts.len() as u64;

@@ -97,6 +97,8 @@ export function CategoryDatabase({ models }: { models: LocalModel[] }) {
     return r.data;
   };
 
+  // PC check 2026-12-13: the counters (categories, passages, links) come from catdbList, so every change re-reads the
+  // list too, not only the categories and passages below; before, they stayed at 0 after a file was taught.
   const refresh = async (keep = db) => {
     const r = await bridge.runtime.call<Listing>("catdbList", {});
     if (!r.ok) {
@@ -144,7 +146,7 @@ export function CategoryDatabase({ models }: { models: LocalModel[] }) {
     if (r) {
       toast("ok", r.new ? `Taught to ${String(r.category)}` : "Already taught; nothing changed");
       setText("");
-      await refreshDb(db);
+      await refresh(db);
     }
   };
   /**
@@ -167,7 +169,7 @@ export function CategoryDatabase({ models }: { models: LocalModel[] }) {
         return;
       }
       toast("ok", r.new ? `Taught ${file.name}: ${r.passages} passages in ${r.category}` : `${file.name} was already taught; nothing changed`);
-      await refreshDb(db);
+      await refresh(db);
     } finally {
       setFileBusy(false);
       if (fileInput.current) fileInput.current.value = "";
@@ -184,11 +186,11 @@ export function CategoryDatabase({ models }: { models: LocalModel[] }) {
     if (await op(r.body)) {
       toast("ok", "Stored and learned; this link will not be read again");
       setText("");
-      await refreshDb(db);
+      await refresh(db);
     }
   };
   const forget = async (id: number) => {
-    if (await op({ op: "forget", db, passage_id: id })) await refreshDb(db);
+    if (await op({ op: "forget", db, passage_id: id })) await refresh(db);
   };
 
   if (!list) {

@@ -13,6 +13,28 @@
 ### Tests
 - [`2026-12-13_114157Z_claude-ui_dd1fd0c`](../HistoryTest/runs/2026-12-13_114157Z_claude-ui_dd1fd0c/RUN.md) (UI smoke 259; the MM-4 check fails 2/2 without the fix), [`2026-12-13_114335Z_runtime_dd1fd0c`](../HistoryTest/runs/2026-12-13_114335Z_runtime_dd1fd0c/RUN.md) (runtime library folders + fit), [`2026-12-13_114335Z_claude-rust_dd1fd0c`](../HistoryTest/runs/2026-12-13_114335Z_claude-rust_dd1fd0c/RUN.md) (core 594), [`2026-12-13_114416Z_claude-ui_dd1fd0c`](../HistoryTest/runs/2026-12-13_114416Z_claude-ui_dd1fd0c/RUN.md) (UI 593).
 
+## 2026-12-13 - Basalt wave 0/1: suffix drafter, draft policy, epoch claim pool, LCB speed mode (BSL-0/1/2/5/18)
+### Added
+- `NEXUS_SPECULATIVE=suffix` (BSL-1, opt-in): indexed suffix drafter in `crates/nexus-runtime/src/spec_suffix.rs`
+  (trigram + 8-gram tables, longest earlier match, 3 to 32 tokens). Output unchanged. [Feature page](features/suffix-drafter.md).
+- `NEXUS_SPEC_POLICY=bucket` (BSL-2, opt-in): drafts only when expected tokens per millisecond, learned per
+  match-length bucket, beat plain decoding by 5 %. Cloud smoke subset: 1.06-1.18x vs prompt lookup, same tokens.
+- `NEXUS_MATVEC_POOL=epoch` (BSL-5, opt-in): `spin_pool_epoch.rs`, epoch-tagged job claims and spin-then-yield waits.
+  No measured gain on the idle cloud box; PC check BSL-PC-1. [Feature page](features/epoch-claim-pool.md).
+- `scripts/lcb/nexus_lcb.py speed` (BSL-0): tokens/s ratio with a bootstrap 95 % interval and byte identity of two
+  sample files. Study tool `crates/nexus-runtime/examples/bsl18_logit_dump.rs` (BSL-18: exact head bound gives no gain).
+- Basalt MIT text `third_party/licenses/basalt-MIT.txt`, `NOTICE` entry, `taken` list in `third_party/basalt.UPSTREAM.json`.
+### Tests
+- `HistoryTest/runs/2026-12-13_113736Z_basalt-wave1_d7ea98d` (5 configs x 3 reps, 120/120 completions identical; 22 unit tests, 26 LCB tests).
+## 2026-12-13 - PC findings: Quality tabs, catdb counters, Run in sandbox on Windows
+### Fixed
+- Develop › Quality: the sub-panel tabs wrap at 1280×820 instead of running under "Show beside" (Docs & summaries,
+  Checks and Credits were unreachable).
+- Category database: the counters re-read after teach, Teach a file, remember and forget (they stayed at 0).
+- Run in sandbox (desktop): on Windows the refusal comes before the dialog (`code_runner::preflight`); the refusal
+  text no longer suggests `--sandbox off`.
+### Tests
+- `HistoryTest/runs/2026-12-13_113657Z_pc-findings-3_50531c4` (593 app-core tests, UI smoke 257/257, 1280×820 click check).
 ## 2026-12-13 - Model downloads: PC desktop findings (Offline Mode on Resume/Retry, library folder, Offline pill)
 ### Security
 - Resume and Retry of a model download (Models › Discover › Downloads, shelf) ignored the runtime's Offline Mode and

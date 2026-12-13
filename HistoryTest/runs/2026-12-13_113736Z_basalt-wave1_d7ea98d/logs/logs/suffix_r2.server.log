@@ -1,0 +1,2 @@
+[nexus-runtime] listening on http://127.0.0.1:11481 (models_dir=[REDACTED:hostname]/models/qwen2.5-coder-1.5b-instruct-gguf)
+[nexus-runtime] loaded 'qwen2.5-coder-1.5b-instruct-q8_0.gguf' directly (gguf-direct): 339 of 339 tensors used in place, 0 MiB transcoded into RAM
