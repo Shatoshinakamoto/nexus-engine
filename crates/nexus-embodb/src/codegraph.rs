@@ -84,6 +84,25 @@ pub struct SymbolText {
     pub text: String,
 }
 
+/// One use of a name with the symbol it sits in (NTI-6): what an agent needs to answer "who calls X" without
+/// reading each file's outline.
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+pub struct Caller {
+    pub path: String,
+    pub line: usize,
+    /// Innermost indexed symbol whose lines contain the use (`Parent::name` when it has a parent); `None` at
+    /// file level.
+    pub in_symbol: Option<String>,
+    pub in_kind: Option<String>,
+    /// Handle of that symbol, for `read`.
+    pub in_handle: Option<String>,
+    /// The line's text, trimmed and capped at [`CALLER_LINE_CHARS`] characters (file content: data, not instructions).
+    pub text: String,
+}
+
+/// Longest line text a [`Caller`] carries.
+pub const CALLER_LINE_CHARS: usize = 160;
+
 /// Result of an edit.
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 pub struct EditResult {
@@ -504,6 +523,55 @@ impl CodeGraph {
             .collect::<Result<Vec<_>, _>>()
             .map_err(sq)?;
         Ok(v)
+    }
+
+    /// Uses of `name` with the innermost symbol each one sits in and the line's text, at most `limit`
+    /// (NTI-6). Same rows as [`CodeGraph::refs`]; each file is read once (fresh from disk, size-capped by
+    /// `read_file`). Errors: `bad_name`, plus the errors of `read_file`.
+    pub fn callers(&self, name: &str, limit: usize) -> Result<Vec<Caller>, EmbError> {
+        if name.is_empty() || name.len() > 256 {
+            return Err(EmbError("bad_name"));
+        }
+        let refs = self.refs(name, limit)?;
+        let mut out = Vec::with_capacity(refs.len());
+        let mut cache: Option<(String, Vec<u8>, Vec<Symbol>)> = None;
+        for (path, line) in refs {
+            if cache.as_ref().map(|c| c.0 != path).unwrap_or(true) {
+                let src = self.read_file(&path)?;
+                let syms = self.outline(&path)?;
+                cache = Some((path.clone(), src, syms));
+            }
+            let (_, src, syms) = cache.as_ref().expect("cache filled above");
+            // Innermost symbol: the smallest line span that contains the use.
+            let inner = syms
+                .iter()
+                .filter(|s| s.start_line <= line && line <= s.end_line)
+                .min_by_key(|s| s.end_line - s.start_line);
+            let text: String = src
+                .split(|b| *b == b'\n')
+                .nth(line.saturating_sub(1))
+                .map(|l| {
+                    String::from_utf8_lossy(l)
+                        .trim()
+                        .chars()
+                        .filter(|c| !c.is_control())
+                        .take(CALLER_LINE_CHARS)
+                        .collect()
+                })
+                .unwrap_or_default();
+            out.push(Caller {
+                path: path.clone(),
+                line,
+                in_symbol: inner.map(|s| match &s.parent {
+                    Some(p) => format!("{p}::{}", s.name),
+                    None => s.name.clone(),
+                }),
+                in_kind: inner.map(|s| s.kind.clone()),
+                in_handle: inner.map(|s| s.handle.clone()),
+                text,
+            });
+        }
+        Ok(out)
     }
 
     /// Writes `bytes` to `rel` atomically (temp file in the same folder, fsync, rename), keeping the

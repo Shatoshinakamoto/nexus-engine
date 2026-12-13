@@ -237,6 +237,22 @@ def call_endpoint(a, messages: list, seed: int) -> dict:
             "usage": resp.get("usage", {}), "seconds": round(time.time() - t0, 3)}
 
 
+MAX_EXTRA_INSTRUCTION = 500
+
+
+def system_message(extra: str | None) -> str:
+    """LiveCodeBench's system message, plus an optional extra instruction for prompt-style studies (NTI-7).
+
+    The extra text is the experimenter's own (a command-line argument, not model or dataset input); it is capped at
+    MAX_EXTRA_INSTRUCTION characters and stripped of control characters so a run record stays one readable line.
+    Without it the message is LiveCodeBench's verbatim, so default scores stay comparable with published ones.
+    """
+    if not extra:
+        return SYSTEM_MESSAGE
+    clean = "".join(ch for ch in extra if ch.isprintable())[:MAX_EXTRA_INSTRUCTION].strip()
+    return SYSTEM_MESSAGE + (" " + clean if clean else "")
+
+
 def cmd_gen(a) -> int:
     probs = [json.loads(l) for l in open(a.problems, encoding="utf-8")]
     out = Path(a.out)
@@ -250,7 +266,8 @@ def cmd_gen(a) -> int:
             for s in range(a.n):
                 if (p["question_id"], s) in done:
                     continue
-                msgs = [{"role": "system", "content": SYSTEM_MESSAGE}, {"role": "user", "content": build_prompt(p)}]
+                msgs = [{"role": "system", "content": system_message(a.extra_instruction)},
+                        {"role": "user", "content": build_prompt(p)}]
                 try:
                     r = call_endpoint(a, msgs, a.seed + s)
                     err = None
@@ -395,6 +412,8 @@ def main(argv=None) -> int:
     g.add_argument("--temperature", type=float, default=0.2); g.add_argument("--top-p", type=float, default=0.95)
     g.add_argument("--max-tokens", type=int, default=2000); g.add_argument("--seed", type=int, default=0)
     g.add_argument("--request-timeout", type=int, default=7200)
+    g.add_argument("--extra-instruction", default=None,
+                   help="text appended to the system message (prompt-style studies such as NTI-7); off by default")
     e = sp.add_parser("eval")
     e.add_argument("--problems", required=True); e.add_argument("--samples", required=True); e.add_argument("--out", required=True)
     e.add_argument("--timeout", type=int, default=6)
