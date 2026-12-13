@@ -2358,3 +2358,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_073715Z_nti125-real-openrouter_7ed4a41,2026-12-13T07:37:15Z,nti125-real-openrouter,7ed4a41,,cloud container,pass,1,0,0,"NTI-125 real OpenRouter catalog: rows, filters, open-weight links"
 2026-12-13_073722Z_claude-rust-core_7ed4a41,2026-12-13T07:37:22Z,claude-rust-core,7ed4a41,,cloud container,pass,574,0,5,claude-rust-core lib tests after NTI-125
 2026-12-13_073806Z_claude-ui_7ed4a41,2026-12-13T07:38:06Z,claude-ui,7ed4a41,,cloud container,pass,581,0,2,claude-ui tests after NTI-125
+2026-12-13_081419Z_runtime_5aa33f0,2026-12-13T08:14:19Z,runtime,5aa33f0,,cloud container,pass,20,0,0,"NXDB-39 nexus_nxdb chat context, read-only helper jail and content-gate fit: nexus-runtime unit tests"

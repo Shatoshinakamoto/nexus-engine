@@ -2,10 +2,14 @@
 
 **Location:** `<models_dir>/.nexus-nxdb/nxdb.json` (the runtime's models folder; the folder is created 0700 on Unix).
 **Format:** JSON object, at most 64 KiB, unknown keys refused. **Read:** on every NXDB request and every chat, so a
-change applies at once (no reload). **Written by:** `POST /v1/nexus/nxdb/config` (management route, validated, then
-written to a new 0600 temp file and renamed over the old one; the change is logged with counts only). A missing file
-means the defaults below. An invalid file (hand-edited or damaged) is refused: NXDB requests and chats answer
-`bad_config` until it is fixed or saved again through the route (fail closed, as `catdb.json`).
+change applies at once (no reload). **Written by:** `POST /v1/nexus/nxdb/config` (management route; NEXUS Desktop's
+Model Workshop › NXDB stores card uses it after a native confirmation). The body is a patch: only the keys it names
+change, and `stores`, when named, is the whole new list. Under one lock the runtime reads the saved file, applies the
+patch, validates the result, writes it to a new 0600 temp file and renames it over the old one; the change is logged
+with counts only. A missing file means the defaults below. An invalid file (hand-edited or damaged) is refused: NXDB
+requests and chats answer `bad_config` (fail closed, as `catdb.json`) until it is fixed by hand or replaced through the
+route by a patch that names `stores` (the switches then start off unless the patch sets them; any other patch is
+refused with `bad_config`, so a damaged file is never silently half-replaced).
 Feature page: [`features/nxdb-chat-context.md`](../features/nxdb-chat-context.md). Added 2026-12-13 (NXDB-39).
 
 | Key | Type | Default | Allowed | Required | Description |

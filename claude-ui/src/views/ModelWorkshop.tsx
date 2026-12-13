@@ -38,6 +38,7 @@ import { AdapterGenerations } from "../components/NetworkTraining";
 import { dpLabel, loraDpFields } from "../lib/networkTraining";
 import { UpdatePackaging } from "../components/UpdatePackaging";
 import { CategoryDatabase } from "../components/CategoryDatabase";
+import { NxdbStores } from "../components/NxdbStores";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Badge, Button, Callout, Card, CodeBlock, Field, Input, Segmented, Select, Skeleton, Switch, TextArea, fmtBytes } from "../components/ui";
 import { depthLayers, depthUpscale, growPlan, growProblem, type GrowForm, type GrowMethod, type GrowSegment } from "../lib/growPlan";
@@ -1359,7 +1360,7 @@ function UpdateTools({ models }: { models: LocalModel[] }) {
 
 export function ModelWorkshop() {
   const list = useLocalModels();
-  const [step, setStep] = useState<"convert" | "merge" | "fuse" | "big" | "grow" | "train" | "passive" | "updates" | "compose" | "provenance" | "limits" | "retrieval" | "catdb">("convert");
+  const [step, setStep] = useState<"convert" | "merge" | "fuse" | "big" | "grow" | "train" | "passive" | "updates" | "compose" | "provenance" | "limits" | "retrieval" | "catdb" | "nxdb">("convert");
   const models = useMemo(() => (list.data as LocalModel[] | undefined) ?? [], [list.data]);
   if (list.loading && !list.data) return <Skeleton lines={6} />;
   return (
@@ -1384,6 +1385,8 @@ export function ModelWorkshop() {
           { value: "retrieval", label: "Retrieval defaults" },
           // Category database for .dbrt / NEXUS models (2026-12-07): routed context, teach/forget, research cache.
           { value: "catdb", label: "Category database" },
+          // NXDB-39b (2026-12-13): the owner's own NXDB database format as chat context, with numbered sources.
+          { value: "nxdb", label: "NXDB stores" },
         ]}
       />
       {step === "convert" ? <Convert models={models} /> : step === "merge" ? <Fuse key="merge" models={models} mode="merge" /> : step === "fuse" ? <Fuse key="fuse" models={models} mode="fuse" /> : step === "big" ? <BigModelTools models={models} /> : step === "grow" ? <Grow models={models} /> : step === "train" ? <TrainLora models={models} /> : step === "passive" ? (
@@ -1396,7 +1399,7 @@ export function ModelWorkshop() {
           <UpdateTools models={models} />
           <UpdatePackaging />
         </>
-      ) : step === "compose" ? <Compose models={models} /> : step === "limits" ? <GrowthLimitsCard /> : step === "retrieval" ? <ModelDefaultsCard /> : step === "catdb" ? <CategoryDatabase models={models} /> : <Provenance />}
+      ) : step === "compose" ? <Compose models={models} /> : step === "limits" ? <GrowthLimitsCard /> : step === "retrieval" ? <ModelDefaultsCard /> : step === "catdb" ? <CategoryDatabase models={models} /> : step === "nxdb" ? <NxdbStores models={models} /> : <Provenance />}
     </div>
   );
 }

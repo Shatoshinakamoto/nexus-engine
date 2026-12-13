@@ -21,8 +21,12 @@ This feature lets a chat use an NXDB store as its context source, the same way `
 - The response carries `nexus_nxdb`: the store, the composer's path, tokens, partitions read and unreadable, compose
   time and the numbered sources (so a client can show where each `[n]` came from and re-check its partition root).
 - With `auto_bound` on, chats of the model a store is registered for get that store's context without the field.
-- `POST /v1/nexus/nxdb/context` previews the block a chat would get; `GET /v1/nexus/nxdb/list` shows the registered
-  stores and whether the `nxdb` helper was found.
+- `POST /v1/nexus/nxdb/context` previews the block a chat would get (after the same content-gate step as a chat);
+  `GET /v1/nexus/nxdb/list` shows the registered stores and whether the `nxdb` helper was found.
+- `POST /v1/nexus/nxdb/config` changes only the keys it names (a patch): a switch never drops the registered stores,
+  and `stores`, when sent, is the whole new list.
+- NEXUS Desktop: **Model Workshop › NXDB stores** (NXDB-39b) turns it on or off, sets automatic use and the budget,
+  registers and removes store folders (optionally bound to a model) and previews a question (section 4).
 
 Why a second context source next to catdb: on the same 240,942 DBpedia documents NXDB found the asked-about
 document far more often than catdb (known items 99.1 vs 54.9 %, plain "Who is X?" questions 97.6 vs 41.2 %), refuses
@@ -95,6 +99,9 @@ owner-controlled; callers of the management routes hold the management token.
 | Prompt injection from stored text | nxdb neutralises chat-template markers (`<|`, `|>`, `<think>`, `[INST]`, `<s>` ...) and control characters in texts and labels; the block says it is reference data, sits in its own system message and passes the content gate | OWASP LLM01, CWE-74 |
 | Tampered store files | nxdb serves text only through its chunk-verified reader; a changed partition is reported in `partitions_unreadable` and not served; the response gives each source's Merkle root for re-checking | NIST SI-7, CWE-345 |
 | Config file tampering | `nxdb.json` is 0600 in a 0700 folder, written by create-new + rename, validated on every read (invalid file: `bad_config`, fail closed) | CWE-276, CWE-367 |
+| Lost or partial config changes | `POST /v1/nexus/nxdb/config` reads, changes, validates and saves under one lock, and changes only the keys it names; a damaged file is replaced only by a patch that names the whole store list | CWE-362, CWE-636 |
+| A window registering folders or switching context on by itself | `nxdbConfigSet` is a sensitive desktop action (native confirmation naming the change, audit log); the window sends documented keys only and the runtime refuses unknown keys | NIST AC-3, AU-2, CWE-915 |
+| Preview showing more than a chat gets | the preview route runs the same content-gate step as a chat (`server::gate_nxdb_context`) | OWASP LLM01, NIST SI-10 |
 
 Following these controls does not by itself make the system compliant with any standard; that needs an assessment.
 
@@ -124,6 +131,34 @@ curl -s -X POST "$RT/v1/chat/completions" -H 'Content-Type: application/json' \
 Streaming chats carry `nexus_nxdb` on the last chunk. To give one model's chats a store automatically, add
 `"model": "<model name>"` to the store and set `"auto_bound": true`.
 
+The config route is a patch: keys left out keep their saved values, so a switch alone is safe:
+
+```bash
+curl -s -X POST "$RT/v1/nexus/nxdb/config" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"enabled": false}'           # turns it off; the stores and the budget stay as saved
+curl -s -X POST "$RT/v1/nexus/nxdb/config" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"stores": []}'               # unregisters every store (the folders are never touched)
+```
+
+**In NEXUS Desktop** (NXDB-39b): open **Model Workshop**, choose the step **NXDB stores**.
+
+1. The card shows whether the `nxdb` helper was found. If not, put `nxdb` beside `nexus-runtime` or set
+   `NEXUS_NXDB_BIN`.
+2. **Add a store**: a name (`[a-z0-9_-]{1,48}`), the full path of the store folder (the one holding `router.nxdbp`)
+   and, optionally, a model whose chats get this store with automatic use on. Each change opens a native
+   confirmation that says what changes ("The store list becomes 2 stores ...") and is written to the audit log.
+3. Turn **NXDB stores on** (confirmed), optionally **Use with bound models automatically**, and set the **context
+   budget** (64-8,192 tokens).
+4. **Preview a question**: pick a store and type a question; the card shows the sources, the token count, the compose
+   time, how many passages the content check left out (if any) and the exact block a chat would be given.
+5. A store row says **ready** or **not readable** with the reason (for example, the folder is gone or has no
+   `router.nxdbp`). **Remove** only unregisters a store; its folder is never changed or deleted.
+
+The window actions are `nxdbConfig`, `nxdbList`, `nxdbContext` (reads and preview) and `nxdbConfigSet` (sensitive:
+native confirmation and audit), in `claude-ui/src/shared/endpoints.ts` and `claude-rust/core/src/endpoints.rs`
+(checked against each other by the parity test). Code: `claude-ui/src/components/NxdbStores.tsx`, rules in
+`claude-ui/src/lib/nxdb.ts`.
+
 ## 5. Dependencies
 
 No new crate in nexus-engine: the module uses `axum`, `serde`, `serde_json` and `tokio`, all already pinned in
@@ -144,7 +179,11 @@ by this feature (no dependency added or updated), checked 2026-12-13.
 - When the content gate leaves passages out, the asked-about passage can be among them (it is checked like every
   other passage); `left_out_by_gate` says how many were left out. catdb's chat hook still refuses such turns.
 - Learning (teach / remember / import) is not exposed through the runtime yet; use the `nxdb` CLI or its MCP server.
-- No desktop card yet (row NXDB-39b in the nexus-database plan).
+- The desktop card takes the store folder as typed text (no folder picker yet); the runtime checks the folder on
+  every use, so a wrong path shows as **not readable**, never as a different folder.
+- Before 2026-12-13 (NXDB-39b) `POST /v1/nexus/nxdb/config` replaced the whole file; it is now a patch. A client that
+  sent the whole config still works (every key is named), but one that relied on a missing key meaning "default"
+  must now send that key.
 
 ## 7. Troubleshooting
 

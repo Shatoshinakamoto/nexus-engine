@@ -215,7 +215,7 @@ pub const PROXY_ACTIONS: [&str; 51] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 148] = [
+pub const RUNTIME_ACTIONS: [&str; 152] = [
     "health",
     "models",
     "safeguardsGet",
@@ -385,6 +385,11 @@ pub const RUNTIME_ACTIONS: [&str; 148] = [
     "embodbStatus",
     "embodbTools",
     "embodbConfigSet",
+    // NXDB stores as chat context (docs/features/nxdb-chat-context.md, NXDB-39b): settings, store list, preview.
+    "nxdbConfig",
+    "nxdbConfigSet",
+    "nxdbList",
+    "nxdbContext",
 ];
 
 /// Proxy actions that change state or run code: confirmed natively and audited.
@@ -407,7 +412,7 @@ pub const SENSITIVE_PROXY_ACTIONS: [&str; 13] = [
 ];
 
 /// Runtime actions that change state: confirmed natively and audited.
-pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 56] = [
+pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 57] = [
     "safeguardsToggle",
     "safeguardsProfile",
     "governorSet",
@@ -480,6 +485,8 @@ pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 56] = [
     "sitesSettingsSet",
     // Embodied memory: turning it on or allowing writes lets agents keep records of screens, tasks and skills.
     "embodbConfigSet",
+    // NXDB: turning it on, binding stores to models or changing the store list changes what chats are given as context.
+    "nxdbConfigSet",
 ];
 
 /// Named slots of the encrypted vault.
