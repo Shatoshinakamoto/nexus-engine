@@ -1,0 +1,40 @@
+# =============================================================================
+# File: crates/nexus-pq-sign/Cargo.toml
+# Purpose: hybrid post-quantum signatures for NEXUS artifacts (NTI-106). Holds the ML-DSA-65 key code that NTI-91
+#          wrote for `.nxu` updates (moved here unchanged from nexus-runtime, which re-exports it), the owner-only key
+#          file rules from NTI-PC-91, and the shared hybrid envelope (Ed25519 + ML-DSA-65 over one domain-separated
+#          message) used by catdb lesson bundles and archives, site bundles and embodied packs. It sits below
+#          nexus-runtime so the lower crates (catdb, sitelearn, embodb) can use it.
+# Security: NIST FIPS 204 (ML-DSA-65), RFC 8032 (Ed25519), CWE-327 (vetted libraries only), CWE-347 (both signatures
+#          required), CWE-732 (owner-only key files). No network, no new crate: every dependency is already a
+#          workspace pin in Cargo.lock.
+# =============================================================================
+[package]
+name = "nexus-pq-sign"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "Hybrid Ed25519 + ML-DSA-65 signatures and private key files for NEXUS artifacts"
+publish = false
+
+[dependencies]
+# ML-DSA-65 (FIPS 204): aws-lc-rs =1.20.0, the workspace's only TLS crypto provider since NTI-92 (AWS-LC code base).
+aws-lc-rs.workspace = true
+# Ed25519 (RFC 8032) for the classical half: ring =0.17.14, the library every NEXUS signed format already uses.
+ring.workspace = true
+# Key ids (SHA-256, FIPS 180-4) and hex encoding.
+sha2.workspace = true
+hex.workspace = true
+# The three post-quantum envelope fields (serde derive, strict field names).
+serde.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+# geteuid() for the key owner check (same pin nexus-runtime uses).
+libc = "=0.2.191"
+
+[target.'cfg(windows)'.dependencies]
+# Owner-only DACLs for key files (src/winacl.rs, CWE-732). Same =0.61.2 already in Cargo.lock; no new crate.
+windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_System_Threading"] }
+
+[dev-dependencies]
+serde_json.workspace = true

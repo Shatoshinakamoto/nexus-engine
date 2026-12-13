@@ -1,8 +1,10 @@
 // =============================================================================
-// File: crates/nexus-runtime/src/key_file.rs
+// File: crates/nexus-pq-sign/src/key_file.rs (moved from nexus-runtime for NTI-106; re-exported as
+//       `nexus_runtime::key_file`)
 // Purpose: One place for how private signing-key files are created and checked before use (NTI-91 follow-up after
 //          PC run NTI-PC-91, 2026-12-13). Used by the Ed25519 key loader (`media_signing`, which also loads the
-//          `.nxu` update key) and the ML-DSA-65 key loader (`pq_signing`).
+//          `.nxu` update key), the ML-DSA-65 key loader ([`crate::mldsa`], also for the catdb, sitelearn and embodb
+//          post-quantum keys since NTI-106).
 // Inputs: key paths chosen by the local user (the default lives in the user profile; `--key` / NEXUS_UPDATE_KEY may
 //          point anywhere, including a shared drive). Outputs: an open new file, or a yes/no check with a fixed code.
 // Security controls:

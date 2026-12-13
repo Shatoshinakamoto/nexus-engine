@@ -127,7 +127,7 @@ fn apps() -> Vec<String> {
 }
 
 fn build(c: &V2Content) -> Result<Pack, nexus_embodb::store::EmbError> {
-    pack_v2::export(&apps(), BTreeMap::new(), c, &key(7), CREATED)
+    pack_v2::export(&apps(), BTreeMap::new(), c, &key(7), None, CREATED)
 }
 
 fn trust() -> Vec<String> {
@@ -241,6 +241,9 @@ fn fingerprints_and_format_rules() {
             public_key: p.public_key.clone(),
             signature: hex::encode(k.sign(head.as_bytes()).as_ref()),
             segments: p.segments.clone(),
+            pq_alg: None,
+            pq_public_key: None,
+            pq_signature: None,
         };
         assert_eq!(
             pack::verify_head(&forged, &trust(), None).unwrap_err().0,
@@ -259,5 +262,38 @@ fn fingerprints_and_format_rules() {
             .unwrap_err()
             .0,
         "untrusted_publisher"
+    );
+}
+
+/// NTI-106: a v2-content pack signed with an ML-DSA-65 key is hybrid; its content checks still run after both
+/// signatures pass, and a broken ML-DSA-65 signature alone refuses it.
+#[test]
+fn v2_content_packs_can_be_hybrid_signed() {
+    let q = nexus_pq_sign::PqSigningKey::generate().unwrap();
+    let p = pack_v2::export(
+        &apps(),
+        BTreeMap::new(),
+        &content(),
+        &key(7),
+        Some(&q),
+        CREATED,
+    )
+    .unwrap();
+    assert_eq!(p.pq_alg.as_deref(), Some("ml-dsa-65"));
+    let on = nexus_pq_sign::Policy { require_pq: true };
+    let h = pack::verify_head_with(&p, &trust(), None, on).unwrap();
+    assert_eq!(h.format, pack::FORMAT_V2);
+    assert!(pack_v2::check_segments(&p).is_ok());
+    let mut sig = p.pq_signature.clone().unwrap().into_bytes();
+    sig[100] = if sig[100] == b'0' { b'1' } else { b'0' };
+    let bad = Pack {
+        pq_signature: Some(String::from_utf8(sig).unwrap()),
+        ..p.clone()
+    };
+    assert_eq!(
+        pack::verify_head_with(&bad, &trust(), None, on)
+            .unwrap_err()
+            .0,
+        "bad_pack"
     );
 }

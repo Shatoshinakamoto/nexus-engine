@@ -1,9 +1,10 @@
 // =============================================================================
-// File: crates/nexus-runtime/src/pq_signing.rs
+// File: crates/nexus-pq-sign/src/mldsa.rs (moved from crates/nexus-runtime/src/pq_signing.rs for NTI-106; nexus-runtime
+//       re-exports it as `nexus_runtime::pq_signing`, so every NTI-91 path keeps working)
 // Purpose: ML-DSA-65 (FIPS 204) signing key and verifier for hybrid post-quantum signatures (NTI-91). The `.nxu`
 //          update format v2 carries an Ed25519 signature AND an ML-DSA-65 signature over the same bytes; both must
 //          verify. This module owns only the ML-DSA half: key file handling, signing and verification. The Ed25519
-//          half stays in `media_signing`.
+//          half stays with each format (`media_signing` for `.nxu`; [`crate::hybrid`] for the JSON envelopes).
 // Inputs / trust boundaries: a key file path chosen by the local user (trusted location, created owner-only);
 //          public keys and signatures read from `.nxu` files (UNTRUSTED: any peer may have written them).
 // Outputs: hex public keys, hex signatures, key ids, and a yes/no verification result.

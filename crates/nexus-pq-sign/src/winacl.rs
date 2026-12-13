@@ -1,5 +1,6 @@
 // =============================================================================
-// File: crates/nexus-runtime/src/winacl.rs
+// File: crates/nexus-pq-sign/src/winacl.rs (moved from nexus-runtime for NTI-106; re-exported as
+//       `nexus_runtime::winacl` on Windows)
 // Purpose: Owner-only ACLs for private key files on Windows (NTI-91 follow-up, PC run NTI-PC-91 2026-12-13): the
 //          `.nxu` update keys (`ed25519.pk8`, `mldsa65.pk8`) and the media provenance key. Windows has no mode bits;
 //          before this module the key files only inherited their folder's ACL, and with `--key` on a shared drive
@@ -14,7 +15,7 @@
 //   - CWE-345: a key owned by another account, or readable/writable by anyone but the user, SYSTEM and
 //     Administrators, is refused instead of used (an in-place overwrite keeps the owner, so the ACL is checked too).
 //   - Memory safety: every OS buffer is freed exactly once; ACE walking is bounded by the ACL's own ace count.
-// Dependencies: windows-sys =0.61.2 (already a Windows dependency of nexus-runtime; raw Microsoft bindings).
+// Dependencies: windows-sys =0.61.2 (already a Windows dependency of the workspace; raw Microsoft bindings).
 // =============================================================================
 
 //! Owner-only file ACLs on Windows for private keys.

@@ -288,12 +288,13 @@ pub mod c2pa_manifest;
 pub mod media_safeguards;
 pub mod media_safety_models;
 pub mod media_signing;
-// NTI-91: ML-DSA-65 (FIPS 204) keys for hybrid Ed25519 + ML-DSA-65 `.nxu` signatures.
-pub mod pq_signing;
-// Owner-only creation and checks for private key files (NTI-PC-91 follow-up).
-pub mod key_file;
+// NTI-91: ML-DSA-65 (FIPS 204) keys for hybrid Ed25519 + ML-DSA-65 `.nxu` signatures. Moved to crates/nexus-pq-sign
+// for NTI-106 (catdb, sitelearn and embodb sign with it too); re-exported so every `pq_signing` path keeps working.
+pub use nexus_pq_sign::mldsa as pq_signing;
+// Owner-only creation and checks for private key files (NTI-PC-91 follow-up); moved with `pq_signing`.
+pub use nexus_pq_sign::key_file;
 #[cfg(windows)]
-pub mod winacl;
+pub use nexus_pq_sign::winacl;
 // RTM-4 signed fit cards (machine / model / measured). Remove with src/fit_card.rs.
 pub mod fit_card;
 // RTM-3 + AR-19 predict-then-confirm recommender over fit cards. Remove with src/fit_recommend.rs.
