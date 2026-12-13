@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5ad5b2c3b17cb70501be76f7b764cae35b84ebb2ebfce9d40d8d74d97b0503eb",
+   "size": 1467
+  },
+  "command.txt": {
+   "sha256": "98efb98ae6d9d48905bbc8ce692786613ba42050fb442086bd3f3a4c02765a60",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "c06a946818b4b5211b2197face0f8c8cd61f6818e7fd79e3ff52bdc9739fe09e",
+   "size": 126
+  },
+  "logs/unit.log": {
+   "sha256": "8565545f9b117c67a7e8afa8526f7d64fdfdc6ad345975afa325e2088cb3e4f1",
+   "size": 104587
+  },
+  "results/summary.txt": {
+   "sha256": "75698e549bece32f4d08201ace6d153869499e897593d28cbc6a0f122358661e",
+   "size": 222
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1f6a860f2850c49b0adc8c3f3c3204e814298a65e05ce301aeba78a8a5ee853c",
+  "run_id": "2026-12-13_063016Z_cancel-nti115_d93a0c8"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-13T06:30:39Z",
+  "commit": "ec7a5102",
+  "count_unit": "",
+  "date_utc": "2026-12-13T06:30:39Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_063039Z_runtime_ec7a510",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1360,
+  "record": "imported",
+  "redactions": {
+   "logs/unit.log": {
+    "secret": 49
+   }
+  },
+  "requested_by": "NTI-115",
+  "shortened_logs": [],
+  "skipped": 9,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-runtime lib tests after NTI-115 (merged main)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

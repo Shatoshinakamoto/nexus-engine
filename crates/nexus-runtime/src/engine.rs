@@ -8931,6 +8931,11 @@ impl<'e> GenSession<'e> {
             .saturating_add(max_tokens)
             .min(self.prompt_ids.len());
         while self.prefill_pos < end {
+            // NTI-115: a client that has gone stops prompt reading at the next sub-chunk (at most 64 tokens), so an
+            // abandoned long prompt does not keep the CPU busy for minutes (CWE-400).
+            if crate::request_cancel::requested() {
+                return Err(crate::request_cancel::cancelled_error());
+            }
             // An image span starting here goes through the model as embeddings, whole, with bidirectional
             // attention among its positions (it may run past `max_tokens`; a span is never split).
             if let Some(sp) = self.image_spans.iter().find(|s| s.start == self.prefill_pos) {

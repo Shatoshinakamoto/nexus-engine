@@ -2333,3 +2333,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_062919Z_nti32-real-hub_6964edd,2026-12-13T06:29:19Z,nti32-real-hub,6964edd,,cloud container,pass,2,0,0,Hugging Face resume/mismatch gate after the multi-source download refactor
 2026-12-13_062931Z_claude-rust-core_6964edd,2026-12-13T06:29:31Z,claude-rust-core,6964edd,,cloud container,pass,549,0,5,claude-rust core lib tests after NTI-118/119
 2026-12-13_063007Z_claude-ui_6964edd,2026-12-13T06:30:07Z,claude-ui,6964edd,,cloud container,pass,575,0,2,claude-ui tests after NTI-118/119
+2026-12-13_063016Z_cancel-nti115_d93a0c8,2026-12-13T06:30:16Z,cancel-nti115,d93a0c8,,cloud container,pass,18,0,,NTI-115 stop on disconnect + prefill speed gate
+2026-12-13_063039Z_runtime_ec7a510,2026-12-13T06:30:39Z,runtime,ec7a510,,cloud container,pass,1360,0,9,nexus-runtime lib tests after NTI-115 (merged main)

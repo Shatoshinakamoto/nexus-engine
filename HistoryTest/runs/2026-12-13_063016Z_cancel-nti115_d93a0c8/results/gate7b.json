@@ -1,0 +1,48 @@
+{
+  "model": "qwen2.5-coder-7b-instruct-q4_k_m",
+  "prefill": [
+    {
+      "words": 150,
+      "prompt_tokens": 211,
+      "seconds": 18.24,
+      "prompt_tokens_per_s": 11.6
+    },
+    {
+      "words": 600,
+      "prompt_tokens": 692,
+      "seconds": 76.76,
+      "prompt_tokens_per_s": 9.0
+    }
+  ],
+  "cancel": [
+    {
+      "kind": "stream",
+      "cpu_s_before_drop": 13.9,
+      "seconds_to_idle": 5.01,
+      "cpu_s_after_drop": 17.1,
+      "pass": true
+    },
+    {
+      "kind": "plain",
+      "cpu_s_before_drop": 14.2,
+      "seconds_to_idle": 4.0,
+      "cpu_s_after_drop": 14.5,
+      "pass": true
+    },
+    {
+      "kind": "tools-plain",
+      "cpu_s_before_drop": 15.1,
+      "seconds_to_idle": 3.01,
+      "cpu_s_after_drop": 9.4,
+      "pass": true
+    }
+  ],
+  "drop_after_s": 4.0,
+  "limit_s": 15.0,
+  "stopped_counter": {
+    "before": 0,
+    "after": 3
+  },
+  "still_serving": true,
+  "pass": true
+}

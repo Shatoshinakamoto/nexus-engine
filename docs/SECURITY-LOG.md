@@ -16,6 +16,14 @@
 - **Verification:** `cargo test -p claude-rust-core --lib` (554 pass incl. `nti127_*` and the bridge test
   `hub_discover_filters_narrow_rows_and_refuse_bad_values`), real gate `nti127_real_filters` (every filter narrows
   real Hugging Face / ModelScope rows), claude-ui `npm test` (576 pass); HistoryTest runs in the feature page.
+## 2026-12-13 — Runtime stops generation when its client disconnects (NTI-115)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400 (uncontrolled resource consumption), CWE-770
+- **Severity:** n/a (local availability; any loopback client could start long prompts, drop them, and stack CPU work)
+- **Affected:** `crates/nexus-runtime/src/request_cancel.rs` (new), `engine.rs` (`GenSession::prefill`), `server.rs` (chat, completions, Ollama chat/generate handlers, `/health`)
+- **What changed:** each generation worker gets a thread-scoped cancel probe (stream receiver closed, or the handler's future dropped); prefill checks it per 64-token sub-chunk and decode per token. The probe is cleared when the request ends, so it never leaks to another request on the same worker thread.
+- **Why it is secure now:** abandoned requests release the CPU within one sub-chunk (NIST SC-5 denial-of-service protection, SC-6 resource availability). Continuous batching (opt-in) is not covered yet (row NTI-131).
+- **Verification:** `cargo test -p nexus-runtime --release --lib` (1,360 passed); `scripts/research/nti115_cancel_gate.py` 9/9 kinds idle within 1 s (1.5B) and 3/3 within 5 s (7B); see `docs/features/nexus-runtime.md`.
 
 ## 2026-12-13 — Discover gains a second model source with per-source hosts and digests (NTI-118, NTI-119)
 - **Type:** hardening (new feature built with controls)

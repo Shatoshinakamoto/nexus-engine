@@ -7,6 +7,14 @@
   (`claude-rust/core/src/discover_filters.rs`, bridge method `hub.licences`, `ModelDiscover.tsx`).
 - Search rows carry parameter count, context length, architecture, estimated Q4 size and fit; answers carry `hidden`.
 - Real gate `claude-rust/core/tests/nti127_real_filters.rs` (ignored by default).
+## 2026-12-13 - Runtime stops work when the client disconnects (NTI-115)
+### Added
+- `nexus_runtime::request_cancel`: per-request cancel probe; prefill checks it before each sub-chunk and decoding after
+  each token. `/health` field `generations_stopped_on_disconnect`.
+- `scripts/research/nti115_cancel_gate.py`: prefill tokens/s and CPU-after-disconnect gate against a loopback runtime.
+### Fixed
+- Abandoned requests on `/v1/chat/completions` (incl. the tool turn), `/v1/completions`, `/v1/messages`,
+  `/v1/responses`, `/api/chat` and `/api/generate` no longer run to the end after the client has gone.
 
 ## 2026-12-13 - Discover searches ModelScope and all sources at once (NTI-118, NTI-119)
 ### Added
