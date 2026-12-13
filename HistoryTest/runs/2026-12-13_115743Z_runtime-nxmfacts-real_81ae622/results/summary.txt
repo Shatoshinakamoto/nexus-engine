@@ -1,0 +1,11 @@
+id: 2026-12-13_115743Z_runtime-nxmfacts-real_81ae622
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.5
+commit: 81ae622d3b14684d0c3fc772e445a1251aaab424
+machine: cloud

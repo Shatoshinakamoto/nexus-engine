@@ -2418,3 +2418,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_114335Z_runtime_dd1fd0c,2026-12-13T11:43:35Z,runtime,dd1fd0c,,cloud container,pass,1,0,0,"library folders + fit route for library models (PC findings a, b)"
 2026-12-13_114416Z_claude-ui_dd1fd0c,2026-12-13T11:44:16Z,claude-ui,dd1fd0c,,cloud container,pass,593,0,2,claude-ui unit tests after MM-4 fix
 2026-12-13_114624Z_runtime-fitcard-pc-verify_196f727,2026-12-13T11:46:24Z,runtime-fitcard-pc-verify,196f727,,cloud container,pass,,,,PRC-41 PC-made fit cards verify in the cloud
+2026-12-13_115742Z_runtime-nxmfacts_81ae622,2026-12-13T11:57:42Z,runtime-nxmfacts,81ae622,,cloud container,pass,7,0,0,PRC-39b .nxm fit facts from the embedded manifest (tests)
+2026-12-13_115743Z_runtime-nxmfacts-real_81ae622,2026-12-13T11:57:43Z,runtime-nxmfacts-real,81ae622,,cloud container,pass,,,,PRC-39b real SmolLM2-135M .nxm vs .nexus fit facts

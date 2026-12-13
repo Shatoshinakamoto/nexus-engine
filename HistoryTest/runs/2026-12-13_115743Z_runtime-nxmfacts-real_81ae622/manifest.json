@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "04f9f2f4d090146619e9b8497834b1156a3247d8b14e9017fd001a0df178158d",
+   "size": 1741
+  },
+  "command.txt": {
+   "sha256": "fe3d7b16e7fe6facebb61242a5b1ede1c5a1a5a91eb86523d7d9f3b2a36cac60",
+   "size": 486
+  },
+  "environment.md": {
+   "sha256": "bd8e66bf49b32ef0bffacb0fc0fdc71b629528322b1e14f20ecbbb29161e5d4c",
+   "size": 211
+  },
+  "logs/output.log": {
+   "sha256": "7b2ffae97a321e8334996a6433f90551effc6505f37b959741e444f34c206021",
+   "size": 1468
+  },
+  "results/summary.txt": {
+   "sha256": "34139878cae3317cba6e6b7e17aa3a506445c99e6e2450531157f760a79be2aa",
+   "size": 301
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6dac453628b2b84d91f68e496dc49649977856d4d25a63612f1af30e2cc6cee5",
+  "run_id": "2026-12-13_115742Z_runtime-nxmfacts_81ae622"
+ },
+ "run": {
+  "area": "runtime-nxmfacts-real",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "81ae622d3b14684d0c3fc772e445a1251aaab424",
+  "count_unit": "",
+  "date_utc": "2026-12-13T11:57:43Z",
+  "dirty": false,
+  "duration_s": 0.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_115743Z_runtime-nxmfacts-real_81ae622",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PRC-39b real SmolLM2-135M .nxm vs .nexus fit facts",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

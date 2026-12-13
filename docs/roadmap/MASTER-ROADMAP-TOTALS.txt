@@ -3,13 +3,13 @@ Source: docs/roadmap/MASTER-UNIFIED-ROADMAP.md; generator: scripts/master-roadma
 Reachable Markdown documents: 627
 
 SOURCE_ENTRIES_TOTAL = 18531
-SOURCE_CHECKED_CHECKBOXES = 16904
+SOURCE_CHECKED_CHECKBOXES = 16905
 SOURCE_CLAIMS_DONE_ROWS = 877
 SOURCE_PARTIAL_ROWS = 40
-SOURCE_UNCHECKED_CHECKBOXES = 593
+SOURCE_UNCHECKED_CHECKBOXES = 592
 SOURCE_UNMARKED_ENTRIES = 117
-SOURCE_CHECKED_OR_CLAIMED_DONE = 17781
-SOURCE_PARTIAL_UNCHECKED_OR_UNMARKED = 750
+SOURCE_CHECKED_OR_CLAIMED_DONE = 17782
+SOURCE_PARTIAL_UNCHECKED_OR_UNMARKED = 749
 FEATURE_PLAN_TASK_ROWS = 609
 FEATURE_PLAN_ROWS_CLAIMED_DONE = 493
 FEATURE_PLAN_ROWS_PARTIAL = 29
@@ -29,7 +29,7 @@ Contributor template checkboxes: total=13; checked=0; claims-done=0; partial=0; 
 Feature-plan task rows: total=609; checked=0; claims-done=493; partial=29; unchecked=62; unmarked=25; independently-verified=0
 Fourth Mode CAP catalog: total=16860; checked=16528; claims-done=0; partial=0; unchecked=332; unmarked=0; independently-verified=0
 Historical/deprecated checkboxes: total=27; checked=27; claims-done=0; partial=0; unchecked=0; unmarked=0; independently-verified=0
-Other linked document checkboxes: total=448; checked=277; claims-done=0; partial=0; unchecked=171; unmarked=0; independently-verified=0
+Other linked document checkboxes: total=448; checked=278; claims-done=0; partial=0; unchecked=170; unmarked=0; independently-verified=0
 Release checkboxes: total=87; checked=72; claims-done=0; partial=0; unchecked=15; unmarked=0; independently-verified=0
 UNX parity/backend/desktop requirements: total=181; checked=0; claims-done=168; partial=7; unchecked=0; unmarked=6; independently-verified=0
 UNX task backlog: total=191; checked=0; claims-done=188; partial=3; unchecked=0; unmarked=0; independently-verified=3
@@ -71,7 +71,7 @@ docs/roadmap/NETWORK-TRAINING-ROADMAP.md: total=18; checked-or-claimed=18; parti
 docs/roadmap/NEURO-SYNAPTIC-PLAN.md: total=18; checked-or-claimed=18; partial-unchecked-or-unmarked=0
 docs/roadmap/NXLLM-ROADMAP.md: total=63; checked-or-claimed=60; partial-unchecked-or-unmarked=3
 docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md: total=19; checked-or-claimed=15; partial-unchecked-or-unmarked=4
-docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md: total=90; checked-or-claimed=20; partial-unchecked-or-unmarked=70
+docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md: total=90; checked-or-claimed=21; partial-unchecked-or-unmarked=69
 docs/roadmap/PEER-SWARM-PLAN.md: total=20; checked-or-claimed=20; partial-unchecked-or-unmarked=0
 docs/roadmap/QUALITY-HUB-PLAN.md: total=18; checked-or-claimed=18; partial-unchecked-or-unmarked=0
 docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md: total=42; checked-or-claimed=35; partial-unchecked-or-unmarked=7

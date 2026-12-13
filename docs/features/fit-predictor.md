@@ -82,7 +82,7 @@ the CLI into `crates/nexus-runtime/src/fit_facts.rs`, so the route and `nexus-fi
 
 ```
 GET /v1/nexus/fit?model=<server model name>[&ctx=4096]
--> {"model", "source": "gguf|ollama|lmstudio|safetensors|native", "basis": "gguf-header|safetensors-header|nexus-manifest|nxm-card|file-size",
+-> {"model", "source": "gguf|ollama|lmstudio|safetensors|native", "basis": "gguf-header|safetensors-header|nexus-manifest|nxm-card|nxm-manifest|file-size",
     "facts": {"arch", "params", "resident_bytes", "active_bytes_per_token", "kv_bytes_per_token", "moe_used_of_total"} | null,
     "fit": {"verdict": "fits|tight|wont-fit", "ram_needed_bytes", "ram_available_bytes", "resident_bytes", "kv_bytes_at_ctx", "ctx"}}
 ```
@@ -90,8 +90,10 @@ GET /v1/nexus/fit?model=<server model name>[&ctx=4096]
 Need = resident x 1.10 + KV at `ctx` + 256 MiB; `fits` up to 70 % of the RAM available now, `tight` up to 85 %,
 `wont-fit` above. Since 2026-12-12 (`RTM-2`) GGUF files, safetensors files and folders (header plus `config.json`,
 same transcode rules as the direct loader) and compiled `.nexus` files (manifest) all get header facts. `.nxm`
-containers use an embedded fit model card when one is present and verifies (`basis: nxm-card`, RTM-4); `.nxm` files
-without one and unreadable files still use the file or folder size with KV 0 (`basis: file-size`). Errors: 400 bad name or `ctx` outside 1..=1,048,576; 404 not listed (or route off).
+containers use an embedded fit model card when one is present and verifies (`basis: nxm-card`, RTM-4), else the
+`.nexus` manifest they embed (`basis: nxm-manifest`, PRC-39b, after the container's Merkle check); a card that fails
+its checks, an `.nxm` with no `.nexus` payload and unreadable files use the file or folder size with KV 0
+(`basis: file-size`). Errors: 400 bad name or `ctx` outside 1..=1,048,576; 404 not listed (or route off).
 
 ## 3. How it is secure
 
@@ -153,7 +155,8 @@ No new third-party crates. `nexus-detect` (workspace, bounded GGUF reader), `ser
   quality axis is a parameter-count proxy until a quality probe exists. The `RTM-3` bar (pick equals the best
   measured pick on 8 models under three knob settings) still needs the PC pass.
 * Header facts cover GGUF, safetensors and `.nexus` (2026-12-12). `.nxm` v2 containers use an embedded model card
-  when there is one; without one they still fall back to file size (`PRC-39b`: read facts from the SEG 6 `.nexus`). The function stays in `nexus-runtime`, not `nexus-detect`: it needs the `nexus-ollama` readers, and
+  when there is one, else the embedded `.nexus` manifest (2026-12-13); only `.nxm` files without a `.nexus` payload
+  (metadata-only Micro-Cell containers) fall back to file size. The function stays in `nexus-runtime`, not `nexus-detect`: it needs the `nexus-ollama` readers, and
   `nexus-ollama` already depends on `nexus-detect`, so moving it would create a crate cycle.
 * MLA (DeepSeek) KV is not modelled; KV for those models is overstated or missed.
 * Prefill speed is not predicted (compute-bound; needs a FLOP probe).
@@ -179,4 +182,5 @@ No new third-party crates. `nexus-detect` (workspace, bounded GGUF reader), `ser
 * [`2026-12-12_130900Z_runtime-fitfacts_31341e8`](../../HistoryTest/runs/2026-12-12_130900Z_runtime-fitfacts_31341e8/RUN.md): synthetic safetensors (dense, MoE, sharded) and `.nexus` facts equal the loader's numbers (3 tests).
 * [`2026-12-12_130957Z_runtime-fitfacts_31341e8`](../../HistoryTest/runs/2026-12-12_130957Z_runtime-fitfacts_31341e8/RUN.md): real SmolLM2-135M BF16 safetensors and its Q8 `.nexus`: resident and KV bytes equal the engine after a real load (0 % error).
 * [`2026-12-12_132624Z_runtime-nxmcard_3b0ff79`](../../HistoryTest/runs/2026-12-12_132624Z_runtime-nxmcard_3b0ff79/RUN.md): `.nxm` embedded model card round trip, signed and edited cards, refusals (10 tests incl. route and compile suites); CLI end to end in [`2026-12-12_132634Z_runtime-nxmcard-cli_3b0ff79`](../../HistoryTest/runs/2026-12-12_132634Z_runtime-nxmcard-cli_3b0ff79/RUN.md).
+* [`2026-12-13_115743Z_runtime-nxmfacts-real_81ae622`](../../HistoryTest/runs/2026-12-13_115743Z_runtime-nxmfacts-real_81ae622/RUN.md): real SmolLM2-135M `.nxm` (no card) gives the same facts as its `.nexus`; tests in [`2026-12-13_115742Z_runtime-nxmfacts_81ae622`](../../HistoryTest/runs/2026-12-13_115742Z_runtime-nxmfacts_81ae622/RUN.md).
 * [`2026-12-05_143156Z_kernels-q8lab_66f341b`](../../HistoryTest/runs/2026-12-05_143156Z_kernels-q8lab_66f341b/RUN.md): kernel GB/s and error for the shipped kernel and variants A and B.

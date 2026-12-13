@@ -1,3 +1,9 @@
+## 2026-12-13 - PRC-39b: fit facts for .nxm files without a card
+- **Added** `.nxm` v2 files without an embedded fit card now get fit facts from the `.nexus` payload they carry
+  (`basis: nxm-manifest` in `GET /v1/nexus/fit`), read through the universal opener after its bounds and Merkle checks.
+  A card that fails its checks still fails closed. Runs [`2026-12-13_115742Z_runtime-nxmfacts_81ae622`](../HistoryTest/runs/2026-12-13_115742Z_runtime-nxmfacts_81ae622/RUN.md) (7/7) and
+  [`2026-12-13_115743Z_runtime-nxmfacts-real_81ae622`](../HistoryTest/runs/2026-12-13_115743Z_runtime-nxmfacts-real_81ae622/RUN.md) (real SmolLM2-135M `.nxm` equals its `.nexus`).
+
 ## 2026-12-13 - PC re-check fixes: Edit and resend, cold-start links, library models in Estimate memory
 ### Fixed
 - Chat: "Edit and resend" now appears on a message as soon as its reply has finished, not only after the chat is
