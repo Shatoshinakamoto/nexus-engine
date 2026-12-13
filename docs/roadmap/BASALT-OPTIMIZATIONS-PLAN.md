@@ -171,7 +171,7 @@ removed. That follows the owner's 2026-12-06 rule and the latency thread's pract
 
 | Id | Check |
 |---|---|
-| BSL-PC-1 | Wave 1 items: LCB standard set tokens/s and token identity, 3 reps, against main |
+| BSL-PC-1 | Wave 1 items: LCB standard set tokens/s and token identity, 3 reps, against main. Also (BSL-OSUB): `NEXUS_POOL_YIELD` `all` vs `0` on the 5900X idle, with two runtimes at once, and beside a cargo build |
 | BSL-PC-2 | BSL-6 affinity modes (all / one per physical core) and BSL-7 multi-token kernels, `latency_lab` + LCB |
 | BSL-PC-3 | BSL-9/10/11 on Qwen3-30B-A3B and the 671B slices on A: (drive safeguards DRV-* apply) |
 | BSL-PC-4 | BSL-14/15 conversation store: TTFT on a multi-turn agent trace, disk budget and 4 GiB floor honoured |
@@ -234,6 +234,7 @@ drafter in the same rep, which removes most of the base run's first-in-rep slown
 | BSL-18 | **studied, exact form: measured, no gain** | n/a | n/a | n/a | Qwen2.5-0.5B Q8_0 head, 256 greedy steps on 4 LCB prompts: the Cauchy-Schwarz bound (row and block level) never rules out a row (151,936 of 151,936 kept). Lossy top-K rescore: top-16 finds the argmax in 248/256 steps, top-64 in 256/256. New lossy candidate **BSL-18b** (switch only, never default; needs LCB delta + KLD). Study tool `crates/nexus-runtime/examples/bsl18_logit_dump.rs` |
 | BSL-8 | **done, opt-in** (`NEXUS_STEP_CLOCK=1`, `step_clock.rs`, parts in `/api/ps`) | n/a | n/a | n/a | Qwen2.5-Coder-1.5B Q8_0, 4 LCB problems: matvec 80.5 %, head 12.9 %, attention 3.2 %, other 3.2 %, sample 0.2 %, 113 ms/step. The head's 13 % backs BSL-18b as the next lossy candidate |
 | BSL-19 | **done**, archive `HistoryTest/runs/2026-12-13_121307Z_basalt-wave0_20130a9` (`tests/bsl19_batch_identity.rs`, `scripts/research/bsl19_serve_identity.py`) | yes | n/a | n/a | SmolLM2-135M Q8, Qwen2.5-0.5B Q8 and Q4_K_M, Qwen2.5-Coder-1.5B Q8 + synthetic dense, MoE, Gemma 2, Qwen3-MoE: every logit row bit-identical alone, in order, reversed and in pairs, with the spin and the epoch pool. Served: 8/8 replies identical one at a time vs 8 at once (both orders), `NEXUS_BATCHING=1`, peak 8 running |
+| BSL-OSUB | **done, default** (coordinator finding 2026-12-13: a 100-question chat eval crawled for over an hour while the CPU was shared; `rayon` finished normally, run `2026-12-13_100600Z_runtime_83884e5`). The default spin pool's waits now spin 50 µs, then yield (`NEXUS_POOL_YIELD=all`, BSL-5's wait, ported to `spin_pool.rs`) | yes (scheduling only) | idle 29.3 vs 29.2 tok/s (no change) | n/a | Two runtimes on 4 vCPU: pure spin 19 tok/s total, rayon 27-32, yield 37, epoch 32. Beside 4 busy loops: pure spin 11-13, yield 7, rayon 5 (the busy programs get that CPU: a usage gain, a speed loss for NEXUS). `NEXUS_POOL_YIELD=0` keeps the old pure spin. PC check added to BSL-PC-1 |
 
 LCB pass@1 of the base run on these 8 problems: 25.0 % (Wilson 95 % 7.2-59.1). Every candidate gave byte-identical
 completions, so its pass@1 is the same.
