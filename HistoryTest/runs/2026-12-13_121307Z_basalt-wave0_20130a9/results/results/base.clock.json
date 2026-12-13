@@ -1,0 +1,1 @@
+{"ms_per_step": 113.4428, "parts": {"attention": {"ms_per_step": 3.6285, "share": 0.032}, "draft": {"ms_per_step": 0.0002, "share": 0.0}, "head": {"ms_per_step": 14.6197, "share": 0.1289}, "matvec": {"ms_per_step": 91.3668, "share": 0.8054}, "other": {"ms_per_step": 3.5902, "share": 0.0316}, "sample": {"ms_per_step": 0.2374, "share": 0.0021}}, "steps": 483}

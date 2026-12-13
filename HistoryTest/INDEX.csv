@@ -2413,3 +2413,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_112955Z_pq-tls-pc_50531c4,2026-12-13T11:29:55Z,pq-tls-pc,50531c4,,user PC (Windows),pass,19,0,,"NTI-PC-92b: stage peers on Windows with the new DACL checks, PQ TLS"
 2026-12-13_113657Z_pc-findings-3_50531c4,2026-12-13T11:36:57Z,pc-findings-3,50531c4,,cloud container,pass,5,0,0,"PC findings: Quality tabs wrap at 1280x820, catdb counters refresh, Run in sandbox refuses before the dialog"
 2026-12-13_113736Z_basalt-wave1_d7ea98d,2026-12-13T11:37:36Z,basalt-wave1,d7ea98d,,cloud container,pass,3,0,,Basalt wave 1 (BSL-1/2/5) cloud matrix: token identity and tokens/s on LCB smoke subset
+2026-12-13_121307Z_basalt-wave0_20130a9,2026-12-13T12:13:07Z,basalt-wave0,20130a9,,cloud container,pass,7,0,,Basalt wave 0: BSL-19 batch identity (engine + served) and BSL-8 step clock

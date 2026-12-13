@@ -1,3 +1,12 @@
+## 2026-12-13 - Basalt wave 0: decode step clock (BSL-8), batch identity checks (BSL-19)
+### Added
+- `NEXUS_STEP_CLOCK=1` (BSL-8, opt-in): `crates/nexus-runtime/src/step_clock.rs` splits each decode step into matvec,
+  attention, head, sample, draft and other, shown in `/api/ps` (`nexus_serving.step_clock`). [Feature page](features/step-clock.md).
+- `crates/nexus-runtime/tests/bsl19_batch_identity.rs` and `scripts/research/bsl19_serve_identity.py` (BSL-19): a
+  session's output is bit-identical alone, batched in order, reversed or in pairs, and served answers are identical one
+  at a time vs many at once. [Command page](commands/bsl19-serve-identity.md).
+### Tests
+- `HistoryTest/runs/2026-12-13_121307Z_basalt-wave0_20130a9` (pass: 4 real models in spin and epoch pools, synthetic dense/MoE/variants, served 8/8).
 ## 2026-12-13 - Basalt wave 0/1: suffix drafter, draft policy, epoch claim pool, LCB speed mode (BSL-0/1/2/5/18)
 ### Added
 - `NEXUS_SPECULATIVE=suffix` (BSL-1, opt-in): indexed suffix drafter in `crates/nexus-runtime/src/spec_suffix.rs`
