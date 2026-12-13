@@ -4,7 +4,8 @@
 //! allow-listed action). Plain board actions go to crate::develop; four actions need the window's powers and are
 //! handled here: `checkApprove` (native confirmation of an exact command), `checkRun` (run an approved check in an
 //! attached workspace folder), `creditScan` (scan an attached folder for attribution lines) and `importWorkflows`
-//! (turn `.github/workflows` `run:` steps into unapproved checks: local GitHub Actions).
+//! (turn `.github/workflows` `run:` steps into unapproved checks: local GitHub Actions). NTI-82 adds `converge`
+//! (compare an attached folder with the project's acceptance lines and add what is left; read only, nothing runs).
 //! Inputs: window payloads (untrusted). Outputs: `{ok, ...}` envelopes; activity-log entries.
 //!
 //! Security controls:
@@ -94,7 +95,7 @@ impl Bridge {
             // SECURITY: fetching from the internet is the person's choice only, never a model's (AC-6, SC-7).
             "creditCompare" if actor == Actor::Model => Ok(bad_request("Only the person can do that.")),
             "creditCompare" => self.develop_credit_compare(&payload).await,
-            "checkApprove" | "checkRun" | "creditScan" | "importWorkflows"
+            "checkApprove" | "checkRun" | "creditScan" | "importWorkflows" | "converge"
                 if actor == Actor::Model =>
             {
                 // SECURITY: deny by default; only an open Bypass window for this very project lets a model act.
@@ -117,6 +118,7 @@ impl Bridge {
                     "checkApprove" => self.develop_bypass_approve(&payload).await,
                     "checkRun" => self.develop_check_run(&payload, true).await,
                     "creditScan" => self.develop_credit_scan(&payload).await,
+                    "converge" => self.develop_converge(&payload, Actor::Model).await,
                     _ => self.develop_import_workflows(&payload).await,
                 }
             }
@@ -128,6 +130,7 @@ impl Bridge {
             "checkRun" => self.develop_check_run(&payload, false).await,
             "creditScan" => self.develop_credit_scan(&payload).await,
             "importWorkflows" => self.develop_import_workflows(&payload).await,
+            "converge" => self.develop_converge(&payload, Actor::Person).await,
             _ => {
                 let store = self.develop_store();
                 let a2 = action.clone();
@@ -141,7 +144,7 @@ impl Bridge {
     }
 
     /// The project a model's window-power action touches: the check's project for checkApprove/checkRun, the
-    /// payload's `projectId` for creditScan/importWorkflows. None when it cannot be told (then deny).
+    /// payload's `projectId` for creditScan/importWorkflows/converge. None when it cannot be told (then deny).
     async fn develop_project_of(&self, action: &str, p: &Value) -> Result<Option<String>, BridgeError> {
         if action == "checkApprove" || action == "checkRun" {
             let Some(id) = field(p, "id")
@@ -552,6 +555,45 @@ impl Bridge {
             Ok((v, rev)) => Ok(json!({ "ok": true, "value": v, "run": run, "rev": rev })),
             Err(e) => Ok(bad_request(e)),
         }
+    }
+
+    /// `converge {workspaceId, projectId, requireFailingTest?, dryRun?}` (NTI-82): compares the attached folder with
+    /// the project's acceptance lines and adds a "Left: ..." triage item for each item that is not built yet.
+    /// Security: the folder is only read (crate::develop_converge); new items go through the board rules as `actor`;
+    /// a model reaches this only inside an open Bypass window for this project (checked by the caller).
+    async fn develop_converge(&self, p: &Value, actor: Actor) -> Result<Value, BridgeError> {
+        let w = match self.develop_workspace(p) {
+            Ok(w) => w,
+            Err(v) => return Ok(v),
+        };
+        let Some(project) = field(p, "projectId")
+            .and_then(Value::as_str)
+            .filter(|s| develop::is_id(s))
+            .map(str::to_string)
+        else {
+            return Ok(bad_request("Unknown project."));
+        };
+        let flag = |k: &str| -> Result<bool, Value> {
+            match field(p, k) {
+                None | Some(Value::Null) => Ok(false),
+                Some(Value::Bool(b)) => Ok(*b),
+                Some(_) => Err(bad_request("Options must be true or false.")),
+            }
+        };
+        let opt = match (flag("requireFailingTest"), flag("dryRun")) {
+            (Ok(r), Ok(d)) => crate::develop_converge::Options {
+                require_failing_test: r,
+                dry_run: d,
+            },
+            (Err(v), _) | (_, Err(v)) => return Ok(v),
+        };
+        let store = self.develop_store();
+        let root = w.root.clone();
+        let r = blocking(move || Ok(crate::develop_converge::converge(&store, actor, &project, &root, opt))).await?;
+        Ok(match r {
+            Ok((report, rev)) => json!({ "ok": true, "converge": report, "rev": rev }),
+            Err(e) => bad_request(e),
+        })
     }
 
     async fn develop_credit_scan(&self, p: &Value) -> Result<Value, BridgeError> {

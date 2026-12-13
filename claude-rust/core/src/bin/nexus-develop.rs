@@ -10,6 +10,9 @@
 //!   nexus-develop channel allow NAME [--actions=a,b] | revoke NAME | list
 //!                                                  the person's switch for channels (crate::develop_channel)
 //!   nexus-develop actions                          list the actions
+//!   nexus-develop converge --project ID --folder DIR [--require-failing-test] [--dry-run] [--json]
+//!                                                  NTI-82: compare the folder with the project's acceptance lines
+//!                                                  and add a "Left: ..." item for each item not built (read only)
 //!   nexus-develop coord show [--project ID] [--json]       coordinator workflows (plan CWF, crate::coord)
 //!   nexus-develop coord act ACTION 'JSON'                  one coordinator action as the person
 //!   nexus-develop coord context --thread=ID                what that thread is told each turn
@@ -91,7 +94,7 @@ fn default_data_dir() -> Option<PathBuf> {
 fn usage() -> &'static str {
     "nexus-develop: the NEXUS Develop board from a terminal or an MCP client\n\
      \n\
-     usage:\n  nexus-develop show [--project ID] [--json]\n  nexus-develop act ACTION 'JSON'   (or - to read JSON from stdin)\n  nexus-develop mcp [--thread=ID | --channel=NAME]\n  nexus-develop channel allow NAME [--actions=itemAdd,noteAdd] | revoke NAME | list\n  nexus-develop actions\n  nexus-develop coord show [--project ID] [--json]\n  nexus-develop coord act ACTION 'JSON'\n  nexus-develop coord context --thread=ID\n  nexus-develop coord export --project ID --to DIR [--privacy public|private]\n  nexus-develop coord import --project ID --from DIR\n\
+     usage:\n  nexus-develop show [--project ID] [--json]\n  nexus-develop converge --project ID --folder DIR [--require-failing-test] [--dry-run] [--json]\n  nexus-develop act ACTION 'JSON'   (or - to read JSON from stdin)\n  nexus-develop mcp [--thread=ID | --channel=NAME]\n  nexus-develop channel allow NAME [--actions=itemAdd,noteAdd] | revoke NAME | list\n  nexus-develop actions\n  nexus-develop coord show [--project ID] [--json]\n  nexus-develop coord act ACTION 'JSON'\n  nexus-develop coord context --thread=ID\n  nexus-develop coord export --project ID --to DIR [--privacy public|private]\n  nexus-develop coord import --project ID --from DIR\n\
        \x20\x20nexus-develop docs check|scaffold|index|changes|summary|changelog|runs|roadmap [--root=DIR] [--json] [--write]\n\
        \x20\x20nexus-develop docs memory-verify DIR | docs threads --project=ID [--hours=N] | docs settings show|set --project=ID ['JSON']\n\
        \x20\x20nexus-develop audit plan|prompt|links [--root=DIR] [--kind=security|optimize|latency] [--json]\n\
@@ -164,6 +167,7 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         ["show", more @ ..] => show(&store, more),
+        ["converge", more @ ..] => converge_cmd(&store, more),
         ["act", action, payload] => {
             let text = if *payload == "-" {
                 let mut s = String::new();
@@ -217,6 +221,82 @@ fn main() -> ExitCode {
         _ => {
             eprint!("{}", usage());
             ExitCode::from(2)
+        }
+    }
+}
+
+/// `converge --project ID --folder DIR [--require-failing-test] [--dry-run] [--json]` (NTI-82), as the person.
+///
+/// Security: the folder is only read (crate::develop_converge: no links followed, secret files skipped, nothing
+/// runs); it must be an existing directory, resolved once before the walk (CWE-22, CWE-59).
+fn converge_cmd(store: &DevelopStore, more: &[&str]) -> ExitCode {
+    let value = |name: &str| {
+        more.iter()
+            .position(|a| *a == name)
+            .and_then(|i| more.get(i + 1))
+            .copied()
+    };
+    let known = ["--project", "--folder", "--require-failing-test", "--dry-run", "--json"];
+    let mut i = 0;
+    while i < more.len() {
+        match more[i] {
+            "--project" | "--folder" => i += 2,
+            a if known.contains(&a) => i += 1,
+            other => {
+                eprintln!(
+                    "nexus-develop: converge does not take {}",
+                    other.chars().take(60).collect::<String>()
+                );
+                return ExitCode::from(2);
+            }
+        }
+    }
+    let Some(project) = value("--project").filter(|p| develop::is_id(p)) else {
+        eprintln!("nexus-develop: converge needs --project ID (such as pj_0123456789abcdef)");
+        return ExitCode::from(2);
+    };
+    let Some(folder) = value("--folder")
+        .and_then(|f| std::fs::canonicalize(f).ok())
+        .filter(|f| f.is_dir())
+    else {
+        eprintln!("nexus-develop: converge needs --folder DIR, an existing folder");
+        return ExitCode::from(2);
+    };
+    let opt = claude_rust_core::develop_converge::Options {
+        require_failing_test: more.contains(&"--require-failing-test"),
+        dry_run: more.contains(&"--dry-run"),
+    };
+    match claude_rust_core::develop_converge::converge(store, Actor::Person, project, &folder, opt) {
+        Ok((report, rev)) => {
+            if more.contains(&"--json") {
+                println!("{}", json!({ "ok": true, "converge": report, "rev": rev }));
+            } else {
+                let n = |k: &str| report[k].as_array().map_or(0, Vec::len);
+                println!(
+                    "converge: {} checked, {} built, {} left ({} added), {} without acceptance lines; change size: {}",
+                    report["checked"],
+                    n("built"),
+                    n("left"),
+                    report["added"],
+                    n("unchecked"),
+                    report["lane"].as_str().unwrap_or("")
+                );
+                for l in report["left"].as_array().into_iter().flatten() {
+                    println!("  left: {}", l["title"].as_str().unwrap_or(""));
+                    for m in l["missing"].as_array().into_iter().flatten() {
+                        println!(
+                            "    - {} ({})",
+                            m["line"].as_str().unwrap_or(""),
+                            m["why"].as_str().unwrap_or("")
+                        );
+                    }
+                }
+            }
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprintln!("nexus-develop: {e}");
+            ExitCode::from(1)
         }
     }
 }

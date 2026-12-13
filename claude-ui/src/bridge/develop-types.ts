@@ -201,6 +201,8 @@ export type DevelopAction =
   | "creditScan"
   | "creditCompare"
   | "importWorkflows"
+  // NTI-82: compare the attached folder with the project's acceptance lines (claude-rust core/src/develop_converge.rs).
+  | "converge"
   | "bypassSet"
   // NTI-41: the "Speed up this project" card (claude-rust core/src/fast_bridge.rs); the model may only read status.
   | "fastStatus"
@@ -269,4 +271,45 @@ export interface CreditCompareResult {
   truncated: boolean;
   matches: CreditMatch[];
 }
-export type DevelopActResult = { ok: true; value?: unknown; rev?: number; run?: DevCheckRun; scan?: { findings: CreditFinding[]; truncated: boolean; filesRead: number }; compare?: CreditCompareResult } | DevelopFail;
+/** One acceptance line converge could not show in the folder, and why (fixed texts from the shell). */
+export interface ConvergeMissing {
+  line: string;
+  why: string;
+}
+
+/** A plan item whose acceptance lines do not all hold; `added` is the new "Left: ..." item, `alreadyListed` an open one. */
+export interface ConvergeLeft {
+  id: string;
+  title: string;
+  state: ItemState | null;
+  missing: ConvergeMissing[];
+  added: string | null;
+  alreadyListed: string | null;
+}
+
+/** A plan item whose acceptance lines all hold; `openLeft` names a "Left: ..." item from an earlier run still open. */
+export interface ConvergeBuilt {
+  id: string;
+  title: string;
+  state: ItemState;
+  lines: number;
+  openLeft: string | null;
+}
+
+/** The report of `converge` (NTI-82, develop_converge::converge). */
+export interface ConvergeReport {
+  projectId: string;
+  checked: number;
+  built: ConvergeBuilt[];
+  left: ConvergeLeft[];
+  unchecked: { id: string; title: string; state: ItemState }[];
+  added: number;
+  /** The change size: none, fast (at most 2 items and 3 files) or full. */
+  lane: "none" | "fast" | "full";
+  size: { items: number; files: number };
+  filesRead: number;
+  truncated: boolean;
+  dryRun: boolean;
+}
+
+export type DevelopActResult = { ok: true; value?: unknown; rev?: number; run?: DevCheckRun; scan?: { findings: CreditFinding[]; truncated: boolean; filesRead: number }; compare?: CreditCompareResult; converge?: ConvergeReport } | DevelopFail;

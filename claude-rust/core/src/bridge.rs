@@ -3956,7 +3956,7 @@ mod tests {
         let cid = ck["value"]["id"].as_str().unwrap().to_string();
         assert_eq!(ck["value"]["source"], "model");
         // The model actor cannot approve, run, scan or import.
-        for a in ["checkApprove", "checkRun", "creditScan", "importWorkflows"] {
+        for a in ["checkApprove", "checkRun", "creditScan", "importWorkflows", "converge"] {
             assert_eq!(code(&s.ok("develop.act", json!({"action": a, "as": "model", "payload": {"id": cid}})).await), "E_BAD_REQUEST");
         }
         s.answers(Some(true));
@@ -3984,6 +3984,18 @@ mod tests {
         assert_eq!(imp["value"]["added"], 1, "{imp}");
         let scan = s.ok("develop.act", json!({"action": "creditScan", "payload": {"workspaceId": ws}})).await;
         assert_eq!(scan["scan"]["findings"][0]["url"], "https://github.com/ggml-org/ggml");
+        // NTI-82: converge reads the attached folder and adds what is left; a model needs an open Bypass window.
+        let item = json!({"action": "itemAdd", "payload": {"projectId": pj, "title": "Engine", "detail": "file: no/such/file.rs"}});
+        assert_eq!(s.ok("develop.act", item).await["ok"], true);
+        let as_model = json!({"action": "converge", "as": "model", "payload": {"projectId": pj, "workspaceId": ws}});
+        assert_eq!(code(&s.ok("develop.act", as_model).await), "E_BAD_REQUEST");
+        let bad_opt = json!({"action": "converge", "payload": {"projectId": pj, "workspaceId": ws, "dryRun": "yes"}});
+        assert_eq!(code(&s.ok("develop.act", bad_opt).await), "E_BAD_REQUEST");
+        let person = json!({"action": "converge", "payload": {"projectId": pj, "workspaceId": ws}});
+        let cv = s.ok("develop.act", person).await;
+        let missing = &cv["converge"]["left"][0]["missing"][0];
+        assert_eq!(cv["converge"]["added"], 1, "{cv}");
+        assert_eq!(missing["line"], "file: no/such/file.rs", "{cv}");
         let log = std::fs::read_to_string(s.dir.join("audit.jsonl")).unwrap_or_default();
         assert!(log.contains("develop.checkRun"), "the run is in the activity log");
     }
@@ -4185,6 +4197,9 @@ mod tests {
         let run = s.ok("develop.act", json!({"action": "checkRun", "as": "model", "payload": {"id": cid, "workspaceId": ws}})).await;
         assert_eq!(run["run"]["passed"], true, "{run}");
         assert_eq!(code(&s.ok("develop.act", json!({"action": "checkApprove", "as": "model", "payload": {"id": sh}})).await), "E_BAD_REQUEST");
+        // NTI-82: inside the window the model may converge (read-only on the folder; items added as the model).
+        let cv = json!({"action": "converge", "as": "model", "payload": {"projectId": pj, "workspaceId": ws, "dryRun": true}});
+        assert_eq!(s.ok("develop.act", cv).await["converge"]["dryRun"], true);
         // Still person-only inside the window.
         assert_eq!(code(&s.ok("develop.act", json!({"action": "routingSet", "as": "model", "payload": {"mode": "auto"}})).await), "E_BAD_REQUEST");
         // Kill switch: off without a dialog, and the model is refused again.

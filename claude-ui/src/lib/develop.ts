@@ -17,7 +17,7 @@
  *          (https://hermes-agent.nousresearch.com/docs/user-guide/features/kanban). Ideas only; no code copied.
  */
 
-import type { DevBoard, DevItem, DevNote, DevThread, DevelopAction, ItemState, ThreadKind } from "../bridge/develop-types";
+import type { ConvergeReport, DevBoard, DevItem, DevNote, DevThread, DevelopAction, ItemState, ThreadKind } from "../bridge/develop-types";
 
 /** Actions a model may ask for from a reply (the shell enforces the same list for the model actor). */
 export const MODEL_ACTIONS: readonly DevelopAction[] = [
@@ -38,7 +38,7 @@ export const MODEL_ACTIONS: readonly DevelopAction[] = [
 
 /** Extra actions a reply may ask for while the project's Bypass permissions window is open; the shell checks the
  *  window again and refuses shells, inline code and sudo (core develop::bypass_refusal). */
-export const BYPASS_ACTIONS: readonly DevelopAction[] = ["checkApprove", "checkRun", "creditScan", "importWorkflows"];
+export const BYPASS_ACTIONS: readonly DevelopAction[] = ["checkApprove", "checkRun", "creditScan", "importWorkflows", "converge"];
 
 /** Most actions applied from one reply, and most characters in one block (CWE-400). */
 export const MAX_REPLY_ACTIONS = 24;
@@ -692,14 +692,41 @@ export function bypassLeft(project: { bypassUntil?: number } | null | undefined,
 
 /**
  * Fills in what a model cannot know for actions that need the window's folders (checkRun, creditScan,
- * importWorkflows): the attached workspace and the project. The shell still checks Bypass and every other rule.
+ * importWorkflows, converge): the attached workspace and the project. The shell still checks Bypass and every other rule.
  */
 export function withWindowContext(a: ParsedAction, ctx: { workspaceId?: string; projectId: string }): ParsedAction {
-  if (!["checkRun", "creditScan", "importWorkflows"].includes(a.action)) return a;
+  if (!["checkRun", "creditScan", "importWorkflows", "converge"].includes(a.action)) return a;
   const payload = { ...a.payload };
   if (ctx.workspaceId && typeof payload.workspaceId !== "string") payload.workspaceId = ctx.workspaceId;
   if (a.action !== "checkRun" && typeof payload.projectId !== "string") payload.projectId = ctx.projectId;
   return { ...a, payload };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Converge (NTI-82): compare the attached folder with the project's acceptance lines (core develop_converge.rs).
+// ---------------------------------------------------------------------------------------------------------------
+
+/** The acceptance-line grammar the shell reads from an item's detail or checklist, one per line (shown as help). */
+export const ACCEPTANCE_HELP: readonly string[] = [
+  "file: src/cart.rs",
+  "symbol: add_item",
+  'test: adds_one_item   or   test: "sums the cart"',
+  'text: "retries = 3" in config/app.toml',
+  "check: unit tests",
+];
+
+/** One line that sums up a converge report, e.g. "12 checked: 7 built, 3 left (3 added), 2 without acceptance lines". */
+export function convergeSummary(r: Pick<ConvergeReport, "checked" | "built" | "left" | "unchecked" | "added" | "dryRun">): string {
+  const added = r.dryRun ? "dry run, nothing added" : `${r.added} added`;
+  const plain = `${r.checked} checked: ${r.built.length} built, ${r.left.length} left (${added})`;
+  return r.unchecked.length ? `${plain}, ${r.unchecked.length} without acceptance lines` : plain;
+}
+
+/** Plain words for the change size the shell picked: none, fast (at most 2 items and 3 files) or full. */
+export function laneLabel(lane: ConvergeReport["lane"]): string {
+  if (lane === "none") return "Nothing left to build";
+  if (lane === "fast") return "Small change: fine to do straight away";
+  return "Larger change: plan it before building";
 }
 
 // ---------------------------------------------------------------------------------------------------------------
