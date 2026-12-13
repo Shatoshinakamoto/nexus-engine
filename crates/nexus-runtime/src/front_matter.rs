@@ -58,16 +58,47 @@ pub struct FrontMatter {
 }
 
 /// The instruction sent with the document head.
+///
+/// v2 (2026-12-13, after the first gate set): field hints for the misses seen there (title = heading or subject
+/// line, a specific headline under a generic one; authors from From/Prepared by/minutes-taker/contact/signature
+/// lines, never recipients or attendees; organisation name without department; language always given).
 pub fn prompt(markdown: &str) -> String {
     let head: String = markdown.chars().take(PROMPT_CHARS).collect();
     format!(
-        "Extract metadata from the document below. Answer with ONE JSON object and nothing else, keys: title \
-         (string or null), authors (list of the people who wrote or signed it, may be empty), date (the \
-         document's own date as YYYY-MM-DD, or null), doc_type (one of: {}), organization (the organisation that \
-         issued it, or null), language (ISO 639-1 code). Copy names and titles exactly as written. Use null when \
-         the document does not say.\n\nDOCUMENT:\n{head}",
+        "Extract metadata from the document below. Answer with ONE JSON object and nothing else, with these keys:\n\
+         - title: the document's title as written: its main heading, or its subject line (keep a prefix such as \
+         \"Re:\"). If the first heading is only a generic word such as \"Press release\", \"Newsletter\" or \
+         \"Memorandum\", use the more specific headline or subject below it. null only if there is none.\n\
+         - authors: list of the people who wrote or signed it: names after From:, Author:, Prepared by, Minutes \
+         taken by, Recorded by, Contact, or in the signature at the end. Never recipients, attendees or people only \
+         mentioned. [] if none.\n\
+         - date: the document's own date as YYYY-MM-DD (not dates of events it mentions), or null.\n\
+         - doc_type: one of: {}.\n\
+         - organization: the organisation that issued it (letterhead, sender, publisher, company, school or \
+         university named in the header, affiliation or footer), its name only without department or address; \
+         null if none.\n\
+         - language: ISO 639-1 code of the language it is written in (always give one).\n\
+         Copy names and titles exactly as written in the document.\n\nDOCUMENT:\n{head}",
         DOC_TYPES.join(", ")
     )
+}
+
+/// First Markdown heading line of the document (`#` .. `######`), trimmed, or None.
+///
+/// Used as the title when the model gives none (the NTI-60 hybrid: the model first, a document rule only for a
+/// gap). It is a line of the document, so it is grounded by construction.
+pub fn first_heading(markdown: &str) -> Option<String> {
+    markdown.lines().find_map(|l| {
+        let t = l.trim_start();
+        let rest = t.trim_start_matches('#');
+        let level = t.len() - rest.len();
+        if (1..=6).contains(&level) && rest.starts_with(' ') {
+            let h = rest.trim().trim_matches('*').trim();
+            (!h.is_empty()).then(|| h.chars().take(MAX_VALUE).collect())
+        } else {
+            None
+        }
+    })
 }
 
 fn clean_value(v: &serde_json::Value) -> Option<String> {
@@ -444,12 +475,26 @@ pub async fn ask_local_model(
     let text = v["choices"][0]["message"]["content"]
         .as_str()
         .ok_or("front-matter-bad-answer")?;
-    Ok(ground(parse_answer(text), markdown))
+    let mut fm = ground(parse_answer(text), markdown);
+    if fm.title.is_none() && !fm.dropped.iter().any(|d| d == "title") {
+        fm.title = first_heading(markdown);
+    }
+    Ok(fm)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn first_heading_is_the_title_fallback() {
+        assert_eq!(
+            first_heading("intro\n\n## **Invoice 7781**\n# Later"),
+            Some("Invoice 7781".into())
+        );
+        assert_eq!(first_heading("#hashtag line\nplain"), None);
+        assert_eq!(first_heading("no headings"), None);
+    }
 
     #[test]
     fn dates_in_many_forms() {
