@@ -908,6 +908,48 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
                 if on { "Turn on" } else { "Turn off" },
             )
         }
+        "nxdbConfigSet" => {
+            // A patch (runtime nxdb_routes::ConfigPatch): a key left out keeps its saved value.
+            let on = b.get("enabled").and_then(Value::as_bool);
+            let auto = b.get("auto_bound").and_then(Value::as_bool);
+            let stores = b.get("stores").and_then(Value::as_array).map(Vec::len);
+            let mut lines = vec![
+                "NXDB stores are databases you built with the nxdb tool. A chat that names one (or, with automatic use, a chat with the model a store is registered for) gets the passages related to its message as numbered reference sources. The runtime only reads a store, in a helper that cannot change files or use the network.".to_string(),
+            ];
+            match auto {
+                Some(true) => lines.push("Chats with a model a store is registered for get its context automatically, without asking each time.".into()),
+                Some(false) => lines.push("Chats only get a store's context when they name the store.".into()),
+                None => {}
+            }
+            if let Some(n) = stores {
+                lines.push(if n == 1 {
+                    "The store list becomes 1 store; its folder is only read, never changed.".into()
+                } else {
+                    format!("The store list becomes {n} stores; their folders are only read, never changed.")
+                });
+            }
+            lines.push(format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)));
+            req(
+                act,
+                body,
+                match on {
+                    Some(true) => "on".into(),
+                    Some(false) => "off".into(),
+                    None => "settings".into(),
+                },
+                match on {
+                    Some(true) => "Turn on NXDB stores as chat context?".into(),
+                    Some(false) => "Turn off NXDB stores as chat context?".into(),
+                    None => "Change the NXDB store settings?".into(),
+                },
+                lines,
+                match on {
+                    Some(true) => "Turn on",
+                    Some(false) => "Turn off",
+                    None => "Save",
+                },
+            )
+        }
         "sitesSettingsSet" => {
             // Absent `enabled` means "leave it as it is": a settings change, not a switch.
             let on = b.get("enabled").and_then(Value::as_bool);

@@ -13,6 +13,22 @@
   change; all bridge tests unchanged).
 - Parity generator: `privacy.allowMatureModels` is adapted around the frozen Electron answers (`dropAddedKeys` /
   `addAddedKeys` in `parity/generate-fixtures.ts`).
+## 2026-12-13 - NXDB stores card in NEXUS Desktop (NXDB-39b)
+### Added
+- **Model Workshop › NXDB stores** (`claude-ui/src/components/NxdbStores.tsx`, rules `claude-ui/src/lib/nxdb.ts`):
+  switch NXDB chat context on or off, automatic use for bound models, context budget, register and remove store
+  folders (optionally bound to a model; removing never touches the folder), helper and per-store status, and a
+  question preview with sources, tokens, compose time and passages left out by the content check.
+- Window runtime actions `nxdbConfig`, `nxdbList`, `nxdbContext` and the sensitive `nxdbConfigSet` (native
+  confirmation with its own wording, audit) in `claude-ui/src/shared/endpoints.ts`, `bridge/types.ts`, `mock.ts`
+  (honest preview: off, nothing registered) and `claude-rust/core/src/{endpoints,methods,describe}.rs`; parity
+  fixtures regenerated (1,650 new cases, no existing answer changed). Tests `claude-ui/tests/nxdb.test.ts`,
+  `endpoints.rs` `nxdb_bodies_keep_only_the_documented_keys`.
+### Changed
+- `POST /v1/nexus/nxdb/config` is now a patch (`nxdb_routes::ConfigPatch`, `apply_patch`): only the keys sent change,
+  read-change-validate-save happens under one lock, and a damaged file is replaced only by a patch naming `stores`.
+- `POST /v1/nexus/nxdb/context` (preview) runs the same content-gate step as a chat, so it shows exactly what a chat
+  would be given.
 
 ## 2026-12-13 - Import local model files into My Models (NTI-128)
 ### Added
@@ -24,6 +40,7 @@
   `<area>--<owner>--<name>`, so imported and Discover-downloaded models load from My Models (`NEXUS_DIRECT_LIBRARY=0`
   turns it off).
 - Gate: `scripts/research/nti128_import_gate.py` + ignored test `claude-rust/core/tests/nti128_real_import.rs`.
+
 ## 2026-12-13 - NXDB stores as chat context (`nexus_nxdb`, NXDB-39)
 ### Added
 - Opt-in NXDB chat context: `POST /v1/chat/completions` takes `"nexus_nxdb": "<store>"` (or, with `auto_bound`, the

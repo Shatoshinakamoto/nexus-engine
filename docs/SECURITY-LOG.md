@@ -19,6 +19,32 @@
   `hub_civitai_safe_content_locked` switch-on half, `nti129_*`); parity 13 passed; real Civitai gate (switch off:
   "sexy"/"nude"/"lingerie" keep 0/50; switch on: "nude" 50/50 kept, no `minor`/`poi`/child word among them); real
   `nexus get` gate pass. HistoryTest runs listed in docs/commands/nexus-get.md.
+## 2026-12-13 — NXDB config route becomes a locked patch; desktop NXDB card behind native confirmation (NXDB-39b)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-362 (lost update), CWE-636 (fail closed on a damaged file),
+  CWE-915 (mass assignment), CWE-20 / CWE-22 (input rules), CWE-79 (React text only), OWASP LLM01
+- **Severity:** no CVSS scored (no vulnerability found; behaviour hardened before the desktop exposed the route)
+- **Affected:** `crates/nexus-runtime/src/nxdb_routes.rs` (`ConfigPatch`, `apply_patch`, `handle_config_post`,
+  `handle_context`), `server.rs` (`gate_nxdb_context` now `pub(crate)`); `claude-ui/src/shared/endpoints.ts`,
+  `bridge/types.ts`, `bridge/mock.ts`, `lib/nxdb.ts`, `components/NxdbStores.tsx`, `views/ModelWorkshop.tsx`;
+  `claude-rust/core/src/endpoints.rs`, `methods.rs`, `describe.rs`; `claude-rust/parity/*`
+- **What changed:** `POST /v1/nexus/nxdb/config` used to replace the whole `nxdb.json`, so a client sending only
+  `{"enabled": true}` would have wiped the registered stores, and two writers could lose each other's change. It now
+  takes a patch (unknown keys refused), and reads, changes, validates and saves under the NXDB lock; a damaged file is
+  replaced only by a patch that names the whole store list (other patches answer `bad_config`). The preview route
+  runs the same content-gate step as a chat. The desktop's new `nxdbConfigSet` action is in
+  `SENSITIVE_RUNTIME_ACTIONS` of both shells (native confirmation with wording that names the change and the store
+  count, audit record); both shells forward documented keys only and cut each store to `name`, `path`, `model`
+  (at most 64, else refused). The card checks names, absolute paths (no `..`, no control characters, 4,096 bytes),
+  models, budgets and question size before a request is built; the runtime checks them again.
+- **Why it is secure now:** a switch can no longer drop data the owner registered, concurrent changes are serialised
+  (NIST SI-10, CWE-362), a compromised window cannot register a folder or switch context injection on without the
+  person's confirmation (NIST AC-3, AU-2), and the preview never shows text a chat would not get.
+- **Verification:** `cargo test -p nexus-runtime --lib -- nxdb_routes isolation` 21 passed (new
+  `a_config_change_keeps_every_key_it_does_not_name`); claude-ui `npm test` 585 passed, 3 skipped, `npm run
+  typecheck` clean, `check-i18n` OK; claude-rust-core `cargo test --lib --test parity` 575 + 13 passed (new
+  `nxdb_bodies_keep_only_the_documented_keys`); parity fixtures regenerated (1,650 new cases, 0 changed). HistoryTest
+  runs listed in `docs/features/nxdb-chat-context.md` section 8. No dependency added or changed.
 
 ## 2026-12-13 — Import local model files: dialog-only paths, content check, no overwrite (NTI-128)
 - **Type:** hardening
@@ -40,6 +66,7 @@
 - **Verification:** `cargo test -p claude-rust-core --lib nti128` (3), `bridge::tests::models_import_asks_then_imports_checked_files`,
   `cargo test -p nexus-runtime --lib direct_load` (5), real gate `scripts/research/nti128_import_gate.py` (pass;
   HistoryTest run nti128-import-gate).
+
 ## 2026-12-13 — NXDB chat context helper in a read-only jail (NXDB-39)
 - **Type:** hardening (new feature built with controls; stricter jail primitive) + accepted risk
 - **CVE / CWE / advisory:** none; controls for CWE-22, CWE-59, CWE-78, CWE-200, CWE-209, CWE-214, CWE-250, CWE-276,

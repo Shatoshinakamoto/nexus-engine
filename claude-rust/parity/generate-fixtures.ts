@@ -635,6 +635,10 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   "embodbStatus",
   "embodbTools",
   "embodbConfigSet",
+  "nxdbConfig",
+  "nxdbConfigSet",
+  "nxdbList",
+  "nxdbContext",
   "telemetryRecent",
   "firingRecent",
   "firingCapture",
@@ -674,6 +678,12 @@ const POST_FREEZE_BODIES: unknown[] = [
   { topics: "mesh.sync", after: "9" }, { topics: "mesh.sync", after: 2 ** 53 },
   // Neural firing bodies (CAP-114): booleans pass, anything else for `enabled` is refused; extra keys are dropped.
   { enabled: false }, { enabled: "true" }, { enabled: 1 }, { enabled: true, after: 5, path: "/etc/passwd" },
+  // NXDB bodies (NXDB-39b): a patch with stores whose extra keys must be dropped, a switch alone (no `stores`), refused
+  // store lists (not a list, a non-object entry, a nested list, null, 65 entries), and a preview with an extra path.
+  { enabled: true, budget_tokens: 512, stores: [{ name: "wiki", path: "/s/wiki", model: "qwen", extra: "/etc" }], extra: 1 },
+  { auto_bound: false }, { stores: [] }, { stores: "wiki" }, { stores: [1] }, { stores: [["wiki"]] }, { stores: [null] },
+  { stores: Array.from({ length: 65 }, (_, i) => ({ name: `s${i}`, path: "/s" })) },
+  { store: "wiki", question: "Who is Edwin Towler?", path: "/etc/passwd" },
 ];
 const resolve = (table: "proxy" | "runtime", action: unknown, body: unknown) => {
   try {

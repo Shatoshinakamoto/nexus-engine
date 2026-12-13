@@ -8,7 +8,8 @@
 //! docs/features/nxdb-chat-context.md; config file: docs/configuration/nxdb-json.md.
 //!
 //! Routes (all need the management token, GET included):
-//! - `GET  /v1/nexus/nxdb/config` / `POST /v1/nexus/nxdb/config` (the whole `nxdb.json`)
+//! - `GET  /v1/nexus/nxdb/config` / `POST /v1/nexus/nxdb/config` (`nxdb.json`; a POST changes only the keys it
+//!   names, so a switch from the desktop never drops the registered stores)
 //! - `GET  /v1/nexus/nxdb/list`: the registered stores, whether each looks like a store, whether `nxdb` was found
 //! - `POST /v1/nexus/nxdb/context` `{store, question}`: the context a chat would get (preview, same path)
 //! - Chat: `nexus_nxdb: "<store>"` on `POST /v1/chat/completions`; with `auto_bound` on, a store registered for the
@@ -701,15 +702,71 @@ pub async fn handle_config_get(State(state): State<Arc<RuntimeAppState>>) -> Res
     }
 }
 
-/// `POST /v1/nexus/nxdb/config` body: the whole config (validated, then saved atomically).
+/// Body of `POST /v1/nexus/nxdb/config`: the keys to change. A key left out keeps its saved value; `stores`, when
+/// given, is the whole new store list (add or remove a store by sending the list with or without it).
+#[derive(Debug, Clone, Default, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct ConfigPatch {
+    /// New master switch.
+    #[serde(default)]
+    pub enabled: Option<bool>,
+    /// New `auto_bound` switch.
+    #[serde(default)]
+    pub auto_bound: Option<bool>,
+    /// New context budget (64..=8192).
+    #[serde(default)]
+    pub budget_tokens: Option<u32>,
+    /// The whole new store list (at most 64).
+    #[serde(default)]
+    pub stores: Option<Vec<NxdbStore>>,
+}
+
+/// The config `saved` becomes after `patch` (not validated here: the caller validates the result).
+///
+/// `saved` is `None` when the saved file could not be read as a valid config (`bad_config`). Then only a patch that
+/// names `stores` is applied, on top of the defaults (switches off unless the patch sets them): it says what the
+/// whole store list is, so the owner can repair a damaged file through the route. Any other patch is refused with
+/// `bad_config`, so a damaged file is never silently replaced by a half-empty one (fail closed, CWE-636).
+pub fn apply_patch(saved: Option<NxdbConfig>, patch: ConfigPatch) -> Result<NxdbConfig, NxdbError> {
+    let mut cfg = match saved {
+        Some(c) => c,
+        None if patch.stores.is_some() => NxdbConfig::default(),
+        None => return Err(NxdbError("bad_config")),
+    };
+    if let Some(v) = patch.enabled {
+        cfg.enabled = v;
+    }
+    if let Some(v) = patch.auto_bound {
+        cfg.auto_bound = v;
+    }
+    if let Some(v) = patch.budget_tokens {
+        cfg.budget_tokens = v;
+    }
+    if let Some(v) = patch.stores {
+        cfg.stores = v;
+    }
+    Ok(cfg)
+}
+
+/// `POST /v1/nexus/nxdb/config` body: a [`ConfigPatch`]. The saved config is read, changed, validated and saved
+/// atomically under the NXDB lock, so two changes at once cannot lose one another (CWE-362).
 pub async fn handle_config_post(
     State(state): State<Arc<RuntimeAppState>>,
-    Json(cfg): Json<NxdbConfig>,
+    Json(patch): Json<ConfigPatch>,
 ) -> Response {
+    let _g = NXDB_LOCK.lock().await;
+    let saved = match load_config(&state.models_dir) {
+        Ok(c) => Some(c),
+        Err(NxdbError("bad_config")) => None,
+        Err(e) => return err(e),
+    };
+    let cfg = match apply_patch(saved, patch) {
+        Ok(c) => c,
+        Err(e) => return err(e),
+    };
     if let Err(e) = validate_config(&cfg) {
         return err(e);
     }
-    let _g = NXDB_LOCK.lock().await;
     match save_config(&state.models_dir, &cfg) {
         Ok(()) => {
             // NIST AU-2: switching the feature or the stores is a security-relevant change (counts only, no paths).
@@ -775,6 +832,8 @@ pub struct ContextRequest {
 }
 
 /// `POST /v1/nexus/nxdb/context`: the context a chat with `nexus_nxdb: store` would get for `question` (preview).
+/// The block goes through the same content-gate step as a chat (`server::gate_nxdb_context`), so the preview shows
+/// exactly what the model would be given, with `left_out_by_gate` when the gate left passages out.
 pub async fn handle_context(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<ContextRequest>,
@@ -785,12 +844,17 @@ pub async fn handle_context(
     let models_dir = state.models_dir.clone();
     let r = tokio::task::spawn_blocking(move || {
         chat_context(&models_dir, Some(&req.store), "", &req.question)
-            .map(|c| c.map(|c| json!({"block": c.block, "report": c.report})))
     })
     .await
     .unwrap_or(Err(NxdbError("internal")));
     match r {
-        Ok(Some(v)) => Json(v).into_response(),
+        Ok(Some(c)) => match crate::server::gate_nxdb_context(&state, c).await {
+            Ok((block, report)) => {
+                Json(json!({"block": block.unwrap_or_default(), "report": report})).into_response()
+            }
+            // SECURITY: a gate refusal is answered as the chat would answer it (fixed reason, no passage text).
+            Err(e) => e.into_response(),
+        },
         Ok(None) => Json(json!({"block": "", "report": null})).into_response(),
         Err(e) => err(e),
     }
@@ -1068,6 +1132,54 @@ mod tests {
         )
         .unwrap();
         assert_eq!(load_config(&d).unwrap_err(), NxdbError("bad_config"));
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn a_config_change_keeps_every_key_it_does_not_name() {
+        let d = dir("patch");
+        let s = fake_store(&d);
+        let saved = cfg_with(&s, Some("qwen"));
+        let p: ConfigPatch = serde_json::from_str(r#"{"enabled": false}"#).unwrap();
+        let c = apply_patch(Some(saved.clone()), p).unwrap();
+        assert!(!c.enabled);
+        assert_eq!(c.stores, saved.stores, "a switch never drops the stores");
+        assert_eq!(c.budget_tokens, saved.budget_tokens);
+        let p: ConfigPatch =
+            serde_json::from_str(r#"{"budget_tokens": 512, "auto_bound": true}"#).unwrap();
+        let c = apply_patch(Some(saved.clone()), p).unwrap();
+        assert_eq!(
+            (c.budget_tokens, c.auto_bound, c.enabled),
+            (512, true, saved.enabled)
+        );
+        let p: ConfigPatch = serde_json::from_str(r#"{"stores": []}"#).unwrap();
+        assert!(apply_patch(Some(saved.clone()), p)
+            .unwrap()
+            .stores
+            .is_empty());
+        // Unknown keys and wrong types are refused before anything is read (CWE-20, CWE-915).
+        for bad in [
+            r#"{"extra": 1}"#,
+            r#"{"enabled": "yes"}"#,
+            r#"{"stores": [{"name": "x"}]}"#,
+        ] {
+            assert!(serde_json::from_str::<ConfigPatch>(bad).is_err(), "{bad}");
+        }
+        // A damaged saved file: only a patch naming the whole store list repairs it; switches start off.
+        let p: ConfigPatch = serde_json::from_str(r#"{"enabled": true}"#).unwrap();
+        assert_eq!(apply_patch(None, p).unwrap_err(), NxdbError("bad_config"));
+        let p = ConfigPatch {
+            stores: Some(saved.stores.clone()),
+            ..ConfigPatch::default()
+        };
+        let c = apply_patch(None, p).unwrap();
+        assert_eq!((c.enabled, c.auto_bound, c.stores.len()), (false, false, 1));
+        // The merged result is still validated by the caller.
+        let p: ConfigPatch = serde_json::from_str(r#"{"budget_tokens": 9000}"#).unwrap();
+        assert_eq!(
+            validate_config(&apply_patch(Some(saved), p).unwrap()).unwrap_err(),
+            NxdbError("bad_budget")
+        );
         let _ = std::fs::remove_dir_all(&d);
     }
 

@@ -3677,7 +3677,7 @@ pub(crate) async fn gate_chat_text(
 /// The locked rule keeps its strength: every passage left in passed the same gate, the resulting block passes the
 /// normal gate call (audited) before it is sent, and nothing the gate refused reaches the model (NIST SI-10,
 /// owner decision D10). The audit line has counts only, never passage text (CWE-532).
-async fn gate_nxdb_context(
+pub(crate) async fn gate_nxdb_context(
     state: &RuntimeAppState,
     c: crate::nxdb_routes::ChatContext,
 ) -> std::result::Result<(Option<String>, serde_json::Value), ApiError> {

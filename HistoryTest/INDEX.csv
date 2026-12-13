@@ -2360,8 +2360,12 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_073806Z_claude-ui_7ed4a41,2026-12-13T07:38:06Z,claude-ui,7ed4a41,,cloud container,pass,581,0,2,claude-ui tests after NTI-125
 2026-12-13_081345Z_nti128-import-gate_4350db9,2026-12-13T08:13:45Z,nti128-import-gate,4350db9,,cloud container,pass,,,,NTI-128 real GGUF import (copy/link/move) then nexus-runtime lists and generates
 2026-12-13_081359Z_claude-rust-core_4350db9,2026-12-13T08:13:59Z,claude-rust-core,4350db9,,cloud container,pass,578,0,5,claude-rust core lib tests after NTI-128
+2026-12-13_081419Z_runtime_5aa33f0,2026-12-13T08:14:19Z,runtime,5aa33f0,,cloud container,pass,20,0,0,"NXDB-39 nexus_nxdb chat context, read-only helper jail and content-gate fit: nexus-runtime unit tests"
 2026-12-13_081522Z_nexus-runtime-direct-load_4350db9,2026-12-13T08:15:22Z,nexus-runtime-direct-load,4350db9,,cloud container,pass,5,0,0,nexus-runtime direct_load unit tests incl. NTI-128 library listing
 2026-12-13_082116Z_claude-ui_4350db9,2026-12-13T08:21:16Z,claude-ui,4350db9,,cloud container,pass,582,0,2,claude-ui tests after NTI-128
+2026-12-13_083404Z_runtime_12c509d,2026-12-13T08:34:04Z,runtime,12c509d,,cloud container,pass,21,0,0,"NXDB-39b: nxdb config patch + preview gate step, nexus-runtime unit tests"
+2026-12-13_083406Z_claude-ui_12c509d,2026-12-13T08:34:06Z,claude-ui,12c509d,,cloud container,pass,585,0,3,"NXDB-39b: NXDB stores card, window rules and endpoint builders: claude-ui unit tests + typecheck"
+2026-12-13_083436Z_claude-rust_12c509d,2026-12-13T08:34:36Z,claude-rust,12c509d,,cloud container,pass,588,0,5,NXDB-39b: nxdb window actions in claude-rust-core: lib tests + TypeScript parity
 2026-12-13_084218Z_nti129-get-gate_96eaf92,2026-12-13T08:42:18Z,nti129-get-gate,96eaf92,,cloud container,pass,,,,"nexus get: real HF + Ollama downloads with digest checks, refusals"
 2026-12-13_084226Z_nti122-real-civitai_96eaf92,2026-12-13T08:42:26Z,nti122-real-civitai,96eaf92,,cloud container,pass,1,0,0,"Civitai real gate incl. D10 mature switch (off: 0/50 adult rows; on: adult rows kept, child-safety lock holds)"
 2026-12-13_084234Z_claude-rust-core_96eaf92,2026-12-13T08:42:34Z,claude-rust-core,96eaf92,,cloud container,pass,584,0,5,claude-rust core lib after NTI-129 + D10 switch

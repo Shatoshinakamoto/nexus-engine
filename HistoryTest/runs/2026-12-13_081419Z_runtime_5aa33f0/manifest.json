@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a0c285025875b232a83867258fefbe288ab688b04435509d815652336fbbcc00",
+   "size": 1794
+  },
+  "command.txt": {
+   "sha256": "0fc15ef7c81b1909e21b757c836a07053d578620ced8f912946bba4d15d72afc",
+   "size": 127
+  },
+  "environment.md": {
+   "sha256": "c84f8daa331e61bfa2c71f9c5cb33fcde1bd76fca7523ac467f14c067516836f",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "4343749c88958504dce516fe6a4f131f41fad8c66657a95c20b21bb0d2420fa6",
+   "size": 1916
+  },
+  "results/summary.txt": {
+   "sha256": "6c4c293c2880e3996a4693d5bf1a154211dd8d553984d49dd1efc322cd0ee771",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "43e40602c92945dc15e5494cf885f526f66676f88cbac40b0b099dd13637d14c",
+  "run_id": "2026-12-13_073806Z_claude-ui_7ed4a41"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "5aa33f0745787974202edd7221a3d7d88a39a2ee",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T08:14:19Z",
+  "dirty": false,
+  "duration_s": 1.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_081419Z_runtime_5aa33f0",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 20,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NXDB-39 chat hook (Design the new database LLM architecture)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NXDB-39 nexus_nxdb chat context, read-only helper jail and content-gate fit: nexus-runtime unit tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
