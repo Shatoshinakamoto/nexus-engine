@@ -1,3 +1,16 @@
+## 2026-12-13 - K8V5 KV pages on Hadamard-rotated heads (BSL-16, opt-in, lossy)
+### Added
+- `NEXUS_KV_DTYPE=k8v5` (`crates/nexus-runtime/src/kv_store.rs`): each head is turned by a normalized Hadamard
+  transform, keys are stored as Q8_0 blocks and values as Q5_1 blocks with f16 scales (about 24 % of the f32 KV
+  memory, 12-14 % below int8c). Keys are centred on page 0's mean like int8c. Layers with a head size that is not a
+  power of two of at least 32 use f16. Design after Basalt's K8V5 layout (MIT); no code copied.
+- Decode attention over k8v5 pages runs in the rotated space (`kv_attention.rs` `attend_rotated`): the query and the
+  output are turned once per head instead of every cached row (0.75x -> 0.97x of f32 on LCB smoke). Soft-cap and
+  sink models keep the row-by-row read.
+- `examples/bsl16_kv_fidelity.rs`: KL and top-1 agreement of every KV format against f32 under teacher forcing.
+### Changed
+- The prefix disk export (NXDB-32) refuses k8v5 caches as it does int8c.
+Evidence `HistoryTest/runs/2026-12-13_201735Z_basalt-wave5_5d59a55`.
 ## 2026-12-13 - Qwen3.5 batched prefill, recurrent rollback for drafters, MTP self-drafter (BSL-4)
 ### Changed
 - Qwen3.5 (Gated DeltaNet) models now take the batched forward pass: shared-weight projections, recurrence per token

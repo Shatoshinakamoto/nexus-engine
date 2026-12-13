@@ -109,7 +109,7 @@ No new crate: `sha2` and `serde_json`, already pinned in the workspace; std othe
 
 ## 6. Limitations and known risks
 
-* KV page formats `f32` and `f16` only; an `int8c` KV store is not written or read.
+* KV page formats `f32` and `f16` only; an `int8c` or `k8v5` KV store is not written or read.
 * Files are large: about `2 x layers x kv_heads x head_dim x 4` bytes per token (Qwen2.5 0.5B: 24.6 KB/token, a
   2,400-token prefix is 60 MB; 7B: 115 KB/token).
 * No encryption at rest (see §3). Prompts may hold secrets: do not point the folder at shared or synced storage.

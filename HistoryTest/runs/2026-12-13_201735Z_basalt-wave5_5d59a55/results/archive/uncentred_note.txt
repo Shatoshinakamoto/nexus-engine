@@ -1,0 +1,10 @@
+Diagnostic runs (build without key centring, temporary local switch, not committed), Qwen2.5-0.5B Q8_0, code text,
+prefix 1024, forced 128:
+  k8v5 uncentred, both K and V quantized: mean KL 0.011009, p99 0.144596, top-1 0.938, bytes 0.227 of f32
+  keys f32, values Q5_1:                  mean KL 0.001201, p99 0.010441, top-1 0.984
+  keys Q8_0 (uncentred), values f32:      mean KL 0.009352, p99 0.105592, top-1 0.953
+  after adding key centring (k8v5 as committed): KL 0.001611 / 0.013434, top-1 0.977
+  centred keys Q8_0 + values f32:         KL 0.000518 / 0.004638, top-1 0.984
+Conclusion: rotated raw keys lose to int8c on Qwen2.5 (key bias); centring fixes it.
+Microbench (one 128-value head decode, ns, noisy box): row-by-row k 149-263, v 176-362; rotated-space k 51, v 100;
+int8c 22-38; f16 9-15.

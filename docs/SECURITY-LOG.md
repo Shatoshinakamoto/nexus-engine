@@ -1,3 +1,19 @@
+## 2026-12-13 — K8V5 KV pages: overflow widening, layout checks, opt-in only (BSL-16)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-681, CWE-682, CWE-125, CWE-787, CWE-117
+- **Severity:** n/a (opt-in lossy format, off by default)
+- **Affected:** `crates/nexus-runtime/src/kv_store.rs` (`KvStore::K8V5`, `KvPageBuf::Q8R` / `Q5R`),
+  `crates/nexus-runtime/src/kv_attention.rs` (`attend_rotated`), `crates/nexus-runtime/src/engine.rs` (`KvLayerCache`)
+- **What changed:** new lossy KV page format. A row whose block scale or minimum does not fit f16, or that holds a
+  non-finite value, widens its page to f32 instead of storing infinities; rows are encoded into scratch first, so a
+  refused row never leaves half-written codes. Attention refuses K8V5 pages unless the head layout matches the one the
+  rotation was made for. The rotated read is used only where a per-query score shift is harmless (no soft-cap, no
+  sinks). The format is never exported to the prefix disk store. Unknown `NEXUS_KV_DTYPE` values still fall back
+  to f32 with a fixed message (the value is not echoed).
+- **Why it is secure now:** secure default unchanged (f32, NIST CM-6 / CISA Secure by Design); computation integrity
+  guarded by explicit range checks and fail-safe widening (NIST SI-10, SI-17); bounds-checked slices, no `unsafe`.
+- **Verification:** lib tests 1,419 pass (6 new K8V5 tests); LCB smoke 20 same pass@1; `HistoryTest/runs/2026-12-13_201735Z_basalt-wave5_5d59a55`.
+
 ## 2026-12-13 — Drafting on recurrent models: snapshots restored or the step fails (BSL-4)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-664, CWE-125, CWE-400, CWE-20

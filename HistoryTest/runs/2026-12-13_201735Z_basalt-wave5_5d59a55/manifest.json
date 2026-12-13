@@ -1,0 +1,142 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5bcba3888a004e3fa108e1fa9667b94f6c046f05fe55176e2e8a8b9466dc13ef",
+   "size": 4112
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "7942380e9cd9c36f230ca1e54ffefcc7fc5f36974077752d41ceab77794d2836",
+   "size": 131
+  },
+  "results/archive/fidelity_final/c15_code.txt": {
+   "sha256": "fa7d651db5568d51c76dbc479a89bab840aa712f71a77a632551165ce2d63cd7",
+   "size": 431
+  },
+  "results/archive/fidelity_final/q05_code.txt": {
+   "sha256": "3ef307ffc9c24cd79c052fa12040930b3aa0ce04396961e7aa2e4a2335a62e73",
+   "size": 425
+  },
+  "results/archive/fidelity_final/q05_prose.txt": {
+   "sha256": "0f2b5cb73aee0ca3fde45e1450fea5732aa180427e5e0b215d6000a2dfc8a672",
+   "size": 425
+  },
+  "results/archive/fidelity_first/c15_code.txt": {
+   "sha256": "59b8845ff099c65ce6b0baddfd504cc9d0bd627671c7d2310d605d6ebd509228",
+   "size": 431
+  },
+  "results/archive/fidelity_first/q05_code.txt": {
+   "sha256": "f535acf054cb747daf7a1c9d238c1735142000aaf017fde4ed64e80fd49f4023",
+   "size": 425
+  },
+  "results/archive/fidelity_first/q05_prose.txt": {
+   "sha256": "665ce3d121e6515a1f169b861cbea7f95b79f0b062466e7fae736d484a3ecfec",
+   "size": 425
+  },
+  "results/archive/lcb_final/kv16b_f32.jsonl": {
+   "sha256": "21f1b5573c70b87216b78a272822e04810ce159ab5d835211c1d5d5fd57f285b",
+   "size": 15887
+  },
+  "results/archive/lcb_final/kv16b_f32.results.jsonl": {
+   "sha256": "24eb550cda2e3b41e47dd33d0d3959c2cbbfc9b2ba2c3a777dbad1f2cd55c2c1",
+   "size": 3869
+  },
+  "results/archive/lcb_final/kv16b_int8c.jsonl": {
+   "sha256": "b52c385477b0db19129c7f3da8409c744d0299013e14642cbd89a64bdc03a845",
+   "size": 15891
+  },
+  "results/archive/lcb_final/kv16b_int8c.results.jsonl": {
+   "sha256": "24eb550cda2e3b41e47dd33d0d3959c2cbbfc9b2ba2c3a777dbad1f2cd55c2c1",
+   "size": 3869
+  },
+  "results/archive/lcb_final/kv16b_k8v5.jsonl": {
+   "sha256": "f905ca1370b581f2fe8566a3790a4f71f2994ac4d62493b7a99c702ca1d20ead",
+   "size": 16009
+  },
+  "results/archive/lcb_final/kv16b_k8v5.results.jsonl": {
+   "sha256": "24eb550cda2e3b41e47dd33d0d3959c2cbbfc9b2ba2c3a777dbad1f2cd55c2c1",
+   "size": 3869
+  },
+  "results/archive/lcb_final/summary.txt": {
+   "sha256": "d73526aa633081cd41f5735a9591fad3d5a4eaac6283b19b067b9b65cc75dc34",
+   "size": 661
+  },
+  "results/archive/lcb_first/kv16_f32.jsonl": {
+   "sha256": "b9489ad1923ccbce9bb1e850a87f410b1240e77e37aefe8c0f740e7256d486c5",
+   "size": 15890
+  },
+  "results/archive/lcb_first/kv16_f32.results.jsonl": {
+   "sha256": "24eb550cda2e3b41e47dd33d0d3959c2cbbfc9b2ba2c3a777dbad1f2cd55c2c1",
+   "size": 3869
+  },
+  "results/archive/lcb_first/kv16_int8c.jsonl": {
+   "sha256": "3db5b70a1e4d3dd85b814e0939c8461c9e28fbd7f6fc915700530ccc2fbd4be0",
+   "size": 15888
+  },
+  "results/archive/lcb_first/kv16_int8c.results.jsonl": {
+   "sha256": "24eb550cda2e3b41e47dd33d0d3959c2cbbfc9b2ba2c3a777dbad1f2cd55c2c1",
+   "size": 3869
+  },
+  "results/archive/lcb_first/kv16_k8v5.jsonl": {
+   "sha256": "3c7698ceb54cb0fced2d5edeb8269c401ea94e7ec94d7dfdf0752df0c41928d6",
+   "size": 15996
+  },
+  "results/archive/lcb_first/kv16_k8v5.results.jsonl": {
+   "sha256": "24eb550cda2e3b41e47dd33d0d3959c2cbbfc9b2ba2c3a777dbad1f2cd55c2c1",
+   "size": 3869
+  },
+  "results/archive/lcb_first/summary.txt": {
+   "sha256": "f2cb5ef9877b87e264509ed1c6729b20c9e206e6ca130467e974696c77148a45",
+   "size": 337
+  },
+  "results/archive/tests.log": {
+   "sha256": "9c0c4157de6600f1e21cefa9ec3ee292f530c424784be8f44bf3e879b85ff930",
+   "size": 277
+  },
+  "results/archive/uncentred_note.txt": {
+   "sha256": "2ac7fe692ce4db1e99164a8762ec9f337d1d2a5fc9d6d5f7fb00c9b7f1d6fb51",
+   "size": 804
+  },
+  "results/summary.txt": {
+   "sha256": "3413b9a2cdc63fb91de7245f31e9b3a9f508cfee9fdfd0797d4910e1752efbc5",
+   "size": 238
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5b6469072ea5a66da550f1c83ab43aa416e97b295a28ad01965ad00098666b9e",
+  "run_id": "2026-12-13_180115Z_basalt-wave5_8996655"
+ },
+ "run": {
+  "area": "basalt-wave5",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-13T20:17:35Z",
+  "commit": "5d59a552",
+  "count_unit": "",
+  "date_utc": "2026-12-13T20:17:35Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_201735Z_basalt-wave5_5d59a55",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 1420,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "BSL-16 K8V5 KV pages: fidelity vs f32/f16/int8c and LCB smoke 20 (Qwen2.5-0.5B, Qwen2.5-Coder-1.5B)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
