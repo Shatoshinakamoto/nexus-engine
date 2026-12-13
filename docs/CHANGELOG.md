@@ -1,3 +1,14 @@
+## 2026-12-13 - My Models "Estimate memory" shows the runtime's estimate
+### Fixed
+- Load settings › Estimate memory showed "About 0 B at default tokens" for every model: the window read field names
+  the runtime never sends. It now reads `badge_label`, `reason`, `total_estimated_bytes` and `assumed_context_tokens`
+  (`fitEstimateText` in `claude-ui/src/lib/hubModels.ts`); the browser preview answers in the same shape.
+### Tests
+- `claude-ui/tests/model-hub.test.ts` checks the text against a real `GET /nexus/models/fit` answer
+  (`claude-ui/tests/fixtures/runtime-fit-response.json`, written by `NEXUS_FIT_FIXTURE_OUT=... cargo test -p
+  nexus-runtime --test library_dirs`). Runs [`2026-12-13_122751Z_runtime_595d7e9`](../HistoryTest/runs/2026-12-13_122751Z_runtime_595d7e9/RUN.md),
+  [`2026-12-13_122754Z_claude-ui_595d7e9`](../HistoryTest/runs/2026-12-13_122754Z_claude-ui_595d7e9/RUN.md) (UI 595).
+
 ## 2026-12-13 - Basalt wave 0: decode step clock (BSL-8), batch identity checks (BSL-19)
 ### Added
 - `NEXUS_STEP_CLOCK=1` (BSL-8, opt-in): `crates/nexus-runtime/src/step_clock.rs` splits each decode step into matvec,
