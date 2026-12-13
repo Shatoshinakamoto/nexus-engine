@@ -1,3 +1,81 @@
+## 2026-12-13 — CLI workers: sandboxed external coding tools with a counting relay (NTI-112)
+- **Type:** hardening + accepted risk
+- **CVE / CWE / advisory:** none for the tools used (OSV 2026-12-13: @qwen-code/qwen-code 0.29.10, @openai/codex 0.177.3, @anthropic-ai/claude-code 2.1.346, httpdate 1.0.3); controls for CWE-78, CWE-22, CWE-59, CWE-200, CWE-367, CWE-441, CWE-526, CWE-770, CWE-798, CWE-918
+- **Severity:** n/a (new feature)
+- **Affected:** claude-rust `core/src/cli_worker.rs`, `core/src/cli_worker_bridge.rs`, `core/src/develop_bridge.rs`; claude-ui `DevelopCliWorker.tsx`
+- **What changed:** person-only run and apply with native dialogs; tools run in the `mcp_stdio` sandbox on a copy without secret-looking files, with a placeholder key and the reduced environment; a 127.0.0.1 relay serves only the chat routes to a loopback upstream, drops Authorization, caps bodies and connections, and enforces a token budget; apply re-checks the SHA-256 list. Aider stays refused (CVE-2026-10175 / CVE-2026-10177 unfixed).
+- **Accepted risks:** (1) the network stays on inside the sandbox because the relay is a loopback socket; a tool could reach the internet, but it holds no real key and the project copy has no secret-looking files. (2) On Windows the worker runs without a sandbox; the dialog warns. (3) Claude Code is proprietary and runs under the person's own Anthropic terms. (4) The budget is checked between calls, so one call can overshoot it.
+- **Why it is secure now:** least privilege (NIST AC-6), boundary protection of the relay (SC-7), audit of each run/apply (AU-2, AU-10), integrity check before writing (SI-7).
+- **Verification:** `cargo test -p claude-rust-core --lib` (533 passed), `cli_worker_real_flow` gate runs with real Codex and Qwen Code (see `docs/features/cli-workers.md` Test evidence), claude-ui `npm test` (567 passed).
+
+## 2026-12-13 — "Prove the marks" runs only the person's own test command, and puts every file back (NTI-108)
+- **Type:** hardening (new feature)
+- **CVE / CWE / advisory:** none; CWE-78, CWE-88, CWE-22, CWE-59, CWE-94, CWE-460, CWE-526, CWE-532, CWE-400
+- **Severity:** n/a (no vulnerability fixed)
+- **Affected:** `claude-rust/core/src/explain_prove.rs` (new), `explain_diff.rs` (`check_clean_at`), `bin/nexus.rs`
+  (`explain --prove`), `develop_bridge.rs` (`explainProve`), `claude-ui/src/components/develop/DevelopExplain.tsx`
+- **What changed:** the mutation check runs the person's test command as an argument vector (no shell) and refuses a
+  first word starting with `-`; it mutates only regular files inside the folder (plain relative paths, no links, folder
+  owned by the current user), one function at a time, and restores the original bytes with a drop guard; it refuses a
+  dirty folder or a range not ending at HEAD (git only after the `.git/config` allow-list); test output is never shown,
+  stored or logged. On the desktop, only the person can start it (a model is refused even in Bypass), the native
+  dialog shows the full program and arguments plus the `command_risk` warning, runs are capped at 60 and 900 s each,
+  the tests get only the Develop checks' allow-listed environment, and the audit log keeps counts and the outcome.
+- **Why it is secure now:** a program runs only after the person typed it and confirmed the exact argument vector
+  (NIST AC-3, AC-6); no file is left changed (NIST SI-7); secrets in the environment and test output stay out of the
+  tests and logs (CWE-526, CWE-532, NIST AU-9).
+- **Verification:** `HistoryTest/runs/2026-12-13_050719Z_explain-prove_5391c73` (17 passed, incl. every file restored
+  and a declined dialog running nothing), `2026-12-13_050736Z_claude-ui_5391c73` (570 passed, ui-smoke 253),
+  `HistoryTest/runs/2026-12-13_050729Z_explain-prove-heldout_5391c73` (clone left with no edits).
+
+## 2026-12-13 — Runtime dialect adapters v2 keep named refusals and bounds (NTI-100)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-20, CWE-117, CWE-400 considered)
+- **Severity:** n/a (adapters stay off by default)
+- **Affected:** `crates/nexus-runtime/src/dialects.rs`, `unx_routes.rs`, `server.rs`
+- **What changed:** the adapters now accept tools, tool turns and streaming. Unknown roles, item types and block
+  types are still refused by name. Messages/items are capped at 4,096 and tools at 256. Client-supplied words copied
+  into notes are reduced to one plain token of at most 40 characters (no newlines, so no SSE or log injection).
+  Streamed frames from the neutral surface are size-capped (4 MiB) and parsed as JSON only. Tool names and schemas
+  still pass the runtime's own tool validation. Remote image sources stay refused. The 4,096-token generation cap is
+  unchanged; the new clamp only lowers an oversized ask, and only when the operator sets
+  `NEXUS_RUNTIME_CLAMP_MAX_TOKENS=1`. Translation refusals are HTTP 400 instead of 200.
+- **Why it is secure now:** allow-list input validation and resource bounds (OWASP ASVS V5.1, NIST SI-10, SC-5).
+- **Verification:** `cargo test -p nexus-runtime --lib dialects nti100`; live client gate in the NTI-100 HistoryTest
+  run.
+
+## 2026-12-13 — Notebook answers use only picked sources, local models and system citations (NTI-107)
+- **Type:** hardening (new feature)
+- **CVE / CWE / advisory:** none; CWE-89, CWE-918, CWE-601, CWE-400, CWE-117, CWE-79, CWE-915, OWASP LLM01/LLM09
+- **Severity:** n/a (no vulnerability fixed)
+- **Affected:** `crates/nexus-catdb/src/notebook.rs`, `src/bin/nexus_catdb.rs`, `crates/nexus-runtime/src/catdb_routes.rs`,
+  `server.rs` (bound port), `claude-ui/src/components/NotebookView.tsx`, `shared/endpoints.ts`, `claude-rust/core/src/endpoints.rs`
+- **What changed:** retrieval reads only the picked sources with parameterized SQL (names compared, never patterns);
+  model and voice calls go only to loopback (no proxy, no redirects, bounded time and size); citations come from the
+  system's check of each sentence against the shown passages, never from the model; answers are capped and stripped
+  of control characters; the window's ops and keys are allow-listed and the route denies unknown fields; the runtime
+  releases its catdb lock before the model call so one slow answer cannot stall other catdb use.
+- **Why it is secure now:** documents stay on the machine (NIST SC-7), model text cannot claim a source it does not
+  have (OWASP LLM09), and passages are data, not instructions (OWASP LLM01).
+- **Verification:** `HistoryTest/runs/2026-12-13_044302Z_notebook_f588e01` (unit, route with a fake loopback chat,
+  endpoint and UI tests, live route smoke); gate run `2026-12-13_032300Z_notebook_f588e01` (citations 12/12 resolve,
+  only picked sources shown).
+
+## 2026-12-13 — Document front matter from a local model stays on the machine and is grounded (NTI-105)
+- **Type:** hardening (new opt-in feature)
+- **CVE / CWE / advisory:** none; CWE-918, CWE-20, CWE-116, CWE-400, CWE-754, OWASP LLM05/LLM09
+- **Severity:** n/a (no vulnerability fixed)
+- **Affected:** `crates/nexus-runtime/src/front_matter.rs`, `src/bin/nexus_docconv.rs` (`--front-matter`, `--fm-endpoint`)
+- **What changed:** converted text is sent only to a loopback runtime (`http(s)`, loopback host, no user info;
+  others exit 64) through `nexus_tls::http_client` with a 300 s timeout and a 1 MiB answer cap; the answer is parsed
+  with serde_json, shape-checked, and every name, title, organisation and date must be found in the document, else it
+  is dropped and named; values are written as escaped double-quoted YAML scalars; a failed model call refuses the
+  conversion instead of writing the document without the block.
+- **Why it is secure now:** documents never leave the machine (NIST SC-7); model output is untrusted data and cannot
+  add facts the document does not hold (OWASP LLM09) or keys to the YAML (CWE-116).
+- **Verification:** unit tests in `front_matter.rs`; gate run `HistoryTest/runs/2026-12-13_024400Z_front-matter_d274c8b`
+  (0 ungrounded values on 40 documents; 4/4 non-loopback endpoints refused). Accuracy gate not met (86.7%).
+
 ## 2026-12-13 — Child-safety check refuses Gemini CLI's system prompt: reported, not changed (NTI-99)
 - **Type:** accepted risk (finding reported; locked rule unchanged by owner decision D10)
 - **CVE / CWE / advisory:** none

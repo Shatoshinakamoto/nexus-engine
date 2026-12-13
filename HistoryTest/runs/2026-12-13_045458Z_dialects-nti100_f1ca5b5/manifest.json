@@ -1,0 +1,101 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2c76e8ffa127615ba5843cbfda18a00cad74c43d38729f48c4e02cc89f61dba8",
+   "size": 2997
+  },
+  "artifacts/config.toml": {
+   "sha256": "55e9856b4c53ca568104ca8522e3057f3f38c24d16304a113f5b77aa14c12c52",
+   "size": 340
+  },
+  "artifacts/run_cells.sh": {
+   "sha256": "233d748d929f6592a37d7674481e774ab01b0ab9710c241dcf83308aff853122",
+   "size": 1767
+  },
+  "command.txt": {
+   "sha256": "c274129d58a9b10a4892904a6f6b5e1387034b632a46f85cb699aed0f42a16f6",
+   "size": 30
+  },
+  "environment.md": {
+   "sha256": "1998575f3770e471d1ca3426bb8a56c8a7154d4f12b03762cb7ab03475b78dd4",
+   "size": 134
+  },
+  "logs/claude-code.err": {
+   "sha256": "bea094d2e97bf3e580381f980ab11758cb1f520f092e37aedce3d91f93280721",
+   "size": 367
+  },
+  "logs/claude-code.out": {
+   "sha256": "ed1a545bb85e55816bbf9566b028b2a0bc456b88f49f6f266c0401048824194b",
+   "size": 6
+  },
+  "logs/claude-full-prompt-timeout.log": {
+   "sha256": "7c422a2756e76de8ba2bdb382e0c821e87d6b1caf4f55508f8f0aee565af07a1",
+   "size": 420
+  },
+  "logs/codex.err": {
+   "sha256": "fc0567cb7e128b250159d3516b6b99dbde9fd53e86cb0eba5e868bcbd14b62e8",
+   "size": 1541
+  },
+  "logs/codex.out": {
+   "sha256": "ed1a545bb85e55816bbf9566b028b2a0bc456b88f49f6f266c0401048824194b",
+   "size": 6
+  },
+  "logs/qwen-code.err": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/qwen-code.out": {
+   "sha256": "ed1a545bb85e55816bbf9566b028b2a0bc456b88f49f6f266c0401048824194b",
+   "size": 6
+  },
+  "results/cells.jsonl": {
+   "sha256": "3276792e8470c902ee13053e2f62cb0ffc457e3d65ec566f7fd196c32c233baa",
+   "size": 166
+  },
+  "results/summary.txt": {
+   "sha256": "1b4a6bed79d1259f589327744c8c4dc1e009d709408e3278f2a334b55376af2f",
+   "size": 270
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f7e57ef3a3d05ff41951b90f83063aad6add1f4f7e3d4f32e0ff936f90cdedaa",
+  "run_id": "2026-12-13_015748Z_lcb-nti111_89522d2"
+ },
+ "run": {
+  "area": "dialects-nti100",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-13T04:54:58Z",
+  "commit": "f1ca5b5019e557936fce54d3f9390f1ea082cdb4",
+  "count_unit": "",
+  "date_utc": "2026-12-13T04:54:58Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_045458Z_dialects-nti100_f1ca5b5",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 3,
+  "record": "imported",
+  "redactions": {
+   "artifacts/config.toml": {
+    "secret": 1
+   },
+   "artifacts/run_cells.sh": {
+    "secret": 3
+   }
+  },
+  "requested_by": "NTI-100",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-100 gate: Claude Code, Codex, Qwen Code chat cells direct to nexus-runtime",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

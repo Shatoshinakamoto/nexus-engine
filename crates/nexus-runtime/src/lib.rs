@@ -80,6 +80,8 @@ pub mod lmstudio_ws;
 pub mod doc_convert;
 // NTI-104: scanned-PDF OCR fallback (page images from the imprisoned helper, Tesseract in a jail).
 pub mod doc_ocr;
+// NTI-105: opt-in grounded front matter for converted documents (local model on loopback).
+pub mod front_matter;
 // NTI-72: repairs PDF tables that swallowed the following list (runs inside the docconv helper).
 pub mod pdf_table_repair;
 // NTI-1: native HTML/JSON -> Markdown (std only, all platforms); docs/features/document-conversion.md

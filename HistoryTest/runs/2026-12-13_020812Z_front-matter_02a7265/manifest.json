@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "793f33f39a4bbc782792be2806e3560a75587bcd77fc700677c752c7b6c7f3d9",
+   "size": 2071
+  },
+  "command.txt": {
+   "sha256": "c375f133a30edec2e6e00d2340bb960e3dcbc82c76ab5ec3dfd30c58b531934c",
+   "size": 186
+  },
+  "environment.md": {
+   "sha256": "49d7b1789eb544fad4a64a5ed9f996bada0a75488f2658af83d52045df1b61d8",
+   "size": 131
+  },
+  "results/gate-7b.json": {
+   "sha256": "cf791f52713d758a5f09322bfaae62e7130c89e0a8fc2827b29eef014fcb3d9d",
+   "size": 16774
+  },
+  "results/summary.txt": {
+   "sha256": "a574b5dff76c29a771fad2b9e5e5a837136e00798994152b46cb7740f165cc8f",
+   "size": 289
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9a82d78987430b3887fe818a1b658aa4e5549d155bd429542aab9fa6c6ff7af2",
+  "run_id": "2026-12-13_010721Z_docconv-ocr_94726d1"
+ },
+ "run": {
+  "area": "front-matter",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-13T02:08:12Z",
+  "commit": "02a72653deeb3e2701d562157577555ad979c8ae",
+  "count_unit": "",
+  "date_utc": "2026-12-13T02:08:12Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_020812Z_front-matter_02a7265",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "reported",
+  "redactions": {
+   "results/gate-7b.json": {
+    "private-ip": 1
+   }
+  },
+  "requested_by": "NTI-105",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-105 front-matter gate, set 1 (42 docs), model 7b",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

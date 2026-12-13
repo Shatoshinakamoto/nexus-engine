@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "af023219d606cdba3babb92b6f6ca4fe07ed12ca224e78d9efeccf922fba4fd4",
+   "size": 1591
+  },
+  "command.txt": {
+   "sha256": "a6597746c6e6d38cb98c65a5e55420538650adb7e28513ba1ba2b2f6780cb7bc",
+   "size": 92
+  },
+  "environment.md": {
+   "sha256": "b70c5eb4f2fbeec727f65639448efae096edbe1370a3bd85052b7c0cfd0fff8e",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "9896aa02cc50abaa8b873e47117ad366214d251ea03a5de0568aaadb072e696e",
+   "size": 119
+  },
+  "projects/input/ui.sh": {
+   "sha256": "4734ae45318a5a27a631a0e9afd7dd22f2438a262b9f5267d229a49339bc1022",
+   "size": 388
+  },
+  "results/summary.txt": {
+   "sha256": "99a88c2c1da9432df2014777739dee8bb0e27ee0432f7cd17b4fb44251b23c50",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "830abed886b7a70b480839f418e43dd0e00df0817e1bcfc9bf25219f3bebcf0e",
+  "run_id": "2026-12-13_050719Z_explain-prove_5391c73"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "5391c73980bc8b7430ffdfc20cde0f8c19bd70e1",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T05:07:36Z",
+  "dirty": false,
+  "duration_s": 113.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_050736Z_claude-ui_5391c73",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 570,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-108 Prove the marks button: claude-ui tsc, tests, browser smoke",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

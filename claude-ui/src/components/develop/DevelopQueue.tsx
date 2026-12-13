@@ -23,6 +23,7 @@ import type { DevItem, ItemKind, ItemState } from "../../bridge/develop-types";
 import { queueSections, reorderValue } from "../../lib/develop";
 import { Badge, Button, Card, Input, Select, TextArea } from "../ui";
 import DevelopConverge from "./DevelopConverge";
+import DevelopCliWorker from "./DevelopCliWorker";
 import DevelopExplain from "./DevelopExplain";
 import type { DevPanelProps } from "../../views/Develop";
 
@@ -313,6 +314,8 @@ export default function DevelopQueue(props: DevPanelProps) {
       </Button>
       {/* NTI-82: compare the project folder with the items' acceptance lines; what is left goes to Triage. */}
       <DevelopConverge {...props} />
+      {/* NTI-112: hand an item to an external coding CLI on a sandboxed copy, with a token budget. */}
+      <DevelopCliWorker {...props} />
       {/* NTI-108: where to look first in a large change (checked / reached / assumed / unexplained per symbol). */}
       <DevelopExplain {...props} />
     </div>

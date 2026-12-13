@@ -14,7 +14,10 @@
 //!   `research_remember`, `bind`. NTI-71: `teach` also takes `{document, name}` (an office file, PDF or
 //!   e-book as base64 or a data URL); it is converted to Markdown in the isolated `nexus-docconv`
 //!   helper (doc_convert.rs) BEFORE the catdb lock is taken, then taught as one passage per section,
-//!   each citing `name` (`name#part-N`).
+//!   each citing `name` (`name#part-N`). NTI-107 notebook: `notebook_ask` `{prompt, model, documents?,
+//!   categories?}` and `notebook_overview` `{model, documents?, categories?}` answer from the picked sources only
+//!   (passages chosen under the lock, the model asked through this runtime's own loopback chat route AFTER the
+//!   lock is released, citations attached by the system); `notebook_passage` `{passage_id}` opens a citation.
 //! - Chat: `nexus_catdb: "<db>"` on `POST /v1/chat/completions` adds that database's routed context
 //!   as a separate system message; with `auto_bound` on, a database bound to the chat's model is
 //!   used without the field.
@@ -339,6 +342,12 @@ pub struct OpRequest {
     /// NTI-71 `teach`: passage size for a document, in characters (500..=64000, default 4000).
     #[serde(default)]
     pub chunk_chars: Option<usize>,
+    /// NTI-107 `notebook_ask` / `notebook_overview`: picked documents (names as taught; at most 32 picks in all).
+    #[serde(default)]
+    pub documents: Option<Vec<String>>,
+    /// NTI-107 `notebook_ask` / `notebook_overview`: picked category sub-trees.
+    #[serde(default)]
+    pub categories: Option<Vec<String>>,
     /// Filled by `handle_op` after the isolated conversion; never read from the request body.
     #[serde(skip)]
     pub converted: Option<ConvertedDoc>,
@@ -429,6 +438,83 @@ pub fn convert_document(req: &OpRequest) -> Result<ConvertedDoc, CatDbError> {
         input_sha256: c.input_sha256,
         label: c.label,
     })
+}
+
+/// NTI-107: the person's source picks from the request (at least one; the catdb crate caps them at 32 and checks
+/// every category path; document names are compared, never used as paths or patterns: CWE-22, CWE-89).
+fn notebook_sources(req: &OpRequest) -> Result<nexus_catdb::notebook::Sources, CatDbError> {
+    let documents = req.documents.clone().unwrap_or_default();
+    let categories = req.categories.clone().unwrap_or_default();
+    if documents.len() + categories.len() > nexus_catdb::notebook::MAX_PICKS {
+        return Err(CatDbError("too_many_sources"));
+    }
+    Ok(nexus_catdb::notebook::Sources {
+        documents,
+        categories,
+    })
+}
+
+/// NTI-107: the model half of a notebook answer. Runs WITHOUT the catdb lock: it asks this runtime's own chat route
+/// over loopback (the address the server bound, `server::self_port`), so the model and its catdb hooks behave as
+/// in any chat, then attaches system citations.
+///
+/// Errors: `model_unreachable` (port unknown or the call failed), `model_error`, `bad_label` (model name).
+///
+/// Security: loopback only (`LoopbackChat`: no proxy, no redirects, bounded time, CWE-918); the model's answer is
+/// untrusted and every citation is attached by `nexus_catdb::notebook::attribute` (OWASP LLM09).
+fn notebook_finish(prepared: Value, port: Option<u16>) -> Result<Value, CatDbError> {
+    let ans: NotebookPrepared =
+        serde_json::from_value(prepared).map_err(|_| CatDbError("internal"))?;
+    let port = port.ok_or(CatDbError("model_unreachable"))?;
+    let chat = nexus_catdb::model_summary::LoopbackChat::new(
+        &format!("http://127.0.0.1:{port}"),
+        &ans.model,
+        NOTEBOOK_TIMEOUT_SECS,
+    )?
+    .with_max_tokens(300);
+    let shown = ans
+        .shown
+        .into_iter()
+        .map(|p| nexus_catdb::notebook::ShownPassage {
+            label: p.label,
+            id: p.id,
+            source: p.source,
+            category: p.category,
+            text: p.text,
+        })
+        .collect();
+    let a = nexus_catdb::notebook::NotebookAnswer {
+        question: ans.question,
+        refused: true,
+        sentences: Vec::new(),
+        shown,
+        model: ans.model,
+    };
+    let done = nexus_catdb::notebook::notebook_finish(a, &chat)?;
+    let markdown = done.to_markdown();
+    let mut v = to_json(&done)?;
+    v["markdown"] = json!(markdown);
+    Ok(v)
+}
+
+/// NTI-107: model time limit for one notebook answer (the desktop waits up to 120 s for a long call).
+const NOTEBOOK_TIMEOUT_SECS: u64 = 110;
+
+/// The prepared answer as `run_op` returned it (only the fields the model half needs).
+#[derive(Deserialize)]
+struct NotebookPrepared {
+    question: String,
+    shown: Vec<PreparedPassage>,
+    model: String,
+}
+
+#[derive(Deserialize)]
+struct PreparedPassage {
+    label: String,
+    id: i64,
+    source: String,
+    category: String,
+    text: String,
 }
 
 fn need<T>(v: Option<T>) -> Result<T, CatDbError> {
@@ -553,6 +639,21 @@ pub fn run_op(models_dir: &Path, req: OpRequest) -> Result<Value, CatDbError> {
             to_json(json!({"bound_model": db.bound_model()?}))
         }
         "publish_snapshot" => crate::catdb_snapshot_routes::publish_snapshot(models_dir, &req.db),
+        // NTI-107: what a notebook citation opens (one passage by id).
+        "notebook_passage" => {
+            let id = need(req.passage_id)?;
+            let (category, source, text) = db.passage_text(id)?;
+            to_json(json!({"id": id, "category": category, "source": source, "text": text}))
+        }
+        // NTI-107: the database half of a notebook answer (handle_op calls the model after releasing the lock).
+        "notebook_ask" => to_json(db.notebook_prepare_ask(
+            &notebook_sources(&req)?,
+            &need(req.prompt)?,
+            &need(req.model)?,
+        )?),
+        "notebook_overview" => {
+            to_json(db.notebook_prepare_overview(&notebook_sources(&req)?, &need(req.model)?)?)
+        }
         _ => Err(CatDbError("unknown_op")),
     }
 }
@@ -592,10 +693,23 @@ pub async fn handle_op(
             Err(e) => return err(e),
         }
     }
-    let _g = CATDB_LOCK.lock().await;
-    let r = tokio::task::spawn_blocking(move || run_op(&models_dir, req))
-        .await
-        .unwrap_or(Err(CatDbError("internal")));
+    let notebook = matches!(req.op.as_str(), "notebook_ask" | "notebook_overview");
+    let r = {
+        let _g = CATDB_LOCK.lock().await;
+        tokio::task::spawn_blocking(move || run_op(&models_dir, req))
+            .await
+            .unwrap_or(Err(CatDbError("internal")))
+    };
+    // NTI-107: the lock is released here; a slow model call must not stall every other catdb operation.
+    let r = match r {
+        Ok(prepared) if notebook => {
+            let port = crate::server::self_port();
+            tokio::task::spawn_blocking(move || notebook_finish(prepared, port))
+                .await
+                .unwrap_or(Err(CatDbError("internal")))
+        }
+        other => other,
+    };
     match r {
         Ok(v) => Json(v).into_response(),
         Err(e) => err(e),
@@ -760,5 +874,129 @@ mod tests {
         )
         .unwrap();
         assert_eq!(l["status"], "missing");
+    }
+
+    /// NTI-107: the notebook ops pick passages only from the picked sources, the model half asks the loopback chat
+    /// route, and citations are the system's (a sentence holding the passage's facts is cited, a made-up one is
+    /// marked); a citation opens its passage; without a known port nothing is sent.
+    #[test]
+    fn notebook_ops_answer_from_picked_sources_with_system_citations() {
+        use std::io::{Read, Write};
+        let d = dir("notebook");
+        save_config(
+            &d,
+            &CatDbConfig {
+                enabled: true,
+                ..CatDbConfig::default()
+            },
+        )
+        .unwrap();
+        run_op(&d, op(json!({"op": "create", "db": "notes"}))).unwrap();
+        for (cat, src, text) in [
+            (
+                "docs/features",
+                "pack.md",
+                "The pack command writes one Markdown file and refuses 11 planted secrets.",
+            ),
+            (
+                "docs/other",
+                "garden.md",
+                "Tomatoes need 6 hours of sun and the pack command is unrelated here.",
+            ),
+        ] {
+            run_op(&d, op(json!({"op": "teach", "db": "notes", "category": cat, "text": text, "source": src})))
+                .unwrap();
+        }
+        assert_eq!(
+            run_op(
+                &d,
+                op(json!({"op": "notebook_ask", "db": "notes", "prompt": "q", "model": "m"}))
+            )
+            .unwrap_err(),
+            CatDbError("no_sources")
+        );
+        let prepared = run_op(
+            &d,
+            op(json!({"op": "notebook_ask", "db": "notes", "prompt": "What does the pack command write?",
+                       "model": "m", "documents": ["pack.md"]})),
+        )
+        .unwrap();
+        let shown = prepared["shown"].as_array().unwrap();
+        assert_eq!(shown.len(), 1, "only the picked document: {prepared}");
+        let pid = shown[0]["id"].as_i64().unwrap();
+        assert_eq!(
+            notebook_finish(prepared.clone(), None).unwrap_err(),
+            CatDbError("model_unreachable")
+        );
+        // A one-shot fake chat route on loopback.
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = l.local_addr().unwrap().port();
+        let srv = std::thread::spawn(move || {
+            let (mut c, _) = l.accept().unwrap();
+            let mut buf = vec![0u8; 65536];
+            let mut got = Vec::new();
+            loop {
+                let n = c.read(&mut buf).unwrap();
+                got.extend_from_slice(&buf[..n]);
+                let t = String::from_utf8_lossy(&got).to_string();
+                if let Some(h) = t.find("\r\n\r\n") {
+                    let len: usize = t[..h]
+                        .lines()
+                        .find_map(|x| {
+                            x.to_ascii_lowercase()
+                                .strip_prefix("content-length:")
+                                .map(|v| v.trim().parse().unwrap())
+                        })
+                        .unwrap_or(0);
+                    if got.len() >= h + 4 + len {
+                        break;
+                    }
+                }
+            }
+            let body = json!({"choices": [{"message": {"content":
+                "The pack command writes one Markdown file. It was written in 1999 by a pirate."}}]})
+            .to_string();
+            write!(
+                c,
+                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{}",
+                body.len(),
+                body
+            )
+            .unwrap();
+            String::from_utf8_lossy(&got).to_string()
+        });
+        let a = notebook_finish(prepared, Some(port)).unwrap();
+        let req = srv.join().unwrap();
+        assert!(req.starts_with("POST /v1/chat/completions"), "{req}");
+        assert!(
+            !req.contains("Tomatoes"),
+            "an unpicked source never reaches the model"
+        );
+        assert_eq!(a["refused"], false);
+        assert_eq!(a["sentences"][0]["cite"], "S1");
+        assert_eq!(a["sentences"][0]["passage_id"], pid);
+        assert_eq!(
+            a["sentences"][1]["cite"],
+            Value::Null,
+            "a made-up sentence is not cited: {a}"
+        );
+        assert!(a["markdown"]
+            .as_str()
+            .unwrap()
+            .contains("not found in your sources"));
+        let p = run_op(
+            &d,
+            op(json!({"op": "notebook_passage", "db": "notes", "passage_id": pid})),
+        )
+        .unwrap();
+        assert_eq!(p["source"], "pack.md");
+        // The overview picks per document; a category pick covers its sub-tree only.
+        let o = run_op(
+            &d,
+            op(json!({"op": "notebook_overview", "db": "notes", "model": "m", "categories": ["docs/other"]})),
+        )
+        .unwrap();
+        assert_eq!(o["shown"].as_array().unwrap().len(), 1);
+        assert_eq!(o["shown"][0]["source"], "garden.md");
     }
 }

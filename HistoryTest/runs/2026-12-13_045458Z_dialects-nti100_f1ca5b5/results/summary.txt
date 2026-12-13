@@ -1,0 +1,11 @@
+id: 2026-12-13_045458Z_dialects-nti100_f1ca5b5
+verdict: pass
+verdict_reason: not recorded
+passed: 3
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: f1ca5b5019e557936fce54d3f9390f1ea082cdb4
+machine: cloud

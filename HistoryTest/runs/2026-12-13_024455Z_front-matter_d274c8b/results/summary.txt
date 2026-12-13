@@ -1,0 +1,11 @@
+id: 2026-12-13_024455Z_front-matter_d274c8b
+verdict: pass
+verdict_reason: not recorded
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: d274c8bd75724ffcae3a770522bb72a542067822
+machine: cloud

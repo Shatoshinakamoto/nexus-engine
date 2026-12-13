@@ -1,0 +1,11 @@
+id: 2026-12-13_024400Z_front-matter_d274c8b
+verdict: fail
+verdict_reason: Gate (a) failed, (b) and (c) passed.
+passed: 0
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 2100.0
+commit: d274c8bd
+machine: cloud

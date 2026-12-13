@@ -265,6 +265,8 @@ pub struct LoopbackChat {
     base: String,
     model: String,
     timeout: Duration,
+    /// Answer length asked of the model (tokens); 200 for lesson summaries, more for notebook answers (NTI-107).
+    max_tokens: u32,
 }
 
 /// True when `url` is plain HTTP to a loopback host with an optional port and no path, user info, query or fragment.
@@ -313,7 +315,24 @@ impl LoopbackChat {
             base,
             model: model.to_string(),
             timeout: Duration::from_secs(timeout_secs.clamp(5, 600)),
+            max_tokens: 200,
         })
+    }
+
+    /// Sets the answer length (clamped to 16..=1024 tokens).
+    pub fn with_max_tokens(mut self, n: u32) -> Self {
+        self.max_tokens = n.clamp(16, 1024);
+        self
+    }
+
+    /// The checked loopback base URL (`http://host[:port]`), for other loopback calls such as speech (NTI-107).
+    pub fn base(&self) -> &str {
+        &self.base
+    }
+
+    /// The request timeout.
+    pub fn timeout(&self) -> Duration {
+        self.timeout
     }
 }
 
@@ -335,7 +354,7 @@ impl Summarizer for LoopbackChat {
             "model": self.model,
             "messages": [{"role": "user", "content": prompt}],
             "temperature": 0,
-            "max_tokens": 200,
+            "max_tokens": self.max_tokens,
             "stream": false,
         })
         .to_string();

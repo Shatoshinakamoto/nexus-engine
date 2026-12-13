@@ -82,10 +82,14 @@ pub mod agent_media;
 pub mod agent_fast;
 // NTI-41: pure helpers of the Develop "Speed up this project" card (fast-anything argument vectors, port digests).
 pub mod fast_kit;
+// NTI-112: external CLI worker kind (presets, scratch folder, counting relay).
+pub mod cli_worker;
 // NTI-5: `nexus pack` (a folder packed into one model-ready file, secrets kept out); remove to drop it.
 pub mod pack;
 // NTI-108: `nexus explain` (explain outline of a diff: checked / reached / assumed / unexplained); remove to drop it.
 pub mod explain_diff;
+// NTI-108: opt-in mutation check of an explain outline ("prove the marks").
+pub mod explain_prove;
 // NTI-81: risk tiers for model-requested commands (Bypass never covers deleting/publishing commands).
 pub mod command_risk;
 // NTI-95: reads `.git/index` (no git process) so a clean-tree `git checkout .` is not flagged as destructive.

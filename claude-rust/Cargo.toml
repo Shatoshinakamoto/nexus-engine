@@ -84,7 +84,8 @@ rustls = { version = "=0.23.46", default-features = false, features = ["std", "p
 # be sent exactly as the endpoint table built it: a URL parser would resolve "." and ".." segments and could turn
 # an allow-listed path into another route (CWE-22). These are the versions reqwest already brings in, so no new
 # crate enters the build; `tokio` in hyper-util is the TokioIo adapter.
-hyper = { version = "=1.12.0", features = ["client", "http1"] }
+# NTI-112: "server" for the loopback counting relay of CLI workers (core/src/cli_worker.rs).
+hyper = { version = "=1.12.0", features = ["client", "server", "http1"] }
 hyper-util = { version = "=0.1.21", features = ["tokio"] }
 http-body-util = "=0.1.5"
 # Operating-system key stores (macOS Keychain, Windows Credential Manager, Linux Secret Service).

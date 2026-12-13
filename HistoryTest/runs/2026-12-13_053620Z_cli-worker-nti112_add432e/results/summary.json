@@ -1,0 +1,85 @@
+[
+ {
+  "cell": "codex-1.5b",
+  "exit": 0,
+  "seconds": 67.7,
+  "usage": {
+   "requests": 1,
+   "metered": 1,
+   "unmetered": 0,
+   "prompt": 1885,
+   "completion": 186,
+   "total": 2071,
+   "budget": 200000,
+   "budgetReached": false,
+   "refused": 0,
+   "blocked": 0
+  },
+  "changes": 0,
+  "checks": [
+   [
+    "unit tests",
+    false
+   ]
+  ],
+  "noteRecordsTokens": true,
+  "threadId": true
+ },
+ {
+  "cell": "qwen-1.5b",
+  "exit": 0,
+  "seconds": 163.3,
+  "usage": {
+   "requests": 2,
+   "metered": 1,
+   "unmetered": 1,
+   "prompt": 6145,
+   "completion": 17,
+   "total": 6162,
+   "budget": 200000,
+   "budgetReached": false,
+   "refused": 0,
+   "blocked": 0
+  },
+  "changes": 0,
+  "checks": [
+   [
+    "unit tests",
+    false
+   ]
+  ],
+  "noteRecordsTokens": true,
+  "threadId": true
+ },
+ {
+  "cell": "codex-7b",
+  "exit": 0,
+  "seconds": 265.6,
+  "usage": {
+   "requests": 1,
+   "metered": 1,
+   "unmetered": 0,
+   "failed": 0,
+   "prompt": 1875,
+   "completion": 24,
+   "total": 1899,
+   "budget": 200000,
+   "budgetReached": false,
+   "refused": 0,
+   "blocked": 0
+  },
+  "changes": 0,
+  "checks": [
+   [
+    "unit tests",
+    false
+   ]
+  ],
+  "noteRecordsTokens": true,
+  "threadId": true
+ },
+ {
+  "cell": "qwen-7b",
+  "result": "no answer within the 597 s test limit (prompt ~6k tokens on a 7B, 4 CPU cores); test process stopped"
+ }
+]

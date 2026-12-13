@@ -3,7 +3,8 @@
 Plan row `NTI-108` in [NATIVE-TOOLS-INTEGRATION-PLAN.md](../roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md), built from the
 `NTI-53` study ([write-up](../research/nti53-explain-layer-study.md)). Status 2026-12-13: library and terminal command
 built and the held-out mutation gate met (95.7%); the Develop card "Explain the changes" built (links from each
-row to its code and to the test that names it); the opt-in "prove the marks" button is still open (section 6).
+row to its code and to the test that names it); "prove the marks" (`nexus explain --prove` and the card's **Prove
+the marks** button, section 2.1) built: held-out NTI-74 commit checked + reached 29 of 29 caught.
 
 ## 1. Overview
 
@@ -60,6 +61,32 @@ flowchart LR
   read that file of the attached folder with `workspace.read` and show the symbol's lines (or the test's line and
   what follows), cut at 120 lines, under the row.
 
+### 2.1 Prove the marks (opt-in mutation check)
+
+A mark is a guess from names. "Prove the marks" checks it with the person's own tests
+(`claude-rust/core/src/explain_prove.rs`):
+
+1. Only a commit range that ends at the checked-out commit (`HEAD`), in a folder with no uncommitted edits to
+   tracked files (`explain_diff::check_clean_at`: same `.git/config` allow-list, then `git rev-parse` and
+   `git status --porcelain`), because the files on disk are what the tests build.
+2. The test command runs once unchanged (the baseline); if it fails or times out nothing is mutated.
+3. For every `checked` and `reached` Rust function or method (plus `--sample N` assumed or unexplained ones, default 5, the first
+   in reading order), and only under `--prove-path` folders when given, `panic!("nexus-explain-mutant")` is put
+   first in the function body; the test command runs; the file is written back byte for byte (a drop guard also
+   restores it on error or panic). Result per mutant: `caught` (the tests failed), `survived`, `no-build` (the
+   mutant did not compile; not counted), `timeout`, `no-body`.
+4. The report counts caught / run per mark and `checked_and_reached_caught_pct`, and lists every function a mutant
+   survived in: those marks should not be trusted.
+
+`--prove-path` matters: a function the test command does not build (an example, another workspace, a crate not in
+`-p`) always "survives". Limit the mutants to the code your command really runs.
+
+In the desktop card, **Prove the marks** (under the outline, when a range was explained) sends `develop.act`
+`explainProve` with the range, the test command, up to 8 folders and a sample of 0 to 20. The shell counts the runs
+first (at most 60 on the desktop; larger runs go to the terminal), then shows the native dialog with the full
+program and arguments, the folder, the commits, the folders and the run count, and a risk warning when
+`command_risk` flags the command.
+
 ## 3. How it is secure
 
 Threat model: the folder, its files and its `.git` may have been written by a model working there. The person's own
@@ -77,6 +104,10 @@ Threat model: the folder, its files and its `.git` may have been written by a mo
 | Leaking details in errors | fixed messages, no absolute paths, no OS errors, git's stderr dropped | CWE-209 |
 | Overwriting files | `-o` creates a new owner-only file (`create_new`, mode 0600) and never overwrites | CWE-59, CWE-367, CWE-276 |
 | A model in the Develop chat asking for outlines of folders it should not read | `explain` is a person action; a model gets it only inside the project's open Bypass permissions window (same rule as `converge`, `checkRun`); the folder must be attached to the project | NIST AC-3, AC-6 |
+| "Prove the marks" running something the person did not choose | person only: the shell refuses `explainProve` from a model even inside Bypass; the native dialog shows the full program and every argument (never cut, NTI-69), the folder, commits and run count, plus the `command_risk` warning; argument vectors only, no shell | NIST AC-3, AC-6, CWE-78, CWE-88 |
+| Prove leaving the person's code broken | one function at a time; the original bytes are kept and written back by a drop guard (also on error or panic); refused unless the folder is clean and at the range's HEAD, so `git diff` shows any leftover; the test checks every file is restored | CWE-460, NIST SI-7 |
+| Prove editing files outside the project or through links | `--prove-path` must be plain relative paths (`safe_rel`, at most 32 on the CLI, 8 on the desktop); the folder must be a directory owned by the current user; only regular files are mutated, never through a link (`symlink_metadata`) | CWE-22, CWE-59 |
+| Prove leaking the person's environment into tests, or running forever | desktop: the tests get only the Develop checks' allow-listed environment plus `CI=true` (CWE-526); every run has a time limit (CLI `--test-timeout` 10..7200 s, desktop 900 s), at most 100 sampled others (CLI) or 60 runs (desktop); one check at a time; the audit log records counts and the outcome, never test output | CWE-526, CWE-400, NIST AU-2 |
 | Card snippets reaching outside the folder, or hiding text | snippets use the capped inside-the-folder `workspace.read` (no `..`, no links out), at most 120 lines and 16,000 characters; hidden and bidi characters are shown as a visible mark (`previewText`); every text is plain React text, no HTML | CWE-22, CWE-59, CWE-400, CWE-451, CWE-79 |
 
 Nothing is uploaded and no model is called. Writing code that follows these controls does not by itself make a
@@ -112,6 +143,15 @@ In NEXUS Desktop:
 3. Pick the folder. Leave **Commit range** empty for the uncommitted changes, or type `main..HEAD` or `HEAD~3`.
 4. Press **Explain**. Read the `unexplained` rows first (tick **Only assumed and unexplained** to hide the rest);
    press **Code** to see a symbol, or a test's name to see the test that marks it `checked`.
+5. To prove the marks, explain a range that ends at HEAD (commit your edits first), open **Prove the marks with
+   your tests**, type your test command (for example `cargo test -p my-crate`), optionally the folders it covers,
+   and press **Prove the marks**. Check the dialog and press **Run the tests**. The result lists the functions no
+   test caught.
+
+```sh
+# Prove the marks of a branch with one crate's tests, only for that crate's code.
+nexus explain main..HEAD --prove --test "cargo test -p my-crate" --prove-path crates/my-crate -o proof.md
+```
 
 ## 5. Dependencies
 
@@ -137,8 +177,14 @@ the lock files is unchanged by this row (no lock file change).
   working tree, the lines can differ from the commits (the caption says so).
 - The card was built before the owner's review of the NTI-84 outline (`NTI-PC-53`); the marks or the order may change
   after that review.
-- **Still open in `NTI-108`:** the opt-in "prove the marks" mutation button (taken by the thread "Finish document and
-  catdb follow-ups", on top of this card).
+- **Prove the marks** mutates Rust functions only (other languages are listed but not proved), runs the tests once
+  per function (minutes to hours on large ranges), and treats any test failure as "caught" (a flaky test inflates the
+  score: run twice if in doubt). A `panic!` first in a function whose result is never used can survive even with
+  good tests. The test command is split on spaces with no shell, so quoting and `&&` are not supported: wrap them
+  in a script.
+- **Prove held-out check (2026-12-13):** on the NTI-74 commit `1129b9a7` (never used to build or tune the prove code),
+  per suite with `--prove-path`: crates checked 4/4, reached 21/21, assumed 2/2; claude-rust checked 3/3, reached
+  1/1; 29 of 29 checked and reached caught, the clone left with no edits.
 
 ## 7. Troubleshooting
 
@@ -149,6 +195,11 @@ the lock files is unchanged by this row (no lock file change).
 | `git refused the request` | not a repository, or a revision does not exist | check the range with `git log BASE..HEAD` |
 | `the range must be BASE..HEAD or BASE` | options, `...`, spaces or other characters in the range | use names, hashes or `HEAD~N` |
 | `git printed more than nexus explain reads` | the change is over 64 MiB | explain a smaller range |
+| `the range must end at the commit checked out in the folder (HEAD) to prove the marks` | prove with a range like `HEAD~3..HEAD~1`, or a different branch checked out | check out the range's last commit, or use `BASE..HEAD` |
+| `the folder has uncommitted edits; commit or stash them before proving the marks` | tracked files differ from HEAD | commit or `git stash`, then prove |
+| `Your tests fail before any change` (`baseline-failed`) | the test command fails as it is | fix the tests or the command first |
+| Many `survived` in code the command does not build | the command does not cover that folder (examples, another workspace) | add `--prove-path` (desktop: **Only under**) for the code the command runs |
+| `That is N test runs; the desktop does at most 60` | too many checked/reached functions | narrow with folders, or run `nexus explain ... --prove` in a terminal |
 | A symbol you expected is missing | it is in a file the caps left out (see "Outline cut"), an untracked file, or a language the scanners do not read | check "Other changed files" |
 
 ## 8. Test evidence
@@ -161,3 +212,6 @@ the lock files is unchanged by this row (no lock file change).
 | [`2026-12-13_032440Z_explain-card_777f279`](../../HistoryTest/runs/2026-12-13_032440Z_explain-card_777f279/RUN.md) | Bridge tests for `develop.act explain` (model refused outside Bypass and allowed inside it, not a repository, option-looking and non-text ranges refused, an untested changed function marked `unexplained` with the untracked hint, `HEAD` range empty) + the explain_diff tests | pass, 19 |
 | [`2026-12-13_032527Z_claude-ui_777f279`](../../HistoryTest/runs/2026-12-13_032527Z_claude-ui_777f279/RUN.md) | claude-ui type check + every unit test (9 new for the card: mark counts, summary, test references, snippet cuts, mock refusals) | pass, 565 (2 skipped) |
 | [`2026-12-13_032602Z_claude-ui_777f279`](../../HistoryTest/runs/2026-12-13_032602Z_claude-ui_777f279/RUN.md) | Browser smoke: the card refuses an option-looking range, shows the outline, opens a symbol's code; axe scan, light and dark | pass, 253 checks (count in the run's note) |
+| [`2026-12-13_050719Z_explain-prove_5391c73`](../../HistoryTest/runs/2026-12-13_050719Z_explain-prove_5391c73/RUN.md) | Prove the marks: explain_prove unit tests (scratch crate proved, every file restored, dirty folder and HEAD~1 refused) + the Develop bridge test with `explainProve` (model refused even in Bypass, declined dialog runs nothing, dirty folder refused after approval) | pass, 17 |
+| [`2026-12-13_050729Z_explain-prove-heldout_5391c73`](../../HistoryTest/runs/2026-12-13_050729Z_explain-prove-heldout_5391c73/RUN.md) | Held-out check of the ported `--prove` on the NTI-74 commit `1129b9a7`, per suite with `--prove-path` | pass: checked + reached 29/29 caught (crates 25/25, claude-rust 4/4), clone left clean |
+| [`2026-12-13_050736Z_claude-ui_5391c73`](../../HistoryTest/runs/2026-12-13_050736Z_claude-ui_5391c73/RUN.md) | claude-ui tsc + 570 tests (Prove form, report, mock) + ui-smoke browser pass | pass, 570 + 253 |

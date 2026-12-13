@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "105bf361fd451a21e8b1dffed0c9f11261e89c185f1d84884528334bda5f5098",
+   "size": 1570
+  },
+  "command.txt": {
+   "sha256": "120b68392a9f82649f362be8bffa60451bb08fd103514e453d528605bbe91019",
+   "size": 123
+  },
+  "environment.md": {
+   "sha256": "0ead98211271bf20c01d9a558eede17b142656b0228aa54674cf3bab5cf2d313",
+   "size": 126
+  },
+  "logs/integration.log": {
+   "sha256": "bf158ba9f835a1d6fa4cc0e12a5b9db6a2cbf5266bdb94affb70f1025be377f3",
+   "size": 495
+  },
+  "logs/lib.log": {
+   "sha256": "9fc06515db5a260b97eea4b59decc61b9501b795f28a83babf3e945b02b8be5a",
+   "size": 104315
+  },
+  "results/summary.txt": {
+   "sha256": "f41bc46f1a5688b709858ffd074c97bab5e5c61ab1913fc97468ec51c237e787",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ce1cf12f7feb3c67c48406e7172b50f75f3873867e59f2cbcf5963c4b342d9b1",
+  "run_id": "2026-12-13_045458Z_dialects-nti100_f1ca5b5"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-13T04:54:59Z",
+  "commit": "f1ca5b5019e557936fce54d3f9390f1ea082cdb4",
+  "count_unit": "",
+  "date_utc": "2026-12-13T04:54:59Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_045459Z_runtime_f1ca5b5",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1359,
+  "record": "imported",
+  "redactions": {
+   "logs/lib.log": {
+    "secret": 49
+   }
+  },
+  "requested_by": "NTI-100",
+  "shortened_logs": [],
+  "skipped": 9,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-100 nexus-runtime lib + dialect integration tests",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

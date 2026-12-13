@@ -1,0 +1,1 @@
+python3 scripts/research/nti105_front_matter_gate.py --docconv target/release/nexus-docconv --model qwen2.5-1.5b-instruct-q4_k_m --endpoint http://127.0.0.1:PORT --work DIR --out OUT.json

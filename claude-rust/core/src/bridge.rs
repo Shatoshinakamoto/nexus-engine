@@ -98,7 +98,7 @@ use crate::vault::{vault_name, Vault};
 use crate::workspace::{is_workspace_id, Workspace, Workspaces};
 
 /// Proxy and runtime actions that may run longer than the normal 30 s (tool and workflow runs, file checks).
-const LONG_ACTIONS: [&str; 7] = [
+const LONG_ACTIONS: [&str; 8] = [
     // SWM-11: a split generation waits for peer stages (up to 256 tokens).
     "runtime.swarmGenerate",
     "proxy.toolsExecute",
@@ -108,6 +108,8 @@ const LONG_ACTIONS: [&str; 7] = [
     "runtime.slicesPlan",
     "runtime.nxuPack",
     "runtime.nxuUnpack",
+    // NTI-107: a notebook answer waits for the local model (the runtime gives it at most 110 s).
+    "runtime.catdbOp",
 ];
 
 /// The services as the bridge needs them (the supervisor in the app, a fake in tests).
@@ -1909,6 +1911,9 @@ mod develop_bridge;
 // NTI-41: the Develop "Speed up this project" card (fast-anything); remove with its match arm in develop_bridge.
 #[path = "fast_bridge.rs"]
 mod fast_bridge;
+// NTI-112: the Develop "Hand to a CLI worker" card; remove with its match arm in develop_bridge.
+#[path = "cli_worker_bridge.rs"]
+mod cli_worker_bridge;
 
 // Coordinator workflows panel (plan CWF-9); remove with its two match arms to drop it.
 #[path = "coord_bridge.rs"]
@@ -3772,6 +3777,149 @@ mod tests {
         assert_eq!(s.ok("settings.bundlePreview", json!({"input": share_code})).await["ok"], false);
     }
 
+    /// NTI-112: the CLI worker card. A model may read the presets only; the person's run and apply each need a
+    /// native dialog; refused tools, bad models, budgets and run ids are refused before any dialog; a declined run
+    /// leaves no scratch folder.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn cli_worker_card_is_person_only_and_asks_before_running() {
+        let _one = DEVELOP_RUNS.lock().await;
+        let s = setup("bridge-cli-worker", vec![]);
+        let project = s.dir.join("app");
+        std::fs::create_dir_all(&project).unwrap();
+        std::fs::write(project.join("app.py"), "print(1)\n").unwrap();
+        let act = |a: &str, payload: Value, as_model: bool| {
+            let mut v = json!({"action": a, "payload": payload});
+            if as_model {
+                v["as"] = json!("model");
+            }
+            v
+        };
+        let pr = s.ok("develop.act", act("cliWorkerPresets", json!({}), true)).await;
+        assert_eq!(pr["ok"], true, "{pr}");
+        let ids: Vec<&str> = pr["value"]["presets"].as_array().unwrap().iter().map(|p| p["id"].as_str().unwrap()).collect();
+        assert_eq!(ids, ["qwen-code", "codex", "claude-code"]);
+        assert_eq!(pr["value"]["refused"][0]["tool"], "aider");
+        s.answers(Some(true));
+        let ws = s.ok("workspace.attach", json!({"path": project.to_string_lossy()})).await["workspace"]["id"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        let pj = s.ok("develop.act", act("projectCreate", json!({"name": "P"}), false)).await["value"]["id"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        let item = s.ok("develop.act", act("itemAdd", json!({"projectId": pj, "title": "Print two"}), false)).await["value"]["id"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        let asked = s.asked();
+        // SECURITY: the model actor can never run, apply or discard (AC-6).
+        for a in ["cliWorkerRun", "cliWorkerApply", "cliWorkerDiscard"] {
+            let r = s.ok("develop.act", act(a, json!({"workspaceId": ws, "itemId": item, "preset": "qwen-code", "model": "m", "runId": "cw_0123456789abcdef"}), true)).await;
+            assert_eq!(code(&r), "E_BAD_REQUEST", "{a}: {r}");
+        }
+        for p in [
+            json!({"workspaceId": ws, "itemId": item, "preset": "aider", "model": "m"}),
+            json!({"workspaceId": ws, "itemId": item, "preset": "qwen-code", "model": "two words"}),
+            json!({"workspaceId": ws, "itemId": item, "preset": "qwen-code", "model": "m", "budget": 10}),
+            json!({"workspaceId": ws, "itemId": item, "preset": "qwen-code", "model": "m", "minutes": 0}),
+            json!({"workspaceId": ws, "itemId": "it_nope", "preset": "qwen-code", "model": "m"}),
+        ] {
+            let r = s.ok("develop.act", act("cliWorkerRun", p.clone(), false)).await;
+            assert_eq!(code(&r), "E_BAD_REQUEST", "{p}: {r}");
+        }
+        let aider = s.ok("develop.act", act("cliWorkerRun", json!({"workspaceId": ws, "itemId": item, "preset": "aider", "model": "m"}), false)).await;
+        assert!(aider["error"].as_str().unwrap().contains("CVE-2026-10175"), "{aider}");
+        for rid in ["../../etc", "cw_0123456789abcdef"] {
+            let r = s.ok("develop.act", act("cliWorkerDiscard", json!({"workspaceId": ws, "runId": rid}), false)).await;
+            assert_eq!(code(&r), "E_BAD_REQUEST", "{rid}: {r}");
+            let r = s.ok("develop.act", act("cliWorkerApply", json!({"workspaceId": ws, "runId": rid, "digest": "x"}), false)).await;
+            assert_eq!(code(&r), "E_BAD_REQUEST", "{rid}: {r}");
+        }
+        assert_eq!(s.asked(), asked, "no dialog for refused input");
+        // A declined run (when the program is installed) starts nothing and copies nothing.
+        if pr["value"]["presets"][0]["installed"] == true {
+            s.answers(Some(false));
+            let r = s.ok("develop.act", act("cliWorkerRun", json!({"workspaceId": ws, "itemId": item, "preset": "qwen-code", "model": "m"}), false)).await;
+            assert_eq!(r["declined"], true, "{r}");
+            assert!(!project.join(".nexus/cli-workers").exists());
+        }
+    }
+
+    /// NTI-112 gate (needs a real CLI and a running nexus-runtime): an item runs end to end from the board through
+    /// the same `develop.act` actions the card uses, with the tokens recorded on the board. Env:
+    /// NEXUS_REAL_CLI_WORKER=1, NEXUS_REAL_CLI_WORKER_PRESET (default qwen-code), NEXUS_REAL_CLI_WORKER_MODEL,
+    /// NEXUS_REAL_CLI_WORKER_PORT (runtime port, default 11500), NEXUS_REAL_CLI_WORKER_REPORT (JSON report path).
+    #[cfg(unix)]
+    #[tokio::test]
+    #[ignore]
+    async fn cli_worker_real_flow() {
+        if std::env::var("NEXUS_REAL_CLI_WORKER").as_deref() != Ok("1") {
+            return;
+        }
+        let _one = DEVELOP_RUNS.lock().await;
+        let preset = std::env::var("NEXUS_REAL_CLI_WORKER_PRESET").unwrap_or_else(|_| "qwen-code".into());
+        let model = std::env::var("NEXUS_REAL_CLI_WORKER_MODEL").unwrap_or_else(|_| "qwen2.5-coder-1.5b-instruct-q4_k_m".into());
+        let port: u16 = std::env::var("NEXUS_REAL_CLI_WORKER_PORT").ok().and_then(|p| p.parse().ok()).unwrap_or(11500);
+        let s = setup("bridge-cli-worker-real", vec![]);
+        for sv in s.services.list.lock().unwrap().iter_mut() {
+            if sv.id == ServiceId::Runtime {
+                sv.port = port;
+            }
+        }
+        let project = s.dir.join("app");
+        std::fs::create_dir_all(&project).unwrap();
+        std::fs::write(project.join("greet.py"), "def greet(name):\n    return 'Hi ' + name\n").unwrap();
+        std::fs::write(
+            project.join("test_greet.py"),
+            "import unittest\nfrom greet import greet\n\nclass T(unittest.TestCase):\n    def test_hello(self):\n        self.assertEqual(greet('Ann'), 'Hello, Ann!')\n\nif __name__ == '__main__':\n    unittest.main()\n",
+        )
+        .unwrap();
+        let act = |a: &str, p: Value| json!({"action": a, "payload": p});
+        s.answers(Some(true));
+        let ws = s.ok("workspace.attach", json!({"path": project.to_string_lossy()})).await["workspace"]["id"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        let pj = s.ok("develop.act", act("projectCreate", json!({"name": "Greeter"}))).await["value"]["id"].as_str().unwrap().to_string();
+        let ck = s.ok("develop.act", act("checkAdd", json!({"projectId": pj, "name": "unit tests", "argv": ["python3", "-m", "unittest", "-q", "test_greet"]}))).await;
+        let cid = ck["value"]["id"].as_str().unwrap().to_string();
+        assert_eq!(s.ok("develop.act", act("checkApprove", json!({"id": cid}))).await["ok"], true);
+        let item = s
+            .ok("develop.act", act("itemAdd", json!({"projectId": pj, "title": "Make greet say Hello", "detail": "In greet.py, change greet(name) so it returns 'Hello, ' + name + '!' (for example greet('Ann') == 'Hello, Ann!'). Only edit greet.py."})))
+            .await;
+        let iid = item["value"]["id"].as_str().unwrap().to_string();
+        assert_eq!(s.ok("develop.act", act("itemUpdate", json!({"id": iid, "checkIds": [cid]}))).await["ok"], true);
+        let r = s
+            .ok("develop.act", act("cliWorkerRun", json!({"workspaceId": ws, "itemId": iid, "preset": preset, "model": model, "budget": 200000, "minutes": 30, "lean": std::env::var("NEXUS_REAL_CLI_WORKER_LEAN").as_deref() != Ok("0")})))
+            .await;
+        println!("run: {r}");
+        assert_eq!(r["ok"], true, "{r}");
+        let v = &r["value"];
+        let total = v["usage"]["total"].as_u64().unwrap_or(0);
+        // The gate: the worker ran end to end and its tokens are recorded on the board.
+        assert!(v["usage"]["requests"].as_u64().unwrap_or(0) >= 1, "{v}");
+        assert!(total > 0, "tokens recorded: {v}");
+        let board = s.ok("develop.get", json!({"projectId": pj})).await;
+        let note_id = v["noteId"].as_str().unwrap();
+        let note = board["board"]["notes"].as_array().and_then(|a| a.iter().find(|n| n["id"] == note_id)).cloned();
+        let note_body = note.as_ref().and_then(|n| n["body"].as_str()).unwrap_or("").to_string();
+        assert!(note_body.contains(&format!("= {total} of")), "the note records the tokens: {note_body}");
+        let linked = board["board"]["items"].as_array().and_then(|a| a.iter().find(|i| i["id"] == iid)).cloned().unwrap_or_default();
+        assert!(linked["threadIds"].as_array().is_some_and(|t| t.iter().any(|t| t == &v["threadId"])), "{linked}");
+        let mut applied = Value::Null;
+        let mut after = Value::Null;
+        if v["changes"].as_array().is_some_and(|c| c.iter().any(|c| c["kind"] != "deleted")) {
+            applied = s.ok("develop.act", act("cliWorkerApply", json!({"workspaceId": ws, "runId": v["runId"], "digest": v["changesDigest"]}))).await;
+            after = s.ok("develop.act", act("checkRun", json!({"workspaceId": ws, "id": cid}))).await;
+        }
+        let report = json!({ "preset": preset, "model": model, "run": v, "noteBody": note_body, "apply": applied, "checkAfterApply": after });
+        if let Ok(p) = std::env::var("NEXUS_REAL_CLI_WORKER_REPORT") {
+            std::fs::write(p, serde_json::to_string_pretty(&report).unwrap()).unwrap();
+        }
+    }
+
     /// NTI-41: the "Speed up this project" card. A model may read status only; the person's scan, port and enable
     /// each need a native dialog; nothing runs when it is declined; bad ids, models and commands are refused first.
     #[cfg(unix)]
@@ -3956,7 +4104,7 @@ mod tests {
         let cid = ck["value"]["id"].as_str().unwrap().to_string();
         assert_eq!(ck["value"]["source"], "model");
         // The model actor cannot approve, run, scan or import.
-        for a in ["checkApprove", "checkRun", "creditScan", "importWorkflows", "converge", "explain"] {
+        for a in ["checkApprove", "checkRun", "creditScan", "importWorkflows", "converge", "explain", "explainProve"] {
             assert_eq!(code(&s.ok("develop.act", json!({"action": a, "as": "model", "payload": {"id": cid}})).await), "E_BAD_REQUEST");
         }
         s.answers(Some(true));
@@ -4011,6 +4159,15 @@ mod tests {
         assert_eq!(code(&s.ok("develop.act", bad_range).await), "E_BAD_REQUEST");
         let bad_type = json!({"action": "explain", "payload": {"workspaceId": ws, "range": 7}});
         assert_eq!(code(&s.ok("develop.act", bad_type).await), "E_BAD_REQUEST");
+        // NTI-108 prove: needs a range and a test command; both are checked before git or the dialog.
+        let no_range = json!({"action": "explainProve", "payload": {"workspaceId": ws, "test": "true"}});
+        assert_eq!(code(&s.ok("develop.act", no_range).await), "E_BAD_REQUEST");
+        let no_test = json!({"action": "explainProve", "payload": {"workspaceId": ws, "range": "HEAD..HEAD"}});
+        assert_eq!(code(&s.ok("develop.act", no_test).await), "E_BAD_REQUEST");
+        let opt_test = json!({"action": "explainProve", "payload": {"workspaceId": ws, "range": "HEAD..HEAD", "test": "-x"}});
+        assert_eq!(code(&s.ok("develop.act", opt_test).await), "E_BAD_REQUEST");
+        let many = json!({"action": "explainProve", "payload": {"workspaceId": ws, "range": "HEAD..HEAD", "test": "true", "sample": 99}});
+        assert_eq!(code(&s.ok("develop.act", many).await), "E_BAD_REQUEST");
         // git only on this test's own scratch folder, with an empty HOME and no system config.
         let git = |args: &[&str]| {
             std::process::Command::new("git")
@@ -4049,6 +4206,15 @@ mod tests {
                 .await;
             assert_eq!(r["ok"], true, "{r}");
             assert_eq!(r["explain"]["symbols"].as_array().map(Vec::len), Some(0), "{r}");
+            // Prove: a declined dialog runs nothing; an allowed one is still refused while the folder has
+            // uncommitted edits, so no file is touched.
+            let prove = json!({"action": "explainProve", "payload": {"workspaceId": ws, "range": "HEAD..HEAD", "test": "true"}});
+            s.answers(Some(false));
+            assert_eq!(s.ok("develop.act", prove.clone()).await["declined"], true);
+            s.answers(Some(true));
+            let dirty = s.ok("develop.act", prove).await;
+            assert_eq!(code(&dirty), "E_BAD_REQUEST", "{dirty}");
+            assert_eq!(std::fs::read_to_string(project.join("a.rs")).unwrap(), "pub fn lonely_helper() -> u32 {\n    7\n}\n");
         } else {
             eprintln!("git not available: explain part skipped");
         }

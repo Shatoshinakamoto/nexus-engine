@@ -20,6 +20,7 @@ Gateway security settings are constructor options, not process environment varia
 | `NEXUS_TOKEN_BUDGET` | `2048` | Active prompt/working-memory token budget. |
 | `NEXUS_AIRLOCK_THRESHOLD` | `250` | Tool output threshold above which the Airlock archives the payload. |
 | `NEXUS_AIRLOCK_FOLD` | unset (off) | `1` turns on query-aware folding (`NTI-8`): an intercepted tool output is shown as the lines matching the ask (250-token budget) instead of the Concept Map; the raw output is still archived. See [nexus-airlock](../features/nexus-airlock.md#query-aware-folding-opt-in-nti-8-added-2026-12-12). |
+| `NEXUS_RUNTIME_CLAMP_MAX_TOKENS` | unset (off) | `1` or `true`: `nexus-runtime` serves a request that asks for more than the 4,096-token safety cap with the cap instead of answering 400 (`NTI-100`; Qwen Code and Claude Code ask for 32,000+). Read per request. The cap never moves; leave it off when callers must learn that they got less than they asked for. See [nexus-runtime](../features/nexus-runtime.md). |
 | `NEXUS_TOP_K_TOOLS` | `5` | Maximum number of ToolCards routed per turn. |
 
 Command-line flags take precedence over the corresponding host, port, upstream URL,

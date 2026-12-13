@@ -1,0 +1,961 @@
+{
+  "symbols": [
+    {
+      "handle": "claude-rust/core/src/methods.rs:BRIDGE_METHODS",
+      "path": "claude-rust/core/src/methods.rs",
+      "name": "BRIDGE_METHODS",
+      "kind": "const",
+      "start": 14,
+      "end": 118,
+      "lines": 3,
+      "mark": "checked",
+      "tests": [
+        "claude-rust/core/tests/parity.rs",
+        "claude-ui/tests/coord.test.ts"
+      ],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "claude-rust/core/src/bridge.rs:Bridge::handle",
+      "path": "claude-rust/core/src/bridge.rs",
+      "name": "handle",
+      "kind": "method",
+      "start": 465,
+      "end": 782,
+      "lines": 1,
+      "mark": "checked",
+      "tests": [
+        "claude-ui/tests/tool-cards.test.ts"
+      ],
+      "uses": [
+        "claude-rust/core/src/bridge.rs:Bridge::workspace_pack",
+        "crates/nexus-codescan/examples/nti74_signature_gate.rs:collect"
+      ],
+      "explained": false
+    },
+    {
+      "handle": "claude-rust/core/src/bridge.rs:Bridge::workspace_pack",
+      "path": "claude-rust/core/src/bridge.rs",
+      "name": "workspace_pack",
+      "kind": "method",
+      "start": 1211,
+      "end": 1265,
+      "lines": 55,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "claude-rust/core/src/pack.rs:MAX_WINDOW_PACK_BYTES",
+        "claude-rust/core/src/pack.rs:pack_folder",
+        "claude-rust/core/src/pack.rs:signatures",
+        "claude-ui/src/bridge/mock.ts:createMockBridge::pack"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "claude-rust/core/src/pack.rs:MAX_WINDOW_PACK_BYTES",
+      "path": "claude-rust/core/src/pack.rs",
+      "name": "MAX_WINDOW_PACK_BYTES",
+      "kind": "const",
+      "start": 425,
+      "end": 425,
+      "lines": 1,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "claude-rust/core/src/pack.rs:pack_folder",
+      "path": "claude-rust/core/src/pack.rs",
+      "name": "pack_folder",
+      "kind": "fn",
+      "start": 433,
+      "end": 444,
+      "lines": 12,
+      "mark": "checked",
+      "tests": [
+        "claude-rust/core/src/bridge.rs:tests::workspace_pack_returns_the_command_line_bytes_for_attached_folders_only",
+        "claude-rust/core/tests/nti74_pack_window.rs:check",
+        "claude-rust/core/tests/nti74_pack_window.rs:window_pack_equals_the_command_line_with_a_planted_secret"
+      ],
+      "uses": [
+        "claude-rust/core/src/pack.rs:signatures",
+        "crates/nexus-codescan/examples/nti74_signature_gate.rs:collect"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "claude-rust/core/src/pack.rs:signatures",
+      "path": "claude-rust/core/src/pack.rs",
+      "name": "signatures",
+      "kind": "fn",
+      "start": 452,
+      "end": 467,
+      "lines": 9,
+      "mark": "checked",
+      "tests": [
+        "claude-ui/tests/views-bridge.test.ts"
+      ],
+      "uses": [
+        "crates/nexus-codescan/src/lib.rs:Lang",
+        "crates/nexus-codescan/src/lib.rs:signature_pieces"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "claude-ui/src/bridge/mock.ts:createMockBridge::pack",
+      "path": "claude-ui/src/bridge/mock.ts",
+      "name": "pack",
+      "kind": "method",
+      "start": 1661,
+      "end": 1670,
+      "lines": 10,
+      "mark": "checked",
+      "tests": [
+        "claude-rust/core/src/bridge.rs:tests::workspace_pack_returns_the_command_line_bytes_for_attached_folders_only"
+      ],
+      "uses": [
+        "claude-rust/core/src/pack.rs:signatures"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "claude-ui/src/components/develop/DevelopDocs.tsx:DevelopDocs",
+      "path": "claude-ui/src/components/develop/DevelopDocs.tsx",
+      "name": "DevelopDocs",
+      "kind": "function",
+      "start": 31,
+      "end": 405,
+      "lines": 53,
+      "mark": "unexplained",
+      "tests": [],
+      "uses": [
+        "claude-rust/core/src/pack.rs:signatures",
+        "claude-ui/src/bridge/mock.ts:createMockBridge::pack"
+      ],
+      "explained": false
+    },
+    {
+      "handle": "claude-ui/src/bridge/transport.ts:createBridge",
+      "path": "claude-ui/src/bridge/transport.ts",
+      "name": "createBridge",
+      "kind": "function",
+      "start": 36,
+      "end": 187,
+      "lines": 1,
+      "mark": "checked",
+      "tests": [
+        "claude-ui/tests/views-bridge.test.ts"
+      ],
+      "uses": [
+        "claude-rust/core/src/bridge.rs:Bridge::handle",
+        "claude-ui/src/bridge/mock.ts:createMockBridge::pack",
+        "claude-ui/src/bridge/types.ts:Bridge",
+        "crates/nexus-codescan/src/lib.rs:scan"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "claude-ui/src/bridge/types.ts:Bridge",
+      "path": "claude-ui/src/bridge/types.ts",
+      "name": "Bridge",
+      "kind": "interface",
+      "start": 841,
+      "end": 1099,
+      "lines": 7,
+      "mark": "checked",
+      "tests": [
+        "claude-ui/tests/chat-confidence.test.ts",
+        "claude-ui/tests/chat-follow-up.test.ts"
+      ],
+      "uses": [
+        "claude-rust/core/src/bridge.rs:Bridge::handle",
+        "claude-rust/core/src/pack.rs:signatures",
+        "claude-ui/src/bridge/mock.ts:createMockBridge::pack",
+        "crates/nexus-codescan/src/lib.rs:scan"
+      ],
+      "explained": false
+    },
+    {
+      "handle": "crates/nexus-codescan/examples/nti74_signature_gate.rs:old_signatures",
+      "path": "crates/nexus-codescan/examples/nti74_signature_gate.rs",
+      "name": "old_signatures",
+      "kind": "fn",
+      "start": 21,
+      "end": 40,
+      "lines": 20,
+      "mark": "assumed",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-codescan/examples/nti74_signature_gate.rs:squash",
+      "path": "crates/nexus-codescan/examples/nti74_signature_gate.rs",
+      "name": "squash",
+      "kind": "fn",
+      "start": 43,
+      "end": 65,
+      "lines": 23,
+      "mark": "assumed",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-codescan/examples/nti74_signature_gate.rs:toks",
+      "path": "crates/nexus-codescan/examples/nti74_signature_gate.rs",
+      "name": "toks",
+      "kind": "fn",
+      "start": 67,
+      "end": 73,
+      "lines": 7,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "crates/nexus-codescan/examples/nti74_signature_gate.rs:collect"
+      ],
+      "explained": false
+    },
+    {
+      "handle": "crates/nexus-codescan/examples/nti74_signature_gate.rs:generics_head",
+      "path": "crates/nexus-codescan/examples/nti74_signature_gate.rs",
+      "name": "generics_head",
+      "kind": "fn",
+      "start": 75,
+      "end": 80,
+      "lines": 6,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "crates/nexus-codescan/examples/nti74_signature_gate.rs:toks"
+      ],
+      "explained": false
+    },
+    {
+      "handle": "crates/nexus-codescan/examples/nti74_signature_gate.rs:collect",
+      "path": "crates/nexus-codescan/examples/nti74_signature_gate.rs",
+      "name": "collect",
+      "kind": "fn",
+      "start": 83,
+      "end": 199,
+      "lines": 117,
+      "mark": "checked",
+      "tests": [
+        "claude-rust/core/src/bridge.rs:tests::workspace_pack_returns_the_command_line_bytes_for_attached_folders_only",
+        "crates/nexus-codescan/src/lib.rs:tests::sig"
+      ],
+      "uses": [
+        "crates/nexus-codescan/examples/nti74_signature_gate.rs:toks",
+        "crates/nexus-codescan/examples/nti74_signature_gate.rs:generics_head"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-codescan/examples/nti74_signature_gate.rs:walk",
+      "path": "crates/nexus-codescan/examples/nti74_signature_gate.rs",
+      "name": "walk",
+      "kind": "fn",
+      "start": 201,
+      "end": 225,
+      "lines": 25,
+      "mark": "unexplained",
+      "tests": [],
+      "uses": [
+        "crates/nexus-codescan/examples/nti74_signature_gate.rs:collect"
+      ],
+      "explained": false
+    },
+    {
+      "handle": "crates/nexus-codescan/examples/nti74_signature_gate.rs:main",
+      "path": "crates/nexus-codescan/examples/nti74_signature_gate.rs",
+      "name": "main",
+      "kind": "fn",
+      "start": 227,
+      "end": 299,
+      "lines": 73,
+      "mark": "unexplained",
+      "tests": [],
+      "uses": [
+        "crates/nexus-codescan/examples/nti74_signature_gate.rs:old_signatures",
+        "crates/nexus-codescan/examples/nti74_signature_gate.rs:squash",
+        "crates/nexus-codescan/examples/nti74_signature_gate.rs:collect",
+        "crates/nexus-codescan/examples/nti74_signature_gate.rs:walk",
+        "crates/nexus-codescan/src/lib.rs:Lang",
+        "crates/nexus-codescan/src/lib.rs:signature_pieces"
+      ],
+      "explained": false
+    },
+    {
+      "handle": "crates/nexus-codescan/src/lib.rs:sha256_hex",
+      "path": "crates/nexus-codescan/src/lib.rs",
+      "name": "sha256_hex",
+      "kind": "fn",
+      "start": 26,
+      "end": 33,
+      "lines": 8,
+      "mark": "checked",
+      "tests": [
+        "claude-rust/core/tests/parity.rs"
+      ],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-codescan/src/lib.rs:Lang",
+      "path": "crates/nexus-codescan/src/lib.rs",
+      "name": "Lang",
+      "kind": "enum",
+      "start": 37,
+      "end": 42,
+      "lines": 6,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-codescan/src/lib.rs:tests::sig",
+        "crates/nexus-codescan/src/lib.rs:tests::rust_multi_line_headers_are_kept_whole",
+        "crates/nexus-codescan/src/lib.rs:tests::python_js_go_headers"
+      ],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-codescan/src/lib.rs:Lang::from_path",
+      "path": "crates/nexus-codescan/src/lib.rs",
+      "name": "from_path",
+      "kind": "method",
+      "start": 46,
+      "end": 55,
+      "lines": 10,
+      "mark": "assumed",
+      "tests": [],
+      "uses": [
+        "crates/nexus-codescan/src/lib.rs:Lang"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-codescan/src/lib.rs:Lang::name",
+      "path": "crates/nexus-codescan/src/lib.rs",
+      "name": "name",
+      "kind": "method",
+      "start": 58,
+      "end": 65,
+      "lines": 8,
+      "mark": "assumed",
+      "tests": [],
+      "uses": [
+        "crates/nexus-codescan/src/lib.rs:Lang"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-codescan/src/lib.rs:Symbol",
+      "path": "crates/nexus-codescan/src/lib.rs",
+      "name": "Symbol",
+      "kind": "struct",
+      "start": 70,
+      "end": 86,
+      "lines": 17,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "claude-rust/core/src/bridge.rs:Bridge::handle"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-codescan/src/lib.rs:ident_byte",
+      "path": "crates/nexus-codescan/src/lib.rs",
+      "name": "ident_byte",
+      "kind": "fn",
+      "start": 92,
+      "end": 94,
+      "lines": 3,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": false
+    },
+    {
+      "handle": "crates/nexus-codescan/src/lib.rs:blank",
+      "path": "crates/nexus-codescan/src/lib.rs",
+      "name": "blank",
+      "kind": "fn",
+      "start": 96,
+      "end": 102,
+      "lines": 7,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": false
+    },
+    {
+      "handle": "crates/nexus-codescan/src/lib.rs:skip_quoted",
+      "path": "crates/nexus-codescan/src/lib.rs",
+      "name": "skip_quoted",
+      "kind": "fn",
+      "start": 105,
+      "end": 116,
+      "lines": 12,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-codescan/src/lib.rs:clean",
+      "path": "crates/nexus-codescan/src/lib.rs",
+      "name": "clean",
+      "kind": "fn",
+      "start": 119,
+      "end": 275,
+      "lines": 157,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "crates/nexus-codescan/src/lib.rs:Lang",
+        "crates/nexus-codescan/src/lib.rs:ident_byte",
+        "crates/nexus-codescan/src/lib.rs:blank",
+        "crates/nexus-codescan/src/lib.rs:skip_quoted",
+        "crates/nexus-codescan/src/lib.rs:js_regex_allowed",
+        "crates/nexus-codescan/src/lib.rs:js_template_end",
+        "crates/nexus-codescan/src/lib.rs:js_regex_end"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-codescan/src/lib.rs:word",
+      "path": "crates/nexus-codescan/src/lib.rs",
+      "name": "word",
+      "kind": "fn",
+      "start": 282,
+      "end": 293,
+      "lines": 12,
+      "mark": "checked",
+      "tests": [
+        "claude-ui/tests/playground.test.ts"
+      ],
+      "uses": [
+        "crates/nexus-codescan/src/lib.rs:ident_byte"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-codescan/src/lib.rs:ident_at_start",
+      "path": "crates/nexus-codescan/src/lib.rs",
+      "name": "ident_at_start",
+      "kind": "fn",
+      "start": 295,
+      "end": 302,
+      "lines": 8,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "crates/nexus-codescan/src/lib.rs:word"
+      ],
+      "explained": false
+    },
+    {
+      "handle": "crates/nexus-codescan/src/lib.rs:js_regex_allowed",
+      "path": "crates/nexus-codescan/src/lib.rs",
+      "name": "js_regex_allowed",
+      "kind": "fn",
+      "start": 307,
+      "end": 342,
+      "lines": 36,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "crates/nexus-codescan/src/lib.rs:ident_byte"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-codescan/src/lib.rs:js_arrow_head",
+      "path": "crates/nexus-codescan/src/lib.rs",
+      "name": "js_arrow_head",
+      "kind": "fn",
+      "start": 345,
+      "end": 392,
+      "lines": 48,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-codescan/src/lib.rs:MAX_JS_NESTING",
+      "path": "crates/nexus-codescan/src/lib.rs",
+      "name": "MAX_JS_NESTING",
+      "kind": "const",
+      "start": 395,
+      "end": 395,
+      "lines": 1,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-codescan/src/lib.rs:js_template_end",
+      "path": "crates/nexus-codescan/src/lib.rs",
+      "name": "js_template_end",
+      "kind": "fn",
+      "start": 398,
+      "end": 413,
+      "lines": 16,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "crates/nexus-codescan/src/lib.rs:MAX_JS_NESTING",
+        "crates/nexus-codescan/src/lib.rs:js_expr_end"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-codescan/src/lib.rs:js_expr_end",
+      "path": "crates/nexus-codescan/src/lib.rs",
+      "name": "js_expr_end",
+      "kind": "fn",
+      "start": 416,
+      "end": 442,
+      "lines": 27,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "crates/nexus-codescan/src/lib.rs:skip_quoted",
+        "crates/nexus-codescan/src/lib.rs:js_regex_allowed",
+        "crates/nexus-codescan/src/lib.rs:js_template_end",
+        "crates/nexus-codescan/src/lib.rs:js_regex_end"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-codescan/src/lib.rs:js_regex_end",
+      "path": "crates/nexus-codescan/src/lib.rs",
+      "name": "js_regex_end",
+      "kind": "fn",
+      "start": 445,
+      "end": 475,
+      "lines": 31,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-codescan/src/lib.rs:rust_decl",
+      "path": "crates/nexus-codescan/src/lib.rs",
+      "name": "rust_decl",
+      "kind": "fn",
+      "start": 478,
+      "end": 544,
+      "lines": 67,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "crates/nexus-codescan/src/lib.rs:word",
+        "crates/nexus-codescan/src/lib.rs:ident_at_start"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-codescan/src/lib.rs:JS_NOT_METHODS",
+      "path": "crates/nexus-codescan/src/lib.rs",
+      "name": "JS_NOT_METHODS",
+      "kind": "const",
+      "start": 546,
+      "end": 549,
+      "lines": 4,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": false
+    },
+    {
+      "handle": "crates/nexus-codescan/src/lib.rs:js_decl",
+      "path": "crates/nexus-codescan/src/lib.rs",
+      "name": "js_decl",
+      "kind": "fn",
+      "start": 552,
+      "end": 624,
+      "lines": 73,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "crates/nexus-codescan/examples/nti74_signature_gate.rs:collect",
+        "crates/nexus-codescan/src/lib.rs:word",
+        "crates/nexus-codescan/src/lib.rs:ident_at_start",
+        "crates/nexus-codescan/src/lib.rs:js_arrow_head",
+        "crates/nexus-codescan/src/lib.rs:JS_NOT_METHODS",
+        "crates/nexus-codescan/src/lib.rs:js_shorthand_method"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-codescan/src/lib.rs:js_shorthand_method",
+      "path": "crates/nexus-codescan/src/lib.rs",
+      "name": "js_shorthand_method",
+      "kind": "fn",
+      "start": 629,
+      "end": 672,
+      "lines": 44,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-codescan/src/lib.rs:go_decl",
+      "path": "crates/nexus-codescan/src/lib.rs",
+      "name": "go_decl",
+      "kind": "fn",
+      "start": 675,
+      "end": 696,
+      "lines": 22,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "crates/nexus-codescan/src/lib.rs:word",
+        "crates/nexus-codescan/src/lib.rs:ident_at_start"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-codescan/src/lib.rs:py_decl",
+      "path": "crates/nexus-codescan/src/lib.rs",
+      "name": "py_decl",
+      "kind": "fn",
+      "start": 699,
+      "end": 707,
+      "lines": 9,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "crates/nexus-codescan/src/lib.rs:word",
+        "crates/nexus-codescan/src/lib.rs:ident_at_start"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-codescan/src/lib.rs:brace_end",
+      "path": "crates/nexus-codescan/src/lib.rs",
+      "name": "brace_end",
+      "kind": "fn",
+      "start": 711,
+      "end": 744,
+      "lines": 34,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "crates/nexus-codescan/src/lib.rs:Lang"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-codescan/src/lib.rs:py_end",
+      "path": "crates/nexus-codescan/src/lib.rs",
+      "name": "py_end",
+      "kind": "fn",
+      "start": 747,
+      "end": 785,
+      "lines": 39,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-codescan/src/lib.rs:line_of",
+      "path": "crates/nexus-codescan/src/lib.rs",
+      "name": "line_of",
+      "kind": "fn",
+      "start": 787,
+      "end": 792,
+      "lines": 6,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": false
+    },
+    {
+      "handle": "crates/nexus-codescan/src/lib.rs:scan",
+      "path": "crates/nexus-codescan/src/lib.rs",
+      "name": "scan",
+      "kind": "fn",
+      "start": 795,
+      "end": 881,
+      "lines": 87,
+      "mark": "checked",
+      "tests": [
+        "claude-ui/tests/desktop-grow-passive.test.ts",
+        "claude-ui/tests/views-bridge.test.ts"
+      ],
+      "uses": [
+        "claude-rust/core/src/bridge.rs:Bridge::handle",
+        "crates/nexus-codescan/examples/nti74_signature_gate.rs:collect",
+        "crates/nexus-codescan/src/lib.rs:sha256_hex",
+        "crates/nexus-codescan/src/lib.rs:Lang",
+        "crates/nexus-codescan/src/lib.rs:Symbol",
+        "crates/nexus-codescan/src/lib.rs:clean",
+        "crates/nexus-codescan/src/lib.rs:rust_decl",
+        "crates/nexus-codescan/src/lib.rs:js_decl",
+        "crates/nexus-codescan/src/lib.rs:go_decl",
+        "crates/nexus-codescan/src/lib.rs:py_decl",
+        "crates/nexus-codescan/src/lib.rs:brace_end",
+        "crates/nexus-codescan/src/lib.rs:py_end",
+        "crates/nexus-codescan/src/lib.rs:line_of"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-codescan/src/lib.rs:SigPiece",
+      "path": "crates/nexus-codescan/src/lib.rs",
+      "name": "SigPiece",
+      "kind": "struct",
+      "start": 889,
+      "end": 895,
+      "lines": 7,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-codescan/src/lib.rs:HeaderEnd",
+      "path": "crates/nexus-codescan/src/lib.rs",
+      "name": "HeaderEnd",
+      "kind": "enum",
+      "start": 899,
+      "end": 910,
+      "lines": 12,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-codescan/src/lib.rs:header_end",
+      "path": "crates/nexus-codescan/src/lib.rs",
+      "name": "header_end",
+      "kind": "fn",
+      "start": 917,
+      "end": 946,
+      "lines": 30,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "crates/nexus-codescan/src/lib.rs:Lang",
+        "crates/nexus-codescan/src/lib.rs:HeaderEnd"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-codescan/src/lib.rs:is_doc_line",
+      "path": "crates/nexus-codescan/src/lib.rs",
+      "name": "is_doc_line",
+      "kind": "fn",
+      "start": 949,
+      "end": 967,
+      "lines": 19,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "crates/nexus-codescan/src/lib.rs:Lang"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-codescan/src/lib.rs:is_import_line",
+      "path": "crates/nexus-codescan/src/lib.rs",
+      "name": "is_import_line",
+      "kind": "fn",
+      "start": 970,
+      "end": 984,
+      "lines": 15,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "crates/nexus-codescan/src/lib.rs:Lang"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-codescan/src/lib.rs:signature_pieces",
+      "path": "crates/nexus-codescan/src/lib.rs",
+      "name": "signature_pieces",
+      "kind": "fn",
+      "start": 993,
+      "end": 1075,
+      "lines": 83,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-codescan/src/lib.rs:tests::sig",
+        "crates/nexus-codescan/src/lib.rs:tests::hostile_input_never_panics"
+      ],
+      "uses": [
+        "crates/nexus-codescan/src/lib.rs:Lang",
+        "crates/nexus-codescan/src/lib.rs:clean",
+        "crates/nexus-codescan/src/lib.rs:scan",
+        "crates/nexus-codescan/src/lib.rs:SigPiece",
+        "crates/nexus-codescan/src/lib.rs:HeaderEnd",
+        "crates/nexus-codescan/src/lib.rs:header_end",
+        "crates/nexus-codescan/src/lib.rs:is_doc_line",
+        "crates/nexus-codescan/src/lib.rs:is_import_line"
+      ],
+      "explained": true
+    }
+  ],
+  "order": [
+    "claude-rust/core/src/methods.rs",
+    "claude-rust/core/src/bridge.rs",
+    "claude-rust/core/src/pack.rs",
+    "claude-ui/src/bridge/mock.ts",
+    "claude-ui/src/components/develop/DevelopDocs.tsx",
+    "claude-ui/src/bridge/transport.ts",
+    "claude-ui/src/bridge/types.ts",
+    "crates/nexus-codescan/examples/nti74_signature_gate.rs",
+    "crates/nexus-codescan/src/lib.rs"
+  ],
+  "other_files": [
+    {
+      "path": "Cargo.lock",
+      "kind": "other",
+      "lines": 12
+    },
+    {
+      "path": "Cargo.toml",
+      "kind": "other",
+      "lines": 3
+    },
+    {
+      "path": "claude-rust/Cargo.lock",
+      "kind": "other",
+      "lines": 9
+    },
+    {
+      "path": "claude-rust/Cargo.toml",
+      "kind": "other",
+      "lines": 3
+    },
+    {
+      "path": "claude-rust/core/Cargo.toml",
+      "kind": "other",
+      "lines": 1
+    },
+    {
+      "path": "claude-rust/core/src/bridge.rs",
+      "kind": "file-level lines",
+      "lines": 11
+    },
+    {
+      "path": "claude-rust/core/src/pack.rs",
+      "kind": "file-level lines",
+      "lines": 17
+    },
+    {
+      "path": "claude-rust/core/tests/nti74_pack_window.rs",
+      "kind": "file-level lines",
+      "lines": 19
+    },
+    {
+      "path": "claude-rust/parity/fixtures.json",
+      "kind": "other",
+      "lines": 1
+    },
+    {
+      "path": "claude-ui/src/bridge/methods.ts",
+      "kind": "file-level lines",
+      "lines": 2
+    },
+    {
+      "path": "claude-ui/src/components/develop/DevelopDocs.tsx",
+      "kind": "file-level lines",
+      "lines": 3
+    },
+    {
+      "path": "claude-ui/tests/views-bridge.test.ts",
+      "kind": "file-level lines",
+      "lines": 1
+    },
+    {
+      "path": "crates/nexus-codescan/Cargo.toml",
+      "kind": "other",
+      "lines": 26
+    },
+    {
+      "path": "crates/nexus-codescan/examples/nti74_signature_gate.rs",
+      "kind": "file-level lines",
+      "lines": 28
+    },
+    {
+      "path": "crates/nexus-codescan/src/lib.rs",
+      "kind": "file-level lines",
+      "lines": 129
+    },
+    {
+      "path": "crates/nexus-embodb/Cargo.toml",
+      "kind": "other",
+      "lines": 2
+    },
+    {
+      "path": "crates/nexus-embodb/src/codegraph.rs",
+      "kind": "file-level lines",
+      "lines": 5
+    }
+  ],
+  "tests_changed": 9,
+  "cut": 0,
+  "prove": {
+    "mutants": [
+      {
+        "handle": "claude-rust/core/src/bridge.rs:Bridge::handle",
+        "mark": "checked",
+        "result": "caught",
+        "seconds": 47.5
+      },
+      {
+        "handle": "claude-rust/core/src/bridge.rs:Bridge::workspace_pack",
+        "mark": "reached",
+        "result": "caught",
+        "seconds": 50.1
+      },
+      {
+        "handle": "claude-rust/core/src/pack.rs:pack_folder",
+        "mark": "checked",
+        "result": "caught",
+        "seconds": 48.1
+      },
+      {
+        "handle": "claude-rust/core/src/pack.rs:signatures",
+        "mark": "checked",
+        "result": "caught",
+        "seconds": 43.8
+      }
+    ],
+    "by_mark": [
+      {
+        "mark": "checked",
+        "run": 3,
+        "caught": 3
+      },
+      {
+        "mark": "reached",
+        "run": 1,
+        "caught": 1
+      },
+      {
+        "mark": "assumed",
+        "run": 0,
+        "caught": 0
+      },
+      {
+        "mark": "unexplained",
+        "run": 0,
+        "caught": 0
+      }
+    ],
+    "checked_and_reached_caught_pct": 100.0
+  }
+}

@@ -133,7 +133,7 @@ differently, yet decrypting each call's frames from the state it started with gi
 and the meter accumulator is bit-identical (8 ids). Sync, skill and bundle stay open (24 ids) because no fair reading
 exists: what they carry between calls is their item set, which grows with the input (not O(1) state), and the skill
 engine replaces its capsule on every call. Column 16 (GPU co-execution) is written (`deep_vi_gpu_*`, `#[ignore]`d,
-shared module `fourth_mode_gpu_coexec`) and runs only on the owner's PC (FM-PC-VI-15). Columns 2 (io_uring prefetch), 12 (Airlock interception) and 13 (512-D anchor)
+shared module `fourth_mode_gpu_coexec`) and runs only on the owner's PC (FM-PC-VI-15; passed 2026-12-12, run `2026-12-12_131235Z_fourth-mode-caps_001c0d2`). CAP-236 (TPM) passed on the PC the same day (`2026-12-12_133525Z_fourth-mode-caps_b8e8264`). Domain VI: 1,093 / 1,117; only the 24 column-3 ids above remain. Columns 2 (io_uring prefetch), 12 (Airlock interception) and 13 (512-D anchor)
 use the generic checks in `nexus_runtime::fourth_mode_world_swe_deep` (shared with Domains XII-XIII, added
 2026-12-08). For column 12 the sync and bundle engines (JSON output) use the shared check: a small output passes
 through and a >250-token output is intercepted and archived byte-exact. The Noise, skill and DiLoCo engines emit

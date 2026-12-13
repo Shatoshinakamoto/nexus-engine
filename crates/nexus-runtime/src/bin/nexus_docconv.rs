@@ -28,10 +28,17 @@ use std::process::ExitCode;
 use std::time::Duration;
 
 const USAGE: &str = "usage: nexus-docconv FILE|- [-o OUT.md] [--format LABEL] [--timeout SECS]
+                     [--front-matter MODEL [--fm-endpoint URL]]
        nexus-docconv --formats | --version | --help
-Converts DOCX/PPTX/XLSX/ODT/ODS/ODP/DOC/PPT/XLS/RTF/EPUB/CSV/PDF (text layer) to Markdown in an isolated child
-process (no files, network or exec while parsing; Linux x86_64), and HTML/XHTML/JSON natively on every platform.
-FILE '-' reads stdin and needs --format.";
+Converts DOCX/PPTX/XLSX/ODT/ODS/ODP/DOC/PPT/XLS/RTF/EPUB/CSV/PDF (text layer; scanned pages by OCR when Tesseract
+is installed) to Markdown in an isolated child process (no files, network or exec while parsing; Linux x86_64),
+and HTML/XHTML/JSON natively on every platform. FILE '-' reads stdin and needs --format.
+--front-matter MODEL asks a local model on a loopback NEXUS runtime (--fm-endpoint, default
+http://127.0.0.1:11436) for title/authors/date/type/organization/language and adds only the values the document
+itself supports, as YAML front matter.";
+
+/// NTI-105: default runtime address for --front-matter (the runtime's default port, loopback only).
+const DEFAULT_FM_ENDPOINT: &str = "http://127.0.0.1:11436";
 
 /// Parsed person-mode options.
 struct Opts {
@@ -39,6 +46,10 @@ struct Opts {
     out: Option<PathBuf>,
     format: Option<String>,
     timeout: Duration,
+    /// NTI-105: model id for grounded front matter (off when None).
+    front_matter: Option<String>,
+    /// NTI-105: loopback base URL of the runtime that serves `front_matter`.
+    fm_endpoint: String,
 }
 
 fn parse_opts(args: &[String]) -> Result<Opts, String> {
@@ -46,6 +57,8 @@ fn parse_opts(args: &[String]) -> Result<Opts, String> {
     let mut out = None;
     let mut format = None;
     let mut timeout = doc_convert::DEFAULT_TIMEOUT;
+    let mut front_matter = None;
+    let mut fm_endpoint = DEFAULT_FM_ENDPOINT.to_string();
     let mut i = 0;
     while i < args.len() {
         let a = args[i].as_str();
@@ -58,6 +71,22 @@ fn parse_opts(args: &[String]) -> Result<Opts, String> {
         match a {
             "-o" | "--out" => out = Some(PathBuf::from(value()?)),
             "--format" => format = Some(value()?),
+            // NTI-105: both are checked (model id syntax, loopback host) before anything is sent.
+            "--front-matter" => {
+                let m = value()?;
+                if !nexus_runtime::front_matter::valid_model(&m) {
+                    return Err(
+                        "--front-matter takes a model id ([A-Za-z0-9._:-], at most 128)".into(),
+                    );
+                }
+                front_matter = Some(m);
+            }
+            "--fm-endpoint" => {
+                let e = value()?;
+                nexus_runtime::front_matter::check_loopback(&e)
+                    .map_err(|_| "--fm-endpoint must be a loopback http(s) URL".to_string())?;
+                fm_endpoint = e;
+            }
             "--timeout" => {
                 let v = value()?;
                 // SECURITY: bounded range; the profile's RLIMIT_CPU (600 s) is the ceiling anyway (CWE-400).
@@ -85,6 +114,8 @@ fn parse_opts(args: &[String]) -> Result<Opts, String> {
         out,
         format,
         timeout,
+        front_matter,
+        fm_endpoint,
     })
 }
 
@@ -164,8 +195,38 @@ fn person_mode(args: &[String]) -> u8 {
             return 2;
         }
     };
+    // NTI-105: optional grounded front matter from a local model (opt-in; a failure refuses rather than writing a
+    // document without the block the person asked for).
+    let header = match &opts.front_matter {
+        None => String::new(),
+        Some(model) => {
+            let rt = match tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+            {
+                Ok(rt) => rt,
+                Err(_) => {
+                    eprintln!("nexus-docconv: refused: front-matter-runtime");
+                    return 3;
+                }
+            };
+            let asked = nexus_runtime::front_matter::ask_local_model(
+                &opts.fm_endpoint,
+                model,
+                &converted.markdown,
+            );
+            match rt.block_on(asked) {
+                Ok(fm) => nexus_runtime::front_matter::render_yaml(&fm, model),
+                Err(code) => {
+                    eprintln!("nexus-docconv: refused: {code}");
+                    return 2;
+                }
+            }
+        }
+    };
     let write = |w: &mut dyn Write| {
-        w.write_all(converted.markdown.as_bytes())
+        w.write_all(header.as_bytes())
+            .and_then(|_| w.write_all(converted.markdown.as_bytes()))
             .and_then(|_| w.flush())
     };
     let result = match &opts.out {

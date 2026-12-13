@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "99b0dd163e63dcb92e825ed661db7e750680005f68fef3c306b36c257bf898f3",
+   "size": 2913
+  },
+  "command.txt": {
+   "sha256": "0c93f7cb53631836c1df5686f13c08b45416ccdf2ced6dcc2b9185f61cf189b3",
+   "size": 217
+  },
+  "environment.md": {
+   "sha256": "d315dee69ca30b80b1737c804f4a8066f02e9c24267b67cca47a4c9c469fe347",
+   "size": 125
+  },
+  "results/gate-7b.json": {
+   "sha256": "35b170ec5c6080729619dd95201faf9b2240ba97a21e14dc6fc28649f6c480ce",
+   "size": 21198
+  },
+  "results/gate-summary.txt": {
+   "sha256": "85662b00e06ef65fbd8e2ecb3240de8f089da04277924aad030de872a7f142c7",
+   "size": 2060
+  },
+  "results/summary.txt": {
+   "sha256": "ae13509787fa19ffe81d4ace4e23ea89e932f1134cf56e7ad8cd60ee572c9aa0",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b756eda5ffb967daf5492f0d24e62d5797b9d622541ef5ce69d7d312068526c6",
+  "run_id": "2026-12-13_044302Z_notebook_f588e01"
+ },
+ "run": {
+  "area": "notebook",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-13T04:44:10Z",
+  "commit": "f588e018",
+  "count_unit": "",
+  "date_utc": "2026-12-13T03:23:00Z",
+  "dirty": false,
+  "duration_s": 3500.0,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_032300Z_notebook_f588e01",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "NTI-107 (thread Finish document and catdb follow-ups)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-107 gate: notebook on the NTI-65 question set, Qwen2.5-7B",
+  "verdict": "fail",
+  "verdict_reason": "Gate (a) failed; (b) and (c) passed."
+ },
+ "schema": 1
+}

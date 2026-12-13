@@ -1,3 +1,72 @@
+## 2026-12-13 - CLI workers on the Develop board (NTI-112)
+### Added
+- "Hand to a CLI worker" card (Develop › Plan · Todos · Goals · Roadmap) and `develop.act` actions `cliWorkerPresets`,
+  `cliWorkerRun`, `cliWorkerApply`, `cliWorkerDiscard` (claude-rust `core/src/cli_worker.rs`,
+  `core/src/cli_worker_bridge.rs`; claude-ui `DevelopCliWorker.tsx`). Presets: Qwen Code, Codex CLI, Claude Code;
+  Aider refused while its advisories are unfixed.
+- Loopback counting relay with a per-task token budget; scratch copy in `.nexus/cli-workers/<run>` without secrets or
+  caches; approved checks run sandboxed on the copy; each run adds a subagent thread and a note with the tokens.
+- "Short instructions" option for slow local models.
+### Changed
+- claude-rust `hyper` gains the `server` feature (adds `httpdate` 1.0.3 to the lock file).
+
+## 2026-12-13 - Prove the marks of an explain outline with your own tests (NTI-108)
+### Added
+- `nexus explain BASE..HEAD --prove --test "CMD" [--prove-path DIR] [--sample N] [--test-timeout S]`
+  (`claude-rust/core/src/explain_prove.rs`): a mutation check of the outline's marks. Each checked and reached Rust
+  function gets `panic!` first in its body for one run of the person's test command, then the file is restored; the
+  report gives caught / run per mark and lists what no test caught. Needs a range ending at HEAD and a clean folder
+  (`explain_diff::check_clean_at`).
+- Develop › Explain the changes: **Prove the marks with your tests** (`develop.act` `explainProve`, person only, native
+  dialog with the full command, at most 60 runs, allow-listed environment). Types `ProveReport`, helpers
+  `parseProvePaths`/`proveSummary`, browser-preview checks in `mockDevelop.ts`.
+### Tests
+- explain_prove unit tests (a scratch crate proved and every file restored; dirty folder and HEAD~1 refused) and the
+  Develop bridge test (model refused even in Bypass, declined dialog runs nothing):
+  `HistoryTest/runs/2026-12-13_050719Z_explain-prove_5391c73`; claude-ui 570 passed + ui-smoke 253:
+  `HistoryTest/runs/2026-12-13_050736Z_claude-ui_5391c73`; held-out NTI-74 commit, checked + reached 29/29 caught:
+  `HistoryTest/runs/2026-12-13_050729Z_explain-prove-heldout_5391c73`.
+## 2026-12-13 - Runtime dialect adapters v2: tools, streaming, developer role, reply limits (NTI-100)
+### Added
+- `nexus-runtime` `/v1/messages` and `/v1/responses` stream (`stream: true`) and carry function tools, tool calls and
+  tool results; Responses accepts the `developer` role and `function_call` / `function_call_output` items;
+  `/v1/messages` accepts `system` turns inside `messages`.
+- Streamed chat answers carry `nexus_usage` in the final chunk on the tool-call path too, so dialect streams report
+  token counts.
+- `NEXUS_RUNTIME_CLAMP_MAX_TOKENS=1`: serve oversized `max_tokens` asks with the 4,096 cap instead of 400 (opt-in).
+### Changed
+- Default reply limit when a request sets none: 32 -> 2,048 tokens (`DEFAULT_REPLY_TOKENS`).
+- A refused `/v1/messages` translation answers HTTP 400 (was 200).
+- `nexus-runtime` depends on the workspace crate `nexus-router9` for the shared SSE encoders.
+
+## 2026-12-13 - Notebook: answers from picked sources with checked citations (NTI-107, gate not met)
+### Added
+- `nexus-catdb notebook ask|overview|passage` (`crates/nexus-catdb/src/notebook.rs`): answers only from the picked
+  documents and categories, citations attached by NEXUS (a sentence is cited only to a shown passage holding its
+  facts), unsupported sentences shown marked, "Not in the sources." refusals, `--speak` through `/v1/audio/speech`.
+- Runtime catdb ops `notebook_ask`, `notebook_overview`, `notebook_passage`; the model is asked over the runtime's own
+  loopback chat route after the catdb lock is released (`server::self_port`).
+- NEXUS Desktop: Model Workshop › Category database › Notebook (`claude-ui/src/components/NotebookView.tsx`);
+  `runtime.catdbOp` now uses the long call timeout (120 s).
+- `nexus-catdb teach` teaches Markdown files by section, citing the file.
+- Feature page `docs/features/notebook.md`; plan row NTI-114 (retrieval follow-up).
+### Tests
+- `HistoryTest/runs/2026-12-13_044302Z_notebook_f588e01` (pass); gate `HistoryTest/runs/2026-12-13_032300Z_notebook_f588e01`
+  (Qwen2.5-7B: 16/20 right, target 18, FAIL; citations 12/12; out-of-scope 4/4 refused).
+
+## 2026-12-13 - Grounded front matter for converted documents (NTI-105, gate not met)
+### Added
+- `nexus-docconv --front-matter MODEL [--fm-endpoint URL]` (opt-in, loopback runtime only): a local model proposes
+  title, authors, date, type, organisation and language; NEXUS keeps a value only when the document contains it
+  (names, titles, organisation) or a date parses from its text, lists the rest under `dropped:`, and marks the block
+  `generated: local-model <id>` (`crates/nexus-runtime/src/front_matter.rs`). Feature page section 11.
+- Gate script `scripts/research/nti105_front_matter_gate.py` with fixture sets `tests/fixtures/nti105/docs.py`
+  (development) and `heldout2.py` (40 fresh documents, the gate).
+- Plan row NTI-113 (authors follow-up, judged on a new set 3).
+### Tests
+- Gate `HistoryTest/runs/2026-12-13_024400Z_front-matter_d274c8b`: Qwen2.5-7B 86.7% (target 90%, FAIL), 0
+  ungrounded values, non-loopback endpoints refused 4/4. Development runs `020812Z`, `020813Z`, `024455Z`.
+
 ## 2026-12-13 - Gemini CLI chat through router9 on the native runtime (NTI-99, real model)
 ### Changed
 - Item 12 section 9, the router9 feature page and plan row `NTI-99`: the real-model chat cell passes when the CLI names

@@ -35,6 +35,7 @@ nexus run-code [FILE | -] [--block N] [--lang python|js|sh] [--sandbox on|auto|o
 nexus schedule add|list|log|pause|resume|rm|run-due|loop ...                           # NTI-63
 nexus usage [--days N] [--prices FILE] [--local-free]                                  # NTI-20
 nexus explain [BASE..HEAD | BASE | --diff FILE|- [--message FILE]] [--folder DIR] [--json] [-o FILE]  # NTI-108
+nexus explain BASE..HEAD --prove --test "CMD" [--prove-path DIR]... [--sample N] [--test-timeout S]  # NTI-108 prove
 ```
 
 Privileges: an ordinary user. Never run it as root or administrator. The model's commands run with your
@@ -323,9 +324,16 @@ docs) or `unexplained` (review these first), files ordered callees first. Featur
 | `--message` | path | none | With `--diff`: the commit message(s), counted as an explanation. | At most 1 MiB of text. |
 | `--folder` | path | `.` | The project folder (the git repository, or the new side of `--diff`). | Links are never followed. |
 | `--json` | flag | off | Print the outline as JSON (`symbols`, `order`, `other_files`, `tests_changed`, `cut`). | — |
+| `--prove` | flag | off | Prove the marks: a mutation check with your tests (feature page section 2.1). Needs RANGE ending at HEAD, `--test`, and no uncommitted edits. Adds a "Prove the marks" section (JSON: a `prove` key with `mutants`, `by_mark`, `checked_and_reached_caught_pct`). | **Runs your test command and edits your files** (one `panic!` at a time, each file restored). Refused on a dirty folder or a range not ending at HEAD. |
+| `--test` | text | none | With `--prove`: your test command, split on spaces (no shell, no quotes or `&&`; wrap those in a script). | Argument vector only (CWE-78); a first word starting with `-` is refused (CWE-88). It runs with your full environment in a terminal. |
+| `--prove-path` | relative path, repeatable (≤32) | every changed Rust file | With `--prove`: only functions under these folders (the code your command really builds). | Plain relative paths only (CWE-22). |
+| `--sample` | 0..100 | 5 | With `--prove`: also mutate this many assumed/unexplained functions (first in reading order). | Each one is another test run. |
+| `--test-timeout` | seconds 10..7200 | 900 | With `--prove`: limit per test run (baseline and each mutant). | Bounds run time (CWE-400). |
 | `-o`, `--out` | path | stdout | Write to a NEW file. | Never overwrites (`create_new`); mode 0600 on Unix. |
 | `-h`, `--help` | — | — | Print the explain help. | — |
 
+`--prove` refusals (exit 2, message starts with `prove:`): `bad-test-command`, `bad-prove-path`, `not-owned` (the
+folder belongs to another user), the HEAD and uncommitted-edits texts, `baseline-failed`, `baseline-timeout`.
 Refusals: a `.git/config` key outside the allow-list (named in the message, for example `core.fsmonitor`), any
 `[include]`, a `.git` that is a file or link. The way out is always a patch you make yourself and `--diff`. Exit
 codes: 0 written, 1 the outline could not be written, 2 usage error or refused. Output: the outline on stdout or in
@@ -339,6 +347,7 @@ nexus explain                                         # basic: uncommitted chang
 nexus explain main..HEAD -o review.md                 # common: a branch's commits into a new file
 git diff --unified=0 v1.2 v1.3 > c.patch && git log --format=%B v1.2..v1.3 > c.txt
 nexus explain --diff c.patch --message c.txt --json   # advanced: a patch you made, as JSON
+nexus explain main..HEAD --prove --test "cargo test -p my-crate" --prove-path crates/my-crate  # prove the marks
 ```
 
 ## `nexus lean` (NTI-23, NTI-51)

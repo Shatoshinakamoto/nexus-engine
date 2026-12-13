@@ -139,7 +139,8 @@ impl Default for RuntimeTuningConfig {
             default_temperature: gp.temperature,
             default_top_k: gp.top_k,
             default_top_p: gp.top_p,
-            default_max_tokens: gp.max_tokens,
+            // NTI-100: a usable reply length when the request sets none (GenParams keeps 32 for library callers).
+            default_max_tokens: DEFAULT_REPLY_TOKENS,
             default_repetition_penalty: gp.repetition_penalty,
             speculative_decoding: false,
             zero_skipping_enabled: true,
@@ -3301,6 +3302,11 @@ pub async fn serve_runtime(config: ServerConfig) -> Result<()> {
     nexus_p2p_profile::check_bind(&config.host, nexus_p2p_profile::active().is_some())
         .map_err(RuntimeError::InvalidInput)?;
     let listener = tokio::net::TcpListener::bind(addr).await?;
+    // NTI-107: remember the bound port so in-process features (the catdb notebook) can reach this runtime's own
+    // chat route over loopback. Only the port is kept; nothing is exposed.
+    if let Ok(a) = listener.local_addr() {
+        let _ = SELF_PORT.set(a.port());
+    }
     // Graceful shutdown on SIGTERM / Ctrl-C (backend idea 59): in-flight requests finish first.
     // LAT-B7: TCP_NODELAY on accepted sockets, so each small SSE / NDJSON token frame is sent at once instead of
     // waiting on Nagle plus the peer's delayed ACK. Same bytes; no security effect (bind policy unchanged above).
@@ -3309,6 +3315,14 @@ pub async fn serve_runtime(config: ServerConfig) -> Result<()> {
         .with_graceful_shutdown(shutdown_signal())
         .await?;
     Ok(())
+}
+
+/// NTI-107: the port this runtime's HTTP server bound (set once by `serve`).
+static SELF_PORT: std::sync::OnceLock<u16> = std::sync::OnceLock::new();
+
+/// NTI-107: the port this runtime listens on, once `serve` has bound it (None in tests that build only a router).
+pub fn self_port() -> Option<u16> {
+    SELF_PORT.get().copied()
 }
 
 /// Process-wide "stop now" latch. `POST /v1/nexus/shutdown` fires it; `shutdown_signal` waits on it next to the OS
@@ -3454,6 +3468,48 @@ async fn handle_v1_models(State(state): State<Arc<RuntimeAppState>>) -> impl Int
 /// `max_tokens`; `None` means the runtime default. Both go through the same safety cap in `GenParams`.
 fn chat_max_tokens(max_completion_tokens: Option<usize>, max_tokens: Option<usize>) -> Option<usize> {
     max_completion_tokens.or(max_tokens)
+}
+
+/// NTI-100: reply limit used when a request sets none (was 32, which cut off clients such as Aider that never send
+/// a limit). Still bounded by [`crate::MAX_GENERATION_TOKENS`]; the runtime config route can change it.
+pub const DEFAULT_REPLY_TOKENS: usize = 2048;
+
+/// NTI-100: opt-in switch. When set to `1`/`true`, a request asking for more than
+/// [`crate::MAX_GENERATION_TOKENS`] new tokens is served with the cap instead of refused (Qwen Code asks for
+/// 32,768). Off by default: the refusal tells a caller plainly that it will not get what it asked for.
+pub const MAX_TOKENS_CLAMP_ENV: &str = "NEXUS_RUNTIME_CLAMP_MAX_TOKENS";
+
+/// Whether [`MAX_TOKENS_CLAMP_ENV`] is switched on (read per request so an operator can flip it without a restart).
+fn max_tokens_clamp_enabled() -> bool {
+    std::env::var(MAX_TOKENS_CLAMP_ENV)
+        .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
+        .unwrap_or(false)
+}
+
+/// Applies the opt-in clamp. SECURITY: the cap itself never moves (CWE-400); only an oversized ask is lowered to
+/// it, and only when the operator opted in.
+fn clamp_max_tokens(requested: Option<usize>, clamp: bool) -> Option<usize> {
+    requested.map(|n| if clamp { n.min(crate::MAX_GENERATION_TOKENS) } else { n })
+}
+
+#[cfg(test)]
+mod nti100_reply_limit_tests {
+    use super::*;
+
+    #[test]
+    fn clamp_lowers_only_oversized_asks_and_only_when_on() {
+        assert_eq!(clamp_max_tokens(Some(32_768), true), Some(crate::MAX_GENERATION_TOKENS));
+        assert_eq!(clamp_max_tokens(Some(32_768), false), Some(32_768));
+        assert_eq!(clamp_max_tokens(Some(100), true), Some(100));
+        assert_eq!(clamp_max_tokens(None, true), None);
+    }
+
+    #[test]
+    fn default_reply_limit_is_usable_and_within_the_cap() {
+        let cfg = RuntimeTuningConfig::default();
+        assert_eq!(cfg.default_max_tokens, DEFAULT_REPLY_TOKENS);
+        assert!(DEFAULT_REPLY_TOKENS >= 1024 && DEFAULT_REPLY_TOKENS <= crate::MAX_GENERATION_TOKENS);
+    }
 }
 
 #[cfg(test)]
@@ -3743,7 +3799,8 @@ pub(crate) async fn handle_v1_chat_completions(
     };
     let rt_cfg = state.runtime_config.read().await.clone();
     let params = build_gen_params(
-        chat_max_tokens(req.max_completion_tokens, req.max_tokens).or(Some(rt_cfg.default_max_tokens)),
+        clamp_max_tokens(chat_max_tokens(req.max_completion_tokens, req.max_tokens), max_tokens_clamp_enabled())
+            .or(Some(rt_cfg.default_max_tokens)),
         req.temperature.or(Some(rt_cfg.default_temperature)),
         req.top_k.or(Some(rt_cfg.default_top_k)),
         req.top_p.or(Some(rt_cfg.default_top_p)),
@@ -3896,7 +3953,20 @@ pub(crate) async fn handle_v1_chat_completions(
                         serde_json::json!(injector.undo_refused()),
                     )
                 });
+                // NTI-100: the buffered tool turn reports token counts too (as the plain stream does below), so
+                // dialect streams and token-budget relays see real numbers when tools are on; numbers only.
+                let tool_usage = result.as_ref().ok().map(|r| {
+                    serde_json::json!({
+                        "prompt_tokens": r.prompt_tokens,
+                        "completion_tokens": r.generated_tokens,
+                        "ttft_ms": r.ttft_ms,
+                        "total_ms": r.total_ms,
+                    })
+                });
                 let send_last = |mut chunk: serde_json::Value| {
+                    if let Some(u) = &tool_usage {
+                        chunk["nexus_usage"] = u.clone();
+                    }
                     if let Some((a, u, r)) = &applied {
                         chunk["nexus_injections_applied"] = a.clone();
                         // RCR-6: the buffered tool turn is sent whole after any undo, so no rollback notice is needed.
@@ -4538,7 +4608,7 @@ async fn handle_v1_completions(
     let engine = state.get_or_load_engine(&clean_model).await?;
     let rt_cfg = state.runtime_config.read().await.clone();
     let params = build_gen_params(
-        req.max_tokens.or(Some(rt_cfg.default_max_tokens)),
+        clamp_max_tokens(req.max_tokens, max_tokens_clamp_enabled()).or(Some(rt_cfg.default_max_tokens)),
         req.temperature.or(Some(rt_cfg.default_temperature)),
         req.top_k.or(Some(rt_cfg.default_top_k)),
         req.top_p.or(Some(rt_cfg.default_top_p)),

@@ -205,6 +205,8 @@ export type DevelopAction =
   | "converge"
   // NTI-108: the explain outline of the attached folder's changes (claude-rust core/src/explain_diff.rs).
   | "explain"
+  // NTI-108: prove the marks: the person's test command once per changed function (core/src/explain_prove.rs).
+  | "explainProve"
   | "bypassSet"
   // NTI-41: the "Speed up this project" card (claude-rust core/src/fast_bridge.rs); the model may only read status.
   | "fastStatus"
@@ -212,7 +214,13 @@ export type DevelopAction =
   | "fastPort"
   | "fastVerify"
   | "fastEnable"
-  | "fastDisable";
+  | "fastDisable"
+  // NTI-112: hand an item to an external coding CLI (claude-rust core/src/cli_worker_bridge.rs); the model may
+  // only read the presets.
+  | "cliWorkerPresets"
+  | "cliWorkerRun"
+  | "cliWorkerApply"
+  | "cliWorkerDiscard";
 
 /** One ranked function from a fast-anything scan (fast_kit::scan_view). */
 export interface FastHotspot {
@@ -356,4 +364,86 @@ export interface ExplainOutline {
   cut: number;
 }
 
-export type DevelopActResult = { ok: true; value?: unknown; rev?: number; run?: DevCheckRun; scan?: { findings: CreditFinding[]; truncated: boolean; filesRead: number }; compare?: CreditCompareResult; converge?: ConvergeReport; explain?: ExplainOutline; untrackedHint?: boolean } | DevelopFail;
+/** One mutant of a "prove the marks" run (NTI-108, core/src/explain_prove.rs Mutant). */
+export interface ProveMutant {
+  /** The outline symbol (`path:Name`). */
+  handle: string;
+  mark: ExplainMark;
+  /** caught, survived, no-build (the mutant did not compile), timeout, no-body (no function body found). */
+  result: "caught" | "survived" | "no-build" | "timeout" | "no-body";
+  seconds: number;
+}
+
+/** Per-mark counts: mutants that ran to a verdict and those the tests caught. */
+export interface ProveMarkCount {
+  mark: ExplainMark;
+  run: number;
+  caught: number;
+}
+
+/** The report of one "prove the marks" run. */
+export interface ProveReport {
+  mutants: ProveMutant[];
+  by_mark: ProveMarkCount[];
+  /** checked + reached caught / run, in percent; null when none ran. */
+  checked_and_reached_caught_pct: number | null;
+}
+
+export type DevelopActResult = { ok: true; value?: unknown; rev?: number; run?: DevCheckRun; scan?: { findings: CreditFinding[]; truncated: boolean; filesRead: number }; compare?: CreditCompareResult; converge?: ConvergeReport; explain?: ExplainOutline; untrackedHint?: boolean; prove?: ProveReport } | DevelopFail;
+
+/** NTI-112: one external CLI worker preset (cliWorkerPresets). */
+export interface CliWorkerPreset {
+  id: "qwen-code" | "codex" | "claude-code";
+  name: string;
+  program: string;
+  wire: string;
+  licence: string;
+  terms: string;
+  advisory: string;
+  installed: boolean;
+}
+
+/** cliWorkerPresets value. */
+export interface CliWorkerPresets {
+  presets: CliWorkerPreset[];
+  refused: { tool: string; why: string }[];
+  defaults: { budget: number; minutes: number };
+  limits: { minBudget: number; maxBudget: number; maxMinutes: number };
+  sandbox: string;
+  runtimeUp: boolean;
+}
+
+/** Token counts the relay read from the runtime's answers for one run. */
+export interface CliWorkerUsage {
+  requests: number;
+  metered: number;
+  unmetered: number;
+  failed: number;
+  prompt: number;
+  completion: number;
+  total: number;
+  budget: number;
+  budgetReached: boolean;
+  refused: number;
+  blocked: number;
+}
+
+/** cliWorkerRun value. */
+export interface CliWorkerRun {
+  runId: string;
+  preset: string;
+  model: string;
+  exitCode: number | null;
+  timedOut: boolean;
+  seconds: number;
+  usage: CliWorkerUsage;
+  changes: { path: string; kind: "added" | "modified" | "deleted"; sha256: string; bytes: number }[];
+  changesDigest: string;
+  changeError: string | null;
+  checks: { name: string; ran: boolean; passed?: boolean; exitCode?: number | null; timedOut?: boolean; tail?: string; why?: string }[];
+  outputTail: string;
+  threadId: string;
+  noteId: string;
+  sandbox: string;
+  copied: { files: number; bytes: number; skippedSecret: number; skippedBig: number; skippedLinks: number };
+}
