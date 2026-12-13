@@ -98,7 +98,12 @@ passage per section, each citing the file. The window checks only the name (a la
 and sends the bytes base64-encoded through the bridge method `catdb.teachFile` (its own 3.5 MiB payload cap,
 because `runtime.call` bodies stop at 256 KiB); the native side checks database, category, name, size and base64
 again, then calls the runtime's `teach` with `document` + `name`. Activity records the database and file name, never
-the content. Larger files: `nexus-catdb teach FILE`. Model Workshop › **Convert** now writes `.dbrt` and repacks `.nexus` / `.nxm` / `.dbrt` into
+the content. Larger files: `nexus-catdb teach FILE`. Markdown (`.md`, and `.markdown`/`.txt` through the runtime)
+is taught as it is, with no converter, on every platform (converter id `nexus-text-1`); HTML and JSON are converted
+in the runtime; office files, PDFs and e-books need the `nexus-docconv` helper, which is Linux-only for now
+(`NTI-70`). Refusals are shown in plain words, for example "office files, PDFs and e-books need the NEXUS document
+converter, which runs on Linux only for now" instead of `docconv_unavailable` (PC check `NTI-PC-7`, 2026-12-13: a
+Markdown file was refused as `unsupported_format` on Windows). Model Workshop › **Convert** now writes `.dbrt` and repacks `.nexus` / `.nxm` / `.dbrt` into
 each other (see [`dbrt-container.md`](dbrt-container.md) section 4).
 
 ## 3. How it is secure
@@ -222,6 +227,8 @@ is in `docs/SECURITY-LOG.md`. Checked 2026-12-07.
 | `413` from the route | the JSON body is over 4 MiB; use `nexus-catdb teach FILE` |
 
 ## 8. Test evidence
+
+- `HistoryTest/runs/2026-12-13_101846Z_desktop-pc-fixes_6ae8853` (pass): `catdb_teaches_a_markdown_file_without_any_converter` (tests/nti1_html_json.rs), `plain_text_and_markdown_are_taken_as_they_are`, `runtime_refusal_codes_become_plain_words`.
 
 - [`2026-12-07_230747Z_catdb_b98b2dd`](../../HistoryTest/runs/2026-12-07_230747Z_catdb_b98b2dd/RUN.md): crate tests.
 - [`2026-12-07_230759Z_claude-ui_b98b2dd`](../../HistoryTest/runs/2026-12-07_230759Z_claude-ui_b98b2dd/RUN.md): desktop

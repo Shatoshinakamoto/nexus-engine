@@ -91,6 +91,15 @@ pub trait DialogPort: Send + Sync {
         let _ = folder;
         Box::pin(async { None })
     }
+
+    /// Shows the native "Save as" dialog with `suggested` as the file name (PC check NTI-PC-7, 2026-12-13: a pack
+    /// was saved straight into Downloads with no choice) and resolves with the chosen absolute path, or None when
+    /// the person cancelled or the platform has no dialog. The person chooses the place; the page never names a
+    /// path. The default has no dialog (tests, headless).
+    fn pick_save_path(&self, suggested: &str) -> BoxFuture<Option<std::path::PathBuf>> {
+        let _ = suggested;
+        Box::pin(async { None })
+    }
 }
 
 /// The answer and its record.
@@ -557,6 +566,8 @@ pub(crate) mod testdialog {
         pub asked: Mutex<Vec<DialogQuestion>>,
         /// What the "Browse files" dialog returns (NTI-128 tests); None = cancelled.
         pub picks: Mutex<Option<Vec<std::path::PathBuf>>>,
+        /// File names the "Save as" dialog was opened with (NTI-PC-7 tests); it answers with the first pick.
+        pub save_names: Mutex<Vec<String>>,
     }
 
     impl ScriptedDialog {
@@ -567,6 +578,7 @@ pub(crate) mod testdialog {
                 delay,
                 asked: Mutex::new(vec![]),
                 picks: Mutex::new(None),
+                save_names: Mutex::new(vec![]),
             })
         }
     }
@@ -589,6 +601,17 @@ pub(crate) mod testdialog {
         fn pick_paths(&self, _folder: bool) -> BoxFuture<Option<Vec<std::path::PathBuf>>> {
             let picks = self.picks.lock().unwrap().clone();
             Box::pin(async move { picks })
+        }
+
+        fn pick_save_path(&self, suggested: &str) -> BoxFuture<Option<std::path::PathBuf>> {
+            self.save_names.lock().unwrap().push(suggested.to_string());
+            let pick = self
+                .picks
+                .lock()
+                .unwrap()
+                .as_ref()
+                .and_then(|v| v.first().cloned());
+            Box::pin(async move { pick })
         }
     }
 }

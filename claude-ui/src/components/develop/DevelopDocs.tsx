@@ -7,7 +7,8 @@
  *          documenter (set up the layout, refresh the docs index, draft the changelog from git, verify project
  *          memory).
  *          "Pack for a model" (NTI-74) runs `nexus pack` on the folder through the app core (`workspace.pack`) and
- *          offers the text to copy or save (same bytes as the command line).
+ *          offers the text to copy or save (same bytes as the command line); Save opens the native "Save as"
+ *          dialog through `workspace.pack` with `save` (NTI-PC-7).
  * Inputs: bridge `docs.get` / `docs.act`, `workspace.pack`, the Develop board (to see which roadmap ids are already on the plan),
  *         attached folders (`workspace.list`). Outputs: person actions only.
  * Security: every value renders as React text (no HTML, CWE-79); folder text was cleaned of control/bidi characters
@@ -189,14 +190,12 @@ export default function DevelopDocs(props: DevPanelProps) {
                   <Button
                     size="sm"
                     variant="ghost"
-                    onClick={() => {
-                      // The exact bytes the app returned, as a download (the page never writes files itself).
-                      const url = URL.createObjectURL(new Blob([pack.text], { type: "text/plain;charset=utf-8" }));
-                      const a = document.createElement("a");
-                      a.href = url;
-                      a.download = `${props.workspaces.find((w) => w.id === wsId)?.name ?? "project"}-pack.${packXml ? "xml" : "md"}`;
-                      a.click();
-                      URL.revokeObjectURL(url);
+                    onClick={async () => {
+                      // NTI-PC-7: the app core packs again (same bytes) and asks where to save in the native "Save
+                      // as" dialog; the page never names a path and never writes files itself.
+                      const r = await bridge.workspace.savePack(wsId, { signatures: packSig, format: packXml ? "xml" : "md" });
+                      if (!r.ok) toast("danger", "Pack", r.error);
+                      else if (!r.cancelled) toast("ok", "Pack", `Saved as ${r.saved}.`);
                     }}
                   >
                     Save…

@@ -108,7 +108,11 @@ A `repomix.config.json` in the folder is read first (`include`, `ignore.customPa
 `output.style`, `output.compress`); flags on the command line win over it.
 
 **NEXUS Desktop (`NTI-74`).** Develop › Docs & summaries › **Pack for a model**: pick an attached folder, switch
-"Signatures only" and/or "XML", press **Pack**; then **Copy** or **Save…**. The app core runs the same function as
+"Signatures only" and/or "XML", press **Pack**; then **Copy** or **Save…**. **Save…** opens the system "Save as"
+dialog with `<folder>-pack.md` (or `.xml`) as the name; you choose where it goes, the system asks before replacing a
+file, and the app core packs again and writes those bytes there (`workspace.pack` with `save: true`; the page never
+names a path). Before PC check `NTI-PC-7` (2026-12-13) it was a browser download that landed in Downloads with a
+notice titled "Settings saved". The app core runs the same function as
 `nexus pack FOLDER [--signatures] [--format xml]` (`pack::pack_folder`, bridge method `workspace.pack`), so the
 window's file has exactly the command line's bytes (tested for Markdown/XML, whole/signatures). Only folders you
 attached can be packed; Activity records the folder name and counts, never the text.
@@ -150,6 +154,8 @@ dependency changed, so `Cargo.lock` is unchanged (2026-12-12).
 | `total size cap reached` in the left-out list | More than 64 MiB of text: add `--include` globs, `--exclude` folders or `--max-tokens`. |
 
 ## 8. Test evidence
+
+- `HistoryTest/runs/2026-12-13_101846Z_desktop-pc-fixes_6ae8853` (pass): `workspace_pack_returns_the_command_line_bytes_for_attached_folders_only` now also checks "Save as": cancel writes nothing, a chosen path gets the same bytes, suggested names `proj-pack.md` / `.xml`; `pack_file_stems_are_plain_file_names`.
 
 - Unit tests (9, `claude-rust/core/src/pack.rs`): gitignore semantics, planted secrets (including prefixed names
   and env lines) and over-redaction guards, reproducibility and skipped links/binaries/big files, budget order,

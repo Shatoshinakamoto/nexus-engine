@@ -1,3 +1,12 @@
+## 2026-12-13 — Pack "Save as" chosen by the person; plain-text teach path; plain refusal words
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-22, CWE-73 (file name or path from the page), CWE-209 (raw codes shown), CWE-150
+- **Severity:** not scored (usability and defence-in-depth fixes from PC check NTI-PC-7).
+- **Affected:** `claude-rust/core/src/bridge.rs` (`workspace.pack` `save`, `pack_file_stem`), `approvals.rs` (`pick_save_path`), `src-tauri/src/dialog.rs`, `src-tauri/src/window.rs`, `catdb_bridge.rs`, `crates/nexus-runtime/src/doc_convert.rs`, `catdb_routes.rs`, claude-ui Develop views.
+- **What changed:** the pack is saved where the person picks in the OS "Save as" dialog (overwrite asks first); the page never names a path and the suggested name is reduced to `[A-Za-z0-9._-]`, max 60 characters, no leading dot. Markdown/text documents are taught with no parser (size caps first, control characters stripped, over-size refused). Runtime refusal codes map to fixed sentences. Use in Develop sends nothing until the person presses Send.
+- **Why it is secure now:** the person, not the page, chooses where files are written (NIST AC-3); no new parser on untrusted documents (UNX-SR-07 unchanged); fixed error texts only (CWE-209).
+- **Verification:** `HistoryTest/runs/2026-12-13_101846Z_desktop-pc-fixes_6ae8853` (591 app-core tests, runtime 12 lib + 5 integration), `HistoryTest/runs/2026-12-13_101658Z_claude-ui_6ae8853` (UI smoke 253/253).
+
 ## 2026-12-13 — Owner-only schedules file on Windows; refused commands in scheduled run records
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-732 (incorrect permission assignment), CWE-345, CWE-778 (insufficient logging)

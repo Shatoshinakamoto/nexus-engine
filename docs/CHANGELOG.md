@@ -1,3 +1,16 @@
+## 2026-12-13 - Desktop PC findings: pack Save as, Use in Develop, Teach a file (NTI-PC-7, NTI-PC-56)
+### Fixed
+- Develop › Pack for a model › **Save…** opens the system "Save as" dialog (GTK on Linux, rfd on Windows/macOS) and
+  the app core writes the same bytes there (`workspace.pack` with `save: true`, new `DialogPort::pick_save_path`).
+  The shared download notice now says "File saved" instead of "Settings saved".
+- Agents library › **Use in Develop** puts the profile in the new chat's message box instead of sending it (with no
+  model chosen it failed with `upstream /api/chat returned HTTP 404`).
+- Teach a file: `.md` (and `.markdown`, `.txt` in the runtime) is taught as it is on every platform
+  (`doc_convert::convert_plain`, converter `nexus-text-1`); before, the runtime refused it as `unsupported_format`.
+  Runtime refusal codes (`docconv_unavailable`, `unsupported_format`, ...) are shown in plain words, and the
+  `.docx` refusal on Windows says the converter is Linux-only for now (`NTI-70`).
+### Tests
+- `HistoryTest/runs/2026-12-13_101846Z_desktop-pc-fixes_6ae8853`, `HistoryTest/runs/2026-12-13_101658Z_claude-ui_6ae8853` (UI smoke 253/253).
 ## 2026-12-13 - PC findings: run-code Python fallback, private schedules file on Windows (NTI-PC-64b, NTI-PC-63)
 ### Fixed
 - `nexus run-code` on Windows: Python blocks use the first of `py -3 -I`, `python -I`, `python3 -I` that passes a

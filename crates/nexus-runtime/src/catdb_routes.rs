@@ -393,6 +393,25 @@ fn docconv_error(code: &str) -> CatDbError {
 pub fn convert_document(req: &OpRequest) -> Result<ConvertedDoc, CatDbError> {
     let document = need(req.document.as_deref())?;
     let name = need(req.name.as_deref())?;
+    // NTI-PC-7: Markdown and plain text need no conversion (every platform, no helper, no parser).
+    if let Some(label) = crate::doc_convert::plain_label_for_name(name) {
+        let raw = document
+            .split_once(";base64,")
+            .map(|(_, b)| b)
+            .unwrap_or(document);
+        // SECURITY: decode with an output cap (CWE-400).
+        let bytes = crate::image_codec::base64_decode(raw, crate::doc_convert::MAX_INPUT_BYTES)
+            .map_err(|_| CatDbError("bad_document"))?;
+        let c = crate::doc_convert::convert_plain(&bytes, label)
+            .map_err(|code| docconv_error(&code))?;
+        return Ok(ConvertedDoc {
+            name: name.to_string(),
+            markdown: c.markdown,
+            converter: c.converter,
+            input_sha256: c.input_sha256,
+            label: c.label,
+        });
+    }
     // NTI-1: HTML and JSON are converted natively (every platform, no helper); everything else needs the helper.
     let native = crate::doc_convert::native_label_for_name(name);
     let label = match native {

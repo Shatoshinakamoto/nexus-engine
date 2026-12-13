@@ -59,5 +59,8 @@ test("the view only reads the roster and starts a plain chat", () => {
   const calls = [...src.matchAll(/bridge\.([a-zA-Z]+)\.([a-zA-Z]+)\(/g)].map((m) => `${m[1]}.${m[2]}`);
   assert.deepEqual([...new Set(calls)], ["roster.get"]);
   assert.ok(!/props\.act\(/.test(src), "no board or permission actions");
-  assert.ok(/props\.startThread\(plan\.kind, plan\.title, null, plan\.prompt\)/.test(src));
+  assert.ok(/props\.startThread\(plan\.kind, plan\.title, null, plan\.prompt, \{ insertOnly: true \}\)/.test(src));
+  // NTI-PC-7: the profile only fills the message box; the chat sends nothing until the person presses Send.
+  const threads = readFileSync(new URL("../src/components/develop/DevelopThreads.tsx", import.meta.url), "utf8");
+  assert.ok(/if \(pendingPrompt\.insertOnly\) \{\s*setText\(pendingPrompt\.text\);\s*return;/.test(threads));
 });

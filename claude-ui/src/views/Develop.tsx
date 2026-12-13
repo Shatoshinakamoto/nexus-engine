@@ -73,10 +73,14 @@ export interface DevPanelProps {
   openThread: (threadId: string) => void;
   openTab: (tab: DevTab) => void;
   selectedThread: string | null;
-  /** Starts a chat (thread + conversation) in the project and opens it; `prompt` is sent once it opens. */
-  startThread: (kind: ThreadKind, title: string, parentId?: string | null, prompt?: string) => Promise<void>;
-  /** The first message of a chat started from the project page, sent when that chat opens. */
-  pendingPrompt: { threadId: string; text: string } | null;
+  /**
+   * Starts a chat (thread + conversation) in the project and opens it; `prompt` is sent once it opens, or with
+   * `insertOnly` only put in the message box for the person to read, edit and send (NTI-PC-7: an Agents library
+   * profile was sent at once, and with no model chosen it failed with an upstream 404).
+   */
+  startThread: (kind: ThreadKind, title: string, parentId?: string | null, prompt?: string, opts?: { insertOnly?: boolean }) => Promise<void>;
+  /** The first message of a chat started from the project page, sent (or only inserted) when that chat opens. */
+  pendingPrompt: { threadId: string; text: string; insertOnly?: boolean } | null;
   clearPending: () => void;
 }
 
@@ -90,7 +94,7 @@ export function DevelopView() {
   const [selectedThread, setSelectedThread] = useState<string | null>(null);
   const [workspaces, setWorkspaces] = useState<WorkspaceInfo[]>([]);
   const [gateway, setGateway] = useState(false);
-  const [pendingPrompt, setPendingPrompt] = useState<{ threadId: string; text: string } | null>(null);
+  const [pendingPrompt, setPendingPrompt] = useState<{ threadId: string; text: string; insertOnly?: boolean } | null>(null);
   // Claude-style warm dark theme for this page (owner 2026-12-06); "app" follows the app's own theme instead.
   const [theme, setThemeState] = useState<"claude" | "app">(() => (localStorage.getItem("nexus.develop.theme") === "app" ? "app" : "claude"));
   const setTheme = (t: "claude" | "app") => {
@@ -154,13 +158,13 @@ export function DevelopView() {
   }, []);
 
   const startThread = useCallback<DevPanelProps["startThread"]>(
-    async (kind, title, parentId = null, prompt) => {
+    async (kind, title, parentId = null, prompt, opts) => {
       if (!projectId) return;
       const conversationId = ensureConversation(defaultModel);
       const r = await act("threadCreate", { projectId, title: title.slice(0, 200) || "New chat", kind, parentId, conversationId, model: defaultModel });
       const v = r.value as { id?: string } | undefined;
       if (r.ok && v?.id) {
-        if (prompt) setPendingPrompt({ threadId: v.id, text: prompt });
+        if (prompt) setPendingPrompt({ threadId: v.id, text: prompt, insertOnly: !!opts?.insertOnly });
         setSelectedThread(v.id);
         setSection("chats");
       }

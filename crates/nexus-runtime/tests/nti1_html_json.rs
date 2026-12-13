@@ -465,3 +465,58 @@ async fn catdb_teaches_an_html_page_natively() {
     assert!(text.contains("seed-swap.html"), "citation missing: {text}");
     assert!(!text.contains(HIDDEN_MARKER), "hidden text taught: {text}");
 }
+
+/// NTI-PC-7 (2026-12-13): the desktop "Teach a file" offered `.md`, but the catdb route refused it as
+/// `unsupported_format` on Windows. Markdown is taught as it is (no helper, no parser, every platform) and cited.
+#[tokio::test]
+async fn catdb_teaches_a_markdown_file_without_any_converter() {
+    let s = scratch("catdb-md");
+    let base = serve(&s.0.join("models")).await;
+    let (st, _) = call(
+        &base,
+        "/v1/nexus/catdb/config",
+        Some(json!({"enabled": true, "auto_bound": false})),
+    )
+    .await;
+    assert_eq!(st, 200);
+    let (st, v) = call(
+        &base,
+        "/v1/nexus/catdb/op",
+        Some(json!({"op": "create", "db": "garden"})),
+    )
+    .await;
+    assert_eq!(st, 200, "{v}");
+    let md = "\u{feff}# Pond care\r\n\r\nTop up the pond with rain water from the green barrel every Sunday.\n".as_bytes();
+    let teach = json!({"op": "teach", "db": "garden", "category": "pond", "name": "Pond care.MD",
+        "document": base64_encode(md)});
+    let (st, v) = call(&base, "/v1/nexus/catdb/op", Some(teach)).await;
+    assert_eq!(st, 200, "{v}");
+    assert_eq!(v["format"], "md", "{v}");
+    assert_eq!(v["converter"], doc_convert::PLAIN_CONVERTER_ID, "{v}");
+    assert_eq!(
+        v["input_sha256"].as_str().unwrap(),
+        hex::encode(Sha256::digest(md))
+    );
+    let (st, ctx) = call(
+        &base,
+        "/v1/nexus/catdb/op",
+        Some(json!({"op": "context", "db": "garden", "prompt": "how often do I top up the pond and with what water"})),
+    )
+    .await;
+    assert_eq!(st, 200, "{ctx}");
+    let text = ctx.to_string();
+    assert!(text.contains("green barrel"), "{text}");
+    assert!(text.contains("Pond care.MD"), "citation missing: {text}");
+    // An unknown extension is still refused by name.
+    let (st, v) = call(
+        &base,
+        "/v1/nexus/catdb/op",
+        Some(json!({"op": "teach", "db": "garden", "category": "pond", "name": "x.exe", "document": base64_encode(b"MZ")})),
+    )
+    .await;
+    assert_eq!(
+        (st, v["error"].as_str()),
+        (400, Some("unsupported_format")),
+        "{v}"
+    );
+}

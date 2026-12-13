@@ -154,9 +154,10 @@ pub fn create<R: Runtime>(
                     .unwrap_or("The file")
                     .to_string();
                 if success {
-                    dialog::notice(&downloads_handle, false, "Settings saved", &format!("Saved “{name}” in your Downloads folder."));
+                    // NTI-PC-7 (2026-12-13): other pages download too, so the title names no kind of file.
+                    dialog::notice(&downloads_handle, false, "File saved", &format!("Saved “{name}” in your Downloads folder."));
                 } else {
-                    dialog::notice(&downloads_handle, true, "The settings file was not saved", "Writing to the Downloads folder failed. You can copy the settings from the box on the page instead.");
+                    dialog::notice(&downloads_handle, true, "The file was not saved", "Writing to the Downloads folder failed. You can copy the text from the page instead.");
                 }
                 true
             }

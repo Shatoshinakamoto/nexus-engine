@@ -42,6 +42,29 @@ pub const TEACH_FILE_EXTENSIONS: [&str; 26] = [
     "json", "md",
 ];
 
+/// Plain words for the runtime's catdb teach refusal codes (PC check NTI-PC-7, 2026-12-13: the person saw raw
+/// codes such as `docconv_unavailable` and `unsupported_format`). Unknown codes return None and are shown cleaned.
+///
+/// Security: fixed texts only; nothing from the document or the reply is echoed (CWE-209).
+pub fn teach_error_text(code: &str) -> Option<&'static str> {
+    Some(match code {
+        "docconv_unavailable" => {
+            "office files, PDFs and e-books need the NEXUS document converter, which runs on Linux only for now \
+             (row NTI-70). On this computer you can teach Markdown, HTML and JSON files, or save the document as \
+             Markdown or HTML first."
+        }
+        "unsupported_format" => "NEXUS cannot read that kind of file. Use an office file, PDF, e-book, HTML, JSON or Markdown.",
+        "document_needs_ocr" => "the document has no text layer (a scan). Run text recognition on it first.",
+        "document_too_large" => "the file is too large (at most 32 MiB, and 16 MiB of text).",
+        "bad_document" => "the file could not be read. Pick it again.",
+        "empty_text" => "the file has no text to learn.",
+        "document_not_converted" => "the document could not be converted. It may be damaged or protected by a password.",
+        "catdb_disabled" => "the category database is switched off. Switch it on in its settings first.",
+        "not_found" => "that database does not exist any more. Pick another one.",
+        _ => return None,
+    })
+}
+
 /// Checks a picked file's name: a bare file name with an allow-listed extension. Returns the problem, if any.
 ///
 /// # Security
@@ -160,7 +183,11 @@ impl Bridge {
                         .map(str::to_string)
                         .or_else(|| e.get("message")?.as_str().map(str::to_string))
                 })
-                .map(|s| clean_text(&s, 300))
+                .map(|s| {
+                    teach_error_text(&s)
+                        .map(str::to_string)
+                        .unwrap_or_else(|| clean_text(&s, 300))
+                })
                 .unwrap_or_else(|| format!("HTTP {}", reply.status));
             json!({ "ok": false, "error": format!("The file was not taught: {why}"), "code": "E_UPSTREAM" })
         };
@@ -180,6 +207,17 @@ impl Bridge {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn runtime_refusal_codes_become_plain_words() {
+        assert!(teach_error_text("docconv_unavailable")
+            .unwrap()
+            .contains("Linux only"));
+        assert!(teach_error_text("unsupported_format")
+            .unwrap()
+            .contains("Markdown"));
+        assert_eq!(teach_error_text("something_new"), None);
+    }
 
     #[test]
     fn file_names_are_bare_and_allow_listed() {

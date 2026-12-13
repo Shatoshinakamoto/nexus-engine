@@ -1,0 +1,11 @@
+id: 2026-12-13_101846Z_desktop-pc-fixes_6ae8853
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 608
+failed: 0
+skipped: 5
+count_unit: tests
+exit_code: 0
+duration_s: 42.6
+commit: 6ae8853df43284c48838aa7a943af1612688991c
+machine: cloud
