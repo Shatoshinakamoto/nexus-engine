@@ -14,6 +14,10 @@
 //     and enforces generation token caps (`CWE-20`, `CWE-369`, `CWE-400`).
 //   - CWE-330 note: Deterministic SplitMix64 PRNG is used strictly for
 //     reproducible LLM token sampling, NEVER for cryptographic keys or secrets.
+//   - ACC-5 "Focus" (2026-12-13, opt-in, off by default): `NEXUS_SAMPLER_ENTROPY_CAP`
+//     lowers the temperature of one sampling step until the entropy of the top-k
+//     candidates is at most the cap. Read once, range-checked (CWE-20); bounded
+//     bisection over at most top-k entries (CWE-400). Greedy is never changed.
 // Dependencies: `serde`, `crate::error`.
 // =============================================================================
 
@@ -223,6 +227,87 @@ impl SplitMix64 {
 #[derive(Debug, Clone)]
 pub struct Sampler {
     rng: SplitMix64,
+    /// ACC-5 "Focus": entropy cap in nats for stochastic steps, `None` = off (the default).
+    entropy_cap: Option<f64>,
+}
+
+/// ACC-5: environment switch for the "Focus" entropy cap (nats). Unset, empty or out of range = off.
+pub const ENTROPY_CAP_ENV: &str = "NEXUS_SAMPLER_ENTROPY_CAP";
+/// ACC-5: allowed cap range in nats (0.05 nats is nearly greedy; 8 nats is beyond any top-k of 2,980 tokens).
+pub const ENTROPY_CAP_RANGE: (f64, f64) = (0.05, 8.0);
+/// ACC-5: Focus only looks at this many leading candidates when top-k is off, so a step stays bounded (CWE-400).
+pub const ENTROPY_CAP_MAX_CANDIDATES: usize = 256;
+
+/// ACC-5: parses an entropy cap. Returns `None` for anything that is not a finite number inside
+/// [`ENTROPY_CAP_RANGE`], so a typo turns the feature off instead of changing sampling in an unknown way (CWE-20).
+pub fn parse_entropy_cap(raw: &str) -> Option<f64> {
+    let v: f64 = raw.trim().parse().ok()?;
+    (v.is_finite() && v >= ENTROPY_CAP_RANGE.0 && v <= ENTROPY_CAP_RANGE.1).then_some(v)
+}
+
+/// ACC-5: the process-wide cap from [`ENTROPY_CAP_ENV`], read once.
+fn env_entropy_cap() -> Option<f64> {
+    static CAP: std::sync::OnceLock<Option<f64>> = std::sync::OnceLock::new();
+    *CAP.get_or_init(|| {
+        let raw = std::env::var(ENTROPY_CAP_ENV).ok()?;
+        let cap = parse_entropy_cap(&raw);
+        if cap.is_none() && !raw.trim().is_empty() {
+            // SECURITY: the raw value is not echoed (it is operator input, CWE-117); only the rule is.
+            eprintln!("nexus-runtime: {ENTROPY_CAP_ENV} ignored (needs a number from 0.05 to 8)");
+        }
+        cap
+    })
+}
+
+/// Shannon entropy (nats) of `exp((l_i - max) / t)` normalised over `logits`; also fills `probs`.
+fn tempered(logits: &[f64], max: f64, t: f64, probs: &mut [f64]) -> f64 {
+    let mut sum = 0.0;
+    for (p, l) in probs.iter_mut().zip(logits) {
+        *p = ((l - max) / t).exp();
+        sum += *p;
+    }
+    let mut h = 0.0;
+    for p in probs.iter_mut() {
+        *p /= sum;
+        if *p > 0.0 {
+            h -= *p * p.ln();
+        }
+    }
+    h
+}
+
+/// ACC-5 "Focus": when the candidates' entropy at temperature `temp` is above `cap`, finds by bisection the highest
+/// temperature in `(temp / 1000, temp]` whose entropy is at most `cap` and rewrites the candidates' probabilities
+/// with it. Order is unchanged (a lower temperature keeps the ranking), so later top-p and drawing work as before.
+fn focus(candidates: &mut [(u32, f64)], adjusted: &[f32], max_logit: f32, temp: f64, cap: f64) {
+    let n = candidates.len().min(ENTROPY_CAP_MAX_CANDIDATES);
+    if n < 2 {
+        return;
+    }
+    let head = &mut candidates[..n];
+    let logits: Vec<f64> = head.iter().map(|(id, _)| adjusted[*id as usize] as f64).collect();
+    let max = max_logit as f64;
+    let mut probs = vec![0.0; n];
+    if tempered(&logits, max, temp, &mut probs) <= cap {
+        return;
+    }
+    let (mut lo, mut hi) = (temp / 1000.0, temp);
+    for _ in 0..40 {
+        let mid = 0.5 * (lo + hi);
+        if tempered(&logits, max, mid, &mut probs) > cap {
+            hi = mid;
+        } else {
+            lo = mid;
+        }
+    }
+    tempered(&logits, max, lo, &mut probs);
+    for ((_, p), q) in head.iter_mut().zip(&probs) {
+        *p = *q;
+    }
+    // Entries past the head (top-k off) get no mass once focused: Focus is about the leading candidates.
+    for (_, p) in candidates[n..].iter_mut() {
+        *p = 0.0;
+    }
 }
 
 impl Sampler {
@@ -230,6 +315,16 @@ impl Sampler {
     pub fn new(seed: u64) -> Self {
         Self {
             rng: SplitMix64::new(seed),
+            entropy_cap: env_entropy_cap(),
+        }
+    }
+
+    /// ACC-5: a sampler with an explicit Focus entropy cap (`None` = off), ignoring the environment.
+    /// Out-of-range caps are treated as off, like the environment switch (CWE-20).
+    pub fn with_entropy_cap(seed: u64, cap: Option<f64>) -> Self {
+        Self {
+            rng: SplitMix64::new(seed),
+            entropy_cap: cap.filter(|c| c.is_finite() && *c >= ENTROPY_CAP_RANGE.0 && *c <= ENTROPY_CAP_RANGE.1),
         }
     }
 
@@ -332,6 +427,11 @@ impl Sampler {
             candidates.truncate(params.top_k);
         }
         candidates.sort_by(order);
+
+        // 4b. ACC-5 "Focus" (opt-in): cap the entropy of the leading candidates by lowering this step's temperature.
+        if let Some(cap) = self.entropy_cap {
+            focus(&mut candidates, &adjusted, max_logit, temp_f64, cap);
+        }
 
         // 5. Top-p is a fraction of the probability mass remaining after
         // top-k, not of the original full-vocabulary distribution.
@@ -501,5 +601,37 @@ mod tests {
         };
         let valid_logits = [1.0f32, 5.0, 12.0, 3.0];
         assert_eq!(s.sample(&valid_logits, &[], &tiny_temp).unwrap(), 2);
+    }
+
+    /// ACC-5: Focus lowers the temperature only when the entropy is above the cap, keeps greedy unchanged, and
+    /// rejects caps outside the allowed range.
+    #[test]
+    fn focus_entropy_cap_sharpens_flat_steps_only() {
+        let params = GenParams { temperature: 1.0, top_k: 0, top_p: 1.0, ..GenParams::default() };
+        // A flat distribution over 8 tokens has entropy ln 8 = 2.08 nats.
+        let flat = [0.0f32, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 2.0];
+        let draws = |cap: Option<f64>| {
+            let mut s = Sampler::with_entropy_cap(9, cap);
+            (0..400).filter(|_| s.sample(&flat, &[], &params).unwrap() == 7).count()
+        };
+        let plain = draws(None);
+        let focused = draws(Some(0.3));
+        assert!(focused > plain + 100, "focus should favour the top token: plain {plain}, focused {focused}");
+        // A confident step (entropy far below the cap) is unchanged, draw for draw.
+        let sharp = [0.0f32, 0.0, 12.0];
+        let mut a = Sampler::with_entropy_cap(5, None);
+        let mut b = Sampler::with_entropy_cap(5, Some(2.0));
+        for _ in 0..50 {
+            assert_eq!(a.sample(&sharp, &[], &params).unwrap(), b.sample(&sharp, &[], &params).unwrap());
+        }
+        // Greedy never changes.
+        let greedy = GenParams { temperature: 0.0, ..params.clone() };
+        assert_eq!(Sampler::with_entropy_cap(1, Some(0.05)).sample(&flat, &[], &greedy).unwrap(), 7);
+        // Range checks (CWE-20).
+        assert_eq!(parse_entropy_cap("1.5"), Some(1.5));
+        for bad in ["", "abc", "0", "-1", "NaN", "inf", "9"] {
+            assert_eq!(parse_entropy_cap(bad), None, "{bad}");
+        }
+        assert!(Sampler::with_entropy_cap(1, Some(100.0)).entropy_cap.is_none());
     }
 }
