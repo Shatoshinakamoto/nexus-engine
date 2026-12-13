@@ -1,0 +1,11 @@
+id: 2026-12-13_023225Z_router9-gemini_277c4ab
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 55
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 4.1
+commit: 277c4ab05cf44622da075d017f5b2ec23cccae6b
+machine: cloud

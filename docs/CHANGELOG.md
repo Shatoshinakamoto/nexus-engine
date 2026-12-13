@@ -1,3 +1,28 @@
+## 2026-12-13 - Gemini CLI can use NEXUS through router9 (NTI-99)
+### Added
+- `crates/nexus-router9/src/gemini.rs` + route `POST /v1beta/models/{model}:{generateContent|streamGenerateContent|countTokens}`:
+  Gemini API requests (contents, systemInstruction, functionDeclarations with `parameters` or `parametersJsonSchema`,
+  functionCall/functionResponse with ids, toolConfig, generationConfig) are translated to router9's internal chat
+  request and answered in Gemini's shape (SSE with `alt=sse`, finishReason, usageMetadata). Thoughts are sent as
+  `thought: true` parts only when the client asks for them.
+- router9 reads the client key from `x-goog-api-key` as well; a `?key=` URL parameter is never accepted.
+- `scripts/research/nti28_client_matrix.py`: Gemini CLI settings (telemetry, usage statistics and auto-update off)
+  and `GEMINI_CLI_TRUST_WORKSPACE=true` for headless runs.
+- Docs: [router9](features/router9.md) Gemini section, [nexus-router9 command](commands/nexus-router9.md),
+  [router9.json](configuration/router9-json.md) alias example, [item 12 section 9](research/nti-items/12-client-matrix.md).
+### Tests
+- `HistoryTest/runs/2026-12-13_023225Z_router9-gemini_277c4ab` (55 passed),
+  `HistoryTest/runs/2026-12-13_023242Z_client-matrix-nti99_277c4ab` (real Gemini CLI 0.73.0, 2 of 2 protocol cells pass).
+
+## 2026-12-13 - Skills from other attached folders in the Develop `@` palette (NTI-38 done)
+### Added
+- Attach a second folder (such as `~/.claude/skills`) to a chat and the `@` palette also lists its skills, marked
+  "from FOLDER"; only skills come from folders after the first, never their plain files (`paletteFrom`,
+  `skillNameIn` in `claude-ui/src/lib/mention.ts`). The desktop mock has a demo `skills` folder.
+### Tests
+- `HistoryTest/runs/2026-12-13_023832Z_claude-ui_3a7079f` (556 passed), `HistoryTest/runs/2026-12-13_023851Z_claude-ui_3a7079f`
+  (245 browser checks passed).
+
 ## 2026-12-13 - File preview in the Develop `@` palette (NTI-38)
 ### Added
 - The `@` palette shows the first 12 lines (at most 2,000 characters) of the item under the pointer or keyboard focus,

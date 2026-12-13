@@ -1,0 +1,2 @@
+{"providers":[{"id":"bot","format":"openai","base_url":"http://127.0.0.1:18998/v1"}],
+ "aliases":{"gemini-2.5-flash":"bot/script"}}

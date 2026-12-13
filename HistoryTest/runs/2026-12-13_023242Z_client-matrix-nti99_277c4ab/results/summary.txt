@@ -1,0 +1,11 @@
+id: 2026-12-13_023242Z_client-matrix-nti99_277c4ab
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 2.7
+commit: 277c4ab05cf44622da075d017f5b2ec23cccae6b
+machine: cloud

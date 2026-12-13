@@ -1,3 +1,36 @@
+## 2026-12-13 — Gemini API surface in router9 (NTI-99)
+- **Type:** hardening (new attack surface built hardened)
+- **CVE / CWE / advisory:** none; controls for CWE-598 (secret in URL), CWE-306/287, CWE-20, CWE-400, CWE-674,
+  CWE-117, CWE-209; OWASP API Security Top 10 API2/API4/API8, ASVS V5.1, NIST AC-3, SC-8, SI-10.
+- **Severity:** no CVSS scored (no vulnerability found).
+- **Affected:** `crates/nexus-router9/src/gemini.rs` (new), `crates/nexus-router9/src/server.rs` (`gemini_api`,
+  `presented_key`), `crates/nexus-router9/src/lib.rs`.
+- **What changed:** new `/v1beta/models/*` route. The same client key check as every other router9 route
+  (`x-goog-api-key` header or the existing headers); the Gemini SDK's `?key=` URL parameter is never read, so a key
+  cannot land in access logs or history. Model names, methods and function names are checked against allow-lists;
+  bodies are capped (router9's body limit, at most 4,096 contents and parts, 256 tools, 4 MiB of text, schema depth
+  32, at most 4 stop sequences). Hosted tools and non-text parts are dropped and named, never forwarded. Errors are
+  Gemini-shaped with fixed messages (no upstream text or internals); an upstream failure fails closed (503 or one
+  error chunk), never a half answer marked finished.
+- **Why it is secure now:** the new surface keeps router9's deny-by-default key check and loopback default, validates
+  every field it reads at the trust boundary, and bounds memory and recursion (OWASP API4, CWE-400/674).
+- **Verification:** `HistoryTest/runs/2026-12-13_023225Z_router9-gemini_277c4ab` (55 passed incl. bad path/body,
+  key-in-URL refused, upstream failure), `HistoryTest/runs/2026-12-13_023242Z_client-matrix-nti99_277c4ab` (real
+  Gemini CLI, telemetry off, loopback only).
+
+## 2026-12-13 — Develop `@` palette: skills only from other attached folders (NTI-38)
+- **Type:** hardening (least functionality)
+- **CVE / CWE / advisory:** none; controls for CWE-200, CWE-22/59 (unchanged shell read); NIST CM-7, AC-3.
+- **Severity:** no CVSS scored (new feature built hardened).
+- **Affected:** `claude-ui/src/lib/mention.ts` (`paletteFrom`, `skillNameIn`), `claude-ui/src/components/develop/DevelopThreads.tsx`.
+- **What changed:** folders attached after the first give only `SKILL.md` files to the palette, never their other
+  files; a picked skill is read from its own folder with the capped inside-the-folder `workspace.read` and sent in the
+  same "picked by the person" fenced block that cannot grant tools or change approvals.
+- **Why it is secure now:** consent is the person attaching the folder; nothing outside attached folders is scanned,
+  and a skills folder does not widen what `@` can reach (NIST CM-7).
+- **Verification:** `HistoryTest/runs/2026-12-13_023832Z_claude-ui_3a7079f` (556 passed),
+  `HistoryTest/runs/2026-12-13_023851Z_claude-ui_3a7079f` (245 browser checks).
+
 ## 2026-12-13 — Develop `@` palette preview shows hidden and bidi characters (NTI-38)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; controls for CWE-451 (UI misrepresentation, "Trojan Source" bidi marks), CWE-79,

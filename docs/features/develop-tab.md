@@ -276,7 +276,20 @@ Skills `SKILL.md` layout; no code taken. Code: `claude-ui/src/lib/mention.ts`, `
   `HistoryTest/runs/2026-12-13_021820Z_claude-ui_d319159` (239 browser checks passed, light and dark; the run before it,
   `..._021615Z_claude-ui_13df688`, had one unrelated axe timing failure on a fading toast, fixed in the smoke helper).
 
-Still to come in `NTI-38`: other apps' skills (from folders outside the project, with your consent).
+- **Skills from other folders (2026-12-13).** Skills made for other apps, such as Claude Code's `~/.claude/skills`, can
+  be used in a chat: attach that folder to the chat too (Chat › Workspace › attach; attaching is the consent, and
+  detaching withdraws it). The palette then lists the first attached folder's skills and files, and only the **skills**
+  of every other attached folder (any `skills/<name>/SKILL.md`, or `<name>/SKILL.md` when the folder itself is named
+  `skills`), each marked "from FOLDER". Plain files from the other folders are never listed, so attaching a skills
+  folder does not put its other files in reach of `@` (least functionality, NIST CM-7). A picked skill is read from its
+  own folder with the same `workspace.read` (inside that folder, text only, capped) and sent in the same fenced
+  "picked by the person" block as above, so it cannot grant tools or change approvals. Nothing is scanned outside the
+  folders you attached. Code: `paletteFrom` and `skillNameIn` in `lib/mention.ts`. Evidence:
+  `HistoryTest/runs/2026-12-13_023832Z_claude-ui_3a7079f` (556 unit tests passed),
+  `HistoryTest/runs/2026-12-13_023851Z_claude-ui_3a7079f` (245 browser checks passed: the smoke test attaches a
+  `skills` folder, checks "review from skills" in the palette with axe, and Tab attaches "skill review").
+
+`NTI-38` is done.
 
 ### Converge with the code (NTI-82, 2026-12-13)
 

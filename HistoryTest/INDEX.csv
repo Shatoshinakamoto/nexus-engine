@@ -2294,3 +2294,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_021556Z_claude-ui_13df688,2026-12-13T02:15:56Z,claude-ui,13df688,,cloud container,pass,553,0,2,NTI-38 palette file preview: claude-ui unit suite
 2026-12-13_021615Z_claude-ui_13df688,2026-12-13T02:16:15Z,claude-ui,13df688,,cloud container,fail,0,1,0,NTI-38 palette file preview: browser smoke test (light + dark)
 2026-12-13_021820Z_claude-ui_d319159,2026-12-13T02:18:20Z,claude-ui,d319159,,cloud container,pass,,,,NTI-38 palette file preview: browser smoke test re-run after the axe animation wait
+2026-12-13_023225Z_router9-gemini_277c4ab,2026-12-13T02:32:25Z,router9-gemini,277c4ab,,cloud container,pass,55,0,0,NTI-99 Gemini API surface: router9 unit and HTTP tests
+2026-12-13_023242Z_client-matrix-nti99_277c4ab,2026-12-13T02:32:42Z,client-matrix-nti99,277c4ab,,cloud container,pass,,,,NTI-99 protocol cells: Gemini CLI 0.73.0 through router9's Gemini surface
+2026-12-13_023832Z_claude-ui_3a7079f,2026-12-13T02:38:32Z,claude-ui,3a7079f,,cloud container,pass,556,0,2,NTI-38 other apps' skills: claude-ui unit suite
+2026-12-13_023851Z_claude-ui_3a7079f,2026-12-13T02:38:51Z,claude-ui,3a7079f,,cloud container,pass,,,,NTI-38 other apps' skills: browser smoke test (light + dark)
