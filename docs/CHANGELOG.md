@@ -1,3 +1,18 @@
+## 2026-12-13 - PC re-check fixes: Edit and resend, cold-start links, library models in Estimate memory
+### Fixed
+- Chat: "Edit and resend" now appears on a message as soon as its reply has finished, not only after the chat is
+  reopened (MM-4; `MemoMessage` in `claude-ui/src/views/Chat.tsx` re-renders when the edit action appears).
+- A `nexus://add_mcp` link that starts NEXUS Desktop next to `--nexus-data-dir=PATH` is now read (MM-6; the
+  deep-link plugin reads a link only as the sole argument; `mcp_link::cold_start_link`).
+- My Models › Load settings › Estimate memory works for Discover downloads and imports (`/nexus/models/fit` resolves
+  the library name `hf--owner--name`).
+- After choosing another Model downloads folder, models in the default `~/.cache/nexus/models` stay listed in My
+  Models (the runtime lists both; the chosen folder wins a name both have).
+### Changed
+- Feature page: the Local connectors card is on the Connections page (was described as Settings › Local connectors).
+### Tests
+- [`2026-12-13_114157Z_claude-ui_dd1fd0c`](../HistoryTest/runs/2026-12-13_114157Z_claude-ui_dd1fd0c/RUN.md) (UI smoke 259; the MM-4 check fails 2/2 without the fix), [`2026-12-13_114335Z_runtime_dd1fd0c`](../HistoryTest/runs/2026-12-13_114335Z_runtime_dd1fd0c/RUN.md) (runtime library folders + fit), [`2026-12-13_114335Z_claude-rust_dd1fd0c`](../HistoryTest/runs/2026-12-13_114335Z_claude-rust_dd1fd0c/RUN.md) (core 594), [`2026-12-13_114416Z_claude-ui_dd1fd0c`](../HistoryTest/runs/2026-12-13_114416Z_claude-ui_dd1fd0c/RUN.md) (UI 593).
+
 ## 2026-12-13 - Model downloads: PC desktop findings (Offline Mode on Resume/Retry, library folder, Offline pill)
 ### Security
 - Resume and Retry of a model download (Models › Discover › Downloads, shelf) ignored the runtime's Offline Mode and

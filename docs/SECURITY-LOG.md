@@ -1,3 +1,19 @@
+## 2026-12-13 — Cold-start link next to --nexus-data-dir, library listing and fit lookup
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-88 (argument injection), CWE-22, CWE-59
+- **Severity:** n/a (new paths, each checked before use)
+- **Affected:** `claude-rust/core/src/mcp_link.rs` (`cold_start_link`), `claude-rust/src-tauri/src/deep_link.rs`,
+  `crates/nexus-runtime/src/direct_load.rs` (`library_roots`), `crates/nexus-runtime/src/unx_routes.rs` (fit route)
+- **What changed:** a cold-start link is taken from the command line only in one exact shape (every other argument a
+  `--nexus-data-dir=` switch, exactly one `nexus:` argument; anything else ignored) and still passes
+  `os_link_event` and the review card. The runtime now lists the chosen library folder and the default one; the
+  chosen folder still needs an absolute path without `..`. The fit route resolves a direct library name only through
+  `resolve_direct_name` (entries must resolve inside the allowed roots) and reads it with the same bounded header
+  code, using its own cache so two files with one name cannot share a cached answer.
+- **Why it is secure now:** strict argument allow-list (CWE-88), path containment (CWE-22, CWE-59), bounded reads
+  (CWE-400); nothing is saved or run from a link (NIST CM-7).
+- **Verification:** [`2026-12-13_114157Z_claude-ui_dd1fd0c`](../HistoryTest/runs/2026-12-13_114157Z_claude-ui_dd1fd0c/RUN.md) (UI smoke 259; the MM-4 check fails 2/2 without the fix), [`2026-12-13_114335Z_runtime_dd1fd0c`](../HistoryTest/runs/2026-12-13_114335Z_runtime_dd1fd0c/RUN.md) (runtime library folders + fit), [`2026-12-13_114335Z_claude-rust_dd1fd0c`](../HistoryTest/runs/2026-12-13_114335Z_claude-rust_dd1fd0c/RUN.md) (core 594), [`2026-12-13_114416Z_claude-ui_dd1fd0c`](../HistoryTest/runs/2026-12-13_114416Z_claude-ui_dd1fd0c/RUN.md) (UI 593).
+
 ## 2026-12-13 — Model download Resume/Retry bypassed Offline Mode
 - **Type:** patch
 - **CVE / CWE / advisory:** none (found in the owner's PC desktop check at main c61e31283); CWE-863 (incorrect

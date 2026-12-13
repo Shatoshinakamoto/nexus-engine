@@ -2409,3 +2409,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_102518Z_claude-ui_8a7053b,2026-12-13T10:25:18Z,claude-ui,8a7053b,,cloud container,pass,593,0,2,claude-ui unit tests after PC download findings (modelLibraryDir config)
 2026-12-13_102536Z_claude-ui_8a7053b,2026-12-13T10:25:36Z,claude-ui,8a7053b,,cloud container,pass,,,,UI smoke incl. live Offline pill after switching Offline Mode
 2026-12-13_102712Z_runtime_8a7053b,2026-12-13T10:27:12Z,runtime,8a7053b,,cloud container,pass,5,0,0,nexus-runtime direct_load after NEXUS_LIBRARY_DIR
+2026-12-13_114157Z_claude-ui_dd1fd0c,2026-12-13T11:41:57Z,claude-ui,dd1fd0c,,cloud container,pass,,,,UI smoke incl. Edit and resend on a just-sent message (MM-4)
+2026-12-13_114335Z_claude-rust_dd1fd0c,2026-12-13T11:43:35Z,claude-rust,dd1fd0c,,cloud container,pass,594,0,5,core lib incl. cold_start_link (MM-6)
+2026-12-13_114335Z_runtime_dd1fd0c,2026-12-13T11:43:35Z,runtime,dd1fd0c,,cloud container,pass,1,0,0,"library folders + fit route for library models (PC findings a, b)"
+2026-12-13_114416Z_claude-ui_dd1fd0c,2026-12-13T11:44:16Z,claude-ui,dd1fd0c,,cloud container,pass,593,0,2,claude-ui unit tests after MM-4 fix
