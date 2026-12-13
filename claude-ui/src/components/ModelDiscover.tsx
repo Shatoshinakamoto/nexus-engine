@@ -267,7 +267,7 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
     setError(null);
     if (src === "all") {
       // NTI-118: every Discover source at once; one failing source does not hide the others.
-      const all = await Promise.all(DISCOVER_SOURCES.map((s) => bridge.hub.search(q, fmt, srt, { ...opts, source: s.value }).catch(() => null)));
+      const all = await Promise.all(DISCOVER_SOURCES.filter((s) => s.value !== "ollama").map((s) => bridge.hub.search(q, fmt, srt, { ...opts, source: s.value }).catch(() => null)));
       setBusy(false);
       const okOnes = all.filter((x): x is Extract<typeof x, { ok: true }> => !!x && x.ok);
       if (!okOnes.length) {

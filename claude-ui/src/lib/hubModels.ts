@@ -120,9 +120,10 @@ export function settingsChips(s: ModelLoadSettings | undefined): string[] {
 }
 
 /** NTI-118: catalogs Discover can search (the shell refuses any other source; see claude-rust/core/src/model_sources.rs). */
-export const DISCOVER_SOURCES: { value: "huggingface" | "modelscope" | "dockerhub"; label: string; hint: string; placeholder: string }[] = [
+export const DISCOVER_SOURCES: { value: "huggingface" | "modelscope" | "dockerhub" | "ollama"; label: string; hint: string; placeholder: string }[] = [
   { value: "huggingface", label: "Hugging Face", hint: "Search Hugging Face, or paste a huggingface.co address", placeholder: "qwen coder, Qwen/Qwen3-8B-GGUF, or https://huggingface.co/…" },
   { value: "dockerhub", label: "Docker Hub", hint: "Docker's ready-to-run models (ai/ namespace). Each tag is one download option; every file is checked against its registry digest.", placeholder: "smollm2, ai/qwen3, or https://hub.docker.com/r/ai/…" },
+  { value: "ollama", label: "Ollama (by name)", hint: "Type an Ollama model name such as qwen2.5:0.5b; NEXUS pulls it from Ollama's registry and checks every file against its digest. ollama.com itself is not searched (its terms do not allow automated access).", placeholder: "qwen2.5:0.5b, llama3.2:1b, or https://ollama.com/library/…" },
   { value: "modelscope", label: "ModelScope", hint: "Search ModelScope, or paste a modelscope.cn address. Every file carries a SHA-256 that NEXUS checks.", placeholder: "qwen, Qwen/Qwen3-0.6B-GGUF, or https://www.modelscope.cn/models/…" },
 ];
 

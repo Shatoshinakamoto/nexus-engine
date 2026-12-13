@@ -1,3 +1,12 @@
+## 2026-12-13 - Pull Ollama models by name in Discover (NTI-120)
+### Added
+- **Ollama (by name)** source chip: `name[:tag]` or an ollama.com/library address reads that tag's registry
+  manifest; the GGUF (and vision projector) download is checked against the layer digest
+  (`claude-rust/core/src/source_ollama.rs`). No ollama.com search (its terms bar automated access).
+- Real gate `claude-rust/core/tests/nti120_real_ollama.rs` (ignored by default).
+### Changed
+- Hub variant files may carry a `remote` digest, used by exact fit and downloads.
+
 ## 2026-12-13 - Discover searches Docker Hub's ai/ models (NTI-121)
 ### Added
 - **Docker Hub** source chip: search Docker's `ai/` models, open `ai/<name>` or Hub addresses, one download option

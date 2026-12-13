@@ -147,6 +147,12 @@ export function createMockHub(audit: (action: string, target: string, decision: 
     hub: {
       async search(text, _format, _sort, opts) {
         const t = text.trim();
+        // NTI-120 demo: Ollama is pulled by name only.
+        if (opts?.source === "ollama") {
+          const m = /^([a-z0-9][\w.-]*)(?::([\w.-]+))?$/.exec(t);
+          if (!m) return { ok: false, error: "Ollama models are pulled by name, for example qwen2.5:0.5b." };
+          return { ok: true, items: [], open: { source: "ollama", repo: `library/${m[1]}`, revision: m[2] ?? "latest", file: null } };
+        }
         // NTI-121 demo: Docker Hub ai/ models.
         if (opts?.source === "dockerhub") {
           if (/^ai\/[\w.-]+$/.test(t)) return { ok: true, items: [], open: { source: "dockerhub", repo: t, revision: "main", file: null } };

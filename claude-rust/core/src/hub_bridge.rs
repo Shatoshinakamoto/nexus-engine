@@ -195,6 +195,13 @@ impl Bridge {
             Err(e) => return Ok(hub_bad(e)),
         };
         let ungated = field(p, "ungated").and_then(Value::as_bool).unwrap_or(false);
+        // NTI-120: Ollama is pulled by name only (no ollama.com search: its terms bar automated access).
+        if source == SourceId::Ollama {
+            return Ok(match crate::source_ollama::parse_name(text) {
+                Some((r, tag)) => json!({ "ok": true, "open": { "source": "ollama", "repo": r.id(), "revision": tag, "file": null }, "items": [] }),
+                None => hub_bad(crate::source_ollama::NO_SEARCH),
+            });
+        }
         // NTI-121: Docker Hub (`ai/` models only): a pasted address or `ai/<name>` opens it, words search it.
         if source == SourceId::DockerHub {
             if let Some((r, _tag)) = crate::source_docker::parse_address(text) {
@@ -355,7 +362,7 @@ impl Bridge {
     /// download are not built yet are refused here.
     fn source_arg(p: &Value) -> Result<SourceId, Value> {
         match SourceId::parse(field(p, "source").and_then(Value::as_str).unwrap_or("")) {
-            Some(s @ (SourceId::HuggingFace | SourceId::ModelScope | SourceId::DockerHub)) => Ok(s),
+            Some(s @ (SourceId::HuggingFace | SourceId::ModelScope | SourceId::DockerHub | SourceId::Ollama)) => Ok(s),
             Some(other) => Err(hub_bad(format!("{} is not available in Discover yet.", other.label()))),
             None => Err(hub_bad("Unknown model source.")),
         }
@@ -368,6 +375,7 @@ impl Bridge {
             .ok_or_else(|| hub_bad("Unknown repository."))?;
         let default_rev = match Self::source_arg(p) {
             Ok(SourceId::ModelScope) => crate::source_modelscope::DEFAULT_REVISION,
+            Ok(SourceId::Ollama) => crate::source_ollama::DEFAULT_TAG,
             _ => "main",
         };
         let rev = field(p, "revision").and_then(Value::as_str).unwrap_or(default_rev);
@@ -378,6 +386,15 @@ impl Bridge {
     /// Fetches a repository's files at `rev` from `source` and builds its variants (NTI-118/119).
     async fn source_variants(&self, source: SourceId, repo: &RepoId, rev: &str) -> Result<Vec<Value>, Value> {
         let files = match source {
+            SourceId::Ollama => {
+                // NTI-120: the revision is the tag; one option built from that tag's manifest.
+                let tag = crate::source_docker::check_tag(rev).ok_or_else(|| hub_bad("Unknown tag."))?;
+                let m = self.source_json(source, crate::source_ollama::manifest_url(repo, tag), 1 << 20).await?;
+                let avail = crate::agent_auto::memory().map(|m| m.available);
+                return crate::source_ollama::variant(&m, repo, tag, avail, crate::hub_shelf::SHELF_CTX)
+                    .map(|v| vec![v])
+                    .map_err(hub_bad);
+            }
             SourceId::DockerHub => {
                 // NTI-121: one option per tag; files come from the tag's manifest when it is picked.
                 let v = self.source_json(source, crate::source_docker::tags_url(repo), TREE_MAX_BYTES).await?;
@@ -413,6 +430,7 @@ impl Bridge {
             return Ok(hub_bad("NEXUS offers Docker Hub models from the ai/ namespace only."));
         }
         let details = match source {
+            SourceId::Ollama => crate::source_ollama::details(&repo),
             SourceId::DockerHub => match self.source_json(source, crate::source_docker::info_url(&repo), 2 << 20).await {
                 Ok(v) => crate::source_docker::normalize_info(&repo, &v).0,
                 Err(e) => return Ok(e),
@@ -450,6 +468,10 @@ impl Bridge {
             Ok(x) => x,
             Err(e) => return Ok(e),
         };
+        if Self::source_arg(p) == Ok(SourceId::Ollama) {
+            // The registry has no model card; the page is only opened in the browser, never fetched.
+            return Ok(json!({ "ok": true, "text": format!("The model card is on {}.", crate::source_ollama::page_url(&repo)) }));
+        }
         if Self::source_arg(p) == Ok(SourceId::DockerHub) {
             return match self.source_json(SourceId::DockerHub, crate::source_docker::info_url(&repo), 2 << 20).await {
                 Ok(v) => Ok(json!({ "ok": true, "text": hub::card_text(&crate::source_docker::normalize_info(&repo, &v).1) })),
@@ -518,7 +540,9 @@ impl Bridge {
                 .as_array()
                 .into_iter()
                 .flatten()
-                .filter_map(|f| Some((f["path"].as_str()?.to_string(), f["size"].as_u64()?, None)))
+                .filter_map(|f| {
+                    Some((f["path"].as_str()?.to_string(), f["size"].as_u64()?, f["remote"].as_str().map(String::from)))
+                })
                 .filter(|(p, _, _)| p.to_ascii_lowercase().ends_with(".gguf"))
                 .collect()
         };
@@ -624,7 +648,8 @@ impl Bridge {
                     size: f["size"].as_u64().unwrap_or(0),
                     sha256: f["sha256"].as_str().map(str::to_string),
                     done_sha256: None,
-                    remote: None,
+                    // NTI-120: digest-addressed sources (Ollama) carry the layer digest.
+                    remote: f["remote"].as_str().map(str::to_string),
                 });
             }
             (repo, rev, v["label"].as_str().unwrap_or("").to_string(), list, false)

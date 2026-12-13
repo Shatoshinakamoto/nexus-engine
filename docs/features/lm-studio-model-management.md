@@ -75,6 +75,14 @@ flowchart LR
   manifest (`core/src/source_docker.rs` `manifest_files`; CNCF ModelPack and older Docker layer types) with an
   anonymous pull token (`hub_downloads::RangeSource::docker_manifest`), keeps GGUF / safetensors / config layers,
   and queues them with the layer digest as both address and SHA-256. Files land in `<models>/dockerhub/ai/<name>`.
+- **Ollama by name (`NTI-120`).** The **Ollama (by name)** chip takes `name[:tag]`, `namespace/name:tag` or an
+  `ollama.com/library/...` address (`core/src/source_ollama.rs` `parse_name`, default `library` and `latest`) and
+  reads that tag's manifest from `registry.ollama.ai`. The GGUF model layer (and a vision projector, if any) becomes
+  one download option named `<name>-<tag>.gguf`; template, parameter, system and licence layers are not needed
+  (the GGUF carries its template) and adapter tags are refused. Files are addressed by layer digest and checked
+  against it; blobs redirect to Ollama's storage bucket, the only other host allowed. Keywords get a message
+  instead of a request: NEXUS never searches ollama.com, whose terms (Aug 2026, s4) bar automated access. "All
+  sources" leaves Ollama out for the same reason. Files land in `<models>/ollama/<namespace>/<name>`.
 - **Filters beyond LM Studio (`NTI-127`).** Format adds ONNX, GPTQ, AWQ, FP8, diffusion pipelines and LoRA
   adapters; capability adds rerank, speech to text, text to speech, image and video generation; sort adds Newest.
   The source does what it can itself (Hugging Face `filter=license:<id>` for one licence, `gated=false` for "No
@@ -163,6 +171,7 @@ flowchart LR
 | A model.yaml file exhausts memory or smuggles types (`NTI-117`) | 64 KiB cap; anchors, aliases and tags refused in the event pass before any value is built; depth 32, 20,000 events; one document | CWE-776, CWE-400, CWE-674, CWE-502 |
 | A second source becomes a path to other hosts (`NTI-118`) | The window sends only a source id from a fixed list; each source has its own host allow-list, re-checked before every request and at every redirect hop (redirects followed by hand, at most 5); a Hugging Face address pasted while ModelScope is picked opens on Hugging Face | CWE-918, CWE-601, OWASP API7 |
 | A Docker Hub answer leads NEXUS elsewhere or writes outside the folder (`NTI-121`) | Only the `ai/` namespace; names and tags pass allow-lists before any URL; layer file names from annotations are used only without folder parts and after the Hub path checks, else a fixed name; digests must be `sha256:` + 64 hex; manifests capped at 1 MiB and 64 layers; the pull token is fetched from `auth.docker.io` and sent only to `registry-1.docker.io`, manifests are read without following redirects | CWE-918, CWE-22, CWE-494, CWE-522, CWE-400 |
+| An Ollama manifest names files or hosts (`NTI-120`) | File names are built by NEXUS from the checked name and tag, never from the manifest (its `from` paths are ignored); digests must be `sha256:` + 64 hex; at most 64 layers; only `registry.ollama.ai` and its storage bucket are reachable; ollama.com is never fetched | CWE-22, CWE-494, CWE-918, CWE-400 |
 | A file from a new source is swapped in transit (`NTI-119`) | Non-Hugging Face files are refused unless the source lists a SHA-256; ModelScope files without one are not shown; the hash is checked before the file is moved into place, a mismatch deletes it | CWE-494, NIST SI-7 |
 | Hostile filter values from the window (`NTI-127`) | Licence ids must exist in the compiled-in registry; sizes are finite numbers 0 to 10,000 billion with min <= max; formats, tasks, sorts and fit choices are allow-listed; all checked before any request | CWE-20, CWE-74 |
 | A filter shows a model whose licence or size is unknown as if it matched | Unknown licence, size or memory reading hides the row for any filter that needs it (LIC rule: unknown = fail closed); absurd parameter counts (> 10 trillion) are treated as unknown; size math is saturating | CWE-697, CWE-190 |
@@ -207,6 +216,8 @@ an assessment.
    the Saved row, where models updated since the last run are marked **new**.
 12. **Docker Hub.** Pick the **Docker Hub** chip, search (for example `smollm2`) or type `ai/qwen3`, then pick a
    tag and press Download.
+13. **Ollama.** Pick **Ollama (by name)**, type a name from ollama.com/library such as `qwen2.5:0.5b`, press Search,
+   then Download the option shown.
 
 Example link (a local server started with `npx -y @scope/server`):
 `nexus://add_mcp?name=Files&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsIkBzY29wZS9zZXJ2ZXIiXX0`
@@ -258,6 +269,8 @@ unchanged from the last `cargo audit` / OSV check of the existing lockfiles (see
 | Download asks for an Offline Mode exception | Offline Mode is on; the dialog lets this one download through; Offline Mode stays on. |
 | Job failed: "did not match the SHA-256 that <source> lists" | The file was corrupted or swapped in transit and was deleted; press Retry. |
 | "ModelScope is not available…" / "Docker Hub is not available in Discover yet" | That source's row is not built yet; use Hugging Face or ModelScope. |
+| Ollama: "Ollama models are pulled by name" | Type the exact name from ollama.com/library, for example `qwen2.5:0.5b`; NEXUS does not search Ollama's site. |
+| Ollama: "This tag is an adapter" | The tag is a LoRA on top of another model; pull the base model's tag. |
 | Docker Hub: "anonymous pull limit for this network was reached" | Docker allows 100 anonymous registry pulls an hour per network address; shared or office networks hit it. Wait for the window to pass and press Retry. |
 | "N hidden by your filters" but the list looks short | A filter needs a value the row lacks (no licence, no size) and fails closed; loosen that filter. |
 | "Sizes are numbers of billions of parameters" | Type plain numbers (`0.5`, `8`); leave a box empty for no bound. |

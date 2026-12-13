@@ -2150,6 +2150,13 @@ mod tests {
         if url == "https://gitlab.com/api/v4/projects/g%2Fsub%2Fp/repository/files/README.md/raw?ref=main" {
             return Some("hi gitlab".into());
         }
+        // NTI-120: one Ollama registry manifest.
+        if url == "https://registry.ollama.ai/v2/library/smollm2/manifests/135m" {
+            let (m, l) = ("a".repeat(64), "b".repeat(64));
+            return Some(format!(
+                r#"{{"schemaVersion":2,"layers":[{{"mediaType":"application/vnd.ollama.image.model","digest":"sha256:{m}","size":270885952}},{{"mediaType":"application/vnd.ollama.image.license","digest":"sha256:{l}","size":11357}}]}}"#
+            ));
+        }
         // NTI-121: Docker Hub ai/ namespace search, repository and tags.
         if url.starts_with("https://hub.docker.com/v2/namespaces/ai/repositories?") {
             return Some(r#"{"count":2,"results":[{"namespace":"ai","name":"smollm2","pull_count":1238026,"star_count":40,"last_updated":"2026-08-12T17:52:33Z","description":"Small LLM"},{"namespace":"library","name":"nginx"}]}"#.into());
@@ -4502,13 +4509,35 @@ mod tests {
             .filter_map(|f| f["path"].as_str().map(String::from))
             .collect();
         assert_eq!(files, ["Qwen3-0.6B-Q8_0.gguf"], "only hashed, safe files: {rr}");
-        for bad in ["ollama", "civitai"] {
+        for bad in ["civitai"] {
             let e = s.ok("hub.search", json!({"text": "qwen", "source": bad})).await;
             assert!(e["error"].as_str().unwrap_or("").contains("not available in Discover yet"), "{e}");
         }
         assert_eq!(code(&s.ok("hub.search", json!({"text": "qwen", "source": "evil.example"})).await), "E_BAD_REQUEST");
         assert!(s.fetcher.gets.lock().unwrap().iter().all(|u| u.starts_with("https://www.modelscope.cn/")
             || u.starts_with("https://huggingface.co/")), "only the two fixed hosts are asked");
+    }
+    /// NTI-120: Ollama is pulled by name: keywords get the no-search message without any request, a name opens
+    /// the tag, and the tag's manifest becomes one option whose files carry the layer digests.
+    #[tokio::test]
+    async fn hub_ollama_pull_by_name_only() {
+        let s = setup("bridge-ollama", vec![]);
+        let mut on = default_config();
+        on.privacy.allow_catalog_search = true;
+        s.config.save(&on.to_value()).unwrap();
+        let before = s.fetcher.gets.lock().unwrap().len();
+        let k = s.ok("hub.search", json!({"text": "small chat model", "source": "ollama"})).await;
+        assert!(k["error"].as_str().unwrap_or("").contains("pulled by name"), "{k}");
+        assert_eq!(s.fetcher.gets.lock().unwrap().len(), before, "no request for keywords (no ollama.com search)");
+        let o = s.ok("hub.search", json!({"text": "smollm2:135m", "source": "ollama"})).await;
+        assert_eq!(o["open"], json!({"source": "ollama", "repo": "library/smollm2", "revision": "135m", "file": null}));
+        let rr = s.ok("hub.repo", json!({"repo": "library/smollm2", "revision": "135m", "source": "ollama"})).await;
+        let v = &rr["variants"][0];
+        assert_eq!(v["id"], "135m", "{rr}");
+        assert_eq!(v["files"][0]["path"], "smollm2-135m.gguf");
+        assert_eq!(v["files"][0]["remote"], format!("sha256:{}", "a".repeat(64)));
+        assert_eq!(v["files"].as_array().unwrap().len(), 1, "licence layer not downloaded");
+        assert!(s.fetcher.gets.lock().unwrap().iter().all(|u| !u.contains("ollama.com")), "ollama.com never fetched");
     }
     /// NTI-121: Docker Hub search lists only `ai/` models, opens `ai/<name>` and Hub addresses, lists one option per
     /// model tag (old config manifests skipped), shows the description as the card, and refuses other namespaces

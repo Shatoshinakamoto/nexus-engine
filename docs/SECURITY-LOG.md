@@ -1,3 +1,19 @@
+## 2026-12-13 — Ollama pull by name: NEXUS-built file names and digest checks (NTI-120)
+- **Type:** hardening (new feature built with controls)
+- **CVE / CWE / advisory:** none; controls for CWE-22, CWE-494, CWE-918, CWE-400, CWE-20
+- **Severity:** no CVSS scored (no vulnerability found; new network surface reviewed before release)
+- **Affected:** `claude-rust/core/src/{source_ollama,hub_bridge,lib}.rs`, claude-ui source list.
+- **What changed:** Ollama models are read by name from `registry.ollama.ai` (public manifests). Names pass the
+  repository allow-list (lower case), tags the OCI grammar; file names are built by NEXUS, never taken from the
+  manifest (which carries uploader `from` paths); every file carries its layer digest as the expected SHA-256;
+  adapter tags are refused; ollama.com is never fetched (keywords are answered without a request, following
+  Ollama's terms).
+- **Why it is secure now:** no traversal from registry data (CWE-22); content-addressed integrity (CWE-494, NIST
+  SI-7); only the registry and its storage bucket are reachable (CWE-918).
+- **Dependency check:** no new dependencies.
+- **Verification:** `cargo test -p claude-rust-core --lib` (incl. `nti120_*`, `hub_ollama_pull_by_name_only`); real
+  gate `nti120_real_ollama` passed (all-minilm:22m, 46 MB, SHA-256 equal to the layer digest, wrong digest refused).
+
 ## 2026-12-13 — Docker Hub model source: namespace, digests and token scope (NTI-121)
 - **Type:** hardening (new feature built with controls)
 - **CVE / CWE / advisory:** none; controls for CWE-918, CWE-22, CWE-494, CWE-522, CWE-400, CWE-20
