@@ -36,3 +36,16 @@ test("NTI-43: the pinned fast-anything version and commit are read from the repo
   assert.match(pin.commit, /^[0-9a-f]{40}$/);
   assert.throws(() => pinnedFastAnything("/nonexistent"), /ENOENT|pin/);
 });
+
+test("Windows: Python is found through the py launcher before the Store alias python3", async () => {
+  const { pythonCandidates } = await import("../../scripts/cli-programs.mjs");
+  assert.deepEqual(pythonCandidates("win32")[0], ["py", ["-3"]]);
+  assert.equal(pythonCandidates("win32").at(-1)[0], "python3", "the Store alias is tried last");
+  assert.deepEqual(pythonCandidates("linux")[0], ["python3", []]);
+  for (const p of ["win32", "linux", "darwin"]) {
+    for (const [cmd, pre] of pythonCandidates(p)) {
+      assert.match(cmd, /^[a-z0-9]+$/, "a bare program name, never a shell string");
+      assert.ok(Array.isArray(pre));
+    }
+  }
+});

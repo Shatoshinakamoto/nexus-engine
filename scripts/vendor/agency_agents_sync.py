@@ -283,9 +283,21 @@ def cmd_verify(_: argparse.Namespace) -> int:
     now = manifest_of(DEST)
     want = meta['files']
     bad = sorted(k for k in set(now) | set(want) if now.get(k) != want.get(k))
+    crlf = 0
     for k in bad[:200]:
-        print(f'  mismatch: {k}')
+        hint = ''
+        p = DEST / k
+        # Same check as fast_anything_sync.py: a file that matches once CRLF becomes LF was converted by git
+        # (core.autocrlf=true on Windows), not edited.
+        if k in want and p.is_file() and not p.is_symlink():
+            if hashlib.sha256(p.read_bytes().replace(b'\r\n', b'\n')).hexdigest() == want[k]:
+                hint, crlf = ' (line endings only: CRLF from a Windows checkout)', crlf + 1
+        print(f'  mismatch: {k}{hint}')
     print(f'{len(want)} files pinned at {meta["commit"][:12]}; {len(bad)} mismatched')
+    if crlf:
+        print(f'{crlf} file(s) differ only by CRLF line endings: .gitattributes keeps this tree byte for byte '
+              '(-text); re-check it out: git rm -r -q --cached third_party/agency-agents && '
+              'git checkout HEAD -- third_party/agency-agents', file=sys.stderr)
     return 1 if bad else 0
 
 

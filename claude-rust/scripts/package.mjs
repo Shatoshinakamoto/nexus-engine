@@ -75,7 +75,7 @@ import { buildGatewaySea } from "./build-gateway-sea.mjs";
 import { signingPlan, signStaged, verifySignatures } from "./signing.mjs";
 import { updatePlan } from "./update-signing.mjs";
 import { stageP2pSidecars } from "./p2p-sidecars.mjs";
-import { cliFiles, pinnedFastAnything } from "./cli-programs.mjs";
+import { cliFiles, pinnedFastAnything, pythonCandidates } from "./cli-programs.mjs";
 
 const here = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const repo = resolve(here, "..");
@@ -196,6 +196,21 @@ function run(cmd, args, options = {}) {
   if (r.error) fail(`${cmd} could not be started: ${r.error.message}`);
   if (r.status !== 0) fail(`${cmd} ${args.join(" ")} ended with exit code ${r.status}${options.quiet ? `: ${(r.stderr || "").trim().slice(0, 500)}` : ""}`);
   return r.stdout ?? "";
+}
+
+/**
+ * Finds a working Python 3 (see pythonCandidates): each candidate must start and say its major version is 3.
+ * The Windows Store alias (exit 9009) and Python 2 are skipped. Fails the build when none works.
+ * @returns {[string, string[]]} program and leading arguments for run().
+ * Security: argv only, no shell (CWE-78); scripts are then run with -I (isolated mode, no user site or cwd on
+ * sys.path, CWE-427).
+ */
+function findPython() {
+  for (const [cmd, pre] of pythonCandidates(process.platform)) {
+    const r = spawnSync(cmd, [...pre, "-I", "-c", "import sys; print(sys.version_info[0])"], { encoding: "utf8", shell: false, timeout: 30_000 });
+    if (!r.error && r.status === 0 && (r.stdout || "").trim() === "3") return [cmd, pre];
+  }
+  fail(`no Python 3 found (tried ${pythonCandidates(process.platform).map(([c, p]) => [c, ...p].join(" ")).join(", ")}); install Python 3 (python.org) and run again`);
 }
 
 /**
@@ -353,7 +368,8 @@ function main() {
     }
     // SECURITY: the vendored tree must match its SHA-256 manifest before its build is shipped (SLSA, NIST SI-7).
     step("checking the pinned fast-anything tree");
-    run("python3", ["-I", join(repo, "scripts", "vendor", "fast_anything_sync.py"), "verify"], { quiet: true });
+    const [py, pyPre] = findPython();
+    run(py, [...pyPre, "-I", join(repo, "scripts", "vendor", "fast_anything_sync.py"), "verify"], { quiet: true });
     step(`adding fast-anything ${pin.version} (upstream ${pin.commit.slice(0, 12)}) from ${opts.fastAnything}`);
     const entry = addService(opts.fastAnything, "fast-anything");
     // SECURITY: exactly the pinned version, never another build that happens to be on disk (CWE-345).
