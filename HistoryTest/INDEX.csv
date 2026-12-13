@@ -2450,3 +2450,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_180115Z_basalt-wave5_8996655,2026-12-13T18:01:15Z,basalt-wave5,8996655,,cloud container,partial,1424,0,,"BSL-4 2a/2b: Qwen3.5 recurrent rollback + MTP drafter, identity + speed"
 2026-12-13_201735Z_basalt-wave5_5d59a55,2026-12-13T20:17:35Z,basalt-wave5,5d59a55,,cloud container,pass,1420,0,,"BSL-16 K8V5 KV pages: fidelity vs f32/f16/int8c and LCB smoke 20 (Qwen2.5-0.5B, Qwen2.5-Coder-1.5B)"
 2026-12-13_212103Z_basalt-wave5_410fced,2026-12-13T21:21:03Z,basalt-wave5,410fced,,cloud container,partial,1422,0,,"BSL-13 route tail skip: worst-case LCB + KL, memory-capped speed (Granite 4.0 H Tiny MoE)"
+2026-12-13_233701Z_basalt-wave5_0f17d7e,2026-12-13T23:37:01Z,basalt-wave5,0f17d7e,,cloud container,partial,1442,0,,BSL-3 chance-binned MTP draft windows: same tokens + speed vs fixed MTP and plain
+2026-12-13_233709Z_basalt-wave5_0f17d7e,2026-12-13T23:37:09Z,basalt-wave5,0f17d7e,,cloud container,pass,1442,0,,BSL-17 picture prompts in the prefix cache: bit-identical reuse + SmolVLM-256M first-token timing

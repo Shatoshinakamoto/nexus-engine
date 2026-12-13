@@ -1,3 +1,17 @@
+## 2026-12-13 - Chance-binned MTP draft windows (BSL-3) and picture prompts in the prefix cache (BSL-17), both opt-in, exact
+### Added
+- `NEXUS_SPEC_POLICY=chance` with `NEXUS_SPECULATIVE=mtp` (`crates/nexus-runtime/src/spec_chance.rs`): each MTP guess
+  states its chance; 9 learned bins, the measured verify and draft costs pick each round's window; guessing stops
+  early and rounds decode plainly where drafting cannot win. Same tokens; in the cloud 0.97x of plain vs 0.78x for
+  fixed k=3. Design after Basalt's `DraftPolicy` (MIT).
+- `NEXUS_PREFIX_MEDIA=1` (`crates/nexus-runtime/src/prefix_media.rs`): prompts with pictures are cached under a
+  content-hashed key; follow-ups about the same picture reuse its KV rows (SmolVLM-256M first token 267 -> 14.5 ms),
+  a changed last picture reuses everything before it. Design after Basalt's media checkpoints (MIT).
+- `examples/bsl17_media_reuse.rs`, `tests/bsl17_prefix_media.rs`.
+### Changed
+- `mtp_step` returns each guess's stated chance; the prefix cache can match and store at row (not page) granularity
+  for media keys.
+Evidence `HistoryTest/runs/2026-12-13_233701Z_basalt-wave5_0f17d7e`, `HistoryTest/runs/2026-12-13_233709Z_basalt-wave5_0f17d7e`.
 ## 2026-12-13 - Route tail skip for MoE models run from disk (BSL-13, opt-in, lossy)
 ### Added
 - `NEXUS_ROUTE_TAIL_SKIP` (`on` or R 1..15) and `NEXUS_ROUTE_TAIL_RESIDENCY` (`os` | `tier` | `none`):

@@ -59,8 +59,11 @@ Copyright (c) 2026 Jesús Gulfo
   Hadamard-rotated heads (include/basalt/kernels/kv_k8v5.cuh) is written anew
   in crates/nexus-runtime/src/kv_store.rs and kv_attention.rs (BSL-16). The
   route tail skip rule (include/basalt/kernels/route_lossy.hpp) is written
-  anew in crates/nexus-runtime/src/route_tail.rs (BSL-13). The
-  full MIT licence text is in third_party/licenses/basalt-MIT.txt.
+  anew in crates/nexus-runtime/src/route_tail.rs (BSL-13). The chance-binned
+  draft window (src/spec/draft_policy.cpp) is written anew in
+  crates/nexus-runtime/src/spec_chance.rs (BSL-3), and the media checkpoints
+  (docs/architecture/serving.md) in crates/nexus-runtime/src/prefix_media.rs
+  (BSL-17). The full MIT licence text is in third_party/licenses/basalt-MIT.txt.
 
 fast-anything (https://github.com/EL4CTEO/fast-anything), MIT License OR
 Apache License 2.0, Copyright (c) 2026 EL4CTEO

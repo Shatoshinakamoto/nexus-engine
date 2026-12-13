@@ -1,0 +1,206 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "62a840d39c4e64ad74df39b5f9af67464fe310c92f3f3756b7e654cf749a1ebc",
+   "size": 5050
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "1b7e8097fd1f07a1aabe07eb9f0e4612d17fd2a2aadcdbf76fb7805728e2da72",
+   "size": 131
+  },
+  "results/arch/all.sh": {
+   "sha256": "d9c9152e91ea49a27190671d523b7130d364825c9471d67b57d403c0e4b0b83a",
+   "size": 736
+  },
+  "results/arch/all2.sh": {
+   "sha256": "6ae7fbd02422401d94eca4eb2e02b2f8f03db43e2e590d91599b087373a2407d",
+   "size": 749
+  },
+  "results/arch/cli.sh": {
+   "sha256": "a65e0cab3a5c38a398eeec2b4eac05026236b27fda4c66c6da3fd61d9c8d56c8",
+   "size": 960
+  },
+  "results/arch/cli_final/base_r1.json": {
+   "sha256": "9d3cdfa284d873aeb6a71a2a10dd0af87d5102cdcb8aa2d68ca6c6f49d112b8f",
+   "size": 5672
+  },
+  "results/arch/cli_final/base_r2.json": {
+   "sha256": "8097a2647bde1f3406b2bff9d018fc33d7d24ae990fafd169dd7b9b17d45013e",
+   "size": 5680
+  },
+  "results/arch/cli_final/base_r3.json": {
+   "sha256": "a5707d195e9dce39947f193ca086549eedfc0cc66308eac95f521f279df83f2f",
+   "size": 5687
+  },
+  "results/arch/cli_final/ch3_r1.json": {
+   "sha256": "edf25bd9bf6cd59bdf7cbb99c0e766a4fc6db743873b2d5253c968d0a60fbdc1",
+   "size": 5686
+  },
+  "results/arch/cli_final/ch3_r2.json": {
+   "sha256": "2aeb1a3bd60fccf472537ffe6111f2058c9f6f29b151b48c80788ee89a1250c6",
+   "size": 5678
+  },
+  "results/arch/cli_final/ch3_r3.json": {
+   "sha256": "c6583f8dd2da73887971e335f43bb733ce75f83a1424fb71bb4d5b01a89b0dcc",
+   "size": 5675
+  },
+  "results/arch/cli_final/ch6_r1.json": {
+   "sha256": "6d841e1e314be6c255cd517cf104528282041b2201d43541068616cd91088270",
+   "size": 5685
+  },
+  "results/arch/cli_final/ch6_r2.json": {
+   "sha256": "602759be19d1ae7921881527a9ed02d9b53900ec40c348e38e6601ff8bbfb7d4",
+   "size": 5676
+  },
+  "results/arch/cli_final/ch6_r3.json": {
+   "sha256": "209a1e79c52b1e64abc68b90748aa9717289be76e92d83a6af4e4104a11122d2",
+   "size": 5685
+  },
+  "results/arch/cli_final/k3_r1.json": {
+   "sha256": "fa906fedb5326e098ad4a3bf295a156b3afe679966b91e0931b8d2e5ad61590a",
+   "size": 5693
+  },
+  "results/arch/cli_final/k3_r2.json": {
+   "sha256": "01b6c903add19bf53e88eb2689caee5212f198e6fd4055e2b2407cb938f2198e",
+   "size": 5693
+  },
+  "results/arch/cli_final/k3_r3.json": {
+   "sha256": "c683b46c5e449e8e6fd56f38d2044bb48fe9fb643d9e534324e7c828ac2b1b59",
+   "size": 5686
+  },
+  "results/arch/cli_floor/fbase_r1.json": {
+   "sha256": "a93b8c6a116f8a99c213ce9bd3d7ed33cf036609537ee5164d64d1ee6d56f0df",
+   "size": 5674
+  },
+  "results/arch/cli_floor/fbase_r2.json": {
+   "sha256": "4e8e142ddd78f5218ef1cb0f2ba861ac69b123c9497c0755fb7bf53a2db02425",
+   "size": 5674
+  },
+  "results/arch/cli_floor/fbase_r3.json": {
+   "sha256": "25aece5ed81c3e0c17bc651a248903218d44ab7677af95f3380de9b60f6329f7",
+   "size": 5673
+  },
+  "results/arch/cli_floor/never_r1.json": {
+   "sha256": "f418b8985c5ea4679b3d1e7f908fdea4039e4086bca4b0d4291c938b6c133df4",
+   "size": 5679
+  },
+  "results/arch/cli_floor/never_r2.json": {
+   "sha256": "6ecebacd909222e923540613eb7b4a49b5f4d524658781d32f5687ff2b5fe552",
+   "size": 5673
+  },
+  "results/arch/cli_floor/never_r3.json": {
+   "sha256": "8d41dcc8489ff1cb4f10a2cc32dea7167e1231137ae92b8897943e25a6d0f3ac",
+   "size": 5674
+  },
+  "results/arch/cli_floor/recur_r1.json": {
+   "sha256": "3826c8a26e58c97982b8131e4ac89ebad3b37ce8a543f924f544e83e9ec7f47c",
+   "size": 5677
+  },
+  "results/arch/cli_floor/recur_r2.json": {
+   "sha256": "d99cda5bc674b432ff04eef982ff15aa83b07d7b8fff8cb5739e7c914563c1f8",
+   "size": 5677
+  },
+  "results/arch/cli_floor/recur_r3.json": {
+   "sha256": "af044ef3e06094bb653f1a17ae7da4caed029ab98512888230304076a3c41caa",
+   "size": 5677
+  },
+  "results/arch/cost_trace_debug_build.txt": {
+   "sha256": "6cab83e1bced8d61424956f8a5af97fbe995c9bcc0523a5603b8c554854132fe",
+   "size": 1232
+  },
+  "results/arch/floor.sh": {
+   "sha256": "c0efe1e9722d91508e4690429fcb32ddc82b8551e3e7253784916f4f874125ac",
+   "size": 631
+  },
+  "results/arch/lcb/bsl3-q35-base.jsonl": {
+   "sha256": "ab942a8f11c8ff71fa0bc7f15e5c8de9f884c1062aeae4581098016fd02d23de",
+   "size": 19047
+  },
+  "results/arch/lcb/bsl3-q35-chance.jsonl": {
+   "sha256": "36d2385ddc507f725563982a218dc795de333c9e1fe67ba954598913d6de2de9",
+   "size": 19048
+  },
+  "results/arch/lcb/bsl3-q35-chance2.jsonl": {
+   "sha256": "9e10f3bad2284ebf1b6f151cea6cf754a855b0186136cc505a54963701307a6a",
+   "size": 19046
+  },
+  "results/arch/lcb/bsl3-q35-k3.jsonl": {
+   "sha256": "c141d771c44e30c21b8b486ecd4205279a7f44bd21318b6398a30bc9e5fc9d91",
+   "size": 19048
+  },
+  "results/arch/matrix_final.txt": {
+   "sha256": "9a989e0c31b5949ad377ca53a6f47fdde265e592133418db3358ec47fe4fb29d",
+   "size": 1182
+  },
+  "results/arch/matrix_round2.txt": {
+   "sha256": "eec2633adaa18a11c2664e949d72cb4647839af2e748586c45a58b7aa7797423",
+   "size": 1245
+  },
+  "results/arch/run.sh": {
+   "sha256": "aeaca0c17de7a826b466734c7e4a93fff538746310f20a6c3a3bcc11ebb290f9",
+   "size": 966
+  },
+  "results/arch/tests.txt": {
+   "sha256": "cd3b0f421ff2b828b8501b86a52c8f6dca2d4726eefee100c9e1de8039e32e67",
+   "size": 680
+  },
+  "results/summary.txt": {
+   "sha256": "c3cd08fa3dfd1fd9802eb670e985b564e02cc6ac1167e74e721248c1c0f4cdc5",
+   "size": 354
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9898ed38fae8ccf039416ff62b76e0294bca586c770d8262a982148792410265",
+  "run_id": "2026-12-13_212103Z_basalt-wave5_410fced"
+ },
+ "run": {
+  "area": "basalt-wave5",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-13T23:37:01Z",
+  "commit": "0f17d7e1",
+  "count_unit": "",
+  "date_utc": "2026-12-13T23:37:01Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_233701Z_basalt-wave5_0f17d7e",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 1442,
+  "record": "reported",
+  "redactions": {
+   "results/arch/all.sh": {
+    "hostname": 5
+   },
+   "results/arch/all2.sh": {
+    "hostname": 4
+   },
+   "results/arch/cli.sh": {
+    "hostname": 2
+   },
+   "results/arch/floor.sh": {
+    "hostname": 2
+   },
+   "results/arch/run.sh": {
+    "hostname": 6
+   }
+  },
+  "requested_by": "Plan Basalt speed optimizations (BSL-3)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "BSL-3 chance-binned MTP draft windows: same tokens + speed vs fixed MTP and plain",
+  "verdict": "partial",
+  "verdict_reason": "exact and no longer slower than plain in the cloud, but the speed gain itself needs a memory-bound machine: PC check BSL-PC-5"
+ },
+ "schema": 1
+}

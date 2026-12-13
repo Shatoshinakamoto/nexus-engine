@@ -1,3 +1,22 @@
+## 2026-12-13 — Picture prompts in the prefix cache bound to picture content; chance-binned draft windows (BSL-17, BSL-3)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-345, CWE-200, CWE-664, CWE-129, CWE-312, CWE-208, CWE-20, CWE-400
+- **Severity:** n/a (opt-in switches, off by default; output unchanged)
+- **Affected:** `crates/nexus-runtime/src/prefix_media.rs` (new), `crates/nexus-runtime/src/spec_chance.rs` (new),
+  `crates/nexus-runtime/src/engine.rs` (`PrefixCache::lookup_aligned` / `insert_aligned` / `media_adjust`,
+  `media_prefix_attach`, `MtpRun`, `mtp_step`)
+- **What changed:** picture prompts were never cached because placeholder ids are the same for every picture (a
+  cached prefix could belong to another picture). With `NEXUS_PREFIX_MEDIA=1` each picture position is keyed by
+  SHA-256 of the picture's exact embedding bits, grid and DeepStack rows plus the position (top bit set, so never a
+  text token); a reuse is cut back so it never ends inside a picture; media entries stay in RAM (never written to the
+  NXDB-32 disk store). BSL-3 clamps stated chances (NaN = 0) and keeps only finite positive draft timings.
+- **Why it is secure now:** content-bound cache keys (NIST SC-4 information in shared resources; CWE-345); fail safe to
+  plain prefill on any odd span; secure default unchanged (NIST CM-6); same single-tenant timing caveat as the text
+  prefix cache (the server keeps it off for `p2p-ai` and batching).
+- **Verification:** `prefix_media::tests` 3/3, `spec_chance::tests` 7/7, `tests/bsl17_prefix_media.rs` (bit-identical
+  logits, reuse never past a changed picture), lib suite 1,432 pass; `HistoryTest/runs/2026-12-13_233709Z_basalt-wave5_0f17d7e`,
+  `HistoryTest/runs/2026-12-13_233701Z_basalt-wave5_0f17d7e`.
+
 ## 2026-12-13 — Route tail skip: off by default, decode steps only, fail-safe residency (BSL-13)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-117, CWE-125, CWE-400, CWE-200

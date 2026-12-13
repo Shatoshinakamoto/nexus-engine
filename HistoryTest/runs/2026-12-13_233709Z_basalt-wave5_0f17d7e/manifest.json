@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "16856dd8915dcbf8b13deb0d101d107b0a9d89f696a42aa5256db2345bae7a3a",
+   "size": 2937
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "1b5850829c6543f9fca5d76a3cbe3581da1f423d2b1d7d6fb32e16a8cbd6fed7",
+   "size": 131
+  },
+  "results/arch/bsl17_media_reuse.rs": {
+   "sha256": "e2503e0d9718619030edd9ada461f296a0f5c7985121241d76b7f1a6f17c1427",
+   "size": 3326
+  },
+  "results/arch/green_square.png": {
+   "sha256": "049fb69b9a22a281b1de45599c10234ba593af2cb3faa26f863d13894286aa15",
+   "size": 1156
+  },
+  "results/arch/red_circle.png": {
+   "sha256": "84ddf9086f28cc06a24a0545c6019dbf4efec5577d7c5e2b4843c552e135be76",
+   "size": 1285
+  },
+  "results/arch/study.txt": {
+   "sha256": "5f36047581dc425e464db60e2baf879342d72172977cf881186f997951563696",
+   "size": 2388
+  },
+  "results/arch/tests.txt": {
+   "sha256": "cd3b0f421ff2b828b8501b86a52c8f6dca2d4726eefee100c9e1de8039e32e67",
+   "size": 680
+  },
+  "results/summary.txt": {
+   "sha256": "803ff670e039d8a4e374194607e21781f6c6d25fdd4b5181cb19278ab994c3c8",
+   "size": 238
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fef3ad8f5bb359b452fa1bc13800358d53525ab2e8c1093f316f35d6e156a411",
+  "run_id": "2026-12-13_233701Z_basalt-wave5_0f17d7e"
+ },
+ "run": {
+  "area": "basalt-wave5",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-13T23:37:09Z",
+  "commit": "0f17d7e1",
+  "count_unit": "",
+  "date_utc": "2026-12-13T23:37:09Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_233709Z_basalt-wave5_0f17d7e",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 1442,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "Plan Basalt speed optimizations (BSL-17)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "BSL-17 picture prompts in the prefix cache: bit-identical reuse + SmolVLM-256M first-token timing",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -291,6 +291,35 @@
    ],
    "licence": "MIT",
    "date": "2026-12-13"
+  },
+  {
+   "item": "BSL-3",
+   "kind": "design",
+   "upstream_files": [
+    "src/spec/draft_policy.cpp",
+    "include/basalt/spec/draft_policy.hpp"
+   ],
+   "upstream_commit": "2b9ba7fdab2bb7a40b72f200caa8006355ed7b76",
+   "nexus_files": [
+    "crates/nexus-runtime/src/spec_chance.rs",
+    "crates/nexus-runtime/src/engine.rs"
+   ],
+   "licence": "MIT",
+   "date": "2026-12-13"
+  },
+  {
+   "item": "BSL-17",
+   "kind": "design",
+   "upstream_files": [
+    "docs/architecture/serving.md"
+   ],
+   "upstream_commit": "2b9ba7fdab2bb7a40b72f200caa8006355ed7b76",
+   "nexus_files": [
+    "crates/nexus-runtime/src/prefix_media.rs",
+    "crates/nexus-runtime/src/engine.rs"
+   ],
+   "licence": "MIT",
+   "date": "2026-12-13"
   }
  ]
 }

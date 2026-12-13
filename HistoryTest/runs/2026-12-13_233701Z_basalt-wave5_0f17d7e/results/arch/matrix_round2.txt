@@ -1,0 +1,16 @@
+base_r1 15.15 {'rounds': 0, 'proposed': 0, 'accepted': 0, 'rolled_back': 0, 'auto_off': False}
+k3_r1 12.46 {'rounds': 130, 'proposed': 389, 'accepted': 270, 'rolled_back': 119, 'auto_off': False}
+ch3_r1 14.33 {'rounds': 12, 'proposed': 33, 'accepted': 31, 'rolled_back': 2, 'auto_off': False}
+ch6_r1 11.98 {'rounds': 33, 'proposed': 149, 'accepted': 118, 'rolled_back': 31, 'auto_off': False}
+base_r2 15.41 {'rounds': 0, 'proposed': 0, 'accepted': 0, 'rolled_back': 0, 'auto_off': False}
+k3_r2 12.21 {'rounds': 130, 'proposed': 389, 'accepted': 270, 'rolled_back': 119, 'auto_off': False}
+ch3_r2 12.66 {'rounds': 40, 'proposed': 117, 'accepted': 109, 'rolled_back': 8, 'auto_off': False}
+ch6_r2 12.28 {'rounds': 34, 'proposed': 143, 'accepted': 121, 'rolled_back': 22, 'auto_off': False}
+base_r3 16.48 {'rounds': 0, 'proposed': 0, 'accepted': 0, 'rolled_back': 0, 'auto_off': False}
+k3_r3 12.7 {'rounds': 130, 'proposed': 389, 'accepted': 270, 'rolled_back': 119, 'auto_off': False}
+ch3_r3 11.82 {'rounds': 27, 'proposed': 78, 'accepted': 75, 'rolled_back': 3, 'auto_off': False}
+ch6_r3 12.05 {'rounds': 37, 'proposed': 174, 'accepted': 138, 'rolled_back': 36, 'auto_off': False}
+done bsl3-q35-base
+done bsl3-q35-chance
+done bsl3-q35-k3
+ALLDONE

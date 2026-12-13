@@ -211,6 +211,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Decaying hot-expert tier and expert profile, BSL-9/10/12 (2026-12-13)](../features/expert-tier.md)
 - [Qwen3.5 batched prefill, recurrent rollback and MTP self-drafter, BSL-4 (2026-12-13)](../features/mtp-drafter.md)
 - [Lossy route tail skip for MoE models run from disk, BSL-13 (2026-12-13)](../features/route-tail-skip.md)
+- [Picture prompts in the prefix cache, BSL-17 (2026-12-13)](../features/prefix-media.md)
 - [Expert profile builder, BSL-10 (2026-12-13)](../commands/bsl10-profile.md)
 - [Feature Documentation: Context Packer, KV-Prefix Stabilizer & Working Memory Scrubber (`crates/nexus-packer`)](../features/nexus-packer.md)
 - [Feature Specification: Ollama HTTP/SSE Reverse Proxy & Verifier (`crates/nexus-proxy`)](../features/nexus-proxy.md)
