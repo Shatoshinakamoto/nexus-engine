@@ -1,3 +1,9 @@
+## 2026-12-13 - NTI-PC-106 cross-verify (Linux half)
+### Added
+- `scripts/research/nti106_pc_crossverify.sh`: verifies a PC-signed hybrid embodied pack on Linux with
+  `NEXUS_REQUIRE_PQ=1`, plus wrong-key and one-byte-tamper refusals.
+### Tests
+- `HistoryTest/runs/2026-12-13_102134Z_pq-crossverify_66b27bf` (pass): the PC-signed pack verifies on Linux.
 ## 2026-12-13 - Desktop PC findings: pack Save as, Use in Develop, Teach a file (NTI-PC-7, NTI-PC-56)
 ### Fixed
 - Develop › Pack for a model › **Save…** opens the system "Save as" dialog (GTK on Linux, rfd on Windows/macOS) and

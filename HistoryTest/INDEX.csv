@@ -2404,3 +2404,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_100205Z_claude-rust_f9ffbf9,2026-12-13T10:02:05Z,claude-rust,f9ffbf9,,cloud container,pass,33,0,0,NTI-PC-64b Python fallback + NTI-PC-63 schedules ACL and refused-command record
 2026-12-13_101658Z_claude-ui_6ae8853,2026-12-13T10:16:58Z,claude-ui,6ae8853,,cloud container,pass,9,0,0,"NTI-PC-7 desktop fixes: pack Save as, Use in Develop inserts only"
 2026-12-13_101846Z_desktop-pc-fixes_6ae8853,2026-12-13T10:18:46Z,desktop-pc-fixes,6ae8853,,cloud container,pass,608,0,5,"NTI-PC-7 fixes: pack Save as (workspace.pack save), plain teach refusals, Markdown teach in the runtime"
+2026-12-13_102134Z_pq-crossverify_66b27bf,2026-12-13T10:21:34Z,pq-crossverify,66b27bf,,cloud container,pass,,,,NTI-PC-106 Linux half: PC-signed hybrid embodied pack verifies on Linux
