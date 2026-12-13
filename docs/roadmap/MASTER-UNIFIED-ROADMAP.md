@@ -298,6 +298,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Native rerank: cross-encoder rerankers, Jina v2 and ModernBERT encoders (PRC-14)](../features/native-rerank.md)
 - [Decision primitives (`nexus-runtime decide`, NXDB-27)](../features/decision-primitives.md)
 - [Fourth mode Domain XIV: API-shape columns 1, 13 and 23](../features/fourth-mode-xiv-api-shape.md)
+- [NXDB store chat context (NXDB-39)](../features/nxdb-chat-context.md), [its chat eval](../commands/nxdb-chat-eval.md) and [`nxdb.json`](../configuration/nxdb-json.md)
 - [Tool, MCP-server and app catalog with licences (NTI-22/61)](../features/tool-catalog.md)
 - [`nexus-catalog` command](../commands/nexus-catalog.md)
 - [`registry/catalog/` data files](../files/tool-catalog.md)
