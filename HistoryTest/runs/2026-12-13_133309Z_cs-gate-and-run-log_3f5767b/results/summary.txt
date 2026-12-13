@@ -1,0 +1,11 @@
+id: 2026-12-13_133309Z_cs-gate-and-run-log_3f5767b
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 40
+failed: 0
+skipped: 1
+count_unit: tests
+exit_code: 0
+duration_s: 102.6
+commit: 3f5767ba44f6cb87710a60c652b1952e8e9c0e9f
+machine: cloud

@@ -13,6 +13,45 @@
   names, 0 failed calls: `HistoryTest/runs/2026-12-13_143027Z_explain-summary-gate_c43d4b3`. Hand grades of the 69 kept sentences: 94.2% with no false claim (60 correct, 5
   vague, 3 partly, 1 wrong): `HistoryTest/runs/2026-12-13_143027Z_explain-summary-grades_c43d4b3`. The retry and follow-up paths were not needed on these two commits (unit
   tests cover them).
+## 2026-12-13 - Idle suspension waits for running requests (CAP-421 fix)
+### Fixed
+- `nexus-runtime` idle suspension no longer releases weight pages while a request or generation is still running
+  (only arrival used to count, so prompts longer than the idle time lost their pages mid-prefill; found by the
+  `NTI-115` PC check). The idle period now starts when the work ends (`idle_suspend::busy()`, `in_flight()`).
+- CAP-421 contract test waits for a quiet gap instead of assuming one (it flaked when other tests ran in parallel).
+
+## 2026-12-13 - Multi-input native Q4_K / Q6_K kernels (BSL-7)
+### Changed
+- With `NEXUS_KQUANT_NATIVE=1`, batched matvecs (prefill, speculative verify, batched decode) decode each Q4_K / Q6_K
+  block once for up to 8 inputs (`nexus_ternary_kernels::kquant::try_matvec_k_multi`); outputs are bit-identical.
+  Kernel 1.35-2.2x; Qwen2.5-Coder-1.5B Q4_K_M prompt 1.5x faster. `NEXUS_KQUANT_MULTI=0` turns it off.
+  Kernel timing: `cargo run --release -p nexus-ternary-kernels --example bsl7_kmulti_bench`. Evidence `HistoryTest/runs/2026-12-13_141953Z_basalt-wave2_b1dc3c7`.
+## 2026-12-13 - Pool workers one per physical core, opt-in (BSL-6)
+### Added
+- `NEXUS_POOL_AFFINITY=physical` (`crates/nexus-runtime/src/pool_affinity.rs`): pins spin and epoch pool workers to
+  distinct physical cores (Linux and Windows). Off by default; PC check BSL-PC-2. Results unchanged.
+## 2026-12-13 - Child safety: broad-screen refusals named as such; catdb leaves out refused passages; Run in sandbox refusal logged
+### Fixed
+- A refusal by the switchable broad screen alone now reads `content-blocked:ms-child-safety-broad-screen:child-safety-broad-<stage>`
+  (`locked: false`). It used to carry the locked rule's name `ms-child-safety-block`, so a broad-screen false flag
+  looked like the locked core. Core and model-layer refusals keep `ms-child-safety-block`. [Feature page](features/child-safety-broad-screen.md).
+- catdb chat context: when the content gate refuses the retrieved block, the passages it refuses are left out and the
+  rest is gated again and sent, instead of refusing the person's turn (same method as NXDB context). The person's own
+  message is still gated on its own. [Feature page](features/catdb-context.md).
+- Desktop Run in sandbox: a run refused before the dialog (Windows, `E_UNAVAILABLE`) now writes an Activity entry
+  (`code.run`, `failed`, "Refused before asking: ..."). [Feature page](features/nexus-run-code.md).
+### Tests
+- `HistoryTest/runs/2026-12-13_133257Z_cs-dbpedia-census_3f5767b` (partial: before the fix, 3 of 100 DBpedia turns refused with the broad screen on, 0 with it off; census 102
+  core / 904 broad-on of 240,942 DBpedia docs).
+- `HistoryTest/runs/2026-12-13_132022Z_cs-dbpedia-turns_3f5767b` (pass: broad on, 100/100 answered), `HistoryTest/runs/2026-12-13_132639Z_cs-dbpedia-turns_3f5767b` (pass: broad off, 100/100), `HistoryTest/runs/2026-12-13_133309Z_cs-gate-and-run-log_3f5767b` (pass: 32 + 8 + 89 unit tests).
+## 2026-12-13 - Spin pool no longer collapses on shared CPUs (BSL-OSUB)
+### Fixed
+- The default spin worker pool (`spin_pool.rs`) spun without yielding, so with two runtimes on the same cores each
+  waited for threads the OS had descheduled (two runtimes on 4 vCPU: 19 tok/s in total, rayon 27-32). Waits now spin
+  `NEXUS_POOL_YIELD_US` (50 µs) and then yield: 33-38 tok/s; idle machine unchanged. `NEXUS_POOL_YIELD=idle|0`
+  for A/B (0 = old pure spin, faster beside plain busy programs).
+### Tests
+- `HistoryTest/runs/2026-12-13_132703Z_runtime-pool-osub_ba50ab8` (pass).
 ## 2026-12-13 - Explain the changes to a person: the change itself and plain-English summaries (NTI-135)
 ### Added
 - From the owner's review of the explain outline (`NTI-PC-53`): the outline said where to look, not what changed.

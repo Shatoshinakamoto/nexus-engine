@@ -1,0 +1,4 @@
+[nexus-runtime] listening on http://127.0.0.1:11500 (models_dir=/tmp/rtmodels)
+[nexus-runtime] loaded 'qwen2.5-coder-1.5b-instruct-q4_k_m.gguf' directly (gguf-direct): 141 of 339 tensors used in place, 1800 MiB transcoded into RAM
+[nexus-runtime] CAP-421 idle suspension: released 176128 bytes of weight pages from 1 model(s)
+[nexus-runtime] CAP-421 idle suspension: released 176128 bytes of weight pages from 1 model(s)

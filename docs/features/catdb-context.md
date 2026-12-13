@@ -74,7 +74,12 @@ each route with at least 5 % probability, then over everything to fill `k` passa
 
 Chat: `POST /v1/chat/completions` accepts `nexus_catdb: "<name>"`. With `auto_bound` on, a database bound to the
 chat's model is used without the field. The block is inserted as its own `system` message after the caller's system
-prompt and passes the same content gate as the prompt.
+prompt and passes the same content gate as the prompt. If the gate refuses the block as a whole (2026-12-13), the
+runtime leaves out the passages it refuses (first each one refused on its own, then the lowest-ranked while the rest is
+still refused), keeps the `[n]` numbers of the rest, gates what is left again and sends it; with nothing left no block
+is added. The person's own message is gated on its own as before. The runtime log gets one line with counts only
+(`catdb context: content gate refused the block; left out N of M passages`). Evidence: DBpedia chat runs
+`HistoryTest/runs/2026-12-13_132022Z_cs-dbpedia-turns_3f5767b` and `..._132639Z_...` (100/100 answered; 3 refused before).
 
 Documents (`NTI-71`, 2026-12-12): office files, PDFs and e-books can be taught directly. The bytes are converted to
 Markdown by the isolated `nexus-docconv` helper ([document-conversion.md](document-conversion.md)); the runtime never

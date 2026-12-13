@@ -168,6 +168,13 @@ runs.
 | 2026-12-13 14:30:27 | explain-summary-grades | `c43d4b3` | pass | [NTI-136 hand grades of the 69 kept sentences](runs/2026-12-13_143027Z_explain-summary-grades_c43d4b3/RUN.md) |
 | 2026-12-13 14:30:27 | explain-summary-gate | `c43d4b3` | pass | [NTI-136 gate: 7B summaries of 2 NEW held-out commits](runs/2026-12-13_143027Z_explain-summary-gate_c43d4b3/RUN.md) |
 | 2026-12-13 14:28:16 | explain-summary | `c43d4b3` | pass | [NTI-136 tests: explain summaries, bridge, claude-ui, ui-smoke](runs/2026-12-13_142816Z_explain-summary_c43d4b3/RUN.md) |
+| 2026-12-13 14:20:29 | idle-suspend-fix | `4c0b9a8` | pass | [CAP-421 idle suspension waits for in-flight requests](runs/2026-12-13_142029Z_idle-suspend-fix_4c0b9a8/RUN.md) |
+| 2026-12-13 14:19:53 | basalt-wave2 | `b1dc3c7` | pass | [Basalt wave 2: BSL-7 multi-input native K-quant kernels, BSL-6 worker pinning](runs/2026-12-13_141953Z_basalt-wave2_b1dc3c7/RUN.md) |
+| 2026-12-13 13:33:09 | cs-gate-and-run-log | `3f5767b` | pass | [Unit tests: broad-screen rule name, catdb fit-to-gate, refused Run in sandbox logged](runs/2026-12-13_133309Z_cs-gate-and-run-log_3f5767b/RUN.md) |
+| 2026-12-13 13:32:57 | cs-dbpedia-census | `3f5767b` | partial | [DBpedia child-safety census + 100 turns on main before the catdb fix](runs/2026-12-13_133257Z_cs-dbpedia-census_3f5767b/RUN.md) |
+| 2026-12-13 13:27:03 | runtime-pool-osub | `ba50ab8` | pass | [BSL-OSUB: spin pool on shared CPUs (two runtimes, busy loops, cargo build), yield fix](runs/2026-12-13_132703Z_runtime-pool-osub_ba50ab8/RUN.md) |
+| 2026-12-13 13:26:39 | cs-dbpedia-turns | `3f5767b` | pass | [DBpedia catdb chat turns, broad screen OFF, after catdb fit-to-gate](runs/2026-12-13_132639Z_cs-dbpedia-turns_3f5767b/RUN.md) |
+| 2026-12-13 13:20:22 | cs-dbpedia-turns | `3f5767b` | pass | [DBpedia catdb chat turns, broad screen ON, after catdb fit-to-gate](runs/2026-12-13_132022Z_cs-dbpedia-turns_3f5767b/RUN.md) |
 | 2026-12-13 12:56:01 | explain-summary | `15c320f` | pass | [NTI-135 change view + summaries: unit, bridge and UI tests (after the axe fix)](runs/2026-12-13_125601Z_explain-summary_15c320f/RUN.md) |
 | 2026-12-13 12:52:18 | explain-summary | `52014fa` | fail | [NTI-135 change view + summaries: unit, bridge and UI tests](runs/2026-12-13_125218Z_explain-summary_52014fa/RUN.md) |
 | 2026-12-13 12:52:10 | explain-summary-grades | `52014fa` | pass | [NTI-135 held-out summaries graded sentence by sentence](runs/2026-12-13_125210Z_explain-summary-grades_52014fa/RUN.md) |

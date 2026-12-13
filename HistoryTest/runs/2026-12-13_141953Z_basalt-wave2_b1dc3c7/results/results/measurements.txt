@@ -1,0 +1,13 @@
+BSL-7 + BSL-6 measurements, cloud 4 vCPU (no SMT), 2026-12-13.
+Kernel (bsl7_kmulti_bench, 4864 x 1024 synthetic, 1 thread, median of 15):
+  Q4_K n=2 1.330 -> 0.983 ms (1.35x); n=4 3.180 -> 1.711 (1.86x); n=8 6.123 -> 3.038 (2.02x)
+  Q6_K n=2 1.228 -> 0.798 (1.54x); n=4 2.397 -> 1.286 (1.86x); n=8 5.002 -> 2.279 (2.19x)
+Qwen2.5-Coder-1.5B-Instruct Q4_K_M (HF Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF, sha256 cc324af070c2ecbfd324...),
+NEXUS_KQUANT_NATIVE=1, 914-token prompt, 4 tokens, bench7b.sh; reply hash identical in every run (fe3172008d59):
+  multi 43.78 / 36.47 / 36.79 s; single (NEXUS_KQUANT_MULTI=0) 55.11 / 45.98 / 59.41 s; default Q8_0 transcode 26.51 s
+  160 tokens with suffix+bucket drafting: multi 68.29 / 62.47 s, single 67.08 / 80.69 s (hash identical 7b1ede068918)
+Qwen2.5-0.5B Q4_K_M: hidden 896 is not a multiple of 256, so few tensors are native K-quants: no difference (noise).
+Batch identity (tests/bsl19_batch_identity.rs real_models, NEXUS_KQUANT_NATIVE=1, Q4_K_M 1.5B): 32 rows bit-identical.
+Unit test kquant multi_input_k_kernels_match_single_input_bits: pass (6/6 kquant tests).
+BSL-6 NEXUS_POOL_AFFINITY=physical: workers pinned to CPUs 1,2,3 (Cpus_allowed_list); 27.61/27.57 vs 29.96/26.21 tok/s unpinned.
+Windows part of pool_affinity.rs: cargo clippy --target x86_64-pc-windows-gnu -D warnings clean (scratch crate).

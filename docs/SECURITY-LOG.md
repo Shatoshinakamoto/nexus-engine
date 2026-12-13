@@ -10,6 +10,42 @@
   capped (CWE-400).
 - **Verification:** `HistoryTest/runs/2026-12-13_142816Z_explain-summary_c43d4b3` (pass), `HistoryTest/runs/2026-12-13_143027Z_explain-summary-gate_c43d4b3` (pass), `HistoryTest/runs/2026-12-13_143027Z_explain-summary-grades_c43d4b3` (pass, 94.2%).
 
+## 2026-12-13 — Idle suspension no longer fires under a running request (CAP-421)
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-400 (availability), CWE-362-style ordering gap (activity recorded only on arrival)
+- **Severity:** n/a (local performance/availability; a long prompt lost its weight pages mid-prefill and re-read them from disk)
+- **Affected:** `crates/nexus-runtime/src/idle_suspend.rs`, `request_cancel.rs`; `tests/fourth_mode_cap_contracts.rs`
+- **What changed:** an in-flight counter (`busy()` guards in the request middleware and in every generation worker); suspension is skipped while it is above zero, and the idle clock restarts when work ends. The counter saturates at zero (CWE-191).
+- **Why it is secure now:** weight pages are only released when nothing is running (NIST SC-6 resource availability).
+- **Verification:** `cargo test -p nexus-runtime --release --lib` (1,397 passed); `--test fourth_mode_cap_contracts` 125/125 four times in a row; live check with `NEXUS_IDLE_SUSPEND_SECS=5`: 0 releases during a 39 s request, 1 after. PC recheck queued.
+
+## 2026-12-13 — Child-safety refusals name the layer that refused; catdb context fit to the gate; refused runs logged
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-223 (omission of security-relevant information), CWE-778 (insufficient logging)
+- **Severity:** n/a
+- **Affected:** `crates/nexus-runtime/src/media_content_gate.rs` (`decide`), `catdb_routes.rs` (`CatContext`,
+  `chat_context_parts`), `server.rs` (`gate_catdb_context`), `claude-rust/core/src/usage_run_bridge.rs` (`code_run`)
+- **What changed:** (1) a deny caused only by the broad-screen sources (`media-lexical-baseline`,
+  `minor-sexual-context`) is reported as rule `ms-child-safety-broad-screen`, `locked: false`; any core, model or
+  added-classifier finding is still the locked `ms-child-safety-block`, checked first. (2) a catdb context block the
+  gate refuses is cut to the passages that pass, then gated again as a whole; nothing refused reaches the model. (3) a
+  Run in sandbox refused before the dialog writes an Activity entry.
+- **Why it is secure now:** no decision changed: the same texts are refused while the broad screen is on, and the
+  locked core keeps no switch (owner decision D10). Refusals now say truthfully which layer refused (NIST AU-3). The
+  catdb cut follows `nxdb_routes::fit_to_gate` and logs counts only, never passage text (NIST AU-2, CWE-532). Every
+  blocked action is in the audit log (NIST AU-2, AU-12).
+- **Verification:** `HistoryTest/runs/2026-12-13_133257Z_cs-dbpedia-census_3f5767b` (before: DBpedia turns fact-00010/60/78 refused with broad on, pass with broad off, so the
+  broad screen refused them, not the core), `HistoryTest/runs/2026-12-13_132022Z_cs-dbpedia-turns_3f5767b` and `HistoryTest/runs/2026-12-13_132639Z_cs-dbpedia-turns_3f5767b` (after: 100/100 with broad on and off), `HistoryTest/runs/2026-12-13_133309Z_cs-gate-and-run-log_3f5767b`.
+## 2026-12-13 — Spin pool yields its core under contention (availability)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400 (uncontrolled resource consumption), CWE-835-like busy-wait starvation
+- **Severity:** not scored (availability: a long eval crawled for over an hour while the CPU was shared).
+- **Affected:** `crates/nexus-runtime/src/spin_pool.rs` (default `NEXUS_MATVEC_POOL=spin`)
+- **What changed:** every pool wait spins at most `NEXUS_POOL_YIELD_US` (default 50 µs, clamped to 20 ms) and then
+  yields on each check; settings are allow-listed.
+- **Why it is secure now:** a busy-wait can no longer hold a core the awaited thread needs (NIST SC-5 resource
+  availability); results are unchanged (scheduling only).
+- **Verification:** `HistoryTest/runs/2026-12-13_132703Z_runtime-pool-osub_ba50ab8`; unit tests 19/19, batch identity 3/3.
 ## 2026-12-13 — Plain-English change summaries ask before code leaves the folder and cannot name what is not there (NTI-135)
 - **Type:** hardening (new feature)
 - **CVE / CWE / advisory:** none; CWE-400, CWE-79, CWE-116, CWE-150, CWE-319, CWE-214, CWE-532, OWASP LLM01/LLM02/LLM09

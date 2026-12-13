@@ -1,0 +1,80 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c6c499ab590a26366e8dcd38c7ffa82c8e2679962b703529c74f3f3bd0df187c",
+   "size": 2707
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "02a8ae9ec9eaf00fb42c59fd5e6fe1eb6aace7950a36ba7cf88327b7456ae59a",
+   "size": 136
+  },
+  "results/results/bench.sh": {
+   "sha256": "a2cd0387c26630564552d476ba9e3e8df1b4b3a2e253078ea3efe6bbb4aeff78",
+   "size": 1304
+  },
+  "results/results/bench2.sh": {
+   "sha256": "e4fa2141e3bcced06801d31cf0bd9b333b3632df362f03d147360949b4b2a630",
+   "size": 1709
+  },
+  "results/results/bench3.sh": {
+   "sha256": "e6e32172b53cf59150c8f37b030c915f32f5e9037aff73114422e45f4afdd802",
+   "size": 1437
+  },
+  "results/results/measurements.txt": {
+   "sha256": "6b8e993beb37216f55abb082c2cef855c3ac54a2c09d945435bc1db7834cece8",
+   "size": 1479
+  },
+  "results/summary.txt": {
+   "sha256": "79909333fb1554dddf6c85c94cbd2da2fb8b92a35aed46bdad3e472ddf4674cd",
+   "size": 240
+  }
+ },
+ "previous": {
+  "manifest_sha256": "861035710127f2e8b8b224a984b4df89df961b1bb423e0956c8621de3aee21dd",
+  "run_id": "2026-12-13_121307Z_basalt-wave0_20130a9"
+ },
+ "run": {
+  "area": "runtime-pool-osub",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-13T13:27:03Z",
+  "commit": "ba50ab87",
+  "count_unit": "",
+  "date_utc": "2026-12-13T13:27:03Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_132703Z_runtime-pool-osub_ba50ab8",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "reported",
+  "redactions": {
+   "results/results/bench.sh": {
+    "hostname": 2
+   },
+   "results/results/bench2.sh": {
+    "hostname": 3
+   },
+   "results/results/bench3.sh": {
+    "hostname": 2
+   }
+  },
+  "requested_by": "thread: Plan Basalt speed optimizations (coordinator finding from run 2026-12-13_100600Z_runtime_83884e5)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "BSL-OSUB: spin pool on shared CPUs (two runtimes, busy loops, cargo build), yield fix",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

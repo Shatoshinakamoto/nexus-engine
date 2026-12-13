@@ -28,8 +28,8 @@ measured it; see "Later PC pass" in [`NATIVE-FORMAT-LOADING-PLAN.md`](../roadmap
   per sub-block: `sum_s d*sc_s * (codes . x) - dmin*m_s * sum(x)` for Q4_K, `d*sc_g * ((q-32) . x)` per 16-weight
   group for Q6_K, and Q4_K's form over 5-bit codes (fifth bit from `qh`) for Q5_K, in eight fixed lanes with plain multiply then add. An AVX2 form and a portable form follow the same
   steps and give the same bits (tested), so a row's result does not depend on the CPU, thread count or row shard.
-- `nexus-runtime`: the new dtypes run in the serial, row-sharded and batched matvec paths (batched runs one item at a
-  time for these types), the shard planner (`RowEncoding::Blocks`), and embedding lookup. The NNS activation gate has
+- `nexus-runtime`: the new dtypes run in the serial, row-sharded and batched matvec paths (batched: Q4_K and Q6_K decode each block once for up to 8 items since 2026-12-13, BSL-7,
+  bit-identical to one item at a time; Q5_K and BF16 still run one item at a time), the shard planner (`RowEncoding::Blocks`), and embedding lookup. The NNS activation gate has
   no block-masked kernel for them and runs the plain matvec.
 
 ## 3. How it is secure

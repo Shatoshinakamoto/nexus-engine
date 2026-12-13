@@ -10,6 +10,12 @@
 //!
 //! Results are unchanged: the same shard closures run on the same items; only which thread runs them changes.
 //!
+//! Shared CPUs (BSL-OSUB, 2026-12-13): every wait spins for `NEXUS_POOL_YIELD_US` (50 µs) and then yields its core
+//! on each check (`NEXUS_POOL_YIELD=all`, default), so a thread we wait for that the OS descheduled can run on our
+//! core. Before, two runtimes on 4 vCPU fell to 19 tok/s in total (rayon 27-32, now 37). The wait follows Basalt's
+//! `include/basalt/core/spin_wait.hpp` (commit 2b9ba7f, https://github.com/jesdga95/basalt, MIT, Copyright (c) 2026
+//! Jesús Gulfo); written in Rust, no code copied.
+//!
 //! How it works: one job at a time. The caller writes the job (a type-erased pointer to its closure on its own stack)
 //! into the shared slot, bumps a generation counter and runs tasks itself; workers that see the new generation claim
 //! task indices from an atomic counter. The caller returns only after every task finished AND no worker still holds
@@ -115,7 +121,11 @@ fn pool(threads: usize) -> Option<&'static Pool> {
         for i in 1..threads {
             let spawned = std::thread::Builder::new()
                 .name(format!("nexus-spin-{i}"))
-                .spawn(move || worker(shared));
+                .spawn(move || {
+                    // BSL-6: one worker per physical core when NEXUS_POOL_AFFINITY=physical (no-op otherwise).
+                    crate::pool_affinity::pin_worker(i);
+                    worker(shared)
+                });
             if spawned.is_err() {
                 return None;
             }
@@ -139,6 +149,63 @@ fn run_tasks(shared: &Shared, job: &Job<'_>) {
     }
 }
 
+/// PERF-OSUB (2026-12-13): pure spinning before a wait starts yielding its core. With two runtimes (or a runtime and
+/// other busy processes) on the same cores, a pure spin keeps the core that the thread it waits for needs, so each
+/// wait lasted a scheduler tick: two runtimes on 4 vCPU fell from 26 to 16 tok/s in total while rayon kept 26.
+/// Yielding after this window hands the core back (Basalt `spin_wait.hpp`, same as `spin_pool_epoch.rs`).
+const YIELD_AFTER_DEFAULT_US: u64 = 50;
+
+/// Spin time before a wait yields: `NEXUS_POOL_YIELD_US` (0..=20000, default 50), read once.
+fn yield_after() -> Duration {
+    static W: OnceLock<Duration> = OnceLock::new();
+    *W.get_or_init(|| {
+        let us = std::env::var("NEXUS_POOL_YIELD_US")
+            .ok()
+            .and_then(|v| v.trim().parse::<u64>().ok())
+            .unwrap_or(YIELD_AFTER_DEFAULT_US);
+        // SECURITY: bounded (CWE-400); larger values are clamped.
+        Duration::from_micros(us.min(20_000))
+    })
+}
+
+/// Which waits yield their core after [`yield_after`] (`NEXUS_POOL_YIELD`, read once).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum YieldMode {
+    /// `0`/`off`: every wait spins (the LAT-5 behaviour; A/B only).
+    Off,
+    /// `idle`: only idle workers waiting for the next job yield; a caller waiting for its job's last task spins.
+    Idle,
+    /// Default (`all`): callers yield too. Measured 2026-12-13 on 4 vCPU (Qwen2.5-0.5B Q8_0): idle machine same
+    /// speed (29 tok/s); two runtimes at once 19 -> 37 tok/s in total (rayon 27-32); beside 4 busy-loop processes
+    /// 11-13 -> 7 tok/s (the busy processes get that CPU instead; rayon 5). `0` restores the pure spin.
+    All,
+}
+
+fn yield_mode() -> YieldMode {
+    static M: OnceLock<YieldMode> = OnceLock::new();
+    *M.get_or_init(|| match std::env::var("NEXUS_POOL_YIELD").map(|v| v.trim().to_ascii_lowercase()).as_deref() {
+        Ok("0") | Ok("off") | Ok("false") => YieldMode::Off,
+        Ok("idle") => YieldMode::Idle,
+        // SECURITY: unknown values keep the default (allow-list, CWE-20).
+        _ => YieldMode::All,
+    })
+}
+
+/// One check of a wait: `spin_loop` hint first, then `yield_now` on every check once [`yield_after`] has passed and
+/// `may_yield` is true for this kind of wait.
+#[inline]
+fn wait_step(start: Instant, checks: &mut u32, yielding: &mut bool, may_yield: bool) {
+    *checks = checks.wrapping_add(1);
+    if *yielding {
+        std::thread::yield_now();
+        return;
+    }
+    std::hint::spin_loop();
+    if may_yield && checks.is_multiple_of(64) && start.elapsed() >= yield_after() {
+        *yielding = true;
+    }
+}
+
 /// Worker loop: spin on the generation for the spin window, then park until woken.
 fn worker(shared: &'static Shared) {
     INSIDE.with(|c| c.set(true));
@@ -148,9 +215,9 @@ fn worker(shared: &'static Shared) {
         let start = Instant::now();
         let window = spin_window();
         let mut spins = 0u32;
+        let mut yielding = false;
         while shared.generation.load(SeqCst) == seen {
-            std::hint::spin_loop();
-            spins = spins.wrapping_add(1);
+            wait_step(start, &mut spins, &mut yielding, yield_mode() != YieldMode::Off);
             if spins.is_multiple_of(64) && start.elapsed() >= window {
                 let guard = shared.lock.lock().unwrap_or_else(|e| e.into_inner());
                 shared.sleepers.fetch_add(1, SeqCst);
@@ -227,12 +294,14 @@ pub(crate) fn dispatch(threads: usize, tasks: usize, run: &(dyn Fn(usize) + Sync
     }
     INSIDE.with(|c| c.set(true));
     run_tasks(shared, &job);
+    let (wait_start, mut checks, mut yielding) = (Instant::now(), 0u32, false);
+    let caller_yields = yield_mode() == YieldMode::All;
     while shared.done.load(SeqCst) < tasks {
-        std::hint::spin_loop();
+        wait_step(wait_start, &mut checks, &mut yielding, caller_yields);
     }
     shared.job.store(std::ptr::null_mut(), SeqCst);
     while shared.busy.load(SeqCst) != 0 {
-        std::hint::spin_loop();
+        wait_step(wait_start, &mut checks, &mut yielding, caller_yields);
     }
     INSIDE.with(|c| c.set(false));
     shared.dispatching.store(false, SeqCst);

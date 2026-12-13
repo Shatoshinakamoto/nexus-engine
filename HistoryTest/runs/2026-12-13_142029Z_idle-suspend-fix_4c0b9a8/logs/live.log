@@ -1,0 +1,4 @@
+suspensions after warm-up + 8 s idle: 1
+long request: 1535 prompt tokens in 39.3 s; suspensions DURING it: 0
+suspensions in the 8 s after it ended: 1
+PASS

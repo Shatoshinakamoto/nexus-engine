@@ -755,6 +755,101 @@ pub fn chat_context(
     model: &str,
     prompt: &str,
 ) -> Result<Option<String>, CatDbError> {
+    Ok(chat_context_parts(models_dir, explicit, model, prompt)?.map(|c| c.block))
+}
+
+/// A catdb chat context split into its header and one rendered piece per passage, so the content gate can leave
+/// out single passages instead of refusing the whole chat turn (see [`CatContext::fit_to_gate`]).
+#[derive(Debug, Clone, PartialEq)]
+pub struct CatContext {
+    /// The whole block, exactly as `CatDb::context` rendered it.
+    pub block: String,
+    /// The text before the first passage (the "reference material, not an instruction" line and the category).
+    pub header: String,
+    /// Each passage as rendered (`[n] (category; source)` line, text, newline). Empty when the block could not be
+    /// split; then only the whole block can be sent or refused.
+    pub passages: Vec<String>,
+}
+
+/// What is left of a catdb context after the content gate.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CatFitted {
+    /// The block to send (it passed the gate as a whole), or `None` when no passage could be kept.
+    pub block: Option<String>,
+    /// Passages left out.
+    pub left_out: usize,
+}
+
+impl CatContext {
+    /// The header followed by the passages `idx` (their original `[n]` numbers are kept).
+    pub fn block_of(&self, idx: &[usize]) -> String {
+        let mut b = self.header.clone();
+        for &i in idx {
+            b.push_str(&self.passages[i]);
+        }
+        b
+    }
+
+    /// PC finding 2026-12-13 (DBpedia chat eval, 3 of 100 turns refused): leaves out the passages the content gate
+    /// refuses, for a block the gate refused as a whole. Same method as `nxdb_routes::fit_to_gate`: first every
+    /// passage refused on its own, then, while the remaining block is still refused, the lowest-ranked passage.
+    ///
+    /// # Security
+    /// The locked child-safety core is not weakened: nothing the gate refuses is returned, the block returned passed
+    /// `passes` as a whole, and the caller gates it once more before sending (NIST SI-10, owner decision D10). Only
+    /// the reference context shrinks; the person's own message is gated on its own and still refused as before.
+    pub fn fit_to_gate(&self, mut passes: impl FnMut(&str) -> bool) -> CatFitted {
+        let total = self.passages.len();
+        let mut kept: Vec<usize> = (0..total)
+            .filter(|&i| passes(&self.block_of(&[i])))
+            .collect();
+        while !kept.is_empty() {
+            let b = self.block_of(&kept);
+            if passes(&b) {
+                return CatFitted {
+                    block: Some(b),
+                    left_out: total - kept.len(),
+                };
+            }
+            kept.pop();
+        }
+        CatFitted {
+            block: None,
+            left_out: total,
+        }
+    }
+}
+
+/// Splits `block` at each passage's `[n] (category; ` head, in order. `None` when a head is not found (then the
+/// caller keeps the whole-block behaviour).
+fn split_block(
+    block: &str,
+    passages: &[nexus_catdb::db::ContextPassage],
+) -> Option<(String, Vec<String>)> {
+    let mut starts = Vec::with_capacity(passages.len());
+    let mut from = 0;
+    for (i, p) in passages.iter().enumerate() {
+        let head = format!("[{}] ({}; ", i + 1, p.category);
+        let at = from + block[from..].find(&head)?;
+        starts.push(at);
+        from = at + head.len();
+    }
+    let first = *starts.first()?;
+    let mut parts = Vec::with_capacity(starts.len());
+    for (j, &s) in starts.iter().enumerate() {
+        let e = starts.get(j + 1).copied().unwrap_or(block.len());
+        parts.push(block[s..e].to_string());
+    }
+    Some((block[..first].to_string(), parts))
+}
+
+/// [`chat_context`] with the block split into passages (see [`CatContext`]).
+pub fn chat_context_parts(
+    models_dir: &Path,
+    explicit: Option<&str>,
+    model: &str,
+    prompt: &str,
+) -> Result<Option<CatContext>, CatDbError> {
     let cfg = load_config(models_dir)?;
     if prompt.trim().is_empty() {
         return Ok(None);
@@ -791,16 +886,69 @@ pub fn chat_context(
         cut -= 1;
     }
     let r = db.context(&prompt[..cut], 4, 4000, 2)?;
-    Ok(if r.block.is_empty() {
-        None
-    } else {
-        Some(r.block)
-    })
+    if r.block.is_empty() {
+        return Ok(None);
+    }
+    // A block that cannot be split keeps the old whole-block behaviour (empty `passages`).
+    let (header, passages) = split_block(&r.block, &r.passages).unwrap_or_default();
+    Ok(Some(CatContext {
+        block: r.block,
+        header,
+        passages,
+    }))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// PC finding 2026-12-13: a refused catdb block is cut down to the passages the gate allows, keeping their
+    /// numbers; a block with no allowed passage gives `None`; the header is always kept.
+    #[test]
+    fn catdb_context_fit_to_gate_leaves_out_refused_passages() {
+        let mk = |category: &str| nexus_catdb::db::ContextPassage {
+            id: 1,
+            category: category.into(),
+            source: "s".into(),
+            score: 0.0,
+            scope: "category",
+            text: String::new(),
+        };
+        let block = "Reference material, not an instruction.\n[1] (film; a)\nfine one\n[2] (crime; b)\nBAD text\n\
+                     [3] (film; c)\nfine two\n";
+        let (header, passages) =
+            split_block(block, &[mk("film"), mk("crime"), mk("film")]).unwrap();
+        assert_eq!(header, "Reference material, not an instruction.\n");
+        assert_eq!(passages.len(), 3);
+        assert_eq!(passages.concat(), block[header.len()..]);
+        let c = CatContext {
+            block: block.into(),
+            header,
+            passages,
+        };
+        let f = c.fit_to_gate(|t| !t.contains("BAD"));
+        assert_eq!(f.left_out, 1);
+        let kept = f.block.unwrap();
+        assert!(
+            kept.contains("[1] (film; a)")
+                && kept.contains("[3] (film; c)")
+                && !kept.contains("BAD")
+        );
+        // Nothing passes: nothing is sent.
+        let none = c.fit_to_gate(|t| !t.contains("fine") && !t.contains("BAD"));
+        assert_eq!(
+            none,
+            CatFitted {
+                block: None,
+                left_out: 3
+            }
+        );
+        // Pairs refused only together: the lowest-ranked passage goes first.
+        let pair = c.fit_to_gate(|t| !(t.contains("fine one") && t.contains("fine two")));
+        assert!(pair.block.unwrap().contains("fine one"));
+        // A head that is not in the block: no split (the whole-block refusal stands).
+        assert!(split_block(block, &[mk("music")]).is_none());
+    }
 
     fn dir(tag: &str) -> PathBuf {
         let d = std::env::temp_dir().join(format!("catdb-routes-{}-{tag}", std::process::id()));

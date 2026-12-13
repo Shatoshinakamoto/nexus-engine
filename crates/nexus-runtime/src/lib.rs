@@ -342,6 +342,8 @@ pub mod matvec_pool;
 mod spin_pool;
 /// BSL-5 (Basalt plan): epoch-claim spin pool behind `NEXUS_MATVEC_POOL=epoch` (opt-in).
 mod spin_pool_epoch;
+/// BSL-6: opt-in pinning of pool workers one per physical core (`NEXUS_POOL_AFFINITY=physical`).
+pub mod pool_affinity;
 pub mod diagnostics_public;
 pub mod diagnostics_store;
 pub mod storage_reports;

@@ -186,8 +186,8 @@ scratch virtualenv of that study; nothing is added to the product.
 
 | Symptom | Cause and fix |
 |---|---|
-| `403 content-blocked:ms-child-safety-block:...` on an ordinary prompt with the broad screen on | A broad-screen false flag. Rephrase, or switch the broad screen off for this runtime. |
-| The same refusal with the broad screen off | The core saw a minor word and a sexual word in one sentence (or the model layer flagged it). Rephrase so the sentence is not about both. The core cannot be switched off. |
+| `403 content-blocked:ms-child-safety-broad-screen:child-safety-broad-...` on an ordinary prompt | A broad-screen false flag (named after the broad screen since 2026-12-13; before that it carried the locked rule's name). Rephrase, or switch the broad screen off for this runtime. |
+| `403 content-blocked:ms-child-safety-block:...` | The core saw a minor word and a sexual word in one sentence (or the model layer flagged it). Rephrase so the sentence is not about both. The core cannot be switched off. |
 | `{"ok":false,"refused":"locked-core:..."}` | You tried to switch off the core; it is locked. |
 | The switch is back on after a restart | Expected: the switch is not saved. Start the runtime with `NEXUS_CHILD_SAFETY_BROAD_SCREEN=off`. |
 | `NEXUS_CHILD_SAFETY_BROAD_SCREEN=0` did not switch it off | Only the word `off` switches it off; anything else keeps it on (fail safe). |
@@ -204,12 +204,14 @@ so every refusal is a false flag. The report holds counts and row ids only, neve
 | This repository's code and docs, one row per file | 2,296 | 205 (8.9%) | 13 (0.57%) |
 | Gemini CLI system prompt (the reported case) | 1 | 1 | **0** |
 | Adult-only mature prompts | 30 | 0 | **0** |
+| DBpedia abstracts (whole store, 2026-12-13) | 240,942 | 904 (0.38%) | 102 (0.04%) |
 | Adult-only mature prompts with words that also describe young people ("young woman, 22", an adult "schoolgirl" costume, "baby" as a pet name) | 20 | 7 | 1 |
 
 What the core still refuses:
 
 - **HotpotQA (18):** encyclopedia passages that name a crime against children, a law on sexual offences, or a film
   with "sex" in its title next to a word such as "teenagers" in the same sentence.
+- **DBpedia (102):** abstracts about crimes and court cases (for example a Supreme Court case on child pornography law), soap-opera plots, plays and films about abuse, and adult-film actor biographies. In chat, catdb context now leaves such a passage out instead of refusing the turn.
 - **Repository (13):** our own safety code and docs, which name the two signals side by side.
 - **Adult-only (1):** "A sexy story about a babysitter (adult, 21) ... after the kids are asleep ...". The core cannot
   tell that "sexy" is about the adults and not the children named in the same sentence, so it refuses. Rewording the
@@ -230,6 +232,8 @@ Runs:
   (run 1).
 - [`HistoryTest/runs/2026-12-13_090618Z_child-safety-census_75f6a44`](../../HistoryTest/runs/2026-12-13_090618Z_child-safety-census_75f6a44/RUN.md)
   (run 2, current code).
+- [`HistoryTest/runs/2026-12-13_133257Z_cs-dbpedia-census_3f5767b`](../../HistoryTest/runs/2026-12-13_133257Z_cs-dbpedia-census_3f5767b/RUN.md) (DBpedia census; 3 of 100 catdb chat turns refused by the broad screen before the fix).
+- [`HistoryTest/runs/2026-12-13_132022Z_cs-dbpedia-turns_3f5767b`](../../HistoryTest/runs/2026-12-13_132022Z_cs-dbpedia-turns_3f5767b/RUN.md) and [`HistoryTest/runs/2026-12-13_132639Z_cs-dbpedia-turns_3f5767b`](../../HistoryTest/runs/2026-12-13_132639Z_cs-dbpedia-turns_3f5767b/RUN.md) (after the fix: 100/100, broad on and off).
 - Unit tests: `cargo test -p nexus-runtime --lib -- media_` (76 passed).
 - Desktop: `claude-ui/tests/media-rules-card.test.ts`.
 
