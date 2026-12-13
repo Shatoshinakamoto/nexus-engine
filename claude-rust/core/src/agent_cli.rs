@@ -105,6 +105,11 @@ pub trait Approver {
     fn remembered_no(&self) -> Option<RememberedNo> {
         None
     }
+    /// NTI-PC-63: told when a command was refused by the rules WITHOUT a question (a shell, a privilege raiser,
+    /// inline code or a catastrophic command), so approvers that keep a record (scheduled runs) list it next to
+    /// the questions they refused. `argv_json` is the exact argv as JSON; `why` is the refusal text. It can
+    /// never approve anything: there is no return value. Interactive approvers ignore it.
+    fn refused_by_rule(&mut self, _argv_json: &str, _why: &str) {}
 }
 
 /// NTI-68: after this many refusals in one run, no more questions are asked; every later request is refused
@@ -182,6 +187,11 @@ impl Approver for StickyApprover<'_> {
 
     fn remembered_no(&self) -> Option<RememberedNo> {
         self.last
+    }
+
+    fn refused_by_rule(&mut self, argv_json: &str, why: &str) {
+        // Forwarded so the run's own approver can record it; not counted as the person's refusal.
+        self.inner.refused_by_rule(argv_json, why);
     }
 }
 
@@ -972,6 +982,8 @@ fn do_run(
     }
     // SECURITY: shells, privilege raisers and inline code are never run on a model's request (CWE-78, NIST AC-6).
     if let Some(why) = develop::program_refusal(argv) {
+        // NTI-PC-63: a refusal by rule is recorded too (scheduled runs list it in `unanswered`).
+        approver.refused_by_rule(&serde_json::to_string(argv).unwrap_or_default(), why);
         return Err(format!("{why} Run it yourself if you need it."));
     }
     // SECURITY: NTI-81 risk tier, judged before any question is asked (OWASP LLM08, CWE-862).
@@ -979,9 +991,9 @@ fn do_run(
     let risk = crate::command_risk::command_risk_in(argv, root);
     if let crate::command_risk::CommandRisk::Catastrophic(family) = risk {
         // SECURITY: never offered for a yes: a tired yes must not wipe a disk or a main branch (NIST AC-6).
-        return Err(format!(
-            "refused: this command {family}, which is never run on a model's request. Run it yourself if you need it."
-        ));
+        let why = format!("refused: this command {family}, which is never run on a model's request.");
+        approver.refused_by_rule(&serde_json::to_string(argv).unwrap_or_default(), &why);
+        return Err(format!("{why} Run it yourself if you need it."));
     }
     let destructive = risk.reason();
     let root_s = root.to_string_lossy().into_owned();

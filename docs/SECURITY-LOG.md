@@ -1,3 +1,12 @@
+## 2026-12-13 — Owner-only schedules file on Windows; refused commands in scheduled run records
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-732 (incorrect permission assignment), CWE-345, CWE-778 (insufficient logging)
+- **Severity:** not scored. Local accounts on the same PC could read or rewrite scheduled tasks that later run as the person.
+- **Affected:** `claude-rust/core/src/schedule.rs`, new `claude-rust/core/src/winacl.rs`, `agent_cli.rs` (`Approver::refused_by_rule`), `code_runner.rs`.
+- **What changed:** PC check NTI-PC-63 found `schedules.json` under `--nexus-data-dir` on A: inheriting `Authenticated Users: Modify`. It now gets one owner-only ACE (protected DACL) after every write and before every read; a file owned by another standard account is refused. Commands refused by rule without a question are now in the run record. NTI-PC-64b: the Windows Python probe runs a fixed program with fixed arguments (no shell, no block text) and is killed after 10 s.
+- **Why it is secure now:** least privilege on the state the unattended runner trusts (NIST AC-3, AC-6); every refused action is auditable (AU-2, AU-3).
+- **Verification:** `HistoryTest/runs/2026-12-13_100205Z_claude-rust_f9ffbf9` (33 tests pass); Windows code type-checked with `cargo clippy --target x86_64-pc-windows-gnu -- -D warnings` (clean); real Windows checks NTI-PC-63 and NTI-PC-64b requeued.
+
 ## 2026-12-13 — Vendored upstream trees keep their exact bytes on Windows checkouts
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-345 (integrity check that could not pass, inviting a re-pin)

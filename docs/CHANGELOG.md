@@ -1,3 +1,16 @@
+## 2026-12-13 - PC findings: run-code Python fallback, private schedules file on Windows (NTI-PC-64b, NTI-PC-63)
+### Fixed
+- `nexus run-code` on Windows: Python blocks use the first of `py -3 -I`, `python -I`, `python3 -I` that passes a
+  10-second probe (the PC's `py -3` pointed at a deleted Python 3.15 and exited 101).
+- `nexus schedule` on Windows: `schedules.json` gets an owner-only DACL after each write and before each read; a file
+  owned by another account is refused (it inherited `Authenticated Users: Modify` on A:).
+- Scheduled run records list commands refused by rule without a question (e.g. `["cmd","/c",...]`) as
+  `Refused by rule: ...`; before, only asked-and-refused commands were listed. New `Approver::refused_by_rule` hook
+  (no return value, cannot approve).
+### Added
+- `claude-rust/core/src/winacl.rs` (Windows only; copy of the nexus-pq-sign owner-only ACL code).
+### Tests
+- `HistoryTest/runs/2026-12-13_100205Z_claude-rust_f9ffbf9` (33 pass); Windows code type-checked with clippy for `x86_64-pc-windows-gnu`.
 ## 2026-12-13 - Browser agent loop guards (NTI-132): 20-task 7B gate met, 18/20
 ### Added
 - `run_task` loop guards: refuse a toggle undo, a repeat of a step that changed nothing, a third identical step, a

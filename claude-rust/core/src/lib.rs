@@ -152,5 +152,8 @@ pub mod vault;
 pub mod voice;
 pub mod win_sandbox;
 pub mod web;
+/// Owner-only file ACLs for private CLI state on Windows (NTI-PC-63).
+#[cfg(windows)]
+pub mod winacl;
 pub mod window_rules;
 pub mod workspace;
