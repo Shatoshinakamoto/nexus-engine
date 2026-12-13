@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ff2e3954d97a22ed3586be9ef739fe6ec26da5f64982e38a33646f87255c968f",
+   "size": 1451
+  },
+  "command.txt": {
+   "sha256": "fbdca135b871fdee6f23fc3d928fc4045b441664235278b2329fe6c30f946531",
+   "size": 127
+  },
+  "environment.md": {
+   "sha256": "ff8f8f307ae0ac58056872b84789f2af8704bb81dc02f9e0dc9c74e02e1e0eb8",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "130fcff4994704a5524de722a8b736144f78deebd2d123d4e85cccf8916a535f",
+   "size": 795
+  },
+  "results/summary.txt": {
+   "sha256": "fc1028d0217cf2bef70d4523d25db0c9b9cbbfa220ac24f50348c7b44450e493",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "aa7911f375e129397be7e273c862fb52d98cac290eb090296e1b3872ec310ec1",
+  "run_id": "2026-12-12_235722Z_notebook-study_237e760"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "efcb198dd1429aec067e762ab450779feca3144d",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T00:10:20Z",
+  "dirty": true,
+  "duration_s": 58.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_001020Z_claude-rust_efcb198",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 515,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI verification rows",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-PC-64 fix: Windows Job refused for untrusted code (run-code, desktop Run, Lean); claude-rust-core lib + parity",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

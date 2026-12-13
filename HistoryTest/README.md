@@ -167,6 +167,11 @@ runs.
 |---|---|---|---|---|
 | 2026-12-13 00:18:41 | pq-keys | `f16a233` | pass | [NTI-PC-91 Linux half: PC-signed v1/v2 .nxu verified on Linux; Linux-signed v2 made for the PC](runs/2026-12-13_001841Z_pq-keys_f16a233/RUN.md) |
 | 2026-12-13 00:18:25 | pq-keys | `f16a233` | pass | [NTI-PC-91 fix: private key files (create owner-only, refuse wider ACL/mode)](runs/2026-12-13_001825Z_pq-keys_f16a233/RUN.md) |
+| 2026-12-13 00:11:52 | claude-rust | `efcb198` | pass | [NTI verification gate re-run after the NTI-PC-64 fix (Linux behaviour unchanged)](runs/2026-12-13_001152Z_claude-rust_efcb198/RUN.md) |
+| 2026-12-13 00:11:35 | embodb | `8188d3d` | pass | [NTI-6: nexus-embodb tests after code_callers + compact code_outline; LCB harness tests](runs/2026-12-13_001135Z_embodb_8188d3d/RUN.md) |
+| 2026-12-13 00:11:17 | codegraph-nti6 | `8188d3d` | pass | [NTI-6 final-run raw answers (design + held-out jsonl)](runs/2026-12-13_001117Z_codegraph-nti6_8188d3d/RUN.md) |
+| 2026-12-13 00:10:20 | claude-rust | `efcb198` | pass | [NTI-PC-64 fix: Windows Job refused for untrusted code (run-code, desktop Run, Lean); claude-rust-core lib + parity](runs/2026-12-13_001020Z_claude-rust_efcb198/RUN.md) |
+| 2026-12-13 00:10:07 | codegraph-nti6 | `8188d3d` | pass | [NTI-6 code-graph study: grep/read vs EMB-3 (before/after callers) vs TokenSave 7.19.1 vs Serena 2.1.0](runs/2026-12-13_001007Z_codegraph-nti6_8188d3d/RUN.md) |
 | 2026-12-12 23:57:22 | notebook-study | `237e760` | pass | [NTI-65 notebook: system-side citation attribution on the recorded model answers](runs/2026-12-12_235722Z_notebook-study_237e760/RUN.md) |
 | 2026-12-12 23:56:23 | explain-diff-study | `5473750` | pass | [NTI-53 held-out check: outline v2 marks (checked/reached/assumed/unexplained) vs mutants on the NTI-58 diff 8439687e](runs/2026-12-12_235623Z_explain-diff-study_5473750/RUN.md) |
 | 2026-12-12 23:46:52 | apps-nti30 | `1eeb4ea` | pass | [NTI-30 smoke: n8n, GPT Researcher and NextChat through NEXUS's OpenAI-compatible API (native runtime, Qwen2.5-Coder-1.5B](runs/2026-12-12_234652Z_apps-nti30_1eeb4ea/RUN.md) |

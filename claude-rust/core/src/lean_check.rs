@@ -18,7 +18,8 @@
 //!   which never loads the solution as source (its macros, notations and initialisers never run there).
 //! - CWE-494 / CWE-353: SHA-256 of challenge, solution, script and the compiled challenge; the compiled challenge is
 //!   re-hashed before the final check so a solution that wrote over it during its own compile is caught.
-//! - NIST SC-39 / AC-6: every Lean run goes through `agent_cli::jail` (bubblewrap / Seatbelt / Windows job); with no
+//! - NIST SC-39 / AC-6: every Lean run goes through `agent_cli::jail_untrusted` (bubblewrap / Seatbelt; a Windows Job is
+//!   refused under `--sandbox on` because it isolates neither files nor network, NTI-PC-64 fix); with no
 //!   sandbox the caller must say `Sandbox::Off` on purpose (the CLI defaults to `on`).
 //! - CWE-400: input sizes capped (challenge 4 MiB, solution 16 MiB), time limit per run, output tail capped.
 //! - CWE-22: inputs are copied into a fresh private temporary folder under fixed names; no caller path is used for a
@@ -33,7 +34,7 @@ use std::path::{Path, PathBuf};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
-use crate::agent_cli::{jail, Sandbox};
+use crate::agent_cli::Sandbox;
 use crate::work_loop::{run_command_with, CheckSpec};
 
 /// The trusted check script (Lean source), embedded so it cannot be swapped on disk between runs.
@@ -214,7 +215,8 @@ fn run_lean(
     job: &LeanJob,
     env: &[(String, String)],
 ) -> Result<(bool, String, String), String> {
-    let (argv, win_job, label) = jail(&argv, dir, job.sandbox, false)?;
+    // SECURITY (NTI-PC-64 fix): a solution can run code while it compiles; a Windows Job does not isolate it.
+    let (argv, win_job, label) = crate::agent_cli::jail_untrusted(&argv, dir, job.sandbox, false)?;
     let c = CheckSpec {
         id: String::new(),
         argv,

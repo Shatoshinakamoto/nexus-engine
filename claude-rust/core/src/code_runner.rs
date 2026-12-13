@@ -10,8 +10,8 @@
 //!
 //! Security controls:
 //! - NIST SC-39 / AC-6 / SC-7: `agent_cli::jail` (bubblewrap on Linux: read-only system, fresh /tmp, empty home but
-//!   toolchains, no network unless `--allow-net`; Seatbelt on macOS; a capped Job on Windows, which does NOT limit
-//!   file access: SECURITY-LOG accepted risk from CLI-3). `Sandbox::On` is the default: no sandbox, no run.
+//!   toolchains, no network unless `--allow-net`; Seatbelt on macOS; a Windows Job is NOT accepted: it limits neither files nor network, so `Sandbox::On` (the default) refuses on
+//!   Windows until real isolation exists (NTI-PC-64 fix, 2026-12-13)). No sandbox, no run.
 //! - Deny by default: nothing runs without a yes; a refused question is final (CWE-862).
 //! - CWE-78: the block is written to a file and the interpreter gets the file name as an argument vector; no shell
 //!   parses model text (a `sh` block is run by `sh FILE`, inside the sandbox, after the person read it).
@@ -22,7 +22,7 @@
 
 use std::path::PathBuf;
 
-use crate::agent_cli::{jail, Approver, Sandbox};
+use crate::agent_cli::{jail_untrusted, Approver, Sandbox};
 use crate::work_loop::{run_command_with, CheckSpec};
 
 /// Largest block that is run.
@@ -53,6 +53,9 @@ impl Lang {
     fn command(self) -> (&'static str, Vec<String>) {
         match self {
             // -I: isolated mode (no user site, no PYTHON* variables, script folder not trusted for imports).
+            // NTI-PC-64: on Windows `python3` is often the Microsoft Store alias (exit 9009); the `py` launcher that
+            // python.org installs picks the real interpreter.
+            Lang::Python if cfg!(windows) => ("main.py", vec!["py".into(), "-3".into(), "-I".into()]),
             Lang::Python => ("main.py", vec!["python3".into(), "-I".into()]),
             Lang::JavaScript => ("main.mjs", vec!["node".into()]),
             Lang::Shell => ("main.sh", vec!["sh".into()]),
@@ -124,6 +127,10 @@ pub fn run(req: &RunRequest, approver: &mut dyn Approver) -> Result<RunResult, S
     if req.code.len() > MAX_CODE_BYTES {
         return Err("the block is larger than 256 KiB".into());
     }
+    // NTI-PC-64: Windows has no `sh` on PATH; say so instead of failing to start.
+    if cfg!(windows) && req.lang == Lang::Shell {
+        return Err("shell blocks need a POSIX `sh`, which Windows does not have".into());
+    }
     // Resolve the sandbox before asking, so the question says what protects the person.
     let (file, mut argv) = req.lang.command();
     argv.push(file.to_string());
@@ -137,7 +144,10 @@ pub fn run(req: &RunRequest, approver: &mut dyn Approver) -> Result<RunResult, S
         crate::develop::tail_text(req.code.chars().take(4000).collect::<String>().as_bytes(), 4000)
     );
     // Check that a sandbox exists before asking (no question for something that cannot run).
-    jail(&argv, &std::env::temp_dir(), req.sandbox, req.allow_net)?;
+    // SECURITY (NTI-PC-64 fix): `jail_untrusted` refuses a Windows Job under `Sandbox::On`: it isolates neither files
+    // nor the network, so the question must never promise what it cannot give (CWE-693).
+    let (_, _, iso_label) = jail_untrusted(&argv, &std::env::temp_dir(), req.sandbox, req.allow_net)?;
+    let detail = format!("Isolation: {iso_label}\n{detail}");
     // SECURITY: deny by default; the person's yes is required for every run (CWE-862).
     if !approver.ask("Run this code block in the sandbox?", &detail) {
         return Err("not run: the person said no".into());
@@ -146,12 +156,19 @@ pub fn run(req: &RunRequest, approver: &mut dyn Approver) -> Result<RunResult, S
     struct Cleanup(PathBuf);
     impl Drop for Cleanup {
         fn drop(&mut self) {
-            let _ = std::fs::remove_dir_all(&self.0);
+            // NTI-PC-64: on Windows a just-killed process can hold a handle for a moment; retry briefly so the
+            // temporary folder (which held model-written code) does not stay behind.
+            for _ in 0..5 {
+                if std::fs::remove_dir_all(&self.0).is_ok() || !self.0.exists() {
+                    return;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(200));
+            }
         }
     }
     let _cleanup = Cleanup(dir.clone());
     std::fs::write(dir.join(file), &req.code).map_err(|_| "the block could not be written".to_string())?;
-    let (argv, job, label) = jail(&argv, &dir, req.sandbox, req.allow_net)?;
+    let (argv, job, label) = jail_untrusted(&argv, &dir, req.sandbox, req.allow_net)?;
     let spec = CheckSpec {
         id: String::new(),
         argv,
@@ -169,6 +186,45 @@ pub fn run(req: &RunRequest, approver: &mut dyn Approver) -> Result<RunResult, S
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn a_windows_job_is_never_accepted_for_untrusted_code_under_sandbox_on() {
+        // NTI-PC-64 (2026-12-13): on Windows the Job Object let a block write outside its folder and open a socket
+        // while the question said "network off". The rule is a pure function so Linux CI checks it too.
+        assert!(crate::agent_cli::untrusted_isolation_ok(Sandbox::On, true)
+            .unwrap_err()
+            .contains("Job Object"));
+        assert!(crate::agent_cli::untrusted_isolation_ok(Sandbox::On, false).is_ok());
+        assert!(
+            crate::agent_cli::untrusted_isolation_ok(Sandbox::Off, true).is_ok(),
+            "off is the person's explicit choice"
+        );
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_refuses_sandbox_on_before_asking() {
+        // The test that would have caught NTI-PC-64: on Windows, Sandbox::On must refuse and ask nothing.
+        struct Never(usize);
+        impl Approver for Never {
+            fn ask(&mut self, _q: &str, _d: &str) -> bool {
+                self.0 += 1;
+                true
+            }
+        }
+        let mut a = Never(0);
+        let req = RunRequest {
+            lang: Lang::Python,
+            code: "print(1)".into(),
+            sandbox: Sandbox::On,
+            allow_net: false,
+            timeout_secs: 5,
+        };
+        let e = run(&req, &mut a).unwrap_err();
+        assert!(e.contains("Job Object"), "{e}");
+        assert_eq!(a.0, 0, "nothing is asked for a run that cannot be isolated");
+    }
+
     use super::*;
 
     struct Answer(bool, usize);

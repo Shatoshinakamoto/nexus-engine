@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0ee07fe231b04824e6a920d88dd451bb3097f0fa69dd09c0cf7ba8689a52d5dd",
+   "size": 1371
+  },
+  "command.txt": {
+   "sha256": "90738602572e194ea4a101db8041f7fbbff3f37d35afa88d80f996e480f35e4e",
+   "size": 229
+  },
+  "environment.md": {
+   "sha256": "aaf1d5ce39270fc9146fa00a503d76c2baa96208a80729652d740fdbb8756e0f",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "c7174783ba9974da6947eb368040d5aec723ca7dd27b6fd0c599ee8c9f6de118",
+   "size": 1439
+  },
+  "results/summary.txt": {
+   "sha256": "69295758f9d19da4b2878dc10dc485362a0c731f420154fe4488731ffd5f7d25",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2081ba81da4b5ff14a8822cf12cb18c50f555f733094201a27be07d8ce14f73a",
+  "run_id": "2026-12-13_001117Z_codegraph-nti6_8188d3d"
+ },
+ "run": {
+  "area": "embodb",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "8188d3d69e35a41398464c595e0546faaab6d9b2",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T00:11:35Z",
+  "dirty": false,
+  "duration_s": 31.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_001135Z_embodb_8188d3d",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 17,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-6: nexus-embodb tests after code_callers + compact code_outline; LCB harness tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

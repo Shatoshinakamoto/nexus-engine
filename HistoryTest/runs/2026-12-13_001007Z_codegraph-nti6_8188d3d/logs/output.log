@@ -1,0 +1,14 @@
+== design (tests/fixtures/nti6/questions.json)
+arm         solved   tokens  calls tok/solved
+NTI6 grep-read   12/12     14695     37       1224
+NTI6 emb3        12/12     11917     27        993
+NTI6 emb3-callers  12/12      3429     18        285
+NTI6 serena      12/12      3046     17        253
+NTI6 tokensave   12/12      5491     12        457
+== heldout (tests/fixtures/nti6/questions-heldout.json)
+arm         solved   tokens  calls tok/solved
+NTI6 grep-read    6/6       7108     18       1184
+NTI6 emb3         6/6      10615     13       1769
+NTI6 emb3-callers   6/6       2923      8        487
+NTI6 serena       6/6       2889      9        481
+NTI6 tokensave    6/6       4773      6        795

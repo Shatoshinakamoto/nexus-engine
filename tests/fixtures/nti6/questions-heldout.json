@@ -1,0 +1,8 @@
+[
+ {"id": "h-def-compress_build_or_test_log", "kind": "definition", "symbol": "compress_build_or_test_log", "q": "What does compress_build_or_test_log take and return?", "facts": ["build_logs.rs", "artifact_id: Option<&str>", "Option<BuildLogCompression>"]},
+ {"id": "h-type-AirlockOutcome", "kind": "type", "symbol": "AirlockOutcome", "q": "What variants does AirlockOutcome have?", "facts": ["PassThrough {", "Intercepted {"]},
+ {"id": "h-callers-compute_args_hash", "kind": "callers", "symbol": "compute_args_hash", "def_file": "lib.rs", "q": "Which method calls compute_args_hash?", "facts": ["intercept"]},
+ {"id": "h-callers-compress_build_or_test_log", "kind": "callers", "symbol": "compress_build_or_test_log", "def_file": "build_logs.rs", "q": "Which functions call compress_build_or_test_log?", "facts": ["compress_stateless_tool_output", "intercept"]},
+ {"id": "h-callers-strip_invisible_controls", "kind": "callers", "symbol": "strip_invisible_controls", "def_file": "lib.rs", "q": "Which functions call strip_invisible_controls?", "facts": ["fold_for_query", "intercept"]},
+ {"id": "h-outline-build_logs", "kind": "outline", "symbol": "", "file": "build_logs.rs", "q": "What are the main items of build_logs.rs?", "facts": ["BuildLogCompression", "compress_build_or_test_log", "compress_stateless_tool_output"]}
+]
