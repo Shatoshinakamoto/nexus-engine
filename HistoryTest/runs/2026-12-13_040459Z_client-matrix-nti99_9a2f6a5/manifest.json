@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1054b18e89c5323e213ca6a48642a12264378994fb9da1c2ea67156c86090a38",
+   "size": 2398
+  },
+  "artifacts/arch/logs-direct-name/gemini-cli-router9-runtime-direct-chat.log": {
+   "sha256": "6e02041a5f20c86430921782b5cbb32e686d9c794cebffbf2e79b5b88f073ef5",
+   "size": 481
+  },
+  "artifacts/arch/matrix.jsonl": {
+   "sha256": "f9de52cf0e3428f2545c8a469503d6f89ae842d9e3f004176372448d1aa3e13b",
+   "size": 197
+  },
+  "artifacts/arch/router9.json": {
+   "sha256": "bca6414c0b165bae3548f374c45a16ae8df9dabf62900aa7e71df15d82411527",
+   "size": 204
+  },
+  "command.txt": {
+   "sha256": "b4f44fbca103823a8778e3809c831cb893e2ea9da887aeee0ec6f4e20048d53c",
+   "size": 131
+  },
+  "environment.md": {
+   "sha256": "64663c78d55177698fb71435186f21fbf6510128881b4346eaf36dcda9d332ac",
+   "size": 347
+  },
+  "logs/output.log": {
+   "sha256": "cbdb15c46f19e2bafbeed50ac2ea3def6ee56526e17159c11e8a5be1cef37562",
+   "size": 215
+  },
+  "results/summary.txt": {
+   "sha256": "a41ee366ca8b72e8a5b0883a9f6d02f851d65a341d921221228118fa61cba673",
+   "size": 301
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4e2e45207220b9e0b31343a64d4fdb9040be7a5d05135fadf6e218fff8108b7d",
+  "run_id": "2026-12-13_034541Z_client-matrix-nti99_9a2f6a5"
+ },
+ "run": {
+  "area": "client-matrix-nti99",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "9a2f6a504d0286ad9db027ca361a4dcbcce7a775",
+  "count_unit": "",
+  "date_utc": "2026-12-13T04:04:59Z",
+  "dirty": true,
+  "duration_s": 266.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_040459Z_client-matrix-nti99_9a2f6a5",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (thread: Plan native tools and integrations for NEXUS)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-99 chat cell, attempt 2: Gemini CLI through router9 to the native 1.5B, model named directly, 25-minute timeout",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

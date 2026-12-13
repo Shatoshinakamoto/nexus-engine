@@ -7,3 +7,7 @@ Correction 2026-12-13 01:59Z: read this verdict as PARTIAL, not pass. The record
 ## 2026-12-13 02:10 UTC
 
 Correction to the note above (2026-12-13 02:15Z): the 176 lost calls are 16 in the 7B panel phase (the M39 merge plus one read, three passes and merge for C39, M40 and C40) and the 160 arm (c) cross-model merges. So the 7B one-read arm also misses 3 answers (C39, M40, C40), not only arm (b). The gate conclusion for arm (b) stands: the 7B panel can reach at most 6/40 found (4 + M39 + M40) against at least 8/40 for one read.
+
+## 2026-12-13 04:05 UTC
+
+Completed by run 2026-12-13_020422Z_review-panel_c8b35af (the 176 lost calls made again, all 960 answers present). Final scores and the verdict (gate not met on both sizes) are in that run and in docs/research/nti80-review-panel-study.md.

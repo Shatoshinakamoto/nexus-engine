@@ -198,6 +198,12 @@ GOOGLE_GEMINI_BASE_URL=http://127.0.0.1:20129 GEMINI_API_KEY=unused gemini -m lo
 # With NEXUS_ROUTER9_KEY set on the router, GEMINI_API_KEY must hold that key (sent as x-goog-api-key).
 ```
 
+When the upstream is the NEXUS runtime, prefer `-m` with the router model: for Gemini model names the CLI's own system
+prompt trips the runtime's locked child-safety check (it contains "explicit" and "kind", German for child; see
+Troubleshooting), while the prompt it sends for other model names passes. Each request carries about 12k tokens of
+system prompt and tool declarations, so a small CPU model needs minutes for the first answer (2026-12-13, item 12
+section 9).
+
 Turn the CLI's usage statistics off in `~/.gemini/settings.json` (`"privacy": {"usageStatisticsEnabled": false}`)
 if you do not want it to report usage to Google; the router itself sends nothing to Google.
 
@@ -259,6 +265,8 @@ curl -s http://127.0.0.1:20129/api/bench
 | `/r9/...` returns 404 `router9_off` | Start `nexus-proxy` with `NEXUS_ROUTER9=1`; the body shows a config error if the file is bad. |
 | 401 `missing or wrong router key` | Send `Authorization: Bearer $NEXUS_ROUTER9_KEY` or `x-api-key` (Gemini clients: `GEMINI_API_KEY` set to the router key, sent as `x-goog-api-key`; `?key=` in the URL is refused). |
 | Gemini CLI: "not running in a trusted directory" | Headless runs need a trusted folder: trust it once in interactive mode, or set `GEMINI_CLI_TRUST_WORKSPACE=true` for a folder you trust. |
+| Gemini CLI: 503 `no model could answer ... content-blocked:ms-child-safety-block:child-safety-prompt` | The runtime's locked child-safety check refused the CLI's own system prompt: for Gemini model names it contains "explicit" and "kind" (German for child). Run the CLI with the local model's own name (`-m provider/model`) instead of an alias from a `gemini-*` name. The rule is locked (owner decision D10). |
+| Gemini CLI: no answer for minutes on a CPU box | The CLI sends about 12k tokens of system prompt and tools per request; a small CPU model needs minutes for the first one. Use a GPU or a faster machine, or raise the client timeout. |
 | Gemini CLI: 404 `bad model name` or `unknown method` | Model names may hold letters, digits and `-._:/@+` only; map Gemini model names to a combo with an alias (`"gemini-*": "local"`). |
 | Request fails with `too big for this model` | Raise `max_num_ctx` (memory permitting) or add a member with a longer context. |
 | Long silence before the first token | Check `/api/status` phase: `loading` (cold model) or `waiting for first token` (prefill of a long prompt on CPU). |
@@ -293,3 +301,5 @@ curl -s http://127.0.0.1:20129/api/bench
 | [`223030Z_client-matrix-nti28_5c19dcb`](../../HistoryTest/runs/2026-12-12_223030Z_client-matrix-nti28_5c19dcb/RUN.md) | Client matrix (`NTI-28`): Claude Code, Codex, Gemini CLI, Qwen Code, Aider vs runtime and router9 | partial: 4/5 clients carry chat + tool calls through router9 (Codex after `/v1/responses`); real-model task fails are the 1.5B model; Gemini CLI has no surface ([item 12](../research/nti-items/12-client-matrix.md)) |
 | [`023225Z_router9-gemini_277c4ab`](../../HistoryTest/runs/2026-12-13_023225Z_router9-gemini_277c4ab/RUN.md) | Gemini surface (`NTI-99`): router9 unit tests incl. Gemini translation, `NTI-21`, Gemini HTTP tests | pass, 55 |
 | [`023242Z_client-matrix-nti99_277c4ab`](../../HistoryTest/runs/2026-12-13_023242Z_client-matrix-nti99_277c4ab/RUN.md) | Real Gemini CLI 0.73.0 through router9, protocol upstream, by name and by alias `gemini-2.5-flash` | pass, 2/2 cells ([item 12 section 9](../research/nti-items/12-client-matrix.md#9-gemini-cli-through-router9-nti-99-2026-12-13)) |
+| [`034541Z_client-matrix-nti99_9a2f6a5`](../../HistoryTest/runs/2026-12-13_034541Z_client-matrix-nti99_9a2f6a5/RUN.md) | Real Gemini CLI through router9 to `nexus-runtime` (Qwen2.5-Coder 1.5B), chat cell: by alias and by name | fail, 0/2: alias refused by the locked child-safety check ("explicit" + German "kind" in the CLI's prompt, see the note), name timed out at 480 s cold |
+| [`040459Z_client-matrix-nti99_9a2f6a5`](../../HistoryTest/runs/2026-12-13_040459Z_client-matrix-nti99_9a2f6a5/RUN.md) | Same chat cell, local model by name, 25-minute timeout | pass, 1/1 (`ready` after 266 s) |

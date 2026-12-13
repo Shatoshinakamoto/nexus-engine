@@ -2290,6 +2290,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_015748Z_lcb-nti111_89522d2,2026-12-13T01:57:48Z,lcb-nti111,89522d2,,cloud container,fail,8,72,,"NTI-111 held-out check: say-less line on LCB v5 easy 40 (seed 2), Qwen2.5-Coder-1.5B and SmolLM2-1.7B, native runtime"
 2026-12-13_020126Z_pq-sign_8050619,2026-12-13T02:01:26Z,pq-sign,8050619,,cloud container,pass,226,0,0,"NTI-106: hybrid Ed25519 + ML-DSA-65 envelope in nexus-pq-sign, catdb, sitelearn and embodb (full crate suites)"
 2026-12-13_020324Z_pq-sign-runtime_8050619,2026-12-13T02:03:24Z,pq-sign-runtime,8050619,,cloud container,pass,37,0,0,"NTI-106: runtime end to end with hybrid envelopes (snapshot manifest, lesson/site/pack swarm sharing labs, .nxu re-expor"
+2026-12-13_020422Z_review-panel_c8b35af,2026-12-13T02:04:22Z,review-panel,c8b35af,,cloud container,pass,,,,"NTI-80 (resume): the 176 calls lost to the OOM kill, incl. all of arm (c) panel + second model"
 2026-12-13_020549Z_pq-sign-osv_8050619,2026-12-13T02:05:49Z,pq-sign-osv,8050619,,cloud container,fail,,,,NTI-106: OSV.dev check of the root Cargo.lock after adding crates/nexus-pq-sign
 2026-12-13_021556Z_claude-ui_13df688,2026-12-13T02:15:56Z,claude-ui,13df688,,cloud container,pass,553,0,2,NTI-38 palette file preview: claude-ui unit suite
 2026-12-13_021615Z_claude-ui_13df688,2026-12-13T02:16:15Z,claude-ui,13df688,,cloud container,fail,0,1,0,NTI-38 palette file preview: browser smoke test (light + dark)
@@ -2304,3 +2305,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_032440Z_explain-card_777f279,2026-12-13T03:24:40Z,explain-card,777f279,,cloud container,pass,19,0,0,NTI-108 part 2: develop.act explain bridge tests
 2026-12-13_032527Z_claude-ui_777f279,2026-12-13T03:25:27Z,claude-ui,777f279,,cloud container,pass,565,0,2,NTI-108 part 2: claude-ui unit tests with the Explain the changes card
 2026-12-13_032602Z_claude-ui_777f279,2026-12-13T03:26:02Z,claude-ui,777f279,,cloud container,pass,,,,NTI-108 part 2: UI smoke with the Explain the changes card
+2026-12-13_034541Z_client-matrix-nti99_9a2f6a5,2026-12-13T03:45:41Z,client-matrix-nti99,9a2f6a5,,cloud container,fail,,,,NTI-99 chat cells: Gemini CLI 0.73.0 through router9 to the native runtime (real Qwen2.5-Coder 1.5B)
+2026-12-13_040459Z_client-matrix-nti99_9a2f6a5,2026-12-13T04:04:59Z,client-matrix-nti99,9a2f6a5,,cloud container,pass,,,,"NTI-99 chat cell, attempt 2: Gemini CLI through router9 to the native 1.5B, model named directly, 25-minute timeout"

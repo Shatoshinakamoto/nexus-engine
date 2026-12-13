@@ -586,6 +586,7 @@ The ten-page universal model format roadmap with its README, the UNX-CON-13 cont
 - [NTI-67: screenshot-to-UI-code study on a native vision model](../research/nti67-screenshot-to-ui-study.md)
 - [NTI-93: post-quantum hybrid for the Noise channels (study)](../research/nti93-noise-post-quantum.md)
 - [NTI-3 study: LLMLingua-2 prompt compression on NEXUS's local model (gate not met)](../research/nti3-compression-study.md)
+- [NTI-80 study: review panel versus one read on planted bugs (gate not met)](../research/nti80-review-panel-study.md)
 - [NTI-72 study: PDF tables that swallow the next list, root cause and repair](../research/nti72-pdf-tables.md)
 - [NTI-6 study: code-graph tools (grep, EMB-3, TokenSave, Serena), tokens per solved task](../research/nti6-codegraph-study.md)
 - [NTI-7 study: "say less" answer-style line on a local coding model (token gate not met, passes up)](../research/nti7-say-less-study.md)

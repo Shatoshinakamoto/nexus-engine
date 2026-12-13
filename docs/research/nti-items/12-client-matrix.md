@@ -123,5 +123,29 @@ list are not served (404). Details: [router9 feature page](../../features/router
 Evidence: [`HistoryTest/runs/2026-12-13_023225Z_router9-gemini_277c4ab`](../../../HistoryTest/runs/2026-12-13_023225Z_router9-gemini_277c4ab/RUN.md)
 (55 router9 tests pass: 47 unit incl. 10 Gemini translation tests, 3 `NTI-21`, 5 Gemini HTTP tests),
 [`HistoryTest/runs/2026-12-13_023242Z_client-matrix-nti99_277c4ab`](../../../HistoryTest/runs/2026-12-13_023242Z_client-matrix-nti99_277c4ab/RUN.md)
-(2 of 2 protocol task cells pass). The real-model chat cell (Qwen2.5-Coder-1.5B on `nexus-runtime`) runs after the
-`NTI-80` study frees the cloud runtime.
+(2 of 2 protocol task cells pass).
+
+Results, real model (2026-12-13): router9 provider `rt` = `nexus-runtime` serving Qwen2.5-Coder-1.5B-Instruct Q8_0 on
+the same machine (CPU, 4 vCPU), chat cell "Reply with the single word: ready":
+
+| Model asked by the CLI | Result |
+|---|---|
+| `rt/qwen2.5-coder-1.5b-instruct-q8_0` (the local model by name) | attempt 1: **timeout** at 480 s (cold); attempt 2: **pass**, the CLI printed `ready` after 266 s (part of the prompt may have been in the runtime's prefix cache from timing probes) |
+| `gemini-2.5-flash` (alias to the local model) | **refused**: the runtime's locked child-safety check refuses the CLI's own system prompt (HTTP 400, router9 answers 503) |
+
+Two findings:
+
+- **Prompt size.** For a non-Gemini model name, Gemini CLI 0.73.0 sends a 30,328-character system prompt and 15
+  tool declarations, about 49 KB or roughly 12k tokens per request. A 1.5B model on a 4 vCPU CPU box needs minutes for
+  the first request. Use a GPU, a faster machine, or keep the session open so the prefix is reused.
+- **Child-safety false positive.** For Gemini model names, the CLI's prompt contains the words "explicit" (on the
+  sexual-term list) and "kind" (on the detector's German minor-word list, German *Kind* = child). The detector joins
+  the two anywhere in a text, so every such request is refused before a model runs. Found by sending the captured
+  prompt to the runtime paragraph by paragraph, then removing words while the refusal held: the smallest refused text
+  is "explicit kind". The rule is locked (owner decision D10) and was not changed; the finding went to the owner. Until
+  then, name the local model directly (`-m provider/model`) instead of mapping a Gemini name to it.
+
+Evidence: [`HistoryTest/runs/2026-12-13_034541Z_client-matrix-nti99_9a2f6a5`](../../../HistoryTest/runs/2026-12-13_034541Z_client-matrix-nti99_9a2f6a5/RUN.md)
+(attempt 1, 0 of 2, with the analysis note),
+[`HistoryTest/runs/2026-12-13_040459Z_client-matrix-nti99_9a2f6a5`](../../../HistoryTest/runs/2026-12-13_040459Z_client-matrix-nti99_9a2f6a5/RUN.md)
+(attempt 2, pass).

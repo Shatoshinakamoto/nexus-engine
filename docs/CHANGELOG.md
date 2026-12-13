@@ -1,3 +1,22 @@
+## 2026-12-13 - Gemini CLI chat through router9 on the native runtime (NTI-99, real model)
+### Changed
+- Item 12 section 9, the router9 feature page and plan row `NTI-99`: the real-model chat cell passes when the CLI names
+  the local model directly (Qwen2.5-Coder 1.5B on `nexus-runtime`, `ready` after 266 s). With a Gemini model name
+  mapped by an alias, the runtime's locked child-safety check refuses the CLI's own system prompt ("explicit" + German
+  "kind"). This was reported to the owner and the rule is unchanged. The usage text now recommends `-m` with the router
+  model, and Troubleshooting has two new rows.
+
+## 2026-12-13 - NTI-80 review panel study: gate not met, Review action not built
+### Added
+- [docs/research/nti80-review-panel-study.md](research/nti80-review-panel-study.md): a three-pass review panel against
+  one read on 40 planted HumanEval bugs and 40 unchanged controls, with Qwen2.5-Coder 1.5B and 7B on the native runtime,
+  greedy single samples. The 1.5B names a line on every control, and the 7B finds 20% in one read and 10% with its own
+  panel. Mixing sizes gives at most +2.5 points. The gate (+10 points at most +5 false alarms on both sizes) is not met,
+  so the Develop Review action is not built.
+### Changed
+- Plan row `NTI-80` done (study); evidence runs `2026-12-12_215335Z_review-panel_c8b35af` (first 784 answers) and
+  `2026-12-13_020422Z_review-panel_c8b35af` (all 960, final scores), with dated notes on how to read them.
+
 ## 2026-12-13 - Develop "Explain the changes" card (NTI-108, part 2)
 ### Added
 - Develop › Plan · Todos · Goals · Roadmap › **Explain the changes** (`claude-ui/src/components/develop/DevelopExplain.tsx`):

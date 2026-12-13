@@ -1,3 +1,23 @@
+## 2026-12-13 — Child-safety check refuses Gemini CLI's system prompt: reported, not changed (NTI-99)
+- **Type:** accepted risk (finding reported; locked rule unchanged by owner decision D10)
+- **CVE / CWE / advisory:** none
+- **Severity:** n/a (availability of answers, not a vulnerability)
+- **Affected:** the runtime's locked child-safety rule on `/v1/chat/completions` (`crates/nexus-runtime/src/media_minor_detector.rs`
+  German minor words together with the sexual-term list in `media_content_gate.rs`).
+- **What changed:** nothing in the rule. The NTI-99 chat cell found that Gemini CLI 0.73.0's own system prompt for
+  Gemini model names is refused (HTTP 400 `content-blocked:ms-child-safety-block:child-safety-prompt`). The smallest
+  refused text is "explicit kind": "kind" is on the detector's German minor-word list (German *Kind* = child) and
+  "explicit" is a sexual term, and the detector joins them anywhere in a text. Ordinary English such as "what kind of"
+  plus "explicit" anywhere in the same prompt is therefore refused. This probably also explains part of the NTI-3
+  refusals of benign Wikipedia text. Docs tell Gemini CLI users to name the local model directly, because that prompt
+  variant passes.
+- **Why it is acceptable:** only the child-safety rule is locked (owner decision D10). The detector's own header
+  accepts false positives over misses (NIST SC-24, fail closed). Narrowing the German list, for example to German
+  text only, is the owner's decision; the finding went to the coordinator for it.
+- **Verification:** `HistoryTest/runs/2026-12-13_034541Z_client-matrix-nti99_9a2f6a5` (refusal and the analysis note),
+  `HistoryTest/runs/2026-12-13_040459Z_client-matrix-nti99_9a2f6a5` (the direct-name prompt passes the gate and
+  the chat answers).
+
 ## 2026-12-13 — Develop "Explain the changes" card: person action, read only (NTI-108)
 - **Type:** hardening (new feature built hardened)
 - **CVE / CWE / advisory:** none; controls for CWE-94, CWE-88, CWE-22, CWE-59, CWE-400, CWE-451, CWE-79, CWE-209;
