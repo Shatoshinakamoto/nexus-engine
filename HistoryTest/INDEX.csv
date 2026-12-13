@@ -2252,3 +2252,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_234652Z_apps-nti30_1eeb4ea,2026-12-12T23:46:52Z,apps-nti30,1eeb4ea,,cloud container,pass,,,,"NTI-30 smoke: n8n, GPT Researcher and NextChat through NEXUS's OpenAI-compatible API (native runtime, Qwen2.5-Coder-1.5B"
 2026-12-12_235623Z_explain-diff-study_5473750,2026-12-12T23:56:23Z,explain-diff-study,5473750,,cloud container,pass,,,,NTI-53 held-out check: outline v2 marks (checked/reached/assumed/unexplained) vs mutants on the NTI-58 diff 8439687e
 2026-12-12_235722Z_notebook-study_237e760,2026-12-12T23:57:22Z,notebook-study,237e760,,cloud container,pass,14,0,0,NTI-65 notebook: system-side citation attribution on the recorded model answers
+2026-12-13_001020Z_claude-rust_efcb198,2026-12-13T00:10:20Z,claude-rust,efcb198,,cloud container,pass,515,0,3,"NTI-PC-64 fix: Windows Job refused for untrusted code (run-code, desktop Run, Lean); claude-rust-core lib + parity"
+2026-12-13_001152Z_claude-rust_efcb198,2026-12-13T00:11:52Z,claude-rust,efcb198,,cloud container,pass,,,,NTI verification gate re-run after the NTI-PC-64 fix (Linux behaviour unchanged)

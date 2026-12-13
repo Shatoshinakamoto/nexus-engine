@@ -1,3 +1,17 @@
+## 2026-12-13 - Fix: untrusted code no longer runs under a Windows Job that isolates nothing (NTI-PC-64)
+### Security
+- `agent_cli::jail_untrusted` / `untrusted_isolation_ok`: with `--sandbox on`, a Windows Job Object is refused for
+  untrusted code. Used by `nexus run-code`, the desktop **Run in sandbox** button (`code.run`) and `nexus lean`
+  (solutions run code while compiling). Real Windows isolation is row `NTI-109`.
+### Fixed
+- Windows: Python blocks start with `py -3 -I` (the `python3` Store alias exited 9009); shell blocks are refused with a
+  clear message (no `sh`); the temporary folder removal retries briefly after a killed run.
+### Tests
+- `HistoryTest/runs/2026-12-13_001020Z_claude-rust_efcb198` (lib 502 + parity 13 passed, incl.
+  `a_windows_job_is_never_accepted_for_untrusted_code_under_sandbox_on`; Windows-only tests
+  `windows_refuses_sandbox_on_before_asking` and the `code.run` Windows branch run on the PC),
+  `..._001152Z_claude-rust_efcb198` (gate 17/17 on Linux).
+
 ## 2026-12-13 - Explain layer and notebook studies (NTI-53, NTI-65)
 ### Added
 - NTI-53: `crates/nexus-codescan/examples/nti53_explain_diff.rs` (dependency-ordered outline of a diff with checked / reached / assumed / unexplained marks) and `scripts/research/nti53_mutation_check.py`; write-up `docs/research/nti53-explain-layer-study.md`, outline for owner review `docs/research/data/nti53-outline-nti84.md`. Held-out mutation check: checked 8/8 and reached 8/8 caught. New plan row NTI-108. Runs `HistoryTest/runs/2026-12-12_233424Z_explain-diff-study_23bbf94`, `HistoryTest/runs/2026-12-12_235623Z_explain-diff-study_5473750`.

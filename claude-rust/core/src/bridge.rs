@@ -4074,6 +4074,12 @@ mod tests {
         assert!(detail.contains("Network: off") && detail.contains("print(6 * 7)"), "{detail}");
         s.answers(Some(true));
         let r = s.ok("code.run", json!({"lang": "python", "code": "print(6 * 7)"})).await;
+        // NTI-PC-64: Windows has no isolating sandbox yet, so the desktop button must refuse there (fail closed).
+        if cfg!(windows) {
+            assert_eq!(r["ok"], false, "{r}");
+            assert!(r["error"].as_str().unwrap().contains("Job Object"), "{r}");
+            return;
+        }
         if r["ok"] == false {
             assert_eq!(code(&r), "E_UNAVAILABLE", "{r}");
             eprintln!("skipped run: {}", r["error"]);

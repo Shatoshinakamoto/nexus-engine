@@ -1,3 +1,23 @@
+## 2026-12-13 — Windows Job Object was presented as a sandbox for untrusted code (NTI-64, NTI-89, NTI-23)
+- **Type:** patch
+- **CVE / CWE / advisory:** none (CWE-693 protection mechanism failure, CWE-269, CWE-918; found by PC check NTI-PC-64)
+- **Severity:** high for Windows users of `nexus run-code` / desktop "Run in sandbox" (model-written code could read
+  and write files outside its folder and use the network after the person's yes, while the question said "network
+  off"); not scored with CVSS (internal finding, never released); Linux/macOS unaffected.
+- **Affected:** `claude-rust/core/src/{agent_cli,code_runner,lean_check}.rs` and the `code.run` bridge method, from
+  2026-12-12 (`ef30cc7f`, `NTI-89` commit) to the fix; found at `a9935428f`.
+- **What changed:** `jail_untrusted` refuses a Windows Job under `--sandbox on` before anything is asked (fail closed).
+  `--sandbox off` still runs, labelled as no isolation. The question now names the isolation in use.
+- **Why it is secure now:** untrusted code runs only where files and network are confined (bubblewrap, Seatbelt);
+  elsewhere it is refused unless the person explicitly turns the sandbox off (NIST SC-39, SC-7, AC-3; CISA
+  Secure by Design: secure defaults). Real Windows isolation tracked as `NTI-109`.
+- **Verification:** `a_windows_job_is_never_accepted_for_untrusted_code_under_sandbox_on` (all platforms),
+  `windows_refuses_sandbox_on_before_asking` and the Windows branch of `code_run_asks_first_and_runs_only_in_the_sandbox`
+  (PC re-run `NTI-PC-64b`); Linux runs `HistoryTest/runs/2026-12-13_001020Z_claude-rust_efcb198`,
+  `..._001152Z_claude-rust_efcb198`.
+- **Accepted risk (narrowed):** the agent's own commands (CLI-3) and person-written challenge checkers still run under
+  the Windows Job with the existing SECURITY-LOG accepted risk; they are not model-written code run after a single yes.
+
 ## 2026-12-12 — Runtime OpenAI dialect: `max_completion_tokens` read, neutral penalties accepted (NTI-30)
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-20 (input handling), CWE-400 (the output cap still applies)
