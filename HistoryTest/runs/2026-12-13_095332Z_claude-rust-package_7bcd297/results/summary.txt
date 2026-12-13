@@ -1,0 +1,11 @@
+id: 2026-12-13_095332Z_claude-rust-package_7bcd297
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 5
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 0.3
+commit: 7bcd297553a9fa3cb61ef7ff17f2d25681044076
+machine: cloud

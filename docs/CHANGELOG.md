@@ -1,3 +1,14 @@
+## 2026-12-13 - Windows installer build fixes for fast-anything (NTI-43 follow-up)
+### Fixed
+- `.gitattributes`: `third_party/fast-anything/** -text` and `third_party/agency-agents/** -text`, so a Windows
+  checkout with `core.autocrlf=true` keeps the pinned bytes (before: 161/162 and 308/308 files CRLF, verify failed).
+- `scripts/vendor/fast_anything_sync.py` / `agency_agents_sync.py verify`: CRLF-only mismatches are named and the
+  re-checkout command is printed.
+- `claude-rust/scripts/package.mjs --fast-anything`: finds Python 3 via `py -3`, `python`, then `python3` on Windows
+  (the Store alias `python3` exited 9009).
+### Tests
+- `HistoryTest/runs/2026-12-13_095223Z_vendor-crlf_7bcd297`, `..._095332Z_claude-rust-package_7bcd297`.
+
 ## 2026-12-13 - Child-safety broad screen is switchable; always-on core; desktop Media safety rules card
 ### Added
 - Rule `ms-child-safety-broad-screen` (on by default, switchable with a disclaimer): the lexical baseline and the minor

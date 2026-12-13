@@ -2384,3 +2384,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_091710Z_browser-agent_75f6a44,2026-12-13T09:17:10Z,browser-agent,75f6a44,,cloud container,pass,22,0,4,NTI-132 deterministic tests incl. guards-off A/B switch
 2026-12-13_091710Z_desktop-media-rules_75f6a44,2026-12-13T09:17:10Z,desktop-media-rules,75f6a44,,cloud container,pass,1,0,0,Approval wording test for mediaSafeguardsToggle
 2026-12-13_092246Z_desktop-media-rules_099c5fa,2026-12-13T09:22:46Z,desktop-media-rules,099c5fa,,cloud container,pass,14,0,0,"Desktop media rules after merging main: claude-rust lib + parity, claude-ui tests"
+2026-12-13_095223Z_vendor-crlf_7bcd297,2026-12-13T09:52:23Z,vendor-crlf,7bcd297,,cloud container,pass,,,,Vendored trees survive a core.autocrlf=true checkout (.gitattributes -text)
+2026-12-13_095332Z_claude-rust-package_7bcd297,2026-12-13T09:53:32Z,claude-rust-package,7bcd297,,cloud container,pass,5,0,0,cli-programs tests incl. Windows Python lookup order
