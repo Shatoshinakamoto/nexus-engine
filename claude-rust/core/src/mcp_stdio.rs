@@ -334,7 +334,12 @@ impl Isolation {
 
 /// The folders under `home` that the program needs to read to start: PATH entries under home (with their
 /// toolchain folder when the entry is a `bin` folder, as nvm and volta lay them out), plus uv's own tools.
-/// The home folder itself and `~/.local` are never shared whole.
+/// The home folder itself and `~/.local` are never shared whole. When `~/.cargo/bin` is on PATH, `~/.rustup` is
+/// shared too: rustup's `cargo`/`rustc` there are proxies that need rustup's settings and toolchains, or every
+/// `cargo` in the sandbox fails with "no default is configured" (found by NTI-44, 2026-12-13). It holds compilers
+/// and settings only, no credentials.
+/// TODO(security): `~/.cargo` itself (already shared when on PATH, before NTI-44) can hold a registry token in
+/// `credentials.toml`; hide it with a `/dev/null` bind in a follow-up (recorded in SECURITY-LOG 2026-12-13).
 pub fn home_tool_dirs(home: &Path, path_var: &str) -> Vec<PathBuf> {
     let mut out: Vec<PathBuf> = Vec::new();
     let local = home.join(".local");
@@ -355,6 +360,10 @@ pub fn home_tool_dirs(home: &Path, path_var: &str) -> Vec<PathBuf> {
         }
     }
     add(home.join(".local/share/uv"));
+    // NTI-44: rustup proxies in ~/.cargo/bin need ~/.rustup (read-only, like every entry here).
+    if std::env::split_paths(path_var).any(|e| e == home.join(".cargo/bin")) {
+        add(home.join(".rustup"));
+    }
     out
 }
 
@@ -871,6 +880,17 @@ mod tests {
         let on = spawn_argv(&c, &Isolation::Bubblewrap("/usr/bin/bwrap".into()), work, home, path, &["/home/u/ca.pem".into()]);
         assert!(on.contains(&"--share-net".to_string()) && on.contains(&"/home/u/ca.pem".to_string()));
         assert_eq!(spawn_argv(&c, &Isolation::None, work, home, path, &[]), c.argv);
+    }
+
+    #[test]
+    fn rustup_home_is_shared_only_with_cargo_on_path() {
+        // NTI-44: rustup's cargo proxy in ~/.cargo/bin needs ~/.rustup, or `cargo` fails with no default toolchain.
+        let home = Path::new("/home/u");
+        let with = home_tool_dirs(home, "/home/u/.cargo/bin:/usr/bin");
+        assert!(with.contains(&PathBuf::from("/home/u/.cargo")) && with.contains(&PathBuf::from("/home/u/.rustup")));
+        let without = home_tool_dirs(home, "/home/u/.nvm/versions/node/v22/bin:/usr/bin");
+        assert!(!without.iter().any(|d| d.ends_with(".rustup")), "no cargo on PATH, no rustup folder");
+        assert!(!with.iter().any(|d| d == home), "the home folder is never shared whole");
     }
 
     #[test]
