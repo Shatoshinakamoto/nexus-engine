@@ -55,6 +55,7 @@ fn cfg(dir: &Path) -> DiskCfg {
         min_tokens: 32,
         write_budget_day: 256 << 20,
         admit_always: false,
+        free_floor: 0,
     }
 }
 
