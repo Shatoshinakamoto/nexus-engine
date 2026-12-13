@@ -1,3 +1,9 @@
+## 2026-12-13 - Multi-input native Q4_K / Q6_K kernels (BSL-7)
+### Changed
+- With `NEXUS_KQUANT_NATIVE=1`, batched matvecs (prefill, speculative verify, batched decode) decode each Q4_K / Q6_K
+  block once for up to 8 inputs (`nexus_ternary_kernels::kquant::try_matvec_k_multi`); outputs are bit-identical.
+  Kernel 1.35-2.2x; Qwen2.5-Coder-1.5B Q4_K_M prompt 1.5x faster. `NEXUS_KQUANT_MULTI=0` turns it off.
+  Kernel timing: `cargo run --release -p nexus-ternary-kernels --example bsl7_kmulti_bench`.
 ## 2026-12-13 - Pool workers one per physical core, opt-in (BSL-6)
 ### Added
 - `NEXUS_POOL_AFFINITY=physical` (`crates/nexus-runtime/src/pool_affinity.rs`): pins spin and epoch pool workers to
