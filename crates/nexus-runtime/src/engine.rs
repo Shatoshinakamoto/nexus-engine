@@ -2232,6 +2232,8 @@ impl NexusEngine {
         out: &mut [f32],
         state: &mut InferenceState,
     ) -> Result<()> {
+        // BSL-8: weight matvec time (no-op unless NEXUS_STEP_CLOCK=1).
+        let _clock = crate::step_clock::part(crate::step_clock::Part::Matvec);
         if let Some(gpu) = &self.gpu_q8 {
             if gpu.matches(name) {
                 gpu.matvec(&self.file, x, out)?;
@@ -4336,6 +4338,7 @@ impl NexusEngine {
 
     /// Final RMSNorm, LM head, logit scale and soft-cap for one hidden state (the tail of `forward_token`).
     pub(crate) fn logits_from_hidden(&self, hidden: &[f32], state: &mut InferenceState) -> Result<Vec<f32>> {
+        let _clock = crate::step_clock::absorbing(crate::step_clock::Part::Head); // BSL-8
         let arch = &self.file.manifest().architecture;
         let out_norm = self.norm_cache.get("output_norm.weight").ok_or_else(|| {
             RuntimeError::Format("missing required tensor 'output_norm.weight'".into())
@@ -4581,6 +4584,7 @@ impl NexusEngine {
         xs: &[&[f32]],
         adapters: &[Option<std::sync::Arc<crate::lora_overlay::LoraOverlay>>],
     ) -> Result<Vec<Vec<f32>>> {
+        let _clock = crate::step_clock::part(crate::step_clock::Part::Matvec); // BSL-8
         // SECURITY: one adapter slot per input, checked before any matvec (CWE-129).
         if adapters.len() != xs.len() {
             return Err(RuntimeError::InvalidInput("adapter list does not match the batch".into()));
@@ -4698,6 +4702,7 @@ impl NexusEngine {
         items: &[BatchToken],
         hidden: &[Vec<f32>],
     ) -> Result<Vec<Option<Vec<f32>>>> {
+        let _clock = crate::step_clock::absorbing(crate::step_clock::Part::Head); // BSL-8
         let arch = &self.file.manifest().architecture;
         let hs = arch.hidden_size;
         let n = items.len();
@@ -5683,6 +5688,7 @@ impl NexusEngine {
         rotated: &[(usize, usize, Vec<f32>)],
         states: &[&mut InferenceState],
     ) -> Result<Vec<Vec<f32>>> {
+        let _clock = crate::step_clock::absorbing(crate::step_clock::Part::Attention); // BSL-8
         let variant = &self.file.manifest().architecture.variant;
         let (n_q, n_kv, head_dim) = self.attn_geometry(layer);
         let q_dim = n_q * head_dim;
@@ -5836,6 +5842,7 @@ impl NexusEngine {
         q: &[f32],
         state: &mut InferenceState,
     ) -> Result<Vec<f32>> {
+        let _clock = crate::step_clock::absorbing(crate::step_clock::Part::Attention); // BSL-8
         let variant = &self.file.manifest().architecture.variant;
         let (n_q, n_kv, head_dim) = self.attn_geometry(layer);
         let q_dim = n_q * head_dim;
@@ -9092,6 +9099,8 @@ impl<'e> GenSession<'e> {
     /// Generates one token (plus, with speculation on, any draft tokens the model confirms in the same round).
     /// Prefill must be complete.
     pub fn step<F: FnMut(u32, &str) -> bool>(&mut self, on_token: &mut F) -> Result<()> {
+        // BSL-8: one timed decode step (parts below add up to it; no-op unless NEXUS_STEP_CLOCK=1).
+        let _clock = crate::step_clock::step();
         let Some(plan) = self.begin_step(on_token)? else {
             return Ok(());
         };
@@ -9130,6 +9139,7 @@ impl<'e> GenSession<'e> {
         if sampled {
             self.confidence.observe(&self.last_logits);
         }
+        let sample_clock = crate::step_clock::part(crate::step_clock::Part::Sample); // BSL-8
         let mut tok = match self.forced.pop_front() {
             Some(t) => t,
             None if self.json.is_some() => self.sample_constrained()?,
@@ -9149,6 +9159,7 @@ impl<'e> GenSession<'e> {
                 self.sampler.sample(&biased, &self.history, &self.params)?
             }
         };
+        drop(sample_clock);
         // MPX-13: a compacted session keeps the time to first token of the answer it continues.
         if self.step == 0 && self.ttft_ms == 0.0 {
             self.ttft_ms = self.start.elapsed().as_secs_f64() * 1000.0;
@@ -9189,6 +9200,7 @@ impl<'e> GenSession<'e> {
             self.draft_run = None;
             self.spec_report.auto_off = true;
         }
+        let draft_clock = crate::step_clock::part(crate::step_clock::Part::Draft); // BSL-8
         if think_guard {
             // Plain one-token step.
         } else if self.draft_run.is_some() && self.image_spans.is_empty() && self.history.len() == pos + 1 {
@@ -9224,6 +9236,7 @@ impl<'e> GenSession<'e> {
                 .early_exit_drafts(tok, pos, &mut self.state, exit, n.min(remaining))?;
             tokens.extend_from_slice(&v);
         }
+        drop(draft_clock);
         if let Some(t) = &mut self.draft_tuner {
             t.on_plan(tokens.len());
         }

@@ -160,6 +160,35 @@
    ],
    "licence": "MIT",
    "date": "2026-12-13"
+  },
+  {
+   "item": "BSL-8",
+   "kind": "idea",
+   "upstream_files": [
+    "include/basalt/core/window_clock.hpp"
+   ],
+   "upstream_commit": "2b9ba7fdab2bb7a40b72f200caa8006355ed7b76",
+   "nexus_files": [
+    "crates/nexus-runtime/src/step_clock.rs"
+   ],
+   "licence": "MIT",
+   "date": "2026-12-13"
+  },
+  {
+   "item": "BSL-19",
+   "kind": "idea",
+   "upstream_files": [
+    "docs/architecture/batching.md",
+    "tools/batch_identity.py",
+    "tools/greedy_identity.py"
+   ],
+   "upstream_commit": "2b9ba7fdab2bb7a40b72f200caa8006355ed7b76",
+   "nexus_files": [
+    "crates/nexus-runtime/tests/bsl19_batch_identity.rs",
+    "scripts/research/bsl19_serve_identity.py"
+   ],
+   "licence": "MIT",
+   "date": "2026-12-13"
   }
  ]
 }

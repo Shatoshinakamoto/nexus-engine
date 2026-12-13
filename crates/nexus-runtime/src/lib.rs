@@ -326,6 +326,8 @@ pub mod spec_auto_off;
 pub mod spec_adaptive;
 /// BSL-1/BSL-2 (Basalt plan): indexed suffix drafter + match-length draft policy (opt-in).
 pub mod spec_suffix;
+/// BSL-8: opt-in split of decode-step time into parts (`NEXUS_STEP_CLOCK=1`).
+pub mod step_clock;
 pub mod linger;
 // MPX-12: several authors and context feeds on one injectable stream (revocable, rate-limited sub-capabilities).
 pub mod authors;

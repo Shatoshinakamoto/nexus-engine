@@ -4552,6 +4552,8 @@ async fn handle_api_ps(State(state): State<Arc<RuntimeAppState>>) -> impl IntoRe
                     // only: no paths or token ids (CWE-200).
                     "prefix_disk": eng.prefix_disk_stats(),
                     "sharded_matvecs": crate::engine::sharded_matvec_count(),
+                    // BSL-8: decode-step time parts; null unless NEXUS_STEP_CLOCK=1 (numbers only, CWE-200).
+                    "step_clock": crate::step_clock::json(),
                     "matvec_threads": crate::matvec_threads(),
                     "kv_page_tokens": crate::engine::KV_PAGE_TOKENS,
                 },

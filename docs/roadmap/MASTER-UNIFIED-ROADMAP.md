@@ -206,6 +206,8 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Latency fast paths (2026-12-06)](../features/latency-fast-paths.md)
 - [Suffix drafter and draft policy, BSL-1/2 (2026-12-13)](../features/suffix-drafter.md)
 - [Epoch claim worker pool, BSL-5 (2026-12-13)](../features/epoch-claim-pool.md)
+- [Decode step clock, BSL-8 (2026-12-13)](../features/step-clock.md)
+- [Served-answer identity check, BSL-19 (2026-12-13)](../commands/bsl19-serve-identity.md)
 - [Feature Documentation: Context Packer, KV-Prefix Stabilizer & Working Memory Scrubber (`crates/nexus-packer`)](../features/nexus-packer.md)
 - [Feature Specification: Ollama HTTP/SSE Reverse Proxy & Verifier (`crates/nexus-proxy`)](../features/nexus-proxy.md)
 - [Native `.nexus` Inference Runtime (F-23)](../features/nexus-runtime.md)

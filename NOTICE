@@ -51,7 +51,11 @@ Copyright (c) 2026 Jesús Gulfo
   crates/nexus-runtime/src/spec_suffix.rs, and the epoch-tagged job claims
   and spin-then-yield wait (include/basalt/kernels/cpu/pool.hpp,
   include/basalt/core/spin_wait.hpp) in
-  crates/nexus-runtime/src/spin_pool_epoch.rs. The full MIT licence text is in
+  crates/nexus-runtime/src/spin_pool_epoch.rs. Ideas from window_clock.hpp and
+  the batch identity tools are written anew in
+  crates/nexus-runtime/src/step_clock.rs,
+  crates/nexus-runtime/tests/bsl19_batch_identity.rs and
+  scripts/research/bsl19_serve_identity.py. The full MIT licence text is in
   third_party/licenses/basalt-MIT.txt.
 
 fast-anything (https://github.com/EL4CTEO/fast-anything), MIT License OR
