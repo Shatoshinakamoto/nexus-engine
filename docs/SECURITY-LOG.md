@@ -5,7 +5,7 @@
   and write files outside its folder and use the network after the person's yes, while the question said "network
   off"); not scored with CVSS (internal finding, never released); Linux/macOS unaffected.
 - **Affected:** `claude-rust/core/src/{agent_cli,code_runner,lean_check}.rs` and the `code.run` bridge method, from
-  2026-12-12 (`ef30cc7f`, `NTI-89` commit) to the fix; found at `a9935428f`.
+  2026-12-12 (`nexus run-code` and `nexus lean` in `ef30cc7f`, the desktop button in the NTI-89 commit) to the fix; found at `a9935428f`.
 - **What changed:** `jail_untrusted` refuses a Windows Job under `--sandbox on` before anything is asked (fail closed).
   `--sandbox off` still runs, labelled as no isolation. The question now names the isolation in use.
 - **Why it is secure now:** untrusted code runs only where files and network are confined (bubblewrap, Seatbelt);
