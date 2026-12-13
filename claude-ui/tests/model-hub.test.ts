@@ -212,7 +212,7 @@ test("NTI-116/117: capability choices match the shell, model.yaml facts line, de
 
 test("NTI-118/119: Discover sources match the shell's allow-list; ModelScope rows and opens carry their source", async () => {
   // Same ids the shell accepts in Discover (claude-rust/core/src/hub_bridge.rs source_arg).
-  assert.deepEqual(DISCOVER_SOURCES.map((s) => s.value), ["huggingface", "modelscope"]);
+  assert.deepEqual(DISCOVER_SOURCES.map((s) => s.value), ["huggingface", "dockerhub", "modelscope"]);
   assert.equal(sourceLabel(undefined), "Hugging Face");
   assert.equal(sourceLabel("modelscope"), "ModelScope");
   assert.equal(sourceLabel("other"), "other");
@@ -280,4 +280,13 @@ test("NTI-127: filter choices match the shell; sizes, saved searches and licence
   assert.ok(small.items.every((r) => (r.params ?? 0) <= 8e9));
   const lic = await hub.licences();
   assert.ok(lic.ok && lic.licences.some((l) => l.id === "mit" && l.commercial));
+});
+
+test("NTI-121: demo Docker Hub search keeps ai/ rows and opens ai/<name>", async () => {
+  const hub = createMockHub().hub;
+  const r = await hub.search("smol", "gguf", "downloads", { source: "dockerhub" });
+  assert.ok(r.ok && r.items.every((i) => i.source === "dockerhub" && i.id.startsWith("ai/")));
+  const o = await hub.search("ai/smollm2", "gguf", "downloads", { source: "dockerhub" });
+  assert.ok(o.ok && o.open?.source === "dockerhub" && o.open.repo === "ai/smollm2");
+  assert.equal(sourceLabel("dockerhub"), "Docker Hub");
 });

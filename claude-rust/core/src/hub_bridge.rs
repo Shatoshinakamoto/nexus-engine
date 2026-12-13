@@ -195,6 +195,35 @@ impl Bridge {
             Err(e) => return Ok(hub_bad(e)),
         };
         let ungated = field(p, "ungated").and_then(Value::as_bool).unwrap_or(false);
+        // NTI-121: Docker Hub (`ai/` models only): a pasted address or `ai/<name>` opens it, words search it.
+        if source == SourceId::DockerHub {
+            if let Some((r, _tag)) = crate::source_docker::parse_address(text) {
+                return Ok(json!({ "ok": true, "open": { "source": "dockerhub", "repo": r.id(), "revision": "main", "file": null }, "items": [] }));
+            }
+            let words = text.trim();
+            if let Some(r) = RepoId::parse(words).filter(crate::source_docker::in_namespace) {
+                return Ok(json!({ "ok": true, "open": { "source": "dockerhub", "repo": r.id(), "revision": "main", "file": null }, "items": [] }));
+            }
+            // SECURITY: the same keyword rules as the other sources (length, characters) (CWE-20).
+            // An empty box lists Docker's models by pulls.
+            let words = if words.is_empty() {
+                String::new()
+            } else {
+                match hub::parse_query(words) {
+                    Ok(HubQuery::Keyword(k)) => k,
+                    Ok(_) => return Ok(hub_bad("Docker Hub models are opened as ai/<name>.")),
+                    Err(e) => return Ok(hub_bad(e)),
+                }
+            };
+            let Some(sort) = hub::check_sort(field(p, "sort").and_then(Value::as_str).unwrap_or("")) else {
+                return Ok(hub_bad("Unknown sort order."));
+            };
+            let opts = hub::SearchOpts { sort, capability, limit: hub::MAX_RESULTS, ..Default::default() };
+            return match self.source_json(source, crate::source_docker::search_url(&words, &opts), 2 << 20).await {
+                Ok(v) => Ok(Self::filtered(crate::source_docker::normalize_search(&v), &post)),
+                Err(e) => Ok(e),
+            };
+        }
         // A pasted ModelScope address opens that repository (checked before the Hugging Face reader, which refuses
         // other hosts).
         if source == SourceId::ModelScope {
@@ -264,6 +293,20 @@ impl Bridge {
         }
     }
 
+    /// NTI-121: the weight and config files of a Docker Hub tag, read from its registry manifest.
+    async fn docker_files(&self, repo: &RepoId, tag: &str) -> Result<Vec<crate::source_docker::ManifestFile>, Value> {
+        let Some(tag) = crate::source_docker::check_tag(tag) else {
+            return Err(hub_bad("Unknown tag."));
+        };
+        let m = self
+            .hub()
+            .source()
+            .docker_manifest(repo.clone(), tag.to_string())
+            .await
+            .map_err(|e| json!({ "ok": false, "error": e, "code": "E_UNAVAILABLE" }))?;
+        crate::source_docker::manifest_files(&m, repo, tag).map_err(hub_bad)
+    }
+
     /// The search answer after the NTI-127 filters: kept rows (each with `estQ4Bytes` and `fit`) and the number
     /// the filters hid, so the window can say so.
     fn filtered(rows: Vec<Value>, post: &crate::discover_filters::PostFilter) -> Value {
@@ -312,7 +355,7 @@ impl Bridge {
     /// download are not built yet are refused here.
     fn source_arg(p: &Value) -> Result<SourceId, Value> {
         match SourceId::parse(field(p, "source").and_then(Value::as_str).unwrap_or("")) {
-            Some(s @ (SourceId::HuggingFace | SourceId::ModelScope)) => Ok(s),
+            Some(s @ (SourceId::HuggingFace | SourceId::ModelScope | SourceId::DockerHub)) => Ok(s),
             Some(other) => Err(hub_bad(format!("{} is not available in Discover yet.", other.label()))),
             None => Err(hub_bad("Unknown model source.")),
         }
@@ -335,6 +378,12 @@ impl Bridge {
     /// Fetches a repository's files at `rev` from `source` and builds its variants (NTI-118/119).
     async fn source_variants(&self, source: SourceId, repo: &RepoId, rev: &str) -> Result<Vec<Value>, Value> {
         let files = match source {
+            SourceId::DockerHub => {
+                // NTI-121: one option per tag; files come from the tag's manifest when it is picked.
+                let v = self.source_json(source, crate::source_docker::tags_url(repo), TREE_MAX_BYTES).await?;
+                let avail = crate::agent_auto::memory().map(|m| m.available);
+                return Ok(crate::source_docker::variants(&v, avail, crate::hub_shelf::SHELF_CTX));
+            }
             SourceId::ModelScope => {
                 let v = self
                     .source_json(source, crate::source_modelscope::files_url(repo, rev), TREE_MAX_BYTES)
@@ -360,7 +409,14 @@ impl Bridge {
             Ok(s) => s,
             Err(e) => return Ok(e),
         };
+        if source == SourceId::DockerHub && !crate::source_docker::in_namespace(&repo) {
+            return Ok(hub_bad("NEXUS offers Docker Hub models from the ai/ namespace only."));
+        }
         let details = match source {
+            SourceId::DockerHub => match self.source_json(source, crate::source_docker::info_url(&repo), 2 << 20).await {
+                Ok(v) => crate::source_docker::normalize_info(&repo, &v).0,
+                Err(e) => return Ok(e),
+            },
             SourceId::ModelScope => {
                 match self.source_json(source, crate::source_modelscope::info_url(&repo), 2 << 20).await {
                     Ok(v) => crate::source_modelscope::normalize_info(&repo, &v).0,
@@ -394,6 +450,12 @@ impl Bridge {
             Ok(x) => x,
             Err(e) => return Ok(e),
         };
+        if Self::source_arg(p) == Ok(SourceId::DockerHub) {
+            return match self.source_json(SourceId::DockerHub, crate::source_docker::info_url(&repo), 2 << 20).await {
+                Ok(v) => Ok(json!({ "ok": true, "text": hub::card_text(&crate::source_docker::normalize_info(&repo, &v).1) })),
+                Err(e) => Ok(e),
+            };
+        }
         if Self::source_arg(p) == Ok(SourceId::ModelScope) {
             return match self.source_json(SourceId::ModelScope, crate::source_modelscope::info_url(&repo), 2 << 20).await {
                 Ok(v) => Ok(json!({ "ok": true, "text": hub::card_text(&crate::source_modelscope::normalize_info(&repo, &v).1) })),
@@ -445,13 +507,21 @@ impl Bridge {
                 "Exact fit reads GGUF headers only; this variant keeps the file-size estimate.",
             ));
         }
-        let files: Vec<(String, u64)> = v["files"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter_map(|f| Some((f["path"].as_str()?.to_string(), f["size"].as_u64()?)))
-            .filter(|(p, _)| p.to_ascii_lowercase().ends_with(".gguf"))
-            .collect();
+        let files: Vec<(String, u64, Option<String>)> = if source == SourceId::DockerHub {
+            // NTI-121: the tag's GGUF layers, addressed by digest.
+            match self.docker_files(&repo, vid).await {
+                Ok(f) => f.into_iter().filter(|f| f.path.ends_with(".gguf")).map(|f| (f.path, f.size, Some(f.digest))).collect(),
+                Err(e) => return Ok(e),
+            }
+        } else {
+            v["files"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|f| Some((f["path"].as_str()?.to_string(), f["size"].as_u64()?, None)))
+                .filter(|(p, _, _)| p.to_ascii_lowercase().ends_with(".gguf"))
+                .collect()
+        };
         // SECURITY: a split set reads one header per shard; capped so one click cannot fan out (CWE-400).
         if files.is_empty() || files.len() > 64 {
             return Ok(hub_bad("This variant has no GGUF file NEXUS can read."));
@@ -459,8 +529,8 @@ impl Bridge {
         let transport = self.hub().source();
         let mut parts = Vec::new();
         let mut read = 0u64;
-        for (path, size) in &files {
-            let Some(url) = crate::model_sources::file_url(source, &repo, &rev, path, None) else {
+        for (path, size, remote) in &files {
+            let Some(url) = crate::model_sources::file_url(source, &repo, &rev, path, remote.as_deref()) else {
                 return Ok(hub_bad("A file in this variant has a name NEXUS does not accept."));
             };
             match crate::gguf_head::fetch_facts(transport.as_ref(), url, *size).await {
@@ -530,6 +600,19 @@ impl Bridge {
                 ));
             }
             let mut list: Vec<JobFile> = Vec::new();
+            if source == SourceId::DockerHub {
+                // NTI-121: files and digests come from the tag's manifest, read here (never from the window).
+                match self.docker_files(&repo, vid).await {
+                    Ok(fs) => list.extend(fs.into_iter().map(|f| JobFile {
+                        path: f.path,
+                        size: f.size,
+                        sha256: f.digest.strip_prefix("sha256:").map(str::to_string),
+                        done_sha256: None,
+                        remote: Some(f.digest),
+                    })),
+                    Err(e) => return Ok(e),
+                }
+            }
             for f in v["files"]
                 .as_array()
                 .into_iter()

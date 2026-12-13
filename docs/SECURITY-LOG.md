@@ -1,3 +1,22 @@
+## 2026-12-13 — Docker Hub model source: namespace, digests and token scope (NTI-121)
+- **Type:** hardening (new feature built with controls)
+- **CVE / CWE / advisory:** none; controls for CWE-918, CWE-22, CWE-494, CWE-522, CWE-400, CWE-20
+- **Severity:** no CVSS scored (no vulnerability found; new network surface reviewed before release)
+- **Affected:** `claude-rust/core/src/{source_docker,hub_downloads,hub_bridge,lib}.rs`, claude-ui source list.
+- **What changed:** Discover can search and download Docker's `ai/` models. Only that namespace is offered; names
+  and tags are allow-listed before any URL. Manifests come from `registry-1.docker.io` with an anonymous pull token
+  fetched from `auth.docker.io` (fixed service, checked scope), sent only to the registry, kept in memory for 4
+  minutes; manifests are read without redirects and capped at 1 MiB / 64 layers. Each queued file carries its
+  layer digest as the expected SHA-256; file names from annotations are used only when they have no folder part
+  and pass the path checks.
+- **Why it is secure now:** no host outside Docker's registry, auth and CDN hosts is reachable (CWE-918); every file
+  is checked against its content address (CWE-494, NIST SI-7); no path traversal from registry data (CWE-22).
+- **Dependency check:** no new dependencies.
+- **Verification:** `cargo test -p claude-rust-core --lib` (558 pass incl. `nti121_*` and
+  `hub_dockerhub_source_search_open_and_tags`); real gate `nti121_real_dockerhub`: search and tags pass, the
+  manifest step was refused with HTTP 429 (Docker's anonymous pull limit for the shared cloud address), so the real
+  download is still open (HistoryTest run marked fail, PC check NTI-PC-MM-8).
+
 ## 2026-12-13 — Discover filters fail closed on unknown licences and sizes (NTI-127)
 - **Type:** hardening (new feature built with controls)
 - **CVE / CWE / advisory:** none; controls for CWE-20, CWE-74, CWE-190, CWE-400, CWE-697

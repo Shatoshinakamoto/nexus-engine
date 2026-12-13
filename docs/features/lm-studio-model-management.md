@@ -67,6 +67,14 @@ flowchart LR
   `<models>/modelscope/<owner>/<name>` (Hugging Face stays in `<models>/hf`). The download manager now follows
   redirects itself, checking every hop against the job's source (ModelScope: `modelscope.cn` and subdomains), and
   every non-Hugging Face file must carry a SHA-256 before it is queued.
+- **Docker Hub (`NTI-121`).** The **Docker Hub** chip searches Docker's curated `ai/` namespace (Docker Model
+  Runner models) through `hub.docker.com/v2/namespaces/ai/repositories` (name filter, by pulls or last update);
+  `ai/<name>`, `https://hub.docker.com/r/ai/<name>` or `docker.io/ai/<name>[:tag]` opens a model. Each tag
+  (`135m-q4_K_M`, `8b-safetensors`, ...) is one download option with its size and fit badge; old Docker config
+  manifests are skipped. When a tag is downloaded or its exact fit checked, the shell reads that tag's registry
+  manifest (`core/src/source_docker.rs` `manifest_files`; CNCF ModelPack and older Docker layer types) with an
+  anonymous pull token (`hub_downloads::RangeSource::docker_manifest`), keeps GGUF / safetensors / config layers,
+  and queues them with the layer digest as both address and SHA-256. Files land in `<models>/dockerhub/ai/<name>`.
 - **Filters beyond LM Studio (`NTI-127`).** Format adds ONNX, GPTQ, AWQ, FP8, diffusion pipelines and LoRA
   adapters; capability adds rerank, speech to text, text to speech, image and video generation; sort adds Newest.
   The source does what it can itself (Hugging Face `filter=license:<id>` for one licence, `gated=false` for "No
@@ -154,6 +162,7 @@ flowchart LR
 | A hostile GGUF header exhausts memory (`NTI-97`) | Header read capped at 48 MiB; counts, string and array lengths, tensor dims and types checked with the runtime's limits before any allocation; only short ASCII strings and scalars kept; at most 64 shards; context 1 to 1,048,576 | CWE-400, CWE-789, CWE-190 |
 | A model.yaml file exhausts memory or smuggles types (`NTI-117`) | 64 KiB cap; anchors, aliases and tags refused in the event pass before any value is built; depth 32, 20,000 events; one document | CWE-776, CWE-400, CWE-674, CWE-502 |
 | A second source becomes a path to other hosts (`NTI-118`) | The window sends only a source id from a fixed list; each source has its own host allow-list, re-checked before every request and at every redirect hop (redirects followed by hand, at most 5); a Hugging Face address pasted while ModelScope is picked opens on Hugging Face | CWE-918, CWE-601, OWASP API7 |
+| A Docker Hub answer leads NEXUS elsewhere or writes outside the folder (`NTI-121`) | Only the `ai/` namespace; names and tags pass allow-lists before any URL; layer file names from annotations are used only without folder parts and after the Hub path checks, else a fixed name; digests must be `sha256:` + 64 hex; manifests capped at 1 MiB and 64 layers; the pull token is fetched from `auth.docker.io` and sent only to `registry-1.docker.io`, manifests are read without following redirects | CWE-918, CWE-22, CWE-494, CWE-522, CWE-400 |
 | A file from a new source is swapped in transit (`NTI-119`) | Non-Hugging Face files are refused unless the source lists a SHA-256; ModelScope files without one are not shown; the hash is checked before the file is moved into place, a mismatch deletes it | CWE-494, NIST SI-7 |
 | Hostile filter values from the window (`NTI-127`) | Licence ids must exist in the compiled-in registry; sizes are finite numbers 0 to 10,000 billion with min <= max; formats, tasks, sorts and fit choices are allow-listed; all checked before any request | CWE-20, CWE-74 |
 | A filter shows a model whose licence or size is unknown as if it matched | Unknown licence, size or memory reading hides the row for any filter that needs it (LIC rule: unknown = fail closed); absurd parameter counts (> 10 trillion) are treated as unknown; size math is saturating | CWE-697, CWE-190 |
@@ -196,6 +205,8 @@ an assessment.
    opens a tick list from the NEXUS licence registry), No login needed, min B / max B (billions of parameters, for
    example `0.5` and `8`), and Fits this PC. Press **Save search** to keep the words and filters; run it later from
    the Saved row, where models updated since the last run are marked **new**.
+12. **Docker Hub.** Pick the **Docker Hub** chip, search (for example `smollm2`) or type `ai/qwen3`, then pick a
+   tag and press Download.
 
 Example link (a local server started with `npx -y @scope/server`):
 `nexus://add_mcp?name=Files&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsIkBzY29wZS9zZXJ2ZXIiXX0`
@@ -213,6 +224,9 @@ unchanged from the last `cargo audit` / OSV check of the existing lockfiles (see
 
 ## 6. Limitations and known risks
 
+- **Docker Hub's anonymous pull limit** (100 manifests/blobs an hour per network address) can block downloads on
+  shared networks; signing in with a Docker token is not offered yet. Size filters hide Docker Hub rows (the
+  repository list has no parameter counts; unknown fails closed).
 - **"Fits this PC" in search results is an estimate** (Q4_K_M size from the parameter count, `NTI-127`); the
   variant list and "Check exact fit" use the real file sizes and GGUF headers.
 - **The licence picker is Discover's own accepted list** (same registry ids as the LIC plan); it is not yet shared
@@ -244,6 +258,7 @@ unchanged from the last `cargo audit` / OSV check of the existing lockfiles (see
 | Download asks for an Offline Mode exception | Offline Mode is on; the dialog lets this one download through; Offline Mode stays on. |
 | Job failed: "did not match the SHA-256 that <source> lists" | The file was corrupted or swapped in transit and was deleted; press Retry. |
 | "ModelScope is not available…" / "Docker Hub is not available in Discover yet" | That source's row is not built yet; use Hugging Face or ModelScope. |
+| Docker Hub: "anonymous pull limit for this network was reached" | Docker allows 100 anonymous registry pulls an hour per network address; shared or office networks hit it. Wait for the window to pass and press Retry. |
 | "N hidden by your filters" but the list looks short | A filter needs a value the row lacks (no licence, no size) and fails closed; loosen that filter. |
 | "Sizes are numbers of billions of parameters" | Type plain numbers (`0.5`, `8`); leave a box empty for no bound. |
 | "Fits this PC" hides everything | The shell could not read available memory, or every model is above the Q4 estimate; check the variant list for exact sizes. |

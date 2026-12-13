@@ -1,3 +1,10 @@
+## 2026-12-13 - Discover searches Docker Hub's ai/ models (NTI-121)
+### Added
+- **Docker Hub** source chip: search Docker's `ai/` models, open `ai/<name>` or Hub addresses, one download option
+  per tag, README as the model card, exact fit and download from the tag's registry manifest
+  (`claude-rust/core/src/source_docker.rs`, `RangeSource::docker_manifest`).
+- Real gate `claude-rust/core/tests/nti121_real_dockerhub.rs` (ignored by default).
+
 ## 2026-12-13 - Discover filters beyond LM Studio (NTI-127)
 ### Added
 - Formats ONNX, GPTQ, AWQ, FP8, diffusion pipelines, LoRA; modalities rerank, speech to text, text to speech, image

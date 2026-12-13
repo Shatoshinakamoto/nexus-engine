@@ -36,7 +36,7 @@ export interface HubHeaderFacts {
 
 /** One search row. */
 /** NTI-118: where a model comes from. Discover searches Hugging Face and ModelScope; others arrive in later rows. */
-export type HubSource = "huggingface" | "modelscope";
+export type HubSource = "huggingface" | "modelscope" | "dockerhub";
 
 export interface HubSearchItem {
   id: string;

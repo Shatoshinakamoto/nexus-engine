@@ -91,7 +91,19 @@ pub struct Opened {
 /// The HTTP side: one GET of `url` from byte `start`.
 pub trait RangeSource: Send + Sync {
     fn open(&self, url: String, start: u64) -> BoxFut<'static, Result<Opened, DlError>>;
+
+    /// NTI-121: the model manifest of `ai/<name>:<tag>` from Docker Hub's registry (anonymous pull token).
+    /// Transports without registry access answer with an error.
+    fn docker_manifest(&self, _repo: RepoId, _tag: String) -> BoxFut<'static, Result<Value, String>> {
+        Box::pin(async { Err("This transport cannot read registry manifests.".to_string()) })
+    }
 }
+
+/// Largest manifest read (a model manifest is a few KiB).
+const MANIFEST_MAX_BYTES: usize = 1 << 20;
+
+/// Accepted manifest media types: CNCF ModelPack (current Docker models) and OCI / Docker image manifests (older).
+const MANIFEST_ACCEPT: &str = "application/vnd.cncf.model.manifest.v1+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json";
 
 /// True for a host the Hub serves files from.
 pub fn allowed_host(host: &str) -> bool {
@@ -185,6 +197,42 @@ impl Chunks for ReqwestChunks {
 }
 
 impl RangeSource for ReqwestSource {
+    /// Security: only `registry-1.docker.io/v2/ai/<checked name>/manifests/<checked tag>`; the pull token goes only
+    /// there; no redirects are followed for manifests; the answer is capped at 1 MiB and must be JSON (CWE-918,
+    /// CWE-522, CWE-400).
+    fn docker_manifest(&self, repo: RepoId, tag: String) -> BoxFut<'static, Result<Value, String>> {
+        let client = self.client.clone();
+        let tokens = Arc::clone(&self.tokens);
+        Box::pin(async move {
+            if !crate::source_docker::in_namespace(&repo) || crate::source_docker::check_tag(&tag).is_none() {
+                return Err("Unknown Docker Hub model or tag.".into());
+            }
+            let token = docker_token(&client, &tokens, &repo.id()).await.map_err(|e| match e {
+                DlError::Transfer(m) => m,
+                DlError::Timeout => "Docker Hub did not answer in time.".to_string(),
+            })?;
+            let url = format!("https://registry-1.docker.io/v2/{}/{}/manifests/{tag}", repo.owner, repo.name);
+            let send = client.get(&url).bearer_auth(token).header(reqwest::header::ACCEPT, MANIFEST_ACCEPT).send();
+            let resp = tokio::time::timeout(Duration::from_secs(30), send)
+                .await
+                .map_err(|_| "Docker Hub did not answer in time.".to_string())?
+                .map_err(|_| "Docker Hub could not be reached.".to_string())?;
+            match resp.status().as_u16() {
+                200 => {}
+                404 => return Err("Docker Hub has no such tag.".into()),
+                429 => {
+                    return Err("Docker Hub's anonymous pull limit for this network was reached. Try again later.".into())
+                }
+                s => return Err(format!("Docker Hub answered HTTP {s}.")),
+            }
+            let body = resp.bytes().await.map_err(|_| "The connection dropped.".to_string())?;
+            if body.len() > MANIFEST_MAX_BYTES {
+                return Err("The model manifest is too large.".into());
+            }
+            serde_json::from_slice(&body).map_err(|_| "Docker Hub sent a manifest NEXUS cannot read.".to_string())
+        })
+    }
+
     fn open(&self, url: String, start: u64) -> BoxFut<'static, Result<Opened, DlError>> {
         let client = self.client.clone();
         let tokens = Arc::clone(&self.tokens);

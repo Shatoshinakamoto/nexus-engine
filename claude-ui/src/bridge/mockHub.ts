@@ -147,6 +147,12 @@ export function createMockHub(audit: (action: string, target: string, decision: 
     hub: {
       async search(text, _format, _sort, opts) {
         const t = text.trim();
+        // NTI-121 demo: Docker Hub ai/ models.
+        if (opts?.source === "dockerhub") {
+          if (/^ai\/[\w.-]+$/.test(t)) return { ok: true, items: [], open: { source: "dockerhub", repo: t, revision: "main", file: null } };
+          const ids = ["ai/smollm2", `ai/${t || "qwen3"}`];
+          return { ok: true, items: ids.map((id) => ({ id, source: "dockerhub" as const, author: "ai", likes: 40, downloads: 1238026, updatedAt: "2026-08-12T00:00:00.000Z", task: "", gated: false, formats: [], license: "", url: `https://hub.docker.com/r/${id}` })) };
+        }
         // NTI-118/119 demo: ModelScope rows carry their source; the real search runs in the shell.
         if (opts?.source === "modelscope") {
           if (!t) return { ok: false, error: "Type a model name or owner/model to search ModelScope." };

@@ -121,6 +121,7 @@ pub mod discover_filters;
 pub mod model_sources;
 pub mod model_yaml;
 pub mod source_modelscope;
+pub mod source_docker;
 pub mod hub_downloads;
 pub mod hub_shelf;
 pub mod mcp_link;
