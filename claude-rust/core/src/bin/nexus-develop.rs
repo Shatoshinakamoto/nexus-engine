@@ -281,6 +281,18 @@ fn converge_cmd(store: &DevelopStore, more: &[&str]) -> ExitCode {
                     n("unchecked"),
                     report["lane"].as_str().unwrap_or("")
                 );
+                // A definition in a file that was not read counts as missing: say so instead of hiding it.
+                let not_read = report["codeNotRead"].as_u64().unwrap_or(0);
+                if not_read > 0 || report["truncated"] == json!(true) {
+                    println!(
+                        "  note: {not_read} code file(s) not read (over 1 MiB or not text){}",
+                        if report["truncated"] == json!(true) {
+                            "; folder too large, only part read"
+                        } else {
+                            ""
+                        }
+                    );
+                }
                 for l in report["left"].as_array().into_iter().flatten() {
                     println!("  left: {}", l["title"].as_str().unwrap_or(""));
                     for m in l["missing"].as_array().into_iter().flatten() {

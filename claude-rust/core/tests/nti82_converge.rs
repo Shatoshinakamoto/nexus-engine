@@ -282,6 +282,7 @@ fn gate_adds_the_three_planted_items_and_nothing_built() {
     assert_eq!(r["size"], json!({ "items": 3, "files": 2 }));
     assert_eq!(r["dryRun"], json!(false));
     assert_eq!(r["truncated"], json!(false));
+    assert_eq!(r["codeNotRead"], json!(0));
     assert!(
         !r.to_string().contains("Old idea") && !r.to_string().contains("\"Other\""),
         "{r}"
@@ -493,6 +494,38 @@ fn a_link_out_of_the_folder_is_not_followed() {
     };
     assert_eq!(missing("Linked"), 3, "{r}");
     assert_eq!(missing("Vendored"), 2, "{r}");
+}
+
+#[test]
+fn a_code_file_too_large_to_read_is_counted() {
+    let mut s = shop("large");
+    // Just over the 1 MiB per-file read cap: its definition is not seen, and the report says one file was not read.
+    let big = format!("pub fn huge_fn() {{}}\n{}", "// padding line\n".repeat(70_000));
+    std::fs::write(s.folder.join("src/huge.rs"), big).unwrap();
+    let project = s.project.clone();
+    s.item(
+        &project,
+        "plan",
+        "Huge",
+        "file: src/huge.rs\nsymbol: huge_fn",
+        &[],
+        "queued",
+    );
+    let (r, _) = s.run(Options {
+        dry_run: true,
+        ..Options::default()
+    });
+    assert_eq!(r["codeNotRead"], json!(1), "{r}");
+    let huge = r["left"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|x| x["title"] == json!("Huge"))
+        .unwrap();
+    assert_eq!(
+        huge["missing"],
+        json!([{ "line": "symbol: huge_fn", "why": "no definition found" }])
+    );
 }
 
 #[test]

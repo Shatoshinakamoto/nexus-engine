@@ -308,6 +308,8 @@ export interface ConvergeReport {
   lane: "none" | "fast" | "full";
   size: { items: number; files: number };
   filesRead: number;
+  /** Code files not read (over 1 MiB, or not text): a "no definition found" may come from one of them. */
+  codeNotRead: number;
   truncated: boolean;
   dryRun: boolean;
 }

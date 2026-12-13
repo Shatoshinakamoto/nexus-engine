@@ -35,6 +35,7 @@ function report(extra: Partial<ConvergeReport> = {}): ConvergeReport {
     lane: "full",
     size: { items: 2, files: 1 },
     filesRead: 7,
+    codeNotRead: 0,
     truncated: false,
     dryRun: false,
     ...extra,
@@ -75,8 +76,9 @@ describe("converge report card", () => {
     assert.ok(html.includes("&lt;script&gt;"));
   });
   it("says when the folder was too large to read in full", () => {
-    const html = renderToStaticMarkup(createElement(ConvergeResult, { report: report({ truncated: true }) }));
+    const html = renderToStaticMarkup(createElement(ConvergeResult, { report: report({ truncated: true, codeNotRead: 2 }) }));
     assert.ok(html.includes("only part was read"));
+    assert.ok(html.includes("2 code file(s) over 1 MiB or not text were not read"));
   });
 });
 

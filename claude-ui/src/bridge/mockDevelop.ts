@@ -624,6 +624,7 @@ export function mockDevelopAct(action: DevelopAction, p: Record<string, unknown>
           lane: "none",
           size: { items: 0, files: 0 },
           filesRead: 0,
+          codeNotRead: 0,
           truncated: false,
           dryRun: p.dryRun === true,
         },

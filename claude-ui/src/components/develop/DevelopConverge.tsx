@@ -95,6 +95,7 @@ export function ConvergeResult({ report }: { report: ConvergeReport }) {
         <span className="small">{convergeSummary(report)}</span>
         <Badge tone={LANE_TONE[report.lane]}>{laneLabel(report.lane)}</Badge>
         {report.truncated ? <Badge tone="warn">Folder too large: only part was read</Badge> : null}
+        {report.codeNotRead ? <Badge tone="warn">{`${report.codeNotRead} code file(s) over 1 MiB or not text were not read`}</Badge> : null}
       </div>
       {report.left.length ? (
         <section className="stack" aria-label="Left to build">

@@ -195,6 +195,8 @@ pub struct CodeIndex {
     pub defs: HashSet<String>,
     pub tests: HashSet<String>,
     pub files_read: usize,
+    /// Code files not read: over the 1 MiB per-file cap, or not readable as text (their names are not definitions).
+    pub not_read: usize,
     pub truncated: bool,
 }
 
@@ -289,8 +291,13 @@ pub fn index(root: &Path, need_code: bool) -> CodeIndex {
             .rsplit_once('.')
             .map(|(_, e)| e.to_ascii_lowercase())
             .unwrap_or_default();
-        if need_code && CODE_EXTS.contains(&ext.as_str()) && (bytes as usize) <= crate::workspace::MAX_READ_BYTES {
-            code.push((rel.to_string(), bytes as usize));
+        if need_code && CODE_EXTS.contains(&ext.as_str()) {
+            if (bytes as usize) <= crate::workspace::MAX_READ_BYTES {
+                code.push((rel.to_string(), bytes as usize));
+            } else {
+                // Counted so the report says that a "no definition found" may come from a file too large to read.
+                idx.not_read += 1;
+            }
         }
         true
     });
@@ -302,9 +309,12 @@ pub fn index(root: &Path, need_code: bool) -> CodeIndex {
         }
         total += bytes;
         // SECURITY: workspace::read keeps the read inside the folder and refuses links and non-text (CWE-22, CWE-59).
-        if let Ok(doc) = crate::workspace::read(root, &rel) {
-            idx.files_read += 1;
-            scan_code(&rel, doc["text"].as_str().unwrap_or(""), &mut idx);
+        match crate::workspace::read(root, &rel) {
+            Ok(doc) => {
+                idx.files_read += 1;
+                scan_code(&rel, doc["text"].as_str().unwrap_or(""), &mut idx);
+            }
+            Err(_) => idx.not_read += 1,
         }
     }
     idx
@@ -492,6 +502,7 @@ pub fn converge(store: &DevelopStore, actor: Actor, project: &str, root: &Path, 
             "lane": lane_,
             "size": { "items": left.len(), "files": files.len() },
             "filesRead": idx.files_read,
+            "codeNotRead": idx.not_read,
             "truncated": idx.truncated,
             "dryRun": opt.dry_run,
         }),
