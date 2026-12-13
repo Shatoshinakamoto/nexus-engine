@@ -1,3 +1,20 @@
+## 2026-12-13 - Browser agent in NEXUS Desktop (NTI-78)
+### Added
+- NEXUS Desktop **Tools › Browser agent** (`claude-ui/src/components/BrowserAgent.tsx`, helpers `src/lib/browse.ts`):
+  task, sites (1 to 8 host names), optional start page, private addresses for a dev server, model and step budget;
+  Start, Stop, state, approvals asked and allowed, the answer and every step with its outcome, approval and refused
+  writes.
+- Bridge methods `browse.start`, `browse.status`, `browse.stop` (`claude-rust/core/src/browse_bridge.rs`;
+  BRIDGE_METHODS 109 → 112, parity fixtures regenerated). A run starts only after "Start" in a native dialog that
+  lists the task and every site; each risky action asks again in its own native dialog ("Allow once").
+- `nexus-browse --approval-pipe`: approvals as JSON lines over stdin/stdout for a parent program (NEXUS Desktop);
+  the report is one line `{"type":"report",...}`. Smoke script `scripts/research/nti78_cli_smoke.sh`.
+- Environment variables `NEXUS_BROWSE_BIN`, `NEXUS_BROWSE_NO_SANDBOX` (dev only); `NEXUS_CHROMIUM` is also read by
+  the desktop.
+- Tests: bridge tests with scripted `nexus-browse` stand-ins, an ignored real run (`browse_real_run_one_form_allowed_one_refused`)
+  with `nexus-browse` and headless Chromium, `claude-ui/tests/browse.test.ts`. Test dialogs take a queue of answers.
+- Plan row `NTI-110` (runtime route + MCP-NX tool, the rest of the old `NTI-78`); PC check `NTI-PC-78`.
+
 ## 2026-12-13 - Private signing keys owner-only on Windows; PC-signed `.nxu` verified on Linux (NTI-PC-91)
 ### Fixed
 - Windows key files (`ed25519.pk8`, `mldsa65.pk8`, media provenance key) only inherited their folder's ACL; they now

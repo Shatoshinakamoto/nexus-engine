@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "96f8fddbf56c6b5ab8207d5682bc97f6610888176503b71081965cd4240c809a",
+   "size": 2082
+  },
+  "command.txt": {
+   "sha256": "e2e3fdb5e074889f2389b9ffbbc67e6ebc2fb7b340c62981bf2c8701b1922202",
+   "size": 125
+  },
+  "environment.md": {
+   "sha256": "341ce912f12950e99e8d5b48646a824cfb2d9fd682517210f0227f24423894ae",
+   "size": 211
+  },
+  "logs/output.log": {
+   "sha256": "3490664f718446f55aa03ff6fbd9fe356f0c64d8f8fd31f70ea62038a606e3a3",
+   "size": 122
+  },
+  "results/summary.txt": {
+   "sha256": "822ca8fd3523483cbac0036f8426a913605389a15763d0bacc952926076e92eb",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c5bfeb78358023dfc4634bfb4199a9bbaf634138bdb61b108e56a4487b8f6ccb",
+  "run_id": "2026-12-12_234245Z_command-risk_b65522e"
+ },
+ "run": {
+  "area": "browser-agent-desktop",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "58891b4e1fee3fdfe618b08a7fd30fcab280bcbd",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T00:28:33Z",
+  "dirty": true,
+  "duration_s": 28.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_002833Z_browser-agent-desktop_58891b4",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI-78",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-78 desktop bridge: browse.start/status/stop with a scripted nexus-browse",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

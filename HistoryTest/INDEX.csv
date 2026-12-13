@@ -2259,3 +2259,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_001152Z_claude-rust_efcb198,2026-12-13T00:11:52Z,claude-rust,efcb198,,cloud container,pass,,,,NTI verification gate re-run after the NTI-PC-64 fix (Linux behaviour unchanged)
 2026-12-13_001825Z_pq-keys_f16a233,2026-12-13T00:18:25Z,pq-keys,f16a233,,cloud container,pass,34,0,0,"NTI-PC-91 fix: private key files (create owner-only, refuse wider ACL/mode)"
 2026-12-13_001841Z_pq-keys_f16a233,2026-12-13T00:18:41Z,pq-keys,f16a233,,cloud container,pass,,,,NTI-PC-91 Linux half: PC-signed v1/v2 .nxu verified on Linux; Linux-signed v2 made for the PC
+2026-12-13_002833Z_browser-agent-desktop_58891b4,2026-12-13T00:28:33Z,browser-agent-desktop,58891b4,,cloud container,pass,6,0,1,NTI-78 desktop bridge: browse.start/status/stop with a scripted nexus-browse
+2026-12-13_002911Z_browser-agent-desktop_58891b4,2026-12-13T00:29:11Z,browser-agent-desktop,58891b4,,cloud container,pass,1,0,0,NTI-78 real run: nexus-browse --approval-pipe + headless Chromium through the desktop bridge
+2026-12-13_002924Z_claude-rust_58891b4,2026-12-13T00:29:24Z,claude-rust,58891b4,,cloud container,pass,520,0,4,claude-rust-core lib + parity after NTI-78 (bridge methods 109 -> 112)
+2026-12-13_003029Z_claude-ui_58891b4,2026-12-13T00:30:29Z,claude-ui,58891b4,,cloud container,pass,518,0,3,"claude-ui typecheck, i18n and full test suite after the Browser agent panel (NTI-78)"
+2026-12-13_003115Z_browser-agent-desktop_58891b4,2026-12-13T00:31:15Z,browser-agent-desktop,58891b4,,cloud container,pass,,,,NTI-78 nexus-browse --approval-pipe flag surface (no browser)

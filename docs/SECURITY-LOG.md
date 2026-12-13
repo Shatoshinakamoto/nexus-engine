@@ -1,3 +1,32 @@
+## 2026-12-13 — Browser agent runs from NEXUS Desktop only after native dialogs (NTI-78)
+- **Type:** hardening (new feature with its controls)
+- **CVE / CWE / advisory:** none; controls for CWE-862, CWE-20, CWE-88, CWE-78, CWE-526, CWE-426, CWE-400, CWE-150,
+  CWE-451, CWE-636, CWE-918
+- **Severity:** no CVSS scored (no vulnerability found). One flaw was found and fixed before release: Stop during an
+  open question first dropped the question, which left the native dialog on screen (a later click would look like
+  consent, CWE-451) and held the dialog turn so the next confirmation waited; Stop now declines the question through
+  the approvals inbox.
+- **Affected:** `claude-rust/core/src/{browse_bridge,bridge,methods,approvals}.rs`, `crates/nexus-proxy/src/bin/nexus-browse.rs`,
+  `claude-ui/src/{components/BrowserAgent.tsx,lib/browse.ts,bridge/*}`.
+- **What changed:** the window can ask for a browser agent run, read its status and stop it; it cannot approve
+  anything. The core checks every field (host names only, no IP literals or ports; start page on a listed site with an
+  allowed scheme; private addresses for exact listed sites; model name characters; 1–50 steps; unknown keys refused),
+  shows the task, every site and any Offline Mode exception in a native "Start" dialog, then starts `nexus-browse
+  --approval-pipe` with `--flag=value` arguments, a cleared environment and no shell. Each risky action arrives as one
+  capped JSON line and is shown in its own native dialog with page text cleaned; the answer is bound to the question
+  number, and the program refuses any other answer. Malformed output, unknown kinds, more than 256 questions or 15
+  minutes stop the run. Chromium's sandbox stays on except for root with `NEXUS_BROWSE_NO_SANDBOX=1` (dev only).
+- **Why it is secure now:** consent comes only from the person in native dialogs (NIST AC-3, OWASP LLM06, CWE-862);
+  inputs are allow-listed at the boundary (NIST SI-10, CWE-20, CWE-918); the child process cannot be steered by
+  argument or environment injection (CWE-88, CWE-78, CWE-526); every start and decision is in the activity log with
+  its digest and no typed values (NIST AU-2, CWE-532); network use follows Offline Mode and fails closed when it
+  cannot be read (NIST SC-7, CWE-636).
+- **Verification:** runs `2026-12-13_002833Z_browser-agent-desktop_58891b4` (bridge 6/6),
+  `2026-12-13_002911Z_browser-agent-desktop_58891b4` (real `nexus-browse` + headless Chromium: one form allowed, one
+  refused, exactly one POST), `2026-12-13_003115Z_browser-agent-desktop_58891b4` (CLI 3/3),
+  `2026-12-13_002924Z_claude-rust_58891b4` (core 507 + parity 13), `2026-12-13_003029Z_claude-ui_58891b4` (UI 518,
+  3 skipped); gitleaks clean on the new sources and the run folders. No new dependency.
+
 ## 2026-12-13 — Signing keys on Windows were not owner-only (NTI-PC-91 finding)
 - **Type:** patch
 - **CVE / CWE / advisory:** none (found in our own PC run); CWE-732, CWE-345
