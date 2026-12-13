@@ -91,6 +91,9 @@ By division (held-out, correct / n):
 - The held-out set stays in the repo as the fixed yardstick for any later picker. A new picker is built only if it
   reaches 80% top-1 there with no drop on the 50-task set.
 - Not built: L1/L2/L3 in Rust (no real gain), the LLM picker (worse, and it adds a model to the path).
+- Accuracy retest 2026-12-13 (ACC-6, owner's Speed/Accuracy/Usage rule): paired against the shipped picker on the
+  same 184 tasks, L3 wins 25 and loses 21 (+2.17 points, 95% CI -4.9 .. +9.2, McNemar p 0.66). No accuracy gain is
+  shown, so the decision stands ([retest](accuracy-retest-dropped-items.md)).
 
 ## Reproduce
 

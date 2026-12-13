@@ -1,3 +1,11 @@
+## 2026-12-13 - Accuracy retest: Focus entropy cap (ACC-5) and L3 role picker (ACC-6)
+### Added
+- `NEXUS_SAMPLER_ENTROPY_CAP` (nexus-runtime sampler, off by default): ACC-5 "Focus" study switch that caps a
+  sampled step's top-k entropy by lowering its temperature. Unit test `focus_entropy_cap_sharpens_flat_steps_only`.
+### Changed
+- Retest write-up `docs/research/accuracy-retest-dropped-items.md`: Focus measured worse (-7.5 points per sample,
+  -11.25 best-of-4 on 80 LCB easy problems) and stays dropped; the L3 role picker shows no paired gain (+2.17, CI
+  -4.9..9.2) and stays unbuilt. Arena catalog EXP-M5 row and NTI-76 study updated.
 ## 2026-12-13 - Windows installers put `nexus` on PATH (NTI-PC-8 finding)
 ### Changed
 - Per-user NSIS installer: appends `<install folder>\bin` to the current user's PATH after install (only when

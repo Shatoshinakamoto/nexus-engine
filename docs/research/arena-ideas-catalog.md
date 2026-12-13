@@ -117,7 +117,7 @@ becomes a default.
 | Sparse V reads with known omitted mass | NX-19, EXP-M4 | **POSSIBLE** | L2: modest at 1K tokens; needs long-context test |
 | Quadrature / landmark attention | EXP-M2, einsum-core 04 | **POSSIBLE** (approximate) | quality bar first |
 | Hybrid long-context swap (approximate layers) | EXP-E2 | **POSSIBLE** (approximate) | |
-| Entropy-targeted temperature ("Focus") | EXP-M5 | **POSSIBLE** | sampling-quality change, not speed |
+| Entropy-targeted temperature ("Focus") | EXP-M5 | **POSSIBLE** | tested 2026-12-13 as ACC-5 (output-sampling form, `NEXUS_SAMPLER_ENTROPY_CAP`, off by default): -7.5 pts per sample and -11.25 best-of-4 on 80 LCB easy problems, so not recommended ([retest](accuracy-retest-dropped-items.md)) |
 | Verifier-guided offline schedule search | ch.45 | **POSSIBLE** | research tool |
 | Strassen-style matmul identities | ch.45 §5 | **POSSIBLE** (offline) | Arena: a verified identity is not bitwise equivalence |
 | Cross-request dictionary coding of prompts / residual multiplexing | llm-next 03 P1 | **POSSIBLE** | |

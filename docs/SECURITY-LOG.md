@@ -1,3 +1,15 @@
+## 2026-12-13 — Runtime sampler entropy cap switch (ACC-5)
+- **Type:** hardening (new opt-in switch with input checks)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-117, CWE-400
+- **Severity:** n/a
+- **Affected:** crates/nexus-runtime/src/sampler.rs
+- **What changed:** `NEXUS_SAMPLER_ENTROPY_CAP` is read once at start; only finite numbers from 0.05 to 8 turn it on,
+  anything else is ignored with a warning that does not echo the value. The bisection runs a fixed 40 steps over at
+  most 256 candidates. Greedy decoding is never changed; unset reproduces earlier output token for token.
+- **Why it is secure now:** bounded work per token (CWE-400), allow-listed range (CWE-20), no log injection (CWE-117).
+- **Verification:** `cargo test --release -p nexus-runtime --lib sampler` 14 passed; off-check on LCB 3704 x3 identical;
+  HistoryTest run 2026-12-13_095821Z_lcb-focus_2226c75.
+
 ## 2026-12-13 — Installer PATH entries without truncation or shadowing (NTI-PC-8)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-427 (uncontrolled search path), CWE-78
