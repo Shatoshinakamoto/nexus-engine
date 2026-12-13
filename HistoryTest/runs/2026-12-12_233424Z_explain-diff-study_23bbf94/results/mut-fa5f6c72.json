@@ -1,0 +1,283 @@
+{
+ "summary": {
+  "checked": {
+   "mutants": 10,
+   "caught": 10,
+   "caught_by_named": 9
+  },
+  "assumed": {
+   "mutants": 8,
+   "caught": 7,
+   "caught_by_named": 0
+  },
+  "unexplained": {
+   "mutants": 2,
+   "caught": 1,
+   "caught_by_named": 0
+  }
+ },
+ "rows": [
+  {
+   "handle": "crates/nexus-catdb/src/transcripts.rs:CatDb::transcripts_enable",
+   "mark": "checked",
+   "tests": [
+    "crates/nexus-catdb/tests/nti84_transcripts.rs:off_by_default_links_refused_grown_sessions_and_provenance"
+   ],
+   "lines": 19,
+   "seconds": 18.0,
+   "result": "caught",
+   "failed_tests": [
+    "off_by_default_links_refused_grown_sessions_and_provenance"
+   ],
+   "caught_by_named": true
+  },
+  {
+   "handle": "crates/nexus-catdb/src/transcripts.rs:CatDb::transcripts_status",
+   "mark": "checked",
+   "tests": [
+    "crates/nexus-catdb/tests/nti84_transcripts.rs:off_by_default_links_refused_grown_sessions_and_provenance"
+   ],
+   "lines": 21,
+   "seconds": 19.2,
+   "result": "caught",
+   "failed_tests": [
+    "off_by_default_links_refused_grown_sessions_and_provenance"
+   ],
+   "caught_by_named": true
+  },
+  {
+   "handle": "crates/nexus-catdb/src/transcripts.rs:CatDb::transcripts_forget",
+   "mark": "checked",
+   "tests": [
+    "crates/nexus-catdb/tests/nti84_transcripts.rs:off_by_default_links_refused_grown_sessions_and_provenance"
+   ],
+   "lines": 36,
+   "seconds": 28.5,
+   "result": "caught",
+   "failed_tests": [
+    "off_by_default_links_refused_grown_sessions_and_provenance"
+   ],
+   "caught_by_named": true
+  },
+  {
+   "handle": "crates/nexus-catdb/src/transcripts.rs:CatDb::lesson_sources",
+   "mark": "checked",
+   "tests": [
+    "crates/nexus-catdb/tests/nti84_transcripts.rs:off_by_default_links_refused_grown_sessions_and_provenance"
+   ],
+   "lines": 13,
+   "seconds": 56.4,
+   "result": "caught",
+   "failed_tests": [
+    "off_by_default_links_refused_grown_sessions_and_provenance"
+   ],
+   "caught_by_named": true
+  },
+  {
+   "handle": "crates/nexus-catdb/src/transcripts.rs:CatDb::transcripts_import",
+   "mark": "checked",
+   "tests": [
+    "crates/nexus-catdb/tests/nti84_transcripts.rs:off_by_default_links_refused_grown_sessions_and_provenance"
+   ],
+   "lines": 45,
+   "seconds": 56.5,
+   "result": "caught",
+   "failed_tests": [
+    "off_by_default_links_refused_grown_sessions_and_provenance"
+   ],
+   "caught_by_named": true
+  },
+  {
+   "handle": "crates/nexus-catdb/src/transcripts.rs:parse_codex",
+   "mark": "checked",
+   "tests": [
+    "crates/nexus-catdb/tests/nti84_transcripts.rs:both_formats_parse_with_outcomes"
+   ],
+   "lines": 93,
+   "seconds": 58.0,
+   "result": "caught",
+   "failed_tests": [
+    "both_formats_parse_with_outcomes"
+   ],
+   "caught_by_named": true
+  },
+  {
+   "handle": "crates/nexus-catdb/src/transcripts.rs:Source::name",
+   "mark": "checked",
+   "tests": [
+    "crates/nexus-catdb/tests/nti84_transcripts.rs"
+   ],
+   "lines": 6,
+   "seconds": 59.5,
+   "result": "caught",
+   "failed_tests": [
+    "off_by_default_links_refused_grown_sessions_and_provenance"
+   ],
+   "caught_by_named": false
+  },
+  {
+   "handle": "crates/nexus-catdb/src/transcripts.rs:parse_claude",
+   "mark": "checked",
+   "tests": [
+    "crates/nexus-catdb/tests/nti84_transcripts.rs:both_formats_parse_with_outcomes"
+   ],
+   "lines": 89,
+   "seconds": 59.9,
+   "result": "caught",
+   "failed_tests": [
+    "both_formats_parse_with_outcomes",
+    "off_by_default_links_refused_grown_sessions_and_provenance"
+   ],
+   "caught_by_named": true
+  },
+  {
+   "handle": "crates/nexus-redact/src/lib.rs:redact_counted",
+   "mark": "checked",
+   "tests": [
+    "crates/nexus-redact/src/lib.rs:tests::pack_rules_count_what_they_replace"
+   ],
+   "lines": 16,
+   "seconds": 56.4,
+   "result": "caught",
+   "failed_tests": [
+    "off_by_default_links_refused_grown_sessions_and_provenance",
+    "tests::pack_rules_count_what_they_replace"
+   ],
+   "caught_by_named": true
+  },
+  {
+   "handle": "crates/nexus-redact/src/lib.rs:redact",
+   "mark": "checked",
+   "tests": [
+    "crates/nexus-redact/src/lib.rs:tests::masks_known_secrets"
+   ],
+   "lines": 7,
+   "seconds": 46.6,
+   "result": "caught",
+   "failed_tests": [
+    "off_by_default_links_refused_grown_sessions_and_provenance",
+    "tests::masks_known_secrets",
+    "tests::pack_rules_count_what_they_replace"
+   ],
+   "caught_by_named": true
+  },
+  {
+   "handle": "crates/nexus-catdb/src/transcripts.rs:codex_exit",
+   "mark": "assumed",
+   "tests": [],
+   "lines": 16,
+   "seconds": 43.0,
+   "result": "caught",
+   "failed_tests": [
+    "both_formats_parse_with_outcomes"
+   ],
+   "caught_by_named": false
+  },
+  {
+   "handle": "crates/nexus-catdb/src/transcripts.rs:Source::parse",
+   "mark": "assumed",
+   "tests": [],
+   "lines": 6,
+   "seconds": 40.2,
+   "result": "survived",
+   "failed_tests": [],
+   "caught_by_named": false
+  },
+  {
+   "handle": "crates/nexus-catdb/src/transcripts.rs:CatDb::transcripts_schema",
+   "mark": "unexplained",
+   "tests": [],
+   "lines": 19,
+   "seconds": 43.6,
+   "result": "caught",
+   "failed_tests": [
+    "off_by_default_links_refused_grown_sessions_and_provenance"
+   ],
+   "caught_by_named": false
+  },
+  {
+   "handle": "crates/nexus-redact/src/lib.rs:redact_secret_lines",
+   "mark": "assumed",
+   "tests": [],
+   "lines": 18,
+   "seconds": 49.2,
+   "result": "caught",
+   "failed_tests": [
+    "off_by_default_links_refused_grown_sessions_and_provenance",
+    "tests::pack_rules_count_what_they_replace"
+   ],
+   "caught_by_named": false
+  },
+  {
+   "handle": "crates/nexus-catdb/src/transcripts.rs:render",
+   "mark": "assumed",
+   "tests": [],
+   "lines": 40,
+   "seconds": 58.7,
+   "result": "caught",
+   "failed_tests": [
+    "off_by_default_links_refused_grown_sessions_and_provenance"
+   ],
+   "caught_by_named": false
+  },
+  {
+   "handle": "crates/nexus-catdb/src/transcripts.rs:cut",
+   "mark": "assumed",
+   "tests": [],
+   "lines": 9,
+   "seconds": 57.3,
+   "result": "caught",
+   "failed_tests": [
+    "both_formats_parse_with_outcomes",
+    "off_by_default_links_refused_grown_sessions_and_provenance"
+   ],
+   "caught_by_named": false
+  },
+  {
+   "handle": "crates/nexus-catdb/src/transcripts.rs:read_jsonl",
+   "mark": "assumed",
+   "tests": [],
+   "lines": 29,
+   "seconds": 54.3,
+   "result": "caught",
+   "failed_tests": [
+    "off_by_default_links_refused_grown_sessions_and_provenance"
+   ],
+   "caught_by_named": false
+  },
+  {
+   "handle": "crates/nexus-catdb/src/transcripts.rs:Source::default_root",
+   "mark": "assumed",
+   "tests": [],
+   "lines": 12,
+   "seconds": 51.7,
+   "result": "caught",
+   "failed_tests": [
+    "off_by_default_links_refused_grown_sessions_and_provenance"
+   ],
+   "caught_by_named": false
+  },
+  {
+   "handle": "crates/nexus-catdb/src/transcripts.rs:redact_text",
+   "mark": "assumed",
+   "tests": [],
+   "lines": 9,
+   "seconds": 48.6,
+   "result": "caught",
+   "failed_tests": [
+    "off_by_default_links_refused_grown_sessions_and_provenance"
+   ],
+   "caught_by_named": false
+  },
+  {
+   "handle": "crates/nexus-catdb/src/transcripts.rs:sq",
+   "mark": "unexplained",
+   "tests": [],
+   "lines": 3,
+   "seconds": 35.5,
+   "result": "survived",
+   "failed_tests": [],
+   "caught_by_named": false
+  }
+ ]
+}

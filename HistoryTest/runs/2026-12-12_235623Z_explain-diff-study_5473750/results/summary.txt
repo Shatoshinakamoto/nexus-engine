@@ -1,0 +1,11 @@
+id: 2026-12-12_235623Z_explain-diff-study_5473750
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 342.2
+commit: 5473750dc4a9beaffe702039f35bb9ba46efa183
+machine: cloud

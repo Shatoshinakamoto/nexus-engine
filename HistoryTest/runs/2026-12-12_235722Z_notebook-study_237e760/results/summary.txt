@@ -1,0 +1,11 @@
+id: 2026-12-12_235722Z_notebook-study_237e760
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 14
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 0.1
+commit: 237e760eba4aec9c49b1c70f9c11268d63ad2eb1
+machine: cloud

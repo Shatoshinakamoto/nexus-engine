@@ -1,0 +1,298 @@
+{
+ "summary": {
+  "checked": {
+   "mutants": 8,
+   "caught": 8,
+   "caught_by_named": 8
+  },
+  "assumed": {
+   "mutants": 1,
+   "caught": 0,
+   "caught_by_named": 0
+  },
+  "unexplained": {
+   "mutants": 1,
+   "caught": 0,
+   "caught_by_named": 0
+  }
+ },
+ "rows": [
+  {
+   "handle": "crates/nexus-catdb/src/mcp.rs:handle",
+   "mark": "checked",
+   "tests": [
+    "crates/nexus-catdb/tests/lessons.rs:mcp_write_tools_are_off_by_default_and_full_cycle_works_with_the_flag",
+    "crates/nexus-catdb/tests/nti58_memory_mcp.rs:call",
+    "crates/nexus-catdb/tests/nti58_memory_mcp.rs:names"
+   ],
+   "lines": 1,
+   "seconds": 17.8,
+   "result": "caught",
+   "failed_tests": [
+    "agency_handoff_and_rollback_pattern_through_mcp",
+    "hostile_arguments_are_refused_with_fixed_codes",
+    "loopback_client_speaks_openai_chat_and_refuses_other_hosts",
+    "mcp_lookup_returns_ranked_fixes_or_similar_hints",
+    "mcp_write_tools_are_off_by_default_and_full_cycle_works_with_the_flag",
+    "write_tools_need_the_flag"
+   ],
+   "caught_by_named": true
+  },
+  {
+   "handle": "crates/nexus-catdb/src/mcp.rs:call",
+   "mark": "checked",
+   "tests": [
+    "crates/nexus-catdb/tests/lessons.rs:mcp_write_tools_are_off_by_default_and_full_cycle_works_with_the_flag",
+    "crates/nexus-catdb/tests/nti58_memory_mcp.rs:hostile_arguments_are_refused_with_fixed_codes",
+    "crates/nexus-catdb/tests/nti58_memory_mcp.rs:write_tools_need_the_flag"
+   ],
+   "lines": 48,
+   "seconds": 18.2,
+   "result": "caught",
+   "failed_tests": [
+    "agency_handoff_and_rollback_pattern_through_mcp",
+    "hostile_arguments_are_refused_with_fixed_codes",
+    "loopback_client_speaks_openai_chat_and_refuses_other_hosts",
+    "mcp_lookup_returns_ranked_fixes_or_similar_hints",
+    "mcp_write_tools_are_off_by_default_and_full_cycle_works_with_the_flag",
+    "write_tools_need_the_flag"
+   ],
+   "caught_by_named": true
+  },
+  {
+   "handle": "crates/nexus-catdb/src/memory.rs:CatDb::memory_search",
+   "mark": "checked",
+   "tests": [
+    "crates/nexus-catdb/src/memory.rs:tests::recall_filters_by_all_tags_and_ranks_by_query_search_sees_history",
+    "crates/nexus-catdb/src/memory.rs:tests::hostile_inputs_are_refused_and_secrets_are_scrubbed_before_storage"
+   ],
+   "lines": 32,
+   "seconds": 18.0,
+   "result": "caught",
+   "failed_tests": [
+    "agency_handoff_and_rollback_pattern_through_mcp",
+    "hostile_arguments_are_refused_with_fixed_codes",
+    "memory::tests::hostile_inputs_are_refused_and_secrets_are_scrubbed_before_storage",
+    "memory::tests::recall_filters_by_all_tags_and_ranks_by_query_search_sees_history"
+   ],
+   "caught_by_named": true
+  },
+  {
+   "handle": "crates/nexus-catdb/src/memory.rs:CatDb::memory_recall",
+   "mark": "checked",
+   "tests": [
+    "crates/nexus-catdb/src/memory.rs:tests::versions_rollback_by_previous_tag_and_version_and_rollback_of_rollback",
+    "crates/nexus-catdb/src/memory.rs:tests::recall_filters_by_all_tags_and_ranks_by_query_search_sees_history"
+   ],
+   "lines": 55,
+   "seconds": 17.5,
+   "result": "caught",
+   "failed_tests": [
+    "agency_handoff_and_rollback_pattern_through_mcp",
+    "memory::tests::recall_filters_by_all_tags_and_ranks_by_query_search_sees_history",
+    "memory::tests::versions_rollback_by_previous_tag_and_version_and_rollback_of_rollback"
+   ],
+   "caught_by_named": true
+  },
+  {
+   "handle": "crates/nexus-catdb/src/memory.rs:CatDb::memory_remember",
+   "mark": "checked",
+   "tests": [
+    "crates/nexus-catdb/src/memory.rs:tests::versions_rollback_by_previous_tag_and_version_and_rollback_of_rollback",
+    "crates/nexus-catdb/src/memory.rs:tests::recall_filters_by_all_tags_and_ranks_by_query_search_sees_history",
+    "crates/nexus-catdb/src/memory.rs:tests::hostile_inputs_are_refused_and_secrets_are_scrubbed_before_storage"
+   ],
+   "lines": 67,
+   "seconds": 17.9,
+   "result": "caught",
+   "failed_tests": [
+    "agency_handoff_and_rollback_pattern_through_mcp",
+    "hostile_arguments_are_refused_with_fixed_codes",
+    "memory::tests::hostile_inputs_are_refused_and_secrets_are_scrubbed_before_storage",
+    "memory::tests::recall_filters_by_all_tags_and_ranks_by_query_search_sees_history",
+    "memory::tests::versions_rollback_by_previous_tag_and_version_and_rollback_of_rollback"
+   ],
+   "caught_by_named": true
+  },
+  {
+   "handle": "crates/nexus-catdb/src/memory.rs:CatDb::memory_history",
+   "mark": "checked",
+   "tests": [
+    "crates/nexus-catdb/src/memory.rs:tests::versions_rollback_by_previous_tag_and_version_and_rollback_of_rollback"
+   ],
+   "lines": 23,
+   "seconds": 17.2,
+   "result": "caught",
+   "failed_tests": [
+    "memory::tests::versions_rollback_by_previous_tag_and_version_and_rollback_of_rollback"
+   ],
+   "caught_by_named": true
+  },
+  {
+   "handle": "crates/nexus-catdb/src/memory.rs:CatDb::memory_rollback",
+   "mark": "checked",
+   "tests": [
+    "crates/nexus-catdb/src/memory.rs:tests::versions_rollback_by_previous_tag_and_version_and_rollback_of_rollback"
+   ],
+   "lines": 98,
+   "seconds": 17.8,
+   "result": "caught",
+   "failed_tests": [
+    "agency_handoff_and_rollback_pattern_through_mcp",
+    "hostile_arguments_are_refused_with_fixed_codes",
+    "memory::tests::versions_rollback_by_previous_tag_and_version_and_rollback_of_rollback"
+   ],
+   "caught_by_named": true
+  },
+  {
+   "handle": "crates/nexus-catdb/src/memory.rs:CatDb::memory_forget",
+   "mark": "checked",
+   "tests": [
+    "crates/nexus-catdb/src/memory.rs:tests::hostile_inputs_are_refused_and_secrets_are_scrubbed_before_storage"
+   ],
+   "lines": 25,
+   "seconds": 17.9,
+   "result": "caught",
+   "failed_tests": [
+    "memory::tests::hostile_inputs_are_refused_and_secrets_are_scrubbed_before_storage"
+   ],
+   "caught_by_named": true
+  },
+  {
+   "handle": "crates/nexus-catdb/src/mcp.rs:tools",
+   "mark": "reached",
+   "tests": [],
+   "lines": 19,
+   "seconds": 17.6,
+   "result": "caught",
+   "failed_tests": [
+    "mcp_write_tools_are_off_by_default_and_full_cycle_works_with_the_flag",
+    "write_tools_need_the_flag"
+   ],
+   "caught_by_named": false
+  },
+  {
+   "handle": "crates/nexus-catdb/src/mcp.rs:tag_list",
+   "mark": "reached",
+   "tests": [],
+   "lines": 15,
+   "seconds": 18.0,
+   "result": "caught",
+   "failed_tests": [
+    "agency_handoff_and_rollback_pattern_through_mcp",
+    "hostile_arguments_are_refused_with_fixed_codes"
+   ],
+   "caught_by_named": false
+  },
+  {
+   "handle": "crates/nexus-catdb/src/memory.rs:sq",
+   "mark": "unexplained",
+   "tests": [],
+   "lines": 3,
+   "seconds": 17.1,
+   "result": "survived",
+   "failed_tests": [],
+   "caught_by_named": false
+  },
+  {
+   "handle": "crates/nexus-catdb/src/memory.rs:CatDb::memory_append",
+   "mark": "reached",
+   "tests": [],
+   "lines": 36,
+   "seconds": 17.5,
+   "result": "caught",
+   "failed_tests": [
+    "agency_handoff_and_rollback_pattern_through_mcp",
+    "memory::tests::hostile_inputs_are_refused_and_secrets_are_scrubbed_before_storage",
+    "memory::tests::recall_filters_by_all_tags_and_ranks_by_query_search_sees_history",
+    "memory::tests::versions_rollback_by_previous_tag_and_version_and_rollback_of_rollback"
+   ],
+   "caught_by_named": false
+  },
+  {
+   "handle": "crates/nexus-catdb/src/bin/nexus_catdb.rs:run",
+   "mark": "assumed",
+   "tests": [],
+   "lines": 15,
+   "seconds": 17.0,
+   "result": "survived",
+   "failed_tests": [],
+   "caught_by_named": false
+  },
+  {
+   "handle": "crates/nexus-catdb/src/memory.rs:query_of",
+   "mark": "reached",
+   "tests": [],
+   "lines": 7,
+   "seconds": 17.8,
+   "result": "caught",
+   "failed_tests": [
+    "agency_handoff_and_rollback_pattern_through_mcp",
+    "hostile_arguments_are_refused_with_fixed_codes",
+    "memory::tests::hostile_inputs_are_refused_and_secrets_are_scrubbed_before_storage",
+    "memory::tests::recall_filters_by_all_tags_and_ranks_by_query_search_sees_history"
+   ],
+   "caught_by_named": false
+  },
+  {
+   "handle": "crates/nexus-catdb/src/memory.rs:norm_tags",
+   "mark": "reached",
+   "tests": [],
+   "lines": 12,
+   "seconds": 17.6,
+   "result": "caught",
+   "failed_tests": [
+    "agency_handoff_and_rollback_pattern_through_mcp",
+    "hostile_arguments_are_refused_with_fixed_codes",
+    "memory::tests::hostile_inputs_are_refused_and_secrets_are_scrubbed_before_storage",
+    "memory::tests::recall_filters_by_all_tags_and_ranks_by_query_search_sees_history",
+    "memory::tests::versions_rollback_by_previous_tag_and_version_and_rollback_of_rollback"
+   ],
+   "caught_by_named": false
+  },
+  {
+   "handle": "crates/nexus-catdb/src/memory.rs:CatDb::memory_head",
+   "mark": "reached",
+   "tests": [],
+   "lines": 10,
+   "seconds": 17.8,
+   "result": "caught",
+   "failed_tests": [
+    "agency_handoff_and_rollback_pattern_through_mcp",
+    "hostile_arguments_are_refused_with_fixed_codes",
+    "memory::tests::hostile_inputs_are_refused_and_secrets_are_scrubbed_before_storage",
+    "memory::tests::recall_filters_by_all_tags_and_ranks_by_query_search_sees_history",
+    "memory::tests::versions_rollback_by_previous_tag_and_version_and_rollback_of_rollback"
+   ],
+   "caught_by_named": false
+  },
+  {
+   "handle": "crates/nexus-catdb/src/memory.rs:check_agent",
+   "mark": "reached",
+   "tests": [],
+   "lines": 11,
+   "seconds": 18.7,
+   "result": "caught",
+   "failed_tests": [
+    "agency_handoff_and_rollback_pattern_through_mcp",
+    "memory::tests::hostile_inputs_are_refused_and_secrets_are_scrubbed_before_storage"
+   ],
+   "caught_by_named": false
+  },
+  {
+   "handle": "crates/nexus-catdb/src/memory.rs:norm_tag",
+   "mark": "reached",
+   "tests": [],
+   "lines": 14,
+   "seconds": 17.9,
+   "result": "caught",
+   "failed_tests": [
+    "agency_handoff_and_rollback_pattern_through_mcp",
+    "memory::tests::hostile_inputs_are_refused_and_secrets_are_scrubbed_before_storage",
+    "memory::tests::recall_filters_by_all_tags_and_ranks_by_query_search_sees_history",
+    "memory::tests::versions_rollback_by_previous_tag_and_version_and_rollback_of_rollback"
+   ],
+   "caught_by_named": false
+  }
+ ]
+}

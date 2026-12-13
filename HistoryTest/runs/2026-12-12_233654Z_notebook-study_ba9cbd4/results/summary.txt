@@ -1,0 +1,11 @@
+id: 2026-12-12_233654Z_notebook-study_ba9cbd4
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 813.9
+commit: ba9cbd42a429b6331945640abe0272bd2a1263e4
+machine: cloud
