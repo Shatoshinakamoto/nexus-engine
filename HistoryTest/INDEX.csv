@@ -2319,3 +2319,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_035411Z_claude-rust_3bad53f,2026-12-13T03:54:11Z,claude-rust,3bad53f,,cloud container,pass,13,0,0,Sandbox hides cargo credentials (mcp_stdio)
 2026-12-13_040459Z_client-matrix-nti99_9a2f6a5,2026-12-13T04:04:59Z,client-matrix-nti99,9a2f6a5,,cloud container,pass,,,,"NTI-99 chat cell, attempt 2: Gemini CLI through router9 to the native 1.5B, model named directly, 25-minute timeout"
 2026-12-13_044302Z_notebook_f588e01,2026-12-13T04:43:02Z,notebook,f588e01,,cloud container,pass,4,0,0,"NTI-107 notebook: unit, route, endpoint and UI tests"
+2026-12-13_050719Z_explain-prove_5391c73,2026-12-13T05:07:19Z,explain-prove,5391c73,,cloud container,pass,17,0,0,NTI-108 prove the marks: claude-rust unit and bridge tests
+2026-12-13_050729Z_explain-prove-heldout_5391c73,2026-12-13T05:07:29Z,explain-prove-heldout,5391c73,,cloud container,pass,,,,NTI-108 ported --prove on the held-out NTI-74 commit
+2026-12-13_050736Z_claude-ui_5391c73,2026-12-13T05:07:36Z,claude-ui,5391c73,,cloud container,pass,570,0,2,"NTI-108 Prove the marks button: claude-ui tsc, tests, browser smoke"

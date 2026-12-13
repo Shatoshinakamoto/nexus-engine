@@ -1,3 +1,23 @@
+## 2026-12-13 — "Prove the marks" runs only the person's own test command, and puts every file back (NTI-108)
+- **Type:** hardening (new feature)
+- **CVE / CWE / advisory:** none; CWE-78, CWE-88, CWE-22, CWE-59, CWE-94, CWE-460, CWE-526, CWE-532, CWE-400
+- **Severity:** n/a (no vulnerability fixed)
+- **Affected:** `claude-rust/core/src/explain_prove.rs` (new), `explain_diff.rs` (`check_clean_at`), `bin/nexus.rs`
+  (`explain --prove`), `develop_bridge.rs` (`explainProve`), `claude-ui/src/components/develop/DevelopExplain.tsx`
+- **What changed:** the mutation check runs the person's test command as an argument vector (no shell) and refuses a
+  first word starting with `-`; it mutates only regular files inside the folder (plain relative paths, no links, folder
+  owned by the current user), one function at a time, and restores the original bytes with a drop guard; it refuses a
+  dirty folder or a range not ending at HEAD (git only after the `.git/config` allow-list); test output is never shown,
+  stored or logged. On the desktop, only the person can start it (a model is refused even in Bypass), the native
+  dialog shows the full program and arguments plus the `command_risk` warning, runs are capped at 60 and 900 s each,
+  the tests get only the Develop checks' allow-listed environment, and the audit log keeps counts and the outcome.
+- **Why it is secure now:** a program runs only after the person typed it and confirmed the exact argument vector
+  (NIST AC-3, AC-6); no file is left changed (NIST SI-7); secrets in the environment and test output stay out of the
+  tests and logs (CWE-526, CWE-532, NIST AU-9).
+- **Verification:** `HistoryTest/runs/2026-12-13_050719Z_explain-prove_5391c73` (17 passed, incl. every file restored
+  and a declined dialog running nothing), `2026-12-13_050736Z_claude-ui_5391c73` (570 passed, ui-smoke 253),
+  `HistoryTest/runs/2026-12-13_050729Z_explain-prove-heldout_5391c73` (clone left with no edits).
+
 ## 2026-12-13 — Notebook answers use only picked sources, local models and system citations (NTI-107)
 - **Type:** hardening (new feature)
 - **CVE / CWE / advisory:** none; CWE-89, CWE-918, CWE-601, CWE-400, CWE-117, CWE-79, CWE-915, OWASP LLM01/LLM09
