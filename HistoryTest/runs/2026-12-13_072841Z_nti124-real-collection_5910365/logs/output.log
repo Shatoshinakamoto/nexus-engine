@@ -1,0 +1,13 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.21s
+     Running tests/nti124_real_collection.rs (target/debug/deps/nti124_real_collection-2350c19cb242c67b)
+
+running 1 test
+50 files of 40 entries matched SHA-256 and size at their commit
+smallest entry "parakeet-cpp-silero-vad-f16" mudler/parakeet-cpp-gguf {"path":"silero-vad-f16.gguf","size":1264928,"sha256":"8160489282352accc0e95925c2f6bf3d76fb8f7bccdce5c7e46808cb15e8443c"}
+state Done bytes 1264928 error None
+sha256 8160489282352accc0e95925c2f6bf3d76fb8f7bccdce5c7e46808cb15e8443c OK
+bad-digest state Failed error Some("silero-vad-f16.gguf did not match the SHA-256 that Hugging Face lists, so it was deleted. Retry downloads it again.")
+test real_collection_entries_match_the_hub_and_one_downloads ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.63s
+

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f7888203edb4fe75a3a1f60b06412e57d4cfd269c1b5a78fb8eeb1ea403f5903",
+   "size": 1645
+  },
+  "command.txt": {
+   "sha256": "44354b7c4b31b1e19207209b1ab22920476202dc8966b21a93e3efbdd5b71c5c",
+   "size": 159
+  },
+  "environment.md": {
+   "sha256": "9b5b013a239a7daaf58b97f3de3387044cee8723c0f7144c38c19acf8130d0c2",
+   "size": 212
+  },
+  "logs/output.log": {
+   "sha256": "6f782f92b6d78582306aa99c4a44666deae065959659d6d5eff034b24419ad1c",
+   "size": 880
+  },
+  "results/summary.txt": {
+   "sha256": "2033d950c1ff939e5cb2c5adcb48a05ce4ab3329532486995aaf08d270ae0af5",
+   "size": 263
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8806551610ce5bec7de02d580b889907010219dbf7749618e875a8bfde4e5495",
+  "run_id": "2026-12-13_071158Z_claude-ui_1656613"
+ },
+ "run": {
+  "area": "nti124-real-collection",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "59103654332b356d215719c7b8c29b2e71f0207f",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T07:28:41Z",
+  "dirty": false,
+  "duration_s": 17.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_072841Z_nti124-real-collection_5910365",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread Add LM Studio-style model management (NTI-124)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-124 LocalAI collection vs the real Hugging Face Hub",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

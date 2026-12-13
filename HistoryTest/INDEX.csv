@@ -2352,3 +2352,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_071110Z_nti122-real-civitai_1656613,2026-12-13T07:11:10Z,nti122-real-civitai,1656613,,cloud container,pass,1,0,0,"NTI-122 real Civitai gate: safe-content lock on real searches, LoRA download with SHA-256"
 2026-12-13_071120Z_claude-rust-core_1656613,2026-12-13T07:11:20Z,claude-rust-core,1656613,,cloud container,pass,567,0,5,claude-rust-core lib tests after NTI-122
 2026-12-13_071158Z_claude-ui_1656613,2026-12-13T07:11:58Z,claude-ui,1656613,,cloud container,pass,579,0,2,claude-ui tests after NTI-122
+2026-12-13_072841Z_nti124-real-collection_5910365,2026-12-13T07:28:41Z,nti124-real-collection,5910365,,cloud container,pass,1,0,0,NTI-124 LocalAI collection vs the real Hugging Face Hub
+2026-12-13_072859Z_claude-rust-core_5910365,2026-12-13T07:28:59Z,claude-rust-core,5910365,,cloud container,pass,571,0,5,claude-rust-core lib tests after NTI-124
+2026-12-13_072939Z_claude-ui_5910365,2026-12-13T07:29:39Z,claude-ui,5910365,,cloud container,pass,580,0,2,claude-ui tests after NTI-124
