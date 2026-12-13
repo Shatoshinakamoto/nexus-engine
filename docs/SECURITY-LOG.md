@@ -1,3 +1,25 @@
+## 2026-12-13 — Hybrid Ed25519 + ML-DSA-65 signatures for bundles, archives and packs (NTI-106, part 1)
+- **Type:** hardening (post-quantum signature transition)
+- **CVE / CWE / advisory:** none; controls for CWE-347, CWE-345, CWE-757 (downgrade), CWE-327, CWE-732, CWE-20,
+  CWE-400; NIST FIPS 204, SP 800-131A, SP 800-57 (key separation per format domain), NIST SI-7, SC-12, SC-13.
+- **Severity:** no CVSS scored (no vulnerability found; risk addressed is future forgery of Ed25519 by a large
+  quantum computer against files trusted for years).
+- **Affected:** new `crates/nexus-pq-sign` (moved `mldsa.rs`, `key_file.rs`, `winacl.rs` from nexus-runtime; new
+  `hybrid.rs`); `nexus-catdb` `lesson_bundle.rs`, `archive.rs`; `nexus-sitelearn` `bundle.rs`; `nexus-embodb`
+  `pack.rs`, `pack_v2.rs`, CLI; `nexus-runtime` `catdb_snapshot_routes.rs`, `embodb_share.rs`, `lib.rs`.
+- **What changed:** every format above writes envelope v2: Ed25519 AND ML-DSA-65 over
+  `NEXUS-HYBRID-SIG-V2\n` + domain + both public keys + payload; verification checks both before parsing. v1 files
+  still verify unless `NEXUS_REQUIRE_PQ` is on. New ML-DSA-65 keys are created owner-only before any byte is
+  written and refused (never re-locked) when others can read or replace them.
+- **Why it is secure now:** a forgery needs both schemes broken (hybrid AND); both keys are bound inside the message
+  (no key substitution); stripping the pq fields gives no valid v1 file; per-format domain labels stop cross-format
+  replay; a partial pq field set is malformed; the downgrade switch fails closed on unknown values.
+- **Accepted risk:** trust lists still name only the Ed25519 key (no ML-DSA pinning yet), so with the switch off a
+  v1 file forged against Ed25519 would be accepted; old builds cannot read v2. Swarm grants and node identities are
+  still Ed25519-only (NTI-106 part 2).
+- **Verification:** `HistoryTest/runs/2026-12-13_020126Z_pq-sign_8050619` (226 passed), `HistoryTest/runs/2026-12-13_020324Z_pq-sign-runtime_8050619` (37 passed), OSV scan `HistoryTest/runs/2026-12-13_020549Z_pq-sign-osv_8050619` (927 packages; the 7 advisories are pre-existing and already logged, none in the NTI-106 set) (Cargo.lock: no new third-party crate; aws-lc-rs 1.20.0 and
+  ring 0.17.14 unchanged pins), gitleaks on the run folders.
+
 ## 2026-12-13 — The desktop window may ask for rendering, never turn it on (NTI-11 follow-up)
 - **Type:** hardening (new window-passable key with its limits)
 - **CVE / CWE / advisory:** none; controls for CWE-915 (mass assignment), CWE-94; OWASP LLM06

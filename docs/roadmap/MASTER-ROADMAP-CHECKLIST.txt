@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-608 reachable local Markdown documents traced recursively from
+609 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -271,6 +271,7 @@ docs/features/gpu-backends.md | checkbox-only | total=0 | source-claimed complet
 docs/features/gpu-safety.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/growth-limits.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/held-tool-calls.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/hybrid-signatures.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/idle-suspension.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/kernel-mount-probe.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/knowledge-mesh.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -1790,7 +1791,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] NTI-105 | Opt-in grounded front matter for converted documents: a local model on the NEXUS runtime fills title, authors, date, type, organisation and language; each value must be found in the document (else dropped or the rules value), the block is marked `generated: local-model <id>`, off by default for `nexus-docconv` and catdb teach (found by `NTI-60`)
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:584 | source-unchecked | independently-verified=no | status=not started
 [ ] NTI-106 | Hybrid Ed25519 + ML-DSA-65 for the other long-lived signed artifacts: catdb archives and lesson bundles, embodb packs, sitelearn bundles, `swarm_grants`, identities (follow-up of `NTI-91`, same `pq_signing` module, a version bump per format)
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:585 | source-unchecked | independently-verified=no | status=not started
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:585 | source-partial | independently-verified=no | status=part 1 done 2026-12-13 ([feature page](../features/hybrid-signatures.md)): shared crate `nexus-pq-sign` (the `NTI-91` module moved there, re-exported by the run
 [ ] NTI-107 | Notebook view in NEXUS Desktop and CLI: the person picks catdb documents/categories as sources, answers come from those only, citations are attached by the system (a sentence is cited only to a shown passage holding its facts; unsupported sentences shown marked, not hidden), optional spoken overview through the native `/v1/audio/speech` voice (found by `NTI-65`)
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:586 | source-unchecked | independently-verified=no | status=not started
 [ ] NTI-108 | Explain outline for large diffs in the Develop board and `nexus` CLI: checked / reached / assumed / unexplained marks per changed symbol, callees first, links to code and the naming test, opt-in mutation check of the marks; patch made only from a trusted folder (`NTI-85` rule) (found by `NTI-53`)

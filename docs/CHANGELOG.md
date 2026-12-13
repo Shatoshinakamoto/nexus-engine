@@ -1,3 +1,23 @@
+## 2026-12-13 - Hybrid post-quantum signatures for bundles, archives and packs (NTI-106, part 1)
+### Added
+- New workspace crate `crates/nexus-pq-sign`: the `NTI-91` ML-DSA-65 key code and the owner-only key file rules
+  (moved from `nexus-runtime`, which re-exports them unchanged as `pq_signing`, `key_file`, `winacl`) plus the shared
+  hybrid envelope (`hybrid::sign` / `hybrid::verify`, `Policy::from_env`).
+- Envelope v2 (Ed25519 + ML-DSA-65 over one domain-separated message naming both public keys; both required) for
+  catdb lesson bundles, sealed `.dbar` archives and public snapshot manifests, site bundles, and embodied packs (v1
+  and v2 content). Exports write v2; ML-DSA-65 keys sit next to each Ed25519 key (`*-mldsa65.pk8`, owner-only).
+- `NEXUS_REQUIRE_PQ=1` refuses Ed25519-only (v1) files in every one of these formats (`pq_required`); unknown values
+  count as on. Explicit-policy APIs: `verify_with`, `verify_head_with`, `verify_and_attach_archive_with`,
+  `verify_manifest_signatures`.
+- `nexus-embodb pack-key` and `pack-export` also print the ML-DSA-65 key id. Feature page
+  [hybrid-signatures.md](features/hybrid-signatures.md).
+### Changed
+- `nexus_embodb::pack::export` and `pack_v2::export` take the ML-DSA-65 key (`Some` = v2, `None` = v1).
+- Old NEXUS builds refuse v2 envelopes (strict field lists): upgrade both sides before sharing.
+### Tests
+- `HistoryTest/runs/2026-12-13_020126Z_pq-sign_8050619` (226 passed) (shared crate, catdb, sitelearn, embodb) and `HistoryTest/runs/2026-12-13_020324Z_pq-sign-runtime_8050619` (37 passed) (runtime library + snapshot, lesson, site and pack
+  sharing labs).
+
 ## 2026-12-13 - Desktop "Render JavaScript" switch for learned sites (NTI-11 follow-up)
 ### Added
 - Learned sites card: a **Render JavaScript** switch sends `render_javascript: true` with the learn request; the

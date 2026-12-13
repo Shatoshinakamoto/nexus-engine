@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+nice -n 19 cargo test -p nexus-pq-sign -p nexus-catdb -p nexus-sitelearn -p nexus-embodb -j 2

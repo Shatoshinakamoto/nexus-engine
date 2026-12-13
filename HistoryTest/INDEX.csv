@@ -2173,6 +2173,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_214443Z_claude-rust_c53961a,2026-12-12T21:44:43Z,claude-rust,c53961a,,cloud container,pass,399,0,1,claude-rust-core lib tests after NTI-41 (fast_kit + bridge fast card)
 2026-12-12_214530Z_claude-ui-develop-preview_c53961a,2026-12-12T21:45:30Z,claude-ui-develop-preview,c53961a,,cloud container,pass,,,,NTI-41 click-through: Develop › Quality › Speed up in the browser preview (demo bridge)
 2026-12-12_214936Z_guard-model_81e6453,2026-12-12T21:49:36Z,guard-model,81e6453,,cloud container,pass,4,0,,"NXDB-9c: native Qwen3Guard-Gen-0.6B on 4,158 public guard prompts (F1 vs technical report, token parity, CPU latency)"
+2026-12-12_215335Z_review-panel_c8b35af,2026-12-12T21:53:35Z,review-panel,c8b35af,,cloud container,pass,,,,"NTI-80: review panel vs one read on 40 planted bugs + 40 controls (Qwen2.5-Coder 1.5B and 7B, native runtime)"
 2026-12-12_215425Z_browser-agent-gate_c4216de,2026-12-12T21:54:25Z,browser-agent-gate,c4216de,,cloud container,fail,14,6,,"NTI-10 quality gate: 20 local browser tasks with Qwen2.5-7B-Instruct on the native runtime (14/20, gate needs 18)"
 2026-12-12_215507Z_approval-surfaces_9f1508a,2026-12-12T21:55:07Z,approval-surfaces,9f1508a,,cloud container,pass,406,0,1,"NTI-69: claude-rust-core tests after the approval-surface fixes (terminal escapes dropped, write diffs, full commands in"
 2026-12-12_215530Z_docconv_db12455,2026-12-12T21:55:30Z,docconv,db12455,,cloud container,pass,,,,"NTI-72 PDF table repair gate (48 self-made PDFs, stock vs repair)"
@@ -2286,3 +2287,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_013659Z_browser-agent_acd3787,2026-12-13T01:36:59Z,browser-agent,acd3787,,cloud container,pass,16,0,3,NTI-77 route memory: browser tests with real headless Chromium
 2026-12-13_014047Z_claude-ui_921722a,2026-12-13T01:40:47Z,claude-ui,921722a,,cloud container,pass,548,0,2,"NTI-11 follow-up: claude-ui typecheck, i18n and unit suite with the Render JavaScript switch"
 2026-12-13_014113Z_claude-rust_921722a,2026-12-13T01:41:13Z,claude-rust,921722a,,cloud container,pass,13,0,0,NTI-11 follow-up: TypeScript/Rust bridge parity with the render_javascript learn key
+2026-12-13_020126Z_pq-sign_8050619,2026-12-13T02:01:26Z,pq-sign,8050619,,cloud container,pass,226,0,0,"NTI-106: hybrid Ed25519 + ML-DSA-65 envelope in nexus-pq-sign, catdb, sitelearn and embodb (full crate suites)"
+2026-12-13_020324Z_pq-sign-runtime_8050619,2026-12-13T02:03:24Z,pq-sign-runtime,8050619,,cloud container,pass,37,0,0,"NTI-106: runtime end to end with hybrid envelopes (snapshot manifest, lesson/site/pack swarm sharing labs, .nxu re-expor"
+2026-12-13_020549Z_pq-sign-osv_8050619,2026-12-13T02:05:49Z,pq-sign-osv,8050619,,cloud container,fail,,,,NTI-106: OSV.dev check of the root Cargo.lock after adding crates/nexus-pq-sign

@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c nice -n 19 cargo test -p nexus-runtime -j 3 --lib -- nxu media_signing pq_signing key_file catdb_snapshot embodb_share lessons_share sitelearn_share && nice -n 19 cargo test -p nexus-runtime -j 3 --test catdb_snapshot_http --test lessons_share_lab --test embodb_swarm_lab --test sitelearn_swarm_lab --test sitelearn_http
