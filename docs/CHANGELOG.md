@@ -1,3 +1,12 @@
+## 2026-12-13 - Plan: names for merge, fuse, grow and training from existing models (MBT)
+### Added
+- [`docs/roadmap/MODEL-BUILDING-TERMS-PLAN.md`](roadmap/MODEL-BUILDING-TERMS-PLAN.md): inventory of every feature that
+  builds a model from other models (18 features), the overlaps (Merge, Fuse and Slice fuse are one operation; "fuse" means
+  cross-family in the literature and in the track-2 spec; "grow", "teach" and "compose" each mean two things; Grow writes
+  lineage `merge`), the recommended scheme (umbrella "Build and train from existing models"; Build lane Merge, Grow,
+  Bundle, Bake, Carve; Train lane Train, Distil, Fuse, Heal, Self-train; Teach for databases), migration rules (machine
+  names stay aliases forever, old identifiers never get a new meaning) and rows `MBT-0`..`MBT-14`. No code renamed.
+
 ## 2026-12-13 - Civitai image models in Discover, safe content locked on (NTI-122)
 ### Added
 - **Civitai (images)** source chip: search Civitai's public API or paste a civitai.com/models address; checkpoints,
@@ -8,6 +17,7 @@
 ### Changed
 - Civitai downloads may also redirect to `b2.civitai.com` (Civitai's own storage front for older files).
 - Every Discover source is now offered (no more "not available in Discover yet").
+
 ## 2026-12-13 - Browser agent 7B gates re-run: NTI-87 16/20 and held-out 6/10, NTI-77 memory -5.5% (not met)
 ### Changed
 - Plan rows `NTI-87` and `NTI-77` and the [browser agent page](features/browser-agent.md) carry the 7B results.
