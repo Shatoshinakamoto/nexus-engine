@@ -166,6 +166,7 @@ No new dependency was added to NEXUS's own crates; `agent_fast.rs` uses the stan
 | `HistoryTest/runs/2026-12-13_034831Z_nti44-porting-eval_b8a8bbf-2` | NTI-44 Qwen2.5-Coder 1.5B Q8_0: pass@1 0/7 | fail (measured) |
 | `HistoryTest/runs/2026-12-13_034831Z_nti44-porting-eval_764890e` | NTI-44 7B with compiler feedback (`--check` cargo check): 2/5 run vs 1/5 without | partial (2 apps not run) |
 | `HistoryTest/runs/2026-12-13_034914Z_develop-fast-card_27bc328` | Speed up card real flow with the agent's sandboxed `cargo check` | pass (plumbing) |
+| `HistoryTest/runs/2026-12-13_112946Z_claude-rust-package_50531c4` | NTI-PC-8 on the owner's PC: per-user NSIS install, `nexus fast --version` in a new terminal, uninstall removes only its PATH entry (result relayed; PC logs follow) | partial (MSI not installed) |
 
 The "348× faster" in the e2e log is upstream's hand-written reference port, pasted by the mock; it is not a NEXUS
 model result.
