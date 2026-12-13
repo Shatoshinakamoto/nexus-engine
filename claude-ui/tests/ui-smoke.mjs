@@ -4,8 +4,8 @@
  * Purpose: End-to-end smoke test of the built shared UI in a real Chromium, against the demo bridge: opens every
  *          view in light and dark themes, drives the main flows (chat, runtime tabs, audit check, help links,
  *          settings draft) and the first-run setup wizard (finish with a NEXUS Studio import, skip, and close a
- *          wizard opened again without saving), the Develop chat `@` palette and chat delete (NTI-38), and fails on
- *          console errors, page errors,
+ *          wizard opened again without saving), the Develop chat `@` palette and chat delete (NTI-38), the board's
+ *          "Explain the changes" card (NTI-108), and fails on console errors, page errors,
  *          Content-Security-Policy violations or serious/critical axe-core accessibility findings (WCAG 2.2 A/AA
  *          rule tags).
  * Usage:   npm run build && node tests/ui-smoke.mjs [--out <dir>] [--shots]
@@ -485,6 +485,22 @@ async function developPalette(browser, theme) {
   await page.getByRole("button", { name: "Delete chat", exact: true }).first().click();
   await page.getByRole("button", { name: "Delete chat", exact: true }).last().click();
   check(`[${theme}] deleting the open chat shows the empty state`, await shows(page.getByText("Open or start a chat")));
+  // NTI-108: the board's "Explain the changes" card: an option-like range is refused, a range gives the outline
+  // (the preview's fixed example), and "Code" shows the symbol's lines read from the attached folder.
+  await page.getByRole("tab", { name: /^Work · Plan · Ideas/ }).click();
+  await page.getByRole("tab", { name: /Plan · Todos · Goals · Roadmap/ }).click();
+  const range = page.getByLabel("Commit range");
+  await range.waitFor({ timeout: 5000 });
+  await range.fill("--output=/tmp/x");
+  await page.getByRole("button", { name: "Explain", exact: true }).click();
+  check(`[${theme}] explain refuses an option-like range`, await shows(page.getByRole("status").filter({ hasText: "the range must be BASE..HEAD" })));
+  await range.fill("main..HEAD");
+  await page.getByRole("button", { name: "Explain", exact: true }).click();
+  check(`[${theme}] explain shows the outline with its marks`, (await shows(page.getByText("1 changed symbol: 0 checked, 0 reached, 0 assumed, 1 unexplained"))) && (await shows(page.getByRole("region", { name: "Changes in src/main.py" }))));
+  await page.getByRole("button", { name: "Show the code of greet" }).click();
+  const code = page.getByLabel("Code of greet", { exact: true });
+  check(`[${theme}] explain shows a symbol's code from the folder`, (await shows(code)) && (await code.innerText()).includes("def greet(name):"));
+  await axe(page, `[${theme}] Develop › Explain the changes`);
   await collectCsp(page, theme);
   await page.context().close();
 }

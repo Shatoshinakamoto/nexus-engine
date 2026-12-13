@@ -3233,6 +3233,40 @@ button.unstyled {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+/* NTI-108: the explain outline card (DevelopExplain.tsx): mark legend, one table per file, code/test snippets. */
+.dev-explain-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.dev-explain-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.dev-explain-table th,
+.dev-explain-table td {
+  text-align: left;
+  vertical-align: top;
+  padding: 3px 6px;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.dev-explain-snippet {
+  margin: 4px 0;
+}
+.dev-explain-snippet pre {
+  margin: 2px 0 0;
+  padding: 6px 8px;
+  max-height: 320px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  font-size: 12px;
+  white-space: pre;
+}
 .dev-env-chip.toggle {
   cursor: pointer;
   font: inherit;
