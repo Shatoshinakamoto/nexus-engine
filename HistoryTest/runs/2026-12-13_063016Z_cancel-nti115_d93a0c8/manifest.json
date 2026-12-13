@@ -1,0 +1,82 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1b02e4a81c62743140e9c5c34d9a3aba28fde781c6a805390e0f957f9f1174f1",
+   "size": 2951
+  },
+  "artifacts/nti115_cancel_gate.py": {
+   "sha256": "614f576574cda127688d452b745fe02d4ef437387a010c7c9c1639f41dd8a83d",
+   "size": 9975
+  },
+  "command.txt": {
+   "sha256": "5081065557e1e834c77dfc82412560500db0aba4bd007cfb27d2b0507a4a07e5",
+   "size": 123
+  },
+  "environment.md": {
+   "sha256": "0c2c36a62ad7d40d3c9446e4e4c9cd4dd3a5ca59859bacf0dd210c758e59a136",
+   "size": 132
+  },
+  "logs/gate.log": {
+   "sha256": "98b48d3aaeec5b3505e01221889e9730bfe6d2cceda0e67c309f51aaea6098ef",
+   "size": 677
+  },
+  "logs/gate2.log": {
+   "sha256": "f2192ed61a0dc739083e923d045e83ec507cc9d934c4bb2c3b1692da46af240f",
+   "size": 933
+  },
+  "logs/gate7b.log": {
+   "sha256": "2eed92c743883c32e778037d13fc9b3839f587cfbd682e4d66a8a6672d76b2a5",
+   "size": 381
+  },
+  "results/gate.json": {
+   "sha256": "cf1a3adee78d00813e0e106db419134bf77dd2445acc884420a124c510229997",
+   "size": 1510
+  },
+  "results/gate2.json": {
+   "sha256": "7d3a1e8697a5f822af45d9cdf7a9ac51969954b8f0ab6263c3742a933a4aa481",
+   "size": 1986
+  },
+  "results/gate7b.json": {
+   "sha256": "1d68db29f1c1709442c7f6ac047d30f9658d0c4d393d722dd71e9755a8925792",
+   "size": 924
+  },
+  "results/summary.txt": {
+   "sha256": "7edd18066addd956e051b231c1d74ff4fb9cdef4d7defbbbeba51d71bde0dc7c",
+   "size": 237
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d61a43470462db5aec417afc6f661892b1edee504412071ed404572b2e9aae79",
+  "run_id": "2026-12-13_061138Z_claude-ui_75d1e98"
+ },
+ "run": {
+  "area": "cancel-nti115",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-13T06:30:16Z",
+  "commit": "d93a0c83",
+  "count_unit": "",
+  "date_utc": "2026-12-13T06:30:16Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_063016Z_cancel-nti115_d93a0c8",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 18,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "NTI-115 (thread Run tool, router and client studies)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-115 stop on disconnect + prefill speed gate",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
