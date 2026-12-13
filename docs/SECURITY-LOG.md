@@ -1,3 +1,12 @@
+## 2026-12-13 — Idle suspension no longer fires under a running request (CAP-421)
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-400 (availability), CWE-362-style ordering gap (activity recorded only on arrival)
+- **Severity:** n/a (local performance/availability; a long prompt lost its weight pages mid-prefill and re-read them from disk)
+- **Affected:** `crates/nexus-runtime/src/idle_suspend.rs`, `request_cancel.rs`; `tests/fourth_mode_cap_contracts.rs`
+- **What changed:** an in-flight counter (`busy()` guards in the request middleware and in every generation worker); suspension is skipped while it is above zero, and the idle clock restarts when work ends. The counter saturates at zero (CWE-191).
+- **Why it is secure now:** weight pages are only released when nothing is running (NIST SC-6 resource availability).
+- **Verification:** `cargo test -p nexus-runtime --release --lib` (1,397 passed); `--test fourth_mode_cap_contracts` 125/125 four times in a row; live check with `NEXUS_IDLE_SUSPEND_SECS=5`: 0 releases during a 39 s request, 1 after. PC recheck queued.
+
 ## 2026-12-13 — Child-safety refusals name the layer that refused; catdb context fit to the gate; refused runs logged
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-223 (omission of security-relevant information), CWE-778 (insufficient logging)

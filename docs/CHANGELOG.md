@@ -1,3 +1,10 @@
+## 2026-12-13 - Idle suspension waits for running requests (CAP-421 fix)
+### Fixed
+- `nexus-runtime` idle suspension no longer releases weight pages while a request or generation is still running
+  (only arrival used to count, so prompts longer than the idle time lost their pages mid-prefill; found by the
+  `NTI-115` PC check). The idle period now starts when the work ends (`idle_suspend::busy()`, `in_flight()`).
+- CAP-421 contract test waits for a quiet gap instead of assuming one (it flaked when other tests ran in parallel).
+
 ## 2026-12-13 - Child safety: broad-screen refusals named as such; catdb leaves out refused passages; Run in sandbox refusal logged
 ### Fixed
 - A refusal by the switchable broad screen alone now reads `content-blocked:ms-child-safety-broad-screen:child-safety-broad-<stage>`
