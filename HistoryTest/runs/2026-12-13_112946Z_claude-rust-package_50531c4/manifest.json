@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "75791794184b38c2eaff8d59c9c110f93bbbb78426c3864c9b1569f2623f0a0a",
+   "size": 1954
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "40678c812f1f6d956a31ef5e08fb1b7ed984624947fd6206410e1362a9b3a36f",
+   "size": 140
+  },
+  "results/summary.txt": {
+   "sha256": "309cf710ae54c8edb5fa247df79cd9effc98046528f2b4ae0051919a1daaa004",
+   "size": 409
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f0e6d00f3003f6f7f4d5bedd98f3f3445d56ae099aafa97444ca27f2c5d46261",
+  "run_id": "2026-12-13_102712Z_runtime_8a7053b"
+ },
+ "run": {
+  "area": "claude-rust-package",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-13T11:29:46Z",
+  "commit": "50531c4f",
+  "count_unit": "",
+  "date_utc": "2026-12-13T11:29:46Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_112946Z_claude-rust-package_50531c4",
+  "kind": "manual",
+  "machine": "pc",
+  "passed": 1,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "NTI-PC-8",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-PC-8 Windows NSIS install: nexus on PATH (relayed result)",
+  "verdict": "partial",
+  "verdict_reason": "Result relayed in words by the coordinator from the PC pass (2026-12-13 11:29Z); the PC's own run folder, with logs, is expected in a later PC runs zip and supersedes this record."
+ },
+ "schema": 1
+}
