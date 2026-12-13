@@ -1,0 +1,11 @@
+model = "qwen2.5-coder-1.5b-instruct-q4_k_m"
+model_provider = "nexus"
+model_instructions_file = "/tmp/nti100/codex-home/instr.md"
+[model_providers.nexus]
+name = "NEXUS"
+base_url = "http://127.0.0.1:11500/v1"
+env_key = "[REDACTED:secret]"
+wire_api = "responses"
+stream_idle_timeout_ms = 540000
+request_max_retries = 0
+stream_max_retries = 0
