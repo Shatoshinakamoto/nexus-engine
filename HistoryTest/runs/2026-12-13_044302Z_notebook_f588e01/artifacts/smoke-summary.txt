@@ -1,0 +1,8 @@
+NTI-107 desktop route smoke (POST /v1/nexus/catdb/op on a release nexus-runtime built from the uncommitted tree, model qwen2.5-1.5b-instruct-q4_k_m, catdb copied from the gate's taught database)
+notebook_ask (documents=[nexus-pack.md]) -> 59 s, refused=false, 1 sentence cited S1 -> passage 49 (nexus-pack.md#part-2); all 4 shown passages from the picked document
+notebook_passage 49 -> source nexus-pack.md#part-2, text opens with the section heading
+notebook_overview (categories=[docs/features]) -> 36 s, 4 sentences, one first passage from each of 4 documents
+notebook_ask with no picks -> {"error":"no_sources"}
+unknown field "endpoint" -> refused by the route (deny_unknown_fields)
+lock check: a stats op sent 8 s into a running notebook_ask answered in 12 ms (the model call does not hold the catdb lock)
+second ask (documents=[agent-memory.md]) -> "The default number of results for recall is 10." cited S1

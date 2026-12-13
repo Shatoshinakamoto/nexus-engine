@@ -2284,3 +2284,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_020813Z_front-matter_02a7265,2026-12-13T02:08:13Z,front-matter,02a7265,,cloud container,fail,,,,"NTI-105 front-matter gate, set 1 (42 docs), model 1p5b"
 2026-12-13_024400Z_front-matter_d274c8b,2026-12-13T02:44:00Z,front-matter,d274c8b,,cloud container,fail,0,1,,"NTI-105 final gate: grounded front matter, Qwen2.5-7B, fresh 40-document set 2"
 2026-12-13_024455Z_front-matter_d274c8b,2026-12-13T02:44:55Z,front-matter,d274c8b,,cloud container,pass,,,,"NTI-105 prompt v2 on the development set (set 1, 42 docs), Qwen2.5-7B"
+2026-12-13_032300Z_notebook_f588e01,2026-12-13T03:23:00Z,notebook,f588e01,,cloud container,fail,2,1,,"NTI-107 gate: notebook on the NTI-65 question set, Qwen2.5-7B"
+2026-12-13_044302Z_notebook_f588e01,2026-12-13T04:43:02Z,notebook,f588e01,,cloud container,pass,4,0,0,"NTI-107 notebook: unit, route, endpoint and UI tests"

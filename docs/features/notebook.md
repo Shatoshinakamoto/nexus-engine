@@ -92,6 +92,10 @@ route uses the same crate. Dependency check: no change to `Cargo.lock` (OSV.dev 
 
 ## 6. Limitations and known risks
 
+- **Gate not met**: 16 of 20 in-scope NTI-65 questions right with Qwen2.5-7B (target 18). Every miss was a retrieval
+  miss (the passage holding the fact was not among the 4 shown), so the answer was a correct "Not in the sources.".
+  Follow-up `NTI-114` (rank by headings, more passages) is to be judged on a new question set.
+
 - Retrieval is lexical (BM25): a question worded very differently from the sources can miss the right passage.
 - Attribution is word-overlap based: a sentence that paraphrases heavily is marked unsupported even when right
   (shown, so nothing is lost); a sentence that reuses a passage's words in a wrong combination could be cited.
@@ -113,4 +117,14 @@ route uses the same crate. Dependency check: no change to `Cargo.lock` (OSV.dev 
 
 ## 8. Test evidence
 
-See section 9 (filled when the gate run is recorded).
+- Unit tests: `nexus-catdb` `notebook::tests` (words, spans, sentence split, attribution, label stripping; 5),
+  runtime `catdb_routes::tests::notebook_ops_answer_from_picked_sources_with_system_citations` (fake loopback chat:
+  an unpicked source never reaches the model, a made-up sentence is not cited, the citation opens its passage, no
+  port = nothing sent), claude-ui `tests/catdb.test.ts` (allow-listed ops and keys, pick parsing and cap), parity.
+  Run `HistoryTest/runs/2026-12-13_044302Z_notebook_f588e01` (pass); its `artifacts/smoke-summary.txt` is a live check
+  of the desktop route with Qwen2.5-1.5B (cited answer opened, overview, refusals, and a `stats` call answered in
+  12 ms while a notebook answer was running: the model call does not hold the catdb lock).
+- **Gate** `HistoryTest/runs/2026-12-13_032300Z_notebook_f588e01` (Qwen2.5-7B, NTI-65 set): **FAIL** on (a) 16/20
+  right; (b) PASS citations 12/12 open their passage, all in the gold file; (c) PASS out-of-scope 4/4 refused; only
+  picked sources ever shown; 5 unsupported sentences shown marked; 151 s per answer on 4 CPU cores. The `--speak`
+  try answered `empty_text` (the overview had no cited sentence); the listening check is `NTI-PC-65` on the PC.

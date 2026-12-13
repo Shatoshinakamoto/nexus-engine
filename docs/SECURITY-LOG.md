@@ -1,3 +1,20 @@
+## 2026-12-13 — Notebook answers use only picked sources, local models and system citations (NTI-107)
+- **Type:** hardening (new feature)
+- **CVE / CWE / advisory:** none; CWE-89, CWE-918, CWE-601, CWE-400, CWE-117, CWE-79, CWE-915, OWASP LLM01/LLM09
+- **Severity:** n/a (no vulnerability fixed)
+- **Affected:** `crates/nexus-catdb/src/notebook.rs`, `src/bin/nexus_catdb.rs`, `crates/nexus-runtime/src/catdb_routes.rs`,
+  `server.rs` (bound port), `claude-ui/src/components/NotebookView.tsx`, `shared/endpoints.ts`, `claude-rust/core/src/endpoints.rs`
+- **What changed:** retrieval reads only the picked sources with parameterized SQL (names compared, never patterns);
+  model and voice calls go only to loopback (no proxy, no redirects, bounded time and size); citations come from the
+  system's check of each sentence against the shown passages, never from the model; answers are capped and stripped
+  of control characters; the window's ops and keys are allow-listed and the route denies unknown fields; the runtime
+  releases its catdb lock before the model call so one slow answer cannot stall other catdb use.
+- **Why it is secure now:** documents stay on the machine (NIST SC-7), model text cannot claim a source it does not
+  have (OWASP LLM09), and passages are data, not instructions (OWASP LLM01).
+- **Verification:** `HistoryTest/runs/2026-12-13_044302Z_notebook_f588e01` (unit, route with a fake loopback chat,
+  endpoint and UI tests, live route smoke); gate run `2026-12-13_032300Z_notebook_f588e01` (citations 12/12 resolve,
+  only picked sources shown).
+
 ## 2026-12-13 — Document front matter from a local model stays on the machine and is grounded (NTI-105)
 - **Type:** hardening (new opt-in feature)
 - **CVE / CWE / advisory:** none; CWE-918, CWE-20, CWE-116, CWE-400, CWE-754, OWASP LLM05/LLM09

@@ -1,3 +1,18 @@
+## 2026-12-13 - Notebook: answers from picked sources with checked citations (NTI-107, gate not met)
+### Added
+- `nexus-catdb notebook ask|overview|passage` (`crates/nexus-catdb/src/notebook.rs`): answers only from the picked
+  documents and categories, citations attached by NEXUS (a sentence is cited only to a shown passage holding its
+  facts), unsupported sentences shown marked, "Not in the sources." refusals, `--speak` through `/v1/audio/speech`.
+- Runtime catdb ops `notebook_ask`, `notebook_overview`, `notebook_passage`; the model is asked over the runtime's own
+  loopback chat route after the catdb lock is released (`server::self_port`).
+- NEXUS Desktop: Model Workshop › Category database › Notebook (`claude-ui/src/components/NotebookView.tsx`);
+  `runtime.catdbOp` now uses the long call timeout (120 s).
+- `nexus-catdb teach` teaches Markdown files by section, citing the file.
+- Feature page `docs/features/notebook.md`; plan row NTI-114 (retrieval follow-up).
+### Tests
+- `HistoryTest/runs/2026-12-13_044302Z_notebook_f588e01` (pass); gate `HistoryTest/runs/2026-12-13_032300Z_notebook_f588e01`
+  (Qwen2.5-7B: 16/20 right, target 18, FAIL; citations 12/12; out-of-scope 4/4 refused).
+
 ## 2026-12-13 - Grounded front matter for converted documents (NTI-105, gate not met)
 ### Added
 - `nexus-docconv --front-matter MODEL [--fm-endpoint URL]` (opt-in, loopback runtime only): a local model proposes
