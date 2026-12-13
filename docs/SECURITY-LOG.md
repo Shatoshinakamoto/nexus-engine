@@ -6,6 +6,46 @@
 - **What changed:** PC check NTI-PC-63 found `schedules.json` under `--nexus-data-dir` on A: inheriting `Authenticated Users: Modify`. It now gets one owner-only ACE (protected DACL) after every write and before every read; a file owned by another standard account is refused. Commands refused by rule without a question are now in the run record. NTI-PC-64b: the Windows Python probe runs a fixed program with fixed arguments (no shell, no block text) and is killed after 10 s.
 - **Why it is secure now:** least privilege on the state the unattended runner trusts (NIST AC-3, AC-6); every refused action is auditable (AU-2, AU-3).
 - **Verification:** `HistoryTest/runs/2026-12-13_100205Z_claude-rust_f9ffbf9` (33 tests pass); Windows code type-checked with `cargo clippy --target x86_64-pc-windows-gnu -- -D warnings` (clean); real Windows checks NTI-PC-63 and NTI-PC-64b requeued.
+## 2026-12-13 — Stage worker seed/trust/ledger permission checks on Windows
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-732, CWE-367, CWE-294
+- **Severity:** no CVE; before this change the Windows build refused to start (fail closed), so nothing was exposed.
+  Without the ledger ACL, another local account could have rewritten the plan ledger and replayed a plan.
+- **Affected:** `crates/nexus-p2pg/src/winacl.rs` (new), `files.rs`, `ledger.rs`, `lib.rs` (`forbid(unsafe_code)` ->
+  `deny`, only the Windows-only `winacl` module allows it), `Cargo.toml` (windows-sys =0.61.2, already in the lock).
+- **What changed:** Windows owner + DACL check on the open handle (GetSecurityInfo): deny by default, only this
+  account, SYSTEM and Administrators (OWNER RIGHTS only when the owner is one of them); trust files may grant others
+  read-type rights but none of the write rights; NULL DACL and non-plain ACE types refused. Plan ledger created with
+  a protected owner-only DACL. Same rules as the C++ `secure_file.cpp`, so one set of files serves both workers.
+- **Why it is secure now:** NIST AC-3 / AC-6 deny-by-default file access, CWE-367 single-handle check.
+- **Verification:** Windows-target clippy (-D warnings) clean, Linux nexus-p2pg 19 and p2pg_stage 10 tests pass:
+  `HistoryTest/runs/2026-12-13_095914Z_p2pg-windows-acl_17300e2`. The Windows test `tests_windows::seed_and_trust_rules_windows` runs on the PC in NTI-PC-92.
+## 2026-12-13 — Runtime sampler entropy cap switch (ACC-5)
+- **Type:** hardening (new opt-in switch with input checks)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-117, CWE-400
+- **Severity:** n/a
+- **Affected:** crates/nexus-runtime/src/sampler.rs
+- **What changed:** `NEXUS_SAMPLER_ENTROPY_CAP` is read once at start; only finite numbers from 0.05 to 8 turn it on,
+  anything else is ignored with a warning that does not echo the value. The bisection runs a fixed 40 steps over at
+  most 256 candidates. Greedy decoding is never changed; unset reproduces earlier output token for token.
+- **Why it is secure now:** bounded work per token (CWE-400), allow-listed range (CWE-20), no log injection (CWE-117).
+- **Verification:** `cargo test --release -p nexus-runtime --lib sampler` 14 passed; off-check on LCB 3704 x3 identical;
+  HistoryTest run 2026-12-13_095821Z_lcb-focus_2226c75.
+
+## 2026-12-13 — Installer PATH entries without truncation or shadowing (NTI-PC-8)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-427 (uncontrolled search path), CWE-78
+- **Severity:** n/a
+- **Affected:** `claude-rust/src-tauri/windows/installer-hooks.nsh`, `msi-path.wxs`, `claude-rust/scripts/package.mjs`
+- **What changed:** the installers now put `<install folder>\bin` on PATH (NSIS per user in HKCU, MSI machine-wide
+  for its Program Files install) and remove it on uninstall.
+- **Why it is secure now:** the entry is appended last, so it never takes precedence over programs found earlier
+  (CWE-427); the MSI folder is admin-only Program Files, the NSIS folder is the user's own (a per-user PATH entry to a
+  per-user folder gives nothing new to that user's own programs). The NSIS edit reads the raw value and writes it
+  back with its own type (no `setx` 1024-character cut, `%VARIABLES%` kept), the folder reaches PowerShell through
+  the environment, not the command text (CWE-78), and only the exact entry added is removed.
+- **Verification:** `installer-hooks.test.mjs` 9/9, makensis compile of the hooks; Windows install/uninstall = PC
+  check `NTI-PC-8` (to be re-run).
 
 ## 2026-12-13 — Vendored upstream trees keep their exact bytes on Windows checkouts
 - **Type:** hardening

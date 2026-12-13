@@ -1,0 +1,13 @@
+PASS pack-key (exit 0) 
+PASS lessons-export (exit 0) 
+PASS embodb-signing-mldsa65.pk8: only the user, nothing inherited: ['<pc>\\<user>:(F)']
+PASS embodb-signing.key: only the user, nothing inherited: ['<pc>\\<user>:(F)']
+PASS lessons-signing-mldsa65.pk8: only the user, nothing inherited: ['<pc>\\<user>:(F)']
+PASS the lessons key exists: lessons-signing-mldsa65.pk8
+PASS a copied pack key works while private (exit 0) and is refused once readable by others (exit 1): error: bad_key
+PASS the lessons key is refused once readable by others (exit 1): {"error":"bad_key"}
+PASS the Linux files match their SHA-256
+PASS Linux pack verifies with post-quantum required (exit 0) 955003886d251c9091e61f5dc648adbb93b431b1a951b08e0f6201ac" |     } |   ], |   "v2": { |     "recipes": 0, |     "sounds": 0, |     "vocal": 0 |   } | }
+PASS Linux lesson bundle imports with post-quantum required (exit 0) "new_candidates": 0, |   "new_lessons": 0, |   "publisher": "c28e41aa19a9844cbe3974626b2f1af2320db0889bb2b04d392163d2767a1512", |   "unchanged": 0 | }
+PASS pack-export on the PC (exit 0) 67ff7fc58c86b9260ac1680806aceadd" |     }, |     { |       "bytes": 13, |       "name": "skills", |       "sha256": "0b513961955003886d251c9091e61f5dc648adbb93b431b1a951b08e0f6201ac" |     } |   ] | }
+PASS its own pack verifies here (exit 0)

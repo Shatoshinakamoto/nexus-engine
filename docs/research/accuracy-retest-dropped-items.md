@@ -76,8 +76,8 @@ These were tested on a quality measure and lost, so the new rule keeps them out 
 | ACC-2 | **Repair rounds from the failing example test** (arena T1-T3 / EXP-S2 fix-after-prompt loop, CWF-15) | "no gain shown yet" (1.5B wrote no EDIT block in DEV-10) |
 | ACC-3 | **Escalate small -> bigger model when the small answer fails its example tests** (arena L9 top-1-prob escalation, R1/NX-22 uncertainty-aware Auto) | confidence was built (L9), escalation never built |
 | ACC-4 | **Answer-only line** (NTI-7 / NTI-111) | closed unbuilt: the token gate failed and the held-out pass gain was inside noise |
-| ACC-5 | **Entropy-targeted temperature "Focus"** (arena EXP-M5) | never tested; needs a sampler change |
-| ACC-6 | **Lexical role picker L3** (NTI-76) | +4 of 184 tasks, inside noise |
+| ACC-5 | **Entropy-targeted temperature "Focus"** (arena EXP-M5) | tested 2026-12-13: worse (-7.5 pts per sample), stays dropped |
+| ACC-6 | **Lexical role picker L3** (NTI-76) | paired rescore 2026-12-13: +2.2 pts, CI -4.9..9.2, stays unbuilt |
 | ACC-7 | **Tool pruning** (NTI-9), **Aider auto-lint** (NTI-62) | pass side unmeasurable at the 1.5B floor |
 
 Results: section 5.
@@ -99,6 +99,8 @@ completion tokens, both summed over the 80 problems.
 | ACC-1 control | One sample at temperature 0.8, no selection | 21.25 % | +7.5 (+0.8 .. +14.2) | ~1x | 80 / ~8.6k | selection adds **+21.25 (+14.6 .. +27.9)** on top of sampling |
 | ACC-2 | Repair: up to 2 rounds showing the failing public test (input, expected, got) | 15.0 % (12) | +1.25 (0 .. +3.75) | 4,241 s (3.2x) | 206 / 26,666 | already on in the work loop (`--rounds`, default 3); too costly per point at 1.5B; 7B re-check on PC |
 | ACC-3 | Escalate 0.5B -> 1.5B when the 0.5B answer fails its public tests | 13.75 % (11) | 0 | 1,716 s vs 1,344 s for 1.5B alone | 156 / 12,511 | no gain at this pair (0.5B solves 1/80, so 76 escalate); 1.5B -> 7B on PC |
+| ACC-5 | **"Focus" entropy cap** 1.0 nats on sampled steps (`NEXUS_SAMPLER_ENTROPY_CAP`), T 0.8, same seeds as the control | 13.75 % per sample (240 paired) vs 21.25 % plain sampling | **-7.5 (-12.1 .. -3.3)** vs plain; best-of-4 31.25 % vs 42.5 %, **-11.25 (-18.75 .. -5.0)** | 2,769 s vs 3,029 s for 240 samples (-9 %) | 25,344 vs 25,824 tokens (-2 %) | **stays dropped** (measured worse; switch kept off by default for the 7B check) |
+| ACC-6 | **L3 lexical role picker** vs the shipped picker, NTI-76 held-out set (184 tasks, not code) | 69.0 % vs 66.8 % top-1 | +2.17 (-4.9 .. +9.2); 25 gained, 21 lost, McNemar p 0.66 | same (lexical, no model) | same | **stays unbuilt** (no gain shown) |
 | ACC-4 | Answer-only line (pooled from the archived NTI-7 + NTI-111 runs, same 80 problems) | 17.5 % (14) | +3.75 (-2.5 .. +10); 5 gained, 2 lost | slightly faster | fewer tokens (-4 % / -15 %) | no corner gets worse; kept as the harness option `gen --extra-instruction`; NEXUS's own prompts have no placeholder template to echo |
 
 Findings:
@@ -114,6 +116,18 @@ Findings:
   Develop work loop, which is where it matters for bigger models; the 7B check goes to the PC.
 - **Escalation (ACC-3)** needs a small model that solves something; with 0.5B it only adds cost. The real test is
   1.5B -> 7B, which takes ~230 s per problem on the cloud's 4 vCPU and moves to the PC list.
+
+- **Focus (ACC-5) hurts.** Capping each sampled step's entropy at 1 nat makes the samples nearly greedy where the
+  model is unsure, which is exactly where the useful diversity was: per-sample pass drops 7.5 points and best-of-4
+  drops 11.25 points (still +17.5 over greedy). It is a little faster and uses about the same tokens, so the triangle
+  is a small speed gain for a clear accuracy loss. The arena idea itself (EXP-M5) was per-layer *attention*
+  temperature, framed as calibration that must not lose more than 2 sigma; the output-sampling form was the only one
+  that could raise a score, and it does not. Declared before scoring: one setting (cap 1.0), no tuning on this set.
+  With the cap unset the runtime reproduces the earlier samples token for token.
+- **L3 role picker (ACC-6)** re-scored paired against the shipped picker on the same 184 held-out tasks: the 4-task
+  edge is 25 wins against 21 losses (interval -4.9 .. +9.2). No accuracy gain is shown, and speed and usage are the
+  same, so nothing to bring back. On the 50-task development set L3 is +6 (-6 .. +18), but that set was used to build
+  the pickers.
 
 ### 5.1 What was brought back
 
@@ -133,12 +147,11 @@ Findings:
 | ACC-PC-3 | `nexus-develop work --candidates 4 --real` (scripts/work_loop_e2e.py --real) with a local 7B on a task the greedy worker fails | same |
 | ACC-PC-4 | NTI-9 tool pruning and NTI-62 Aider auto-lint pass side with a 7B (cloud model is at the floor) | same (already NTI-PC-9 / NTI-PC-62) |
 
-### 5.3 Still open in the cloud (next rows)
+### 5.3 Closed in the cloud on 2026-12-13
 
-- **ACC-5 "Focus"** (entropy-targeted temperature, arena EXP-M5): needs a sampler hook in the runtime
-  (`fourth_mode_backbones::clamp_logit_entropy` exists but is not wired to chat sampling). Worth testing because
-  ACC-1 shows sampling settings move this model's score.
-- **ACC-6 L3 role picker** (NTI-76): +2.2 points, inside noise, no speed or usage cost; picks stay suggestions.
+- ACC-5 and ACC-6 were run after the first write-up (results in the table above). Nothing in group C is left open in
+  the cloud; the 7B checks are on the PC list (ACC-PC-1..4). ACC-PC-2 may add Focus at cap 1.0 with the 7B if the PC
+  slot allows, since a stronger model may be hurt less by lower diversity.
 
 ## 6. Evidence
 
@@ -146,3 +159,5 @@ Findings:
   every sample, grade, score, comparison and stats file of section 5.
 - [`2026-12-13_085036Z_work-loop_ce82c54`](../../HistoryTest/runs/2026-12-13_085036Z_work-loop_ce82c54/RUN.md):
   work-loop unit tests 7/7 and scripted e2e 16/16 for `--candidates`.
+- ACC-5 Focus: `HistoryTest/runs/2026-12-13_095821Z_lcb-focus_2226c75`
+- ACC-6 paired rescore: `HistoryTest/runs/2026-12-13_095822Z_roles-acc6_2226c75`

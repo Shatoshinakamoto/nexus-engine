@@ -1,0 +1,7 @@
+installer sha256 matches SHA256SUMS: True
+NSIS /S exit 0, no admin prompt
+app data folder unchanged (383 files)
+bin: fast-anything, nexus, nexus-develop, nexus-proxy, nexus-runtime, nexus-s2-converter, both licence files
+nexus fast --version (full path): fast-anything 1.8.2, exit 0
+nexus on the user PATH: no
+nexus:// handler registered: yes

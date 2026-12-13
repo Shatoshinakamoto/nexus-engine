@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e6bd46b4a997e840b2be84fa526ac595b078423a9111cac2227c5a3cf7940f07",
+   "size": 1756
+  },
+  "artifacts/p2pg_win.sh": {
+   "sha256": "df8037fd442fd85028465f410c070da23c81d25371cfe152348fb41b8b5ed612",
+   "size": 656
+  },
+  "command.txt": {
+   "sha256": "028777ee257d03efc767bed13f1ddfb5316b7956d65592d2845ffa9b3a4d7553",
+   "size": 87
+  },
+  "environment.md": {
+   "sha256": "1f1655e3ef74f4b10fd7788a297f74f23abf465969247df63de1e2669f8549ab",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "919ae064e191b7e983bb7160b7f5fe8155d5431cbd78e27257de390a553f6fd8",
+   "size": 510
+  },
+  "results/summary.txt": {
+   "sha256": "9d1ad8fe3ec73590fa8ca26d65a3ac358ac35b953ea9f08d363af288d155937d",
+   "size": 232
+  }
+ },
+ "previous": {
+  "manifest_sha256": "30ae5b4159d0adf939dfc55bdb9a3540f0f37ccc8013573b89f47d5f00a95d0b",
+  "run_id": "2026-12-13_092246Z_desktop-media-rules_099c5fa"
+ },
+ "run": {
+  "area": "p2pg-windows-acl",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "17300e2a",
+  "count_unit": "",
+  "date_utc": "2026-12-13T09:59:14Z",
+  "dirty": false,
+  "duration_s": 4.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_095914Z_p2pg-windows-acl_17300e2",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 29,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-p2pg Windows owner/DACL checks for stage seed/trust files and ledger (NTI-PC-92 follow-up)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

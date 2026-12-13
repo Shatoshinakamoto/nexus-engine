@@ -1,0 +1,24 @@
+failed: nexus-runtime.exe nexus stage: permission checks are not implemented on this platform yet
+
+Traceback (most recent call last):
+  File "A:\nexus-tests\pcpass-e79c9bb\nti92_peers.py", line 33, in <module>
+    try: runpy.run_path(str(script), run_name="__main__")
+         ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen runpy>", line 294, in run_path
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "A:\nexus-tests\pcpass-e79c9bb\wt8\scripts\p2pg_stage_e2e.py", line 220, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "A:\nexus-tests\pcpass-e79c9bb\wt8\scripts\p2pg_stage_e2e.py", line 121, in main
+    seeds[peer] = subprocess.run([str(a.nexus), "stage", "print-public-key", str(tmp / f"{peer}.seed")],
+                  ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                 check=True, capture_output=True, text=True, timeout=60).stdout.strip()
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "A:\nexus-tests\pcpass-e79c9bb\nti92_peers.py", line 30, in run
+    if r.returncode and k.get("check"): print("failed:", Path(cmd[0]).name, str(r.stderr)[-500:]); r.check_returncode()
+                                                                                                   ~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\subprocess.py", line 509, in check_returncode
+    raise CalledProcessError(self.returncode, self.args, self.stdout,
+                             self.stderr)
+subprocess.CalledProcessError: Command '['A:\\nexus-tests\\pcpass-e79c9bb\\target6\\release\\nexus-runtime.exe', 'stage', 'print-public-key', 'A:\\nexus-tests\\pcpass-e79c9bb\\tmp\\p2pg-e2e-k_81nej3\\node-a.seed']' returned non-zero exit status 2.

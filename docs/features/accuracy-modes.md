@@ -80,6 +80,10 @@ No new dependencies. Uses the existing HTTP model client in `work_loop.rs` and t
 | ACC-2 repair, 2 rounds | 15.0% | +1.25 (0..3.75) | 4,241 | 26,666 |
 | ACC-3 escalate 0.5B → 1.5B | 13.75% | 0 | 1,716 | – |
 
+Also retested and **not** brought back: ACC-5 "Focus" entropy cap (`NEXUS_SAMPLER_ENTROPY_CAP=1.0`) lowered
+per-sample pass from 21.25% to 13.75% and best-of-4 from 42.5% to 31.25%; leave it unset. ACC-6 L3 role picker:
+no paired gain on the 184-task held-out set.
+
 ## 7. Limitations and known risks
 
 - Best-of-N needs a check that actually tells right from wrong; a weak check picks a wrong answer that passes it.

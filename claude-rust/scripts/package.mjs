@@ -422,7 +422,8 @@ function main() {
         // the WebView2 runtime itself, signed by Microsoft, only when the computer has none.
         webviewInstallMode: { type: "embedBootstrapper", silent: true },
         // F17: a per-machine MSI must never take its folder from the per-user NSIS value in HKCU (CWE-732).
-        wix: { fragmentPaths: [join(here, "src-tauri", "windows", "msi-install-dir.wxs")], componentRefs: ["NexusMsiInstallDirMarker"] }, ...(signing?.overlay.windows ?? {}) },
+        // NTI-PC-8: the MSI puts "<install folder>\bin" on the machine PATH (msi-path.wxs), removed on uninstall.
+        wix: { fragmentPaths: [join(here, "src-tauri", "windows", "msi-install-dir.wxs"), join(here, "src-tauri", "windows", "msi-path.wxs")], componentRefs: ["NexusMsiInstallDirMarker", "NexusMsiPath"] }, ...(signing?.overlay.windows ?? {}) },
       ...(signing?.overlay.macOS ? { macOS: signing.overlay.macOS } : {}),
     },
     // The updater's public key and feed, embedded in the app; without them the app registers no updater.

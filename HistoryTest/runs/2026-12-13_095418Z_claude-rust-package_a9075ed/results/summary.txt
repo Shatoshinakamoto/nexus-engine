@@ -1,0 +1,11 @@
+id: 2026-12-13_095418Z_claude-rust-package_a9075ed
+verdict: partial
+verdict_reason: Install works; PATH step fails; window half not run.
+passed: 6
+failed: 1
+skipped: 1
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: a9075edb2fbb02ae6b2a05533242229d57474e8f
+machine: pc

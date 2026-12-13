@@ -11,6 +11,31 @@
 - `claude-rust/core/src/winacl.rs` (Windows only; copy of the nexus-pq-sign owner-only ACL code).
 ### Tests
 - `HistoryTest/runs/2026-12-13_100205Z_claude-rust_f9ffbf9` (33 pass); Windows code type-checked with clippy for `x86_64-pc-windows-gnu`.
+## 2026-12-13 - Stage worker permission checks on Windows (NTI-PC-92 follow-up)
+### Fixed
+- `nexus-runtime stage worker|head` no longer exits 2 on Windows with "permission checks are not implemented on this
+  platform yet". `crates/nexus-p2pg/src/winacl.rs` ports the C++ `secure_file.cpp` rules: the seed file may only be
+  reachable by this account, SYSTEM and Administrators; the trust file may be readable by others but writable only by
+  them; both checked on the open handle (share mode read-only). The plan ledger gets a protected owner-only DACL.
+  Evidence: [`HistoryTest/runs/2026-12-13_095914Z_p2pg-windows-acl_17300e2`](../HistoryTest/runs/2026-12-13_095914Z_p2pg-windows-acl_17300e2/RUN.md).
+## 2026-12-13 - Accuracy retest: Focus entropy cap (ACC-5) and L3 role picker (ACC-6)
+### Added
+- `NEXUS_SAMPLER_ENTROPY_CAP` (nexus-runtime sampler, off by default): ACC-5 "Focus" study switch that caps a
+  sampled step's top-k entropy by lowering its temperature. Unit test `focus_entropy_cap_sharpens_flat_steps_only`.
+### Changed
+- Retest write-up `docs/research/accuracy-retest-dropped-items.md`: Focus measured worse (-7.5 points per sample,
+  -11.25 best-of-4 on 80 LCB easy problems) and stays dropped; the L3 role picker shows no paired gain (+2.17, CI
+  -4.9..9.2) and stays unbuilt. Arena catalog EXP-M5 row and NTI-76 study updated.
+## 2026-12-13 - Windows installers put `nexus` on PATH (NTI-PC-8 finding)
+### Changed
+- Per-user NSIS installer: appends `<install folder>\bin` to the current user's PATH after install (only when
+  `nexus.exe` was packaged) and removes exactly that entry on uninstall (`installer-hooks.nsh`).
+- MSI: appends it to the machine PATH through the Windows Installer Environment table (`msi-path.wxs`), removed on
+  uninstall.
+### Tests
+- `claude-rust/tests/scripts/installer-hooks.test.mjs` 9/9 (static), NSIS hooks compiled with makensis 3 (Linux);
+  the real install/uninstall is the PC check `NTI-PC-8`.
+
 ## 2026-12-13 - Browser agent loop guards (NTI-132): 20-task 7B gate met, 18/20
 ### Added
 - `run_task` loop guards: refuse a toggle undo, a repeat of a step that changed nothing, a third identical step, a

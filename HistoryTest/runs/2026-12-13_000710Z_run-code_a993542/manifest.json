@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fb5e2b75c6362d9a6a61767caa717f636768d195985362cf5b7cd8794a0d4d1e",
+   "size": 2036
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "a6f69bfc93588160b9ecb900e9136e57414dff3303590e6968a5a5fdaa3fad1e",
+   "size": 129
+  },
+  "logs/nti64.txt": {
+   "sha256": "2b1089cff417c3e470fb34de81844b3c6a371038856136845eaaf62185c4ccb9",
+   "size": 1969
+  },
+  "results/summary.txt": {
+   "sha256": "bac9804729559f590d91407eccdc6084f981e3342edb93db50638a46a47384d9",
+   "size": 296
+  }
+ },
+ "previous": {
+  "manifest_sha256": "153ee239f04936dbe0bae0fec29f62ad03504d464e9da8d4a9f7cf21dfd7885e",
+  "run_id": "2026-12-13_000643Z_pq-tls_a993542"
+ },
+ "run": {
+  "area": "run-code",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-13T00:07:10Z",
+  "commit": "a9935428fd8ec98458edd4649da47612b29cbffa",
+  "count_unit": "",
+  "date_utc": "2026-12-13T00:07:10Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 4,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_000710Z_run-code_a993542",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 5,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-PC-64: nexus run-code escape tests on Windows",
+  "verdict": "fail",
+  "verdict_reason": "File and network escapes succeed under the default sandbox."
+ },
+ "schema": 1
+}

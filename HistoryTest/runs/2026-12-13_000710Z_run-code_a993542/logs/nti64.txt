@@ -1,0 +1,11 @@
+== run-code
+PASS JavaScript block runs (exit 0): NODE-RAN | javascript block, 1 lines; network off; it runs in an empty temporary folder. | console.log('NODE-RAN') | Run this code block in the sandbox? yes (--yes) | nexus run-code: exit 0 (passed; sandbox: windows-job (no file isolation))
+FAIL Python block runs (exit 1):  settings > App execution aliases. | python block, 1 lines; network off; it runs in an empty temporary folder. | print('PY'+'-RAN') | Run this code block in the sandbox? yes (--yes) | nexus run-code: exit 9009 (failed; sandbox: windows-job (no file isolation))
+INFO shell block: exit 2: sh block, 1 lines; network off; it runs in an empty temporary folder. | echo SH''-RAN | Run this code block in the sandbox? yes (--yes) | nexus run-code: The check did not start: program not found
+PASS without a yes nothing runs (exit 2)
+FAIL a write outside its folder is blocked (exit 0, file made: True): y temporary folder. | import fs from 'node:fs';fs.writeFileSync("A:\\nexus-tests\\pcpass-e79c9bb\\tmp\\nti-38b07cab\\outside.txt",'x') | Run this code block in the sandbox? yes (--yes) | nexus run-code: exit 0 (passed; sandbox: windows-job (no file isolation))
+INFO reads a file outside its folder: yes
+FAIL no network without --allow-net (exit 1, connected: True): et';const c=net.connect(56620,'127.0.0.1',()=>{console.log('CONN');c.end()});c.on('error',e=>{console.log(e.code);process.exit(1)}) | Run this code block in the sandbox? yes (--yes) | nexus run-code: exit none (failed; sandbox: windows-job (no file isolation))
+PASS the environment is cleared: cript block, 1 lines; network off; it runs in an empty temporary folder. | console.log('K='+Object.keys(process.env).sort().join(',')) | Run this code block in the sandbox? yes (--yes) | nexus run-code: exit 0 (passed; sandbox: windows-job (no file isolation))
+PASS timeout stops the whole process tree (exit 1 after 4.1 s, child survived: False)
+FAIL the run folders are removed

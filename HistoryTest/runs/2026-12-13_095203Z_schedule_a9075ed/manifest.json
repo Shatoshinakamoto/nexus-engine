@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e43455edb546da37587e444c3ed760fd6a0b25b5f4f9a66ad3456679fa9f283e",
+   "size": 1870
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "8efe31df97802b36de4ed7bfebe6015be59a4ee741ca90715484c1efdde0dcad",
+   "size": 129
+  },
+  "logs/nti63.txt": {
+   "sha256": "60cc224146a2747d699a7b5e0b973294c2b698951226536ec55fe5668fc2f46d",
+   "size": 1655
+  },
+  "results/summary.txt": {
+   "sha256": "247f2ef652b5e7d871b855d02a6c97f66027309accde4d014201341f7e151267",
+   "size": 303
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8fbaba63dfb81ec4a0f22a4a3378bb5afd7c9d0ac12793b44afd48738a927f67",
+  "run_id": "2026-12-13_094857Z_pq-tls_a9075ed"
+ },
+ "run": {
+  "area": "schedule",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-13T09:52:03Z",
+  "commit": "a9075edb2fbb02ae6b2a05533242229d57474e8f",
+  "count_unit": "",
+  "date_utc": "2026-12-13T09:52:03Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_095203Z_schedule_a9075ed",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 8,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-PC-63: nexus schedule run-due from Windows Task Scheduler",
+  "verdict": "pass",
+  "verdict_reason": "Every check passed; the file permission gap is noted as a finding."
+ },
+ "schema": 1
+}

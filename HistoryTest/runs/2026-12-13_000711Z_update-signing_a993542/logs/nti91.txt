@@ -1,0 +1,7 @@
+== update signing
+PASS update sign writes a file and both keys (exit 0): ms": { |       "model.layers.0.self_attn.q_proj.weight": 0.0005468687166396819 |     }, |     "update_id": "990adff42d02e6e2ddc55c37bbc0628a1e6dcf7bc034f41dff88326f38966b5e" |   }, |   "written": "A:\\nexus-tests\\pcpass-e79c9bb\\tmp\\nti-38b07cab\\v2.nxu" | }
+PASS the new file passes --require-pq (exit 0): proj.weight": 0.0005468687166396819 |     }, |     "update_id": "990adff42d02e6e2ddc55c37bbc0628a1e6dcf7bc034f41dff88326f38966b5e" |   } | }
+PASS a --classical file can be written (exit 0)
+PASS it passes a normal check (exit 0)
+PASS --require-pq refuses it (exit 1): {"ok":false,"refusal":"pq_required"} | error: Model format error: update refused: pq_required
+PASS one changed bit is refused (exit 1): {"ok":false,"refusal":"body_hash_mismatch"} | error: Model format error: update refused: body_hash_mismatch

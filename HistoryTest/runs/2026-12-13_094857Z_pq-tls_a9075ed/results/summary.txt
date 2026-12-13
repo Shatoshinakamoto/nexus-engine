@@ -1,0 +1,11 @@
+id: 2026-12-13_094857Z_pq-tls_a9075ed
+verdict: partial
+verdict_reason: CDN half met; live peer half blocked by an unimplemented Windows check.
+passed: 4
+failed: 1
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: a9075edb2fbb02ae6b2a05533242229d57474e8f
+machine: pc

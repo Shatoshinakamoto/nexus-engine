@@ -1,0 +1,9 @@
+PASS sign with a key in a new folder on A: (exit 0) 
+PASS fresh: only the user, nothing inherited: ['<pc>\\<user>:(F)', '<pc>\\<user>:(OI)(CI)(IO)(F)']
+PASS ed25519.pk8: only the user, nothing inherited: ['<pc>\\<user>:(F)']
+PASS mldsa65.pk8: only the user, nothing inherited: ['<pc>\\<user>:(F)']
+PASS ed25519.pk8 opened to Authenticated Users: refused (exit 1) error: Model format error: signing-key-file-not-private
+PASS mldsa65.pk8 opened to Authenticated Users: refused (exit 1) error: Model format error: pq-key-file-not-private
+PASS after closing it again signing works (exit 0) 
+PASS without --key, APPDATA pointed at a throw-away profile folder: works, 2 private keys (exit 0) 
+PASS the Linux-signed v2 file verifies with --require-pq (exit 0)

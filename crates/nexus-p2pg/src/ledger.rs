@@ -45,7 +45,12 @@ fn open_owner_only(path: &std::path::Path, append: bool) -> std::io::Result<File
         use std::os::unix::fs::OpenOptionsExt;
         o.mode(0o600); // SECURITY: owner-only when created (CWE-732)
     }
-    o.open(path)
+    let f = o.open(path)?;
+    // SECURITY: Windows has no mode bits; without this the ledger inherits its folder's ACL, and another local
+    // account that can rewrite it could make a replayed plan look new (CWE-294, CWE-732). Fail if it cannot be set.
+    #[cfg(windows)]
+    crate::winacl::restrict_to_owner(path)?;
+    Ok(f)
 }
 
 impl PlanLedger {
@@ -234,6 +239,12 @@ mod tests {
                 std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
                 0o600
             );
+        }
+        // Windows: the ledger gets a protected owner-only DACL (no mode bits there).
+        #[cfg(windows)]
+        {
+            let f = std::fs::File::open(&path).unwrap();
+            assert!(crate::winacl::file_acl_ok(&f, true).unwrap());
         }
         let mut l2 = PlanLedger::new(Some(path.clone()), 2);
         l2.load(100).unwrap();

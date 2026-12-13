@@ -1,0 +1,70 @@
+   Compiling nexus-codescan v0.1.0 (A:\nexus-tests\pcpass-e79c9bb\wt8\crates\nexus-codescan)
+   Compiling nexus-redact v0.1.0 (A:\nexus-tests\pcpass-e79c9bb\wt8\crates\nexus-redact)
+   Compiling claude-rust-core v0.1.0 (A:\nexus-tests\pcpass-e79c9bb\wt8\claude-rust\core)
+warning: static `DEVELOP_RUNS` is never used
+    --> core\src\bridge.rs:4166:12
+     |
+4166 |     static DEVELOP_RUNS: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+     |            ^^^^^^^^^^^^
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: static `BROWSE_LOCK` is never used
+    --> core\src\bridge.rs:4914:12
+     |
+4914 |     static BROWSE_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+     |            ^^^^^^^^^^^
+
+warning: constant `MAX_DEPTH` is never used
+  --> core\src\git_index.rs:45:7
+   |
+45 | const MAX_DEPTH: usize = 64;
+   |       ^^^^^^^^^
+
+warning: constant `MAX_SMALL_FILE` is never used
+  --> core\src\git_index.rs:46:7
+   |
+46 | const MAX_SMALL_FILE: u64 = 64 << 10;
+   |       ^^^^^^^^^^^^^^
+
+warning: constant `MAX_PACKED_REFS` is never used
+  --> core\src\git_index.rs:47:7
+   |
+47 | const MAX_PACKED_REFS: u64 = 32 << 20;
+   |       ^^^^^^^^^^^^^^^
+
+warning: constant `MAX_LOOSE_OBJECT` is never used
+  --> core\src\git_index.rs:48:7
+   |
+48 | const MAX_LOOSE_OBJECT: u64 = 16 << 20;
+   |       ^^^^^^^^^^^^^^^^
+
+warning: constant `MAX_PACK_INDEXES` is never used
+  --> core\src\git_index.rs:49:7
+   |
+49 | const MAX_PACK_INDEXES: usize = 256;
+   |       ^^^^^^^^^^^^^^^^
+
+warning: constant `EMPTY_BLOB` is never used
+  --> core\src\git_index.rs:59:7
+   |
+59 | const EMPTY_BLOB: [u8; OID_LEN] = [
+   |       ^^^^^^^^^^
+
+warning: constant `BUSY_MARKERS` is never used
+   --> core\src\git_index.rs:491:7
+    |
+491 | const BUSY_MARKERS: [&str; 10] = [
+    |       ^^^^^^^^^^^^
+
+warning: `claude-rust-core` (lib test) generated 9 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 28.60s
+     Running unittests src\lib.rs (A:\nexus-tests\pcpass-e79c9bb\target6-cli\debug\deps\claude_rust_core-6d77da9ff03156a6.exe)
+
+running 3 tests
+test code_runner::tests::a_windows_job_is_never_accepted_for_untrusted_code_under_sandbox_on ... ok
+test code_runner::tests::windows_refuses_sandbox_on_before_asking ... ok
+test bridge::tests::code_run_asks_first_and_runs_only_in_the_sandbox ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 488 filtered out; finished in 0.03s
+

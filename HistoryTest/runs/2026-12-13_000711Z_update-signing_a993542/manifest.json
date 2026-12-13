@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "910583e585212d5da572a66a0676f492b46ce1de84b2451fe138529b9f51cce6",
+   "size": 1989
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "cb0621c5e7ff9e1b7a2f323357d728c35d5648073d56b1062ff95364e9fcc232",
+   "size": 135
+  },
+  "logs/nti91.txt": {
+   "sha256": "3a4964be001aa5b62e6d70648fe3d77cf10be8dfbe69c4fea76e7c279da09be7",
+   "size": 900
+  },
+  "results/summary.txt": {
+   "sha256": "92465b34745695c3295423fc3dd06a242c8f3bc76ea3b3c4989156d4db1d5b6a",
+   "size": 303
+  }
+ },
+ "previous": {
+  "manifest_sha256": "49cca9092c1a505c0e078116bf7616e5c49abfd6386cf091e082dcbedcfdc70f",
+  "run_id": "2026-12-13_000710Z_run-code_a993542"
+ },
+ "run": {
+  "area": "update-signing",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-13T00:07:11Z",
+  "commit": "a9935428fd8ec98458edd4649da47612b29cbffa",
+  "count_unit": "",
+  "date_utc": "2026-12-13T00:07:11Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_000711Z_update-signing_a993542",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 6,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-PC-91: hybrid .nxu signing on Windows",
+  "verdict": "partial",
+  "verdict_reason": "Signing works; key file protection depends on the folder."
+ },
+ "schema": 1
+}

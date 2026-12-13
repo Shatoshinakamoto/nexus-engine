@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  File: claude-rust/src-tauri/windows/msi-path.wxs
+  Purpose: WiX 3 fragment for the MSI (Tauri `bundle.windows.wix.fragmentPaths`): puts "<install folder>\bin" on PATH
+           so `nexus` and `nexus fast` work from a new terminal (PC check NTI-PC-8, 2026-12-13). The NSIS installer
+           does the same per user in installer-hooks.nsh.
+  How: Windows Installer's own Environment table. Part="last" appends (never shadows programs found earlier, CWE-427);
+       Permanent="no" removes exactly this entry on uninstall; Windows Installer edits the value itself (no length
+       limit of setx, no truncation) and broadcasts the change.
+  Scope: the MACHINE PATH (System="yes"), not HKCU. The MSI installs per machine into Program Files and already runs
+       elevated, so every user of the computer gets the programs; a per-user entry would reach only the person who
+       ran msiexec and would be left behind in their profile if another administrator uninstalled. The folder is
+       admin-only (Program Files; msi-install-dir.wxs keeps per-user folders out), so a machine PATH entry cannot be
+       used to plant programs (CWE-427, CWE-732).
+  Inputs/trust: none from the user; INSTALLDIR is set by the installer (it ends with a backslash).
+  Dependencies: WiX Toolset 3 (the one the Tauri bundler downloads); Environment is a core WiX 3 element.
+-->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Fragment>
+    <DirectoryRef Id="INSTALLDIR">
+      <!-- Referenced from tauri.conf (wix.componentRefs) so the linker keeps this fragment. -->
+      <Component Id="NexusMsiPath" Guid="7638f062-e5ae-439a-b317-879e2539e983">
+        <Environment Id="NexusBinOnPath" Name="PATH" Value="[INSTALLDIR]bin" Part="last" Action="set" System="yes" Permanent="no" />
+        <RegistryValue Root="HKLM" Key="Software\NEXUS Engine\NEXUS Desktop" Name="MsiPathEntry" Type="string" Value="[INSTALLDIR]bin" KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+  </Fragment>
+</Wix>
