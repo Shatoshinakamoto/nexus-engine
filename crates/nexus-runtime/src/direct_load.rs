@@ -257,8 +257,14 @@ pub fn list_direct_models(models_dir: &Path) -> Vec<DirectModel> {
     }
     // NTI-128: files the desktop downloaded (Discover) or imported (`models.import`) live in the NEXUS library
     // `~/.cache/nexus/models/<area>/<owner>/<name>/`; list them so My Models can load them.
-    if let Some(lib) = library_root() {
+    // PC finding (b) 2026-12-13: after the person moves downloads to another folder, models already in the default
+    // folder stay listed (chosen folder first; a name already listed is not repeated).
+    for lib in library_roots() {
+        let before = out.len();
         scan_library(&lib, &mut out);
+        let mut fresh = out.split_off(before);
+        fresh.retain(|m| !out.iter().any(|o| o.name == m.name));
+        out.extend(fresh);
     }
     if s.ollama {
         if let Some(dir) = nexus_ollama::discover_models_dir(None) {
@@ -384,25 +390,35 @@ pub fn extra_roots() -> Vec<PathBuf> {
 /// source (NTI-32, NTI-118..122).
 const LIBRARY_AREAS: [&str; 6] = ["imported", "hf", "modelscope", "docker", "ollama", "civitai"];
 
-/// The NEXUS library `~/.cache/nexus/models` (the folder NEXUS Desktop downloads and imports into), unless
-/// `NEXUS_DIRECT_LIBRARY=0`. Security: a fixed folder under the person's home; nothing outside it is followed.
-pub fn library_root() -> Option<PathBuf> {
+/// The NEXUS library folders (where NEXUS Desktop downloads and imports), unless `NEXUS_DIRECT_LIBRARY=0`: the
+/// folder the person chose (`NEXUS_LIBRARY_DIR`, PC finding 2026-12-13) first, then the default
+/// `~/.cache/nexus/models`, so models downloaded before the change stay listed. Only folders that exist.
+/// Security: the chosen folder is used only when absolute and without `..` segments (CWE-22); the default is a fixed
+/// folder under the person's home; nothing outside these roots is followed.
+pub fn library_roots() -> Vec<PathBuf> {
     if matches!(std::env::var("NEXUS_DIRECT_LIBRARY").ok().as_deref().map(str::trim), Some("0") | Some("false") | Some("off")) {
-        return None;
+        return vec![];
     }
-    // PC finding 2026-12-13: NEXUS Desktop passes the library folder the person chose (another drive) as
-    // NEXUS_LIBRARY_DIR. SECURITY: only an absolute path without `..` segments is used (CWE-22); anything else
-    // falls back to the default folder.
+    let mut out = vec![];
     if let Some(chosen) = std::env::var_os("NEXUS_LIBRARY_DIR").filter(|v| !v.is_empty()) {
         let dir = PathBuf::from(chosen);
         let clean = dir.is_absolute() && !dir.components().any(|c| matches!(c, std::path::Component::ParentDir));
-        if clean {
-            return dir.is_dir().then_some(dir);
+        if clean && dir.is_dir() {
+            out.push(dir);
         }
     }
-    let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"))?;
-    let dir = PathBuf::from(home).join(".cache").join("nexus").join("models");
-    dir.is_dir().then_some(dir)
+    if let Some(home) = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")) {
+        let dir = PathBuf::from(home).join(".cache").join("nexus").join("models");
+        if dir.is_dir() && !out.contains(&dir) {
+            out.push(dir);
+        }
+    }
+    out
+}
+
+/// The first NEXUS library folder (see [`library_roots`]).
+pub fn library_root() -> Option<PathBuf> {
+    library_roots().into_iter().next()
 }
 
 /// Lists `<lib>/<area>/<owner>/<name>/` folders of the NEXUS library under the name prefix `<area>--<owner>--<name>`
@@ -525,7 +541,7 @@ pub fn resolve_direct_name(models_dir: &Path, name: &str) -> Option<DirectModel>
         roots.extend(extra_roots());
         roots.extend(hf_cache_root());
         // NTI-128: or the NEXUS library the desktop downloads and imports into.
-        roots.extend(library_root());
+        roots.extend(library_roots());
         if !roots.iter().filter_map(|r| std::fs::canonicalize(r).ok()).any(|r| p.starts_with(&r)) {
             return None;
         }

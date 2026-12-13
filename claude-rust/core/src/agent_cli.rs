@@ -110,11 +110,18 @@ pub trait Approver {
     /// the questions they refused. `argv_json` is the exact argv as JSON; `why` is the refusal text. It can
     /// never approve anything: there is no return value. Interactive approvers ignore it.
     fn refused_by_rule(&mut self, _argv_json: &str, _why: &str) {}
+    /// NTI-PC-8: whether a person can answer `ask` at all in this run. When false (the desktop's Speed up card,
+    /// piped standard input, CI) the model is told the truth: nobody was asked, nobody said no. Default true.
+    fn can_ask(&self) -> bool {
+        true
+    }
 }
 
 /// NTI-68: after this many refusals in one run, no more questions are asked; every later request is refused
 /// without a prompt (approval fatigue: a model must not keep asking until the person gives in).
 pub const QUIET_AFTER_REFUSALS: usize = 3;
+/// NTI-PC-8: identical model answers in a row that end the run (the third one is not acted on).
+pub const REPEAT_STOP: usize = 3;
 /// Most refusals remembered in one run (CWE-400); past this the run is in quiet mode anyway.
 const MAX_REMEMBERED_REFUSALS: usize = 1024;
 
@@ -192,6 +199,10 @@ impl Approver for StickyApprover<'_> {
     fn refused_by_rule(&mut self, argv_json: &str, why: &str) {
         // Forwarded so the run's own approver can record it; not counted as the person's refusal.
         self.inner.refused_by_rule(argv_json, why);
+    }
+
+    fn can_ask(&self) -> bool {
+        self.inner.can_ask()
     }
 }
 
@@ -308,6 +319,10 @@ impl Approver for TerminalApprover {
         }
         // NTI-86: long details are paged, never cut.
         ask_paged(&question, &detail, &mut std::io::stdin().lock(), &mut std::io::stderr())
+    }
+
+    fn can_ask(&self) -> bool {
+        std::io::stdin().is_terminal()
     }
 }
 
@@ -998,6 +1013,33 @@ fn do_run(
         return Err(format!("{why} Run it yourself if you need it."));
     }
     let destructive = risk.reason();
+    // NTI-PC-8: nobody can answer a question in this run (the desktop's Speed up card, piped input, CI). The model
+    // is told the truth instead of "the person said no", and a request for the person's own check (same program
+    // and first argument, e.g. `cargo check` while the check is `cargo check --offline`) runs THAT check: the fixed
+    // argv the person or NEXUS chose, in the same sandbox and folder as on DONE, never the model's argv (NIST AC-6).
+    if !approver.can_ask() {
+        let argv_json = serde_json::to_string(argv).unwrap_or_default();
+        if destructive.is_none() && check_matches(argv, &spec.check) {
+            let mut out = Vec::new();
+            let passed = check_passes(root, spec, rep, &mut out);
+            return Ok(format!(
+                "nobody can be asked in this run, so your command was not run; the person's pre-approved check {} ran instead ({}):\n{}",
+                serde_json::to_string(&spec.check).unwrap_or_default(),
+                if passed { "passed" } else { "failed" },
+                out.join("\n")
+            ));
+        }
+        let why = "not run: nobody can be asked in this run (no person is at a terminal), so no command is run; nobody said no";
+        approver.refused_by_rule(&argv_json, why);
+        return Err(if spec.check.is_empty() {
+            format!("{why}. Carry on with READ, FILE and EDIT, then DONE.")
+        } else {
+            format!(
+                "{why}. The person's check {} runs when you write DONE (or RUN it to see its output now).",
+                serde_json::to_string(&spec.check).unwrap_or_default()
+            )
+        });
+    }
     let root_s = root.to_string_lossy().into_owned();
     let digest = develop::check_digest(argv, &root_s);
     // SECURITY: a destructive command asks every time; its yes is never remembered (each run is its own decision).
@@ -1069,6 +1111,13 @@ fn do_run(
 }
 
 /// Runs the person's check on DONE; pushes its result line. Returns true when it passed.
+/// NTI-PC-8: true when a model's RUN asks for the person's check: same program and, when the check has one, the
+/// same first argument (`cargo check` matches `["cargo","check","--offline"]`; `cargo run` does not). Only ever
+/// used to decide whether to run the CHECK's own argv, never the model's.
+fn check_matches(argv: &[String], check: &[String]) -> bool {
+    !check.is_empty() && argv.first() == check.first() && (check.len() < 2 || argv.get(1) == check.get(1))
+}
+
 fn check_passes(root: &Path, spec: &AgentSpec, rep: &mut AgentReport, results: &mut Vec<String>) -> bool {
     #[cfg(windows)]
     let argv: Vec<String> = {
@@ -1373,7 +1422,25 @@ pub fn run_state_tools(
             (Some(Action::Done { .. }), Some(_)) => Some(false),
             _ => None,
         };
-        if steps.last().is_some_and(|(prev, _)| prev.trim() == answer.trim()) {
+        // NTI-PC-8: a model that keeps giving the same answer is stuck (a 7B said the same DONE 26 times). After
+        // REPEAT_STOP identical answers in a row the run stops instead of spending more time (CWE-400, CWE-835).
+        let repeats = steps
+            .iter()
+            .rev()
+            .take_while(|(prev, _)| prev.trim() == answer.trim())
+            .count();
+        if repeats + 1 >= REPEAT_STOP {
+            let why = format!("stopped: the model gave the same answer {REPEAT_STOP} times in a row");
+            let _ = writeln!(log, "step {}: {why}", rep.steps);
+            rep.finished = false;
+            rep.summary = why.clone();
+            rep.refused.push(why.clone());
+            results.push(why);
+            steps.push((answer, develop::tail_text(results.join("\n").as_bytes(), 32 * 1024)));
+            save(state);
+            break;
+        }
+        if repeats > 0 {
             results.push("note: this answer repeats your previous step exactly; do something different".into());
         }
         let _ = writeln!(log, "step {}: {}", rep.steps, action.as_ref().map_or("(no action)".to_string(), |a| format!("{a:?}").chars().take(160).collect()));
@@ -1663,6 +1730,81 @@ mod tests {
         // A fresh no tells the model the answer is final.
         let plain = Yes(0, false);
         assert!(no_text(&plain).contains("said no. That is final for this run"));
+    }
+
+    /// Nobody can answer: `ask` must never be called (NTI-PC-8).
+    struct NoOne;
+    impl Approver for NoOne {
+        fn ask(&mut self, q: &str, _d: &str) -> bool {
+            panic!("asked although nobody can answer: {q}")
+        }
+        fn can_ask(&self) -> bool {
+            false
+        }
+    }
+
+    #[test]
+    fn with_nobody_to_ask_the_model_hears_the_truth_and_can_run_only_the_check() {
+        // NTI-PC-8: the desktop card runs the agent with no terminal. A RUN of the check's program and first
+        // argument runs the CHECK's own argv; anything else is not run, and the model is not told "the person said
+        // no" (nobody was asked).
+        let r = tmp();
+        let sp = AgentSpec {
+            max_steps: 6,
+            sandbox: Sandbox::Off,
+            check: vec!["true".into(), "ok".into()],
+            ..spec(&r, Mode::AutoEdit)
+        };
+        let script = vec![
+            "RUN: [\"true\", \"ok\", \"--extra-flag-from-the-model\"]".to_string(),
+            "RUN: [\"ls\"]".to_string(),
+            "DONE: done".to_string(),
+        ];
+        let mut m = Script(script, vec![]);
+        let mut a = NoOne;
+        let rep = run(&sp, &mut m, &mut a, None, &mut std::io::sink()).unwrap();
+        assert!(rep.finished, "{rep:?}");
+        assert_eq!(rep.commands_run, 0, "the model's own argv never ran");
+        assert_eq!(rep.checks_run, 2, "the check ran on the RUN request and again on DONE");
+        let after_run = &m.1[1];
+        assert!(
+            after_run.contains("pre-approved check [\"true\",\"ok\"] ran instead (passed)"),
+            "{after_run}"
+        );
+        let after_ls = &m.1[2];
+        assert!(after_ls.contains("nobody can be asked in this run"), "{after_ls}");
+        assert!(!after_ls.contains("the person said no"), "{after_ls}");
+        // `cargo run` is not `cargo check`: the first argument must match too.
+        let chk: Vec<String> = vec!["cargo".into(), "check".into(), "--offline".into()];
+        assert!(check_matches(&["cargo".into(), "check".into()], &chk));
+        assert!(!check_matches(&["cargo".into(), "run".into()], &chk));
+        assert!(!check_matches(&["cargo".into()], &[]));
+    }
+
+    #[test]
+    fn the_same_answer_three_times_in_a_row_stops_the_run() {
+        // NTI-PC-8: a 7B wrote the same DONE 26 times while the check kept failing.
+        let r = tmp();
+        let sp = AgentSpec {
+            max_steps: 30,
+            sandbox: Sandbox::Off,
+            check: vec!["false".into(), "x".into()],
+            ..spec(&r, Mode::AutoEdit)
+        };
+        let mut m = Script(vec!["DONE: ported".to_string(); 26], vec![]);
+        let mut a = NoOne;
+        let rep = run(&sp, &mut m, &mut a, None, &mut std::io::sink()).unwrap();
+        assert!(!rep.finished);
+        assert_eq!(rep.steps, REPEAT_STOP, "{rep:?}");
+        assert!(rep.summary.contains("same answer 3 times in a row"), "{}", rep.summary);
+        assert_eq!(rep.checks_run, 2, "the third identical answer is not acted on");
+        // Two identical answers are only a note, not a stop.
+        let twice = vec!["READ: a.txt".into(), "READ: a.txt".into(), "DONE: ok".into()];
+        let mut m2 = Script(twice, vec![]);
+        let sp2 = AgentSpec { check: vec![], ..sp.clone() };
+        let rep2 = run(&sp2, &mut m2, &mut NoOne, None, &mut std::io::sink()).unwrap();
+        assert!(rep2.finished, "{rep2:?}");
+        assert!(m2.1[2].contains("repeats your previous step exactly"));
     }
 
     #[test]

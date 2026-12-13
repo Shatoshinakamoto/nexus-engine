@@ -1,3 +1,34 @@
+## 2026-12-13 — Agent with nobody to ask: only the person's check may run; stuck runs stop (NTI-PC-8)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-862 (authorization), CWE-835 / CWE-400 (unbounded repetition)
+- **Severity:** n/a
+- **Affected:** `claude-rust/core/src/agent_cli.rs` (`do_run`, `check_matches`, `Approver::can_ask`, run loop)
+- **What changed:** when no person can answer, a model RUN whose program and first argument match the run's
+  `--check` runs the check's fixed argv (chosen by the person or NEXUS, e.g. `cargo check --offline`) in the same
+  sandbox and folder as on DONE; every other command is still not run, catastrophic and destructive tiers and
+  shells are refused before this point, and the model's own arguments never reach a process. The refusal text no
+  longer claims a person said no. Three identical answers in a row end the run.
+- **Why it is secure now:** pre-approval is narrow and fixed (NIST AC-6 least privilege): it adds no command the
+  person had not already approved to run on DONE; rule refusals are still recorded (`refused_by_rule`). The repeat
+  stop bounds wasted compute (CWE-400).
+- **Verification:** run `2026-12-13_115025Z_claude-rust_87f9997` (26 passed); the PC re-run of the Speed up card
+  with a 7B is requeued (NTI-PC-8).
+
+## 2026-12-13 — Cold-start link next to --nexus-data-dir, library listing and fit lookup
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-88 (argument injection), CWE-22, CWE-59
+- **Severity:** n/a (new paths, each checked before use)
+- **Affected:** `claude-rust/core/src/mcp_link.rs` (`cold_start_link`), `claude-rust/src-tauri/src/deep_link.rs`,
+  `crates/nexus-runtime/src/direct_load.rs` (`library_roots`), `crates/nexus-runtime/src/unx_routes.rs` (fit route)
+- **What changed:** a cold-start link is taken from the command line only in one exact shape (every other argument a
+  `--nexus-data-dir=` switch, exactly one `nexus:` argument; anything else ignored) and still passes
+  `os_link_event` and the review card. The runtime now lists the chosen library folder and the default one; the
+  chosen folder still needs an absolute path without `..`. The fit route resolves a direct library name only through
+  `resolve_direct_name` (entries must resolve inside the allowed roots) and reads it with the same bounded header
+  code, using its own cache so two files with one name cannot share a cached answer.
+- **Why it is secure now:** strict argument allow-list (CWE-88), path containment (CWE-22, CWE-59), bounded reads
+  (CWE-400); nothing is saved or run from a link (NIST CM-7).
+- **Verification:** [`2026-12-13_114157Z_claude-ui_dd1fd0c`](../HistoryTest/runs/2026-12-13_114157Z_claude-ui_dd1fd0c/RUN.md) (UI smoke 259; the MM-4 check fails 2/2 without the fix), [`2026-12-13_114335Z_runtime_dd1fd0c`](../HistoryTest/runs/2026-12-13_114335Z_runtime_dd1fd0c/RUN.md) (runtime library folders + fit), [`2026-12-13_114335Z_claude-rust_dd1fd0c`](../HistoryTest/runs/2026-12-13_114335Z_claude-rust_dd1fd0c/RUN.md) (core 594), [`2026-12-13_114416Z_claude-ui_dd1fd0c`](../HistoryTest/runs/2026-12-13_114416Z_claude-ui_dd1fd0c/RUN.md) (UI 593).
 ## 2026-12-13 — Bounded suffix index and epoch-checked job claims (Basalt BSL-1/2/5)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-400, CWE-125, CWE-129, CWE-416, CWE-190, CWE-248, CWE-835

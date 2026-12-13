@@ -7,6 +7,36 @@
   at a time vs many at once. [Command page](commands/bsl19-serve-identity.md).
 ### Tests
 - `HistoryTest/runs/2026-12-13_121307Z_basalt-wave0_20130a9` (pass: 4 real models in spin and epoch pools, synthetic dense/MoE/variants, served 8/8).
+## 2026-12-13 - `nexus` agent: truthful "nobody can be asked", check on request, repeat stop (NTI-PC-8)
+### Changed
+- With no terminal (Speed up card, piped task), a RUN matching the `--check` program and first argument runs the
+  check's own argv; other commands get "nobody can be asked in this run ... nobody said no" instead of "the person
+  said no". `Approver::can_ask`.
+- A run stops after 3 identical model answers in a row (`REPEAT_STOP`); before, a 7B repeated the same DONE 26 times.
+### Tests
+- `HistoryTest/runs/2026-12-13_115025Z_claude-rust_87f9997` (agent_cli 24 + Speed up card real flow 2).
+
+## 2026-12-13 - PRC-39b: fit facts for .nxm files without a card
+- **Added** `.nxm` v2 files without an embedded fit card now get fit facts from the `.nexus` payload they carry
+  (`basis: nxm-manifest` in `GET /v1/nexus/fit`), read through the universal opener after its bounds and Merkle checks.
+  A card that fails its checks still fails closed. Runs [`2026-12-13_115742Z_runtime-nxmfacts_81ae622`](../HistoryTest/runs/2026-12-13_115742Z_runtime-nxmfacts_81ae622/RUN.md) (7/7) and
+  [`2026-12-13_115743Z_runtime-nxmfacts-real_81ae622`](../HistoryTest/runs/2026-12-13_115743Z_runtime-nxmfacts-real_81ae622/RUN.md) (real SmolLM2-135M `.nxm` equals its `.nexus`).
+
+## 2026-12-13 - PC re-check fixes: Edit and resend, cold-start links, library models in Estimate memory
+### Fixed
+- Chat: "Edit and resend" now appears on a message as soon as its reply has finished, not only after the chat is
+  reopened (MM-4; `MemoMessage` in `claude-ui/src/views/Chat.tsx` re-renders when the edit action appears).
+- A `nexus://add_mcp` link that starts NEXUS Desktop next to `--nexus-data-dir=PATH` is now read (MM-6; the
+  deep-link plugin reads a link only as the sole argument; `mcp_link::cold_start_link`).
+- My Models › Load settings › Estimate memory works for Discover downloads and imports (`/nexus/models/fit` resolves
+  the library name `hf--owner--name`).
+- After choosing another Model downloads folder, models in the default `~/.cache/nexus/models` stay listed in My
+  Models (the runtime lists both; the chosen folder wins a name both have).
+### Changed
+- Feature page: the Local connectors card is on the Connections page (was described as Settings › Local connectors).
+### Tests
+- [`2026-12-13_114157Z_claude-ui_dd1fd0c`](../HistoryTest/runs/2026-12-13_114157Z_claude-ui_dd1fd0c/RUN.md) (UI smoke 259; the MM-4 check fails 2/2 without the fix), [`2026-12-13_114335Z_runtime_dd1fd0c`](../HistoryTest/runs/2026-12-13_114335Z_runtime_dd1fd0c/RUN.md) (runtime library folders + fit), [`2026-12-13_114335Z_claude-rust_dd1fd0c`](../HistoryTest/runs/2026-12-13_114335Z_claude-rust_dd1fd0c/RUN.md) (core 594), [`2026-12-13_114416Z_claude-ui_dd1fd0c`](../HistoryTest/runs/2026-12-13_114416Z_claude-ui_dd1fd0c/RUN.md) (UI 593).
+
 ## 2026-12-13 - Basalt wave 0/1: suffix drafter, draft policy, epoch claim pool, LCB speed mode (BSL-0/1/2/5/18)
 ### Added
 - `NEXUS_SPECULATIVE=suffix` (BSL-1, opt-in): indexed suffix drafter in `crates/nexus-runtime/src/spec_suffix.rs`
@@ -29,6 +59,12 @@
   text no longer suggests `--sandbox off`.
 ### Tests
 - `HistoryTest/runs/2026-12-13_113657Z_pc-findings-3_50531c4` (593 app-core tests, UI smoke 257/257, 1280×820 click check).
+
+## 2026-12-13 - PRC-41: PC-made fit cards verify in the cloud
+- **Verified** signed machine and model fit cards made on the owner's PC verify with the cloud build (key
+  `fe08ecbf134dbb07`); edited copies are refused. Script `tests/real/runtime/prc41_verify_pc_cards.sh`; run
+  [`2026-12-13_114624Z_runtime-fitcard-pc-verify_196f727`](../HistoryTest/runs/2026-12-13_114624Z_runtime-fitcard-pc-verify_196f727/RUN.md) (pass).
+
 ## 2026-12-13 - Model downloads: PC desktop findings (Offline Mode on Resume/Retry, library folder, Offline pill)
 ### Security
 - Resume and Retry of a model download (Models › Discover › Downloads, shelf) ignored the runtime's Offline Mode and

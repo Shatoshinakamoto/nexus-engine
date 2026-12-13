@@ -2402,6 +2402,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_095822Z_roles-acc6_2226c75,2026-12-13T09:58:22Z,roles-acc6,2226c75,,cloud container,fail,,,,ACC-6 paired rescore: L3 role picker vs shipped picker on the NTI-76 held-out set
 2026-12-13_095914Z_p2pg-windows-acl_17300e2,2026-12-13T09:59:14Z,p2pg-windows-acl,17300e2,,cloud container,pass,29,0,0,nexus-p2pg Windows owner/DACL checks for stage seed/trust files and ledger (NTI-PC-92 follow-up)
 2026-12-13_100205Z_claude-rust_f9ffbf9,2026-12-13T10:02:05Z,claude-rust,f9ffbf9,,cloud container,pass,33,0,0,NTI-PC-64b Python fallback + NTI-PC-63 schedules ACL and refused-command record
+2026-12-13_100600Z_runtime_83884e5,2026-12-13T10:06:00Z,runtime,83884e5,,cloud container,pass,94,6,,NXDB-39 chat eval through nexus-runtime: NXDB 94 vs catdb 57 vs none 52 of 100 (1.5B model)
 2026-12-13_101658Z_claude-ui_6ae8853,2026-12-13T10:16:58Z,claude-ui,6ae8853,,cloud container,pass,9,0,0,"NTI-PC-7 desktop fixes: pack Save as, Use in Develop inserts only"
 2026-12-13_101846Z_desktop-pc-fixes_6ae8853,2026-12-13T10:18:46Z,desktop-pc-fixes,6ae8853,,cloud container,pass,608,0,5,"NTI-PC-7 fixes: pack Save as (workspace.pack save), plain teach refusals, Markdown teach in the runtime"
 2026-12-13_102134Z_pq-crossverify_66b27bf,2026-12-13T10:21:34Z,pq-crossverify,66b27bf,,cloud container,pass,,,,NTI-PC-106 Linux half: PC-signed hybrid embodied pack verifies on Linux
@@ -2413,4 +2414,12 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_112955Z_pq-tls-pc_50531c4,2026-12-13T11:29:55Z,pq-tls-pc,50531c4,,user PC (Windows),pass,19,0,,"NTI-PC-92b: stage peers on Windows with the new DACL checks, PQ TLS"
 2026-12-13_113657Z_pc-findings-3_50531c4,2026-12-13T11:36:57Z,pc-findings-3,50531c4,,cloud container,pass,5,0,0,"PC findings: Quality tabs wrap at 1280x820, catdb counters refresh, Run in sandbox refuses before the dialog"
 2026-12-13_113736Z_basalt-wave1_d7ea98d,2026-12-13T11:37:36Z,basalt-wave1,d7ea98d,,cloud container,pass,3,0,,Basalt wave 1 (BSL-1/2/5) cloud matrix: token identity and tokens/s on LCB smoke subset
+2026-12-13_114157Z_claude-ui_dd1fd0c,2026-12-13T11:41:57Z,claude-ui,dd1fd0c,,cloud container,pass,,,,UI smoke incl. Edit and resend on a just-sent message (MM-4)
+2026-12-13_114335Z_claude-rust_dd1fd0c,2026-12-13T11:43:35Z,claude-rust,dd1fd0c,,cloud container,pass,594,0,5,core lib incl. cold_start_link (MM-6)
+2026-12-13_114335Z_runtime_dd1fd0c,2026-12-13T11:43:35Z,runtime,dd1fd0c,,cloud container,pass,1,0,0,"library folders + fit route for library models (PC findings a, b)"
+2026-12-13_114416Z_claude-ui_dd1fd0c,2026-12-13T11:44:16Z,claude-ui,dd1fd0c,,cloud container,pass,593,0,2,claude-ui unit tests after MM-4 fix
+2026-12-13_114624Z_runtime-fitcard-pc-verify_196f727,2026-12-13T11:46:24Z,runtime-fitcard-pc-verify,196f727,,cloud container,pass,,,,PRC-41 PC-made fit cards verify in the cloud
+2026-12-13_115025Z_claude-rust_87f9997,2026-12-13T11:50:25Z,claude-rust,87f9997,,cloud container,pass,26,0,0,agent_cli no-terminal check + repeat stop; Speed up card real flow
+2026-12-13_115742Z_runtime-nxmfacts_81ae622,2026-12-13T11:57:42Z,runtime-nxmfacts,81ae622,,cloud container,pass,7,0,0,PRC-39b .nxm fit facts from the embedded manifest (tests)
+2026-12-13_115743Z_runtime-nxmfacts-real_81ae622,2026-12-13T11:57:43Z,runtime-nxmfacts-real,81ae622,,cloud container,pass,,,,PRC-39b real SmolLM2-135M .nxm vs .nexus fit facts
 2026-12-13_121307Z_basalt-wave0_20130a9,2026-12-13T12:13:07Z,basalt-wave0,20130a9,,cloud container,pass,7,0,,Basalt wave 0: BSL-19 batch identity (engine + served) and BSL-8 step clock

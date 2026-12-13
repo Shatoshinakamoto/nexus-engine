@@ -908,13 +908,23 @@ pub async fn handle_nexus_models_fit(
 ) -> Response {
     let vram_bytes: Option<u64> = None;
     let ram_bytes = state.hardware.available_ram_bytes;
-    let ex = match crate::tags::explain_with_budget(
-        &state.tag_cache,
-        &state.models_dir,
-        q.path.trim(),
-        ram_bytes,
-        vram_bytes,
-    ) {
+    let mut found = crate::tags::explain_with_budget(&state.tag_cache, &state.models_dir, q.path.trim(), ram_bytes, vram_bytes);
+    // PC finding (a) 2026-12-13: a model listed by its direct name (a Discover download in the NEXUS library,
+    // `hf--owner--name`) is not a path under the models folder; estimate it from the file the name resolves to.
+    // SECURITY: resolve_direct_name keeps only entries inside the allowed roots (CWE-22, CWE-59), and the file is
+    // read through the same explain code, rooted at its own folder with its bare file name.
+    if matches!(found, Err(crate::tags::TagError::NotFound)) {
+        if let Some(m) = crate::direct_load::resolve_direct_name(&state.models_dir, q.path.trim()) {
+            if m.path.is_file() {
+                if let (Some(dir), Some(file)) = (m.path.parent(), m.path.file_name().and_then(|f| f.to_str())) {
+                    // A fresh cache: the shared one is keyed by path under the models folder, and two library files
+                    // could share a bare file name.
+                    found = crate::tags::explain_with_budget(&crate::tags::TagCache::new(), dir, file, ram_bytes, vram_bytes);
+                }
+            }
+        }
+    }
+    let ex = match found {
         Ok(ex) => ex,
         Err(e) => return err_resp(StatusCode::BAD_REQUEST, e.message()),
     };

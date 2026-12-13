@@ -53,10 +53,18 @@ pub fn start<R: Runtime>(handle: &AppHandle<R>) {
             forward(&h, url.as_str());
         }
     });
-    // A link that started the app (cold start) is delivered once the window listens.
-    if let Ok(Some(urls)) = dl.get_current() {
+    // A link that started the app (cold start) is delivered once the window listens. The plugin reads it only as the
+    // sole argument; next to `--nexus-data-dir=PATH` it is found by claude_rust_core::mcp_link::cold_start_link
+    // (PC finding MM-6, strict argument shape, CWE-88).
+    let links: Vec<String> = match dl.get_current() {
+        Ok(Some(urls)) => urls.iter().map(|u| u.as_str().to_string()).collect(),
+        _ => {
+            let args: Vec<String> = std::env::args_os().skip(1).map(|a| a.to_string_lossy().into_owned()).collect();
+            claude_rust_core::mcp_link::cold_start_link(&args).into_iter().collect()
+        }
+    };
+    if !links.is_empty() {
         let h = handle.clone();
-        let links: Vec<String> = urls.iter().map(|u| u.as_str().to_string()).collect();
         tauri::async_runtime::spawn(async move {
             tokio::time::sleep(COLD_START_DELAY).await;
             for l in links {

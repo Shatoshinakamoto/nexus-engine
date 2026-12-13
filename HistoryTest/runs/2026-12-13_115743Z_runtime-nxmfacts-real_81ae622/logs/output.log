@@ -1,0 +1,51 @@
+{
+  "bandwidth_by_threads_gbs": [],
+  "cores": 4,
+  "eta": null,
+  "experimental": "RTM-1..3 fit predictor; predictions are roofline estimates unless --eta is given",
+  "floor_tok_s": 8.0,
+  "layout": "nexus",
+  "models": [
+    {
+      "active_bytes_per_token": 143026020,
+      "arch": "llama",
+      "bytes_read_per_token": 190211940,
+      "ctx": 2048,
+      "file_tensor_bytes": 143025408,
+      "fits": true,
+      "kv_bytes_per_token": 46080,
+      "model": "smol-q8.nexus",
+      "moe_used_of_total": null,
+      "params": 134515008,
+      "predicted_tok_s": null,
+      "ram_needed_bytes": 520135245,
+      "resident_bytes": 143025408,
+      "roofline_tok_s": 157.72,
+      "verdict": "recommended"
+    },
+    {
+      "active_bytes_per_token": 143026020,
+      "arch": "llama",
+      "bytes_read_per_token": 190211940,
+      "ctx": 2048,
+      "file_tensor_bytes": 143025408,
+      "fits": true,
+      "kv_bytes_per_token": 46080,
+      "model": "smol-q8.nxm",
+      "moe_used_of_total": null,
+      "params": 134515008,
+      "predicted_tok_s": null,
+      "ram_needed_bytes": 520135245,
+      "resident_bytes": 143025408,
+      "roofline_tok_s": 157.72,
+      "verdict": "recommended"
+    }
+  ],
+  "ram_available_bytes": 16014856192,
+  "ram_total_bytes": 16868585472,
+  "read_bandwidth_gbs": 30.0,
+  "recommended": "smol-q8.nxm",
+  "thread_knee": null
+}
+nexus [143025408, 143026020, 46080, 134515008] nxm [143025408, 143026020, 46080, 134515008]
+PASS: equal

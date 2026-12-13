@@ -166,7 +166,7 @@ flowchart LR
   Info.plist). `single-instance` runs with its `deep-link` feature so a click while NEXUS is open goes to the open
   window. `src-tauri/src/deep_link.rs` passes each link through `mcp_link::os_link_event` (only
   `nexus://add_mcp?...`, 16 KiB cap, no user, password, port or fragment), reveals the window and sends a `link`
-  event; the window checks the shape again (`lib/deepLink.ts`), opens Settings › Local connectors and puts the link
+  event; the window checks the shape again (`lib/deepLink.ts`), opens the Connections page (Local connectors card) and puts the link
   into "Add from link", which reads it. Saving still needs Save plus the native dialog. A link that started the app
   is sent after 2.5 s, once the window listens. `lmstudio://` is not registered, so LM Studio's own links keep
   opening LM Studio.
@@ -267,7 +267,7 @@ an assessment.
    source to see its download options.
 8. **Exact fit.** On a GGUF variant pick a context (4k to 128k) and press "Check exact fit". The badge changes to
    the header-based verdict with "(N ctx)"; the line under it shows resident size and KV per token.
-9. **Add from link.** Settings › Local connectors › Add from link. Paste the link, read the command and warnings,
+9. **Add from link.** Connections page › Local connectors card › Add from link. Paste the link, read the command and warnings,
    fill any keys yourself, press Save, then confirm the native dialog. Clicking a `nexus://add_mcp?...` link in a
    browser does the same steps for you up to the card (the browser asks first whether to open NEXUS).
 10. **Other sources.** In Discover pick the **ModelScope** chip (or **All sources**), then search, type

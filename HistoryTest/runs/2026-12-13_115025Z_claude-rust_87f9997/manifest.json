@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "73a1a887943a6c2431b39925322aacbe3d0bb582e0af3617a1a9ef378aad3af1",
+   "size": 1615
+  },
+  "command.txt": {
+   "sha256": "eb59b5977f69af97386b1a933854b362499b5e23a726a58dd13b85ad82b12fce",
+   "size": 134
+  },
+  "environment.md": {
+   "sha256": "481fc40360eff760d98b7177572721868ff1383a5739ab399f352cc7ba9b6131",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "a795e5e45bfa30dd3d10d46ff6576d04f6653bca97c3fc348883cc03d31c94ec",
+   "size": 144
+  },
+  "results/summary.txt": {
+   "sha256": "fbb4b87528898e566a6956ad3c4fd25423ca29f46b47dd5c56aaeef39a60d639",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2fe9dab331da1ddd76380d1d0c930e4e74a8e6d98074e2f2d42e1ad4aa06e6fc",
+  "run_id": "2026-12-13_114416Z_claude-ui_dd1fd0c"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "87f999773675938b5927641d5445bd1807aa35d8",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T11:50:25Z",
+  "dirty": false,
+  "duration_s": 28.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_115025Z_claude-rust_87f9997",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 26,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI-PC-8",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "agent_cli no-terminal check + repeat stop; Speed up card real flow",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

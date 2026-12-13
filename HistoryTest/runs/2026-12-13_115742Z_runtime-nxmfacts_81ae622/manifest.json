@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2d6ed3f78c4bb99c8e84197d64288178666cba3e31efeb8bb81f7fa545019138",
+   "size": 1573
+  },
+  "command.txt": {
+   "sha256": "9b5e92a4da0f4efe6e0da291389a9a1218fea0029722078cb53462ff5ab26a0d",
+   "size": 170
+  },
+  "environment.md": {
+   "sha256": "8537aaccc35d08ea667b4b31996c149d755f16b58d4052869c08e7744573098f",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "ffd4dfb9f319720eebd147d67096d31e075707bfae331457df257e61db8c019f",
+   "size": 1156
+  },
+  "results/summary.txt": {
+   "sha256": "f9462ce2d8d0c25ebaebab6be8c3512469ea1d10e854764332f893dc43e8a63c",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2d76d06cdc4fc7bc045463fb61dce4d390e15fcdf6bb30f2db10bf32544329ea",
+  "run_id": "2026-12-13_114624Z_runtime-fitcard-pc-verify_196f727"
+ },
+ "run": {
+  "area": "runtime-nxmfacts",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "81ae622d3b14684d0c3fc772e445a1251aaab424",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T11:57:42Z",
+  "dirty": false,
+  "duration_s": 1.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_115742Z_runtime-nxmfacts_81ae622",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 7,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PRC-39b .nxm fit facts from the embedded manifest (tests)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

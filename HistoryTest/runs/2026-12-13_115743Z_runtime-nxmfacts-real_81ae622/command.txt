@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c ./target/release/nexus-fit --json --bw-gbs 30 target/prc39b/smol-q8.nexus target/prc39b/smol-q8.nxm > target/prc39b/out.json && cat target/prc39b/out.json && python3 -I -c "import json; m=json.load(open('target/prc39b/out.json'))['models']; k=('resident_bytes','active_bytes_per_token','kv_bytes_per_token','params'); a,b=[[x[i] for i in k] for x in m]; print('nexus',a,'nxm',b); assert a==b; print('PASS: equal')"
