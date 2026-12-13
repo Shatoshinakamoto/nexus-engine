@@ -6,7 +6,8 @@ Purpose
       (a) scanned fixture pages convert with median CER under 3% (clean scans);
       (b) no page escapes the jail (checked by the Rust test tests/nti104_ocr.rs: a fake OCR tool tries to open a
           socket, delete, rename, mkdir and write a file - all must fail);
-      (c) text-layer PDFs are unchanged byte for byte (OCR on vs NEXUS_DOCCONV_OCR=off).
+      (c) text-layer PDFs are unchanged byte for byte (OCR on vs NEXUS_DOCCONV_OCR=off) for every PDF that converted
+          before; a PDF refused before (a page wrongly flagged as needing OCR) must now convert.
     Pages are the same self-made pages as the NTI-47 study (this repository's own docs rendered to born-digital PDF,
     truth = pdftotext). Each page image is wrapped into a scanned PDF (no text layer) four ways, the way real
     scanners and tools write them:
@@ -115,7 +116,10 @@ def main() -> int:
     for f in list(a.text_pdfs) + sorted(str(x) for x in (work / "corpus").glob("d*.pdf")):
         on = convert(a.docconv, Path(f), True)
         off = convert(a.docconv, Path(f), False)
-        same.append({"file": Path(f).name, "identical": on == off, "converted": on[0] == 0})
+        # A PDF that converted before (OCR off) must come out byte-identical; one that was refused before
+        # (a page flagged as needing OCR) is listed as newly converted instead.
+        same.append({"file": Path(f).name, "converted_before": off[0] == 0, "converted_now": on[0] == 0,
+                     "identical": on == off})
     summary = {}
     for v in ("clean", "scan"):
         for enc in ENCODINGS:
@@ -127,7 +131,8 @@ def main() -> int:
     clean_all = [r["cer"] for r in rows if r["variant"] == "clean" and r["ok"]]
     clean_n = sum(1 for r in rows if r["variant"] == "clean")
     gate_a = bool(clean_all) and len(clean_all) == clean_n and statistics.median(clean_all) < 0.03
-    gate_c = bool(same) and all(x["identical"] and x["converted"] for x in same)
+    before = [x for x in same if x["converted_before"]]
+    gate_c = bool(before) and all(x["identical"] for x in before) and all(x["converted_now"] for x in same)
     result = {"summary": summary, "clean_median_cer": round(statistics.median(clean_all), 4) if clean_all else None,
               "gate_a_clean_median_under_3pct_all_converted": gate_a, "mixed": mixed,
               "gate_c_text_pdfs_identical": gate_c, "text_pdfs": same, "rows": rows}

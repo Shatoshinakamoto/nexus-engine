@@ -117,11 +117,9 @@ pub fn collect_pages(bytes: &[u8], ocr_pages: &[u32]) -> Result<CollectedPages, 
         .into_iter()
         .map(|p| PageText {
             page: p.page + 1,
-            markdown: if p.needs_ocr {
-                String::new()
-            } else {
-                p.markdown
-            },
+            // Kept even when the page is flagged: a page with no image to OCR then still shows its (doubtful)
+            // text layer, marked as such by `stitch`, instead of nothing.
+            markdown: p.markdown,
         })
         .collect::<Vec<_>>();
     let doc = lopdf::Document::load_mem(bytes).map_err(|_| "ocr-load".to_string())?;
@@ -621,10 +619,24 @@ pub fn stitch(
                 )),
             }
         } else if let Some(s) = skipped.iter().find(|s| s.page == p) {
-            out.push_str(&format!(
-                "<!-- page {p}: no text layer; skipped ({}) -->\n\n",
-                safe(&s.reason)
-            ));
+            let layer = texts
+                .iter()
+                .find(|t| t.page == p)
+                .map(|t| t.markdown.trim())
+                .unwrap_or("");
+            if layer.is_empty() {
+                out.push_str(&format!(
+                    "<!-- page {p}: no text layer; skipped ({}) -->\n\n",
+                    safe(&s.reason)
+                ));
+            } else {
+                // The converter doubted this page's text layer, but there is no image to OCR: keep the text, marked.
+                any = true;
+                out.push_str(&format!(
+                    "<!-- page {p}: text layer flagged unreliable, no image to OCR ({}) -->\n\n{layer}\n\n",
+                    safe(&s.reason)
+                ));
+            }
         } else if let Some(t) = texts.iter().find(|t| t.page == p) {
             if !t.markdown.trim().is_empty() {
                 any = true;
@@ -712,12 +724,22 @@ mod tests {
                 page: 4,
                 markdown: "end".into(),
             },
+            PageText {
+                page: 5,
+                markdown: "doubtful table".into(),
+            },
         ];
         let ocr = vec![(2, Ok("scanned words".to_string()))];
-        let skipped = vec![OcrSkip {
-            page: 3,
-            reason: "unsupported-image-filter".into(),
-        }];
+        let skipped = vec![
+            OcrSkip {
+                page: 3,
+                reason: "unsupported-image-filter".into(),
+            },
+            OcrSkip {
+                page: 5,
+                reason: "no-image".into(),
+            },
+        ];
         let md = stitch(&texts, &ocr, &skipped).unwrap();
         let a = md.find("# Intro").unwrap();
         let b = md.find("page 2: OCR (tesseract)").unwrap();
@@ -726,6 +748,10 @@ mod tests {
             .unwrap();
         let d = md.find("end").unwrap();
         assert!(a < b && b < c && c < d, "{md}");
+        let e = md
+            .find("page 5: text layer flagged unreliable, no image to OCR (no-image)")
+            .unwrap();
+        assert!(d < e && md.contains("doubtful table"), "{md}");
         assert_eq!(stitch(&[], &[(1, Err("ocr-failed".into()))], &[]), None);
         // A hostile reason code cannot inject Markdown or a comment end.
         let md = stitch(
