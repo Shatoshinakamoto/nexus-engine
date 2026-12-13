@@ -203,12 +203,17 @@ def cmd_select(a) -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
     with open(out, "w", encoding="utf-8") as f:
         for r in rows:
-            tests = json.loads(r["public_test_cases"]) + decode_private_tests(r["private_test_cases"])
+            public = json.loads(r["public_test_cases"])
+            tests = public + decode_private_tests(r["private_test_cases"])
             meta = json.loads(r.get("metadata") or "{}")
             f.write(json.dumps({
                 "question_id": r["question_id"], "platform": r["platform"], "difficulty": r["difficulty"],
                 "contest_date": r["contest_date"], "question_content": r["question_content"],
                 "starter_code": r["starter_code"], "fn_name": meta.get("func_name"), "tests": tests,
+                # The first n_public tests are the ones shown in the problem statement. Accuracy modes
+                # (accuracy_modes.py: best-of-N, repair, escalation) may only look at these; private tests stay
+                # for final grading so a mode can never select on the answer key.
+                "n_public": len(public),
             }) + "\n")
     print(json.dumps({"selected": len(rows), "out": str(out)}))
     return 0
