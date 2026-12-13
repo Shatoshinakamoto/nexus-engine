@@ -150,16 +150,16 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
     // LM Studio-style model management (plan NTI-31..37).
     hub: {
       search: (text, format, sort, opts) =>
-        c("hub.search", { text, format: format ?? "", sort: sort ?? "", author: opts?.author ?? "", capability: opts?.capability ?? "" }),
+        c("hub.search", { text, format: format ?? "", sort: sort ?? "", author: opts?.author ?? "", capability: opts?.capability ?? "", source: opts?.source ?? "huggingface" }),
       publishers: () => c("hub.publishers"),
       modelYaml: (text) => c("hub.modelYaml", { text }),
-      repo: (repo, revision) => c("hub.repo", { repo, revision: revision ?? "main" }),
-      card: (repo, revision) => c("hub.card", { repo, revision: revision ?? "main" }),
+      repo: (repo, revision, source) => c("hub.repo", { repo, revision: revision ?? "main", source: source ?? "huggingface" }),
+      card: (repo, revision, source) => c("hub.card", { repo, revision: revision ?? "main", source: source ?? "huggingface" }),
       download: (req) => c("hub.download", req),
       downloads: () => c("hub.downloads"),
       control: (id, action) => c("hub.control", { id, action }),
       shelf: () => c("hub.shelf"),
-      fit: (repo, revision, variant, contextLength) => c("hub.fit", { repo, revision, variant, contextLength }),
+      fit: (repo, revision, variant, contextLength, source) => c("hub.fit", { repo, revision, variant, contextLength, source: source ?? "huggingface" }),
     },
     modelPrefs: {
       get: () => c("modelPrefs.get"),

@@ -436,6 +436,7 @@ pub fn normalize_search(answer: &Value) -> Vec<Value> {
                 .collect();
             Some(json!({
                 "id": repo.id(),
+                "source": "huggingface",
                 "author": repo.owner,
                 "likes": count(m.get("likes")),
                 "downloads": count(m.get("downloads")),

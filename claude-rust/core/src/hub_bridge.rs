@@ -33,6 +33,7 @@
 use super::*;
 use crate::hub::{self, HubQuery, RepoId};
 use crate::hub_downloads::{Downloads, JobFile, ReqwestSource};
+use crate::model_sources::SourceId;
 use std::path::Path;
 
 const HUB_TIMEOUT: Duration = Duration::from_secs(15);
@@ -123,12 +124,20 @@ impl Bridge {
     }
 
     async fn hub_json(&self, url: String, max: usize) -> Result<Value, Value> {
-        // SECURITY: re-check the fixed host right before the request (CWE-918).
-        let ok = url::Url::parse(&url)
-            .ok()
-            .is_some_and(|u| u.scheme() == "https" && u.host_str() == Some(hub::HUB_HOST));
+        self.source_json(SourceId::HuggingFace, url, max).await
+    }
+
+    /// GETs a JSON (or, for model cards, text) answer from one model source (NTI-118).
+    ///
+    /// Security: the address must be https on that source's own hosts, re-checked right before the request
+    /// (CWE-918); the answer is size-capped by the fetcher (CWE-400).
+    async fn source_json(&self, source: SourceId, url: String, max: usize) -> Result<Value, Value> {
+        let name = source.label();
+        let ok = source.allows_url(&url)
+            && (source != SourceId::HuggingFace
+                || url::Url::parse(&url).is_ok_and(|u| u.host_str() == Some(hub::HUB_HOST)));
         if !ok {
-            return Err(hub_bad("Refused an address outside huggingface.co."));
+            return Err(hub_bad(format!("Refused an address outside {name}.")));
         }
         let reply = self
             .deps
@@ -142,22 +151,22 @@ impl Bridge {
             );
         }
         if reply.status == 404 {
-            return Err(json!({ "ok": false, "error": "Hugging Face has no such repository.", "code": "E_NOT_FOUND" }));
+            return Err(json!({ "ok": false, "error": format!("{name} has no such repository."), "code": "E_NOT_FOUND" }));
         }
         if reply.status == 429 {
             return Err(
-                json!({ "ok": false, "error": "Hugging Face asked to slow down. Try again in a minute.", "code": "E_BUSY" }),
+                json!({ "ok": false, "error": format!("{name} asked to slow down. Try again in a minute."), "code": "E_BUSY" }),
             );
         }
         if !(200..300).contains(&reply.status) {
             return Err(
-                json!({ "ok": false, "error": format!("Hugging Face answered HTTP {}.", reply.status), "code": "E_UNAVAILABLE" }),
+                json!({ "ok": false, "error": format!("{name} answered HTTP {}.", reply.status), "code": "E_UNAVAILABLE" }),
             );
         }
         if max == CARD_MAX_BYTES {
             return Ok(Value::String(reply.text));
         }
-        serde_json::from_str(&reply.text).map_err(|_| hub_bad("Hugging Face's answer was not JSON."))
+        serde_json::from_str(&reply.text).map_err(|_| hub_bad(format!("{name}'s answer was not JSON.")))
     }
 
     /// `hub.search {text, format?, sort?, author?, capability?}`.
@@ -176,6 +185,17 @@ impl Bridge {
             return Ok(hub_bad("Unknown capability filter."));
         };
         let text = field(p, "text").and_then(Value::as_str).unwrap_or("");
+        let source = match Self::source_arg(p) {
+            Ok(s) => s,
+            Err(e) => return Ok(e),
+        };
+        // A pasted ModelScope address opens that repository (checked before the Hugging Face reader, which refuses
+        // other hosts).
+        if source == SourceId::ModelScope {
+            if let Some(r) = crate::source_modelscope::parse_address(text) {
+                return Ok(json!({ "ok": true, "open": { "source": "modelscope", "repo": r.id(), "revision": crate::source_modelscope::DEFAULT_REVISION, "file": null }, "items": [] }));
+            }
+        }
         // Browsing a publisher needs no words; otherwise the text is read as before.
         let q = if text.trim().is_empty() && author.is_some() {
             HubQuery::Keyword(String::new())
@@ -191,13 +211,27 @@ impl Bridge {
         let Some(sort) = hub::check_sort(field(p, "sort").and_then(Value::as_str).unwrap_or("")) else {
             return Ok(hub_bad("Unknown sort order."));
         };
+        if source == SourceId::ModelScope {
+            let words = match &q {
+                HubQuery::Keyword(k) => k.clone(),
+                // A pasted huggingface.co address still opens on Hugging Face (the reader accepts only that host).
+                HubQuery::Repo(_) | HubQuery::File { .. } if text.trim_start().starts_with("https://") => {
+                    return Ok(self.hf_open(q));
+                }
+                // `owner/name` opens the ModelScope repository, as it does on Hugging Face.
+                HubQuery::Repo(r) | HubQuery::File { repo: r, .. } => {
+                    let rev = crate::source_modelscope::DEFAULT_REVISION;
+                    return Ok(json!({ "ok": true, "open": { "source": "modelscope", "repo": r.id(), "revision": rev, "file": null }, "items": [] }));
+                }
+            };
+            let opts = hub::SearchOpts { format, sort, author, capability, limit: hub::MAX_RESULTS };
+            return match self.source_json(source, crate::source_modelscope::search_url(&words, &opts), 2 << 20).await {
+                Ok(v) => Ok(json!({ "ok": true, "items": crate::source_modelscope::normalize_search(&v) })),
+                Err(e) => Ok(e),
+            };
+        }
         match q {
-            HubQuery::Repo(r) => {
-                Ok(json!({ "ok": true, "open": { "repo": r.id(), "revision": "main", "file": null }, "items": [] }))
-            }
-            HubQuery::File { repo, revision, path } => Ok(
-                json!({ "ok": true, "open": { "repo": repo.id(), "revision": revision, "file": path }, "items": [] }),
-            ),
+            HubQuery::Repo(_) | HubQuery::File { .. } => Ok(self.hf_open(q)),
             HubQuery::Keyword(k) => {
                 let opts = hub::SearchOpts { format, sort, author, capability, limit: hub::MAX_RESULTS };
                 match self.hub_json(hub::search_url_with(&k, &opts), 2 << 20).await {
@@ -205,6 +239,19 @@ impl Bridge {
                     Err(e) => Ok(e),
                 }
             }
+        }
+    }
+
+    /// The "open this repository" answer for a Hugging Face repository or file query.
+    fn hf_open(&self, q: HubQuery) -> Value {
+        match q {
+            HubQuery::File { repo, revision, path } => json!({
+                "ok": true, "open": { "source": "huggingface", "repo": repo.id(), "revision": revision, "file": path }, "items": []
+            }),
+            HubQuery::Repo(r) => json!({
+                "ok": true, "open": { "source": "huggingface", "repo": r.id(), "revision": "main", "file": null }, "items": []
+            }),
+            HubQuery::Keyword(_) => hub_bad("Type a repository name or address."),
         }
     }
 
@@ -226,20 +273,41 @@ impl Bridge {
         json!({ "ok": true, "publishers": rows })
     }
 
+    /// The `source` field (NTI-118): absent or `huggingface` means Hugging Face. Sources whose search and
+    /// download are not built yet are refused here.
+    fn source_arg(p: &Value) -> Result<SourceId, Value> {
+        match SourceId::parse(field(p, "source").and_then(Value::as_str).unwrap_or("")) {
+            Some(s @ (SourceId::HuggingFace | SourceId::ModelScope)) => Ok(s),
+            Some(other) => Err(hub_bad(format!("{} is not available in Discover yet.", other.label()))),
+            None => Err(hub_bad("Unknown model source.")),
+        }
+    }
+
     fn repo_arg(p: &Value) -> Result<(RepoId, String), Value> {
         let repo = field(p, "repo")
             .and_then(Value::as_str)
             .and_then(RepoId::parse)
             .ok_or_else(|| hub_bad("Unknown repository."))?;
-        let rev = field(p, "revision").and_then(Value::as_str).unwrap_or("main");
+        let default_rev = match Self::source_arg(p) {
+            Ok(SourceId::ModelScope) => crate::source_modelscope::DEFAULT_REVISION,
+            _ => "main",
+        };
+        let rev = field(p, "revision").and_then(Value::as_str).unwrap_or(default_rev);
         let rev = hub::check_revision(rev).ok_or_else(|| hub_bad("Unknown revision."))?;
         Ok((repo, rev))
     }
 
-    /// Fetches a repository's files at `rev` and builds its variants.
-    async fn hub_variants(&self, repo: &RepoId, rev: &str) -> Result<Vec<Value>, Value> {
-        let tree = self.hub_json(hub::tree_url(repo, rev), TREE_MAX_BYTES).await?;
-        let files = hub::parse_tree(&tree);
+    /// Fetches a repository's files at `rev` from `source` and builds its variants (NTI-118/119).
+    async fn source_variants(&self, source: SourceId, repo: &RepoId, rev: &str) -> Result<Vec<Value>, Value> {
+        let files = match source {
+            SourceId::ModelScope => {
+                let v = self
+                    .source_json(source, crate::source_modelscope::files_url(repo, rev), TREE_MAX_BYTES)
+                    .await?;
+                crate::source_modelscope::parse_files(&v)
+            }
+            _ => hub::parse_tree(&self.hub_json(hub::tree_url(repo, rev), TREE_MAX_BYTES).await?),
+        };
         let avail = crate::agent_auto::memory().map(|m| m.available);
         Ok(hub::variants(&files, avail, crate::hub_shelf::SHELF_CTX))
     }
@@ -253,19 +321,30 @@ impl Bridge {
             Ok(x) => x,
             Err(e) => return Ok(e),
         };
-        let info = match self.hub_json(hub::info_url(&repo), 2 << 20).await {
-            Ok(v) => v,
+        let source = match Self::source_arg(p) {
+            Ok(s) => s,
             Err(e) => return Ok(e),
         };
-        let details = hub::normalize_info(&repo, &info);
+        let details = match source {
+            SourceId::ModelScope => {
+                match self.source_json(source, crate::source_modelscope::info_url(&repo), 2 << 20).await {
+                    Ok(v) => crate::source_modelscope::normalize_info(&repo, &v).0,
+                    Err(e) => return Ok(e),
+                }
+            }
+            _ => match self.hub_json(hub::info_url(&repo), 2 << 20).await {
+                Ok(v) => hub::normalize_info(&repo, &v),
+                Err(e) => return Ok(e),
+            },
+        };
         if details["gated"] == true {
             return Ok(
                 json!({ "ok": true, "repo": details, "variants": [], "note": "This repository is gated: accept its terms on huggingface.co. NEXUS downloads public repositories only." }),
             );
         }
-        match self.hub_variants(&repo, &rev).await {
+        match self.source_variants(source, &repo, &rev).await {
             Ok(v) => Ok(
-                json!({ "ok": true, "repo": details, "revision": rev, "variants": v, "memory": crate::sysstats::read() }),
+                json!({ "ok": true, "source": source.as_str(), "repo": details, "revision": rev, "variants": v, "memory": crate::sysstats::read() }),
             ),
             Err(e) => Ok(e),
         }
@@ -280,6 +359,12 @@ impl Bridge {
             Ok(x) => x,
             Err(e) => return Ok(e),
         };
+        if Self::source_arg(p) == Ok(SourceId::ModelScope) {
+            return match self.source_json(SourceId::ModelScope, crate::source_modelscope::info_url(&repo), 2 << 20).await {
+                Ok(v) => Ok(json!({ "ok": true, "text": hub::card_text(&crate::source_modelscope::normalize_info(&repo, &v).1) })),
+                Err(e) => Ok(e),
+            };
+        }
         match self.hub_json(hub::card_url(&repo, &rev), CARD_MAX_BYTES).await {
             Ok(Value::String(t)) => Ok(json!({ "ok": true, "text": hub::card_text(&t) })),
             Ok(_) => Ok(hub_bad("No model card.")),
@@ -309,7 +394,11 @@ impl Bridge {
                 None => return Ok(hub_bad("Context length must be 1 to 1,048,576.")),
             },
         };
-        let variants = match self.hub_variants(&repo, &rev).await {
+        let source = match Self::source_arg(p) {
+            Ok(s) => s,
+            Err(e) => return Ok(e),
+        };
+        let variants = match self.source_variants(source, &repo, &rev).await {
             Ok(v) => v,
             Err(e) => return Ok(e),
         };
@@ -332,11 +421,14 @@ impl Bridge {
         if files.is_empty() || files.len() > 64 {
             return Ok(hub_bad("This variant has no GGUF file NEXUS can read."));
         }
-        let source = self.hub().source();
+        let transport = self.hub().source();
         let mut parts = Vec::new();
         let mut read = 0u64;
         for (path, size) in &files {
-            match crate::gguf_head::fetch_facts(source.as_ref(), hub::resolve_url(&repo, &rev, path), *size).await {
+            let Some(url) = crate::model_sources::file_url(source, &repo, &rev, path, None) else {
+                return Ok(hub_bad("A file in this variant has a name NEXUS does not accept."));
+            };
+            match crate::gguf_head::fetch_facts(transport.as_ref(), url, *size).await {
                 Ok((f, n)) => {
                     parts.push(f);
                     read = read.saturating_add(n);
@@ -368,6 +460,10 @@ impl Bridge {
         if !self.hub_allowed() {
             return Ok(privacy_off());
         }
+        let source = match Self::source_arg(p) {
+            Ok(s) => s,
+            Err(e) => return Ok(e),
+        };
         let (repo, rev, label, files, pinned) = if let Some(sid) = field(p, "shelf").and_then(Value::as_str) {
             let shelf = match crate::hub_shelf::shelf() {
                 Ok(s) => s,
@@ -385,7 +481,7 @@ impl Bridge {
             let Some(vid) = field(p, "variant").and_then(Value::as_str).filter(|s| s.len() <= 600) else {
                 return Ok(hub_bad("Pick a variant to download."));
             };
-            let variants = match self.hub_variants(&repo, &rev).await {
+            let variants = match self.source_variants(source, &repo, &rev).await {
                 Ok(v) => v,
                 Err(e) => return Ok(e),
             };
@@ -410,6 +506,7 @@ impl Bridge {
                     size: f["size"].as_u64().unwrap_or(0),
                     sha256: f["sha256"].as_str().map(str::to_string),
                     done_sha256: None,
+                    remote: None,
                 });
             }
             (repo, rev, v["label"].as_str().unwrap_or("").to_string(), list, false)
@@ -432,15 +529,13 @@ impl Bridge {
                 );
             }
         };
-        let folder = self.hub().job_dir(&repo);
+        // The shelf is pinned to Hugging Face whatever the window sent.
+        let source = if pinned { SourceId::HuggingFace } else { source };
+        let folder = self.hub().job_dir_for(source, &repo);
         let mut detail = vec![
-            format!(
-                "{} file(s), about {:.2} GB, from huggingface.co.",
-                files.len(),
-                size as f64 / 1e9
-            ),
+            format!("{} file(s), about {:.2} GB, from {}.", files.len(), size as f64 / 1e9, source.label()),
             format!("Saved to {}.", folder.display()),
-            "Each file is checked against the SHA-256 the Hub lists before it is kept.".into(),
+            format!("Each file is checked against the SHA-256 {} lists before it is kept.", source.label()),
         ];
         if pinned {
             detail.push("From the NEXUS shelf: files and hashes are pinned to a reviewed commit.".into());
@@ -455,11 +550,12 @@ impl Bridge {
             action: "hub.download".into(),
             target: utf16_prefix(&format!("{} {label}", repo.id()), 160),
             title: format!(
-                "Download {} ({label}) from Hugging Face?",
-                crate::describe::quote(&repo.id(), 120)
+                "Download {} ({label}) from {}?",
+                crate::describe::quote(&repo.id(), 120),
+                source.label()
             ),
             detail,
-            body: json!({ "repo": repo.id(), "revision": rev, "label": label, "files": files.iter().map(|f| json!({"path": f.path, "sha256": f.sha256})).collect::<Vec<_>>(), "offlineException": offline }),
+            body: json!({ "source": source.as_str(), "repo": repo.id(), "revision": rev, "label": label, "files": files.iter().map(|f| json!({"path": f.path, "sha256": f.sha256})).collect::<Vec<_>>(), "offlineException": offline }),
             allow_label: Some("Download".into()),
         };
         let answer = self.deps.approvals.request(&req).await?;
@@ -467,7 +563,7 @@ impl Bridge {
             return Ok(declined(answer.decision, "Nothing was downloaded."));
         }
         let target = utf16_prefix(&format!("{} {label}", repo.id()), 160);
-        match self.hub().add(repo, rev, label, files) {
+        match self.hub().add_from(source, repo, rev, label, files) {
             Ok(id) => {
                 self.audit(NewAuditEntry {
                     action: "hub.download".into(),

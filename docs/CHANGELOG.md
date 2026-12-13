@@ -1,3 +1,16 @@
+## 2026-12-13 - Discover searches ModelScope and all sources at once (NTI-118, NTI-119)
+### Added
+- Source chips in Models › Discover: Hugging Face, ModelScope, All sources (merged, each row with a source badge).
+- `claude-rust/core/src/model_sources.rs` (per-source hosts and digest kinds) and `source_modelscope.rs` (OpenAPI
+  search with format/owner/capability/sort filters, file list with SHA-256, `modelscope.cn` addresses).
+- `hub.search` / `hub.repo` / `hub.card` / `hub.fit` / `hub.download` take `source`; search answers tag rows and
+  opens with their source.
+- Real gate `claude-rust/core/tests/nti119_real_modelscope.rs` (ignored by default).
+### Changed
+- The download manager follows redirects itself and checks each hop against the job's source; jobs remember their
+  source; non-Hugging Face sources need a SHA-256 for every file and use their own models folder.
+- The hash-mismatch message names the source instead of "the Hub".
+
 ## 2026-12-13 - Discover publisher and capability filters, model.yaml files (NTI-116, NTI-117)
 ### Added
 - Discover publisher picks (including `lmstudio-community`) and a capability filter (vision, embedding, tool use,

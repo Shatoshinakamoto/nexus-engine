@@ -35,8 +35,13 @@ export interface HubHeaderFacts {
 }
 
 /** One search row. */
+/** NTI-118: where a model comes from. Discover searches Hugging Face and ModelScope; others arrive in later rows. */
+export type HubSource = "huggingface" | "modelscope";
+
 export interface HubSearchItem {
   id: string;
+  /** NTI-118: the source the row came from (absent = Hugging Face). */
+  source?: HubSource;
   author: string;
   likes: number;
   downloads: number;
@@ -96,6 +101,8 @@ export interface SystemStats {
 export interface HubJob {
   id: string;
   repo: string;
+  /** NTI-118: the job's source (absent = Hugging Face). */
+  source?: string;
   revision: string;
   label: string;
   state: "queued" | "running" | "paused" | "failed" | "done" | "cancelled";
@@ -145,6 +152,8 @@ export interface LinkDraft {
 
 /** NTI-116: search options besides the words. An empty text with `author` lists that publisher's models. */
 export interface HubSearchOpts {
+  /** NTI-118: which catalog to search (default Hugging Face). */
+  source?: HubSource;
   author?: string;
   capability?: "" | "vision" | "embedding" | "tools" | "reasoning";
 }
@@ -175,15 +184,15 @@ export interface ModelYamlSummary {
 export interface HubBridgeParts {
   hub: {
     /** Keywords search the Hub; an exact `owner/repo` or a pasted address returns `open` instead of items. */
-    search(text: string, format?: string, sort?: string, opts?: HubSearchOpts): Promise<{ ok: true; items: HubSearchItem[]; open?: { repo: string; revision: string; file: string | null } } | HubFail>;
-    repo(repo: string, revision?: string): Promise<{ ok: true; repo: HubRepoInfo; revision?: string; variants: HubVariant[]; memory?: SystemStats; note?: string } | HubFail>;
-    card(repo: string, revision?: string): Promise<{ ok: true; text: string } | HubFail>;
+    search(text: string, format?: string, sort?: string, opts?: HubSearchOpts): Promise<{ ok: true; items: HubSearchItem[]; open?: { source?: HubSource; repo: string; revision: string; file: string | null } } | HubFail>;
+    repo(repo: string, revision?: string, source?: HubSource): Promise<{ ok: true; repo: HubRepoInfo; revision?: string; variants: HubVariant[]; memory?: SystemStats; note?: string } | HubFail>;
+    card(repo: string, revision?: string, source?: HubSource): Promise<{ ok: true; text: string } | HubFail>;
     /** Asks natively, then queues. Pass a variant id of `repo`, or a shelf id. */
-    download(req: { repo: string; revision: string; variant: string } | { shelf: string }): Promise<{ ok: true; id: string } | HubFail>;
+    download(req: { repo: string; revision: string; variant: string; source?: HubSource } | { shelf: string }): Promise<{ ok: true; id: string } | HubFail>;
     downloads(): Promise<{ ok: true; jobs: HubJob[] } | HubFail>;
     control(id: string, action: "pause" | "resume" | "retry" | "cancel" | "remove"): Promise<{ ok: true } | HubFail>;
     /** NTI-97: exact fit from the variant's GGUF header at `contextLength` (header bytes only are read). */
-    fit(repo: string, revision: string, variant: string, contextLength: number): Promise<{ ok: true; fit: HubFit | null; facts: HubHeaderFacts } | HubFail>;
+    fit(repo: string, revision: string, variant: string, contextLength: number, source?: HubSource): Promise<{ ok: true; fit: HubFit | null; facts: HubHeaderFacts } | HubFail>;
     /** NTI-116: one-click publisher picks (fixed list; works offline). */
     publishers(): Promise<{ ok: true; publishers: { name: string; about: string }[] } | HubFail>;
     /** NTI-117: reads a model.yaml text (nothing fetched or saved). */

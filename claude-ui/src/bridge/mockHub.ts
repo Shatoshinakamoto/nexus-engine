@@ -147,6 +147,13 @@ export function createMockHub(audit: (action: string, target: string, decision: 
     hub: {
       async search(text, _format, _sort, opts) {
         const t = text.trim();
+        // NTI-118/119 demo: ModelScope rows carry their source; the real search runs in the shell.
+        if (opts?.source === "modelscope") {
+          if (!t) return { ok: false, error: "Type a model name or owner/model to search ModelScope." };
+          if (/^[A-Za-z0-9][\w.-]*\/[A-Za-z0-9][\w.-]*$/.test(t)) return { ok: true, items: [], open: { source: "modelscope", repo: t, revision: "master", file: null } };
+          const ids = [`Qwen/${t}3-0.6B-GGUF`, `Embedding-GGUF/${t}-embed-GGUF`];
+          return { ok: true, items: ids.map((id) => ({ id, source: "modelscope" as const, author: id.split("/")[0], likes: 7, downloads: 8183, updatedAt: "2026-10-02T00:00:00.000Z", task: "text-generation", gated: false, formats: ["gguf"], license: "apache-2.0", url: `https://www.modelscope.cn/models/${id}` })) };
+        }
         if (!t && opts?.author) {
           const ids = [`${opts.author}/Demo-1.5B-GGUF`, `${opts.author}/Demo-7B-GGUF`];
           return { ok: true, items: ids.map((id) => ({ id, author: opts.author ?? "", likes: 10, downloads: 1000, updatedAt: "2026-10-02T00:00:00.000Z", task: opts.capability === "vision" ? "image-text-to-text" : "text-generation", gated: false, formats: ["gguf"], license: "apache-2.0", url: `https://huggingface.co/${id}` })) };

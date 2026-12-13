@@ -24,6 +24,12 @@
 //!  - At most 64 jobs and 256 files per job; the saved state is owner-only app data read with a size cap and parsed
 //!    as bounded JSON (CWE-400, CWE-502).
 //!
+//! NTI-118 (2026-12-13): jobs carry a source (crate::model_sources): Hugging Face, ModelScope, Docker Hub, Ollama
+//! or Civitai. File addresses come from `model_sources::file_url`; redirects are followed by hand, one hop at a
+//! time (at most 5), each checked against the job's source hosts; a registry bearer token (Docker Hub, anonymous)
+//! is sent only to the registry host, never to a redirect target (CWE-522). Sources other than Hugging Face give a
+//! SHA-256 for every file, so none of their files is accepted without one.
+//!
 //! Dependencies: reqwest (already pinned) for the real transport, sha2, tokio; the transport is a trait so tests run
 //! with an in-memory server that can drop connections, ignore ranges or send wrong bytes.
 
@@ -39,7 +45,8 @@ use std::time::Duration;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
-use crate::hub::{check_repo_path, check_revision, resolve_url, RepoId};
+use crate::hub::{check_repo_path, check_revision, RepoId};
+use crate::model_sources::{check_remote, file_url, SourceId, ALL_SOURCES};
 
 /// Most jobs kept in the list.
 pub const MAX_JOBS: usize = 64;
@@ -88,39 +95,79 @@ pub trait RangeSource: Send + Sync {
 
 /// True for a host the Hub serves files from.
 pub fn allowed_host(host: &str) -> bool {
-    let h = host.to_ascii_lowercase();
     // SECURITY: exact domain or a subdomain of the Hub's own domains only (CWE-918).
-    h == "huggingface.co" || h.ends_with(".huggingface.co") || h == "hf.co" || h.ends_with(".hf.co")
+    SourceId::HuggingFace.allows_host(host)
 }
 
-/// The real transport: reqwest with a checked redirect policy.
+/// The source whose hosts serve `url` (hosts of different sources never overlap), or None.
+pub fn source_of_url(url: &str) -> Option<SourceId> {
+    ALL_SOURCES.into_iter().find(|s| s.allows_url(url))
+}
+
+/// Most redirect hops followed for one file.
+const MAX_HOPS: usize = 5;
+
+/// The real transport: reqwest with redirects followed by hand (each hop checked against the source's hosts).
 pub struct ReqwestSource {
     client: reqwest::Client,
+    /// Docker Hub anonymous pull tokens by repository scope, with the time they were fetched.
+    tokens: Arc<Mutex<HashMap<String, (std::time::Instant, String)>>>,
 }
 
 impl ReqwestSource {
     /// @throws reqwest::Error when the TLS backend cannot start.
     pub fn new() -> Result<Self, reqwest::Error> {
         let client = reqwest::Client::builder()
-            // SECURITY: each redirect target must be https on a Hub domain; at most 5 hops (CWE-601, CWE-918).
-            .redirect(reqwest::redirect::Policy::custom(|attempt| {
-                let ok = attempt.previous().len() < 5
-                    && attempt.url().scheme() == "https"
-                    && attempt.url().host_str().is_some_and(allowed_host)
-                    && attempt.url().username().is_empty();
-                if ok {
-                    attempt.follow()
-                } else {
-                    attempt.error("redirect to a host outside the Hugging Face Hub")
-                }
-            }))
+            // SECURITY: no automatic redirects: `open` follows each hop itself after checking it (CWE-601, CWE-918).
+            .redirect(reqwest::redirect::Policy::none())
             // SECURITY: https only; certificate checks on (CWE-319, CWE-295).
             .https_only(true)
             .user_agent("NEXUS-Desktop")
             .connect_timeout(Duration::from_secs(20))
             .build()?;
-        Ok(ReqwestSource { client })
+        Ok(ReqwestSource { client, tokens: Arc::new(Mutex::new(HashMap::new())) })
     }
+}
+
+/// An anonymous Docker Hub pull token for `repo` (`ai/<name>`), cached for 4 minutes (tokens last 5).
+///
+/// Security: the token request goes only to `auth.docker.io` with a fixed service and a scope built from the
+/// checked repository path; the token is kept in memory and sent only to `registry-1.docker.io` (CWE-522).
+async fn docker_token(
+    client: &reqwest::Client,
+    cache: &Mutex<HashMap<String, (std::time::Instant, String)>>,
+    repo: &str,
+) -> Result<String, DlError> {
+    if let Some((at, t)) = lock(cache).get(repo) {
+        if at.elapsed() < Duration::from_secs(240) {
+            return Ok(t.clone());
+        }
+    }
+    let mut u = url::Url::parse("https://auth.docker.io/token").expect("static url");
+    u.query_pairs_mut().append_pair("service", "registry.docker.io").append_pair("scope", &format!("repository:{repo}:pull"));
+    let fail = || DlError::Transfer("Docker Hub did not give a download token.".into());
+    let resp = tokio::time::timeout(Duration::from_secs(30), client.get(u).send()).await.map_err(|_| DlError::Timeout)?.map_err(|_| fail())?;
+    if !resp.status().is_success() {
+        return Err(fail());
+    }
+    // SECURITY: bounded body (a token answer is a few KiB) (CWE-400).
+    let body = resp.bytes().await.map_err(|_| fail())?;
+    if body.len() > 64 * 1024 {
+        return Err(fail());
+    }
+    let v: Value = serde_json::from_slice(&body).map_err(|_| fail())?;
+    let t = v.get("token").and_then(Value::as_str).filter(|t| !t.is_empty() && t.len() < 16 * 1024).ok_or_else(fail)?;
+    lock(cache).insert(repo.to_string(), (std::time::Instant::now(), t.to_string()));
+    Ok(t.to_string())
+}
+
+/// `ai/smollm2` from `https://registry-1.docker.io/v2/ai/smollm2/blobs/...`.
+fn docker_repo_of(u: &url::Url) -> Option<String> {
+    let mut segs = u.path_segments()?;
+    (segs.next()? == "v2").then_some(())?;
+    let ns = segs.next()?;
+    let name = segs.next()?;
+    RepoId::parse(&format!("{ns}/{name}")).map(|r| r.id())
 }
 
 struct ReqwestChunks(reqwest::Response);
@@ -140,24 +187,50 @@ impl Chunks for ReqwestChunks {
 impl RangeSource for ReqwestSource {
     fn open(&self, url: String, start: u64) -> BoxFut<'static, Result<Opened, DlError>> {
         let client = self.client.clone();
+        let tokens = Arc::clone(&self.tokens);
         Box::pin(async move {
-            let u = url::Url::parse(&url).map_err(|_| DlError::Transfer("Bad address.".into()))?;
-            if u.scheme() != "https" || !u.host_str().is_some_and(allowed_host) {
-                return Err(DlError::Transfer("Only Hugging Face addresses are downloaded.".into()));
-            }
-            let mut req = client.get(u);
-            if start > 0 {
-                req = req.header("range", format!("bytes={start}-"));
-            }
-            let resp = match tokio::time::timeout(Duration::from_secs(60), req.send()).await {
-                Err(_) => return Err(DlError::Timeout),
-                Ok(Err(e)) if e.is_redirect() => {
-                    return Err(DlError::Transfer(
-                        "The Hub redirected outside its own domains; nothing was saved.".into(),
-                    ))
+            // SECURITY: the first address decides the source; every hop must stay on that source's hosts (CWE-918).
+            let Some(source) = source_of_url(&url) else {
+                return Err(DlError::Transfer("Only addresses of the supported model sources are downloaded.".into()));
+            };
+            let mut u = url::Url::parse(&url).map_err(|_| DlError::Transfer("Bad address.".into()))?;
+            let mut hops = 0usize;
+            let resp = loop {
+                let mut req = client.get(u.clone());
+                if start > 0 {
+                    req = req.header("range", format!("bytes={start}-"));
                 }
-                Ok(Err(_)) => return Err(DlError::Transfer("The Hub could not be reached.".into())),
-                Ok(Ok(r)) => r,
+                // SECURITY: the registry token goes only to the registry host, never to a CDN hop (CWE-522).
+                if source == SourceId::DockerHub && u.host_str() == Some("registry-1.docker.io") {
+                    let repo = docker_repo_of(&u).ok_or_else(|| DlError::Transfer("Bad address.".into()))?;
+                    let t = docker_token(&client, &tokens, &repo).await?;
+                    req = req.bearer_auth(t);
+                }
+                let r = match tokio::time::timeout(Duration::from_secs(60), req.send()).await {
+                    Err(_) => return Err(DlError::Timeout),
+                    Ok(Err(_)) => {
+                        return Err(DlError::Transfer(format!("{} could not be reached.", source.label())))
+                    }
+                    Ok(Ok(r)) => r,
+                };
+                if !r.status().is_redirection() {
+                    break r;
+                }
+                hops += 1;
+                let next = r
+                    .headers()
+                    .get("location")
+                    .and_then(|v| v.to_str().ok())
+                    .and_then(|l| u.join(l).ok());
+                match next {
+                    Some(n) if hops <= MAX_HOPS && source.allows_url(n.as_str()) => u = n,
+                    _ => {
+                        return Err(DlError::Transfer(format!(
+                            "{} redirected outside its own hosts; nothing was saved.",
+                            source.label()
+                        )))
+                    }
+                }
             };
             let status = resp.status().as_u16();
             let range_start = resp
@@ -195,6 +268,9 @@ pub struct JobFile {
     pub sha256: Option<String>,
     /// SHA-256 of the saved file once done.
     pub done_sha256: Option<String>,
+    /// NTI-118: the source's own reference for the file when its address is not the path (an OCI blob digest
+    /// `sha256:<hex>` or a Civitai version id), checked by `model_sources::check_remote`.
+    pub remote: Option<String>,
 }
 
 /// Where a job stands.
@@ -236,6 +312,8 @@ impl JobState {
 #[derive(Clone, Debug)]
 pub struct Job {
     pub id: String,
+    /// NTI-118: where the files come from.
+    pub source: SourceId,
     pub repo: RepoId,
     pub revision: String,
     pub label: String,
@@ -260,6 +338,7 @@ impl Job {
     pub fn to_value(&self) -> Value {
         json!({
             "id": self.id,
+            "source": self.source.as_str(),
             "repo": self.repo.id(),
             "revision": self.revision,
             "label": self.label,
@@ -279,7 +358,7 @@ impl Job {
         v["files"] = json!(self
             .files
             .iter()
-            .map(|f| json!({"path": f.path, "size": f.size, "sha256": f.sha256, "doneSha256": f.done_sha256}))
+            .map(|f| json!({"path": f.path, "size": f.size, "sha256": f.sha256, "doneSha256": f.done_sha256, "remote": f.remote}))
             .collect::<Vec<_>>());
         v
     }
@@ -287,6 +366,8 @@ impl Job {
     fn from_saved(v: &Value) -> Option<Job> {
         let repo = RepoId::parse(v.get("repo")?.as_str()?)?;
         let revision = check_revision(v.get("revision")?.as_str()?)?;
+        // Saved before NTI-118: no source means Hugging Face.
+        let source = SourceId::parse(v.get("source").and_then(Value::as_str).unwrap_or(""))?;
         let id = v
             .get("id")?
             .as_str()
@@ -309,6 +390,8 @@ impl Job {
                         .and_then(Value::as_str)
                         .filter(|h| is_sha256(h))
                         .map(str::to_string),
+                    // SECURITY: saved state is re-checked like new input (CWE-20).
+                    remote: check_remote(source, f.get("remote").and_then(Value::as_str))?,
                 })
             })
             .collect::<Option<Vec<_>>>()?;
@@ -322,6 +405,7 @@ impl Job {
         }
         Some(Job {
             id: id.to_string(),
+            source,
             repo,
             revision,
             label: v
@@ -405,12 +489,23 @@ impl Downloads {
     }
 
     pub fn job_dir(&self, repo: &RepoId) -> PathBuf {
-        self.root.join(&repo.owner).join(&repo.name)
+        self.job_dir_for(SourceId::HuggingFace, repo)
+    }
+
+    /// Where a job from `source` is saved: Hugging Face under the manager's root (`.../models/hf`), every other
+    /// source in a sibling folder named after it (`.../models/modelscope/<owner>/<name>`), so names from different
+    /// sources never collide. Built from validated parts only (CWE-22).
+    pub fn job_dir_for(&self, source: SourceId, repo: &RepoId) -> PathBuf {
+        let base = match source {
+            SourceId::HuggingFace => self.root.clone(),
+            other => self.root.parent().map(|p| p.join(other.as_str())).unwrap_or_else(|| self.root.join(other.as_str())),
+        };
+        base.join(&repo.owner).join(&repo.name)
     }
 
     /// Where one file of a job ends up; None if it would leave the job folder.
     fn final_path(&self, job: &Job, file: &JobFile) -> Option<PathBuf> {
-        let base = self.job_dir(&job.repo);
+        let base = self.job_dir_for(job.source, &job.repo);
         let rel = check_repo_path(&file.path)?;
         let mut p = base.clone();
         for seg in rel.split('/') {
@@ -422,7 +517,7 @@ impl Downloads {
 
     fn partial_path(&self, job: &Job, file: &JobFile) -> PathBuf {
         let name = format!("{}.part", file.path.replace('/', "__"));
-        self.job_dir(&job.repo).join(PARTIAL_DIR).join(name)
+        self.job_dir_for(job.source, &job.repo).join(PARTIAL_DIR).join(name)
     }
 
     /// All jobs, newest last.
@@ -437,13 +532,26 @@ impl Downloads {
 
     /// The folder a finished job's files are in (for the window's "Show in My Models"; shown as text only).
     pub fn folder_of(&self, id: &str) -> Option<PathBuf> {
-        self.get(id).map(|j| self.job_dir(&j.repo))
+        self.get(id).map(|j| self.job_dir_for(j.source, &j.repo))
     }
 
     /// Adds a job; the caller has validated the repository and files and asked the person.
     /// @returns the job id, or a message for the person.
     pub fn add(
         self: &Arc<Self>,
+        repo: RepoId,
+        revision: String,
+        label: String,
+        files: Vec<JobFile>,
+    ) -> Result<String, String> {
+        self.add_from(SourceId::HuggingFace, repo, revision, label, files)
+    }
+
+    /// Queues a job from any source (NTI-118). Same checks as [`Downloads::add`], plus: every file of a source
+    /// other than Hugging Face must carry a SHA-256, and its remote reference must pass `check_remote`.
+    pub fn add_from(
+        self: &Arc<Self>,
+        source: SourceId,
         repo: RepoId,
         revision: String,
         label: String,
@@ -463,6 +571,13 @@ impl Downloads {
                     f.path
                 ));
             }
+            // SECURITY: only Hugging Face lists small git files without a hash; every other source hashes all (CWE-494).
+            if f.sha256.is_none() && source != SourceId::HuggingFace {
+                return Err(format!("{} has no SHA-256 from {}, so NEXUS will not download it.", f.path, source.label()));
+            }
+            if check_remote(source, f.remote.as_deref()).is_none() {
+                return Err("A file in this variant has a reference NEXUS does not accept.".into());
+            }
             if crate::hub::file_kind(&f.path) == crate::hub::FileKind::Pickle {
                 return Err("Pickle files are never downloaded: they can run code when loaded.".into());
             }
@@ -472,6 +587,7 @@ impl Downloads {
             let mut jobs = lock(&self.jobs);
             if jobs.iter().any(|j| {
                 j.repo == repo
+                    && j.source == source
                     && j.label == label
                     && matches!(j.state, JobState::Queued | JobState::Running | JobState::Paused)
             }) {
@@ -491,6 +607,7 @@ impl Downloads {
             }
             jobs.push(Job {
                 id: id.clone(),
+                source,
                 repo,
                 revision,
                 label: label.chars().take(64).collect(),
@@ -638,7 +755,7 @@ impl Downloads {
             let dir = dest
                 .parent()
                 .map(Path::to_path_buf)
-                .unwrap_or_else(|| self.job_dir(&job.repo));
+                .unwrap_or_else(|| self.job_dir_for(job.source, &job.repo));
             std::fs::create_dir_all(&dir)
                 .map_err(|_| Stop::Failed("The models folder could not be created.".into(), false))?;
             let part = self.partial_path(&job, file);
@@ -667,8 +784,9 @@ impl Downloads {
                     let _ = std::fs::remove_file(&part);
                     return Err(Stop::Failed(
                         format!(
-                            "{} did not match the Hub's SHA-256, so it was deleted. Retry downloads it again.",
-                            file.path
+                            "{} did not match the SHA-256 that {} lists, so it was deleted. Retry downloads it again.",
+                            file.path,
+                            job.source.label()
                         ),
                         true,
                     ));
@@ -687,7 +805,7 @@ impl Downloads {
             });
             self.save();
         }
-        let _ = std::fs::remove_dir(self.job_dir(&job.repo).join(PARTIAL_DIR));
+        let _ = std::fs::remove_dir(self.job_dir_for(job.source, &job.repo).join(PARTIAL_DIR));
         Ok(())
     }
 
@@ -732,7 +850,8 @@ impl Downloads {
         if have == file.size {
             return Ok(hex(&hasher.finalize()));
         }
-        let url = resolve_url(&job.repo, &job.revision, &file.path);
+        let url = file_url(job.source, &job.repo, &job.revision, &file.path, file.remote.as_deref())
+            .ok_or_else(|| Stop::Failed("This file's address could not be built.".into(), false))?;
         let opened = self
             .source
             .open(url, have)
@@ -996,6 +1115,7 @@ pub mod tests {
                     size: 10_000,
                     sha256: Some(sha(&a)),
                     done_sha256: None,
+                    remote: None,
                 }],
             )
             .unwrap();
@@ -1032,6 +1152,7 @@ pub mod tests {
                     size: 5_000,
                     sha256: Some("0".repeat(64)),
                     done_sha256: None,
+                    remote: None,
                 }],
             )
             .unwrap();
@@ -1071,6 +1192,7 @@ pub mod tests {
                     size: 8_000,
                     sha256: Some(sha(&a)),
                     done_sha256: None,
+                    remote: None,
                 }],
             )
             .unwrap();
@@ -1102,6 +1224,7 @@ pub mod tests {
                     size: 5_000,
                     sha256: Some(sha(&a[..5000])),
                     done_sha256: None,
+                    remote: None,
                 }],
             )
             .unwrap();
@@ -1120,6 +1243,7 @@ pub mod tests {
                     size: 6_000,
                     sha256: Some(sha(&a)),
                     done_sha256: None,
+                    remote: None,
                 }],
             )
             .unwrap();
@@ -1147,6 +1271,7 @@ pub mod tests {
                     size: 50_000,
                     sha256: Some(sha(&a)),
                     done_sha256: None,
+                    remote: None,
                 }],
             )
             .unwrap();
@@ -1181,6 +1306,7 @@ pub mod tests {
                     size: 50_000,
                     sha256: Some(sha(&b)),
                     done_sha256: None,
+                    remote: None,
                 }],
             )
             .unwrap();
@@ -1209,6 +1335,7 @@ pub mod tests {
                 size,
                 sha256: sha,
                 done_sha256: None,
+                remote: None,
             }]
         };
         assert!(m
