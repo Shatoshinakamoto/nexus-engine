@@ -13,6 +13,13 @@
 ### Tests
 - `HistoryTest/runs/2026-12-13_011444Z_claude-ui_83f0bcc` (547 passed, 2 skipped; `tests/mention.test.ts`, 14).
 - `HistoryTest/runs/2026-12-13_011510Z_claude-ui_83f0bcc` (built UI in Chromium, 237 passed, 0 failed).
+## 2026-12-13 - Scanned PDFs read by OCR in nexus-docconv (NTI-104)
+### Added
+- `nexus-docconv` (and everything that uses it: documents ingest, catdb teach, site learning) reads PDF pages without a text layer with Tesseract 5 when it is installed, in a jailed child process; pages are stitched in order and marked `<!-- page N: OCR (tesseract) -->`; converter id `anydoc-0.2.5-nexus-1-ocr-tesseract`. Environment `NEXUS_DOCCONV_OCR`, `NEXUS_TESSERACT_BIN`, `NEXUS_DOCCONV_OCR_LANG`. Code `crates/nexus-runtime/src/doc_ocr.rs`; feature page section 10.
+### Changed
+- A PDF with one wrongly flagged page is no longer refused whole: the page is named in the Markdown with its reason.
+### Tests
+- `crates/nexus-runtime/tests/nti104_ocr.rs` (jail, OCR off, real Tesseract on 4 encodings); gate `scripts/research/nti104_ocr_gate.py`: 128/128 scanned PDFs converted, median CER 1.4% (runs `HistoryTest/runs/2026-12-13_005900Z_docconv-ocr_94726d1`, `HistoryTest/runs/2026-12-13_005825Z_docconv-ocr_94726d1`; first gate run `HistoryTest/runs/2026-12-13_004613Z_docconv-ocr_0e52b07` failed one check that compared a refusal with a conversion, see its note).
 ## 2026-12-13 - Develop rail running/unread marks and chat footer branch and role (NTI-38, part 1)
 ### Added
 - Develop rail: a spinner while a chat's model answers and a dot for an answer not opened yet

@@ -167,15 +167,20 @@ runs.
 |---|---|---|---|---|
 | 2026-12-13 01:15:10 | claude-ui | `83f0bcc` | pass | [NTI-38 part 2: built UI smoke in Chromium incl. Develop @ palette and chat delete](runs/2026-12-13_011510Z_claude-ui_83f0bcc/RUN.md) |
 | 2026-12-13 01:14:44 | claude-ui | `83f0bcc` | pass | [NTI-38 part 2: claude-ui typecheck, i18n and unit suite](runs/2026-12-13_011444Z_claude-ui_83f0bcc/RUN.md) |
+| 2026-12-13 01:07:21 | docconv-ocr | `94726d1` | pass | [NTI-104 unit tests: doc_ocr, isolation, doc_convert modules (after test-initializer fix)](runs/2026-12-13_010721Z_docconv-ocr_94726d1/RUN.md) |
+| 2026-12-13 01:05:50 | docconv-ocr | `94726d1` | fail | [NTI-104 unit tests: doc_ocr and isolation modules](runs/2026-12-13_010550Z_docconv-ocr_94726d1/RUN.md) |
 | 2026-12-13 01:00:46 | cli-worker-nti62 | `45d0607` | pass | [NTI-62: Aider 0.86.2 as a coordinator worker on 10 LCB v6 easy problems, Qwen2.5-Coder-1.5B native, default vs --no-auto](runs/2026-12-13_010046Z_cli-worker-nti62_45d0607/RUN.md) |
 | 2026-12-13 01:00:19 | claude-rust | `431ded7` | pass | [claude-rust-core lib + parity after NTI-38 branch reader](runs/2026-12-13_010019Z_claude-rust_431ded7/RUN.md) |
 | 2026-12-13 00:59:53 | claude-ui | `431ded7` | pass | [claude-ui typecheck, i18n and tests after NTI-38 rail marks and footer chips](runs/2026-12-13_005953Z_claude-ui_431ded7/RUN.md) |
+| 2026-12-13 00:59:00 | docconv-ocr | `94726d1` | pass | [NTI-104 gate (re-run with corrected check c)](runs/2026-12-13_005900Z_docconv-ocr_94726d1/RUN.md) |
+| 2026-12-13 00:58:25 | docconv-ocr | `94726d1` | pass | [NTI-104 tests: nti104_ocr (jail, OCR off, real tesseract) + nti45 docconv regression + doc_ocr/isolation unit tests](runs/2026-12-13_005825Z_docconv-ocr_94726d1/RUN.md) |
 | 2026-12-13 00:52:45 | claude-ui | `d2d4538` | pass | [claude-ui typecheck, i18n and tests after the NTI-82 not-read badge](runs/2026-12-13_005245Z_claude-ui_d2d4538/RUN.md) |
 | 2026-12-13 00:51:50 | develop-converge | `d2d4538` | pass | [NTI-82 real folder: converge on the nexus-engine checkout (4 built rows, 2 unbuilt)](runs/2026-12-13_005150Z_develop-converge_d2d4538/RUN.md) |
 | 2026-12-13 00:51:40 | develop-converge | `d2d4538` | pass | [NTI-82 gate after the not-read count: 3 planted unbuilt items added, nothing built](runs/2026-12-13_005140Z_develop-converge_d2d4538/RUN.md) |
 | 2026-12-13 00:48:19 | claude-ui | `97a7d96` | pass | [claude-ui typecheck, i18n and tests after NTI-82 (Converge card)](runs/2026-12-13_004819Z_claude-ui_97a7d96/RUN.md) |
 | 2026-12-13 00:47:03 | claude-rust | `97a7d96` | pass | [claude-rust-core lib + parity after NTI-82 (converge action, bridge and CLI)](runs/2026-12-13_004703Z_claude-rust_97a7d96/RUN.md) |
 | 2026-12-13 00:46:37 | develop-converge | `97a7d96` | pass | [NTI-82 gate: converge adds the 3 planted unbuilt items and nothing built](runs/2026-12-13_004637Z_develop-converge_97a7d96/RUN.md) |
+| 2026-12-13 00:46:13 | docconv-ocr | `0e52b07` | fail | [NTI-104 gate: scanned-PDF OCR fallback (CER, mixed doc, text PDFs unchanged)](runs/2026-12-13_004613Z_docconv-ocr_0e52b07/RUN.md) |
 | 2026-12-13 00:37:50 | agent-nti9 | `581dc49` | partial | [NTI-9 agent study: tool pruning, 3-confirmation micro-skill, failure-loop redirect; Qwen2.5-Coder-1.5B native, LCB v6 ea](runs/2026-12-13_003750Z_agent-nti9_581dc49/RUN.md) |
 | 2026-12-13 00:31:15 | browser-agent-desktop | `58891b4` | pass | [NTI-78 nexus-browse --approval-pipe flag surface (no browser)](runs/2026-12-13_003115Z_browser-agent-desktop_58891b4/RUN.md) |
 | 2026-12-13 00:30:29 | claude-ui | `58891b4` | pass | [claude-ui typecheck, i18n and full test suite after the Browser agent panel (NTI-78)](runs/2026-12-13_003029Z_claude-ui_58891b4/RUN.md) |

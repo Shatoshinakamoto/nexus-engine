@@ -159,6 +159,11 @@ snow = "=0.10.3"
 # helper ONLY (UNX-SR-07: binary parsers never run in the runtime process). Opt-in feature `docconv`; MIT;
 # exact pin. OSV.dev check of its whole tree 2026-12-12: see docs/SECURITY-LOG.md (NTI-45 entry).
 anydoc = { version = "=0.2.5", optional = true }
+# NTI-104 (doc_ocr.rs, helper side only, feature `docconv`): per-page text and page images of scanned PDFs. Both are
+# already in Cargo.lock through anydoc at these exact versions (no new crate); OSV.dev re-check 2026-12-13: see
+# docs/SECURITY-LOG.md (NTI-104 entry).
+pdf-inspector = { version = "=1.27.2", optional = true }
+lopdf = { version = "=0.45.0", optional = true, default-features = false, features = ["rayon"] }
 c2pa = { version = "=0.92.5", default-features = false, features = ["rust_native_crypto"], optional = true }
 rcgen = { version = "=0.14.12", default-features = false, features = ["crypto", "ring", "pem"], optional = true }
 
@@ -191,7 +196,7 @@ fuse-mount = ["dep:fuser"]
 c2pa = ["dep:c2pa", "dep:rcgen"]
 # NTI-45: builds the `nexus-docconv` helper (anydoc converter). The runtime itself never links the parser into its
 # request path: it only spawns the helper under the CPU-parser isolation profile (doc_convert.rs).
-docconv = ["dep:anydoc"]
+docconv = ["dep:anydoc", "dep:pdf-inspector", "dep:lopdf"]
 # MDC-4: enables the `compute` module's GPU `Compute` implementations
 # (`GpuCompute` over `nexus_gpu_backends`). The default build (no feature)
 # still compiles the read-only inventory and the CPU reference; this feature

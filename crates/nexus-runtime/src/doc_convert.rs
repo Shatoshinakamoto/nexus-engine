@@ -61,7 +61,8 @@ pub const MAX_INPUT_BYTES: usize = 32 * 1024 * 1024;
 /// Largest Markdown the helper returns; bigger results are refused by name, never truncated silently.
 pub const MAX_MARKDOWN_BYTES: usize = 16 * 1024 * 1024;
 /// Largest answer the parent reads: JSON escaping at most doubles the (control-free) Markdown, plus headroom.
-pub const MAX_ANSWER_BYTES: usize = 2 * MAX_MARKDOWN_BYTES + 64 * 1024;
+pub const MAX_ANSWER_BYTES: usize =
+    2 * MAX_MARKDOWN_BYTES + crate::doc_ocr::MAX_IMAGES_TOTAL / 3 * 4 + 64 * 1024; // NTI-104: page images ride along as base64
 /// Most OCR page numbers an answer may list.
 pub const MAX_OCR_PAGES: usize = 4096;
 /// Default wall-clock limit for one conversion.
@@ -254,7 +255,19 @@ pub struct HelperAnswer {
     /// Pages in the document (only with `needs-ocr`).
     #[serde(default)]
     pub page_count: Option<u32>,
+    /// NTI-104: text-layer Markdown of every page (only with `needs-ocr` and the page-images option).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub page_texts: Vec<crate::doc_ocr::PageText>,
+    /// NTI-104: the image of each page that needs OCR (same condition).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ocr_images: Vec<crate::doc_ocr::OcrImage>,
+    /// NTI-104: pages that need OCR but have no usable image, with a fixed reason.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ocr_skipped: Vec<crate::doc_ocr::OcrSkip>,
 }
+
+/// Helper argv option (third argument) asking for page texts and page images when a PDF needs OCR (NTI-104).
+pub const PAGE_IMAGES_FLAG: &str = "--with-page-images";
 
 /// A successful conversion.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -308,6 +321,18 @@ fn sha256_hex(bytes: &[u8]) -> String {
 /// the converter's message (which can quote document content, CWE-209).
 #[cfg(feature = "docconv")]
 pub fn convert_in_process(bytes: &[u8], label: &'static str, imprisoned: bool) -> HelperAnswer {
+    convert_in_process_opts(bytes, label, imprisoned, false)
+}
+
+/// [`convert_in_process`] with the NTI-104 option: when a PDF needs OCR and `page_images` is set, the answer also
+/// carries every page's text layer and the image of each page that needs OCR (see `doc_ocr::collect_pages`).
+#[cfg(feature = "docconv")]
+pub fn convert_in_process_opts(
+    bytes: &[u8],
+    label: &'static str,
+    imprisoned: bool,
+    page_images: bool,
+) -> HelperAnswer {
     let mut answer = HelperAnswer {
         v: PROTOCOL_VERSION,
         imprisoned,
@@ -317,6 +342,9 @@ pub fn convert_in_process(bytes: &[u8], label: &'static str, imprisoned: bool) -
         refused: None,
         ocr_pages: Vec::new(),
         page_count: None,
+        page_texts: Vec::new(),
+        ocr_images: Vec::new(),
+        ocr_skipped: Vec::new(),
     };
     let Some(format) = anydoc::Format::from_extension(label) else {
         answer.refused = Some("unsupported".into());
@@ -332,6 +360,24 @@ pub fn convert_in_process(bytes: &[u8], label: &'static str, imprisoned: bool) -
                 anydoc::ConvertError::NeedsOcr { pages, page_count } => {
                     answer.ocr_pages = pages.into_iter().take(MAX_OCR_PAGES).collect();
                     answer.page_count = Some(page_count);
+                    if page_images && label == "pdf" {
+                        // NTI-104: still inside the imprisoned helper; a panic here is a refusal like any other.
+                        let pages = answer.ocr_pages.clone();
+                        // Without page data (error or panic) the answer stays a plain `needs-ocr` refusal.
+                        if let Ok(Ok((texts, images, skipped))) = std::panic::catch_unwind(|| {
+                            crate::doc_ocr::collect_pages(bytes, &pages)
+                        }) {
+                            answer.page_texts = texts
+                                .into_iter()
+                                .map(|mut t| {
+                                    t.markdown = strip_controls(&t.markdown);
+                                    t
+                                })
+                                .collect();
+                            answer.ocr_images = images;
+                            answer.ocr_skipped = skipped;
+                        }
+                    }
                     "needs-ocr".to_string()
                 }
                 anydoc::ConvertError::Malformed { .. } => "malformed".to_string(),
@@ -372,6 +418,12 @@ pub fn convert_in_process(bytes: &[u8], label: &'static str, imprisoned: bool) -
 /// the imprisonment, and only then are the untrusted bytes parsed.
 #[cfg(feature = "docconv")]
 pub fn run_helper_main(label: &str) -> i32 {
+    run_helper_main_opts(label, false)
+}
+
+/// [`run_helper_main`] with the NTI-104 page-images option (argv `--with-page-images` after the label).
+#[cfg(feature = "docconv")]
+pub fn run_helper_main_opts(label: &str, page_images: bool) -> i32 {
     let Some(label) = canonical_label(label) else {
         eprintln!("refused: unknown format label");
         return EXIT_USAGE;
@@ -409,9 +461,12 @@ pub fn run_helper_main(label: &str) -> i32 {
             ),
             ocr_pages: Vec::new(),
             page_count: None,
+            page_texts: Vec::new(),
+            ocr_images: Vec::new(),
+            ocr_skipped: Vec::new(),
         }
     } else {
-        convert_in_process(&buf, label, imprisoned)
+        convert_in_process_opts(&buf, label, imprisoned, page_images)
     };
     drop(buf);
     let out = match serde_json::to_vec(&answer) {
@@ -454,6 +509,25 @@ pub fn convert_isolated(
     label: &str,
     timeout: Duration,
 ) -> Result<Converted, String> {
+    convert_isolated_with(
+        helper,
+        bytes,
+        label,
+        timeout,
+        crate::doc_ocr::OcrTool::from_env().as_ref(),
+    )
+}
+
+/// [`convert_isolated`] with an explicit OCR fallback (NTI-104): with `ocr` set, a PDF whose pages lack a text
+/// layer is read page by page by the jailed OCR tool instead of being refused with `docconv-needs-ocr`; `None`
+/// keeps the old behaviour exactly. Text-layer PDFs never take the OCR path, so their Markdown is unchanged.
+pub fn convert_isolated_with(
+    helper: &Path,
+    bytes: &[u8],
+    label: &str,
+    timeout: Duration,
+    ocr: Option<&crate::doc_ocr::OcrTool>,
+) -> Result<Converted, String> {
     let label = canonical_label(label).ok_or_else(|| "docconv-unsupported-format".to_string())?;
     if bytes.is_empty() {
         return Err("docconv-empty-input".into());
@@ -470,9 +544,12 @@ pub fn convert_isolated(
         .map_err(|_| "docconv-unavailable:platform".to_string())?;
     let mut cmd = std::process::Command::new(helper);
     // SECURITY: fixed argv, empty environment, stderr discarded (CWE-78, CWE-214, CWE-209).
-    cmd.arg(HELPER_FLAG)
-        .arg(label)
-        .env_clear()
+    let want_pages = ocr.is_some() && label == "pdf";
+    cmd.arg(HELPER_FLAG).arg(label);
+    if want_pages {
+        cmd.arg(PAGE_IMAGES_FLAG);
+    }
+    cmd.env_clear()
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::null());
@@ -538,7 +615,73 @@ pub fn convert_isolated(
     if out.len() > MAX_ANSWER_BYTES {
         return Err("docconv-output-too-large".into());
     }
+    if let (Some(tool), true) = (ocr, want_pages && code == EXIT_REFUSED) {
+        if let Some(done) = ocr_fallback(&out, label, &input_sha256, tool, start, timeout) {
+            return done;
+        }
+    }
     parse_answer(&out, code, label, input_sha256)
+}
+
+/// NTI-104: turns a validated `needs-ocr` answer that carries page images into Markdown by running the jailed OCR
+/// tool on each image. `None` when the answer is not such an answer (the caller then reports it as before).
+///
+/// # Security
+/// The answer is re-validated exactly like [`parse_answer`] (version, label, converter, imprisonment); image bytes
+/// are base64-decoded with size checks and handed to the jailed tool only; the overall `timeout` still bounds the
+/// whole conversion.
+fn ocr_fallback(
+    out: &[u8],
+    label: &'static str,
+    input_sha256: &str,
+    tool: &crate::doc_ocr::OcrTool,
+    start: Instant,
+    timeout: Duration,
+) -> Option<Result<Converted, String>> {
+    use base64::Engine as _;
+    let a: HelperAnswer = serde_json::from_slice(out).ok()?;
+    if a.v != PROTOCOL_VERSION
+        || a.label != label
+        || a.converter != CONVERTER_ID
+        || a.markdown.is_some()
+    {
+        return None;
+    }
+    if !a.imprisoned {
+        return Some(Err("docconv-not-imprisoned".into()));
+    }
+    if a.refused.as_deref() != Some("needs-ocr")
+        || (a.ocr_images.is_empty() && a.ocr_skipped.is_empty())
+    {
+        return None;
+    }
+    let mut read = Vec::new();
+    for img in a.ocr_images.iter().take(crate::doc_ocr::MAX_OCR_IMAGES) {
+        if start.elapsed() > timeout {
+            read.push((img.page, Err("ocr-timeout".to_string())));
+            continue;
+        }
+        let r = match base64::engine::general_purpose::STANDARD.decode(img.data.as_bytes()) {
+            Ok(b)
+                if b.len() <= crate::doc_ocr::MAX_IMAGE_BYTES
+                    && matches!(img.format.as_str(), "png" | "jpeg" | "tiff") =>
+            {
+                tool.read_page(&b)
+            }
+            _ => Err("ocr-bad-image".to_string()),
+        };
+        read.push((img.page, r));
+    }
+    let md = crate::doc_ocr::stitch(&a.page_texts, &read, &a.ocr_skipped)?;
+    if md.len() > MAX_MARKDOWN_BYTES {
+        return Some(Err("docconv-output-too-large".into()));
+    }
+    Some(Ok(Converted {
+        markdown: strip_controls(&md),
+        label,
+        converter: crate::doc_ocr::CONVERTER_ID_OCR,
+        input_sha256: input_sha256.to_string(),
+    }))
 }
 
 /// Validates a helper answer (split out so it is unit-tested without a process).
@@ -739,8 +882,56 @@ mod tests {
             refused: refused.map(String::from),
             ocr_pages: vec![2, 3],
             page_count: Some(3),
+            page_texts: Vec::new(),
+            ocr_images: Vec::new(),
+            ocr_skipped: Vec::new(),
         })
         .unwrap()
+    }
+
+    #[test]
+    fn ocr_fallback_revalidates_the_answer() {
+        let mk = |imprisoned: bool, converter: &str| {
+            serde_json::to_vec(&HelperAnswer {
+                v: PROTOCOL_VERSION,
+                imprisoned,
+                label: "pdf".into(),
+                converter: converter.into(),
+                markdown: None,
+                refused: Some("needs-ocr".into()),
+                ocr_pages: vec![1],
+                page_count: Some(1),
+                page_texts: Vec::new(),
+                ocr_images: vec![crate::doc_ocr::OcrImage {
+                    page: 1,
+                    format: "png".into(),
+                    data: "AAAA".into(),
+                }],
+                ocr_skipped: Vec::new(),
+            })
+            .unwrap()
+        };
+        // A tool that must never run in this test: every case is decided before any image is read.
+        let tool = crate::doc_ocr::OcrTool {
+            bin: "/nonexistent/tesseract".into(),
+            lang: "eng".into(),
+        };
+        let t0 = Instant::now();
+        let long = Duration::from_secs(60);
+        assert_eq!(
+            ocr_fallback(&mk(false, CONVERTER_ID), "pdf", "x", &tool, t0, long),
+            Some(Err("docconv-not-imprisoned".into()))
+        );
+        assert_eq!(
+            ocr_fallback(&mk(true, "other"), "pdf", "x", &tool, t0, long),
+            None
+        );
+        assert_eq!(ocr_fallback(b"not json", "pdf", "x", &tool, t0, long), None);
+        // Imprisoned and valid, but the tool cannot run: no page has text, so the caller reports needs-ocr.
+        assert_eq!(
+            ocr_fallback(&mk(true, CONVERTER_ID), "pdf", "x", &tool, t0, long),
+            None
+        );
     }
 
     #[test]

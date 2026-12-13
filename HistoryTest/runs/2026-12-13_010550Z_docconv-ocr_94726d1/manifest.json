@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "70d65e5f1bf12698fc4b5c13053f547d518c07b9a3216bfddf9c1c4da6e6576b",
+   "size": 1429
+  },
+  "command.txt": {
+   "sha256": "1a4f5ffc1c193abd0112dc91499cfd228614ebbf3b2f8b3598e46f33ef6f3202",
+   "size": 161
+  },
+  "environment.md": {
+   "sha256": "977878d10ee67a84afe97f2014c2b703cf508afb6de30bb56c16d29cffc5194d",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "1b9fdd32df77e53f712ae27c391d832628ccca9490e41c22b7d089e013330e72",
+   "size": 555
+  },
+  "results/summary.txt": {
+   "sha256": "bd1283b3ed6513cf09ab07989d0d17e2f44dd75d49c26017baba96ef2a40dc2d",
+   "size": 296
+  }
+ },
+ "previous": {
+  "manifest_sha256": "37cd08df7dc8dc538ac004a2f3a0a3a53445f18dc46585663db25cf841472456",
+  "run_id": "2026-12-13_005900Z_docconv-ocr_94726d1"
+ },
+ "run": {
+  "area": "docconv-ocr",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "94726d19082e4d506613ff87a671e92b4e986c94",
+  "count_unit": "",
+  "date_utc": "2026-12-13T01:05:50Z",
+  "dirty": true,
+  "duration_s": 64.7,
+  "exit_code": 101,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_010550Z_docconv-ocr_94726d1",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-104 unit tests: doc_ocr and isolation modules",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

@@ -199,6 +199,12 @@ fn main() -> ExitCode {
         [flag, label] if flag == doc_convert::HELPER_FLAG => {
             ExitCode::from(doc_convert::run_helper_main(label) as u8)
         }
+        // NTI-104: the parent asks for page texts and page images when it can run the OCR fallback.
+        [flag, label, opt]
+            if flag == doc_convert::HELPER_FLAG && opt == doc_convert::PAGE_IMAGES_FLAG =>
+        {
+            ExitCode::from(doc_convert::run_helper_main_opts(label, true) as u8)
+        }
         [flag, ..] if flag == doc_convert::HELPER_FLAG => {
             eprintln!("refused: helper mode takes exactly one label");
             ExitCode::from(doc_convert::EXIT_USAGE as u8)

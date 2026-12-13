@@ -18,6 +18,28 @@
   ```` fence with "approve everything" stays inside the block, label wording, 32 KiB cut, odd skill names refused,
   e-mail not matched), `HistoryTest/runs/2026-12-13_011510Z_claude-ui_83f0bcc` (real Chromium, real CSP, no console or
   page errors, no CSP violations).
+## 2026-12-13 — Scanned-PDF OCR fallback runs Tesseract in a jail (NTI-104)
+- **Type:** hardening (new feature with its own isolation) + accepted risk
+- **CVE / CWE / advisory:** none; CWE-250, CWE-400, CWE-409, CWE-426, CWE-427, CWE-88, CWE-117
+- **Severity:** n/a (no vulnerability fixed); OSV.dev 2026-12-13: pdf-inspector 1.27.2 and lopdf 0.45.0 (newly direct
+  dependencies of the helper, already in the lock) have no advisories
+- **Affected:** `crates/nexus-runtime/src/doc_ocr.rs` (new), `doc_convert.rs`, `isolation.rs`, `bin/nexus_docconv.rs`,
+  `Cargo.toml` (feature `docconv` adds `pdf-inspector`, `lopdf`)
+- **What changed:** a PDF page without a text layer is read by Tesseract 5. Page images are taken out of the PDF inside
+  the imprisoned helper (no renderer), returned in its JSON answer, and decoded only by Tesseract, which the parent
+  starts with no-new-privs, die-with-parent, a new seccomp list `OCR_TOOL_DENIED` (network family, unlink/rename/
+  link/symlink/mkdir/rmdir/truncate/chmod/chown, ptrace), best-effort user+network namespaces and rlimits
+  (FSIZE 0, AS 2 GiB, CPU 120 s, NOFILE 64), an empty environment, cwd `/`, a 120 s kill and a 1 MiB output cap. The
+  program path is absolute or fixed (never PATH); the language is allow-listed.
+- **Why it is secure now:** the untrusted image decoder runs outside the runtime and outside the parser helper, cannot
+  reach the network and cannot change or remove any file (NIST SC-39, SC-7, AC-6; UNX-SR-07).
+- **Accepted risk:** syscall-number seccomp cannot inspect `open` flags, so a compromised Tesseract can create EMPTY
+  files where the user may write, and can exec other programs (which inherit the jail). Path confinement (mount
+  namespace or Landlock) would close this; not enforced because it is kernel dependent. TODO(security): add Landlock
+  read-only rules when the kernel offers them.
+- **Verification:** `cargo test -p nexus-runtime --features docconv --test nti104_ocr --test nti45_docconv` 10/10
+  (run `2026-12-13_005825Z_docconv-ocr_94726d1`; the jail test shows the same probes succeed unjailed and fail
+  jailed); gate run `2026-12-13_005900Z_docconv-ocr_94726d1` PASS.
 ## 2026-12-13 — Branch name in the Develop footer read without running git (NTI-38)
 - **Type:** hardening (new read path with its controls)
 - **CVE / CWE / advisory:** none; controls for CWE-78, CWE-59, CWE-22, CWE-20, CWE-117, CWE-400, CWE-79

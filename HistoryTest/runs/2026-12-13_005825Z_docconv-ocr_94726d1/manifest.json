@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a3d66a86cf271cc4dea33a44b822c74b044d35be6fc2c35c4159f86fc5ceec9c",
+   "size": 1422
+  },
+  "command.txt": {
+   "sha256": "35b4734b36b553b9cdfbe94071bb1a4f4950b2a403572e6b35263b35c2550903",
+   "size": 159
+  },
+  "environment.md": {
+   "sha256": "f55e0c7dd46aeb233df749f66fb16c825cdd7a6723047513c4b444444e38a04e",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "ef3f066998be46ceba4cfbb0cb57a0271ac1b2dbcf743a5606710462c10d43a0",
+   "size": 1147
+  },
+  "results/summary.txt": {
+   "sha256": "dfb81a5e4a5bb56369470ddbbaf237055fbf6725fa48a46a90b8dfc24b10d23d",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "089230e200e5d79fd9ad2e9d5c500b7b5fd0c9df2fc81a89759b1b6fd2812be6",
+  "run_id": "2026-12-13_004613Z_docconv-ocr_0e52b07"
+ },
+ "run": {
+  "area": "docconv-ocr",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "94726d19082e4d506613ff87a671e92b4e986c94",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T00:58:25Z",
+  "dirty": false,
+  "duration_s": 29.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_005825Z_docconv-ocr_94726d1",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 10,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-104 tests: nti104_ocr (jail, OCR off, real tesseract) + nti45 docconv regression + doc_ocr/isolation unit tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

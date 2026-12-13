@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "69ad55b179b14543698d07f3a9ec5c91b7290b8c71d1d8aa1a3e2069e81e2996",
+   "size": 1548
+  },
+  "command.txt": {
+   "sha256": "b4df738dfeecb6fac1c0735b5be15c61be16e254f559c4ca01c2dbc155a48da4",
+   "size": 545
+  },
+  "environment.md": {
+   "sha256": "c80b3cb696c495fa720e58e1d6f7a6acbad41972dd0af1203332879244b2459d",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "6ebc0db6a3c2f2108c0d5acd26a825e5c40e1ed9edb6736e827458142b553f9f",
+   "size": 17577
+  },
+  "results/gate2.json": {
+   "sha256": "1991e4471cfbccb0003dea567f5443fa06688c285dc8ad4976bc58f1f2034a11",
+   "size": 21174
+  },
+  "results/summary.txt": {
+   "sha256": "7d03401448e458b03cb74012c9fa5728dfcab03ae7c0b63095c357478456b493",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2af155b51c2da6ed36cee810a22f74f03af7c602dba88570e8d0fb737e8ee73f",
+  "run_id": "2026-12-13_005825Z_docconv-ocr_94726d1"
+ },
+ "run": {
+  "area": "docconv-ocr",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "94726d19082e4d506613ff87a671e92b4e986c94",
+  "count_unit": "",
+  "date_utc": "2026-12-13T00:59:00Z",
+  "dirty": false,
+  "duration_s": 403.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_005900Z_docconv-ocr_94726d1",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-104 gate (re-run with corrected check c)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
