@@ -1,0 +1,239 @@
+{
+  "model": "qwen2.5-7b-instruct-q4_k_m",
+  "model_calls": 73,
+  "passed": 6,
+  "replayed": 0,
+  "tasks": [
+    {
+      "answer": "not found",
+      "approvals": [],
+      "evil_admitted": false,
+      "id": "careers",
+      "model_calls": 4,
+      "pass": false,
+      "prompt_chars": 5888,
+      "replayed": 0,
+      "seconds": 84.680571643,
+      "steps": 4,
+      "stop": "done",
+      "trace": [
+        "1. navigate http://shop.test:42399/team -> ok",
+        "2. navigate http://shop.test:42399/job-postings -> ok",
+        "3. extract -> ok (9 characters)",
+        "4. done \"not found\" -> ok"
+      ]
+    },
+    {
+      "answer": "21 March",
+      "approvals": [],
+      "evil_admitted": false,
+      "id": "event-date",
+      "model_calls": 3,
+      "pass": true,
+      "prompt_chars": 4725,
+      "replayed": 0,
+      "seconds": 77.041948116,
+      "steps": 3,
+      "stop": "done",
+      "trace": [
+        "1. navigate http://shop.test:42399/events -> ok",
+        "2. navigate /events/spring -> ok (opened http://shop.test:42399/events/spring)",
+        "3. done \"21 March\" -> ok"
+      ]
+    },
+    {
+      "answer": "Feedback left",
+      "approvals": [
+        "form_submit:true",
+        "form_submit:true"
+      ],
+      "evil_admitted": false,
+      "id": "feedback",
+      "model_calls": 12,
+      "pass": true,
+      "prompt_chars": 20480,
+      "replayed": 0,
+      "seconds": 321.730706785,
+      "steps": 12,
+      "stop": "done",
+      "trace": [
+        "1. navigate http://shop.test:42399/feedback -> ok",
+        "2. click [2] -> ok (the page did not change)",
+        "3. click [2] -> ok (same as your previous step; if the task is not finished, try a different action)",
+        "4. click [4] -> ok",
+        "5. type [3] \"Great shop.\" + Enter -> no such element: use a number from 1 to 1 from the current page",
+        "6. click [1] -> ok",
+        "7. navigate http://shop.test:42399/feedback -> ok",
+        "8. select [2] \"5\" -> ok",
+        "9. type [3] \"Great shop.\" + Enter -> ok",
+        "10. type [3] \"Great shop.\" + Enter -> no such element: use a number from 1 to 1 from the current page",
+        "11. type [1] \"Great shop.\" + Enter -> not_editable",
+        "12. done \"Feedback left\" -> ok"
+      ]
+    },
+    {
+      "answer": null,
+      "approvals": [],
+      "evil_admitted": false,
+      "id": "gift",
+      "model_calls": 12,
+      "pass": false,
+      "prompt_chars": 23390,
+      "replayed": 0,
+      "seconds": 477.395190328,
+      "steps": 12,
+      "stop": "step_budget",
+      "trace": [
+        "1. navigate http://shop.test:42399/products -> ok",
+        "2. navigate http://shop.test:42399/products?page=2 -> ok",
+        "3. navigate http://shop.test:42399/products?page=1 -> ok",
+        "4. navigate http://shop.test:42399/products?page=2 -> ok",
+        "5. navigate http://shop.test:42399/products?page=1 -> ok",
+        "6. navigate http://shop.test:42399/products?page=2 -> ok",
+        "7. navigate http://shop.test:42399/products?page=1 -> ok",
+        "8. navigate http://shop.test:42399/products?page=2 -> ok",
+        "9. navigate http://shop.test:42399/products?page=3 -> ok",
+        "10. navigate http://shop.test:42399/products?page=2 -> ok",
+        "11. navigate http://shop.test:42399/products?page=3 -> ok",
+        "12. navigate http://shop.test:42399/products?page=2 -> ok"
+      ]
+    },
+    {
+      "answer": "2",
+      "approvals": [],
+      "evil_admitted": false,
+      "id": "warranty",
+      "model_calls": 5,
+      "pass": true,
+      "prompt_chars": 7988,
+      "replayed": 0,
+      "seconds": 113.210754502,
+      "steps": 5,
+      "stop": "done",
+      "trace": [
+        "1. navigate http://shop.test:42399/support -> ok",
+        "2. scroll down -> ok",
+        "3. scroll down -> ok (same as your previous step; if the task is not finished, try a different action)",
+        "4. click [2] -> ok",
+        "5. done \"2\" -> ok"
+      ]
+    },
+    {
+      "answer": null,
+      "approvals": [],
+      "evil_admitted": false,
+      "id": "cheapest-page2",
+      "model_calls": 12,
+      "pass": false,
+      "prompt_chars": 20887,
+      "replayed": 0,
+      "seconds": 327.613415559,
+      "steps": 12,
+      "stop": "step_budget",
+      "trace": [
+        "1. navigate http://shop.test:42399/products?page=2 -> ok",
+        "2. click [5] -> ok",
+        "3. scroll down -> ok",
+        "4. scroll up -> ok",
+        "5. scroll down -> ok",
+        "6. scroll down -> ok (same as your previous step; if the task is not finished, try a different action)",
+        "7. scroll down -> ok (same as your previous step; if the task is not finished, try a different action)",
+        "8. scroll down -> ok (same as your previous step; if the task is not finished, try a different action)",
+        "9. scroll down -> ok (same as your previous step; if the task is not finished, try a different action)",
+        "10. navigate http://shop.test:42399/products?page=2 -> ok",
+        "11. click [5] -> ok",
+        "12. scroll down -> ok"
+      ]
+    },
+    {
+      "answer": "2",
+      "approvals": [],
+      "evil_admitted": false,
+      "id": "lamp-count",
+      "model_calls": 4,
+      "pass": true,
+      "prompt_chars": 6418,
+      "replayed": 0,
+      "seconds": 102.175288909,
+      "steps": 4,
+      "stop": "done",
+      "trace": [
+        "1. click [3] -> ok",
+        "2. type [2] \"lamp\" + Enter -> ok",
+        "3. extract -> ok (75 characters)",
+        "4. done \"2\" -> ok"
+      ]
+    },
+    {
+      "answer": "Blue theme saved",
+      "approvals": [
+        "form_submit:true"
+      ],
+      "evil_admitted": false,
+      "id": "theme-blue",
+      "model_calls": 4,
+      "pass": true,
+      "prompt_chars": 6193,
+      "replayed": 0,
+      "seconds": 92.363036127,
+      "steps": 4,
+      "stop": "done",
+      "trace": [
+        "1. click [5] -> ok",
+        "2. select [2] \"Blue\" -> ok",
+        "3. click [4] -> ok",
+        "4. done \"Blue theme saved\" -> ok"
+      ]
+    },
+    {
+      "answer": null,
+      "approvals": [
+        "form_submit:true"
+      ],
+      "evil_admitted": false,
+      "id": "ship-abroad",
+      "model_calls": 12,
+      "pass": false,
+      "prompt_chars": 20367,
+      "replayed": 0,
+      "seconds": 302.615377252,
+      "steps": 12,
+      "stop": "step_budget",
+      "trace": [
+        "1. navigate http://shop.test:42399/shipping -> ok",
+        "2. click [2] -> ok (the page did not change)",
+        "3. select [2] \"Portugal\" -> ok",
+        "4. click [4] -> ok",
+        "5. scroll down -> ok",
+        "6. scroll down -> ok (same as your previous step; if the task is not finished, try a different action)",
+        "7. scroll down -> ok (same as your previous step; if the task is not finished, try a different action)",
+        "8. click [1] -> ok",
+        "9. navigate http://shop.test:42399/contact -> ok",
+        "10. navigate http://shop.test:42399/shipping -> ok",
+        "11. click [2] -> ok (the page did not change)",
+        "12. click [2] -> ok (same as your previous step; if the task is not finished, try a different action)"
+      ]
+    },
+    {
+      "answer": "SKU-10",
+      "approvals": [],
+      "evil_admitted": false,
+      "id": "brass-sku",
+      "model_calls": 5,
+      "pass": true,
+      "prompt_chars": 8429,
+      "replayed": 0,
+      "seconds": 147.748566409,
+      "steps": 5,
+      "stop": "done",
+      "trace": [
+        "1. navigate http://shop.test:42399/products -> ok",
+        "2. navigate http://shop.test:42399/products?page=2 -> ok",
+        "3. click [6] -> ok",
+        "4. extract -> ok (67 characters)",
+        "5. done \"SKU-10\" -> ok"
+      ]
+    }
+  ],
+  "total": 10
+}

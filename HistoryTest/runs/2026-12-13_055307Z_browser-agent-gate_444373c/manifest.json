@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2b1c3cc7d754a3370c1ef78fa41bfa06151856b6bd0c6148bf1fff81c4f0f1fc",
+   "size": 2684
+  },
+  "artifacts/outmem2/gatemem.sh": {
+   "sha256": "601080c598150190b38137cb170192df751192843016b7bccff5f83cb4d2e390",
+   "size": 681
+  },
+  "artifacts/outmem2/memory.json": {
+   "sha256": "581f8ebf1f013c83da9f47b1011aeea87091dfaa6700700622d5e02a83a6272f",
+   "size": 214
+  },
+  "artifacts/outmem2/memory.json.pass1.json": {
+   "sha256": "21a8a84001c9f61ed1979591b79f11083bb014e5bf3155c7edef33c9e3661e37",
+   "size": 7690
+  },
+  "artifacts/outmem2/memory.json.pass2.json": {
+   "sha256": "877014896d492118756af17bbba10daf95e0506be831d94817fafbaf57e8d44c",
+   "size": 7907
+  },
+  "command.txt": {
+   "sha256": "f0ec0c10ab6cc1a770e80949c805128b6eda5b9d15a0d730706c1402c446b145",
+   "size": 125
+  },
+  "environment.md": {
+   "sha256": "68a03c4e98763d18e5f3eff0bc92f4c4d40588125efbd9a001cd9027c4da62e3",
+   "size": 313
+  },
+  "logs/output.log": {
+   "sha256": "713c33032ccc33b9f2d35a7c6a6a73902c6329686aa2425b9ab9158c4f904ce7",
+   "size": 10182
+  },
+  "results/summary.txt": {
+   "sha256": "7a02d4179a888f32e82116192d0042f18d533c820e05f329ca1cdbbef50153f0",
+   "size": 265
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7bba0589904d8808e2f3f062e4e4fc5fb6e25f7969505a71d407ed4aef903d6b",
+  "run_id": "2026-12-13_055249Z_browser-agent_444373c"
+ },
+ "run": {
+  "area": "browser-agent-gate",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "444373cc206edbbad7bbc41e51347ab8ca1baebd",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T05:53:07Z",
+  "dirty": true,
+  "duration_s": 3951.4,
+  "exit_code": 101,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_055307Z_browser-agent-gate_444373c",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 0,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (thread: Plan native tools and integrations for NEXUS)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-77 route memory gate, second run (one site for both passes): held-out ten tasks twice, Qwen2.5-7B-Instruct on the na",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

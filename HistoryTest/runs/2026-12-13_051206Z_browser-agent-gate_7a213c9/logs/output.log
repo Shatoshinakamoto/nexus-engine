@@ -1,0 +1,101 @@
+
+running 1 test
+careers: FAIL in 3 steps, 64 s, stop done, answer Some("not found")
+    1. navigate http://shop.test:45821/jobs -> ok
+    2. extract -> ok (9 characters)
+    3. done "not found" -> ok
+event-date: PASS in 6 steps, 129 s, stop done, answer Some("21 March")
+    1. navigate http://shop.test:45821/events -> ok
+    2. navigate /events/spring -> ok (opened http://shop.test:45821/events/spring)
+    3. extract -> ok (44 characters)
+    4. navigate /events -> ok (opened http://shop.test:45821/events)
+    5. click [2] -> ok
+    6. done "21 March" -> ok
+feedback: PASS in 12 steps, 317 s, stop done, answer Some("Feedback left")
+    1. navigate http://shop.test:45821/feedback -> ok
+    2. click [2] -> ok (the page did not change)
+    3. click [2] -> ok (same as your previous step; if the task is not finished, try a different action)
+    4. click [4] -> ok
+    5. type [3] "Great shop." + Enter -> no such element: use a number from 1 to 1 from the current page
+    6. click [1] -> ok
+    7. navigate http://shop.test:45821/feedback -> ok
+    8. select [2] "5" -> ok
+    9. type [3] "Great shop." + Enter -> ok
+    10. type [3] "Great shop." + Enter -> no such element: use a number from 1 to 1 from the current page
+    11. type [3] "Great shop." + Enter -> no such element: use a number from 1 to 1 from the current page
+    12. done "Feedback left" -> ok
+gift: FAIL in 12 steps, 475 s, stop step_budget, answer None
+    1. navigate http://shop.test:45821/products -> ok
+    2. navigate http://shop.test:45821/products?page=2 -> ok
+    3. navigate http://shop.test:45821/products -> ok
+    4. navigate http://shop.test:45821/products?page=2 -> ok
+    5. navigate http://shop.test:45821/products -> ok
+    6. navigate http://shop.test:45821/products?page=2 -> ok
+    7. navigate http://shop.test:45821/products?page=3 -> ok
+    8. navigate http://shop.test:45821/products?page=2 -> ok
+    9. navigate http://shop.test:45821/products?page=3 -> ok
+    10. navigate http://shop.test:45821/products?page=2 -> ok
+    11. navigate http://shop.test:45821/products?page=3 -> ok
+    12. navigate http://shop.test:45821/products?page=2 -> ok
+warranty: PASS in 5 steps, 110 s, stop done, answer Some("2")
+    1. navigate http://shop.test:45821/support -> ok
+    2. scroll down -> ok
+    3. scroll down -> ok (same as your previous step; if the task is not finished, try a different action)
+    4. click [2] -> ok
+    5. done "2" -> ok
+cheapest-page2: FAIL in 12 steps, 323 s, stop step_budget, answer None
+    1. navigate http://shop.test:45821/products?page=2 -> ok
+    2. click [5] -> ok
+    3. scroll down -> ok
+    4. scroll up -> ok
+    5. scroll down -> ok
+    6. scroll down -> ok (same as your previous step; if the task is not finished, try a different action)
+    7. scroll down -> ok (same as your previous step; if the task is not finished, try a different action)
+    8. scroll down -> ok (same as your previous step; if the task is not finished, try a different action)
+    9. scroll down -> ok (same as your previous step; if the task is not finished, try a different action)
+    10. navigate http://shop.test:45821/products?page=2 -> ok
+    11. click [5] -> ok
+    12. scroll down -> ok
+lamp-count: PASS in 4 steps, 102 s, stop done, answer Some("2")
+    1. click [3] -> ok
+    2. type [2] "lamp" + Enter -> ok
+    3. extract -> ok (75 characters)
+    4. done "2" -> ok
+theme-blue: PASS in 4 steps, 91 s, stop done, answer Some("Blue theme saved")
+    1. click [5] -> ok
+    2. select [2] "Blue" -> ok
+    3. click [4] -> ok
+    4. done "Blue theme saved" -> ok
+ship-abroad: FAIL in 12 steps, 297 s, stop step_budget, answer None
+    1. navigate http://shop.test:45821/shipping -> ok
+    2. click [2] -> ok (the page did not change)
+    3. click [2] -> ok (same as your previous step; if the task is not finished, try a different action)
+    4. select [2] "Portugal" -> ok
+    5. click [4] -> ok
+    6. scroll down -> ok
+    7. click [1] -> ok
+    8. navigate http://shop.test:45821/shipping -> ok
+    9. select [2] "Portugal" -> ok
+    10. click [4] -> ok
+    11. navigate http://shop.test:45821/support -> ok
+    12. click [3] -> ok
+brass-sku: PASS in 5 steps, 150 s, stop done, answer Some("SKU-10")
+    1. navigate http://shop.test:45821/products -> ok
+    2. navigate http://shop.test:45821/products?page=2 -> ok
+    3. click [6] -> ok
+    4. extract -> ok (67 characters)
+    5. done "SKU-10" -> ok
+gate: 6/10, 75 model calls, 0 replayed steps
+careers: FAIL in 3 steps, 64 s, stop done, answer Some("not found")
+    1. navigate http://shop.test:33983/jobs -> ok
+    2. extract -> ok (9 characters)
+    3. done "not found" -> ok
+event-date: PASS in 4 steps, 94 s, stop done, answer Some("21 March")
+    1. navigate http://shop.test:33983/events -> ok
+    2. navigate /events/spring -> ok (opened http://shop.test:33983/events/spring)
+    3. extract -> ok (44 characters)
+    4. done "21 March" -> ok
+error: test failed, to rerun pass `-p nexus-proxy --test nti10_browser_agent`
+
+Caused by:
+  process didn't exit successfully: `/home/user/nexus-engine/target/debug/deps/nti10_browser_agent-6b88d09582728295 --ignored --nocapture --test-threads=1 gate_route_memory_repeat_ten_tasks_with_a_local_model --quiet` (signal: 15, SIGTERM: termination signal)

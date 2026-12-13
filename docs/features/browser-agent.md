@@ -2,9 +2,9 @@
 
 Status: **Experimental** (2026-12-12). Library `nexus_proxy::mcp_nx::browser_agent` and the `nexus-browse` command
 are built and tested with real headless Chromium (11 deterministic tests). The plan's quality gate (at least 18 of 20
-local tasks with a 7B model) is **not met yet**: Qwen2.5-7B-Instruct finished 14 of 20 (2026-12-12); see
-[Test evidence](#8-test-evidence). The `NTI-87` fixes (relative links, repeat feedback, answer check) are built and
-await their 7B re-run on the 20 tasks plus 10 held-out tasks. Plan row:
+local tasks with a 7B model) is **not met yet**: Qwen2.5-7B-Instruct finished 14 of 20 (2026-12-12) and, after the
+`NTI-87` fixes (relative links, repeat feedback, answer check), 16 of 20 and 6 of 10 held-out tasks (2026-12-13); see
+[Test evidence](#8-test-evidence). Plan row:
 [`NTI-10`](../roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md) (§5.7). It is opt-in: nothing in the runtime or the desktop
 called it at first; since `NTI-78` (2026-12-13) NEXUS Desktop runs it from **Tools › Browser agent**, with native
 dialogs for the start and for every risky action ([Desktop](#desktop-tools--browser-agent-nti-78)). The runtime route
@@ -140,6 +140,12 @@ screen atlas (`nexus-embodb`), so a task it has done before costs fewer model ca
 The report gains `model_calls` and `replayed`. `--forget-route` drops a task's answer page (for example after a
 wrong answer). Desktop runs (`NTI-78`) do not use the memory yet.
 
+**Measured (2026-12-13, 7B gate not met).** The held-out ten tasks run twice with one memory and
+Qwen2.5-7B-Instruct: 73 model calls in the first pass, 69 in the repeat (5.5% fewer; the gate asks for 30%), 6 of 10
+passed both times, 5 steps replayed. Most calls come from tasks the model fails (three ran to the 12-step budget),
+and a failed run teaches no route. On the six passed tasks the calls went from 33 to 30. The first step from the start
+page, `extract` and the answer still need the model. The memory stays opt-in; follow-up row `NTI-117`.
+
 **Report.** `RunReport`: task, answer, stop reason (`done`, `step_budget`, `time_budget`, `failures`,
 `model_error`, `browser_error`), every step (action, outcome, approval asked and answer, URL, refused writes),
 approvals asked and granted, writes let through, pop-ups closed, downloads (state, bytes, SHA-256). Text typed into
@@ -232,7 +238,12 @@ No new third-party crate entered `Cargo.lock` (`NTI-77` adds only the `nexus-emb
   not exist). Qwen2.5-7B-Instruct finished 14 of the 20 gate tasks. Its six failures: it asked to open relative
   links such as `/contact` (refused, because the agent accepts only absolute URLs), it repeated one action until the
   12-step budget ran out (typing a password into the same field ten times), and once it answered from the page it
-  had read before clicking Next. `NTI-87` addresses all three; its 7B re-run is pending.
+  had read before clicking Next. After the `NTI-87` fixes (2026-12-13) the relative-link failures are gone (16 of
+  20), but the 7B still repeats one action although each repeat is marked "same as your previous step" (login,
+  settings-updates), goes back and forth between two pages (page3-first, and gift in the held-out set: the repeat
+  note does not catch an A-B-A-B cycle), answers the same text again after the one send-back instead of looking at
+  the page (price-page2), and guesses a URL instead of following links (careers). Held-out: 6 of 10. Follow-up row
+  `NTI-116`.
 - A 7B planner on a 4-CPU machine takes about 2.8 minutes per task (20 tasks in 56 minutes).
 - Risk words are English only; a purchase button in another language is caught by the write gate (its POST is
   blocked and repeating it asks), not by the word list.
@@ -241,7 +252,8 @@ No new third-party crate entered `Cargo.lock` (`NTI-77` adds only the `nexus-emb
 - Route memory (`NTI-77`) saves model calls only on steps that need no typing and no approval; a site whose pages
   change layout between visits (live prices, rotating banners with links) gets new states and replays less. A wrong
   answer is remembered like a right one until `--forget-route`. No screenshots are kept (privacy rule of the atlas).
-  The 7B repeat gate (at least 30% fewer model calls, no pass loss) is still to run. The desktop panel exists (`NTI-78`), but there is no
+  The 7B repeat gate (at least 30% fewer model calls, no pass loss) is not met: 5.5% fewer on the held-out ten
+  (2026-12-13; see Route memory). The desktop panel exists (`NTI-78`), but there is no
   runtime route and no MCP-NX tool yet (`NTI-110`): an agent in chat cannot start a browser run. JavaScript-rendered site learning
   is `NTI-11`.
 - Desktop (`NTI-78`): Linux and macOS only (on Windows, use `nexus-browse` inside WSL); downloads are always refused;
@@ -288,10 +300,14 @@ No new third-party crate entered `Cargo.lock` (`NTI-77` adds only the `nexus-emb
 | `HistoryTest/runs/2026-12-13_003115Z_browser-agent-desktop_58891b4` | `nexus-browse --approval-pipe` flag surface (listed, conflicts with `--deny-all`, `--task=-...` stays a value) | pass, 3/3 |
 | `HistoryTest/runs/2026-12-13_013651Z_browser-agent_acd3787` | `NTI-77` unit tests (`browser_memory.rs`: hashed hosts, nothing readable stored, replay by hash, submits/purchases/downloads/ambiguous elements refused, routes and task goals survive reopen, hostile folders and files) with the `browser_agent.rs` unit tests | pass, 14/14 |
 | `HistoryTest/runs/2026-12-13_013659Z_browser-agent_acd3787` | `nti10_browser_agent.rs` with the `NTI-77` browser tests: a repeat walks the route (2 steps replayed, 1 model call instead of 3), a surprise page hands back to the model, a form submit is never replayed, `nexus-browse --memory` round trip (2 / 1 / 2 model calls with `--forget-route`, no task text, host, path or caption in the memory files), `--memory` and `--forget-route` refusals | pass, 16/16 (three model gates ignored) |
+| `HistoryTest/runs/2026-12-13_041453Z_browser-agent-gate_7a213c9` | `NTI-87` 7B re-run of the quality gate (20 tasks, same model and runtime binary family as the first run) | **fail, 16/20** (needs 18; was 14): buy and hours now pass; login, settings-updates, page3-first, price-page2 fail (see its note) |
+| `HistoryTest/runs/2026-12-13_051206Z_browser-agent-gate_7a213c9` | `NTI-77` memory gate, first try: pass 1 = the `NTI-87` held-out ten | **fail, held-out 6/10** (needs 8); the `NTI-77` half is **invalid** (the test put pass 2 on a new port, so nothing could be replayed; stopped after 2 tasks, see its note) |
+| `HistoryTest/runs/2026-12-13_055307Z_browser-agent-gate_444373c` | `NTI-77` memory gate with one site for both passes (held-out ten twice, one route memory, 7B) | **fail**: 73 -> 69 model calls (5.5% fewer, needs 30%), 6/10 both passes (pass 1 is a second held-out sample: 6/10 again), 5 steps replayed |
+| `HistoryTest/runs/2026-12-13_055249Z_browser-agent_444373c` | `nti10_browser_agent.rs` after the test fix that keeps one site for both memory-gate passes | pass, 16/16 (three model gates ignored) |
 | `HistoryTest/runs/2026-12-13_002924Z_claude-rust_58891b4` | whole claude-rust-core library and the TypeScript/Rust parity test after the three new bridge methods | pass, 507 + 13 (4 ignored) |
 | `HistoryTest/runs/2026-12-13_003029Z_claude-ui_58891b4` | claude-ui typecheck, i18n and the whole UI suite with the Browser agent panel | pass, 518 of 521 (3 skipped) |
 
-The gate is open. `NTI-87` adds the fixes (relative links resolved against the current page and checked against the
+The gate is open (2026-12-13: 16/20 and held-out 6/10 after `NTI-87`). `NTI-87` adds the fixes (relative links resolved against the current page and checked against the
 same allow-list, a "nothing changed" note after a repeated action, a fresh look after a navigation before `done`) and
 measures them on these 20 tasks (now in-sample) **and** 10 new held-out tasks (`gate_held_out_ten_tasks_with_a_local_model`,
 pages reached only through the home page's More link, written before the fixed agent ran on them; environment
