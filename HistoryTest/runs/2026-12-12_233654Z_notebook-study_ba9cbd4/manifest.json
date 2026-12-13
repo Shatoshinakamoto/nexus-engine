@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "33267502031156a11138bfbd036c59bf2e160db637849458a7317733ec8ca4af",
+   "size": 1809
+  },
+  "command.txt": {
+   "sha256": "e2fd87e44f26488f34a5936c69f5ace6986160f80da76159cce848a4a26ba0af",
+   "size": 366
+  },
+  "environment.md": {
+   "sha256": "d2826ce131fd425af21a16bf6760968d68524f77ad449d813ef6ac56f3e569f1",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "dab7b5f8dcfd09451bd1351eeff566c75d5230902fda99b8722a8e75f9ac9aae",
+   "size": 2812
+  },
+  "results/nti65.json": {
+   "sha256": "1d56c6568cf538ad4c54946c6f4c1d633e82954b865bf14f3c7728d0802b9a41",
+   "size": 20208
+  },
+  "results/summary.txt": {
+   "sha256": "3019f0f172c1794c2a1ff7d8d4d2f1787dbe9d5a1f66b61c2c33cc9aceaa95c9",
+   "size": 296
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7af21994c4b23d4bbc2ebe019c3f0b3759293d2ca3c6df3474ce715dc475c0b7",
+  "run_id": "2026-12-12_232258Z_front-matter-study_a54c17c"
+ },
+ "run": {
+  "area": "notebook-study",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "ba9cbd42a429b6331945640abe0272bd2a1263e4",
+  "count_unit": "",
+  "date_utc": "2026-12-12T23:36:54Z",
+  "dirty": false,
+  "duration_s": 813.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_233654Z_notebook-study_ba9cbd4",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-65 notebook: cited answers from picked sources on a local model (cite vs verified)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

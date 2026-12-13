@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "54a72353b1619383eb0f302473258f25caad6a68426598c99f5dc7078b50d15a",
+   "size": 1852
+  },
+  "artifacts/8439687e.v2.json": {
+   "sha256": "020844d8fea001309c1a54211039870cb97db63375b9c23f940bd03ffbba3b62",
+   "size": 11581
+  },
+  "artifacts/8439687e.v2.md": {
+   "sha256": "9e531c15b0084a06ca4aee4786de9f73938443928fc8cf6b078f015baeb780cb",
+   "size": 9029
+  },
+  "command.txt": {
+   "sha256": "070e1379ca5aa9993a6e991709eb529d82a20932cd67889bfe3946096f9e30dc",
+   "size": 297
+  },
+  "environment.md": {
+   "sha256": "97aa9fdc13c9cae9cb5ac1752c8103c066080c11d97868e5362656421214aeab",
+   "size": 208
+  },
+  "logs/output.log": {
+   "sha256": "0268cd0d7b4541e467dc3694d4f2533714caa6e906492fc3727dbd2fb45d9393",
+   "size": 1405
+  },
+  "results/mut-8439687e.json": {
+   "sha256": "684242e35d4d508a79c9ed691b07fbf587731a7baeb1b836ebb087f19f422bec",
+   "size": 9982
+  },
+  "results/summary.txt": {
+   "sha256": "e64880507f036b576304fa763b08011bf90a178783298fdfe342cc980e0b5c1c",
+   "size": 300
+  }
+ },
+ "previous": {
+  "manifest_sha256": "79993d857b488a3b7e70700e3d6f0984386beae894b2b50b4752caa7329317e4",
+  "run_id": "2026-12-12_233654Z_notebook-study_ba9cbd4"
+ },
+ "run": {
+  "area": "explain-diff-study",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "5473750dc4a9beaffe702039f35bb9ba46efa183",
+  "count_unit": "",
+  "date_utc": "2026-12-12T23:56:23Z",
+  "dirty": false,
+  "duration_s": 342.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_235623Z_explain-diff-study_5473750",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-53 held-out check: outline v2 marks (checked/reached/assumed/unexplained) vs mutants on the NTI-58 diff 8439687e",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

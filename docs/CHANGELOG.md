@@ -10,6 +10,11 @@
 - `code_outline` returns `{name, kind, parent, lines, handle}` per symbol (no repeated path, sha256 and bytes):
   the measured design question set went from 25,647 to 3,429 tokens together with `code_callers`.
 
+## 2026-12-13 - Explain layer and notebook studies (NTI-53, NTI-65)
+### Added
+- NTI-53: `crates/nexus-codescan/examples/nti53_explain_diff.rs` (dependency-ordered outline of a diff with checked / reached / assumed / unexplained marks) and `scripts/research/nti53_mutation_check.py`; write-up `docs/research/nti53-explain-layer-study.md`, outline for owner review `docs/research/data/nti53-outline-nti84.md`. Held-out mutation check: checked 8/8 and reached 8/8 caught. New plan row NTI-108. Runs `HistoryTest/runs/2026-12-12_233424Z_explain-diff-study_23bbf94`, `HistoryTest/runs/2026-12-12_235623Z_explain-diff-study_5473750`.
+- NTI-65: `scripts/research/nti65_notebook_study.py` and `tests/fixtures/nti65/questions.json`; write-up `docs/research/nti65-notebook-study.md`. A 1.5B local model labels 1 of 24 answers; system-side citations resolve 14/14. New plan row NTI-107. Runs `HistoryTest/runs/2026-12-12_233654Z_notebook-study_ba9cbd4`, `HistoryTest/runs/2026-12-12_235722Z_notebook-study_237e760`.
+
 ## 2026-12-12 - Chat, research and automation apps on the native runtime (NTI-30)
 ### Fixed
 - `nexus-runtime` chat route reads `max_completion_tokens` (LangChain apps such as GPT Researcher were cut off at the
