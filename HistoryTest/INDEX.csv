@@ -2335,3 +2335,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_063007Z_claude-ui_6964edd,2026-12-13T06:30:07Z,claude-ui,6964edd,,cloud container,pass,575,0,2,claude-ui tests after NTI-118/119
 2026-12-13_063016Z_cancel-nti115_d93a0c8,2026-12-13T06:30:16Z,cancel-nti115,d93a0c8,,cloud container,pass,18,0,,NTI-115 stop on disconnect + prefill speed gate
 2026-12-13_063039Z_runtime_ec7a510,2026-12-13T06:30:39Z,runtime,ec7a510,,cloud container,pass,1360,0,9,nexus-runtime lib tests after NTI-115 (merged main)
+2026-12-13_064314Z_nti127-real-filters_440bf90,2026-12-13T06:43:14Z,nti127-real-filters,440bf90,,cloud container,pass,1,0,0,NTI-127 real gate: every Discover filter narrows real Hugging Face and ModelScope results
+2026-12-13_064325Z_claude-rust-core_440bf90,2026-12-13T06:43:25Z,claude-rust-core,440bf90,,cloud container,pass,554,0,5,claude-rust core lib tests after NTI-127
+2026-12-13_064403Z_claude-ui_440bf90,2026-12-13T06:44:03Z,claude-ui,440bf90,,cloud container,pass,576,0,2,claude-ui tests after NTI-127

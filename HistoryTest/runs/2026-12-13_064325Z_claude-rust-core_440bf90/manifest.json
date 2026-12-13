@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4b7e37c36a4dd113cc8f92bd858b607b97f32c913095924b37466ed71932976d",
+   "size": 1440
+  },
+  "command.txt": {
+   "sha256": "eec48e2afcac40a597fd4788112e4a3e0b096c02dc8ffdb8a24cee1a5a7dea78",
+   "size": 110
+  },
+  "environment.md": {
+   "sha256": "b94524ee814a6750209b92c56f5181fe2187960affe9592f3d433c3d56fec5fc",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "88570fe9d48d31f440f3aaf09bf9d1b4cbf84154650f78795a1194838b9fe281",
+   "size": 39797
+  },
+  "results/summary.txt": {
+   "sha256": "5dd605b16c7d69cf3ce517831e615db4a55bbabbf68966eb26fc38688e84ab65",
+   "size": 227
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7058f64974c157c48fb3427815efaccc297de68289bbc91e4944fe8ffe8eb03a",
+  "run_id": "2026-12-13_064314Z_nti127-real-filters_440bf90"
+ },
+ "run": {
+  "area": "claude-rust-core",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "440bf905",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T06:43:25Z",
+  "dirty": false,
+  "duration_s": 37.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_064325Z_claude-rust-core_440bf90",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 554,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 5,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-rust core lib tests after NTI-127",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
