@@ -2371,3 +2371,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_084234Z_claude-rust-core_96eaf92,2026-12-13T08:42:34Z,claude-rust-core,96eaf92,,cloud container,pass,584,0,5,claude-rust core lib after NTI-129 + D10 switch
 2026-12-13_084322Z_claude-rust-parity_96eaf92,2026-12-13T08:43:22Z,claude-rust-parity,96eaf92,,cloud container,pass,13,0,0,parity fixtures after privacy.allowMatureModels
 2026-12-13_084324Z_claude-ui_96eaf92,2026-12-13T08:43:24Z,claude-ui,96eaf92,,cloud container,pass,582,0,2,claude-ui after D10 switch
+2026-12-13_085028Z_lcb-accuracy_ce82c54,2026-12-13T08:50:28Z,lcb-accuracy,ce82c54,,cloud container,pass,1,0,,"ACC-1..4: accuracy retest of dropped answer modes on LiveCodeBench (80 easy, Qwen2.5-Coder 1.5B/0.5B, native runtime)"
+2026-12-13_085036Z_work-loop_ce82c54,2026-12-13T08:50:36Z,work-loop,ce82c54,,cloud container,pass,23,0,,ACC-1 work loop --candidates: unit tests + scripted e2e

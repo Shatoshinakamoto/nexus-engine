@@ -1,0 +1,186 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a1ab71ddf98e72ccac39eed77f09dbdc1a6458fd97e9cc46d75af29451671ec2",
+   "size": 5150
+  },
+  "artifacts/run.sh": {
+   "sha256": "62a631ee551737eede2bf8ec96a73575bcd2a0d361bda975fdf5cc429936d56c",
+   "size": 1688
+  },
+  "artifacts/run3.sh": {
+   "sha256": "4489b259ee3d7d5ba5b8230464fbdb927c24c9a98c6662a26f61c0e91f305e77",
+   "size": 1041
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "20beff20630db9742ebdd5c24d0dc1c62c89b371390a5c43a5ddec993a4f4ea1",
+   "size": 248
+  },
+  "results/res/b15-eval.jsonl": {
+   "sha256": "57b5775e098a239e5dc32a127bd3c1a0894035e8ef1683132e0892e66acd682d",
+   "size": 15376
+  },
+  "results/res/b15-score.json": {
+   "sha256": "8ac92e8dc77dab197545613e4efa63293a52c0218cc31aebc6809195fb670b13",
+   "size": 174
+  },
+  "results/res/b15-stats.json": {
+   "sha256": "77758c3556b0ff0b692f3fb679ca751a74af5ab736a52f4c034aca88eb085423",
+   "size": 1586
+  },
+  "results/res/b15.jsonl": {
+   "sha256": "885f3c3fbce8495279110eaf23407748cf5a4f4b019de5cb5497b14a2c675d4c",
+   "size": 79979
+  },
+  "results/res/compare-g15-vs-b15.json": {
+   "sha256": "c72a225a4fa677a66775c203a35b97cd05206a8827bcc4f425e52ce721a9eadb",
+   "size": 172
+  },
+  "results/res/compare-g15-vs-esc.json": {
+   "sha256": "941aa1b25c0f62669517f731c2208ea28269d63cda7f47c533dc278b876e9814",
+   "size": 166
+  },
+  "results/res/compare-g15-vs-g05.json": {
+   "sha256": "7d64c52a1b086e8a08ba2d80f8f30abaaf880fc21912977871c9d96d2950426b",
+   "size": 171
+  },
+  "results/res/compare-g15-vs-r15.json": {
+   "sha256": "13d13a69125891bb07699ad18dc835da74f77ce895f994ac379dfbf34d3c3c22",
+   "size": 168
+  },
+  "results/res/compare-g15-vs-samp.json": {
+   "sha256": "c16870e2f9490dca927b76ac794ad7031ac2acceb34db0e2e4db85afbd50a7b2",
+   "size": 170
+  },
+  "results/res/compare-nti111-pooled.json": {
+   "sha256": "7f8abbacb3dd0814a0701257f09bfdc06c3b23d9e4090a9edc52e856af0ef7bf",
+   "size": 169
+  },
+  "results/res/compare-samp-vs-b15.json": {
+   "sha256": "2fc562fc68e7a733e2367f95455facdecfabf3cf25fe476e88386a74f6fe75f5",
+   "size": 172
+  },
+  "results/res/esc-eval.jsonl": {
+   "sha256": "2ed68a048423e134739a245ba98717d6ecebf4d33a2f86523ba8fbc464c8b2e6",
+   "size": 15628
+  },
+  "results/res/esc-score.json": {
+   "sha256": "a471ad2de5591d522c1a403cddab60876152d36b315bf3c2d3b8029ac3a3b2bf",
+   "size": 175
+  },
+  "results/res/esc-stats.json": {
+   "sha256": "0bade8c2762e3e916f965110d086a66bf8471af41a741081aef238d8f831b75d",
+   "size": 193
+  },
+  "results/res/esc.jsonl": {
+   "sha256": "7fcdf187d376b5c3cbaac33991f5f35bf241193cfade89176c4130111a7a300b",
+   "size": 78692
+  },
+  "results/res/g05-eval.jsonl": {
+   "sha256": "47d1e8c9f5cf9e72e75bc4a8c08616fe7fd30a9f87319a4171d33e8ca376a79c",
+   "size": 15684
+  },
+  "results/res/g05-score.json": {
+   "sha256": "1d0831c141b10ef611b9704bfff0a5308b66beab2705bad6fd7389d2ae454a05",
+   "size": 172
+  },
+  "results/res/g05.jsonl": {
+   "sha256": "accd1c52dcab26b850bb1da23903110849ddc81d0d730d1ab699f2a124979c1d",
+   "size": 63444
+  },
+  "results/res/g15-eval.jsonl": {
+   "sha256": "75f1d2dc80d86d995c15f5c8b24e5c40d9f5a07bab0c4690722a297202092dc6",
+   "size": 15628
+  },
+  "results/res/g15-score.json": {
+   "sha256": "a471ad2de5591d522c1a403cddab60876152d36b315bf3c2d3b8029ac3a3b2bf",
+   "size": 175
+  },
+  "results/res/g15.jsonl": {
+   "sha256": "000b340addfa5bf1a905fbb22b408f2326ace93180502de2cdb960404e7f7b73",
+   "size": 73260
+  },
+  "results/res/r15-eval.jsonl": {
+   "sha256": "044745c5276b66fcf30192de387d300b6d90288bc26274085c8b8ac5b28e1687",
+   "size": 15611
+  },
+  "results/res/r15-score.json": {
+   "sha256": "65e5e4a4a0627249aac4728aafe857630658700410b9450ac8b300082e376541",
+   "size": 173
+  },
+  "results/res/r15-stats.json": {
+   "sha256": "fa3159488527b17584199c036e02ffd85553ffdbfa8a9a24d67ba5baf2065ca9",
+   "size": 253
+  },
+  "results/res/r15.jsonl": {
+   "sha256": "13a1ce2c0dc0a9008410149026fe36ef37105374b2692d965b1e03bd85434dfa",
+   "size": 90215
+  },
+  "results/res/s15-eval.jsonl": {
+   "sha256": "c69f1b54da387e9c0d4405f959bd3759fe0339811b2e4b9daffa23a71a414ede",
+   "size": 37483
+  },
+  "results/res/s15.jsonl": {
+   "sha256": "8ed69bd2c751f038b020f3c85951efede949aa002ea0553aa7bb9c8e6ebf199d",
+   "size": 193774
+  },
+  "results/res/s15p-eval.jsonl": {
+   "sha256": "a4f1aa4f3ffc963a326b5d040d6c292edc9e8eb39797dceaabf5e0f66c74b600",
+   "size": 9231
+  },
+  "results/res/s15p.jsonl": {
+   "sha256": "29a0c9d1cc02914ec0d76fce5eec3b66eeb1131c4d464613ec7abde4e25ea89f",
+   "size": 47831
+  },
+  "results/res/samp-eval.jsonl": {
+   "sha256": "cc0c101ca81aa705263bc9edd4b744cc8f3a63f696d871b21b66bb16451e4fb4",
+   "size": 46714
+  },
+  "results/res/samp-score.json": {
+   "sha256": "b29489f87d62b9471258e01bb5d2c9b2f5ed0b25b09326c3c251591e29e15cba",
+   "size": 176
+  },
+  "results/summary.txt": {
+   "sha256": "abc8dab178464972162751ff095d77a7e7b768129813231da7823a766f7aeb38",
+   "size": 495
+  }
+ },
+ "previous": {
+  "manifest_sha256": "93fcf1534140554a9608526522176d52a18f91f385fcc4b45c1ecc74ec6000b9",
+  "run_id": "2026-12-13_084324Z_claude-ui_96eaf92"
+ },
+ "run": {
+  "area": "lcb-accuracy",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-13T08:50:28Z",
+  "commit": "ce82c547a71c8815c194815f95b3a6c844450ad7",
+  "count_unit": "",
+  "date_utc": "2026-12-13T08:50:28Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "269169da80dbb1a5ce3b4dbf9059e6ef6b1933cc",
+  "id": "2026-12-13_085028Z_lcb-accuracy_ce82c54",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "Retest dropped features for accuracy gains",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "ACC-1..4: accuracy retest of dropped answer modes on LiveCodeBench (80 easy, Qwen2.5-Coder 1.5B/0.5B, native runtime)",
+  "verdict": "pass",
+  "verdict_reason": "Best-of-N with public-test selection is a large, significant accuracy gain at a known speed/usage cost: built opt-in (ACC-1). Repair is already on in the work loop; escalation 0.5->1.5 shows no gain; answer-only line stays a harness option."
+ },
+ "schema": 1
+}

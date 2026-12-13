@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "765c0d11c2ed6e2bfdca6fd563fc164b6ec14f439a27634abd7a85127bb74c12",
+   "size": 1967
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "6a6fa259a449b23900ea528c53881d780cbe88c24519ef0437ab43a993c0e6e3",
+   "size": 128
+  },
+  "logs/wl-unit.txt": {
+   "sha256": "047f0f0df67961bb75d63ff7b08f5b785682512d91074fbbf70877448f1c81fe",
+   "size": 585
+  },
+  "results/summary.txt": {
+   "sha256": "6ad01da3a795d2524437f5541cc47ade64a83917c89f27a6ae7cff01173074c9",
+   "size": 265
+  },
+  "results/wl-e2e-result.json": {
+   "sha256": "af465d67b895ddf9468e4c1072371daaef175c7c919e491dd85dc5a92f68f499",
+   "size": 12532
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1f407a16ef8541d4e54ef1a6ce95d5238e51c271622517dbcbdf2e66281eee03",
+  "run_id": "2026-12-13_085028Z_lcb-accuracy_ce82c54"
+ },
+ "run": {
+  "area": "work-loop",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-13T08:50:36Z",
+  "commit": "ce82c547a71c8815c194815f95b3a6c844450ad7",
+  "count_unit": "",
+  "date_utc": "2026-12-13T08:50:36Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_085036Z_work-loop_ce82c54",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 23,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Retest dropped features for accuracy gains",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "ACC-1 work loop --candidates: unit tests + scripted e2e",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

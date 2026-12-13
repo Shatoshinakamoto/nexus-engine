@@ -209,7 +209,7 @@ becomes a default.
 | Protected intent section | F6 | **DONE** (partly) | Develop project instructions and coordinator rules are person-only; `work` puts the goal in the fixed prompt head, workers cannot change it |
 | Pairwise drift alarm for co-editing | F8 | **CONCRETE** | not needed in `work` 2026-12-07: the planner gives each file to one item only, so workers never co-edit a file |
 | Storage-aware agent repair fleet | NX-30, P4 | **CONCRETE** | after AR-06 |
-| Adaptive committee sizing | EXP-A5 | **CONCRETE** | policy only; not built 2026-12-07 (no measured case where a larger committee helped a small model) |
+| Adaptive committee sizing | EXP-A5 | **CONCRETE** | built opt-in 2026-12-13 as ACC-1 (`nexus-develop work --candidates N`, adaptive best-of-N on the approved check): Qwen2.5-Coder-1.5B 13.75% → 42.5% on 80 LCB easy problems ([retest](accuracy-retest-dropped-items.md)) |
 | Playbook cards (procedural memory) | F1, EXP-A1, T4 | **POSSIBLE** | collapse guard needed |
 | Flat-context long-horizon loops, artifact-as-disk | F2/F3, EXP-A2 | **POSSIBLE** | |
 | Autonomy ladder L0-L3 gated by verifiers | F4, EXP-A3 | **POSSIBLE** | |

@@ -1,3 +1,14 @@
+## 2026-12-13 - Accuracy modes: best-of-N candidates in the work loop, LCB accuracy modes (ACC-1..4)
+### Added
+- `nexus-develop work --candidates N` (1-8, default off) and `--candidate-temperature T` (ACC-1): after a failing
+  check, up to N-1 sampled answers per item, first one the approved check passes is kept, others rolled back. Report
+  `candidateCalls`, `candidateWins`. Qwen2.5-Coder-1.5B on 80 LCB easy problems: 13.75% -> 42.5%.
+- `scripts/lcb/accuracy_modes.py` (`bestof`, `repair`, `escalate`) with tests; `lcb_child.py` opt-in failure detail.
+- `docs/features/accuracy-modes.md`, `docs/research/accuracy-retest-dropped-items.md` (inventory of dropped items and
+  their accuracy retest).
+### Changed
+- `nexus_lcb.py select` writes `n_public`. LiveCodeBench method rule now uses the Speed/Accuracy/Usage triangle.
+- Arena catalog "Adaptive committee sizing" and NTI-111 rows updated with the retest results.
 ## 2026-12-13 - `nexus get` and a mature-content switch for Civitai (NTI-129, D10)
 ### Added
 - `nexus get TARGET` (`claude-rust/core/src/model_get.rs`): search and download a model from Hugging Face,

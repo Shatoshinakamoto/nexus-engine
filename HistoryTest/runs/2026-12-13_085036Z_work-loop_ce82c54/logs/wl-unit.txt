@@ -1,0 +1,8 @@
+test work_loop::tests::edits_parse_apply_once_and_refuse_ambiguity ... ok
+test work_loop::tests::file_blocks_parse_and_writes_stay_inside ... ok
+test work_loop::tests::long_files_show_outline_and_relevant_parts ... ok
+test work_loop::tests::paths_are_checked ... ok
+test work_loop::tests::plan_is_bounded_and_files_unique ... ok
+test work_loop::tests::project_map_ranks_budgets_and_skips ... ok
+test work_loop::tests::candidates_keep_the_first_passing_answer_and_roll_back_failures ... ok
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 573 filtered out; finished in 0.05s

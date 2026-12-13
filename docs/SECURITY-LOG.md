@@ -1,3 +1,19 @@
+## 2026-12-13 — Work-loop best-of-N candidates and LCB accuracy modes (ACC-1..4)
+- **Type:** hardening (new opt-in feature with bounded controls)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-59, CWE-345, CWE-400
+- **Severity:** n/a
+- **Affected:** claude-rust/core/src/work_loop.rs, bin/nexus-develop.rs; scripts/lcb/accuracy_modes.py (new),
+  lcb_child.py, nexus_lcb.py.
+- **What changed:** `--candidates N` lets the work loop try up to 8 sampled answers on a failing item. Each runs only
+  the person-approved check; item files are snapshotted and restored byte for byte after a failing candidate; N and
+  temperature are range-checked. LCB modes pick among samples with public tests only (files without `n_public` are
+  refused) and label program output fed back to the model as data, capped at 600 chars.
+- **Why it is secure now:** no new command, path or network surface; same approved-check and path rules as before
+  (NIST CM-7, SI-7); bounded calls (CWE-400); no hidden-test leakage into selection (CWE-345).
+- **Verification:** `cargo test -p claude-rust-core work_loop` incl. `candidates_keep_the_first_passing_answer_and_roll_back_failures`;
+  `scripts/work_loop_e2e.py` 16/16; `python3 -I -m unittest discover -s scripts/lcb` 25 OK; gitleaks no leaks.
+  HistoryTest runs 2026-12-13_085028Z_lcb-accuracy_ce82c54 and 2026-12-13_085036Z_work-loop_ce82c54.
+
 ## 2026-12-13 — Civitai mature content becomes a switch; child-safety lock kept; `nexus get` (NTI-129)
 - **Type:** hardening (policy change by the owner) + new feature
 - **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-918, CWE-502, CWE-494, CWE-150

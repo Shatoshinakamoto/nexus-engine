@@ -1,0 +1,9 @@
+{
+  "mode": "escalate",
+  "problems": 80,
+  "escalated": 76,
+  "small_tokens": 5402,
+  "big_tokens_used": 7109,
+  "small_seconds": 423.99799999999993,
+  "big_seconds_used": 1292.5320000000002
+}
