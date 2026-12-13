@@ -8,7 +8,7 @@ side shared with Discover), `claude-rust/core/src/hub_downloads.rs` (downloads).
 **Synopsis.**
 
 ```
-nexus get TARGET [--source hf|modelscope|ollama|docker|civitai] [--quant NAME] [--revision REV] [--list] [--mature] [--yes]
+nexus get TARGET [--source hf|modelscope|ollama|docker|civitai] [--quant NAME] [--revision REV] [--list] [--mature] [--yes] [--library DIR]
 ```
 
 **Privileges.** Normal user. Writes only under `~/.cache/nexus/models/` (Windows: `%USERPROFILE%\.cache\nexus\models\`).
@@ -34,6 +34,7 @@ nexus get TARGET [--source hf|modelscope|ollama|docker|civitai] [--quant NAME] [
 | `--revision REV` | revision | `main` (`master` on ModelScope) | Branch, tag or commit (checked like Discover). |
 | `--list` | flag | off | Print the options with size and fit badge, download nothing. |
 | `--mature` | flag | off | Include mature (18+) Civitai models for this run (owner decision D10). Content sexualising minors, models marked `minor` or `poi`, and young-people words on mature models stay hidden. |
+| `--library DIR` | absolute folder | `NEXUS_LIBRARY_DIR`, else `~/.cache/nexus/models` | Model library folder, for example on another drive (same rules as the desktop's Model downloads folder: absolute, no `..`, no hidden characters; a bad value exits 2 before any request). |
 | `-y`, `--yes` | flag | off | Download without asking. **Needed when there is no terminal.** Skips the only confirmation: use it in scripts you trust. |
 | `-h`, `--help` | flag | | Help. |
 

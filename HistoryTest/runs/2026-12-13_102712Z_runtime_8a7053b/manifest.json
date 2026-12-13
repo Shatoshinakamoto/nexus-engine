@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4650dc1ed8772697773814454a6fac4402a57c1f4fb8452ac8fe3462417c4278",
+   "size": 1404
+  },
+  "command.txt": {
+   "sha256": "850004d094168dbbc110cd34b1cae746c34e359823ddb7eef4671b91fa235b1d",
+   "size": 109
+  },
+  "environment.md": {
+   "sha256": "b76607e7174f69226dfcbf9915771d6c890d43cf52a6be6a03c08f5c264543dd",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "69ea96399a17e3af87e7abc620c85fa5df399136666c0f3e0011e838795e6110",
+   "size": 635
+  },
+  "results/summary.txt": {
+   "sha256": "28f40b33eb93ffd258eb2b3e3ae4740e4b851144e58203a9128356e778abf726",
+   "size": 215
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ea19bd1e99b0a5d2bde52ad12c3a2f22de907fc859bf990ea3787acfd10b059b",
+  "run_id": "2026-12-13_102536Z_claude-ui_8a7053b"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "8a7053be",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T10:27:12Z",
+  "dirty": false,
+  "duration_s": 0.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_102712Z_runtime_8a7053b",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-runtime direct_load after NEXUS_LIBRARY_DIR",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -2401,3 +2401,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_095821Z_lcb-focus_2226c75,2026-12-13T09:58:21Z,lcb-focus,2226c75,,cloud container,fail,,,,ACC-5 Focus entropy cap (NEXUS_SAMPLER_ENTROPY_CAP=1.0) on 80 LCB easy problems
 2026-12-13_095822Z_roles-acc6_2226c75,2026-12-13T09:58:22Z,roles-acc6,2226c75,,cloud container,fail,,,,ACC-6 paired rescore: L3 role picker vs shipped picker on the NTI-76 held-out set
 2026-12-13_095914Z_p2pg-windows-acl_17300e2,2026-12-13T09:59:14Z,p2pg-windows-acl,17300e2,,cloud container,pass,29,0,0,nexus-p2pg Windows owner/DACL checks for stage seed/trust files and ledger (NTI-PC-92 follow-up)
+2026-12-13_102437Z_claude-rust_8a7053b,2026-12-13T10:24:37Z,claude-rust,8a7053b,,cloud container,pass,589,0,5,"core lib after PC download findings (offline resume/retry, recount, library folder)"
+2026-12-13_102518Z_claude-ui_8a7053b,2026-12-13T10:25:18Z,claude-ui,8a7053b,,cloud container,pass,593,0,2,claude-ui unit tests after PC download findings (modelLibraryDir config)
+2026-12-13_102536Z_claude-ui_8a7053b,2026-12-13T10:25:36Z,claude-ui,8a7053b,,cloud container,pass,,,,UI smoke incl. live Offline pill after switching Offline Mode
+2026-12-13_102712Z_runtime_8a7053b,2026-12-13T10:27:12Z,runtime,8a7053b,,cloud container,pass,5,0,0,nexus-runtime direct_load after NEXUS_LIBRARY_DIR

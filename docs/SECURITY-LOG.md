@@ -1,3 +1,26 @@
+## 2026-12-13 — Model download Resume/Retry bypassed Offline Mode
+- **Type:** patch
+- **CVE / CWE / advisory:** none (found in the owner's PC desktop check at main c61e31283); CWE-863 (incorrect
+  authorization: one path checked, a sibling path not), CWE-693 (protection mechanism failure), CWE-778 (insufficient
+  logging)
+- **Severity:** no CVSS assigned (local app, no attacker needed). Impact: with Offline Mode on, pressing Resume on a
+  paused shelf download fetched hundreds of MB from Hugging Face with no dialog and no log entry, so the person's
+  "nothing leaves this computer" choice was silently broken. Not KEV listed.
+- **Affected:** `claude-rust/core/src/hub_bridge.rs` (`hub_control`), NEXUS Desktop (Tauri shell) since NTI-32.
+- **What changed:** `resume` and `retry` now call `offline_state()` before anything is requested: Offline Mode on →
+  the native dialog names it a one-time exception (Offline Mode stays on) and shows the bytes left; declining
+  downloads nothing; state unreadable → refused with `E_UNAVAILABLE` (fail closed) and a `declined` log entry;
+  allowed → an `allowed` entry with the dialog's digest. Pause, cancel and remove send no request and are unchanged.
+  Same release: a new `modelLibraryDir` setting (download/import folder on another drive) is validated in both
+  shells (absolute, no `..`, no hidden characters; CWE-22, CWE-73, CWE-451), confirmed in the native settings dialog
+  (sensitive change, NIST CM-5), and re-checked by the runtime (`NEXUS_LIBRARY_DIR`) and `nexus get --library`.
+- **Why it is secure now:** every path that starts network transfer for a model now passes the same Offline Mode
+  gate (NIST AC-3, SC-7 boundary protection, CISA Secure by Design: secure default honoured everywhere) and is
+  logged (NIST AU-2, AU-12).
+- **Verification:** new test `bridge::tests::hub_retry_and_resume_follow_offline_mode` (declined: no new request;
+  unreadable: refused without a dialog + logged; allowed: logged as exception; off: no dialog, logged);
+  [`2026-12-13_102437Z_claude-rust_8a7053b`](../HistoryTest/runs/2026-12-13_102437Z_claude-rust_8a7053b/RUN.md) (core 589), [`2026-12-13_102518Z_claude-ui_8a7053b`](../HistoryTest/runs/2026-12-13_102518Z_claude-ui_8a7053b/RUN.md) (UI 593), [`2026-12-13_102536Z_claude-ui_8a7053b`](../HistoryTest/runs/2026-12-13_102536Z_claude-ui_8a7053b/RUN.md) (UI smoke 257), [`2026-12-13_102712Z_runtime_8a7053b`](../HistoryTest/runs/2026-12-13_102712Z_runtime_8a7053b/RUN.md) (runtime direct_load 5). Desktop re-check on the PC: requeued with the coordinator.
+
 ## 2026-12-13 — Stage worker seed/trust/ledger permission checks on Windows
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-732, CWE-367, CWE-294

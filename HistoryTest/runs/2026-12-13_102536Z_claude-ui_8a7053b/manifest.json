@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ad572d6750fb5336e50cf8841ece634bc3e513db2b99d5d7683b68742a0c84fe",
+   "size": 1462
+  },
+  "command.txt": {
+   "sha256": "020f86b3ddd59d0d772c33c86fb705697259b28ade7a27f718731a347981c981",
+   "size": 117
+  },
+  "environment.md": {
+   "sha256": "8fe0b43f33e7bf29ef99cf4d7799ce6adc74ccdda380f26e51ccfacf2f650def",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "4062d4b95f72a4e605c1fe7fb6b19c89d2fc326fd697aa88901b35bf10fd0160",
+   "size": 12211
+  },
+  "results/summary.txt": {
+   "sha256": "486d0e156ff68adb62ad8beea7f0b020c5aed080bbb1fa2825592a4b705fa6bc",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d9337933366bc43d48ca153df0f58717cfa9236bf865a26f940e674ee1d13d7e",
+  "run_id": "2026-12-13_102518Z_claude-ui_8a7053b"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "8a7053be",
+  "count_unit": "",
+  "date_utc": "2026-12-13T10:25:36Z",
+  "dirty": false,
+  "duration_s": 95.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_102536Z_claude-ui_8a7053b",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "UI smoke incl. live Offline pill after switching Offline Mode",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
