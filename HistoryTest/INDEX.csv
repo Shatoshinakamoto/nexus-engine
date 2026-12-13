@@ -2345,3 +2345,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_065256Z_nti121-real-dockerhub_baa9159,2026-12-13T06:52:56Z,nti121-real-dockerhub,baa9159,,cloud container,fail,0,1,0,"NTI-121 real Docker Hub gate: search and tags pass, registry manifest refused (HTTP 429 anonymous pull limit)"
 2026-12-13_065303Z_claude-rust-core_baa9159,2026-12-13T06:53:03Z,claude-rust-core,baa9159,,cloud container,pass,558,0,5,claude-rust core lib tests after NTI-121
 2026-12-13_065342Z_claude-ui_baa9159,2026-12-13T06:53:42Z,claude-ui,baa9159,,cloud container,pass,577,0,2,claude-ui tests after NTI-121
+2026-12-13_070003Z_nti120-real-ollama_b89fb1f,2026-12-13T07:00:03Z,nti120-real-ollama,b89fb1f,,cloud container,pass,1,0,0,NTI-120 real Ollama registry pull by name (all-minilm:22m)
+2026-12-13_070012Z_claude-rust-core_b89fb1f,2026-12-13T07:00:12Z,claude-rust-core,b89fb1f,,cloud container,pass,561,0,5,claude-rust-core lib tests after NTI-120
+2026-12-13_070051Z_claude-ui_b89fb1f,2026-12-13T07:00:51Z,claude-ui,b89fb1f,,cloud container,pass,578,0,2,claude-ui tests after NTI-120
+2026-12-13_070146Z_nti121-real-dockerhub_b89fb1f,2026-12-13T07:01:46Z,nti121-real-dockerhub,b89fb1f,,cloud container,pass,1,0,0,NTI-121 real Docker Hub gate retry after pull limit reset

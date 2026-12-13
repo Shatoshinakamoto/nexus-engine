@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "621fbda83d5c3c28e8ad719caf31719d1963a1702f3a858e3355038affa3d466",
+   "size": 1543
+  },
+  "command.txt": {
+   "sha256": "ca5ed76e917e45d25e90969b5a07e9824e600875cf683f994f53edde5c3cee26",
+   "size": 155
+  },
+  "environment.md": {
+   "sha256": "8d5383b448bd2e5aa509329e022c086096b36ef25b6d8708125add8db16e32ff",
+   "size": 208
+  },
+  "logs/output.log": {
+   "sha256": "26c06f54f01059d3bc8d081214e3af8903a8c06509d25ef3ab381c355a12c5de",
+   "size": 891
+  },
+  "results/summary.txt": {
+   "sha256": "05959ddaaafed6ad88da1b9c65be604ae61d9cc79881e9a5d46a963050b0f910",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6723d5822b12cc476985b2f84143804d59f6cd3e35ed68f49ab7c4e0733acc3f",
+  "run_id": "2026-12-13_065342Z_claude-ui_baa9159"
+ },
+ "run": {
+  "area": "nti120-real-ollama",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "b89fb1f885eef13645f3d5aa02a458394525f8b7",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T07:00:03Z",
+  "dirty": false,
+  "duration_s": 5.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_070003Z_nti120-real-ollama_b89fb1f",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread Add LM Studio-style model management (NTI-120)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-120 real Ollama registry pull by name (all-minilm:22m)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
