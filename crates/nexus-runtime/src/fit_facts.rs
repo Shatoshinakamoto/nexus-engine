@@ -160,6 +160,21 @@ pub fn model_facts(path: &Path, layout: RuntimeLayout) -> Result<ModelFacts, Str
     nexus_facts(path)
 }
 
+/// PRC-39b: facts of a `.nxm` v2 file from the `.nexus` manifest it embeds.
+fn nxm_manifest_facts(path: &Path, label: String) -> Result<ModelFacts, String> {
+    let c = nexus_ollama::UniversalContainer::open(path).map_err(|_| format!("{label}: unreadable .nxm"))?;
+    let m = c.nexus_manifest().ok_or_else(|| format!("{label}: .nxm without a fit card or a .nexus payload"))?;
+    Ok(manifest_facts(label, m))
+}
+
+/// True when the content says `.nxm` v2 and SEG 0 carries a `fit_card` key (read-only, SEG 0 only).
+fn nxm_has_card(path: &Path) -> bool {
+    nexus_ollama::compile_nxm_v2::read_nxm_v2_seg0_json(path)
+        .ok()
+        .and_then(|j| serde_json::from_str::<serde_json::Value>(&j).ok())
+        .is_some_and(|v| v.get("fit_card").is_some())
+}
+
 /// True when the file starts with the `.nxm` v2 magic (content test, CWE-436).
 fn is_nxm_v2(path: &Path) -> bool {
     let mut magic = [0u8; 8];
@@ -167,8 +182,9 @@ fn is_nxm_v2(path: &Path) -> bool {
         && magic == nexus_ollama::NXM_V2_MAGIC
 }
 
-/// Facts of a `.nxm` v2 file from its embedded model card (RTM-4, PRC-39b part). Files without a card give an
-/// error, so callers fall back to the file size as before.
+/// Facts of a `.nxm` v2 file from its embedded model card (RTM-4), else from its embedded `.nexus` manifest
+/// (PRC-39b). A card that fails validation or its signature is an error (fail closed, it signals tampering); a `.nxm`
+/// with neither a card nor a `.nexus` payload is an error too, so callers fall back to the file size.
 ///
 /// # Security
 /// The card is validated and, when signed, verified by `fit_card::nxm_model_card`; the facts only feed an
@@ -177,7 +193,9 @@ fn nxm_card_facts(path: &Path) -> Result<ModelFacts, String> {
     let label = path.file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
     let card = match crate::fit_card::nxm_model_card(path) {
         Ok(Some((c, _))) => c,
-        Ok(None) => return Err(format!("{label}: .nxm without an embedded fit card")),
+        // PRC-39b: no card, so read the `.nexus` payload a compiled `.nxm` carries (SEG 2 or SEG 6). The universal
+        // opener checks the segment bounds and the Merkle root before the manifest is used (CWE-125, NIST SI-7).
+        Ok(None) => return nxm_manifest_facts(path, label),
         Err(e) => return Err(format!("{label}: {e}")),
     };
     let crate::fit_card::CardBody::Model(m) = card.card else {
@@ -196,8 +214,8 @@ fn nxm_card_facts(path: &Path) -> Result<ModelFacts, String> {
     })
 }
 
-/// Names the reader [`model_facts`] uses for `path`: `gguf-header`, `safetensors-header`, `nxm-card` or
-/// `nexus-manifest`.
+/// Names the reader [`model_facts`] uses for `path`: `gguf-header`, `safetensors-header`, `nxm-card`,
+/// `nxm-manifest` or `nexus-manifest`.
 ///
 /// Same content test as `model_facts` (directory or safetensors name, then the GGUF magic), so the label always
 /// matches the numbers. Read-only, at most 4 bytes read.
@@ -210,7 +228,11 @@ pub fn facts_basis(path: &Path) -> &'static str {
     if is_gguf {
         "gguf-header"
     } else if is_nxm_v2(path) {
-        "nxm-card"
+        if nxm_has_card(path) {
+            "nxm-card"
+        } else {
+            "nxm-manifest"
+        }
     } else {
         "nexus-manifest"
     }
@@ -603,7 +625,11 @@ fn safetensors_facts(path: &Path, layout: RuntimeLayout) -> Result<ModelFacts, S
 fn nexus_facts(path: &Path) -> Result<ModelFacts, String> {
     let label = path.file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
     let file = nexus_ollama::NexusFile::open(path).map_err(|_| format!("{label}: not a GGUF, safetensors or readable .nexus file"))?;
-    let m = file.manifest();
+    Ok(manifest_facts(label, file.manifest()))
+}
+
+/// Facts from a `.nexus` manifest (shared by `.nexus` files and the `.nexus` payload inside a compiled `.nxm`).
+fn manifest_facts(label: String, m: &nexus_ollama::NexusManifest) -> ModelFacts {
     let a = &m.architecture;
     let moe = match (a.num_experts_per_tok, a.num_experts) {
         (Some(u), Some(e)) if e > 1 && u > 0 => Some((u as u64, e as u64)),
@@ -631,7 +657,7 @@ fn nexus_facts(path: &Path) -> Result<ModelFacts, String> {
         })
         .collect();
     let (params, file_b, res_b, active_b) = accumulate(&rows, moe);
-    Ok(ModelFacts {
+    ModelFacts {
         name: label,
         arch: a.family.chars().take(64).collect(),
         params,
@@ -641,7 +667,7 @@ fn nexus_facts(path: &Path) -> Result<ModelFacts, String> {
         kv_bytes_per_token: kv_b,
         moe,
         dtype_bytes,
-    })
+    }
 }
 
 /// Memory-fit verdict for one model on this machine.
