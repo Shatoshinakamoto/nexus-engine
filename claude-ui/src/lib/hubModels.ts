@@ -162,7 +162,176 @@ export const CAPABILITY_OPTIONS = [
   { value: "embedding", label: "Embedding" },
   { value: "tools", label: "Tool use (tagged)" },
   { value: "reasoning", label: "Reasoning (tagged)" },
+  // NTI-127: modalities beyond chat (the source's task field).
+  { value: "rerank", label: "Rerank" },
+  { value: "speech-to-text", label: "Speech to text" },
+  { value: "text-to-speech", label: "Text to speech" },
+  { value: "image", label: "Image generation" },
+  { value: "video", label: "Video generation" },
 ];
+
+/** NTI-127: format choices (same values as claude-rust/core/src/hub.rs check_format). */
+export const FORMAT_OPTIONS = [
+  { value: "gguf", label: "GGUF" },
+  { value: "safetensors", label: "safetensors" },
+  { value: "mlx", label: "MLX" },
+  { value: "onnx", label: "ONNX" },
+  { value: "gptq", label: "GPTQ" },
+  { value: "awq", label: "AWQ" },
+  { value: "fp8", label: "FP8" },
+  { value: "diffusers", label: "Diffusion pipeline" },
+  { value: "lora", label: "LoRA adapter" },
+  { value: "any", label: "Any format" },
+];
+
+/** NTI-127: sort choices (same values as check_sort). */
+export const SORT_OPTIONS = [
+  { value: "downloads", label: "Most downloads" },
+  { value: "likes", label: "Most likes" },
+  { value: "lastModified", label: "Recently updated" },
+  { value: "trending", label: "Trending" },
+  { value: "newest", label: "Newest" },
+];
+
+/** NTI-127: "fits this PC" choices. */
+export const FIT_FILTER_OPTIONS = [
+  { value: "", label: "Any size for this PC" },
+  { value: "fits", label: "Fits this PC (Q4 estimate)" },
+  { value: "tight", label: "Fits or tight" },
+];
+
+/** Parameter count as "7.6B" / "494M" (empty when unknown). */
+export function paramsText(n: number | null | undefined): string {
+  if (!n || n <= 0) return "";
+  if (n >= 1e9) return `${(n / 1e9).toFixed(n >= 1e10 ? 0 : 1)}B`;
+  return `${Math.round(n / 1e6)}M`;
+}
+
+/**
+ * NTI-127: reads a parameter bound typed in billions. Empty means no bound; anything else must be a number from
+ * 0 to 10,000 (the shell checks again).
+ * @returns the number, undefined for empty, or null when invalid.
+ */
+export function parseBillions(text: string): number | undefined | null {
+  const t = text.trim();
+  if (!t) return undefined;
+  const n = Number(t);
+  return Number.isFinite(n) && n >= 0 && n <= 10_000 ? n : null;
+}
+
+/** NTI-127: one saved Discover search. `seenAt` is when its results were last shown (for "new" marks). */
+export interface SavedSearch {
+  name: string;
+  query: string;
+  source: string;
+  format: string;
+  sort: string;
+  opts: Record<string, unknown>;
+  seenAt: number;
+}
+
+/** Most saved searches kept. */
+export const MAX_SAVED_SEARCHES = 20;
+
+/**
+ * NTI-127: checks saved searches read back from window storage (which a person or another script could edit):
+ * keeps only well-formed entries with short strings, at most MAX_SAVED_SEARCHES.
+ * Security: untrusted JSON is shape-checked, never evaluated; strings are capped (CWE-20, CWE-400).
+ */
+export function cleanSavedSearches(raw: unknown): SavedSearch[] {
+  if (!Array.isArray(raw)) return [];
+  const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
+  return raw
+    .filter((r): r is Record<string, unknown> => !!r && typeof r === "object" && !Array.isArray(r))
+    .map((r) => ({
+      name: str(r.name, 60),
+      query: str(r.query, 200),
+      source: str(r.source, 20) || "huggingface",
+      format: str(r.format, 20) || "gguf",
+      sort: str(r.sort, 20) || "downloads",
+      opts: cleanOpts(r.opts),
+      seenAt: typeof r.seenAt === "number" && Number.isFinite(r.seenAt) ? r.seenAt : 0,
+    }))
+    .filter((r) => r.name)
+    .slice(0, MAX_SAVED_SEARCHES);
+}
+
+/** Keeps only the known search option fields, with the right types (the shell checks the values again). */
+function cleanOpts(raw: unknown): Record<string, unknown> {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const r = raw as Record<string, unknown>;
+  const out: Record<string, unknown> = {};
+  if (typeof r.author === "string") out.author = r.author.slice(0, 60);
+  if (typeof r.capability === "string") out.capability = r.capability.slice(0, 20);
+  if (Array.isArray(r.licences)) out.licences = r.licences.filter((x): x is string => typeof x === "string").map((x) => x.slice(0, 40)).slice(0, 64);
+  if (typeof r.commercial === "boolean") out.commercial = r.commercial;
+  if (typeof r.ungated === "boolean") out.ungated = r.ungated;
+  for (const k of ["paramsMin", "paramsMax"]) if (typeof r[k] === "number" && Number.isFinite(r[k])) out[k] = r[k];
+  if (typeof r.fits === "string") out.fits = r.fits.slice(0, 10);
+  return out;
+}
+
+/** Window storage slots for Discover (no secrets: search words and filter choices only). */
+const SAVED_SLOT = "nexus.discover.saved.v1";
+const ACCEPTED_SLOT = "nexus.discover.licences.v1";
+
+/** The minimal storage Discover needs (localStorage, or a fake in tests). */
+export type DiscoverStore = { getItem(key: string): string | null; setItem(key: string, value: string): void };
+
+function discoverStore(): DiscoverStore | null {
+  try {
+    return typeof window !== "undefined" && window.localStorage ? window.localStorage : null;
+  } catch {
+    return null;
+  }
+}
+
+function readJson(store: DiscoverStore | null, slot: string): unknown {
+  try {
+    const t = store?.getItem(slot);
+    // SECURITY: size cap before parsing untrusted stored text (CWE-400).
+    return t && t.length <= 256 * 1024 ? JSON.parse(t) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** NTI-127: the saved searches. */
+export function loadSavedSearches(store: DiscoverStore | null = discoverStore()): SavedSearch[] {
+  return cleanSavedSearches(readJson(store, SAVED_SLOT));
+}
+
+/** NTI-127: stores the saved searches (cleaned and capped first). */
+export function storeSavedSearches(list: SavedSearch[], store: DiscoverStore | null = discoverStore()): SavedSearch[] {
+  const clean = cleanSavedSearches(list);
+  try {
+    store?.setItem(SAVED_SLOT, JSON.stringify(clean));
+  } catch {
+    // Storage full or blocked: the list lives for this session only.
+  }
+  return clean;
+}
+
+/** NTI-127: the licence ids the person ticked as accepted in Discover. */
+export function loadAcceptedLicences(store: DiscoverStore | null = discoverStore()): string[] {
+  const v = readJson(store, ACCEPTED_SLOT);
+  return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && /^[A-Za-z0-9.+-]{1,40}$/.test(x)).slice(0, 64) : [];
+}
+
+/** NTI-127: stores the accepted licence ids. */
+export function storeAcceptedLicences(ids: string[], store: DiscoverStore | null = discoverStore()): void {
+  try {
+    store?.setItem(ACCEPTED_SLOT, JSON.stringify(ids.slice(0, 64)));
+  } catch {
+    // Session only.
+  }
+}
+
+/** NTI-127: true when a row changed after the saved search was last shown ("new since my last visit"). */
+export function isNewSince(updatedAt: string, seenAt: number): boolean {
+  const t = Date.parse(updatedAt);
+  return seenAt > 0 && Number.isFinite(t) && t > seenAt;
+}
 
 /** NTI-117: largest model.yaml the window reads (the shell's cap, claude-rust/core/src/model_yaml.rs). */
 export const MAX_MODEL_YAML_BYTES = 64 * 1024;

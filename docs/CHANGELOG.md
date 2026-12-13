@@ -1,3 +1,13 @@
+## 2026-12-13 - Discover filters beyond LM Studio (NTI-127)
+### Added
+- Formats ONNX, GPTQ, AWQ, FP8, diffusion pipelines, LoRA; modalities rerank, speech to text, text to speech, image
+  and video generation; Newest sort.
+- Licence filters from the NEXUS licence registry (accepted list or commercial use), "No login needed", parameter
+  range, "Fits this PC" (Q4 estimate), saved searches with "new since last run" marks
+  (`claude-rust/core/src/discover_filters.rs`, bridge method `hub.licences`, `ModelDiscover.tsx`).
+- Search rows carry parameter count, context length, architecture, estimated Q4 size and fit; answers carry `hidden`.
+- Real gate `claude-rust/core/tests/nti127_real_filters.rs` (ignored by default).
+
 ## 2026-12-13 - Discover searches ModelScope and all sources at once (NTI-118, NTI-119)
 ### Added
 - Source chips in Models › Discover: Hugging Face, ModelScope, All sources (merged, each row with a source badge).

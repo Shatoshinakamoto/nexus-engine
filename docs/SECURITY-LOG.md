@@ -1,3 +1,22 @@
+## 2026-12-13 — Discover filters fail closed on unknown licences and sizes (NTI-127)
+- **Type:** hardening (new feature built with controls)
+- **CVE / CWE / advisory:** none; controls for CWE-20, CWE-74, CWE-190, CWE-400, CWE-697
+- **Severity:** no CVSS scored (no vulnerability found; new input surface reviewed before release)
+- **Affected:** `claude-rust/core/src/{discover_filters,hub,source_modelscope,hub_bridge,bridge,methods}.rs`,
+  `claude-ui/src/components/ModelDiscover.tsx`, `lib/hubModels.ts`, bridge types and transport.
+- **What changed:** new `hub.search` fields (`licences`, `commercial`, `ungated`, `paramsMin`, `paramsMax`, `fits`)
+  are checked before any request: licence ids must exist in the compiled-in licence registry, sizes are finite
+  0..10,000 billion with min <= max, choices are allow-listed. A filter that needs a value a row lacks hides the
+  row (unknown = fail closed, as in the LIC plan). Parameter counts above 10 trillion are treated as unknown; the
+  size estimate uses saturating u128 math. Saved searches and ticked licences in window storage are size-capped
+  and shape-checked when read back. No new host is contacted.
+- **Why it is secure now:** input validation at the trust boundary (CWE-20, ASVS V5); a licence filter can no longer
+  pass a model whose licence is unknown (CWE-697); no overflow in size math (CWE-190).
+- **Dependency check:** no new dependencies.
+- **Verification:** `cargo test -p claude-rust-core --lib` (554 pass incl. `nti127_*` and the bridge test
+  `hub_discover_filters_narrow_rows_and_refuse_bad_values`), real gate `nti127_real_filters` (every filter narrows
+  real Hugging Face / ModelScope rows), claude-ui `npm test` (576 pass); HistoryTest runs in the feature page.
+
 ## 2026-12-13 — Discover gains a second model source with per-source hosts and digests (NTI-118, NTI-119)
 - **Type:** hardening (new feature built with controls)
 - **CVE / CWE / advisory:** none; controls for CWE-918, CWE-601, CWE-494, CWE-22, CWE-20, CWE-522

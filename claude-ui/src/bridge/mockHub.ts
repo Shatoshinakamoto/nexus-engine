@@ -163,10 +163,22 @@ export function createMockHub(audit: (action: string, target: string, decision: 
         if (m) return { ok: true, items: [], open: { repo: m[1], revision: m[2] ?? "main", file: m[3] ?? null } };
         if (/^[A-Za-z0-9][\w.-]*\/[A-Za-z0-9][\w.-]*$/.test(t)) return { ok: true, items: [], open: { repo: t, revision: "main", file: null } };
         const ids = [`Qwen/${t}2.5-0.5B-Instruct-GGUF`, `bartowski/${t}-7B-Instruct-GGUF`, `unsloth/${t}-14B-GGUF`];
-        return { ok: true, items: ids.map((id, i) => ({ id, author: id.split("/")[0], likes: [171, 88, 40][i], downloads: [757812, 120554, 48012][i], updatedAt: "2026-10-02T00:00:00.000Z", task: "text-generation", gated: false, formats: ["gguf"], license: "apache-2.0", url: `https://huggingface.co/${id}` })) };
+        const params = [494e6, 7.6e9, 14.8e9];
+        const all = ids.map((id, i) => ({ id, author: id.split("/")[0], likes: [171, 88, 40][i], downloads: [757812, 120554, 48012][i], updatedAt: "2026-10-02T00:00:00.000Z", task: "text-generation", gated: false, formats: ["gguf"], license: ["apache-2.0", "apache-2.0", "cc-by-nc-4.0"][i], url: `https://huggingface.co/${id}`, params: params[i], estQ4Bytes: Math.round(params[i] * 0.606), fit: (params[i] * 0.606 * 1.1 <= DEMO_AVAILABLE * 0.7 ? "fits" : params[i] * 0.606 * 1.1 <= DEMO_AVAILABLE * 0.85 ? "tight" : "wont-fit") as "fits" | "tight" | "wont-fit" }));
+        // NTI-127 demo of the shell's post-filters (claude-rust/core/src/discover_filters.rs does it for real).
+        const items = all.filter((r) =>
+          (!opts?.commercial || r.license !== "cc-by-nc-4.0") &&
+          (!opts?.licences?.length || opts.licences.includes(r.license)) &&
+          (opts?.paramsMin === undefined || r.params >= opts.paramsMin * 1e9) &&
+          (opts?.paramsMax === undefined || r.params <= opts.paramsMax * 1e9) &&
+          (!opts?.fits || r.fit === "fits" || (opts.fits === "tight" && r.fit === "tight")));
+        return { ok: true, items, hidden: all.length - items.length };
       },
       async repo(repo) {
         return { ok: true, repo: { id: repo, likes: 171, downloads: 757812, updatedAt: "2026-10-02T00:00:00.000Z", task: "text-generation", gated: false, license: "apache-2.0", baseModel: null, commit: "0".repeat(40), url: `https://huggingface.co/${repo}` }, revision: "main", variants: demoVariants(repo), memory: { memTotal: 16 * GIB, memAvailable: DEMO_AVAILABLE, cpuPercent: cpu, cores: 8 } };
+      },
+      async licences() {
+        return { ok: true, licences: [{ id: "apache-2.0", spdx: "Apache-2.0", flags: ["permissive", "commercial-allowed"], commercial: true }, { id: "mit", spdx: "MIT", flags: ["permissive", "commercial-allowed"], commercial: true }, { id: "cc-by-nc-4.0", spdx: "CC-BY-NC-4.0", flags: ["non-commercial"], commercial: false }] };
       },
       async publishers() {
         return { ok: true, publishers: [{ name: "lmstudio-community", about: "GGUF and MLX conversions picked for LM Studio" }, { name: "ggml-org", about: "llama.cpp project's reference GGUFs" }, { name: "bartowski", about: "Wide range of GGUF quantisations" }] };

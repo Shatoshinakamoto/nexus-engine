@@ -41,6 +41,7 @@ async fn nti116_publisher_and_capability_filters_on_the_real_hub() {
         author: check_author("lmstudio-community").unwrap(),
         capability: None,
         limit: 20,
+        ..Default::default()
     };
     let r = rows("", &o).await;
     assert!(r.len() >= 10, "publisher browse returned {}", r.len());
@@ -62,6 +63,7 @@ async fn nti116_publisher_and_capability_filters_on_the_real_hub() {
         author: None,
         capability: check_capability("embedding").unwrap(),
         limit: 10,
+        ..Default::default()
     };
     let r = rows("embed", &o).await;
     assert!(!r.is_empty());

@@ -51,6 +51,15 @@ export interface HubSearchItem {
   formats: string[];
   license: string;
   url: string;
+  /** NTI-127: parameter count, when the source reports it. */
+  params?: number | null;
+  contextLength?: number | null;
+  architecture?: string;
+  /** Every task a ModelScope repository lists (a task filter matches any of them). */
+  tasks?: string[];
+  /** NTI-127: estimated Q4 file size and the fit verdict from it (null when unknown). */
+  estQ4Bytes?: number | null;
+  fit?: "fits" | "tight" | "wont-fit" | null;
 }
 
 /** Repository details. */
@@ -155,7 +164,26 @@ export interface HubSearchOpts {
   /** NTI-118: which catalog to search (default Hugging Face). */
   source?: HubSource;
   author?: string;
-  capability?: "" | "vision" | "embedding" | "tools" | "reasoning";
+  capability?: "" | "vision" | "embedding" | "tools" | "reasoning" | "rerank" | "speech-to-text" | "text-to-speech" | "image" | "video";
+  /** NTI-127: accepted licence ids (from hub.licences); rows with other or unknown licences are hidden. */
+  licences?: string[];
+  /** NTI-127: only licences that allow commercial use. */
+  commercial?: boolean;
+  /** NTI-127: leave out gated (login) repositories. */
+  ungated?: boolean;
+  /** NTI-127: parameter range in billions. */
+  paramsMin?: number;
+  paramsMax?: number;
+  /** NTI-127: "fits" keeps rows that fit this PC at Q4; "tight" also keeps tight fits. */
+  fits?: "" | "fits" | "tight";
+}
+
+/** NTI-127: one licence of the NEXUS licence registry. */
+export interface HubLicence {
+  id: string;
+  spdx: string;
+  flags: string[];
+  commercial: boolean;
 }
 
 /** NTI-117: what NEXUS read from a model.yaml file (claude-rust/core/src/model_yaml.rs). */
@@ -184,7 +212,7 @@ export interface ModelYamlSummary {
 export interface HubBridgeParts {
   hub: {
     /** Keywords search the Hub; an exact `owner/repo` or a pasted address returns `open` instead of items. */
-    search(text: string, format?: string, sort?: string, opts?: HubSearchOpts): Promise<{ ok: true; items: HubSearchItem[]; open?: { source?: HubSource; repo: string; revision: string; file: string | null } } | HubFail>;
+    search(text: string, format?: string, sort?: string, opts?: HubSearchOpts): Promise<{ ok: true; items: HubSearchItem[]; hidden?: number; open?: { source?: HubSource; repo: string; revision: string; file: string | null } } | HubFail>;
     repo(repo: string, revision?: string, source?: HubSource): Promise<{ ok: true; repo: HubRepoInfo; revision?: string; variants: HubVariant[]; memory?: SystemStats; note?: string } | HubFail>;
     card(repo: string, revision?: string, source?: HubSource): Promise<{ ok: true; text: string } | HubFail>;
     /** Asks natively, then queues. Pass a variant id of `repo`, or a shelf id. */
@@ -194,6 +222,8 @@ export interface HubBridgeParts {
     /** NTI-97: exact fit from the variant's GGUF header at `contextLength` (header bytes only are read). */
     fit(repo: string, revision: string, variant: string, contextLength: number, source?: HubSource): Promise<{ ok: true; fit: HubFit | null; facts: HubHeaderFacts } | HubFail>;
     /** NTI-116: one-click publisher picks (fixed list; works offline). */
+    /** NTI-127: the licence registry for the licence picker (works offline). */
+    licences(): Promise<{ ok: true; licences: HubLicence[] } | HubFail>;
     publishers(): Promise<{ ok: true; publishers: { name: string; about: string }[] } | HubFail>;
     /** NTI-117: reads a model.yaml text (nothing fetched or saved). */
     modelYaml(text: string): Promise<ModelYamlSummary | HubFail>;

@@ -42,7 +42,9 @@ pub fn search_url(query: &str, o: &SearchOpts) -> String {
         s.append_pair("owner", a);
     }
     if let Some(f) = o.format {
-        s.append_pair("filter.library", f);
+        // Quantisation kinds are custom tags on ModelScope; the rest are library tags (probed 2026-12-13).
+        let key = if matches!(f, "gptq" | "awq" | "fp8") { "filter.custom_tag" } else { "filter.library" };
+        s.append_pair(key, f);
     }
     if let Some(c) = o.capability {
         // ModelScope task names; tool use and reasoning are custom tags there too.
@@ -51,12 +53,22 @@ pub fn search_url(query: &str, o: &SearchOpts) -> String {
             Capability::Embedding => ("filter.task", "sentence-embedding"),
             Capability::ToolUse => ("filter.custom_tag", "tool-use"),
             Capability::Reasoning => ("filter.custom_tag", "reasoning"),
+            Capability::Rerank => ("filter.task", "text-ranking"),
+            Capability::SpeechToText => ("filter.task", "auto-speech-recognition"),
+            Capability::TextToSpeech => ("filter.task", "text-to-speech"),
+            Capability::ImageGen => ("filter.task", "text-to-image-synthesis"),
+            Capability::VideoGen => ("filter.task", "text-to-video-synthesis"),
         };
         s.append_pair(k, v);
     }
+    if let Some(l) = &o.licence {
+        s.append_pair("filter.license", l);
+    }
+    // ModelScope has no gated repositories in its public API, so `ungated` needs no parameter.
     let sort = match o.sort {
         "likes" => "likes",
-        "lastModified" => "last_modified",
+        // ModelScope has no "created" order; newest maps to last update.
+        "lastModified" | "createdAt" => "last_modified",
         // ModelScope has no trending order; downloads is the closest.
         _ => "downloads",
     };
@@ -172,8 +184,14 @@ pub fn normalize_search(answer: &Value) -> Vec<Value> {
                 "task": m.get("tasks").and_then(Value::as_array).and_then(|t| t.first()).map(|t| cut(Some(t), 64)).unwrap_or_default(),
                 "gated": m.get("gated").and_then(Value::as_bool).unwrap_or(false) || m.get("private").and_then(Value::as_bool).unwrap_or(false),
                 "formats": formats(&tags),
+                // Every task the repository lists (a task filter matches any of them, not only the first).
+                "tasks": m.get("tasks").and_then(Value::as_array).map(|a| a.iter().take(8).map(|t| cut(Some(t), 64)).collect::<Vec<_>>()).unwrap_or_default(),
                 "license": cut(m.get("license"), 64),
                 "url": page_url(&repo),
+                // NTI-127: ModelScope lists the parameter count; values above 10 trillion are treated as unknown.
+                "params": m.get("params").and_then(Value::as_u64).filter(|n| *n > 0 && *n <= 10_000_000_000_000),
+                "contextLength": Value::Null,
+                "architecture": tags.iter().find_map(|t| t.strip_prefix("model_type:")).map(|t| t.chars().take(32).collect::<String>()).unwrap_or_default(),
             }))
         })
         .take(MAX_RESULTS)
@@ -232,6 +250,7 @@ mod tests {
             author: Some("Qwen".into()),
             capability: Some(Capability::Embedding),
             limit: 999,
+            ..Default::default()
         };
         let u = search_url("qwen3 & x=1", &o);
         assert!(
@@ -240,6 +259,20 @@ mod tests {
         );
         assert!(u.contains("filter.library=gguf") && u.contains("filter.task=sentence-embedding"));
         assert!(u.contains("sort=likes") && u.contains("page_size=50"));
+        // NTI-127: quantisation formats are custom tags, new modalities are ModelScope task names, licence filter.
+        let q = search_url(
+            "",
+            &SearchOpts {
+                format: Some("awq"),
+                capability: Some(Capability::SpeechToText),
+                licence: Some("mit".into()),
+                sort: "createdAt",
+                limit: 5,
+                ..Default::default()
+            },
+        );
+        assert!(q.contains("filter.custom_tag=awq") && q.contains("filter.task=auto-speech-recognition"), "{q}");
+        assert!(q.contains("filter.license=mit") && q.contains("sort=last_modified"), "{q}");
         let r = RepoId::parse("Qwen/Qwen3-0.6B-GGUF").unwrap();
         assert_eq!(
             files_url(&r, "master"),

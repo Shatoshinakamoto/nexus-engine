@@ -67,6 +67,19 @@ flowchart LR
   `<models>/modelscope/<owner>/<name>` (Hugging Face stays in `<models>/hf`). The download manager now follows
   redirects itself, checking every hop against the job's source (ModelScope: `modelscope.cn` and subdomains), and
   every non-Hugging Face file must carry a SHA-256 before it is queued.
+- **Filters beyond LM Studio (`NTI-127`).** Format adds ONNX, GPTQ, AWQ, FP8, diffusion pipelines and LoRA
+  adapters; capability adds rerank, speech to text, text to speech, image and video generation; sort adds Newest.
+  The source does what it can itself (Hugging Face `filter=license:<id>` for one licence, `gated=false` for "No
+  login needed", `expand[]=gguf,safetensors` for each row's parameter count, context length and architecture;
+  ModelScope `filter.license`, custom tags for GPTQ/AWQ/FP8, its own task names, its `params` field). The shell
+  then applies `core/src/discover_filters.rs`: accepted licences (ids from the NEXUS licence registry
+  `registry/unx-license-flags.json`, compiled in and served as `hub.licences`), "Commercial use allowed" (registry
+  flag `commercial-allowed`), a parameter range in billions, and "Fits this PC" from a Q4_K_M size estimate
+  (0.606 bytes per parameter) through the same fit formula as the variant badges. A filter that needs a value the
+  row lacks (no licence, no parameter count, no memory reading) hides the row (fail closed). Answers carry
+  `hidden`, the number the filters removed. Rows show size, licence, a "Fits at Q4" badge, and, for saved
+  searches, a "new" mark on models updated since that search last ran. Saved searches (at most 20) and the ticked
+  licences are kept in window storage and shape-checked when read back.
 - **Exact fit from the GGUF header (`NTI-97`).** "Check exact fit" on a GGUF variant calls `hub.fit {repo,
   revision, variant, contextLength}`. The shell re-reads the tree, then for each file (each shard of a split set)
   streams only the start of the file (first 1 MiB, doubling while the header needs more, never past 48 MiB) and
@@ -142,6 +155,9 @@ flowchart LR
 | A model.yaml file exhausts memory or smuggles types (`NTI-117`) | 64 KiB cap; anchors, aliases and tags refused in the event pass before any value is built; depth 32, 20,000 events; one document | CWE-776, CWE-400, CWE-674, CWE-502 |
 | A second source becomes a path to other hosts (`NTI-118`) | The window sends only a source id from a fixed list; each source has its own host allow-list, re-checked before every request and at every redirect hop (redirects followed by hand, at most 5); a Hugging Face address pasted while ModelScope is picked opens on Hugging Face | CWE-918, CWE-601, OWASP API7 |
 | A file from a new source is swapped in transit (`NTI-119`) | Non-Hugging Face files are refused unless the source lists a SHA-256; ModelScope files without one are not shown; the hash is checked before the file is moved into place, a mismatch deletes it | CWE-494, NIST SI-7 |
+| Hostile filter values from the window (`NTI-127`) | Licence ids must exist in the compiled-in registry; sizes are finite numbers 0 to 10,000 billion with min <= max; formats, tasks, sorts and fit choices are allow-listed; all checked before any request | CWE-20, CWE-74 |
+| A filter shows a model whose licence or size is unknown as if it matched | Unknown licence, size or memory reading hides the row for any filter that needs it (LIC rule: unknown = fail closed); absurd parameter counts (> 10 trillion) are treated as unknown; size math is saturating | CWE-697, CWE-190 |
+| Saved searches in window storage are edited to inject values | Read back with a 256 KiB cap, only known fields with the right types are kept, strings capped, at most 20 entries; the shell re-checks every value | CWE-20, CWE-400 |
 | A model.yaml or search filter points NEXUS at another host | Only `huggingface` sources, through the repository-id allow-list; publisher names allow-listed and sent as one encoded parameter to the fixed host | CWE-918, CWE-74, CWE-22 |
 | A bad TTL keeps a model resident or unloads at once | TTL 0 (never) or 60 s to 7 days, checked in the shell and again in the runtime (400 otherwise) | CWE-20 |
 
@@ -176,6 +192,10 @@ an assessment.
 10. **Other sources.** In Discover pick the **ModelScope** chip (or **All sources**), then search, type
    `owner/name`, or paste a `https://www.modelscope.cn/models/owner/name` address. Download works as on Hugging
    Face; the Downloads card shows a ModelScope badge on those jobs.
+11. **More filters.** Under the search box: Licence (Any, Commercial use allowed, or My accepted licences, which
+   opens a tick list from the NEXUS licence registry), No login needed, min B / max B (billions of parameters, for
+   example `0.5` and `8`), and Fits this PC. Press **Save search** to keep the words and filters; run it later from
+   the Saved row, where models updated since the last run are marked **new**.
 
 Example link (a local server started with `npx -y @scope/server`):
 `nexus://add_mcp?name=Files&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsIkBzY29wZS9zZXJ2ZXIiXX0`
@@ -192,6 +212,12 @@ Example link (a local server started with `npx -y @scope/server`):
 unchanged from the last `cargo audit` / OSV check of the existing lockfiles (see SECURITY-LOG); no version changed.
 
 ## 6. Limitations and known risks
+
+- **"Fits this PC" in search results is an estimate** (Q4_K_M size from the parameter count, `NTI-127`); the
+  variant list and "Check exact fit" use the real file sizes and GGUF headers.
+- **The licence picker is Discover's own accepted list** (same registry ids as the LIC plan); it is not yet shared
+  with the per-project licence profiles. Licences the registry does not know (custom or `other`) never pass a
+  licence filter.
 
 - **Clicked links are verified by build and unit tests only in the cloud.** The real click from a browser on
   Windows (cold and warm start) is a PC check. On Linux the scheme is registered for the running binary
@@ -218,6 +244,9 @@ unchanged from the last `cargo audit` / OSV check of the existing lockfiles (see
 | Download asks for an Offline Mode exception | Offline Mode is on; the dialog lets this one download through; Offline Mode stays on. |
 | Job failed: "did not match the SHA-256 that <source> lists" | The file was corrupted or swapped in transit and was deleted; press Retry. |
 | "ModelScope is not available…" / "Docker Hub is not available in Discover yet" | That source's row is not built yet; use Hugging Face or ModelScope. |
+| "N hidden by your filters" but the list looks short | A filter needs a value the row lacks (no licence, no size) and fails closed; loosen that filter. |
+| "Sizes are numbers of billions of parameters" | Type plain numbers (`0.5`, `8`); leave a box empty for no bound. |
+| "Fits this PC" hides everything | The shell could not read available memory, or every model is above the Q4 estimate; check the variant list for exact sizes. |
 | A ModelScope repository shows fewer files than its web page | Files without a SHA-256 in ModelScope's list, or with unsafe paths, are hidden on purpose. |
 | Job failed: not enough free space | Free space below the file plus the 2 GiB floor; free space and Retry. |
 | "This repository is gated or private" | NEXUS opens public repositories only; download it on the Hub's terms yourself. |

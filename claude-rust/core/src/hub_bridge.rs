@@ -189,6 +189,12 @@ impl Bridge {
             Ok(s) => s,
             Err(e) => return Ok(e),
         };
+        // NTI-127: the filters beyond the source's own search, checked before any request.
+        let post = match crate::discover_filters::parse(p) {
+            Ok(f) => f,
+            Err(e) => return Ok(hub_bad(e)),
+        };
+        let ungated = field(p, "ungated").and_then(Value::as_bool).unwrap_or(false);
         // A pasted ModelScope address opens that repository (checked before the Hugging Face reader, which refuses
         // other hosts).
         if source == SourceId::ModelScope {
@@ -224,22 +230,51 @@ impl Bridge {
                     return Ok(json!({ "ok": true, "open": { "source": "modelscope", "repo": r.id(), "revision": rev, "file": null }, "items": [] }));
                 }
             };
-            let opts = hub::SearchOpts { format, sort, author, capability, limit: hub::MAX_RESULTS };
+            let opts = hub::SearchOpts {
+                format,
+                sort,
+                author,
+                capability,
+                limit: hub::MAX_RESULTS,
+                licence: post.source_licence(),
+                ungated,
+            };
             return match self.source_json(source, crate::source_modelscope::search_url(&words, &opts), 2 << 20).await {
-                Ok(v) => Ok(json!({ "ok": true, "items": crate::source_modelscope::normalize_search(&v) })),
+                Ok(v) => Ok(Self::filtered(crate::source_modelscope::normalize_search(&v), &post)),
                 Err(e) => Ok(e),
             };
         }
         match q {
             HubQuery::Repo(_) | HubQuery::File { .. } => Ok(self.hf_open(q)),
             HubQuery::Keyword(k) => {
-                let opts = hub::SearchOpts { format, sort, author, capability, limit: hub::MAX_RESULTS };
+                let opts = hub::SearchOpts {
+                    format,
+                    sort,
+                    author,
+                    capability,
+                    limit: hub::MAX_RESULTS,
+                    licence: post.source_licence(),
+                    ungated,
+                };
                 match self.hub_json(hub::search_url_with(&k, &opts), 2 << 20).await {
-                    Ok(v) => Ok(json!({ "ok": true, "items": hub::normalize_search(&v) })),
+                    Ok(v) => Ok(Self::filtered(hub::normalize_search(&v), &post)),
                     Err(e) => Ok(e),
                 }
             }
         }
+    }
+
+    /// The search answer after the NTI-127 filters: kept rows (each with `estQ4Bytes` and `fit`) and the number
+    /// the filters hid, so the window can say so.
+    fn filtered(rows: Vec<Value>, post: &crate::discover_filters::PostFilter) -> Value {
+        let avail = crate::agent_auto::memory().map(|m| m.available);
+        let (items, hidden) = crate::discover_filters::apply(rows, post, avail);
+        json!({ "ok": true, "items": items, "hidden": hidden })
+    }
+
+    /// `hub.licences {}` (NTI-127): the NEXUS licence registry for the Discover licence picker. Works offline.
+    pub(super) fn hub_licences(&self) -> Value {
+        crate::discover_filters::licences_value()
     }
 
     /// The "open this repository" answer for a Hugging Face repository or file query.

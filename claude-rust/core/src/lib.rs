@@ -117,6 +117,7 @@ pub mod mcp_stdio;
 pub mod http;
 pub mod gguf_head;
 pub mod hub;
+pub mod discover_filters;
 pub mod model_sources;
 pub mod model_yaml;
 pub mod source_modelscope;

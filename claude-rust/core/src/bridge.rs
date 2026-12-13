@@ -660,6 +660,7 @@ impl Bridge {
             "hub.shelf" => Ok(self.hub_shelf()),
             "hub.fit" => self.hub_fit(&p).await,
             "hub.publishers" => Ok(self.hub_publishers()),
+            "hub.licences" => Ok(self.hub_licences()),
             "hub.modelYaml" => Ok(self.hub_model_yaml(&p)),
             "modelPrefs.get" => self.model_prefs_get().await,
             "modelPrefs.set" => self.model_prefs_set(&p).await,
@@ -2148,6 +2149,13 @@ mod tests {
         }
         if url == "https://gitlab.com/api/v4/projects/g%2Fsub%2Fp/repository/files/README.md/raw?ref=main" {
             return Some("hi gitlab".into());
+        }
+        // NTI-127: a Hugging Face search answer with licences and sizes.
+        if url.starts_with("https://huggingface.co/api/models?search=nti127") {
+            return Some(r#"[{"id":"a/small-mit","tags":["license:mit","gguf"],"gguf":{"total":1000000000}},
+                {"id":"a/huge-apache","tags":["license:apache-2.0"],"safetensors":{"total":900000000000}},
+                {"id":"a/nc","tags":["license:cc-by-nc-4.0"],"gguf":{"total":1000000000}},
+                {"id":"a/nolicence","gguf":{"total":1000000000}}]"#.into());
         }
         // NTI-118/119: ModelScope search and file list.
         if url.starts_with("https://www.modelscope.cn/openapi/v1/models?") {
@@ -4491,6 +4499,46 @@ mod tests {
         assert_eq!(code(&s.ok("hub.search", json!({"text": "qwen", "source": "evil.example"})).await), "E_BAD_REQUEST");
         assert!(s.fetcher.gets.lock().unwrap().iter().all(|u| u.starts_with("https://www.modelscope.cn/")
             || u.starts_with("https://huggingface.co/")), "only the two fixed hosts are asked");
+    }
+    /// NTI-127: the filters narrow real search rows in the shell (unknown licences and sizes fail closed), bad
+    /// filter values are refused before any request, and `hub.licences` serves the licence registry offline.
+    #[tokio::test]
+    async fn hub_discover_filters_narrow_rows_and_refuse_bad_values() {
+        let s = setup("bridge-nti127", vec![]);
+        let lic = s.ok("hub.licences", json!({})).await;
+        assert!(lic["licences"].as_array().unwrap().iter().any(|l| l["id"] == "mit"), "{lic}");
+        let mut on = default_config();
+        on.privacy.allow_catalog_search = true;
+        s.config.save(&on.to_value()).unwrap();
+        let ids = |r: &Value| -> Vec<String> {
+            r["items"].as_array().unwrap().iter().map(|x| x["id"].as_str().unwrap().to_string()).collect()
+        };
+        let all = s.ok("hub.search", json!({"text": "nti127"})).await;
+        assert_eq!(ids(&all).len(), 4, "{all}");
+        assert_eq!(all["hidden"], 0);
+        let com = s.ok("hub.search", json!({"text": "nti127", "commercial": true})).await;
+        assert_eq!(ids(&com), ["a/small-mit", "a/huge-apache"]);
+        assert_eq!(com["hidden"], 2);
+        let mit = s.ok("hub.search", json!({"text": "nti127", "licences": ["MIT"]})).await;
+        assert_eq!(ids(&mit), ["a/small-mit"]);
+        assert!(s.fetcher.gets.lock().unwrap().iter().any(|u| u.contains("filter=license%3Amit")), "one licence is sent");
+        let small = s.ok("hub.search", json!({"text": "nti127", "paramsMax": 8})).await;
+        assert_eq!(ids(&small).len(), 3);
+        let ungated = s.ok("hub.search", json!({"text": "nti127", "ungated": true})).await;
+        assert_eq!(ungated["ok"], true);
+        assert!(s.fetcher.gets.lock().unwrap().iter().any(|u| u.contains("gated=false")));
+        let before = s.fetcher.gets.lock().unwrap().len();
+        for bad in [
+            json!({"text": "nti127", "licences": ["evil"]}),
+            json!({"text": "nti127", "paramsMin": -3}),
+            json!({"text": "nti127", "paramsMin": 9, "paramsMax": 1}),
+            json!({"text": "nti127", "fits": "always"}),
+            json!({"text": "nti127", "format": "pickle"}),
+            json!({"text": "nti127", "capability": "shell"}),
+        ] {
+            assert_eq!(code(&s.ok("hub.search", bad.clone()).await), "E_BAD_REQUEST", "{bad}");
+        }
+        assert_eq!(s.fetcher.gets.lock().unwrap().len(), before, "refused before any request");
     }
     /// GitHub in Develop (DEV-25): off until Connections are on; only api.github.com; the token goes only there;
     /// traversal and odd names are refused before any request; reads are logged.
