@@ -4613,6 +4613,8 @@ async fn handle_api_ps(State(state): State<Arc<RuntimeAppState>>) -> impl IntoRe
                     "step_clock": crate::step_clock::json(),
                     // BSL-9: expert tier counters; null unless NEXUS_EXPERT_TIER is on (numbers only, CWE-200).
                     "expert_tier": eng.expert_tier_stats(),
+                    // BSL-13: lossy route tail skip counters; null unless NEXUS_ROUTE_TAIL_SKIP is on (numbers only).
+                    "route_tail": eng.route_tail_stats(),
                     "matvec_threads": crate::matvec_threads(),
                     "kv_page_tokens": crate::engine::KV_PAGE_TOKENS,
                 },

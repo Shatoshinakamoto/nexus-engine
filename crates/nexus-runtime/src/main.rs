@@ -2938,6 +2938,13 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                         s.hits, s.misses, s.promotions, s.demotions, s.refused, s.releases, s.released_bytes, s.seeded, s.members, s.slots
                     );
                 }
+                // BSL-13: route tail skip counters (numbers only) when NEXUS_ROUTE_TAIL_SKIP is on.
+                if let Some(s) = engine.route_tail_stats() {
+                    eprintln!(
+                        "[nexus-runtime] route_tail entries={} checked={} missing={} dropped={}",
+                        s.entries, s.checked, s.missing, s.dropped
+                    );
+                }
             }
             Ok(())
         }

@@ -330,6 +330,7 @@ pub mod spec_suffix;
 pub mod step_clock;
 /// BSL-9 / BSL-10: decaying hot-expert tier steering the page cache of mapped MoE weights (opt-in `NEXUS_EXPERT_TIER`).
 pub mod expert_tier;
+pub mod route_tail;
 pub mod linger;
 // MPX-12: several authors and context feeds on one injectable stream (revocable, rate-limited sub-capabilities).
 pub mod authors;

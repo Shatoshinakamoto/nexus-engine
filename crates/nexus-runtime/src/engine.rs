@@ -1160,6 +1160,9 @@ pub struct InferenceState {
     /// BSL-4 step 2b: while the MTP drafter is on, the final residual (before the output norm) of every position this
     /// state runs, newest last, for the drafter's own history. Bounded by [`MTP_TAP_MAX`]. `None` when off.
     pub(crate) hidden_tap: Option<std::collections::VecDeque<(usize, Vec<f32>)>>,
+    /// BSL-13: true while `forward_chain` runs over 2+ tokens (prompt processing, speculative verification), where
+    /// the lossy route tail skip must never apply.
+    pub(crate) in_chain: bool,
 }
 
 /// BSL-4 step 2b: most positions [`InferenceState::hidden_tap`] keeps between two drafter syncs (oldest dropped
@@ -1568,6 +1571,10 @@ pub struct NexusEngine {
     /// BSL-9 / BSL-10 (opt-in, `NEXUS_EXPERT_TIER` / `NEXUS_EXPERT_TRACE`): the decaying hot-expert tier and the
     /// routing trace. Decided on the first MoE routing step; `None` inside = both off.
     expert_tier: std::sync::OnceLock<Option<std::sync::Mutex<ExpertTierRuntime>>>,
+    /// BSL-13: lossy route tail skip settings (`NEXUS_ROUTE_TAIL_SKIP`, read once), `None` = off (default).
+    route_tail: std::sync::OnceLock<Option<crate::route_tail::RouteTailConfig>>,
+    /// BSL-13 counters.
+    route_tail_counters: crate::route_tail::RouteTailCounters,
     /// BSL-4 step 2b: the MTP block as a layer descriptor (`mtp.*` tensors), when the model has a usable one.
     mtp_layer: std::sync::OnceLock<Option<LayerDescriptor>>,
 }
@@ -2264,6 +2271,8 @@ impl NexusEngine {
             batched_fit: std::sync::OnceLock::new(),
             ordered_reader: std::sync::OnceLock::new(),
             expert_tier: std::sync::OnceLock::new(),
+            route_tail: std::sync::OnceLock::new(),
+            route_tail_counters: Default::default(),
             mtp_layer: std::sync::OnceLock::new(),
         })
     }
@@ -3215,6 +3224,7 @@ impl NexusEngine {
             expert_offload: None,
             ssm_trail: None,
             hidden_tap: None,
+            in_chain: false,
         })
     }
 
@@ -3502,6 +3512,23 @@ impl NexusEngine {
     /// Same bounds as [`Self::forward_chain`] (`CWE-400`); inputs are validated by `forward_batch` /
     /// `forward_token_no_logits` before any weight is read (`CWE-20`, `CWE-125`).
     pub fn forward_chain_opt(
+        &self,
+        tokens: &[u32],
+        start_pos: usize,
+        state: &mut InferenceState,
+        all_logits: bool,
+        want_last: bool,
+    ) -> Result<Vec<Vec<f32>>> {
+        // BSL-13: the lossy route tail skip never applies to chains of 2+ tokens (prompt, speculative verification);
+        // a one-token chain is a plain decode step. Restored on every exit.
+        let was = state.in_chain;
+        state.in_chain = was || tokens.len() > 1;
+        let r = self.forward_chain_inner(tokens, start_pos, state, all_logits, want_last);
+        state.in_chain = was;
+        r
+    }
+
+    fn forward_chain_inner(
         &self,
         tokens: &[u32],
         start_pos: usize,
@@ -6930,6 +6957,47 @@ impl NexusEngine {
         p.add_released_bytes(freed);
     }
 
+    /// BSL-13: the route tail skip settings, read from the environment once (`None` = off, the default).
+    fn route_tail_config(&self) -> Option<crate::route_tail::RouteTailConfig> {
+        *self.route_tail.get_or_init(crate::route_tail::RouteTailConfig::from_env)
+    }
+
+    /// BSL-13: sets (or clears) the route tail skip for this engine before its first MoE step; later calls are
+    /// ignored (the setting is fixed once read). Returns whether it took effect.
+    pub fn set_route_tail(&self, cfg: Option<crate::route_tail::RouteTailConfig>) -> bool {
+        self.route_tail.set(cfg).is_ok()
+    }
+
+    /// BSL-13: whether expert `e` of `layer` would have to be read from disk (see `route_tail.rs` residency).
+    fn route_tail_missing(&self, layer: &LayerDescriptor, e: usize, cfg: crate::route_tail::RouteTailConfig) -> bool {
+        use crate::route_tail::Residency;
+        match cfg.residency {
+            Residency::None => true,
+            Residency::Tier => {
+                // Fail safe: with the tier off nothing counts as missing (no drops).
+                let Some(m) = self.expert_tier() else { return false };
+                let rt = m.lock().unwrap_or_else(|p| p.into_inner());
+                rt.policy.as_ref().is_some_and(|p| !p.is_member(layer.index, e))
+            }
+            Residency::Os => ["gate_proj", "up_proj", "down_proj"].iter().any(|part| {
+                let Some(name) = layer.tensors.get(&format!("expert.{e}.{part}")) else { return false };
+                // SECURITY: only read-only file-backed tensors are queried; RAM copies are resident (CWE-125).
+                match self.file.tensor_entry(name).filter(|en| self.file.tensor_is_file_backed(en)) {
+                    Some(entry) => self
+                        .file
+                        .tensor_file_bytes(entry)
+                        .is_ok_and(|b| !crate::route_tail::pages_resident(b)),
+                    None => false,
+                }
+            }),
+        }
+    }
+
+    /// BSL-13: route tail skip counters, or `None` when the skip is off.
+    pub fn route_tail_stats(&self) -> Option<crate::route_tail::RouteTailStats> {
+        self.route_tail.get().copied().flatten().map(|_| self.route_tail_counters.snapshot())
+    }
+
     /// BSL-9: tier counters (`null` members when only the trace is on), or `None` when off.
     pub fn expert_tier_stats(&self) -> Option<crate::expert_tier::TierStats> {
         let m = self.expert_tier.get()?.as_ref()?;
@@ -7414,6 +7482,16 @@ impl NexusEngine {
         // NNS-3: optionally skip the weakest routed experts of this token (off by default).
         if let Some(mass) = self.expert_mass() {
             crate::neuro_gate::trim_experts(&mut selected, mass);
+        }
+        // BSL-13 (opt-in, lossy): on single-token decode steps, leave out tail-ranked experts that are not in RAM.
+        if !state.in_chain {
+            if let Some(cfg) = self.route_tail_config() {
+                if let Some(first) = cfg.first_rank(selected.len()) {
+                    let n = selected.len() as u64;
+                    let c = crate::route_tail::apply(&mut selected, first, |e| self.route_tail_missing(layer, e, cfg));
+                    self.route_tail_counters.add(n, c);
+                }
+            }
         }
         let evaluated = selected.len() as u64;
         let skipped = (num_experts.saturating_sub(selected.len())) as u64;
@@ -12174,6 +12252,7 @@ mod mrope_tests {
             expert_offload: None,
             ssm_trail: None,
             hidden_tap: None,
+            in_chain: false,
         };
         assert_eq!(st.rope_pos(12).unwrap(), 7);
         assert!(st.rope_pos(4).is_err());
@@ -12219,6 +12298,7 @@ mod mrope_tests {
             expert_offload: None,
             ssm_trail: None,
             hidden_tap: None,
+            in_chain: false,
         };
         st.tap_hidden(0, &[1.0]);
         assert!(st.hidden_tap.is_none());

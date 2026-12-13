@@ -58,6 +58,8 @@ Copyright (c) 2026 Jesús Gulfo
   scripts/research/bsl19_serve_identity.py. The K8V5 KV page layout on
   Hadamard-rotated heads (include/basalt/kernels/kv_k8v5.cuh) is written anew
   in crates/nexus-runtime/src/kv_store.rs and kv_attention.rs (BSL-16). The
+  route tail skip rule (include/basalt/kernels/route_lossy.hpp) is written
+  anew in crates/nexus-runtime/src/route_tail.rs (BSL-13). The
   full MIT licence text is in third_party/licenses/basalt-MIT.txt.
 
 fast-anything (https://github.com/EL4CTEO/fast-anything), MIT License OR
