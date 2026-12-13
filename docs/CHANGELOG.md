@@ -1,3 +1,17 @@
+## 2026-12-13 - Speed up card: offline crates hint, model summary kept apart from Verify (NTI-PC-8)
+### Added
+- `nexus` agent: when the person's `cargo ... --offline` check fails because crates are not downloaded yet, the model is
+  told it is not its code and the log gets a fixed note line (`agent_cli::OFFLINE_MARKER`, `offline_crates_missing`).
+- Speed up card (`fast_bridge.rs` `fastPort`, `DevelopFast.tsx`): reads the port's `agent.log` and shows the one
+  `cargo fetch --manifest-path ...` command to run with network, and the model's closing summary under "The model said
+  (its own words, not a check)" (`fast_kit::read_agent_log`, `agent_log_facts`, `fetch_command`, `port_dir_name`).
+### Changed
+- The port toast says "ported and verified (fast-anything's own check)"; the verdict never comes from model text.
+### Tests
+- PC rerun of the Speed up card on main `ac8b15e5` passed (run `2026-12-13_123000Z_claude-rust-fast-card_ac8b15e`).
+- New tests: `an_offline_check_without_crates_is_named_in_the_log`, `agent_log_is_read_only_through_real_folders`,
+  `agent_log_facts_label_model_words_and_spot_missing_crates`, claude-ui `fast-card.test.ts` portNote test.
+
 ## 2026-12-13 - My Models "Estimate memory" shows the runtime's estimate
 ### Fixed
 - Load settings › Estimate memory showed "About 0 B at default tokens" for every model: the window read field names

@@ -2425,3 +2425,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_121307Z_basalt-wave0_20130a9,2026-12-13T12:13:07Z,basalt-wave0,20130a9,,cloud container,pass,7,0,,Basalt wave 0: BSL-19 batch identity (engine + served) and BSL-8 step clock
 2026-12-13_122751Z_runtime_595d7e9,2026-12-13T12:27:51Z,runtime,595d7e9,,cloud container,pass,1,0,0,"real fit answer for a library model, written as the UI fixture"
 2026-12-13_122754Z_claude-ui_595d7e9,2026-12-13T12:27:54Z,claude-ui,595d7e9,,cloud container,pass,595,0,2,claude-ui unit tests incl. Estimate memory text from the real fit answer
+2026-12-13_123000Z_claude-rust-fast-card_ac8b15e,2026-12-13T12:30:00Z,claude-rust-fast-card,ac8b15e,,user PC (Windows),pass,4,0,,"NTI-PC-8 Speed up rerun on Windows: 7B port, cargo check, Verify 4/4 (relayed result)"

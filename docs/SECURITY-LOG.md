@@ -1,3 +1,20 @@
+## 2026-12-13 — Speed up card: model claims are not shown as proof; agent log read safely (NTI-PC-8)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-345 (insufficient verification of data authenticity: a model's "I verified it"),
+  CWE-22, CWE-59, CWE-400, CWE-150
+- **Severity:** not scored (no known exploit; a misleading success claim could lead a person to switch on an unverified
+  port, but Switch on already requires fast-anything's own verify)
+- **Affected:** claude-rust/core/src/agent_cli.rs, fast_kit.rs, fast_bridge.rs; claude-ui DevelopFast.tsx
+- **What changed:** the model's closing summary is returned apart (`modelSummary`), shown labelled as the model's own
+  words, and never drives the toast, badges or Switch on (only `verified` from fast-anything does). `agent.log` is read
+  only through real folders (symlink_metadata on `.fast`, `ports`, the port folder; `.`/`..` names refused), without
+  following a link at the file, capped at 8 MiB; the summary is cleaned of control characters and capped. The offline
+  hint is display-only: NEXUS never runs `cargo fetch` and the agent sandbox stays without network.
+- **Why it is secure now:** decisions rest on a verified result, not on untrusted model text (OWASP LLM09 overreliance,
+  ASVS V1 trust boundaries); file reads stay inside the project (NIST AC-6, SC-7).
+- **Verification:** `cargo test --lib -- fast agent_cli` and claude-ui `npm test` (runs linked in CHANGELOG); PC rerun
+  `HistoryTest/runs/2026-12-13_123000Z_claude-rust-fast-card_ac8b15e`.
+
 ## 2026-12-13 — Agent with nobody to ask: only the person's check may run; stuck runs stop (NTI-PC-8)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-862 (authorization), CWE-835 / CWE-400 (unbounded repetition)
