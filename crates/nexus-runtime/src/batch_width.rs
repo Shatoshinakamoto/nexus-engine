@@ -201,9 +201,62 @@ pub fn choose_batch_width(engine: &NexusEngine, max_b: usize, reps: usize) -> Re
     Ok(BatchWidthChoice { width, measured_step_us: steps })
 }
 
+/// BSL-12: expected distinct experts one MoE layer reads for `rows` batch rows, each routing `top_k` of `experts`
+/// experts independently: `E (1 - (1 - k/E)^R)`.
+///
+/// Measured on Granite 4 Tiny (E = 64, k = 6, 8 different prompts, 2026-12-13): real routing overlaps a little more
+/// than independent picks, so the real union is 5-10 % below this value (R = 8: 31.2 vs 34.9). The formula is
+/// therefore a safe upper bound on the expert reads of a batched step.
+/// Attribution: the union curve and the cap it drives follow Basalt's `docs/architecture/batching.md` (MoE caveat;
+/// https://github.com/jesdga95/basalt, MIT,
+/// (c) 2026 Jesús Gulfo); no code copied.
+pub fn moe_union_experts(experts: usize, top_k: usize, rows: usize) -> f64 {
+    if experts == 0 || top_k == 0 || rows == 0 {
+        return 0.0;
+    }
+    let e = experts as f64;
+    let k = (top_k.min(experts)) as f64;
+    e * (1.0 - (1.0 - k / e).powi(rows.min(i32::MAX as usize) as i32))
+}
+
+/// BSL-12: the largest batch width up to `max_rows` at which adding one more row still cuts the expert reads per row
+/// by at least `min_gain` (for example 0.03 = 3 %). When the experts are read from the drive (a MoE larger than RAM),
+/// a batched step costs about its expert union, so past this width each extra row mostly adds latency for every row
+/// while saving almost no reads. Returns at least 1.
+///
+/// # Security
+/// Pure arithmetic on bounded inputs; `max_rows` is clamped to [`MAX_BATCH_SEARCH`] (CWE-400).
+pub fn moe_spilled_batch_cap(experts: usize, top_k: usize, max_rows: usize, min_gain: f64) -> usize {
+    let max_rows = max_rows.clamp(1, MAX_BATCH_SEARCH);
+    let per_row = |r: usize| moe_union_experts(experts, top_k, r) / r as f64;
+    let mut cap = 1;
+    for r in 2..=max_rows {
+        let before = per_row(r - 1);
+        if before <= 0.0 || (before - per_row(r)) / before < min_gain {
+            break;
+        }
+        cap = r;
+    }
+    cap
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn moe_union_curve_and_spilled_cap() {
+        assert!((moe_union_experts(64, 6, 1) - 6.0).abs() < 1e-9);
+        assert!((moe_union_experts(64, 6, 8) - 34.88).abs() < 0.01);
+        assert_eq!(moe_union_experts(0, 6, 8), 0.0);
+        // Few experts per layer: rows share a lot, so batching pays for longer.
+        let small = moe_spilled_batch_cap(8, 2, 64, 0.03);
+        let granite = moe_spilled_batch_cap(64, 6, 64, 0.03);
+        let deepseek = moe_spilled_batch_cap(256, 8, 64, 0.03);
+        assert!(small > granite && granite > deepseek, "{small} {granite} {deepseek}");
+        assert_eq!(moe_spilled_batch_cap(256, 8, 64, 0.03), 1, "DeepSeek: each extra row saves under 3 % of reads");
+        assert_eq!(moe_spilled_batch_cap(64, 6, 0, 0.0), 1);
+    }
 
     #[test]
     fn fibonacci_finds_the_peak_of_unimodal_curves_with_few_evaluations() {

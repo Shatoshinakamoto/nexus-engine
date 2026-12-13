@@ -1500,6 +1500,16 @@ pub struct NexusEngine {
     /// DRV-6 (opt-in, `NEXUS_ORDERED_READER`): one background reader that pages the next layer's weights in, in
     /// file order. Started on first use; `None` inside = off. Shut down in `Drop` before `file` is unmapped.
     ordered_reader: std::sync::OnceLock<Option<crate::ordered_reader::OrderedReader>>,
+    /// BSL-9 / BSL-10 (opt-in, `NEXUS_EXPERT_TIER` / `NEXUS_EXPERT_TRACE`): the decaying hot-expert tier and the
+    /// routing trace. Decided on the first MoE routing step; `None` inside = both off.
+    expert_tier: std::sync::OnceLock<Option<std::sync::Mutex<ExpertTierRuntime>>>,
+}
+
+/// BSL-9: the tier policy plus what the engine needs to act on it.
+pub(crate) struct ExpertTierRuntime {
+    policy: Option<crate::expert_tier::TierPolicy>,
+    release: bool,
+    trace: Option<crate::expert_tier::RoutingTrace>,
 }
 
 impl Drop for NexusEngine {
@@ -2175,6 +2185,7 @@ impl NexusEngine {
             ),
             batched_fit: std::sync::OnceLock::new(),
             ordered_reader: std::sync::OnceLock::new(),
+            expert_tier: std::sync::OnceLock::new(),
         })
     }
 
@@ -6526,6 +6537,117 @@ impl NexusEngine {
         }
     }
 
+    /// BSL-9 / BSL-10: the tier and trace, built on the first routing step from the environment. `None` when both
+    /// are off, or when the tier would clash with DRV-5 copies or NNS-9 elastic precision (one log line).
+    fn expert_tier(&self) -> Option<&std::sync::Mutex<ExpertTierRuntime>> {
+        self.expert_tier.get_or_init(|| self.build_expert_tier()).as_ref()
+    }
+
+    fn build_expert_tier(&self) -> Option<std::sync::Mutex<ExpertTierRuntime>> {
+        let trace = crate::expert_tier::RoutingTrace::from_env();
+        let mut cfg = crate::expert_tier::TierConfig::from_env();
+        if cfg.is_some() {
+            let elastic = self.nns_elastic.lock().unwrap_or_else(|e| e.into_inner()).is_some();
+            if elastic || self.file.hot_cache_stats().is_some() {
+                // SECURITY / correctness: the three answer the same RAM question differently; never two at once.
+                eprintln!("[nexus-runtime] NEXUS_EXPERT_TIER ignored: DRV-5 hot copies or NNS-9 elastic precision are on");
+                cfg = None;
+            }
+        }
+        if cfg.is_none() && trace.is_none() {
+            return None;
+        }
+        let policy = cfg.as_ref().map(|c| {
+            // Experts and the bytes of one expert (gate + up + down) per layer index, from the manifest.
+            let layers = &self.file.manifest().layers;
+            let n_layers = layers.iter().map(|l| l.index + 1).max().unwrap_or(0);
+            let mut experts = vec![0usize; n_layers];
+            let mut bytes = vec![0u64; n_layers];
+            for l in layers {
+                let n = (0..).take_while(|e| l.tensors.contains_key(&format!("expert.{e}.gate_proj"))).count();
+                if n == 0 {
+                    continue;
+                }
+                let one: u64 = ["gate_proj", "up_proj", "down_proj"]
+                    .iter()
+                    .filter_map(|p| l.tensors.get(&format!("expert.0.{p}")))
+                    .filter_map(|n| self.file.tensor_entry(n))
+                    .map(|e| e.byte_len)
+                    .sum();
+                experts[l.index] = n;
+                bytes[l.index] = one;
+            }
+            let slots = crate::expert_tier::TierPolicy::slots_for_budget(c.budget_bytes, &experts, &bytes);
+            let mut p = crate::expert_tier::TierPolicy::new(&experts, &slots, c.promote_uses, c.half_life);
+            // BSL-10: warm start from a profile when one is named (a bad file prints one line; the tier still runs).
+            if let Some(path) = std::env::var_os("NEXUS_EXPERT_PROFILE").filter(|v| !v.is_empty()) {
+                match crate::expert_tier::read_profile(std::path::Path::new(&path)) {
+                    Ok(prof) => {
+                        let seeded: usize = prof.iter().map(|(l, ranked)| p.seed(*l, ranked)).sum();
+                        eprintln!("[nexus-runtime] expert tier: {seeded} experts seeded from the profile");
+                    }
+                    Err(e) => eprintln!("[nexus-runtime] NEXUS_EXPERT_PROFILE ignored: {e}"),
+                }
+            }
+            let s = p.stats();
+            eprintln!(
+                "[nexus-runtime] expert tier on: {} places over {} MoE layers ({} MiB budget)",
+                s.slots,
+                experts.iter().filter(|n| **n > 0).count(),
+                c.budget_bytes >> 20
+            );
+            p
+        });
+        let release = cfg.as_ref().is_some_and(|c| c.release == crate::expert_tier::ReleaseMode::Cold);
+        Some(std::sync::Mutex::new(ExpertTierRuntime { policy, release, trace }))
+    }
+
+    /// BSL-9: tells the tier (and the trace) which experts `layer` routes to now, then hands back the pages of the
+    /// experts the tier says may go: file-backed tensors only, through `tensor_file_bytes` (CWE-119 / CWE-1188).
+    /// Dropping clean pages of a read-only file map changes no result: the next read faults them back in.
+    fn expert_tier_observe(&self, layer: &LayerDescriptor, experts: &[usize]) {
+        let Some(m) = self.expert_tier() else { return };
+        let mut rt = m.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(t) = rt.trace.as_mut() {
+            t.record(layer.index, experts);
+        }
+        let release = rt.release;
+        let Some(p) = rt.policy.as_mut() else { return };
+        let gone = p.observe(layer.index, experts);
+        if !release || gone.is_empty() {
+            return;
+        }
+        let mut freed = 0u64;
+        for e in gone {
+            for part in ["gate_proj", "up_proj", "down_proj"] {
+                let Some(name) = layer.tensors.get(&format!("expert.{e}.{part}")) else { continue };
+                // SECURITY: only pages of a read-only file map are advised away, never RAM buffers (CWE-119).
+                if let Some(entry) = self.file.tensor_entry(name).filter(|en| self.file.tensor_is_file_backed(en)) {
+                    if let Ok(b) = self.file.tensor_file_bytes(entry) {
+                        freed += crate::neuro_elastic::release_pages(b);
+                    }
+                }
+            }
+        }
+        p.add_released_bytes(freed);
+    }
+
+    /// BSL-9: tier counters (`null` members when only the trace is on), or `None` when off.
+    pub fn expert_tier_stats(&self) -> Option<crate::expert_tier::TierStats> {
+        let m = self.expert_tier.get()?.as_ref()?;
+        let rt = m.lock().unwrap_or_else(|e| e.into_inner());
+        rt.policy.as_ref().map(|p| p.stats())
+    }
+
+    /// BSL-9: writes buffered routing trace lines out (the trace also flushes when the engine drops).
+    pub fn flush_expert_trace(&self) {
+        if let Some(Some(m)) = self.expert_tier.get() {
+            if let Some(t) = m.lock().unwrap_or_else(|e| e.into_inner()).trace.as_mut() {
+                t.flush();
+            }
+        }
+    }
+
     /// DRV-5: counters of the hot expert cache, or `None` when it is off.
     pub fn hot_expert_cache_stats(&self) -> Option<nexus_ollama::hot_cache::HotCacheStats> {
         self.file.hot_cache_stats()
@@ -6572,7 +6694,13 @@ impl NexusEngine {
     }
 
     /// NRT-4: pages in the gate / up / down weights of the chosen `experts` of `layer` when [`Self::prefetch_on`].
+    ///
+    /// Every MoE routing path calls this once per routing step with the experts it is about to run, so it is also
+    /// where the BSL-9 tier and the routing trace observe the choice (both off by default).
     fn prefetch_experts(&self, layer: &LayerDescriptor, experts: impl Iterator<Item = usize>) {
+        let experts: Vec<usize> = experts.collect();
+        self.expert_tier_observe(layer, &experts);
+        let experts = experts.into_iter();
         let reader = self.ordered_reader();
         if reader.is_some() || self.prefetch_on() {
             let mut names: Vec<&str> = Vec::new();

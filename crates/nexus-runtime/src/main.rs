@@ -2929,6 +2929,15 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                         s.hot_runs, s.cold_runs, s.sidecar_runs, s.copies_built, s.copies_evicted, s.hot_experts, s.released_bytes, s.bits
                     );
                 }
+                // BSL-9: expert tier counters (numbers only) when NEXUS_EXPERT_TIER is on; the routing trace, if
+                // any, is written out here.
+                engine.flush_expert_trace();
+                if let Some(s) = engine.expert_tier_stats() {
+                    eprintln!(
+                        "[nexus-runtime] expert_tier hits={} misses={} promotions={} demotions={} refused={} releases={} released_bytes={} seeded={} members={} slots={}",
+                        s.hits, s.misses, s.promotions, s.demotions, s.refused, s.releases, s.released_bytes, s.seeded, s.members, s.slots
+                    );
+                }
             }
             Ok(())
         }

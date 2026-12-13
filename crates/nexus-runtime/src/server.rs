@@ -4611,6 +4611,8 @@ async fn handle_api_ps(State(state): State<Arc<RuntimeAppState>>) -> impl IntoRe
                     "sharded_matvecs": crate::engine::sharded_matvec_count(),
                     // BSL-8: decode-step time parts; null unless NEXUS_STEP_CLOCK=1 (numbers only, CWE-200).
                     "step_clock": crate::step_clock::json(),
+                    // BSL-9: expert tier counters; null unless NEXUS_EXPERT_TIER is on (numbers only, CWE-200).
+                    "expert_tier": eng.expert_tier_stats(),
                     "matvec_threads": crate::matvec_threads(),
                     "kv_page_tokens": crate::engine::KV_PAGE_TOKENS,
                 },
