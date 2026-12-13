@@ -1669,7 +1669,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] NTI-43 | Ship the fast-anything program next to `nexus` in the installers (deb/NSIS/MSI) built from the pinned fork
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:522 | source-claims-done | independently-verified=no | status=done 2026-12-12 for Linux (main `b8a8bbf4`): `package.mjs --fast-anything <folder>` (needs `--cli`) checks the vendored tree against its SHA-256 manifest and th
 [ ] NTI-44 | Real-model porting eval: NEXUS coder models as the agent on upstream's 15 example apps, scored like LiveCodeBench (pass@1 = verified port), vs the reference ports
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:523 | source-unchecked | independently-verified=no | status=not started
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:523 | source-partial | independently-verified=no | status=done 2026-12-13 in the cloud ([feature page §12](../features/fast-anything.md#12-real-model-porting-eval-nti-44)): `scripts/research/nti44_porting_eval.py`, pas
 [x] NTI-45 | Use the `anydoc` crate (MIT, Rust, crates.io 0.2.5) as the converter behind `NTI-1`/`NTI-2`, wrapped with NEXUS size/ratio caps ([item 00](../research/nti-items/00-inventory.md))
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:524 | source-claims-done | independently-verified=no | status=done 2026-12-12 ([feature page](../features/document-conversion.md)): isolated `nexus-docconv` helper, documents route, CLI; Linux x86_64
 [x] NTI-46 | Opt-in import of local coding-agent session logs into experience memory (deja-vu pattern), secrets scrubbed

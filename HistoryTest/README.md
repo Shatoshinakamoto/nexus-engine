@@ -166,6 +166,12 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-13 04:04:59 | client-matrix-nti99 | `9a2f6a5` | pass | [NTI-99 chat cell, attempt 2: Gemini CLI through router9 to the native 1.5B, model named directly, 25-minute timeout](runs/2026-12-13_040459Z_client-matrix-nti99_9a2f6a5/RUN.md) |
+| 2026-12-13 03:54:11 | claude-rust | `3bad53f` | pass | [Sandbox hides cargo credentials (mcp_stdio)](runs/2026-12-13_035411Z_claude-rust_3bad53f/RUN.md) |
+| 2026-12-13 03:49:14 | develop-fast-card | `27bc328` | pass | [Speed up card real flow with the agent's cargo check (fast_kit::AGENT_CHECK)](runs/2026-12-13_034914Z_develop-fast-card_27bc328/RUN.md) |
+| 2026-12-13 03:48:31 | nti44-porting-eval | `b8a8bbf` | fail | [NTI-44 Qwen2.5-Coder 1.5B Q8_0 as porting agent (pass@1)](runs/2026-12-13_034831Z_nti44-porting-eval_b8a8bbf-2/RUN.md) |
+| 2026-12-13 03:48:31 | nti44-porting-eval | `b8a8bbf` | fail | [NTI-44 Qwen2.5-Coder 7B Q4_K_M as porting agent (pass@1)](runs/2026-12-13_034831Z_nti44-porting-eval_b8a8bbf/RUN.md) |
+| 2026-12-13 03:48:31 | nti44-porting-eval | `764890e` | partial | [NTI-44 7B + compiler feedback (agent --check cargo check --offline)](runs/2026-12-13_034831Z_nti44-porting-eval_764890e/RUN.md) |
+| 2026-12-13 03:48:26 | nti44-porting-eval | `b8a8bbf` | pass | [NTI-44 reference ceiling (MOCK agent pastes upstream ports)](runs/2026-12-13_034826Z_nti44-porting-eval_b8a8bbf/RUN.md) |
 | 2026-12-13 03:45:41 | client-matrix-nti99 | `9a2f6a5` | fail | [NTI-99 chat cells: Gemini CLI 0.73.0 through router9 to the native runtime (real Qwen2.5-Coder 1.5B)](runs/2026-12-13_034541Z_client-matrix-nti99_9a2f6a5/RUN.md) |
 | 2026-12-13 03:26:02 | claude-ui | `777f279` | pass | [NTI-108 part 2: UI smoke with the Explain the changes card](runs/2026-12-13_032602Z_claude-ui_777f279/RUN.md) |
 | 2026-12-13 03:25:27 | claude-ui | `777f279` | pass | [NTI-108 part 2: claude-ui unit tests with the Explain the changes card](runs/2026-12-13_032527Z_claude-ui_777f279/RUN.md) |

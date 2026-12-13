@@ -1,0 +1,202 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6692bffff641a89469422f580e647c3a378b73157eb18de510a3263bf68819c9",
+   "size": 5334
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "b20117f70a3f0e99b0803cde0cff21a1ac215561c5fcfdce77aeb3ebadad8f56",
+   "size": 139
+  },
+  "logs/qwen2.5-coder-1.5b-instruct-q8_0.log": {
+   "sha256": "ec64120dc705dd82a1feced7e7572023cfe8367404794972edcf8b7f8e1e3171",
+   "size": 3731
+  },
+  "results/qwen2.5-coder-1.5b-instruct-q8_0/apps/fuzzy-dedupe-cpp/fuzzy.find_duplicates/Cargo.toml": {
+   "sha256": "2285ed9e3ef4be0fccecd6c024b5e97ab32b150f2fdafe292131373286cce41e",
+   "size": 425
+  },
+  "results/qwen2.5-coder-1.5b-instruct-q8_0/apps/fuzzy-dedupe-cpp/fuzzy.find_duplicates/TASK.md": {
+   "sha256": "d1cf3299f16e217cc7c68a8a60a98250a4dd46bec1ffe9f3425246906f0b46f8",
+   "size": 3713
+  },
+  "results/qwen2.5-coder-1.5b-instruct-q8_0/apps/fuzzy-dedupe-cpp/fuzzy.find_duplicates/agent.log": {
+   "sha256": "0660051e32b7a71bb3b1b966373aa0a252a5cfc7adc293ddbafe653b3488c423",
+   "size": 590
+  },
+  "results/qwen2.5-coder-1.5b-instruct-q8_0/apps/fuzzy-dedupe-cpp/fuzzy.find_duplicates/src/lib.rs": {
+   "sha256": "152393fb81158a6bbdc309dc204f61d1a7590df698e0cb89c778eb098f51aa53",
+   "size": 16477
+  },
+  "results/qwen2.5-coder-1.5b-instruct-q8_0/apps/fuzzy-dedupe-cpp/fuzzy.find_duplicates/src/port.rs": {
+   "sha256": "1454279c58ad8b7b787baf99757662ed96645fb32a24b390b062f9416f79a2b4",
+   "size": 1896
+  },
+  "results/qwen2.5-coder-1.5b-instruct-q8_0/apps/fuzzy-dedupe-go/main.findDuplicates/Cargo.toml": {
+   "sha256": "84fbba986beb44b8938aed3118a86f2d227caefb9e6cf6769e95a35151cfb36d",
+   "size": 419
+  },
+  "results/qwen2.5-coder-1.5b-instruct-q8_0/apps/fuzzy-dedupe-go/main.findDuplicates/TASK.md": {
+   "sha256": "ede52adff42d2b559652f40ca8619f6400fedb2b49f5912757a8dc4346b11fe8",
+   "size": 3408
+  },
+  "results/qwen2.5-coder-1.5b-instruct-q8_0/apps/fuzzy-dedupe-go/main.findDuplicates/agent.log": {
+   "sha256": "84f7f3ae577c084fd15f9e15e6f6df9584571e11a8eb20155087bb17fbf357ed",
+   "size": 464
+  },
+  "results/qwen2.5-coder-1.5b-instruct-q8_0/apps/fuzzy-dedupe-go/main.findDuplicates/src/lib.rs": {
+   "sha256": "ce9607edb71768338027667880ab230917b6012bbd64e2ff22dfecf9e9176366",
+   "size": 16474
+  },
+  "results/qwen2.5-coder-1.5b-instruct-q8_0/apps/fuzzy-dedupe-go/main.findDuplicates/src/port.rs": {
+   "sha256": "2a3a18f2d59209e493356f83613f46aad69763e9366437222c1ff717524d1d5e",
+   "size": 518
+  },
+  "results/qwen2.5-coder-1.5b-instruct-q8_0/apps/fuzzy-dedupe-php/fuzzy.Fuzzy.findDuplicates/Cargo.toml": {
+   "sha256": "fb22d9b0520893b3d988fbfd74023e45bddb138db434179eedb8dfc143b3467c",
+   "size": 440
+  },
+  "results/qwen2.5-coder-1.5b-instruct-q8_0/apps/fuzzy-dedupe-php/fuzzy.Fuzzy.findDuplicates/TASK.md": {
+   "sha256": "9121d795e8d64b359276f12307114cd2f93cdb94770918b2b7e86527e73dcfd2",
+   "size": 3330
+  },
+  "results/qwen2.5-coder-1.5b-instruct-q8_0/apps/fuzzy-dedupe-php/fuzzy.Fuzzy.findDuplicates/agent.log": {
+   "sha256": "d379f16a2a90391dcd810fc31f39b8adbccc6dedcd1a7e5af7b6c7f9918d1e22",
+   "size": 518
+  },
+  "results/qwen2.5-coder-1.5b-instruct-q8_0/apps/fuzzy-dedupe-php/fuzzy.Fuzzy.findDuplicates/src/lib.rs": {
+   "sha256": "adbcf81a3001fdd24e72e2c43c3ea4ffdcbc3491a9ef5522a2265e9bf425a563",
+   "size": 16486
+  },
+  "results/qwen2.5-coder-1.5b-instruct-q8_0/apps/fuzzy-dedupe-php/fuzzy.Fuzzy.findDuplicates/src/port.rs": {
+   "sha256": "8da637ef5288a901de00ef856d47da1985a91787c50067b1ecfbbf4401de556f",
+   "size": 551
+  },
+  "results/qwen2.5-coder-1.5b-instruct-q8_0/apps/fuzzy-dedupe-rb/fuzzy.find_duplicates/Cargo.toml": {
+   "sha256": "2285ed9e3ef4be0fccecd6c024b5e97ab32b150f2fdafe292131373286cce41e",
+   "size": 425
+  },
+  "results/qwen2.5-coder-1.5b-instruct-q8_0/apps/fuzzy-dedupe-rb/fuzzy.find_duplicates/TASK.md": {
+   "sha256": "8271d6a8e593643f68228ecc08a423b65ed0da43aed9d88bdffa2a933a929e94",
+   "size": 2799
+  },
+  "results/qwen2.5-coder-1.5b-instruct-q8_0/apps/fuzzy-dedupe-rb/fuzzy.find_duplicates/agent.log": {
+   "sha256": "76a7e8b21a81c05ee0e5f642a523e92d262492612b48e55efff9cc09f181e3cd",
+   "size": 464
+  },
+  "results/qwen2.5-coder-1.5b-instruct-q8_0/apps/fuzzy-dedupe-rb/fuzzy.find_duplicates/src/lib.rs": {
+   "sha256": "33106315d5c600b9d5f2151156a2cbd1773c8bd00fd1b012be5566537be82885",
+   "size": 16482
+  },
+  "results/qwen2.5-coder-1.5b-instruct-q8_0/apps/fuzzy-dedupe-rb/fuzzy.find_duplicates/src/port.rs": {
+   "sha256": "c11acd323aee31c1d849579a96f34987b2e6d01f8ebb3766468d959acd8aaa91",
+   "size": 595
+  },
+  "results/qwen2.5-coder-1.5b-instruct-q8_0/apps/fuzzy-dedupe-ts/fuzzy.findDuplicates/Cargo.toml": {
+   "sha256": "4c4c8440a9361129e1d59dfcf6c3cbfe1d1d251af4ee210818c23dc59909fcbf",
+   "size": 482
+  },
+  "results/qwen2.5-coder-1.5b-instruct-q8_0/apps/fuzzy-dedupe-ts/fuzzy.findDuplicates/TASK.md": {
+   "sha256": "76560ec6b84c048bfb165c51b172ec5e20f2515c106bb5a5ec7e56911a1eaa1c",
+   "size": 2964
+  },
+  "results/qwen2.5-coder-1.5b-instruct-q8_0/apps/fuzzy-dedupe-ts/fuzzy.findDuplicates/agent.log": {
+   "sha256": "fd70af16eafb957a391b48f717cd31ff7ae95800f44c6bc713dc6bf94f6b2931",
+   "size": 787
+  },
+  "results/qwen2.5-coder-1.5b-instruct-q8_0/apps/fuzzy-dedupe-ts/fuzzy.findDuplicates/src/lib.rs": {
+   "sha256": "ac6ede10e0eb299cb6101c36f5a531568e2a1a85f357d7d53726ba0596b79c02",
+   "size": 506
+  },
+  "results/qwen2.5-coder-1.5b-instruct-q8_0/apps/fuzzy-dedupe/fuzzy.find_duplicates/Cargo.toml": {
+   "sha256": "ab2934df992d881370fa07025c93adb83799974bbe7a49407ae7ff10de46fb80",
+   "size": 434
+  },
+  "results/qwen2.5-coder-1.5b-instruct-q8_0/apps/fuzzy-dedupe/fuzzy.find_duplicates/TASK.md": {
+   "sha256": "fea57cbed473e336b6ffdd63124a440d006a6a6ca468efa34ca2c0c31b60fba7",
+   "size": 3442
+  },
+  "results/qwen2.5-coder-1.5b-instruct-q8_0/apps/fuzzy-dedupe/fuzzy.find_duplicates/agent.log": {
+   "sha256": "5a120543d9c577d073ab1f4730b2f3404f9e216cd3ff4d21e3428266fe36c3bc",
+   "size": 518
+  },
+  "results/qwen2.5-coder-1.5b-instruct-q8_0/apps/fuzzy-dedupe/fuzzy.find_duplicates/src/lib.rs": {
+   "sha256": "1341335fce17bd12bac6466d69b096e873ec252acc3d00048aa02bb4e56c6b1e",
+   "size": 638
+  },
+  "results/qwen2.5-coder-1.5b-instruct-q8_0/apps/mandelbrot-c/mandelbrot.mandelbrot/Cargo.toml": {
+   "sha256": "9c4631356e7ac535bdb043b1467092e430df9fa283d1eab03d18d354f2b72a00",
+   "size": 425
+  },
+  "results/qwen2.5-coder-1.5b-instruct-q8_0/apps/mandelbrot-c/mandelbrot.mandelbrot/TASK.md": {
+   "sha256": "52145d19a4103406be591213836f3080c0d80b498bd304aa76926c87ec48c957",
+   "size": 3245
+  },
+  "results/qwen2.5-coder-1.5b-instruct-q8_0/apps/mandelbrot-c/mandelbrot.mandelbrot/agent.log": {
+   "sha256": "f5676408f5d485c82d7c2fe8479feb356e051e48804dd5d1ec38dc7e501877b4",
+   "size": 772
+  },
+  "results/qwen2.5-coder-1.5b-instruct-q8_0/apps/mandelbrot-c/mandelbrot.mandelbrot/src/lib.rs": {
+   "sha256": "8943ab5842deebcda5586cb7925af5c7b22642f2cde3b00f9e384794cca10bf1",
+   "size": 31471
+  },
+  "results/qwen2.5-coder-1.5b-instruct-q8_0/apps/mandelbrot-c/mandelbrot.mandelbrot/src/port.rs": {
+   "sha256": "05062c8de964705d69d656c578879678b19d6c44135f020ae6542b40e288ec81",
+   "size": 514
+  },
+  "results/qwen2.5-coder-1.5b-instruct-q8_0/results.jsonl": {
+   "sha256": "a76f9df52187ba7c809049a16862ada4b556b8d2f1b50d2382ef806f637f75be",
+   "size": 3592
+  },
+  "results/qwen2.5-coder-1.5b-instruct-q8_0/summary.json": {
+   "sha256": "b724998f0161c8454b92ff78b6cd7b3cf182d9c9a84c09dd658ab68ead692dd1",
+   "size": 155
+  },
+  "results/qwen2.5-coder-1.5b-instruct-q8_0/summary.md": {
+   "sha256": "342bf95cdb19d3a8fc49de6458d123b9991413129c74796459bb112894cda6f7",
+   "size": 668
+  },
+  "results/summary.txt": {
+   "sha256": "c192de27a97f87ae40e3ded4c2311e239d323335b5bf756392e35dc59bf3a13c",
+   "size": 243
+  }
+ },
+ "previous": {
+  "manifest_sha256": "05474dce50bb4fa05af5bcd0ec405f292947a6523975c06653dbbd19743d49c0",
+  "run_id": "2026-12-13_034831Z_nti44-porting-eval_b8a8bbf"
+ },
+ "run": {
+  "area": "nti44-porting-eval",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-13T03:48:31Z",
+  "commit": "b8a8bbf4",
+  "count_unit": "",
+  "date_utc": "2026-12-13T03:48:31Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 7,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_034831Z_nti44-porting-eval_b8a8bbf-2",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 0,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "NTI-44",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-44 Qwen2.5-Coder 1.5B Q8_0 as porting agent (pass@1)",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

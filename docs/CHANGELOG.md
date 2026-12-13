@@ -17,6 +17,27 @@
 - Plan row `NTI-80` done (study); evidence runs `2026-12-12_215335Z_review-panel_c8b35af` (first 784 answers) and
   `2026-12-13_020422Z_review-panel_c8b35af` (all 960, final scores), with dated notes on how to read them.
 
+## 2026-12-13 - Sandbox hides Cargo registry tokens
+### Security
+- Sandboxed commands (local MCP connectors, `nexus` agent commands) read `~/.cargo/credentials.toml` and
+  `~/.cargo/credentials` as empty (Linux) or are denied (macOS); tests in `mcp_stdio.rs`, run
+  `HistoryTest/runs/2026-12-13_035411Z_claude-rust_3bad53f`.
+
+## 2026-12-13 - fast-anything porting eval with real models; compiler feedback for the porting agent (NTI-44)
+### Added
+- NTI-44 eval results (feature page `fast-anything.md` §12): reference 7/7, Qwen2.5-Coder 7B 1/7, 1.5B 0/7,
+  7B with compiler feedback 2/5 run; `nti44_porting_eval.py --agent-check`.
+### Changed
+- Develop › Speed up: the porting agent now always runs with `--check ["cargo","check","--offline"]`
+  (`fast_kit::AGENT_CHECK`), so compiler errors go back to the model before it may finish (measured better).
+### Fixed
+- `nexus` command sandbox (bubblewrap, `mcp_stdio::home_tool_dirs`): `~/.rustup` is shared read-only when
+  `~/.cargo/bin` is on PATH; before, every `cargo` in the sandbox failed with "no default is configured".
+### Tests
+- `HistoryTest/runs/2026-12-13_034826Z_nti44-porting-eval_b8a8bbf`, `..._034831Z_nti44-porting-eval_b8a8bbf`,
+  `..._034831Z_nti44-porting-eval_b8a8bbf-2`, `..._034831Z_nti44-porting-eval_764890e`,
+  `..._034914Z_develop-fast-card_27bc328`.
+
 ## 2026-12-13 - Develop "Explain the changes" card (NTI-108, part 2)
 ### Added
 - Develop › Plan · Todos · Goals · Roadmap › **Explain the changes** (`claude-ui/src/components/develop/DevelopExplain.tsx`):

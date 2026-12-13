@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4f098d803a7fd1f6533256452e15138204800db7f84fc70586fd5a90fb46dcd3",
+   "size": 1602
+  },
+  "command.txt": {
+   "sha256": "21de54c1337cda9061d23575aae3944ae26d4bc02ca7ed17f14ea880e5811dfe",
+   "size": 124
+  },
+  "environment.md": {
+   "sha256": "08c1e36d314e75a21d9365534790661010a0d11d3c9f0235f24532b398881b0b",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "85212ce847314a49cb7ca5007c5fe6980c527a5a5f3b6a2bc44a80b9712d1fb7",
+   "size": 118
+  },
+  "results/summary.txt": {
+   "sha256": "1a174acde7aba3db30ebc9e36dc24d9eccc30dabb3360b88fbe1537ea9b2b078",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e6315c957450f97bd9ae2ccaaf9920a04df805e9ba81e98d08c55046eed9cb57",
+  "run_id": "2026-12-13_034831Z_nti44-porting-eval_b8a8bbf-2"
+ },
+ "run": {
+  "area": "develop-fast-card",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "27bc3285250467a16cddc125fd793ca8126bca6b",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T03:49:14Z",
+  "dirty": true,
+  "duration_s": 26.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_034914Z_develop-fast-card_27bc328",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI-44",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Speed up card real flow with the agent's cargo check (fast_kit::AGENT_CHECK)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

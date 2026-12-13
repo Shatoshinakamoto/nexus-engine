@@ -1,0 +1,9 @@
+{
+ "agent": "nexus",
+ "model": "qwen2.5-coder-1.5b-instruct-q8_0",
+ "metric": "pass@1",
+ "scored": 7,
+ "passed": 0,
+ "agent_check": null,
+ "skipped": []
+}

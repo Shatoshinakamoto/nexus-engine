@@ -2306,4 +2306,10 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_032527Z_claude-ui_777f279,2026-12-13T03:25:27Z,claude-ui,777f279,,cloud container,pass,565,0,2,NTI-108 part 2: claude-ui unit tests with the Explain the changes card
 2026-12-13_032602Z_claude-ui_777f279,2026-12-13T03:26:02Z,claude-ui,777f279,,cloud container,pass,,,,NTI-108 part 2: UI smoke with the Explain the changes card
 2026-12-13_034541Z_client-matrix-nti99_9a2f6a5,2026-12-13T03:45:41Z,client-matrix-nti99,9a2f6a5,,cloud container,fail,,,,NTI-99 chat cells: Gemini CLI 0.73.0 through router9 to the native runtime (real Qwen2.5-Coder 1.5B)
+2026-12-13_034826Z_nti44-porting-eval_b8a8bbf,2026-12-13T03:48:26Z,nti44-porting-eval,b8a8bbf,,cloud container,pass,7,,6,NTI-44 reference ceiling (MOCK agent pastes upstream ports)
+2026-12-13_034831Z_nti44-porting-eval_764890e,2026-12-13T03:48:31Z,nti44-porting-eval,764890e,,cloud container,partial,2,3,2,NTI-44 7B + compiler feedback (agent --check cargo check --offline)
+2026-12-13_034831Z_nti44-porting-eval_b8a8bbf,2026-12-13T03:48:31Z,nti44-porting-eval,b8a8bbf,,cloud container,fail,1,6,,NTI-44 Qwen2.5-Coder 7B Q4_K_M as porting agent (pass@1)
+2026-12-13_034831Z_nti44-porting-eval_b8a8bbf-2,2026-12-13T03:48:31Z,nti44-porting-eval,b8a8bbf,,cloud container,fail,0,7,,NTI-44 Qwen2.5-Coder 1.5B Q8_0 as porting agent (pass@1)
+2026-12-13_034914Z_develop-fast-card_27bc328,2026-12-13T03:49:14Z,develop-fast-card,27bc328,,cloud container,pass,2,0,0,Speed up card real flow with the agent's cargo check (fast_kit::AGENT_CHECK)
+2026-12-13_035411Z_claude-rust_3bad53f,2026-12-13T03:54:11Z,claude-rust,3bad53f,,cloud container,pass,13,0,0,Sandbox hides cargo credentials (mcp_stdio)
 2026-12-13_040459Z_client-matrix-nti99_9a2f6a5,2026-12-13T04:04:59Z,client-matrix-nti99,9a2f6a5,,cloud container,pass,,,,"NTI-99 chat cell, attempt 2: Gemini CLI through router9 to the native 1.5B, model named directly, 25-minute timeout"
