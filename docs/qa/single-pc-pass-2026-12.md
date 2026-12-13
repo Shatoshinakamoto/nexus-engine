@@ -174,7 +174,7 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
       Added 2026-12-08: also `cargo test -p nexus-mesh --test fourth_mode_mesh_net_caps` on Windows (loopback
       Noise_IK), and if a second machine is on the LAN, a `transport.kind = "noise_ik"` link between them
       (allow the port in Windows Firewall for the private profile only).
-- [ ] FM-PC-13 (CAP-236, Windows only; first run 2026-12-12 FAILED closed with `tpm_rsa3072_unsupported`, run
+- [x] FM-PC-13 (CAP-236, Windows only; first run 2026-12-12 FAILED closed with `tpm_rsa3072_unsupported`, run
       `2026-12-12_131532Z_mesh_001c0d2`: this firmware TPM refuses RSA-3072. Rebuilt 2026-12-12 as ECDH P-384 (fallback
       P-256) + HKDF-SHA-384 + AES-256-GCM key wrapping, compile-checked for Windows in the cloud). Rerun, from an A: worktree:
       1. `cargo test -p nexus-mesh --features tpm --lib hwkey -- --nocapture --test-threads=1`: expect 4 passed, including
@@ -192,11 +192,11 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
       If `Get-Tpm` shows no TPM, record `hardware_key_unavailable`. Code: `crates/nexus-mesh/src/hwkey.rs`.
       Result 2026-12-12: PASS (run `2026-12-12_132813Z_mesh_561ffa6`): P-384, raw KDF,
       196 B blob. Evidence for the FM-V tick (lib tests cannot tick): FM-PC-13b below.
-- [ ] FM-PC-13b (added 2026-12-12, CAP-236 tick evidence, ~1 min, TPM only): `cargo test -p nexus-mesh --features tpm --test
-      fourth_mode_mesh_tpm -- --nocapture --test-threads=1` (1 test). Archive it with `--area fourth-mode-caps`.
-- [ ] FM-PC-VI-14 (added 2026-12-12, CAP-225 zk branch): on Windows, `cargo test --release -p nexus-mesh --features zk
+- [x] FM-PC-13b (added 2026-12-12, CAP-236 tick evidence, ~1 min, TPM only): `cargo test -p nexus-mesh --features tpm --test
+      fourth_mode_mesh_tpm -- --nocapture --test-threads=1` (1 test). Archive it with `--area fourth-mode-caps`. Done 2026-12-12: run `2026-12-12_133525Z_fourth-mode-caps_b8e8264` (1/1 ok, CAP-236 ticked).
+- [x] FM-PC-VI-14 (added 2026-12-12, CAP-225 zk branch): on Windows, `cargo test --release -p nexus-mesh --features zk
       --test fourth_mode_mesh_zk` (Groth16 setup ~25 s, prove ~2 s, verify a few ms in the cloud). CPU only, no GPU.
-- [ ] FM-PC-VI-15 (added 2026-12-12): Domain VI deep-grid column 16 (WebGPU / Vulkan host-visible buffer
+- [x] FM-PC-VI-15 (added 2026-12-12): Domain VI deep-grid column 16 (WebGPU / Vulkan host-visible buffer
       co-execution), the 40 ids CAP-6861 + 200*topic + 25*(copy-1) + 16 = 6877 6902 6927 6952 6977 7002 7027 7052 7077 7102 7127 7152 7177 7202 7227 7252 7277 7302 7327 7352 7377 7402 7427 7452 7477 7502 7527 7552 7577 7602 7627 7652 7677 7702 7727 7752 7777 7802 7827 7852.
       Owner said yes 2026-12-12. Tests written (`deep_vi_gpu_*`, 5 tests x 8 copies, `#[ignore]`d) on the shared
       `fourth_mode_gpu_coexec` module; run from the A: worktree under the GPU safety rules
