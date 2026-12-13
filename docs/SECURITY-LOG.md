@@ -1,3 +1,20 @@
+## 2026-12-13 — Branch name in the Develop footer read without running git (NTI-38)
+- **Type:** hardening (new read path with its controls)
+- **CVE / CWE / advisory:** none; controls for CWE-78, CWE-59, CWE-22, CWE-20, CWE-117, CWE-400, CWE-79
+- **Severity:** no CVSS scored (no vulnerability found).
+- **Affected:** `claude-rust/core/src/{audit_kit,audit_bridge}.rs` (`git_branch`, `quality.head`),
+  `claude-ui/src/components/develop/{DevelopThreads,DevelopRail}.tsx`, `claude-ui/src/lib/thread-activity.ts`.
+- **What changed:** the window shows the attached folder's branch. The shell reads only `<folder>/.git/HEAD` (4 KiB
+  cap, a link is refused, `.git` must be a real folder) and runs no git, so no hook, filter or config of an untrusted
+  repository can run. Only `ref: refs/heads/NAME` gives a branch, and NAME must be 1-200 bytes of letters, digits and
+  `._/-` without `..`, `//` or a leading/trailing `/`, so control and bidi characters never reach the window or a log.
+  The rail's running/unread marks read only ids and flags from the chat store, never message text.
+- **Why it is secure now:** least functionality (NIST CM-7), input validation at the trust boundary (SI-10), output
+  rendered as React text.
+- **Verification:** `HistoryTest/runs/2026-12-13_010019Z_claude-rust_431ded7` (`git_branch_reads_head_only_and_refuses_odd_names`:
+  detached, tag, traversal, space, empty, trailing slash, double slash, bidi override, 201-byte name and a linked HEAD
+  all give no branch), `HistoryTest/runs/2026-12-13_005953Z_claude-ui_431ded7` (planted script title rendered as text).
+
 ## 2026-12-13 — Develop board Converge reads a project folder without running anything (NTI-82)
 - **Type:** hardening (new feature with its controls)
 - **CVE / CWE / advisory:** none; controls for CWE-78, CWE-94, CWE-59, CWE-22, CWE-20, CWE-400, CWE-1333, CWE-79

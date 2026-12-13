@@ -2272,3 +2272,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_005140Z_develop-converge_d2d4538,2026-12-13T00:51:40Z,develop-converge,d2d4538,,cloud container,pass,10,0,0,"NTI-82 gate after the not-read count: 3 planted unbuilt items added, nothing built"
 2026-12-13_005150Z_develop-converge_d2d4538,2026-12-13T00:51:50Z,develop-converge,d2d4538,,cloud container,pass,,,,"NTI-82 real folder: converge on the nexus-engine checkout (4 built rows, 2 unbuilt)"
 2026-12-13_005245Z_claude-ui_d2d4538,2026-12-13T00:52:45Z,claude-ui,d2d4538,,cloud container,pass,526,0,3,"claude-ui typecheck, i18n and tests after the NTI-82 not-read badge"
+2026-12-13_005953Z_claude-ui_431ded7,2026-12-13T00:59:53Z,claude-ui,431ded7,,cloud container,pass,532,0,3,"claude-ui typecheck, i18n and tests after NTI-38 rail marks and footer chips"
+2026-12-13_010019Z_claude-rust_431ded7,2026-12-13T01:00:19Z,claude-rust,431ded7,,cloud container,pass,525,0,4,claude-rust-core lib + parity after NTI-38 branch reader

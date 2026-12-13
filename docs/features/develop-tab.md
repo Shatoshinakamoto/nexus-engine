@@ -221,6 +221,24 @@ Plan has four boards (Planning, Todos, Goals, Roadmap) over the board store, lai
 card's title and detail, and **Move to board**. Same `itemUpdate`/`itemMove` actions, same gates; no new route.
 Tests: `claude-ui/tests/develop.test.ts` (`reorderValue`, demo `itemMove` order).
 
+### Project view marks and footer (NTI-38 part 1, 2026-12-13)
+
+Ideas from LM Studio Bionic's session list and footer (public screenshots only, no code):
+
+- **Rail marks.** Each chat row in the left rail shows a spinner while its model is answering and a dot when an answer
+  arrived that you have not opened yet (also in Starred and Recents). Opening the chat clears the dot. Chats that
+  already had answers when the window opened count as read. The "seen" state lives in memory only
+  (`claude-ui/src/lib/thread-activity.ts`); nothing is saved and no message text is read for it.
+- **Footer.** Next to the attached-folder and knowledge counts, the chat footer shows the **branch** of the first
+  attached folder and the chat's **role** (its kind, plus "coordinator" or "worker" when the coordinator gave it a
+  role). The branch comes from the read-only `quality.head` bridge method, which now also returns `branch`: the shell
+  reads `.git/HEAD` only (`audit_kit::git_branch`), runs no git, refuses a linked HEAD and shows only names made of
+  letters, digits and `._/-` (no `..`, at most 200 bytes). A detached HEAD or a folder that is not a git checkout shows
+  no branch chip.
+
+Still to come in `NTI-38`: an `@` palette for skills and files, a skill made from a chat, other apps' skills, and file
+previews.
+
 ### Converge with the code (NTI-82, 2026-12-13)
 
 Below the four boards, **Converge with the code** compares the attached project folder with each item's acceptance
@@ -472,6 +490,10 @@ and `mcp-server-time` `==2026.12.5`; OSV.dev listed no advisories for these vers
 
 ## 8. Test evidence
 
+- NTI-38 part 1 (2026-12-13): rail marks and footer chips,
+  [UI 532 passed](../../HistoryTest/runs/2026-12-13_005953Z_claude-ui_431ded7/RUN.md) (`tests/thread-activity.test.ts`),
+  [core 525 passed](../../HistoryTest/runs/2026-12-13_010019Z_claude-rust_431ded7/RUN.md) (`git_branch` hostile names,
+  `quality.head` branch).
 - NTI-82 Converge (2026-12-13): gate on a fixture project, 3 planted unbuilt items added and nothing built
   ([run](../../HistoryTest/runs/2026-12-13_005140Z_develop-converge_d2d4538/RUN.md), 10/10); the nexus-engine checkout
   itself ([run](../../HistoryTest/runs/2026-12-13_005150Z_develop-converge_d2d4538/RUN.md), pass). More in

@@ -1,3 +1,13 @@
+## 2026-12-13 - Develop rail running/unread marks and chat footer branch and role (NTI-38, part 1)
+### Added
+- Develop rail: a spinner while a chat's model answers and a dot for an answer not opened yet
+  (`claude-ui/src/lib/thread-activity.ts`, `ActivityMark` in `DevelopRail.tsx`; memory only).
+- Develop chat footer: branch of the first attached folder and the chat's role (kind plus coordinator role).
+- `quality.head` also returns `branch` (`claude-rust/core/src/audit_kit.rs` `git_branch`: `.git/HEAD` only, no git run).
+### Tests
+- `HistoryTest/runs/2026-12-13_005953Z_claude-ui_431ded7` (532 passed, 3 skipped; `tests/thread-activity.test.ts`).
+- `HistoryTest/runs/2026-12-13_010019Z_claude-rust_431ded7` (525 passed, 4 ignored; hostile branch names refused).
+
 ## 2026-12-13 - Develop board "Converge": compare the code with the plan and add what is left (NTI-82)
 ### Added
 - `claude-rust/core/src/develop_converge.rs`: reads acceptance lines (`file:`, `symbol:`, `test:`, `text: "..." in

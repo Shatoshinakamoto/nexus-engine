@@ -16,7 +16,7 @@ on main on 2026-12-12 (searches for unread markers, reasoning level, "worked for
 |---|---|---|---|---|
 | Left sidebar | workspace selector | one NEXUS data folder per install; Develop boards per project | partial | `NTI-38` |
 | Left sidebar | projects expand into sessions | Develop board → threads (`DevelopThreads.tsx`) | done | — |
-| Left sidebar | running spinner + blue unread dot per session | unread markers on coordinator threads (`coord.unread`); no running spinner in the list | partial | `NTI-38` |
+| Left sidebar | running spinner + blue unread dot per session | Develop rail: spinner while a chat answers, dot for an answer not yet opened (`NTI-38`, 2026-12-13) | done | — |
 | Tabs | sessions as tabs, side by side | Develop side panels side by side; plain Chat has one pane | partial | `NTI-35` |
 | Messages | code blocks with language label + Copy | Chat code blocks with copy | done | — |
 | Messages | "Worked for 2m 38s" line | none in Chat; CLI sessions record duration | gap | `NTI-35` (per-message stats) |
@@ -26,7 +26,7 @@ on main on 2026-12-12 (searches for unread markers, reasoning level, "worked for
 | Composer | attach (+), microphone dictation | attachments; Develop dictation (2026-12-06) | done | — |
 | Composer | model chip with cloud / on-device icon | model picker has no cloud/local chip | gap | `NTI-34` (chips), desktop redesign |
 | Composer | reasoning level submenu (Low/Medium/High) | no reasoning-level control found | gap | `NTI-35` |
-| Footer | project • branch • role, context count | Develop context ring; no branch/role footer | partial | `NTI-38` |
+| Footer | project • branch • role, context count | Develop chat footer: folders, knowledge, branch of the attached folder, role (thread kind + coordinator role), context ring (`NTI-38`, 2026-12-13) | done | — |
 | Right sidebar | file tree of the working folder; project vs external files | Develop file view | partial | `NTI-38` |
 | Model picker | local and cloud models grouped | local + router providers listed | partial | `NTI-34` |
 | Model picker | models on your other devices (LM Link) | peer swarm + P2P-AI serve remote models; not shown in the picker | gap | [peer swarm plan](../../roadmap/PEER-SWARM-PLAN.md) (SWM) |

@@ -1653,7 +1653,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] NTI-37 | "Add to NEXUS" MCP install link with a mandatory confirmation card
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:516 | source-claims-done | independently-verified=no | status=done 2026-12-12 (`mcp_link.rs`, "Add from link"; [feature page](../features/lm-studio-model-management.md)): `nexus://add_mcp` and `lmstudio://add_mcp` read int
 [ ] NTI-38 | Bionic-style project view: running/unread markers, branch/role/context footer, `@` palette, skill-from-session, file previews
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:517 | source-unchecked | independently-verified=no | status=not started
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:517 | source-partial | independently-verified=no | status=partly done 2026-12-13: Develop rail spinner and unread dot per chat, chat footer branch (`audit_kit::git_branch`, `.git/HEAD` only) and role chips ([develop-ta
 [x] NTI-39 | Pinned upstream fork of fast-anything in `third_party/` + `fast_anything_sync.py` (status/apply/verify/test, recorded `Cargo.lock` security bumps)
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:518 | source-claims-done | independently-verified=no | status=done (2026-12-12)
 [x] NTI-40 | `nexus fast ARGS...` passthrough + `nexus ... -` task on stdin, so the NEXUS model is fast-anything's agent
