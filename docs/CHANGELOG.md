@@ -1,3 +1,8 @@
+## 2026-12-13 - NTI-111 held-out check (not built)
+### Changed
+- `docs/research/nti7-say-less-study.md`: held-out check on LCB v5 easy 40 with two models; the answer-only line
+  does not hold its pass gain (Qwen2.5-Coder-1.5B 5 → 4, SmolLM2-1.7B 2 → 4), so row NTI-111 is closed unbuilt.
+
 ## 2026-12-13 - Desktop "Render JavaScript" switch for learned sites (NTI-11 follow-up)
 ### Added
 - Learned sites card: a **Render JavaScript** switch sends `render_javascript: true` with the learn request; the
