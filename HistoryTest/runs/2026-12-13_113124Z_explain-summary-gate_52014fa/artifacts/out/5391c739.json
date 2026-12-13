@@ -1,0 +1,924 @@
+{
+  "symbols": [
+    {
+      "handle": "claude-rust/core/src/explain_diff.rs:check_clean_at",
+      "path": "claude-rust/core/src/explain_diff.rs",
+      "name": "check_clean_at",
+      "kind": "fn",
+      "start": 330,
+      "end": 363,
+      "lines": 34,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "claude-rust/core/src/bin/nexus.rs:explain_usage",
+      "path": "claude-rust/core/src/bin/nexus.rs",
+      "name": "explain_usage",
+      "kind": "fn",
+      "start": 258,
+      "end": 285,
+      "lines": 8,
+      "mark": "assumed",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "claude-rust/core/src/bin/nexus.rs:explain_cmd",
+      "path": "claude-rust/core/src/bin/nexus.rs",
+      "name": "explain_cmd",
+      "kind": "fn",
+      "start": 294,
+      "end": 500,
+      "lines": 66,
+      "mark": "assumed",
+      "tests": [],
+      "uses": [
+        "claude-rust/core/src/bin/nexus.rs:explain_usage",
+        "claude-rust/core/src/bin/nexus.rs:prove_markdown",
+        "claude-rust/core/src/explain_prove.rs:MAX_SAMPLE",
+        "claude-rust/core/src/explain_prove.rs:MAX_RUN_SECS",
+        "claude-rust/core/src/explain_prove.rs:ProveOptions",
+        "claude-rust/core/src/explain_prove.rs:prove",
+        "claude-rust/core/src/explain_prove.rs:split_command",
+        "claude-ui/src/components/develop/DevelopExplain.tsx:ProveForm::prove"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "claude-rust/core/src/bin/nexus.rs:prove_markdown",
+      "path": "claude-rust/core/src/bin/nexus.rs",
+      "name": "prove_markdown",
+      "kind": "fn",
+      "start": 504,
+      "end": 521,
+      "lines": 18,
+      "mark": "assumed",
+      "tests": [],
+      "uses": [
+        "claude-rust/core/src/explain_prove.rs:ProveReport",
+        "claude-ui/src/bridge/develop-types.ts:ProveReport"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "claude-rust/core/src/develop_bridge.rs:MAX_DESKTOP_MUTANTS",
+      "path": "claude-rust/core/src/develop_bridge.rs",
+      "name": "MAX_DESKTOP_MUTANTS",
+      "kind": "const",
+      "start": 44,
+      "end": 44,
+      "lines": 1,
+      "mark": "assumed",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "claude-rust/core/src/develop_bridge.rs:prove_error_text",
+      "path": "claude-rust/core/src/develop_bridge.rs",
+      "name": "prove_error_text",
+      "kind": "fn",
+      "start": 47,
+      "end": 56,
+      "lines": 10,
+      "mark": "assumed",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "claude-rust/core/src/develop_bridge.rs:Bridge::develop_act",
+      "path": "claude-rust/core/src/develop_bridge.rs",
+      "name": "develop_act",
+      "kind": "method",
+      "start": 90,
+      "end": 168,
+      "lines": 4,
+      "mark": "assumed",
+      "tests": [],
+      "uses": [
+        "claude-rust/core/src/develop_bridge.rs:Bridge::develop_explain_prove"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "claude-rust/core/src/develop_bridge.rs:Bridge::develop_explain_prove",
+      "path": "claude-rust/core/src/develop_bridge.rs",
+      "name": "develop_explain_prove",
+      "kind": "method",
+      "start": 667,
+      "end": 813,
+      "lines": 147,
+      "mark": "assumed",
+      "tests": [],
+      "uses": [
+        "claude-rust/core/src/develop_bridge.rs:MAX_DESKTOP_MUTANTS",
+        "claude-rust/core/src/develop_bridge.rs:prove_error_text",
+        "claude-rust/core/src/explain_prove.rs:ProveOptions",
+        "claude-rust/core/src/explain_prove.rs:prove",
+        "claude-rust/core/src/explain_prove.rs:split_command",
+        "claude-rust/core/src/explain_prove.rs:in_prefix",
+        "claude-ui/src/components/develop/DevelopExplain.tsx:ProveForm::prove"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "claude-rust/core/src/explain_prove.rs:MAX_SAMPLE",
+      "path": "claude-rust/core/src/explain_prove.rs",
+      "name": "MAX_SAMPLE",
+      "kind": "const",
+      "start": 39,
+      "end": 39,
+      "lines": 1,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "claude-rust/core/src/explain_prove.rs:MAX_RUN_SECS",
+      "path": "claude-rust/core/src/explain_prove.rs",
+      "name": "MAX_RUN_SECS",
+      "kind": "const",
+      "start": 41,
+      "end": 41,
+      "lines": 1,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "claude-rust/core/src/explain_prove.rs:ProveOptions",
+      "path": "claude-rust/core/src/explain_prove.rs",
+      "name": "ProveOptions",
+      "kind": "struct",
+      "start": 45,
+      "end": 57,
+      "lines": 13,
+      "mark": "checked",
+      "tests": [
+        "claude-rust/core/src/explain_prove.rs:tests::refuses_bad_commands_paths_and_unclean_folders_before_running_anything",
+        "claude-rust/core/src/explain_prove.rs:tests::proves_a_real_crate_and_restores_every_file"
+      ],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "claude-rust/core/src/explain_prove.rs:Mutant",
+      "path": "claude-rust/core/src/explain_prove.rs",
+      "name": "Mutant",
+      "kind": "struct",
+      "start": 61,
+      "end": 68,
+      "lines": 8,
+      "mark": "checked",
+      "tests": [
+        "claude-rust/core/src/explain_prove.rs:tests::report_counts_only_verdicts_and_the_gate_measure"
+      ],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "claude-rust/core/src/explain_prove.rs:MarkCount",
+      "path": "claude-rust/core/src/explain_prove.rs",
+      "name": "MarkCount",
+      "kind": "struct",
+      "start": 72,
+      "end": 76,
+      "lines": 5,
+      "mark": "checked",
+      "tests": [
+        "claude-rust/core/src/explain_prove.rs:tests::report_counts_only_verdicts_and_the_gate_measure"
+      ],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "claude-rust/core/src/explain_prove.rs:ProveReport",
+      "path": "claude-rust/core/src/explain_prove.rs",
+      "name": "ProveReport",
+      "kind": "struct",
+      "start": 80,
+      "end": 85,
+      "lines": 6,
+      "mark": "checked",
+      "tests": [
+        "claude-ui/tests/develop-explain.test.ts"
+      ],
+      "uses": [
+        "claude-rust/core/src/explain_prove.rs:Mutant",
+        "claude-rust/core/src/explain_prove.rs:MarkCount",
+        "claude-ui/src/bridge/develop-types.ts:ProveReport"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "claude-rust/core/src/explain_prove.rs:prove",
+      "path": "claude-rust/core/src/explain_prove.rs",
+      "name": "prove",
+      "kind": "fn",
+      "start": 93,
+      "end": 177,
+      "lines": 85,
+      "mark": "checked",
+      "tests": [
+        "claude-rust/core/src/bridge.rs:tests::develop_checks_need_the_persons_approval_and_an_attached_folder",
+        "claude-rust/core/src/explain_prove.rs:tests::refuses_bad_commands_paths_and_unclean_folders_before_running_anything",
+        "claude-rust/core/src/explain_prove.rs:tests::proves_a_real_crate_and_restores_every_file"
+      ],
+      "uses": [
+        "claude-rust/core/src/explain_diff.rs:check_clean_at",
+        "claude-rust/core/src/explain_prove.rs:MAX_SAMPLE",
+        "claude-rust/core/src/explain_prove.rs:MAX_RUN_SECS",
+        "claude-rust/core/src/explain_prove.rs:ProveOptions",
+        "claude-rust/core/src/explain_prove.rs:Mutant",
+        "claude-rust/core/src/explain_prove.rs:ProveReport",
+        "claude-rust/core/src/explain_prove.rs:report",
+        "claude-rust/core/src/explain_prove.rs:in_prefix",
+        "claude-rust/core/src/explain_prove.rs:owned_by_me",
+        "claude-rust/core/src/explain_prove.rs:body_brace",
+        "claude-rust/core/src/explain_prove.rs:Restore",
+        "claude-rust/core/src/explain_prove.rs:RunOutcome",
+        "claude-rust/core/src/explain_prove.rs:run_tests",
+        "claude-ui/src/bridge/develop-types.ts:ProveReport",
+        "claude-ui/src/components/develop/DevelopExplain.tsx:ProveForm::prove"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "claude-rust/core/src/explain_prove.rs:report",
+      "path": "claude-rust/core/src/explain_prove.rs",
+      "name": "report",
+      "kind": "fn",
+      "start": 180,
+      "end": 205,
+      "lines": 26,
+      "mark": "checked",
+      "tests": [
+        "claude-rust/core/src/explain_prove.rs:tests::report_counts_only_verdicts_and_the_gate_measure"
+      ],
+      "uses": [
+        "claude-rust/core/src/explain_prove.rs:Mutant",
+        "claude-rust/core/src/explain_prove.rs:MarkCount",
+        "claude-rust/core/src/explain_prove.rs:ProveReport",
+        "claude-ui/src/bridge/develop-types.ts:ProveReport"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "claude-rust/core/src/explain_prove.rs:split_command",
+      "path": "claude-rust/core/src/explain_prove.rs",
+      "name": "split_command",
+      "kind": "fn",
+      "start": 208,
+      "end": 210,
+      "lines": 3,
+      "mark": "checked",
+      "tests": [
+        "claude-rust/core/src/explain_prove.rs:tests::proves_a_real_crate_and_restores_every_file",
+        "claude-rust/core/src/explain_prove.rs:tests::split_command_never_uses_a_shell"
+      ],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "claude-rust/core/src/explain_prove.rs:in_prefix",
+      "path": "claude-rust/core/src/explain_prove.rs",
+      "name": "in_prefix",
+      "kind": "fn",
+      "start": 213,
+      "end": 216,
+      "lines": 4,
+      "mark": "checked",
+      "tests": [
+        "claude-rust/core/src/explain_prove.rs:tests::prove_paths_are_prefixes_of_whole_segments"
+      ],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "claude-rust/core/src/explain_prove.rs:owned_by_me",
+      "path": "claude-rust/core/src/explain_prove.rs",
+      "name": "owned_by_me",
+      "kind": "fn",
+      "start": 219,
+      "end": 233,
+      "lines": 15,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "claude-rust/core/src/explain_prove.rs:body_brace",
+      "path": "claude-rust/core/src/explain_prove.rs",
+      "name": "body_brace",
+      "kind": "fn",
+      "start": 237,
+      "end": 278,
+      "lines": 42,
+      "mark": "checked",
+      "tests": [
+        "claude-rust/core/src/explain_prove.rs:tests::body_brace_finds_the_body_not_the_signature"
+      ],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "claude-rust/core/src/explain_prove.rs:Restore",
+      "path": "claude-rust/core/src/explain_prove.rs",
+      "name": "Restore",
+      "kind": "struct",
+      "start": 281,
+      "end": 284,
+      "lines": 4,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "claude-rust/core/src/explain_prove.rs:Restore::drop",
+      "path": "claude-rust/core/src/explain_prove.rs",
+      "name": "drop",
+      "kind": "method",
+      "start": 287,
+      "end": 290,
+      "lines": 4,
+      "mark": "assumed",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "claude-rust/core/src/explain_prove.rs:RunOutcome",
+      "path": "claude-rust/core/src/explain_prove.rs",
+      "name": "RunOutcome",
+      "kind": "enum",
+      "start": 295,
+      "end": 301,
+      "lines": 7,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "claude-rust/core/src/explain_prove.rs:run_tests",
+      "path": "claude-rust/core/src/explain_prove.rs",
+      "name": "run_tests",
+      "kind": "fn",
+      "start": 305,
+      "end": 353,
+      "lines": 49,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "claude-rust/core/src/explain_prove.rs:ProveOptions",
+        "claude-rust/core/src/explain_prove.rs:RunOutcome"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "claude-ui/src/bridge/develop-types.ts:DevelopAction",
+      "path": "claude-ui/src/bridge/develop-types.ts",
+      "name": "DevelopAction",
+      "kind": "type",
+      "start": 175,
+      "end": 217,
+      "lines": 2,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": false
+    },
+    {
+      "handle": "claude-ui/src/bridge/develop-types.ts:ProveMutant",
+      "path": "claude-ui/src/bridge/develop-types.ts",
+      "name": "ProveMutant",
+      "kind": "interface",
+      "start": 362,
+      "end": 369,
+      "lines": 8,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "claude-ui/src/bridge/develop-types.ts:ProveMarkCount",
+      "path": "claude-ui/src/bridge/develop-types.ts",
+      "name": "ProveMarkCount",
+      "kind": "interface",
+      "start": 372,
+      "end": 376,
+      "lines": 5,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "claude-ui/src/bridge/develop-types.ts:ProveReport",
+      "path": "claude-ui/src/bridge/develop-types.ts",
+      "name": "ProveReport",
+      "kind": "interface",
+      "start": 379,
+      "end": 384,
+      "lines": 6,
+      "mark": "checked",
+      "tests": [
+        "claude-ui/tests/develop-explain.test.ts"
+      ],
+      "uses": [
+        "claude-rust/core/src/explain_prove.rs:ProveReport",
+        "claude-ui/src/bridge/develop-types.ts:ProveMutant",
+        "claude-ui/src/bridge/develop-types.ts:ProveMarkCount"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "claude-ui/src/bridge/develop-types.ts:DevelopActResult",
+      "path": "claude-ui/src/bridge/develop-types.ts",
+      "name": "DevelopActResult",
+      "kind": "type",
+      "start": 386,
+      "end": 386,
+      "lines": 1,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "claude-rust/core/src/explain_prove.rs:ProveReport",
+        "claude-rust/core/src/explain_prove.rs:prove",
+        "claude-ui/src/bridge/develop-types.ts:ProveReport",
+        "claude-ui/src/components/develop/DevelopExplain.tsx:ProveForm::prove"
+      ],
+      "explained": false
+    },
+    {
+      "handle": "claude-ui/src/bridge/mockDevelop.ts:mockDevelopAct",
+      "path": "claude-ui/src/bridge/mockDevelop.ts",
+      "name": "mockDevelopAct",
+      "kind": "function",
+      "start": 256,
+      "end": 688,
+      "lines": 12,
+      "mark": "checked",
+      "tests": [
+        "claude-ui/tests/develop-converge.test.ts",
+        "claude-ui/tests/develop-explain.test.ts"
+      ],
+      "uses": [
+        "claude-ui/src/bridge/develop-types.ts:DevelopAction",
+        "claude-ui/src/bridge/develop-types.ts:DevelopActResult"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "claude-ui/src/lib/develop.ts:parseProvePaths",
+      "path": "claude-ui/src/lib/develop.ts",
+      "name": "parseProvePaths",
+      "kind": "function",
+      "start": 784,
+      "end": 794,
+      "lines": 11,
+      "mark": "checked",
+      "tests": [
+        "claude-ui/tests/develop-explain.test.ts"
+      ],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "claude-ui/src/lib/develop.ts:proveSummary",
+      "path": "claude-ui/src/lib/develop.ts",
+      "name": "proveSummary",
+      "kind": "function",
+      "start": 797,
+      "end": 805,
+      "lines": 9,
+      "mark": "checked",
+      "tests": [
+        "claude-ui/tests/develop-explain.test.ts"
+      ],
+      "uses": [
+        "claude-rust/core/src/explain_prove.rs:ProveReport",
+        "claude-ui/src/bridge/develop-types.ts:ProveReport"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "claude-ui/src/components/develop/DevelopExplain.tsx:DevelopExplain",
+      "path": "claude-ui/src/components/develop/DevelopExplain.tsx",
+      "name": "DevelopExplain",
+      "kind": "function",
+      "start": 42,
+      "end": 93,
+      "lines": 3,
+      "mark": "unexplained",
+      "tests": [],
+      "uses": [
+        "claude-ui/src/components/develop/DevelopExplain.tsx:ProveForm"
+      ],
+      "explained": false
+    },
+    {
+      "handle": "claude-ui/src/components/develop/DevelopExplain.tsx:DevelopExplain::run",
+      "path": "claude-ui/src/components/develop/DevelopExplain.tsx",
+      "name": "run",
+      "kind": "function",
+      "start": 55,
+      "end": 68,
+      "lines": 1,
+      "mark": "assumed",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "claude-ui/src/components/develop/DevelopExplain.tsx:ProveForm",
+      "path": "claude-ui/src/components/develop/DevelopExplain.tsx",
+      "name": "ProveForm",
+      "kind": "function",
+      "start": 233,
+      "end": 292,
+      "lines": 44,
+      "mark": "assumed",
+      "tests": [],
+      "uses": [
+        "claude-rust/core/src/explain_prove.rs:ProveReport",
+        "claude-rust/core/src/explain_prove.rs:prove",
+        "claude-rust/core/src/explain_prove.rs:report",
+        "claude-ui/src/bridge/develop-types.ts:ProveReport",
+        "claude-ui/src/components/develop/DevelopExplain.tsx:ProveForm::prove",
+        "claude-ui/src/components/develop/DevelopExplain.tsx:ProveResult",
+        "claude-ui/src/lib/develop.ts:parseProvePaths"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "claude-ui/src/components/develop/DevelopExplain.tsx:ProveForm::prove",
+      "path": "claude-ui/src/components/develop/DevelopExplain.tsx",
+      "name": "prove",
+      "kind": "function",
+      "start": 246,
+      "end": 261,
+      "lines": 16,
+      "mark": "checked",
+      "tests": [
+        "claude-rust/core/src/bridge.rs:tests::develop_checks_need_the_persons_approval_and_an_attached_folder",
+        "claude-rust/core/src/explain_prove.rs:tests::refuses_bad_commands_paths_and_unclean_folders_before_running_anything",
+        "claude-rust/core/src/explain_prove.rs:tests::proves_a_real_crate_and_restores_every_file"
+      ],
+      "uses": [
+        "claude-rust/core/src/explain_prove.rs:prove",
+        "claude-ui/src/lib/develop.ts:parseProvePaths"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "claude-ui/src/components/develop/DevelopExplain.tsx:ProveResult",
+      "path": "claude-ui/src/components/develop/DevelopExplain.tsx",
+      "name": "ProveResult",
+      "kind": "function",
+      "start": 295,
+      "end": 321,
+      "lines": 27,
+      "mark": "checked",
+      "tests": [
+        "claude-ui/tests/develop-explain.test.ts"
+      ],
+      "uses": [
+        "claude-rust/core/src/explain_prove.rs:ProveReport",
+        "claude-rust/core/src/explain_prove.rs:report",
+        "claude-ui/src/bridge/develop-types.ts:ProveReport",
+        "claude-ui/src/lib/develop.ts:proveSummary"
+      ],
+      "explained": true
+    }
+  ],
+  "order": [
+    "claude-rust/core/src/explain_diff.rs",
+    "claude-rust/core/src/bin/nexus.rs",
+    "claude-rust/core/src/develop_bridge.rs",
+    "claude-rust/core/src/explain_prove.rs",
+    "claude-ui/src/bridge/develop-types.ts",
+    "claude-ui/src/bridge/mockDevelop.ts",
+    "claude-ui/src/lib/develop.ts",
+    "claude-ui/src/components/develop/DevelopExplain.tsx"
+  ],
+  "other_files": [
+    {
+      "path": "claude-rust/core/src/bin/nexus.rs",
+      "kind": "file-level lines",
+      "lines": 3
+    },
+    {
+      "path": "claude-rust/core/src/develop_bridge.rs",
+      "kind": "file-level lines",
+      "lines": 16
+    },
+    {
+      "path": "claude-rust/core/src/explain_diff.rs",
+      "kind": "file-level lines",
+      "lines": 8
+    },
+    {
+      "path": "claude-rust/core/src/explain_prove.rs",
+      "kind": "file-level lines",
+      "lines": 101
+    },
+    {
+      "path": "claude-rust/core/src/lib.rs",
+      "kind": "file-level lines",
+      "lines": 2
+    },
+    {
+      "path": "claude-ui/src/bridge/develop-types.ts",
+      "kind": "file-level lines",
+      "lines": 6
+    },
+    {
+      "path": "claude-ui/src/components/develop/DevelopExplain.tsx",
+      "kind": "file-level lines",
+      "lines": 15
+    },
+    {
+      "path": "claude-ui/src/lib/develop.ts",
+      "kind": "file-level lines",
+      "lines": 13
+    },
+    {
+      "path": "claude-ui/tests/develop-explain.test.ts",
+      "kind": "file-level lines",
+      "lines": 50
+    }
+  ],
+  "tests_changed": 8,
+  "cut": 0,
+  "summary": {
+    "generated": "model qwen2.5-7b-instruct-q4_k_m",
+    "overall": "This change adds functionality for explaining and verifying the state of folders, mutation checking, and proving marks in both the Rust core and UI components. It also includes tests for these new features.",
+    "files": [
+      {
+        "path": "claude-rust/core/src/explain_diff.rs",
+        "text": "Adds a function to verify the folder's state.",
+        "symbols": [
+          {
+            "handle": "claude-rust/core/src/explain_diff.rs:check_clean_at",
+            "text": "Checks if the folder matches the specified commit and has no uncommitted changes."
+          }
+        ],
+        "cut": false
+      },
+      {
+        "path": "claude-rust/core/src/bin/nexus.rs",
+        "text": "Adds new command-line options and a function for mutation checking.",
+        "symbols": [
+          {
+            "handle": "claude-rust/core/src/bin/nexus.rs:explain_usage",
+            "text": "Includes new options for mutation checking and JSON output."
+          },
+          {
+            "handle": "claude-rust/core/src/bin/nexus.rs:explain_cmd",
+            "text": "Parses new options for mutation checking and range specification."
+          },
+          {
+            "handle": "claude-rust/core/src/bin/nexus.rs:prove_markdown",
+            "text": "Generates the markdown for mutation check results and uncaught mutants."
+          }
+        ],
+        "cut": false
+      },
+      {
+        "path": "claude-rust/core/src/develop_bridge.rs",
+        "text": "Adds a new function for explaining prove errors and changes in develop_act.",
+        "symbols": [
+          {
+            "handle": "claude-rust/core/src/develop_bridge.rs:MAX_DESKTOP_MUTANTS",
+            "text": "Sets the maximum number of test runs to 60."
+          },
+          {
+            "handle": "claude-rust/core/src/develop_bridge.rs:prove_error_text",
+            "text": "Maps error codes to user-friendly messages."
+          },
+          {
+            "handle": "claude-rust/core/src/develop_bridge.rs:Bridge::develop_act",
+            "text": "No changes."
+          },
+          {
+            "handle": "claude-rust/core/src/develop_bridge.rs:Bridge::develop_explain_prove",
+            "text": "New function for running tests with edited files."
+          }
+        ],
+        "cut": false
+      },
+      {
+        "path": "claude-ui/src/bridge/develop-types.ts",
+        "text": "Adds new actions and interfaces for proving marks.",
+        "symbols": [
+          {
+            "handle": "claude-ui/src/bridge/develop-types.ts:DevelopAction",
+            "text": "Includes \"explainProve\" for proving marks."
+          },
+          {
+            "handle": "claude-ui/src/bridge/develop-types.ts:ProveMutant",
+            "text": "Defines a mutant with result and seconds."
+          },
+          {
+            "handle": "claude-ui/src/bridge/develop-types.ts:ProveMarkCount",
+            "text": "Tracks mutants caught and total run."
+          },
+          {
+            "handle": "claude-ui/src/bridge/develop-types.ts:ProveReport",
+            "text": "Reports mutants and mark counts."
+          },
+          {
+            "handle": "claude-ui/src/bridge/develop-types.ts:DevelopActResult",
+            "text": "Adds \"prove\" field for prove report."
+          }
+        ],
+        "cut": false
+      },
+      {
+        "path": "claude-ui/src/bridge/mockDevelop.ts",
+        "text": "Extends the mock development actions to include a new \"explainProve\" action.",
+        "symbols": [
+          {
+            "handle": "claude-ui/src/bridge/mockDevelop.ts:mockDevelopAct",
+            "text": "Now includes logic for the \"explainProve\" action, checking specific payload requirements."
+          }
+        ],
+        "cut": false
+      },
+      {
+        "path": "claude-ui/src/lib/develop.ts",
+        "text": "Adds new functions for parsing and summarizing prove reports.",
+        "symbols": [
+          {
+            "handle": "claude-ui/src/lib/develop.ts:parseProvePaths",
+            "text": "Parses \"Only under\" text into paths, limiting length and count."
+          },
+          {
+            "handle": "claude-ui/src/lib/develop.ts:proveSummary",
+            "text": "Summarizes prove report results into a single line."
+          }
+        ],
+        "cut": false
+      },
+      {
+        "path": "claude-ui/src/components/develop/DevelopExplain.tsx",
+        "text": "Adds a new \"prove\" feature and updates existing components.",
+        "symbols": [
+          {
+            "handle": "claude-ui/src/components/develop/DevelopExplain.tsx:DevelopExplain",
+            "text": "Displays an outline and now includes a \"prove\" form."
+          },
+          {
+            "handle": "claude-ui/src/components/develop/DevelopExplain.tsx:DevelopExplain::run",
+            "text": "Fetches the outline from the shell."
+          },
+          {
+            "handle": "claude-ui/src/components/develop/DevelopExplain.tsx:ProveForm",
+            "text": "Collects test command and paths for proving marks."
+          },
+          {
+            "handle": "claude-ui/src/components/develop/DevelopExplain.tsx:ProveForm::prove",
+            "text": "Sends the prove request to the shell."
+          },
+          {
+            "handle": "claude-ui/src/components/develop/DevelopExplain.tsx:ProveResult",
+            "text": "Shows the result of the prove command."
+          }
+        ],
+        "cut": false
+      },
+      {
+        "path": "claude-rust/core/src/bridge.rs",
+        "text": "Adds a new test for the `explainProve` action and updates existing tests.",
+        "symbols": [],
+        "cut": false
+      },
+      {
+        "path": "claude-rust/core/src/lib.rs",
+        "text": "Adds mutation checking for explain outlines and keeps existing modules.",
+        "symbols": [],
+        "cut": false
+      },
+      {
+        "path": "claude-ui/tests/develop-explain.test.ts",
+        "text": "Adds checks for marks and tests in the \"Explain the changes\" feature.",
+        "symbols": [],
+        "cut": false
+      }
+    ],
+    "not_summarized": [
+      [
+        "claude-rust/core/src/explain_prove.rs",
+        "the model call failed"
+      ]
+    ],
+    "dropped": 0,
+    "dropped_text": [],
+    "calls": 12,
+    "failed_calls": 1
+  },
+  "changes": {
+    "files": [
+      {
+        "path": "claude-rust/core/src/bin/nexus.rs",
+        "status": "changed",
+        "added": 95,
+        "removed": 2,
+        "text": "@@ -266,6 +266,14 @@ fn explain_usage() -> &'static str {\n      \\x20 --message FILE          with --diff: the commit message(s) of the change (counts as an explanation)\\n\\\n      \\x20 --folder DIR            the project folder (default: the current folder)\\n\\\n      \\x20 --json                  print the outline as JSON instead of Markdown\\n\\\n+     \\x20 --prove --test \\\"CMD\\\"    prove the marks (a mutation check), RANGE ending at HEAD only: each\\n\\\n+     \\x20                         checked and reached Rust function (and --sample N others, default 5) gets\\n\\\n+     \\x20                         panic! first in its body, CMD runs (split on spaces, no shell), the file is\\n\\\n+     \\x20                         restored. RUNS YOUR TESTS once per function; needs no uncommitted edits and a\\n\\\n+     \\x20                         passing CMD first\\n\\\n+     \\x20 --prove-path PREFIX     with --prove: only functions under this relative path (repeatable): the code CMD\\n\\\n+     \\x20                         really builds and runs (e.g. crates/my-crate)\\n\\\n+     \\x20 --test-timeout S        with --prove: seconds per test run (10..7200, default 900)\\n\\\n      \\x20 -o, --out FILE          write to a NEW file (never overwritten; owner-only)\\n\\\n      \\x20 -h, --help              this help\\n\\\n      \\n\\\n@@ -291,6 +299,9 @@ fn explain_cmd(rest: &[String]) -> ExitCode {\n     };\n     let (mut range, mut diff, mut message, mut folder, mut out) = (None, None, None, None, None);\n     let mut json = false;\n+    // NTI-108 \"prove the marks\": opt-in mutation check (claude_rust_core::explain_prove).\n+    let (mut prove, mut test_cmd, mut prove_paths) = (false, None::<String>, Vec::<String>::new());\n+    let (mut sample, mut test_timeout) = (5usize, 900u64);\n     let mut it = rest.iter();\n     while let Some(a) = it.next() {\n         let mut value = |name: &str| it.next().cloned().ok_or_else(|| format!(\"{name} needs a value\"));\n@@ -316,6 +327,23 @@ fn explain_cmd(rest: &[String]) -> ExitCode {\n                 Err(e) => return fail(&e),\n             },\n             \"--json\" => json = true,\n+            \"--prove\" => prove = true,\n+            \"--test\" => match value(a) {\n+                Ok(v) => test_cmd = Some(v),\n+                Err(e) => return fail(&e),\n+            },\n+            \"--prove-path\" => match value(a) {\n+                Ok(v) => prove_paths.push(v),\n+                Err(e) => return fail(&e),\n+            },\n+            \"--sample\" => match value(a).map(|v| v.parse::<usize>()) {\n+                Ok(Ok(n)) if n <= claude_rust_core::explain_prove::MAX_SAMPLE => sample = n,\n+                _ => return fail(\"--sample takes a number from 0 to 100\"),\n+            },\n+            \"--test-timeout\" => match value(a).map(|v| v.parse::<u64>()) {\n+                Ok(Ok(n)) if (10..=claude_rust_core::explain_prove::MAX_RUN_SECS).contains(&n) => test_timeout = n,\n+                _ => return fail(\"--test-timeout takes seconds from 10 to 7200\"),\n+            },\n             s if s.starts_with('-') => {\n                 return fail(&format!(\"unknown option {}; see nexus explain --help\", shown_arg(s)))\n             }\n@@ -374,17 +402,61 @@ fn explain_cmd(rest: &[String]) -> ExitCode {\n             }\n         }\n     };\n+    // NTI-108: --prove needs a commit range ending at the checked-out commit (the files on disk are mutated) and a\n+    // test command the person typed; refused before anything runs otherwise.\n+    let prove_head = match (&source, prove, &test_cmd) {\n+        (_, false, None) if prove_paths.is_empty() => None,\n+        (_, false, _) => return fail(\"--test and --prove-path go with --prove\"),\n+        (_, true, None) => return fail(\"--prove needs --test \\\"CMD\\\" (your test command, e.g. cargo test -p my-crate)\"),\n+        (Source::Range { head, .. }, true, Some(_)) => Some(head.clone()),\n+        (_, true, Some(_)) => {\n+            return fail(\"--prove needs a commit RANGE ending at HEAD (the files on disk are mutated)\")\n+        }\n+    };\n     let (outline, notes) = match explain_diff::run(&source) {\n         Ok(x) => x,\n         Err(e) => return fail(&e),\n     };\n+    let proof = match (prove_head, &test_cmd) {\n+        (Some(head), Some(cmd)) => {\n+            use claude_rust_core::explain_prove::{prove, split_command, ProveOptions};\n+            eprintln!(\"nexus explain: proving the marks: your test command runs once per mutant, this takes a while\");\n+            let opts = ProveOptions {\n+                argv: split_command(cmd),\n+                sample,\n+                limit: std::time::Duration::from_secs(test_timeout),\n+                only: prove_paths,\n+                env: None,\n+            };\n+            let root = match &source {\n+                Source::Range { root, .. } => root.clone(),\n+                _ => unreachable!(\"prove_head is only set for a range\"),\n+            };\n+            match prove(&root, &head, &outline, &opts) {\n+                Ok(r) => Some(r),\n+                Err(e) => return fail(&format!(\"prove: {e}\")),\n+            }\n+        }\n+        _ => None,\n+    };\n     let mut text = if json {\n-        match serde_json::to_string_pretty(&outline) {\n+        let v = match &proof {\n+            Some(p) => serde_json::to_value(&outline).map(|mut v| {\n+                v[\"prove\"] = serde_json::to_value(p).unwrap_or_default();\n+                v\n+            }),\n+            None => serde_json::to_value(&outline),\n+        };\n+        match v.and_then(|v| serde_json::to_string_pretty(&v)) {\n             Ok(s) => s + \"\\n\",\n             Err(_) => return fail(\"the outline could not be written as JSON\"),\n         }\n     } else {\n-        outline.to_markdown()\n+        let mut t = outline.to_markdown();\n+        if let Some(p) = &proof {\n+            t.push_str(&prove_markdown(p));\n+        }\n+        t\n     };\n     if notes.untracked_hint && !json {\n         text.push_str(\n@@ -427,6 +499,27 @@ fn explain_cmd(rest: &[String]) -> ExitCode {\n     ExitCode::SUCCESS\n }\n \n+/// NTI-108: the \"Prove the marks\" section of the Markdown outline: caught/run per mark and the functions whose\n+/// mutant survived (the marks to distrust). Names come from the outline and are escaped by the library's `md`.\n+fn prove_markdown(p: &claude_rust_core::explain_prove::ProveReport) -> String {\n+    use nexus_codescan::explain::md;\n+    let mut t = String::from(\"\\n## Prove the marks (mutation check)\\n\\n| Mark | Caught / run |\\n|---|---|\\n\");\n+    for c in &p.by_mark {\n+        t.push_str(&format!(\"| {} | {} / {} |\\n\", c.mark.as_str(), c.caught, c.run));\n+    }\n+    if let Some(pct) = p.checked_and_reached_caught_pct {\n+        t.push_str(&format!(\"\\nChecked and reached caught: {pct}%.\\n\"));\n+    }\n+    let left: Vec<_> = p.mutants.iter().filter(|m| m.result != \"caught\").collect();\n+    if !left.is_empty() {\n+        t.push_str(\"\\nNot caught (a panic in these did not fail your tests):\\n\\n\");\n+        for m in left {\n+            t.push_str(&format!(\"- `{}` ({}): {}\\n\", md(&m.handle), m.mark.as_str(), m.result));\n+        }\n+    }\n+    t\n+}\n+\n /// The patch size cap of `nexus explain --diff` (the library's limit).\n fn explain_diff_cap() -> u64 {\n     nexus_codescan::explain::MAX_DIFF as u64\n",
+        "cut": false
+      },
+      {
+        "path": "claude-rust/core/src/bridge.rs",
+        "status": "changed",
+        "added": 19,
+        "removed": 1,
+        "text": "@@ -3958,7 +3958,7 @@ mod tests {\n         let cid = ck[\"value\"][\"id\"].as_str().unwrap().to_string();\n         assert_eq!(ck[\"value\"][\"source\"], \"model\");\n         // The model actor cannot approve, run, scan or import.\n-        for a in [\"checkApprove\", \"checkRun\", \"creditScan\", \"importWorkflows\", \"converge\", \"explain\"] {\n+        for a in [\"checkApprove\", \"checkRun\", \"creditScan\", \"importWorkflows\", \"converge\", \"explain\", \"explainProve\"] {\n             assert_eq!(code(&s.ok(\"develop.act\", json!({\"action\": a, \"as\": \"model\", \"payload\": {\"id\": cid}})).await), \"E_BAD_REQUEST\");\n         }\n         s.answers(Some(true));\n@@ -4013,6 +4013,15 @@ mod tests {\n         assert_eq!(code(&s.ok(\"develop.act\", bad_range).await), \"E_BAD_REQUEST\");\n         let bad_type = json!({\"action\": \"explain\", \"payload\": {\"workspaceId\": ws, \"range\": 7}});\n         assert_eq!(code(&s.ok(\"develop.act\", bad_type).await), \"E_BAD_REQUEST\");\n+        // NTI-108 prove: needs a range and a test command; both are checked before git or the dialog.\n+        let no_range = json!({\"action\": \"explainProve\", \"payload\": {\"workspaceId\": ws, \"test\": \"true\"}});\n+        assert_eq!(code(&s.ok(\"develop.act\", no_range).await), \"E_BAD_REQUEST\");\n+        let no_test = json!({\"action\": \"explainProve\", \"payload\": {\"workspaceId\": ws, \"range\": \"HEAD..HEAD\"}});\n+        assert_eq!(code(&s.ok(\"develop.act\", no_test).await), \"E_BAD_REQUEST\");\n+        let opt_test = json!({\"action\": \"explainProve\", \"payload\": {\"workspaceId\": ws, \"range\": \"HEAD..HEAD\", \"test\": \"-x\"}});\n+        assert_eq!(code(&s.ok(\"develop.act\", opt_test).await), \"E_BAD_REQUEST\");\n+        let many = json!({\"action\": \"explainProve\", \"payload\": {\"workspaceId\": ws, \"range\": \"HEAD..HEAD\", \"test\": \"true\", \"sample\": 99}});\n+        assert_eq!(code(&s.ok(\"develop.act\", many).await), \"E_BAD_REQUEST\");\n         // git only on this test's own scratch folder, with an empty HOME and no system config.\n         let git = |args: &[&str]| {\n             std::process::Command::new(\"git\")\n@@ -4051,6 +4060,15 @@ mod tests {\n                 .await;\n             assert_eq!(r[\"ok\"], true, \"{r}\");\n             assert_eq!(r[\"explain\"][\"symbols\"].as_array().map(Vec::len), Some(0), \"{r}\");\n+            // Prove: a declined dialog runs nothing; an allowed one is still refused while the folder has\n+            // uncommitted edits, so no file is touched.\n+            let prove = json!({\"action\": \"explainProve\", \"payload\": {\"workspaceId\": ws, \"range\": \"HEAD..HEAD\", \"test\": \"true\"}});\n+            s.answers(Some(false));\n+            assert_eq!(s.ok(\"develop.act\", prove.clone()).await[\"declined\"], true);\n+            s.answers(Some(true));\n+            let dirty = s.ok(\"develop.act\", prove).await;\n+            assert_eq!(code(&dirty), \"E_BAD_REQUEST\", \"{dirty}\");\n+            assert_eq!(std::fs::read_to_string(project.join(\"a.rs\")).unwrap(), \"pub fn lonely_helper() -> u32 {\\n    7\\n}\\n\");\n         } else {\n             eprintln!(\"git not available: explain part skipped\");\n         }\n",
+        "cut": false
+      },
+      {
+        "path": "claude-rust/core/src/develop_bridge.rs",
+        "status": "changed",
+        "added": 178,
+        "removed": 0,
+        "text": "@@ -40,6 +40,21 @@ use tokio::io::AsyncReadExt;\n /// True while a check runs (one at a time).\n static CHECK_RUNNING: AtomicBool = AtomicBool::new(false);\n \n+/// NTI-108: most mutation runs one desktop \"Prove the marks\" press may start (bigger checks go to the terminal).\n+const MAX_DESKTOP_MUTANTS: usize = 60;\n+\n+/// NTI-108: the person-facing text for an explain_prove error code (fixed texts, no paths: CWE-209).\n+fn prove_error_text(code: &str) -> String {\n+    match code {\n+        \"baseline-failed\" => \"Your tests fail before any change. Fix them first, then prove the marks.\".into(),\n+        \"baseline-timeout\" => \"Your tests took longer than 15 minutes before any change.\".into(),\n+        \"not-owned\" => \"The folder belongs to another user.\".into(),\n+        \"bad-test-command\" => \"Type your test command, such as cargo test -p my-crate.\".into(),\n+        \"bad-prove-path\" => \"Each path is a folder inside the project, such as crates/my-crate.\".into(),\n+        other => other.to_string(),\n+    }\n+}\n+\n struct RunFlag;\n impl Drop for RunFlag {\n     fn drop(&mut self) {\n@@ -98,6 +113,10 @@ impl Bridge {\n             // SECURITY: fetching from the internet is the person's choice only, never a model's (AC-6, SC-7).\n             \"creditCompare\" if actor == Actor::Model => Ok(bad_request(\"Only the person can do that.\")),\n             \"creditCompare\" => self.develop_credit_compare(&payload).await,\n+            // SECURITY: NTI-108 \"prove the marks\" runs the project's tests with edited files: the person's choice\n+            // only, never a model's, not even inside Bypass (NIST AC-6, AC-3).\n+            \"explainProve\" if actor == Actor::Model => Ok(bad_request(\"Only the person can do that.\")),\n+            \"explainProve\" => self.develop_explain_prove(&payload).await,\n             \"checkApprove\" | \"checkRun\" | \"creditScan\" | \"importWorkflows\" | \"converge\" | \"explain\"\n                 if actor == Actor::Model =>\n             {\n@@ -634,6 +653,165 @@ impl Bridge {\n         })\n     }\n \n+    /// `explainProve {workspaceId, range, test, paths?, sample?}` (NTI-108): \"prove the marks\" on the Develop card.\n+    /// For each checked and reached Rust function of the range's outline (plus `sample` others), puts `panic!` first\n+    /// in its body, runs the person's test command once in the attached folder, and restores the file\n+    /// (crate::explain_prove). Returns `{ok, prove: ProveReport}`.\n+    ///\n+    /// Security: person only (checked by the caller); a native dialog shows the whole command, the folder, the\n+    /// range and the number of runs before anything happens, with the NTI-81 risk warning (NIST AC-3, OWASP LLM08);\n+    /// argv without a shell (CWE-78); only the allow-listed environment (develop::CHECK_ENV_ALLOW, CWE-526); one\n+    /// run at a time (the check lock); the folder must be clean and at the range end, and files are restored from\n+    /// byte copies (explain_prove); at most MAX_DESKTOP_MUTANTS runs so the window is not tied up for hours\n+    /// (CWE-400). The test output is never shown or stored (CWE-532). Audited with counts only (AU-2).\n+    async fn develop_explain_prove(&self, p: &Value) -> Result<Value, BridgeError> {\n+        use crate::explain_diff::{self, Source};\n+        use crate::explain_prove::{self as ep, ProveOptions};\n+        let w = match self.develop_workspace(p) {\n+            Ok(w) => w,\n+            Err(v) => return Ok(v),\n+        };\n+        let (base, head) = match field(p, \"range\").and_then(Value::as_str).map(str::trim) {\n+            Some(r) if !r.is_empty() => match explain_diff::parse_range(r) {\n+                Ok(x) => x,\n+                Err(e) => return Ok(bad_request(e)),\n+            },\n+            _ => {\n+                return Ok(bad_request(\n+                    \"Proving the marks needs a commit range that ends at HEAD, such as main..HEAD.\",\n+                ))\n+            }\n+        };\n+        let test = field(p, \"test\").and_then(Value::as_str).unwrap_or(\"\");\n+        let argv = ep::split_command(test);\n+        if argv.is_empty() || test.len() > 2000 || argv.len() > 64 || argv[0].starts_with('-') {\n+            return Ok(bad_request(\"Type your test command, such as cargo test -p my-crate.\"));\n+        }\n+        let paths: Vec<String> = match field(p, \"paths\") {\n+            None | Some(Value::Null) => Vec::new(),\n+            Some(Value::Array(a)) if a.len() <= 8 => {\n+                let v: Vec<String> = a.iter().filter_map(Value::as_str).map(|x| x.trim().to_string()).collect();\n+                if v.len() != a.len() || v.iter().any(|x| x.is_empty() || x.len() > 300) {\n+                    return Ok(bad_request(\"Each path is a folder inside the project, such as crates/my-crate.\"));\n+                }\n+                v\n+            }\n+            Some(_) => return Ok(bad_request(\"At most 8 paths.\")),\n+        };\n+        let sample = match field(p, \"sample\") {\n+            None | Some(Value::Null) => 5,\n+            Some(v) => match v.as_u64() {\n+                Some(n) if n <= 20 => n as usize,\n+                _ => return Ok(bad_request(\"Sample is a number from 0 to 20.\")),\n+            },\n+        };\n+        // The outline first (read only), so the dialog can say how many test runs this means.\n+        let root = w.root.clone();\n+        let src = Source::Range { root: root.clone(), base: base.clone(), head: head.clone() };\n+        let outline = match blocking(move || Ok(explain_diff::run(&src))).await? {\n+            Ok((o, _)) => o,\n+            Err(e) => return Ok(bad_request(e)),\n+        };\n+        let runs = outline\n+            .symbols\n+            .iter()\n+            .filter(|r| matches!(r.kind.as_str(), \"fn\" | \"method\") && r.path.ends_with(\".rs\"))\n+            .filter(|r| paths.is_empty() || paths.iter().any(|x| ep::in_prefix(&r.path, x)))\n+            .filter(|r| {\n+                matches!(r.mark, nexus_codescan::explain::Mark::Checked | nexus_codescan::explain::Mark::Reached)\n+            })\n+            .count()\n+            + sample;\n+        if runs > MAX_DESKTOP_MUTANTS {\n+            return Ok(bad_request(format!(\n+                \"That is {runs} test runs; the desktop does at most {MAX_DESKTOP_MUTANTS}. Narrow it with paths, or \\\n+                 run nexus explain {base}..{head} --prove in a terminal.\"\n+            )));\n+        }\n+        let mut detail: Vec<String> = argv\n+            .iter()\n+            .enumerate()\n+            .map(|(i, a)| {\n+                format!(\n+                    \"{} {}\",\n+                    if i == 0 { \"Program:\" } else { \"  arg:\" },\n+                    // SECURITY: NTI-69: never cut; the dialog pages long text.\n+                    crate::describe::quote(a, crate::describe::FULL)\n+                )\n+            })\n+            .collect();\n+        detail.extend([\n+            \"Folder: the attached project folder\".to_string(),\n+            format!(\"Commits: {}..{}\", crate::describe::quote(&base, 80), crate::describe::quote(&head, 80)),\n+            format!(\n+                \"Only under: {}\",\n+                if paths.is_empty() {\n+                    \"every changed Rust file\".to_string()\n+                } else {\n+                    paths.iter().map(|x| crate::describe::quote(x, 120)).collect::<Vec<_>>().join(\", \")\n+                }\n+            ),\n+            format!(\"Runs: up to {} (one baseline run, then one per function), each up to 15 minutes\", runs + 1),\n+            \"Each function's file gets a panic! line for one run and is then restored. The folder must have no \\\n+             uncommitted edits.\"\n+                .to_string(),\n+        ]);\n+        if let Some(family) = crate::command_risk::command_risk(&argv).reason() {\n+            detail.push(format!(\"Warning: this command {family}. It may not be undoable.\"));\n+        }\n+        let req = ApprovalRequest {\n+            action: \"develop.explainProve\".into(),\n+            target: utf16_prefix(&format!(\"{base}..{head}\"), 200),\n+            title: format!(\n+                \"Run {} once per changed function to prove the marks?\",\n+                crate::describe::quote(&argv[0], 80)\n+            ),\n+            detail,\n+            body: json!({ \"argv\": argv, \"range\": format!(\"{base}..{head}\"), \"paths\": paths, \"sample\": sample }),\n+            allow_label: Some(\"Run the tests\".into()),\n+        };\n+        let answer = self.deps.approvals.request(&req).await?;\n+        if answer.decision != Decision::Allowed {\n+            return Ok(declined(answer.decision, \"Nothing was run.\"));\n+        }\n+        if CHECK_RUNNING.swap(true, Ordering::SeqCst) {\n+            return Ok(bad_request(\"A check is running. Wait for it to end.\"));\n+        }\n+        let _flag = RunFlag;\n+        // SECURITY: only the allow-listed environment reaches the tests (CWE-526).\n+        let mut env: Vec<(String, String)> = develop::CHECK_ENV_ALLOW\n+            .iter()\n+            .filter_map(|k| std::env::var(k).ok().map(|v| (k.to_string(), v)))\n+            .collect();\n+        env.push((\"CI\".into(), \"true\".into()));\n+        env.push((\"NEXUS_DEVELOP_CHECK\".into(), \"1\".into()));\n+        let opts = ProveOptions { argv, sample, limit: Duration::from_secs(900), only: paths, env: Some(env) };\n+        let shown_range = format!(\"{base}..{head}\");\n+        let r = blocking(move || Ok(ep::prove(&root, &head, &outline, &opts))).await?;\n+        let (decision, detail, out) = match r {\n+            Ok(rep) => (\n+                \"allowed\",\n+                format!(\n+                    \"{} test runs; checked and reached caught: {}\",\n+                    rep.mutants.len(),\n+                    rep.checked_and_reached_caught_pct.map_or(\"none ran\".into(), |x| format!(\"{x}%\"))\n+                ),\n+                json!({ \"ok\": true, \"prove\": rep }),\n+            ),\n+            Err(e) => (\"failed\", e.clone(), bad_request(prove_error_text(&e))),\n+        };\n+        // NIST AU-2: counts and outcome only, never the test output.\n+        self.audit(NewAuditEntry {\n+            action: \"develop.explainProve\".into(),\n+            target: utf16_prefix(&shown_range, 200),\n+            decision: decision.into(),\n+            detail: utf16_prefix(&detail, 300),\n+            digest: answer.digest.clone(),\n+        })\n+        .await;\n+        Ok(out)\n+    }\n+\n     async fn develop_credit_scan(&self, p: &Value) -> Result<Value, BridgeError> {\n         let w = match self.develop_workspace(p) {\n             Ok(w) => w,\n",
+        "cut": false
+      },
+      {
+        "path": "claude-rust/core/src/explain_diff.rs",
+        "status": "changed",
+        "added": 42,
+        "removed": 0,
+        "text": "@@ -320,6 +320,48 @@ fn git(root: &Path, args: &[&str], cap: usize) -> Result<Vec<u8>, String> {\n     Ok(buf)\n }\n \n+/// NTI-108 \"prove the marks\": `Ok` when the folder's files ARE the new side of `head` - the folder is a plain\n+/// repository ([`check_repo_config`]), `head` is the commit checked out, and no tracked file differs from it. The\n+/// mutation check edits files on disk and must be able to say \"git checkout\" restores them.\n+///\n+/// Errors: fixed texts (not a plain repository, `head` is not the checked-out commit, uncommitted edits).\n+///\n+/// Security: the same hardened git as the outline (CWE-94, CWE-88); the revision is checked by `valid_rev`.\n+pub fn check_clean_at(root: &Path, head: &str) -> Result<(), String> {\n+    check_repo_config(root)?;\n+    if !valid_rev(head) {\n+        return Err(\"the range end is not a revision name\".into());\n+    }\n+    let want = format!(\"{head}^{{commit}}\");\n+    let at = git(\n+        root,\n+        &[\"rev-parse\", \"--verify\", \"--quiet\", \"--end-of-options\", &want],\n+        4096,\n+    )?;\n+    let now = git(\n+        root,\n+        &[\"rev-parse\", \"--verify\", \"--quiet\", \"--end-of-options\", \"HEAD^{commit}\"],\n+        4096,\n+    )?;\n+    if at != now {\n+        return Err(\"the range must end at the commit checked out in the folder (HEAD) to prove the marks\".into());\n+    }\n+    let st = git(\n+        root,\n+        &[\n+            \"status\",\n+            \"--porcelain=v1\",\n+            \"--untracked-files=no\",\n+            \"--ignore-submodules=all\",\n+        ],\n+        1 << 20,\n+    )?;\n+    if !st.is_empty() {\n+        return Err(\"the folder has uncommitted edits; commit or stash them before proving the marks\".into());\n+    }\n+    Ok(())\n+}\n+\n /// The new side of a range, read from git's objects at one commit.\n struct GitTree {\n     root: PathBuf,\n",
+        "cut": false
+      },
+      {
+        "path": "claude-rust/core/src/explain_prove.rs",
+        "status": "added",
+        "added": 539,
+        "removed": 0,
+        "text": "@@ -0,0 +1,539 @@\n+//! File: claude-rust/core/src/explain_prove.rs\n+//!\n+//! Purpose: NTI-108 \"prove the marks\" (docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md, feature page\n+//! docs/features/explain-outline.md): the opt-in mutation check of an explain outline. For every changed Rust\n+//! function marked checked or reached (and a few assumed / unexplained ones), it puts `panic!` as the first\n+//! statement of the body, runs the person's test command once, and restores the file. A mark is worth trusting when\n+//! its mutants are caught (a test fails). The study (NTI-53) and the gate runs used the same rule.\n+//! Used by `nexus explain RANGE --prove --test CMD` and by the Develop card's \"Prove the marks\" button\n+//! (develop.act `explainProve`, person only).\n+//!\n+//! Inputs and trust boundaries: the outline (from explain_diff over the folder), the folder's files, and the test\n+//! command the person typed. Running the tests RUNS THE PROJECT'S CODE (build scripts, tests): that is the point,\n+//! and why it never happens by itself.\n+//!\n+//! Security controls:\n+//! - Never automatic: only the person's explicit switch or button starts it, with a command they typed (NIST AC-3);\n+//!   the desktop asks again in a native dialog and refuses a model actor (develop_bridge.rs).\n+//! - The folder must be the person's own (Unix owner check), a plain repository (explain_diff::check_repo_config,\n+//!   CWE-94), checked out at the range end with no uncommitted edits (explain_diff::check_clean_at), so git can\n+//!   always restore a file too.\n+//! - Each mutated file is restored from a byte copy by a drop guard (also on errors and panics); paths come from\n+//!   the outline, are relative with no `..` (safe_rel, CWE-22), and links are never written (CWE-59).\n+//! - The command is an argument vector, no shell (CWE-78); per-run time limit; the process is killed on timeout\n+//!   (CWE-400); output is read only to tell \"did not build\" from \"a test failed\" (1 MiB per stream) and is never shown\n+//!   or stored (it may hold secrets, CWE-532).\n+//! - The desktop passes only an allow-listed environment (develop::CHECK_ENV_ALLOW, CWE-526).\n+//!\n+//! Dependencies: nexus-codescan (outline types, safe_rel), explain_diff (repository checks), std only.\n+\n+use crate::explain_diff;\n+use nexus_codescan::explain::{safe_rel, Mark, Outline};\n+use serde::Serialize;\n+use std::io::Read;\n+use std::path::Path;\n+use std::process::{Command, Stdio};\n+use std::time::{Duration, Instant};\n+\n+/// Most assumed/unexplained functions sampled in addition to every checked and reached one.\n+pub const MAX_SAMPLE: usize = 100;\n+/// Largest per-run time limit (seconds).\n+pub const MAX_RUN_SECS: u64 = 7200;\n+\n+/// What to run and how.\n+#[derive(Debug, Clone)]\n+pub struct ProveOptions {\n+    /// The test command as an argument vector (the first item is the program).\n+    pub argv: Vec<String>,\n+    /// Assumed/unexplained functions also mutated (capped at [`MAX_SAMPLE`]).\n+    pub sample: usize,\n+    /// Time per test run.\n+    pub limit: Duration,\n+    /// Relative path prefixes the command really builds and runs (empty = every changed Rust file).\n+    pub only: Vec<String>,\n+    /// `Some(list)`: start the command with exactly these variables (the desktop's allow-list); `None`: inherit\n+    /// (the CLI, where the person started `nexus` with their own environment).\n+    pub env: Option<Vec<(String, String)>>,\n+}\n+\n+/// One mutant and what happened to it.\n+#[derive(Debug, Clone, Serialize, PartialEq)]\n+pub struct Mutant {\n+    /// The outline symbol (`path:Name`).\n+    pub handle: String,\n+    pub mark: Mark,\n+    /// `caught`, `survived`, `no-build` (the mutant did not compile), `timeout`, `no-body` (no function body found).\n+    pub result: &'static str,\n+    pub seconds: f64,\n+}\n+\n+/// Per-mark counts: mutants that ran to a verdict (caught or survived) and those caught.\n+#[derive(Debug, Clone, Serialize, PartialEq)]\n+pub struct MarkCount {\n+    pub mark: Mark,\n+    pub run: usize,\n+    pub caught: usize,\n+}\n+\n+/// The report of one mutation check.\n+#[derive(Debug, Clone, Serialize, PartialEq)]\n+pub struct ProveReport {\n+    pub mutants: Vec<Mutant>,\n+    pub by_mark: Vec<MarkCount>,\n+    /// checked + reached caught / run, in percent (None when none ran): the NTI-108 gate measure.\n+    pub checked_and_reached_caught_pct: Option<f64>,\n+}\n+\n+/// Runs the mutation check of `outline` in `folder` (the new side of a range ending at `head`).\n+///\n+/// Errors: `bad-test-command`, `bad-prove-path`, `not-owned`, the repository texts of\n+/// [`explain_diff::check_clean_at`], `baseline-failed` (the tests fail before any mutation), `baseline-timeout`.\n+///\n+/// Security: see the module header. This runs the person's build and tests once per mutant.\n+pub fn prove(folder: &Path, head: &str, outline: &Outline, opts: &ProveOptions) -> Result<ProveReport, String> {\n+    let argv = &opts.argv;\n+    if argv.is_empty() || argv[0].is_empty() || argv[0].starts_with('-') || argv.len() > 64 {\n+        return Err(\"bad-test-command\".into());\n+    }\n+    // SECURITY: path filters are plain relative prefixes (no `..`, not absolute; CWE-22); they only narrow the pick.\n+    if opts.only.len() > 32 || opts.only.iter().any(|p| safe_rel(p.trim_end_matches('/')).is_none()) {\n+        return Err(\"bad-prove-path\".into());\n+    }\n+    if !owned_by_me(folder) {\n+        return Err(\"not-owned\".into());\n+    }\n+    explain_diff::check_clean_at(folder, head)?;\n+    let limit = opts.limit.min(Duration::from_secs(MAX_RUN_SECS));\n+    match run_tests(folder, opts, limit) {\n+        RunOutcome::Passed => {}\n+        RunOutcome::Timeout => return Err(\"baseline-timeout\".into()),\n+        RunOutcome::Failed | RunOutcome::NoBuild => return Err(\"baseline-failed\".into()),\n+    }\n+    let fns: Vec<_> = outline\n+        .symbols\n+        .iter()\n+        .filter(|r| matches!(r.kind.as_str(), \"fn\" | \"method\") && r.path.ends_with(\".rs\"))\n+        // A test command covers only some of a multi-crate or multi-workspace diff; `only` keeps the mutants inside\n+        // the code it really builds and runs, so a function it never compiles is not counted as \"survived\".\n+        .filter(|r| opts.only.is_empty() || opts.only.iter().any(|p| in_prefix(&r.path, p)))\n+        .collect();\n+    let mut pick: Vec<_> = fns\n+        .iter()\n+        .filter(|r| matches!(r.mark, Mark::Checked | Mark::Reached))\n+        .collect();\n+    pick.extend(\n+        fns.iter()\n+            .filter(|r| matches!(r.mark, Mark::Assumed | Mark::Unexplained))\n+            .take(opts.sample.min(MAX_SAMPLE)),\n+    );\n+    let mut mutants = Vec::new();\n+    for r in pick {\n+        let Some(rel) = safe_rel(&r.path) else {\n+            continue;\n+        };\n+        let path = folder.join(rel);\n+        // SECURITY: only a regular file is read and written back; a link is never followed (CWE-59).\n+        let plain = std::fs::symlink_metadata(&path).map(|m| m.is_file()).unwrap_or(false);\n+        let Some(orig) = plain.then(|| std::fs::read(&path).ok()).flatten() else {\n+            continue;\n+        };\n+        let src = String::from_utf8_lossy(&orig).into_owned();\n+        let Some(at) = body_brace(&src, r.start, &r.name) else {\n+            mutants.push(Mutant {\n+                handle: r.handle.clone(),\n+                mark: r.mark,\n+                result: \"no-body\",\n+                seconds: 0.0,\n+            });\n+            continue;\n+        };\n+        let t0 = Instant::now();\n+        let outcome = {\n+            // SECURITY/integrity: the original bytes go back when this guard drops, whatever happens below.\n+            let _restore = Restore {\n+                path: &path,\n+                bytes: orig.clone(),\n+            };\n+            let mutated = format!(\"{} panic!(\\\"nexus-explain-mutant\\\"); {}\", &src[..at], &src[at..]);\n+            if std::fs::write(&path, mutated).is_err() {\n+                continue;\n+            }\n+            run_tests(folder, opts, limit)\n+        };\n+        let result = match outcome {\n+            RunOutcome::Failed => \"caught\",\n+            RunOutcome::Passed => \"survived\",\n+            RunOutcome::NoBuild => \"no-build\",\n+            RunOutcome::Timeout => \"timeout\",\n+        };\n+        mutants.push(Mutant {\n+            handle: r.handle.clone(),\n+            mark: r.mark,\n+            result,\n+            seconds: (t0.elapsed().as_secs_f64() * 10.0).round() / 10.0,\n+        });\n+    }\n+    Ok(report(mutants))\n+}\n+\n+/// Builds the per-mark counts and the gate measure from the mutants.\n+pub fn report(mutants: Vec<Mutant>) -> ProveReport {\n+    let by_mark: Vec<MarkCount> = [Mark::Checked, Mark::Reached, Mark::Assumed, Mark::Unexplained]\n+        .into_iter()\n+        .map(|m| {\n+            let ran: Vec<_> = mutants\n+                .iter()\n+                .filter(|x| x.mark == m && matches!(x.result, \"caught\" | \"survived\"))\n+                .collect();\n+            MarkCount {\n+                mark: m,\n+                run: ran.len(),\n+                caught: ran.iter().filter(|x| x.result == \"caught\").count(),\n+            }\n+        })\n+        .collect();\n+    let (run, caught) = by_mark\n+        .iter()\n+        .filter(|c| matches!(c.mark, Mark::Checked | Mark::Reached))\n+        .fold((0, 0), |(r, c), m| (r + m.run, c + m.caught));\n+    let pct = (run > 0).then(|| (caught as f64 * 1000.0 / run as f64).round() / 10.0);\n+    ProveReport {\n+        mutants,\n+        by_mark,\n+        checked_and_reached_caught_pct: pct,\n+    }\n+}\n+\n+/// Splits a typed test command on whitespace into an argument vector (no shell, no quoting rules: CWE-78).\n+pub fn split_command(cmd: &str) -> Vec<String> {\n+    cmd.split_whitespace().map(str::to_string).collect()\n+}\n+\n+/// `true` when `path` is `prefix` itself or lies under it (`a/b` covers `a/b/c.rs`, not `a/bc.rs`).\n+pub fn in_prefix(path: &str, prefix: &str) -> bool {\n+    let p = prefix.trim_end_matches('/');\n+    p.is_empty() || path == p || path.strip_prefix(p).is_some_and(|rest| rest.starts_with('/'))\n+}\n+\n+/// `true` when the folder is a directory owned by this user (Unix); any directory elsewhere.\n+fn owned_by_me(folder: &Path) -> bool {\n+    #[cfg(unix)]\n+    {\n+        use std::os::unix::fs::MetadataExt;\n+        // SAFETY: geteuid has no preconditions and cannot fail.\n+        let me = unsafe { libc::geteuid() };\n+        std::fs::symlink_metadata(folder)\n+            .map(|m| m.is_dir() && m.uid() == me)\n+            .unwrap_or(false)\n+    }\n+    #[cfg(not(unix))]\n+    {\n+        std::fs::symlink_metadata(folder).map(|m| m.is_dir()).unwrap_or(false)\n+    }\n+}\n+\n+/// Byte offset just after the opening brace of `fn name` declared at 1-based `start_line` (the NTI-53 rule: the\n+/// `fn` must be within 6 lines of the symbol start; a `;` before the brace means no body).\n+pub fn body_brace(src: &str, start_line: usize, name: &str) -> Option<usize> {\n+    let off: usize = src\n+        .split('\\n')\n+        .take(start_line.saturating_sub(1))\n+        .map(|l| l.len() + 1)\n+        .sum();\n+    let b = src.as_bytes();\n+    let mut from = off.min(src.len());\n+    let at = loop {\n+        let i = from + src.get(from..)?.find(\"fn\")?;\n+        let before_ok = i == 0 || !(b[i - 1].is_ascii_alphanumeric() || b[i - 1] == b'_');\n+        let mut j = i + 2;\n+        let ws = j < b.len() && b[j].is_ascii_whitespace();\n+        while j < b.len() && b[j].is_ascii_whitespace() {\n+            j += 1;\n+        }\n+        let after = j + name.len();\n+        if before_ok\n+            && ws\n+            && src.get(j..after) == Some(name)\n+            && (after >= b.len() || !(b[after].is_ascii_alphanumeric() || b[after] == b'_'))\n+        {\n+            break after;\n+        }\n+        from = i + 2;\n+    };\n+    if src[off..at].matches('\\n').count() > 6 {\n+        return None;\n+    }\n+    let mut depth: i64 = 0;\n+    for i in at..b.len().min(at + 4000) {\n+        match b[i] {\n+            b'(' | b'<' | b'[' => depth += 1,\n+            b'>' if b[i - 1] == b'-' => {}\n+            b')' | b'>' | b']' => depth -= 1,\n+            b';' if depth <= 0 => return None,\n+            b'{' if depth <= 0 => return Some(i + 1),\n+            _ => {}\n+        }\n+    }\n+    None\n+}\n+\n+/// Restores a file's original bytes when dropped (also on a panic or an early return).\n+struct Restore<'a> {\n+    path: &'a Path,\n+    bytes: Vec<u8>,\n+}\n+\n+impl Drop for Restore<'_> {\n+    fn drop(&mut self) {\n+        // SECURITY/integrity: the person's file always gets its original bytes back.\n+        let _ = std::fs::write(self.path, &self.bytes);\n+    }\n+}\n+\n+/// Outcome of one test run.\n+#[derive(Debug, Clone, Copy, PartialEq, Eq)]\n+enum RunOutcome {\n+    Passed,\n+    Failed,\n+    /// The code did not build (cargo's \"could not compile\" / `error[E...]`): not a test catching the mutant.\n+    NoBuild,\n+    Timeout,\n+}\n+\n+/// Runs the test command in `folder`; reads up to 1 MiB of each output stream (to tell a build failure from a\n+/// failing test) and throws the rest away. The output is never shown or kept (CWE-532).\n+fn run_tests(folder: &Path, opts: &ProveOptions, limit: Duration) -> RunOutcome {\n+    let mut cmd = Command::new(&opts.argv[0]);\n+    cmd.args(&opts.argv[1..])\n+        .current_dir(folder)\n+        .stdin(Stdio::null())\n+        .stdout(Stdio::piped())\n+        .stderr(Stdio::piped());\n+    if let Some(env) = &opts.env {\n+        // SECURITY: only the allow-listed variables reach the tests (CWE-526).\n+        cmd.env_clear().envs(env.iter().map(|(k, v)| (k.as_str(), v.as_str())));\n+    }\n+    let Ok(mut child) = cmd.spawn() else {\n+        return RunOutcome::Failed;\n+    };\n+    let drain = |r: Option<Box<dyn Read + Send>>| {\n+        std::thread::spawn(move || {\n+            let mut buf = Vec::new();\n+            if let Some(mut r) = r {\n+                let _ = (&mut r).take(1 << 20).read_to_end(&mut buf);\n+                let _ = std::io::copy(&mut r, &mut std::io::sink());\n+            }\n+            buf\n+        })\n+    };\n+    let out = drain(child.stdout.take().map(|x| Box::new(x) as Box<dyn Read + Send>));\n+    let err = drain(child.stderr.take().map(|x| Box::new(x) as Box<dyn Read + Send>));\n+    let start = Instant::now();\n+    let status = loop {\n+        match child.try_wait() {\n+            Ok(Some(s)) => break Some(s),\n+            Ok(None) if start.elapsed() > limit => {\n+                // SECURITY: a hung test is killed at the limit (CWE-400).\n+                let _ = child.kill();\n+                let _ = child.wait();\n+                break None;\n+            }\n+            Ok(None) => std::thread::sleep(Duration::from_millis(200)),\n+            Err(_) => break None,\n+        }\n+    };\n+    let text = [out.join().unwrap_or_default(), err.join().unwrap_or_default()].concat();\n+    let text = String::from_utf8_lossy(&text);\n+    match status {\n+        None => RunOutcome::Timeout,\n+        Some(s) if s.success() => RunOutcome::Passed,\n+        Some(_) if text.contains(\"could not compile\") || text.contains(\"error[E\") => RunOutcome::NoBuild,\n+        Some(_) => RunOutcome::Failed,\n+    }\n+}\n+\n+#[cfg(test)]\n+mod tests {\n+    use super::*;\n+\n+    #[test]\n+    fn body_brace_finds_the_body_not_the_signature() {\n+        let src = \"/// d\\npub fn add_one(x: Vec<u8>) -> Result<u8, ()> {\\n    Ok(1)\\n}\\ntrait T {\\n    fn decl(&self) -> u8;\\n}\\n\";\n+        let at = body_brace(src, 2, \"add_one\").unwrap();\n+        assert_eq!(&src[at - 1..at + 6], \"{\\n    O\");\n+        assert_eq!(body_brace(src, 6, \"decl\"), None);\n+        assert_eq!(body_brace(src, 2, \"add\"), None);\n+    }\n+\n+    #[test]\n+    fn prove_paths_are_prefixes_of_whole_segments() {\n+        assert!(in_prefix(\"crates/a/src/lib.rs\", \"crates/a\"));\n+        assert!(in_prefix(\"crates/a/src/lib.rs\", \"crates/a/\"));\n+        assert!(!in_prefix(\"crates/ab/src/lib.rs\", \"crates/a\"));\n+        assert!(in_prefix(\"x.rs\", \"\"));\n+    }\n+\n+    #[test]\n+    fn report_counts_only_verdicts_and_the_gate_measure() {\n+        let m = |mark, result| Mutant {\n+            handle: \"a.rs:f\".into(),\n+            mark,\n+            result,\n+            seconds: 0.0,\n+        };\n+        let r = report(vec![\n+            m(Mark::Checked, \"caught\"),\n+            m(Mark::Reached, \"survived\"),\n+            m(Mark::Reached, \"no-build\"),\n+            m(Mark::Assumed, \"caught\"),\n+        ]);\n+        assert_eq!(\n+            r.by_mark[0],\n+            MarkCount {\n+                mark: Mark::Checked,\n+                run: 1,\n+                caught: 1\n+            }\n+        );\n+        assert_eq!(\n+            r.by_mark[1],\n+            MarkCount {\n+                mark: Mark::Reached,\n+                run: 1,\n+                caught: 0\n+            }\n+        );\n+        assert_eq!(r.checked_and_reached_caught_pct, Some(50.0));\n+        assert_eq!(report(vec![]).checked_and_reached_caught_pct, None);\n+    }\n+\n+    #[test]\n+    fn refuses_bad_commands_paths_and_unclean_folders_before_running_anything() {\n+        let o = Outline::default();\n+        let base = ProveOptions {\n+            argv: vec![],\n+            sample: 0,\n+            limit: Duration::from_secs(10),\n+            only: vec![],\n+            env: None,\n+        };\n+        let d = std::env::temp_dir().join(format!(\"nti108-prove-{}\", std::process::id()));\n+        let _ = std::fs::remove_dir_all(&d);\n+        std::fs::create_dir_all(&d).unwrap();\n+        assert_eq!(prove(&d, \"HEAD\", &o, &base).unwrap_err(), \"bad-test-command\");\n+        let opt = ProveOptions {\n+            argv: vec![\"--x\".into()],\n+            ..base.clone()\n+        };\n+        assert_eq!(prove(&d, \"HEAD\", &o, &opt).unwrap_err(), \"bad-test-command\");\n+        let ok_cmd = ProveOptions {\n+            argv: vec![\"true\".into()],\n+            ..base.clone()\n+        };\n+        for bad in [\"../x\", \"/etc\"] {\n+            let opt = ProveOptions {\n+                only: vec![bad.into()],\n+                ..ok_cmd.clone()\n+            };\n+            assert_eq!(prove(&d, \"HEAD\", &o, &opt).unwrap_err(), \"bad-prove-path\", \"{bad}\");\n+        }\n+        // Not a git repository: refused by the repository check, the command never runs.\n+        assert!(prove(&d, \"HEAD\", &o, &ok_cmd)\n+            .unwrap_err()\n+            .contains(\"not a git repository\"));\n+        let _ = std::fs::remove_dir_all(&d);\n+    }\n+\n+    /// git on a scratch folder only, with an empty HOME and no system config.\n+    fn sh_git(dir: &Path, args: &[&str]) -> bool {\n+        Command::new(\"git\")\n+            .args(args)\n+            .current_dir(dir)\n+            .env_clear()\n+            .env(\"PATH\", std::env::var_os(\"PATH\").unwrap_or_default())\n+            .env(\"HOME\", dir)\n+            .env(\"GIT_CONFIG_NOSYSTEM\", \"1\")\n+            .env(\"GIT_AUTHOR_NAME\", \"t\")\n+            .env(\"GIT_AUTHOR_EMAIL\", \"t@invalid\")\n+            .env(\"GIT_COMMITTER_NAME\", \"t\")\n+            .env(\"GIT_COMMITTER_EMAIL\", \"t@invalid\")\n+            .stdout(Stdio::null())\n+            .stderr(Stdio::null())\n+            .status()\n+            .map(|s| s.success())\n+            .unwrap_or(false)\n+    }\n+\n+    /// End to end on a real scratch crate: the checked and reached functions are caught, the untested one survives,\n+    /// every file is restored byte for byte, and a dirty folder or a range that does not end at HEAD is refused.\n+    #[test]\n+    fn proves_a_real_crate_and_restores_every_file() {\n+        use crate::explain_diff::{run, Source};\n+        let d = std::env::temp_dir().join(format!(\"nti108-prove-crate-{}\", std::process::id()));\n+        let _ = std::fs::remove_dir_all(&d);\n+        std::fs::create_dir_all(d.join(\"src\")).unwrap();\n+        std::fs::create_dir_all(d.join(\"tests\")).unwrap();\n+        if !sh_git(&d, &[\"init\", \"-q\"]) || Command::new(\"cargo\").arg(\"--version\").output().is_err() {\n+            eprintln!(\"git or cargo not available: skipped\");\n+            return;\n+        }\n+        std::fs::write(\n+            d.join(\"Cargo.toml\"),\n+            \"[package]\\nname = \\\"shop\\\"\\nversion = \\\"0.1.0\\\"\\nedition = \\\"2021\\\"\\n\",\n+        )\n+        .unwrap();\n+        std::fs::write(d.join(\".gitignore\"), \"/target\\n\").unwrap();\n+        std::fs::write(d.join(\"src/lib.rs\"), \"\").unwrap();\n+        assert!(sh_git(&d, &[\"add\", \".\"]) && sh_git(&d, &[\"commit\", \"-qm\", \"base\"]));\n+        let lib = \"/// Adds tax.\\npub fn add_tax(x: u32) -> u32 {\\n    round_cents(x) + 1\\n}\\n\\npub fn round_cents(x: u32) -> u32 {\\n    x\\n}\\n\\npub fn lonely_helper() -> u32 {\\n    7\\n}\\n\";\n+        std::fs::write(d.join(\"src/lib.rs\"), lib).unwrap();\n+        std::fs::write(\n+            d.join(\"tests/tax.rs\"),\n+            \"#[test]\\nfn adds_tax() {\\n    assert_eq!(shop::add_tax(1), 2);\\n}\\n\",\n+        )\n+        .unwrap();\n+        assert!(sh_git(&d, &[\"add\", \".\"]) && sh_git(&d, &[\"commit\", \"-qm\", \"tax\"]));\n+        let (outline, _) = run(&Source::Range {\n+            root: d.clone(),\n+            base: \"HEAD~1\".into(),\n+            head: \"HEAD\".into(),\n+        })\n+        .unwrap();\n+        let target = d.join(\"target\");\n+        let opts = ProveOptions {\n+            argv: split_command(&format!(\"cargo test -q --offline --target-dir {}\", target.display())),\n+            sample: 5,\n+            limit: Duration::from_secs(300),\n+            only: vec![\"src\".into()],\n+            env: None,\n+        };\n+        let r = prove(&d, \"HEAD\", &outline, &opts).unwrap();\n+        let res = |n: &str| r.mutants.iter().find(|m| m.handle.ends_with(n)).map(|m| m.result);\n+        assert_eq!(res(\":add_tax\"), Some(\"caught\"), \"{r:?}\");\n+        assert_eq!(res(\":round_cents\"), Some(\"caught\"));\n+        assert_eq!(res(\":lonely_helper\"), Some(\"survived\"));\n+        assert_eq!(r.checked_and_reached_caught_pct, Some(100.0));\n+        assert_eq!(\n+            std::fs::read_to_string(d.join(\"src/lib.rs\")).unwrap(),\n+            lib,\n+            \"file restored byte for byte\"\n+        );\n+        // A range that does not end at the checked-out commit, and a dirty folder, are refused before any run.\n+        assert!(prove(&d, \"HEAD~1\", &outline, &opts)\n+            .unwrap_err()\n+            .contains(\"must end at the commit\"));\n+        std::fs::write(d.join(\"src/lib.rs\"), format!(\"{lib}// edit\\n\")).unwrap();\n+        assert!(prove(&d, \"HEAD\", &outline, &opts)\n+            .unwrap_err()\n+            .contains(\"uncommitted edits\"));\n+        let _ = std::fs::remove_dir_all(&d);\n+    }\n+\n+    #[test]\n+    fn split_command_never_uses_a_shell() {\n+        assert_eq!(\n+            split_command(\" cargo  test -q ; rm -rf / \"),\n+            [\"cargo\", \"test\", \"-q\", \";\", \"rm\", \"-rf\", \"/\"]\n+        );\n+    }\n+}\n",
+        "cut": false
+      },
+      {
+        "path": "claude-rust/core/src/lib.rs",
+        "status": "changed",
+        "added": 2,
+        "removed": 0,
+        "text": "@@ -86,6 +86,8 @@ pub mod fast_kit;\n pub mod pack;\n // NTI-108: `nexus explain` (explain outline of a diff: checked / reached / assumed / unexplained); remove to drop it.\n pub mod explain_diff;\n+// NTI-108: opt-in mutation check of an explain outline (\"prove the marks\").\n+pub mod explain_prove;\n // NTI-81: risk tiers for model-requested commands (Bypass never covers deleting/publishing commands).\n pub mod command_risk;\n // NTI-95: reads `.git/index` (no git process) so a clean-tree `git checkout .` is not flagged as destructive.\n",
+        "cut": false
+      },
+      {
+        "path": "claude-ui/src/bridge/develop-types.ts",
+        "status": "changed",
+        "added": 28,
+        "removed": 1,
+        "text": "@@ -205,6 +205,8 @@ export type DevelopAction =\n   | \"converge\"\n   // NTI-108: the explain outline of the attached folder's changes (claude-rust core/src/explain_diff.rs).\n   | \"explain\"\n+  // NTI-108: prove the marks: the person's test command once per changed function (core/src/explain_prove.rs).\n+  | \"explainProve\"\n   | \"bypassSet\"\n   // NTI-41: the \"Speed up this project\" card (claude-rust core/src/fast_bridge.rs); the model may only read status.\n   | \"fastStatus\"\n@@ -356,4 +358,29 @@ export interface ExplainOutline {\n   cut: number;\n }\n \n-export type DevelopActResult = { ok: true; value?: unknown; rev?: number; run?: DevCheckRun; scan?: { findings: CreditFinding[]; truncated: boolean; filesRead: number }; compare?: CreditCompareResult; converge?: ConvergeReport; explain?: ExplainOutline; untrackedHint?: boolean } | DevelopFail;\n+/** One mutant of a \"prove the marks\" run (NTI-108, core/src/explain_prove.rs Mutant). */\n+export interface ProveMutant {\n+  /** The outline symbol (`path:Name`). */\n+  handle: string;\n+  mark: ExplainMark;\n+  /** caught, survived, no-build (the mutant did not compile), timeout, no-body (no function body found). */\n+  result: \"caught\" | \"survived\" | \"no-build\" | \"timeout\" | \"no-body\";\n+  seconds: number;\n+}\n+\n+/** Per-mark counts: mutants that ran to a verdict and those the tests caught. */\n+export interface ProveMarkCount {\n+  mark: ExplainMark;\n+  run: number;\n+  caught: number;\n+}\n+\n+/** The report of one \"prove the marks\" run. */\n+export interface ProveReport {\n+  mutants: ProveMutant[];\n+  by_mark: ProveMarkCount[];\n+  /** checked + reached caught / run, in percent; null when none ran. */\n+  checked_and_reached_caught_pct: number | null;\n+}\n+\n+export type DevelopActResult = { ok: true; value?: unknown; rev?: number; run?: DevCheckRun; scan?: { findings: CreditFinding[]; truncated: boolean; filesRead: number }; compare?: CreditCompareResult; converge?: ConvergeReport; explain?: ExplainOutline; untrackedHint?: boolean; prove?: ProveReport } | DevelopFail;\n",
+        "cut": false
+      },
+      {
+        "path": "claude-ui/src/bridge/mockDevelop.ts",
+        "status": "changed",
+        "added": 12,
+        "removed": 1,
+        "text": "@@ -261,7 +261,7 @@ export function mockDevelopAct(action: DevelopAction, p: Record<string, unknown>\n     x.rev += 1;\n     return { ok: true, value, rev: x.rev };\n   };\n-  if (model && [\"projectRemove\", \"routingSet\", \"activityClear\", \"checkRevoke\", \"bypassSet\", \"boardImport\"].includes(action)) return fail(\"Only the person can do that.\");\n+  if (model && [\"projectRemove\", \"routingSet\", \"activityClear\", \"checkRevoke\", \"bypassSet\", \"boardImport\", \"explainProve\"].includes(action)) return fail(\"Only the person can do that.\");\n   // The browser preview has no import (develop_import.rs does it in the app).\n   if (action === \"boardImport\") return fail(\"Import works in the desktop app.\");\n   // Bypass permissions (mirrors develop_bridge.rs): a model may use the window powers only while the project's window is open.\n@@ -657,6 +657,17 @@ export function mockDevelopAct(action: DevelopAction, p: Record<string, unknown>\n         },\n       };\n     }\n+    case \"explainProve\": {\n+      // NTI-108: the browser preview runs no tests. It checks the payload like the shell (develop_bridge.rs\n+      // develop_explain_prove) and then says the desktop app does the run.\n+      if (!p.workspaceId) return fail(\"Attach the project's folder first (Chat › Workspace).\");\n+      if (typeof p.range !== \"string\" || !p.range.trim()) return fail(\"Proving the marks needs a commit range that ends at HEAD, such as main..HEAD.\");\n+      const test = typeof p.test === \"string\" ? p.test.trim() : \"\";\n+      if (!test || test.length > 2000 || test.startsWith(\"-\")) return fail(\"Type your test command, such as cargo test -p my-crate.\");\n+      if (\"paths\" in p && p.paths !== null && (!Array.isArray(p.paths) || p.paths.length > 8)) return fail(\"At most 8 paths.\");\n+      if (\"sample\" in p && p.sample !== null && !(Number.isInteger(p.sample) && Number(p.sample) >= 0 && Number(p.sample) <= 20)) return fail(\"Sample is a number from 0 to 20.\");\n+      return fail(\"The browser preview runs no tests. The desktop app proves the marks in the attached folder.\");\n+    }\n     case \"bypassSet\": {\n       // The demo has no native dialog; the desktop app asks first (develop_bridge.rs develop_bypass_set).\n       const pr = x.projects.find((q) => q.id === p.projectId);\n",
+        "cut": false
+      },
+      {
+        "path": "claude-ui/src/components/develop/DevelopExplain.tsx",
+        "status": "changed",
+        "added": 106,
+        "removed": 2,
+        "text": "@@ -14,13 +14,18 @@\n  *          (CWE-22/59, CWE-400), are cut at 120 lines, and hidden/bidi characters are shown as a visible mark\n  *          (previewText, CWE-451). Every text is rendered as plain React text (CWE-79). A model can ask for an\n  *          outline only inside the project's Bypass permissions window (shell rule, develop_bridge.rs).\n+ *          \"Prove the marks\" (NTI-108, core/src/explain_prove.rs) is the one part that runs anything: the person's\n+ *          own test command, once per checked/reached function with a panic! put first in its body, after the\n+ *          native dialog shows the full command, folder, commits and run count. Only the person can start it (the\n+ *          shell refuses a model even in Bypass), the folder must be clean and at HEAD, every file is restored, the\n+ *          tests get only the allow-listed environment (CWE-526), and the desktop caps a run at 60 mutants.\n  * Dependencies: React; the shared ui components; lib/develop (marks, summary, snippet helpers); lib/mention\n  *          (previewText).\n  */\n \n import { useState } from \"react\";\n-import type { ExplainMark, ExplainOutline, ExplainSymbol } from \"../../bridge/develop-types\";\n-import { EXPLAIN_MARKS, EXPLAIN_SNIPPET_LINES, explainCounts, explainSummary, snippet, testLine, testRef } from \"../../lib/develop\";\n+import type { ExplainMark, ExplainOutline, ExplainSymbol, ProveReport } from \"../../bridge/develop-types\";\n+import { EXPLAIN_MARKS, EXPLAIN_SNIPPET_LINES, PROVE_MAX_PATHS, explainCounts, explainSummary, parseProvePaths, proveSummary, snippet, testLine, testRef } from \"../../lib/develop\";\n import { previewText } from \"../../lib/mention\";\n import { useBridge } from \"../../lib/bridge-context\";\n import { toast } from \"../../lib/store\";\n@@ -42,6 +47,8 @@ export default function DevelopExplain(props: DevPanelProps) {\n   const [outline, setOutline] = useState<ExplainOutline | null>(null);\n   const [untracked, setUntracked] = useState(false);\n   const [error, setError] = useState(\"\");\n+  /** The range the shown outline was made from: prove uses exactly that one. */\n+  const [shownRange, setShownRange] = useState(\"\");\n   const wsId = ws || props.workspaces[0]?.id || \"\";\n \n   /** Asks the shell for the outline once, as the person. */\n@@ -56,6 +63,7 @@ export default function DevelopExplain(props: DevPanelProps) {\n       return toast(\"danger\", \"Explain failed\", r.error);\n     }\n     setOutline(r.explain ?? null);\n+    setShownRange(range.trim());\n     setUntracked(r.untrackedHint === true);\n   };\n \n@@ -78,6 +86,7 @@ export default function DevelopExplain(props: DevPanelProps) {\n           </p>\n         ) : null}\n         {outline ? <ExplainResult outline={outline} untracked={untracked} wsId={wsId} read={(w, p) => bridge.workspace.read(w, p)} /> : null}\n+        {outline ? <ProveForm wsId={wsId} projectId={props.projectId} range={shownRange} /> : null}\n       </div>\n     </Card>\n   );\n@@ -215,3 +224,98 @@ function ExplainRow({ s, nameOf, wsId, read }: { s: ExplainSymbol; nameOf: Map<s\n     </>\n   );\n }\n+\n+/**\n+ * \"Prove the marks\" (NTI-108): asks the shell to run the person's test command once per checked or reached function\n+ * with that function broken, so a mark is only trusted when a test really fails without it. The shell shows the\n+ * native dialog first; this form only collects the command, optional folders and the sample size.\n+ */\n+function ProveForm({ wsId, projectId, range }: { wsId: string; projectId: string; range: string }) {\n+  const bridge = useBridge();\n+  const [test, setTest] = useState(\"\");\n+  const [paths, setPaths] = useState(\"\");\n+  const [sample, setSample] = useState(\"5\");\n+  const [busy, setBusy] = useState(false);\n+  const [error, setError] = useState(\"\");\n+  const [report, setReport] = useState<ProveReport | null>(null);\n+  if (!range) {\n+    return <p className=\"small muted\">To prove the marks with your tests, explain a commit range that ends at HEAD (such as main..HEAD) and commit your edits first.</p>;\n+  }\n+\n+  /** Checks the form, then sends one explainProve action as the person. */\n+  const prove = async () => {\n+    const list = parseProvePaths(paths);\n+    const n = Number(sample);\n+    if (!list) return setError(`At most ${PROVE_MAX_PATHS} folders inside the project, separated by commas.`);\n+    if (!Number.isInteger(n) || n < 0 || n > 20) return setError(\"Sample is a number from 0 to 20.\");\n+    if (!test.trim()) return setError(\"Type your test command, such as cargo test -p my-crate.\");\n+    setBusy(true);\n+    setError(\"\");\n+    const r = await bridge.develop.act(\"explainProve\", { workspaceId: wsId, projectId, range, test: test.trim(), paths: list, sample: n });\n+    setBusy(false);\n+    if (!r.ok) {\n+      setReport(null);\n+      return setError(r.error);\n+    }\n+    if (r.prove) setReport(r.prove);\n+  };\n+\n+  return (\n+    <details className=\"stack\">\n+      <summary className=\"small\">Prove the marks with your tests</summary>\n+      <p className=\"small muted\">{`Runs your test command once per checked or reached function in ${range}, with that function made to panic, then puts the file back. A mark is proved when a test fails. You confirm the exact command first.`}</p>\n+      <label className=\"row small\">\n+        Test command\n+        <Input aria-label=\"Test command\" placeholder=\"cargo test -p my-crate\" value={test} maxLength={2000} onChange={(e) => setTest(e.target.value)} />\n+      </label>\n+      <label className=\"row small\">\n+        Only under\n+        <Input aria-label=\"Only under these folders\" placeholder=\"every changed Rust file, or crates/my-crate\" value={paths} maxLength={2000} onChange={(e) => setPaths(e.target.value)} />\n+      </label>\n+      <label className=\"row small\">\n+        Also try other functions\n+        <Input aria-label=\"Sample of other functions\" type=\"number\" min={0} max={20} value={sample} onChange={(e) => setSample(e.target.value)} />\n+      </label>\n+      <div className=\"row\">\n+        <Button size=\"sm\" icon=\"play\" busy={busy} disabled={!wsId || !test.trim()} onClick={() => void prove()}>\n+          Prove the marks\n+        </Button>\n+      </div>\n+      {error ? (\n+        <p className=\"small muted\" role=\"status\">\n+          {error}\n+        </p>\n+      ) : null}\n+      {report ? <ProveResult report={report} /> : null}\n+    </details>\n+  );\n+}\n+\n+/** A prove report: the summary line, caught/run per mark and the functions no test caught (plain text only). */\n+export function ProveResult({ report }: { report: ProveReport }) {\n+  const missed = report.mutants.filter((m) => m.result !== \"caught\");\n+  return (\n+    <div className=\"stack\" aria-live=\"polite\">\n+      <p className=\"small\">{proveSummary(report)}</p>\n+      <ul className=\"dev-explain-legend small\" aria-label=\"Caught per mark\">\n+        {report.by_mark.map((m) => (\n+          <li key={m.mark}>\n+            <Badge tone={MARK_TONE[m.mark]}>{m.mark}</Badge> <span>{`${m.caught} of ${m.run} caught`}</span>\n+          </li>\n+        ))}\n+      </ul>\n+      {missed.length ? (\n+        <details open>\n+          <summary className=\"small\">{`Not caught (${missed.length})`}</summary>\n+          <ul className=\"small\">\n+            {missed.map((m) => (\n+              <li key={m.handle}>\n+                <code>{m.handle}</code> <span className=\"muted\">{`${m.mark}, ${m.result}`}</span>\n+              </li>\n+            ))}\n+          </ul>\n+        </details>\n+      ) : null}\n+    </div>\n+  );\n+}\n",
+        "cut": false
+      },
+      {
+        "path": "claude-ui/src/lib/develop.ts",
+        "status": "changed",
+        "added": 33,
+        "removed": 1,
+        "text": "@@ -17,7 +17,7 @@\n  *          (https://hermes-agent.nousresearch.com/docs/user-guide/features/kanban). Ideas only; no code copied.\n  */\n \n-import type { ConvergeReport, DevBoard, DevItem, DevNote, DevThread, DevelopAction, ExplainMark, ExplainOutline, ItemState, ThreadKind } from \"../bridge/develop-types\";\n+import type { ConvergeReport, DevBoard, DevItem, DevNote, DevThread, DevelopAction, ExplainMark, ExplainOutline, ItemState, ProveReport, ThreadKind } from \"../bridge/develop-types\";\n \n /** Actions a model may ask for from a reply (the shell enforces the same list for the model actor). */\n export const MODEL_ACTIONS: readonly DevelopAction[] = [\n@@ -772,6 +772,38 @@ export function testRef(ref: string): { path: string; name: string | null } {\n   return { path: m[1], name: name.replace(/#\\d+$/, \"\") };\n }\n \n+/** Most paths and most chars of one path the prove form sends (the shell checks the same, develop_bridge.rs). */\n+export const PROVE_MAX_PATHS = 8;\n+const PROVE_MAX_PATH_CHARS = 300;\n+\n+/**\n+ * Splits the prove form's \"Only under\" text (comma or newline separated folders) into paths. Returns null when\n+ * there are too many or one is too long, or looks like an absolute path or walks up (`..`): the shell refuses\n+ * those too (explain_prove.rs, CWE-22); checking here only gives the person the reason sooner.\n+ */\n+export function parseProvePaths(text: string): string[] | null {\n+  const parts = text\n+    .split(/[,\\n]/)\n+    .map((x) => x.trim().replace(/\\/+$/, \"\"))\n+    .filter(Boolean);\n+  if (parts.length > PROVE_MAX_PATHS) return null;\n+  for (const x of parts) {\n+    if (x.length > PROVE_MAX_PATH_CHARS || x.startsWith(\"/\") || x.includes(\"\\\\\") || x.split(\"/\").includes(\"..\")) return null;\n+  }\n+  return parts;\n+}\n+\n+/** One line that sums up a prove report, e.g. \"Tests caught 7 of 8 checked or reached functions (87.5%)\". */\n+export function proveSummary(r: ProveReport): string {\n+  const cr = r.by_mark.filter((m) => m.mark === \"checked\" || m.mark === \"reached\");\n+  const run = cr.reduce((a, m) => a + m.run, 0);\n+  const caught = cr.reduce((a, m) => a + m.caught, 0);\n+  const pct = r.checked_and_reached_caught_pct;\n+  const other = r.mutants.length - r.mutants.filter((m) => m.result === \"caught\" || m.result === \"survived\").length;\n+  const head = run ? `Tests caught ${caught} of ${run} checked or reached functions${pct === null ? \"\" : ` (${pct}%)`}` : \"No checked or reached function ran\";\n+  return other ? `${head}; ${other} gave no verdict (did not build, timed out or had no body)` : head;\n+}\n+\n /** Most lines a code or test snippet shows (CWE-400). */\n export const EXPLAIN_SNIPPET_LINES = 120;\n \n",
+        "cut": false
+      },
+      {
+        "path": "claude-ui/tests/develop-explain.test.ts",
+        "status": "changed",
+        "added": 50,
+        "removed": 3,
+        "text": "@@ -2,7 +2,8 @@\n  * File: claude-ui/tests/develop-explain.test.ts\n  * Purpose: Tests for the Develop board's \"Explain the changes\" card (NTI-108): the summary and mark words, test\n  *          references and snippet helpers (src/lib/develop.ts), the outline rendering (DevelopExplain.tsx), the\n- *          Bypass rule for a model's explain in a reply, and the browser preview's explain (src/bridge/mockDevelop.ts).\n+ *          Bypass rule for a model's explain in a reply, the browser preview's explain (src/bridge/mockDevelop.ts), and\n+ *          \"prove the marks\": its path parsing, summary, report rendering and the person-only rule.\n  * Security: checks that names and paths render as plain text (a planted <script> name is escaped, CWE-79), that\n  *           snippets are cut (CWE-400), that a model's explain needs an open Bypass window (NIST AC-6), and that a\n  *           range that looks like an option is refused (CWE-88).\n@@ -13,7 +14,7 @@ import { describe, it } from \"node:test\";\n import { createElement } from \"react\";\n import { renderToStaticMarkup } from \"react-dom/server\";\n \n-import type { ExplainOutline, ExplainSymbol } from \"../src/bridge/develop-types\";\n+import type { ExplainOutline, ExplainSymbol, ProveReport } from \"../src/bridge/develop-types\";\n import { mockDevelopAct, mockDevelopGet } from \"../src/bridge/mockDevelop\";\n import {\n   BYPASS_ACTIONS,\n@@ -22,12 +23,14 @@ import {\n   explainCounts,\n   explainSummary,\n   parseDevelopBlocks,\n+  parseProvePaths,\n+  proveSummary,\n   snippet,\n   testLine,\n   testRef,\n   withWindowContext,\n } from \"../src/lib/develop\";\n-import { ExplainResult } from \"../src/components/develop/DevelopExplain\";\n+import { ExplainResult, ProveResult } from \"../src/components/develop/DevelopExplain\";\n \n function sym(name: string, mark: ExplainSymbol[\"mark\"], extra: Partial<ExplainSymbol> = {}): ExplainSymbol {\n   return { handle: `shop/src/lib.rs:${name}`, path: \"shop/src/lib.rs\", name, kind: \"fn\", start: 1, end: 3, lines: 2, mark, tests: [], uses: [], explained: false, ...extra };\n@@ -131,3 +134,47 @@ describe(\"explain from a reply and in the preview\", () => {\n     assert.equal(r.untrackedHint, false);\n   });\n });\n+\n+describe(\"prove the marks\", () => {\n+  const report: ProveReport = {\n+    mutants: [\n+      { handle: \"shop/src/lib.rs:add_tax\", mark: \"checked\", result: \"caught\", seconds: 1.2 },\n+      { handle: \"shop/src/lib.rs:round_cents\", mark: \"reached\", result: \"survived\", seconds: 1.1 },\n+      { handle: \"shop/src/lib.rs:<script>x</script>\", mark: \"unexplained\", result: \"no-build\", seconds: 0.4 },\n+    ],\n+    by_mark: [\n+      { mark: \"checked\", run: 1, caught: 1 },\n+      { mark: \"reached\", run: 1, caught: 0 },\n+    ],\n+    checked_and_reached_caught_pct: 50,\n+  };\n+  it(\"sums up caught of run for checked and reached, and counts runs with no verdict\", () => {\n+    assert.equal(proveSummary(report), \"Tests caught 1 of 2 checked or reached functions (50%); 1 gave no verdict (did not build, timed out or had no body)\");\n+    assert.equal(proveSummary({ mutants: [], by_mark: [], checked_and_reached_caught_pct: null }), \"No checked or reached function ran\");\n+  });\n+  it(\"splits folders and refuses absolute, upward, backslash and too many paths\", () => {\n+    assert.deepEqual(parseProvePaths(\" crates/a/, crates/b\\nclaude-rust \"), [\"crates/a\", \"crates/b\", \"claude-rust\"]);\n+    assert.deepEqual(parseProvePaths(\"\"), []);\n+    for (const bad of [\"/etc\", \"crates/../..\", \"a\\\\b\", Array.from({ length: 9 }, (_, i) => `d${i}`).join(\",\"), \"x\".repeat(301)]) {\n+      assert.equal(parseProvePaths(bad), null, bad);\n+    }\n+  });\n+  it(\"lists what no test caught, as plain text\", () => {\n+    const html = renderToStaticMarkup(createElement(ProveResult, { report }));\n+    assert.ok(html.includes(\"Not caught (2)\"));\n+    assert.ok(html.includes(\"1 of 1 caught\") && html.includes(\"0 of 1 caught\"));\n+    assert.ok(!html.includes(\"<script>\") && html.includes(\"&lt;script&gt;\"));\n+  });\n+  it(\"only the person can prove; the preview checks the payload and runs nothing\", () => {\n+    assert.ok(!BYPASS_ACTIONS.includes(\"explainProve\"));\n+    const reply = '```nexus-develop\\n[{\"action\":\"explainProve\",\"payload\":{\"range\":\"main..HEAD\",\"test\":\"true\"}}]\\n```';\n+    assert.equal(parseDevelopBlocks(reply, true).actions.length, 0, \"refused even in Bypass\");\n+    const ok = { workspaceId: \"ws_1\", range: \"main..HEAD\", test: \"cargo test\" };\n+    assert.equal(mockDevelopAct(\"explainProve\", ok, \"model\").ok, false);\n+    for (const bad of [{ ...ok, range: \"\" }, { ...ok, test: \"\" }, { ...ok, test: \"-x\" }, { ...ok, sample: 21 }, { ...ok, paths: Array(9).fill(\"a\") }]) {\n+      assert.equal(mockDevelopAct(\"explainProve\", bad, \"person\").ok, false, JSON.stringify(bad));\n+    }\n+    const r = mockDevelopAct(\"explainProve\", ok, \"person\");\n+    assert.ok(!r.ok && r.error.includes(\"desktop app\"), JSON.stringify(r));\n+  });\n+});\n",
+        "cut": false
+      }
+    ],
+    "files_cut": 0
+  }
+}

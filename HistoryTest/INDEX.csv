@@ -2412,6 +2412,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_102712Z_runtime_8a7053b,2026-12-13T10:27:12Z,runtime,8a7053b,,cloud container,pass,5,0,0,nexus-runtime direct_load after NEXUS_LIBRARY_DIR
 2026-12-13_112946Z_claude-rust-package_50531c4,2026-12-13T11:29:46Z,claude-rust-package,50531c4,,user PC (Windows),partial,1,,1,NTI-PC-8 Windows NSIS install: nexus on PATH (relayed result)
 2026-12-13_112955Z_pq-tls-pc_50531c4,2026-12-13T11:29:55Z,pq-tls-pc,50531c4,,user PC (Windows),pass,19,0,,"NTI-PC-92b: stage peers on Windows with the new DACL checks, PQ TLS"
+2026-12-13_113124Z_explain-summary-gate_52014fa,2026-12-13T11:31:24Z,explain-summary-gate,52014fa,,cloud container,pass,,,,NTI-135 plain-English summaries: held-out gate (7B local model)
 2026-12-13_113657Z_pc-findings-3_50531c4,2026-12-13T11:36:57Z,pc-findings-3,50531c4,,cloud container,pass,5,0,0,"PC findings: Quality tabs wrap at 1280x820, catdb counters refresh, Run in sandbox refuses before the dialog"
 2026-12-13_113736Z_basalt-wave1_d7ea98d,2026-12-13T11:37:36Z,basalt-wave1,d7ea98d,,cloud container,pass,3,0,,Basalt wave 1 (BSL-1/2/5) cloud matrix: token identity and tokens/s on LCB smoke subset
 2026-12-13_114157Z_claude-ui_dd1fd0c,2026-12-13T11:41:57Z,claude-ui,dd1fd0c,,cloud container,pass,,,,UI smoke incl. Edit and resend on a just-sent message (MM-4)
@@ -2423,7 +2424,16 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_115742Z_runtime-nxmfacts_81ae622,2026-12-13T11:57:42Z,runtime-nxmfacts,81ae622,,cloud container,pass,7,0,0,PRC-39b .nxm fit facts from the embedded manifest (tests)
 2026-12-13_115743Z_runtime-nxmfacts-real_81ae622,2026-12-13T11:57:43Z,runtime-nxmfacts-real,81ae622,,cloud container,pass,,,,PRC-39b real SmolLM2-135M .nxm vs .nexus fit facts
 2026-12-13_121307Z_basalt-wave0_20130a9,2026-12-13T12:13:07Z,basalt-wave0,20130a9,,cloud container,pass,7,0,,Basalt wave 0: BSL-19 batch identity (engine + served) and BSL-8 step clock
+2026-12-13_122751Z_runtime_595d7e9,2026-12-13T12:27:51Z,runtime,595d7e9,,cloud container,pass,1,0,0,"real fit answer for a library model, written as the UI fixture"
+2026-12-13_122754Z_claude-ui_595d7e9,2026-12-13T12:27:54Z,claude-ui,595d7e9,,cloud container,pass,595,0,2,claude-ui unit tests incl. Estimate memory text from the real fit answer
+2026-12-13_123000Z_claude-rust-fast-card_ac8b15e,2026-12-13T12:30:00Z,claude-rust-fast-card,ac8b15e,,user PC (Windows),pass,4,0,,"NTI-PC-8 Speed up rerun on Windows: 7B port, cargo check, Verify 4/4 (relayed result)"
+2026-12-13_124004Z_claude-rust_4e58b41,2026-12-13T12:40:04Z,claude-rust,4e58b41,,cloud container,pass,44,0,1,agent_cli + fast card tests after the offline hint and model-summary label
+2026-12-13_124012Z_claude-ui_4e58b41,2026-12-13T12:40:12Z,claude-ui,4e58b41,,cloud container,pass,596,0,2,claude-ui tests after the Speed up card labels
+2026-12-13_125210Z_explain-summary-grades_52014fa,2026-12-13T12:52:10Z,explain-summary-grades,52014fa,,cloud container,pass,,,,NTI-135 held-out summaries graded sentence by sentence
+2026-12-13_125218Z_explain-summary_52014fa,2026-12-13T12:52:18Z,explain-summary,52014fa,,cloud container,fail,596,0,2,"NTI-135 change view + summaries: unit, bridge and UI tests"
+2026-12-13_125601Z_explain-summary_15c320f,2026-12-13T12:56:01Z,explain-summary,15c320f,,cloud container,pass,596,0,2,"NTI-135 change view + summaries: unit, bridge and UI tests (after the axe fix)"
 2026-12-13_132022Z_cs-dbpedia-turns_3f5767b,2026-12-13T13:20:22Z,cs-dbpedia-turns,3f5767b,,cloud container,pass,,,,"DBpedia catdb chat turns, broad screen ON, after catdb fit-to-gate"
 2026-12-13_132639Z_cs-dbpedia-turns_3f5767b,2026-12-13T13:26:39Z,cs-dbpedia-turns,3f5767b,,cloud container,pass,,,,"DBpedia catdb chat turns, broad screen OFF, after catdb fit-to-gate"
+2026-12-13_132703Z_runtime-pool-osub_ba50ab8,2026-12-13T13:27:03Z,runtime-pool-osub,ba50ab8,,cloud container,pass,2,0,,"BSL-OSUB: spin pool on shared CPUs (two runtimes, busy loops, cargo build), yield fix"
 2026-12-13_133257Z_cs-dbpedia-census_3f5767b,2026-12-13T13:32:57Z,cs-dbpedia-census,3f5767b,,cloud container,partial,,,,DBpedia child-safety census + 100 turns on main before the catdb fix
 2026-12-13_133309Z_cs-gate-and-run-log_3f5767b,2026-12-13T13:33:09Z,cs-gate-and-run-log,3f5767b,,cloud container,pass,40,0,1,"Unit tests: broad-screen rule name, catdb fit-to-gate, refused Run in sandbox logged"

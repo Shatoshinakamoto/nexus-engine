@@ -4286,6 +4286,84 @@ mod tests {
     }
 
     /// Develop tab (DEV-4): a model can propose a check but never approve or run it; the person approves the exact
+    /// NTI-135: explain returns the change itself per file; summaries are the person's choice only, after a dialog
+    /// that names the model; the proxy's answers are parsed against the expected names and ungrounded sentences
+    /// are dropped.
+    #[cfg(unix)]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn develop_explain_shows_the_change_and_summaries_need_the_persons_yes() {
+        let file = r#"{"message":{"role":"assistant","content":"FILE: Adds a helper that returns seven.\nlonely_helper: New function that returns 7. It also calls launch_rockets().\n"}}"#;
+        let overall = r#"{"message":{"role":"assistant","content":"This change adds one small helper in a.rs."}}"#;
+        let s = setup(
+            "bridge-explain-sum",
+            vec![(200, "application/json", file, vec![]), (200, "application/json", overall, vec![])],
+        );
+        let project = s.dir.join("proj");
+        std::fs::create_dir_all(&project).unwrap();
+        std::fs::write(project.join("a.rs"), "pub fn base() {}\n").unwrap();
+        let git = |args: &[&str]| {
+            std::process::Command::new("git")
+                .args(args)
+                .current_dir(&project)
+                .env_clear()
+                .env("PATH", std::env::var_os("PATH").unwrap_or_default())
+                .env("HOME", &project)
+                .env("GIT_CONFIG_NOSYSTEM", "1")
+                .env("GIT_AUTHOR_NAME", "t")
+                .env("GIT_AUTHOR_EMAIL", "t@invalid")
+                .env("GIT_COMMITTER_NAME", "t")
+                .env("GIT_COMMITTER_EMAIL", "t@invalid")
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .status()
+                .map(|s| s.success())
+                .unwrap_or(false)
+        };
+        if !(git(&["init", "-q"]) && git(&["add", "."]) && git(&["commit", "-qm", "base"])) {
+            eprintln!("git not available: skipped");
+            return;
+        }
+        std::fs::write(project.join("a.rs"), "pub fn base() {}\n\npub fn lonely_helper() -> u32 {\n    7\n}\n").unwrap();
+        s.answers(Some(true));
+        let ws = s.ok("workspace.attach", json!({"path": project.to_string_lossy()})).await["workspace"]["id"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        let ex = s.ok("develop.act", json!({"action": "explain", "payload": {"workspaceId": ws}})).await;
+        let f = &ex["changes"]["files"][0];
+        assert_eq!((f["path"].as_str(), f["status"].as_str(), f["added"].as_u64()), (Some("a.rs"), Some("changed"), Some(4)), "{ex}");
+        assert!(f["text"].as_str().unwrap().contains("+pub fn lonely_helper() -> u32 {"), "{ex}");
+        // Person only, a model is needed, and a declined dialog sends nothing.
+        let as_model = json!({"action": "explainSummarize", "as": "model", "payload": {"workspaceId": ws, "model": "m"}});
+        assert_eq!(code(&s.ok("develop.act", as_model).await), "E_BAD_REQUEST");
+        let no_model = json!({"action": "explainSummarize", "payload": {"workspaceId": ws}});
+        assert_eq!(code(&s.ok("develop.act", no_model).await), "E_BAD_REQUEST");
+        let bad_model = json!({"action": "explainSummarize", "payload": {"workspaceId": ws, "model": "a b\n"}});
+        assert_eq!(code(&s.ok("develop.act", bad_model).await), "E_BAD_REQUEST");
+        let go = json!({"action": "explainSummarize", "payload": {"workspaceId": ws, "model": "qwen2.5:1.5b"}});
+        s.answers(Some(false));
+        let asked = s.asked();
+        assert_eq!(s.ok("develop.act", go.clone()).await["declined"], true);
+        assert_eq!(s.asked(), asked + 1);
+        assert!(s.http.sent.lock().unwrap().is_empty(), "nothing sent after a no");
+        s.answers(Some(true));
+        let r = s.ok("develop.act", go).await;
+        let sm = &r["summary"];
+        assert_eq!(sm["files"][0]["text"], "Adds a helper that returns seven.", "{r}");
+        assert_eq!(sm["files"][0]["symbols"][0]["handle"], "a.rs:lonely_helper", "{r}");
+        assert_eq!(sm["files"][0]["symbols"][0]["text"], "New function that returns 7.", "{r}");
+        assert_eq!(sm["dropped"], 1, "the sentence naming a function not in the change is left out");
+        assert_eq!(sm["overall"], "This change adds one small helper in a.rs.", "{r}");
+        {
+            let sent = s.http.sent.lock().unwrap();
+            assert_eq!((sent.len(), sent[0].port, sent[0].path.as_str()), (2, 21435, "/api/chat"));
+            assert_eq!(sent[0].body.as_ref().unwrap()["model"], "qwen2.5:1.5b");
+            assert_eq!(sent[0].body.as_ref().unwrap()["stream"], false);
+        }
+        let log = std::fs::read_to_string(s.dir.join("audit.jsonl")).unwrap_or_default();
+        assert!(log.contains("develop.explainSummarize") && !log.contains("lonely_helper() -> u32"), "counts only");
+    }
+
     /// command in a dialog; the run is confined to the attached folder and counts only for the approved command.
     #[cfg(unix)]
     #[tokio::test]

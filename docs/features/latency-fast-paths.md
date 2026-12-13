@@ -84,6 +84,11 @@ flowchart LR
 * **BPE (`LAT-6`).** `ranks[i]` holds the rank of pair `(symbols[i], symbols[i+1])`. After a merge at `idx` only
   `ranks[idx-1]` and `ranks[idx]` are recomputed. The choice rule (lowest rank, leftmost on ties, `usize::MAX` means
   no merge) is unchanged.
+  Since 2026-12-13 (BSL-OSUB) every wait spins for `NEXUS_POOL_YIELD_US` (50 µs), then yields its core on each
+  check (`NEXUS_POOL_YIELD`, default `all`), so runtimes sharing cores no longer starve the thread being waited for
+  (two runtimes on 4 vCPU: 19 -> 37 tok/s in total). Beside other busy programs NEXUS now leaves them the CPU it
+  used to spin on, so its own decode is slower there (11-13 -> 7 tok/s; rayon 5). `NEXUS_POOL_YIELD=0` restores the
+  pure spin. See the [Basalt plan](../roadmap/BASALT-OPTIMIZATIONS-PLAN.md#9-build-status).
 
 ## 3. How it is secure
 

@@ -303,6 +303,9 @@ fn explain_cmd(rest: &[String]) -> ExitCode {
     // NTI-108 "prove the marks": opt-in mutation check (claude_rust_core::explain_prove).
     let (mut prove, mut test_cmd, mut prove_paths) = (false, None::<String>, Vec::<String>::new());
     let (mut sample, mut test_timeout) = (5usize, 900u64);
+    // NTI-135 (owner review NTI-PC-53): summaries for people and the change itself.
+    let (mut summarize, mut model, mut endpoint, mut no_changes) =
+        (false, None::<String>, "http://127.0.0.1:11436".to_string(), false);
     let mut it = rest.iter();
     while let Some(a) = it.next() {
         let mut value = |name: &str| it.next().cloned().ok_or_else(|| format!("{name} needs a value"));
@@ -329,6 +332,16 @@ fn explain_cmd(rest: &[String]) -> ExitCode {
             },
             "--json" => json = true,
             "--prove" => prove = true,
+            "--summarize" => summarize = true,
+            "--no-changes" => no_changes = true,
+            "--model" => match value(a) {
+                Ok(v) => model = Some(v),
+                Err(e) => return fail(&e),
+            },
+            "--endpoint" => match value(a) {
+                Ok(v) => endpoint = v,
+                Err(e) => return fail(&e),
+            },
             "--test" => match value(a) {
                 Ok(v) => test_cmd = Some(v),
                 Err(e) => return fail(&e),
@@ -414,9 +427,37 @@ fn explain_cmd(rest: &[String]) -> ExitCode {
             return fail("--prove needs a commit RANGE ending at HEAD (the files on disk are mutated)")
         }
     };
+    // NTI-135: the model client is built (and the endpoint checked: https, or loopback http) before git runs.
+    let mut summarizer = match (summarize, &model) {
+        (false, None) => None,
+        (false, Some(_)) => return fail("--model goes with --summarize"),
+        (true, None) => return fail("--summarize needs --model M (a model your endpoint serves)"),
+        (true, Some(m)) => {
+            // SECURITY: the key only from the environment (CWE-214); never printed.
+            let key = std::env::var("NEXUS_API_KEY").ok().filter(|k| !k.is_empty());
+            match claude_rust_core::work_loop::HttpModel::new(&endpoint, m, key, 1200) {
+                Ok(c) => Some(c),
+                Err(e) => return fail(&e),
+            }
+        }
+    };
     let (outline, notes) = match explain_diff::run(&source) {
         Ok(x) => x,
         Err(e) => return fail(&e),
+    };
+    let summary = match (&mut summarizer, &model) {
+        (Some(c), Some(m)) => {
+            use claude_rust_core::work_loop::Model;
+            eprintln!("nexus explain: summarizing with {m} (one model call per changed file)");
+            let mut chat = |sys: &str, user: &str| c.chat(sys, user);
+            Some(claude_rust_core::explain_summary::summarize(
+                &outline,
+                &notes.view,
+                &format!("model {m}"),
+                &mut chat,
+            ))
+        }
+        _ => None,
     };
     let proof = match (prove_head, &test_cmd) {
         (Some(head), Some(cmd)) => {
@@ -441,21 +482,41 @@ fn explain_cmd(rest: &[String]) -> ExitCode {
         _ => None,
     };
     let mut text = if json {
-        let v = match &proof {
-            Some(p) => serde_json::to_value(&outline).map(|mut v| {
+        let v = serde_json::to_value(&outline).map(|mut v| {
+            if let Some(p) = &proof {
                 v["prove"] = serde_json::to_value(p).unwrap_or_default();
-                v
-            }),
-            None => serde_json::to_value(&outline),
-        };
+            }
+            if let Some(sm) = &summary {
+                v["summary"] = serde_json::to_value(sm).unwrap_or_default();
+            }
+            // NTI-135: the change itself per file (hunks with context).
+            v["changes"] = serde_json::to_value(&notes.view).unwrap_or_default();
+            v
+        });
         match v.and_then(|v| serde_json::to_string_pretty(&v)) {
             Ok(s) => s + "\n",
             Err(_) => return fail("the outline could not be written as JSON"),
         }
     } else {
-        let mut t = outline.to_markdown();
+        // For people: the summary first (when asked for), then the outline, then the change itself.
+        let mut t = String::new();
+        if let Some(sm) = &summary {
+            t.push_str(claude_rust_core::explain_summary::summary_markdown(sm).trim_start());
+            t.push('\n');
+        }
+        t.push_str(&outline.to_markdown());
         if let Some(p) = &proof {
             t.push_str(&prove_markdown(p));
+        }
+        if !no_changes && !notes.view.files.is_empty() {
+            t.push_str("\n## The change itself\n\n");
+            for f in &notes.view.files {
+                t.push_str(&nexus_codescan::explain_view::file_markdown(f));
+                t.push('\n');
+            }
+            if notes.view.files_cut > 0 {
+                t.push_str(&format!("{} more file(s) not shown (view limit).\n", notes.view.files_cut));
+            }
         }
         t
     };
@@ -488,6 +549,15 @@ fn explain_cmd(rest: &[String]) -> ExitCode {
     if written.is_err() {
         eprintln!("nexus explain: the outline could not be written");
         return ExitCode::from(1);
+    }
+    if let Some(sm) = &summary {
+        eprintln!(
+            "nexus explain: summaries for {} file(s) in {} call(s), {} failed; {} sentence(s) left out as ungrounded",
+            sm.files.len(),
+            sm.calls,
+            sm.failed_calls,
+            sm.dropped
+        );
     }
     eprintln!(
         "nexus explain: {} changed symbols: {} checked, {} reached, {} assumed, {} unexplained",

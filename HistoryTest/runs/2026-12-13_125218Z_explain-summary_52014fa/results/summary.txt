@@ -1,0 +1,11 @@
+id: 2026-12-13_125218Z_explain-summary_52014fa
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 596
+failed: 0
+skipped: 2
+count_unit: tests
+exit_code: 1
+duration_s: 116.8
+commit: 52014fa36d66a7ce2967d3f58af02d207f7a0e19
+machine: cloud

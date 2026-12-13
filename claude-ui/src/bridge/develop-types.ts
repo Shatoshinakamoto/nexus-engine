@@ -207,6 +207,8 @@ export type DevelopAction =
   | "explain"
   // NTI-108: prove the marks: the person's test command once per changed function (core/src/explain_prove.rs).
   | "explainProve"
+  // NTI-135: plain-English summaries of the change by a model the person picks (core/src/explain_summary.rs).
+  | "explainSummarize"
   | "bypassSet"
   // NTI-41: the "Speed up this project" card (claude-rust core/src/fast_bridge.rs); the model may only read status.
   | "fastStatus"
@@ -364,6 +366,39 @@ export interface ExplainOutline {
   cut: number;
 }
 
+/** One file's change as a person reads it in git (NTI-135, nexus_codescan::explain_view::FileDiff). */
+export interface ExplainFileDiff {
+  path: string;
+  status: "added" | "deleted" | "changed" | "binary";
+  added: number;
+  removed: number;
+  /** The hunks with 3 lines of context (`@@` headers and +/-/space lines); empty when cut or binary. */
+  text: string;
+  cut: boolean;
+}
+
+/** The change itself, per file in diff order. */
+export interface ExplainChanges {
+  files: ExplainFileDiff[];
+  files_cut: number;
+}
+
+/** Plain-English summaries of a change (NTI-135, core/src/explain_summary.rs Summary). */
+export interface ExplainSummary {
+  /** Who wrote the text, e.g. "model qwen2.5:7b". */
+  generated: string;
+  overall: string;
+  files: { path: string; text: string; symbols: { handle: string; text: string }[]; cut: boolean }[];
+  /** [path, why] for files with no summary. */
+  not_summarized: [string, string][];
+  /** Sentences left out because they named something the change does not contain. */
+  dropped: number;
+  /** The first 20 of those sentences, so the reader sees what was left out. */
+  dropped_text: string[];
+  calls: number;
+  failed_calls: number;
+}
+
 /** One mutant of a "prove the marks" run (NTI-108, core/src/explain_prove.rs Mutant). */
 export interface ProveMutant {
   /** The outline symbol (`path:Name`). */
@@ -389,7 +424,7 @@ export interface ProveReport {
   checked_and_reached_caught_pct: number | null;
 }
 
-export type DevelopActResult = { ok: true; value?: unknown; rev?: number; run?: DevCheckRun; scan?: { findings: CreditFinding[]; truncated: boolean; filesRead: number }; compare?: CreditCompareResult; converge?: ConvergeReport; explain?: ExplainOutline; untrackedHint?: boolean; prove?: ProveReport } | DevelopFail;
+export type DevelopActResult = { ok: true; value?: unknown; rev?: number; run?: DevCheckRun; scan?: { findings: CreditFinding[]; truncated: boolean; filesRead: number }; compare?: CreditCompareResult; converge?: ConvergeReport; explain?: ExplainOutline; untrackedHint?: boolean; prove?: ProveReport; changes?: ExplainChanges; summary?: ExplainSummary } | DevelopFail;
 
 /** NTI-112: one external CLI worker preset (cliWorkerPresets). */
 export interface CliWorkerPreset {

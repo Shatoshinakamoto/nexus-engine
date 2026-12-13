@@ -301,7 +301,7 @@ export function createMockHub(audit: (action: string, target: string, decision: 
       },
       async estimate(path, contextLength) {
         const ctx = contextLength ?? 4096;
-        return { ok: true, data: { path, fit: { context_len_used: ctx, estimated_total_bytes: 900 * 1024 ** 2 + ctx * 24_576 } } };
+        return { ok: true, data: { path, fit: { badge_label: "Fits in memory", reason: "Estimate: fits inside usable system RAM.", assumed_context_tokens: ctx, total_estimated_bytes: 900 * 1024 ** 2 + ctx * 24_576 } } };
       },
       async importFiles(mode, publisher, model) {
         // Demo: one GGUF imported, one pickle file skipped (the real bridge asks natively first).

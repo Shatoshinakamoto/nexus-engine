@@ -4,7 +4,8 @@ Plan row `NTI-108` in [NATIVE-TOOLS-INTEGRATION-PLAN.md](../roadmap/NATIVE-TOOLS
 `NTI-53` study ([write-up](../research/nti53-explain-layer-study.md)). Status 2026-12-13: library and terminal command
 built and the held-out mutation gate met (95.7%); the Develop card "Explain the changes" built (links from each
 row to its code and to the test that names it); "prove the marks" (`nexus explain --prove` and the card's **Prove
-the marks** button, section 2.1) built: held-out NTI-74 commit checked + reached 29 of 29 caught.
+the marks** button, section 2.1) built: held-out NTI-74 commit checked + reached 29 of 29 caught. After the
+owner's review (`NTI-PC-53`): the change itself and plain-English summaries (`NTI-135`, section 2.2).
 
 ## 1. Overview
 
@@ -87,6 +88,29 @@ first (at most 60 on the desktop; larger runs go to the terminal), then shows th
 program and arguments, the folder, the commits, the folders and the run count, and a risk warning when
 `command_risk` flags the command.
 
+### 2.2 What changed, for people: the change itself and plain-English summaries (NTI-135)
+
+The owner's review of the outline (`NTI-PC-53`, 2026-12-13) said the outline tells a reviewer *where* to look but
+not *what* changed, and that a person usually looks at the change in git or asks for a short and a detailed
+explanation. So the outline now carries both:
+
+- **The change itself.** Next to the outline's `git diff --unified=0`, a second `git diff` with 3 lines of context
+  (same hardened arguments) is split per file (`nexus_codescan::explain_view`): status (added, deleted, changed,
+  binary), lines added and removed, and the hunks. `nexus explain` prints them under **The change itself** (one
+  collapsible `diff` block per file; `--no-changes` leaves them out) and adds them to `--json` as `changes`. On the
+  card, each file has **Show the change** (green added, red removed lines) and each changed function has a
+  **Change** button showing only the hunks that touch its lines, plus whether it is *new* or *changed*.
+- **Plain-English summaries, on request.** `nexus explain --summarize --model M` and the card's **Summarize in plain
+  English** button (`claude-rust/core/src/explain_summary.rs`) make one model call per changed text file (at most
+  40; its hunks, cut at 12,000 characters, with the names of its changed functions marked new or changed) and one
+  call for the whole change. The answer gives one or two sentences per file and one short sentence per changed
+  function, shown above the outline (**What changed**), under each file heading and under each function name.
+  Every sentence is checked before it is kept: each code-like word in it (backticked text, `snake_case`,
+  `CamelCase`, `a::b`, `name()`, file names such as `lib.rs`, ids such as `ABC-12`) must appear in that file's
+  diff, path or names (for the whole-change paragraph: in any file's). A sentence that names something the change
+  does not contain is left out and counted. So the words can still be vague or wrong, but they cannot send the
+  reader to a function, file or ticket that is not in the change. The summary always says which model wrote it.
+
 ## 3. How it is secure
 
 Threat model: the folder, its files and its `.git` may have been written by a model working there. The person's own
@@ -108,6 +132,9 @@ Threat model: the folder, its files and its `.git` may have been written by a mo
 | Prove leaving the person's code broken | one function at a time; the original bytes are kept and written back by a drop guard (also on error or panic); refused unless the folder is clean and at the range's HEAD, so `git diff` shows any leftover; the test checks every file is restored | CWE-460, NIST SI-7 |
 | Prove editing files outside the project or through links | `--prove-path` must be plain relative paths (`safe_rel`, at most 32 on the CLI, 8 on the desktop); the folder must be a directory owned by the current user; only regular files are mutated, never through a link (`symlink_metadata`) | CWE-22, CWE-59 |
 | Prove leaking the person's environment into tests, or running forever | desktop: the tests get only the Develop checks' allow-listed environment plus `CI=true` (CWE-526); every run has a time limit (CLI `--test-timeout` 10..7200 s, desktop 900 s), at most 100 sampled others (CLI) or 60 runs (desktop); one check at a time; the audit log records counts and the outcome, never test output | CWE-526, CWE-400, NIST AU-2 |
+| Summaries sending the project's code somewhere the person did not expect | the desktop asks first in a native dialog naming the model, the number of files, about how many KB of diff and the number of calls, and warns that a cloud model means the code leaves the computer; the model is reached through the NEXUS proxy like the chat; `nexus explain --summarize` only talks to https or loopback http (`HttpModel`), key only from `NEXUS_API_KEY`; a model in the Develop chat cannot ask for summaries, even in Bypass | NIST AC-3, AC-6, SC-7, OWASP LLM02 |
+| Instructions planted in the code being summarized, or a model inventing things | the diff goes in between fixed markers with a system line saying it is data; the answer is only text, parsed line by line against the expected names (unknown lines ignored), each sentence checked against the change's own text (names not in the change are dropped and counted), capped (400 characters a sentence, 800 an item) and stripped of control characters; it is never run or used as a path; the card shows it as plain React text | OWASP LLM01, LLM09, CWE-150, CWE-79 |
+| A huge change making thousands of calls or a huge window reply | at most 40 files + 1 call, 12,000 characters each, a time limit per call; the card gets at most 1.5 MiB of diff text (files past it keep their counts and say "too large to show here"); views capped at 256 KiB a file and 4 MiB in all; the audit line has counts only, never code or summaries | CWE-400, CWE-532, NIST AU-2 |
 | Card snippets reaching outside the folder, or hiding text | snippets use the capped inside-the-folder `workspace.read` (no `..`, no links out), at most 120 lines and 16,000 characters; hidden and bidi characters are shown as a visible mark (`previewText`); every text is plain React text, no HTML | CWE-22, CWE-59, CWE-400, CWE-451, CWE-79 |
 
 Nothing is uploaded and no model is called. Writing code that follows these controls does not by itself make a
@@ -143,12 +170,21 @@ In NEXUS Desktop:
 3. Pick the folder. Leave **Commit range** empty for the uncommitted changes, or type `main..HEAD` or `HEAD~3`.
 4. Press **Explain**. Read the `unexplained` rows first (tick **Only assumed and unexplained** to hide the rest);
    press **Code** to see a symbol, or a test's name to see the test that marks it `checked`.
-5. To prove the marks, explain a range that ends at HEAD (commit your edits first), open **Prove the marks with
+5. Read the change itself: **Show the change** under a file heading shows its diff (green added, red removed);
+   **Change** on a row shows only that function's part. Each row says whether the function is *new* or *changed*.
+6. For a plain-English explanation, pick a model (the chat's default is filled in) and press **Summarize in plain
+   English**. The dialog names the model and how much code is sent; press **Send and summarize**. A paragraph on
+   the whole change appears at the top (**What changed**), a sentence or two under each file, and a short sentence
+   under each function. Sentences that named something the change does not contain are left out and listed.
+7. To prove the marks, explain a range that ends at HEAD (commit your edits first), open **Prove the marks with
    your tests**, type your test command (for example `cargo test -p my-crate`), optionally the folders it covers,
    and press **Prove the marks**. Check the dialog and press **Run the tests**. The result lists the functions no
    test caught.
 
 ```sh
+# What changed, in plain English, written by the local model on the NEXUS runtime (sends the changed code to it).
+nexus explain main..HEAD --summarize --model qwen2.5-7b-instruct-q4_k_m -o review.md
+
 # Prove the marks of a branch with one crate's tests, only for that crate's code.
 nexus explain main..HEAD --prove --test "cargo test -p my-crate" --prove-path crates/my-crate -o proof.md
 ```
@@ -177,6 +213,12 @@ the lock files is unchanged by this row (no lock file change).
   working tree, the lines can differ from the commits (the caption says so).
 - The card was built before the owner's review of the NTI-84 outline (`NTI-PC-53`); the marks or the order may change
   after that review.
+- **Summaries** are written by a model and can be wrong or vague: the grounding check stops them naming things
+  that are not in the change, not wrong claims about real names. They say which model wrote them; read them with the
+  change next to them. Small models (1.5B) often skip parts of the answer format (missing file or function lines);
+  the 7B followed it on the development change. On the cloud's 4 CPU cores the 7B takes about 2 to 3 minutes a
+  file; on a GPU it is much faster. At most 40 files are summarized (the rest are listed), and a file's diff is cut
+  at 12,000 characters for the model (the summary says "summary of the start of a long change").
 - **Prove the marks** mutates Rust functions only (other languages are listed but not proved), runs the tests once
   per function (minutes to hours on large ranges), and treats any test failure as "caught" (a flaky test inflates the
   score: run twice if in doubt). A `panic!` first in a function whose result is never used can survive even with
@@ -200,6 +242,10 @@ the lock files is unchanged by this row (no lock file change).
 | `Your tests fail before any change` (`baseline-failed`) | the test command fails as it is | fix the tests or the command first |
 | Many `survived` in code the command does not build | the command does not cover that folder (examples, another workspace) | add `--prove-path` (desktop: **Only under**) for the code the command runs |
 | `That is N test runs; the desktop does at most 60` | too many checked/reached functions | narrow with folders, or run `nexus explain ... --prove` in a terminal |
+| `Choose a model to write the summaries.` | no model typed and no chat default | type a model the proxy serves (Models page) |
+| `There is no text change to summarize.` | only binary files changed, or nothing | nothing to summarize |
+| A file or function has no sentence | the model skipped that line, or every sentence named something outside the change (listed under "left out") | try a larger model, or read the change itself |
+| `--summarize needs --model M` / `The endpoint must be https, or http on this computer` | CLI flags | add `--model`; use a local runtime URL or https |
 | A symbol you expected is missing | it is in a file the caps left out (see "Outline cut"), an untracked file, or a language the scanners do not read | check "Other changed files" |
 
 ## 8. Test evidence
@@ -214,4 +260,8 @@ the lock files is unchanged by this row (no lock file change).
 | [`2026-12-13_032602Z_claude-ui_777f279`](../../HistoryTest/runs/2026-12-13_032602Z_claude-ui_777f279/RUN.md) | Browser smoke: the card refuses an option-looking range, shows the outline, opens a symbol's code; axe scan, light and dark | pass, 253 checks (count in the run's note) |
 | [`2026-12-13_050719Z_explain-prove_5391c73`](../../HistoryTest/runs/2026-12-13_050719Z_explain-prove_5391c73/RUN.md) | Prove the marks: explain_prove unit tests (scratch crate proved, every file restored, dirty folder and HEAD~1 refused) + the Develop bridge test with `explainProve` (model refused even in Bypass, declined dialog runs nothing, dirty folder refused after approval) | pass, 17 |
 | [`2026-12-13_050729Z_explain-prove-heldout_5391c73`](../../HistoryTest/runs/2026-12-13_050729Z_explain-prove-heldout_5391c73/RUN.md) | Held-out check of the ported `--prove` on the NTI-74 commit `1129b9a7`, per suite with `--prove-path` | pass: checked + reached 29/29 caught (crates 25/25, claude-rust 4/4), clone left clean |
+| [`2026-12-13_113124Z_explain-summary-gate_52014fa`](../../HistoryTest/runs/2026-12-13_113124Z_explain-summary-gate_52014fa/RUN.md) | Summaries gate (NTI-135): 7B summaries of two held-out commits (5391c739, 8a7053be) | partial: files 27/29 (2 calls hit the 900 s CPU limit), functions 49/49, ungrounded names 0 |
+| [`2026-12-13_125210Z_explain-summary-grades_52014fa`](../../HistoryTest/runs/2026-12-13_125210Z_explain-summary-grades_52014fa/RUN.md) | Hand grading of all 78 summary sentences against the diff | pass: 91.0% with no false claim (69 correct, 5 partly, 2 wrong, 2 vague) |
+| [`2026-12-13_125218Z_explain-summary_52014fa`](../../HistoryTest/runs/2026-12-13_125218Z_explain-summary_52014fa/RUN.md) | Unit, bridge, UI and ui-smoke tests for the change view and summaries | fail: 2 axe label-content-name-mismatch (fixed in 15c320f2) |
+| [`2026-12-13_125601Z_explain-summary_15c320f`](../../HistoryTest/runs/2026-12-13_125601Z_explain-summary_15c320f/RUN.md) | Same tests after the label fix | pass: codescan 19, claude-rust 23, claude-ui 596, ui-smoke 257/257 |
 | [`2026-12-13_050736Z_claude-ui_5391c73`](../../HistoryTest/runs/2026-12-13_050736Z_claude-ui_5391c73/RUN.md) | claude-ui tsc + 570 tests (Prove form, report, mock) + ui-smoke browser pass | pass, 570 + 253 |

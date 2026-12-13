@@ -1,0 +1,28 @@
+{
+ "commit": "8a7053be",
+ "grader": "Claude (not the author of this commit; read each kept sentence against the diff). Owner spot-check welcome.",
+ "scale": "correct = every claim true for this diff; partly = one claim wrong or overstated; wrong = main claim false; vague = true but says little",
+ "items": [
+  ["overall", "correct", ""],
+  ["file hub_downloads.rs", "correct", ""], ["Downloads::new", "correct", ""], ["Downloads::recount_on_disk", "correct", ""],
+  ["file Shell.tsx", "correct", ""], ["OfflinePill", "correct", ""],
+  ["file direct_load.rs", "correct", ""], ["library_root", "correct", ""],
+  ["file config.rs", "correct", ""], ["DesktopConfig", "correct", ""], ["DesktopConfig::to_value", "correct", ""],
+  ["DesktopConfig::model_library", "correct", ""], ["default_config", "correct", ""], ["model_library_dir_", "correct", ""],
+  ["check_model_library_dir", "correct", ""], ["validate_config", "correct", ""],
+  ["file hub_bridge.rs", "vague", "describes the file, not what changed"], ["Bridge::hub", "correct", ""],
+  ["Bridge::hub_control", "correct", ""], ["Bridge::models_import", "wrong", "said 'No changes noted'; its folder now follows the model library setting"],
+  ["file config_diff.rs", "partly", "'security checks' overstated: it lists the change, marked sensitive"], ["config_changes", "correct", ""],
+  ["file launch.rs", "correct", ""], ["build_launch_plan", "correct", ""],
+  ["file types.ts", "correct", ""], ["DesktopConfig (ts)", "correct", ""],
+  ["file store.ts", "correct", ""], ["AppState", "correct", ""], ["offlineChanged", "correct", ""],
+  ["file config.ts", "correct", ""], ["modelLibraryDir", "correct", ""], ["checkModelLibraryDir", "correct", ""], ["validateConfig", "correct", ""],
+  ["file config-diff.ts", "correct", ""], ["configChanges", "correct", ""],
+  ["file launch.ts", "correct", ""], ["buildLaunchPlan", "correct", ""],
+  ["file Models.tsx", "partly", "no toast message changed"], ["OfflineModeBar::toggleOffline", "correct", ""],
+  ["file Settings.tsx", "correct", ""], ["Models", "correct", ""], ["Models::setLibraryDir", "partly", "it sets the value; the check is shown separately"],
+  ["RuntimeOfflineSwitch::toggle", "correct", ""],
+  ["file bridge.rs", "correct", ""], ["file config.test.ts", "correct", ""], ["file ui-smoke.mjs", "correct", ""]
+ ],
+ "not_summarized": "model_get.rs: the model call failed (most likely the CLI's 900 s per-call limit on the cloud CPU)"
+}

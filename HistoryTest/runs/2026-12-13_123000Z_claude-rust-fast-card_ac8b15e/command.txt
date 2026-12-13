@@ -1,0 +1,1 @@
+manual click-through (Develop > Speed up), see RUN.md

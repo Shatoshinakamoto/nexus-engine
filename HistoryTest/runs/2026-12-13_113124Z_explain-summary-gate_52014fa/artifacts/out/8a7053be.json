@@ -1,0 +1,976 @@
+{
+  "symbols": [
+    {
+      "handle": "claude-rust/core/src/hub_downloads.rs:Downloads::new",
+      "path": "claude-rust/core/src/hub_downloads.rs",
+      "name": "new",
+      "kind": "method",
+      "start": 513,
+      "end": 535,
+      "lines": 7,
+      "mark": "checked",
+      "tests": [
+        "claude-rust/core/src/bridge.rs:tests::hub_retry_and_resume_follow_offline_mode"
+      ],
+      "uses": [
+        "claude-rust/core/src/hub_downloads.rs:Downloads::recount_on_disk"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "claude-rust/core/src/hub_downloads.rs:Downloads::recount_on_disk",
+      "path": "claude-rust/core/src/hub_downloads.rs",
+      "name": "recount_on_disk",
+      "kind": "method",
+      "start": 539,
+      "end": 555,
+      "lines": 16,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "claude-ui/src/layout/Shell.tsx:OfflinePill",
+      "path": "claude-ui/src/layout/Shell.tsx",
+      "name": "OfflinePill",
+      "kind": "function",
+      "start": 135,
+      "end": 165,
+      "lines": 6,
+      "mark": "assumed",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-runtime/src/direct_load.rs:library_root",
+      "path": "crates/nexus-runtime/src/direct_load.rs",
+      "name": "library_root",
+      "kind": "fn",
+      "start": 389,
+      "end": 406,
+      "lines": 10,
+      "mark": "assumed",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "claude-rust/core/src/config.rs:DesktopConfig",
+      "path": "claude-rust/core/src/config.rs",
+      "name": "DesktopConfig",
+      "kind": "struct",
+      "start": 246,
+      "end": 266,
+      "lines": 4,
+      "mark": "checked",
+      "tests": [
+        "claude-rust/core/tests/parity.rs",
+        "claude-ui/tests/audit-diff-links.test.ts"
+      ],
+      "uses": [
+        "claude-ui/src/bridge/types.ts:DesktopConfig"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "claude-rust/core/src/config.rs:DesktopConfig::to_value",
+      "path": "claude-rust/core/src/config.rs",
+      "name": "to_value",
+      "kind": "method",
+      "start": 270,
+      "end": 310,
+      "lines": 3,
+      "mark": "checked",
+      "tests": [
+        "claude-rust/core/src/bridge.rs:tests::hub_retry_and_resume_follow_offline_mode",
+        "claude-rust/core/src/launch.rs:tests::runtime_gets_the_chosen_model_library_folder"
+      ],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "claude-rust/core/src/config.rs:DesktopConfig::model_library",
+      "path": "claude-rust/core/src/config.rs",
+      "name": "model_library",
+      "kind": "method",
+      "start": 313,
+      "end": 318,
+      "lines": 6,
+      "mark": "checked",
+      "tests": [
+        "claude-rust/core/src/launch.rs:tests::runtime_gets_the_chosen_model_library_folder"
+      ],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "claude-rust/core/src/config.rs:default_config",
+      "path": "claude-rust/core/src/config.rs",
+      "name": "default_config",
+      "kind": "fn",
+      "start": 322,
+      "end": 366,
+      "lines": 1,
+      "mark": "checked",
+      "tests": [
+        "claude-rust/core/src/bridge.rs:tests::hub_retry_and_resume_follow_offline_mode",
+        "claude-rust/core/src/launch.rs:tests::runtime_gets_the_chosen_model_library_folder"
+      ],
+      "uses": [
+        "claude-rust/core/src/config.rs:DesktopConfig",
+        "claude-ui/src/bridge/types.ts:DesktopConfig"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "claude-rust/core/src/config.rs:model_library_dir_",
+      "path": "claude-rust/core/src/config.rs",
+      "name": "model_library_dir_",
+      "kind": "fn",
+      "start": 585,
+      "end": 599,
+      "lines": 15,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "claude-rust/core/src/config.rs:check_model_library_dir",
+      "path": "claude-rust/core/src/config.rs",
+      "name": "check_model_library_dir",
+      "kind": "fn",
+      "start": 603,
+      "end": 605,
+      "lines": 3,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "claude-rust/core/src/config.rs:model_library_dir_"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "claude-rust/core/src/config.rs:validate_config",
+      "path": "claude-rust/core/src/config.rs",
+      "name": "validate_config",
+      "kind": "fn",
+      "start": 933,
+      "end": 1073,
+      "lines": 1,
+      "mark": "checked",
+      "tests": [
+        "claude-rust/core/src/launch.rs:tests::runtime_gets_the_chosen_model_library_folder"
+      ],
+      "uses": [
+        "claude-rust/core/src/config.rs:DesktopConfig",
+        "claude-rust/core/src/config.rs:default_config",
+        "claude-rust/core/src/config.rs:model_library_dir_",
+        "claude-ui/src/bridge/types.ts:DesktopConfig"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "claude-rust/core/src/hub_bridge.rs:Bridge::hub",
+      "path": "claude-rust/core/src/hub_bridge.rs",
+      "name": "hub",
+      "kind": "method",
+      "start": 106,
+      "end": 129,
+      "lines": 3,
+      "mark": "assumed",
+      "tests": [],
+      "uses": [
+        "claude-rust/core/src/config.rs:DesktopConfig::model_library"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "claude-rust/core/src/hub_bridge.rs:Bridge::hub_control",
+      "path": "claude-rust/core/src/hub_bridge.rs",
+      "name": "hub_control",
+      "kind": "method",
+      "start": 794,
+      "end": 886,
+      "lines": 66,
+      "mark": "assumed",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "claude-rust/core/src/hub_bridge.rs:Bridge::models_import",
+      "path": "claude-rust/core/src/hub_bridge.rs",
+      "name": "models_import",
+      "kind": "method",
+      "start": 1066,
+      "end": 1163,
+      "lines": 1,
+      "mark": "assumed",
+      "tests": [],
+      "uses": [
+        "claude-rust/core/src/config.rs:DesktopConfig::model_library"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "claude-rust/core/src/model_get.rs:GetOpts",
+      "path": "claude-rust/core/src/model_get.rs",
+      "name": "GetOpts",
+      "kind": "struct",
+      "start": 327,
+      "end": 340,
+      "lines": 3,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "claude-rust/core/src/model_get.rs:USAGE",
+      "path": "claude-rust/core/src/model_get.rs",
+      "name": "USAGE",
+      "kind": "const",
+      "start": 342,
+      "end": 358,
+      "lines": 3,
+      "mark": "unexplained",
+      "tests": [],
+      "uses": [],
+      "explained": false
+    },
+    {
+      "handle": "claude-rust/core/src/model_get.rs:parse_args",
+      "path": "claude-rust/core/src/model_get.rs",
+      "name": "parse_args",
+      "kind": "fn",
+      "start": 361,
+      "end": 385,
+      "lines": 1,
+      "mark": "checked",
+      "tests": [
+        "claude-rust/core/src/model_get.rs:tests::nti129_args_and_clean_text"
+      ],
+      "uses": [
+        "claude-rust/core/src/model_get.rs:GetOpts"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "claude-rust/core/src/model_get.rs:cli_main",
+      "path": "claude-rust/core/src/model_get.rs",
+      "name": "cli_main",
+      "kind": "fn",
+      "start": 388,
+      "end": 445,
+      "lines": 11,
+      "mark": "checked",
+      "tests": [
+        "claude-rust/core/src/model_get.rs:tests::nti129_args_and_clean_text"
+      ],
+      "uses": [
+        "claude-rust/core/src/config.rs:check_model_library_dir",
+        "claude-rust/core/src/model_get.rs:parse_args"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "claude-rust/core/src/config_diff.rs:config_changes",
+      "path": "claude-rust/core/src/config_diff.rs",
+      "name": "config_changes",
+      "kind": "fn",
+      "start": 78,
+      "end": 454,
+      "lines": 9,
+      "mark": "checked",
+      "tests": [
+        "claude-rust/core/src/launch.rs:tests::runtime_gets_the_chosen_model_library_folder"
+      ],
+      "uses": [
+        "claude-rust/core/src/config.rs:DesktopConfig",
+        "claude-rust/core/src/config.rs:DesktopConfig::to_value",
+        "claude-ui/src/bridge/types.ts:DesktopConfig"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "claude-rust/core/src/launch.rs:build_launch_plan",
+      "path": "claude-rust/core/src/launch.rs",
+      "name": "build_launch_plan",
+      "kind": "fn",
+      "start": 198,
+      "end": 390,
+      "lines": 9,
+      "mark": "checked",
+      "tests": [
+        "claude-rust/core/tests/parity.rs"
+      ],
+      "uses": [
+        "claude-rust/core/src/config.rs:DesktopConfig",
+        "claude-ui/src/bridge/types.ts:DesktopConfig"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "claude-ui/src/bridge/types.ts:DesktopConfig",
+      "path": "claude-ui/src/bridge/types.ts",
+      "name": "DesktopConfig",
+      "kind": "interface",
+      "start": 589,
+      "end": 627,
+      "lines": 5,
+      "mark": "checked",
+      "tests": [
+        "claude-rust/core/tests/parity.rs",
+        "claude-ui/tests/audit-diff-links.test.ts"
+      ],
+      "uses": [
+        "claude-rust/core/src/config.rs:DesktopConfig",
+        "claude-ui/src/shared/config.ts:modelLibraryDir"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "claude-ui/src/lib/store.ts:AppState",
+      "path": "claude-ui/src/lib/store.ts",
+      "name": "AppState",
+      "kind": "interface",
+      "start": 79,
+      "end": 115,
+      "lines": 5,
+      "mark": "unexplained",
+      "tests": [],
+      "uses": [
+        "claude-rust/core/src/config.rs:DesktopConfig",
+        "claude-ui/src/bridge/types.ts:DesktopConfig"
+      ],
+      "explained": false
+    },
+    {
+      "handle": "claude-ui/src/lib/store.ts:offlineChanged",
+      "path": "claude-ui/src/lib/store.ts",
+      "name": "offlineChanged",
+      "kind": "function",
+      "start": 157,
+      "end": 159,
+      "lines": 3,
+      "mark": "assumed",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "claude-ui/src/shared/config.ts:modelLibraryDir",
+      "path": "claude-ui/src/shared/config.ts",
+      "name": "modelLibraryDir",
+      "kind": "function",
+      "start": 160,
+      "end": 166,
+      "lines": 7,
+      "mark": "checked",
+      "tests": [
+        "claude-ui/tests/config.test.ts"
+      ],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "claude-ui/src/shared/config.ts:checkModelLibraryDir",
+      "path": "claude-ui/src/shared/config.ts",
+      "name": "checkModelLibraryDir",
+      "kind": "function",
+      "start": 185,
+      "end": 185,
+      "lines": 1,
+      "mark": "checked",
+      "tests": [
+        "claude-ui/tests/config.test.ts"
+      ],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "claude-ui/src/shared/config.ts:validateConfig",
+      "path": "claude-ui/src/shared/config.ts",
+      "name": "validateConfig",
+      "kind": "function",
+      "start": 372,
+      "end": 440,
+      "lines": 2,
+      "mark": "checked",
+      "tests": [
+        "claude-ui/tests/audit-diff-links.test.ts",
+        "claude-ui/tests/config.test.ts"
+      ],
+      "uses": [
+        "claude-rust/core/src/config.rs:DesktopConfig",
+        "claude-ui/src/bridge/types.ts:DesktopConfig",
+        "claude-ui/src/shared/config.ts:modelLibraryDir"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "claude-ui/src/shared/config-diff.ts:configChanges",
+      "path": "claude-ui/src/shared/config-diff.ts",
+      "name": "configChanges",
+      "kind": "function",
+      "start": 54,
+      "end": 144,
+      "lines": 4,
+      "mark": "checked",
+      "tests": [
+        "claude-ui/tests/audit-diff-links.test.ts",
+        "claude-ui/tests/held-tool-calls.test.ts"
+      ],
+      "uses": [
+        "claude-rust/core/src/config.rs:DesktopConfig",
+        "claude-ui/src/bridge/types.ts:DesktopConfig",
+        "claude-ui/src/shared/config.ts:modelLibraryDir"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "claude-ui/src/shared/launch.ts:buildLaunchPlan",
+      "path": "claude-ui/src/shared/launch.ts",
+      "name": "buildLaunchPlan",
+      "kind": "function",
+      "start": 174,
+      "end": 248,
+      "lines": 4,
+      "mark": "checked",
+      "tests": [
+        "claude-ui/tests/held-tool-calls.test.ts",
+        "claude-ui/tests/markdown-launch.test.ts"
+      ],
+      "uses": [
+        "claude-rust/core/src/config.rs:DesktopConfig",
+        "claude-ui/src/bridge/types.ts:DesktopConfig",
+        "claude-ui/src/shared/config.ts:modelLibraryDir"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "claude-ui/src/views/Models.tsx:OfflineModeBar::toggleOffline",
+      "path": "claude-ui/src/views/Models.tsx",
+      "name": "toggleOffline",
+      "kind": "function",
+      "start": 94,
+      "end": 106,
+      "lines": 1,
+      "mark": "unexplained",
+      "tests": [],
+      "uses": [
+        "claude-ui/src/lib/store.ts:offlineChanged"
+      ],
+      "explained": false
+    },
+    {
+      "handle": "claude-ui/src/views/Settings.tsx:Models",
+      "path": "claude-ui/src/views/Settings.tsx",
+      "name": "Models",
+      "kind": "function",
+      "start": 274,
+      "end": 334,
+      "lines": 18,
+      "mark": "assumed",
+      "tests": [],
+      "uses": [
+        "claude-ui/src/shared/config.ts:modelLibraryDir",
+        "claude-ui/src/shared/config.ts:checkModelLibraryDir",
+        "claude-ui/src/views/Settings.tsx:Models::setLibraryDir"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "claude-ui/src/views/Settings.tsx:Models::setLibraryDir",
+      "path": "claude-ui/src/views/Settings.tsx",
+      "name": "setLibraryDir",
+      "kind": "function",
+      "start": 281,
+      "end": 288,
+      "lines": 8,
+      "mark": "unexplained",
+      "tests": [],
+      "uses": [
+        "claude-ui/src/shared/config.ts:modelLibraryDir"
+      ],
+      "explained": false
+    },
+    {
+      "handle": "claude-ui/src/views/Settings.tsx:RuntimeOfflineSwitch::toggle",
+      "path": "claude-ui/src/views/Settings.tsx",
+      "name": "toggle",
+      "kind": "function",
+      "start": 520,
+      "end": 529,
+      "lines": 1,
+      "mark": "unexplained",
+      "tests": [],
+      "uses": [
+        "claude-ui/src/lib/store.ts:offlineChanged"
+      ],
+      "explained": false
+    }
+  ],
+  "order": [
+    "claude-rust/core/src/hub_downloads.rs",
+    "claude-ui/src/layout/Shell.tsx",
+    "crates/nexus-runtime/src/direct_load.rs",
+    "claude-rust/core/src/config.rs",
+    "claude-rust/core/src/hub_bridge.rs",
+    "claude-rust/core/src/model_get.rs",
+    "claude-rust/core/src/config_diff.rs",
+    "claude-rust/core/src/launch.rs",
+    "claude-ui/src/bridge/types.ts",
+    "claude-ui/src/lib/store.ts",
+    "claude-ui/src/shared/config.ts",
+    "claude-ui/src/shared/config-diff.ts",
+    "claude-ui/src/shared/launch.ts",
+    "claude-ui/src/views/Models.tsx",
+    "claude-ui/src/views/Settings.tsx"
+  ],
+  "other_files": [
+    {
+      "path": "claude-rust/core/src/bridge.rs",
+      "kind": "file-level lines",
+      "lines": 5
+    },
+    {
+      "path": "claude-rust/core/src/config.rs",
+      "kind": "file-level lines",
+      "lines": 11
+    },
+    {
+      "path": "claude-rust/core/src/hub_downloads.rs",
+      "kind": "file-level lines",
+      "lines": 3
+    },
+    {
+      "path": "claude-rust/core/src/launch.rs",
+      "kind": "file-level lines",
+      "lines": 4
+    },
+    {
+      "path": "claude-ui/src/lib/store.ts",
+      "kind": "file-level lines",
+      "lines": 3
+    },
+    {
+      "path": "claude-ui/src/shared/config.ts",
+      "kind": "file-level lines",
+      "lines": 20
+    },
+    {
+      "path": "claude-ui/src/views/Models.tsx",
+      "kind": "file-level lines",
+      "lines": 1
+    },
+    {
+      "path": "claude-ui/src/views/Settings.tsx",
+      "kind": "file-level lines",
+      "lines": 2
+    },
+    {
+      "path": "claude-ui/tests/config.test.ts",
+      "kind": "file-level lines",
+      "lines": 17
+    }
+  ],
+  "tests_changed": 6,
+  "cut": 0,
+  "summary": {
+    "generated": "model qwen2.5-7b-instruct-q4_k_m",
+    "overall": "This change adds functionality to manage model library directories and offline mode handling in both the Rust core and UI components. It also includes tests for these features. The changes affect multiple files across the UI and core modules, including configuration, launch, and bridge handling.",
+    "files": [
+      {
+        "path": "claude-rust/core/src/hub_downloads.rs",
+        "text": "Implements a new method to recount job progress based on disk content.",
+        "symbols": [
+          {
+            "handle": "claude-rust/core/src/hub_downloads.rs:Downloads::new",
+            "text": "Initializes the Downloads struct with an additional step to recount job progress."
+          },
+          {
+            "handle": "claude-rust/core/src/hub_downloads.rs:Downloads::recount_on_disk",
+            "text": "Recounts the progress of each job by checking the actual file sizes on disk."
+          }
+        ],
+        "cut": false
+      },
+      {
+        "path": "claude-ui/src/layout/Shell.tsx",
+        "text": "Adds a mechanism to refresh the offline status more frequently.",
+        "symbols": [
+          {
+            "handle": "claude-ui/src/layout/Shell.tsx:OfflinePill",
+            "text": "Reads the offline status more often when the runtime is active."
+          }
+        ],
+        "cut": false
+      },
+      {
+        "path": "crates/nexus-runtime/src/direct_load.rs",
+        "text": "Adds a check for a user-specified library directory.",
+        "symbols": [
+          {
+            "handle": "crates/nexus-runtime/src/direct_load.rs:library_root",
+            "text": "Now checks for `NEXUS_LIBRARY_DIR` and validates the path."
+          }
+        ],
+        "cut": false
+      },
+      {
+        "path": "claude-rust/core/src/config.rs",
+        "text": "Adds a new model library directory setting.",
+        "symbols": [
+          {
+            "handle": "claude-rust/core/src/config.rs:DesktopConfig",
+            "text": "Includes a new model library directory field."
+          },
+          {
+            "handle": "claude-rust/core/src/config.rs:DesktopConfig::to_value",
+            "text": "Saves the model library directory if set."
+          },
+          {
+            "handle": "claude-rust/core/src/config.rs:DesktopConfig::model_library",
+            "text": "Returns the model library directory path."
+          },
+          {
+            "handle": "claude-rust/core/src/config.rs:default_config",
+            "text": "Sets a default model library directory to None."
+          },
+          {
+            "handle": "claude-rust/core/src/config.rs:model_library_dir_",
+            "text": "Validates the model library directory."
+          },
+          {
+            "handle": "claude-rust/core/src/config.rs:check_model_library_dir",
+            "text": "Checks the model library directory validity."
+          },
+          {
+            "handle": "claude-rust/core/src/config.rs:validate_config",
+            "text": "Validates the model library directory during config validation."
+          }
+        ],
+        "cut": false
+      },
+      {
+        "path": "claude-rust/core/src/hub_bridge.rs",
+        "text": "Manages model downloads and offline mode handling.",
+        "symbols": [
+          {
+            "handle": "claude-rust/core/src/hub_bridge.rs:Bridge::hub",
+            "text": "Determines the model library path based on user settings."
+          },
+          {
+            "handle": "claude-rust/core/src/hub_bridge.rs:Bridge::hub_control",
+            "text": "Handles download actions, including resuming and retrying with offline mode checks."
+          },
+          {
+            "handle": "claude-rust/core/src/hub_bridge.rs:Bridge::models_import",
+            "text": "No changes noted."
+          }
+        ],
+        "cut": false
+      },
+      {
+        "path": "claude-rust/core/src/config_diff.rs",
+        "text": "Adds security checks for model library directory changes.",
+        "symbols": [
+          {
+            "handle": "claude-rust/core/src/config_diff.rs:config_changes",
+            "text": "Checks and logs changes in the model library directory."
+          }
+        ],
+        "cut": false
+      },
+      {
+        "path": "claude-rust/core/src/launch.rs",
+        "text": "Adds environment variable handling for model library path.",
+        "symbols": [
+          {
+            "handle": "claude-rust/core/src/launch.rs:build_launch_plan",
+            "text": "Now includes the model library path as an environment variable if set."
+          }
+        ],
+        "cut": false
+      },
+      {
+        "path": "claude-ui/src/bridge/types.ts",
+        "text": "Adds a new field for model library directory.",
+        "symbols": [
+          {
+            "handle": "claude-ui/src/bridge/types.ts:DesktopConfig",
+            "text": "Includes a new field for specifying the model library directory."
+          }
+        ],
+        "cut": false
+      },
+      {
+        "path": "claude-ui/src/lib/store.ts",
+        "text": "Adds a new function to notify changes in Offline Mode and updates an AppState field.",
+        "symbols": [
+          {
+            "handle": "claude-ui/src/lib/store.ts:AppState",
+            "text": "Includes a new field to track Offline Mode changes."
+          },
+          {
+            "handle": "claude-ui/src/lib/store.ts:offlineChanged",
+            "text": "Increments the offlineRev field to notify changes in Offline Mode."
+          }
+        ],
+        "cut": false
+      },
+      {
+        "path": "claude-ui/src/shared/config.ts",
+        "text": "Adds a new model library directory setting and updates configuration validation.",
+        "symbols": [
+          {
+            "handle": "claude-ui/src/shared/config.ts:modelLibraryDir",
+            "text": "Validates and returns a model library directory path."
+          },
+          {
+            "handle": "claude-ui/src/shared/config.ts:checkModelLibraryDir",
+            "text": "Validates and returns a model library directory path without throwing."
+          },
+          {
+            "handle": "claude-ui/src/shared/config.ts:validateConfig",
+            "text": "Validates the model library directory and updates the configuration if valid."
+          }
+        ],
+        "cut": false
+      },
+      {
+        "path": "claude-ui/src/shared/config-diff.ts",
+        "text": "Adds a check for model library directory changes.",
+        "symbols": [
+          {
+            "handle": "claude-ui/src/shared/config-diff.ts:configChanges",
+            "text": "Now checks and logs changes in model library directory."
+          }
+        ],
+        "cut": false
+      },
+      {
+        "path": "claude-ui/src/shared/launch.ts",
+        "text": "Adds environment variable handling for the model library path.",
+        "symbols": [
+          {
+            "handle": "claude-ui/src/shared/launch.ts:buildLaunchPlan",
+            "text": "Includes the model library path in the environment if set."
+          }
+        ],
+        "cut": false
+      },
+      {
+        "path": "claude-ui/src/views/Models.tsx",
+        "text": "Imports a new `offlineChanged` function and updates the toast message.",
+        "symbols": [
+          {
+            "handle": "claude-ui/src/views/Models.tsx:OfflineModeBar::toggleOffline",
+            "text": "Calls `offlineChanged` after refreshing offline status."
+          }
+        ],
+        "cut": false
+      },
+      {
+        "path": "claude-ui/src/views/Settings.tsx",
+        "text": "Adds model library directory management and updates offline mode handling.",
+        "symbols": [
+          {
+            "handle": "claude-ui/src/views/Settings.tsx:Models",
+            "text": "Manages the model library directory input and validation."
+          },
+          {
+            "handle": "claude-ui/src/views/Settings.tsx:Models::setLibraryDir",
+            "text": "Sets and validates the model library directory."
+          },
+          {
+            "handle": "claude-ui/src/views/Settings.tsx:RuntimeOfflineSwitch::toggle",
+            "text": "Triggers a callback after toggling offline mode."
+          }
+        ],
+        "cut": false
+      },
+      {
+        "path": "claude-rust/core/src/bridge.rs",
+        "text": "Adds a test for handling model download retries under Offline Mode.",
+        "symbols": [],
+        "cut": false
+      },
+      {
+        "path": "claude-ui/tests/config.test.ts",
+        "text": "Adds a new test for model library directory validation and updates an existing import.",
+        "symbols": [],
+        "cut": false
+      },
+      {
+        "path": "claude-ui/tests/ui-smoke.mjs",
+        "text": "Adds a test to check the behavior of the Offline pill when toggling Offline Mode.",
+        "symbols": [],
+        "cut": false
+      }
+    ],
+    "not_summarized": [
+      [
+        "claude-rust/core/src/model_get.rs",
+        "the model call failed"
+      ]
+    ],
+    "dropped": 0,
+    "dropped_text": [],
+    "calls": 19,
+    "failed_calls": 1
+  },
+  "changes": {
+    "files": [
+      {
+        "path": "claude-rust/core/src/bridge.rs",
+        "status": "changed",
+        "added": 85,
+        "removed": 0,
+        "text": "@@ -3180,6 +3180,91 @@ mod tests {\n         assert!(s.dialog.asked.lock().unwrap()[1].message.contains(\"Offline Mode is on\"));\n     }\n \n+    /// PC finding 2026-12-13 (security): Retry and Resume of a model download follow Offline Mode like a new\n+    /// download: a one-time-exception question when it is on (declining downloads nothing), refused when it cannot\n+    /// be read, and an activity-log entry for each decision.\n+    #[tokio::test]\n+    async fn hub_retry_and_resume_follow_offline_mode() {\n+        let s = setup(\n+            \"bridge-hub-offline-resume\",\n+            vec![\n+                (200, \"application/json\", \"{\\\"offline_mode\\\":true}\", vec![]),\n+                (200, \"application/json\", \"{\\\"nothing\\\":1}\", vec![]),\n+                (200, \"application/json\", \"{\\\"offline_mode\\\":true}\", vec![]),\n+                (200, \"application/json\", \"{\\\"offline_mode\\\":false}\", vec![]),\n+            ],\n+        );\n+        let mut on = default_config();\n+        on.privacy.allow_catalog_search = true;\n+        s.config.save(&on.to_value()).unwrap();\n+        // A download manager whose source has no files: the job fails at once, so it can be retried.\n+        let fake = crate::hub_downloads::tests::FakeHub::new(&[]);\n+        let m = crate::hub_downloads::Downloads::new(\n+            s.dir.join(\"models\"),\n+            None,\n+            fake.clone(),\n+            Arc::new(|_| Some(1u64 << 40)),\n+            1000,\n+        );\n+        assert!(s.bridge.hub.set(Arc::clone(&m)).is_ok());\n+        let id = m\n+            .add(\n+                crate::hub::RepoId::parse(\"Org/Model-GGUF\").unwrap(),\n+                \"main\".into(),\n+                \"Q4\".into(),\n+                vec![crate::hub_downloads::JobFile {\n+                    path: \"m.gguf\".into(),\n+                    size: 10,\n+                    sha256: Some(\"ab\".repeat(32)),\n+                    done_sha256: None,\n+                    remote: None,\n+                }],\n+            )\n+            .unwrap();\n+        for _ in 0..200 {\n+            if m.get(&id).unwrap().state == crate::hub_downloads::JobState::Failed {\n+                break;\n+            }\n+            tokio::time::sleep(Duration::from_millis(5)).await;\n+        }\n+        assert_eq!(m.get(&id).unwrap().state, crate::hub_downloads::JobState::Failed);\n+        let opens = fake.opens.lock().unwrap().len();\n+        // Offline Mode on and the person declines: nothing is requested again.\n+        s.answers(Some(false));\n+        let r = s.ok(\"hub.control\", json!({\"id\": id, \"action\": \"retry\"})).await;\n+        assert_eq!(code(&r), \"E_DECLINED\", \"{r}\");\n+        assert!(s.dialog.asked.lock().unwrap()[0].message.contains(\"Offline Mode is on\"));\n+        assert_eq!(m.get(&id).unwrap().state, crate::hub_downloads::JobState::Failed);\n+        // Offline Mode cannot be read: refused without a question, and logged.\n+        let r = s.ok(\"hub.control\", json!({\"id\": id, \"action\": \"retry\"})).await;\n+        assert_eq!(code(&r), \"E_UNAVAILABLE\", \"{r}\");\n+        assert_eq!(s.asked(), 1);\n+        let last = s.audit.list(1).await.unwrap();\n+        assert_eq!((last[0].action.as_str(), last[0].decision.as_str()), (\"hub.retry\", \"declined\"));\n+        // Offline Mode on and the person allows: a one-time exception, logged as such.\n+        s.answers(Some(true));\n+        let r = s.ok(\"hub.control\", json!({\"id\": id, \"action\": \"retry\"})).await;\n+        assert_eq!(r[\"ok\"], true, \"{r}\");\n+        let last = s.audit.list(1).await.unwrap();\n+        assert_eq!(last[0].action, \"hub.retry\");\n+        assert!(last[0].detail.contains(\"one-time Offline Mode exception\"), \"{:?}\", last[0]);\n+        // Offline Mode off: no question, still logged.\n+        for _ in 0..200 {\n+            if m.get(&id).unwrap().state == crate::hub_downloads::JobState::Failed {\n+                break;\n+            }\n+            tokio::time::sleep(Duration::from_millis(5)).await;\n+        }\n+        let asked = s.asked();\n+        let r = s.ok(\"hub.control\", json!({\"id\": id, \"action\": \"retry\"})).await;\n+        assert_eq!(r[\"ok\"], true, \"{r}\");\n+        assert_eq!(s.asked(), asked);\n+        assert_eq!(s.audit.list(1).await.unwrap()[0].detail, \"Download continued\");\n+        assert!(fake.opens.lock().unwrap().len() > opens);\n+        // An unknown id is refused before any question.\n+        assert_eq!(s.ok(\"hub.control\", json!({\"id\": \"nope\", \"action\": \"resume\"})).await[\"ok\"], false);\n+    }\n+\n     #[tokio::test]\n     async fn downloads_limits_catalog_and_diagnostics() {\n         let s = setup(\"bridge-misc\", vec![(200, \"application/json\", \"{\\\"offline_mode\\\":false}\", vec![]), (200, \"application/json\", \"{\\\"offline_mode\\\":false}\", vec![])]);\n",
+        "cut": false
+      },
+      {
+        "path": "claude-rust/core/src/config.rs",
+        "status": "changed",
+        "added": 44,
+        "removed": 0,
+        "text": "@@ -259,6 +259,10 @@ pub struct DesktopConfig {\n     pub mcp: McpConfig,\n     /// Live proxy tuning keys that are set, in TUNING_FIELDS order.\n     pub tuning: Map<String, Value>,\n+    /// PC finding 2026-12-13: the folder Discover, `models.import` and the runtime's library use for model files\n+    /// (`<dir>/hf`, `<dir>/imported`, ...), so downloads can go to another drive. None = `~/.cache/nexus/models`.\n+    /// Written only when set (after `tuning`, as config.ts does), so earlier settings keep their exact form.\n+    pub model_library_dir: Option<String>,\n }\n \n impl DesktopConfig {\n@@ -299,8 +303,19 @@ impl DesktopConfig {\n                 m.insert(\"approvalTools\".into(), json!(self.mcp.approval_tools));\n             }\n         }\n+        if let (Some(dir), Some(m)) = (&self.model_library_dir, v.as_object_mut()) {\n+            m.insert(\"modelLibraryDir\".into(), json!(dir));\n+        }\n         v\n     }\n+\n+    /// The model library folder: the chosen one, or `<home>/.cache/nexus/models`.\n+    pub fn model_library(&self, home: &std::path::Path) -> std::path::PathBuf {\n+        match &self.model_library_dir {\n+            Some(d) => std::path::PathBuf::from(d),\n+            None => home.join(\".cache\").join(\"nexus\").join(\"models\"),\n+        }\n+    }\n }\n \n /// The defaults a new data folder starts with.\n@@ -325,6 +340,7 @@ pub fn default_config() -> DesktopConfig {\n         engine_state_path: None,\n         setup_done: false,\n         model_roots: vec![],\n+        model_library_dir: None,\n         appearance: Appearance {\n             theme: \"system\".into(),\n             density: \"comfortable\".into(),\n@@ -561,6 +577,33 @@ fn engine_state_path_(v: Option<&Value>) -> R<Option<String>> {\n     Ok(Some(s.clone()))\n }\n \n+/// Checks the optional model library folder: None (or an empty value) means `~/.cache/nexus/models`.\n+/// Mirrors `modelLibraryDir()` in config.ts, with the same messages in the same order.\n+/// SECURITY: an absolute folder path without `..` segments and without control, bidirectional or zero-width\n+/// characters (CWE-22, CWE-73 external control of file name, CWE-451). Choosing one is confirmed in the native\n+/// settings dialog (config_diff marks it sensitive; NIST CM-5).\n+fn model_library_dir_(v: Option<&Value>) -> R<Option<String>> {\n+    let s = match v {\n+        None | Some(Value::Null) => return Ok(None),\n+        Some(Value::String(s)) if s.is_empty() => return Ok(None),\n+        Some(Value::String(s)) if utf16_len(s) <= 1024 => s,\n+        Some(_) => return fail(\"modelLibraryDir\", \"must be text up to 1024 characters\"),\n+    };\n+    if has_hidden_or_control(s) {\n+        return fail(\"modelLibraryDir\", \"must not contain control or invisible characters\");\n+    }\n+    if !ABSOLUTE_FILE.is_match(s) || DOT_DOT.is_match(s) {\n+        return fail(\"modelLibraryDir\", \"must be an absolute folder path\");\n+    }\n+    Ok(Some(s.clone()))\n+}\n+\n+/// Checks a model library folder without the rest of the settings: for `nexus get --library` and\n+/// NEXUS_LIBRARY_DIR. Returns the cleaned value (None for empty) or the reason (\"modelLibraryDir: ...\").\n+pub fn check_model_library_dir(v: Option<&Value>) -> Result<Option<String>, String> {\n+    model_library_dir_(v)\n+}\n+\n /// Checks an engine state path without the rest of the settings: for Studio's `dbPath` and the Settings field.\n /// Returns the cleaned value (None for empty) or the reason it is refused (\"engineStatePath: ...\").\n pub fn check_engine_state_path(v: Option<&Value>) -> Result<Option<String>, String> {\n@@ -960,6 +1003,7 @@ pub fn validate_config(input: &Value) -> Result<DesktopConfig, String> {\n         engine_state_path: engine_state_path_(input.get(\"engineStatePath\"))?,\n         setup_done: bool_(input.get(\"setupDone\"), \"setupDone\", d.setup_done)?,\n         model_roots: model_roots_(input.get(\"modelRoots\"))?,\n+        model_library_dir: model_library_dir_(input.get(\"modelLibraryDir\"))?,\n         appearance: Appearance {\n             theme: one_of(\n                 a.get(\"theme\"),\n",
+        "cut": false
+      },
+      {
+        "path": "claude-rust/core/src/config_diff.rs",
+        "status": "changed",
+        "added": 9,
+        "removed": 0,
+        "text": "@@ -172,6 +172,15 @@ pub fn config_changes(prev: &DesktopConfig, next: &DesktopConfig) -> Vec<ConfigC\n             ),\n         }\n     }\n+    // SECURITY: the model library folder decides where model downloads and imports are written and which files the\n+    // runtime lists and loads, so choosing one is confirmed like the engine state file (CWE-73, NIST CM-5); going\n+    // back to the default only takes that away.\n+    if prev.model_library_dir != next.model_library_dir {\n+        match &next.model_library_dir {\n+            None => add(\"modelLibraryDir\".into(), \"Model downloads: back to the default folder\".into(), false),\n+            Some(path) => add(\"modelLibraryDir\".into(), format!(\"Model downloads folder: {path}\"), true),\n+        }\n+    }\n     if prev.setup_done != next.setup_done {\n         let label = if next.setup_done {\n             \"First-run setup finished\"\n",
+        "cut": false
+      },
+      {
+        "path": "claude-rust/core/src/hub_bridge.rs",
+        "status": "changed",
+        "added": 70,
+        "removed": 2,
+        "text": "@@ -111,7 +111,9 @@ impl Bridge {\n                 .parent()\n                 .map(Path::to_path_buf)\n                 .unwrap_or_else(|| self.deps.develop_dir.clone());\n-            let root = self.deps.home.join(\".cache\").join(\"nexus\").join(\"models\").join(\"hf\");\n+            // PC finding 2026-12-13: downloads go to the model library folder chosen in Settings (another drive),\n+            // read once when the download manager starts (a change applies at the next app start).\n+            let root = self.deps.config.get().model_library(&self.deps.home).join(\"hf\");\n             let source: Arc<dyn crate::hub_downloads::RangeSource> = match ReqwestSource::new() {\n                 Ok(s) => Arc::new(s),\n                 Err(_) => Arc::new(NoSource),\n@@ -799,8 +801,74 @@ impl Bridge {\n         if matches!(action, \"resume\" | \"retry\") && !self.hub_allowed() {\n             return Ok(privacy_off());\n         }\n+        // SECURITY (PC finding 2026-12-13): resume and retry download again, so they follow the runtime's Offline\n+        // Mode exactly like a new download: a native one-time-exception dialog when it is on, refused when it cannot\n+        // be read (fail closed), and an activity-log entry either way (NIST AC-3, AU-2, SC-7).\n+        let mut digest = NO_DIGEST.to_string();\n+        if matches!(action, \"resume\" | \"retry\") {\n+            let Some(job) = self.hub().get(id) else {\n+                return Ok(hub_bad(\"Unknown download.\"));\n+            };\n+            let target = utf16_prefix(&format!(\"{} {}\", job.repo.id(), job.label), 160);\n+            match self.offline_state().await {\n+                OfflineState::Off => {}\n+                OfflineState::Unreadable => {\n+                    self.audit(NewAuditEntry {\n+                        action: format!(\"hub.{action}\"),\n+                        target,\n+                        decision: \"declined\".into(),\n+                        detail: \"Refused: the runtime's Offline Mode could not be read\".into(),\n+                        digest: NO_DIGEST.into(),\n+                    })\n+                    .await;\n+                    return Ok(\n+                        json!({ \"ok\": false, \"error\": \"The runtime did not say whether Offline Mode is on, so nothing was downloaded.\", \"code\": \"E_UNAVAILABLE\" }),\n+                    );\n+                }\n+                OfflineState::On => {\n+                    let left = job.total_bytes().saturating_sub(job.done_bytes);\n+                    let req = crate::describe::ApprovalRequest {\n+                        action: format!(\"hub.{action}\"),\n+                        target: target.clone(),\n+                        title: format!(\n+                            \"{} {} from {} while Offline Mode is on?\",\n+                            if action == \"resume\" { \"Resume downloading\" } else { \"Download again\" },\n+                            crate::describe::quote(&job.repo.id(), 120),\n+                            job.source.label()\n+                        ),\n+                        detail: vec![\n+                            \"Offline Mode is on. Allowing this download is a one-time exception; Offline Mode stays on.\"\n+                                .into(),\n+                            format!(\"About {:.2} GB left to download ({}).\", left as f64 / 1e9, job.label),\n+                        ],\n+                        body: json!({ \"id\": id, \"action\": action, \"repo\": job.repo.id(), \"source\": job.source.as_str(), \"offlineException\": true }),\n+                        allow_label: Some(if action == \"resume\" { \"Resume\" } else { \"Retry\" }.into()),\n+                    };\n+                    let answer = self.deps.approvals.request(&req).await?;\n+                    if answer.decision != Decision::Allowed {\n+                        return Ok(declined(answer.decision, \"Nothing was downloaded.\"));\n+                    }\n+                    digest = answer.digest;\n+                }\n+            }\n+        }\n         match self.hub().control(id, action) {\n             Ok(()) => {\n+                if action == \"resume\" || action == \"retry\" {\n+                    let target = self\n+                        .hub()\n+                        .get(id)\n+                        .map(|j| utf16_prefix(&format!(\"{} {}\", j.repo.id(), j.label), 160))\n+                        .unwrap_or_else(|| utf16_prefix(id, 32));\n+                    self.audit(NewAuditEntry {\n+                        action: format!(\"hub.{action}\"),\n+                        target,\n+                        decision: \"allowed\".into(),\n+                        detail: if digest == NO_DIGEST { \"Download continued\".into() } else { \"Download continued as a one-time Offline Mode exception\".into() },\n+                        digest: digest.clone(),\n+                    })\n+                    .await;\n+                }\n                 if action == \"cancel\" || action == \"remove\" {\n                     self.audit(NewAuditEntry {\n                         action: format!(\"hub.{action}\"),\n@@ -1019,7 +1087,7 @@ impl Bridge {\n         if chosen.len() > mi::MAX_FILES {\n             return Ok(hub_bad(format!(\"Choose at most {} files at a time.\", mi::MAX_FILES)));\n         }\n-        let root = self.deps.home.join(\".cache\").join(\"nexus\").join(\"models\");\n+        let root = self.deps.config.get().model_library(&self.deps.home);\n         let (plans, mut skipped) = blocking(move || {\n             let mut plans: Vec<mi::Planned> = vec![];\n             let mut skipped = vec![];\n",
+        "cut": false
+      },
+      {
+        "path": "claude-rust/core/src/hub_downloads.rs",
+        "status": "changed",
+        "added": 30,
+        "removed": 2,
+        "text": "@@ -518,7 +518,7 @@ impl Downloads {\n         min_free: u64,\n     ) -> Arc<Self> {\n         let jobs = state_file.as_deref().map(load_jobs).unwrap_or_default();\n-        Arc::new(Downloads {\n+        let me = Arc::new(Downloads {\n             root,\n             state_file,\n             source,\n@@ -527,7 +527,31 @@ impl Downloads {\n             jobs: Mutex::new(jobs),\n             control: Mutex::new(HashMap::new()),\n             worker: tokio::sync::Mutex::new(()),\n-        })\n+        });\n+        // PC finding 2026-12-13: a job paused by a restart showed 0 % while hundreds of MB were on disk, because\n+        // the saved byte count is only written at file boundaries. Count what is really there instead.\n+        me.recount_on_disk();\n+        me\n+    }\n+\n+    /// Sets `done_bytes` of every job that is not running from the files on disk: verified files count whole, a\n+    /// partial file counts its length (capped at the file's size). Reads lengths only (no hashing).\n+    pub fn recount_on_disk(&self) {\n+        let mut jobs = lock(&self.jobs);\n+        for j in jobs.iter_mut().filter(|j| !matches!(j.state, JobState::Running | JobState::Done)) {\n+            let mut n = 0u64;\n+            for f in &j.files {\n+                let done = f.done_sha256.is_some()\n+                    && self.final_path(j, f).and_then(|p| std::fs::metadata(p).ok()).is_some_and(|m| m.len() == f.size);\n+                let got = if done {\n+                    f.size\n+                } else {\n+                    std::fs::metadata(self.partial_path(j, f)).map(|m| m.len().min(f.size)).unwrap_or(0)\n+                };\n+                n = n.saturating_add(got);\n+            }\n+            j.done_bytes = n;\n+        }\n     }\n \n     /// The folder files of `repo` go to (validated segments only, CWE-22).\n@@ -1334,6 +1358,10 @@ pub mod tests {\n         *lock(&hub.slow) = None;\n         let m2 = mgr(&root, Arc::clone(&hub), 1 << 40);\n         assert_eq!(m2.get(&id).unwrap().state, JobState::Paused);\n+        // PC finding 2026-12-13: the restored job shows the bytes already on disk, not 0 %.\n+        let part = std::fs::metadata(root.join(\"models/Org/Model-GGUF\").join(PARTIAL_DIR).join(\"m.gguf.part\")).unwrap().len();\n+        assert!(part > 0);\n+        assert_eq!(m2.get(&id).unwrap().done_bytes, part);\n         m2.control(&id, \"resume\").unwrap();\n         settle(&m2).await;\n         let j = m2.get(&id).unwrap();\n",
+        "cut": false
+      },
+      {
+        "path": "claude-rust/core/src/launch.rs",
+        "status": "changed",
+        "added": 35,
+        "removed": 1,
+        "text": "@@ -307,11 +307,19 @@ pub fn build_launch_plan(\n                 port.to_string(),\n             ];\n             args.extend(svc.args.iter().cloned());\n+            // PC finding 2026-12-13: the runtime lists the NEXUS model library from the folder the person chose in\n+            // Settings (another drive), not only from `~/.cache/nexus/models`. Set only when chosen; the value is a\n+            // validated absolute folder path (config.rs model_library_dir_, CWE-22).\n+            let env = config\n+                .model_library_dir\n+                .iter()\n+                .map(|d| LaunchEnv { name: \"NEXUS_LIBRARY_DIR\".into(), value: d.clone(), secret: false })\n+                .collect();\n             Ok(LaunchPlan {\n                 service,\n                 program: svc.binary.clone(),\n                 args,\n-                env: vec![],\n+                env,\n                 cwd,\n                 port,\n                 health_url,\n@@ -432,6 +440,32 @@ mod tests {\n         assert!(launch_preview(&bad, ServiceKind::Proxy, &paths).is_err());\n     }\n \n+    /// PC finding 2026-12-13: the chosen model library folder reaches the runtime as NEXUS_LIBRARY_DIR (and only\n+    /// when chosen); the settings refuse relative or `..` folders, and a change is a confirmed (sensitive) change.\n+    #[test]\n+    fn runtime_gets_the_chosen_model_library_folder() {\n+        let paths = LaunchPaths { data_dir: \"/data/\".into(), ..Default::default() };\n+        let plan = launch_preview(&default_config(), ServiceKind::Runtime, &paths).unwrap();\n+        assert!(plan.env.is_empty());\n+        let c = validate_config(&json!({\"modelLibraryDir\": \"A:\\\\nexus-models\"})).unwrap();\n+        assert_eq!(c.model_library(std::path::Path::new(\"/home/[REDACTED:username]\")), std::path::PathBuf::from(\"A:\\\\nexus-models\"));\n+        let plan = launch_preview(&c, ServiceKind::Runtime, &paths).unwrap();\n+        assert_eq!(plan.env.len(), 1);\n+        assert_eq!((plan.env[0].name.as_str(), plan.env[0].value.as_str()), (\"NEXUS_LIBRARY_DIR\", \"A:\\\\nexus-models\"));\n+        // Saved only when set, after `tuning` (earlier settings keep their exact form).\n+        assert_eq!(c.to_value().as_object().unwrap().keys().last().unwrap(), \"modelLibraryDir\");\n+        assert!(default_config().to_value().get(\"modelLibraryDir\").is_none());\n+        assert_eq!(validate_config(&json!({\"modelLibraryDir\": \"\"})).unwrap().model_library_dir, None);\n+        for bad in [json!(\"models\"), json!(\"/a/../b\"), json!(\"~/x\"), json!(\"/a\\u{202e}b\"), json!(5), json!(\"/\".repeat(1025))] {\n+            assert!(validate_config(&json!({\"modelLibraryDir\": bad})).is_err(), \"{bad}\");\n+        }\n+        let changes = crate::config_diff::config_changes(&default_config(), &c);\n+        let ch = changes.iter().find(|x| x.path == \"modelLibraryDir\").unwrap();\n+        assert!(ch.sensitive && ch.label.contains(\"A:\\\\nexus-models\"));\n+        let back = crate::config_diff::config_changes(&c, &default_config());\n+        assert!(!back.iter().find(|x| x.path == \"modelLibraryDir\").unwrap().sensitive);\n+    }\n+\n     #[test]\n     fn bundled_gateway_program_runs_without_a_script_or_node() {\n         let c = validate_config(&json!({\"services\": {\"gateway\": {\"enabled\": true, \"args\": [\"--quiet\"]}}, \"mcp\": {\"servers\": [{\"name\": \"fx\", \"type\": \"stdio\", \"command\": \"/bin/echo\"}], \"allowedTools\": [\"fx:echo\"]}})).unwrap();\n",
+        "cut": false
+      },
+      {
+        "path": "claude-rust/core/src/model_get.rs",
+        "status": "changed",
+        "added": 24,
+        "removed": 3,
+        "text": "@@ -334,11 +334,14 @@ pub struct GetOpts {\n     /// `--mature`: show mature (18+) Civitai models for this run (D10 switchable default; the child-safety lock\n     /// holds either way).\n     pub mature: bool,\n+    /// `--library DIR` (or NEXUS_LIBRARY_DIR): the model library folder, e.g. on another drive (PC finding\n+    /// 2026-12-13). Checked like the desktop setting (absolute, no `..`, no hidden characters; CWE-22).\n+    pub library: Option<String>,\n }\n \n const USAGE: &str = \"nexus get: search for a model and download it into the NEXUS library (NTI-129, like `lms get`)\\n\\\n \\n\\\n-usage: nexus get TARGET [--source hf|modelscope|ollama|docker|civitai] [--quant NAME] [--revision REV] [--list] [--mature] [--yes]\\n\\\n+usage: nexus get TARGET [--source hf|modelscope|ollama|docker|civitai] [--quant NAME] [--revision REV] [--list] [--mature] [--yes] [--library DIR]\\n\\\n \\n\\\n TARGET is one of:\\n\\\n \\x20 words                     search (Hugging Face unless --source), then pick a row\\n\\\n@@ -349,8 +352,9 @@ TARGET is one of:\\n\\\n --list    show the options (size, fit on this PC) and stop\\n\\\n --mature  include mature (18+) Civitai models (off by default; content sexualising minors is never shown)\\n\\\n --yes     download without asking (needed when there is no terminal)\\n\\\n+--library DIR  the model library folder (absolute; default NEXUS_LIBRARY_DIR, else ~/.cache/nexus/models)\\n\\\n \\n\\\n-Files go to ~/.cache/nexus/models/<source>/<owner>/<name>/ (Hugging Face: hf/) and are kept only when their\\n\\\n+Files go to <library>/<source>/<owner>/<name>/ (Hugging Face: hf/) and are kept only when their\\n\\\n size and SHA-256 match what the source lists. Pickle files are never downloaded. Exit: 0 ok, 1 refused/failed, 2 usage.\\n\";\n \n /// Parses the arguments after `get`.\n@@ -368,6 +372,7 @@ pub fn parse_args(args: &[String]) -> Result<Option<GetOpts>, String> {\n             \"--list\" => o.list = true,\n             \"-y\" | \"--yes\" => o.yes = true,\n             \"--mature\" => o.mature = true,\n+            \"--library\" => o.library = Some(val(\"--library\")?),\n             s if s.starts_with(\"--\") => return Err(format!(\"unknown flag {}\", clean(s, 40))),\n             s => words.push(s.to_string()),\n         }\n@@ -413,7 +418,17 @@ pub fn cli_main(args: &[String], home: &Path) -> u8 {\n             return 1;\n         }\n     };\n-    let root = home.join(\".cache\").join(\"nexus\").join(\"models\").join(\"hf\");\n+    // SECURITY: a chosen library folder is checked like the desktop setting (CWE-22, CWE-73); a bad one stops.\n+    let chosen = o.library.clone().or_else(|| std::env::var(\"NEXUS_LIBRARY_DIR\").ok());\n+    let library = match crate::config::check_model_library_dir(chosen.map(serde_json::Value::String).as_ref()) {\n+        Ok(Some(dir)) => PathBuf::from(dir),\n+        Ok(None) => home.join(\".cache\").join(\"nexus\").join(\"models\"),\n+        Err(e) => {\n+            eprintln!(\"nexus get: {}\", e.replace(\"modelLibraryDir\", \"library folder\"));\n+            return 2;\n+        }\n+    };\n+    let root = library.join(\"hf\");\n     let stdin = std::io::stdin();\n     let terminal = stdin.is_terminal();\n     let mut ask = |q: &str| -> Option<String> {\n@@ -738,6 +753,12 @@ mod tests {\n         assert!(parse_args(&[]).is_err());\n         assert!(parse_args(&[\"a/b\".into(), \"--source\".into(), \"lmstudio\".into()]).is_err());\n         assert!(parse_args(&[\"a/b\".into(), \"--evil\".into()]).is_err());\n+        let l = parse_args(&[\"a/b\".into(), \"--library\".into(), \"/mnt/a/models\".into()]).unwrap().unwrap();\n+        assert_eq!(l.library.as_deref(), Some(\"/mnt/a/models\"));\n+        assert!(parse_args(&[\"a/b\".into(), \"--library\".into()]).is_err());\n+        // A relative or `..` library folder stops before any request (exit 2).\n+        assert_eq!(cli_main(&[\"a/b\".into(), \"--library\".into(), \"rel/x\".into()], Path::new(\"/home/[REDACTED:username]\")), 2);\n+        assert_eq!(cli_main(&[\"a/b\".into(), \"--library\".into(), \"/a/../b\".into()], Path::new(\"/home/[REDACTED:username]\")), 2);\n         assert_eq!(clean(\"a\\u{1b}[31mb\\nc\", 10), \"a[31mbc\");\n     }\n \n",
+        "cut": false
+      },
+      {
+        "path": "claude-ui/src/bridge/types.ts",
+        "status": "changed",
+        "added": 5,
+        "removed": 0,
+        "text": "@@ -619,6 +619,11 @@ export interface DesktopConfig {\n    * proxy's own defaults.\n    */\n   tuning: Partial<ProxyTuning>;\n+  /**\n+   * The folder for model downloads (Discover), imports and the runtime's model library; left out for the default\n+   * `~/.cache/nexus/models`. Takes effect the next time NEXUS Desktop starts.\n+   */\n+  modelLibraryDir?: string;\n }\n \n /** The proxy's live tuning keys (`/nexus/config`), with the ranges the proxy itself enforces. */\n",
+        "cut": false
+      },
+      {
+        "path": "claude-ui/src/layout/Shell.tsx",
+        "status": "changed",
+        "added": 6,
+        "removed": 1,
+        "text": "@@ -135,12 +135,17 @@ function Sidebar() {\n function OfflinePill() {\n   const bridge = useBridge();\n   const runtimeUp = useApp((s) => s.services.some((x) => x.id === \"runtime\" && x.state === \"running\"));\n+  // PC finding 2026-12-13: the pill kept \"Offline\" after Offline Mode was turned off, because it read the state only\n+  // when the runtime started. It now reads again after every change made in the app (offlineRev) and every 30 s\n+  // while the runtime runs (a change made from the command line or the API).\n+  const offlineRev = useApp((s) => s.offlineRev);\n   const offline = useAsync(\n     () =>\n       runtimeUp\n         ? asLoad(bridge.runtime.call<{ offline_mode: boolean }>(\"offlineGet\"))\n         : Promise.resolve({ ok: true as const, data: { offline_mode: true } }),\n-    [runtimeUp, bridge],\n+    [runtimeUp, bridge, offlineRev],\n+    runtimeUp ? 30_000 : undefined,\n   );\n   const isOffline = offline.data?.offline_mode ?? true;\n   return (\n",
+        "cut": false
+      },
+      {
+        "path": "claude-ui/src/lib/store.ts",
+        "status": "changed",
+        "added": 11,
+        "removed": 0,
+        "text": "@@ -107,6 +107,11 @@ export interface AppState {\n   routeQuery: string | null;\n   /** True while the first-run wizard was opened again from Settings or Home (plan section 5.5). */\n   setupOpen: boolean;\n+  /**\n+   * Bumped after every successful `offlineSet` (PC finding 2026-12-13): the status-bar Offline pill reads Offline\n+   * Mode again at once instead of keeping the value it read when the runtime started.\n+   */\n+  offlineRev: number;\n }\n \n const MAX_LOGS = 4000;\n@@ -143,10 +148,16 @@ let state: AppState = {\n   pendingConnection: null,\n   routeQuery: null,\n   setupOpen: false,\n+  offlineRev: 0,\n };\n \n const listeners = new Set<() => void>();\n \n+/** Tells every Offline Mode reader (the status-bar pill) that Offline Mode was just changed. */\n+export function offlineChanged(): void {\n+  setState((s) => ({ offlineRev: s.offlineRev + 1 }));\n+}\n+\n export function getState(): AppState {\n   return state;\n }\n",
+        "cut": false
+      },
+      {
+        "path": "claude-ui/src/shared/config-diff.ts",
+        "status": "changed",
+        "added": 4,
+        "removed": 0,
+        "text": "@@ -74,6 +74,10 @@ export function configChanges(prev: DesktopConfig, next: DesktopConfig): ConfigC\n     if (next.engineStatePath === null) add(\"engineStatePath\", \"Engine state: back to this app's own file\");\n     else add(\"engineStatePath\", `Engine state file: ${next.engineStatePath}`, true);\n   }\n+  if ((prev.modelLibraryDir ?? null) !== (next.modelLibraryDir ?? null)) {\n+    if (!next.modelLibraryDir) add(\"modelLibraryDir\", \"Model downloads: back to the default folder\");\n+    else add(\"modelLibraryDir\", `Model downloads folder: ${next.modelLibraryDir}`, true);\n+  }\n   if (prev.setupDone !== next.setupDone) add(\"setupDone\", next.setupDone ? \"First-run setup finished\" : \"First-run setup shows again at the next start\");\n \n   // MCP servers are compared by name; an added or edited server can run a new program.\n",
+        "cut": false
+      },
+      {
+        "path": "claude-ui/src/shared/config.ts",
+        "status": "changed",
+        "added": 30,
+        "removed": 0,
+        "text": "@@ -150,6 +150,21 @@ function engineStatePath(v: unknown): string | null {\n   return v;\n }\n \n+/**\n+ * The folder for model downloads, imports and the runtime's library (PC finding 2026-12-13: downloads can go to\n+ * another drive), or null for `~/.cache/nexus/models`. An empty value means null. Left out of the saved settings\n+ * when null, so earlier settings keep their exact form.\n+ * SECURITY: an absolute folder path without `..` segments and without control, bidirectional or zero-width\n+ * characters (CWE-22, CWE-73, CWE-451). Choosing one is confirmed in the native settings dialog (NIST CM-5).\n+ */\n+function modelLibraryDir(v: unknown): string | null {\n+  if (v === undefined || v === null || v === \"\") return null;\n+  if (typeof v !== \"string\" || v.length > 1024) fail(\"modelLibraryDir\", \"must be text up to 1024 characters\");\n+  for (const ch of v) if (isHiddenOrControl(ch.codePointAt(0) ?? 0)) fail(\"modelLibraryDir\", \"must not contain control or invisible characters\");\n+  if (!/^(?:\\/|[A-Za-z]:[\\\\/])/.test(v) || /(^|[\\\\/])\\.\\.([\\\\/]|$)/.test(v)) fail(\"modelLibraryDir\", \"must be an absolute folder path\");\n+  return v;\n+}\n+\n /**\n  * Checks an engine state path without throwing: for Studio's `dbPath` and the Settings field.\n  * @returns the cleaned value (null for empty), or the reason it is refused.\n@@ -163,6 +178,19 @@ export function checkEngineStatePath(v: unknown): { ok: true; path: string | nul\n   }\n }\n \n+/**\n+ * Checks a model library folder without throwing: for the Settings field.\n+ * @returns the cleaned value (null for empty), or the reason it is refused.\n+ */\n+export function checkModelLibraryDir(v: unknown): { ok: true; path: string | null } | { ok: false; error: string } {\n+  try {\n+    return { ok: true, path: modelLibraryDir(v) };\n+  } catch (error) {\n+    if (error instanceof ConfigError) return { ok: false, error: error.message };\n+    throw error;\n+  }\n+}\n+\n /** Accelerator syntax accepted for the optional global shortcut (e.g. \"CommandOrControl+Shift+Space\"). */\n const SHORTCUT_PATTERN = /^(?:(?:CommandOrControl|CmdOrCtrl|Control|Ctrl|Alt|Option|Shift|Super|Meta)\\+){1,3}[A-Za-z0-9]$|^(?:(?:CommandOrControl|CmdOrCtrl|Control|Ctrl|Alt|Option|Shift|Super|Meta)\\+){1,3}(?:Space|F[1-9]|F1[0-2])$/;\n \n@@ -402,6 +430,8 @@ export function validateConfig(input: unknown): ValidateResult {\n       mcp: mcp(input.mcp),\n       tuning: tuning(input.tuning),\n     };\n+    const libraryDir = modelLibraryDir(input.modelLibraryDir);\n+    if (libraryDir !== null) config.modelLibraryDir = libraryDir;\n     return { ok: true, config };\n   } catch (error) {\n     if (error instanceof ConfigError) return { ok: false, error: error.message };\n",
+        "cut": false
+      },
+      {
+        "path": "claude-ui/src/shared/launch.ts",
+        "status": "changed",
+        "added": 4,
+        "removed": 1,
+        "text": "@@ -214,7 +214,10 @@ export function buildLaunchPlan(\n   if (service === \"runtime\") {\n     const modelsDir = config.modelRoots[0] ?? join(paths, \"models\");\n     const args = [\"serve\", \"--models-dir\", modelsDir, \"--host\", \"127.0.0.1\", \"--port\", String(port), ...svc.args];\n-    return { ok: true, plan: { service, program: svc.binary, args, env: [], cwd: paths.dataDir, port, healthUrl } };\n+    // PC finding 2026-12-13: the runtime lists the model library from the folder chosen in Settings (validated\n+    // absolute path, CWE-22); set only when chosen.\n+    const env = config.modelLibraryDir ? [{ name: \"NEXUS_LIBRARY_DIR\", value: config.modelLibraryDir, secret: false }] : [];\n+    return { ok: true, plan: { service, program: svc.binary, args, env, cwd: paths.dataDir, port, healthUrl } };\n   }\n \n   // Gateway: it needs at least one server and one allowed tool, or it refuses to start.\n",
+        "cut": false
+      },
+      {
+        "path": "claude-ui/src/views/Models.tsx",
+        "status": "changed",
+        "added": 2,
+        "removed": 1,
+        "text": "@@ -17,7 +17,7 @@\n import { useMemo, useState } from \"react\";\n import { Badge, Button, Callout, Card, EmptyState, Field, Input, Meter, Page, Segmented, Select, Skeleton, Switch, Tabs, fmtBytes, fmtCompact, fmtNumber, fmtRelative, TableWrap } from \"../components/ui\";\n import { asLoad, useBridge } from \"../lib/bridge-context\";\n-import { toast, useApp, useAsync } from \"../lib/store\";\n+import { offlineChanged, toast, useApp, useAsync } from \"../lib/store\";\n import { ModelWorkshop } from \"./ModelWorkshop\";\n import { ModelDiscover } from \"../components/ModelDiscover\";\n import { MyModels } from \"../components/MyModels\";\n@@ -98,6 +98,7 @@ function OfflineModeBar() {\n     });\n     if (r.ok) {\n       offline.refresh();\n+      offlineChanged();\n       toast(\"info\", next ? \"Offline Mode enabled\" : \"Offline Mode relaxed\");\n     } else {\n       toast(\"danger\", \"Could not change Offline Mode\", r.error);\n",
+        "cut": false
+      },
+      {
+        "path": "claude-ui/src/views/Settings.tsx",
+        "status": "changed",
+        "added": 29,
+        "removed": 2,
+        "text": "@@ -26,10 +26,10 @@ import type { DesktopConfig, ProxyTuning, SecretMeta, ServiceId, UpdateCheck as\n import { Badge, Button, Callout, Card, CodeBlock, Dialog, EmptyState, Field, Input, KeyValues, Page, Segmented, Select, SettingRow, Skeleton, Switch, TextArea, fmtRelative, ScrollArea, TableWrap } from \"../components/ui\";\n import { act, asLoad, useBridge } from \"../lib/bridge-context\";\n import { setAppearanceExtras, useAppearanceExtras, type AccentId, type UiScale } from \"../lib/layoutPrefs\";\n-import { getState, openSetup, setState, toast, useApp, useAsync } from \"../lib/store\";\n+import { getState, offlineChanged, openSetup, setState, toast, useApp, useAsync } from \"../lib/store\";\n import { SERVICE_NAME, servicesToRestart } from \"./Setup\";\n import { SettingsShare } from \"../components/SettingsShare\";\n-import { MAX_CONFIG_BYTES, SECRET_REF, TUNING_FIELDS, checkEngineStatePath, defaultConfig, validateConfig, type TuningField } from \"../shared/config\";\n+import { MAX_CONFIG_BYTES, SECRET_REF, TUNING_FIELDS, checkEngineStatePath, checkModelLibraryDir, defaultConfig, validateConfig, type TuningField } from \"../shared/config\";\n import { configChanges } from \"../shared/config-diff\";\n import { t } from \"../strings/en\";\n import { launchPreview, reservedFlagIn } from \"../shared/launch\";\n@@ -273,6 +273,19 @@ function EngineState({ config, update }: SectionProps) {\n \n function Models({ config, update }: SectionProps) {\n   const [next, setNext] = useState(\"\");\n+  // PC finding 2026-12-13: model downloads (Discover), imports and the runtime's library can live on another drive.\n+  // Security: the typed path goes into the draft as typed, so Save refuses it until it is a valid absolute folder\n+  // (shared/config, CWE-22, CWE-73); choosing one is a confirmed change in the native settings dialog.\n+  const [library, setLibrary] = useState(config.modelLibraryDir ?? \"\");\n+  const libraryChecked = checkModelLibraryDir(library.trim());\n+  const setLibraryDir = (raw: string) => {\n+    setLibrary(raw);\n+    const value = raw.trim();\n+    update((c) => {\n+      const { modelLibraryDir: _old, ...rest } = c;\n+      return value === \"\" ? rest : { ...rest, modelLibraryDir: value };\n+    });\n+  };\n   const add = () => {\n     const p = next.trim();\n     if (!/^(?:\\/|~\\/|~$|[A-Za-z]:[\\\\/])/.test(p)) return toast(\"danger\", \"Use a full folder path\", \"For example ~/models, /data/models or C:\\\\models.\");\n@@ -302,6 +315,19 @@ function Models({ config, update }: SectionProps) {\n             Add folder\n           </Button>\n         </div>\n+        <Field\n+          label=\"Model downloads folder\"\n+          htmlFor=\"model-library\"\n+          hint=\"Where Discover downloads, imported files and nexus get models go (for example A:\\nexus-models). Empty: ~/.cache/nexus/models. Takes effect the next time NEXUS Desktop starts; files already downloaded stay where they are.\"\n+        >\n+          <div className=\"row\">\n+            <Input id=\"model-library\" value={library} placeholder=\"~/.cache/nexus/models\" maxLength={1024} spellCheck={false} onChange={(e) => setLibraryDir(e.target.value)} style={{ flex: 1 }} />\n+            <Button variant=\"ghost\" icon=\"x\" disabled={library === \"\" && !config.modelLibraryDir} onClick={() => setLibraryDir(\"\")}>\n+              Use the default folder\n+            </Button>\n+          </div>\n+        </Field>\n+        {!libraryChecked.ok ? <Callout tone=\"warn\">{libraryChecked.error.replace(/^modelLibraryDir: /, \"The folder \")}.</Callout> : null}\n       </div>\n     </Card>\n   );\n@@ -495,6 +521,7 @@ function RuntimeOfflineSwitch() {\n     const r = await bridge.runtime.call<{ offline_mode: boolean }>(\"offlineSet\", { offline_mode: next, allow_lan_p2p: false });\n     if (r.ok) {\n       offline.refresh();\n+      offlineChanged();\n       toast(\"info\", next ? \"Offline Mode enabled\" : \"Offline Mode relaxed\");\n     } else {\n       toast(\"danger\", \"Could not change Offline Mode\", r.error);\n",
+        "cut": false
+      },
+      {
+        "path": "claude-ui/tests/config.test.ts",
+        "status": "changed",
+        "added": 17,
+        "removed": 1,
+        "text": "@@ -12,7 +12,7 @@\n \n import { test } from \"node:test\";\n import assert from \"node:assert/strict\";\n-import { BINARY_PATTERN, MAX_CONFIG_BYTES, RESERVED_FLAGS, TUNING_FIELDS, defaultConfig, parseConfigJson, validateConfig } from \"../src/shared/config.ts\";\n+import { BINARY_PATTERN, MAX_CONFIG_BYTES, checkModelLibraryDir, RESERVED_FLAGS, TUNING_FIELDS, defaultConfig, parseConfigJson, validateConfig } from \"../src/shared/config.ts\";\n \n /** Validates `input` and returns the error text, failing the test if it was accepted. */\n function rejects(input: unknown): string {\n@@ -170,3 +170,19 @@ test(\"parseConfigJson caps size before parsing and reports bad JSON plainly\", ()\n   assert.equal(r.ok, true);\n   assert.equal(({} as Record<string, unknown>).polluted, undefined);\n });\n+\n+test(\"modelLibraryDir: an absolute folder or left out (PC finding 2026-12-13)\", () => {\n+  const ok = validateConfig({ modelLibraryDir: \"A:\\\\nexus-models\" });\n+  assert.ok(ok.ok);\n+  if (ok.ok) {\n+    assert.equal(ok.config.modelLibraryDir, \"A:\\\\nexus-models\");\n+    assert.equal(Object.keys(ok.config).at(-1), \"modelLibraryDir\", \"written after tuning, as the Rust shell does\");\n+  }\n+  const empty = validateConfig({ modelLibraryDir: \"\" });\n+  assert.ok(empty.ok && !(\"modelLibraryDir\" in empty.config), \"empty means the default and is left out\");\n+  assert.ok(!(\"modelLibraryDir\" in defaultConfig()));\n+  for (const bad of [\"models\", \"/a/../b\", \"~/x\", \"/a\\u202eb\", 5, \"/\".repeat(1025)]) {\n+    assert.equal(validateConfig({ modelLibraryDir: bad }).ok, false, String(bad));\n+  }\n+  assert.deepEqual(checkModelLibraryDir(\"/mnt/a\"), { ok: true, path: \"/mnt/a\" });\n+});\n",
+        "cut": false
+      },
+      {
+        "path": "claude-ui/tests/ui-smoke.mjs",
+        "status": "changed",
+        "added": 21,
+        "removed": 0,
+        "text": "@@ -274,6 +274,27 @@ async function run(theme) {\n   await axe(page, `[${theme}] Settings with draft`);\n   await page.getByRole(\"button\", { name: \"Discard\" }).click();\n \n+  // PC finding 2026-12-13: the status-bar Offline pill follows Offline Mode at once when it is turned off and on.\n+  await page.getByRole(\"button\", { name: \"Privacy\", exact: true }).click();\n+  const offlineSwitch = page.getByRole(\"switch\", { name: \"Runtime Offline Mode\" });\n+  if (await offlineSwitch.count()) {\n+    // The pill's text is its label plus a screen-reader note, so compare the start of the button's text.\n+    const pill = page.getByLabel(\"Offline Mode status\").getByRole(\"button\");\n+    const pillSays = async (text) => {\n+      for (let i = 0; i < 30; i++) {\n+        const now = (await pill.textContent()) ?? \"\";\n+        if (now.startsWith(text) && (text !== \"Offline\" || !now.startsWith(\"Offline Mode: OFF\"))) return true;\n+        await page.waitForTimeout(100);\n+      }\n+      return false;\n+    };\n+    const wasOn = (await offlineSwitch.getAttribute(\"aria-checked\")) === \"true\";\n+    await offlineSwitch.click();\n+    check(`[${theme}] the Offline pill changes when Offline Mode is switched`, await pillSays(wasOn ? \"Offline Mode: OFF\" : \"Offline\"));\n+    await offlineSwitch.click();\n+    check(`[${theme}] the Offline pill changes back`, await pillSays(wasOn ? \"Offline\" : \"Offline Mode: OFF\"));\n+  } else check(`[${theme}] the runtime Offline Mode switch is shown in Settings › Privacy`, false);\n+\n   await collectCsp(page, theme);\n   await browser.close();\n }\n",
+        "cut": false
+      },
+      {
+        "path": "crates/nexus-runtime/src/direct_load.rs",
+        "status": "changed",
+        "added": 10,
+        "removed": 0,
+        "text": "@@ -390,6 +390,16 @@ pub fn library_root() -> Option<PathBuf> {\n     if matches!(std::env::var(\"NEXUS_DIRECT_LIBRARY\").ok().as_deref().map(str::trim), Some(\"0\") | Some(\"false\") | Some(\"off\")) {\n         return None;\n     }\n+    // PC finding 2026-12-13: NEXUS Desktop passes the library folder the person chose (another drive) as\n+    // NEXUS_LIBRARY_DIR. SECURITY: only an absolute path without `..` segments is used (CWE-22); anything else\n+    // falls back to the default folder.\n+    if let Some(chosen) = std::env::var_os(\"NEXUS_LIBRARY_DIR\").filter(|v| !v.is_empty()) {\n+        let dir = PathBuf::from(chosen);\n+        let clean = dir.is_absolute() && !dir.components().any(|c| matches!(c, std::path::Component::ParentDir));\n+        if clean {\n+            return dir.is_dir().then_some(dir);\n+        }\n+    }\n     let home = std::env::var_os(\"HOME\").or_else(|| std::env::var_os(\"USERPROFILE\"))?;\n     let dir = PathBuf::from(home).join(\".cache\").join(\"nexus\").join(\"models\");\n     dir.is_dir().then_some(dir)\n",
+        "cut": false
+      }
+    ],
+    "files_cut": 0
+  }
+}

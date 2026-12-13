@@ -1,0 +1,11 @@
+id: 2026-12-13_123000Z_claude-rust-fast-card_ac8b15e
+verdict: pass
+verdict_reason: Every step the row asks for passed on the PC.
+passed: 4
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: ac8b15e5
+machine: pc

@@ -12,6 +12,54 @@
 - `HistoryTest/runs/2026-12-13_133257Z_cs-dbpedia-census_3f5767b` (partial: before the fix, 3 of 100 DBpedia turns refused with the broad screen on, 0 with it off; census 102
   core / 904 broad-on of 240,942 DBpedia docs).
 - `HistoryTest/runs/2026-12-13_132022Z_cs-dbpedia-turns_3f5767b` (pass: broad on, 100/100 answered), `HistoryTest/runs/2026-12-13_132639Z_cs-dbpedia-turns_3f5767b` (pass: broad off, 100/100), `HistoryTest/runs/2026-12-13_133309Z_cs-gate-and-run-log_3f5767b` (pass: 32 + 8 + 89 unit tests).
+## 2026-12-13 - Spin pool no longer collapses on shared CPUs (BSL-OSUB)
+### Fixed
+- The default spin worker pool (`spin_pool.rs`) spun without yielding, so with two runtimes on the same cores each
+  waited for threads the OS had descheduled (two runtimes on 4 vCPU: 19 tok/s in total, rayon 27-32). Waits now spin
+  `NEXUS_POOL_YIELD_US` (50 µs) and then yield: 33-38 tok/s; idle machine unchanged. `NEXUS_POOL_YIELD=idle|0`
+  for A/B (0 = old pure spin, faster beside plain busy programs).
+### Tests
+- `HistoryTest/runs/2026-12-13_132703Z_runtime-pool-osub_ba50ab8` (pass).
+## 2026-12-13 - Explain the changes to a person: the change itself and plain-English summaries (NTI-135)
+### Added
+- From the owner's review of the explain outline (`NTI-PC-53`): the outline said where to look, not what changed.
+  `nexus_codescan::explain_view` splits a `git diff` with context into per-file views (status, +/- counts, hunks)
+  and picks a function's hunks. `nexus explain` Markdown ends with **The change itself** (collapsible `diff` per
+  file, `--no-changes` to leave out); `--json` gets `changes`.
+- `nexus explain --summarize --model M [--endpoint URL]` (`claude-rust/core/src/explain_summary.rs`): a paragraph on
+  the whole change, one or two sentences per file, one per changed function, by the chosen model; sentences naming
+  anything not in the change (identifiers, file names, ticket ids) are left out and listed.
+- Develop › Explain the changes: **Show the change** per file and **Change** per function (green/red diff), a
+  *new*/*changed* word per function, and **Summarize in plain English** (`develop.act` `explainSummarize`, person
+  only, native dialog naming the model and how much code is sent, through the proxy like the chat).
+### Tests
+- explain_view (5), explain_summary (5), bridge test for the change view and the summarize dialog, UI tests:
+  gate run `HistoryTest/runs/2026-12-13_113124Z_explain-summary-gate_52014fa` (7B, held-out 5391c739 + 8a7053be: files 27/29, functions 49/49, 0 ungrounded names; 2 file calls hit the 900 s CPU limit), grading `HistoryTest/runs/2026-12-13_125210Z_explain-summary-grades_52014fa` (78 sentences, 91.0% with no false claim), tests `HistoryTest/runs/2026-12-13_125601Z_explain-summary_15c320f` (pass: codescan 19, claude-rust 23, claude-ui 596, ui-smoke 257/257; the earlier `HistoryTest/runs/2026-12-13_125218Z_explain-summary_52014fa` failed 2 axe label checks, fixed in 15c320f2)
+## 2026-12-13 - Speed up card: offline crates hint, model summary kept apart from Verify (NTI-PC-8)
+### Added
+- `nexus` agent: when the person's `cargo ... --offline` check fails because crates are not downloaded yet, the model is
+  told it is not its code and the log gets a fixed note line (`agent_cli::OFFLINE_MARKER`, `offline_crates_missing`).
+- Speed up card (`fast_bridge.rs` `fastPort`, `DevelopFast.tsx`): reads the port's `agent.log` and shows the one
+  `cargo fetch --manifest-path ...` command to run with network, and the model's closing summary under "The model said
+  (its own words, not a check)" (`fast_kit::read_agent_log`, `agent_log_facts`, `fetch_command`, `port_dir_name`).
+### Changed
+- The port toast says "ported and verified (fast-anything's own check)"; the verdict never comes from model text.
+### Tests
+- PC rerun of the Speed up card on main `ac8b15e5` passed (run `2026-12-13_123000Z_claude-rust-fast-card_ac8b15e`).
+- New tests: `an_offline_check_without_crates_is_named_in_the_log`, `agent_log_is_read_only_through_real_folders`,
+  `agent_log_facts_label_model_words_and_spot_missing_crates`, claude-ui `fast-card.test.ts` portNote test.
+
+## 2026-12-13 - My Models "Estimate memory" shows the runtime's estimate
+### Fixed
+- Load settings › Estimate memory showed "About 0 B at default tokens" for every model: the window read field names
+  the runtime never sends. It now reads `badge_label`, `reason`, `total_estimated_bytes` and `assumed_context_tokens`
+  (`fitEstimateText` in `claude-ui/src/lib/hubModels.ts`); the browser preview answers in the same shape.
+### Tests
+- `claude-ui/tests/model-hub.test.ts` checks the text against a real `GET /nexus/models/fit` answer
+  (`claude-ui/tests/fixtures/runtime-fit-response.json`, written by `NEXUS_FIT_FIXTURE_OUT=... cargo test -p
+  nexus-runtime --test library_dirs`). Runs [`2026-12-13_122751Z_runtime_595d7e9`](../HistoryTest/runs/2026-12-13_122751Z_runtime_595d7e9/RUN.md),
+  [`2026-12-13_122754Z_claude-ui_595d7e9`](../HistoryTest/runs/2026-12-13_122754Z_claude-ui_595d7e9/RUN.md) (UI 595).
+
 ## 2026-12-13 - Basalt wave 0: decode step clock (BSL-8), batch identity checks (BSL-19)
 ### Added
 - `NEXUS_STEP_CLOCK=1` (BSL-8, opt-in): `crates/nexus-runtime/src/step_clock.rs` splits each decode step into matvec,

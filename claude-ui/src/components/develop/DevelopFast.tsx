@@ -58,6 +58,24 @@ export function splitCommand(text: string): string[] | null {
   return out;
 }
 
+/** NTI-PC-8: the port answer from claude-rust fast_bridge.rs `fast_port`. */
+export type PortAnswer = {
+  verified?: boolean;
+  fix?: string | null;
+  /** The model's own closing summary: untrusted text, shown labelled, never used as the verdict. */
+  modelSummary?: string | null;
+  offline?: boolean;
+  fetchCommand?: string | null;
+};
+export type PortNote = { modelSummary: string | null; fetchCommand: string | null };
+
+/** What the card shows next to a port answer; null when there is nothing to show. React escapes the text. */
+export function portNote(v: PortAnswer): PortNote | null {
+  const modelSummary = typeof v.modelSummary === "string" && v.modelSummary.trim() ? v.modelSummary.slice(0, 500) : null;
+  const fetchCommand = v.offline && typeof v.fetchCommand === "string" && v.fetchCommand.startsWith("cargo fetch ") ? v.fetchCommand.slice(0, 1000) : null;
+  return modelSummary || fetchCommand ? { modelSummary, fetchCommand } : null;
+}
+
 /** The pipeline from the last status and scan. Pure, so it is unit-tested. */
 export function fastSteps(status: FastStatus | null, scan: FastScan | null): FastStep[] {
   const scanned = Boolean(status?.scanned || scan);
@@ -93,6 +111,9 @@ export default function DevelopFast(props: DevPanelProps & { workspaceId: string
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [fix, setFix] = useState<string | null>(null);
+  // NTI-PC-8: what the porting agent's own log said. The model's summary is its own words, never proof: the toast
+  // and badges follow fast-anything's verify only. `fetchCommand` is set when its offline `cargo check` lacked crates.
+  const [agentNote, setAgentNote] = useState<PortNote | null>(null);
 
   const load = useCallback(async () => {
     if (!ws) return;
@@ -115,13 +136,15 @@ export default function DevelopFast(props: DevPanelProps & { workspaceId: string
     if (busy) return null;
     setBusy(label);
     setFix(null);
+    setAgentNote(null);
     try {
       const r = await props.act(action, { workspaceId: ws, ...payload });
       if (!r.ok) {
         const declined = (r as { declined?: boolean }).declined;
         toast(declined ? "info" : "danger", "Speed up", r.error ?? "It did not work.");
-        const v = r.value as { fix?: string | null } | undefined;
+        const v = r.value as PortAnswer | undefined;
         if (v?.fix) setFix(v.fix);
+        if (action === "fastPort" && v) setAgentNote(portNote(v));
         return null;
       }
       return r.value;
@@ -151,10 +174,12 @@ export default function DevelopFast(props: DevPanelProps & { workspaceId: string
     } catch {
       /* storage may be off; the model name is only a convenience */
     }
-    const v = (await run(`port ${h.id}`, "fastPort", { id: h.id, model: model.trim(), attempts: 3 })) as { verified?: boolean; fix?: string | null } | null;
+    const v = (await run(`port ${h.id}`, "fastPort", { id: h.id, model: model.trim(), attempts: 3 })) as PortAnswer | null;
     if (v) {
-      toast(v.verified ? "ok" : "info", "Speed up", v.verified ? `${h.id}: ported and verified.` : `${h.id}: ported, but verify did not pass.`);
+      // SECURITY: the verdict comes only from fast-anything's verify (`verified`), never from the model's words.
+      toast(v.verified ? "ok" : "info", "Speed up", v.verified ? `${h.id}: ported and verified (fast-anything's own check).` : `${h.id}: ported, but verify did not pass.`);
       if (v.fix) setFix(v.fix);
+      setAgentNote(portNote(v));
     }
   };
 
@@ -284,6 +309,21 @@ export default function DevelopFast(props: DevPanelProps & { workspaceId: string
         ) : (
           <p className="small muted">No ports yet.</p>
         )}
+        {agentNote?.fetchCommand ? (
+          <Callout tone="warn" title="Rust crates are not downloaded yet">
+            <p className="small">
+              The agent checks its code offline, and this computer does not have the port&apos;s crates yet. This is not a fault in the code. Run this once
+              with network, then port again:
+            </p>
+            <pre className="small">{agentNote.fetchCommand}</pre>
+          </Callout>
+        ) : null}
+        {agentNote?.modelSummary ? (
+          <Callout tone="info" title="The model said (its own words, not a check)">
+            <p className="small muted">Only the Verify result above counts: it replays the recorded calls. A model can claim it verified when it did not.</p>
+            <pre className="small">{agentNote.modelSummary}</pre>
+          </Callout>
+        ) : null}
         {fix ? (
           <Callout tone="warn" title="What verify said">
             <pre className="small">{fix}</pre>

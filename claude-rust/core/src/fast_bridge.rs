@@ -351,12 +351,28 @@ impl Bridge {
             format!("model {model}, exit {:?}", run.code),
         )
         .await;
-        // The port answer is {port, verify} (or a port alone); the card re-reads status for the details.
-        Ok(Self::fast_answer(&run, |v| {
+        // NTI-PC-8: what the agent's own log says. The model's closing summary is the MODEL's words: it is sent
+        // apart as `modelSummary` and never decides `verified` (only fast-anything's verify does). When the agent's
+        // `cargo check --offline` could not run for lack of cached crates, the card names the one command that fixes
+        // it (a first-time user has not downloaded the port's crates yet).
+        let (r2, id2) = (root.to_path_buf(), id.clone());
+        let facts = blocking(move || Ok(kit::read_agent_log(&r2, &id2).map(|b| kit::agent_log_facts(&b))))
+            .await?
+            .unwrap_or_default();
+        let fetch = facts.offline_crates_missing.then(|| kit::fetch_command(root, &id));
+        let mut answer = Self::fast_answer(&run, |v| {
             let verify = v.get("verify").cloned().unwrap_or(Value::Null);
             json!({ "id": id, "verified": kit::verify_passed(&verify),
-                    "fix": verify.get("fix").and_then(Value::as_str).map(|s| kit::clean_text(s, 2000)) })
-        }))
+                    "fix": verify.get("fix").and_then(Value::as_str).map(|s| kit::clean_text(s, 2000)),
+                    "modelSummary": facts.model_summary, "offline": facts.offline_crates_missing,
+                    "fetchCommand": fetch })
+        });
+        // A failed port without a JSON answer still carries the agent's facts, so the card can explain it.
+        if answer.get("value").is_none() && (facts.model_summary.is_some() || facts.offline_crates_missing) {
+            answer["value"] = json!({ "id": id, "verified": false, "fix": null,
+                "modelSummary": facts.model_summary, "offline": facts.offline_crates_missing, "fetchCommand": fetch });
+        }
+        Ok(answer)
     }
 
     /// verify or disable: no dialog (verify replays an approved port; disable is the undo of enable).

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7b79116d7a57568f240d2dcbb983bbec313072593192abc248f97630df875ebc",
+   "size": 1554
+  },
+  "command.txt": {
+   "sha256": "14caabb95148c9e124c33eccb0a1937e48d032fd85eac232cf1ab4ed499c9148",
+   "size": 111
+  },
+  "environment.md": {
+   "sha256": "0ef3c978c0de3710d03b25f65fca55313699e6c4395dcf0d35a53af1f02618d2",
+   "size": 250
+  },
+  "logs/output.log": {
+   "sha256": "91609b5724478912a125f212496594bdef783d5dabf8e6571cedc3906afd451f",
+   "size": 333
+  },
+  "results/summary.txt": {
+   "sha256": "30877a220e379d9e66f7cf72fabf809545560b7c0d696fc0b8b21ea18d8e6ef9",
+   "size": 215
+  }
+ },
+ "previous": {
+  "manifest_sha256": "861035710127f2e8b8b224a984b4df89df961b1bb423e0956c8621de3aee21dd",
+  "run_id": "2026-12-13_121307Z_basalt-wave0_20130a9"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "595d7e96",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T12:27:51Z",
+  "dirty": false,
+  "duration_s": 1.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_122751Z_runtime_595d7e9",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "real fit answer for a library model, written as the UI fixture",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -3,7 +3,8 @@
  * Purpose: Tests for the Develop board's "Explain the changes" card (NTI-108): the summary and mark words, test
  *          references and snippet helpers (src/lib/develop.ts), the outline rendering (DevelopExplain.tsx), the
  *          Bypass rule for a model's explain in a reply, the browser preview's explain (src/bridge/mockDevelop.ts), and
- *          "prove the marks": its path parsing, summary, report rendering and the person-only rule.
+ *          "prove the marks": its path parsing, summary, report rendering and the person-only rule; NTI-135: the
+ *          change itself (hunks per symbol, line kinds) and the plain-English summaries (rendered as text, person only).
  * Security: checks that names and paths render as plain text (a planted <script> name is escaped, CWE-79), that
  *           snippets are cut (CWE-400), that a model's explain needs an open Bypass window (NIST AC-6), and that a
  *           range that looks like an option is refused (CWE-88).
@@ -14,10 +15,13 @@ import { describe, it } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import type { ExplainOutline, ExplainSymbol, ProveReport } from "../src/bridge/develop-types";
+import type { ExplainChanges, ExplainOutline, ExplainSummary, ExplainSymbol, ProveReport } from "../src/bridge/develop-types";
 import { mockDevelopAct, mockDevelopGet } from "../src/bridge/mockDevelop";
 import {
   BYPASS_ACTIONS,
+  changeWord,
+  diffLineKind,
+  hunksIn,
   EXPLAIN_MARKS,
   EXPLAIN_SNIPPET_LINES,
   explainCounts,
@@ -176,5 +180,48 @@ describe("prove the marks", () => {
     }
     const r = mockDevelopAct("explainProve", ok, "person");
     assert.ok(!r.ok && r.error.includes("desktop app"), JSON.stringify(r));
+  });
+});
+
+describe("the change itself and plain-English summaries (NTI-135)", () => {
+  const diff = "@@ -1,3 +1,4 @@\n pub fn add_tax(x: u32) -> u32 {\n-    x\n+    round_cents(x)\n+        + 1\n }\n@@ -10,2 +11,0 @@\n-fn gone() {}\n";
+  it("picks the hunks touching a symbol's lines, like the shell", () => {
+    assert.ok(hunksIn(diff, 1, 4).startsWith("@@ -1,3 +1,4 @@") && !hunksIn(diff, 1, 4).includes("gone"));
+    assert.ok(hunksIn(diff, 11, 12).includes("fn gone"));
+    assert.equal(hunksIn(diff, 40, 50), "");
+    assert.deepEqual(["@@ -1 +1 @@", "+a", "-b", " c"].map(diffLineKind), ["hunk", "add", "del", "ctx"]);
+    assert.equal(changeWord({ start: 1, end: 3, lines: 3 }), "new");
+    assert.equal(changeWord({ start: 1, end: 9, lines: 2 }), "changed");
+  });
+  it("shows summaries and the diff as plain text next to the marks", () => {
+    const changes: ExplainChanges = { files: [{ path: "shop/src/lib.rs", status: "changed", added: 2, removed: 1, text: diff.replace("+        + 1", "+<script>alert(1)</script>"), cut: false }], files_cut: 0 };
+    const summary: ExplainSummary = {
+      generated: "model qwen",
+      overall: "Tax is rounded <b>now</b>.",
+      files: [{ path: "shop/src/lib.rs", text: "Rounds tax before adding a cent.", symbols: [{ handle: "shop/src/lib.rs:add_tax", text: "Now calls round_cents." }], cut: false }],
+      not_summarized: [["logo.png", "binary"]],
+      dropped: 2,
+      dropped_text: ["It also calls send_email().", "See NTI-999."],
+      calls: 2,
+      failed_calls: 0,
+    };
+    const html = renderToStaticMarkup(createElement(ExplainResult, { outline: outline(), untracked: false, wsId: "ws_1", read, changes, summary }));
+    for (const t of ["What changed", "Written by model qwen", "Rounds tax before adding a cent.", "Now calls round_cents.", "2 sentence(s) were left out", "See NTI-999.", "logo.png (binary)", "Show the change (changed, +2 −1)"]) {
+      assert.ok(html.includes(t), t);
+    }
+    assert.ok(!html.includes("<b>now</b>") && !html.includes("<script>"), "model and diff text are escaped");
+    assert.ok(html.includes("dev-diff-add") && html.includes("dev-diff-del"));
+  });
+  it("summaries are the person's choice only; the preview checks the payload and returns an example", () => {
+    assert.ok(!BYPASS_ACTIONS.includes("explainSummarize"));
+    assert.equal(mockDevelopAct("explainSummarize", { workspaceId: "ws_1", model: "m" }, "model").ok, false);
+    assert.equal(mockDevelopAct("explainSummarize", { workspaceId: "ws_1" }, "person").ok, false);
+    assert.equal(mockDevelopAct("explainSummarize", { workspaceId: "ws_1", model: "a b" }, "person").ok, false);
+    const r = mockDevelopAct("explainSummarize", { workspaceId: "ws_1", model: "qwen2.5:1.5b" }, "person");
+    assert.ok(r.ok && r.summary?.generated.includes("preview"), JSON.stringify(r));
+    const g = mockDevelopGet();
+    if (!g.ok) throw new Error("board");
+    const ex = mockDevelopAct("explain", { projectId: g.board.projects[0].id, workspaceId: "ws_1" }, "person");
+    assert.ok(ex.ok && ex.changes?.files[0].text.startsWith("@@"), JSON.stringify(ex));
   });
 });

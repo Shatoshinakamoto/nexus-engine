@@ -131,6 +131,79 @@ pub fn agent_spec(nexus: Option<&Path>, port: u16, model: &str) -> Result<String
     ))
 }
 
+/// NTI-PC-8: the port crate's folder name under `.fast/ports/`, as fast-anything names it (`:`, `/`, `\\` → `.`).
+pub fn port_dir_name(id: &str) -> String {
+    id.chars()
+        .map(|c| if matches!(c, ':' | '/' | '\\') { '.' } else { c })
+        .collect()
+}
+
+/// What the porting agent's own log says, read from `agent.log` (the `nexus` report line and its notes).
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct AgentLogFacts {
+    /// The model's own closing summary: the MODEL's words, never proof (only fast-anything's verify is).
+    pub model_summary: Option<String>,
+    /// The check could not run because cargo lacked crates offline (see `agent_cli::OFFLINE_MARKER`).
+    pub offline_crates_missing: bool,
+}
+
+/// Reads the facts out of an `agent.log` (bytes; only its last 256 KiB matter). The `nexus` agent prints its report
+/// as one JSON line with a `finished` key; the last such line wins. A console may write a non-UTF-8 code page, so
+/// the bytes are decoded lossily. Model text is cleaned of control characters and capped (CWE-150, CWE-400).
+pub fn agent_log_facts(log: &[u8]) -> AgentLogFacts {
+    let tail = String::from_utf8_lossy(&log[log.len().saturating_sub(256 * 1024)..]);
+    let summary = tail
+        .lines()
+        .rev()
+        .filter(|l| l.trim_start().starts_with('{'))
+        .filter_map(|l| serde_json::from_str::<Value>(l.trim()).ok())
+        .find(|v| v.get("finished").is_some_and(Value::is_boolean))
+        .and_then(|v| v.get("summary").and_then(Value::as_str).map(|s| clean_text(s, 500)))
+        .filter(|s| !s.trim().is_empty());
+    AgentLogFacts {
+        model_summary: summary,
+        offline_crates_missing: tail
+            .contains("the check could not run: cargo needs crates that are not downloaded yet"),
+    }
+}
+
+/// Reads `<root>/.fast/ports/<port_dir_name(id)>/agent.log`, or None when it is missing, too big or unsafe.
+///
+/// Security: every folder on the way must be a real folder (no symbolic link may lead out of the project, CWE-59),
+/// the port folder name cannot be `.` or `..` (CWE-22), and the log is read capped without following a link at the
+/// file itself (CWE-400). The log is written by a model-driven agent: callers treat what it says as untrusted text.
+pub fn read_agent_log(root: &Path, id: &str) -> Option<Vec<u8>> {
+    let name = port_dir_name(id);
+    if name.is_empty() || name == "." || name == ".." {
+        return None;
+    }
+    let mut dir = root.to_path_buf();
+    for part in [".fast", "ports", name.as_str()] {
+        dir.push(part);
+        // SECURITY: symlink_metadata does not follow links, so a linked folder is refused, not entered.
+        if !std::fs::symlink_metadata(&dir).ok()?.file_type().is_dir() {
+            return None;
+        }
+    }
+    crate::fsutil::read_bytes_capped(&dir.join("agent.log"), 8 * 1024 * 1024)
+        .ok()
+        .flatten()
+}
+
+/// The one command a person runs (with network, once) so the agent's offline `cargo check` finds the port's crates.
+/// Shown as text only, never run by NEXUS; the path is quoted for display, with any `"` dropped.
+pub fn fetch_command(root: &Path, id: &str) -> String {
+    let manifest = root
+        .join(".fast")
+        .join("ports")
+        .join(port_dir_name(id))
+        .join("Cargo.toml");
+    format!(
+        "cargo fetch --manifest-path \"{}\"",
+        manifest.to_string_lossy().replace('"', "")
+    )
+}
+
 /// NTI-44: the agent's `--check`, a JSON argv without spaces (fast-anything splits `--agent` on whitespace).
 /// `--offline`: the sandbox has no network; crates come from the cache the first fast-anything build fills.
 pub const AGENT_CHECK: &str = r#"["cargo","check","--offline"]"#;
@@ -426,6 +499,61 @@ mod tests {
     fn scan_args_put_the_app_after_double_dash() {
         let a = scan_args(&["python3".into(), "--json".into()], Some(30));
         assert_eq!(a, ["--json", "scan", "--duration", "30", "--", "python3", "--json"]);
+    }
+
+    #[test]
+    fn agent_log_is_read_only_through_real_folders() {
+        let root = std::env::temp_dir().join(format!("nti-agentlog-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let port = root.join(".fast/ports/m.f");
+        std::fs::create_dir_all(&port).unwrap();
+        std::fs::write(port.join("agent.log"), b"{\"finished\":true,\"summary\":\"done\"}\n").unwrap();
+        assert_eq!(
+            agent_log_facts(&read_agent_log(&root, "m:f").unwrap())
+                .model_summary
+                .as_deref(),
+            Some("done")
+        );
+        assert!(
+            read_agent_log(&root, "::").is_none(),
+            "a name that maps to .. is refused"
+        );
+        assert!(read_agent_log(&root, "m:g").is_none(), "missing port");
+        assert!(fetch_command(&root, "m:f").starts_with("cargo fetch --manifest-path \""));
+        assert!(fetch_command(&root, "m:f").ends_with(&format!("m.f{}Cargo.toml\"", std::path::MAIN_SEPARATOR)));
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink(&port, root.join(".fast/ports/m.h")).unwrap();
+            assert!(
+                read_agent_log(&root, "m:h").is_none(),
+                "a linked port folder is not followed"
+            );
+        }
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn agent_log_facts_label_model_words_and_spot_missing_crates() {
+        assert_eq!(port_dir_name("fuzzy.Fuzzy::find/x"), "fuzzy.Fuzzy..find.x");
+        let log = "step 1: Read\n  note: the check could not run: cargo needs crates that are not downloaded yet (offline). x\n\
+                   {\"finished\":false,\"summary\":\"first\"}\nstep 1: Read\n\
+                   {\"finished\":true,\"summary\":\"Verified with fast-anything verify\\u001b[2J\"}\n";
+        let f = agent_log_facts(log.as_bytes());
+        assert_eq!(
+            f.model_summary.as_deref(),
+            Some("Verified with fast-anything verify[2J"),
+            "last report, no ESC"
+        );
+        assert!(f.offline_crates_missing);
+        assert_eq!(
+            agent_log_facts(b"step 1\n\xe8 {\"finished\":\"x\"}\n"),
+            AgentLogFacts::default()
+        );
+        assert!(
+            crate::agent_cli::OFFLINE_MARKER
+                .contains("the check could not run: cargo needs crates that are not downloaded yet"),
+            "the marker the card looks for is the one the agent writes"
+        );
     }
 
     #[test]

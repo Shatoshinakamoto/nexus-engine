@@ -167,8 +167,17 @@ runs.
 |---|---|---|---|---|
 | 2026-12-13 13:33:09 | cs-gate-and-run-log | `3f5767b` | pass | [Unit tests: broad-screen rule name, catdb fit-to-gate, refused Run in sandbox logged](runs/2026-12-13_133309Z_cs-gate-and-run-log_3f5767b/RUN.md) |
 | 2026-12-13 13:32:57 | cs-dbpedia-census | `3f5767b` | partial | [DBpedia child-safety census + 100 turns on main before the catdb fix](runs/2026-12-13_133257Z_cs-dbpedia-census_3f5767b/RUN.md) |
+| 2026-12-13 13:27:03 | runtime-pool-osub | `ba50ab8` | pass | [BSL-OSUB: spin pool on shared CPUs (two runtimes, busy loops, cargo build), yield fix](runs/2026-12-13_132703Z_runtime-pool-osub_ba50ab8/RUN.md) |
 | 2026-12-13 13:26:39 | cs-dbpedia-turns | `3f5767b` | pass | [DBpedia catdb chat turns, broad screen OFF, after catdb fit-to-gate](runs/2026-12-13_132639Z_cs-dbpedia-turns_3f5767b/RUN.md) |
 | 2026-12-13 13:20:22 | cs-dbpedia-turns | `3f5767b` | pass | [DBpedia catdb chat turns, broad screen ON, after catdb fit-to-gate](runs/2026-12-13_132022Z_cs-dbpedia-turns_3f5767b/RUN.md) |
+| 2026-12-13 12:56:01 | explain-summary | `15c320f` | pass | [NTI-135 change view + summaries: unit, bridge and UI tests (after the axe fix)](runs/2026-12-13_125601Z_explain-summary_15c320f/RUN.md) |
+| 2026-12-13 12:52:18 | explain-summary | `52014fa` | fail | [NTI-135 change view + summaries: unit, bridge and UI tests](runs/2026-12-13_125218Z_explain-summary_52014fa/RUN.md) |
+| 2026-12-13 12:52:10 | explain-summary-grades | `52014fa` | pass | [NTI-135 held-out summaries graded sentence by sentence](runs/2026-12-13_125210Z_explain-summary-grades_52014fa/RUN.md) |
+| 2026-12-13 12:40:12 | claude-ui | `4e58b41` | pass | [claude-ui tests after the Speed up card labels](runs/2026-12-13_124012Z_claude-ui_4e58b41/RUN.md) |
+| 2026-12-13 12:40:04 | claude-rust | `4e58b41` | pass | [agent_cli + fast card tests after the offline hint and model-summary label](runs/2026-12-13_124004Z_claude-rust_4e58b41/RUN.md) |
+| 2026-12-13 12:30:00 | claude-rust-fast-card | `ac8b15e` | pass | [NTI-PC-8 Speed up rerun on Windows: 7B port, cargo check, Verify 4/4 (relayed result)](runs/2026-12-13_123000Z_claude-rust-fast-card_ac8b15e/RUN.md) |
+| 2026-12-13 12:27:54 | claude-ui | `595d7e9` | pass | [claude-ui unit tests incl. Estimate memory text from the real fit answer](runs/2026-12-13_122754Z_claude-ui_595d7e9/RUN.md) |
+| 2026-12-13 12:27:51 | runtime | `595d7e9` | pass | [real fit answer for a library model, written as the UI fixture](runs/2026-12-13_122751Z_runtime_595d7e9/RUN.md) |
 | 2026-12-13 12:13:07 | basalt-wave0 | `20130a9` | pass | [Basalt wave 0: BSL-19 batch identity (engine + served) and BSL-8 step clock](runs/2026-12-13_121307Z_basalt-wave0_20130a9/RUN.md) |
 | 2026-12-13 11:57:43 | runtime-nxmfacts-real | `81ae622` | pass | [PRC-39b real SmolLM2-135M .nxm vs .nexus fit facts](runs/2026-12-13_115743Z_runtime-nxmfacts-real_81ae622/RUN.md) |
 | 2026-12-13 11:57:42 | runtime-nxmfacts | `81ae622` | pass | [PRC-39b .nxm fit facts from the embedded manifest (tests)](runs/2026-12-13_115742Z_runtime-nxmfacts_81ae622/RUN.md) |
@@ -180,6 +189,7 @@ runs.
 | 2026-12-13 11:41:57 | claude-ui | `dd1fd0c` | pass | [UI smoke incl. Edit and resend on a just-sent message (MM-4)](runs/2026-12-13_114157Z_claude-ui_dd1fd0c/RUN.md) |
 | 2026-12-13 11:37:36 | basalt-wave1 | `d7ea98d` | pass | [Basalt wave 1 (BSL-1/2/5) cloud matrix: token identity and tokens/s on LCB smoke subset](runs/2026-12-13_113736Z_basalt-wave1_d7ea98d/RUN.md) |
 | 2026-12-13 11:36:57 | pc-findings-3 | `50531c4` | pass | [PC findings: Quality tabs wrap at 1280x820, catdb counters refresh, Run in sandbox refuses before the dialog](runs/2026-12-13_113657Z_pc-findings-3_50531c4/RUN.md) |
+| 2026-12-13 11:31:24 | explain-summary-gate | `52014fa` | pass | [NTI-135 plain-English summaries: held-out gate (7B local model)](runs/2026-12-13_113124Z_explain-summary-gate_52014fa/RUN.md) |
 | 2026-12-13 11:29:55 | pq-tls-pc | `50531c4` | pass | [NTI-PC-92b: stage peers on Windows with the new DACL checks, PQ TLS](runs/2026-12-13_112955Z_pq-tls-pc_50531c4/RUN.md) |
 | 2026-12-13 11:29:46 | claude-rust-package | `50531c4` | partial | [NTI-PC-8 Windows NSIS install: nexus on PATH (relayed result)](runs/2026-12-13_112946Z_claude-rust-package_50531c4/RUN.md) |
 | 2026-12-13 10:27:12 | runtime | `8a7053b` | pass | [nexus-runtime direct_load after NEXUS_LIBRARY_DIR](runs/2026-12-13_102712Z_runtime_8a7053b/RUN.md) |

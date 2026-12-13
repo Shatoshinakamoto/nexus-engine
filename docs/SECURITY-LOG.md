@@ -15,6 +15,48 @@
   blocked action is in the audit log (NIST AU-2, AU-12).
 - **Verification:** `HistoryTest/runs/2026-12-13_133257Z_cs-dbpedia-census_3f5767b` (before: DBpedia turns fact-00010/60/78 refused with broad on, pass with broad off, so the
   broad screen refused them, not the core), `HistoryTest/runs/2026-12-13_132022Z_cs-dbpedia-turns_3f5767b` and `HistoryTest/runs/2026-12-13_132639Z_cs-dbpedia-turns_3f5767b` (after: 100/100 with broad on and off), `HistoryTest/runs/2026-12-13_133309Z_cs-gate-and-run-log_3f5767b`.
+## 2026-12-13 — Spin pool yields its core under contention (availability)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400 (uncontrolled resource consumption), CWE-835-like busy-wait starvation
+- **Severity:** not scored (availability: a long eval crawled for over an hour while the CPU was shared).
+- **Affected:** `crates/nexus-runtime/src/spin_pool.rs` (default `NEXUS_MATVEC_POOL=spin`)
+- **What changed:** every pool wait spins at most `NEXUS_POOL_YIELD_US` (default 50 µs, clamped to 20 ms) and then
+  yields on each check; settings are allow-listed.
+- **Why it is secure now:** a busy-wait can no longer hold a core the awaited thread needs (NIST SC-5 resource
+  availability); results are unchanged (scheduling only).
+- **Verification:** `HistoryTest/runs/2026-12-13_132703Z_runtime-pool-osub_ba50ab8`; unit tests 19/19, batch identity 3/3.
+## 2026-12-13 — Plain-English change summaries ask before code leaves the folder and cannot name what is not there (NTI-135)
+- **Type:** hardening (new feature)
+- **CVE / CWE / advisory:** none; CWE-400, CWE-79, CWE-116, CWE-150, CWE-319, CWE-214, CWE-532, OWASP LLM01/LLM02/LLM09
+- **Severity:** n/a (no vulnerability fixed)
+- **Affected:** `crates/nexus-codescan/src/explain_view.rs` (new), `claude-rust/core/src/explain_summary.rs` (new),
+  `explain_diff.rs`, `bin/nexus.rs`, `develop_bridge.rs` (`explainSummarize`), `claude-ui/.../DevelopExplain.tsx`
+- **What changed:** summaries send the changed code to a model, so the desktop asks first in a native dialog that
+  names the model, the files, the size and the call count and warns that a cloud model takes the code off the
+  computer; the CLI talks only to https or loopback http with a key from the environment. The diff is passed as
+  marked data; answers are parsed against the expected names, each sentence is checked against the change's own text
+  (names, file names and ids not in it are dropped and listed), capped and stripped of control characters, and shown
+  as plain text. Calls, characters per call, view sizes and the window reply are capped; the audit line has counts
+  only. The diff view escapes paths in HTML and fences code blocks longer than any backtick run.
+- **Why it is secure now:** no code leaves without the person's yes (NIST AC-3, SC-7, OWASP LLM02); model text cannot
+  point the reader at things that are not in the change (OWASP LLM09) or act (LLM01); bounded work (CWE-400).
+- **Verification:** gate run `HistoryTest/runs/2026-12-13_113124Z_explain-summary-gate_52014fa` (7B, held-out 5391c739 + 8a7053be: files 27/29, functions 49/49, 0 ungrounded names; 2 file calls hit the 900 s CPU limit), grading `HistoryTest/runs/2026-12-13_125210Z_explain-summary-grades_52014fa` (78 sentences, 91.0% with no false claim), tests `HistoryTest/runs/2026-12-13_125601Z_explain-summary_15c320f` (pass: codescan 19, claude-rust 23, claude-ui 596, ui-smoke 257/257; the earlier `HistoryTest/runs/2026-12-13_125218Z_explain-summary_52014fa` failed 2 axe label checks, fixed in 15c320f2)
+## 2026-12-13 — Speed up card: model claims are not shown as proof; agent log read safely (NTI-PC-8)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-345 (insufficient verification of data authenticity: a model's "I verified it"),
+  CWE-22, CWE-59, CWE-400, CWE-150
+- **Severity:** not scored (no known exploit; a misleading success claim could lead a person to switch on an unverified
+  port, but Switch on already requires fast-anything's own verify)
+- **Affected:** claude-rust/core/src/agent_cli.rs, fast_kit.rs, fast_bridge.rs; claude-ui DevelopFast.tsx
+- **What changed:** the model's closing summary is returned apart (`modelSummary`), shown labelled as the model's own
+  words, and never drives the toast, badges or Switch on (only `verified` from fast-anything does). `agent.log` is read
+  only through real folders (symlink_metadata on `.fast`, `ports`, the port folder; `.`/`..` names refused), without
+  following a link at the file, capped at 8 MiB; the summary is cleaned of control characters and capped. The offline
+  hint is display-only: NEXUS never runs `cargo fetch` and the agent sandbox stays without network.
+- **Why it is secure now:** decisions rest on a verified result, not on untrusted model text (OWASP LLM09 overreliance,
+  ASVS V1 trust boundaries); file reads stay inside the project (NIST AC-6, SC-7).
+- **Verification:** `cargo test --lib -- fast agent_cli` and claude-ui `npm test` (runs linked in CHANGELOG); PC rerun
+  `HistoryTest/runs/2026-12-13_123000Z_claude-rust-fast-card_ac8b15e`.
 
 ## 2026-12-13 — Agent with nobody to ask: only the person's check may run; stuck runs stop (NTI-PC-8)
 - **Type:** hardening
