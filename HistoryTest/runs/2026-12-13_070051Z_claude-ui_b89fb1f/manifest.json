@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b1ea1493d2801adb86db0b124683003c027dfd73728eb4d251faafd382fcb291",
+   "size": 1365
+  },
+  "command.txt": {
+   "sha256": "1657c2c8ce18fc06efd3e355d45005096aa1a47080f40e1f595421a3184fcf4e",
+   "size": 80
+  },
+  "environment.md": {
+   "sha256": "08af687b17a768d9af19d46c4d18cacff9f99d48cd342d8f3c40dc6d24a722dc",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "661e8894860c51e0e1406f183afe8187e4c8ae65cb2fbf4f237ad300956f9723",
+   "size": 122459
+  },
+  "results/summary.txt": {
+   "sha256": "f2d47bdabd41ce8990ebb9505868ac4e8fcc8e1a24e4d8d13b0b01c990defc8b",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "16d3975f05eac1e181b2ba534741d6970fe392d62d923455ddf34902b5266368",
+  "run_id": "2026-12-13_070012Z_claude-rust-core_b89fb1f"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "b89fb1f885eef13645f3d5aa02a458394525f8b7",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T07:00:51Z",
+  "dirty": false,
+  "duration_s": 16.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_070051Z_claude-ui_b89fb1f",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 578,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread Add LM Studio-style model management (NTI-120)",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-ui tests after NTI-120",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -74,6 +74,7 @@ fn file(path: &str, size: u64, sha: &str) -> Vec<JobFile> {
         size,
         sha256: Some(sha.into()),
         done_sha256: None,
+        remote: None,
     }]
 }
 

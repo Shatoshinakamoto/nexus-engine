@@ -1,0 +1,13 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.23s
+     Running tests/nti120_real_ollama.rs (target/debug/deps/nti120_real_ollama-2c2cf6e7c007e3b0)
+
+running 1 test
+smollm2 option: 105454144 bytes, "smollm2-135m-instruct-q4_K_M.gguf"
+all-minilm option: {"path":"all-minilm-22m.gguf","size":45949216,"sha256":"797b70c4edf85907fe0a49eb85811256f65fa0f7bf52166b147fd16be2be4662","remote":"sha256:797b70c4edf85907fe0a49eb85811256f65fa0f7bf52166b147fd16be2be4662"}
+state Done bytes 45949216 error None
+sha256 797b70c4edf85907fe0a49eb85811256f65fa0f7bf52166b147fd16be2be4662 OK
+bad-digest state Failed error Some("all-minilm-22m.gguf did not match the SHA-256 that Ollama lists, so it was deleted. Retry downloads it again.")
+test real_ollama_pull_by_name_with_digest_check ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.58s
+

@@ -101,6 +101,8 @@ export interface AppState {
   vaultAvailable: boolean;
   /** NTI-96: an "Add to NEXUS" link the OS opened the app with, waiting for the Local connectors card to read it. */
   pendingLink: string | null;
+  /** NTI-125: a Connection a Discover Cloud row asked to prefill; the Connections page reads it once. */
+  pendingConnection: { name: string; baseUrl: string; keyName: string; model?: string } | null;
   /** Prompt handed from the palette's "route:" command to the Tools view. */
   routeQuery: string | null;
   /** True while the first-run wizard was opened again from Settings or Home (plan section 5.5). */
@@ -138,6 +140,7 @@ let state: AppState = {
   sidebarCollapsed: typeof window === "undefined" ? false : readCollapsed(),
   vaultAvailable: true,
   pendingLink: null,
+  pendingConnection: null,
   routeQuery: null,
   setupOpen: false,
 };

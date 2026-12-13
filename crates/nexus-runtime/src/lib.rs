@@ -92,6 +92,8 @@ pub mod documents;
 pub mod embed_rerank;
 pub mod engine;
 pub mod error;
+// NTI-115: stop generation when the client has gone (prefill and decode).
+pub mod request_cancel;
 pub mod fidelity_gate;
 pub mod fourth_mode;
 /// Fourth mode cognitive git with a branchable SQLite database and KV anchors (opt-in, CAP-401..404, 527..529).

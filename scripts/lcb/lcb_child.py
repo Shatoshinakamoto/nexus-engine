@@ -113,6 +113,9 @@ def lines_match(pred: str, gold: str) -> bool:
 
 RESULT_MARKER = "\n<<NEXUS_LCB_RESULT>>"
 
+LAST_STDERR = ""  # last stderr line of a failed test run (detail mode only)
+DETAIL_CHARS = 600  # SECURITY: cap on each detail field fed back to a model (CWE-400)
+
 # Wrapper appended to functional (LeetCode-style) solutions. It receives ONLY the call arguments, never the expected
 # answer, so code under test cannot forge a pass by printing a result (the grader compares in its own process).
 FUNCTIONAL_TAIL = (
@@ -151,8 +154,26 @@ def run_untrusted(src: str, stdin_text: str, timeout: int) -> tuple[str, str | N
     if proc.returncode != 0:
         # SystemExit(0) is fine; any other exit code or signal is a runtime error, as in LiveCodeBench.
         tail = (proc.stderr.strip().splitlines() or ["?"])[-1][:200]
+        # Full last stderr line (capped at 200 chars) is kept on a module global so detail mode can show it; the
+        # error kind alone is returned as before so default results stay byte-identical.
+        global LAST_STDERR
+        LAST_STDERR = tail
         return out, "runtime: " + tail.split(":")[0]
     return out, None
+
+
+def _fail(job: dict, res: dict, t: dict | None, got) -> dict:
+    """Adds a 'detail' block (first failing test's input, expected and actual output) when job['detail'] is set.
+
+    Used only by accuracy_modes.py on PUBLIC tests (the ones printed in the problem statement), so nothing hidden
+    is revealed to the model. Every field is capped at DETAIL_CHARS (CWE-400).
+    """
+    if job.get("detail") and t is not None:
+        res["detail"] = {"input": str(t.get("input", ""))[:DETAIL_CHARS],
+                         "expected": str(t.get("output", ""))[:DETAIL_CHARS],
+                         "got": ("" if got is None else str(got))[:DETAIL_CHARS],
+                         "stderr": LAST_STDERR[:DETAIL_CHARS] if res.get("error", "").startswith("runtime") else ""}
+    return res
 
 
 def grade(job: dict) -> dict:
@@ -167,7 +188,10 @@ def grade(job: dict) -> dict:
     try:
         compile(code, "<solution>", "exec")  # syntax check only; nothing is executed here
     except (SyntaxError, ValueError):
-        return {"passed": False, "n_tests": len(tests), "n_passed": 0, "error": "compile: SyntaxError"}
+        res = {"passed": False, "n_tests": len(tests), "n_passed": 0, "error": "compile: SyntaxError"}
+        if job.get("detail"):
+            res["detail"] = {"input": "", "expected": "", "got": "", "stderr": "SyntaxError: the program does not compile"}
+        return res
     passed = 0
     for t in tests:
         if functional:
@@ -175,21 +199,23 @@ def grade(job: dict) -> dict:
             args = [json.loads(line) for line in t["input"].split("\n")]
             out, err = run_untrusted(src, json.dumps(args), timeout)
             if err:
-                return {"passed": False, "n_tests": len(tests), "n_passed": passed, "error": err}
+                return _fail(job, {"passed": False, "n_tests": len(tests), "n_passed": passed, "error": err}, t, out)
             if RESULT_MARKER not in out:
-                return {"passed": False, "n_tests": len(tests), "n_passed": passed, "error": "no result"}
+                return _fail(job, {"passed": False, "n_tests": len(tests), "n_passed": passed, "error": "no result"}, t, out)
             try:
                 pred = json.loads(out.rsplit(RESULT_MARKER, 1)[1])
             except ValueError:
                 return {"passed": False, "n_tests": len(tests), "n_passed": passed, "error": "unserialisable result"}
             ok = pred == json.loads(t["output"])
+            got = json.dumps(pred)
         else:
             out, err = run_untrusted(IMPORT_PRELUDE + "\n" + code, t["input"], timeout)
             if err:
-                return {"passed": False, "n_tests": len(tests), "n_passed": passed, "error": err}
+                return _fail(job, {"passed": False, "n_tests": len(tests), "n_passed": passed, "error": err}, t, out)
             ok = lines_match(out, t["output"])
+            got = out
         if not ok:
-            return {"passed": False, "n_tests": len(tests), "n_passed": passed, "error": "wrong answer"}
+            return _fail(job, {"passed": False, "n_tests": len(tests), "n_passed": passed, "error": "wrong answer"}, t, got)
         passed += 1
     return {"passed": True, "n_tests": len(tests), "n_passed": passed, "error": None}
 

@@ -1,0 +1,73 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1197734a0445144e112b5012d5ea355f40a5982e9cd302783ebe8f6d1357a6ca",
+   "size": 2633
+  },
+  "artifacts/out20/gate20.sh": {
+   "sha256": "23fc3a1b05dce835d19c4952313c02a408facadf37c1bc4d6887c810f073b340",
+   "size": 570
+  },
+  "artifacts/out20/report20.json": {
+   "sha256": "ac5a88c8278e8b10e575d6df4a99f11bc111c5b3e643be4a5f21f3b676016668",
+   "size": 14962
+  },
+  "command.txt": {
+   "sha256": "cbc7de1997fe8bad1dc9fb816338d82f015f74303fe963d5ad1c3d1c859bfaf0",
+   "size": 122
+  },
+  "environment.md": {
+   "sha256": "ce003a86f338451fff389f8f18198a58de3c864a48e75043d29fd5034ff115cf",
+   "size": 313
+  },
+  "logs/output.log": {
+   "sha256": "6639a47da3136ff87d020bef70d8e27298b5da2b0ce6569c9136bafe167363b7",
+   "size": 8924
+  },
+  "results/summary.txt": {
+   "sha256": "eec63bfa8c3e19236ddff92ba1d3636da75793d7c62f4ac42499384ea48d7b98",
+   "size": 265
+  }
+ },
+ "previous": {
+  "manifest_sha256": "03a2c92adb6e928e7d15ed4c583f5f3e9f03bf534d285f9778e133b14f59d0c4",
+  "run_id": "2026-12-13_040459Z_client-matrix-nti99_9a2f6a5"
+ },
+ "run": {
+  "area": "browser-agent-gate",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "7a213c9e1567001c1ed1f992ed095e42df38f05a",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T04:14:53Z",
+  "dirty": false,
+  "duration_s": 3413.1,
+  "exit_code": 101,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_041453Z_browser-agent-gate_7a213c9",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 0,
+  "record": "captured",
+  "redactions": {
+   "artifacts/out20/report20.json": {
+    "email": 2
+   },
+   "logs/output.log": {
+    "email": 2
+   }
+  },
+  "requested_by": "Claude (thread: Plan native tools and integrations for NEXUS)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-87: NTI-10 20-task browser gate re-run after the fixes, Qwen2.5-7B-Instruct on the native runtime",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

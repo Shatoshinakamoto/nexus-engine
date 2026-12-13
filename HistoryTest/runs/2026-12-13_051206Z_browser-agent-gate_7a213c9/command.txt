@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash /tmp/ntiwork/nti87/gatemem.sh /tmp/ntiwork/nti87/outmem

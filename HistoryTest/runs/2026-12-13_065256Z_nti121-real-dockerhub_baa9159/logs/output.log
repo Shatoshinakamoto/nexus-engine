@@ -1,0 +1,21 @@
+   Compiling claude-rust-core v0.1.0 (/home/user/nexus-engine/claude-rust/core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.89s
+     Running tests/nti121_real_dockerhub.rs (target/debug/deps/nti121_real_dockerhub-6716d1e367fbdbe9)
+
+running 1 test
+search rows: [String("ai/smollm2"), String("ai/smollm2-vllm")]
+tags: [String("360m-safetensors"), String("360m-q8_0"), String("360m-q4_K_M"), String("360m-mlx"), String("360m-f16"), String("360m"), String("135m-safetensors"), String("135m-q8_0"), String("135m-q4_K_M"), String("135m-mlx"), String("135m-f16"), String("135m"), String("1.7b-safetensors"), String("1.7b-q8_0"), String("1.7b-q4_K_M"), String("1.7b-mlx"), String("1.7b-f16"), String("1.7b")]
+
+thread 'real_dockerhub_search_tags_manifest_and_verified_download' (13654) panicked at core/tests/nti121_real_dockerhub.rs:82:10:
+manifest (fails on the anonymous pull limit): "Docker Hub's anonymous pull limit for this network was reached. Try again later."
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test real_dockerhub_search_tags_manifest_and_verified_download ... FAILED
+
+failures:
+
+failures:
+    real_dockerhub_search_tags_manifest_and_verified_download
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.90s
+
+error: test failed, to rerun pass `-p claude-rust-core --test nti121_real_dockerhub`

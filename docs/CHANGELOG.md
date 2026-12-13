@@ -23,6 +23,105 @@
   out, 256 sources) and timed (20 s); on Linux x86_64 in a read-only jail (rlimits, no network, no file changes, no
   write/create/truncate opens). No sandbox on other platforms yet (accepted risk, SECURITY-LOG).
 
+## 2026-12-13 - Cloud tab in Discover: OpenRouter catalog through Connections (NTI-125)
+### Added
+- **Cloud (OpenRouter)** source chip: OpenRouter's public model catalog with context length, price per million
+  tokens, vision / tools / reasoning / open-weights badges, "Open weights only" and "Free only" filters
+  (`claude-rust/core/src/source_openrouter.rs`). **Use through a Connection** prefills the OpenRouter Connection
+  (saved only after the native confirmation); **Run it locally** opens an open-weight model's Hugging Face
+  repository.
+- Real gate `claude-rust/core/tests/nti125_real_openrouter.rs` (ignored by default).
+
+## 2026-12-13 - LocalAI gallery collection in Discover (NTI-124)
+### Added
+- **LocalAI gallery** source chip: an offline search over 990 checked entries of LocalAI's model gallery (MIT),
+  each pinned to a Hugging Face commit with SHA-256 per file (`claude-rust/core/src/collections.rs`,
+  `claude-rust/core/model-shelf/localai-collection.json`, digest pinned).
+- Build script `scripts/research/nti124_localai_collection.py`; real gate
+  `claude-rust/core/tests/nti124_real_collection.rs` (ignored by default).
+### Changed
+- Discover's fit filter uses a row's real download size when it has one (collections) instead of the Q4 estimate.
+## 2026-12-13 - Plan: names for merge, fuse, grow and training from existing models (MBT)
+### Added
+- [`docs/roadmap/MODEL-BUILDING-TERMS-PLAN.md`](roadmap/MODEL-BUILDING-TERMS-PLAN.md): inventory of every feature that
+  builds a model from other models (18 features), the overlaps (Merge, Fuse and Slice fuse are one operation; "fuse" means
+  cross-family in the literature and in the track-2 spec; "grow", "teach" and "compose" each mean two things; Grow writes
+  lineage `merge`), the recommended scheme (umbrella "Build and train from existing models"; Build lane Merge, Grow,
+  Bundle, Bake, Carve; Train lane Train, Distil, Fuse, Heal, Self-train; Teach for databases), migration rules (machine
+  names stay aliases forever, old identifiers never get a new meaning) and rows `MBT-0`..`MBT-14`. No code renamed.
+
+## 2026-12-13 - Civitai image models in Discover, safe content locked on (NTI-122)
+### Added
+- **Civitai (images)** source chip: search Civitai's public API or paste a civitai.com/models address; checkpoints,
+  LoRA / LoCon / DoRA, embeddings and VAEs as safetensors only, each checked against Civitai's SHA-256
+  (`claude-rust/core/src/source_civitai.rs`). A safe-content lock (PG only, flagged models and blocked words hidden)
+  runs on every answer and cannot be turned off; the window shows how many rows it hid.
+- Real gate `claude-rust/core/tests/nti122_real_civitai.rs` (ignored by default).
+### Changed
+- Civitai downloads may also redirect to `b2.civitai.com` (Civitai's own storage front for older files).
+- Every Discover source is now offered (no more "not available in Discover yet").
+
+## 2026-12-13 - Browser agent 7B gates re-run: NTI-87 16/20 and held-out 6/10, NTI-77 memory -5.5% (not met)
+### Changed
+- Plan rows `NTI-87` and `NTI-77` and the [browser agent page](features/browser-agent.md) carry the 7B results.
+  `NTI-87` got 16 of 20 in-sample tasks (was 14; the relative-link fix made buy and hours pass) and 6 of 10 held-out
+  tasks, against gates of 18 and 8. `NTI-77` route memory saved 5.5% of model calls on a repeat of the held-out ten
+  (73 -> 69, gate 30%), with no change in passes. Both features stay as they are (the memory is opt-in).
+- New rows `NTI-132` (agent loop fixes: refuse a third identical action, name A-B page cycles, look before a second
+  answer, links for a missing page) and `NTI-133` (route memory reach, re-gate after `NTI-132`).
+### Fixed
+- `crates/nexus-proxy/tests/nti10_browser_agent.rs`: the `NTI-77` memory gate now keeps one local site for both passes.
+  The route memory keys pages by host and port, so a second site on a new port could never replay anything. The first
+  gate run is marked invalid for `NTI-77` in its note.
+
+## 2026-12-13 - Pull Ollama models by name in Discover (NTI-120)
+### Added
+- **Ollama (by name)** source chip: `name[:tag]` or an ollama.com/library address reads that tag's registry
+  manifest; the GGUF (and vision projector) download is checked against the layer digest
+  (`claude-rust/core/src/source_ollama.rs`). No ollama.com search (its terms bar automated access).
+- Real gate `claude-rust/core/tests/nti120_real_ollama.rs` (ignored by default).
+### Changed
+- Hub variant files may carry a `remote` digest, used by exact fit and downloads.
+- NTI-121 Docker Hub real gate now passes (retried after Docker's anonymous pull limit reset); row marked done.
+
+## 2026-12-13 - Discover searches Docker Hub's ai/ models (NTI-121)
+### Added
+- **Docker Hub** source chip: search Docker's `ai/` models, open `ai/<name>` or Hub addresses, one download option
+  per tag, README as the model card, exact fit and download from the tag's registry manifest
+  (`claude-rust/core/src/source_docker.rs`, `RangeSource::docker_manifest`).
+- Real gate `claude-rust/core/tests/nti121_real_dockerhub.rs` (ignored by default).
+
+## 2026-12-13 - Discover filters beyond LM Studio (NTI-127)
+### Added
+- Formats ONNX, GPTQ, AWQ, FP8, diffusion pipelines, LoRA; modalities rerank, speech to text, text to speech, image
+  and video generation; Newest sort.
+- Licence filters from the NEXUS licence registry (accepted list or commercial use), "No login needed", parameter
+  range, "Fits this PC" (Q4 estimate), saved searches with "new since last run" marks
+  (`claude-rust/core/src/discover_filters.rs`, bridge method `hub.licences`, `ModelDiscover.tsx`).
+- Search rows carry parameter count, context length, architecture, estimated Q4 size and fit; answers carry `hidden`.
+- Real gate `claude-rust/core/tests/nti127_real_filters.rs` (ignored by default).
+## 2026-12-13 - Runtime stops work when the client disconnects (NTI-115)
+### Added
+- `nexus_runtime::request_cancel`: per-request cancel probe; prefill checks it before each sub-chunk and decoding after
+  each token. `/health` field `generations_stopped_on_disconnect`.
+- `scripts/research/nti115_cancel_gate.py`: prefill tokens/s and CPU-after-disconnect gate against a loopback runtime.
+### Fixed
+- Abandoned requests on `/v1/chat/completions` (incl. the tool turn), `/v1/completions`, `/v1/messages`,
+  `/v1/responses`, `/api/chat` and `/api/generate` no longer run to the end after the client has gone.
+
+## 2026-12-13 - Discover searches ModelScope and all sources at once (NTI-118, NTI-119)
+### Added
+- Source chips in Models › Discover: Hugging Face, ModelScope, All sources (merged, each row with a source badge).
+- `claude-rust/core/src/model_sources.rs` (per-source hosts and digest kinds) and `source_modelscope.rs` (OpenAPI
+  search with format/owner/capability/sort filters, file list with SHA-256, `modelscope.cn` addresses).
+- `hub.search` / `hub.repo` / `hub.card` / `hub.fit` / `hub.download` take `source`; search answers tag rows and
+  opens with their source.
+- Real gate `claude-rust/core/tests/nti119_real_modelscope.rs` (ignored by default).
+### Changed
+- The download manager follows redirects itself and checks each hop against the job's source; jobs remember their
+  source; non-Hugging Face sources need a SHA-256 for every file and use their own models folder.
+- The hash-mismatch message names the source instead of "the Hub".
+
 ## 2026-12-13 - Discover publisher and capability filters, model.yaml files (NTI-116, NTI-117)
 ### Added
 - Discover publisher picks (including `lmstudio-community`) and a capability filter (vision, embedding, tool use,

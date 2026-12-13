@@ -16,10 +16,29 @@
  */
 
 import type { Bridge, BridgeEvent } from "./types";
+import type { HubSearchOpts } from "./hub-types";
 import { BRIDGE_METHODS, type BridgeMethod } from "./methods";
 
 // Re-exported so existing imports keep working; the list itself lives in methods.ts.
 export { BRIDGE_METHODS, type BridgeMethod };
+
+/**
+ * NTI-127: the extra Discover filters as `hub.search` fields; unset filters are left out (the shell treats a
+ * missing field as "no filter" and checks every value it gets).
+ */
+function searchFilters(o?: HubSearchOpts): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  if (!o) return out;
+  if (o.licences?.length) out.licences = o.licences;
+  if (o.commercial) out.commercial = true;
+  if (o.ungated) out.ungated = true;
+  if (typeof o.paramsMin === "number") out.paramsMin = o.paramsMin;
+  if (typeof o.paramsMax === "number") out.paramsMax = o.paramsMax;
+  if (o.fits) out.fits = o.fits;
+  if (o.openWeight) out.openWeight = true;
+  if (o.free) out.free = true;
+  return out;
+}
 
 export interface Transport {
   call(method: BridgeMethod, payload: unknown): Promise<unknown>;
@@ -150,16 +169,17 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
     // LM Studio-style model management (plan NTI-31..37).
     hub: {
       search: (text, format, sort, opts) =>
-        c("hub.search", { text, format: format ?? "", sort: sort ?? "", author: opts?.author ?? "", capability: opts?.capability ?? "" }),
+        c("hub.search", { text, format: format ?? "", sort: sort ?? "", author: opts?.author ?? "", capability: opts?.capability ?? "", source: opts?.source ?? "huggingface", ...searchFilters(opts) }),
       publishers: () => c("hub.publishers"),
+      licences: () => c("hub.licences"),
       modelYaml: (text) => c("hub.modelYaml", { text }),
-      repo: (repo, revision) => c("hub.repo", { repo, revision: revision ?? "main" }),
-      card: (repo, revision) => c("hub.card", { repo, revision: revision ?? "main" }),
+      repo: (repo, revision, source) => c("hub.repo", { repo, revision: revision ?? "main", source: source ?? "huggingface" }),
+      card: (repo, revision, source) => c("hub.card", { repo, revision: revision ?? "main", source: source ?? "huggingface" }),
       download: (req) => c("hub.download", req),
       downloads: () => c("hub.downloads"),
       control: (id, action) => c("hub.control", { id, action }),
       shelf: () => c("hub.shelf"),
-      fit: (repo, revision, variant, contextLength) => c("hub.fit", { repo, revision, variant, contextLength }),
+      fit: (repo, revision, variant, contextLength, source) => c("hub.fit", { repo, revision, variant, contextLength, source: source ?? "huggingface" }),
     },
     modelPrefs: {
       get: () => c("modelPrefs.get"),

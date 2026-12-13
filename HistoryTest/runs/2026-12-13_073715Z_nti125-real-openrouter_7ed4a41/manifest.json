@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "edf065d139a4828bdeffb71663df0e033f3af238a25b30bb1633da79f60c4c4e",
+   "size": 1597
+  },
+  "command.txt": {
+   "sha256": "e126ed9e813dd830b0aaeb8aeca3a11220f538fb757362768fad225fc67c14c4",
+   "size": 159
+  },
+  "environment.md": {
+   "sha256": "186a2ff9711e0c1253e9a925defc926a2ce640e2ca133a01eabe7f83b805d2ab",
+   "size": 212
+  },
+  "logs/output.log": {
+   "sha256": "1a12f0d42f21a354525319858ad707253a700ed13c4a4c7540a7b5556a996545",
+   "size": 1070
+  },
+  "results/summary.txt": {
+   "sha256": "fa81a6b6976b8a90e3b9b45a1a87bd6607d739836b68f3f9be22c629d6856951",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c667b852d13fa9806bcd4c005b49ec960ddb22b1a2803bf4ded8b95a55363f8f",
+  "run_id": "2026-12-13_072939Z_claude-ui_5910365"
+ },
+ "run": {
+  "area": "nti125-real-openrouter",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "7ed4a41e4dcb4f0be7e3eb9535166cd77f138f50",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T07:37:15Z",
+  "dirty": false,
+  "duration_s": 6.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_073715Z_nti125-real-openrouter_7ed4a41",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread Add LM Studio-style model management (NTI-125)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-125 real OpenRouter catalog: rows, filters, open-weight links",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

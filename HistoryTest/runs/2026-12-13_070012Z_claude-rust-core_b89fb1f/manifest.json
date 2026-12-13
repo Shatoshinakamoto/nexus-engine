@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9d3e1282a589d7d97be3d2236a4eac107e42f7eafca4f0bf8a5fc8efc9d6cb9f",
+   "size": 1469
+  },
+  "command.txt": {
+   "sha256": "eec48e2afcac40a597fd4788112e4a3e0b096c02dc8ffdb8a24cee1a5a7dea78",
+   "size": 110
+  },
+  "environment.md": {
+   "sha256": "22b538b9845e8ebfeffcaae9473d5c9a7dc36b7214402ade221211e11aee9580",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "f648b807118bc64426d5f213b4f7d413cf9c86517a1d9825090313e4796b31dc",
+   "size": 40220
+  },
+  "results/summary.txt": {
+   "sha256": "74bbe2612934a5e37e575c585303cc3f6aef6c5ec7f654241212d69f82c2f01a",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7295578dd1d24c7a8007dccc7fe4e9da165b82446782564b1b4c60a3a7810ea0",
+  "run_id": "2026-12-13_070003Z_nti120-real-ollama_b89fb1f"
+ },
+ "run": {
+  "area": "claude-rust-core",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "b89fb1f885eef13645f3d5aa02a458394525f8b7",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T07:00:12Z",
+  "dirty": false,
+  "duration_s": 38.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_070012Z_claude-rust-core_b89fb1f",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 561,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "thread Add LM Studio-style model management (NTI-120)",
+  "shortened_logs": [],
+  "skipped": 5,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-rust-core lib tests after NTI-120",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

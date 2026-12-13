@@ -97,6 +97,7 @@ pub fn parse_shelf(raw: &str, digest: &str) -> Result<Vec<ShelfEntry>, String> {
                         size: f.get("size")?.as_u64()?,
                         sha256: Some(sha.to_string()),
                         done_sha256: None,
+                        remote: None,
                     })
                 })
                 .collect::<Option<Vec<_>>>()

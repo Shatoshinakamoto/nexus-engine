@@ -13,16 +13,22 @@
  *          NTI-116 (2026-12-13): publisher picks (incl. lmstudio-community) and a capability filter; an empty search
  *          with a publisher lists that publisher's models. NTI-117: "Open model.yaml" reads a file the person picks
  *          (64 KiB cap, read in the window, parsed by the shell) and lists its Hugging Face sources to open here.
+ *          NTI-118/119: source chips (Hugging Face, ModelScope); the window sends only a source id from a fixed list
+ *          and the shell checks hosts and SHA-256 per source (claude-rust/core/src/model_sources.rs).
+ *          NTI-127: more formats and modalities, licence filters from the NEXUS licence registry (accepted list or
+ *          commercial use), no-login, parameter range, "fits this PC" (Q4 estimate), newest sort, saved searches
+ *          with "new since last time" marks. Saved searches and ticked licences live in window storage (no
+ *          secrets) and are shape-checked when read back (CWE-20).
  * Dependencies: components/ui, lib/hubModels, lib/layoutPrefs (experience level hides hashes below Developer).
  */
 
 import { useEffect, useState } from "react";
 import { Badge, Button, Callout, Card, EmptyState, Input, Meter, Select, fmtCompact, fmtRelative } from "./ui";
 import { useBridge } from "../lib/bridge-context";
-import { toast } from "../lib/store";
-import { CAPABILITY_OPTIONS, exactFitText, FIT_CONTEXTS, fitTone, gb, jobActions, jobText, MAX_MODEL_YAML_BYTES, modelYamlFacts } from "../lib/hubModels";
+import { navigate, setState, toast } from "../lib/store";
+import { CAPABILITY_OPTIONS, DISCOVER_SOURCES, exactFitText, FIT_FILTER_OPTIONS, FORMAT_OPTIONS, isNewSince, loadAcceptedLicences, loadSavedSearches, mergeSourceResults, paramsText, parseBillions, SORT_OPTIONS, storeAcceptedLicences, storeSavedSearches, type SavedSearch, FIT_CONTEXTS, fitTone, gb, jobActions, jobText, MAX_MODEL_YAML_BYTES, modelYamlFacts, priceText, sourceLabel } from "../lib/hubModels";
 import { showsDeveloper, useLayoutPrefs } from "../lib/layoutPrefs";
-import type { HubFit, HubHeaderFacts, HubJob, HubRepoInfo, HubSearchItem, HubSearchOpts, HubVariant, ModelYamlSummary, ShelfEntry } from "../bridge/hub-types";
+import type { CloudConnectionPreset, HubFit, HubHeaderFacts, HubJob, HubRepoInfo, HubSearchItem, HubLicence, HubSearchOpts, HubSource, HubVariant, ModelYamlSummary, ShelfEntry } from "../bridge/hub-types";
 
 type ShelfData = { entries: ShelfEntry[]; packs: { memoryGiB: number; title: string; entries: string[] }[]; recommended: string[] };
 
@@ -42,6 +48,7 @@ function Downloads({ jobs, refresh }: { jobs: HubJob[]; refresh: () => void }) {
             <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
               <strong className="truncate">{j.repo}</strong>
               <Badge>{j.label}</Badge>
+              {j.source && j.source !== "huggingface" ? <Badge tone="info">{sourceLabel(j.source)}</Badge> : null}
               <Badge tone={j.state === "done" ? "ok" : j.state === "failed" ? "danger" : j.state === "running" ? "info" : "neutral"}>{j.state}</Badge>
               {j.mismatch ? <Badge tone="danger">hash mismatch</Badge> : null}
               <span style={{ flex: 1 }} />
@@ -163,7 +170,9 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [items, setItems] = useState<HubSearchItem[] | null>(null);
-  const [open, setOpen] = useState<{ repo: string; revision: string; file: string | null } | null>(null);
+  // NTI-118: the catalog searched, and the source of the repository open in the detail pane.
+  const [source, setSource] = useState<HubSource | "all">("huggingface");
+  const [open, setOpen] = useState<{ source?: HubSource; repo: string; revision: string; file: string | null } | null>(null);
   const [detail, setDetail] = useState<{ repo: HubRepoInfo; variants: HubVariant[]; note?: string } | null>(null);
   const [card, setCard] = useState<string | null>(null);
   const [jobs, setJobs] = useState<HubJob[]>([]);
@@ -173,6 +182,23 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
   const [capability, setCapability] = useState<NonNullable<HubSearchOpts["capability"]>>("");
   const [publishers, setPublishers] = useState<{ name: string; about: string }[]>([]);
   const [yaml, setYaml] = useState<ModelYamlSummary | null>(null);
+  // NTI-127: filters beyond LM Studio's, saved searches, and how many rows the filters hid.
+  const [licenceList, setLicenceList] = useState<HubLicence[]>([]);
+  const [accepted, setAccepted] = useState<string[]>(() => loadAcceptedLicences());
+  const [licenceMode, setLicenceMode] = useState<"" | "commercial" | "accepted">("");
+  const [ungated, setUngated] = useState(false);
+  const [pMin, setPMin] = useState("");
+  const [pMax, setPMax] = useState("");
+  const [fits, setFits] = useState<"" | "fits" | "tight">("");
+  const [saved, setSaved] = useState<SavedSearch[]>(() => loadSavedSearches());
+  const [seenAt, setSeenAt] = useState(0);
+  const [hidden, setHidden] = useState(0);
+  // NTI-122: rows the source answered but the locked safe-content check hid (Civitai).
+  const [locked, setLocked] = useState(0);
+  // NTI-125: Cloud tab filters and the Connection its rows are used through (from the last Cloud search).
+  const [openWeight, setOpenWeight] = useState(false);
+  const [free, setFree] = useState(false);
+  const [cloudConn, setCloudConn] = useState<CloudConnectionPreset | null>(null);
   const openYaml = async (file: File | undefined) => {
     if (!file) return;
     // SECURITY: size checked before reading (CWE-400); the shell re-checks and parses safely (model_yaml.rs).
@@ -189,7 +215,7 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
   const checkExact = (v: HubVariant) => {
     if (!detail) return;
     setExact((m) => ({ ...m, [v.id]: { busy: true } }));
-    void bridge.hub.fit(detail.repo.id, open?.revision ?? "main", v.id, ctx).then(
+    void bridge.hub.fit(detail.repo.id, open?.revision ?? "main", v.id, ctx, open?.source).then(
       (r) => setExact((m) => ({ ...m, [v.id]: r.ok ? { busy: false, fit: r.fit, facts: r.facts } : { busy: false, error: r.error } })),
       () => setExact((m) => ({ ...m, [v.id]: { busy: false, error: "The check did not finish." } })),
     );
@@ -200,6 +226,7 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
     refreshJobs();
     void bridge.hub.shelf().then((r) => r.ok && setShelf(r), () => undefined);
     void bridge.hub.publishers().then((r) => r.ok && setPublishers(r.publishers), () => undefined);
+    void bridge.hub.licences().then((r) => r.ok && setLicenceList(r.licences), () => undefined);
     // Progress: poll while anything is queued or running.
     const t = setInterval(refreshJobs, 1_000);
     return () => clearInterval(t);
@@ -210,29 +237,112 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
     if (!open) return;
     setDetail(null);
     setCard(null);
-    void bridge.hub.repo(open.repo, open.revision).then((r) => {
+    void bridge.hub.repo(open.repo, open.revision, open.source).then((r) => {
       if (r.ok) setDetail({ repo: r.repo, variants: r.variants, note: r.note });
       else setError(r.error);
     });
   }, [open, bridge]);
 
-  const search = async () => {
+  /** The current filter choices as search options; null (with an error shown) when a size is not a number. */
+  const currentOpts = (): HubSearchOpts | null => {
+    const paramsMin = parseBillions(pMin);
+    const paramsMax = parseBillions(pMax);
+    if (paramsMin === null || paramsMax === null) {
+      setError("Sizes are numbers of billions of parameters, from 0 to 10,000.");
+      return null;
+    }
+    if (licenceMode === "accepted" && accepted.length === 0) {
+      setError("Tick at least one accepted licence, or pick another licence choice.");
+      return null;
+    }
+    return {
+      author: author.trim(),
+      capability,
+      licences: licenceMode === "accepted" ? accepted : undefined,
+      commercial: licenceMode === "commercial",
+      ungated,
+      openWeight: source === "cloud" ? openWeight : undefined,
+      free: source === "cloud" ? free : undefined,
+      paramsMin,
+      paramsMax,
+      fits,
+    };
+  };
+
+  /** Runs one search; `src` "all" searches every Discover source at once (NTI-118). */
+  const runSearch = async (q: string, src: HubSource | "all", fmt: string, srt: string, opts: HubSearchOpts) => {
     setBusy(true);
     setError(null);
-    const r = await bridge.hub.search(query, format, sort, { author: author.trim(), capability });
+    if (src === "all") {
+      // NTI-118: every Discover source at once; one failing source does not hide the others.
+      const all = await Promise.all(DISCOVER_SOURCES.filter((s) => s.value !== "ollama" && s.value !== "civitai" && s.value !== "localai" && s.value !== "cloud").map((s) => bridge.hub.search(q, fmt, srt, { ...opts, source: s.value }).catch(() => null)));
+      setBusy(false);
+      const okOnes = all.filter((x): x is Extract<typeof x, { ok: true }> => !!x && x.ok);
+      if (!okOnes.length) {
+        const fail = all.find((x): x is Extract<typeof x, { ok: false }> => !!x && !x.ok);
+        return setError(fail?.error ?? "No source answered.");
+      }
+      const opened = okOnes.find((x) => x.open);
+      if (opened?.open) {
+        setItems(null);
+        return setOpen(opened.open);
+      }
+      setHidden(okOnes.reduce((n, x) => n + (x.hidden ?? 0), 0));
+      setLocked(0);
+      return setItems(mergeSourceResults(okOnes.map((x) => x.items), srt));
+    }
+    const r = await bridge.hub.search(q, fmt, srt, { ...opts, source: src });
     setBusy(false);
     if (!r.ok) return setError(r.error);
     if (r.open) {
       setItems(null);
       setOpen(r.open);
     } else {
+      setHidden(r.hidden ?? 0);
+      setLocked(r.lockedHidden ?? 0);
+      setCloudConn(r.connection ?? null);
       setItems(r.items);
     }
   };
 
-  const download = async (req: { repo: string; revision: string; variant: string } | { shelf: string }) => {
+  const search = async () => {
+    const opts = currentOpts();
+    if (!opts) return;
+    setSeenAt(0);
+    await runSearch(query, source, format, sort, opts);
+  };
+
+  /** NTI-127: saves the current search (words, source, format, sort and filters) under a short name. */
+  const saveSearch = () => {
+    const opts = currentOpts();
+    if (!opts) return;
+    const name = `${srcInfo.label}: ${query.trim() || author.trim() || "all models"}`.slice(0, 60);
+    const entry: SavedSearch = { name, query, source, format, sort, opts: opts as Record<string, unknown>, seenAt: Date.now() };
+    setSaved(storeSavedSearches([entry, ...saved.filter((x) => x.name !== name)]));
+    toast("info", "Search saved", "Run it again from the Saved row; models updated since then are marked new.");
+  };
+
+  /** NTI-127: runs a saved search, marks rows updated since it was last run, then records this run. */
+  const runSaved = async (e: SavedSearch) => {
+    const src = (e.source === "all" || DISCOVER_SOURCES.some((x) => x.value === e.source) ? e.source : "huggingface") as HubSource | "all";
+    setQuery(e.query);
+    setSource(src);
+    setFormat(e.format);
+    setSort(e.sort);
+    setSeenAt(e.seenAt);
+    await runSearch(e.query, src, e.format, e.sort, e.opts as HubSearchOpts);
+    setSaved(storeSavedSearches(saved.map((x) => (x.name === e.name ? { ...x, seenAt: Date.now() } : x))));
+  };
+
+  const toggleAccepted = (id: string) => {
+    const next = accepted.includes(id) ? accepted.filter((x) => x !== id) : [...accepted, id];
+    setAccepted(next);
+    storeAcceptedLicences(next);
+  };
+
+  const download = async (req: { repo: string; revision: string; variant: string; source?: HubSource } | { shelf: string }) => {
     const r = await bridge.hub.download(req);
-    if (r.ok) toast("info", "Download queued", "Each file is checked against the Hub's SHA-256 before it is kept.");
+    if (r.ok) toast("info", "Download queued", "Each file is checked against its source's SHA-256 before it is kept.");
     else if (r.declined) toast("info", "Cancelled");
     else toast("danger", "Download refused", r.error);
     refreshJobs();
@@ -247,14 +357,28 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
     );
   }
 
+  const srcInfo = source === "all"
+    ? { label: "all sources", hint: `Search ${DISCOVER_SOURCES.map((s) => s.label).join(" and ")} at once, or paste an address`, placeholder: "qwen coder, owner/model, or a model page address" }
+    : (DISCOVER_SOURCES.find((s) => s.value === source) ?? DISCOVER_SOURCES[0]);
   const variants = detail?.variants ?? [];
   const highlighted = open?.file ? variants.filter((v) => v.files.some((f) => f.path === open.file)) : [];
   return (
     <div className="stack">
-      <Card title="Discover" subtitle="Search Hugging Face, or paste a huggingface.co address">
+      <Card title="Discover" subtitle={srcInfo.hint}>
+        <div className="row small" role="group" aria-label="Model source" style={{ gap: 6, marginBottom: 8, flexWrap: "wrap" }}>
+          <span className="muted">Source:</span>
+          <Button size="sm" variant={source === "all" ? "primary" : "ghost"} aria-pressed={source === "all"} title="Search every source at once" onClick={() => { setSource("all"); setItems(null); }}>
+            All sources
+          </Button>
+          {DISCOVER_SOURCES.map((s) => (
+            <Button key={s.value} size="sm" variant={source === s.value ? "primary" : "ghost"} aria-pressed={source === s.value} onClick={() => { setSource(s.value); setItems(null); }}>
+              {s.label}
+            </Button>
+          ))}
+        </div>
         <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
-          <Input aria-label="Search models" placeholder="qwen coder, Qwen/Qwen3-8B-GGUF, or https://huggingface.co/…" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void search()} style={{ flex: 1, minWidth: 240 }} />
-          <Select aria-label="Format" value={format} onChange={(e) => setFormat(e.target.value)} options={[{ value: "gguf", label: "GGUF" }, { value: "safetensors", label: "safetensors" }, { value: "mlx", label: "MLX" }, { value: "any", label: "Any format" }]} />
+          <Input aria-label="Search models" placeholder={srcInfo.placeholder} value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void search()} style={{ flex: 1, minWidth: 240 }} />
+          <Select aria-label="Format" value={format} onChange={(e) => setFormat(e.target.value)} options={FORMAT_OPTIONS} />
           <Input aria-label="Publisher" placeholder="Any publisher" list="discover-publishers" value={author} onChange={(e) => setAuthor(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void search()} style={{ width: 170 }} />
           <datalist id="discover-publishers">
             {publishers.map((p) => (
@@ -262,7 +386,7 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
             ))}
           </datalist>
           <Select aria-label="Capability" value={capability} onChange={(e) => setCapability(e.target.value as typeof capability)} options={CAPABILITY_OPTIONS} />
-          <Select aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value)} options={[{ value: "downloads", label: "Most downloads" }, { value: "likes", label: "Most likes" }, { value: "lastModified", label: "Recently updated" }, { value: "trending", label: "Trending" }]} />
+          <Select aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value)} options={SORT_OPTIONS} />
           <Button icon="search" busy={busy} onClick={() => void search()}>
             Search
           </Button>
@@ -271,6 +395,50 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
             <input type="file" accept=".yaml,.yml" hidden aria-label="Open model.yaml" onChange={(e) => { void openYaml(e.target.files?.[0]); e.target.value = ""; }} />
           </label>
         </div>
+        <div className="row small" role="group" aria-label="More filters" style={{ gap: 8, marginTop: 8, flexWrap: "wrap", alignItems: "center" }}>
+          <Select aria-label="Licence" value={licenceMode} onChange={(e) => setLicenceMode(e.target.value as typeof licenceMode)} options={[{ value: "", label: "Any licence" }, { value: "commercial", label: "Commercial use allowed" }, { value: "accepted", label: `My accepted licences (${accepted.length})` }]} />
+          <label className="row" style={{ gap: 4 }}>
+            <input type="checkbox" checked={ungated} onChange={(e) => setUngated(e.target.checked)} aria-label="No login needed" /> No login needed
+          </label>
+          <Input aria-label="Smallest size in billions of parameters" placeholder="min B" inputMode="decimal" value={pMin} onChange={(e) => setPMin(e.target.value)} style={{ width: 80 }} />
+          <Input aria-label="Largest size in billions of parameters" placeholder="max B" inputMode="decimal" value={pMax} onChange={(e) => setPMax(e.target.value)} style={{ width: 80 }} />
+          <Select aria-label="Fits this PC" value={fits} onChange={(e) => setFits(e.target.value as typeof fits)} options={FIT_FILTER_OPTIONS} />
+          {source === "cloud" ? (
+            <>
+              <label className="row" style={{ gap: 4 }}>
+                <input type="checkbox" checked={openWeight} onChange={(e) => setOpenWeight(e.target.checked)} aria-label="Open weights only" /> Open weights only
+              </label>
+              <label className="row" style={{ gap: 4 }}>
+                <input type="checkbox" checked={free} onChange={(e) => setFree(e.target.checked)} aria-label="Free only" /> Free only
+              </label>
+            </>
+          ) : null}
+          <Button size="sm" variant="ghost" icon="plus" onClick={saveSearch}>Save search</Button>
+        </div>
+        {licenceMode === "accepted" ? (
+          <details style={{ marginTop: 8 }} open={accepted.length === 0}>
+            <summary className="small">Accepted licences ({accepted.length} ticked; from the NEXUS licence registry)</summary>
+            <div className="row small" style={{ gap: 10, flexWrap: "wrap", marginTop: 6 }}>
+              {licenceList.map((l) => (
+                <label key={l.id} className="row" style={{ gap: 4 }} title={l.flags.join(", ")}>
+                  <input type="checkbox" checked={accepted.includes(l.id)} onChange={() => toggleAccepted(l.id)} /> {l.spdx || l.id}
+                  {l.commercial ? null : <span className="muted">(no commercial)</span>}
+                </label>
+              ))}
+            </div>
+          </details>
+        ) : null}
+        {saved.length ? (
+          <div className="row small" style={{ gap: 6, marginTop: 8, flexWrap: "wrap" }}>
+            <span className="muted">Saved:</span>
+            {saved.map((e) => (
+              <span key={e.name} className="row" style={{ gap: 0 }}>
+                <Button size="sm" variant="ghost" onClick={() => void runSaved(e)}>{e.name}</Button>
+                <Button size="sm" variant="ghost" aria-label={`Remove saved search ${e.name}`} onClick={() => setSaved(storeSavedSearches(saved.filter((x) => x.name !== e.name)))}>×</Button>
+              </span>
+            ))}
+          </div>
+        ) : null}
         {publishers.length ? (
           <div className="row small" style={{ gap: 6, marginTop: 8, flexWrap: "wrap" }}>
             <span className="muted">Publishers:</span>
@@ -293,7 +461,7 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
             {yaml.sources.map((s) => (
               <div key={s.repo} className="row" style={{ gap: 8 }}>
                 <code className="truncate" style={{ flex: 1 }}>{s.repo}</code>
-                <Button size="sm" onClick={() => { setItems(null); setOpen({ repo: s.repo, revision: "main", file: null }); }}>Open</Button>
+                <Button size="sm" onClick={() => { setItems(null); setOpen({ source: "huggingface", repo: s.repo, revision: "main", file: null }); }}>Open</Button>
               </div>
             ))}
             {yaml.sources.length === 0 ? <div className="small muted">No Hugging Face sources in this file.</div> : null}
@@ -309,15 +477,51 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
         <div className="discover-grid">
           <div className="discover-list" data-testid="hub-results">
             {items && items.length === 0 ? <EmptyState icon="search" title="No models found">Try other words or another format.</EmptyState> : null}
-            {items ? <div className="small muted">Showing {items.length} models from Hugging Face</div> : null}
-            {items?.map((m) => (
-              <button key={m.id} type="button" className="discover-row" aria-pressed={open?.repo === m.id} onClick={() => setOpen({ repo: m.id, revision: "main", file: null })}>
-                <div className="truncate" style={{ fontWeight: 600 }}>{m.id}</div>
+            {items ? <div className="small muted">Showing {items.length} models from {srcInfo.label}{hidden ? ` · ${hidden} hidden by your filters` : ""}{locked ? ` · ${locked} hidden by the safe-content lock` : ""}</div> : null}
+            {items?.map((m) => m.source === "cloud" ? (
+              // NTI-125: a Cloud row is not opened here; it is used through a Connection, and open weights link to
+              // their Hugging Face download.
+              <div key={`cloud:${m.id}`} className="discover-row">
+                <div className="truncate" style={{ fontWeight: 600 }}>{m.name || m.id} <code className="small muted">{m.id}</code></div>
+                <div className="small muted">
+                  {m.contextLength ? `${fmtCompact(m.contextLength)} context` : "context unknown"}
+                  {` · in ${priceText(m.pricePromptPerM)} / out ${priceText(m.priceCompletionPerM)} per 1M tokens`}
+                </div>
+                <div className="row small" style={{ gap: 4, flexWrap: "wrap" }}>
+                  {m.inputs?.includes("image") ? <Badge tone="info">vision</Badge> : null}
+                  {m.tools ? <Badge tone="info">tools</Badge> : null}
+                  {m.reasoning ? <Badge tone="info">reasoning</Badge> : null}
+                  {m.openWeight ? <Badge tone="ok">open weights</Badge> : null}
+                  {cloudConn ? (
+                    <Button size="sm" onClick={() => { setState({ pendingConnection: { ...cloudConn, model: m.id } }); navigate("connections"); }}>
+                      Use through a Connection
+                    </Button>
+                  ) : null}
+                  {m.hfRepo ? (
+                    <Button size="sm" variant="ghost" onClick={() => { setSource("huggingface"); setItems(null); setOpen({ source: "huggingface", repo: m.hfRepo as string, revision: "main", file: null }); }}>
+                      Run it locally
+                    </Button>
+                  ) : null}
+                </div>
+              </div>
+            ) : (
+              <button key={`${m.source ?? ""}:${m.id}:${m.name ?? ""}`} type="button" className="discover-row" aria-pressed={open?.repo === m.id && (open?.source ?? "huggingface") === (m.source ?? "huggingface") && (!m.file || open?.file === m.file)} onClick={() => setOpen({ source: m.source ?? "huggingface", repo: m.id, revision: m.revision ?? (m.source === "modelscope" ? "master" : "main"), file: m.file ?? null })}>
+                <div className="truncate" style={{ fontWeight: 600 }}>{m.name && m.name !== m.id ? `${m.name} · ` : ""}{m.id}{source === "all" ? <> <Badge tone="info">{sourceLabel(m.source)}</Badge></> : null}{m.collection ? <> <Badge tone="info">{m.collection}</Badge></> : null}</div>
+                {m.description ? <div className="small muted truncate">{m.description}</div> : null}
                 <div className="small muted">
                   ♥ {fmtCompact(m.likes)} · ↓ {fmtCompact(m.downloads)}
                   {m.updatedAt ? ` · updated ${fmtRelative(Date.parse(m.updatedAt))}` : ""}
                   {m.gated ? " · gated" : ""}
+                  {m.params ? ` · ${paramsText(m.params)}` : ""}
+                  {m.license ? ` · ${m.license}` : ""}
+                  {m.sizeBytes ? ` · ${(m.sizeBytes / 1e9).toFixed(2)} GB` : ""}
                 </div>
+                {m.fit || isNewSince(m.updatedAt, seenAt) ? (
+                  <div className="row small" style={{ gap: 4 }}>
+                    {m.fit ? <Badge tone={m.fit === "fits" ? "ok" : m.fit === "tight" ? "warn" : "danger"}>{m.sizeBytes ? (m.fit === "fits" ? "Fits this PC" : m.fit === "tight" ? "Tight" : "Too large") : m.fit === "fits" ? "Fits at Q4" : m.fit === "tight" ? "Tight at Q4" : "Too large at Q4"}</Badge> : null}
+                    {isNewSince(m.updatedAt, seenAt) ? <Badge tone="info">new</Badge> : null}
+                  </div>
+                ) : null}
               </button>
             ))}
           </div>
@@ -327,7 +531,7 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
               <>
                 <Card
                   title={detail.repo.id}
-                  subtitle={`${detail.repo.task || "model"} · ${detail.repo.license || "licence not stated"}`}
+                  subtitle={`${sourceLabel(open?.source)} · ${detail.repo.task || "model"} · ${detail.repo.license || "licence not stated"}`}
                   actions={<Button size="sm" variant="ghost" icon="external" onClick={() => void bridge.app.openExternal(detail.repo.url)}>Model card</Button>}
                 >
                   <div className="small muted">
@@ -346,12 +550,12 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
                 >
                   <div className="stack" data-testid="hub-variants">
                     {(highlighted.length ? [...highlighted, ...variants.filter((v) => !highlighted.includes(v))] : variants).map((v) => (
-                      <VariantRow key={v.id} v={v} dev={dev} exact={exact[v.id]} onExact={checkExact} onDownload={(x) => void download({ repo: detail.repo.id, revision: open?.revision ?? "main", variant: x.id })} />
+                      <VariantRow key={v.id} v={v} dev={dev} exact={exact[v.id]} onExact={checkExact} onDownload={(x) => void download({ repo: detail.repo.id, revision: open?.revision ?? "main", variant: x.id, source: open?.source })} />
                     ))}
                     {variants.length === 0 && !detail.note ? <div className="muted small">No GGUF, safetensors or .nxm files in this repository.</div> : null}
                   </div>
                 </Card>
-                <Card title="README" actions={card == null ? <Button size="sm" onClick={() => void bridge.hub.card(detail.repo.id, open?.revision).then((r) => setCard(r.ok ? r.text : r.error))}>Show</Button> : null}>
+                <Card title="README" actions={card == null ? <Button size="sm" onClick={() => void bridge.hub.card(detail.repo.id, open?.revision, open?.source).then((r) => setCard(r.ok ? r.text : r.error))}>Show</Button> : null}>
                   {card == null ? <div className="small muted">The model card is shown as plain text.</div> : <div className="model-card-text">{card}</div>}
                 </Card>
               </>

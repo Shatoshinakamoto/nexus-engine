@@ -31,7 +31,7 @@ export function gb(bytes: number): string {
 
 /** "42 % · 1.20 of 2.85 GB" / "Done, SHA-256 checked" / the error. */
 export function jobText(j: HubJob): string {
-  if (j.state === "done") return `Done, ${j.files.length} file(s) checked against the Hub's SHA-256`;
+  if (j.state === "done") return `Done, ${j.files.length} file(s) checked against the source's SHA-256`;
   if (j.state === "failed") return j.error ?? "Failed";
   if (j.state === "cancelled") return "Cancelled; partial files removed";
   const pct = j.totalBytes > 0 ? Math.floor((j.doneBytes / j.totalBytes) * 100) : 0;
@@ -119,6 +119,54 @@ export function settingsChips(s: ModelLoadSettings | undefined): string[] {
   return out;
 }
 
+/** NTI-118: catalogs Discover can search (the shell refuses any other source; see claude-rust/core/src/model_sources.rs). */
+export const DISCOVER_SOURCES: { value: "huggingface" | "modelscope" | "dockerhub" | "ollama" | "civitai" | "localai" | "cloud"; label: string; hint: string; placeholder: string }[] = [
+  { value: "huggingface", label: "Hugging Face", hint: "Search Hugging Face, or paste a huggingface.co address", placeholder: "qwen coder, Qwen/Qwen3-8B-GGUF, or https://huggingface.co/…" },
+  { value: "dockerhub", label: "Docker Hub", hint: "Docker's ready-to-run models (ai/ namespace). Each tag is one download option; every file is checked against its registry digest.", placeholder: "smollm2, ai/qwen3, or https://hub.docker.com/r/ai/…" },
+  { value: "ollama", label: "Ollama (by name)", hint: "Type an Ollama model name such as qwen2.5:0.5b; NEXUS pulls it from Ollama's registry and checks every file against its digest. ollama.com itself is not searched (its terms do not allow automated access).", placeholder: "qwen2.5:0.5b, llama3.2:1b, or https://ollama.com/library/…" },
+  { value: "civitai", label: "Civitai (images)", hint: "Image models (checkpoints, LoRA, embeddings) from Civitai, safetensors only. Mature content is always hidden and cannot be turned on. Every file is checked against the SHA-256 Civitai lists.", placeholder: "watercolor, pixel art, or https://civitai.com/models/…" },
+  { value: "localai", label: "LocalAI gallery", hint: "A reviewed copy of the LocalAI model gallery, searched offline. Each entry opens on Hugging Face at a pinned commit; its SHA-256 was checked against both LocalAI and Hugging Face.", placeholder: "qwen, embedding, whisper…" },
+  { value: "cloud", label: "Cloud (OpenRouter)", hint: "Cloud models from OpenRouter's public catalog, with context length and price. Use one through a Connection (your OpenRouter key stays in the OS key store); open-weight models also link to their local download.", placeholder: "claude, qwen, gemini…" },
+  { value: "modelscope", label: "ModelScope", hint: "Search ModelScope, or paste a modelscope.cn address. Every file carries a SHA-256 that NEXUS checks.", placeholder: "qwen, Qwen/Qwen3-0.6B-GGUF, or https://www.modelscope.cn/models/…" },
+];
+
+/**
+ * NTI-118: merges result lists from several sources into one list. Rows keep their own `source` tag, so the same
+ * `owner/name` on two sources stays two rows (their files can differ). With sort "downloads" or "likes" the merged
+ * list is ordered by that count; otherwise the lists are interleaved so no source is pushed off the page.
+ * @param lists one result list per source, in chip order.
+ * @param sort the sort the person picked.
+ * @param max the most rows kept (the shell's per-source cap is 50).
+ */
+export function mergeSourceResults<T extends { id: string; source?: string; downloads: number; likes: number }>(lists: T[][], sort: string, max = 100): T[] {
+  const seen = new Set<string>();
+  const out: T[] = [];
+  const push = (r: T) => {
+    const key = `${r.source ?? "huggingface"}\u0000${r.id}`;
+    if (!seen.has(key)) { seen.add(key); out.push(r); }
+  };
+  if (sort === "downloads" || sort === "likes") {
+    lists.flat().sort((a, b) => (sort === "likes" ? b.likes - a.likes : b.downloads - a.downloads)).forEach(push);
+  } else {
+    const longest = Math.max(0, ...lists.map((l) => l.length));
+    for (let i = 0; i < longest; i++) for (const l of lists) if (l[i]) push(l[i]);
+  }
+  return out.slice(0, max);
+}
+
+/** NTI-118: display name of a source id (unknown ids are shown as given). */
+/** NTI-125: a price per million tokens for the Cloud tab ("free", "$0.15", "varies"). */
+export function priceText(perM: number | null | undefined): string {
+  if (perM == null) return "varies";
+  if (perM === 0) return "free";
+  return `$${perM < 1 ? String(Number(perM.toFixed(3))) : perM.toFixed(2)}`;
+}
+
+export function sourceLabel(source: string | undefined): string {
+  if (!source || source === "huggingface") return "Hugging Face";
+  return DISCOVER_SOURCES.find((s) => s.value === source)?.label ?? source;
+}
+
 /** NTI-116: capability filter choices (vision and embedding use the Hub task; tool use and reasoning use uploader tags). */
 export const CAPABILITY_OPTIONS = [
   { value: "", label: "Any capability" },
@@ -126,7 +174,176 @@ export const CAPABILITY_OPTIONS = [
   { value: "embedding", label: "Embedding" },
   { value: "tools", label: "Tool use (tagged)" },
   { value: "reasoning", label: "Reasoning (tagged)" },
+  // NTI-127: modalities beyond chat (the source's task field).
+  { value: "rerank", label: "Rerank" },
+  { value: "speech-to-text", label: "Speech to text" },
+  { value: "text-to-speech", label: "Text to speech" },
+  { value: "image", label: "Image generation" },
+  { value: "video", label: "Video generation" },
 ];
+
+/** NTI-127: format choices (same values as claude-rust/core/src/hub.rs check_format). */
+export const FORMAT_OPTIONS = [
+  { value: "gguf", label: "GGUF" },
+  { value: "safetensors", label: "safetensors" },
+  { value: "mlx", label: "MLX" },
+  { value: "onnx", label: "ONNX" },
+  { value: "gptq", label: "GPTQ" },
+  { value: "awq", label: "AWQ" },
+  { value: "fp8", label: "FP8" },
+  { value: "diffusers", label: "Diffusion pipeline" },
+  { value: "lora", label: "LoRA adapter" },
+  { value: "any", label: "Any format" },
+];
+
+/** NTI-127: sort choices (same values as check_sort). */
+export const SORT_OPTIONS = [
+  { value: "downloads", label: "Most downloads" },
+  { value: "likes", label: "Most likes" },
+  { value: "lastModified", label: "Recently updated" },
+  { value: "trending", label: "Trending" },
+  { value: "newest", label: "Newest" },
+];
+
+/** NTI-127: "fits this PC" choices. */
+export const FIT_FILTER_OPTIONS = [
+  { value: "", label: "Any size for this PC" },
+  { value: "fits", label: "Fits this PC (Q4 estimate)" },
+  { value: "tight", label: "Fits or tight" },
+];
+
+/** Parameter count as "7.6B" / "494M" (empty when unknown). */
+export function paramsText(n: number | null | undefined): string {
+  if (!n || n <= 0) return "";
+  if (n >= 1e9) return `${(n / 1e9).toFixed(n >= 1e10 ? 0 : 1)}B`;
+  return `${Math.round(n / 1e6)}M`;
+}
+
+/**
+ * NTI-127: reads a parameter bound typed in billions. Empty means no bound; anything else must be a number from
+ * 0 to 10,000 (the shell checks again).
+ * @returns the number, undefined for empty, or null when invalid.
+ */
+export function parseBillions(text: string): number | undefined | null {
+  const t = text.trim();
+  if (!t) return undefined;
+  const n = Number(t);
+  return Number.isFinite(n) && n >= 0 && n <= 10_000 ? n : null;
+}
+
+/** NTI-127: one saved Discover search. `seenAt` is when its results were last shown (for "new" marks). */
+export interface SavedSearch {
+  name: string;
+  query: string;
+  source: string;
+  format: string;
+  sort: string;
+  opts: Record<string, unknown>;
+  seenAt: number;
+}
+
+/** Most saved searches kept. */
+export const MAX_SAVED_SEARCHES = 20;
+
+/**
+ * NTI-127: checks saved searches read back from window storage (which a person or another script could edit):
+ * keeps only well-formed entries with short strings, at most MAX_SAVED_SEARCHES.
+ * Security: untrusted JSON is shape-checked, never evaluated; strings are capped (CWE-20, CWE-400).
+ */
+export function cleanSavedSearches(raw: unknown): SavedSearch[] {
+  if (!Array.isArray(raw)) return [];
+  const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
+  return raw
+    .filter((r): r is Record<string, unknown> => !!r && typeof r === "object" && !Array.isArray(r))
+    .map((r) => ({
+      name: str(r.name, 60),
+      query: str(r.query, 200),
+      source: str(r.source, 20) || "huggingface",
+      format: str(r.format, 20) || "gguf",
+      sort: str(r.sort, 20) || "downloads",
+      opts: cleanOpts(r.opts),
+      seenAt: typeof r.seenAt === "number" && Number.isFinite(r.seenAt) ? r.seenAt : 0,
+    }))
+    .filter((r) => r.name)
+    .slice(0, MAX_SAVED_SEARCHES);
+}
+
+/** Keeps only the known search option fields, with the right types (the shell checks the values again). */
+function cleanOpts(raw: unknown): Record<string, unknown> {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const r = raw as Record<string, unknown>;
+  const out: Record<string, unknown> = {};
+  if (typeof r.author === "string") out.author = r.author.slice(0, 60);
+  if (typeof r.capability === "string") out.capability = r.capability.slice(0, 20);
+  if (Array.isArray(r.licences)) out.licences = r.licences.filter((x): x is string => typeof x === "string").map((x) => x.slice(0, 40)).slice(0, 64);
+  if (typeof r.commercial === "boolean") out.commercial = r.commercial;
+  if (typeof r.ungated === "boolean") out.ungated = r.ungated;
+  for (const k of ["paramsMin", "paramsMax"]) if (typeof r[k] === "number" && Number.isFinite(r[k])) out[k] = r[k];
+  if (typeof r.fits === "string") out.fits = r.fits.slice(0, 10);
+  return out;
+}
+
+/** Window storage slots for Discover (no secrets: search words and filter choices only). */
+const SAVED_SLOT = "nexus.discover.saved.v1";
+const ACCEPTED_SLOT = "nexus.discover.licences.v1";
+
+/** The minimal storage Discover needs (localStorage, or a fake in tests). */
+export type DiscoverStore = { getItem(key: string): string | null; setItem(key: string, value: string): void };
+
+function discoverStore(): DiscoverStore | null {
+  try {
+    return typeof window !== "undefined" && window.localStorage ? window.localStorage : null;
+  } catch {
+    return null;
+  }
+}
+
+function readJson(store: DiscoverStore | null, slot: string): unknown {
+  try {
+    const t = store?.getItem(slot);
+    // SECURITY: size cap before parsing untrusted stored text (CWE-400).
+    return t && t.length <= 256 * 1024 ? JSON.parse(t) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** NTI-127: the saved searches. */
+export function loadSavedSearches(store: DiscoverStore | null = discoverStore()): SavedSearch[] {
+  return cleanSavedSearches(readJson(store, SAVED_SLOT));
+}
+
+/** NTI-127: stores the saved searches (cleaned and capped first). */
+export function storeSavedSearches(list: SavedSearch[], store: DiscoverStore | null = discoverStore()): SavedSearch[] {
+  const clean = cleanSavedSearches(list);
+  try {
+    store?.setItem(SAVED_SLOT, JSON.stringify(clean));
+  } catch {
+    // Storage full or blocked: the list lives for this session only.
+  }
+  return clean;
+}
+
+/** NTI-127: the licence ids the person ticked as accepted in Discover. */
+export function loadAcceptedLicences(store: DiscoverStore | null = discoverStore()): string[] {
+  const v = readJson(store, ACCEPTED_SLOT);
+  return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && /^[A-Za-z0-9.+-]{1,40}$/.test(x)).slice(0, 64) : [];
+}
+
+/** NTI-127: stores the accepted licence ids. */
+export function storeAcceptedLicences(ids: string[], store: DiscoverStore | null = discoverStore()): void {
+  try {
+    store?.setItem(ACCEPTED_SLOT, JSON.stringify(ids.slice(0, 64)));
+  } catch {
+    // Session only.
+  }
+}
+
+/** NTI-127: true when a row changed after the saved search was last shown ("new since my last visit"). */
+export function isNewSince(updatedAt: string, seenAt: number): boolean {
+  const t = Date.parse(updatedAt);
+  return seenAt > 0 && Number.isFinite(t) && t > seenAt;
+}
 
 /** NTI-117: largest model.yaml the window reads (the shell's cap, claude-rust/core/src/model_yaml.rs). */
 export const MAX_MODEL_YAML_BYTES = 64 * 1024;

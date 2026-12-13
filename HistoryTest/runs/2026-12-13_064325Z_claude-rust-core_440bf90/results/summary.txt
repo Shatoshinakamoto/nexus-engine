@@ -1,0 +1,11 @@
+id: 2026-12-13_064325Z_claude-rust-core_440bf90
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 554
+failed: 0
+skipped: 5
+count_unit: tests
+exit_code: 0
+duration_s: 37.4
+commit: 440bf905
+machine: cloud

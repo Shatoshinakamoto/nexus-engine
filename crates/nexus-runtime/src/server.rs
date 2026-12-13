@@ -3421,6 +3421,8 @@ async fn handle_health(State(state): State<Arc<RuntimeAppState>>) -> impl IntoRe
         "models_loaded": loaded,
         "models_available": available,
         "simd": active_simd_name(),
+        // NTI-115: requests stopped early because their client disconnected (a count only, no request data).
+        "generations_stopped_on_disconnect": crate::request_cancel::cancelled_count(),
     }))
 }
 
@@ -4007,6 +4009,9 @@ pub(crate) async fn handle_v1_chat_completions(
         let mut sg = crate::media_stream_gate::StreamGate::new(&state, "chat-stream").await;
 
         tokio::task::spawn_blocking(move || {
+            // NTI-115: the stream's receiver is dropped when the client goes; prefill and decode then stop.
+            let probe_tx = tx.clone();
+            let _cancel = crate::request_cancel::CancelGuard::set(move || probe_tx.is_closed());
             // Scoped to this worker thread for this request only; restored when the closure ends.
             let _adapter = crate::adapter_library::RequestAdapterGuard::set(request_adapter);
             // UNX-RUN-05: the response_format constraint for sessions started on this thread.
@@ -4034,9 +4039,12 @@ pub(crate) async fn handle_v1_chat_completions(
                 }
                 let result = match inject.as_ref().map(|(_, i, _)| i).or(think.as_ref()) {
                     Some(injector) => engine.generate_chat_images_injectable(
-                        &messages, &pictures, &params, injector, |_, _| true,
+                        &messages, &pictures, &params, injector, |_, _| !crate::request_cancel::requested(),
                     ),
-                    None => engine.generate_chat_media(&messages, &pictures, &clips, &params, |_, _| true),
+                    // NTI-115: the buffered tool turn stops too when its client has gone (it ran to the end before).
+                    None => engine.generate_chat_media(&messages, &pictures, &clips, &params, |_, _| {
+                        !crate::request_cancel::requested()
+                    }),
                 };
                 // Emitted-token counts at which injections entered, added to the last chunk of the turn.
                 let applied = inject.as_ref().map(|(_, injector, _)| {
@@ -4312,14 +4320,23 @@ pub(crate) async fn handle_v1_chat_completions(
 
     // MPX-10: the injector is shared (Arc mailbox), so its linger report is readable after the task.
     let think_after = think.clone();
+    // NTI-115: the guard lives in this handler's future; when the server drops the future because the client closed
+    // the connection, the flag clears and the generation stops at its next sub-chunk or token.
+    let (alive, _alive_guard) = crate::request_cancel::alive();
     let res =
         tokio::task::spawn_blocking(move || {
+            let _cancel =
+                crate::request_cancel::CancelGuard::set(move || !alive.load(std::sync::atomic::Ordering::SeqCst));
             let _adapter = crate::adapter_library::RequestAdapterGuard::set(request_adapter);
             // UNX-RUN-05: the response_format constraint for sessions started on this thread.
             let _json = crate::json_constraint::ConstraintGuard::set(json_schema.clone());
             match &think {
-                Some(i) => engine.generate_chat_images_injectable(&messages, &pictures, &params, i, |_, _| true),
-                None => engine.generate_chat_media(&messages, &pictures, &clips, &params, |_, _| true),
+                Some(i) => engine.generate_chat_images_injectable(&messages, &pictures, &params, i, |_, _| {
+                    !crate::request_cancel::requested()
+                }),
+                None => engine.generate_chat_media(&messages, &pictures, &clips, &params, |_, _| {
+                    !crate::request_cancel::requested()
+                }),
             }
         })
             .await
@@ -4732,6 +4749,9 @@ async fn handle_v1_completions(
         let mut sg = crate::media_stream_gate::StreamGate::new(&state, "completions-stream").await;
 
         tokio::task::spawn_blocking(move || {
+            // SECURITY (NTI-115, CWE-400): stop reading the prompt / decoding once the client has gone.
+            let probe_tx = tx.clone();
+            let _cancel = crate::request_cancel::CancelGuard::set(move || probe_tx.is_closed());
             let text_chunk = |text: &str| {
                 serde_json::json!({
                     "id": id_clone,
@@ -4812,8 +4832,11 @@ async fn handle_v1_completions(
     }
 
     let prompt = req.prompt;
+    // NTI-115: as for chat, a closed connection stops the generation.
+    let (alive, _alive_guard) = crate::request_cancel::alive();
     let res = tokio::task::spawn_blocking(move || {
-        engine.generate_maybe_fim(&prompt, suffix.as_deref(), &params, |_, _| true)
+        let _cancel = crate::request_cancel::CancelGuard::set(move || !alive.load(std::sync::atomic::Ordering::SeqCst));
+        engine.generate_maybe_fim(&prompt, suffix.as_deref(), &params, |_, _| !crate::request_cancel::requested())
     })
         .await
         .map_err(|e| RuntimeError::InvalidInput(format!("inference task failed: {e}")))??;
@@ -5348,6 +5371,9 @@ async fn handle_api_chat(
         let mut sg = crate::media_stream_gate::StreamGate::new(&state, "ollama-chat-stream").await;
 
         tokio::task::spawn_blocking(move || {
+            // SECURITY (NTI-115, CWE-400): stop reading the prompt / decoding once the client has gone.
+            let probe_tx = tx.clone();
+            let _cancel = crate::request_cancel::CancelGuard::set(move || probe_tx.is_closed());
             // RCR-5: scoped to this blocking task and restored when it ends, so no other request sees it.
             let _adapter = crate::adapter_library::RequestAdapterGuard::set(request_adapter);
             // UNX-RUN-05: the Ollama `format` constraint for sessions started on this thread.
@@ -5489,14 +5515,17 @@ async fn handle_api_chat(
 
     // MPX-10: the injector is shared (Arc mailbox), so its linger report is readable after the task.
     let think_after = think.clone();
+    let (alive, _alive_guard) = crate::request_cancel::alive();
     let res =
         tokio::task::spawn_blocking(move || {
+            // SECURITY (NTI-115, CWE-400): the alive flag turns false when this handler is dropped (client gone).
+            let _cancel = crate::request_cancel::CancelGuard::set(move || !alive.load(std::sync::atomic::Ordering::SeqCst));
             let _adapter = crate::adapter_library::RequestAdapterGuard::set(request_adapter);
             // UNX-RUN-05: the Ollama `format` constraint for sessions started on this thread.
             let _json = crate::json_constraint::ConstraintGuard::set(json_schema.clone());
             match &think {
-                Some(i) => engine.generate_chat_images_injectable(&messages, &pictures, &params, i, |_, _| true),
-                None => engine.generate_chat_images(&messages, &pictures, &params, |_, _| true),
+                Some(i) => engine.generate_chat_images_injectable(&messages, &pictures, &params, i, |_, _| !crate::request_cancel::requested()),
+                None => engine.generate_chat_images(&messages, &pictures, &params, |_, _| !crate::request_cancel::requested()),
             }
         })
             .await
@@ -5676,6 +5705,9 @@ async fn handle_api_generate(
             crate::media_stream_gate::StreamGate::new(&state, "ollama-generate-stream").await;
 
         tokio::task::spawn_blocking(move || {
+            // SECURITY (NTI-115, CWE-400): stop reading the prompt / decoding once the client has gone.
+            let probe_tx = tx.clone();
+            let _cancel = crate::request_cancel::CancelGuard::set(move || probe_tx.is_closed());
             let _adapter = crate::adapter_library::RequestAdapterGuard::set(request_adapter);
             // UNX-RUN-05: the Ollama `format` constraint for sessions started on this thread.
             let _json = crate::json_constraint::ConstraintGuard::set(json_schema.clone());
@@ -5807,13 +5839,16 @@ async fn handle_api_generate(
     let prompt = req.prompt;
     // MPX-10: the injector is shared (Arc mailbox), so its linger report is readable after the task.
     let think_after = think.clone();
+    let (alive, _alive_guard) = crate::request_cancel::alive();
     let res = tokio::task::spawn_blocking(move || {
+        // SECURITY (NTI-115, CWE-400): the alive flag turns false when this handler is dropped (client gone).
+        let _cancel = crate::request_cancel::CancelGuard::set(move || !alive.load(std::sync::atomic::Ordering::SeqCst));
         let _adapter = crate::adapter_library::RequestAdapterGuard::set(request_adapter);
         // UNX-RUN-05: the Ollama `format` constraint for sessions started on this thread.
         let _json = crate::json_constraint::ConstraintGuard::set(json_schema.clone());
         match &think {
-            Some(i) => engine.generate_injectable(&prompt, &params, i, |_, _| true),
-            None => engine.generate(&prompt, &params, |_, _| true),
+            Some(i) => engine.generate_injectable(&prompt, &params, i, |_, _| !crate::request_cancel::requested()),
+            None => engine.generate(&prompt, &params, |_, _| !crate::request_cancel::requested()),
         }
     })
         .await

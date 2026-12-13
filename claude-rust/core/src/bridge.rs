@@ -660,6 +660,7 @@ impl Bridge {
             "hub.shelf" => Ok(self.hub_shelf()),
             "hub.fit" => self.hub_fit(&p).await,
             "hub.publishers" => Ok(self.hub_publishers()),
+            "hub.licences" => Ok(self.hub_licences()),
             "hub.modelYaml" => Ok(self.hub_model_yaml(&p)),
             "modelPrefs.get" => self.model_prefs_get().await,
             "modelPrefs.set" => self.model_prefs_set(&p).await,
@@ -2148,6 +2149,54 @@ mod tests {
         }
         if url == "https://gitlab.com/api/v4/projects/g%2Fsub%2Fp/repository/files/README.md/raw?ref=main" {
             return Some("hi gitlab".into());
+        }
+        // NTI-120: one Ollama registry manifest.
+        if url == "https://registry.ollama.ai/v2/library/smollm2/manifests/135m" {
+            let (m, l) = ("a".repeat(64), "b".repeat(64));
+            return Some(format!(
+                r#"{{"schemaVersion":2,"layers":[{{"mediaType":"application/vnd.ollama.image.model","digest":"sha256:{m}","size":270885952}},{{"mediaType":"application/vnd.ollama.image.license","digest":"sha256:{l}","size":11357}}]}}"#
+            ));
+        }
+        // NTI-125: OpenRouter's public catalog (one closed model, one open-weight model, one bad id).
+        if url == "https://openrouter.ai/api/v1/models" {
+            return Some(r#"{"data":[{"id":"openai/gpt-x","name":"GPT X","context_length":1000000,"pricing":{"prompt":"0.000008","completion":"0.00004"},"architecture":{"input_modalities":["text","image"],"output_modalities":["text"]},"supported_parameters":["tools"]},{"id":"qwen/qwen3-8b","name":"Qwen3 8B","is_open_weight":true,"hugging_face_id":"Qwen/Qwen3-8B","pricing":{"prompt":"0","completion":"0"}},{"id":"Bad Id","name":"x"}]}"#.into());
+        }
+        // NTI-122: Civitai search (one safe, one mature-rated, one marked minor) and two models.
+        if url.starts_with("https://civitai.com/api/v1/models?") {
+            return Some(format!(r#"{{"items":[{},{},{}]}}"#, civitai_fake(10, 1, false), civitai_fake(11, 15, false), civitai_fake(12, 1, true)));
+        }
+        if url == "https://civitai.com/api/v1/models/10" {
+            return Some(civitai_fake(10, 1, false));
+        }
+        if url == "https://civitai.com/api/v1/models/11" {
+            return Some(civitai_fake(11, 15, false));
+        }
+        // NTI-121: Docker Hub ai/ namespace search, repository and tags.
+        if url.starts_with("https://hub.docker.com/v2/namespaces/ai/repositories?") {
+            return Some(r#"{"count":2,"results":[{"namespace":"ai","name":"smollm2","pull_count":1238026,"star_count":40,"last_updated":"2026-08-12T17:52:33Z","description":"Small LLM"},{"namespace":"library","name":"nginx"}]}"#.into());
+        }
+        if url == "https://hub.docker.com/v2/namespaces/ai/repositories/smollm2" {
+            return Some(r##"{"namespace":"ai","name":"smollm2","pull_count":5,"star_count":1,"full_description":"# SmolLM2\nSmall."}"##.into());
+        }
+        if url.starts_with("https://hub.docker.com/v2/namespaces/ai/repositories/smollm2/tags?") {
+            return Some(r#"{"count":2,"results":[{"name":"135m-q4_K_M","full_size":105454144,"media_type":"application/vnd.cncf.model.manifest.v1+json"},{"name":"135M-Q4_K_M","full_size":105466768,"media_type":"application/vnd.docker.ai.model.config.v0.1+json"}]}"#.into());
+        }
+        // NTI-127: a Hugging Face search answer with licences and sizes.
+        if url.starts_with("https://huggingface.co/api/models?search=nti127") {
+            return Some(r#"[{"id":"a/small-mit","tags":["license:mit","gguf"],"gguf":{"total":1000000000}},
+                {"id":"a/huge-apache","tags":["license:apache-2.0"],"safetensors":{"total":900000000000}},
+                {"id":"a/nc","tags":["license:cc-by-nc-4.0"],"gguf":{"total":1000000000}},
+                {"id":"a/nolicence","gguf":{"total":1000000000}}]"#.into());
+        }
+        // NTI-118/119: ModelScope search and file list.
+        if url.starts_with("https://www.modelscope.cn/openapi/v1/models?") {
+            return Some(r#"{"success":true,"data":{"models":[{"id":"Qwen/Qwen3-0.6B-GGUF","downloads":9,"likes":2,"license":"apache-2.0","tasks":["text-generation"],"last_modified":"2025-04-29T02:05:20Z","tags":["library:gguf"]},{"id":"../bad","downloads":1}]}}"#.into());
+        }
+        if url.starts_with("https://www.modelscope.cn/api/v1/models/Qwen/Qwen3-0.6B-GGUF/repo/files?") {
+            let sha = "ab".repeat(32);
+            return Some(format!(
+                r#"{{"Code":200,"Data":{{"Files":[{{"Path":"Qwen3-0.6B-Q8_0.gguf","Size":639446688,"Sha256":"{sha}","Type":"blob"}},{{"Path":"nohash.gguf","Size":10,"Type":"blob"}},{{"Path":"../x.gguf","Size":10,"Sha256":"{sha}","Type":"blob"}}]}}}}"#
+            ));
         }
         if url.contains("/repos/o/n/contents/README.md") {
             let b = base64::engine::general_purpose::STANDARD.encode("hello");
@@ -4442,6 +4491,217 @@ mod tests {
         assert_eq!(code(&s.ok("develop.act", json!({"action": "checkRun", "as": "model", "payload": {"id": cid, "workspaceId": ws}})).await), "E_BAD_REQUEST");
         let log = std::fs::read_to_string(s.dir.join("audit.jsonl")).unwrap_or_default();
         assert!(log.contains("develop.bypassSet") && log.contains("\"bypass\""), "bypass approvals and runs are logged");
+    }
+    /// NTI-118/119: Discover searches ModelScope through its fixed host, opens `owner/name` and pasted addresses
+    /// there, keeps only files with a SHA-256 and safe paths, and refuses sources that are not in Discover yet.
+    #[tokio::test]
+    async fn hub_modelscope_source_search_open_and_files() {
+        let s = setup("bridge-modelscope", vec![]);
+        let mut on = default_config();
+        on.privacy.allow_catalog_search = true;
+        s.config.save(&on.to_value()).unwrap();
+        let r = s.ok("hub.search", json!({"text": "qwen", "format": "gguf", "source": "modelscope"})).await;
+        let items = r["items"].as_array().cloned().unwrap_or_default();
+        assert_eq!(items.len(), 1, "unsafe ids are dropped: {r}");
+        assert_eq!(items[0]["source"], "modelscope");
+        assert_eq!(items[0]["id"], "Qwen/Qwen3-0.6B-GGUF");
+        assert!(s.fetcher.gets.lock().unwrap().iter().any(|u| u.starts_with("https://www.modelscope.cn/openapi/v1/models?")
+            && u.contains("filter.library=gguf")));
+        let o = s.ok("hub.search", json!({"text": "Qwen/Qwen3-0.6B-GGUF", "source": "modelscope"})).await;
+        assert_eq!(o["open"], json!({"source": "modelscope", "repo": "Qwen/Qwen3-0.6B-GGUF", "revision": "master", "file": null}));
+        let o = s.ok("hub.search", json!({"text": "https://www.modelscope.cn/models/Qwen/Qwen3-0.6B-GGUF", "source": "modelscope"})).await;
+        assert_eq!(o["open"]["source"], "modelscope");
+        // A Hugging Face address pasted while ModelScope is picked still opens on Hugging Face.
+        let o = s.ok("hub.search", json!({"text": "https://huggingface.co/o/r", "source": "modelscope"})).await;
+        assert_eq!(o["open"]["source"], "huggingface");
+        let rr = s.ok("hub.repo", json!({"repo": "Qwen/Qwen3-0.6B-GGUF", "source": "modelscope"})).await;
+        let files: Vec<String> = rr["variants"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .flat_map(|v| v["files"].as_array().cloned().unwrap_or_default())
+            .filter_map(|f| f["path"].as_str().map(String::from))
+            .collect();
+        assert_eq!(files, ["Qwen3-0.6B-Q8_0.gguf"], "only hashed, safe files: {rr}");
+        assert_eq!(code(&s.ok("hub.search", json!({"text": "qwen", "source": "evil.example"})).await), "E_BAD_REQUEST");
+        assert!(s.fetcher.gets.lock().unwrap().iter().all(|u| u.starts_with("https://www.modelscope.cn/")
+            || u.starts_with("https://huggingface.co/")), "only the two fixed hosts are asked");
+    }
+    /// A Civitai model answer for the fake fetcher (NTI-122): one version `<id>0` with one safetensors file.
+    fn civitai_fake(id: u64, level: u64, minor: bool) -> String {
+        let sha = "AB".repeat(32);
+        format!(
+            r#"{{"id":{id},"name":"m{id}","type":"LORA","nsfw":false,"nsfwLevel":{level},"minor":{minor},"poi":false,"tags":["style"],"creator":{{"username":"u"}},"stats":{{"downloadCount":1}},"description":"<p>Hello &amp; bye</p>","modelVersions":[{{"id":{id}0,"name":"v1","baseModel":"SD 1.5","nsfwLevel":{level},"files":[{{"name":"w.safetensors","type":"Model","primary":true,"metadata":{{"format":"SafeTensor"}},"pickleScanResult":"Success","virusScanResult":"Success","sizeKB":2.0,"hashes":{{"SHA256":"{sha}"}}}}]}}]}}"#
+        )
+    }
+    /// NTI-122: Civitai search keeps only rows that pass the safe-content lock, a mature model opens nothing even
+    /// by address, versions become safetensors options with Civitai's SHA-256 and the version id as the remote,
+    /// the card is plain text, and every request carries nsfw=false.
+    #[tokio::test]
+    async fn hub_civitai_safe_content_locked() {
+        let s = setup("bridge-civitai", vec![]);
+        let mut on = default_config();
+        on.privacy.allow_catalog_search = true;
+        s.config.save(&on.to_value()).unwrap();
+        let r = s.ok("hub.search", json!({"text": "watercolor", "source": "civitai"})).await;
+        let items = r["items"].as_array().cloned().unwrap_or_default();
+        assert_eq!(items.len(), 1, "{r}");
+        assert_eq!(items[0]["id"], "civitai/10");
+        assert_eq!(r["lockedHidden"], 2);
+        assert!(s.fetcher.gets.lock().unwrap().iter().filter(|u| u.contains("civitai.com/api/v1/models?")).all(|u| u.contains("nsfw=false")));
+        let none = s.ok("hub.search", json!({"text": "x", "source": "civitai", "capability": "embedding"})).await;
+        assert_eq!(none["items"], json!([]));
+        let o = s.ok("hub.search", json!({"text": "https://civitai.com/models/10/x?modelVersionId=100", "source": "civitai"})).await;
+        assert_eq!(o["open"], json!({"source": "civitai", "repo": "civitai/10", "revision": "100", "file": null}));
+        let rr = s.ok("hub.repo", json!({"repo": "civitai/10", "source": "civitai"})).await;
+        let v = rr["variants"].as_array().cloned().unwrap_or_default();
+        assert_eq!(v.len(), 1, "{rr}");
+        assert_eq!(v[0]["files"][0]["remote"], "100");
+        assert_eq!(v[0]["files"][0]["sha256"], "ab".repeat(32));
+        let card = s.ok("hub.card", json!({"repo": "civitai/10", "source": "civitai"})).await;
+        assert_eq!(card["text"], "Hello & bye", "{card}");
+        for m in ["hub.repo", "hub.card"] {
+            let e = s.ok(m, json!({"repo": "civitai/11", "source": "civitai"})).await;
+            assert!(e["error"].as_str().unwrap_or("").contains("does not offer"), "{m} {e}");
+        }
+        let d = s.ok("hub.download", json!({"repo": "civitai/11", "source": "civitai", "variant": "110"})).await;
+        assert_eq!(d["ok"], false, "{d}");
+        let other = s.ok("hub.repo", json!({"repo": "someone/10", "source": "civitai"})).await;
+        assert_eq!(other["ok"], false);
+    }
+    /// NTI-125: the Cloud tab reads only OpenRouter's fixed catalog address (privacy switch applies), drops bad
+    /// ids, filters open-weight models and returns the Connection preset to prefill.
+    #[tokio::test]
+    async fn hub_cloud_catalog_search() {
+        let s = setup("bridge-cloud", vec![]);
+        let off = s.ok("hub.search", json!({"text": "", "source": "cloud"})).await;
+        assert_eq!(off["ok"], false, "catalog search switch applies: {off}");
+        let mut on = default_config();
+        on.privacy.allow_catalog_search = true;
+        s.config.save(&on.to_value()).unwrap();
+        let r = s.ok("hub.search", json!({"text": "", "source": "cloud"})).await;
+        let items = r["items"].as_array().cloned().unwrap_or_default();
+        assert_eq!(items.len(), 2, "{r}");
+        assert_eq!(r["connection"]["baseUrl"], "https://openrouter.ai/api/v1");
+        let o = s.ok("hub.search", json!({"text": "", "source": "cloud", "openWeight": true})).await;
+        assert_eq!(o["items"][0]["hfRepo"], "Qwen/Qwen3-8B");
+        assert_eq!(o["items"].as_array().unwrap().len(), 1);
+        let v = s.ok("hub.search", json!({"text": "gpt", "source": "cloud", "capability": "vision"})).await;
+        assert_eq!(v["items"][0]["id"], "openai/gpt-x");
+        assert!(s.fetcher.gets.lock().unwrap().iter().filter(|u| u.contains("openrouter")).all(|u| u == "https://openrouter.ai/api/v1/models"));
+    }
+    /// NTI-124: the LocalAI gallery collection is searched offline (no request, even with catalog search off),
+    /// rows open Hugging Face at the gallery's pinned commit with its file picked, and bad filters are refused.
+    #[tokio::test]
+    async fn hub_localai_collection_offline_search() {
+        let s = setup("bridge-localai", vec![]);
+        let before = s.fetcher.gets.lock().unwrap().len();
+        let r = s.ok("hub.search", json!({"text": "qwen", "source": "localai"})).await;
+        let items = r["items"].as_array().cloned().unwrap_or_default();
+        assert!(!items.is_empty(), "{r}");
+        assert!(items.iter().all(|i| i["source"] == "huggingface" && i["collection"] == "LocalAI gallery"
+            && i["revision"].as_str().is_some_and(|v| v.len() == 40) && i["file"].as_str().is_some_and(|f| f.to_ascii_lowercase().ends_with(".gguf"))));
+        let v = s.ok("hub.search", json!({"text": "", "source": "localai", "capability": "vision"})).await;
+        assert!(!v["items"].as_array().unwrap().is_empty());
+        let none = s.ok("hub.search", json!({"text": "", "source": "localai", "format": "mlx"})).await;
+        assert_eq!(none["items"], json!([]));
+        assert_eq!(code(&s.ok("hub.search", json!({"text": "x", "source": "localai", "capability": "evil"})).await), "E_BAD_REQUEST");
+        assert_eq!(s.fetcher.gets.lock().unwrap().len(), before, "no network request for a collection search");
+    }
+    /// NTI-120: Ollama is pulled by name: keywords get the no-search message without any request, a name opens
+    /// the tag, and the tag's manifest becomes one option whose files carry the layer digests.
+    #[tokio::test]
+    async fn hub_ollama_pull_by_name_only() {
+        let s = setup("bridge-ollama", vec![]);
+        let mut on = default_config();
+        on.privacy.allow_catalog_search = true;
+        s.config.save(&on.to_value()).unwrap();
+        let before = s.fetcher.gets.lock().unwrap().len();
+        let k = s.ok("hub.search", json!({"text": "small chat model", "source": "ollama"})).await;
+        assert!(k["error"].as_str().unwrap_or("").contains("pulled by name"), "{k}");
+        assert_eq!(s.fetcher.gets.lock().unwrap().len(), before, "no request for keywords (no ollama.com search)");
+        let o = s.ok("hub.search", json!({"text": "smollm2:135m", "source": "ollama"})).await;
+        assert_eq!(o["open"], json!({"source": "ollama", "repo": "library/smollm2", "revision": "135m", "file": null}));
+        let rr = s.ok("hub.repo", json!({"repo": "library/smollm2", "revision": "135m", "source": "ollama"})).await;
+        let v = &rr["variants"][0];
+        assert_eq!(v["id"], "135m", "{rr}");
+        assert_eq!(v["files"][0]["path"], "smollm2-135m.gguf");
+        assert_eq!(v["files"][0]["remote"], format!("sha256:{}", "a".repeat(64)));
+        assert_eq!(v["files"].as_array().unwrap().len(), 1, "licence layer not downloaded");
+        assert!(s.fetcher.gets.lock().unwrap().iter().all(|u| !u.contains("ollama.com")), "ollama.com never fetched");
+    }
+    /// NTI-121: Docker Hub search lists only `ai/` models, opens `ai/<name>` and Hub addresses, lists one option per
+    /// model tag (old config manifests skipped), shows the description as the card, and refuses other namespaces
+    /// and bad tags before any registry request.
+    #[tokio::test]
+    async fn hub_dockerhub_source_search_open_and_tags() {
+        let s = setup("bridge-dockerhub", vec![]);
+        let mut on = default_config();
+        on.privacy.allow_catalog_search = true;
+        s.config.save(&on.to_value()).unwrap();
+        let r = s.ok("hub.search", json!({"text": "smol", "source": "dockerhub"})).await;
+        let items = r["items"].as_array().cloned().unwrap_or_default();
+        assert_eq!(items.len(), 1, "{r}");
+        assert_eq!(items[0]["id"], "ai/smollm2");
+        assert_eq!(items[0]["source"], "dockerhub");
+        assert!(s.fetcher.gets.lock().unwrap().iter().any(|u| u.contains("name=smol") && u.contains("ordering=pull_count")));
+        let o = s.ok("hub.search", json!({"text": "https://hub.docker.com/r/ai/smollm2", "source": "dockerhub"})).await;
+        assert_eq!(o["open"]["repo"], "ai/smollm2");
+        assert_eq!(o["open"]["source"], "dockerhub");
+        let o = s.ok("hub.search", json!({"text": "ai/smollm2", "source": "dockerhub"})).await;
+        assert_eq!(o["open"]["repo"], "ai/smollm2");
+        let rr = s.ok("hub.repo", json!({"repo": "ai/smollm2", "source": "dockerhub"})).await;
+        let v = rr["variants"].as_array().cloned().unwrap_or_default();
+        assert_eq!(v.len(), 1, "{rr}");
+        assert_eq!(v[0]["id"], "135m-q4_K_M");
+        let card = s.ok("hub.card", json!({"repo": "ai/smollm2", "source": "dockerhub"})).await;
+        assert!(card["text"].as_str().unwrap_or("").contains("SmolLM2"), "{card}");
+        let before = s.fetcher.gets.lock().unwrap().len();
+        let other = s.ok("hub.repo", json!({"repo": "library/nginx", "source": "dockerhub"})).await;
+        assert!(other["error"].as_str().unwrap_or("").contains("ai/ namespace"), "{other}");
+        let bad = s.ok("hub.fit", json!({"repo": "ai/smollm2", "source": "dockerhub", "variant": "../x"})).await;
+        assert_eq!(bad["ok"], false);
+        assert!(s.fetcher.gets.lock().unwrap()[before..].iter().all(|u| !u.contains("nginx")), "no request for other namespaces");
+    }
+    /// NTI-127: the filters narrow real search rows in the shell (unknown licences and sizes fail closed), bad
+    /// filter values are refused before any request, and `hub.licences` serves the licence registry offline.
+    #[tokio::test]
+    async fn hub_discover_filters_narrow_rows_and_refuse_bad_values() {
+        let s = setup("bridge-nti127", vec![]);
+        let lic = s.ok("hub.licences", json!({})).await;
+        assert!(lic["licences"].as_array().unwrap().iter().any(|l| l["id"] == "mit"), "{lic}");
+        let mut on = default_config();
+        on.privacy.allow_catalog_search = true;
+        s.config.save(&on.to_value()).unwrap();
+        let ids = |r: &Value| -> Vec<String> {
+            r["items"].as_array().unwrap().iter().map(|x| x["id"].as_str().unwrap().to_string()).collect()
+        };
+        let all = s.ok("hub.search", json!({"text": "nti127"})).await;
+        assert_eq!(ids(&all).len(), 4, "{all}");
+        assert_eq!(all["hidden"], 0);
+        let com = s.ok("hub.search", json!({"text": "nti127", "commercial": true})).await;
+        assert_eq!(ids(&com), ["a/small-mit", "a/huge-apache"]);
+        assert_eq!(com["hidden"], 2);
+        let mit = s.ok("hub.search", json!({"text": "nti127", "licences": ["MIT"]})).await;
+        assert_eq!(ids(&mit), ["a/small-mit"]);
+        assert!(s.fetcher.gets.lock().unwrap().iter().any(|u| u.contains("filter=license%3Amit")), "one licence is sent");
+        let small = s.ok("hub.search", json!({"text": "nti127", "paramsMax": 8})).await;
+        assert_eq!(ids(&small).len(), 3);
+        let ungated = s.ok("hub.search", json!({"text": "nti127", "ungated": true})).await;
+        assert_eq!(ungated["ok"], true);
+        assert!(s.fetcher.gets.lock().unwrap().iter().any(|u| u.contains("gated=false")));
+        let before = s.fetcher.gets.lock().unwrap().len();
+        for bad in [
+            json!({"text": "nti127", "licences": ["evil"]}),
+            json!({"text": "nti127", "paramsMin": -3}),
+            json!({"text": "nti127", "paramsMin": 9, "paramsMax": 1}),
+            json!({"text": "nti127", "fits": "always"}),
+            json!({"text": "nti127", "format": "pickle"}),
+            json!({"text": "nti127", "capability": "shell"}),
+        ] {
+            assert_eq!(code(&s.ok("hub.search", bad.clone()).await), "E_BAD_REQUEST", "{bad}");
+        }
+        assert_eq!(s.fetcher.gets.lock().unwrap().len(), before, "refused before any request");
     }
     /// GitHub in Develop (DEV-25): off until Connections are on; only api.github.com; the token goes only there;
     /// traversal and odd names are refused before any request; reads are logged.

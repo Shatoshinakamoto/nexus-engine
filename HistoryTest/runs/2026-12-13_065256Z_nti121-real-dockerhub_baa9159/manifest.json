@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e0ac3298b6140338cc9d181120532f96585980c2af792e852b1498eeb3edb1ab",
+   "size": 1773
+  },
+  "command.txt": {
+   "sha256": "0c881d752b74de767133db526f1c0b430c14d1ac7a05d48d6c91ebb884570b7c",
+   "size": 158
+  },
+  "environment.md": {
+   "sha256": "dde307ca5c4a74ceafe3bc4119aa805dcd4e316da8c759bf7641e96ce0725a7e",
+   "size": 211
+  },
+  "logs/output.log": {
+   "sha256": "5f7d8a3b3af79748253b09a73e44121fdaf9060ed9086f88fa91ec1fe975bb11",
+   "size": 1407
+  },
+  "results/summary.txt": {
+   "sha256": "49136e5c7cdbb66c41d65e537a535d444b921aed7e100369b944b458dc80bd6c",
+   "size": 233
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fa4c0804a9ca49dd10383e8ad7b80853fc32b9f8480823ea582dc731a7b61991",
+  "run_id": "2026-12-13_064403Z_claude-ui_440bf90"
+ },
+ "run": {
+  "area": "nti121-real-dockerhub",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "baa91599",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T06:52:56Z",
+  "dirty": false,
+  "duration_s": 6.9,
+  "exit_code": 101,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_065256Z_nti121-real-dockerhub_baa9159",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 0,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-121 real Docker Hub gate: search and tags pass, registry manifest refused (HTTP 429 anonymous pull limit)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

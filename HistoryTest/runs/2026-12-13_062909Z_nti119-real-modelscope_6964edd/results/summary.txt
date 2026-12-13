@@ -1,0 +1,11 @@
+id: 2026-12-13_062909Z_nti119-real-modelscope_6964edd
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 10.7
+commit: 6964edd993ccb691981038d9b690c3b2facbce4e
+machine: cloud
