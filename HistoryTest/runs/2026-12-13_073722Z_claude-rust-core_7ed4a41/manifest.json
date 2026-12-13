@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1762534e27eef4e30dd892265806706456385bf4cc19f6068a9cc851b9cfde4b",
+   "size": 1469
+  },
+  "command.txt": {
+   "sha256": "eec48e2afcac40a597fd4788112e4a3e0b096c02dc8ffdb8a24cee1a5a7dea78",
+   "size": 110
+  },
+  "environment.md": {
+   "sha256": "8ea8a394e259b9fdb2fb9fecccc5db6f65303fdab3e0a24ae9e0f4ac70797280",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "58786cc9227254899e022259c954ee59a345ffcb657c4f77606491d1e30348a0",
+   "size": 41173
+  },
+  "results/summary.txt": {
+   "sha256": "b4a5a84566fb1d05d2ded0699018bdb3cbc6ab6f60bfc986e2841fc3b5b0c81b",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1fd328b4cf72e1cd7145938d9574c2136ce130a552ab462818d6f439eaf6ba04",
+  "run_id": "2026-12-13_073715Z_nti125-real-openrouter_7ed4a41"
+ },
+ "run": {
+  "area": "claude-rust-core",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "7ed4a41e4dcb4f0be7e3eb9535166cd77f138f50",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T07:37:22Z",
+  "dirty": false,
+  "duration_s": 43.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_073722Z_claude-rust-core_7ed4a41",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 574,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "thread Add LM Studio-style model management (NTI-125)",
+  "shortened_logs": [],
+  "skipped": 5,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-rust-core lib tests after NTI-125",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

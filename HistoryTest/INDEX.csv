@@ -2355,3 +2355,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_072841Z_nti124-real-collection_5910365,2026-12-13T07:28:41Z,nti124-real-collection,5910365,,cloud container,pass,1,0,0,NTI-124 LocalAI collection vs the real Hugging Face Hub
 2026-12-13_072859Z_claude-rust-core_5910365,2026-12-13T07:28:59Z,claude-rust-core,5910365,,cloud container,pass,571,0,5,claude-rust-core lib tests after NTI-124
 2026-12-13_072939Z_claude-ui_5910365,2026-12-13T07:29:39Z,claude-ui,5910365,,cloud container,pass,580,0,2,claude-ui tests after NTI-124
+2026-12-13_073715Z_nti125-real-openrouter_7ed4a41,2026-12-13T07:37:15Z,nti125-real-openrouter,7ed4a41,,cloud container,pass,1,0,0,"NTI-125 real OpenRouter catalog: rows, filters, open-weight links"
+2026-12-13_073722Z_claude-rust-core_7ed4a41,2026-12-13T07:37:22Z,claude-rust-core,7ed4a41,,cloud container,pass,574,0,5,claude-rust-core lib tests after NTI-125
+2026-12-13_073806Z_claude-ui_7ed4a41,2026-12-13T07:38:06Z,claude-ui,7ed4a41,,cloud container,pass,581,0,2,claude-ui tests after NTI-125
