@@ -1,0 +1,12 @@
+== spin
+SmolLM2-135M-Instruct-Q8_0.gguf: 32 logit rows bit-identical in 4 arrangements (batched path: true)
+qwen2.5-0.5b-instruct-q8_0.gguf: 32 logit rows bit-identical in 4 arrangements (batched path: true)
+qwen2.5-0.5b-instruct-q4_k_m.gguf: 32 logit rows bit-identical in 4 arrangements (batched path: true)
+qwen2.5-coder-1.5b-instruct-q8_0.gguf: 32 logit rows bit-identical in 4 arrangements (batched path: true)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 44.78s
+== epoch
+SmolLM2-135M-Instruct-Q8_0.gguf: 32 logit rows bit-identical in 4 arrangements (batched path: true)
+qwen2.5-0.5b-instruct-q8_0.gguf: 32 logit rows bit-identical in 4 arrangements (batched path: true)
+qwen2.5-0.5b-instruct-q4_k_m.gguf: 32 logit rows bit-identical in 4 arrangements (batched path: true)
+qwen2.5-coder-1.5b-instruct-q8_0.gguf: 32 logit rows bit-identical in 4 arrangements (batched path: true)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 45.13s

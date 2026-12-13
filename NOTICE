@@ -42,6 +42,22 @@ Copyright (c) 2024-2026 decolua and contributors
   derived from its provider list. The full MIT licence text is in
   third_party/licenses/9router-MIT.txt.
 
+Basalt (https://github.com/jesdga95/basalt), MIT License
+Copyright (c) 2026 Jesús Gulfo
+
+  Designs reimplemented in Rust from Basalt commit 2b9ba7f (no code copied):
+  the indexed suffix drafter and match-length draft policy
+  (include/basalt/spec/suffix_drafter.hpp, draft_policy.hpp) in
+  crates/nexus-runtime/src/spec_suffix.rs, and the epoch-tagged job claims
+  and spin-then-yield wait (include/basalt/kernels/cpu/pool.hpp,
+  include/basalt/core/spin_wait.hpp) in
+  crates/nexus-runtime/src/spin_pool_epoch.rs. Ideas from window_clock.hpp and
+  the batch identity tools are written anew in
+  crates/nexus-runtime/src/step_clock.rs,
+  crates/nexus-runtime/tests/bsl19_batch_identity.rs and
+  scripts/research/bsl19_serve_identity.py. The full MIT licence text is in
+  third_party/licenses/basalt-MIT.txt.
+
 fast-anything (https://github.com/EL4CTEO/fast-anything), MIT License OR
 Apache License 2.0, Copyright (c) 2026 EL4CTEO
 

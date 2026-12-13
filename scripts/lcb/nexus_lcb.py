@@ -15,6 +15,7 @@ Subcommands
     eval     grade samples in the sandbox -> results.jsonl
     score    pass@1 (and pass@k), Wilson 95% interval, per difficulty -> summary.json
     compare  paired comparison of two results files on the same problems (bootstrap 95% interval of the delta)
+    speed    BSL-0: tokens/s ratio (bootstrap 95% interval) and completion identity of two samples files
 
 Inputs (trust boundaries)
     * Release files from Hugging Face: untrusted. Private test cases are base64 + zlib + pickle in the upstream
@@ -400,6 +401,67 @@ def cmd_compare(a) -> int:
     return 0
 
 
+# ----------------------------------------------------------------------------------------------- speed (BSL-0)
+def load_samples(path: str) -> dict:
+    """samples.jsonl -> {(question_id, sample): row}. Rows with an error or no timing are skipped."""
+    rows = {}
+    for l in open(path, encoding="utf-8"):
+        r = json.loads(l)
+        if r.get("error") or not isinstance(r.get("seconds"), (int, float)) or r["seconds"] <= 0:
+            continue
+        rows[(r["question_id"], r["sample"])] = r
+    return rows
+
+
+def completion_tokens(r: dict) -> int:
+    """Completion tokens from the endpoint's usage block (0 when it did not report them)."""
+    u = r.get("usage") or {}
+    v = u.get("completion_tokens", 0)
+    return v if isinstance(v, int) and v >= 0 else 0
+
+
+def cmd_speed(a) -> int:
+    """BSL-0: speed and token identity of run B against run A on the same problems and samples.
+
+    Token identity is checked on the completion text: with greedy decoding (temperature 0) an exact (lossless)
+    speed-up must give byte-identical completions. Speed is completion tokens per wall second of each request
+    (prefill included, as a user sees it); the summary gives total-token throughput, the median per-request ratio and
+    a bootstrap 95 % interval of the throughput ratio over problems.
+    """
+    A, B = load_samples(a.a), load_samples(a.b)
+    common = sorted(set(A) & set(B))
+    if not common:
+        raise SystemExit("no common (problem, sample) pairs with timings")
+    same = [k for k in common if A[k]["completion"] == B[k]["completion"]]
+    ta = [completion_tokens(A[k]) for k in common]
+    tb = [completion_tokens(B[k]) for k in common]
+    sa = [A[k]["seconds"] for k in common]
+    sb = [B[k]["seconds"] for k in common]
+    ratios = sorted((tb[i] / sb[i]) / (ta[i] / sa[i]) for i in range(len(common)) if ta[i] and tb[i])
+    rnd = random.Random(a.seed)
+    boots = []
+    for _ in range(a.bootstrap):
+        idx = [rnd.randrange(len(common)) for _ in common]
+        num_b, den_b = sum(tb[i] for i in idx), sum(sb[i] for i in idx)
+        num_a, den_a = sum(ta[i] for i in idx), sum(sa[i] for i in idx)
+        if den_b and den_a and num_a:
+            boots.append((num_b / den_b) / (num_a / den_a))
+    boots.sort()
+    tps_a = sum(ta) / sum(sa)
+    tps_b = sum(tb) / sum(sb)
+    out = {"pairs": len(common), "identical_completions": len(same),
+           "all_identical": len(same) == len(common),
+           "differing": [f"{k[0]}#{k[1]}" for k in common if A[k]["completion"] != B[k]["completion"]][:20],
+           "a_tok_per_s": round(tps_a, 3), "b_tok_per_s": round(tps_b, 3),
+           "throughput_ratio": round(tps_b / tps_a, 4) if tps_a else None,
+           "throughput_ratio_ci95": [round(boots[int(0.025 * len(boots))], 4),
+                                     round(boots[int(0.975 * len(boots)) - 1], 4)] if boots else None,
+           "median_request_ratio": round(ratios[len(ratios) // 2], 4) if ratios else None,
+           "a_tokens": sum(ta), "b_tokens": sum(tb), "a_seconds": round(sum(sa), 3), "b_seconds": round(sum(sb), 3)}
+    print(json.dumps(out, indent=2))
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sp = ap.add_subparsers(dest="cmd", required=True)
@@ -425,11 +487,14 @@ def main(argv=None) -> int:
     c = sp.add_parser("score"); c.add_argument("--results", required=True); c.add_argument("--k", type=int, nargs="+", default=[1]); c.add_argument("--out")
     m = sp.add_parser("compare"); m.add_argument("--a", required=True); m.add_argument("--b", required=True)
     m.add_argument("--bootstrap", type=int, default=2000); m.add_argument("--seed", type=int, default=0)
+    v = sp.add_parser("speed", help="BSL-0: tokens/s and completion identity of samples B vs samples A")
+    v.add_argument("--a", required=True); v.add_argument("--b", required=True)
+    v.add_argument("--bootstrap", type=int, default=2000); v.add_argument("--seed", type=int, default=0)
     a = ap.parse_args(argv)
     if getattr(a, "n", 1) < 1 or getattr(a, "max_tokens", 1) < 1:
         raise SystemExit("--n and --max-tokens must be >= 1")
     return {"fetch": cmd_fetch, "select": cmd_select, "gen": cmd_gen, "eval": cmd_eval, "score": cmd_score,
-            "compare": cmd_compare}[a.cmd](a)
+            "compare": cmd_compare, "speed": cmd_speed}[a.cmd](a)
 
 
 if __name__ == "__main__":

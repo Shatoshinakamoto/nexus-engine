@@ -182,7 +182,13 @@ type MessageProps = {
  * close over this turn and the conversation id, both of which are covered (a different conversation means
  * different turn ids, so different components).
  */
-const MemoMessage = memo(Message, (a: MessageProps, b: MessageProps) => a.turn === b.turn && a.isLatestAssistant === b.isLatestAssistant);
+// PC finding MM-4 (2026-12-13): `onEdit` is undefined while a reply streams and set once it ends, so whether it is
+// present must re-render the row, or "Edit and resend" stays missing until the chat is reopened. The callbacks
+// themselves are new on every render and are compared only by presence.
+const MemoMessage = memo(
+  Message,
+  (a: MessageProps, b: MessageProps) => a.turn === b.turn && a.isLatestAssistant === b.isLatestAssistant && !a.onEdit === !b.onEdit,
+);
 
 /**
  * CAP-358: a reply with confidence colours from the native runtime, shown as plain text in coloured runs with a legend.

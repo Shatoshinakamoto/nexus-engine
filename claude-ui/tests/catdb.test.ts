@@ -7,6 +7,7 @@
  * Dependencies: node:test, node:assert (run with tsx, see package.json "test").
  */
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { bareModelName, dbNameProblem, MAX_TEACH_FILE_BYTES, normalizeCategory, rememberBody, teachBody, teachFileProblem } from "../src/lib/catdb";
 import { RUNTIME_ENDPOINTS, resolveEndpoint } from "../src/shared/endpoints";
@@ -54,4 +55,11 @@ test("NTI-107: notebook ops are allow-listed, pass the picks only, and document 
   assert.deepEqual(call.body, { op: "notebook_ask", db: "notes", prompt: "q", model: "m", documents: ["a.pdf"], categories: ["docs"] });
   for (const op of ["notebook_overview", "notebook_passage"]) assert.doesNotThrow(() => resolveEndpoint(RUNTIME_ENDPOINTS as never, "catdbOp", { op, db: "notes" }));
   assert.throws(() => resolveEndpoint(RUNTIME_ENDPOINTS as never, "catdbOp", { op: "notebook_speak", db: "notes" }));
+});
+
+test("PC check 2026-12-13: every change re-reads the database list, so the counters move after teaching", () => {
+  const src = readFileSync(new URL("../src/components/CategoryDatabase.tsx", import.meta.url), "utf8");
+  // The counters come from catdbList; only refresh() reads it. refreshDb() alone left them at 0.
+  assert.equal((src.match(/await refreshDb\(db\)/g) ?? []).length, 0);
+  assert.ok((src.match(/await refresh\(db\)/g) ?? []).length >= 4);
 });

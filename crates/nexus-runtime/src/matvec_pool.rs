@@ -33,6 +33,8 @@ pub enum PoolKind {
     Spin,
     /// The NNS-10 rayon pool (parks between jobs).
     Rayon,
+    /// BSL-5: spin pool with epoch-tagged claims and spin-then-yield waits (`spin_pool_epoch.rs`, opt-in).
+    Epoch,
     /// Fresh scoped threads per job (the original path).
     Off,
 }
@@ -46,10 +48,11 @@ pub fn pool_kind() -> PoolKind {
         Ok(v) => match v.trim().to_ascii_lowercase().as_str() {
             "" => DEFAULT_POOL,
             "spin" => PoolKind::Spin,
+            "epoch" => PoolKind::Epoch,
             "1" | "on" | "rayon" => PoolKind::Rayon,
             "0" | "off" => PoolKind::Off,
             _ => {
-                eprintln!("[nexus-runtime] {ENV_MATVEC_POOL}: expected spin, rayon or off; using the default");
+                eprintln!("[nexus-runtime] {ENV_MATVEC_POOL}: expected spin, epoch, rayon or off; using the default");
                 DEFAULT_POOL
             }
         },
@@ -59,6 +62,12 @@ pub fn pool_kind() -> PoolKind {
 /// The pool used when `NEXUS_MATVEC_POOL` is not set: the spinning pool (LAT-5, measured 2.2x decode on SmolLM2
 /// 135M and 1.5x long prefill on Qwen2.5 0.5B with identical tokens). `NEXUS_MATVEC_POOL=rayon` restores NNS-10.
 pub const DEFAULT_POOL: PoolKind = PoolKind::Spin;
+
+/// Whether the selected pool is one of the spinning pools (LAT-5 `spin` or BSL-5 `epoch`): both dispatch in a few
+/// microseconds, so they share the low sharding threshold and the inline fallback.
+pub fn spinning() -> bool {
+    matches!(pool_kind(), PoolKind::Spin | PoolKind::Epoch)
+}
 
 /// Whether a persistent pool is on (`spin` or `rayon`); kept for existing callers.
 pub fn pool_enabled() -> bool {
@@ -127,13 +136,13 @@ where
     T: Send,
     F: Fn(T) -> Result<()> + Sync,
 {
-    if inline_fallback && (pool_kind() != PoolKind::Spin || items.len() <= 1) {
+    if inline_fallback && (!spinning() || items.len() <= 1) {
         return run_inline(items, &job);
     }
     let panic_err = || RuntimeError::Format("matvec shard thread panicked".into());
     // LAT-5: the spinning pool first when selected; `None` (busy with another caller, nested, or not startable)
     // falls through to the rayon pool below with the items untouched.
-    if pool_kind() == PoolKind::Spin && items.len() > 1 {
+    if spinning() && items.len() > 1 {
         let n = items.len();
         let slots: Vec<std::sync::Mutex<Option<T>>> = items.into_iter().map(|t| std::sync::Mutex::new(Some(t))).collect();
         let results: Vec<std::sync::Mutex<Option<Result<()>>>> = (0..n).map(|_| std::sync::Mutex::new(None)).collect();
@@ -146,7 +155,12 @@ where
                 }
             }
         };
-        if crate::spin_pool::dispatch(crate::matvec_threads(), n, &run).is_some() {
+        let ran = if pool_kind() == PoolKind::Epoch {
+            crate::spin_pool_epoch::dispatch(crate::matvec_threads(), n, &run)
+        } else {
+            crate::spin_pool::dispatch(crate::matvec_threads(), n, &run)
+        };
+        if ran.is_some() {
             return results
                 .into_iter()
                 .map(|m| m.into_inner().ok().flatten().unwrap_or_else(|| Err(panic_err())))

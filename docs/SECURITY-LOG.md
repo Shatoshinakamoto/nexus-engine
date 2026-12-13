@@ -14,6 +14,75 @@
 - **Why it is secure now:** no code leaves without the person's yes (NIST AC-3, SC-7, OWASP LLM02); model text cannot
   point the reader at things that are not in the change (OWASP LLM09) or act (LLM01); bounded work (CWE-400).
 - **Verification:** gate run `HistoryTest/runs/2026-12-13_113124Z_explain-summary-gate_52014fa` (7B, held-out 5391c739 + 8a7053be: files 27/29, functions 49/49, 0 ungrounded names; 2 file calls hit the 900 s CPU limit), grading `HistoryTest/runs/2026-12-13_125210Z_explain-summary-grades_52014fa` (78 sentences, 91.0% with no false claim), tests `HistoryTest/runs/2026-12-13_125601Z_explain-summary_15c320f` (pass: codescan 19, claude-rust 23, claude-ui 596, ui-smoke 257/257; the earlier `HistoryTest/runs/2026-12-13_125218Z_explain-summary_52014fa` failed 2 axe label checks, fixed in 15c320f2)
+## 2026-12-13 — Speed up card: model claims are not shown as proof; agent log read safely (NTI-PC-8)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-345 (insufficient verification of data authenticity: a model's "I verified it"),
+  CWE-22, CWE-59, CWE-400, CWE-150
+- **Severity:** not scored (no known exploit; a misleading success claim could lead a person to switch on an unverified
+  port, but Switch on already requires fast-anything's own verify)
+- **Affected:** claude-rust/core/src/agent_cli.rs, fast_kit.rs, fast_bridge.rs; claude-ui DevelopFast.tsx
+- **What changed:** the model's closing summary is returned apart (`modelSummary`), shown labelled as the model's own
+  words, and never drives the toast, badges or Switch on (only `verified` from fast-anything does). `agent.log` is read
+  only through real folders (symlink_metadata on `.fast`, `ports`, the port folder; `.`/`..` names refused), without
+  following a link at the file, capped at 8 MiB; the summary is cleaned of control characters and capped. The offline
+  hint is display-only: NEXUS never runs `cargo fetch` and the agent sandbox stays without network.
+- **Why it is secure now:** decisions rest on a verified result, not on untrusted model text (OWASP LLM09 overreliance,
+  ASVS V1 trust boundaries); file reads stay inside the project (NIST AC-6, SC-7).
+- **Verification:** `cargo test --lib -- fast agent_cli` and claude-ui `npm test` (runs linked in CHANGELOG); PC rerun
+  `HistoryTest/runs/2026-12-13_123000Z_claude-rust-fast-card_ac8b15e`.
+
+## 2026-12-13 — Agent with nobody to ask: only the person's check may run; stuck runs stop (NTI-PC-8)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-862 (authorization), CWE-835 / CWE-400 (unbounded repetition)
+- **Severity:** n/a
+- **Affected:** `claude-rust/core/src/agent_cli.rs` (`do_run`, `check_matches`, `Approver::can_ask`, run loop)
+- **What changed:** when no person can answer, a model RUN whose program and first argument match the run's
+  `--check` runs the check's fixed argv (chosen by the person or NEXUS, e.g. `cargo check --offline`) in the same
+  sandbox and folder as on DONE; every other command is still not run, catastrophic and destructive tiers and
+  shells are refused before this point, and the model's own arguments never reach a process. The refusal text no
+  longer claims a person said no. Three identical answers in a row end the run.
+- **Why it is secure now:** pre-approval is narrow and fixed (NIST AC-6 least privilege): it adds no command the
+  person had not already approved to run on DONE; rule refusals are still recorded (`refused_by_rule`). The repeat
+  stop bounds wasted compute (CWE-400).
+- **Verification:** run `2026-12-13_115025Z_claude-rust_87f9997` (26 passed); the PC re-run of the Speed up card
+  with a 7B is requeued (NTI-PC-8).
+
+## 2026-12-13 — Cold-start link next to --nexus-data-dir, library listing and fit lookup
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-88 (argument injection), CWE-22, CWE-59
+- **Severity:** n/a (new paths, each checked before use)
+- **Affected:** `claude-rust/core/src/mcp_link.rs` (`cold_start_link`), `claude-rust/src-tauri/src/deep_link.rs`,
+  `crates/nexus-runtime/src/direct_load.rs` (`library_roots`), `crates/nexus-runtime/src/unx_routes.rs` (fit route)
+- **What changed:** a cold-start link is taken from the command line only in one exact shape (every other argument a
+  `--nexus-data-dir=` switch, exactly one `nexus:` argument; anything else ignored) and still passes
+  `os_link_event` and the review card. The runtime now lists the chosen library folder and the default one; the
+  chosen folder still needs an absolute path without `..`. The fit route resolves a direct library name only through
+  `resolve_direct_name` (entries must resolve inside the allowed roots) and reads it with the same bounded header
+  code, using its own cache so two files with one name cannot share a cached answer.
+- **Why it is secure now:** strict argument allow-list (CWE-88), path containment (CWE-22, CWE-59), bounded reads
+  (CWE-400); nothing is saved or run from a link (NIST CM-7).
+- **Verification:** [`2026-12-13_114157Z_claude-ui_dd1fd0c`](../HistoryTest/runs/2026-12-13_114157Z_claude-ui_dd1fd0c/RUN.md) (UI smoke 259; the MM-4 check fails 2/2 without the fix), [`2026-12-13_114335Z_runtime_dd1fd0c`](../HistoryTest/runs/2026-12-13_114335Z_runtime_dd1fd0c/RUN.md) (runtime library folders + fit), [`2026-12-13_114335Z_claude-rust_dd1fd0c`](../HistoryTest/runs/2026-12-13_114335Z_claude-rust_dd1fd0c/RUN.md) (core 594), [`2026-12-13_114416Z_claude-ui_dd1fd0c`](../HistoryTest/runs/2026-12-13_114416Z_claude-ui_dd1fd0c/RUN.md) (UI 593).
+## 2026-12-13 — Bounded suffix index and epoch-checked job claims (Basalt BSL-1/2/5)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-125, CWE-129, CWE-416, CWE-190, CWE-248, CWE-835
+- **Severity:** not scored (new opt-in code, off by default).
+- **Affected:** `crates/nexus-runtime/src/spec_suffix.rs`, `spin_pool_epoch.rs`, `matvec_pool.rs`, `engine.rs`
+- **What changed:** the suffix index indexes at most 2^19 history tokens with 8 positions per key and checks every slice
+  index; drafts are confirmed against real tokens and verified by the model. The epoch pool dereferences a job only
+  after a compare-and-swap claim on the epoch that published it, caps tasks at 16 bits, catches task panics, and
+  bounds spinning (50 µs, then yield, then park after `NEXUS_POOL_SPIN_US`). Settings are allow-listed.
+- **Why it is secure now:** bounded memory and CPU use (NIST SC-5), input validation of settings (NIST SI-10); the only
+  `unsafe` block carries the use-after-free argument at the use. No new dependencies (std only).
+- **Verification:** 22 unit tests (`cargo test --release -p nexus-runtime --lib -- spec_suffix spin_pool_epoch
+  spec_adaptive matvec_pool`), 120/120 identical LCB completions; `HistoryTest/runs/2026-12-13_113736Z_basalt-wave1_d7ea98d`.
+## 2026-12-13 — Run in sandbox refuses before asking on Windows; refusal no longer points to sandbox off
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-693 (a dialog promised isolation that did not exist), CWE-451 (misleading UI)
+- **Severity:** not scored (nothing ran: the run was refused after the dialog).
+- **Affected:** `claude-rust/core/src/code_runner.rs` (`preflight`), `usage_run_bridge.rs` (`code.run`), `agent_cli.rs` (`NO_UNTRUSTED_ISOLATION`).
+- **What changed:** the desktop checks for real isolation before showing "Run this code block?"; the refusal text says NEXUS does not run model or chat code here until real Windows isolation exists (NTI-109), instead of suggesting `--sandbox off`.
+- **Why it is secure now:** no question promises a control the computer cannot give; a refusal does not steer people to the unsafe option (CISA Secure by Design).
+- **Verification:** `HistoryTest/runs/2026-12-13_113657Z_pc-findings-3_50531c4` (593 tests pass); Windows behaviour re-checked on the PC.
 
 ## 2026-12-13 — Model download Resume/Retry bypassed Offline Mode
 - **Type:** patch

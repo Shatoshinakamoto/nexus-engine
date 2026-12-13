@@ -1,0 +1,350 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1bdf774dd41182aaf154bd014a4c73b8dd7f290b831b1f149a34faf5d1d0adcd",
+   "size": 6207
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "63fb85cf37a11f44d8e5c007604aeb194cf9ed697d2d71a7fe8d9c85c9ad280a",
+   "size": 131
+  },
+  "logs/logs/base_r1.gen.log": {
+   "sha256": "7f695ba4fe0fa96248446781c0a8353e43231fb989bdc1d28e2d3f46ba8e0440",
+   "size": 304
+  },
+  "logs/logs/base_r1.server.log": {
+   "sha256": "774ce799922f25c4fe2beb69351127e2d5c3a7fa93c8c6ff564bc827386bf166",
+   "size": 272
+  },
+  "logs/logs/base_r2.gen.log": {
+   "sha256": "4c0f786b7b716dd4d57c8e8821ba92d4a49218bee43a5f1ba6e3e0f651e8bf58",
+   "size": 303
+  },
+  "logs/logs/base_r2.server.log": {
+   "sha256": "774ce799922f25c4fe2beb69351127e2d5c3a7fa93c8c6ff564bc827386bf166",
+   "size": 272
+  },
+  "logs/logs/base_r3.gen.log": {
+   "sha256": "9e3f629e0ae8fe3096c50c5df7a61ad78c8d467d3bb62e957b7d6621f6724be6",
+   "size": 302
+  },
+  "logs/logs/base_r3.server.log": {
+   "sha256": "774ce799922f25c4fe2beb69351127e2d5c3a7fa93c8c6ff564bc827386bf166",
+   "size": 272
+  },
+  "logs/logs/epoch_r1.gen.log": {
+   "sha256": "7b631f5e597b7c276c2847b26f7ce93acfc1f917fc87b53d7401074b845b5acb",
+   "size": 304
+  },
+  "logs/logs/epoch_r1.server.log": {
+   "sha256": "774ce799922f25c4fe2beb69351127e2d5c3a7fa93c8c6ff564bc827386bf166",
+   "size": 272
+  },
+  "logs/logs/epoch_r2.gen.log": {
+   "sha256": "69ced6173850bbe72f39c880d3258dcd39a7214122f8d5b2c107771f007cd173",
+   "size": 304
+  },
+  "logs/logs/epoch_r2.server.log": {
+   "sha256": "774ce799922f25c4fe2beb69351127e2d5c3a7fa93c8c6ff564bc827386bf166",
+   "size": 272
+  },
+  "logs/logs/epoch_r3.gen.log": {
+   "sha256": "6e1218a19c25ccbc6086c78eb622b79f5b9c3952d3e046f177b3f7d438b5fd6a",
+   "size": 304
+  },
+  "logs/logs/epoch_r3.server.log": {
+   "sha256": "774ce799922f25c4fe2beb69351127e2d5c3a7fa93c8c6ff564bc827386bf166",
+   "size": 272
+  },
+  "logs/logs/lookup_r1.gen.log": {
+   "sha256": "3bed029ad682ac964f0a39b91232940b66c8ff1af38559346ff085130cffdde3",
+   "size": 304
+  },
+  "logs/logs/lookup_r1.server.log": {
+   "sha256": "774ce799922f25c4fe2beb69351127e2d5c3a7fa93c8c6ff564bc827386bf166",
+   "size": 272
+  },
+  "logs/logs/lookup_r2.gen.log": {
+   "sha256": "ecc76155f9fb7814b1492006bcb9ac8329e22c7bf4851af54f5afa6b49618d03",
+   "size": 300
+  },
+  "logs/logs/lookup_r2.server.log": {
+   "sha256": "774ce799922f25c4fe2beb69351127e2d5c3a7fa93c8c6ff564bc827386bf166",
+   "size": 272
+  },
+  "logs/logs/lookup_r3.gen.log": {
+   "sha256": "32d2ddb3883089efee77e539529d6fc395a1dbea6f0642fe9d07f6657c33f090",
+   "size": 302
+  },
+  "logs/logs/lookup_r3.server.log": {
+   "sha256": "774ce799922f25c4fe2beb69351127e2d5c3a7fa93c8c6ff564bc827386bf166",
+   "size": 272
+  },
+  "logs/logs/suffix_r1.gen.log": {
+   "sha256": "89485350d3dbc71fc61a59699178e095920b7112835bb7052fa44bf43e575d35",
+   "size": 304
+  },
+  "logs/logs/suffix_r1.server.log": {
+   "sha256": "774ce799922f25c4fe2beb69351127e2d5c3a7fa93c8c6ff564bc827386bf166",
+   "size": 272
+  },
+  "logs/logs/suffix_r2.gen.log": {
+   "sha256": "5358eb352b5db1a3f5f54df48d9b582793df6435c5fd17ab9cf1749a71905624",
+   "size": 303
+  },
+  "logs/logs/suffix_r2.server.log": {
+   "sha256": "774ce799922f25c4fe2beb69351127e2d5c3a7fa93c8c6ff564bc827386bf166",
+   "size": 272
+  },
+  "logs/logs/suffix_r3.gen.log": {
+   "sha256": "10919180ad22f06d98aecbfc3bed50544cea6c7fe49121129a2ef32f7f0fbf9b",
+   "size": 304
+  },
+  "logs/logs/suffix_r3.server.log": {
+   "sha256": "774ce799922f25c4fe2beb69351127e2d5c3a7fa93c8c6ff564bc827386bf166",
+   "size": 272
+  },
+  "logs/logs/suffixpol_r1.gen.log": {
+   "sha256": "6abbc7227d1de3961bfbe0aab29de16c3b7bc690702e52ab4646ef44eb38c304",
+   "size": 303
+  },
+  "logs/logs/suffixpol_r1.server.log": {
+   "sha256": "774ce799922f25c4fe2beb69351127e2d5c3a7fa93c8c6ff564bc827386bf166",
+   "size": 272
+  },
+  "logs/logs/suffixpol_r2.gen.log": {
+   "sha256": "f15e0b1c8a232aca3e4eda50bf78e0f3ae2098852916916fd80fb36361262cb2",
+   "size": 302
+  },
+  "logs/logs/suffixpol_r2.server.log": {
+   "sha256": "774ce799922f25c4fe2beb69351127e2d5c3a7fa93c8c6ff564bc827386bf166",
+   "size": 272
+  },
+  "logs/logs/suffixpol_r3.gen.log": {
+   "sha256": "e34d84c9213f707b2c977e7672c0d578b9be897c911058df3bf5faee80cd9c7d",
+   "size": 304
+  },
+  "logs/logs/suffixpol_r3.server.log": {
+   "sha256": "774ce799922f25c4fe2beb69351127e2d5c3a7fa93c8c6ff564bc827386bf166",
+   "size": 272
+  },
+  "results/results/base_r1.jsonl": {
+   "sha256": "962ca10a12db74240cb279b5a68c4fe1569dfd5e7c7069657b859e9dd7e5dc43",
+   "size": 8491
+  },
+  "results/results/base_r1.results.jsonl": {
+   "sha256": "92a0fe054f14d76edaf8d9e27e79de1e1665d0c53ae09dc7bf0ff33422503da2",
+   "size": 1539
+  },
+  "results/results/base_r2.jsonl": {
+   "sha256": "431922162fb20876b65d5eaef114aed45eeb849385f0c360dc35c32b5309868b",
+   "size": 8490
+  },
+  "results/results/base_r3.jsonl": {
+   "sha256": "472a3fb0a683091bdba86aad111bdee9bfa53056e89c2775c547bd93fd5de6b8",
+   "size": 8489
+  },
+  "results/results/epoch_r1.jsonl": {
+   "sha256": "8226348875cee38c3ed9bc89dcd3522ebbc2894269d3103de36a75acd32d381e",
+   "size": 8491
+  },
+  "results/results/epoch_r2.jsonl": {
+   "sha256": "e9049aeb9972b59d87e9fc1a1b8f11b74e1c3cac9f935a23cd9c40d25cf282ee",
+   "size": 8491
+  },
+  "results/results/epoch_r3.jsonl": {
+   "sha256": "22bcfde9f1e86710f34904daf40daeb3d2e19b3cb6fd787b4cfa4f6cab3543aa",
+   "size": 8491
+  },
+  "results/results/lookup_r1.jsonl": {
+   "sha256": "51b43435c2b2748c15b86edaa2aea52476cf2152a3ba840f65ebd2a49a0a1bd6",
+   "size": 8491
+  },
+  "results/results/lookup_r2.jsonl": {
+   "sha256": "8ba246b773c0487fc48c44fff6b34611656adfd6f7e41b73ecac7654b369644c",
+   "size": 8487
+  },
+  "results/results/lookup_r3.jsonl": {
+   "sha256": "6ecaa6d776e4b6d6b31ea0fd9425e4a2d714f445d86e9e8f16188cd1fecf5a0b",
+   "size": 8489
+  },
+  "results/results/matrix.sh": {
+   "sha256": "3aed406499091df030dee3c7077feee1a77eda17578193a61970d1c460502371",
+   "size": 586
+  },
+  "results/results/run.sh": {
+   "sha256": "aeaca0c17de7a826b466734c7e4a93fff538746310f20a6c3a3bcc11ebb290f9",
+   "size": 966
+  },
+  "results/results/speed_epoch_r1.json": {
+   "sha256": "b4e46f666cb27951aeb9d243a113b78ed16fa4bf31f6781f3a173c035751a21d",
+   "size": 345
+  },
+  "results/results/speed_epoch_r2.json": {
+   "sha256": "3d5f9d6c118dc9d0b44c1414b8fb7c866410fbd66a3b58fccc8bbb61d25a8a2a",
+   "size": 343
+  },
+  "results/results/speed_epoch_r3.json": {
+   "sha256": "c27a3e5f7aefe7c0d27ca3cc14f4361211d56ddf2e7329a45b5a6913adbf4bfc",
+   "size": 345
+  },
+  "results/results/speed_lookup_r1.json": {
+   "sha256": "e03219e394ad315bce1da8c41383cd8a8b925987ce083d2be77ef3778e95b689",
+   "size": 344
+  },
+  "results/results/speed_lookup_r2.json": {
+   "sha256": "583e78c42a4cf1537e878fbdfdc49454e885123a98c9c33922a36896201745d1",
+   "size": 345
+  },
+  "results/results/speed_lookup_r3.json": {
+   "sha256": "c112714a47af8eef9b050b70933e109cf5e639abb08f3d16106ed4b740a12eb8",
+   "size": 344
+  },
+  "results/results/speed_suffix_r1.json": {
+   "sha256": "3dcd29b0a82d10e6265ab8100df3fa59bc3f6cdf905a21b520b8125ecd3d3ebd",
+   "size": 346
+  },
+  "results/results/speed_suffix_r2.json": {
+   "sha256": "4910c3de712beaa517099d2ee9225160b25867338200c6b5379f754839f9e0ca",
+   "size": 346
+  },
+  "results/results/speed_suffix_r3.json": {
+   "sha256": "2c7c13b1d801923e5f80c7f70ca1af4f85d32e6bc14f0c6631a3d57393555854",
+   "size": 346
+  },
+  "results/results/speed_suffixpol_r1.json": {
+   "sha256": "879c9ae068faf65b228946b343828b0fce3d1a021af1c1d618b5b9d9667d3092",
+   "size": 346
+  },
+  "results/results/speed_suffixpol_r2.json": {
+   "sha256": "127a190fff060fc91d04a70f8648a3be74ec0432bfe881e94d1d84a981f70c74",
+   "size": 346
+  },
+  "results/results/speed_suffixpol_r3.json": {
+   "sha256": "f51af41f681829170366c7d13c8fc24d49d6c5ab47bb92bd4ddd202de443f725",
+   "size": 345
+  },
+  "results/results/suffix_r1.jsonl": {
+   "sha256": "d63b0ad505b5c4f173e4345b7f2feeed8aab23abf26012c86f7a5828f45e4a51",
+   "size": 8491
+  },
+  "results/results/suffix_r2.jsonl": {
+   "sha256": "1a71b2f74902a25633e7fc7ff676c1e07e229d97fd7d016d0d5076da271921c3",
+   "size": 8490
+  },
+  "results/results/suffix_r3.jsonl": {
+   "sha256": "68e6f8b2acbf5484bee3736f52eeb670fa5d0e478b79b10b2143569ebd46d5ed",
+   "size": 8491
+  },
+  "results/results/suffixpol_r1.jsonl": {
+   "sha256": "211cc43028a006c2b2ae90e18a7adfa311ca1cf273067871837a14d0fa9babac",
+   "size": 8490
+  },
+  "results/results/suffixpol_r2.jsonl": {
+   "sha256": "5f0c234670be8c67dc944ca2b7d0417f99947fd8f11ace3543e17408358a1c98",
+   "size": 8489
+  },
+  "results/results/suffixpol_r3.jsonl": {
+   "sha256": "55b9f3d2a23cbfad4d2d46ac8f226299494fe0a5bf72fd072ea56dec69ca5e58",
+   "size": 8491
+  },
+  "results/results/upstream_status.txt": {
+   "sha256": "05053573387e9d84e0ac3f363140d3d891fe7564ee12ceb1b8efa7dae0c70bbb",
+   "size": 575
+  },
+  "results/summary.txt": {
+   "sha256": "1560872cc48d47c8c43816a0518489b978c15a216df60c41f6e0d8712cec4998",
+   "size": 235
+  }
+ },
+ "previous": {
+  "manifest_sha256": "200f24dfb751d540523b515b90c131d79d49a5d8cd35d02686505e6ac2b35e20",
+  "run_id": "2026-12-13_102134Z_pq-crossverify_66b27bf"
+ },
+ "run": {
+  "area": "basalt-wave1",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-13T11:37:36Z",
+  "commit": "d7ea98d8",
+  "count_unit": "",
+  "date_utc": "2026-12-13T11:37:36Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_113736Z_basalt-wave1_d7ea98d",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 3,
+  "record": "imported",
+  "redactions": {
+   "logs/logs/base_r1.server.log": {
+    "hostname": 1
+   },
+   "logs/logs/base_r2.server.log": {
+    "hostname": 1
+   },
+   "logs/logs/base_r3.server.log": {
+    "hostname": 1
+   },
+   "logs/logs/epoch_r1.server.log": {
+    "hostname": 1
+   },
+   "logs/logs/epoch_r2.server.log": {
+    "hostname": 1
+   },
+   "logs/logs/epoch_r3.server.log": {
+    "hostname": 1
+   },
+   "logs/logs/lookup_r1.server.log": {
+    "hostname": 1
+   },
+   "logs/logs/lookup_r2.server.log": {
+    "hostname": 1
+   },
+   "logs/logs/lookup_r3.server.log": {
+    "hostname": 1
+   },
+   "logs/logs/suffix_r1.server.log": {
+    "hostname": 1
+   },
+   "logs/logs/suffix_r2.server.log": {
+    "hostname": 1
+   },
+   "logs/logs/suffix_r3.server.log": {
+    "hostname": 1
+   },
+   "logs/logs/suffixpol_r1.server.log": {
+    "hostname": 1
+   },
+   "logs/logs/suffixpol_r2.server.log": {
+    "hostname": 1
+   },
+   "logs/logs/suffixpol_r3.server.log": {
+    "hostname": 1
+   },
+   "results/results/matrix.sh": {
+    "hostname": 2
+   },
+   "results/results/run.sh": {
+    "hostname": 6
+   }
+  },
+  "requested_by": "thread: Plan Basalt speed optimizations",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Basalt wave 1 (BSL-1/2/5) cloud matrix: token identity and tokens/s on LCB smoke subset",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

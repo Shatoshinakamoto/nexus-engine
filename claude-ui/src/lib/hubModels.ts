@@ -358,3 +358,32 @@ export function modelYamlFacts(y: { metadata: { params: string[]; architectures:
   if (m.minMemoryBytes) parts.push(`needs ${(m.minMemoryBytes / 1e9).toFixed(1)} GB`);
   return parts.filter(Boolean).join(" · ");
 }
+
+/**
+ * The runtime's `GET /nexus/models/fit` answer (nexus-detect `FitEstimate`), the fields the window reads.
+ * PC finding 2026-12-13: the window read made-up names (`estimated_total_bytes`, `badge`, `headline`,
+ * `context_len_used`) and showed "About 0 B"; these are the runtime's real field names.
+ */
+export interface RuntimeFitEstimate {
+  badge_label?: string;
+  reason?: string;
+  total_estimated_bytes?: number;
+  assumed_context_tokens?: number;
+}
+
+/**
+ * The one-line "Estimate memory" text for a fit answer, or null when the answer has no estimate.
+ * @param data the bridge's runtimeModels.estimate data (`{fit: FitEstimate, ...}`), untrusted shape.
+ * @param fmt byte formatter (the UI's fmtBytes).
+ * @param ctx the context length the person typed, shown when the runtime does not say which it assumed.
+ */
+export function fitEstimateText(data: unknown, fmt: (n: number) => string, ctx?: number): string | null {
+  const fit = (data as { fit?: RuntimeFitEstimate } | null)?.fit;
+  const total = Number(fit?.total_estimated_bytes);
+  if (!fit || !Number.isFinite(total) || total <= 0) return null;
+  const tokens = Number(fit.assumed_context_tokens);
+  const at = Number.isFinite(tokens) && tokens > 0 ? `${tokens.toLocaleString("en-US")} tokens` : ctx ? `${ctx.toLocaleString("en-US")} tokens` : "the default context";
+  const label = typeof fit.badge_label === "string" ? fit.badge_label.slice(0, 80) : "";
+  const reason = typeof fit.reason === "string" ? fit.reason.slice(0, 300) : "";
+  return [label ? `${label}.` : "", reason, `About ${fmt(total)} at ${at}.`].filter(Boolean).join(" ");
+}

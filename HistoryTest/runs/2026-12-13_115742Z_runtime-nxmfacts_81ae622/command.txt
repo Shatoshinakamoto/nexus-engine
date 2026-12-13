@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+cargo test -p nexus-runtime --test rtm4_nxm_model_card --test rtm2_fit_facts_formats --test fit_route_http

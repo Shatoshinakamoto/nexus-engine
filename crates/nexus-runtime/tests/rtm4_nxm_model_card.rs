@@ -123,5 +123,12 @@ fn compile_refuses_non_cards_and_plain_nxm_has_no_card() {
 
     compile_gguf_to_nxm_v2_with_card(&src, &out, &opts(), 64 << 20, None).unwrap();
     assert!(nxm_model_card(&out).unwrap().is_none());
-    assert!(model_facts(&out, RuntimeLayout::Nexus).is_err(), "no card: caller falls back to file size");
+    // PRC-39b: no card, so the facts come from the `.nexus` payload the `.nxm` embeds and equal the `.nexus` facts.
+    let nxm = model_facts(&out, RuntimeLayout::Nexus).unwrap();
+    assert_eq!(facts_basis(&out), "nxm-manifest");
+    let nexus = s.0.join("dense.nexus");
+    nexus_ollama::compile_gguf(&src, &nexus, &opts()).unwrap();
+    let nx = model_facts(&nexus, RuntimeLayout::Nexus).unwrap();
+    assert_eq!((nxm.resident_bytes, nxm.kv_bytes_per_token, nxm.params), (nx.resident_bytes, nx.kv_bytes_per_token, nx.params));
+    assert!(nxm.resident_bytes > 0);
 }

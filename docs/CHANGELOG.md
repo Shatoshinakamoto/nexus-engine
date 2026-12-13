@@ -13,6 +13,97 @@
 ### Tests
 - explain_view (5), explain_summary (5), bridge test for the change view and the summarize dialog, UI tests:
   gate run `HistoryTest/runs/2026-12-13_113124Z_explain-summary-gate_52014fa` (7B, held-out 5391c739 + 8a7053be: files 27/29, functions 49/49, 0 ungrounded names; 2 file calls hit the 900 s CPU limit), grading `HistoryTest/runs/2026-12-13_125210Z_explain-summary-grades_52014fa` (78 sentences, 91.0% with no false claim), tests `HistoryTest/runs/2026-12-13_125601Z_explain-summary_15c320f` (pass: codescan 19, claude-rust 23, claude-ui 596, ui-smoke 257/257; the earlier `HistoryTest/runs/2026-12-13_125218Z_explain-summary_52014fa` failed 2 axe label checks, fixed in 15c320f2)
+## 2026-12-13 - Speed up card: offline crates hint, model summary kept apart from Verify (NTI-PC-8)
+### Added
+- `nexus` agent: when the person's `cargo ... --offline` check fails because crates are not downloaded yet, the model is
+  told it is not its code and the log gets a fixed note line (`agent_cli::OFFLINE_MARKER`, `offline_crates_missing`).
+- Speed up card (`fast_bridge.rs` `fastPort`, `DevelopFast.tsx`): reads the port's `agent.log` and shows the one
+  `cargo fetch --manifest-path ...` command to run with network, and the model's closing summary under "The model said
+  (its own words, not a check)" (`fast_kit::read_agent_log`, `agent_log_facts`, `fetch_command`, `port_dir_name`).
+### Changed
+- The port toast says "ported and verified (fast-anything's own check)"; the verdict never comes from model text.
+### Tests
+- PC rerun of the Speed up card on main `ac8b15e5` passed (run `2026-12-13_123000Z_claude-rust-fast-card_ac8b15e`).
+- New tests: `an_offline_check_without_crates_is_named_in_the_log`, `agent_log_is_read_only_through_real_folders`,
+  `agent_log_facts_label_model_words_and_spot_missing_crates`, claude-ui `fast-card.test.ts` portNote test.
+
+## 2026-12-13 - My Models "Estimate memory" shows the runtime's estimate
+### Fixed
+- Load settings › Estimate memory showed "About 0 B at default tokens" for every model: the window read field names
+  the runtime never sends. It now reads `badge_label`, `reason`, `total_estimated_bytes` and `assumed_context_tokens`
+  (`fitEstimateText` in `claude-ui/src/lib/hubModels.ts`); the browser preview answers in the same shape.
+### Tests
+- `claude-ui/tests/model-hub.test.ts` checks the text against a real `GET /nexus/models/fit` answer
+  (`claude-ui/tests/fixtures/runtime-fit-response.json`, written by `NEXUS_FIT_FIXTURE_OUT=... cargo test -p
+  nexus-runtime --test library_dirs`). Runs [`2026-12-13_122751Z_runtime_595d7e9`](../HistoryTest/runs/2026-12-13_122751Z_runtime_595d7e9/RUN.md),
+  [`2026-12-13_122754Z_claude-ui_595d7e9`](../HistoryTest/runs/2026-12-13_122754Z_claude-ui_595d7e9/RUN.md) (UI 595).
+
+## 2026-12-13 - Basalt wave 0: decode step clock (BSL-8), batch identity checks (BSL-19)
+### Added
+- `NEXUS_STEP_CLOCK=1` (BSL-8, opt-in): `crates/nexus-runtime/src/step_clock.rs` splits each decode step into matvec,
+  attention, head, sample, draft and other, shown in `/api/ps` (`nexus_serving.step_clock`). [Feature page](features/step-clock.md).
+- `crates/nexus-runtime/tests/bsl19_batch_identity.rs` and `scripts/research/bsl19_serve_identity.py` (BSL-19): a
+  session's output is bit-identical alone, batched in order, reversed or in pairs, and served answers are identical one
+  at a time vs many at once. [Command page](commands/bsl19-serve-identity.md).
+### Tests
+- `HistoryTest/runs/2026-12-13_121307Z_basalt-wave0_20130a9` (pass: 4 real models in spin and epoch pools, synthetic dense/MoE/variants, served 8/8).
+## 2026-12-13 - `nexus` agent: truthful "nobody can be asked", check on request, repeat stop (NTI-PC-8)
+### Changed
+- With no terminal (Speed up card, piped task), a RUN matching the `--check` program and first argument runs the
+  check's own argv; other commands get "nobody can be asked in this run ... nobody said no" instead of "the person
+  said no". `Approver::can_ask`.
+- A run stops after 3 identical model answers in a row (`REPEAT_STOP`); before, a 7B repeated the same DONE 26 times.
+### Tests
+- `HistoryTest/runs/2026-12-13_115025Z_claude-rust_87f9997` (agent_cli 24 + Speed up card real flow 2).
+
+## 2026-12-13 - PRC-39b: fit facts for .nxm files without a card
+- **Added** `.nxm` v2 files without an embedded fit card now get fit facts from the `.nexus` payload they carry
+  (`basis: nxm-manifest` in `GET /v1/nexus/fit`), read through the universal opener after its bounds and Merkle checks.
+  A card that fails its checks still fails closed. Runs [`2026-12-13_115742Z_runtime-nxmfacts_81ae622`](../HistoryTest/runs/2026-12-13_115742Z_runtime-nxmfacts_81ae622/RUN.md) (7/7) and
+  [`2026-12-13_115743Z_runtime-nxmfacts-real_81ae622`](../HistoryTest/runs/2026-12-13_115743Z_runtime-nxmfacts-real_81ae622/RUN.md) (real SmolLM2-135M `.nxm` equals its `.nexus`).
+
+## 2026-12-13 - PC re-check fixes: Edit and resend, cold-start links, library models in Estimate memory
+### Fixed
+- Chat: "Edit and resend" now appears on a message as soon as its reply has finished, not only after the chat is
+  reopened (MM-4; `MemoMessage` in `claude-ui/src/views/Chat.tsx` re-renders when the edit action appears).
+- A `nexus://add_mcp` link that starts NEXUS Desktop next to `--nexus-data-dir=PATH` is now read (MM-6; the
+  deep-link plugin reads a link only as the sole argument; `mcp_link::cold_start_link`).
+- My Models › Load settings › Estimate memory works for Discover downloads and imports (`/nexus/models/fit` resolves
+  the library name `hf--owner--name`).
+- After choosing another Model downloads folder, models in the default `~/.cache/nexus/models` stay listed in My
+  Models (the runtime lists both; the chosen folder wins a name both have).
+### Changed
+- Feature page: the Local connectors card is on the Connections page (was described as Settings › Local connectors).
+### Tests
+- [`2026-12-13_114157Z_claude-ui_dd1fd0c`](../HistoryTest/runs/2026-12-13_114157Z_claude-ui_dd1fd0c/RUN.md) (UI smoke 259; the MM-4 check fails 2/2 without the fix), [`2026-12-13_114335Z_runtime_dd1fd0c`](../HistoryTest/runs/2026-12-13_114335Z_runtime_dd1fd0c/RUN.md) (runtime library folders + fit), [`2026-12-13_114335Z_claude-rust_dd1fd0c`](../HistoryTest/runs/2026-12-13_114335Z_claude-rust_dd1fd0c/RUN.md) (core 594), [`2026-12-13_114416Z_claude-ui_dd1fd0c`](../HistoryTest/runs/2026-12-13_114416Z_claude-ui_dd1fd0c/RUN.md) (UI 593).
+
+## 2026-12-13 - Basalt wave 0/1: suffix drafter, draft policy, epoch claim pool, LCB speed mode (BSL-0/1/2/5/18)
+### Added
+- `NEXUS_SPECULATIVE=suffix` (BSL-1, opt-in): indexed suffix drafter in `crates/nexus-runtime/src/spec_suffix.rs`
+  (trigram + 8-gram tables, longest earlier match, 3 to 32 tokens). Output unchanged. [Feature page](features/suffix-drafter.md).
+- `NEXUS_SPEC_POLICY=bucket` (BSL-2, opt-in): drafts only when expected tokens per millisecond, learned per
+  match-length bucket, beat plain decoding by 5 %. Cloud smoke subset: 1.06-1.18x vs prompt lookup, same tokens.
+- `NEXUS_MATVEC_POOL=epoch` (BSL-5, opt-in): `spin_pool_epoch.rs`, epoch-tagged job claims and spin-then-yield waits.
+  No measured gain on the idle cloud box; PC check BSL-PC-1. [Feature page](features/epoch-claim-pool.md).
+- `scripts/lcb/nexus_lcb.py speed` (BSL-0): tokens/s ratio with a bootstrap 95 % interval and byte identity of two
+  sample files. Study tool `crates/nexus-runtime/examples/bsl18_logit_dump.rs` (BSL-18: exact head bound gives no gain).
+- Basalt MIT text `third_party/licenses/basalt-MIT.txt`, `NOTICE` entry, `taken` list in `third_party/basalt.UPSTREAM.json`.
+### Tests
+- `HistoryTest/runs/2026-12-13_113736Z_basalt-wave1_d7ea98d` (5 configs x 3 reps, 120/120 completions identical; 22 unit tests, 26 LCB tests).
+## 2026-12-13 - PC findings: Quality tabs, catdb counters, Run in sandbox on Windows
+### Fixed
+- Develop › Quality: the sub-panel tabs wrap at 1280×820 instead of running under "Show beside" (Docs & summaries,
+  Checks and Credits were unreachable).
+- Category database: the counters re-read after teach, Teach a file, remember and forget (they stayed at 0).
+- Run in sandbox (desktop): on Windows the refusal comes before the dialog (`code_runner::preflight`); the refusal
+  text no longer suggests `--sandbox off`.
+### Tests
+- `HistoryTest/runs/2026-12-13_113657Z_pc-findings-3_50531c4` (593 app-core tests, UI smoke 257/257, 1280×820 click check).
+
+## 2026-12-13 - PRC-41: PC-made fit cards verify in the cloud
+- **Verified** signed machine and model fit cards made on the owner's PC verify with the cloud build (key
+  `fe08ecbf134dbb07`); edited copies are refused. Script `tests/real/runtime/prc41_verify_pc_cards.sh`; run
+  [`2026-12-13_114624Z_runtime-fitcard-pc-verify_196f727`](../HistoryTest/runs/2026-12-13_114624Z_runtime-fitcard-pc-verify_196f727/RUN.md) (pass).
 
 ## 2026-12-13 - Model downloads: PC desktop findings (Offline Mode on Resume/Retry, library folder, Offline pill)
 ### Security

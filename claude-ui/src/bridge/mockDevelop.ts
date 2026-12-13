@@ -299,7 +299,7 @@ export function mockDevelopAct(action: DevelopAction, p: Record<string, unknown>
       case "fastPort":
         if (!fid) return fail("Pick a function from the scan.");
         f.ports[fid] = { verified: true, enabled: false };
-        return { ok: true, value: { id: fid, verified: true, fix: null } } as unknown as DevelopActResult;
+        return { ok: true, value: { id: fid, verified: true, fix: null, modelSummary: "Ported find_duplicates; it should match the original.", offline: false, fetchCommand: null } } as unknown as DevelopActResult;
       case "fastVerify":
         if (!f.ports[fid]) return fail("No such port.");
         return { ok: true, value: { id: fid, verified: f.ports[fid].verified, fix: null } } as unknown as DevelopActResult;

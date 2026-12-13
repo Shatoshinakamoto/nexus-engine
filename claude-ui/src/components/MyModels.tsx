@@ -21,7 +21,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Badge, Button, Callout, Card, Dialog, EmptyState, Field, Input, Select, fmtBytes } from "./ui";
 import { asLoad, useBridge } from "../lib/bridge-context";
 import { toast, useAsync } from "../lib/store";
-import { formFromSettings, settingsChips, settingsFromForm, type SettingsForm } from "../lib/hubModels";
+import { fitEstimateText, formFromSettings, settingsChips, settingsFromForm, type SettingsForm } from "../lib/hubModels";
 import { showsAdvanced, useLayoutPrefs } from "../lib/layoutPrefs";
 import type { ImportMode, ImportResult, ModelLoadSettings } from "../bridge/hub-types";
 
@@ -111,8 +111,8 @@ function SettingsDialog({ model, initial, onClose, onSaved }: { model: string; i
     const ctx = checked.ok ? checked.settings.contextLength : undefined;
     const r = await bridge.runtimeModels.estimate(model, ctx);
     if (!r.ok) return setEstimate(r.error);
-    const fit = (r.data as { fit?: { estimated_total_bytes?: number; context_len_used?: number; badge?: string; headline?: string } }).fit;
-    setEstimate(fit ? `${fit.badge ?? ""} ${fit.headline ?? ""} About ${fmtBytes(Number(fit.estimated_total_bytes ?? 0))} at ${fit.context_len_used ?? ctx ?? "default"} tokens.`.trim() : "The runtime gave no estimate for this model.");
+    // PC finding 2026-12-13: read the runtime's real field names (lib/hubModels fitEstimateText).
+    setEstimate(fitEstimateText(r.data, fmtBytes, ctx) ?? "The runtime gave no estimate for this model.");
   };
   return (
     <Dialog

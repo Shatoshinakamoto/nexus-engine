@@ -140,6 +140,8 @@ No new dependency was added to NEXUS's own crates; `agent_fast.rs` uses the stan
 | `verify` reports mismatches | Someone edited the fork by hand: re-run `apply --ref <pinned commit>` and review. |
 | Speed up card: "fast-anything is not installed" | Install NEXUS Desktop with the bundled program (section 11) or set `NEXUS_FAST_ANYTHING_BIN`. |
 | Speed up card: "The NEXUS runtime is not running" | Start the runtime on Home; the card's port step talks to it on 127.0.0.1. |
+| Speed up card: "Rust crates are not downloaded yet" | Run the `cargo fetch --manifest-path ...` line the card shows, once, with network; then port again. |
+| Speed up card: the model says it verified, but the port shows Failed | Only the Verify result counts; the model's text is its own claim. Press Verify or port again. |
 | Speed up card: "Verify this port first" | Switch on is offered only for a port that passed every recorded call; press Verify, or port again. |
 | Gateway refuses to start: `NEXUS_MCP_APPROVER_TOKEN` | The fast-anything preset holds tools for approval; set a separate approver token (32+ bytes). |
 | `--fast-anything answered version ...` in package.mjs | Build it from `third_party/fast-anything` (the pin), not another copy. |
@@ -166,6 +168,8 @@ No new dependency was added to NEXUS's own crates; `agent_fast.rs` uses the stan
 | `HistoryTest/runs/2026-12-13_034831Z_nti44-porting-eval_b8a8bbf-2` | NTI-44 Qwen2.5-Coder 1.5B Q8_0: pass@1 0/7 | fail (measured) |
 | `HistoryTest/runs/2026-12-13_034831Z_nti44-porting-eval_764890e` | NTI-44 7B with compiler feedback (`--check` cargo check): 2/5 run vs 1/5 without | partial (2 apps not run) |
 | `HistoryTest/runs/2026-12-13_034914Z_develop-fast-card_27bc328` | Speed up card real flow with the agent's sandboxed `cargo check` | pass (plumbing) |
+| `HistoryTest/runs/2026-12-13_123000Z_claude-rust-fast-card_ac8b15e` | NTI-PC-8 Speed up rerun on the owner's PC (main `ac8b15e5`): 7B port in 5 steps / 372 s, `cargo check --offline` passed, Verify 4/4 at 37.6x, Switch on + Disable byte-exact (result relayed) | pass |
+| `HistoryTest/runs/2026-12-13_112946Z_claude-rust-package_50531c4` | NTI-PC-8 on the owner's PC: per-user NSIS install, `nexus fast --version` in a new terminal, uninstall removes only its PATH entry (result relayed; PC logs follow) | partial (MSI not installed) |
 
 The "348× faster" in the e2e log is upstream's hand-written reference port, pasted by the mock; it is not a NEXUS
 model result.
@@ -196,6 +200,21 @@ activity log (AU-2, AU-10). Port digests never follow links and are capped (CWE-
 names are allow-listed and the app command always follows `--` (CWE-88).
 
 Since NTI-44 the porting agent always runs with `--check ["cargo","check","--offline"]` (`fast_kit::AGENT_CHECK`): NEXUS picks it, `nexus` runs it in its sandbox without network, and compiler errors go back to the model before it may finish (§12). `--offline` uses the crates already in the Cargo cache; on a computer that has never built a port, the first attempt may fail that check until fast-anything's own build has filled the cache.
+
+Since NTI-PC-8 (2026-12-13) the card says what to do in that case and keeps the model's words apart from proof:
+
+- **Crates not downloaded yet.** When cargo fails because `--offline` lacks a crate (cargo's own words "--offline was
+  specified" or "you're using offline mode"), `nexus` tells the model it is not a fault in its code and writes a fixed
+  `note: the check could not run: cargo needs crates that are not downloaded yet` line to its log. After the port the
+  bridge reads `.fast/ports/<port>/agent.log` (capped at 8 MiB, real folders only, no links followed: CWE-22/59/400)
+  and the card shows the one command to run once with network:
+  `cargo fetch --manifest-path "<project>/.fast/ports/<port>/Cargo.toml"`. NEXUS never runs it itself (the sandbox
+  stays offline, NIST SC-7); the card shows it only for an answer that starts with `cargo fetch `.
+- **The model's summary is not proof.** The agent's closing summary is the model's own text: on the PC a 7B wrote that
+  it had verified the port although its verify call had been refused. The bridge now returns it apart as
+  `modelSummary`, the card shows it under "The model said (its own words, not a check)", and the toast, badges and
+  Switch on follow only fast-anything's own verify (`verified`). Model text is cleaned of control characters and
+  capped at 500 characters (CWE-150).
 
 ## 10. MCP toolkit catalog entry (`NTI-42`)
 

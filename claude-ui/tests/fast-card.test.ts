@@ -7,7 +7,7 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { fastSteps, splitCommand } from "../src/components/develop/DevelopFast";
+import { fastSteps, portNote, splitCommand } from "../src/components/develop/DevelopFast";
 import { mockDevelopAct } from "../src/bridge/mockDevelop";
 
 test("splitCommand keeps quoted spaces and shell characters as plain data", () => {
@@ -41,4 +41,13 @@ test("the preview bridge keeps the shell's rules for the card", () => {
   assert.equal(mockDevelopAct("fastScan", { ...ws, command: ["python3", "app.py"] }).ok, true);
   assert.equal(mockDevelopAct("fastPort", { ...ws, id: "fuzzy.find_duplicates", model: "m" }).ok, true);
   assert.equal(mockDevelopAct("fastEnable", { ...ws, id: "fuzzy.find_duplicates" }).ok, true);
+});
+
+test("the model's summary is shown apart and the fetch hint only for cargo fetch (NTI-PC-8)", () => {
+  assert.equal(portNote({ verified: true, modelSummary: "  ", offline: false }), null, "nothing to show");
+  const n = portNote({ verified: false, modelSummary: "I verified the port with fast-anything verify.", offline: true, fetchCommand: 'cargo fetch --manifest-path "/p/.fast/ports/m.f/Cargo.toml"' });
+  assert.equal(n?.modelSummary, "I verified the port with fast-anything verify.");
+  assert.match(n?.fetchCommand ?? "", /^cargo fetch --manifest-path /);
+  assert.equal(portNote({ offline: true, fetchCommand: "rm -rf /" }), null, "only a cargo fetch line is shown as a command");
+  assert.equal(portNote({ offline: false, fetchCommand: "cargo fetch x" }), null, "no hint unless the check was offline");
 });

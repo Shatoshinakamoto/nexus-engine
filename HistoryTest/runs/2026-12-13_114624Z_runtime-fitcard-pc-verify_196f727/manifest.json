@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "adcc29437c644f74804448c4659c0b08d8926390fa84eeba6da4f88bc7dcab9f",
+   "size": 1924
+  },
+  "command.txt": {
+   "sha256": "dd4d8119262ce9e187a71487fbcb003ee75fe02ad16cdd5833eefa90fe1ec4c6",
+   "size": 142
+  },
+  "environment.md": {
+   "sha256": "42844c55d620a2f30ceb384c8bacd05e12eb5185b52d37b1ba308016e28ef51d",
+   "size": 215
+  },
+  "logs/output.log": {
+   "sha256": "8a1d1c147855c8659e2bc4a2f060ed8c58a513023dcfc4067e75b705884fd1de",
+   "size": 315
+  },
+  "projects/input/machine.json": {
+   "sha256": "36fd410a685b909174812511007d083b93325a4ee6cf68bd7e8b49b59e2adfe6",
+   "size": 868
+  },
+  "projects/input/model.json": {
+   "sha256": "ba4fe6d081ff6b2af7972441084376b112cbb0872fb3fbb864520c7cfed68e8f",
+   "size": 928
+  },
+  "results/summary.txt": {
+   "sha256": "87e3d25405a325ef7eb23fd11ff2c79d32bc901d661da26484496ba447b7eb36",
+   "size": 305
+  }
+ },
+ "previous": {
+  "manifest_sha256": "88214d7029efe6801f8683891eb18d5dee2767cd995f147a2fac5eaf1d7b45b1",
+  "run_id": "2026-12-13_112955Z_pq-tls-pc_50531c4"
+ },
+ "run": {
+  "area": "runtime-fitcard-pc-verify",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "196f7278d7f2854f2c44aa3667fb47d95217d3bf",
+  "count_unit": "",
+  "date_utc": "2026-12-13T11:46:24Z",
+  "dirty": false,
+  "duration_s": 0.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_114624Z_runtime-fitcard-pc-verify_196f727",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PRC-41 PC-made fit cards verify in the cloud",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

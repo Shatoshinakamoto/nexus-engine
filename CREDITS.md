@@ -114,9 +114,10 @@ The `BSL` speed plan ([`docs/roadmap/BASALT-OPTIMIZATIONS-PLAN.md`](docs/roadmap
 checked at commit `2b9ba7f` on 2026-12-12), and the projects it builds on: [Strata](https://github.com/Niko1221/Strata)
 (MIT), which Basalt forks, and the Apache-2.0 kernels it adapts from Infernix, NInfer and ingine-batch. Ideas planned for
 NEXUS include its suffix-lookup drafter, cost-aware draft policy, CPU expert pool, expert tier policy, direct expert
-reads, conversation store and screened head argmax. As of 2026-12-12 no Basalt code has been copied into NEXUS. When
-code is ported, the same change adds Basalt's MIT text to `third_party/licenses/`, a `NOTICE` entry and an
-`Attribution:` header line. Upstream pin and what was taken: [`third_party/basalt.UPSTREAM.json`](third_party/basalt.UPSTREAM.json).
+reads, conversation store and screened head argmax. On 2026-12-13 three designs were reimplemented in Rust (no code
+copied): the suffix drafter and draft policy (`crates/nexus-runtime/src/spec_suffix.rs`, BSL-1/2) and the epoch-tagged
+job claims with spin-then-yield waits (`crates/nexus-runtime/src/spin_pool_epoch.rs`, BSL-5). Basalt's MIT text is in
+`third_party/licenses/basalt-MIT.txt`, with a `NOTICE` entry and an `Attribution:` header line in each file. Upstream pin and what was taken: [`third_party/basalt.UPSTREAM.json`](third_party/basalt.UPSTREAM.json).
 
 ## 3. Algorithms reimplemented from other code
 

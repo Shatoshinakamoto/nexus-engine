@@ -1,0 +1,11 @@
+id: 2026-12-13_114624Z_runtime-fitcard-pc-verify_196f727
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.1
+commit: 196f7278d7f2854f2c44aa3667fb47d95217d3bf
+machine: cloud

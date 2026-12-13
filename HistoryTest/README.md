@@ -168,7 +168,25 @@ runs.
 | 2026-12-13 12:56:01 | explain-summary | `15c320f` | pass | [NTI-135 change view + summaries: unit, bridge and UI tests (after the axe fix)](runs/2026-12-13_125601Z_explain-summary_15c320f/RUN.md) |
 | 2026-12-13 12:52:18 | explain-summary | `52014fa` | fail | [NTI-135 change view + summaries: unit, bridge and UI tests](runs/2026-12-13_125218Z_explain-summary_52014fa/RUN.md) |
 | 2026-12-13 12:52:10 | explain-summary-grades | `52014fa` | pass | [NTI-135 held-out summaries graded sentence by sentence](runs/2026-12-13_125210Z_explain-summary-grades_52014fa/RUN.md) |
+| 2026-12-13 12:40:12 | claude-ui | `4e58b41` | pass | [claude-ui tests after the Speed up card labels](runs/2026-12-13_124012Z_claude-ui_4e58b41/RUN.md) |
+| 2026-12-13 12:40:04 | claude-rust | `4e58b41` | pass | [agent_cli + fast card tests after the offline hint and model-summary label](runs/2026-12-13_124004Z_claude-rust_4e58b41/RUN.md) |
+| 2026-12-13 12:30:00 | claude-rust-fast-card | `ac8b15e` | pass | [NTI-PC-8 Speed up rerun on Windows: 7B port, cargo check, Verify 4/4 (relayed result)](runs/2026-12-13_123000Z_claude-rust-fast-card_ac8b15e/RUN.md) |
+| 2026-12-13 12:27:54 | claude-ui | `595d7e9` | pass | [claude-ui unit tests incl. Estimate memory text from the real fit answer](runs/2026-12-13_122754Z_claude-ui_595d7e9/RUN.md) |
+| 2026-12-13 12:27:51 | runtime | `595d7e9` | pass | [real fit answer for a library model, written as the UI fixture](runs/2026-12-13_122751Z_runtime_595d7e9/RUN.md) |
+| 2026-12-13 12:13:07 | basalt-wave0 | `20130a9` | pass | [Basalt wave 0: BSL-19 batch identity (engine + served) and BSL-8 step clock](runs/2026-12-13_121307Z_basalt-wave0_20130a9/RUN.md) |
+| 2026-12-13 11:57:43 | runtime-nxmfacts-real | `81ae622` | pass | [PRC-39b real SmolLM2-135M .nxm vs .nexus fit facts](runs/2026-12-13_115743Z_runtime-nxmfacts-real_81ae622/RUN.md) |
+| 2026-12-13 11:57:42 | runtime-nxmfacts | `81ae622` | pass | [PRC-39b .nxm fit facts from the embedded manifest (tests)](runs/2026-12-13_115742Z_runtime-nxmfacts_81ae622/RUN.md) |
+| 2026-12-13 11:50:25 | claude-rust | `87f9997` | pass | [agent_cli no-terminal check + repeat stop; Speed up card real flow](runs/2026-12-13_115025Z_claude-rust_87f9997/RUN.md) |
+| 2026-12-13 11:46:24 | runtime-fitcard-pc-verify | `196f727` | pass | [PRC-41 PC-made fit cards verify in the cloud](runs/2026-12-13_114624Z_runtime-fitcard-pc-verify_196f727/RUN.md) |
+| 2026-12-13 11:44:16 | claude-ui | `dd1fd0c` | pass | [claude-ui unit tests after MM-4 fix](runs/2026-12-13_114416Z_claude-ui_dd1fd0c/RUN.md) |
+| 2026-12-13 11:43:35 | runtime | `dd1fd0c` | pass | [library folders + fit route for library models (PC findings a, b)](runs/2026-12-13_114335Z_runtime_dd1fd0c/RUN.md) |
+| 2026-12-13 11:43:35 | claude-rust | `dd1fd0c` | pass | [core lib incl. cold_start_link (MM-6)](runs/2026-12-13_114335Z_claude-rust_dd1fd0c/RUN.md) |
+| 2026-12-13 11:41:57 | claude-ui | `dd1fd0c` | pass | [UI smoke incl. Edit and resend on a just-sent message (MM-4)](runs/2026-12-13_114157Z_claude-ui_dd1fd0c/RUN.md) |
+| 2026-12-13 11:37:36 | basalt-wave1 | `d7ea98d` | pass | [Basalt wave 1 (BSL-1/2/5) cloud matrix: token identity and tokens/s on LCB smoke subset](runs/2026-12-13_113736Z_basalt-wave1_d7ea98d/RUN.md) |
+| 2026-12-13 11:36:57 | pc-findings-3 | `50531c4` | pass | [PC findings: Quality tabs wrap at 1280x820, catdb counters refresh, Run in sandbox refuses before the dialog](runs/2026-12-13_113657Z_pc-findings-3_50531c4/RUN.md) |
 | 2026-12-13 11:31:24 | explain-summary-gate | `52014fa` | pass | [NTI-135 plain-English summaries: held-out gate (7B local model)](runs/2026-12-13_113124Z_explain-summary-gate_52014fa/RUN.md) |
+| 2026-12-13 11:29:55 | pq-tls-pc | `50531c4` | pass | [NTI-PC-92b: stage peers on Windows with the new DACL checks, PQ TLS](runs/2026-12-13_112955Z_pq-tls-pc_50531c4/RUN.md) |
+| 2026-12-13 11:29:46 | claude-rust-package | `50531c4` | partial | [NTI-PC-8 Windows NSIS install: nexus on PATH (relayed result)](runs/2026-12-13_112946Z_claude-rust-package_50531c4/RUN.md) |
 | 2026-12-13 10:27:12 | runtime | `8a7053b` | pass | [nexus-runtime direct_load after NEXUS_LIBRARY_DIR](runs/2026-12-13_102712Z_runtime_8a7053b/RUN.md) |
 | 2026-12-13 10:25:36 | claude-ui | `8a7053b` | pass | [UI smoke incl. live Offline pill after switching Offline Mode](runs/2026-12-13_102536Z_claude-ui_8a7053b/RUN.md) |
 | 2026-12-13 10:25:18 | claude-ui | `8a7053b` | pass | [claude-ui unit tests after PC download findings (modelLibraryDir config)](runs/2026-12-13_102518Z_claude-ui_8a7053b/RUN.md) |
@@ -176,6 +194,7 @@ runs.
 | 2026-12-13 10:21:34 | pq-crossverify | `66b27bf` | pass | [NTI-PC-106 Linux half: PC-signed hybrid embodied pack verifies on Linux](runs/2026-12-13_102134Z_pq-crossverify_66b27bf/RUN.md) |
 | 2026-12-13 10:18:46 | desktop-pc-fixes | `6ae8853` | pass | [NTI-PC-7 fixes: pack Save as (workspace.pack save), plain teach refusals, Markdown teach in the runtime](runs/2026-12-13_101846Z_desktop-pc-fixes_6ae8853/RUN.md) |
 | 2026-12-13 10:16:58 | claude-ui | `6ae8853` | pass | [NTI-PC-7 desktop fixes: pack Save as, Use in Develop inserts only](runs/2026-12-13_101658Z_claude-ui_6ae8853/RUN.md) |
+| 2026-12-13 10:06:00 | runtime | `83884e5` | pass | [NXDB-39 chat eval through nexus-runtime: NXDB 94 vs catdb 57 vs none 52 of 100 (1.5B model)](runs/2026-12-13_100600Z_runtime_83884e5/RUN.md) |
 | 2026-12-13 10:02:05 | claude-rust | `f9ffbf9` | pass | [NTI-PC-64b Python fallback + NTI-PC-63 schedules ACL and refused-command record](runs/2026-12-13_100205Z_claude-rust_f9ffbf9/RUN.md) |
 | 2026-12-13 09:59:14 | p2pg-windows-acl | `17300e2` | pass | [nexus-p2pg Windows owner/DACL checks for stage seed/trust files and ledger (NTI-PC-92 follow-up)](runs/2026-12-13_095914Z_p2pg-windows-acl_17300e2/RUN.md) |
 | 2026-12-13 09:58:22 | roles-acc6 | `2226c75` | fail | [ACC-6 paired rescore: L3 role picker vs shipped picker on the NTI-76 held-out set](runs/2026-12-13_095822Z_roles-acc6_2226c75/RUN.md) |

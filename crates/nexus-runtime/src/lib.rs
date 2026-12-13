@@ -324,6 +324,10 @@ pub mod confidence;
 pub mod spec_auto_off;
 // RTM-6 adaptive draft length (opt-in, NEXUS_SPEC_ADAPTIVE=1); remove this line and its uses in engine.rs.
 pub mod spec_adaptive;
+/// BSL-1/BSL-2 (Basalt plan): indexed suffix drafter + match-length draft policy (opt-in).
+pub mod spec_suffix;
+/// BSL-8: opt-in split of decode-step time into parts (`NEXUS_STEP_CLOCK=1`).
+pub mod step_clock;
 pub mod linger;
 // MPX-12: several authors and context feeds on one injectable stream (revocable, rate-limited sub-capabilities).
 pub mod authors;
@@ -336,6 +340,8 @@ pub mod neuro_step_cache;
 pub mod matvec_pool;
 /// LAT-5: spinning worker pool behind `NEXUS_MATVEC_POOL=spin` (remove this line and its use in `matvec_pool.rs`).
 mod spin_pool;
+/// BSL-5 (Basalt plan): epoch-claim spin pool behind `NEXUS_MATVEC_POOL=epoch` (opt-in).
+mod spin_pool_epoch;
 pub mod diagnostics_public;
 pub mod diagnostics_store;
 pub mod storage_reports;
@@ -621,7 +627,7 @@ pub fn matvec_parallel_min_elems() -> usize {
                 || {
                     // LAT-21: with the spinning pool a dispatch costs a few microseconds, so much smaller matrices
                     // are worth splitting (SmolLM2 135M decode 48.6 -> 82 tok/s, same tokens). Rayon/off keep 512 Ki.
-                    if crate::matvec_pool::pool_kind() == crate::matvec_pool::PoolKind::Spin {
+                    if crate::matvec_pool::spinning() {
                         MATVEC_PARALLEL_MIN_ELEMS_SPIN
                     } else {
                         MATVEC_PARALLEL_MIN_ELEMS

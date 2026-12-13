@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash tests/real/runtime/prc41_verify_pc_cards.sh target/prc41 fe08ecbf134dbb07

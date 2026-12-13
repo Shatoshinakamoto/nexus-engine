@@ -345,3 +345,22 @@ test("NTI-128: demo import names the destination under imported/<publisher>/<mod
   assert.equal(link.ok && link.imported[0].sha256, null);
   assert.equal(link.ok && link.imported[0].repo.startsWith("local/"), true);
 });
+
+// PC finding 2026-12-13: "Estimate memory" showed "About 0 B at default tokens" because the window read field names the
+// runtime does not send. The fixture is a real `GET /nexus/models/fit` answer for a Discover-style library model,
+// written by `NEXUS_FIT_FIXTURE_OUT=... cargo test -p nexus-runtime --test library_dirs`.
+import { readFileSync as readFitFixture } from "node:fs";
+import { fitEstimateText } from "../src/lib/hubModels.ts";
+test("Estimate memory reads the runtime's real fit answer", () => {
+  const real = JSON.parse(readFitFixture(new URL("./fixtures/runtime-fit-response.json", import.meta.url), "utf8"));
+  const fmt = (n: number) => `${(n / 1048576).toFixed(1)} MB`;
+  const text = fitEstimateText(real, fmt, 4096);
+  assert.equal(text, "Fits in memory. Estimate: ~128 MiB fits inside usable system RAM (~12644 MiB). About 128.1 MB at 512 tokens.");
+  assert.ok(!text?.includes("0 B"));
+  // No estimate, or a broken one, gives null (the dialog then says the runtime gave none).
+  assert.equal(fitEstimateText({}, fmt), null);
+  assert.equal(fitEstimateText({ fit: { total_estimated_bytes: 0 } }, fmt), null);
+  assert.equal(fitEstimateText(null, fmt), null);
+  // A runtime that does not say which context it assumed shows the typed one.
+  assert.equal(fitEstimateText({ fit: { total_estimated_bytes: 1048576 } }, fmt, 8192), "About 1.0 MB at 8,192 tokens.");
+});

@@ -20,6 +20,7 @@ python3 -I scripts/lcb/nexus_lcb.py gen     --problems problems.jsonl --out samp
 python3 -I scripts/lcb/nexus_lcb.py eval    --problems problems.jsonl --samples samples.jsonl --out results.jsonl [--timeout SEC]
 python3 -I scripts/lcb/nexus_lcb.py score   --results results.jsonl [--k 1 5 ...] [--out summary.json]
 python3 -I scripts/lcb/nexus_lcb.py compare --a results_a.jsonl --b results_b.jsonl [--bootstrap N] [--seed S]
+python3 -I scripts/lcb/nexus_lcb.py speed   --a samples_a.jsonl --b samples_b.jsonl [--bootstrap N] [--seed S]
 ```
 
 ## Options
@@ -46,6 +47,8 @@ python3 -I scripts/lcb/nexus_lcb.py compare --a results_a.jsonl --b results_b.js
 | eval | `--timeout` | seconds | 6 | | Per test case (LiveCodeBench default) |
 | score | `--k` | ints | 1 | <= n | pass@k values (unbiased estimator), Wilson 95% interval |
 | compare | `--bootstrap` | int | 2000 | | Paired bootstrap resamples for the pass@1 delta interval |
+| speed | `--a`, `--b` | paths | required | `gen` output files | Baseline (A) and candidate (B) samples of the same problems (BSL-0, 2026-12-13) |
+| speed | `--bootstrap`, `--seed` | int | 2000, 0 | | Resamples and seed for the 95 % interval of the throughput ratio |
 
 **Security implications.** `gen --endpoint` with `http://` sends prompts in clear text: use loopback for local
 runtimes and `https://` for remote APIs. `eval` executes untrusted code; on hosts without user namespaces it prints a
@@ -65,6 +68,12 @@ python3 -I scripts/lcb/nexus_lcb.py gen --problems smoke.jsonl --out s.jsonl --e
 python3 -I scripts/lcb/nexus_lcb.py eval --problems smoke.jsonl --samples s.jsonl --out r.jsonl
 python3 -I scripts/lcb/nexus_lcb.py score --results r.jsonl
 
+# speed-up check for an exact (lossless) change: same greedy completions, tokens/s ratio with a 95 % interval
+python3 -I scripts/lcb/nexus_lcb.py gen --problems smoke.jsonl --out base.jsonl --endpoint http://127.0.0.1:11500 --model my-model --temperature 0
+#   ... restart the runtime with the switch on (for example NEXUS_SPECULATIVE=suffix), then:
+python3 -I scripts/lcb/nexus_lcb.py gen --problems smoke.jsonl --out cand.jsonl --endpoint http://127.0.0.1:11500 --model my-model --temperature 0
+python3 -I scripts/lcb/nexus_lcb.py speed --a base.jsonl --b cand.jsonl
+
 # format parity: same model as GGUF and as .dbrt
 python3 -I scripts/lcb/nexus_lcb.py compare --a r_gguf.jsonl --b r_dbrt.jsonl
 
@@ -73,7 +82,12 @@ python3 -I scripts/lcb/nexus_lcb.py gen --problems standard.jsonl --out opus.jso
   --model MODEL --api-key-env MY_API_KEY --temperature 1.0 --max-tokens 32000
 ```
 
-Tests: `python3 -I -m unittest discover -s scripts/lcb` (25 tests: safe decoding, extraction, grading pass/wrong/
+`speed` output (JSON): `pairs`, `identical_completions`, `all_identical`, `differing` (first 20 ids), `a_tok_per_s`,
+`b_tok_per_s`, `throughput_ratio` (B/A over all completion tokens and wall seconds, prefill included),
+`throughput_ratio_ci95`, `median_request_ratio`, token and second totals. Samples with an error or no timing are
+skipped. Identity compares the completion text byte for byte, so it only proves "same tokens" for greedy runs.
+
+Tests: `python3 -I -m unittest discover -s scripts/lcb` (26 tests: safe decoding, extraction, grading pass/wrong/
 timeout/runtime error, forged-result refusal, network refusal, pass@k and Wilson maths, plus the accuracy modes below).
 
 `select` writes `n_public` per problem (2026-12-13): the first `n_public` entries of `tests` are the examples printed in

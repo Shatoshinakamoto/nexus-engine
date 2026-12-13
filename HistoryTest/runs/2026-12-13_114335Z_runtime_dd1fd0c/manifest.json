@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "16f8ab16ce4e43dfc3b4213deb2eda701debe1f9d3e6b2910b4605b2c35b3cfa",
+   "size": 1503
+  },
+  "command.txt": {
+   "sha256": "14caabb95148c9e124c33eccb0a1937e48d032fd85eac232cf1ab4ed499c9148",
+   "size": 111
+  },
+  "environment.md": {
+   "sha256": "310c7ab6d2b48f887b0f81d9e0b91150793705df349145d38cbc310d48a035b0",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "0da7f7e77a67b6e5bf47d85f453d2b9042002019180b2d796abda97fc622b95a",
+   "size": 333
+  },
+  "results/summary.txt": {
+   "sha256": "53d60484b6be4625ae023fade1c7837f60674d6ec19c9e94a7499bd6d1130c84",
+   "size": 215
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6f59d71ca8f5ff996261c35648509cc47f346e91464ebe30b880734dbf24f50a",
+  "run_id": "2026-12-13_114157Z_claude-ui_dd1fd0c"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "dd1fd0c5",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T11:43:35Z",
+  "dirty": false,
+  "duration_s": 0.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_114335Z_runtime_dd1fd0c",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "library folders + fit route for library models (PC findings a, b)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

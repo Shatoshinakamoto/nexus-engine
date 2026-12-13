@@ -2232,6 +2232,8 @@ impl NexusEngine {
         out: &mut [f32],
         state: &mut InferenceState,
     ) -> Result<()> {
+        // BSL-8: weight matvec time (no-op unless NEXUS_STEP_CLOCK=1).
+        let _clock = crate::step_clock::part(crate::step_clock::Part::Matvec);
         if let Some(gpu) = &self.gpu_q8 {
             if gpu.matches(name) {
                 gpu.matvec(&self.file, x, out)?;
@@ -4336,6 +4338,7 @@ impl NexusEngine {
 
     /// Final RMSNorm, LM head, logit scale and soft-cap for one hidden state (the tail of `forward_token`).
     pub(crate) fn logits_from_hidden(&self, hidden: &[f32], state: &mut InferenceState) -> Result<Vec<f32>> {
+        let _clock = crate::step_clock::absorbing(crate::step_clock::Part::Head); // BSL-8
         let arch = &self.file.manifest().architecture;
         let out_norm = self.norm_cache.get("output_norm.weight").ok_or_else(|| {
             RuntimeError::Format("missing required tensor 'output_norm.weight'".into())
@@ -4581,6 +4584,7 @@ impl NexusEngine {
         xs: &[&[f32]],
         adapters: &[Option<std::sync::Arc<crate::lora_overlay::LoraOverlay>>],
     ) -> Result<Vec<Vec<f32>>> {
+        let _clock = crate::step_clock::part(crate::step_clock::Part::Matvec); // BSL-8
         // SECURITY: one adapter slot per input, checked before any matvec (CWE-129).
         if adapters.len() != xs.len() {
             return Err(RuntimeError::InvalidInput("adapter list does not match the batch".into()));
@@ -4698,6 +4702,7 @@ impl NexusEngine {
         items: &[BatchToken],
         hidden: &[Vec<f32>],
     ) -> Result<Vec<Option<Vec<f32>>>> {
+        let _clock = crate::step_clock::absorbing(crate::step_clock::Part::Head); // BSL-8
         let arch = &self.file.manifest().architecture;
         let hs = arch.hidden_size;
         let n = items.len();
@@ -5683,6 +5688,7 @@ impl NexusEngine {
         rotated: &[(usize, usize, Vec<f32>)],
         states: &[&mut InferenceState],
     ) -> Result<Vec<Vec<f32>>> {
+        let _clock = crate::step_clock::absorbing(crate::step_clock::Part::Attention); // BSL-8
         let variant = &self.file.manifest().architecture.variant;
         let (n_q, n_kv, head_dim) = self.attn_geometry(layer);
         let q_dim = n_q * head_dim;
@@ -5836,6 +5842,7 @@ impl NexusEngine {
         q: &[f32],
         state: &mut InferenceState,
     ) -> Result<Vec<f32>> {
+        let _clock = crate::step_clock::absorbing(crate::step_clock::Part::Attention); // BSL-8
         let variant = &self.file.manifest().architecture.variant;
         let (n_q, n_kv, head_dim) = self.attn_geometry(layer);
         let q_dim = n_q * head_dim;
@@ -7922,8 +7929,29 @@ impl NexusEngine {
             }
             _ => None,
         };
-        let drafter = if spec_enabled && early_exit.is_none() && draft_run.is_none() {
+        // BSL-1 (Basalt plan): `NEXUS_SPECULATIVE=suffix` swaps the linear-scan drafter for the indexed suffix drafter.
+        let use_suffix = spec_enabled && early_exit.is_none() && draft_run.is_none() && crate::spec_suffix::selected();
+        let draft_m = spec.lookup.draft_m;
+        let drafter = if spec_enabled && early_exit.is_none() && draft_run.is_none() && !use_suffix {
             Some(PromptLookupDrafter::new(spec.lookup).map_err(RuntimeError::InvalidInput)?)
+        } else {
+            None
+        };
+        let suffix = if use_suffix {
+            // SECURITY: draft length range-checked (CWE-20, CWE-400).
+            if draft_m == 0 || draft_m > crate::speculative::PROMPT_LOOKUP_MAX_DRAFT_M {
+                return Err(RuntimeError::InvalidInput("draft length out of range".into()));
+            }
+            Some(crate::spec_suffix::SuffixRun {
+                drafter: crate::spec_suffix::SuffixDrafter::new(),
+                // BSL-2: opt-in match-length policy, seeded with this model's measured widths (RTM-6 table).
+                policy: crate::spec_suffix::policy_enabled().then(|| {
+                    crate::spec_suffix::BucketPolicy::with_costs(
+                        &self.width_costs.lock().unwrap_or_else(|p| p.into_inner()),
+                    )
+                }),
+                max_k: draft_m,
+            })
         } else {
             None
         };
@@ -7954,6 +7982,7 @@ impl NexusEngine {
                 crate::spec_adaptive::DraftTuner::with_costs(&self.width_costs.lock().unwrap_or_else(|p| p.into_inner()))
             }),
             drafter,
+            suffix,
             early_exit,
             draft_run,
             spec_report: SpecReport::default(),
@@ -8546,7 +8575,8 @@ impl SpecOptions {
     /// `NEXUS_SPEC_NGRAM` / `NEXUS_SPEC_DRAFT` bounds (invalid values keep the defaults, `CWE-20`).
     pub fn from_env() -> Self {
         let mode = std::env::var("NEXUS_SPECULATIVE").unwrap_or_default();
-        let enabled = mode == "prompt-lookup" || mode == "early-exit";
+        // BSL-1: `suffix` is prompt lookup with the indexed suffix drafter (crate::spec_suffix).
+        let enabled = mode == "prompt-lookup" || mode == "early-exit" || mode == "suffix";
         let mut lookup = PromptLookupConfig::default();
         let get = |k: &str| {
             std::env::var(k)
@@ -8624,6 +8654,8 @@ pub struct GenSession<'e> {
     max_gen: usize,
     done: bool,
     drafter: Option<PromptLookupDrafter>,
+    /// BSL-1/BSL-2: indexed suffix drafter (and optional policy) when `NEXUS_SPECULATIVE=suffix`.
+    suffix: Option<crate::spec_suffix::SuffixRun>,
     /// RTM-6: adaptive draft length for prompt lookup (`NEXUS_SPEC_ADAPTIVE=1`; `None` = fixed length).
     draft_tuner: Option<crate::spec_adaptive::DraftTuner>,
     /// RCR-8: `(exit layers, draft length)` when drafts come from the model's own early exit instead of `drafter`.
@@ -9067,6 +9099,8 @@ impl<'e> GenSession<'e> {
     /// Generates one token (plus, with speculation on, any draft tokens the model confirms in the same round).
     /// Prefill must be complete.
     pub fn step<F: FnMut(u32, &str) -> bool>(&mut self, on_token: &mut F) -> Result<()> {
+        // BSL-8: one timed decode step (parts below add up to it; no-op unless NEXUS_STEP_CLOCK=1).
+        let _clock = crate::step_clock::step();
         let Some(plan) = self.begin_step(on_token)? else {
             return Ok(());
         };
@@ -9105,6 +9139,7 @@ impl<'e> GenSession<'e> {
         if sampled {
             self.confidence.observe(&self.last_logits);
         }
+        let sample_clock = crate::step_clock::part(crate::step_clock::Part::Sample); // BSL-8
         let mut tok = match self.forced.pop_front() {
             Some(t) => t,
             None if self.json.is_some() => self.sample_constrained()?,
@@ -9124,6 +9159,7 @@ impl<'e> GenSession<'e> {
                 self.sampler.sample(&biased, &self.history, &self.params)?
             }
         };
+        drop(sample_clock);
         // MPX-13: a compacted session keeps the time to first token of the answer it continues.
         if self.step == 0 && self.ttft_ms == 0.0 {
             self.ttft_ms = self.start.elapsed().as_secs_f64() * 1000.0;
@@ -9154,15 +9190,17 @@ impl<'e> GenSession<'e> {
         let think_guard =
             (self.min_think > 0 && (self.in_think || !self.forced.is_empty())) || self.json.is_some();
         // AR-10: stop drafting for the rest of the session once its drafts keep failing (same tokens, less work).
-        if (self.drafter.is_some() || self.early_exit.is_some() || self.draft_run.is_some())
+        if (self.drafter.is_some() || self.suffix.is_some() || self.early_exit.is_some() || self.draft_run.is_some())
             && crate::spec_auto_off::should_stop(self.spec_report.proposed, self.spec_report.accepted)
             && crate::spec_auto_off::enabled()
         {
             self.drafter = None;
+            self.suffix = None;
             self.early_exit = None;
             self.draft_run = None;
             self.spec_report.auto_off = true;
         }
+        let draft_clock = crate::step_clock::part(crate::step_clock::Part::Draft); // BSL-8
         if think_guard {
             // Plain one-token step.
         } else if self.draft_run.is_some() && self.image_spans.is_empty() && self.history.len() == pos + 1 {
@@ -9186,6 +9224,10 @@ impl<'e> GenSession<'e> {
                 v.truncate(t.choose(v.len()).max(1));
             }
             tokens.extend_from_slice(&v);
+        } else if let Some(s) = &mut self.suffix {
+            // BSL-1/BSL-2: indexed suffix lookup; drafts are verified greedily like every other drafter.
+            let v = s.plan(&self.history, remaining);
+            tokens.extend_from_slice(&v);
         } else if let Some((exit, n)) = self.early_exit {
             // RCR-8 cube folding: the first `exit` layers draft the next tokens; the full model verifies them in
             // the same forward chain as `tok`, so the output equals plain greedy decoding.
@@ -9194,8 +9236,12 @@ impl<'e> GenSession<'e> {
                 .early_exit_drafts(tok, pos, &mut self.state, exit, n.min(remaining))?;
             tokens.extend_from_slice(&v);
         }
+        drop(draft_clock);
         if let Some(t) = &mut self.draft_tuner {
             t.on_plan(tokens.len());
+        }
+        if let Some(p) = self.suffix.as_mut().and_then(|s| s.policy.as_mut()) {
+            p.on_plan(tokens.len());
         }
         Ok(Some(StepPlan { tokens, pos }))
     }
@@ -9526,6 +9572,7 @@ impl<'e> GenSession<'e> {
             && self.logit_bias.is_empty();
         if !greedy {
             self.drafter = None;
+            self.suffix = None;
             self.early_exit = None;
         }
         self.live_updates += 1;
@@ -9925,6 +9972,10 @@ impl<'e> GenSession<'e> {
                 // RTM-6: width 1 (no drafts) is a measured cost too.
                 t.publish(&mut self.engine.width_costs.lock().unwrap_or_else(|p| p.into_inner()));
             }
+            if let Some(p) = self.suffix.as_mut().and_then(|s| s.policy.as_mut()) {
+                p.on_complete(0, 0);
+                p.publish(&mut self.engine.width_costs.lock().unwrap_or_else(|p| p.into_inner()));
+            }
             self.last_logits = chain.swap_remove(0);
             return Ok(());
         }
@@ -9937,6 +9988,10 @@ impl<'e> GenSession<'e> {
             t.on_complete(drafts.len(), accepted);
             // RTM-6: share the measured widths with the model's later sessions.
             t.publish(&mut self.engine.width_costs.lock().unwrap_or_else(|p| p.into_inner()));
+        }
+        if let Some(p) = self.suffix.as_mut().and_then(|s| s.policy.as_mut()) {
+            p.on_complete(drafts.len(), accepted);
+            p.publish(&mut self.engine.width_costs.lock().unwrap_or_else(|p| p.into_inner()));
         }
         self.spec_report.rounds += 1;
         self.spec_report.proposed += drafts.len() as u64;
