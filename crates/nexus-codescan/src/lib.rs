@@ -11,12 +11,18 @@
 //! - [`signature_spans`] (NTI-74): for each symbol, the byte range of its declaration header (from the start
 //!   of the declaration line to the body's opening brace, a `;`, or Python's `:`), multi-line headers included.
 //!
+//! - [`explain`] (NTI-108): the explain outline of a diff (checked / reached / assumed / unexplained marks per
+//!   changed symbol, callees first), used by `nexus explain`. Its `DirTree` is the only file reading in this
+//!   crate: inside one folder, links not followed, each file capped.
+//!
 //! Inputs and trust boundaries: source bytes (untrusted data); nothing here runs or writes anything.
 //!
 //! Security controls: hand-written scanners, no regular expressions (no ReDoS, CWE-1333); every loop is bounded by
 //! the input length; JS template/expression nesting capped at 32 (CWE-674); lossy UTF-8 decoding never panics.
 //!
 //! Dependencies: sha2 (symbol text hash, FIPS 180-4), serde (Symbol is serialised by the code graph MCP tools).
+
+pub mod explain;
 
 use serde::Serialize;
 use sha2::{Digest, Sha256};

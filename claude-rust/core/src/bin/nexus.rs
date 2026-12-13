@@ -51,6 +51,8 @@ fn usage() -> &'static str {
      \x20                         runbook team templates from The Agency's playbook (third_party/agency-agents)\n\
      \x20 nexus pack [FOLDER] [-o FILE] [--format md|xml] [--include GLOB] [--exclude GLOB] [--signatures]\n\
      \x20       [--max-tokens N]   pack a project folder into one model-ready file, secrets kept out (nexus pack --help)\n\
+     \x20 nexus explain [BASE..HEAD | --diff FILE] [--folder DIR] [--json] [-o FILE]   explain outline of a diff:\n\
+     \x20                         checked / reached / assumed / unexplained per changed symbol (nexus explain --help)\n\
      \x20 nexus lean check --challenge FILE --solution FILE | nexus lean mcp   check Lean 4 proofs with the Lean kernel;\n\
      \x20                         receipts kept as evidence (nexus lean --help)\n\
      \x20 nexus usage [--days N] [--prices FILE] [--local-free]   tokens (and cost, when priced) of saved runs per\n\
@@ -250,6 +252,192 @@ fn fast_cmd(rest: &[String]) -> ExitCode {
             ExitCode::from(2)
         }
     }
+}
+
+/// NTI-108: help text for `nexus explain`.
+fn explain_usage() -> &'static str {
+    "nexus explain: explain outline of a diff, where to look first (NTI-108)\n\
+     \n\
+     usage: nexus explain [RANGE] [options]\n\
+     \x20 RANGE                   BASE..HEAD, or BASE (= BASE..HEAD): the commits in that range. Without RANGE and\n\
+     \x20                         without --diff: the uncommitted changes in the folder (git diff HEAD)\n\
+     \x20 --diff FILE             explain a patch file instead (`-` = standard input); git is never run. The new\n\
+     \x20                         side is read from --folder (make it with: git diff --unified=0 BASE HEAD)\n\
+     \x20 --message FILE          with --diff: the commit message(s) of the change (counts as an explanation)\n\
+     \x20 --folder DIR            the project folder (default: the current folder)\n\
+     \x20 --json                  print the outline as JSON instead of Markdown\n\
+     \x20 -o, --out FILE          write to a NEW file (never overwritten; owner-only)\n\
+     \x20 -h, --help              this help\n\
+     \n\
+     Marks: checked = a test names it; reached = a checked symbol uses it; assumed = only explained (doc comment,\n\
+     commit message, docs); unexplained = neither, review these first. Files come after the code they use.\n\
+     git runs only in a plain repository: if .git/config sets a key that can start a program (fsmonitor, textconv,\n\
+     filters, includes, ...), nexus explain refuses and you make the patch yourself and use --diff.\n\
+     Exit: 0 ok, 1 write failed, 2 usage error or refused.\n"
+}
+
+/// NTI-108: `nexus explain [RANGE | --diff FILE] [options]` - prints the explain outline of a diff
+/// (claude_rust_core::explain_diff over nexus_codescan::explain).
+///
+/// Security: git runs only after the repository config passed the allow-list (explain_diff::check_repo_config,
+/// CWE-94) and only with fixed hardened arguments; `--diff` never runs anything. The range is checked by
+/// `valid_rev` (CWE-88). `-o` creates a new owner-only file (create_new, CWE-59/CWE-367/CWE-276). The patch is
+/// read capped (CWE-400). Errors name no absolute path or OS error (CWE-209).
+fn explain_cmd(rest: &[String]) -> ExitCode {
+    use claude_rust_core::explain_diff::{self, Source};
+    let fail = |m: &str| {
+        eprintln!("nexus explain: {m}");
+        ExitCode::from(2)
+    };
+    let (mut range, mut diff, mut message, mut folder, mut out) = (None, None, None, None, None);
+    let mut json = false;
+    let mut it = rest.iter();
+    while let Some(a) = it.next() {
+        let mut value = |name: &str| it.next().cloned().ok_or_else(|| format!("{name} needs a value"));
+        match a.as_str() {
+            "-h" | "--help" => {
+                print!("{}", explain_usage());
+                return ExitCode::SUCCESS;
+            }
+            "--diff" => match value(a) {
+                Ok(v) => diff = Some(v),
+                Err(e) => return fail(&e),
+            },
+            "--message" => match value(a) {
+                Ok(v) => message = Some(PathBuf::from(v)),
+                Err(e) => return fail(&e),
+            },
+            "--folder" => match value(a) {
+                Ok(v) => folder = Some(PathBuf::from(v)),
+                Err(e) => return fail(&e),
+            },
+            "-o" | "--out" => match value(a) {
+                Ok(v) => out = Some(PathBuf::from(v)),
+                Err(e) => return fail(&e),
+            },
+            "--json" => json = true,
+            s if s.starts_with('-') => {
+                return fail(&format!("unknown option {}; see nexus explain --help", shown_arg(s)))
+            }
+            s => {
+                if range.is_some() {
+                    return fail("give at most one RANGE");
+                }
+                range = Some(s.to_string());
+            }
+        }
+    }
+    let root = folder.unwrap_or_else(|| PathBuf::from("."));
+    if !root.is_dir() {
+        return fail("--folder must be a folder");
+    }
+    let source = match (diff, range) {
+        (Some(_), Some(_)) => return fail("give either RANGE or --diff, not both"),
+        (Some(d), None) => {
+            let mut raw = Vec::new();
+            // SECURITY: read one byte past the cap so a too-large patch is refused, not loaded (CWE-400).
+            let cap = explain_diff_cap();
+            let read = if d == "-" {
+                io::Read::read_to_end(&mut io::Read::take(io::stdin().lock(), cap + 1), &mut raw)
+            } else {
+                std::fs::File::open(&d).and_then(|f| io::Read::read_to_end(&mut io::Read::take(f, cap + 1), &mut raw))
+            };
+            if read.is_err() {
+                return fail("the patch file cannot be read");
+            }
+            if raw.len() as u64 > cap {
+                return fail("the patch is larger than 64 MiB");
+            }
+            let message = match message {
+                Some(m) => match claude_rust_core::fsutil::read_text_capped(&m, 1 << 20) {
+                    Ok(Some(s)) => s,
+                    _ => return fail("the message file cannot be read (at most 1 MiB of text)"),
+                },
+                None => String::new(),
+            };
+            Source::Patch {
+                diff: String::from_utf8_lossy(&raw).into_owned(),
+                root,
+                message,
+            }
+        }
+        (None, r) => {
+            if message.is_some() {
+                return fail("--message goes with --diff (a range reads its own commit messages)");
+            }
+            match r {
+                Some(r) => match explain_diff::parse_range(&r) {
+                    Ok((base, head)) => Source::Range { root, base, head },
+                    Err(e) => return fail(&e),
+                },
+                None => Source::WorkingTree { root },
+            }
+        }
+    };
+    let (outline, notes) = match explain_diff::run(&source) {
+        Ok(x) => x,
+        Err(e) => return fail(&e),
+    };
+    let mut text = if json {
+        match serde_json::to_string_pretty(&outline) {
+            Ok(s) => s + "\n",
+            Err(_) => return fail("the outline could not be written as JSON"),
+        }
+    } else {
+        outline.to_markdown()
+    };
+    if notes.untracked_hint && !json {
+        text.push_str(
+            "\nNote: new files git does not track yet are not in this outline (`git add -N FILE` adds them).\n",
+        );
+    }
+    let written = match &out {
+        Some(path) => {
+            let mut o = std::fs::OpenOptions::new();
+            // SECURITY: create_new never overwrites, truncates or follows an existing name (CWE-59, CWE-367).
+            o.write(true).create_new(true);
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::OpenOptionsExt;
+                // SECURITY: owner-only file (CWE-276).
+                o.mode(0o600);
+            }
+            match o.open(path) {
+                Ok(mut f) => io::Write::write_all(&mut f, text.as_bytes()).and_then(|_| f.sync_all()),
+                Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {
+                    return fail("the output file already exists; pick a new name (it is never overwritten)");
+                }
+                Err(e) => Err(e),
+            }
+        }
+        None => io::Write::write_all(&mut io::stdout().lock(), text.as_bytes()),
+    };
+    if written.is_err() {
+        eprintln!("nexus explain: the outline could not be written");
+        return ExitCode::from(1);
+    }
+    eprintln!(
+        "nexus explain: {} changed symbols: {} checked, {} reached, {} assumed, {} unexplained",
+        outline.symbols.len(),
+        outline.count(nexus_codescan::explain::Mark::Checked),
+        outline.count(nexus_codescan::explain::Mark::Reached),
+        outline.count(nexus_codescan::explain::Mark::Assumed),
+        outline.count(nexus_codescan::explain::Mark::Unexplained)
+    );
+    ExitCode::SUCCESS
+}
+
+/// The patch size cap of `nexus explain --diff` (the library's limit).
+fn explain_diff_cap() -> u64 {
+    nexus_codescan::explain::MAX_DIFF as u64
+}
+
+/// An unknown option shown back to the person, cut to safe characters (CWE-150).
+fn shown_arg(s: &str) -> String {
+    s.chars()
+        .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '='))
+        .take(40)
+        .collect()
 }
 
 /// NTI-5: help text for `nexus pack`.
@@ -934,6 +1122,10 @@ fn main() -> ExitCode {
     // NTI-64: `nexus run-code` (one chat code block in the sandbox after a yes).
     if args.first().map(String::as_str) == Some("run-code") {
         return run_code_cmd(&args[1..]);
+    }
+    // NTI-108: `nexus explain` handles its own --help, so it is dispatched before the agent's help check.
+    if args.first().map(String::as_str) == Some("explain") {
+        return explain_cmd(&args[1..]);
     }
     // NTI-5: `nexus pack` handles its own --help, so it is dispatched before the agent's help check.
     if args.first().map(String::as_str) == Some("pack") {
