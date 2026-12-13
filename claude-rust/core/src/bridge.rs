@@ -4565,6 +4565,24 @@ mod tests {
         let other = s.ok("hub.repo", json!({"repo": "someone/10", "source": "civitai"})).await;
         assert_eq!(other["ok"], false);
     }
+    /// NTI-124: the LocalAI gallery collection is searched offline (no request, even with catalog search off),
+    /// rows open Hugging Face at the gallery's pinned commit with its file picked, and bad filters are refused.
+    #[tokio::test]
+    async fn hub_localai_collection_offline_search() {
+        let s = setup("bridge-localai", vec![]);
+        let before = s.fetcher.gets.lock().unwrap().len();
+        let r = s.ok("hub.search", json!({"text": "qwen", "source": "localai"})).await;
+        let items = r["items"].as_array().cloned().unwrap_or_default();
+        assert!(!items.is_empty(), "{r}");
+        assert!(items.iter().all(|i| i["source"] == "huggingface" && i["collection"] == "LocalAI gallery"
+            && i["revision"].as_str().is_some_and(|v| v.len() == 40) && i["file"].as_str().is_some_and(|f| f.to_ascii_lowercase().ends_with(".gguf"))));
+        let v = s.ok("hub.search", json!({"text": "", "source": "localai", "capability": "vision"})).await;
+        assert!(!v["items"].as_array().unwrap().is_empty());
+        let none = s.ok("hub.search", json!({"text": "", "source": "localai", "format": "mlx"})).await;
+        assert_eq!(none["items"], json!([]));
+        assert_eq!(code(&s.ok("hub.search", json!({"text": "x", "source": "localai", "capability": "evil"})).await), "E_BAD_REQUEST");
+        assert_eq!(s.fetcher.gets.lock().unwrap().len(), before, "no network request for a collection search");
+    }
     /// NTI-120: Ollama is pulled by name: keywords get the no-search message without any request, a name opens
     /// the tag, and the tag's manifest becomes one option whose files carry the layer digests.
     #[tokio::test]

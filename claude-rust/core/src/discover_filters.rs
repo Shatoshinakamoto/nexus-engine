@@ -187,7 +187,8 @@ pub fn apply(rows: Vec<Value>, f: &PostFilter, available: Option<u64>) -> (Vec<V
         .into_iter()
         .filter_map(|mut r| {
             let params = r.get("params").and_then(Value::as_u64);
-            let est = params.map(est_q4_bytes);
+            // NTI-124: a row that knows its real download size (curated collections) uses it instead.
+            let est = params.map(est_q4_bytes).or_else(|| r.get("sizeBytes").and_then(Value::as_u64));
             let fit = match (est, available) {
                 (Some(e), Some(a)) => Some(crate::hub::fit_verdict(e, 0, 0, a)),
                 _ => None,

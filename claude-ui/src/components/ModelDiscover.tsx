@@ -269,7 +269,7 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
     setError(null);
     if (src === "all") {
       // NTI-118: every Discover source at once; one failing source does not hide the others.
-      const all = await Promise.all(DISCOVER_SOURCES.filter((s) => s.value !== "ollama" && s.value !== "civitai").map((s) => bridge.hub.search(q, fmt, srt, { ...opts, source: s.value }).catch(() => null)));
+      const all = await Promise.all(DISCOVER_SOURCES.filter((s) => s.value !== "ollama" && s.value !== "civitai" && s.value !== "localai").map((s) => bridge.hub.search(q, fmt, srt, { ...opts, source: s.value }).catch(() => null)));
       setBusy(false);
       const okOnes = all.filter((x): x is Extract<typeof x, { ok: true }> => !!x && x.ok);
       if (!okOnes.length) {
@@ -462,18 +462,20 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
             {items && items.length === 0 ? <EmptyState icon="search" title="No models found">Try other words or another format.</EmptyState> : null}
             {items ? <div className="small muted">Showing {items.length} models from {srcInfo.label}{hidden ? ` · ${hidden} hidden by your filters` : ""}{locked ? ` · ${locked} hidden by the safe-content lock` : ""}</div> : null}
             {items?.map((m) => (
-              <button key={m.id} type="button" className="discover-row" aria-pressed={open?.repo === m.id && (open?.source ?? "huggingface") === (m.source ?? "huggingface")} onClick={() => setOpen({ source: m.source ?? "huggingface", repo: m.id, revision: m.source === "modelscope" ? "master" : "main", file: null })}>
-                <div className="truncate" style={{ fontWeight: 600 }}>{m.id}{source === "all" ? <> <Badge tone="info">{sourceLabel(m.source)}</Badge></> : null}</div>
+              <button key={`${m.source ?? ""}:${m.id}:${m.name ?? ""}`} type="button" className="discover-row" aria-pressed={open?.repo === m.id && (open?.source ?? "huggingface") === (m.source ?? "huggingface") && (!m.file || open?.file === m.file)} onClick={() => setOpen({ source: m.source ?? "huggingface", repo: m.id, revision: m.revision ?? (m.source === "modelscope" ? "master" : "main"), file: m.file ?? null })}>
+                <div className="truncate" style={{ fontWeight: 600 }}>{m.name && m.name !== m.id ? `${m.name} · ` : ""}{m.id}{source === "all" ? <> <Badge tone="info">{sourceLabel(m.source)}</Badge></> : null}{m.collection ? <> <Badge tone="info">{m.collection}</Badge></> : null}</div>
+                {m.description ? <div className="small muted truncate">{m.description}</div> : null}
                 <div className="small muted">
                   ♥ {fmtCompact(m.likes)} · ↓ {fmtCompact(m.downloads)}
                   {m.updatedAt ? ` · updated ${fmtRelative(Date.parse(m.updatedAt))}` : ""}
                   {m.gated ? " · gated" : ""}
                   {m.params ? ` · ${paramsText(m.params)}` : ""}
                   {m.license ? ` · ${m.license}` : ""}
+                  {m.sizeBytes ? ` · ${(m.sizeBytes / 1e9).toFixed(2)} GB` : ""}
                 </div>
                 {m.fit || isNewSince(m.updatedAt, seenAt) ? (
                   <div className="row small" style={{ gap: 4 }}>
-                    {m.fit ? <Badge tone={m.fit === "fits" ? "ok" : m.fit === "tight" ? "warn" : "danger"}>{m.fit === "fits" ? "Fits at Q4" : m.fit === "tight" ? "Tight at Q4" : "Too large at Q4"}</Badge> : null}
+                    {m.fit ? <Badge tone={m.fit === "fits" ? "ok" : m.fit === "tight" ? "warn" : "danger"}>{m.sizeBytes ? (m.fit === "fits" ? "Fits this PC" : m.fit === "tight" ? "Tight" : "Too large") : m.fit === "fits" ? "Fits at Q4" : m.fit === "tight" ? "Tight at Q4" : "Too large at Q4"}</Badge> : null}
                     {isNewSince(m.updatedAt, seenAt) ? <Badge tone="info">new</Badge> : null}
                   </div>
                 ) : null}

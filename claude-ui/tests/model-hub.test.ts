@@ -212,7 +212,7 @@ test("NTI-116/117: capability choices match the shell, model.yaml facts line, de
 
 test("NTI-118/119: Discover sources match the shell's allow-list; ModelScope rows and opens carry their source", async () => {
   // Same ids the shell accepts in Discover (claude-rust/core/src/hub_bridge.rs source_arg).
-  assert.deepEqual(DISCOVER_SOURCES.map((s) => s.value), ["huggingface", "dockerhub", "ollama", "civitai", "modelscope"]);
+  assert.deepEqual(DISCOVER_SOURCES.map((s) => s.value), ["huggingface", "dockerhub", "ollama", "civitai", "localai", "modelscope"]);
   assert.equal(sourceLabel(undefined), "Hugging Face");
   assert.equal(sourceLabel("modelscope"), "ModelScope");
   assert.equal(sourceLabel("other"), "other");
@@ -298,6 +298,17 @@ test("NTI-122: demo Civitai search reports rows hidden by the lock and opens civ
   const o = await hub.search("https://civitai.com/models/83761/x", "", "downloads", { source: "civitai" });
   assert.ok(o.ok && o.open?.source === "civitai" && o.open.repo === "civitai/83761");
   assert.equal(sourceLabel("civitai"), "Civitai (images)");
+});
+
+test("NTI-124: demo LocalAI collection rows carry the pinned commit and the picked file", async () => {
+  const hub = createMockHub().hub;
+  const r = await hub.search("embed", "", "downloads", { source: "localai" });
+  assert.ok(r.ok && r.items.length === 1);
+  const row = r.items[0];
+  assert.equal(row.collection, "LocalAI gallery");
+  assert.equal(row.revision?.length, 40);
+  assert.ok(row.file?.endsWith(".gguf") && row.source === "huggingface");
+  assert.equal(sourceLabel("localai"), "LocalAI gallery");
 });
 
 test("NTI-120: demo Ollama pulls by name and refuses keywords", async () => {

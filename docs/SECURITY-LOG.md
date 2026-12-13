@@ -1,3 +1,23 @@
+## 2026-12-13 — LocalAI gallery collection: pinned digest, two-source SHA-256 agreement (NTI-124)
+- **Type:** hardening (new feature built with controls)
+- **CVE / CWE / advisory:** none; controls for CWE-494, CWE-22, CWE-502, CWE-918, CWE-20
+- **Severity:** no CVSS scored (no vulnerability found)
+- **Affected:** `claude-rust/core/src/{collections,discover_filters,hub_bridge,lib}.rs`,
+  `claude-rust/core/model-shelf/localai-collection.json`, `scripts/research/nti124_localai_collection.py`, claude-ui
+  source list.
+- **What changed:** a third-party model list (LocalAI gallery, MIT) is shipped as a compiled-in file whose SHA-256 is
+  pinned; the shell refuses a different file and re-checks each entry (repository and path patterns, 40-hex commit,
+  64-hex SHA-256, licence in the registry). At build time an entry is kept only when the gallery's SHA-256 equals
+  Hugging Face's LFS SHA-256 for the same path at the pinned commit; the gallery YAML is read with `safe_load`.
+  Collection search makes no network request.
+- **Why it is secure now:** a changed list or a file swapped on the Hub after review cannot reach a download
+  (CWE-494, NIST SI-7); no traversal from list data (CWE-22); no YAML object construction (CWE-502).
+- **Dependency check:** no new Rust or npm dependencies; the build script uses PyYAML 6.0.3 already on the build
+  machine (`safe_load` only); OSV.dev query for PyYAML 6.0.3 on 2026-12-13: no advisories.
+- **Verification:** `cargo test -p claude-rust-core --lib` (incl. `nti124_*`, `hub_localai_collection_offline_search`);
+  real gate `nti124_real_collection` passed (50 files of 40 spread entries matched SHA-256 and size at their commit;
+  smallest entry downloaded and verified; wrong digest refused).
+
 ## 2026-12-13 — Civitai source: locked safe-content check, safetensors only, SHA-256 (NTI-122)
 - **Type:** hardening (new feature built with controls)
 - **CVE / CWE / advisory:** none; controls for CWE-502, CWE-494, CWE-22, CWE-79, CWE-918, CWE-400, CWE-20

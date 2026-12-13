@@ -36,7 +36,8 @@ export interface HubHeaderFacts {
 
 /** One search row. */
 /** NTI-118: where a model comes from. Discover searches Hugging Face and ModelScope; others arrive in later rows. */
-export type HubSource = "huggingface" | "modelscope" | "dockerhub" | "ollama" | "civitai";
+/** NTI-124: "localai" is a search-only source (an offline collection whose rows open on Hugging Face). */
+export type HubSource = "huggingface" | "modelscope" | "dockerhub" | "ollama" | "civitai" | "localai";
 
 export interface HubSearchItem {
   id: string;
@@ -60,6 +61,14 @@ export interface HubSearchItem {
   /** NTI-127: estimated Q4 file size and the fit verdict from it (null when unknown). */
   estQ4Bytes?: number | null;
   fit?: "fits" | "tight" | "wont-fit" | null;
+  /** NTI-124: rows from a curated collection: its name, the entry id, the pinned commit and the picked file. */
+  collection?: string;
+  name?: string;
+  revision?: string;
+  file?: string;
+  description?: string;
+  /** Real download size (collections); the fit badge then uses it instead of the Q4 estimate. */
+  sizeBytes?: number;
 }
 
 /** Repository details. */

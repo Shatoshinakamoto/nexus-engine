@@ -174,6 +174,11 @@ impl Bridge {
     /// NTI-116: `author` narrows the search to one Hugging Face publisher (an empty `text` then lists that
     /// publisher's models) and `capability` adds the vision / embedding / tool-use / reasoning filter.
     pub(super) async fn hub_search(&self, p: &Value) -> Result<Value, BridgeError> {
+        // NTI-124: curated collections are searched offline (no request, so the catalog privacy switch does not
+        // apply); opening a row reads Hugging Face like any other row.
+        if field(p, "source").and_then(Value::as_str) == Some("localai") {
+            return Ok(Self::collection_search(p));
+        }
         if !self.hub_allowed() {
             return Ok(privacy_off());
         }
@@ -360,6 +365,34 @@ impl Bridge {
 
     /// The search answer after the NTI-127 filters: kept rows (each with `estQ4Bytes` and `fit`) and the number
     /// the filters hid, so the window can say so.
+    /// `hub.search {source: "localai", ...}` (NTI-124): the LocalAI gallery collection, offline.
+    fn collection_search(p: &Value) -> Value {
+        let Some(capability) = hub::check_capability(field(p, "capability").and_then(Value::as_str).unwrap_or(""))
+        else {
+            return hub_bad("Unknown capability filter.");
+        };
+        let Some(format) = hub::check_format(field(p, "format").and_then(Value::as_str).unwrap_or("")) else {
+            return hub_bad("Unknown format filter.");
+        };
+        let post = match crate::discover_filters::parse(p) {
+            Ok(f) => f,
+            Err(e) => return hub_bad(e),
+        };
+        let text = field(p, "text").and_then(Value::as_str).unwrap_or("");
+        // SECURITY: the same length and character rules as the online searches (CWE-20).
+        let words = if text.trim().is_empty() {
+            String::new()
+        } else {
+            match hub::parse_query(text) {
+                Ok(HubQuery::Keyword(k)) => k,
+                Ok(HubQuery::Repo(r) | HubQuery::File { repo: r, .. }) => r.id(),
+                Err(e) => return hub_bad(e),
+            }
+        };
+        let rows = crate::collections::search(crate::collections::localai(), &words, format, capability);
+        Self::filtered(rows, &post)
+    }
+
     fn filtered(rows: Vec<Value>, post: &crate::discover_filters::PostFilter) -> Value {
         let avail = crate::agent_auto::memory().map(|m| m.available);
         let (items, hidden) = crate::discover_filters::apply(rows, post, avail);

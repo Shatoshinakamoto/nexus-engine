@@ -97,6 +97,15 @@ flowchart LR
   (fail closed); other formats and non-image capabilities return no rows; "All sources" leaves Civitai out (image
   models would crowd text-model searches). Public files only for now: a model that needs a Civitai sign-in fails
   with the source's message (an optional key in the vault is a later step of this row).
+- **LocalAI gallery collection (`NTI-124`).** The **LocalAI gallery** chip searches a checked copy of LocalAI's
+  model gallery (MIT) shipped inside the app, with no network (`core/src/collections.rs`, file
+  `core/model-shelf/localai-collection.json`, digest pinned; see [the file page](../files/localai-collection.md)). 990
+  of the gallery's 2,160 entries qualify: GGUF on Hugging Face, the gallery's SHA-256 equal to Hugging Face's own at a
+  pinned commit, licence known to NEXUS. Words match the name, repository, tags and description; capabilities match
+  the gallery's tags; the fit badge uses the real download size. A row opens the Hugging Face repository at the
+  pinned commit with the gallery's file picked, so the download path and checks are the Hugging Face ones. The
+  GPT4All list was studied and not built (MD5-only hashes, 20 of 32 files on gpt4all.io; the 12 on Hugging Face
+  are found by the normal search).
 - **Filters beyond LM Studio (`NTI-127`).** Format adds ONNX, GPTQ, AWQ, FP8, diffusion pipelines and LoRA
   adapters; capability adds rerank, speech to text, text to speech, image and video generation; sort adds Newest.
   The source does what it can itself (Hugging Face `filter=license:<id>` for one licence, `gated=false` for "No
@@ -187,6 +196,7 @@ flowchart LR
 | A Docker Hub answer leads NEXUS elsewhere or writes outside the folder (`NTI-121`) | Only the `ai/` namespace; names and tags pass allow-lists before any URL; layer file names from annotations are used only without folder parts and after the Hub path checks, else a fixed name; digests must be `sha256:` + 64 hex; manifests capped at 1 MiB and 64 layers; the pull token is fetched from `auth.docker.io` and sent only to `registry-1.docker.io`, manifests are read without following redirects | CWE-918, CWE-22, CWE-494, CWE-522, CWE-400 |
 | An Ollama manifest names files or hosts (`NTI-120`) | File names are built by NEXUS from the checked name and tag, never from the manifest (its `from` paths are ignored); digests must be `sha256:` + 64 hex; at most 64 layers; only `registry.ollama.ai` and its storage bucket are reachable; ollama.com is never fetched | CWE-22, CWE-494, CWE-918, CWE-400 |
 | Civitai serves mature, pickled, mislabelled or redirected content (`NTI-122`) | Safe-content lock (PG only, not `nsfw`/`minor`/`poi`, blocked words in name and tags) on search, details, card, files and download, locked on with no switch; safetensors only with both Civitai scans passed; SHA-256 required; file names from an ASCII allow-list or a fixed name; description reduced to plain text; downloads only via `civitai.com`, `b2.civitai.com` and the R2 bucket | CWE-502, CWE-494, CWE-22, CWE-79, CWE-918, CWE-400 |
+| A curated collection is changed or names a bad file (`NTI-124`) | Compiled in with its SHA-256 pinned (a different file is refused whole); every entry re-checked (repository, 40-hex commit, paths, SHA-256, known licence); gallery and Hugging Face digests had to agree at build time; rows open Hugging Face at the pinned commit, so the Hub's LFS SHA-256 checks the download | CWE-494, CWE-22, CWE-20 |
 | A file from a new source is swapped in transit (`NTI-119`) | Non-Hugging Face files are refused unless the source lists a SHA-256; ModelScope files without one are not shown; the hash is checked before the file is moved into place, a mismatch deletes it | CWE-494, NIST SI-7 |
 | Hostile filter values from the window (`NTI-127`) | Licence ids must exist in the compiled-in registry; sizes are finite numbers 0 to 10,000 billion with min <= max; formats, tasks, sorts and fit choices are allow-listed; all checked before any request | CWE-20, CWE-74 |
 | A filter shows a model whose licence or size is unknown as if it matched | Unknown licence, size or memory reading hides the row for any filter that needs it (LIC rule: unknown = fail closed); absurd parameter counts (> 10 trillion) are treated as unknown; size math is saturating | CWE-697, CWE-190 |
@@ -235,6 +245,8 @@ an assessment.
    then Download the option shown.
 14. **Civitai.** Pick **Civitai (images)**, search (for example `watercolor`, with Format = LoRA to narrow it) or
    paste a `civitai.com/models/...` address, open a model and Download a version. Mature content stays hidden.
+15. **LocalAI gallery.** Pick **LocalAI gallery**, type words such as `qwen coder` or pick a capability, open a
+   row; the gallery's file is highlighted among the options. Works offline until you open a row.
 
 Example link (a local server started with `npx -y @scope/server`):
 `nexus://add_mcp?name=Files&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsIkBzY29wZS9zZXJ2ZXIiXX0`
@@ -288,6 +300,7 @@ unchanged from the last `cargo audit` / OSV check of the existing lockfiles (see
 | "ModelScope is not available…" / "Docker Hub is not available in Discover yet" | That source's row is not built yet; use Hugging Face or ModelScope. |
 | Ollama: "Ollama models are pulled by name" | Type the exact name from ollama.com/library, for example `qwen2.5:0.5b`; NEXUS does not search Ollama's site. |
 | Ollama: "This tag is an adapter" | The tag is a LoRA on top of another model; pull the base model's tag. |
+| LocalAI gallery shows nothing at all | The collection file does not match its pinned digest (a hand edit or a broken build); rebuild it with the build script and update the digest together. |
 | Civitai: "NEXUS does not offer this Civitai model." | The model or version failed the safe-content lock (mature rating, flagged, or a blocked word). This cannot be changed. |
 | Civitai: a model opens with no download options | No version has a safetensors primary file with passed scans and a SHA-256 (for example pickle-only checkpoints). |
 | Civitai: "redirected outside its own hosts" | Civitai moved files to a new storage host; NEXUS refuses it until the allow-list in `model_sources.rs` is reviewed and updated. |

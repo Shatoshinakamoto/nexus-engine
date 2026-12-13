@@ -153,6 +153,16 @@ export function createMockHub(audit: (action: string, target: string, decision: 
           if (!m) return { ok: false, error: "Ollama models are pulled by name, for example qwen2.5:0.5b." };
           return { ok: true, items: [], open: { source: "ollama", repo: `library/${m[1]}`, revision: m[2] ?? "latest", file: null } };
         }
+        // NTI-124 demo: the LocalAI gallery collection (the shell searches the real, pinned copy offline).
+        if (opts?.source === "localai") {
+          const all = [
+            { id: "Qwen/Qwen2.5-0.5B-Instruct-GGUF", name: "qwen2.5-0.5b-instruct", file: "qwen2.5-0.5b-instruct-q4_k_m.gguf", description: "Small chat model", sizeBytes: 491400032 },
+            { id: "nomic-ai/nomic-embed-text-v1.5-GGUF", name: "nomic-embed-text-v1.5", file: "nomic-embed-text-v1.5.Q8_0.gguf", description: "Text embeddings", sizeBytes: 146146432 },
+          ];
+          const words = t.toLowerCase().split(/\s+/).filter(Boolean);
+          const rows = all.filter((r) => words.every((w) => `${r.id} ${r.name} ${r.description}`.toLowerCase().includes(w)));
+          return { ok: true, hidden: 0, items: rows.map((r) => ({ ...r, source: "huggingface" as const, collection: "LocalAI gallery", revision: "9217f5db79a29953eb74d5343926648285ec7e67", author: r.id.split("/")[0], likes: 0, downloads: 0, updatedAt: "", task: "", gated: false, formats: ["gguf"], license: "apache-2.0", url: `https://huggingface.co/${r.id}` })) };
+        }
         // NTI-122 demo: Civitai image models (the shell screens real answers with the safe-content lock).
         if (opts?.source === "civitai") {
           const m = /^https:\/\/civitai\.com\/models\/(\d{1,12})/.exec(t);

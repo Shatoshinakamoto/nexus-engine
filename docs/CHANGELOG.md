@@ -1,3 +1,13 @@
+## 2026-12-13 - LocalAI gallery collection in Discover (NTI-124)
+### Added
+- **LocalAI gallery** source chip: an offline search over 990 checked entries of LocalAI's model gallery (MIT),
+  each pinned to a Hugging Face commit with SHA-256 per file (`claude-rust/core/src/collections.rs`,
+  `claude-rust/core/model-shelf/localai-collection.json`, digest pinned).
+- Build script `scripts/research/nti124_localai_collection.py`; real gate
+  `claude-rust/core/tests/nti124_real_collection.rs` (ignored by default).
+### Changed
+- Discover's fit filter uses a row's real download size when it has one (collections) instead of the Q4 estimate.
+
 ## 2026-12-13 - Civitai image models in Discover, safe content locked on (NTI-122)
 ### Added
 - **Civitai (images)** source chip: search Civitai's public API or paste a civitai.com/models address; checkpoints,
