@@ -2173,6 +2173,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_214443Z_claude-rust_c53961a,2026-12-12T21:44:43Z,claude-rust,c53961a,,cloud container,pass,399,0,1,claude-rust-core lib tests after NTI-41 (fast_kit + bridge fast card)
 2026-12-12_214530Z_claude-ui-develop-preview_c53961a,2026-12-12T21:45:30Z,claude-ui-develop-preview,c53961a,,cloud container,pass,,,,NTI-41 click-through: Develop › Quality › Speed up in the browser preview (demo bridge)
 2026-12-12_214936Z_guard-model_81e6453,2026-12-12T21:49:36Z,guard-model,81e6453,,cloud container,pass,4,0,,"NXDB-9c: native Qwen3Guard-Gen-0.6B on 4,158 public guard prompts (F1 vs technical report, token parity, CPU latency)"
+2026-12-12_215335Z_review-panel_c8b35af,2026-12-12T21:53:35Z,review-panel,c8b35af,,cloud container,pass,,,,"NTI-80: review panel vs one read on 40 planted bugs + 40 controls (Qwen2.5-Coder 1.5B and 7B, native runtime)"
 2026-12-12_215425Z_browser-agent-gate_c4216de,2026-12-12T21:54:25Z,browser-agent-gate,c4216de,,cloud container,fail,14,6,,"NTI-10 quality gate: 20 local browser tasks with Qwen2.5-7B-Instruct on the native runtime (14/20, gate needs 18)"
 2026-12-12_215507Z_approval-surfaces_9f1508a,2026-12-12T21:55:07Z,approval-surfaces,9f1508a,,cloud container,pass,406,0,1,"NTI-69: claude-rust-core tests after the approval-surface fixes (terminal escapes dropped, write diffs, full commands in"
 2026-12-12_215530Z_docconv_db12455,2026-12-12T21:55:30Z,docconv,db12455,,cloud container,pass,,,,"NTI-72 PDF table repair gate (48 self-made PDFs, stock vs repair)"
@@ -2287,5 +2288,36 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_014047Z_claude-ui_921722a,2026-12-13T01:40:47Z,claude-ui,921722a,,cloud container,pass,548,0,2,"NTI-11 follow-up: claude-ui typecheck, i18n and unit suite with the Render JavaScript switch"
 2026-12-13_014113Z_claude-rust_921722a,2026-12-13T01:41:13Z,claude-rust,921722a,,cloud container,pass,13,0,0,NTI-11 follow-up: TypeScript/Rust bridge parity with the render_javascript learn key
 2026-12-13_015748Z_lcb-nti111_89522d2,2026-12-13T01:57:48Z,lcb-nti111,89522d2,,cloud container,fail,8,72,,"NTI-111 held-out check: say-less line on LCB v5 easy 40 (seed 2), Qwen2.5-Coder-1.5B and SmolLM2-1.7B, native runtime"
+2026-12-13_020126Z_pq-sign_8050619,2026-12-13T02:01:26Z,pq-sign,8050619,,cloud container,pass,226,0,0,"NTI-106: hybrid Ed25519 + ML-DSA-65 envelope in nexus-pq-sign, catdb, sitelearn and embodb (full crate suites)"
+2026-12-13_020324Z_pq-sign-runtime_8050619,2026-12-13T02:03:24Z,pq-sign-runtime,8050619,,cloud container,pass,37,0,0,"NTI-106: runtime end to end with hybrid envelopes (snapshot manifest, lesson/site/pack swarm sharing labs, .nxu re-expor"
+2026-12-13_020422Z_review-panel_c8b35af,2026-12-13T02:04:22Z,review-panel,c8b35af,,cloud container,pass,,,,"NTI-80 (resume): the 176 calls lost to the OOM kill, incl. all of arm (c) panel + second model"
+2026-12-13_020549Z_pq-sign-osv_8050619,2026-12-13T02:05:49Z,pq-sign-osv,8050619,,cloud container,fail,,,,NTI-106: OSV.dev check of the root Cargo.lock after adding crates/nexus-pq-sign
+2026-12-13_020812Z_front-matter_02a7265,2026-12-13T02:08:12Z,front-matter,02a7265,,cloud container,fail,,,,"NTI-105 front-matter gate, set 1 (42 docs), model 7b"
+2026-12-13_020813Z_front-matter_02a7265,2026-12-13T02:08:13Z,front-matter,02a7265,,cloud container,fail,,,,"NTI-105 front-matter gate, set 1 (42 docs), model 1p5b"
+2026-12-13_021556Z_claude-ui_13df688,2026-12-13T02:15:56Z,claude-ui,13df688,,cloud container,pass,553,0,2,NTI-38 palette file preview: claude-ui unit suite
+2026-12-13_021615Z_claude-ui_13df688,2026-12-13T02:16:15Z,claude-ui,13df688,,cloud container,fail,0,1,0,NTI-38 palette file preview: browser smoke test (light + dark)
+2026-12-13_021820Z_claude-ui_d319159,2026-12-13T02:18:20Z,claude-ui,d319159,,cloud container,pass,,,,NTI-38 palette file preview: browser smoke test re-run after the axe animation wait
+2026-12-13_023225Z_router9-gemini_277c4ab,2026-12-13T02:32:25Z,router9-gemini,277c4ab,,cloud container,pass,55,0,0,NTI-99 Gemini API surface: router9 unit and HTTP tests
+2026-12-13_023242Z_client-matrix-nti99_277c4ab,2026-12-13T02:32:42Z,client-matrix-nti99,277c4ab,,cloud container,pass,,,,NTI-99 protocol cells: Gemini CLI 0.73.0 through router9's Gemini surface
+2026-12-13_023832Z_claude-ui_3a7079f,2026-12-13T02:38:32Z,claude-ui,3a7079f,,cloud container,pass,556,0,2,NTI-38 other apps' skills: claude-ui unit suite
+2026-12-13_023851Z_claude-ui_3a7079f,2026-12-13T02:38:51Z,claude-ui,3a7079f,,cloud container,pass,,,,NTI-38 other apps' skills: browser smoke test (light + dark)
+2026-12-13_024400Z_front-matter_d274c8b,2026-12-13T02:44:00Z,front-matter,d274c8b,,cloud container,fail,0,1,,"NTI-105 final gate: grounded front matter, Qwen2.5-7B, fresh 40-document set 2"
+2026-12-13_024455Z_front-matter_d274c8b,2026-12-13T02:44:55Z,front-matter,d274c8b,,cloud container,pass,,,,"NTI-105 prompt v2 on the development set (set 1, 42 docs), Qwen2.5-7B"
+2026-12-13_025649Z_explain-outline_7301dcc,2026-12-13T02:56:49Z,explain-outline,7301dcc,,cloud container,pass,23,0,0,NTI-108 explain outline: nexus-codescan explain module + claude-rust explain_diff (nexus explain) unit tests
+2026-12-13_030001Z_explain-outline-parity_7301dcc,2026-12-13T03:00:01Z,explain-outline-parity,7301dcc,,cloud container,pass,,,,NTI-108 parity: prototype vs library vs nexus explain (git objects) on the NTI-53 study diffs
+2026-12-13_030625Z_explain-outline-mutation_bba883f,2026-12-13T03:06:25Z,explain-outline-mutation,bba883f,,cloud container,pass,,,,NTI-108 held-out mutation gate: nexus explain marks vs panic mutants on the NTI-106 commit (nexus-pq-sign)
+2026-12-13_032300Z_notebook_f588e01,2026-12-13T03:23:00Z,notebook,f588e01,,cloud container,fail,2,1,,"NTI-107 gate: notebook on the NTI-65 question set, Qwen2.5-7B"
+2026-12-13_032440Z_explain-card_777f279,2026-12-13T03:24:40Z,explain-card,777f279,,cloud container,pass,19,0,0,NTI-108 part 2: develop.act explain bridge tests
+2026-12-13_032527Z_claude-ui_777f279,2026-12-13T03:25:27Z,claude-ui,777f279,,cloud container,pass,565,0,2,NTI-108 part 2: claude-ui unit tests with the Explain the changes card
+2026-12-13_032602Z_claude-ui_777f279,2026-12-13T03:26:02Z,claude-ui,777f279,,cloud container,pass,,,,NTI-108 part 2: UI smoke with the Explain the changes card
+2026-12-13_034541Z_client-matrix-nti99_9a2f6a5,2026-12-13T03:45:41Z,client-matrix-nti99,9a2f6a5,,cloud container,fail,,,,NTI-99 chat cells: Gemini CLI 0.73.0 through router9 to the native runtime (real Qwen2.5-Coder 1.5B)
+2026-12-13_034826Z_nti44-porting-eval_b8a8bbf,2026-12-13T03:48:26Z,nti44-porting-eval,b8a8bbf,,cloud container,pass,7,,6,NTI-44 reference ceiling (MOCK agent pastes upstream ports)
+2026-12-13_034831Z_nti44-porting-eval_764890e,2026-12-13T03:48:31Z,nti44-porting-eval,764890e,,cloud container,partial,2,3,2,NTI-44 7B + compiler feedback (agent --check cargo check --offline)
+2026-12-13_034831Z_nti44-porting-eval_b8a8bbf,2026-12-13T03:48:31Z,nti44-porting-eval,b8a8bbf,,cloud container,fail,1,6,,NTI-44 Qwen2.5-Coder 7B Q4_K_M as porting agent (pass@1)
+2026-12-13_034831Z_nti44-porting-eval_b8a8bbf-2,2026-12-13T03:48:31Z,nti44-porting-eval,b8a8bbf,,cloud container,fail,0,7,,NTI-44 Qwen2.5-Coder 1.5B Q8_0 as porting agent (pass@1)
+2026-12-13_034914Z_develop-fast-card_27bc328,2026-12-13T03:49:14Z,develop-fast-card,27bc328,,cloud container,pass,2,0,0,Speed up card real flow with the agent's cargo check (fast_kit::AGENT_CHECK)
+2026-12-13_035411Z_claude-rust_3bad53f,2026-12-13T03:54:11Z,claude-rust,3bad53f,,cloud container,pass,13,0,0,Sandbox hides cargo credentials (mcp_stdio)
+2026-12-13_040459Z_client-matrix-nti99_9a2f6a5,2026-12-13T04:04:59Z,client-matrix-nti99,9a2f6a5,,cloud container,pass,,,,"NTI-99 chat cell, attempt 2: Gemini CLI through router9 to the native 1.5B, model named directly, 25-minute timeout"
+2026-12-13_044302Z_notebook_f588e01,2026-12-13T04:43:02Z,notebook,f588e01,,cloud container,pass,4,0,0,"NTI-107 notebook: unit, route, endpoint and UI tests"
 2026-12-13_045458Z_dialects-nti100_f1ca5b5,2026-12-13T04:54:58Z,dialects-nti100,f1ca5b5,,cloud container,pass,3,0,,"NTI-100 gate: Claude Code, Codex, Qwen Code chat cells direct to nexus-runtime"
 2026-12-13_045459Z_runtime_f1ca5b5,2026-12-13T04:54:59Z,runtime,f1ca5b5,,cloud container,pass,1359,0,9,NTI-100 nexus-runtime lib + dialect integration tests

@@ -43,3 +43,15 @@ test("NTI-75: Teach a file checks the picked file and catdbOp passes the documen
   }) as { body: Record<string, unknown> };
   assert.deepEqual(call.body, { op: "teach", db: "notes", category: "a", document: "UEsDBA==", name: "r.docx", chunk_chars: 4000 });
 });
+
+test("NTI-107: notebook ops are allow-listed, pass the picks only, and document picks are parsed and capped", async () => {
+  const { parseDocumentPicks } = await import("../src/components/NotebookView");
+  assert.deepEqual(parseDocumentPicks(" a.pdf, b.docx\n\n c.md ,"), ["a.pdf", "b.docx", "c.md"]);
+  assert.equal(parseDocumentPicks(Array.from({ length: 40 }, (_, i) => `d${i}.md`).join(",")).length, 32);
+  const call = resolveEndpoint(RUNTIME_ENDPOINTS as never, "catdbOp", {
+    op: "notebook_ask", db: "notes", prompt: "q", model: "m", documents: ["a.pdf"], categories: ["docs"], endpoint: "http://evil", path: "/etc",
+  }) as { body: Record<string, unknown> };
+  assert.deepEqual(call.body, { op: "notebook_ask", db: "notes", prompt: "q", model: "m", documents: ["a.pdf"], categories: ["docs"] });
+  for (const op of ["notebook_overview", "notebook_passage"]) assert.doesNotThrow(() => resolveEndpoint(RUNTIME_ENDPOINTS as never, "catdbOp", { op, db: "notes" }));
+  assert.throws(() => resolveEndpoint(RUNTIME_ENDPOINTS as never, "catdbOp", { op: "notebook_speak", db: "notes" }));
+});

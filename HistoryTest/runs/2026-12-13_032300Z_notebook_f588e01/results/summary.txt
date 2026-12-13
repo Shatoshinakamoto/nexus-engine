@@ -1,0 +1,11 @@
+id: 2026-12-13_032300Z_notebook_f588e01
+verdict: fail
+verdict_reason: Gate (a) failed; (b) and (c) passed.
+passed: 2
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 3500.0
+commit: f588e018
+machine: cloud

@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7847d47215f4edfe2452f1cb8b35b154eb7985a438aa23bd8cb035a61551c559",
+   "size": 1709
+  },
+  "artifacts/smoke-summary.txt": {
+   "sha256": "c0bcd2b7907a625e02f784bf226149a0c25107655cb24532c487d8a02ddb8513",
+   "size": 915
+  },
+  "artifacts/tests.sh": {
+   "sha256": "77c244fa62d1b5ba48e7836ebc3bad6791a73301ce7e06a44a942d12718e2e9c",
+   "size": 517
+  },
+  "command.txt": {
+   "sha256": "1ff33f90bc19ea0a763554b9b80643a1b0f9b858871582b8ce7afa396fc848b3",
+   "size": 89
+  },
+  "environment.md": {
+   "sha256": "96a82394aaa790ea30f8680151157f70cfb60bc2cad7721ea1f2e2851731f36f",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "82adb90841ff72e5fa7c0dddcdee3fe9acf814ccb1664e19d7f9f7e574d42cc2",
+   "size": 1619
+  },
+  "results/summary.txt": {
+   "sha256": "62010a63a1f74698b968c46c16f940dd02bc64b97e3e793b6dbf24cdde66f682",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "946e39443a64c46bb8211f4e85ec470262dfc1926c205aa18a34e5aa2c45b31c",
+  "run_id": "2026-12-13_024455Z_front-matter_d274c8b"
+ },
+ "run": {
+  "area": "notebook",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "f588e018d441573b614c3337e3501807219a8485",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T04:43:02Z",
+  "dirty": false,
+  "duration_s": 53.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_044302Z_notebook_f588e01",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI-107 (thread Finish document and catdb follow-ups)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-107 notebook: unit, route, endpoint and UI tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,11 @@
+id: 2026-12-13_044302Z_notebook_f588e01
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 4
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 53.7
+commit: f588e018d441573b614c3337e3501807219a8485
+machine: cloud

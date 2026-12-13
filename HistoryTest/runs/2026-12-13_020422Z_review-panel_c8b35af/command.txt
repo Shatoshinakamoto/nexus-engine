@@ -1,0 +1,6 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c 
+python3 -I scripts/research/nti80_review_panel.py run --items /tmp/ntiwork/nti80/run2/items.jsonl --cache /tmp/ntiwork/nti80/run2/answers.jsonl --endpoint http://127.0.0.1:11532 --model qwen2.5-coder-7b-instruct-q4_k_m --phase panel --verbose &&
+python3 -I scripts/research/nti80_review_panel.py run --items /tmp/ntiwork/nti80/run2/items.jsonl --cache /tmp/ntiwork/nti80/run2/answers.jsonl --endpoint http://127.0.0.1:11532 --model qwen2.5-coder-7b-instruct-q4_k_m --phase merge --panel-model qwen2.5-coder-1.5b-instruct-q8_0 --verbose &&
+python3 -I scripts/research/nti80_review_panel.py run --items /tmp/ntiwork/nti80/run2/items.jsonl --cache /tmp/ntiwork/nti80/run2/answers.jsonl --endpoint http://127.0.0.1:11532 --model qwen2.5-coder-1.5b-instruct-q8_0 --phase merge --panel-model qwen2.5-coder-7b-instruct-q4_k_m --verbose &&
+python3 -I scripts/research/nti80_review_panel.py score --items /tmp/ntiwork/nti80/run2/items.jsonl --cache /tmp/ntiwork/nti80/run2/answers.jsonl --small qwen2.5-coder-1.5b-instruct-q8_0 --large qwen2.5-coder-7b-instruct-q4_k_m --out /tmp/ntiwork/nti80/run2

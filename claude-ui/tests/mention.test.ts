@@ -5,7 +5,8 @@
  *          the /skill entry of src/lib/develop.ts).
  * Security: checks that e-mail addresses do not open the palette, that odd skill folder names are not treated as
  *           skills, that a skill body cannot close its fence (CWE-74), that the guidance label says it cannot grant
- *           tools or change approvals (OWASP LLM01, NIST AC-6) and that sizes are capped (CWE-400).
+ *           tools or change approvals (OWASP LLM01, NIST AC-6) and that sizes are capped (CWE-400); the palette
+ *           preview shows bidi, zero-width and control characters as a visible mark (CWE-451) and is capped.
  * Dependencies: node:test and node:assert only.
  */
 import assert from "node:assert/strict";
@@ -17,10 +18,15 @@ import {
   insertMention,
   MAX_PALETTE_ITEMS,
   MAX_SKILL_CHARS,
+  paletteFrom,
   paletteItems,
   parseSkill,
+  PREVIEW_CHARS,
+  PREVIEW_LINES,
+  previewText,
   skillBlock,
   skillFromChatPrompt,
+  skillNameIn,
   skillNameOf,
 } from "../src/lib/mention";
 
@@ -152,5 +158,83 @@ describe("/skill", () => {
     assert.match(p, /Leave out secrets, keys, personal data, private hosts/);
     assert.ok(!skillFromChatPrompt("").includes("It is for"));
     assert.ok(skillFromChatPrompt("w".repeat(500)).length < 1200);
+  });
+});
+
+describe("previewText", () => {
+  // Code points are built with fromCharCode, so this file holds no hidden characters itself.
+  const ch = (cp: number) => String.fromCharCode(cp);
+  const mark = ch(0xfffd);
+
+  it("keeps the first lines and says when it cut", () => {
+    const text = Array.from({ length: 30 }, (_, i) => `line ${i + 1}`).join("\n");
+    const p = previewText(text);
+    assert.equal(p.text.split("\n").length, PREVIEW_LINES);
+    assert.equal(p.text.split("\n").pop(), `line ${PREVIEW_LINES}`);
+    assert.equal(p.cut, true);
+    assert.deepEqual(previewText("a\nb"), { text: "a\nb", cut: false });
+    assert.deepEqual(previewText(""), { text: "", cut: false });
+  });
+
+  it("caps characters for one huge line", () => {
+    const p = previewText("x".repeat(PREVIEW_CHARS * 50));
+    assert.equal(p.text.length, PREVIEW_CHARS);
+    assert.equal(p.cut, true);
+  });
+
+  it("turns CRLF into new lines and keeps tabs", () => {
+    assert.deepEqual(previewText("a\r\nb\rc\td"), { text: "a\nb\nc\td", cut: false });
+  });
+
+  it("shows bidi, zero-width and control characters as a visible mark (Trojan Source)", () => {
+    for (const cp of [0x202e, 0x202a, 0x2066, 0x2069, 0x200f, 0x061c, 0x200b, 0x200d, 0x2060, 0xfeff, 0x00, 0x1b, 0x7f, 0x85, 0x9b]) {
+      assert.equal(previewText(`a${ch(cp)}b`).text, `a${mark}b`, `code point ${cp.toString(16)}`);
+    }
+    // Ordinary letters outside ASCII stay as they are.
+    assert.equal(previewText(`caf${ch(0xe9)}`).text, `caf${ch(0xe9)}`);
+  });
+
+  it("never shows half of a surrogate pair", () => {
+    const emoji = ch(0xd83d) + ch(0xde00);
+    // A pair that starts just before the cap is kept whole; one that starts at the cap is left out.
+    assert.ok(previewText("x".repeat(PREVIEW_CHARS - 1) + emoji).text.endsWith(emoji));
+    assert.equal(previewText("x".repeat(PREVIEW_CHARS) + emoji).text, "x".repeat(PREVIEW_CHARS));
+    // A lone surrogate in the file itself is shown as the mark.
+    assert.equal(previewText(`a${ch(0xd83d)}b`).text, `a${mark}b`);
+  });
+});
+
+describe("paletteFrom (other apps' skills)", () => {
+  const project = { ws: "ws_a", name: "shop", skillsOnly: false, files: [{ path: "src/review.rs" }, { path: ".claude/skills/review/SKILL.md" }, { path: "README.md" }] };
+  const claude = { ws: "ws_b", name: "skills", skillsOnly: true, files: [{ path: "review/SKILL.md" }, { path: "release-notes/SKILL.md" }, { path: "review/notes.md" }, { path: "Bad Name/SKILL.md" }] };
+
+  it("finds skills directly inside an attached skills folder", () => {
+    assert.equal(skillNameIn("review/SKILL.md", "skills"), "review");
+    assert.equal(skillNameIn("review/SKILL.md", "shop"), null, "only when the folder itself is a skills folder");
+    assert.equal(skillNameIn("Bad Name/SKILL.md", "skills"), null);
+    assert.equal(skillNameIn("a/b/SKILL.md", "skills"), null);
+    assert.equal(skillNameIn(".claude/skills/review/SKILL.md", "shop"), "review");
+  });
+
+  it("lists other folders' skills (never their other files), after the project's own", () => {
+    const items = paletteFrom([project, claude], "re");
+    assert.deepEqual(
+      items.map((i) => [i.kind, i.label, i.ws, i.from ?? ""]),
+      [
+        ["skill", "review", "ws_a", ""],
+        ["skill", "review", "ws_b", "skills"],
+        ["skill", "release-notes", "ws_b", "skills"],
+        ["file", "README.md", "ws_a", ""],
+        ["file", "src/review.rs", "ws_a", ""],
+      ],
+    );
+    assert.ok(!items.some((i) => i.path === "review/notes.md"), "another folder gives skills only");
+    assert.equal(items[1].skill, "review");
+    assert.equal(paletteFrom([project, claude], "").length, 5);
+  });
+
+  it("matches paletteItems for one folder", () => {
+    const one = paletteFrom([project], "rev").map(({ kind, path, label }) => ({ kind, path, label }));
+    assert.deepEqual(one, paletteItems(project.files, "rev"));
   });
 });

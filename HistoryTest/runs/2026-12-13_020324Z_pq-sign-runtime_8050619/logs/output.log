@@ -1,0 +1,75 @@
+    Finished `test` profile [unoptimized] target(s) in 0.54s
+     Running unittests src/lib.rs (target/debug/deps/nexus_runtime-8d6e21cff98e2354)
+
+running 32 tests
+test media_signing::tests::a_malformed_key_file_is_an_error_and_is_not_replaced ... ok
+test media_signing::tests::a_key_is_created_once_reused_and_owner_only ... ok
+test media_signing::tests::a_signature_verifies_and_every_change_breaks_it ... ok
+test media_signing::tests::key_at_path_leaves_an_existing_folder_alone ... ok
+test nxu::tests::canonical_json_sorts_keys_and_refuses_floats ... ok
+test nxu::tests::an_extra_or_missing_tensor_is_refused ... ok
+test nxu::tests::a_delta_too_large_for_the_base_is_refused ... ok
+test nxu::tests::gram_trick_matches_the_naive_product_norm ... ok
+test nxu::tests::load_update_key_makes_both_keys_and_signs_v2 ... ok
+test nxu::tests::hybrid_v2_round_trips_and_both_signatures_are_present ... ok
+test nxu::tests::either_signature_failing_refuses_the_file ... ok
+test nxu::tests::non_canonical_headers_and_manifests_are_refused ... ok
+test nxu::tests::old_v1_files_still_verify_unless_pq_is_required ... ok
+test nxu::tests::non_finite_and_oversized_values_are_refused ... ok
+test nxu::tests::safetensors_base_and_files_on_disk_work_end_to_end ... ok
+test nxu::tests::malformed_pq_fields_and_unknown_versions_are_refused ... ok
+test nxu::tests::signed_update_round_trips_and_verifies ... ok
+test nxu::tests::structural_attacks_are_refused ... ok
+test nxu::tests::stripping_the_pq_signature_cannot_downgrade_to_v1 ... ok
+test nxu::tests::swapping_in_another_pq_key_is_refused ... ok
+test nxu::tests::pinned_pq_keys_hold_even_if_ed25519_is_forged ... ok
+test nxu::tests::targets_outside_the_allow_list_are_refused ... ok
+test nxu::tests::tampering_with_any_signed_byte_is_refused ... ok
+test nxu::tests::unknown_missing_or_out_of_range_manifest_fields_are_refused ... ok
+test nxu::tests::verified_deltas_expand_scale_b_a_and_respect_the_element_cap ... ok
+test nxu::tests::wrong_base_and_base_shape_mismatch_are_refused ... ok
+test nxu::tests::validity_window_and_peer_policy_are_enforced ... ok
+test nxu::tests::an_update_with_max_targets_fits_the_header_cap ... ok
+test nxu_wire::tests::a_compressed_file_compressed_again_gains_nothing ... ok
+test nxu_wire::tests::a_round_delta_is_smaller_and_needs_the_exact_previous_update ... ok
+test nxu_wire::tests::round_trips_exactly_and_compresses_bf16_like_data ... ok
+test nxu_wire::tests::bombs_size_lies_corruption_and_bad_headers_are_refused ... ok
+
+test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 1324 filtered out; finished in 3.47s
+
+    Finished `test` profile [unoptimized] target(s) in 0.36s
+     Running tests/catdb_snapshot_http.rs (target/debug/deps/catdb_snapshot_http-17cd28175957f488)
+
+running 1 test
+test public_snapshot_lifecycle_signing_range_rate_limit_and_privacy ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+     Running tests/embodb_swarm_lab.rs (target/debug/deps/embodb_swarm_lab-77669cccbf3ccfd4)
+
+running 1 test
+test a_learned_app_shared_over_the_swarm_is_imported_by_a_trusting_node ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.51s
+
+     Running tests/lessons_share_lab.rs (target/debug/deps/lessons_share_lab-f1bdf142b9fa56f8)
+
+running 1 test
+test verified_lessons_share_over_swarm_with_egress_guard_and_trust_controls ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+
+     Running tests/sitelearn_http.rs (target/debug/deps/sitelearn_http-680773f3d9f6cb06)
+
+running 1 test
+test site_learning_routes_end_to_end ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.92s
+
+     Running tests/sitelearn_swarm_lab.rs (target/debug/deps/sitelearn_swarm_lab-9ffa183864bd01b6)
+
+running 1 test
+test a_crawl_shared_over_the_swarm_is_imported_once_by_a_trusting_node ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.32s
+

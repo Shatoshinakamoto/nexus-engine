@@ -26,7 +26,7 @@ Cells: **chat** = the client is asked to reply with the word `ready` (pass = exi
 | Codex | fail: runtime refuses the `developer` role | **pass** after the new `/v1/responses` route (134 s); 404 before | fail: model declined | **pass** |
 | Qwen Code | fail: asks `max_tokens` 32,768, runtime cap is 4,096 (400) | **pass** (174 s) | fail: model wrote a relative path, client refused it | **pass** |
 | Aider | pass (22 s) | **pass** (18 s) | **pass** (6 s; runtime direct also passes, 5 s) | not needed (Aider edits files itself) |
-| Gemini CLI | n/a: speaks only the Gemini API | n/a: router9 has no `/v1beta` surface | n/a | n/a |
+| Gemini CLI | n/a: speaks only the Gemini API | real-model chat cell: see section 9 | not run (1.5B, see section 9) | **pass** after `NTI-99` (section 9); n/a before |
 
 Reading the table: through router9 **four of five clients carry chat and tool calls end to end**; the real-model
 task fails are the 1.5B model, not the wire (the protocol column passes for the same clients). Direct to the
@@ -92,3 +92,60 @@ calls hit it (their answers were short but usable).
 
 Evidence: [`HistoryTest/runs/2026-12-12_234652Z_apps-nti30_1eeb4ea`](../../../HistoryTest/runs/2026-12-12_234652Z_apps-nti30_1eeb4ea/RUN.md)
 (scripts, workflow, before/after reports, captured requests and the NextChat server log are in `results/`).
+
+## 9. Gemini CLI through router9 (`NTI-99`, 2026-12-13)
+
+`NTI-99` added a Gemini API surface to router9 (`crates/nexus-router9/src/gemini.rs`, route `/v1beta/models/*`), so
+Gemini CLI can use NEXUS. Wire facts came from a loopback capture of Gemini CLI 0.73.0 (which bundles
+`@google/genai` 1.30.0) against a local capture server, with usage statistics, telemetry and auto-update off:
+
+- Chat uses only `POST /v1beta/models/{model}:streamGenerateContent?alt=sse`; the key is sent in the
+  `x-goog-api-key` header (router9 accepts it there; a `?key=` URL parameter is never accepted).
+- Tools arrive as `functionDeclarations` with `parametersJsonSchema`; the CLI gives each `functionCall` its own id and
+  returns results as `functionResponse {id, name, response: {output}}`; model turns may carry `thoughtSignature`.
+- The SDK's SSE reader stalls on SSE comment lines, so this route sends no heartbeat comments (the OpenAI and
+  Anthropic routes still do). A failure after the stream starts is one bare `{"error": {...}}` chunk, which the SDK
+  turns into an error the CLI shows.
+- Headless runs need `GEMINI_CLI_TRUST_WORKSPACE=true` (the client matrix now sets it and writes the CLI's settings
+  with telemetry off).
+
+Results, protocol upstream (the scripted tool bot from section 1, same as the other clients' protocol column):
+
+| Model asked by the CLI | Result |
+|---|---|
+| `bot/script` (router9 provider/model name) | **pass**: the CLI called `write_file`, `hello.py` was written (1.3 s) |
+| `gemini-2.5-flash` (the CLI's own default name, mapped by a router9 alias to `bot/script`) | **pass** (1.2 s) |
+
+Not carried over from the Gemini API: hosted tools (Google Search, code execution), non-text parts (images, files)
+and safety settings are dropped and named in router9's status line; `cachedContents`, `embedContent` and the model
+list are not served (404). Details: [router9 feature page](../../features/router9.md).
+
+Evidence: [`HistoryTest/runs/2026-12-13_023225Z_router9-gemini_277c4ab`](../../../HistoryTest/runs/2026-12-13_023225Z_router9-gemini_277c4ab/RUN.md)
+(55 router9 tests pass: 47 unit incl. 10 Gemini translation tests, 3 `NTI-21`, 5 Gemini HTTP tests),
+[`HistoryTest/runs/2026-12-13_023242Z_client-matrix-nti99_277c4ab`](../../../HistoryTest/runs/2026-12-13_023242Z_client-matrix-nti99_277c4ab/RUN.md)
+(2 of 2 protocol task cells pass).
+
+Results, real model (2026-12-13): router9 provider `rt` = `nexus-runtime` serving Qwen2.5-Coder-1.5B-Instruct Q8_0 on
+the same machine (CPU, 4 vCPU), chat cell "Reply with the single word: ready":
+
+| Model asked by the CLI | Result |
+|---|---|
+| `rt/qwen2.5-coder-1.5b-instruct-q8_0` (the local model by name) | attempt 1: **timeout** at 480 s (cold); attempt 2: **pass**, the CLI printed `ready` after 266 s (part of the prompt may have been in the runtime's prefix cache from timing probes) |
+| `gemini-2.5-flash` (alias to the local model) | **refused**: the runtime's locked child-safety check refuses the CLI's own system prompt (HTTP 400, router9 answers 503) |
+
+Two findings:
+
+- **Prompt size.** For a non-Gemini model name, Gemini CLI 0.73.0 sends a 30,328-character system prompt and 15
+  tool declarations, about 49 KB or roughly 12k tokens per request. A 1.5B model on a 4 vCPU CPU box needs minutes for
+  the first request. Use a GPU, a faster machine, or keep the session open so the prefix is reused.
+- **Child-safety false positive.** For Gemini model names, the CLI's prompt contains the words "explicit" (on the
+  sexual-term list) and "kind" (on the detector's German minor-word list, German *Kind* = child). The detector joins
+  the two anywhere in a text, so every such request is refused before a model runs. Found by sending the captured
+  prompt to the runtime paragraph by paragraph, then removing words while the refusal held: the smallest refused text
+  is "explicit kind". The rule is locked (owner decision D10) and was not changed; the finding went to the owner. Until
+  then, name the local model directly (`-m provider/model`) instead of mapping a Gemini name to it.
+
+Evidence: [`HistoryTest/runs/2026-12-13_034541Z_client-matrix-nti99_9a2f6a5`](../../../HistoryTest/runs/2026-12-13_034541Z_client-matrix-nti99_9a2f6a5/RUN.md)
+(attempt 1, 0 of 2, with the analysis note),
+[`HistoryTest/runs/2026-12-13_040459Z_client-matrix-nti99_9a2f6a5`](../../../HistoryTest/runs/2026-12-13_040459Z_client-matrix-nti99_9a2f6a5/RUN.md)
+(attempt 2, pass).

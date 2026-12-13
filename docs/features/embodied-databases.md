@@ -139,7 +139,8 @@ Regenerate it with `UPDATE_VECTOR=1 cargo test -p nexus-embodb --test pack_v2`, 
 changes.
 
 One machine's agent learns an app once; others reuse it. `nexus-embodb pack-export` writes a signed pack
-(`nexus-embodb-pack-v1`) of the screen atlas and skills of chosen apps: a signed head lists each segment's size and
+(`nexus-embodb-pack-v1`; since 2026-12-13 signed with Ed25519 AND ML-DSA-65, envelope v2, see
+[hybrid-signatures.md](hybrid-signatures.md)) of the screen atlas and skills of chosen apps: a signed head lists each segment's size and
 SHA-256 and an RFC 6962 Merkle root, so one segment can be checked on its own. `pack-import` on a machine that
 trusts the key merges it: the agent there can plan the app's routes and replay its skills without exploring.
 

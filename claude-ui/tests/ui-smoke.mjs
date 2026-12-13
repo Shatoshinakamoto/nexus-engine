@@ -4,8 +4,8 @@
  * Purpose: End-to-end smoke test of the built shared UI in a real Chromium, against the demo bridge: opens every
  *          view in light and dark themes, drives the main flows (chat, runtime tabs, audit check, help links,
  *          settings draft) and the first-run setup wizard (finish with a NEXUS Studio import, skip, and close a
- *          wizard opened again without saving), the Develop chat `@` palette and chat delete (NTI-38), and fails on
- *          console errors, page errors,
+ *          wizard opened again without saving), the Develop chat `@` palette and chat delete (NTI-38), the board's
+ *          "Explain the changes" card (NTI-108), and fails on console errors, page errors,
  *          Content-Security-Policy violations or serious/critical axe-core accessibility findings (WCAG 2.2 A/AA
  *          rule tags).
  * Usage:   npm run build && node tests/ui-smoke.mjs [--out <dir>] [--shots]
@@ -67,6 +67,19 @@ const check = (name, ok, detail = "") => {
 };
 
 async function axe(page, label) {
+  // Let finite CSS animations end first (at most 1 s): a toast that is still fading in has a lower opacity, so axe
+  // measured its text below 4.5:1 once (run 2026-12-13_021615Z). Endless ones (spinners) are not waited for.
+  await page.evaluate(() =>
+    Promise.race([
+      Promise.all(
+        document
+          .getAnimations()
+          .filter((a) => Number.isFinite(a.effect?.getComputedTiming().endTime ?? Infinity))
+          .map((a) => a.finished.catch(() => undefined)),
+      ),
+      new Promise((done) => setTimeout(done, 1000)),
+    ]),
+  );
   await page.evaluate(AXE);
   const result = await page.evaluate(async () => {
     // eslint-disable-next-line no-undef
@@ -440,6 +453,9 @@ async function developPalette(browser, theme) {
   await msg.fill("please look at @ma");
   const list = page.getByRole("list", { name: "Skills and files" });
   check(`[${theme}] Develop @ palette lists the folder's files`, (await shows(list)) && (await list.getByRole("button", { name: /src\/main\.py/ }).count()) === 1);
+  // NTI-38: the first lines of the first item (the one Tab picks) are previewed as text.
+  const preview = page.getByLabel("Preview of src/main.py");
+  check(`[${theme}] the @ palette previews the first lines of the file`, (await shows(preview)) && (await preview.innerText()).startsWith("def greet(name):"));
   await axe(page, `[${theme}] Develop › @ palette`);
   await msg.press("Tab");
   check(`[${theme}] Tab attaches the picked file and writes @name`, await shows(page.getByLabel("Attachments").getByText("src/main.py")) && (await msg.inputValue()) === "please look at @src/main.py ");
@@ -448,9 +464,43 @@ async function developPalette(browser, theme) {
   await msg.fill("/sk");
   check(`[${theme}] /skill is offered`, await shows(page.getByRole("list", { name: "Commands" }).getByText("/skill")));
   await msg.fill("");
+  // NTI-38: another app's skills folder (the demo stands in for ~/.claude/skills) attached next to the project: the
+  // palette lists its skills, marked with the folder, and Tab attaches one as a labelled skill block.
+  await openView(page, "Chat");
+  await page.getByRole("button", { name: "Workspace: files from a folder" }).click();
+  await page.getByLabel("Attach a folder").fill("/home/you/.claude/skills");
+  await page.getByRole("button", { name: "Attach", exact: true }).click();
+  await page.getByRole("button", { name: "review/SKILL.md" }).waitFor({ timeout: 4000 });
+  await page.keyboard.press("Escape");
+  await openView(page, "Develop");
+  await page.getByText("NEXUS Engine").first().click();
+  await page.getByText("Plan the Develop tab").first().click();
+  await msg.waitFor({ timeout: 5000 });
+  await msg.fill("use @rev");
+  check(`[${theme}] the @ palette lists another app's skills, marked with their folder`, await shows(list.getByRole("button", { name: /review.*from skills/ })));
+  await axe(page, `[${theme}] Develop › @ palette with another app's skills`);
+  await msg.press("Tab");
+  check(`[${theme}] Tab attaches another app's skill as a skill block`, (await shows(page.getByLabel("Attachments").getByText("skill review"))) && (await msg.inputValue()) === "use @review ");
+  await msg.fill("");
   await page.getByRole("button", { name: "Delete chat", exact: true }).first().click();
   await page.getByRole("button", { name: "Delete chat", exact: true }).last().click();
   check(`[${theme}] deleting the open chat shows the empty state`, await shows(page.getByText("Open or start a chat")));
+  // NTI-108: the board's "Explain the changes" card: an option-like range is refused, a range gives the outline
+  // (the preview's fixed example), and "Code" shows the symbol's lines read from the attached folder.
+  await page.getByRole("tab", { name: /^Work · Plan · Ideas/ }).click();
+  await page.getByRole("tab", { name: /Plan · Todos · Goals · Roadmap/ }).click();
+  const range = page.getByLabel("Commit range");
+  await range.waitFor({ timeout: 5000 });
+  await range.fill("--output=/tmp/x");
+  await page.getByRole("button", { name: "Explain", exact: true }).click();
+  check(`[${theme}] explain refuses an option-like range`, await shows(page.getByRole("status").filter({ hasText: "the range must be BASE..HEAD" })));
+  await range.fill("main..HEAD");
+  await page.getByRole("button", { name: "Explain", exact: true }).click();
+  check(`[${theme}] explain shows the outline with its marks`, (await shows(page.getByText("1 changed symbol: 0 checked, 0 reached, 0 assumed, 1 unexplained"))) && (await shows(page.getByRole("region", { name: "Changes in src/main.py" }))));
+  await page.getByRole("button", { name: "Show the code of greet" }).click();
+  const code = page.getByLabel("Code of greet", { exact: true });
+  check(`[${theme}] explain shows a symbol's code from the folder`, (await shows(code)) && (await code.innerText()).includes("def greet(name):"));
+  await axe(page, `[${theme}] Develop › Explain the changes`);
   await collectCsp(page, theme);
   await page.context().close();
 }

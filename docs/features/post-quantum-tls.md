@@ -111,8 +111,10 @@ claude-rust apps already build it on Windows; the root workspace's Windows NSIS 
 - The cloud cannot see which group a real internet server negotiates (the agent proxy re-terminates TLS): checked on
   the PC (`NTI-PC-24`, `NTI-PC-92`).
 - Noise channels (`nexus-mesh`, push notify) are still classical: row `NTI-93` (design done).
-- Other Ed25519 signatures (media marks, catdb/embodb/sitelearn bundles, swarm grants, identities) are still
-  Ed25519-only; the inventory says which should follow when their formats next change.
+- Since 2026-12-13 (`NTI-106`, [hybrid-signatures.md](hybrid-signatures.md)) lesson bundles, `.dbar` archives,
+  catdb snapshot manifests, site bundles and embodied packs are hybrid too, and the ML-DSA-65 module lives in the
+  shared crate `crates/nexus-pq-sign` (re-exported here as `nexus_runtime::pq_signing`). Media marks, swarm grants
+  and identities are still Ed25519-only.
 - Hybrid ClientHello is about 1.2 KB larger; a few old middleboxes drop large ClientHellos. rustls retries are not
   automatic for that case; report such a server.
 - `require_pq` defaults to off so older peers keep working; a node that never turns it on still accepts v1 files.

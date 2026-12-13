@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "995e6c6f499049d5a4facda4c825d28ec9ff1f28bf646ada800d7c3d76c20967",
+   "size": 1895
+  },
+  "command.txt": {
+   "sha256": "44fa6c4602e6550e859a2f92dda0bf207746e507ab15c9a173702007c3341d99",
+   "size": 120
+  },
+  "environment.md": {
+   "sha256": "1a3b119629ef1b7a5a09ff890f833de8e86a8d63adb5673f32f304bd743eda9d",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "fb9ed2b4b17705c443d0d9b5c32d5632e7cee82f26aadfacf3da0b52d79436dd",
+   "size": 336
+  },
+  "results/summary.txt": {
+   "sha256": "8dcd6f70a5d0eb9d9301dcb2b8a9e19d87503fceaa4f71be189cc822e57ac26c",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "95d4310acb4816894e44a9a87592595a17e14eb1d96d2a341beac27937ff2a23",
+  "run_id": "2026-12-13_020324Z_pq-sign-runtime_8050619"
+ },
+ "run": {
+  "area": "pq-sign-osv",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "80506193b86c1187e3634fd62b24e8aa21cd9eb6",
+  "count_unit": "",
+  "date_utc": "2026-12-13T02:05:49Z",
+  "dirty": true,
+  "duration_s": 1.6,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_020549Z_pq-sign-osv_8050619",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI-106 hybrid signatures",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-106: OSV.dev check of the root Cargo.lock after adding crates/nexus-pq-sign",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

@@ -1,0 +1,1171 @@
+{
+  "symbols": [
+    {
+      "handle": "crates/nexus-redact/src/lib.rs:JS_WS_CLASS",
+      "path": "crates/nexus-redact/src/lib.rs",
+      "name": "JS_WS_CLASS",
+      "kind": "const",
+      "start": 29,
+      "end": 29,
+      "lines": 1,
+      "mark": "checked",
+      "tests": [
+        "claude-rust/core/src/redact.rs:tests::shared_crate_uses_the_same_white_space_class"
+      ],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-redact/src/lib.rs:ci",
+      "path": "crates/nexus-redact/src/lib.rs",
+      "name": "ci",
+      "kind": "fn",
+      "start": 33,
+      "end": 43,
+      "lines": 11,
+      "mark": "assumed",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-redact/src/lib.rs:RULES",
+      "path": "crates/nexus-redact/src/lib.rs",
+      "name": "RULES",
+      "kind": "static",
+      "start": 45,
+      "end": 101,
+      "lines": 57,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "crates/nexus-redact/src/lib.rs:JS_WS_CLASS"
+      ],
+      "explained": false
+    },
+    {
+      "handle": "crates/nexus-redact/src/lib.rs:redact",
+      "path": "crates/nexus-redact/src/lib.rs",
+      "name": "redact",
+      "kind": "fn",
+      "start": 104,
+      "end": 110,
+      "lines": 7,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-redact/src/lib.rs:tests::masks_known_secrets"
+      ],
+      "uses": [
+        "crates/nexus-redact/src/lib.rs:RULES"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-redact/src/lib.rs:PRIVATE_KEY",
+      "path": "crates/nexus-redact/src/lib.rs",
+      "name": "PRIVATE_KEY",
+      "kind": "static",
+      "start": 112,
+      "end": 115,
+      "lines": 4,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": false
+    },
+    {
+      "handle": "crates/nexus-redact/src/lib.rs:CODE_SECRET",
+      "path": "crates/nexus-redact/src/lib.rs",
+      "name": "CODE_SECRET",
+      "kind": "static",
+      "start": 122,
+      "end": 128,
+      "lines": 7,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-redact/src/lib.rs:ENV_SECRET",
+      "path": "crates/nexus-redact/src/lib.rs",
+      "name": "ENV_SECRET",
+      "kind": "static",
+      "start": 133,
+      "end": 136,
+      "lines": 4,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-redact/src/lib.rs:redact_secret_lines",
+      "path": "crates/nexus-redact/src/lib.rs",
+      "name": "redact_secret_lines",
+      "kind": "fn",
+      "start": 141,
+      "end": 168,
+      "lines": 18,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "crates/nexus-redact/src/lib.rs:CODE_SECRET",
+        "crates/nexus-redact/src/lib.rs:ENV_SECRET",
+        "crates/nexus-redact/src/lib.rs:redact_secret_lines::WORDS"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-redact/src/lib.rs:redact_secret_lines::WORDS",
+      "path": "crates/nexus-redact/src/lib.rs",
+      "name": "WORDS",
+      "kind": "const",
+      "start": 142,
+      "end": 151,
+      "lines": 10,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": false
+    },
+    {
+      "handle": "crates/nexus-redact/src/lib.rs:redact_counted",
+      "path": "crates/nexus-redact/src/lib.rs",
+      "name": "redact_counted",
+      "kind": "fn",
+      "start": 175,
+      "end": 190,
+      "lines": 16,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-redact/src/lib.rs:tests::pack_rules_count_what_they_replace"
+      ],
+      "uses": [
+        "crates/nexus-redact/src/lib.rs:redact",
+        "crates/nexus-redact/src/lib.rs:PRIVATE_KEY",
+        "crates/nexus-redact/src/lib.rs:redact_secret_lines"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "scripts/research/nti84_transcripts_gate.py:secret_text",
+      "path": "scripts/research/nti84_transcripts_gate.py",
+      "name": "secret_text",
+      "kind": "def",
+      "start": 88,
+      "end": 90,
+      "lines": 3,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-catdb/tests/insights.rs"
+      ],
+      "uses": [],
+      "explained": false
+    },
+    {
+      "handle": "scripts/research/nti84_transcripts_gate.py:write_jsonl",
+      "path": "scripts/research/nti84_transcripts_gate.py",
+      "name": "write_jsonl",
+      "kind": "def",
+      "start": 93,
+      "end": 97,
+      "lines": 5,
+      "mark": "unexplained",
+      "tests": [],
+      "uses": [],
+      "explained": false
+    },
+    {
+      "handle": "scripts/research/nti84_transcripts_gate.py:claude_session",
+      "path": "scripts/research/nti84_transcripts_gate.py",
+      "name": "claude_session",
+      "kind": "def",
+      "start": 100,
+      "end": 128,
+      "lines": 23,
+      "mark": "unexplained",
+      "tests": [],
+      "uses": [
+        "scripts/research/nti84_transcripts_gate.py:secret_text",
+        "scripts/research/nti84_transcripts_gate.py:claude_session::user",
+        "scripts/research/nti84_transcripts_gate.py:claude_session::assistant"
+      ],
+      "explained": false
+    },
+    {
+      "handle": "scripts/research/nti84_transcripts_gate.py:claude_session::user",
+      "path": "scripts/research/nti84_transcripts_gate.py",
+      "name": "user",
+      "kind": "def",
+      "start": 105,
+      "end": 107,
+      "lines": 3,
+      "mark": "assumed",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "scripts/research/nti84_transcripts_gate.py:claude_session::assistant",
+      "path": "scripts/research/nti84_transcripts_gate.py",
+      "name": "assistant",
+      "kind": "def",
+      "start": 109,
+      "end": 111,
+      "lines": 3,
+      "mark": "assumed",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "scripts/research/nti84_transcripts_gate.py:codex_session",
+      "path": "scripts/research/nti84_transcripts_gate.py",
+      "name": "codex_session",
+      "kind": "def",
+      "start": 131,
+      "end": 153,
+      "lines": 23,
+      "mark": "unexplained",
+      "tests": [],
+      "uses": [
+        "scripts/research/nti84_transcripts_gate.py:secret_text"
+      ],
+      "explained": false
+    },
+    {
+      "handle": "scripts/research/nti84_transcripts_gate.py:Gate",
+      "path": "scripts/research/nti84_transcripts_gate.py",
+      "name": "Gate",
+      "kind": "class",
+      "start": 156,
+      "end": 182,
+      "lines": 4,
+      "mark": "assumed",
+      "tests": [],
+      "uses": [
+        "scripts/research/nti84_transcripts_gate.py:Gate::__init__",
+        "scripts/research/nti84_transcripts_gate.py:Gate::check",
+        "scripts/research/nti84_transcripts_gate.py:Gate::raw_bytes"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "scripts/research/nti84_transcripts_gate.py:Gate::__init__",
+      "path": "scripts/research/nti84_transcripts_gate.py",
+      "name": "__init__",
+      "kind": "method",
+      "start": 157,
+      "end": 161,
+      "lines": 5,
+      "mark": "unexplained",
+      "tests": [],
+      "uses": [],
+      "explained": false
+    },
+    {
+      "handle": "scripts/research/nti84_transcripts_gate.py:Gate::check",
+      "path": "scripts/research/nti84_transcripts_gate.py",
+      "name": "check",
+      "kind": "method",
+      "start": 163,
+      "end": 164,
+      "lines": 2,
+      "mark": "assumed",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "scripts/research/nti84_transcripts_gate.py:Gate::run",
+      "path": "scripts/research/nti84_transcripts_gate.py",
+      "name": "run",
+      "kind": "method",
+      "start": 166,
+      "end": 173,
+      "lines": 8,
+      "mark": "assumed",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "scripts/research/nti84_transcripts_gate.py:Gate::raw_bytes",
+      "path": "scripts/research/nti84_transcripts_gate.py",
+      "name": "raw_bytes",
+      "kind": "method",
+      "start": 175,
+      "end": 182,
+      "lines": 8,
+      "mark": "unexplained",
+      "tests": [],
+      "uses": [],
+      "explained": false
+    },
+    {
+      "handle": "scripts/research/nti84_transcripts_gate.py:main",
+      "path": "scripts/research/nti84_transcripts_gate.py",
+      "name": "main",
+      "kind": "def",
+      "start": 185,
+      "end": 289,
+      "lines": 105,
+      "mark": "unexplained",
+      "tests": [],
+      "uses": [
+        "scripts/research/nti84_transcripts_gate.py:write_jsonl",
+        "scripts/research/nti84_transcripts_gate.py:claude_session",
+        "scripts/research/nti84_transcripts_gate.py:codex_session",
+        "scripts/research/nti84_transcripts_gate.py:Gate",
+        "scripts/research/nti84_transcripts_gate.py:Gate::check",
+        "scripts/research/nti84_transcripts_gate.py:Gate::raw_bytes"
+      ],
+      "explained": false
+    },
+    {
+      "handle": "crates/nexus-catdb/src/transcripts.rs:MAX_FILE_BYTES",
+      "path": "crates/nexus-catdb/src/transcripts.rs",
+      "name": "MAX_FILE_BYTES",
+      "kind": "const",
+      "start": 48,
+      "end": 48,
+      "lines": 1,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-catdb/src/transcripts.rs:MAX_LINE_BYTES",
+      "path": "crates/nexus-catdb/src/transcripts.rs",
+      "name": "MAX_LINE_BYTES",
+      "kind": "const",
+      "start": 50,
+      "end": 50,
+      "lines": 1,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-catdb/src/transcripts.rs:MAX_FILES",
+      "path": "crates/nexus-catdb/src/transcripts.rs",
+      "name": "MAX_FILES",
+      "kind": "const",
+      "start": 52,
+      "end": 52,
+      "lines": 1,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-catdb/src/transcripts.rs:MAX_DEPTH",
+      "path": "crates/nexus-catdb/src/transcripts.rs",
+      "name": "MAX_DEPTH",
+      "kind": "const",
+      "start": 54,
+      "end": 54,
+      "lines": 1,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-catdb/src/transcripts.rs:MAX_TRANSCRIPT_BYTES",
+      "path": "crates/nexus-catdb/src/transcripts.rs",
+      "name": "MAX_TRANSCRIPT_BYTES",
+      "kind": "const",
+      "start": 56,
+      "end": 56,
+      "lines": 1,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-catdb/src/transcripts.rs:MAX_MESSAGE_CHARS",
+      "path": "crates/nexus-catdb/src/transcripts.rs",
+      "name": "MAX_MESSAGE_CHARS",
+      "kind": "const",
+      "start": 58,
+      "end": 58,
+      "lines": 1,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-catdb/src/transcripts.rs:MAX_EXCERPT_CHARS",
+      "path": "crates/nexus-catdb/src/transcripts.rs",
+      "name": "MAX_EXCERPT_CHARS",
+      "kind": "const",
+      "start": 60,
+      "end": 60,
+      "lines": 1,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-catdb/src/transcripts.rs:Source",
+      "path": "crates/nexus-catdb/src/transcripts.rs",
+      "name": "Source",
+      "kind": "enum",
+      "start": 65,
+      "end": 70,
+      "lines": 6,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-catdb/tests/nti84_transcripts.rs:off_by_default_links_refused_grown_sessions_and_provenance"
+      ],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-catdb/src/transcripts.rs:SOURCES",
+      "path": "crates/nexus-catdb/src/transcripts.rs",
+      "name": "SOURCES",
+      "kind": "const",
+      "start": 73,
+      "end": 73,
+      "lines": 1,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "crates/nexus-catdb/src/transcripts.rs:Source"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-catdb/src/transcripts.rs:Source::name",
+      "path": "crates/nexus-catdb/src/transcripts.rs",
+      "name": "name",
+      "kind": "method",
+      "start": 77,
+      "end": 82,
+      "lines": 6,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-catdb/tests/nti84_transcripts.rs"
+      ],
+      "uses": [
+        "crates/nexus-catdb/src/transcripts.rs:Source"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-catdb/src/transcripts.rs:Source::parse",
+      "path": "crates/nexus-catdb/src/transcripts.rs",
+      "name": "parse",
+      "kind": "method",
+      "start": 85,
+      "end": 90,
+      "lines": 6,
+      "mark": "assumed",
+      "tests": [],
+      "uses": [
+        "crates/nexus-catdb/src/transcripts.rs:SOURCES"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-catdb/src/transcripts.rs:Source::default_root",
+      "path": "crates/nexus-catdb/src/transcripts.rs",
+      "name": "default_root",
+      "kind": "method",
+      "start": 93,
+      "end": 104,
+      "lines": 12,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "crates/nexus-catdb/src/transcripts.rs:Source"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-catdb/src/transcripts.rs:Source::wants",
+      "path": "crates/nexus-catdb/src/transcripts.rs",
+      "name": "wants",
+      "kind": "method",
+      "start": 106,
+      "end": 111,
+      "lines": 6,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "crates/nexus-catdb/src/transcripts.rs:Source"
+      ],
+      "explained": false
+    },
+    {
+      "handle": "crates/nexus-catdb/src/transcripts.rs:Source::meta_key",
+      "path": "crates/nexus-catdb/src/transcripts.rs",
+      "name": "meta_key",
+      "kind": "method",
+      "start": 113,
+      "end": 115,
+      "lines": 3,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": false
+    },
+    {
+      "handle": "crates/nexus-catdb/src/transcripts.rs:ToolEvent",
+      "path": "crates/nexus-catdb/src/transcripts.rs",
+      "name": "ToolEvent",
+      "kind": "struct",
+      "start": 120,
+      "end": 129,
+      "lines": 10,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-catdb/src/transcripts.rs:Session",
+      "path": "crates/nexus-catdb/src/transcripts.rs",
+      "name": "Session",
+      "kind": "struct",
+      "start": 133,
+      "end": 142,
+      "lines": 10,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "crates/nexus-catdb/src/transcripts.rs:ToolEvent"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-catdb/src/transcripts.rs:SourceStatus",
+      "path": "crates/nexus-catdb/src/transcripts.rs",
+      "name": "SourceStatus",
+      "kind": "struct",
+      "start": 146,
+      "end": 154,
+      "lines": 9,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "crates/nexus-catdb/src/transcripts.rs:Source"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-catdb/src/transcripts.rs:ImportReport",
+      "path": "crates/nexus-catdb/src/transcripts.rs",
+      "name": "ImportReport",
+      "kind": "struct",
+      "start": 158,
+      "end": 169,
+      "lines": 12,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-catdb/src/transcripts.rs:sq",
+      "path": "crates/nexus-catdb/src/transcripts.rs",
+      "name": "sq",
+      "kind": "fn",
+      "start": 171,
+      "end": 173,
+      "lines": 3,
+      "mark": "unexplained",
+      "tests": [],
+      "uses": [],
+      "explained": false
+    },
+    {
+      "handle": "crates/nexus-catdb/src/transcripts.rs:sha_hex",
+      "path": "crates/nexus-catdb/src/transcripts.rs",
+      "name": "sha_hex",
+      "kind": "fn",
+      "start": 175,
+      "end": 177,
+      "lines": 3,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": false
+    },
+    {
+      "handle": "crates/nexus-catdb/src/transcripts.rs:cut",
+      "path": "crates/nexus-catdb/src/transcripts.rs",
+      "name": "cut",
+      "kind": "fn",
+      "start": 180,
+      "end": 188,
+      "lines": 9,
+      "mark": "assumed",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-catdb/src/transcripts.rs:strip_controls",
+      "path": "crates/nexus-catdb/src/transcripts.rs",
+      "name": "strip_controls",
+      "kind": "fn",
+      "start": 191,
+      "end": 198,
+      "lines": 8,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-catdb/src/transcripts.rs:redact_text",
+      "path": "crates/nexus-catdb/src/transcripts.rs",
+      "name": "redact_text",
+      "kind": "fn",
+      "start": 202,
+      "end": 210,
+      "lines": 9,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "crates/nexus-catdb/src/transcripts.rs:strip_controls",
+        "crates/nexus-redact/src/lib.rs:redact_counted"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-catdb/src/transcripts.rs:content_text",
+      "path": "crates/nexus-catdb/src/transcripts.rs",
+      "name": "content_text",
+      "kind": "fn",
+      "start": 213,
+      "end": 229,
+      "lines": 17,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-catdb/src/transcripts.rs:input_excerpt",
+      "path": "crates/nexus-catdb/src/transcripts.rs",
+      "name": "input_excerpt",
+      "kind": "fn",
+      "start": 232,
+      "end": 247,
+      "lines": 16,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "crates/nexus-catdb/src/transcripts.rs:MAX_EXCERPT_CHARS"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-catdb/src/transcripts.rs:project_slug",
+      "path": "crates/nexus-catdb/src/transcripts.rs",
+      "name": "project_slug",
+      "kind": "fn",
+      "start": 250,
+      "end": 275,
+      "lines": 26,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-catdb/src/transcripts.rs:parse_claude",
+      "path": "crates/nexus-catdb/src/transcripts.rs",
+      "name": "parse_claude",
+      "kind": "fn",
+      "start": 279,
+      "end": 367,
+      "lines": 89,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-catdb/tests/nti84_transcripts.rs:both_formats_parse_with_outcomes"
+      ],
+      "uses": [
+        "crates/nexus-catdb/src/transcripts.rs:MAX_MESSAGE_CHARS",
+        "crates/nexus-catdb/src/transcripts.rs:MAX_EXCERPT_CHARS",
+        "crates/nexus-catdb/src/transcripts.rs:ToolEvent",
+        "crates/nexus-catdb/src/transcripts.rs:Session",
+        "crates/nexus-catdb/src/transcripts.rs:content_text",
+        "crates/nexus-catdb/src/transcripts.rs:input_excerpt",
+        "crates/nexus-catdb/src/transcripts.rs:project_slug"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-catdb/src/transcripts.rs:codex_exit",
+      "path": "crates/nexus-catdb/src/transcripts.rs",
+      "name": "codex_exit",
+      "kind": "fn",
+      "start": 371,
+      "end": 386,
+      "lines": 16,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-catdb/src/transcripts.rs:parse_codex",
+      "path": "crates/nexus-catdb/src/transcripts.rs",
+      "name": "parse_codex",
+      "kind": "fn",
+      "start": 389,
+      "end": 481,
+      "lines": 93,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-catdb/tests/nti84_transcripts.rs:both_formats_parse_with_outcomes"
+      ],
+      "uses": [
+        "crates/nexus-catdb/src/transcripts.rs:MAX_MESSAGE_CHARS",
+        "crates/nexus-catdb/src/transcripts.rs:MAX_EXCERPT_CHARS",
+        "crates/nexus-catdb/src/transcripts.rs:ToolEvent",
+        "crates/nexus-catdb/src/transcripts.rs:Session",
+        "crates/nexus-catdb/src/transcripts.rs:content_text",
+        "crates/nexus-catdb/src/transcripts.rs:input_excerpt",
+        "crates/nexus-catdb/src/transcripts.rs:project_slug",
+        "crates/nexus-catdb/src/transcripts.rs:codex_exit"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-catdb/src/transcripts.rs:read_jsonl",
+      "path": "crates/nexus-catdb/src/transcripts.rs",
+      "name": "read_jsonl",
+      "kind": "fn",
+      "start": 484,
+      "end": 512,
+      "lines": 29,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "crates/nexus-catdb/src/transcripts.rs:MAX_FILE_BYTES",
+        "crates/nexus-catdb/src/transcripts.rs:MAX_LINE_BYTES"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-catdb/src/transcripts.rs:list_files",
+      "path": "crates/nexus-catdb/src/transcripts.rs",
+      "name": "list_files",
+      "kind": "fn",
+      "start": 515,
+      "end": 535,
+      "lines": 21,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "crates/nexus-catdb/src/transcripts.rs:MAX_DEPTH",
+        "crates/nexus-catdb/src/transcripts.rs:Source",
+        "crates/nexus-catdb/src/transcripts.rs:Source::wants"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-catdb/src/transcripts.rs:render",
+      "path": "crates/nexus-catdb/src/transcripts.rs",
+      "name": "render",
+      "kind": "fn",
+      "start": 538,
+      "end": 577,
+      "lines": 40,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "crates/nexus-catdb/src/transcripts.rs:MAX_TRANSCRIPT_BYTES",
+        "crates/nexus-catdb/src/transcripts.rs:Source",
+        "crates/nexus-catdb/src/transcripts.rs:ToolEvent",
+        "crates/nexus-catdb/src/transcripts.rs:Session"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-catdb/src/transcripts.rs:CatDb::transcripts_schema",
+      "path": "crates/nexus-catdb/src/transcripts.rs",
+      "name": "transcripts_schema",
+      "kind": "method",
+      "start": 580,
+      "end": 598,
+      "lines": 19,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": false
+    },
+    {
+      "handle": "crates/nexus-catdb/src/transcripts.rs:CatDb::transcripts_enable",
+      "path": "crates/nexus-catdb/src/transcripts.rs",
+      "name": "transcripts_enable",
+      "kind": "method",
+      "start": 602,
+      "end": 620,
+      "lines": 19,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-catdb/tests/nti84_transcripts.rs:off_by_default_links_refused_grown_sessions_and_provenance"
+      ],
+      "uses": [
+        "crates/nexus-catdb/src/transcripts.rs:Source",
+        "crates/nexus-catdb/src/transcripts.rs:Source::meta_key",
+        "crates/nexus-catdb/src/transcripts.rs:CatDb::transcripts_schema"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-catdb/src/transcripts.rs:CatDb::transcripts_enabled",
+      "path": "crates/nexus-catdb/src/transcripts.rs",
+      "name": "transcripts_enabled",
+      "kind": "method",
+      "start": 623,
+      "end": 634,
+      "lines": 12,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "crates/nexus-catdb/src/transcripts.rs:Source",
+        "crates/nexus-catdb/src/transcripts.rs:Source::meta_key"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-catdb/src/transcripts.rs:CatDb::transcripts_status",
+      "path": "crates/nexus-catdb/src/transcripts.rs",
+      "name": "transcripts_status",
+      "kind": "method",
+      "start": 637,
+      "end": 657,
+      "lines": 21,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-catdb/tests/nti84_transcripts.rs:off_by_default_links_refused_grown_sessions_and_provenance"
+      ],
+      "uses": [
+        "crates/nexus-catdb/src/transcripts.rs:SOURCES",
+        "crates/nexus-catdb/src/transcripts.rs:Source::default_root",
+        "crates/nexus-catdb/src/transcripts.rs:SourceStatus",
+        "crates/nexus-catdb/src/transcripts.rs:CatDb::transcripts_schema",
+        "crates/nexus-catdb/src/transcripts.rs:CatDb::transcripts_enabled"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-catdb/src/transcripts.rs:CatDb::transcripts_import",
+      "path": "crates/nexus-catdb/src/transcripts.rs",
+      "name": "transcripts_import",
+      "kind": "method",
+      "start": 665,
+      "end": 709,
+      "lines": 45,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-catdb/tests/nti84_transcripts.rs:off_by_default_links_refused_grown_sessions_and_provenance"
+      ],
+      "uses": [
+        "crates/nexus-catdb/src/transcripts.rs:MAX_FILES",
+        "crates/nexus-catdb/src/transcripts.rs:Source",
+        "crates/nexus-catdb/src/transcripts.rs:Source::default_root",
+        "crates/nexus-catdb/src/transcripts.rs:ImportReport",
+        "crates/nexus-catdb/src/transcripts.rs:parse_claude",
+        "crates/nexus-catdb/src/transcripts.rs:parse_codex",
+        "crates/nexus-catdb/src/transcripts.rs:read_jsonl",
+        "crates/nexus-catdb/src/transcripts.rs:list_files",
+        "crates/nexus-catdb/src/transcripts.rs:CatDb::transcripts_schema",
+        "crates/nexus-catdb/src/transcripts.rs:CatDb::transcripts_enabled",
+        "crates/nexus-catdb/src/transcripts.rs:CatDb::import_session"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-catdb/src/transcripts.rs:CatDb::import_session",
+      "path": "crates/nexus-catdb/src/transcripts.rs",
+      "name": "import_session",
+      "kind": "method",
+      "start": 711,
+      "end": 775,
+      "lines": 65,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "crates/nexus-catdb/src/transcripts.rs:Source",
+        "crates/nexus-catdb/src/transcripts.rs:Session",
+        "crates/nexus-catdb/src/transcripts.rs:ImportReport",
+        "crates/nexus-catdb/src/transcripts.rs:sha_hex",
+        "crates/nexus-catdb/src/transcripts.rs:redact_text",
+        "crates/nexus-catdb/src/transcripts.rs:render",
+        "crates/nexus-catdb/src/transcripts.rs:CatDb::session_lessons"
+      ],
+      "explained": false
+    },
+    {
+      "handle": "crates/nexus-catdb/src/transcripts.rs:CatDb::session_lessons",
+      "path": "crates/nexus-catdb/src/transcripts.rs",
+      "name": "session_lessons",
+      "kind": "method",
+      "start": 779,
+      "end": 843,
+      "lines": 65,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "crates/nexus-catdb/src/transcripts.rs:Source",
+        "crates/nexus-catdb/src/transcripts.rs:Session",
+        "crates/nexus-catdb/src/transcripts.rs:ImportReport",
+        "crates/nexus-catdb/src/transcripts.rs:redact_text"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-catdb/src/transcripts.rs:CatDb::lesson_sources",
+      "path": "crates/nexus-catdb/src/transcripts.rs",
+      "name": "lesson_sources",
+      "kind": "method",
+      "start": 846,
+      "end": 858,
+      "lines": 13,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-catdb/tests/nti84_transcripts.rs:off_by_default_links_refused_grown_sessions_and_provenance"
+      ],
+      "uses": [
+        "crates/nexus-catdb/src/transcripts.rs:CatDb::transcripts_schema"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-catdb/src/transcripts.rs:CatDb::transcripts_forget",
+      "path": "crates/nexus-catdb/src/transcripts.rs",
+      "name": "transcripts_forget",
+      "kind": "method",
+      "start": 862,
+      "end": 897,
+      "lines": 36,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-catdb/tests/nti84_transcripts.rs:off_by_default_links_refused_grown_sessions_and_provenance"
+      ],
+      "uses": [
+        "crates/nexus-catdb/src/transcripts.rs:Source",
+        "crates/nexus-catdb/src/transcripts.rs:CatDb::transcripts_schema"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-catdb/examples/nti84_redaction_probe.rs:main",
+      "path": "crates/nexus-catdb/examples/nti84_redaction_probe.rs",
+      "name": "main",
+      "kind": "fn",
+      "start": 12,
+      "end": 30,
+      "lines": 19,
+      "mark": "unexplained",
+      "tests": [],
+      "uses": [
+        "crates/nexus-catdb/src/transcripts.rs:redact_text",
+        "crates/nexus-redact/src/lib.rs:redact_counted"
+      ],
+      "explained": false
+    },
+    {
+      "handle": "crates/nexus-catdb/src/bin/nexus_catdb.rs:Cmd",
+      "path": "crates/nexus-catdb/src/bin/nexus_catdb.rs",
+      "name": "Cmd",
+      "kind": "enum",
+      "start": 37,
+      "end": 189,
+      "lines": 3,
+      "mark": "unexplained",
+      "tests": [],
+      "uses": [
+        "crates/nexus-catdb/src/bin/nexus_catdb.rs:TranscriptsCmd"
+      ],
+      "explained": false
+    },
+    {
+      "handle": "crates/nexus-catdb/src/bin/nexus_catdb.rs:TranscriptsCmd",
+      "path": "crates/nexus-catdb/src/bin/nexus_catdb.rs",
+      "name": "TranscriptsCmd",
+      "kind": "enum",
+      "start": 192,
+      "end": 212,
+      "lines": 21,
+      "mark": "unexplained",
+      "tests": [],
+      "uses": [],
+      "explained": false
+    },
+    {
+      "handle": "crates/nexus-catdb/src/bin/nexus_catdb.rs:run",
+      "path": "crates/nexus-catdb/src/bin/nexus_catdb.rs",
+      "name": "run",
+      "kind": "fn",
+      "start": 670,
+      "end": 979,
+      "lines": 41,
+      "mark": "assumed",
+      "tests": [],
+      "uses": [
+        "crates/nexus-catdb/src/bin/nexus_catdb.rs:TranscriptsCmd",
+        "crates/nexus-catdb/src/transcripts.rs:Source",
+        "crates/nexus-catdb/src/transcripts.rs:SOURCES",
+        "crates/nexus-catdb/src/transcripts.rs:CatDb::transcripts_enable",
+        "crates/nexus-catdb/src/transcripts.rs:CatDb::transcripts_enabled",
+        "crates/nexus-catdb/src/transcripts.rs:CatDb::transcripts_status",
+        "crates/nexus-catdb/src/transcripts.rs:CatDb::transcripts_import",
+        "crates/nexus-catdb/src/transcripts.rs:CatDb::transcripts_forget"
+      ],
+      "explained": true
+    }
+  ],
+  "order": [
+    "crates/nexus-redact/src/lib.rs",
+    "scripts/research/nti84_transcripts_gate.py",
+    "crates/nexus-catdb/src/transcripts.rs",
+    "crates/nexus-catdb/examples/nti84_redaction_probe.rs",
+    "crates/nexus-catdb/src/bin/nexus_catdb.rs"
+  ],
+  "other_files": [
+    {
+      "path": "Cargo.lock",
+      "kind": "other",
+      "lines": 8
+    },
+    {
+      "path": "Cargo.toml",
+      "kind": "other",
+      "lines": 2
+    },
+    {
+      "path": "claude-rust/Cargo.lock",
+      "kind": "other",
+      "lines": 8
+    },
+    {
+      "path": "claude-rust/Cargo.toml",
+      "kind": "other",
+      "lines": 2
+    },
+    {
+      "path": "claude-rust/core/Cargo.toml",
+      "kind": "other",
+      "lines": 1
+    },
+    {
+      "path": "claude-rust/core/src/pack.rs",
+      "kind": "file-level lines",
+      "lines": 6
+    },
+    {
+      "path": "claude-rust/core/src/redact.rs",
+      "kind": "file-level lines",
+      "lines": 7
+    },
+    {
+      "path": "crates/nexus-catdb/Cargo.toml",
+      "kind": "other",
+      "lines": 2
+    },
+    {
+      "path": "crates/nexus-catdb/examples/nti84_redaction_probe.rs",
+      "kind": "file-level lines",
+      "lines": 11
+    },
+    {
+      "path": "crates/nexus-catdb/src/bin/nexus_catdb.rs",
+      "kind": "file-level lines",
+      "lines": 2
+    },
+    {
+      "path": "crates/nexus-catdb/src/lib.rs",
+      "kind": "file-level lines",
+      "lines": 3
+    },
+    {
+      "path": "crates/nexus-catdb/src/transcripts.rs",
+      "kind": "file-level lines",
+      "lines": 136
+    },
+    {
+      "path": "crates/nexus-catdb/tests/nti84_transcripts.rs",
+      "kind": "file-level lines",
+      "lines": 24
+    },
+    {
+      "path": "crates/nexus-redact/Cargo.toml",
+      "kind": "other",
+      "lines": 18
+    },
+    {
+      "path": "crates/nexus-redact/src/lib.rs",
+      "kind": "file-level lines",
+      "lines": 64
+    },
+    {
+      "path": "docs/CHANGELOG.md",
+      "kind": "docs",
+      "lines": 17
+    },
+    {
+      "path": "docs/README.md",
+      "kind": "docs",
+      "lines": 1
+    },
+    {
+      "path": "docs/SECURITY-LOG.md",
+      "kind": "docs",
+      "lines": 17
+    },
+    {
+      "path": "docs/commands/nexus-catdb.md",
+      "kind": "docs",
+      "lines": 5
+    },
+    {
+      "path": "docs/features/agent-transcripts.md",
+      "kind": "docs",
+      "lines": 129
+    },
+    {
+      "path": "docs/features/experience-memory.md",
+      "kind": "docs",
+      "lines": 5
+    },
+    {
+      "path": "docs/features/nexus-pack.md",
+      "kind": "docs",
+      "lines": 3
+    },
+    {
+      "path": "docs/roadmap/MASTER-UNIFIED-ROADMAP.md",
+      "kind": "docs",
+      "lines": 1
+    },
+    {
+      "path": "docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md",
+      "kind": "docs",
+      "lines": 2
+    },
+    {
+      "path": "scripts/research/nti84_transcripts_gate.py",
+      "kind": "file-level lines",
+      "lines": 101
+    }
+  ],
+  "tests_changed": 9,
+  "cut": 0
+}

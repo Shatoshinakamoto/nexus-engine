@@ -11,6 +11,163 @@
 - A refused `/v1/messages` translation answers HTTP 400 (was 200).
 - `nexus-runtime` depends on the workspace crate `nexus-router9` for the shared SSE encoders.
 
+## 2026-12-13 - Notebook: answers from picked sources with checked citations (NTI-107, gate not met)
+### Added
+- `nexus-catdb notebook ask|overview|passage` (`crates/nexus-catdb/src/notebook.rs`): answers only from the picked
+  documents and categories, citations attached by NEXUS (a sentence is cited only to a shown passage holding its
+  facts), unsupported sentences shown marked, "Not in the sources." refusals, `--speak` through `/v1/audio/speech`.
+- Runtime catdb ops `notebook_ask`, `notebook_overview`, `notebook_passage`; the model is asked over the runtime's own
+  loopback chat route after the catdb lock is released (`server::self_port`).
+- NEXUS Desktop: Model Workshop › Category database › Notebook (`claude-ui/src/components/NotebookView.tsx`);
+  `runtime.catdbOp` now uses the long call timeout (120 s).
+- `nexus-catdb teach` teaches Markdown files by section, citing the file.
+- Feature page `docs/features/notebook.md`; plan row NTI-114 (retrieval follow-up).
+### Tests
+- `HistoryTest/runs/2026-12-13_044302Z_notebook_f588e01` (pass); gate `HistoryTest/runs/2026-12-13_032300Z_notebook_f588e01`
+  (Qwen2.5-7B: 16/20 right, target 18, FAIL; citations 12/12; out-of-scope 4/4 refused).
+
+## 2026-12-13 - Grounded front matter for converted documents (NTI-105, gate not met)
+### Added
+- `nexus-docconv --front-matter MODEL [--fm-endpoint URL]` (opt-in, loopback runtime only): a local model proposes
+  title, authors, date, type, organisation and language; NEXUS keeps a value only when the document contains it
+  (names, titles, organisation) or a date parses from its text, lists the rest under `dropped:`, and marks the block
+  `generated: local-model <id>` (`crates/nexus-runtime/src/front_matter.rs`). Feature page section 11.
+- Gate script `scripts/research/nti105_front_matter_gate.py` with fixture sets `tests/fixtures/nti105/docs.py`
+  (development) and `heldout2.py` (40 fresh documents, the gate).
+- Plan row NTI-113 (authors follow-up, judged on a new set 3).
+### Tests
+- Gate `HistoryTest/runs/2026-12-13_024400Z_front-matter_d274c8b`: Qwen2.5-7B 86.7% (target 90%, FAIL), 0
+  ungrounded values, non-loopback endpoints refused 4/4. Development runs `020812Z`, `020813Z`, `024455Z`.
+
+## 2026-12-13 - Gemini CLI chat through router9 on the native runtime (NTI-99, real model)
+### Changed
+- Item 12 section 9, the router9 feature page and plan row `NTI-99`: the real-model chat cell passes when the CLI names
+  the local model directly (Qwen2.5-Coder 1.5B on `nexus-runtime`, `ready` after 266 s). With a Gemini model name
+  mapped by an alias, the runtime's locked child-safety check refuses the CLI's own system prompt ("explicit" + German
+  "kind"). This was reported to the owner and the rule is unchanged. The usage text now recommends `-m` with the router
+  model, and Troubleshooting has two new rows.
+
+## 2026-12-13 - NTI-80 review panel study: gate not met, Review action not built
+### Added
+- [docs/research/nti80-review-panel-study.md](research/nti80-review-panel-study.md): a three-pass review panel against
+  one read on 40 planted HumanEval bugs and 40 unchanged controls, with Qwen2.5-Coder 1.5B and 7B on the native runtime,
+  greedy single samples. The 1.5B names a line on every control, and the 7B finds 20% in one read and 10% with its own
+  panel. Mixing sizes gives at most +2.5 points. The gate (+10 points at most +5 false alarms on both sizes) is not met,
+  so the Develop Review action is not built.
+### Changed
+- Plan row `NTI-80` done (study); evidence runs `2026-12-12_215335Z_review-panel_c8b35af` (first 784 answers) and
+  `2026-12-13_020422Z_review-panel_c8b35af` (all 960, final scores), with dated notes on how to read them.
+
+## 2026-12-13 - Sandbox hides Cargo registry tokens
+### Security
+- Sandboxed commands (local MCP connectors, `nexus` agent commands) read `~/.cargo/credentials.toml` and
+  `~/.cargo/credentials` as empty (Linux) or are denied (macOS); tests in `mcp_stdio.rs`, run
+  `HistoryTest/runs/2026-12-13_035411Z_claude-rust_3bad53f`.
+
+## 2026-12-13 - fast-anything porting eval with real models; compiler feedback for the porting agent (NTI-44)
+### Added
+- NTI-44 eval results (feature page `fast-anything.md` §12): reference 7/7, Qwen2.5-Coder 7B 1/7, 1.5B 0/7,
+  7B with compiler feedback 2/5 run; `nti44_porting_eval.py --agent-check`.
+### Changed
+- Develop › Speed up: the porting agent now always runs with `--check ["cargo","check","--offline"]`
+  (`fast_kit::AGENT_CHECK`), so compiler errors go back to the model before it may finish (measured better).
+### Fixed
+- `nexus` command sandbox (bubblewrap, `mcp_stdio::home_tool_dirs`): `~/.rustup` is shared read-only when
+  `~/.cargo/bin` is on PATH; before, every `cargo` in the sandbox failed with "no default is configured".
+### Tests
+- `HistoryTest/runs/2026-12-13_034826Z_nti44-porting-eval_b8a8bbf`, `..._034831Z_nti44-porting-eval_b8a8bbf`,
+  `..._034831Z_nti44-porting-eval_b8a8bbf-2`, `..._034831Z_nti44-porting-eval_764890e`,
+  `..._034914Z_develop-fast-card_27bc328`.
+
+## 2026-12-13 - Develop "Explain the changes" card (NTI-108, part 2)
+### Added
+- Develop › Plan · Todos · Goals · Roadmap › **Explain the changes** (`claude-ui/src/components/develop/DevelopExplain.tsx`):
+  the explain outline of the attached folder (uncommitted changes or a commit range), one table per file in reading
+  order, an "Only assumed and unexplained" filter, and Code / test buttons that show the lines from the folder.
+- `develop.act` action `explain {workspaceId, range?}` (`develop_explain` in `claude-rust/core/src/develop_bridge.rs`),
+  returns `{ok, explain, untrackedHint}`; a model may ask for it only inside the Bypass permissions window.
+- claude-ui types `ExplainOutline`/`ExplainSymbol`, helpers `explainCounts`, `explainSummary`, `testRef`, `snippet`,
+  `testLine` (`src/lib/develop.ts`), mock bridge case, `tests/develop-explain.test.ts` (9), smoke steps in
+  `tests/ui-smoke.mjs`.
+### Changed
+- Feature pages [explain-outline.md](features/explain-outline.md) and [develop-tab.md](features/develop-tab.md); plan
+  row `NTI-108` (left: the "prove the marks" button, owned by another thread).
+
+## 2026-12-13 - `nexus explain`: where to look first in a large diff (NTI-108, part 1)
+### Added
+- `nexus_codescan::explain` (`crates/nexus-codescan/src/explain.rs`): the NTI-53 explain outline as a library
+  (checked / reached / assumed / unexplained per changed symbol, callees first), deterministic, bounded, read through
+  a `Tree` (`DirTree` for folders).
+- `nexus explain [BASE..HEAD | BASE | --diff FILE|-] [--message FILE] [--folder DIR] [--json] [-o FILE]`
+  (`claude-rust/core/src/explain_diff.rs`): ranges are read from git objects, no range means the uncommitted
+  changes. Feature page [explain-outline.md](features/explain-outline.md), command section in
+  [commands/nexus.md](commands/nexus.md).
+### Changed
+- `crates/nexus-codescan/examples/nti53_explain_diff.rs` wraps the library (same flags and JSON).
+- `scripts/research/nti53_mutation_check.py`: `--all`, `--skip-path`, `reached` in the summary, reads
+  `nexus explain --json`.
+### Tests
+- `HistoryTest/runs/2026-12-13_025649Z_explain-outline_7301dcc` (23 passed),
+  `HistoryTest/runs/2026-12-13_030001Z_explain-outline-parity_7301dcc` (same marks as the prototype on both study diffs).
+- Held-out mutation gate met: `HistoryTest/runs/2026-12-13_030625Z_explain-outline-mutation_bba883f` (checked + reached
+  22 of 23 mutants caught, 95.7%, on the NTI-106 commit).
+
+## 2026-12-13 - Gemini CLI can use NEXUS through router9 (NTI-99)
+### Added
+- `crates/nexus-router9/src/gemini.rs` + route `POST /v1beta/models/{model}:{generateContent|streamGenerateContent|countTokens}`:
+  Gemini API requests (contents, systemInstruction, functionDeclarations with `parameters` or `parametersJsonSchema`,
+  functionCall/functionResponse with ids, toolConfig, generationConfig) are translated to router9's internal chat
+  request and answered in Gemini's shape (SSE with `alt=sse`, finishReason, usageMetadata). Thoughts are sent as
+  `thought: true` parts only when the client asks for them.
+- router9 reads the client key from `x-goog-api-key` as well; a `?key=` URL parameter is never accepted.
+- `scripts/research/nti28_client_matrix.py`: Gemini CLI settings (telemetry, usage statistics and auto-update off)
+  and `GEMINI_CLI_TRUST_WORKSPACE=true` for headless runs.
+- Docs: [router9](features/router9.md) Gemini section, [nexus-router9 command](commands/nexus-router9.md),
+  [router9.json](configuration/router9-json.md) alias example, [item 12 section 9](research/nti-items/12-client-matrix.md).
+### Tests
+- `HistoryTest/runs/2026-12-13_023225Z_router9-gemini_277c4ab` (55 passed),
+  `HistoryTest/runs/2026-12-13_023242Z_client-matrix-nti99_277c4ab` (real Gemini CLI 0.73.0, 2 of 2 protocol cells pass).
+
+## 2026-12-13 - Skills from other attached folders in the Develop `@` palette (NTI-38 done)
+### Added
+- Attach a second folder (such as `~/.claude/skills`) to a chat and the `@` palette also lists its skills, marked
+  "from FOLDER"; only skills come from folders after the first, never their plain files (`paletteFrom`,
+  `skillNameIn` in `claude-ui/src/lib/mention.ts`). The desktop mock has a demo `skills` folder.
+### Tests
+- `HistoryTest/runs/2026-12-13_023832Z_claude-ui_3a7079f` (556 passed), `HistoryTest/runs/2026-12-13_023851Z_claude-ui_3a7079f`
+  (245 browser checks passed).
+
+## 2026-12-13 - File preview in the Develop `@` palette (NTI-38)
+### Added
+- The `@` palette shows the first 12 lines (at most 2,000 characters) of the item under the pointer or keyboard focus,
+  else of the first item. Same capped inside-the-folder `workspace.read` as attaching; nothing is attached by a preview.
+  `previewText` (`claude-ui/src/lib/mention.ts`) shows bidi, zero-width and control characters as a visible mark.
+### Fixed
+- `claude-ui/tests/ui-smoke.mjs`: each axe scan waits (at most 1 s) for finite CSS animations to end; a toast still
+  fading in was once measured below 4.5:1 contrast.
+### Tests
+- `HistoryTest/runs/2026-12-13_021556Z_claude-ui_13df688` (553 passed), `HistoryTest/runs/2026-12-13_021820Z_claude-ui_d319159`
+  (239 browser checks passed); `HistoryTest/runs/2026-12-13_021615Z_claude-ui_13df688` (238 passed, 1 axe timing failure, see its note).
+
+## 2026-12-13 - Hybrid post-quantum signatures for bundles, archives and packs (NTI-106, part 1)
+### Added
+- New workspace crate `crates/nexus-pq-sign`: the `NTI-91` ML-DSA-65 key code and the owner-only key file rules
+  (moved from `nexus-runtime`, which re-exports them unchanged as `pq_signing`, `key_file`, `winacl`) plus the shared
+  hybrid envelope (`hybrid::sign` / `hybrid::verify`, `Policy::from_env`).
+- Envelope v2 (Ed25519 + ML-DSA-65 over one domain-separated message naming both public keys; both required) for
+  catdb lesson bundles, sealed `.dbar` archives and public snapshot manifests, site bundles, and embodied packs (v1
+  and v2 content). Exports write v2; ML-DSA-65 keys sit next to each Ed25519 key (`*-mldsa65.pk8`, owner-only).
+- `NEXUS_REQUIRE_PQ=1` refuses Ed25519-only (v1) files in every one of these formats (`pq_required`); unknown values
+  count as on. Explicit-policy APIs: `verify_with`, `verify_head_with`, `verify_and_attach_archive_with`,
+  `verify_manifest_signatures`.
+- `nexus-embodb pack-key` and `pack-export` also print the ML-DSA-65 key id. Feature page
+  [hybrid-signatures.md](features/hybrid-signatures.md).
+### Changed
+- `nexus_embodb::pack::export` and `pack_v2::export` take the ML-DSA-65 key (`Some` = v2, `None` = v1).
+- Old NEXUS builds refuse v2 envelopes (strict field lists): upgrade both sides before sharing.
+### Tests
+- `HistoryTest/runs/2026-12-13_020126Z_pq-sign_8050619` (226 passed) (shared crate, catdb, sitelearn, embodb) and `HistoryTest/runs/2026-12-13_020324Z_pq-sign-runtime_8050619` (37 passed) (runtime library + snapshot, lesson, site and pack
+  sharing labs).
 ## 2026-12-13 - NTI-111 held-out check (not built)
 ### Changed
 - `docs/research/nti7-say-less-study.md`: held-out check on LCB v5 easy 40 with two models; the answer-only line

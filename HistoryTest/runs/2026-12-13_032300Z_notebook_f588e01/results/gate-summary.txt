@@ -1,0 +1,51 @@
+{
+ "model": "qwen2.5-7b-instruct-q4_k_m",
+ "questions": 24,
+ "errors": 0,
+ "in_scope_right": 16,
+ "in_scope": 20,
+ "in_scope_right_in_cited_sentence": 12,
+ "out_of_scope_refused": 4,
+ "out_of_scope": 4,
+ "citations": 12,
+ "citations_resolved": 12,
+ "gold_file_cited": 12,
+ "unsupported_sentences_marked": 5,
+ "only_picked_sources_shown": true,
+ "mean_seconds": 150.7,
+ "overview_speech": {
+  "exit": 1,
+  "stderr": "{\"error\":\"empty_text\"}\n",
+  "wav_written": false
+ },
+ "gate": {
+  "a_in_scope_ge_90": false,
+  "b_citations_resolve": true,
+  "c_out_of_scope_refused": true
+ },
+ "verdict": "fail"
+}
+BAD | What is the largest text the remember tool accepts?
+ok  | Which server flag must be set before remember and rollback are offered?
+ok  | What happens when the memory store reaches 50,000 versions?
+ok  | Which error is returned when both to_version and to_tag are given to rollback?
+ok  | What is the default number of results for recall?
+ok  | Where does NEXUS look for Codex sessions?
+ok  | Are transcript sources on or off by default?
+BAD | What is the size cap per transcript file?
+ok  | How many files can one transcript import read at most?
+ok  | Which agents' transcripts can be imported?
+ok  | Which crate does nexus-docconv use to convert documents?
+BAD | What is the input size cap of the document conversion helper?
+ok  | What filter does the conversion helper install before parsing?
+ok  | What happens to an answer from a helper that could still open files?
+ok  | What converter id is recorded in the document notes?
+ok  | Which tool gave the idea for nexus pack?
+ok  | Which nexus pack flag shrinks code files to their declarations?
+ok  | Which nexus pack flag gives exact token counts for one model?
+ok  | Which configuration file from another tool does nexus pack read?
+BAD | Does nexus pack read files whose names look secret?
+ok  | What GPU does nexus pack need?
+ok  | How much does the Agency memory service cost per month?
+ok  | Who is the chief executive of Firecrawl?
+ok  | Which Windows registry key stores the transcript switch?

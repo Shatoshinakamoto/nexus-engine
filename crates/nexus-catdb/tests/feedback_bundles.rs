@@ -316,6 +316,10 @@ fn imported_fix_on_a_known_lesson_is_a_candidate_and_secrets_are_scrubbed() {
             body: bundle.body.clone(),
             public_key: key.clone(),
             signature: sig.as_ref().iter().map(|b| format!("{b:02x}")).collect(),
+            // A v1 (Ed25519-only) bundle: old bundles still verify (NTI-106).
+            pq_alg: None,
+            pq_public_key: None,
+            pq_signature: None,
         }
     };
     b.lessons_import_bundle(&resigned, &[key], Some(&db_), T0 + 5, &lim)

@@ -1,0 +1,16 @@
+{
+ "agent": "reference",
+ "model": "MOCK-reference",
+ "metric": "pass@1",
+ "scored": 7,
+ "passed": 7,
+ "agent_check": null,
+ "skipped": [
+  "fuzzy-dedupe-java",
+  "fuzzy-dedupe-cs",
+  "fuzzy-dedupe-r",
+  "fuzzy-dedupe-ps",
+  "fuzzy-dedupe-kt",
+  "fuzzy-dedupe-java-build"
+ ]
+}

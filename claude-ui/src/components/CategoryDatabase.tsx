@@ -10,6 +10,7 @@
  *          It also holds the "Learned sites" section (LearnedSites.tsx): whole sites read slowly into a database.
  *          "Teach a file…" (NTI-75) sends a picked office file, PDF, e-book, HTML, JSON or Markdown file to the runtime,
  *          which converts it in its isolated helper and teaches one passage per section, each citing the file.
+ *          The "Notebook" section (NotebookView.tsx, NTI-107) answers from picked sources with checked citations.
  * Inputs: `catdbConfig`, `catdbList`, `catdbOp` through the bridge; the person's typing and picked file; the local
  *         model list.
  * Outputs: `catdbConfigSet` and `catdbOp` runtime calls; `catdb.teachFile` bridge calls.
@@ -32,6 +33,7 @@ import { toBase64 as bytesToBase64 } from "../lib/voice";
 import type { LocalModel } from "../bridge/types";
 import { Badge, Button, Callout, Card, CodeBlock, Field, Input, Select, Switch, TextArea } from "./ui";
 import { LearnedSites } from "./LearnedSites";
+import { NotebookView } from "./NotebookView";
 
 interface DbStats {
   categories: number;
@@ -293,6 +295,7 @@ export function CategoryDatabase({ models }: { models: LocalModel[] }) {
                   ))}
                 </ul>
               ) : <span className="small muted">No passages.</span>}
+              <NotebookView db={db} categories={cats.map((c) => c.path)} models={models} />
             </>
           ) : null}
           <LearnedSites databases={list.databases.map((d) => d.name)} preferDb={db} />

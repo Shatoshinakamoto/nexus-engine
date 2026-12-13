@@ -15,7 +15,7 @@ Read by `nexus-router9` and by `nexus-proxy` at `/r9` ([feature](../features/rou
 |---|---|---|---|---|---|
 | `providers` | array | one `ollama-local` at `http://127.0.0.1:11434` | ≤ 128 | no | Where models are served. |
 | `combos` | array | `[]` | ≤ 128 | no | Named model groups with a strategy. Clients send the combo name as the model. |
-| `aliases` | object | `{}` | ≤ 128 | no | Client model name (exact, or prefix ending in `*`) → combo or `provider/model`. E.g. `"claude-*": "local"` for Claude Code. Longest prefix wins; up to 3 hops. |
+| `aliases` | object | `{}` | ≤ 128 | no | Client model name (exact, or prefix ending in `*`) → combo or `provider/model`. E.g. `"claude-*": "local"` for Claude Code, `"gemini-*": "local"` for Gemini CLI (`NTI-99`). Longest prefix wins; up to 3 hops. |
 | `default_model` | string | none | combo or `provider/model` | no | Used when nothing matches. |
 | `settings` | object | see below | — | no | Router behaviour. |
 | `pool` | object | off | see below | no | Warm pool (NEXUS): models kept loaded together. |

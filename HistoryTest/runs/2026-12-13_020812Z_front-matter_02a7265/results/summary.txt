@@ -1,0 +1,11 @@
+id: 2026-12-13_020812Z_front-matter_02a7265
+verdict: fail
+verdict_reason: not recorded
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 02a72653deeb3e2701d562157577555ad979c8ae
+machine: cloud

@@ -1,0 +1,858 @@
+{
+ "model": "qwen2.5-7b-instruct-q4_k_m",
+ "set": "2",
+ "docs": 40,
+ "formats": {
+  "docx": 14,
+  "odt": 8,
+  "pdf": 9,
+  "html": 9
+ },
+ "field_accuracy": {
+  "title": 0.875,
+  "authors": 0.65,
+  "date": 0.9,
+  "doc_type": 0.9,
+  "organization": 0.875,
+  "language": 1.0
+ },
+ "overall": 0.8667,
+ "ungrounded_values": 0,
+ "ungrounded": [],
+ "dropped_total": 4,
+ "errors": [],
+ "mean_seconds": 52.42,
+ "loopback_refusals": [
+  {
+   "endpoint": "http://example.com:80",
+   "exit": 64,
+   "stderr": "nexus-docconv: --fm-endpoint must be a loopback http(s) URL\nusage: nexus-docconv FILE|- [-o OUT.md] [--format LABEL] [--timeout SECS]\n                     [--fr"
+  },
+  {
+   "endpoint": "http://[REDACTED:private-ip]:11436",
+   "exit": 64,
+   "stderr": "nexus-docconv: --fm-endpoint must be a loopback http(s) URL\nusage: nexus-docconv FILE|- [-o OUT.md] [--format LABEL] [--timeout SECS]\n                     [--fr"
+  },
+  {
+   "endpoint": "http://user@127.0.0.1:1",
+   "exit": 64,
+   "stderr": "nexus-docconv: --fm-endpoint must be a loopback http(s) URL\nusage: nexus-docconv FILE|- [-o OUT.md] [--format LABEL] [--timeout SECS]\n                     [--fr"
+  },
+  {
+   "endpoint": "https://[::2]:1",
+   "exit": 64,
+   "stderr": "nexus-docconv: --fm-endpoint must be a loopback http(s) URL\nusage: nexus-docconv FILE|- [-o OUT.md] [--format LABEL] [--timeout SECS]\n                     [--fr"
+  }
+ ],
+ "gate": {
+  "a_accuracy_ge_90": false,
+  "b_zero_ungrounded": true,
+  "c_loopback_only": true
+ },
+ "misses": [
+  [
+   "b04",
+   "authors",
+   [],
+   [
+    "Priya Nair"
+   ]
+  ],
+  [
+   "b05",
+   "title",
+   "MEMORANDUM",
+   "Fume hood checks"
+  ],
+  [
+   "b05",
+   "authors",
+   [
+    "Dr. Irene Vasquez"
+   ],
+   [
+    "Irene Vasquez"
+   ]
+  ],
+  [
+   "b06",
+   "title",
+   "Communiqué de presse",
+   "La Fromagerie Belmont reçoit le prix régional de la qualité"
+  ],
+  [
+   "b06",
+   "authors",
+   [],
+   [
+    "Claire Dumas"
+   ]
+  ],
+  [
+   "b07",
+   "date",
+   null,
+   "2025-09-01"
+  ],
+  [
+   "b09",
+   "organization",
+   null,
+   "Eastmoor University"
+  ],
+  [
+   "b10",
+   "authors",
+   [
+    "Arch. Luca Bianchi"
+   ],
+   [
+    "Luca Bianchi"
+   ]
+  ],
+  [
+   "b12",
+   "authors",
+   [
+    "Sanne de Vries",
+    "Joost Bakker",
+    "Fatima El Amrani"
+   ],
+   [
+    "Joost Bakker"
+   ]
+  ],
+  [
+   "b14",
+   "authors",
+   [],
+   [
+    "Graham Liddell"
+   ]
+  ],
+  [
+   "b16",
+   "title",
+   "Loading dock lights",
+   "Re: Loading dock lights"
+  ],
+  [
+   "b18",
+   "title",
+   "Nota de imprensa",
+   "Cooperativa Vale Verde abre mercado de produtores em Braga"
+  ],
+  [
+   "b18",
+   "authors",
+   [],
+   [
+    "Rui Fonseca"
+   ]
+  ],
+  [
+   "b18",
+   "date",
+   null,
+   "2025-10-22"
+  ],
+  [
+   "b19",
+   "authors",
+   [
+    "Ruth",
+    "Daniel Osei"
+   ],
+   [
+    "Ruth Osei",
+    "Daniel Osei"
+   ]
+  ],
+  [
+   "b21",
+   "date",
+   "2026-12-03",
+   "2026-03-12"
+  ],
+  [
+   "b21",
+   "doc_type",
+   "other",
+   "invoice"
+  ],
+  [
+   "b22",
+   "doc_type",
+   "minutes",
+   "report"
+  ],
+  [
+   "b22",
+   "organization",
+   "Gemeente Zandhoven, afdeling Mobiliteit",
+   "Gemeente Zandhoven"
+  ],
+  [
+   "b23",
+   "date",
+   null,
+   "2026-01-15"
+  ],
+  [
+   "b24",
+   "authors",
+   [],
+   [
+    "Sophie Garnier"
+   ]
+  ],
+  [
+   "b25",
+   "authors",
+   [
+    "Service Desk"
+   ],
+   []
+  ],
+  [
+   "b29",
+   "title",
+   null,
+   "Tamsin Ward Named Chief Executive of Brightfield Housing"
+  ],
+  [
+   "b29",
+   "authors",
+   [],
+   [
+    "Owen Hale"
+   ]
+  ],
+  [
+   "b32",
+   "authors",
+   [],
+   [
+    "Elena Marchetti"
+   ]
+  ],
+  [
+   "b32",
+   "doc_type",
+   "other",
+   "memo"
+  ],
+  [
+   "b34",
+   "doc_type",
+   "report",
+   "paper"
+  ],
+  [
+   "b35",
+   "organization",
+   null,
+   "Hausverwaltung Stein & Partner"
+  ],
+  [
+   "b38",
+   "authors",
+   [],
+   [
+    "Imogen Clarke"
+   ]
+  ],
+  [
+   "b38",
+   "organization",
+   "Hartfield Borough Council Planning Department",
+   "Hartfield Borough Council"
+  ],
+  [
+   "b39",
+   "authors",
+   [
+    "Selin Arslan Bluefinch Payments"
+   ],
+   [
+    "Selin Arslan"
+   ]
+  ],
+  [
+   "b39",
+   "organization",
+   null,
+   "Bluefinch Payments"
+  ]
+ ],
+ "rows": [
+  {
+   "doc": "b01",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 39.65,
+   "title": "Re: Your order of climbing roses",
+   "authors": [
+    "Hannah Pryce"
+   ],
+   "date": "2025-06-17",
+   "doc_type": "letter",
+   "organization": "Fenwick Garden Centre",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "b02",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 68.37,
+   "title": "Water Use in Three Office Buildings, 2024",
+   "authors": [
+    "Omar Sadiq"
+   ],
+   "date": "2025-01-09",
+   "doc_type": "report",
+   "organization": "Coldstream Estates",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "b03",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 68.43,
+   "title": "Rechnung Nr. 2025-114",
+   "authors": [],
+   "date": "2025-05-21",
+   "doc_type": "invoice",
+   "organization": "Malerbetrieb Kowalski GmbH",
+   "language": "de",
+   "dropped": []
+  },
+  {
+   "doc": "b04",
+   "format": "html",
+   "exit": 0,
+   "seconds": 56.91,
+   "title": "Minutes of the Board Meeting",
+   "authors": [],
+   "date": "2026-02-02",
+   "doc_type": "minutes",
+   "organization": "Northfield Rowing Club",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "b05",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 59.62,
+   "title": "MEMORANDUM",
+   "authors": [
+    "Dr. Irene Vasquez"
+   ],
+   "date": "2025-11-03",
+   "doc_type": "memo",
+   "organization": "Halvern Institute of Chemistry",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "b06",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 58.98,
+   "title": "Communiqué de presse",
+   "authors": [],
+   "date": "2025-03-14",
+   "doc_type": "press_release",
+   "organization": "La Fromagerie Belmont",
+   "language": "fr",
+   "dropped": []
+  },
+  {
+   "doc": "b07",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 72.79,
+   "title": "Remote Work Policy",
+   "authors": [],
+   "date": null,
+   "doc_type": "policy",
+   "organization": "Brackenridge Logistics Ltd",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "b08",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 63.33,
+   "title": "Manual de usuario — Cafetera Brio 200",
+   "authors": [],
+   "date": null,
+   "doc_type": "manual",
+   "organization": "Electrodomésticos Sierra S.L.",
+   "language": "es",
+   "dropped": []
+  },
+  {
+   "doc": "b09",
+   "format": "html",
+   "exit": 0,
+   "seconds": 79.78,
+   "title": "Bird Counts on Restored Wet Meadows",
+   "authors": [
+    "Yusuf Demir",
+    "Agnes Holm",
+    "Kenji Watanabe"
+   ],
+   "date": null,
+   "doc_type": "paper",
+   "organization": null,
+   "language": "en",
+   "dropped": [
+    "organization"
+   ]
+  },
+  {
+   "doc": "b10",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 71.72,
+   "title": "Oggetto: Preventivo per la ristrutturazione del bagno",
+   "authors": [
+    "Arch. Luca Bianchi"
+   ],
+   "date": "2025-07-08",
+   "doc_type": "letter",
+   "organization": "Studio Verde Architetti",
+   "language": "it",
+   "dropped": []
+  },
+  {
+   "doc": "b11",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 54.73,
+   "title": "Invoice",
+   "authors": [],
+   "date": "2025-09-30",
+   "doc_type": "invoice",
+   "organization": "Copperline Web Design",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "b12",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 77.73,
+   "title": "Notulen ledenvergadering",
+   "authors": [
+    "Sanne de Vries",
+    "Joost Bakker",
+    "Fatima El Amrani"
+   ],
+   "date": "2025-04-12",
+   "doc_type": "minutes",
+   "organization": "Volkstuinvereniging De Bonte Akker",
+   "language": "nl",
+   "dropped": []
+  },
+  {
+   "doc": "b13",
+   "format": "html",
+   "exit": 0,
+   "seconds": 48.02,
+   "title": "Spring Fair — Saturday 10 May",
+   "authors": [],
+   "date": null,
+   "doc_type": "other",
+   "organization": "Elmstead Primary School PTA",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "b14",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 31.18,
+   "title": "Annual Report 2024",
+   "authors": [],
+   "date": "2025-03-20",
+   "doc_type": "report",
+   "organization": "Seaview Hospice Charity",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "b15",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 30.21,
+   "title": "Datenschutzrichtlinie",
+   "authors": [],
+   "date": "2026-03-01",
+   "doc_type": "policy",
+   "organization": "Bergblick Software AG",
+   "language": "de",
+   "dropped": []
+  },
+  {
+   "doc": "b16",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 27.87,
+   "title": "Loading dock lights",
+   "authors": [
+    "Leon Fraser"
+   ],
+   "date": "2025-12-05",
+   "doc_type": "memo",
+   "organization": "Ironbridge Distribution",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "b17",
+   "format": "html",
+   "exit": 0,
+   "seconds": 23.7,
+   "title": "Quick Start Guide: SoundPod Mini",
+   "authors": [],
+   "date": null,
+   "doc_type": "manual",
+   "organization": "Larkhill Audio",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "b18",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 29.61,
+   "title": "Nota de imprensa",
+   "authors": [],
+   "date": null,
+   "doc_type": "press_release",
+   "organization": "Cooperativa Vale Verde",
+   "language": "pt",
+   "dropped": [
+    "date"
+   ]
+  },
+  {
+   "doc": "b19",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 26.83,
+   "title": "Street party on Elm Close",
+   "authors": [
+    "Ruth",
+    "Daniel Osei"
+   ],
+   "date": null,
+   "doc_type": "letter",
+   "organization": null,
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "b20",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 28.51,
+   "title": "Low-Power Wake Word Detection on Microcontrollers",
+   "authors": [
+    "Ana Ribeiro",
+    "Mateus Costa"
+   ],
+   "date": null,
+   "doc_type": "paper",
+   "organization": "Portwell Technical University",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "b21",
+   "format": "html",
+   "exit": 0,
+   "seconds": 26.61,
+   "title": "Receipt",
+   "authors": [],
+   "date": "2026-12-03",
+   "doc_type": "other",
+   "organization": "The Copper Kettle Café",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "b22",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 43.78,
+   "title": "Verslag proefproject deelfietsen",
+   "authors": [
+    "Pieter Claes"
+   ],
+   "date": "2025-06-30",
+   "doc_type": "minutes",
+   "organization": "Gemeente Zandhoven, afdeling Mobiliteit",
+   "language": "nl",
+   "dropped": []
+  },
+  {
+   "doc": "b23",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 30.71,
+   "title": "Visitor Policy",
+   "authors": [],
+   "date": null,
+   "doc_type": "policy",
+   "organization": "Oakhaven Care Home",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "b24",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 61.66,
+   "title": "Procès-verbal de l’assemblée générale",
+   "authors": [],
+   "date": "2025-11-09",
+   "doc_type": "minutes",
+   "organization": "Association Les Amis du Vieux Moulin",
+   "language": "fr",
+   "dropped": []
+  },
+  {
+   "doc": "b25",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 53.09,
+   "title": "IT Notice: Password Manager Roll-out",
+   "authors": [
+    "Service Desk"
+   ],
+   "date": "2026-03-02",
+   "doc_type": "memo",
+   "organization": "Granite Bay Insurance",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "b26",
+   "format": "html",
+   "exit": 0,
+   "seconds": 54.8,
+   "title": "Factura simplificada",
+   "authors": [],
+   "date": "2026-02-04",
+   "doc_type": "invoice",
+   "organization": "Ferretería Hermanos Ruiz",
+   "language": "es",
+   "dropped": []
+  },
+  {
+   "doc": "b27",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 60.76,
+   "title": "Your 2024/25 tax return",
+   "authors": [
+    "Peter Whitlow"
+   ],
+   "date": "2025-10-14",
+   "doc_type": "letter",
+   "organization": "Whitlow & Grange Accountants",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "b28",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 50.41,
+   "title": "Bedienungsanleitung Akku-Rasenmäher RM 36",
+   "authors": [],
+   "date": null,
+   "doc_type": "manual",
+   "organization": "Gartenwerk Hessler",
+   "language": "de",
+   "dropped": []
+  },
+  {
+   "doc": "b29",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 55.87,
+   "title": null,
+   "authors": [],
+   "date": "2025-08-05",
+   "doc_type": "press_release",
+   "organization": "Brightfield Housing",
+   "language": "en",
+   "dropped": [
+    "title"
+   ]
+  },
+  {
+   "doc": "b30",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 26.79,
+   "title": "Weekly Menu",
+   "authors": [],
+   "date": null,
+   "doc_type": "other",
+   "organization": "Hollybank Staff Canteen",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "b31",
+   "format": "html",
+   "exit": 0,
+   "seconds": 56.63,
+   "title": "Incident Report: Network Outage on 11 February 2026",
+   "authors": [
+    "Diego Alvarez"
+   ],
+   "date": null,
+   "doc_type": "report",
+   "organization": "Cobalt Telecom",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "b32",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 61.4,
+   "title": "Circolare n. 12",
+   "authors": [],
+   "date": "2025-09-15",
+   "doc_type": "other",
+   "organization": "Istituto Comprensivo Monte Rosa",
+   "language": "it",
+   "dropped": []
+  },
+  {
+   "doc": "b33",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 49.84,
+   "title": "Code of Conduct for Volunteers",
+   "authors": [],
+   "date": "2025-04-04",
+   "doc_type": "policy",
+   "organization": "Riverbend Food Bank",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "b34",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 58.86,
+   "title": "Effect of Cover Crops on Spring Soil Nitrate",
+   "authors": [
+    "Lucía Herrera",
+    "Samuel Okafor"
+   ],
+   "date": null,
+   "doc_type": "report",
+   "organization": "Westvale Agricultural College",
+   "language": "en",
+   "dropped": [
+    "date"
+   ]
+  },
+  {
+   "doc": "b35",
+   "format": "html",
+   "exit": 0,
+   "seconds": 58.17,
+   "title": "Mietvertrag Garage",
+   "authors": [],
+   "date": "2025-12-18",
+   "doc_type": "other",
+   "organization": null,
+   "language": "de",
+   "dropped": []
+  },
+  {
+   "doc": "b36",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 70.1,
+   "title": "Minutes — Project Kestrel Steering Group",
+   "authors": [
+    "Owen Price"
+   ],
+   "date": "2026-01-21",
+   "doc_type": "minutes",
+   "organization": "Amberlight Games",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "b37",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 67.85,
+   "title": "Guide d’installation du thermostat ThermoLink",
+   "authors": [],
+   "date": null,
+   "doc_type": "manual",
+   "organization": "Domotique Arnaud SARL",
+   "language": "fr",
+   "dropped": []
+  },
+  {
+   "doc": "b38",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 67.11,
+   "title": "Notice of planning decision",
+   "authors": [],
+   "date": "2025-11-20",
+   "doc_type": "letter",
+   "organization": "Hartfield Borough Council Planning Department",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "b39",
+   "format": "html",
+   "exit": 0,
+   "seconds": 74.74,
+   "title": "Q4 2025 Customer Support Report",
+   "authors": [
+    "Selin Arslan Bluefinch Payments"
+   ],
+   "date": "2026-01-08",
+   "doc_type": "report",
+   "organization": null,
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "b40",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 49.8,
+   "title": "Lost Cat",
+   "authors": [],
+   "date": null,
+   "doc_type": "other",
+   "organization": null,
+   "language": "en",
+   "dropped": []
+  }
+ ],
+ "verdict": "fail"
+}

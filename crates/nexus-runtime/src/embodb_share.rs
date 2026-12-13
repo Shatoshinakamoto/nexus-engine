@@ -122,12 +122,17 @@ impl ShareState {
         let Ok(key) = pack::load_or_create_key(dir) else {
             return 0;
         };
+        // NTI-106: shared packs are hybrid-signed (Ed25519 + ML-DSA-65, envelope v2).
+        let Ok(pq) = pack::load_or_create_pq_key(dir) else {
+            return 0;
+        };
         let Ok(p) = pack::export(
             atlas.as_ref(),
             skills.as_ref(),
             &cfg.share_apps,
             false,
             &key,
+            Some(&pq),
         ) else {
             return 0;
         };

@@ -1,0 +1,10 @@
+nexus explain: 67 changed symbols: 13 checked, 35 reached, 9 assumed, 10 unexplained
+nexus explain: 67 changed symbols: 13 checked, 35 reached, 9 assumed, 10 unexplained
+nexus explain: 48 changed symbols: 11 checked, 21 reached, 4 assumed, 12 unexplained
+nexus explain: 48 changed symbols: 11 checked, 21 reached, 4 assumed, 12 unexplained
+fa5f6c72: symbols proto 67 lib 67; same handles True; mark differences 0; named-test differences 0; proto {'checked': 13, 'reached': 35, 'assumed': 9, 'unexplained': 10} lib {'checked': 13, 'reached': 35, 'assumed': 9, 'unexplained': 10}
+8439687e: symbols proto 48 lib 48; same handles True; mark differences 0; named-test differences 0; proto {'checked': 11, 'reached': 21, 'assumed': 4, 'unexplained': 12} lib {'checked': 11, 'reached': 21, 'assumed': 4, 'unexplained': 12}
+PARITY PASS
+fa5f6c72: proto 67 symbols, nexus explain 67; mark or handle differences 0
+8439687e: proto 48 symbols, nexus explain 48; mark or handle differences 0
+PARITY PASS

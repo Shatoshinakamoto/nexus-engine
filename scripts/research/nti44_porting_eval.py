@@ -27,6 +27,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -128,6 +129,12 @@ def one_app(name: str, a: argparse.Namespace, out: Path) -> dict:
         else:
             endpoint, model = a.endpoint, a.model
         agent = f"{a.nexus} --endpoint {endpoint} --model {model} --mode auto-edit --no-save -"
+        if a.agent_check:
+            # Optional arm: the agent's own `--check` (argv JSON, no shell, run in the nexus sandbox, no network)
+            # sends compiler output back to the model before it may finish. fast-anything splits --agent on
+            # whitespace, so the JSON is compact and refused if it holds spaces (validated in main()).
+            agent = agent[:-2] + f" --check {a.agent_check} -"
+            row["agent_check"] = a.agent_check
         code, so, se, secs = run([a.fast_anything, "--json", "port", fid, "--agent", agent, "--attempts", str(a.attempts)],
                                  app, a.port_timeout)
         row["port_seconds"] = round(secs, 1)
@@ -173,6 +180,8 @@ def main() -> int:
     ap.add_argument("--scan-timeout", type=int, default=900)
     ap.add_argument("--port-timeout", type=int, default=3600)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--agent-check", default="",
+                    help='compact JSON argv for the agent\'s --check, e.g. ["cargo","check","--offline"] (nexus only)')
     a = ap.parse_args()
     for p in (a.fast_anything, a.nexus):
         # SECURITY: absolute program paths only (CWE-426).
@@ -180,6 +189,17 @@ def main() -> int:
             ap.error(f"{p} must be an absolute path to a file")
     if a.agent == "nexus" and (not loopback(a.endpoint) or not a.model or any(c.isspace() for c in a.model)):
         ap.error("--agent nexus needs a loopback --endpoint and a --model without spaces")
+    if a.agent_check:
+        # SECURITY: allow-list the check: a JSON array of plain tokens, no whitespace (fast-anything splits the agent
+        # string on whitespace) and no shell metacharacters; nexus runs it as argv, never through a shell (CWE-78).
+        try:
+            chk = json.loads(a.agent_check)
+        except ValueError:
+            ap.error("--agent-check must be a JSON array")
+        if (a.agent != "nexus" or not isinstance(chk, list) or not chk or len(chk) > 16
+                or not all(isinstance(x, str) and re.fullmatch(r"[A-Za-z0-9_./=+:-]{1,64}", x) for x in chk)):
+            ap.error("--agent-check: nexus agent only; JSON array of 1..16 plain tokens")
+        a.agent_check = json.dumps(chk, separators=(",", ":"))
     names = list(APPS) if a.apps == "all" else a.apps.split(",")
     for n in names:
         if n not in APPS:

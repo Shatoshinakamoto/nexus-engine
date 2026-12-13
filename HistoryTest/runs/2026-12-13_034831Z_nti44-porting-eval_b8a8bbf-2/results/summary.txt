@@ -1,0 +1,11 @@
+id: 2026-12-13_034831Z_nti44-porting-eval_b8a8bbf-2
+verdict: fail
+verdict_reason: not recorded
+passed: 0
+failed: 7
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: b8a8bbf4
+machine: cloud

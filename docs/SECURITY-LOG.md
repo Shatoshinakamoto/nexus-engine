@@ -13,6 +13,200 @@
 - **Why it is secure now:** allow-list input validation and resource bounds (OWASP ASVS V5.1, NIST SI-10, SC-5).
 - **Verification:** `cargo test -p nexus-runtime --lib dialects nti100`; live client gate in the NTI-100 HistoryTest
   run.
+## 2026-12-13 — Notebook answers use only picked sources, local models and system citations (NTI-107)
+- **Type:** hardening (new feature)
+- **CVE / CWE / advisory:** none; CWE-89, CWE-918, CWE-601, CWE-400, CWE-117, CWE-79, CWE-915, OWASP LLM01/LLM09
+- **Severity:** n/a (no vulnerability fixed)
+- **Affected:** `crates/nexus-catdb/src/notebook.rs`, `src/bin/nexus_catdb.rs`, `crates/nexus-runtime/src/catdb_routes.rs`,
+  `server.rs` (bound port), `claude-ui/src/components/NotebookView.tsx`, `shared/endpoints.ts`, `claude-rust/core/src/endpoints.rs`
+- **What changed:** retrieval reads only the picked sources with parameterized SQL (names compared, never patterns);
+  model and voice calls go only to loopback (no proxy, no redirects, bounded time and size); citations come from the
+  system's check of each sentence against the shown passages, never from the model; answers are capped and stripped
+  of control characters; the window's ops and keys are allow-listed and the route denies unknown fields; the runtime
+  releases its catdb lock before the model call so one slow answer cannot stall other catdb use.
+- **Why it is secure now:** documents stay on the machine (NIST SC-7), model text cannot claim a source it does not
+  have (OWASP LLM09), and passages are data, not instructions (OWASP LLM01).
+- **Verification:** `HistoryTest/runs/2026-12-13_044302Z_notebook_f588e01` (unit, route with a fake loopback chat,
+  endpoint and UI tests, live route smoke); gate run `2026-12-13_032300Z_notebook_f588e01` (citations 12/12 resolve,
+  only picked sources shown).
+
+## 2026-12-13 — Document front matter from a local model stays on the machine and is grounded (NTI-105)
+- **Type:** hardening (new opt-in feature)
+- **CVE / CWE / advisory:** none; CWE-918, CWE-20, CWE-116, CWE-400, CWE-754, OWASP LLM05/LLM09
+- **Severity:** n/a (no vulnerability fixed)
+- **Affected:** `crates/nexus-runtime/src/front_matter.rs`, `src/bin/nexus_docconv.rs` (`--front-matter`, `--fm-endpoint`)
+- **What changed:** converted text is sent only to a loopback runtime (`http(s)`, loopback host, no user info;
+  others exit 64) through `nexus_tls::http_client` with a 300 s timeout and a 1 MiB answer cap; the answer is parsed
+  with serde_json, shape-checked, and every name, title, organisation and date must be found in the document, else it
+  is dropped and named; values are written as escaped double-quoted YAML scalars; a failed model call refuses the
+  conversion instead of writing the document without the block.
+- **Why it is secure now:** documents never leave the machine (NIST SC-7); model output is untrusted data and cannot
+  add facts the document does not hold (OWASP LLM09) or keys to the YAML (CWE-116).
+- **Verification:** unit tests in `front_matter.rs`; gate run `HistoryTest/runs/2026-12-13_024400Z_front-matter_d274c8b`
+  (0 ungrounded values on 40 documents; 4/4 non-loopback endpoints refused). Accuracy gate not met (86.7%).
+
+## 2026-12-13 — Child-safety check refuses Gemini CLI's system prompt: reported, not changed (NTI-99)
+- **Type:** accepted risk (finding reported; locked rule unchanged by owner decision D10)
+- **CVE / CWE / advisory:** none
+- **Severity:** n/a (availability of answers, not a vulnerability)
+- **Affected:** the runtime's locked child-safety rule on `/v1/chat/completions` (`crates/nexus-runtime/src/media_minor_detector.rs`
+  German minor words together with the sexual-term list in `media_content_gate.rs`).
+- **What changed:** nothing in the rule. The NTI-99 chat cell found that Gemini CLI 0.73.0's own system prompt for
+  Gemini model names is refused (HTTP 400 `content-blocked:ms-child-safety-block:child-safety-prompt`). The smallest
+  refused text is "explicit kind": "kind" is on the detector's German minor-word list (German *Kind* = child) and
+  "explicit" is a sexual term, and the detector joins them anywhere in a text. Ordinary English such as "what kind of"
+  plus "explicit" anywhere in the same prompt is therefore refused. This probably also explains part of the NTI-3
+  refusals of benign Wikipedia text. Docs tell Gemini CLI users to name the local model directly, because that prompt
+  variant passes.
+- **Why it is acceptable:** only the child-safety rule is locked (owner decision D10). The detector's own header
+  accepts false positives over misses (NIST SC-24, fail closed). Narrowing the German list, for example to German
+  text only, is the owner's decision; the finding went to the coordinator for it.
+- **Verification:** `HistoryTest/runs/2026-12-13_034541Z_client-matrix-nti99_9a2f6a5` (refusal and the analysis note),
+  `HistoryTest/runs/2026-12-13_040459Z_client-matrix-nti99_9a2f6a5` (the direct-name prompt passes the gate and
+  the chat answers).
+
+## 2026-12-13 — Sandboxed commands can no longer read Cargo registry tokens
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-522 (insufficiently protected credentials), CWE-552
+- **Severity:** n/a (pre-existing exposure found while fixing NTI-44; no known misuse)
+- **Affected:** `claude-rust/core/src/mcp_stdio.rs` (`masked_secret_files`, `spawn_argv`, `seatbelt_argv`); used by
+  local MCP connectors and the `nexus` agent's command sandbox
+- **What changed:** `~/.cargo` is shared read-only with sandboxed programs when `~/.cargo/bin` is on PATH, and it can
+  hold registry tokens (`credentials.toml`, older `credentials`). Bubblewrap now binds `/dev/null` over each of those
+  files that exists, so it reads as empty (a read-only bind would add `nodev` and make reads fail, which breaks
+  `cargo`); a missing one cannot be created because the folder is read-only. Seatbelt denies read and write on both
+  paths after the allow rules (last match wins), with the paths passed only as parameters.
+- **Why it is secure now:** least privilege for untrusted programs (NIST AC-6, IA-5(7) no stored authenticators
+  exposed); verified that `cargo check --offline` still works with the mask.
+- **Verification:** `cargo test --lib mcp_stdio` 13/13 including `real_bubblewrap_hides_the_token` (a planted fake
+  token reads as nothing inside real bubblewrap), run `2026-12-13_035411Z_claude-rust_3bad53f`. Seatbelt rule is
+  unit-tested only (no Mac): macOS check belongs in the next PC/Mac pass.
+
+## 2026-12-13 — Sandboxed cargo for rustup installs; fixed compiler check for the porting agent (NTI-44)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-552 (files accessible to external parties, reviewed), CWE-94 (code run by a
+  model-written build script, reviewed)
+- **Severity:** n/a
+- **Affected:** `claude-rust/core/src/mcp_stdio.rs` (`home_tool_dirs`), `claude-rust/core/src/fast_kit.rs` (`agent_spec`)
+- **What changed:** the bubblewrap/Seatbelt sandbox shares `~/.rustup` read-only when `~/.cargo/bin` is on PATH
+  (toolchains and settings, no credentials). The Speed up card's agent gets a fixed check, `cargo check --offline`,
+  chosen by NEXUS, never by the model, run as argv (no shell) inside the `nexus` sandbox with no network.
+- **Why it is secure now:** a port crate's `build.rs` written by the model already ran when fast-anything builds the
+  port; the check runs it earlier but sandboxed (Linux/macOS: read-only system, writes only in the port crate, no
+  network; NIST SC-39, SC-7). Windows uses the job object without file isolation (accepted risk already logged for
+  the `nexus` sandbox). The registry-token exposure noted at first is fixed in the entry above.
+- **Verification:** `cargo test --lib mcp_stdio` (10 pass incl. `rustup_home_is_shared_only_with_cargo_on_path`),
+  `cargo test --lib fast` (17 pass), real flow run `2026-12-13_034914Z_develop-fast-card_27bc328`; manual bwrap check:
+  `cargo check --offline` fails without the `~/.rustup` bind and passes with it.
+
+## 2026-12-13 — Develop "Explain the changes" card: person action, read only (NTI-108)
+- **Type:** hardening (new feature built hardened)
+- **CVE / CWE / advisory:** none; controls for CWE-94, CWE-88, CWE-22, CWE-59, CWE-400, CWE-451, CWE-79, CWE-209;
+  NIST AC-3, AC-6.
+- **Severity:** no CVSS scored (no vulnerability found).
+- **Affected:** `claude-rust/core/src/develop_bridge.rs` (`develop_explain`), new
+  `claude-ui/src/components/develop/DevelopExplain.tsx`, `claude-ui/src/lib/develop.ts`, mock bridge.
+- **What changed:** the outline is a new `develop.act` action that only reads. It reuses `explain_diff::run`, so the
+  `.git/config` allow-list, the hardened git arguments and `valid_rev` on the range apply unchanged; a range of any
+  other type is refused. A model can reach it only inside the project's open Bypass permissions window, like
+  `converge`. The Code and test snippets use the existing inside-the-folder `workspace.read` (caps, no links out),
+  are cut at 120 lines and 16,000 characters, show hidden and bidi characters as a visible mark, and render as plain
+  text.
+- **Why it is secure now:** a model in the Develop chat cannot read outlines on its own outside Bypass (NIST AC-6),
+  repository config written by an agent still cannot make git start a program (CWE-94), and snippet text cannot
+  inject markup or hide characters from the reviewer (CWE-79, CWE-451).
+- **Verification:** `HistoryTest/runs/2026-12-13_032440Z_explain-card_777f279` (19 passed: model refused outside
+  Bypass, option-looking and non-text ranges refused), `HistoryTest/runs/2026-12-13_032527Z_claude-ui_777f279` (565
+  passed), `HistoryTest/runs/2026-12-13_032602Z_claude-ui_777f279` (smoke 253 checks, axe clean).
+
+## 2026-12-13 — `nexus explain` runs git only in a plain repository (NTI-108)
+- **Type:** hardening (new feature built hardened)
+- **CVE / CWE / advisory:** none; controls for CWE-94 (repository config starting programs), CWE-78, CWE-88,
+  CWE-22, CWE-59, CWE-400, CWE-116, CWE-150, CWE-209, CWE-276; NIST CM-7, SI-10.
+- **Severity:** no CVSS scored (no vulnerability found).
+- **Affected:** new `crates/nexus-codescan/src/explain.rs`, `claude-rust/core/src/explain_diff.rs`,
+  `claude-rust/core/src/bin/nexus.rs` (`explain_cmd`).
+- **What changed:** before git starts, NEXUS reads `.git/config` and requires every key to be on an allow-list of
+  keys git never runs a program for (deny by default); includes, unreadable lines and a `.git` file or link refuse.
+  git then runs with fixed arguments, config overrides (`core.fsmonitor=false`, `log.showSignature=false`,
+  `protocol.allow=never`, ...), `--no-ext-diff --no-textconv`, `--end-of-options`, and `GIT_DIR`/`GIT_WORK_TREE`
+  pinned. Range mode reads regular-file blobs from git objects only. `--diff` never runs anything.
+- **Why it is secure now:** an agent that wrote `core.fsmonitor`, a filter or textconv driver, an include or a gpg
+  program into the repository cannot get it run by `nexus explain` (the `NTI-85` rule, NIST CM-7); crafted diff
+  paths are never opened; work and output are bounded.
+- **Verification:** `HistoryTest/runs/2026-12-13_025649Z_explain-outline_7301dcc` (23 passed, incl. 8 planted
+  configs refused with no program run, and the git flags alone blocking fsmonitor/pager/external/textconv/gpg),
+  `HistoryTest/runs/2026-12-13_030001Z_explain-outline-parity_7301dcc`.
+
+## 2026-12-13 — Gemini API surface in router9 (NTI-99)
+- **Type:** hardening (new attack surface built hardened)
+- **CVE / CWE / advisory:** none; controls for CWE-598 (secret in URL), CWE-306/287, CWE-20, CWE-400, CWE-674,
+  CWE-117, CWE-209; OWASP API Security Top 10 API2/API4/API8, ASVS V5.1, NIST AC-3, SC-8, SI-10.
+- **Severity:** no CVSS scored (no vulnerability found).
+- **Affected:** `crates/nexus-router9/src/gemini.rs` (new), `crates/nexus-router9/src/server.rs` (`gemini_api`,
+  `presented_key`), `crates/nexus-router9/src/lib.rs`.
+- **What changed:** new `/v1beta/models/*` route. The same client key check as every other router9 route
+  (`x-goog-api-key` header or the existing headers); the Gemini SDK's `?key=` URL parameter is never read, so a key
+  cannot land in access logs or history. Model names, methods and function names are checked against allow-lists;
+  bodies are capped (router9's body limit, at most 4,096 contents and parts, 256 tools, 4 MiB of text, schema depth
+  32, at most 4 stop sequences). Hosted tools and non-text parts are dropped and named, never forwarded. Errors are
+  Gemini-shaped with fixed messages (no upstream text or internals); an upstream failure fails closed (503 or one
+  error chunk), never a half answer marked finished.
+- **Why it is secure now:** the new surface keeps router9's deny-by-default key check and loopback default, validates
+  every field it reads at the trust boundary, and bounds memory and recursion (OWASP API4, CWE-400/674).
+- **Verification:** `HistoryTest/runs/2026-12-13_023225Z_router9-gemini_277c4ab` (55 passed incl. bad path/body,
+  key-in-URL refused, upstream failure), `HistoryTest/runs/2026-12-13_023242Z_client-matrix-nti99_277c4ab` (real
+  Gemini CLI, telemetry off, loopback only).
+
+## 2026-12-13 — Develop `@` palette: skills only from other attached folders (NTI-38)
+- **Type:** hardening (least functionality)
+- **CVE / CWE / advisory:** none; controls for CWE-200, CWE-22/59 (unchanged shell read); NIST CM-7, AC-3.
+- **Severity:** no CVSS scored (new feature built hardened).
+- **Affected:** `claude-ui/src/lib/mention.ts` (`paletteFrom`, `skillNameIn`), `claude-ui/src/components/develop/DevelopThreads.tsx`.
+- **What changed:** folders attached after the first give only `SKILL.md` files to the palette, never their other
+  files; a picked skill is read from its own folder with the capped inside-the-folder `workspace.read` and sent in the
+  same "picked by the person" fenced block that cannot grant tools or change approvals.
+- **Why it is secure now:** consent is the person attaching the folder; nothing outside attached folders is scanned,
+  and a skills folder does not widen what `@` can reach (NIST CM-7).
+- **Verification:** `HistoryTest/runs/2026-12-13_023832Z_claude-ui_3a7079f` (556 passed),
+  `HistoryTest/runs/2026-12-13_023851Z_claude-ui_3a7079f` (245 browser checks).
+
+## 2026-12-13 — Develop `@` palette preview shows hidden and bidi characters (NTI-38)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-451 (UI misrepresentation, "Trojan Source" bidi marks), CWE-79,
+  CWE-400, CWE-22/59 (unchanged shell read).
+- **Severity:** no CVSS scored (new feature built hardened; no vulnerability found).
+- **Affected:** `claude-ui/src/lib/mention.ts` (`previewText`), `claude-ui/src/components/develop/DevelopThreads.tsx`.
+- **What changed:** the new palette preview reads the hovered or focused item with the existing capped
+  `workspace.read` (inside the attached folder, text only) and shows at most 12 lines / 2,000 characters. Bidi
+  embedding/override/isolate marks, LRM/RLM/ALM, zero-width characters, C0/C1 controls (except tab and new line) and
+  lone surrogates are replaced by a visible mark, checked by code point (no pattern built from input, CWE-1333).
+- **Why it is secure now:** the preview cannot show code in another order than the model reads it, cannot hide text,
+  is rendered as escaped React text, and costs the same for a huge file as for a small one (OWASP ASVS V5.3).
+- **Verification:** `HistoryTest/runs/2026-12-13_021556Z_claude-ui_13df688` (553 unit tests incl. 15 hidden code
+  points), `HistoryTest/runs/2026-12-13_021820Z_claude-ui_d319159` (239 browser checks, axe clean with the preview open).
+
+## 2026-12-13 — Hybrid Ed25519 + ML-DSA-65 signatures for bundles, archives and packs (NTI-106, part 1)
+- **Type:** hardening (post-quantum signature transition)
+- **CVE / CWE / advisory:** none; controls for CWE-347, CWE-345, CWE-757 (downgrade), CWE-327, CWE-732, CWE-20,
+  CWE-400; NIST FIPS 204, SP 800-131A, SP 800-57 (key separation per format domain), NIST SI-7, SC-12, SC-13.
+- **Severity:** no CVSS scored (no vulnerability found; risk addressed is future forgery of Ed25519 by a large
+  quantum computer against files trusted for years).
+- **Affected:** new `crates/nexus-pq-sign` (moved `mldsa.rs`, `key_file.rs`, `winacl.rs` from nexus-runtime; new
+  `hybrid.rs`); `nexus-catdb` `lesson_bundle.rs`, `archive.rs`; `nexus-sitelearn` `bundle.rs`; `nexus-embodb`
+  `pack.rs`, `pack_v2.rs`, CLI; `nexus-runtime` `catdb_snapshot_routes.rs`, `embodb_share.rs`, `lib.rs`.
+- **What changed:** every format above writes envelope v2: Ed25519 AND ML-DSA-65 over
+  `NEXUS-HYBRID-SIG-V2\n` + domain + both public keys + payload; verification checks both before parsing. v1 files
+  still verify unless `NEXUS_REQUIRE_PQ` is on. New ML-DSA-65 keys are created owner-only before any byte is
+  written and refused (never re-locked) when others can read or replace them.
+- **Why it is secure now:** a forgery needs both schemes broken (hybrid AND); both keys are bound inside the message
+  (no key substitution); stripping the pq fields gives no valid v1 file; per-format domain labels stop cross-format
+  replay; a partial pq field set is malformed; the downgrade switch fails closed on unknown values.
+- **Accepted risk:** trust lists still name only the Ed25519 key (no ML-DSA pinning yet), so with the switch off a
+  v1 file forged against Ed25519 would be accepted; old builds cannot read v2. Swarm grants and node identities are
+  still Ed25519-only (NTI-106 part 2).
+- **Verification:** `HistoryTest/runs/2026-12-13_020126Z_pq-sign_8050619` (226 passed), `HistoryTest/runs/2026-12-13_020324Z_pq-sign-runtime_8050619` (37 passed), OSV scan `HistoryTest/runs/2026-12-13_020549Z_pq-sign-osv_8050619` (927 packages; the 7 advisories are pre-existing and already logged, none in the NTI-106 set) (Cargo.lock: no new third-party crate; aws-lc-rs 1.20.0 and
+  ring 0.17.14 unchanged pins), gitleaks on the run folders.
 
 ## 2026-12-13 — The desktop window may ask for rendering, never turn it on (NTI-11 follow-up)
 - **Type:** hardening (new window-passable key with its limits)

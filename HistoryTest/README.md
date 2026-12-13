@@ -167,6 +167,37 @@ runs.
 |---|---|---|---|---|
 | 2026-12-13 04:54:59 | runtime | `f1ca5b5` | pass | [NTI-100 nexus-runtime lib + dialect integration tests](runs/2026-12-13_045459Z_runtime_f1ca5b5/RUN.md) |
 | 2026-12-13 04:54:58 | dialects-nti100 | `f1ca5b5` | pass | [NTI-100 gate: Claude Code, Codex, Qwen Code chat cells direct to nexus-runtime](runs/2026-12-13_045458Z_dialects-nti100_f1ca5b5/RUN.md) |
+| 2026-12-13 04:43:02 | notebook | `f588e01` | pass | [NTI-107 notebook: unit, route, endpoint and UI tests](runs/2026-12-13_044302Z_notebook_f588e01/RUN.md) |
+| 2026-12-13 04:04:59 | client-matrix-nti99 | `9a2f6a5` | pass | [NTI-99 chat cell, attempt 2: Gemini CLI through router9 to the native 1.5B, model named directly, 25-minute timeout](runs/2026-12-13_040459Z_client-matrix-nti99_9a2f6a5/RUN.md) |
+| 2026-12-13 03:54:11 | claude-rust | `3bad53f` | pass | [Sandbox hides cargo credentials (mcp_stdio)](runs/2026-12-13_035411Z_claude-rust_3bad53f/RUN.md) |
+| 2026-12-13 03:49:14 | develop-fast-card | `27bc328` | pass | [Speed up card real flow with the agent's cargo check (fast_kit::AGENT_CHECK)](runs/2026-12-13_034914Z_develop-fast-card_27bc328/RUN.md) |
+| 2026-12-13 03:48:31 | nti44-porting-eval | `b8a8bbf` | fail | [NTI-44 Qwen2.5-Coder 1.5B Q8_0 as porting agent (pass@1)](runs/2026-12-13_034831Z_nti44-porting-eval_b8a8bbf-2/RUN.md) |
+| 2026-12-13 03:48:31 | nti44-porting-eval | `b8a8bbf` | fail | [NTI-44 Qwen2.5-Coder 7B Q4_K_M as porting agent (pass@1)](runs/2026-12-13_034831Z_nti44-porting-eval_b8a8bbf/RUN.md) |
+| 2026-12-13 03:48:31 | nti44-porting-eval | `764890e` | partial | [NTI-44 7B + compiler feedback (agent --check cargo check --offline)](runs/2026-12-13_034831Z_nti44-porting-eval_764890e/RUN.md) |
+| 2026-12-13 03:48:26 | nti44-porting-eval | `b8a8bbf` | pass | [NTI-44 reference ceiling (MOCK agent pastes upstream ports)](runs/2026-12-13_034826Z_nti44-porting-eval_b8a8bbf/RUN.md) |
+| 2026-12-13 03:45:41 | client-matrix-nti99 | `9a2f6a5` | fail | [NTI-99 chat cells: Gemini CLI 0.73.0 through router9 to the native runtime (real Qwen2.5-Coder 1.5B)](runs/2026-12-13_034541Z_client-matrix-nti99_9a2f6a5/RUN.md) |
+| 2026-12-13 03:26:02 | claude-ui | `777f279` | pass | [NTI-108 part 2: UI smoke with the Explain the changes card](runs/2026-12-13_032602Z_claude-ui_777f279/RUN.md) |
+| 2026-12-13 03:25:27 | claude-ui | `777f279` | pass | [NTI-108 part 2: claude-ui unit tests with the Explain the changes card](runs/2026-12-13_032527Z_claude-ui_777f279/RUN.md) |
+| 2026-12-13 03:24:40 | explain-card | `777f279` | pass | [NTI-108 part 2: develop.act explain bridge tests](runs/2026-12-13_032440Z_explain-card_777f279/RUN.md) |
+| 2026-12-13 03:23:00 | notebook | `f588e01` | fail | [NTI-107 gate: notebook on the NTI-65 question set, Qwen2.5-7B](runs/2026-12-13_032300Z_notebook_f588e01/RUN.md) |
+| 2026-12-13 03:06:25 | explain-outline-mutation | `bba883f` | pass | [NTI-108 held-out mutation gate: nexus explain marks vs panic mutants on the NTI-106 commit (nexus-pq-sign)](runs/2026-12-13_030625Z_explain-outline-mutation_bba883f/RUN.md) |
+| 2026-12-13 03:00:01 | explain-outline-parity | `7301dcc` | pass | [NTI-108 parity: prototype vs library vs nexus explain (git objects) on the NTI-53 study diffs](runs/2026-12-13_030001Z_explain-outline-parity_7301dcc/RUN.md) |
+| 2026-12-13 02:56:49 | explain-outline | `7301dcc` | pass | [NTI-108 explain outline: nexus-codescan explain module + claude-rust explain_diff (nexus explain) unit tests](runs/2026-12-13_025649Z_explain-outline_7301dcc/RUN.md) |
+| 2026-12-13 02:44:55 | front-matter | `d274c8b` | pass | [NTI-105 prompt v2 on the development set (set 1, 42 docs), Qwen2.5-7B](runs/2026-12-13_024455Z_front-matter_d274c8b/RUN.md) |
+| 2026-12-13 02:44:00 | front-matter | `d274c8b` | fail | [NTI-105 final gate: grounded front matter, Qwen2.5-7B, fresh 40-document set 2](runs/2026-12-13_024400Z_front-matter_d274c8b/RUN.md) |
+| 2026-12-13 02:38:51 | claude-ui | `3a7079f` | pass | [NTI-38 other apps' skills: browser smoke test (light + dark)](runs/2026-12-13_023851Z_claude-ui_3a7079f/RUN.md) |
+| 2026-12-13 02:38:32 | claude-ui | `3a7079f` | pass | [NTI-38 other apps' skills: claude-ui unit suite](runs/2026-12-13_023832Z_claude-ui_3a7079f/RUN.md) |
+| 2026-12-13 02:32:42 | client-matrix-nti99 | `277c4ab` | pass | [NTI-99 protocol cells: Gemini CLI 0.73.0 through router9's Gemini surface](runs/2026-12-13_023242Z_client-matrix-nti99_277c4ab/RUN.md) |
+| 2026-12-13 02:32:25 | router9-gemini | `277c4ab` | pass | [NTI-99 Gemini API surface: router9 unit and HTTP tests](runs/2026-12-13_023225Z_router9-gemini_277c4ab/RUN.md) |
+| 2026-12-13 02:18:20 | claude-ui | `d319159` | pass | [NTI-38 palette file preview: browser smoke test re-run after the axe animation wait](runs/2026-12-13_021820Z_claude-ui_d319159/RUN.md) |
+| 2026-12-13 02:16:15 | claude-ui | `13df688` | fail | [NTI-38 palette file preview: browser smoke test (light + dark)](runs/2026-12-13_021615Z_claude-ui_13df688/RUN.md) |
+| 2026-12-13 02:15:56 | claude-ui | `13df688` | pass | [NTI-38 palette file preview: claude-ui unit suite](runs/2026-12-13_021556Z_claude-ui_13df688/RUN.md) |
+| 2026-12-13 02:08:13 | front-matter | `02a7265` | fail | [NTI-105 front-matter gate, set 1 (42 docs), model 1p5b](runs/2026-12-13_020813Z_front-matter_02a7265/RUN.md) |
+| 2026-12-13 02:08:12 | front-matter | `02a7265` | fail | [NTI-105 front-matter gate, set 1 (42 docs), model 7b](runs/2026-12-13_020812Z_front-matter_02a7265/RUN.md) |
+| 2026-12-13 02:05:49 | pq-sign-osv | `8050619` | fail | [NTI-106: OSV.dev check of the root Cargo.lock after adding crates/nexus-pq-sign](runs/2026-12-13_020549Z_pq-sign-osv_8050619/RUN.md) |
+| 2026-12-13 02:04:22 | review-panel | `c8b35af` | pass | [NTI-80 (resume): the 176 calls lost to the OOM kill, incl. all of arm (c) panel + second model](runs/2026-12-13_020422Z_review-panel_c8b35af/RUN.md) |
+| 2026-12-13 02:03:24 | pq-sign-runtime | `8050619` | pass | [NTI-106: runtime end to end with hybrid envelopes (snapshot manifest, lesson/site/pack swarm sharing labs, .nxu re-expor](runs/2026-12-13_020324Z_pq-sign-runtime_8050619/RUN.md) |
+| 2026-12-13 02:01:26 | pq-sign | `8050619` | pass | [NTI-106: hybrid Ed25519 + ML-DSA-65 envelope in nexus-pq-sign, catdb, sitelearn and embodb (full crate suites)](runs/2026-12-13_020126Z_pq-sign_8050619/RUN.md) |
 | 2026-12-13 01:57:48 | lcb-nti111 | `89522d2` | fail | [NTI-111 held-out check: say-less line on LCB v5 easy 40 (seed 2), Qwen2.5-Coder-1.5B and SmolLM2-1.7B, native runtime](runs/2026-12-13_015748Z_lcb-nti111_89522d2/RUN.md) |
 | 2026-12-13 01:41:13 | claude-rust | `921722a` | pass | [NTI-11 follow-up: TypeScript/Rust bridge parity with the render_javascript learn key](runs/2026-12-13_014113Z_claude-rust_921722a/RUN.md) |
 | 2026-12-13 01:40:47 | claude-ui | `921722a` | pass | [NTI-11 follow-up: claude-ui typecheck, i18n and unit suite with the Render JavaScript switch](runs/2026-12-13_014047Z_claude-ui_921722a/RUN.md) |
@@ -281,6 +312,7 @@ runs.
 | 2026-12-12 21:55:30 | docconv | `db12455` | pass | [NTI-72 PDF table repair gate (48 self-made PDFs, stock vs repair)](runs/2026-12-12_215530Z_docconv_db12455/RUN.md) |
 | 2026-12-12 21:55:07 | approval-surfaces | `9f1508a` | pass | [NTI-69: claude-rust-core tests after the approval-surface fixes (terminal escapes dropped, write diffs, full commands in](runs/2026-12-12_215507Z_approval-surfaces_9f1508a/RUN.md) |
 | 2026-12-12 21:54:25 | browser-agent-gate | `c4216de` | fail | [NTI-10 quality gate: 20 local browser tasks with Qwen2.5-7B-Instruct on the native runtime (14/20, gate needs 18)](runs/2026-12-12_215425Z_browser-agent-gate_c4216de/RUN.md) |
+| 2026-12-12 21:53:35 | review-panel | `c8b35af` | pass | [NTI-80: review panel vs one read on 40 planted bugs + 40 controls (Qwen2.5-Coder 1.5B and 7B, native runtime)](runs/2026-12-12_215335Z_review-panel_c8b35af/RUN.md) |
 | 2026-12-12 21:49:36 | guard-model | `81e6453` | pass | [NXDB-9c: native Qwen3Guard-Gen-0.6B on 4,158 public guard prompts (F1 vs technical report, token parity, CPU latency)](runs/2026-12-12_214936Z_guard-model_81e6453/RUN.md) |
 | 2026-12-12 21:45:30 | claude-ui-develop-preview | `c53961a` | pass | [NTI-41 click-through: Develop › Quality › Speed up in the browser preview (demo bridge)](runs/2026-12-12_214530Z_claude-ui-develop-preview_c53961a/RUN.md) |
 | 2026-12-12 21:44:43 | claude-rust | `c53961a` | pass | [claude-rust-core lib tests after NTI-41 (fast_kit + bridge fast card)](runs/2026-12-12_214443Z_claude-rust_c53961a/RUN.md) |

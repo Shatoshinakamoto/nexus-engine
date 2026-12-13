@@ -1,0 +1,11 @@
+id: 2026-12-13_034541Z_client-matrix-nti99_9a2f6a5
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 1
+duration_s: 488.6
+commit: 9a2f6a504d0286ad9db027ca361a4dcbcce7a775
+machine: cloud

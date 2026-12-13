@@ -3,7 +3,8 @@
 //! Purpose: the HTTP side of the NEXUS 9router port.
 //!  Client APIs (what Claude Code, Hermes, Codex, OpenCode, Cline, ... call):
 //!   - `POST /v1/chat/completions` (OpenAI), `POST /v1/messages` (Anthropic), `POST /v1/messages/count_tokens`,
-//!     `GET /v1/models` (combos + provider models with their REAL usable context length).
+//!     `GET /v1/models` (combos + provider models with their REAL usable context length), `POST /v1/responses`
+//!     (OpenAI Responses, `NTI-28`), `POST /v1beta/models/{model}:{method}` (Gemini API, `NTI-99`, gemini.rs).
 //!  Management APIs (desktop 9router tab, loopback only):
 //!   - `GET /api/status` (live request phases, counters, loaded models), `GET/PUT /api/config`,
 //!     `GET /api/providers` (the ported 9router provider registry), `GET /health`.
@@ -28,7 +29,7 @@ use crate::strategy::{self, MemberFacts, Needs, StrategyState};
 use crate::translate::{self, ClientApi, Collected, Ev, SseEncoder};
 use crate::upstream::{self, Fail, OllamaOpts};
 use axum::body::{Body, Bytes};
-use axum::extract::{DefaultBodyLimit, State};
+use axum::extract::{DefaultBodyLimit, Path, State};
 use axum::http::{header, HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
@@ -152,6 +153,8 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         // NTI-28: OpenAI Responses API (Codex CLI speaks only this).
         .route("/v1/responses", post(responses_api))
         .route("/v1/messages/count_tokens", post(count_tokens))
+        // NTI-99: Gemini API (Gemini CLI speaks only this): {model}:streamGenerateContent / :generateContent / :countTokens.
+        .route("/v1beta/models/*rest", post(gemini_api))
         .route("/v1/models", get(models))
         .route("/api/status", get(status))
         .route("/api/config", get(config_get).put(config_put).post(config_put))
@@ -200,7 +203,10 @@ pub(crate) fn ct_eq(a: &[u8], b: &[u8]) -> bool {
 }
 
 fn presented_key(h: &HeaderMap) -> Option<String> {
+    // `x-goog-api-key` is where the Gemini SDK sends its key (NTI-99). A `?key=` query parameter is NOT accepted:
+    // keys in URLs end up in logs and proxies (CWE-598).
     h.get("x-api-key")
+        .or_else(|| h.get("x-goog-api-key"))
         .and_then(|v| v.to_str().ok())
         .map(str::to_string)
         .or_else(|| h.get(header::AUTHORIZATION).and_then(|v| v.to_str().ok()).and_then(|v| v.strip_prefix("Bearer ")).map(str::to_string))
@@ -892,6 +898,92 @@ async fn responses_api(State(state): State<Arc<AppState>>, headers: HeaderMap, J
         }
     }
     ([("x-router9-request-id", id)], Json(crate::responses::collected_to_response(&col, &requested))).into_response()
+}
+
+/// `NTI-99`: `POST /v1beta/models/{model}:{method}` (Gemini API). Translates the request (gemini.rs), runs it through
+/// the same dispatcher as the other client routes and answers as Gemini SSE chunks, one response object, or a token
+/// estimate for `:countTokens`.
+/// SECURITY: same client auth (key in `x-goog-api-key`, `x-api-key` or `Authorization: Bearer`) and body limit as the
+/// other client routes; the path is checked (allow-listed model characters, three known methods) and the body must be
+/// a JSON object; translation caps contents, parts, tools and text (CWE-20, CWE-400). Errors use the Gemini error shape
+/// with short messages (CWE-209).
+async fn gemini_api(State(state): State<Arc<AppState>>, Path(rest): Path<String>, headers: HeaderMap, raw: Bytes) -> Response {
+    use crate::gemini::{self, Method};
+    let gerr = |code: StatusCode, msg: &str| (code, Json(gemini::error_body(code.as_u16(), msg))).into_response();
+    if client_auth(&headers).is_err() {
+        return gerr(StatusCode::UNAUTHORIZED, "missing or wrong router key");
+    }
+    let (model, method) = match gemini::parse_target(&rest) {
+        Ok(t) => t,
+        Err(e) => return gerr(StatusCode::NOT_FOUND, &e),
+    };
+    let raw: Value = match serde_json::from_slice(&raw) {
+        Ok(v @ Value::Object(_)) => v,
+        _ => return gerr(StatusCode::BAD_REQUEST, "request body must be a JSON object"),
+    };
+    let stream = method == Method::Stream;
+    let t = match gemini::gemini_to_internal(&model, &raw, stream) {
+        Ok(t) => t,
+        Err(e) => return gerr(StatusCode::BAD_REQUEST, &e),
+    };
+    if method == Method::CountTokens {
+        // The same estimate the router uses to size the context window.
+        return Json(json!({"totalTokens": ollama::estimate_tokens(&t.body)})).into_response();
+    }
+    let id = translate::rand_id("r9_");
+    state.st(|st| st.begin(&id, "gemini", &model));
+    if !t.dropped.is_empty() {
+        let note = format!("parts and tools the router cannot use were left out: {}", t.dropped.join(", "));
+        state.st(|st| st.phase(&id, &model, &note));
+    }
+    let include_thoughts = t.include_thoughts;
+    let job = Job { id: id.clone(), session: session_of(&headers, &raw), body: t.body, wants_thinking: include_thoughts };
+    let (tx, mut rx) = mpsc::channel::<Out>(256);
+    tokio::spawn(dispatch(state.clone(), job, tx));
+    if stream {
+        let (btx, brx) = mpsc::channel::<Bytes>(256);
+        let m = model.clone();
+        tokio::spawn(async move {
+            let mut enc = gemini::GeminiEncoder::new(&m, include_thoughts);
+            while let Some(o) = rx.recv().await {
+                let s = match o {
+                    Out::Ev(e) => enc.encode(&e),
+                    // A failure after the answer finished changes nothing the client already has.
+                    Out::Fail(_) if enc.finished => String::new(),
+                    Out::Fail(msg) => enc.error(&msg),
+                };
+                if !s.is_empty() && btx.send(Bytes::from(s)).await.is_err() {
+                    return; // client gone: dropping rx stops the dispatcher at its next send
+                }
+            }
+            if !enc.finished {
+                let _ = btx.send(Bytes::from(enc.error("router stopped without an answer"))).await;
+            }
+        });
+        let body_stream = futures_util::stream::unfold(brx, |mut r| async move { r.recv().await.map(|b| (Ok::<Bytes, std::io::Error>(b), r)) });
+        return Response::builder()
+            .status(StatusCode::OK)
+            .header(header::CONTENT_TYPE, "text/event-stream")
+            .header(header::CACHE_CONTROL, "no-cache")
+            .header("x-accel-buffering", "no")
+            .header("x-router9-request-id", id)
+            .body(Body::from_stream(body_stream))
+            .unwrap_or_else(|_| gerr(StatusCode::INTERNAL_SERVER_ERROR, "response build failed"));
+    }
+    let mut col = Collected::default();
+    let mut fail = None;
+    while let Some(o) = rx.recv().await {
+        match o {
+            Out::Ev(e) => col.push(&e),
+            Out::Fail(m) => fail = Some(m),
+        }
+    }
+    if let Some(m) = fail {
+        if !col.has_content() {
+            return gerr(StatusCode::SERVICE_UNAVAILABLE, &m);
+        }
+    }
+    ([("x-router9-request-id", id)], Json(gemini::collected_to_response(&col, &model, include_thoughts))).into_response()
 }
 
 async fn chat_completions(State(s): State<Arc<AppState>>, h: HeaderMap, Json(b): Json<Value>) -> Response {

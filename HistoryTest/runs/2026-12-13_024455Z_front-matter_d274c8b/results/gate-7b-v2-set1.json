@@ -1,0 +1,819 @@
+{
+ "model": "qwen2.5-7b-instruct-q4_k_m",
+ "set": "1",
+ "docs": 42,
+ "formats": {
+  "docx": 23,
+  "odt": 5,
+  "pdf": 7,
+  "html": 7
+ },
+ "field_accuracy": {
+  "title": 0.952,
+  "authors": 0.786,
+  "date": 0.929,
+  "doc_type": 0.952,
+  "organization": 0.81,
+  "language": 1.0
+ },
+ "overall": 0.9048,
+ "ungrounded_values": 0,
+ "ungrounded": [],
+ "dropped_total": 2,
+ "errors": [],
+ "mean_seconds": 38.88,
+ "loopback_refusals": [
+  {
+   "endpoint": "http://example.com:80",
+   "exit": 64,
+   "stderr": "nexus-docconv: --fm-endpoint must be a loopback http(s) URL\nusage: nexus-docconv FILE|- [-o OUT.md] [--format LABEL] [--timeout SECS]\n                     [--fr"
+  },
+  {
+   "endpoint": "http://[REDACTED:private-ip]:11436",
+   "exit": 64,
+   "stderr": "nexus-docconv: --fm-endpoint must be a loopback http(s) URL\nusage: nexus-docconv FILE|- [-o OUT.md] [--format LABEL] [--timeout SECS]\n                     [--fr"
+  },
+  {
+   "endpoint": "http://user@127.0.0.1:1",
+   "exit": 64,
+   "stderr": "nexus-docconv: --fm-endpoint must be a loopback http(s) URL\nusage: nexus-docconv FILE|- [-o OUT.md] [--format LABEL] [--timeout SECS]\n                     [--fr"
+  },
+  {
+   "endpoint": "https://[::2]:1",
+   "exit": 64,
+   "stderr": "nexus-docconv: --fm-endpoint must be a loopback http(s) URL\nusage: nexus-docconv FILE|- [-o OUT.md] [--format LABEL] [--timeout SECS]\n                     [--fr"
+  }
+ ],
+ "gate": {
+  "a_accuracy_ge_90": true,
+  "b_zero_ungrounded": true,
+  "c_loopback_only": true
+ },
+ "misses": [
+  [
+   "a01",
+   "authors",
+   [],
+   [
+    "Mara Quint"
+   ]
+  ],
+  [
+   "a05",
+   "organization",
+   "Stonebridge Credit Union, Information Security Office",
+   "Stonebridge Credit Union"
+  ],
+  [
+   "a06",
+   "organization",
+   "Stadt Westfeld, Umweltamt",
+   "Stadt Westfeld"
+  ],
+  [
+   "a09",
+   "authors",
+   [],
+   [
+    "Rhea Collins"
+   ]
+  ],
+  [
+   "a11",
+   "doc_type",
+   "other",
+   "invoice"
+  ],
+  [
+   "a12",
+   "authors",
+   [],
+   [
+    "Marcus Bell"
+   ]
+  ],
+  [
+   "a14",
+   "organization",
+   "Westbrook College",
+   null
+  ],
+  [
+   "a15",
+   "authors",
+   [
+    "Compliance Team"
+   ],
+   []
+  ],
+  [
+   "a15",
+   "date",
+   null,
+   "2025-03-31"
+  ],
+  [
+   "a18",
+   "title",
+   "Pressemitteilung",
+   "Bäckerei Sonnenkorn eröffnet zweite Filiale"
+  ],
+  [
+   "a18",
+   "authors",
+   [],
+   [
+    "Tim Krause"
+   ]
+  ],
+  [
+   "a20",
+   "doc_type",
+   "other",
+   "invoice"
+  ],
+  [
+   "a20",
+   "organization",
+   null,
+   "Corner Books"
+  ],
+  [
+   "a22",
+   "authors",
+   [
+    "Ledgerly team at Quillstone Labs"
+   ],
+   []
+  ],
+  [
+   "a24",
+   "organization",
+   null,
+   "Saltmarsh Property Management"
+  ],
+  [
+   "a30",
+   "date",
+   null,
+   "2025-05-05"
+  ],
+  [
+   "h03",
+   "organization",
+   null,
+   "Rivermouth University"
+  ],
+  [
+   "h04",
+   "authors",
+   [],
+   [
+    "Pablo Ortega"
+   ]
+  ],
+  [
+   "h06",
+   "title",
+   "COMMUNIQUÉ DE PRESSE",
+   "Atelier Solène ouvre un second site de production"
+  ],
+  [
+   "h06",
+   "authors",
+   [],
+   [
+    "Élodie Martin"
+   ]
+  ],
+  [
+   "h06",
+   "organization",
+   null,
+   "Atelier Solène"
+  ],
+  [
+   "h07",
+   "organization",
+   null,
+   "Quarry Hill Software Inc."
+  ],
+  [
+   "h09",
+   "authors",
+   [],
+   [
+    "Dana Whitfield"
+   ]
+  ],
+  [
+   "h10",
+   "date",
+   null,
+   "2024-11-30"
+  ]
+ ],
+ "rows": [
+  {
+   "doc": "a01",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 158.71,
+   "title": "Minutes — Riverside Tenants’ Association",
+   "authors": [],
+   "date": "2025-03-04",
+   "doc_type": "minutes",
+   "organization": "Riverside Tenants’ Association",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "a02",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 29.7,
+   "title": "Invoice 7781",
+   "authors": [],
+   "date": "2024-11-19",
+   "doc_type": "invoice",
+   "organization": "Brightwater Plumbing Ltd",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "a03",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 60.78,
+   "title": "Effects of Mulch Depth on Soil Moisture in Urban Allotments",
+   "authors": [
+    "Rosa Lindqvist",
+    "Tariq Mansour"
+   ],
+   "date": null,
+   "doc_type": "paper",
+   "organization": "Northgate University",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "a04",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 36.26,
+   "title": "Re: Purchase of 4 Orchard Lane",
+   "authors": [
+    "Owen Pritchard"
+   ],
+   "date": "2025-08-28",
+   "doc_type": "letter",
+   "organization": "Harlow & Finch Solicitors",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "a05",
+   "format": "html",
+   "exit": 0,
+   "seconds": 33.98,
+   "title": "Password and Account Policy",
+   "authors": [],
+   "date": "2025-07-01",
+   "doc_type": "policy",
+   "organization": "Stonebridge Credit Union, Information Security Office",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "a06",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 41.7,
+   "title": "Kompostieranlage Westfeld — Jahresbericht 2024",
+   "authors": [
+    "Lena Hartmann",
+    "Jörg Bauer"
+   ],
+   "date": "2025-02-15",
+   "doc_type": "report",
+   "organization": "Stadt Westfeld, Umweltamt",
+   "language": "de",
+   "dropped": []
+  },
+  {
+   "doc": "a07",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 29.54,
+   "title": "Note de service",
+   "authors": [
+    "Camille Laurent"
+   ],
+   "date": "2025-02-03",
+   "doc_type": "memo",
+   "organization": "Lumière Conseil",
+   "language": "fr",
+   "dropped": []
+  },
+  {
+   "doc": "a08",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 26.74,
+   "title": "Manual de usuario: Báscula BX-200",
+   "authors": [],
+   "date": null,
+   "doc_type": "manual",
+   "organization": null,
+   "language": "es",
+   "dropped": []
+  },
+  {
+   "doc": "a09",
+   "format": "html",
+   "exit": 0,
+   "seconds": 34.05,
+   "title": "Pinecrest Library Opens Late-Night Study Rooms",
+   "authors": [],
+   "date": "2026-01-09",
+   "doc_type": "press_release",
+   "organization": "Pinecrest Public Library",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "a10",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 33.72,
+   "title": "Quarterly Sales Review — Q3 2025",
+   "authors": [
+    "Nadia Petrova"
+   ],
+   "date": null,
+   "doc_type": "report",
+   "organization": "Tallow Candle Company",
+   "language": "en",
+   "dropped": [
+    "date"
+   ]
+  },
+  {
+   "doc": "a11",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 36.2,
+   "title": "Hoja de servicio técnico",
+   "authors": [
+    "Andrés Molina"
+   ],
+   "date": "2025-05-07",
+   "doc_type": "other",
+   "organization": "Talleres Mecánicos Ruiz S.L.",
+   "language": "es",
+   "dropped": []
+  },
+  {
+   "doc": "a12",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 30.71,
+   "title": "Board Meeting Agenda and Minutes",
+   "authors": [],
+   "date": "2025-05-22",
+   "doc_type": "minutes",
+   "organization": "Greenway Cycling Club",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "a13",
+   "format": "html",
+   "exit": 0,
+   "seconds": 24.49,
+   "title": "How to Reset the Router",
+   "authors": [],
+   "date": null,
+   "doc_type": "manual",
+   "organization": null,
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "a14",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 30.58,
+   "title": null,
+   "authors": [
+    "Ilse Vermeer"
+   ],
+   "date": "2025-06-12",
+   "doc_type": "letter",
+   "organization": "Westbrook College",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "a15",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 38.72,
+   "title": "Data Retention Standard",
+   "authors": [
+    "Compliance Team"
+   ],
+   "date": null,
+   "doc_type": "policy",
+   "organization": "Meridian Freight Group",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "a16",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 37.08,
+   "title": "Une méthode simple pour estimer la consommation d’eau des bâtiments scolaires",
+   "authors": [
+    "Hugo Lefèvre",
+    "Amina Diallo"
+   ],
+   "date": null,
+   "doc_type": "paper",
+   "organization": "Institut technique de Rennes",
+   "language": "fr",
+   "dropped": []
+  },
+  {
+   "doc": "a17",
+   "format": "html",
+   "exit": 0,
+   "seconds": 29.93,
+   "title": "Weekly Update",
+   "authors": [
+    "Greta Olsen"
+   ],
+   "date": "2025-11-07",
+   "doc_type": "memo",
+   "organization": "Tidewell Software",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "a18",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 41.27,
+   "title": "Pressemitteilung",
+   "authors": [],
+   "date": "2025-03-03",
+   "doc_type": "press_release",
+   "organization": "Bäckerei Sonnenkorn",
+   "language": "de",
+   "dropped": []
+  },
+  {
+   "doc": "a19",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 47.24,
+   "title": "Grant Report: Community Orchard Project",
+   "authors": [
+    "Dev Chatterjee"
+   ],
+   "date": "2025-09-30",
+   "doc_type": "report",
+   "organization": "Hollow Oak Community Trust",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "a20",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 47.56,
+   "title": "Receipt",
+   "authors": [],
+   "date": "2025-12-02",
+   "doc_type": "other",
+   "organization": null,
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "a21",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 42.88,
+   "title": "Verbale della riunione del comitato",
+   "authors": [
+    "Paolo Ricci"
+   ],
+   "date": "2025-04-11",
+   "doc_type": "minutes",
+   "organization": null,
+   "language": "it",
+   "dropped": []
+  },
+  {
+   "doc": "a22",
+   "format": "html",
+   "exit": 0,
+   "seconds": 32.76,
+   "title": "Release Notes — Ledgerly 4.2",
+   "authors": [
+    "Ledgerly team at Quillstone Labs"
+   ],
+   "date": "2025-06-18",
+   "doc_type": "other",
+   "organization": "Quillstone Labs",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "a23",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 23.2,
+   "title": "Field Trip Consent Form",
+   "authors": [],
+   "date": null,
+   "doc_type": "other",
+   "organization": "Ashgrove Secondary School",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "a24",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 53.5,
+   "title": "Inspection Report — Unit 14, Dockside Estate",
+   "authors": [
+    "Callum Reid"
+   ],
+   "date": "2025-10-09",
+   "doc_type": "report",
+   "organization": null,
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "a25",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 56.34,
+   "title": "Política de privacidad",
+   "authors": [],
+   "date": "2026-01-02",
+   "doc_type": "policy",
+   "organization": "Clínica Dental Sonrisa",
+   "language": "es",
+   "dropped": []
+  },
+  {
+   "doc": "a26",
+   "format": "html",
+   "exit": 0,
+   "seconds": 38.19,
+   "title": "Memo: Parking During Roadworks",
+   "authors": [
+    "Bernadette Kaur"
+   ],
+   "date": "2025-02-14",
+   "doc_type": "memo",
+   "organization": "Larkspur Hospital",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "a27",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 44.03,
+   "title": "Benutzerhandbuch Wetterstation WS-3",
+   "authors": [],
+   "date": null,
+   "doc_type": "manual",
+   "organization": null,
+   "language": "de",
+   "dropped": []
+  },
+  {
+   "doc": "a28",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 58.24,
+   "title": "Rapport annuel 2024",
+   "authors": [
+    "Sophie Marchand"
+   ],
+   "date": "2025-02-28",
+   "doc_type": "report",
+   "organization": "Association Les Jardins Partagés",
+   "language": "fr",
+   "dropped": []
+  },
+  {
+   "doc": "a29",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 29.52,
+   "title": "Meeting Notes: API Versioning",
+   "authors": [
+    "Lin Wei"
+   ],
+   "date": null,
+   "doc_type": "minutes",
+   "organization": null,
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "a30",
+   "format": "html",
+   "exit": 0,
+   "seconds": 26.79,
+   "title": "Volunteer Handbook",
+   "authors": [
+    "Hattie Morgan"
+   ],
+   "date": null,
+   "doc_type": "manual",
+   "organization": "Seabright Animal Rescue",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "h01",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 32.81,
+   "title": "Quarterly Safety Review",
+   "authors": [
+    "Ruth Okafor"
+   ],
+   "date": "2026-02-12",
+   "doc_type": "report",
+   "organization": "Kestrel Airways Ltd",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "h02",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 32.04,
+   "title": "Office move to Pier Street",
+   "authors": [
+    "Liam Chen"
+   ],
+   "date": "2025-09-09",
+   "doc_type": "memo",
+   "organization": null,
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "h03",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 30.49,
+   "title": "Sparse Attention for Long Clinical Notes",
+   "authors": [
+    "Amelia Grant",
+    "Kenji Watanabe"
+   ],
+   "date": null,
+   "doc_type": "paper",
+   "organization": null,
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "h04",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 36.7,
+   "title": "ACTA DE LA REUNIÓN ORDINARIA",
+   "authors": [],
+   "date": "2024-03-14",
+   "doc_type": "minutes",
+   "organization": "Cooperativa Agrícola Valle Verde",
+   "language": "es",
+   "dropped": []
+  },
+  {
+   "doc": "h05",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 41.67,
+   "title": "Rundschreiben Nr. 7/2025",
+   "authors": [
+    "Katrin Vogel"
+   ],
+   "date": "2025-06-18",
+   "doc_type": "letter",
+   "organization": "Stadtwerke Nordheim GmbH",
+   "language": "de",
+   "dropped": []
+  },
+  {
+   "doc": "h06",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 30.11,
+   "title": "COMMUNIQUÉ DE PRESSE",
+   "authors": [],
+   "date": "2025-10-02",
+   "doc_type": "press_release",
+   "organization": null,
+   "language": "fr",
+   "dropped": []
+  },
+  {
+   "doc": "h07",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 28.89,
+   "title": "SERVICE AGREEMENT",
+   "authors": [],
+   "date": "2026-01-05",
+   "doc_type": "other",
+   "organization": null,
+   "language": "en",
+   "dropped": [
+    "organization"
+   ]
+  },
+  {
+   "doc": "h08",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 24.43,
+   "title": "TX-40 Thermal Sensor — Installation Guide",
+   "authors": [],
+   "date": null,
+   "doc_type": "manual",
+   "organization": null,
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "h09",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 28.51,
+   "title": "Harborview Library Friends — Newsletter, Spring 2025",
+   "authors": [],
+   "date": null,
+   "doc_type": "other",
+   "organization": "Harborview Library Friends",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "h10",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 26.23,
+   "title": "Acceptable Use of Company Laptops",
+   "authors": [],
+   "date": null,
+   "doc_type": "policy",
+   "organization": "Brightline Analytics",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "h11",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 35.73,
+   "title": "Rechnung",
+   "authors": [],
+   "date": "2025-08-22",
+   "doc_type": "invoice",
+   "organization": "Malerbetrieb Schulte e.K.",
+   "language": "de",
+   "dropped": []
+  },
+  {
+   "doc": "h12",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 31.03,
+   "title": "Re: Your application for the planning permit",
+   "authors": [
+    "Grace Templeton"
+   ],
+   "date": "2025-07-21",
+   "doc_type": "letter",
+   "organization": "Eastbrook District Council",
+   "language": "en",
+   "dropped": []
+  }
+ ],
+ "verdict": "pass"
+}
