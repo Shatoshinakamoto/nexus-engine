@@ -16,14 +16,17 @@
 //   - CWE-287 / CWE-290: SPIFFE peer ids parsed strictly, so the TLS identity can be bound to the plan.
 //   - CWE-209 / CWE-117: error codes carry no peer text; peer strings are sanitized before logging.
 //   - CWE-327: Ed25519 / SHA-256 / CSPRNG from `ring` only.
-// Dependencies: ring (workspace pin), crc32fast, base64 (both already in Cargo.lock). No unsafe code.
+// Dependencies: ring (workspace pin), crc32fast, base64 (both already in Cargo.lock); windows-sys on Windows only.
+//          Unsafe code is denied everywhere except the Windows-only `winacl` module (Win32 ACL calls).
 // Wire reference: P2P-AI-Distributed/CPP/protocol/protocol-v0.1.md, protocol-v0.2.md section 7, and
 //          runtime/src/stage_protocol.cpp (the reference implementation this crate mirrors).
 // =============================================================================
 
 //! P2P-AI stage protocol (`P2PG` v0.1 frames, `P2PGPU-PLAN-V1` plans, `P2PGPU-STAGE-V1` sealed messages).
 
-#![forbid(unsafe_code)]
+// SECURITY: deny (not forbid) so that only `winacl` can opt in with a module-level allow; every other module stays
+// free of unsafe code.
+#![deny(unsafe_code)]
 #![deny(missing_docs)]
 
 pub mod error;
@@ -36,6 +39,8 @@ pub mod plan;
 pub mod seal;
 pub mod serve;
 pub mod spiffe;
+#[cfg(windows)]
+mod winacl;
 mod wire;
 
 pub use error::{ErrorCode, P2pgError, Result};

@@ -1,3 +1,18 @@
+## 2026-12-13 — Stage worker seed/trust/ledger permission checks on Windows
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-732, CWE-367, CWE-294
+- **Severity:** no CVE; before this change the Windows build refused to start (fail closed), so nothing was exposed.
+  Without the ledger ACL, another local account could have rewritten the plan ledger and replayed a plan.
+- **Affected:** `crates/nexus-p2pg/src/winacl.rs` (new), `files.rs`, `ledger.rs`, `lib.rs` (`forbid(unsafe_code)` ->
+  `deny`, only the Windows-only `winacl` module allows it), `Cargo.toml` (windows-sys =0.61.2, already in the lock).
+- **What changed:** Windows owner + DACL check on the open handle (GetSecurityInfo): deny by default, only this
+  account, SYSTEM and Administrators (OWNER RIGHTS only when the owner is one of them); trust files may grant others
+  read-type rights but none of the write rights; NULL DACL and non-plain ACE types refused. Plan ledger created with
+  a protected owner-only DACL. Same rules as the C++ `secure_file.cpp`, so one set of files serves both workers.
+- **Why it is secure now:** NIST AC-3 / AC-6 deny-by-default file access, CWE-367 single-handle check.
+- **Verification:** Windows-target clippy (-D warnings) clean, Linux nexus-p2pg 19 and p2pg_stage 10 tests pass:
+  `HistoryTest/runs/2026-12-13_095914Z_p2pg-windows-acl_17300e2`. The Windows test `tests_windows::seed_and_trust_rules_windows` runs on the PC in NTI-PC-92.
+
 ## 2026-12-13 — Child-safety broad screen made switchable; always-on core stays locked
 - **Type:** accepted risk + hardening
 - **CVE / CWE / advisory:** none; CWE-693, CWE-176, CWE-180, CWE-636, CWE-200/359 (consent read)

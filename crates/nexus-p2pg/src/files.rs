@@ -13,8 +13,9 @@
 //! - CWE-770: bounded reads.
 //! - CWE-117: [`sanitize_for_log`] turns peer text into printable ASCII.
 //!
-//! Platform: the permission checks use Unix mode bits. On other systems the loaders refuse to run (fail closed);
-//! TODO(security): Windows DACL checks like the C++ `secure_file.cpp`, before the stage commands ship on Windows.
+//! Platform: Unix checks mode bits. Windows checks the owner and DACL of the open handle with the same rules as the
+//! C++ `secure_file.cpp` (only this account, SYSTEM and Administrators; for trust files others may only read), see
+//! [`crate::winacl`] (added 2026-12-13 after PC run NTI-PC-92). Any other system refuses to run (fail closed).
 
 use std::io::Read;
 use std::path::Path;
@@ -34,12 +35,12 @@ enum Rule {
     NotWritableByOthers,
 }
 
-// Off Unix the permission block below always returns its fail-closed error, so the read after it is unreachable
-// there; silence only those two Windows-only lints instead of reshaping the Unix path.
-#[cfg_attr(not(unix), allow(unreachable_code, unused_mut))]
+// On systems that are neither Unix nor Windows the permission block below always returns its fail-closed error, so
+// the read after it is unreachable there; silence only those two lints instead of reshaping the main path.
+#[cfg_attr(not(any(unix, windows)), allow(unreachable_code, unused_mut))]
 fn read_checked(path: &Path, max: u64, rule: Rule, what: &'static str) -> Result<Vec<u8>> {
     let mut f =
-        std::fs::File::open(path).map_err(|_| P2pgError::new(ErrorCode::InvalidArgument, what))?;
+        open_for_check(path).map_err(|_| P2pgError::new(ErrorCode::InvalidArgument, what))?;
     let md = f
         .metadata()
         .map_err(|_| P2pgError::new(ErrorCode::InvalidArgument, what))?;
@@ -68,10 +69,30 @@ fn read_checked(path: &Path, max: u64, rule: Rule, what: &'static str) -> Result
             );
         }
     }
-    #[cfg(not(unix))]
+    #[cfg(windows)]
+    {
+        // SECURITY: owner + DACL of this same handle (CWE-367); an unreadable descriptor is a refusal (fail closed).
+        let ok = crate::winacl::file_acl_ok(&f, matches!(rule, Rule::OwnerOnly)).unwrap_or(false);
+        if !ok {
+            return err(
+                ErrorCode::InvalidArgument,
+                match rule {
+                    Rule::OwnerOnly => {
+                        "file must be accessible only by this account, SYSTEM and Administrators \
+                         (icacls FILE /inheritance:r /grant:r %USERNAME%:F)"
+                    }
+                    Rule::NotWritableByOthers => {
+                        "file must be writable only by this account, SYSTEM and Administrators \
+                         (icacls FILE /inheritance:r /grant:r %USERNAME%:F)"
+                    }
+                },
+            );
+        }
+    }
+    #[cfg(not(any(unix, windows)))]
     {
         let _ = (rule, max);
-        // SECURITY: fail closed until DACL checks exist (TODO(security) in the module docs).
+        // SECURITY: fail closed where no permission check exists.
         return err(
             ErrorCode::InvalidArgument,
             "permission checks are not implemented on this platform yet",
@@ -91,6 +112,19 @@ fn read_checked(path: &Path, max: u64, rule: Rule, what: &'static str) -> Result
         return err(ErrorCode::ResourceExhausted, "file too large");
     }
     Ok(buf)
+}
+
+/// Opens `path` read-only for [`read_checked`]. On Windows the share mode is `FILE_SHARE_READ` only, so nobody can
+/// write the file between the ACL check and the read (same as the C++ `CreateFileW`).
+fn open_for_check(path: &Path) -> std::io::Result<std::fs::File> {
+    let mut o = std::fs::OpenOptions::new();
+    o.read(true);
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        o.share_mode(crate::winacl::SHARE_READ_ONLY);
+    }
+    o.open(path)
 }
 
 /// Loads an Ed25519 identity from a seed file.
@@ -239,6 +273,51 @@ mod tests {
         std::fs::write(&trust, format!("gw 1 {key}\n")).unwrap();
         assert!(load_trust_file(&trust, &mut Verifier::new()).is_err());
         assert_eq!(sanitize_for_log("a\nb\u{1b}c", 4), "a?b?");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}
+
+/// Windows twin of the Unix test: the same seed/trust rules through the owner + DACL check (NTI-PC-92 follow-up).
+/// `icacls` with the well-known Everyone SID (`*S-1-1-0`) widens the ACL the way a shared drive would.
+#[cfg(all(test, windows))]
+mod tests_windows {
+    use super::*;
+
+    fn icacls(path: &Path, args: &[&str]) {
+        // SECURITY: test-only; fixed program and arguments, no shell (CWE-78).
+        let ok = std::process::Command::new("icacls")
+            .arg(path)
+            .args(args)
+            .stdout(std::process::Stdio::null())
+            .status()
+            .unwrap()
+            .success();
+        assert!(ok, "icacls {args:?}");
+    }
+
+    #[test]
+    fn seed_and_trust_rules_windows() {
+        let dir = std::env::temp_dir().join(format!("p2pg-files-win-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let seed = dir.join("seed");
+        std::fs::write(&seed, format!("{}\r\n", "ab".repeat(32))).unwrap();
+        crate::winacl::restrict_to_owner(&seed).unwrap();
+        let id = load_identity_seed(&seed).unwrap();
+        // Everyone may read: a secret seed is refused.
+        icacls(&seed, &["/grant", "*S-1-1-0:R"]);
+        assert!(load_identity_seed(&seed).is_err());
+
+        let trust = dir.join("trust");
+        let key: String = id.public_key().iter().map(|b| format!("{b:02x}")).collect();
+        std::fs::write(&trust, format!("gw-1 {key}\n")).unwrap();
+        crate::winacl::restrict_to_owner(&trust).unwrap();
+        // Read-only for Everyone is fine for a trust file ...
+        icacls(&trust, &["/grant", "*S-1-1-0:R"]);
+        assert_eq!(load_trust_file(&trust, &mut Verifier::new()).unwrap(), 1);
+        // ... write access for Everyone is not.
+        icacls(&trust, &["/grant", "*S-1-1-0:W"]);
+        assert!(load_trust_file(&trust, &mut Verifier::new()).is_err());
+
         let _ = std::fs::remove_dir_all(dir);
     }
 }

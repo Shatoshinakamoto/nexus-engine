@@ -63,7 +63,7 @@ a replayed or tampered plan, a malicious peer sending malformed frames, a curiou
 | Malformed frames, memory exhaustion | Header checked before the payload is read; payload cap from the limits; activation sizes checked before allocation; non-finite values refused; context cap; session slots bounded (no accept while all are busy) | CWE-20, CWE-130, CWE-400, CWE-770 |
 | Swapped model file | SHA-256 of the file checked before the engine parses it; plans must name the same digest | CWE-494 |
 | Information leaks | Error frames carry codes only; peer strings sanitized in logs; prompts only from files or stdin and never logged; model output stripped of terminal control characters | CWE-209, CWE-117, CWE-214, CWE-532, CWE-150 |
-| Key files | Seed must be owner-only (0600), trust file not writable by others, seed wiped after use | CWE-732, CWE-226 |
+| Key files | Seed must be owner-only (0600; on Windows only this account, SYSTEM and Administrators in the DACL), trust file not writable by others (Windows: other accounts may hold read rights only), checked on the open handle; seed wiped after use; plan ledger owner-only (0600 / protected owner-only DACL) | CWE-732, CWE-367, CWE-226 |
 | Weak crypto | TLS 1.3 only (rustls, ring provider); Ed25519 and SHA-256 from ring | NIST SC-8, SC-13, SP 800-52r2 |
 
 Fuzz targets: `fuzz/fuzz_targets/fuzz_p2pg_frame.rs` (frames round-trip) and `fuzz_p2pg_plan.rs` (plans raw and
@@ -160,8 +160,11 @@ No new third-party crate. Checked in `Cargo.lock` on 2026-12-07; all were alread
   implement them, fail closed). P2P-AI's `p2psplit` helper CA sets one, so a NEXUS stage cannot yet join a p2psplit
   session; the shard (two-computer) PKI from `shard_e2e.py` works. Fix planned in phase E5 (drop the URI constraint
   from the helper CA, keep DNS and IP constraints).
-- **Unix only for now.** Seed and trust file permission checks use Unix mode bits; on other systems the commands
-  refuse to start. TODO(security): Windows DACL checks like the C++ `secure_file.cpp`.
+- **Unix and Windows.** Seed and trust file checks use Unix mode bits, or on Windows the owner and DACL of the open
+  handle with the same rules as the C++ `secure_file.cpp` (`crates/nexus-p2pg/src/winacl.rs`, added 2026-12-13 after
+  PC run NTI-PC-92 stopped at "permission checks are not implemented on this platform yet"). Other systems still
+  refuse to start (fail closed). The Windows path is compile- and lint-checked in the cloud; its first real run is
+  NTI-PC-92 on the owner's PC.
 - **Different kernels, same tokens.** NEXUS and llama.cpp do not produce bit-identical residuals; conformance is on
   greedy tokens. A mixed pair can drift from a pure pair late in a long answer.
 - **Privacy.** The tail sees residuals from which prompt content can be inferred (same as the C++ pair); use only
@@ -176,6 +179,8 @@ No new third-party crate. Checked in `Cargo.lock` on 2026-12-07; all were alread
 | Head reports `NotAssigned` | The plan gives the tail other layers than `--layers`, or the certificate id is not the plan's head. |
 | Head reports `PlanReplay` | A plan is single-use; ask the gateway for a new one. |
 | `--identity-seed: file must not be readable...` | `chmod 600` the seed. |
+| `file must be accessible only by this account, SYSTEM and Administrators` (Windows) | The seed's ACL lets another account in (often inherited from a shared drive such as `A:`). Run `icacls FILE /inheritance:r /grant:r %USERNAME%:F`. |
+| `file must be writable only by this account, SYSTEM and Administrators` (Windows) | Another account can change the trust file. Same `icacls` command, or remove that account's write right. |
 | `model file does not match --model-sha256` | Wrong file or digest; `sha256sum` the GGUF. |
 
 ## 8. Test evidence

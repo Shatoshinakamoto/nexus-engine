@@ -1,0 +1,9 @@
+== clippy x86_64-pc-windows-gnu (nexus-p2pg, all targets, -D warnings)
+windows clippy: ok
+== clippy linux
+linux clippy: ok
+== tests
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s

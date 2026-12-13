@@ -5352,6 +5352,7 @@ dependencies = [
  "base64 0.22.1",
  "crc32fast",
  "ring",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

@@ -1,0 +1,11 @@
+id: 2026-12-13_095914Z_p2pg-windows-acl_17300e2
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 29
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: 0
+duration_s: 4.4
+commit: 17300e2a
+machine: cloud

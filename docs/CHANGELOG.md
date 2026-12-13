@@ -1,3 +1,11 @@
+## 2026-12-13 - Stage worker permission checks on Windows (NTI-PC-92 follow-up)
+### Fixed
+- `nexus-runtime stage worker|head` no longer exits 2 on Windows with "permission checks are not implemented on this
+  platform yet". `crates/nexus-p2pg/src/winacl.rs` ports the C++ `secure_file.cpp` rules: the seed file may only be
+  reachable by this account, SYSTEM and Administrators; the trust file may be readable by others but writable only by
+  them; both checked on the open handle (share mode read-only). The plan ledger gets a protected owner-only DACL.
+  Evidence: [`HistoryTest/runs/2026-12-13_095914Z_p2pg-windows-acl_17300e2`](../HistoryTest/runs/2026-12-13_095914Z_p2pg-windows-acl_17300e2/RUN.md).
+
 ## 2026-12-13 - Child-safety broad screen is switchable; always-on core; desktop Media safety rules card
 ### Added
 - Rule `ms-child-safety-broad-screen` (on by default, switchable with a disclaimer): the lexical baseline and the minor
