@@ -390,6 +390,16 @@ pub fn library_root() -> Option<PathBuf> {
     if matches!(std::env::var("NEXUS_DIRECT_LIBRARY").ok().as_deref().map(str::trim), Some("0") | Some("false") | Some("off")) {
         return None;
     }
+    // PC finding 2026-12-13: NEXUS Desktop passes the library folder the person chose (another drive) as
+    // NEXUS_LIBRARY_DIR. SECURITY: only an absolute path without `..` segments is used (CWE-22); anything else
+    // falls back to the default folder.
+    if let Some(chosen) = std::env::var_os("NEXUS_LIBRARY_DIR").filter(|v| !v.is_empty()) {
+        let dir = PathBuf::from(chosen);
+        let clean = dir.is_absolute() && !dir.components().any(|c| matches!(c, std::path::Component::ParentDir));
+        if clean {
+            return dir.is_dir().then_some(dir);
+        }
+    }
     let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"))?;
     let dir = PathBuf::from(home).join(".cache").join("nexus").join("models");
     dir.is_dir().then_some(dir)

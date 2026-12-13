@@ -17,7 +17,7 @@
 import { useMemo, useState } from "react";
 import { Badge, Button, Callout, Card, EmptyState, Field, Input, Meter, Page, Segmented, Select, Skeleton, Switch, Tabs, fmtBytes, fmtCompact, fmtNumber, fmtRelative, TableWrap } from "../components/ui";
 import { asLoad, useBridge } from "../lib/bridge-context";
-import { toast, useApp, useAsync } from "../lib/store";
+import { offlineChanged, toast, useApp, useAsync } from "../lib/store";
 import { ModelWorkshop } from "./ModelWorkshop";
 import { ModelDiscover } from "../components/ModelDiscover";
 import { MyModels } from "../components/MyModels";
@@ -98,6 +98,7 @@ function OfflineModeBar() {
     });
     if (r.ok) {
       offline.refresh();
+      offlineChanged();
       toast("info", next ? "Offline Mode enabled" : "Offline Mode relaxed");
     } else {
       toast("danger", "Could not change Offline Mode", r.error);

@@ -212,6 +212,7 @@ flowchart LR
 | A repository id, revision or file name walks out of the models folder | Allow-list patterns for owner/name, revision and every path part; no `..`, no leading dot/dash, `/` in file names becomes `__` in partial names | CWE-22, CWE-20 |
 | A swapped or corrupt file is kept | Every LFS file is checked against the Hub's SHA-256 before it is moved into place; a mismatch deletes it. Non-LFS files (configs, tokenizers) have no Hub hash: accepted only up to 16 MiB over TLS (accepted risk, SECURITY-LOG) | CWE-494, NIST SI-7 |
 | A download fills the disk or runs forever | Free space checked before each file (needed bytes + 2 GiB floor); a file larger than announced is refused; at most 64 jobs and 256 files per job; one worker | CWE-400 |
+| Resume or Retry downloads while Offline Mode is on | Resume and Retry pass the same Offline Mode gate as a new download: one-time-exception dialog when on, refused when the state cannot be read, logged either way (fixed 2026-12-13 after a PC check found Resume bypassed it) | NIST AC-3, SC-7, AU-2, CWE-863 |
 | Pickle weights run code when loaded | `.bin`/`.pt`/`.pth`/`.ckpt`/`.pkl` variants are listed as not loadable and never downloaded | CWE-502 |
 | A web page silently downloads or installs | Every download and every link-added connector needs the person's yes in a native dialog; both are written to the audit log | NIST AC-3, AU-2 |
 | A tampered shelf points at other files | Shelf compiled in with a pinned SHA-256; the app refuses a shelf whose digest differs | NIST SI-7, SLSA |
@@ -249,7 +250,9 @@ an assessment.
    variant shows its size and a fit badge.
 2. **Download.** Press Download on a variant (or on a shelf entry), read the dialog, press Allow. The Downloads card
    shows progress; Pause, Resume, Cancel, Retry and Remove work at any time. Closing the app pauses the job; reopen
-   and press Resume to continue from where it stopped.
+   and press Resume to continue from where it stopped (the card shows the bytes already on disk). With Offline Mode
+   on, Resume and Retry ask first, like Download. Settings › Models › Model downloads folder moves new downloads
+   and imports to another drive (next start).
 3. **Shelf with no network.** The Shelf section of Discover always shows the pinned list, "Recommended for this
    PC" and packs, also offline.
 4. **Per-model defaults.** Models › My Models › Settings on a row: context length, "Unload after" minutes,

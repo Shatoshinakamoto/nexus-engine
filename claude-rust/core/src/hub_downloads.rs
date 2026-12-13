@@ -518,7 +518,7 @@ impl Downloads {
         min_free: u64,
     ) -> Arc<Self> {
         let jobs = state_file.as_deref().map(load_jobs).unwrap_or_default();
-        Arc::new(Downloads {
+        let me = Arc::new(Downloads {
             root,
             state_file,
             source,
@@ -527,7 +527,31 @@ impl Downloads {
             jobs: Mutex::new(jobs),
             control: Mutex::new(HashMap::new()),
             worker: tokio::sync::Mutex::new(()),
-        })
+        });
+        // PC finding 2026-12-13: a job paused by a restart showed 0 % while hundreds of MB were on disk, because
+        // the saved byte count is only written at file boundaries. Count what is really there instead.
+        me.recount_on_disk();
+        me
+    }
+
+    /// Sets `done_bytes` of every job that is not running from the files on disk: verified files count whole, a
+    /// partial file counts its length (capped at the file's size). Reads lengths only (no hashing).
+    pub fn recount_on_disk(&self) {
+        let mut jobs = lock(&self.jobs);
+        for j in jobs.iter_mut().filter(|j| !matches!(j.state, JobState::Running | JobState::Done)) {
+            let mut n = 0u64;
+            for f in &j.files {
+                let done = f.done_sha256.is_some()
+                    && self.final_path(j, f).and_then(|p| std::fs::metadata(p).ok()).is_some_and(|m| m.len() == f.size);
+                let got = if done {
+                    f.size
+                } else {
+                    std::fs::metadata(self.partial_path(j, f)).map(|m| m.len().min(f.size)).unwrap_or(0)
+                };
+                n = n.saturating_add(got);
+            }
+            j.done_bytes = n;
+        }
     }
 
     /// The folder files of `repo` go to (validated segments only, CWE-22).
@@ -1334,6 +1358,10 @@ pub mod tests {
         *lock(&hub.slow) = None;
         let m2 = mgr(&root, Arc::clone(&hub), 1 << 40);
         assert_eq!(m2.get(&id).unwrap().state, JobState::Paused);
+        // PC finding 2026-12-13: the restored job shows the bytes already on disk, not 0 %.
+        let part = std::fs::metadata(root.join("models/Org/Model-GGUF").join(PARTIAL_DIR).join("m.gguf.part")).unwrap().len();
+        assert!(part > 0);
+        assert_eq!(m2.get(&id).unwrap().done_bytes, part);
         m2.control(&id, "resume").unwrap();
         settle(&m2).await;
         let j = m2.get(&id).unwrap();

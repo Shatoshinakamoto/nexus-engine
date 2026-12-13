@@ -38,6 +38,7 @@
 | `version` | integer | `1` | `1` | no | Format version. |
 | `services` | object | see below | | no | The local services the app runs. |
 | `mockUpstream` | boolean | `true` | | no | Starts nexus-proxy with `--mock-ollama`: answers come from a built-in deterministic mock, so the app works without a model. Turn off to use Ollama. |
+| `modelLibraryDir` | string (left out when not set) | not set | an absolute folder path (`/…` or `X:\…`), at most 1,024 characters, without `..` and without control, bidirectional or zero-width characters; empty means not set | no | Settings › Models › Model downloads folder (added 2026-12-13, PC finding). Folder for Discover downloads (`<dir>/hf`, `<dir>/<source>`), imported files (`<dir>/imported`) and the runtime's model library (passed as `NEXUS_LIBRARY_DIR`). Not set: `~/.cache/nexus/models`. Written last in the file and only when set. Takes effect the next time NEXUS Desktop starts; files already downloaded stay where they are. |
 | `engineStatePath` | string or null | `null` | null (or empty), or an absolute path to a `.db`, `.sqlite` or `.sqlite3` file, at most 1,024 characters, without `..` and without control, bidirectional or zero-width characters | no | The proxy's engine state file (`--db-path`: memories, tool cards, artifacts). `null` means the app's own `<data folder>/services/nexus_state.db`. Set by "Keep using your existing engine state" when importing NEXUS Studio's settings, or in Settings › Services › Engine state. Before every proxy start the shell checks the file again (see "Security impact") and refuses to start the proxy if the check fails. |
 | `setupDone` | boolean | `false` | | no | `true` once the first-run setup was finished or skipped. Until then the setup wizard opens at every start and **no service starts by itself**. A settings file written before this key existed has no `setupDone`, so the wizard opens once. Settings › Advanced › "Run setup again" opens the wizard without changing this key. |
 | `modelRoots` | string[] | `[]` | at most 16 absolute paths (or `~/…`), 1,024 characters each | no | Extra folders for Models › On this computer. The usual folders (`~/models`, `~/.cache/nexus/models`, the Hugging Face cache, Ollama's and LM Studio's model folders) are always scanned. The first folder listed is also the runtime's models folder (`--models-dir`); with none, the runtime uses `models/` in the data folder. |
@@ -145,6 +146,7 @@ Ranges match `crates/nexus-proxy/src/routes/state.rs`. Only keys you set are sto
 | `services.*.port` | None beyond a clash | Unprivileged ports only (1024+), enforced | No |
 | `mockUpstream` | Off: chats go to your Ollama | Either is safe; mock is for trying the app | No |
 | `engineStatePath` | Another file decides what the proxy remembers and which tools it offers; a file others can change could feed it planted memories or tool cards | Keep `null` (the app's own file) unless you want Studio's memories. The shells start the proxy with a chosen file only when it is a regular file (not a symbolic link) that is a SQLite database: on Linux and macOS given by its real path (starting with `/`, no symbolic link on the way), owned by you, not writable by group or others, and with every folder from its own up to `/` owned by you or root and not writable by group or others unless the folder is sticky (like `/tmp`); on Windows inside your own user folder (CWE-59, CWE-73, CWE-367, CWE-732) | Yes for a new file; going back to the app's own file does not ask |
+| `modelLibraryDir` | Decides where model files are written and which files the runtime lists and loads; a folder others can write could feed the runtime planted model files | A folder only you can write (your own drive or folder). Choosing one is confirmed in the native dialog; going back to the default does not ask (CWE-22, CWE-73, NIST CM-5) | Yes for a new folder |
 | `setupDone` | `false`: nothing starts by itself, so a program found on `PATH` that you have not seen is never run unasked (CWE-427, CWE-829) | Let the wizard set it | No |
 | `privacy.allowCatalogSearch` | On: your search text goes to huggingface.co | Off (the default) for offline or private use (CWE-359) | No |
 | `mcp.servers` | Runs programs or connects to servers with access to your data | Only servers you trust; credentials as `${secret:NAME}` (CWE-798, CWE-312) | Yes for an added or changed server; removing one does not ask |
@@ -182,7 +184,8 @@ Ranges match `crates/nexus-proxy/src/routes/state.rs`. Only keys you set are sto
     "toolPolicies": { "files:read_file": "readonly", "files:delete_file": "destructive" },
     "approvalTools": ["files:delete_file"]
   },
-  "tuning": { "token_budget": 4096, "failure_loop_guard": true }
+  "tuning": { "token_budget": 4096, "failure_loop_guard": true },
+  "modelLibraryDir": "/data/nexus-models"
 }
 ```
 

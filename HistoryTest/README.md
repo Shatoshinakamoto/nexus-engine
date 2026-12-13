@@ -166,6 +166,12 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-13 11:37:36 | basalt-wave1 | `d7ea98d` | pass | [Basalt wave 1 (BSL-1/2/5) cloud matrix: token identity and tokens/s on LCB smoke subset](runs/2026-12-13_113736Z_basalt-wave1_d7ea98d/RUN.md) |
+| 2026-12-13 11:29:55 | pq-tls-pc | `50531c4` | pass | [NTI-PC-92b: stage peers on Windows with the new DACL checks, PQ TLS](runs/2026-12-13_112955Z_pq-tls-pc_50531c4/RUN.md) |
+| 2026-12-13 11:29:46 | claude-rust-package | `50531c4` | partial | [NTI-PC-8 Windows NSIS install: nexus on PATH (relayed result)](runs/2026-12-13_112946Z_claude-rust-package_50531c4/RUN.md) |
+| 2026-12-13 10:27:12 | runtime | `8a7053b` | pass | [nexus-runtime direct_load after NEXUS_LIBRARY_DIR](runs/2026-12-13_102712Z_runtime_8a7053b/RUN.md) |
+| 2026-12-13 10:25:36 | claude-ui | `8a7053b` | pass | [UI smoke incl. live Offline pill after switching Offline Mode](runs/2026-12-13_102536Z_claude-ui_8a7053b/RUN.md) |
+| 2026-12-13 10:25:18 | claude-ui | `8a7053b` | pass | [claude-ui unit tests after PC download findings (modelLibraryDir config)](runs/2026-12-13_102518Z_claude-ui_8a7053b/RUN.md) |
+| 2026-12-13 10:24:37 | claude-rust | `8a7053b` | pass | [core lib after PC download findings (offline resume/retry, recount, library folder)](runs/2026-12-13_102437Z_claude-rust_8a7053b/RUN.md) |
 | 2026-12-13 10:21:34 | pq-crossverify | `66b27bf` | pass | [NTI-PC-106 Linux half: PC-signed hybrid embodied pack verifies on Linux](runs/2026-12-13_102134Z_pq-crossverify_66b27bf/RUN.md) |
 | 2026-12-13 10:18:46 | desktop-pc-fixes | `6ae8853` | pass | [NTI-PC-7 fixes: pack Save as (workspace.pack save), plain teach refusals, Markdown teach in the runtime](runs/2026-12-13_101846Z_desktop-pc-fixes_6ae8853/RUN.md) |
 | 2026-12-13 10:16:58 | claude-ui | `6ae8853` | pass | [NTI-PC-7 desktop fixes: pack Save as, Use in Develop inserts only](runs/2026-12-13_101658Z_claude-ui_6ae8853/RUN.md) |

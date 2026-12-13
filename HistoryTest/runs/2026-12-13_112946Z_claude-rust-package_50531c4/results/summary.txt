@@ -1,0 +1,11 @@
+id: 2026-12-13_112946Z_claude-rust-package_50531c4
+verdict: partial
+verdict_reason: Result relayed in words by the coordinator from the PC pass (2026-12-13 11:29Z); the PC's own run folder, with logs, is expected in a later PC runs zip and supersedes this record.
+passed: 1
+failed: not recorded
+skipped: 1
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 50531c4f
+machine: pc

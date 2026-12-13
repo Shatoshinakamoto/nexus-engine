@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6df57479356967abe09f6ba4d6750a5e27efda990bc3e0c3824f77b07a626cea",
+   "size": 1596
+  },
+  "artifacts/pc92b.txt": {
+   "sha256": "ea109c0c79fc10fc855bf465381c1788c0ba4f6a732aa063f2d765ea8a48d12e",
+   "size": 343
+  },
+  "command.txt": {
+   "sha256": "c8e1de2c7547eb086378b4194b5b174da286fab9bdc9fde349d70181716b3491",
+   "size": 84
+  },
+  "environment.md": {
+   "sha256": "c958434d31a8eb941d19a075fec4ebc99f1138309f48a323f771e8a3af6d5ab3",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "ea109c0c79fc10fc855bf465381c1788c0ba4f6a732aa063f2d765ea8a48d12e",
+   "size": 343
+  },
+  "results/summary.txt": {
+   "sha256": "4b09742c86adc11b7c3cf0b450a636cb58f537bbb86828fd9f5dedf6483614bc",
+   "size": 233
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f0e6d00f3003f6f7f4d5bedd98f3f3445d56ae099aafa97444ca27f2c5d46261",
+  "run_id": "2026-12-13_102712Z_runtime_8a7053b"
+ },
+ "run": {
+  "area": "pq-tls-pc",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "50531c4f",
+  "count_unit": "",
+  "date_utc": "2026-12-13T11:29:55Z",
+  "dirty": false,
+  "duration_s": 0.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_112955Z_pq-tls-pc_50531c4",
+  "kind": "manual",
+  "machine": "pc",
+  "passed": 19,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-PC-92b: stage peers on Windows with the new DACL checks, PQ TLS",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

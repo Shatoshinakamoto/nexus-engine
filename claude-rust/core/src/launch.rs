@@ -307,11 +307,19 @@ pub fn build_launch_plan(
                 port.to_string(),
             ];
             args.extend(svc.args.iter().cloned());
+            // PC finding 2026-12-13: the runtime lists the NEXUS model library from the folder the person chose in
+            // Settings (another drive), not only from `~/.cache/nexus/models`. Set only when chosen; the value is a
+            // validated absolute folder path (config.rs model_library_dir_, CWE-22).
+            let env = config
+                .model_library_dir
+                .iter()
+                .map(|d| LaunchEnv { name: "NEXUS_LIBRARY_DIR".into(), value: d.clone(), secret: false })
+                .collect();
             Ok(LaunchPlan {
                 service,
                 program: svc.binary.clone(),
                 args,
-                env: vec![],
+                env,
                 cwd,
                 port,
                 health_url,
@@ -430,6 +438,32 @@ mod tests {
         let mut bad = default_config();
         bad.services.proxy.args = vec!["--runtime-url=http://evil.example".into()];
         assert!(launch_preview(&bad, ServiceKind::Proxy, &paths).is_err());
+    }
+
+    /// PC finding 2026-12-13: the chosen model library folder reaches the runtime as NEXUS_LIBRARY_DIR (and only
+    /// when chosen); the settings refuse relative or `..` folders, and a change is a confirmed (sensitive) change.
+    #[test]
+    fn runtime_gets_the_chosen_model_library_folder() {
+        let paths = LaunchPaths { data_dir: "/data/".into(), ..Default::default() };
+        let plan = launch_preview(&default_config(), ServiceKind::Runtime, &paths).unwrap();
+        assert!(plan.env.is_empty());
+        let c = validate_config(&json!({"modelLibraryDir": "A:\\nexus-models"})).unwrap();
+        assert_eq!(c.model_library(std::path::Path::new("/home/me")), std::path::PathBuf::from("A:\\nexus-models"));
+        let plan = launch_preview(&c, ServiceKind::Runtime, &paths).unwrap();
+        assert_eq!(plan.env.len(), 1);
+        assert_eq!((plan.env[0].name.as_str(), plan.env[0].value.as_str()), ("NEXUS_LIBRARY_DIR", "A:\\nexus-models"));
+        // Saved only when set, after `tuning` (earlier settings keep their exact form).
+        assert_eq!(c.to_value().as_object().unwrap().keys().last().unwrap(), "modelLibraryDir");
+        assert!(default_config().to_value().get("modelLibraryDir").is_none());
+        assert_eq!(validate_config(&json!({"modelLibraryDir": ""})).unwrap().model_library_dir, None);
+        for bad in [json!("models"), json!("/a/../b"), json!("~/x"), json!("/a\u{202e}b"), json!(5), json!("/".repeat(1025))] {
+            assert!(validate_config(&json!({"modelLibraryDir": bad})).is_err(), "{bad}");
+        }
+        let changes = crate::config_diff::config_changes(&default_config(), &c);
+        let ch = changes.iter().find(|x| x.path == "modelLibraryDir").unwrap();
+        assert!(ch.sensitive && ch.label.contains("A:\\nexus-models"));
+        let back = crate::config_diff::config_changes(&c, &default_config());
+        assert!(!back.iter().find(|x| x.path == "modelLibraryDir").unwrap().sensitive);
     }
 
     #[test]

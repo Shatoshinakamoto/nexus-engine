@@ -1,0 +1,6 @@
+NTI-PC-92b result as relayed from the PC pass on 2026-12-13 11:29Z:
+- cargo test -p nexus-p2pg: 19/19 passed (incl. tests_windows::seed_and_trust_rules_windows)
+- two real stage peers (head + worker) matched the single-process text
+- replayed plan refused
+- all 4 sessions negotiated X25519MLKEM768
+Raw PC logs were not attached to the relay.

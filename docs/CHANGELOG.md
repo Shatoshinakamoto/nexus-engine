@@ -11,6 +11,25 @@
 - Basalt MIT text `third_party/licenses/basalt-MIT.txt`, `NOTICE` entry, `taken` list in `third_party/basalt.UPSTREAM.json`.
 ### Tests
 - `HistoryTest/runs/2026-12-13_113736Z_basalt-wave1_d7ea98d` (5 configs x 3 reps, 120/120 completions identical; 22 unit tests, 26 LCB tests).
+## 2026-12-13 - Model downloads: PC desktop findings (Offline Mode on Resume/Retry, library folder, Offline pill)
+### Security
+- Resume and Retry of a model download (Models › Discover › Downloads, shelf) ignored the runtime's Offline Mode and
+  downloaded again without a question. They now follow it exactly like a new download: a one-time-exception dialog
+  when Offline Mode is on, refused when it cannot be read, and an activity-log entry for every decision
+  (`hub_control` in `claude-rust/core/src/hub_bridge.rs`). See SECURITY-LOG.
+### Added
+- Settings › Models › **Model downloads folder** (`modelLibraryDir` in `claude-desktop.json`): Discover downloads,
+  imported files and the runtime's model library can live on another drive (for example `A:\nexus-models`).
+  The runtime gets it as `NEXUS_LIBRARY_DIR`; `nexus get` takes `--library DIR` or the same variable. Choosing a
+  folder is a confirmed change; it takes effect the next time NEXUS Desktop starts.
+### Fixed
+- A download paused by a restart showed "Paused at 0 %" while its partial file was on disk: the manager now counts
+  the bytes already on disk when it starts (`Downloads::recount_on_disk`).
+- The status-bar Offline pill kept "Offline" after Offline Mode was turned off: it now reads Offline Mode again after
+  every change made in the app and every 30 s while the runtime runs.
+### Tests
+- [`2026-12-13_102437Z_claude-rust_8a7053b`](../HistoryTest/runs/2026-12-13_102437Z_claude-rust_8a7053b/RUN.md) (core 589), [`2026-12-13_102518Z_claude-ui_8a7053b`](../HistoryTest/runs/2026-12-13_102518Z_claude-ui_8a7053b/RUN.md) (UI 593), [`2026-12-13_102536Z_claude-ui_8a7053b`](../HistoryTest/runs/2026-12-13_102536Z_claude-ui_8a7053b/RUN.md) (UI smoke 257), [`2026-12-13_102712Z_runtime_8a7053b`](../HistoryTest/runs/2026-12-13_102712Z_runtime_8a7053b/RUN.md) (runtime direct_load 5).
+
 ## 2026-12-13 - NTI-PC-106 cross-verify (Linux half)
 ### Added
 - `scripts/research/nti106_pc_crossverify.sh`: verifies a PC-signed hybrid embodied pack on Linux with

@@ -135,12 +135,17 @@ function Sidebar() {
 function OfflinePill() {
   const bridge = useBridge();
   const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && x.state === "running"));
+  // PC finding 2026-12-13: the pill kept "Offline" after Offline Mode was turned off, because it read the state only
+  // when the runtime started. It now reads again after every change made in the app (offlineRev) and every 30 s
+  // while the runtime runs (a change made from the command line or the API).
+  const offlineRev = useApp((s) => s.offlineRev);
   const offline = useAsync(
     () =>
       runtimeUp
         ? asLoad(bridge.runtime.call<{ offline_mode: boolean }>("offlineGet"))
         : Promise.resolve({ ok: true as const, data: { offline_mode: true } }),
-    [runtimeUp, bridge],
+    [runtimeUp, bridge, offlineRev],
+    runtimeUp ? 30_000 : undefined,
   );
   const isOffline = offline.data?.offline_mode ?? true;
   return (

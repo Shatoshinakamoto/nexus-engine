@@ -172,6 +172,15 @@ pub fn config_changes(prev: &DesktopConfig, next: &DesktopConfig) -> Vec<ConfigC
             ),
         }
     }
+    // SECURITY: the model library folder decides where model downloads and imports are written and which files the
+    // runtime lists and loads, so choosing one is confirmed like the engine state file (CWE-73, NIST CM-5); going
+    // back to the default only takes that away.
+    if prev.model_library_dir != next.model_library_dir {
+        match &next.model_library_dir {
+            None => add("modelLibraryDir".into(), "Model downloads: back to the default folder".into(), false),
+            Some(path) => add("modelLibraryDir".into(), format!("Model downloads folder: {path}"), true),
+        }
+    }
     if prev.setup_done != next.setup_done {
         let label = if next.setup_done {
             "First-run setup finished"

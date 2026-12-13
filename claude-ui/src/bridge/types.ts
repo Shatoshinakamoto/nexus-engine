@@ -619,6 +619,11 @@ export interface DesktopConfig {
    * proxy's own defaults.
    */
   tuning: Partial<ProxyTuning>;
+  /**
+   * The folder for model downloads (Discover), imports and the runtime's model library; left out for the default
+   * `~/.cache/nexus/models`. Takes effect the next time NEXUS Desktop starts.
+   */
+  modelLibraryDir?: string;
 }
 
 /** The proxy's live tuning keys (`/nexus/config`), with the ranges the proxy itself enforces. */

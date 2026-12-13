@@ -107,6 +107,11 @@ export interface AppState {
   routeQuery: string | null;
   /** True while the first-run wizard was opened again from Settings or Home (plan section 5.5). */
   setupOpen: boolean;
+  /**
+   * Bumped after every successful `offlineSet` (PC finding 2026-12-13): the status-bar Offline pill reads Offline
+   * Mode again at once instead of keeping the value it read when the runtime started.
+   */
+  offlineRev: number;
 }
 
 const MAX_LOGS = 4000;
@@ -143,9 +148,15 @@ let state: AppState = {
   pendingConnection: null,
   routeQuery: null,
   setupOpen: false,
+  offlineRev: 0,
 };
 
 const listeners = new Set<() => void>();
+
+/** Tells every Offline Mode reader (the status-bar pill) that Offline Mode was just changed. */
+export function offlineChanged(): void {
+  setState((s) => ({ offlineRev: s.offlineRev + 1 }));
+}
 
 export function getState(): AppState {
   return state;
