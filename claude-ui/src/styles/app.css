@@ -3027,6 +3027,15 @@ button.unstyled {
 .dev-shell.theme-claude .dev-rail {
   background: var(--bg-sunken);
 }
+/* WCAG 1.4.3: white text on the Claude accent (#c6613f) is 4.05:1, so filled buttons use a darker shade (4.92:1;
+   hover 5.45:1). It still stands out from the page at 3.08:1 (WCAG 1.4.11). Found by the NTI-38 Develop axe check. */
+.dev-shell.theme-claude .btn.primary {
+  background: #b35536;
+  border-color: #b35536;
+}
+.dev-shell.theme-claude .btn.primary:hover {
+  background: #a94f33;
+}
 /* Claude's dark user bubble is darker than the page. */
 .dev-shell.theme-claude .dev-turn.user {
   background: #141413;
@@ -3196,6 +3205,13 @@ button.unstyled {
 }
 .dev-slash code {
   min-width: 80px;
+}
+/* NTI-38 `@` palette: the hint under the list and the "Tab" key shown on the first item. */
+.dev-slash > p {
+  margin: 4px 6px 2px;
+}
+.dev-slash kbd {
+  margin-left: auto;
 }
 .dev-env-chip.toggle {
   cursor: pointer;

@@ -626,6 +626,7 @@ export const SLASH_COMMANDS: { cmd: string; args?: string; help: string }[] = [
   { cmd: "/panels", help: "Show or hide the side panels" },
   { cmd: "/export", help: "Download the chat as Markdown" },
   { cmd: "/rename", args: "TITLE", help: "Rename the chat" },
+  { cmd: "/skill", args: "WHAT", help: "Draft a reusable skill from this chat (a SKILL.md you keep or discard)" },
   { cmd: "/help", help: "List the commands" },
 ];
 

@@ -4,7 +4,8 @@
  * Purpose: End-to-end smoke test of the built shared UI in a real Chromium, against the demo bridge: opens every
  *          view in light and dark themes, drives the main flows (chat, runtime tabs, audit check, help links,
  *          settings draft) and the first-run setup wizard (finish with a NEXUS Studio import, skip, and close a
- *          wizard opened again without saving), and fails on console errors, page errors,
+ *          wizard opened again without saving), the Develop chat `@` palette and chat delete (NTI-38), and fails on
+ *          console errors, page errors,
  *          Content-Security-Policy violations or serious/critical axe-core accessibility findings (WCAG 2.2 A/AA
  *          rule tags).
  * Usage:   npm run build && node tests/ui-smoke.mjs [--out <dir>] [--shots]
@@ -148,7 +149,8 @@ async function run(theme) {
   await page.getByRole("button", { name: "src/main.py" }).click();
   check(`[${theme}] workspace reads a file`, await page.getByText("def greet(name):").first().waitFor({ timeout: 4000 }).then(() => true, () => false));
   await axe(page, `[${theme}] Chat › Workspace`);
-  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  // Scoped to the Workspace drawer: the streamed chat answer behind it has its own "Edit" button (NTI-31..37).
+  await page.getByRole("dialog").getByRole("button", { name: "Edit", exact: true }).click();
   await page.getByLabel("New text").fill("def greet(name):\n    return f\"Hi, {name}\"\n");
   await page.getByRole("button", { name: "Show change" }).click();
   check(`[${theme}] workspace shows the change before saving`, await page.getByText("-    # TODO: say more").first().waitFor({ timeout: 4000 }).then(() => true, () => false));
@@ -415,6 +417,44 @@ async function inboxAndLeftRunning(browser, theme) {
   await page.context().close();
 }
 
+/**
+ * Develop chat (NTI-38): the `@` palette lists the attached folder's files and skills, Tab attaches the first one, an
+ * e-mail address does not open it, `/skill` is offered, and deleting the open chat shows the empty state instead of
+ * crashing the view (hooks must run in the same order on every render; React error #300 before the fix).
+ */
+async function developPalette(browser, theme) {
+  const page = await newPage(browser, theme);
+  await page.goto(URL_BASE);
+  await page.getByText("Demo data").first().waitFor();
+  await openView(page, "Chat");
+  await page.getByRole("button", { name: "Workspace: files from a folder" }).click();
+  await page.getByLabel("Attach a folder").fill("/home/you/projects/demo-project");
+  await page.getByRole("button", { name: "Attach", exact: true }).click();
+  await page.getByRole("button", { name: "src/main.py" }).waitFor({ timeout: 4000 });
+  await page.keyboard.press("Escape");
+  await openView(page, "Develop");
+  await page.getByText("NEXUS Engine").first().click();
+  await page.getByText("Plan the Develop tab").first().click();
+  const msg = page.getByRole("textbox", { name: "Message", exact: true });
+  await msg.waitFor({ timeout: 5000 });
+  await msg.fill("please look at @ma");
+  const list = page.getByRole("list", { name: "Skills and files" });
+  check(`[${theme}] Develop @ palette lists the folder's files`, (await shows(list)) && (await list.getByRole("button", { name: /src\/main\.py/ }).count()) === 1);
+  await axe(page, `[${theme}] Develop › @ palette`);
+  await msg.press("Tab");
+  check(`[${theme}] Tab attaches the picked file and writes @name`, await shows(page.getByLabel("Attachments").getByText("src/main.py")) && (await msg.inputValue()) === "please look at @src/main.py ");
+  await msg.fill("mail me at someone@example.test");
+  check(`[${theme}] an e-mail address does not open the palette`, await hides(list));
+  await msg.fill("/sk");
+  check(`[${theme}] /skill is offered`, await shows(page.getByRole("list", { name: "Commands" }).getByText("/skill")));
+  await msg.fill("");
+  await page.getByRole("button", { name: "Delete chat", exact: true }).first().click();
+  await page.getByRole("button", { name: "Delete chat", exact: true }).last().click();
+  check(`[${theme}] deleting the open chat shows the empty state`, await shows(page.getByText("Open or start a chat")));
+  await collectCsp(page, theme);
+  await page.context().close();
+}
+
 async function setupFlows(theme) {
   const browser = await chromium.launch();
   try {
@@ -422,6 +462,7 @@ async function setupFlows(theme) {
     await setupSkip(browser, theme);
     await setupAgain(browser, theme);
     await inboxAndLeftRunning(browser, theme);
+    await developPalette(browser, theme);
   } finally {
     await browser.close();
   }

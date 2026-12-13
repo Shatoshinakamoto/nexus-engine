@@ -166,10 +166,10 @@ function ServicePills() {
   return (
     <>
       <OfflinePill />
-      <div className="status-pills" aria-label="P2P-AI status">
+      <div className="status-pills" role="group" aria-label="P2P-AI status">
         <P2pStatusPill />
       </div>
-      <div className="status-pills" aria-label="Service status">
+      <div className="status-pills" role="group" aria-label="Service status">
         {[...services]
           .sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
           .map((s) => (

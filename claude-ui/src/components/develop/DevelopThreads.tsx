@@ -40,6 +40,8 @@ import { MAX_IMAGES_PER_MESSAGE, toPngAttachment, type AttachedImage } from "../
 import type { DevThread, ThreadKind } from "../../bridge/develop-types";
 import type { CoordRole } from "../../bridge/coord-types";
 import { footerRole } from "../../lib/thread-activity";
+import { atQuery, insertMention, paletteItems, skillBlock, skillFromChatPrompt, skillNameOf, type PaletteItem } from "../../lib/mention";
+import type { WorkspaceFile } from "../../bridge/types";
 import {
   bypassLeft,
   CHAT_MODE_HINT,
@@ -245,7 +247,11 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
   /** Rounds of tool results sent since the person's last message (capped at MAX_TOOL_ROUNDS). */
   const toolRounds = useRef(0);
   const [images, setImages] = useState<AttachedImage[]>([]);
-  const [files, setFiles] = useState<{ name: string; text: string }[]>([]);
+  // Attachments for the next message. `kind: "skill"` holds a ready skillBlock (NTI-38 `@` palette); the rest are
+  // files fenced as data by fileBlock when sent.
+  const [files, setFiles] = useState<{ name: string; text: string; kind?: "skill" }[]>([]);
+  // NTI-38: the attached folder's file list for the `@` palette, loaded the first time `@` is typed.
+  const [atFiles, setAtFiles] = useState<{ ws: string; files: WorkspaceFile[] } | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const composerRef = useRef<HTMLTextAreaElement>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -562,7 +568,7 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
     }
     // Attachments go with this message only, after a marker so the chat can fold them: text files and web text as
     // fenced data blocks, pictures as PNG (local vision models only).
-    const extra = [...sentFiles.map((f) => fileBlock(f.name, f.text)), ...(webText ? [webText] : []), ...(opts.toolResults ?? [])];
+    const extra = [...sentFiles.map((f) => (f.kind === "skill" ? f.text : fileBlock(f.name, f.text))), ...(webText ? [webText] : []), ...(opts.toolResults ?? [])];
     const note = imgs.length ? `[Attached images: ${imgs.map((x) => x.name).join(", ")}]\n` : "";
     const full = note + (extra.length ? message + ATTACH_MARK + extra.join("\n\n") : message);
     if (remote) {
@@ -716,6 +722,11 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
       case "/rename":
         if (c.arg) void act("threadUpdate", { id: thread.id, title: c.arg.slice(0, 200) });
         else setRenaming(thread.title);
+        break;
+      case "/skill":
+        // NTI-38: the model proposes one SKILL.md through the file review (Keep / Discard); nothing is written first.
+        if (!workspaces[0]) toast("info", "Attach the project folder first", "The skill is proposed as a file in the attached folder, for you to keep or discard.");
+        else if (!streaming) void send(skillFromChatPrompt(c.arg));
         break;
       default:
         toast("info", "Commands", SLASH_COMMANDS.map((x) => x.cmd).join(" "));
@@ -902,6 +913,28 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
 
   const shown = artifacts.find((n) => n.id === openArtifact) ?? null;
 
+  // Hooks stay above the no-thread return below, so every render calls the same hooks in the same order.
+  // NTI-38 (Bionic-style footer): the branch of the first attached folder, read from .git/HEAD by the shell.
+  const branch = useBranch(workspaces[0]?.id, thread?.id);
+  // NTI-38 `@` palette: skills (skills/<name>/SKILL.md) and files of the first attached folder.
+  const at = canAdd ? null : atQuery(text);
+  const atWs = workspaces[0]?.id;
+  useEffect(() => {
+    // Closing the palette drops the list, so the next `@` lists files made since (a fresh, capped folder walk).
+    if (!at) {
+      if (atFiles) setAtFiles(null);
+      return;
+    }
+    if (!atWs || atFiles?.ws === atWs) return;
+    let stop = false;
+    void bridge.workspace.files(atWs).then((r) => {
+      if (!stop && r.ok) setAtFiles({ ws: atWs, files: r.files });
+    });
+    return () => {
+      stop = true;
+    };
+  }, [at !== null, atWs, atFiles, bridge]);
+
   if (!thread) {
     return (
       <EmptyState icon="chat" title="Open or start a chat">
@@ -914,11 +947,23 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
   const lastAssistant = conv ? [...conv.turns].reverse().find((t) => t.role === "assistant") : undefined;
   const pct = breakdown ? Math.round(breakdown.share * 100) : 0;
   const attached = workspaces.length;
-  // NTI-38 (Bionic-style footer): the branch of the first attached folder, read from .git/HEAD by the shell.
-  const branch = useBranch(workspaces[0]?.id, thread?.id);
   const knowledgeCount = project?.knowledge?.length ?? 0;
 
   const slashHints = text.startsWith("/") && !text.includes(" ") && !canAdd ? SLASH_COMMANDS.filter((c) => c.cmd.startsWith(text.trim())) : [];
+  const palette: PaletteItem[] = at && atFiles && atFiles.ws === atWs ? paletteItems(atFiles.files, at.query) : [];
+  /** Attaches a picked file or skill to the next message and writes `@name` into the composer. */
+  const pickMention = async (item: PaletteItem) => {
+    if (!atWs || !at) return;
+    if (files.length >= MAX_TEXT_FILES) return toast("info", "Attachment limit", `At most ${MAX_TEXT_FILES} files per message.`);
+    // SECURITY: the shell reads inside the attached folder only, text only, capped (workspace::read; CWE-22/59/400).
+    const r = await bridge.workspace.read(atWs, item.path);
+    if (!r.ok) return toast("danger", "Not attached", r.error);
+    const skill = item.kind === "skill" ? skillNameOf(item.path) : null;
+    const next = skill ? { name: `skill ${skill}`, text: skillBlock(skill, r.text), kind: "skill" as const } : { name: item.path, text: r.text };
+    setFiles((cur) => [...cur, next].slice(0, MAX_TEXT_FILES));
+    setText(insertMention(text, at.at, item));
+    composerRef.current?.focus();
+  };
   const openArt = (id: string) => {
     setOpenArtifact(id);
     showPanel("artifacts");
@@ -1318,10 +1363,11 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
               ))}
             </div>
           ) : null}
+          {/* A labelled list of buttons (not listbox/option): an option may not hold a button (axe nested-interactive, WCAG 4.1.2). */}
           {slashHints.length ? (
-            <ul className="plain-list dev-slash" role="listbox" aria-label="Commands">
+            <ul className="plain-list dev-slash" aria-label="Commands">
               {slashHints.map((c) => (
-                <li key={c.cmd} role="option" aria-selected={false}>
+                <li key={c.cmd}>
                   <button type="button" className="dev-pane-row" onClick={() => setText(c.args ? `${c.cmd} ` : c.cmd)}>
                     <code>{c.cmd}</code>
                     {c.args ? <span className="muted small">{c.args}</span> : null}
@@ -1330,6 +1376,22 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
                 </li>
               ))}
             </ul>
+          ) : null}
+          {palette.length ? (
+            <div className="dev-slash">
+              <ul className="plain-list" aria-label="Skills and files">
+                {palette.map((p, i) => (
+                  <li key={p.path}>
+                    <button type="button" className="dev-pane-row" onClick={() => void pickMention(p)}>
+                      <Badge tone={p.kind === "skill" ? "info" : "neutral"}>{p.kind}</Badge>
+                      <span className="dev-tree-title">{p.label}</span>
+                      {i === 0 ? <kbd className="small">Tab</kbd> : null}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <p className="muted small">Tab in the message box picks the first one. Skills come from skills/NAME/SKILL.md in the attached folder.</p>
+            </div>
           ) : null}
           <TextArea
             ref={composerRef}
@@ -1340,7 +1402,10 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
             onChange={(e) => setText(e.target.value)}
             placeholder={canAdd ? "Add to the answer while it is being written…" : "Reply, type / for commands, or tell the model to update goals, todos, the roadmap or an artifact"}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
+              if (e.key === "Tab" && palette.length) {
+                e.preventDefault();
+                void pickMention(palette[0]);
+              } else if (e.key === "Enter" && !e.shiftKey) {
                 e.preventDefault();
                 submit();
               } else if (e.key === "Escape" && streaming) {
