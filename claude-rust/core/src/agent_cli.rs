@@ -381,7 +381,9 @@ impl Sandbox {
 }
 
 /// Refusal text when the only "sandbox" is a Windows Job Object (NTI-PC-64, 2026-12-13).
-pub const NO_UNTRUSTED_ISOLATION: &str = "this computer has no sandbox that keeps untrusted code away from your files and the network (on Windows NEXUS only has a Job Object, which limits processes, not files or network); --sandbox on refuses to run it. Use --sandbox off only for code you would run yourself";
+/// PC check 2026-12-13: the text no longer suggests turning the sandbox off (a refusal must not steer people to the
+/// unsafe path); the CLI's own docs still describe `--sandbox off` for code a person wrote themselves.
+pub const NO_UNTRUSTED_ISOLATION: &str = "this computer has no sandbox that keeps untrusted code away from your files and the network (on Windows NEXUS only has a Job Object, which limits processes, not files or network), so NEXUS does not run code from a model or a chat here. Real Windows isolation is planned (row NTI-109)";
 
 /// NTI-64 fix (PC check NTI-PC-64 failed on Windows at a9935428f): decides whether a `jail` result may run
 /// UNTRUSTED code (a chat code block, a Lean solution). `win_job` is the second value `jail` returns.

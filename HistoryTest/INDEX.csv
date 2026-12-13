@@ -2409,3 +2409,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_102518Z_claude-ui_8a7053b,2026-12-13T10:25:18Z,claude-ui,8a7053b,,cloud container,pass,593,0,2,claude-ui unit tests after PC download findings (modelLibraryDir config)
 2026-12-13_102536Z_claude-ui_8a7053b,2026-12-13T10:25:36Z,claude-ui,8a7053b,,cloud container,pass,,,,UI smoke incl. live Offline pill after switching Offline Mode
 2026-12-13_102712Z_runtime_8a7053b,2026-12-13T10:27:12Z,runtime,8a7053b,,cloud container,pass,5,0,0,nexus-runtime direct_load after NEXUS_LIBRARY_DIR
+2026-12-13_113657Z_pc-findings-3_50531c4,2026-12-13T11:36:57Z,pc-findings-3,50531c4,,cloud container,pass,5,0,0,"PC findings: Quality tabs wrap at 1280x820, catdb counters refresh, Run in sandbox refuses before the dialog"

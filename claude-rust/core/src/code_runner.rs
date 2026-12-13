@@ -173,6 +173,22 @@ pub struct RunResult {
     pub sandbox: String,
 }
 
+/// Checks, without asking anything or starting a program, that a block of `lang` could run here under `sandbox`:
+/// a POSIX `sh` for shell blocks and real isolation for untrusted code (refuses a Windows Job under
+/// `Sandbox::On`). Callers that show their own question (the desktop "Run in sandbox" dialog) call this FIRST, so
+/// the dialog never promises a sandbox that is then refused (PC check 2026-12-13).
+///
+/// # Security
+/// CWE-693 / NIST SC-39: no question is put for a run that cannot happen with the isolation it names.
+pub fn preflight(lang: Lang, sandbox: Sandbox, allow_net: bool) -> Result<(), String> {
+    if cfg!(windows) && lang == Lang::Shell {
+        return Err("shell blocks need a POSIX `sh`, which Windows does not have".into());
+    }
+    let (file, mut argv) = lang.command();
+    argv.push(file.to_string());
+    jail_untrusted(&argv, &std::env::temp_dir(), sandbox, allow_net).map(|_| ())
+}
+
 /// Asks, then runs the block in a fresh private folder. Err = not run (refused, too large, no sandbox, setup).
 pub fn run(req: &RunRequest, approver: &mut dyn Approver) -> Result<RunResult, String> {
     if req.code.trim().is_empty() {
@@ -254,6 +270,11 @@ mod tests {
             .unwrap_err()
             .contains("Job Object"));
         assert!(crate::agent_cli::untrusted_isolation_ok(Sandbox::On, false).is_ok());
+        // PC check 2026-12-13: the refusal never steers people to turning the sandbox off.
+        assert!(!crate::agent_cli::NO_UNTRUSTED_ISOLATION.contains("sandbox off"));
+        // The preflight the desktop runs before its dialog: sandbox off needs no isolation; on Windows a shell block
+        // and Sandbox::On are refused there, before any question.
+        assert!(preflight(Lang::Python, Sandbox::Off, false).is_ok());
         assert!(
             crate::agent_cli::untrusted_isolation_ok(Sandbox::Off, true).is_ok(),
             "off is the person's explicit choice"

@@ -1,3 +1,12 @@
+## 2026-12-13 — Run in sandbox refuses before asking on Windows; refusal no longer points to sandbox off
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-693 (a dialog promised isolation that did not exist), CWE-451 (misleading UI)
+- **Severity:** not scored (nothing ran: the run was refused after the dialog).
+- **Affected:** `claude-rust/core/src/code_runner.rs` (`preflight`), `usage_run_bridge.rs` (`code.run`), `agent_cli.rs` (`NO_UNTRUSTED_ISOLATION`).
+- **What changed:** the desktop checks for real isolation before showing "Run this code block?"; the refusal text says NEXUS does not run model or chat code here until real Windows isolation exists (NTI-109), instead of suggesting `--sandbox off`.
+- **Why it is secure now:** no question promises a control the computer cannot give; a refusal does not steer people to the unsafe option (CISA Secure by Design).
+- **Verification:** `HistoryTest/runs/2026-12-13_113657Z_pc-findings-3_50531c4` (593 tests pass); Windows behaviour re-checked on the PC.
+
 ## 2026-12-13 — Model download Resume/Retry bypassed Offline Mode
 - **Type:** patch
 - **CVE / CWE / advisory:** none (found in the owner's PC desktop check at main c61e31283); CWE-863 (incorrect

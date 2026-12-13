@@ -1,0 +1,11 @@
+id: 2026-12-13_113657Z_pc-findings-3_50531c4
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 5
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 148.3
+commit: 50531c4fe4d1feff48fd1956c1e01a7ec2b1dcc8
+machine: cloud

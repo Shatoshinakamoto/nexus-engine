@@ -1,3 +1,12 @@
+## 2026-12-13 - PC findings: Quality tabs, catdb counters, Run in sandbox on Windows
+### Fixed
+- Develop › Quality: the sub-panel tabs wrap at 1280×820 instead of running under "Show beside" (Docs & summaries,
+  Checks and Credits were unreachable).
+- Category database: the counters re-read after teach, Teach a file, remember and forget (they stayed at 0).
+- Run in sandbox (desktop): on Windows the refusal comes before the dialog (`code_runner::preflight`); the refusal
+  text no longer suggests `--sandbox off`.
+### Tests
+- `HistoryTest/runs/2026-12-13_113657Z_pc-findings-3_50531c4` (593 app-core tests, UI smoke 257/257, 1280×820 click check).
 ## 2026-12-13 - Model downloads: PC desktop findings (Offline Mode on Resume/Retry, library folder, Offline pill)
 ### Security
 - Resume and Retry of a model download (Models › Discover › Downloads, shelf) ignored the runtime's Offline Mode and
