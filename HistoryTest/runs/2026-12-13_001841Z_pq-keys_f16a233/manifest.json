@@ -1,0 +1,69 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "02e76611f7c13ad27b318e859cdec3050f4b4827c43761c61b80ac4c64624619",
+   "size": 2323
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "c9a83955593072f88b41b68c4c7260c890b5b582da30e9cebea77e20bcff2b11",
+   "size": 126
+  },
+  "logs/nti91-linux-sign.log": {
+   "sha256": "83342a28c844e27a5e4f3961f969c2ea3ac79282e2a7f81cd5d43f756aaa3c19",
+   "size": 11794
+  },
+  "logs/nti91pc-verify.log": {
+   "sha256": "90d574532c01dd1aa2c8576899021883b50b5d5c4e76cec228186b9919cbefb3",
+   "size": 25355
+  },
+  "results/summary.txt": {
+   "sha256": "b31c937b8c2c14e4d76a3044f6d200f4c883be00005e8a1a6b3d233c41d5bf0b",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c9c672ee00ea2da7c4ef5f263a342c2b33a94f8079d6c70ab66af16f55edf44b",
+  "run_id": "2026-12-13_001825Z_pq-keys_f16a233"
+ },
+ "run": {
+  "area": "pq-keys",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-13T00:18:41Z",
+  "commit": "f16a23381e5d3fcca9104cf290bd06c8feb057f8",
+  "count_unit": "",
+  "date_utc": "2026-12-13T00:18:41Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_001841Z_pq-keys_f16a233",
+  "kind": "manual",
+  "machine": "cloud",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "logs/nti91-linux-sign.log": {
+    "secret": 1
+   },
+   "logs/nti91pc-verify.log": {
+    "secret": 2
+   }
+  },
+  "requested_by": "thread: Add post-quantum signatures to NEXUS (NTI-91)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-PC-91 Linux half: PC-signed v1/v2 .nxu verified on Linux; Linux-signed v2 made for the PC",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

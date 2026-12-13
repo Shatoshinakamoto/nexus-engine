@@ -633,7 +633,13 @@ the `known-good` spec (`NTI-58`), `NTI-PC-53` the owner reads the explain outlin
 and record with Wireshark or `SSLKEYLOGFILE` that an HTTPS call to a hybrid-capable server (a major CDN) negotiates
 X25519MLKEM768 and that two PC swarm/stage peers do too, `NTI-PC-91` hybrid `.nxu` on Windows (`NTI-91`): `update
 sign` on the PC (creates `mldsa65.pk8`; check its ACL is owner-only), verify the file on Linux and a Linux-signed v2
-file on the PC, `--require-pq` refuses a `--classical` file.
+file on the PC, `--require-pq` refuses a `--classical` file (run 2026-12-13 at a9935428: 6/6 command checks pass, PC files verify on
+Linux, run `2026-12-13_001841Z_pq-keys_f16a233`; FAILED the ACL check: key files only inherited the folder ACL, fixed
+in `key_file.rs`/`winacl.rs`), `NTI-PC-91b` rerun of the key ACL on Windows: `update sign --key A:\...\ed25519.pk8`
+in a fresh folder on A: gives both key files a protected DACL with only the user (`icacls` shows no inherited
+entries, no `Authenticated Users`); a key file given `Authenticated Users:(M)` is refused with
+`signing-key-file-not-private` / `pq-key-file-not-private`; the default profile key still loads; and
+`linux-v2.nxu` from `nti91-linux-signed.zip` verifies with `--require-pq`.
 - Document conversion (`NTI-45`): runs listed in [`features/document-conversion.md`](../features/document-conversion.md#8-test-evidence).
 - Repository packer (`NTI-5`): runs listed in [`features/nexus-pack.md`](../features/nexus-pack.md#8-test-evidence).
 - Documents into catdb and site learning (`NTI-71`): runs listed in [`features/catdb-context.md`](../features/catdb-context.md) and [`features/site-learning.md`](../features/site-learning.md) (HistoryTest areas `catdb-docs`, `catdb-docs-cli`).

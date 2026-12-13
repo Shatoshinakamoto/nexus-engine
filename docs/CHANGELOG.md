@@ -1,3 +1,15 @@
+## 2026-12-13 - Private signing keys owner-only on Windows; PC-signed `.nxu` verified on Linux (NTI-PC-91)
+### Fixed
+- Windows key files (`ed25519.pk8`, `mldsa65.pk8`, media provenance key) only inherited their folder's ACL; they now
+  get a protected owner-only DACL before the key is written (`crates/nexus-runtime/src/key_file.rs`, `winacl.rs`).
+### Changed
+- Loading a key that others can read or change is refused (`signing-key-file-not-private`,
+  `pq-key-file-not-private`) on Windows and Unix, instead of being used.
+### Tests
+- `HistoryTest/runs/2026-12-13_001825Z_pq-keys_f16a233`: 34 passed, 0 failed.
+- `HistoryTest/runs/2026-12-13_001841Z_pq-keys_f16a233`: PC-signed v1/v2 files verify on Linux (`pq_required` for
+  v1 with `--require-pq`); a Linux-signed v2 file is in the project library (`nti91-linux-signed.zip`) for the PC.
+
 ## 2026-12-13 - Explain layer and notebook studies (NTI-53, NTI-65)
 ### Added
 - NTI-53: `crates/nexus-codescan/examples/nti53_explain_diff.rs` (dependency-ordered outline of a diff with checked / reached / assumed / unexplained marks) and `scripts/research/nti53_mutation_check.py`; write-up `docs/research/nti53-explain-layer-study.md`, outline for owner review `docs/research/data/nti53-outline-nti84.md`. Held-out mutation check: checked 8/8 and reached 8/8 caught. New plan row NTI-108. Runs `HistoryTest/runs/2026-12-12_233424Z_explain-diff-study_23bbf94`, `HistoryTest/runs/2026-12-12_235623Z_explain-diff-study_5473750`.

@@ -1,3 +1,23 @@
+## 2026-12-13 — Signing keys on Windows were not owner-only (NTI-PC-91 finding)
+- **Type:** patch
+- **CVE / CWE / advisory:** none (found in our own PC run); CWE-732, CWE-345
+- **Severity:** no CVSS scored. Found on the owner's PC at a9935428: with `--key` on a shared drive (A:),
+  `mldsa65.pk8` inherited `Authenticated Users: Modify`, so any local account could read the private key (sign as
+  the owner) or replace it. The Ed25519 key loader had the same gap: its Windows `restrict()` was a no-op.
+- **Affected:** `crates/nexus-runtime/src/{media_signing,pq_signing}.rs` (the `.nxu` update keys `ed25519.pk8` and
+  `mldsa65.pk8`, and the media provenance key); new `key_file.rs`, `winacl.rs`.
+- **What changed:** new key files are made owner-only BEFORE any key byte is written: Unix 0600 (folder 0700 when
+  created here); Windows a protected DACL with one ACE for the current user's SID from the process token (folder:
+  one inherited owner ACE when created here). On load a key is refused with `*-key-file-not-private` when anyone but
+  the user can read or change it: Unix group/other bits or another owner uid; Windows owner other than the
+  user/Administrators/SYSTEM, or any allow ACE for another SID (NULL DACL refused). Keys are not silently re-locked,
+  because someone with that access may already have copied or swapped them.
+- **Why it is secure now:** NIST AC-3, AC-6, SC-12; CWE-732 closed for these keys; a planted or edited key is refused
+  (CWE-345). A key in the normal user profile (user + SYSTEM + Administrators) still loads.
+- **Verification:** `HistoryTest/runs/2026-12-13_001825Z_pq-keys_f16a233` (Unix: 34 passed, 0 failed, including
+  modes 0640/0604/0660/0666 refused); Windows code compile-checked with clippy for `x86_64-pc-windows-gnu` (no
+  warnings); the Windows behaviour itself is PC rerun `NTI-PC-91b`. Cross-machine: `..._001841Z_pq-keys_f16a233`.
+
 ## 2026-12-12 — Runtime OpenAI dialect: `max_completion_tokens` read, neutral penalties accepted (NTI-30)
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-20 (input handling), CWE-400 (the output cap still applies)
