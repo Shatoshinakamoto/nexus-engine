@@ -259,3 +259,15 @@ Per the owner's 2026-12-13 rule (speed, accuracy, usage), nothing here is droppe
 until the PC result is in. PC check BSL-PC-1 now covers: base, `prompt-lookup`, `suffix`, `suffix` + `bucket`, `epoch`
 on the LCB standard set (100 problems), 3 reps, Qwen2.5-Coder-1.5B Q8_0 and one 7B, with `nexus_lcb.py speed` against
 base.
+
+PC results 2026-12-13 (relayed by the coordinator; archives on the PC pass side):
+
+- **BSL-PC-1** (Qwen2.5-Coder-1.5B Q8_0, LCB 100 problems, 3 reps, fixed order, PC busy): 1,200/1,200 completions
+  identical. Medians vs base: prompt lookup 1.116, suffix 1.068, suffix + bucket 1.223, epoch 1.081. Not proven: in
+  rep 1 suffix + bucket was 0.948 and base drifted between 8.1 and 10.1 tok/s. Needs a quiet re-run with rotated order
+  before any default changes. All stay switches.
+- **BSL-PC-2, affinity half** (5900X, rotated order, steady within 1 %): 300/300 identical. Vs 8 unpinned threads: 8
+  physical about 0.80, 12 unpinned about 0.905, 12 physical about 0.89, `topology` unpinned about 0.917, `topology`
+  physical about 0.89. Prompt of 1,440 tokens: 14-16 s unpinned vs 20-22 s pinned. **`NEXUS_POOL_AFFINITY=physical`
+  loses everywhere**, likely because 8 pins split across the two CCDs (6 + 2) and cross the L3 boundary. Kept as a
+  switch (owner rule); follow-up idea BSL-6b: pin within one CCD / L3 domain first. K-quant half (BSL-7) still running.
