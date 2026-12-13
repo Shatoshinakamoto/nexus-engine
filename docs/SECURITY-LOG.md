@@ -1,3 +1,40 @@
+## 2026-12-13 — Cold-start link next to --nexus-data-dir, library listing and fit lookup
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-88 (argument injection), CWE-22, CWE-59
+- **Severity:** n/a (new paths, each checked before use)
+- **Affected:** `claude-rust/core/src/mcp_link.rs` (`cold_start_link`), `claude-rust/src-tauri/src/deep_link.rs`,
+  `crates/nexus-runtime/src/direct_load.rs` (`library_roots`), `crates/nexus-runtime/src/unx_routes.rs` (fit route)
+- **What changed:** a cold-start link is taken from the command line only in one exact shape (every other argument a
+  `--nexus-data-dir=` switch, exactly one `nexus:` argument; anything else ignored) and still passes
+  `os_link_event` and the review card. The runtime now lists the chosen library folder and the default one; the
+  chosen folder still needs an absolute path without `..`. The fit route resolves a direct library name only through
+  `resolve_direct_name` (entries must resolve inside the allowed roots) and reads it with the same bounded header
+  code, using its own cache so two files with one name cannot share a cached answer.
+- **Why it is secure now:** strict argument allow-list (CWE-88), path containment (CWE-22, CWE-59), bounded reads
+  (CWE-400); nothing is saved or run from a link (NIST CM-7).
+- **Verification:** [`2026-12-13_114157Z_claude-ui_dd1fd0c`](../HistoryTest/runs/2026-12-13_114157Z_claude-ui_dd1fd0c/RUN.md) (UI smoke 259; the MM-4 check fails 2/2 without the fix), [`2026-12-13_114335Z_runtime_dd1fd0c`](../HistoryTest/runs/2026-12-13_114335Z_runtime_dd1fd0c/RUN.md) (runtime library folders + fit), [`2026-12-13_114335Z_claude-rust_dd1fd0c`](../HistoryTest/runs/2026-12-13_114335Z_claude-rust_dd1fd0c/RUN.md) (core 594), [`2026-12-13_114416Z_claude-ui_dd1fd0c`](../HistoryTest/runs/2026-12-13_114416Z_claude-ui_dd1fd0c/RUN.md) (UI 593).
+## 2026-12-13 — Bounded suffix index and epoch-checked job claims (Basalt BSL-1/2/5)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-125, CWE-129, CWE-416, CWE-190, CWE-248, CWE-835
+- **Severity:** not scored (new opt-in code, off by default).
+- **Affected:** `crates/nexus-runtime/src/spec_suffix.rs`, `spin_pool_epoch.rs`, `matvec_pool.rs`, `engine.rs`
+- **What changed:** the suffix index indexes at most 2^19 history tokens with 8 positions per key and checks every slice
+  index; drafts are confirmed against real tokens and verified by the model. The epoch pool dereferences a job only
+  after a compare-and-swap claim on the epoch that published it, caps tasks at 16 bits, catches task panics, and
+  bounds spinning (50 µs, then yield, then park after `NEXUS_POOL_SPIN_US`). Settings are allow-listed.
+- **Why it is secure now:** bounded memory and CPU use (NIST SC-5), input validation of settings (NIST SI-10); the only
+  `unsafe` block carries the use-after-free argument at the use. No new dependencies (std only).
+- **Verification:** 22 unit tests (`cargo test --release -p nexus-runtime --lib -- spec_suffix spin_pool_epoch
+  spec_adaptive matvec_pool`), 120/120 identical LCB completions; `HistoryTest/runs/2026-12-13_113736Z_basalt-wave1_d7ea98d`.
+## 2026-12-13 — Run in sandbox refuses before asking on Windows; refusal no longer points to sandbox off
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-693 (a dialog promised isolation that did not exist), CWE-451 (misleading UI)
+- **Severity:** not scored (nothing ran: the run was refused after the dialog).
+- **Affected:** `claude-rust/core/src/code_runner.rs` (`preflight`), `usage_run_bridge.rs` (`code.run`), `agent_cli.rs` (`NO_UNTRUSTED_ISOLATION`).
+- **What changed:** the desktop checks for real isolation before showing "Run this code block?"; the refusal text says NEXUS does not run model or chat code here until real Windows isolation exists (NTI-109), instead of suggesting `--sandbox off`.
+- **Why it is secure now:** no question promises a control the computer cannot give; a refusal does not steer people to the unsafe option (CISA Secure by Design).
+- **Verification:** `HistoryTest/runs/2026-12-13_113657Z_pc-findings-3_50531c4` (593 tests pass); Windows behaviour re-checked on the PC.
+
 ## 2026-12-13 — Model download Resume/Retry bypassed Offline Mode
 - **Type:** patch
 - **CVE / CWE / advisory:** none (found in the owner's PC desktop check at main c61e31283); CWE-863 (incorrect

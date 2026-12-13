@@ -146,6 +146,9 @@ async function run(theme) {
   await composer.press("Enter");
   const reply = await page.getByText("Here is what NEXUS did").first().waitFor({ timeout: 8000 }).then(() => true, () => false);
   check(`[${theme}] chat streams a reply`, reply);
+  // PC finding MM-4: the message just sent offers "Edit and resend" once the reply has finished (no reopen needed).
+  const editBtn = page.getByRole("button", { name: "Edit and resend" });
+  check(`[${theme}] a just-sent message offers Edit and resend`, await editBtn.first().waitFor({ timeout: 8000 }).then(() => true, () => false));
 
   // Narrator needs to hear which Mode and Tier are chosen (F10): each is a group of toggle buttons with aria-pressed.
   for (const group of ["Chat mode", "Quality tier"]) {

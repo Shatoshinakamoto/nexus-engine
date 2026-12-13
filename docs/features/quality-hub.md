@@ -86,7 +86,9 @@ sequenceDiagram
 3. Press **Run approved checks**. The pipeline shows which one is running, then Done or Problems.
 4. Press **Start AI review**. A chat opens with the prompt, the references and the check results. Accept the plan
    items and checks it proposes; re-run until every step is Done.
-5. Use **Show beside** to keep Checks or Docs next to the audit.
+5. Use **Show beside** to keep Checks or Docs next to the audit. When the window is narrow (1280×820 or less) the
+   tabs wrap onto a second line instead of running under the picker (PC check 2026-12-13: Docs & summaries, Checks
+   and Credits could not be clicked; `HistoryTest/runs/2026-12-13_113657Z_pc-findings-3_50531c4`).
 6. Terminal: `nexus-develop audit plan --root="$PWD"`, `nexus-develop audit prompt --kind=security`.
 7. Sidebar: **Layout → Merged hubs** for one entry per hub; the hub strip on top reaches the rest.
 8. After checks run, the **Findings** card lists every finding from the tools' SARIF reports (level, CWE, file:line,

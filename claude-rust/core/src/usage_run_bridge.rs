@@ -117,6 +117,13 @@ impl Bridge {
             Some(Value::Bool(b)) => *b,
             Some(_) => return bad("allowNet must be true or false."),
         };
+        // SECURITY (PC check 2026-12-13): refuse BEFORE the dialog when this computer cannot sandbox the block (Windows:
+        // a Job Object only), so the dialog never promises a sandbox that is then refused (CWE-693).
+        if let Err(e) =
+            blocking(move || Ok(code_runner::preflight(lang, crate::agent_cli::Sandbox::On, allow_net))).await?
+        {
+            return Ok(json!({ "ok": false, "error": format!("Not run: {e}."), "code": "E_UNAVAILABLE" }));
+        }
         let lines: Vec<String> = code.lines().take(400).map(|l| crate::describe::quote(l, 200)).collect();
         let mut detail = vec![
             format!("Language: {}", lang.name()),

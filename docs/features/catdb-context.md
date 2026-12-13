@@ -228,6 +228,8 @@ is in `docs/SECURITY-LOG.md`. Checked 2026-12-07.
 
 ## 8. Test evidence
 
+- `HistoryTest/runs/2026-12-13_113657Z_pc-findings-3_50531c4` (pass): the desktop counters (categories, passages, links) re-read after teach, Teach a file, remember and forget (PC check 2026-12-13: they stayed at 0).
+
 - `HistoryTest/runs/2026-12-13_101846Z_desktop-pc-fixes_6ae8853` (pass): `catdb_teaches_a_markdown_file_without_any_converter` (tests/nti1_html_json.rs), `plain_text_and_markdown_are_taken_as_they_are`, `runtime_refusal_codes_become_plain_words`.
 
 - [`2026-12-07_230747Z_catdb_b98b2dd`](../../HistoryTest/runs/2026-12-07_230747Z_catdb_b98b2dd/RUN.md): crate tests.

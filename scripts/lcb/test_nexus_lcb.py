@@ -121,5 +121,34 @@ class ExtraInstruction(unittest.TestCase):
         self.assertLessEqual(len(long), len(L.SYSTEM_MESSAGE) + 1 + L.MAX_EXTRA_INSTRUCTION)
 
 
+class SpeedTest(unittest.TestCase):
+    """BSL-0 speed subcommand: identity + throughput ratio."""
+
+    def _write(self, d, name, rows):
+        p = Path(d) / name
+        p.write_text("".join(json.dumps(r) + "\n" for r in rows))
+        return str(p)
+
+    def test_identical_and_twice_as_fast(self):
+        import io, contextlib, tempfile as tf
+        with tf.TemporaryDirectory() as d:
+            a = self._write(d, "a.jsonl", [{"question_id": f"q{i}", "sample": 0, "completion": f"x{i}",
+                                             "usage": {"completion_tokens": 100}, "seconds": 2.0, "error": None}
+                                            for i in range(5)])
+            b = self._write(d, "b.jsonl", [{"question_id": f"q{i}", "sample": 0, "completion": f"x{i}" if i else "y",
+                                             "usage": {"completion_tokens": 100}, "seconds": 1.0, "error": None}
+                                            for i in range(5)])
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                L.main(["speed", "--a", a, "--b", b, "--bootstrap", "200"])
+            r = json.loads(out.getvalue())
+            self.assertEqual(r["pairs"], 5)
+            self.assertEqual(r["identical_completions"], 4)
+            self.assertFalse(r["all_identical"])
+            self.assertEqual(r["differing"], ["q0#0"])
+            self.assertAlmostEqual(r["throughput_ratio"], 2.0)
+            self.assertAlmostEqual(r["median_request_ratio"], 2.0)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

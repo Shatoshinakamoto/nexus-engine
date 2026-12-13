@@ -1,0 +1,9 @@
+test result: ok. 593 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 39.10s
+
+# pass 5
+# fail 0
+Checks {"x":677.84375,"y":338.5,"width":87.265625,"height":38.75} clickable=true
+Credits {"x":769.109375,"y":338.5,"width":71.03125,"height":38.75} clickable=true
+Docs & summaries {"x":528,"y":338.5,"width":145.84375,"height":38.75} clickable=true
+
+257 passed, 0 failed · report: /tmp/ntiwork/smoke-pc8/report.json

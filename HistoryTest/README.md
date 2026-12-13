@@ -166,6 +166,12 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-13 11:46:24 | runtime-fitcard-pc-verify | `196f727` | pass | [PRC-41 PC-made fit cards verify in the cloud](runs/2026-12-13_114624Z_runtime-fitcard-pc-verify_196f727/RUN.md) |
+| 2026-12-13 11:44:16 | claude-ui | `dd1fd0c` | pass | [claude-ui unit tests after MM-4 fix](runs/2026-12-13_114416Z_claude-ui_dd1fd0c/RUN.md) |
+| 2026-12-13 11:43:35 | runtime | `dd1fd0c` | pass | [library folders + fit route for library models (PC findings a, b)](runs/2026-12-13_114335Z_runtime_dd1fd0c/RUN.md) |
+| 2026-12-13 11:43:35 | claude-rust | `dd1fd0c` | pass | [core lib incl. cold_start_link (MM-6)](runs/2026-12-13_114335Z_claude-rust_dd1fd0c/RUN.md) |
+| 2026-12-13 11:41:57 | claude-ui | `dd1fd0c` | pass | [UI smoke incl. Edit and resend on a just-sent message (MM-4)](runs/2026-12-13_114157Z_claude-ui_dd1fd0c/RUN.md) |
+| 2026-12-13 11:37:36 | basalt-wave1 | `d7ea98d` | pass | [Basalt wave 1 (BSL-1/2/5) cloud matrix: token identity and tokens/s on LCB smoke subset](runs/2026-12-13_113736Z_basalt-wave1_d7ea98d/RUN.md) |
+| 2026-12-13 11:36:57 | pc-findings-3 | `50531c4` | pass | [PC findings: Quality tabs wrap at 1280x820, catdb counters refresh, Run in sandbox refuses before the dialog](runs/2026-12-13_113657Z_pc-findings-3_50531c4/RUN.md) |
 | 2026-12-13 11:29:55 | pq-tls-pc | `50531c4` | pass | [NTI-PC-92b: stage peers on Windows with the new DACL checks, PQ TLS](runs/2026-12-13_112955Z_pq-tls-pc_50531c4/RUN.md) |
 | 2026-12-13 11:29:46 | claude-rust-package | `50531c4` | partial | [NTI-PC-8 Windows NSIS install: nexus on PATH (relayed result)](runs/2026-12-13_112946Z_claude-rust-package_50531c4/RUN.md) |
 | 2026-12-13 10:27:12 | runtime | `8a7053b` | pass | [nexus-runtime direct_load after NEXUS_LIBRARY_DIR](runs/2026-12-13_102712Z_runtime_8a7053b/RUN.md) |
