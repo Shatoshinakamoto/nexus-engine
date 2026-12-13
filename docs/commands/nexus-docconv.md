@@ -39,8 +39,13 @@ Security notes on the options: none disables a control. `--format` only chooses 
 | Variable | Read by | Meaning |
 |---|---|---|
 | `NEXUS_DOCCONV_BIN` | the runtime (not this program) | absolute path of the helper; relative values are ignored |
+| `NEXUS_DOCCONV_OCR` | this program and the runtime | `off`, `0` or `false` turns the scanned-PDF OCR fallback off (default: on when Tesseract is found; `NTI-104`) |
+| `NEXUS_TESSERACT_BIN` | this program and the runtime | absolute path of `tesseract` (a regular file); default `/usr/bin/tesseract` then `/usr/local/bin/tesseract`; `PATH` is never searched |
+| `NEXUS_DOCCONV_OCR_LANG` | this program and the runtime | Tesseract language(s), `[a-z_]{3,16}` joined by `+`, at most 4 (default `eng`); an invalid value turns OCR off |
 
-The helper itself runs with an empty environment.
+The helper itself runs with an empty environment; Tesseract runs with only `OMP_THREAD_LIMIT=1`, jailed (see the
+feature page, section 10). Pages read by OCR are marked `<!-- page N: OCR (tesseract) -->` and the summary line names
+the converter `anydoc-0.2.5-nexus-1-ocr-tesseract`.
 
 ## Output and exit codes
 
@@ -66,6 +71,9 @@ nexus-docconv budget.xlsx -o budget.md
 
 # Advanced: from a pipe, explicit format, short timeout, then teach the result to a category database
 curl -s https://example.org/handbook.pdf | nexus-docconv - --format pdf --timeout 30 > handbook.md
+
+# NTI-104: a scanned PDF in English and German (needs tesseract-ocr and tesseract-ocr-deu)
+NEXUS_DOCCONV_OCR_LANG=eng+deu nexus-docconv scanned-contract.pdf -o contract.md
 
 # NTI-1: a saved web page and a JSON export (no helper process; hidden page text is left out)
 nexus-docconv saved-page.html -o page.md

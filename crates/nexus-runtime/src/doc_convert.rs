@@ -882,8 +882,56 @@ mod tests {
             refused: refused.map(String::from),
             ocr_pages: vec![2, 3],
             page_count: Some(3),
+            page_texts: Vec::new(),
+            ocr_images: Vec::new(),
+            ocr_skipped: Vec::new(),
         })
         .unwrap()
+    }
+
+    #[test]
+    fn ocr_fallback_revalidates_the_answer() {
+        let mk = |imprisoned: bool, converter: &str| {
+            serde_json::to_vec(&HelperAnswer {
+                v: PROTOCOL_VERSION,
+                imprisoned,
+                label: "pdf".into(),
+                converter: converter.into(),
+                markdown: None,
+                refused: Some("needs-ocr".into()),
+                ocr_pages: vec![1],
+                page_count: Some(1),
+                page_texts: Vec::new(),
+                ocr_images: vec![crate::doc_ocr::OcrImage {
+                    page: 1,
+                    format: "png".into(),
+                    data: "AAAA".into(),
+                }],
+                ocr_skipped: Vec::new(),
+            })
+            .unwrap()
+        };
+        // A tool that must never run in this test: every case is decided before any image is read.
+        let tool = crate::doc_ocr::OcrTool {
+            bin: "/nonexistent/tesseract".into(),
+            lang: "eng".into(),
+        };
+        let t0 = Instant::now();
+        let long = Duration::from_secs(60);
+        assert_eq!(
+            ocr_fallback(&mk(false, CONVERTER_ID), "pdf", "x", &tool, t0, long),
+            Some(Err("docconv-not-imprisoned".into()))
+        );
+        assert_eq!(
+            ocr_fallback(&mk(true, "other"), "pdf", "x", &tool, t0, long),
+            None
+        );
+        assert_eq!(ocr_fallback(b"not json", "pdf", "x", &tool, t0, long), None);
+        // Imprisoned and valid, but the tool cannot run: no page has text, so the caller reports needs-ocr.
+        assert_eq!(
+            ocr_fallback(&mk(true, CONVERTER_ID), "pdf", "x", &tool, t0, long),
+            None
+        );
     }
 
     #[test]

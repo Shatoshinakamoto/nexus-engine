@@ -1,0 +1,1270 @@
+{
+ "summary": {
+  "clean/zip": {
+   "pages": 16,
+   "converted": 16,
+   "median_cer": 0.0144,
+   "mean_cer": 0.0696
+  },
+  "clean/jpeg": {
+   "pages": 16,
+   "converted": 16,
+   "median_cer": 0.0138,
+   "mean_cer": 0.0704
+  },
+  "clean/bw": {
+   "pages": 16,
+   "converted": 16,
+   "median_cer": 0.0143,
+   "mean_cer": 0.0692
+  },
+  "clean/g4": {
+   "pages": 16,
+   "converted": 16,
+   "median_cer": 0.0143,
+   "mean_cer": 0.0683
+  },
+  "scan/zip": {
+   "pages": 16,
+   "converted": 16,
+   "median_cer": 0.0127,
+   "mean_cer": 0.0613
+  },
+  "scan/jpeg": {
+   "pages": 16,
+   "converted": 16,
+   "median_cer": 0.015,
+   "mean_cer": 0.0802
+  },
+  "scan/bw": {
+   "pages": 16,
+   "converted": 16,
+   "median_cer": 0.0152,
+   "mean_cer": 0.0627
+  },
+  "scan/g4": {
+   "pages": 16,
+   "converted": 16,
+   "median_cer": 0.0171,
+   "mean_cer": 0.0686
+  }
+ },
+ "clean_median_cer": 0.0143,
+ "gate_a_clean_median_under_3pct_all_converted": true,
+ "mixed": {
+  "ok": true,
+  "text_page_first": true,
+  "text_page_kept": true
+ },
+ "gate_c_text_pdfs_identical": true,
+ "text_pdfs": [
+  {
+   "file": "report.pdf",
+   "converted_before": true,
+   "converted_now": true,
+   "identical": true
+  },
+  {
+   "file": "d00.pdf",
+   "converted_before": true,
+   "converted_now": true,
+   "identical": true
+  },
+  {
+   "file": "d01.pdf",
+   "converted_before": true,
+   "converted_now": true,
+   "identical": true
+  },
+  {
+   "file": "d02.pdf",
+   "converted_before": false,
+   "converted_now": true,
+   "identical": false
+  },
+  {
+   "file": "d03.pdf",
+   "converted_before": true,
+   "converted_now": true,
+   "identical": true
+  },
+  {
+   "file": "d04.pdf",
+   "converted_before": true,
+   "converted_now": true,
+   "identical": true
+  },
+  {
+   "file": "d05.pdf",
+   "converted_before": true,
+   "converted_now": true,
+   "identical": true
+  },
+  {
+   "file": "d06.pdf",
+   "converted_before": true,
+   "converted_now": true,
+   "identical": true
+  },
+  {
+   "file": "d07.pdf",
+   "converted_before": true,
+   "converted_now": true,
+   "identical": true
+  }
+ ],
+ "rows": [
+  {
+   "doc": "agent-memory.md",
+   "page": 1,
+   "variant": "clean",
+   "encoding": "zip",
+   "ok": true,
+   "cer": 0.0136,
+   "marked": true
+  },
+  {
+   "doc": "agent-memory.md",
+   "page": 1,
+   "variant": "clean",
+   "encoding": "jpeg",
+   "ok": true,
+   "cer": 0.0128,
+   "marked": true
+  },
+  {
+   "doc": "agent-memory.md",
+   "page": 1,
+   "variant": "clean",
+   "encoding": "bw",
+   "ok": true,
+   "cer": 0.014,
+   "marked": true
+  },
+  {
+   "doc": "agent-memory.md",
+   "page": 1,
+   "variant": "clean",
+   "encoding": "g4",
+   "ok": true,
+   "cer": 0.014,
+   "marked": true
+  },
+  {
+   "doc": "agent-memory.md",
+   "page": 1,
+   "variant": "scan",
+   "encoding": "zip",
+   "ok": true,
+   "cer": 0.0132,
+   "marked": true
+  },
+  {
+   "doc": "agent-memory.md",
+   "page": 1,
+   "variant": "scan",
+   "encoding": "jpeg",
+   "ok": true,
+   "cer": 0.0148,
+   "marked": true
+  },
+  {
+   "doc": "agent-memory.md",
+   "page": 1,
+   "variant": "scan",
+   "encoding": "bw",
+   "ok": true,
+   "cer": 0.0179,
+   "marked": true
+  },
+  {
+   "doc": "agent-memory.md",
+   "page": 1,
+   "variant": "scan",
+   "encoding": "g4",
+   "ok": true,
+   "cer": 0.0183,
+   "marked": true
+  },
+  {
+   "doc": "agent-memory.md",
+   "page": 2,
+   "variant": "clean",
+   "encoding": "zip",
+   "ok": true,
+   "cer": 0.4678,
+   "marked": true
+  },
+  {
+   "doc": "agent-memory.md",
+   "page": 2,
+   "variant": "clean",
+   "encoding": "jpeg",
+   "ok": true,
+   "cer": 0.3742,
+   "marked": true
+  },
+  {
+   "doc": "agent-memory.md",
+   "page": 2,
+   "variant": "clean",
+   "encoding": "bw",
+   "ok": true,
+   "cer": 0.4671,
+   "marked": true
+  },
+  {
+   "doc": "agent-memory.md",
+   "page": 2,
+   "variant": "clean",
+   "encoding": "g4",
+   "ok": true,
+   "cer": 0.4651,
+   "marked": true
+  },
+  {
+   "doc": "agent-memory.md",
+   "page": 2,
+   "variant": "scan",
+   "encoding": "zip",
+   "ok": true,
+   "cer": 0.3844,
+   "marked": true
+  },
+  {
+   "doc": "agent-memory.md",
+   "page": 2,
+   "variant": "scan",
+   "encoding": "jpeg",
+   "ok": true,
+   "cer": 0.3627,
+   "marked": true
+  },
+  {
+   "doc": "agent-memory.md",
+   "page": 2,
+   "variant": "scan",
+   "encoding": "bw",
+   "ok": true,
+   "cer": 0.3844,
+   "marked": true
+  },
+  {
+   "doc": "agent-memory.md",
+   "page": 2,
+   "variant": "scan",
+   "encoding": "g4",
+   "ok": true,
+   "cer": 0.4529,
+   "marked": true
+  },
+  {
+   "doc": "agent-transcripts.md",
+   "page": 1,
+   "variant": "clean",
+   "encoding": "zip",
+   "ok": true,
+   "cer": 0.0154,
+   "marked": true
+  },
+  {
+   "doc": "agent-transcripts.md",
+   "page": 1,
+   "variant": "clean",
+   "encoding": "jpeg",
+   "ok": true,
+   "cer": 0.015,
+   "marked": true
+  },
+  {
+   "doc": "agent-transcripts.md",
+   "page": 1,
+   "variant": "clean",
+   "encoding": "bw",
+   "ok": true,
+   "cer": 0.014,
+   "marked": true
+  },
+  {
+   "doc": "agent-transcripts.md",
+   "page": 1,
+   "variant": "clean",
+   "encoding": "g4",
+   "ok": true,
+   "cer": 0.0145,
+   "marked": true
+  },
+  {
+   "doc": "agent-transcripts.md",
+   "page": 1,
+   "variant": "scan",
+   "encoding": "zip",
+   "ok": true,
+   "cer": 0.0136,
+   "marked": true
+  },
+  {
+   "doc": "agent-transcripts.md",
+   "page": 1,
+   "variant": "scan",
+   "encoding": "jpeg",
+   "ok": true,
+   "cer": 0.0103,
+   "marked": true
+  },
+  {
+   "doc": "agent-transcripts.md",
+   "page": 1,
+   "variant": "scan",
+   "encoding": "bw",
+   "ok": true,
+   "cer": 0.014,
+   "marked": true
+  },
+  {
+   "doc": "agent-transcripts.md",
+   "page": 1,
+   "variant": "scan",
+   "encoding": "g4",
+   "ok": true,
+   "cer": 0.0173,
+   "marked": true
+  },
+  {
+   "doc": "agent-transcripts.md",
+   "page": 2,
+   "variant": "clean",
+   "encoding": "zip",
+   "ok": true,
+   "cer": 0.0133,
+   "marked": true
+  },
+  {
+   "doc": "agent-transcripts.md",
+   "page": 2,
+   "variant": "clean",
+   "encoding": "jpeg",
+   "ok": true,
+   "cer": 0.1696,
+   "marked": true
+  },
+  {
+   "doc": "agent-transcripts.md",
+   "page": 2,
+   "variant": "clean",
+   "encoding": "bw",
+   "ok": true,
+   "cer": 0.0145,
+   "marked": true
+  },
+  {
+   "doc": "agent-transcripts.md",
+   "page": 2,
+   "variant": "clean",
+   "encoding": "g4",
+   "ok": true,
+   "cer": 0.022,
+   "marked": true
+  },
+  {
+   "doc": "agent-transcripts.md",
+   "page": 2,
+   "variant": "scan",
+   "encoding": "zip",
+   "ok": true,
+   "cer": 0.0122,
+   "marked": true
+  },
+  {
+   "doc": "agent-transcripts.md",
+   "page": 2,
+   "variant": "scan",
+   "encoding": "jpeg",
+   "ok": true,
+   "cer": 0.1424,
+   "marked": true
+  },
+  {
+   "doc": "agent-transcripts.md",
+   "page": 2,
+   "variant": "scan",
+   "encoding": "bw",
+   "ok": true,
+   "cer": 0.0116,
+   "marked": true
+  },
+  {
+   "doc": "agent-transcripts.md",
+   "page": 2,
+   "variant": "scan",
+   "encoding": "g4",
+   "ok": true,
+   "cer": 0.0122,
+   "marked": true
+  },
+  {
+   "doc": "document-conversion.md",
+   "page": 1,
+   "variant": "clean",
+   "encoding": "zip",
+   "ok": true,
+   "cer": 0.0193,
+   "marked": true
+  },
+  {
+   "doc": "document-conversion.md",
+   "page": 1,
+   "variant": "clean",
+   "encoding": "jpeg",
+   "ok": true,
+   "cer": 0.009,
+   "marked": true
+  },
+  {
+   "doc": "document-conversion.md",
+   "page": 1,
+   "variant": "clean",
+   "encoding": "bw",
+   "ok": true,
+   "cer": 0.0189,
+   "marked": true
+  },
+  {
+   "doc": "document-conversion.md",
+   "page": 1,
+   "variant": "clean",
+   "encoding": "g4",
+   "ok": true,
+   "cer": 0.0139,
+   "marked": true
+  },
+  {
+   "doc": "document-conversion.md",
+   "page": 1,
+   "variant": "scan",
+   "encoding": "zip",
+   "ok": true,
+   "cer": 0.0119,
+   "marked": true
+  },
+  {
+   "doc": "document-conversion.md",
+   "page": 1,
+   "variant": "scan",
+   "encoding": "jpeg",
+   "ok": true,
+   "cer": 0.0164,
+   "marked": true
+  },
+  {
+   "doc": "document-conversion.md",
+   "page": 1,
+   "variant": "scan",
+   "encoding": "bw",
+   "ok": true,
+   "cer": 0.0123,
+   "marked": true
+  },
+  {
+   "doc": "document-conversion.md",
+   "page": 1,
+   "variant": "scan",
+   "encoding": "g4",
+   "ok": true,
+   "cer": 0.0107,
+   "marked": true
+  },
+  {
+   "doc": "document-conversion.md",
+   "page": 2,
+   "variant": "clean",
+   "encoding": "zip",
+   "ok": true,
+   "cer": 0.2358,
+   "marked": true
+  },
+  {
+   "doc": "document-conversion.md",
+   "page": 2,
+   "variant": "clean",
+   "encoding": "jpeg",
+   "ok": true,
+   "cer": 0.2225,
+   "marked": true
+  },
+  {
+   "doc": "document-conversion.md",
+   "page": 2,
+   "variant": "clean",
+   "encoding": "bw",
+   "ok": true,
+   "cer": 0.2372,
+   "marked": true
+  },
+  {
+   "doc": "document-conversion.md",
+   "page": 2,
+   "variant": "clean",
+   "encoding": "g4",
+   "ok": true,
+   "cer": 0.2381,
+   "marked": true
+  },
+  {
+   "doc": "document-conversion.md",
+   "page": 2,
+   "variant": "scan",
+   "encoding": "zip",
+   "ok": true,
+   "cer": 0.2212,
+   "marked": true
+  },
+  {
+   "doc": "document-conversion.md",
+   "page": 2,
+   "variant": "scan",
+   "encoding": "jpeg",
+   "ok": true,
+   "cer": 0.2225,
+   "marked": true
+  },
+  {
+   "doc": "document-conversion.md",
+   "page": 2,
+   "variant": "scan",
+   "encoding": "bw",
+   "ok": true,
+   "cer": 0.2253,
+   "marked": true
+  },
+  {
+   "doc": "document-conversion.md",
+   "page": 2,
+   "variant": "scan",
+   "encoding": "g4",
+   "ok": true,
+   "cer": 0.2395,
+   "marked": true
+  },
+  {
+   "doc": "nexus-pack.md",
+   "page": 1,
+   "variant": "clean",
+   "encoding": "zip",
+   "ok": true,
+   "cer": 0.0119,
+   "marked": true
+  },
+  {
+   "doc": "nexus-pack.md",
+   "page": 1,
+   "variant": "clean",
+   "encoding": "jpeg",
+   "ok": true,
+   "cer": 0.01,
+   "marked": true
+  },
+  {
+   "doc": "nexus-pack.md",
+   "page": 1,
+   "variant": "clean",
+   "encoding": "bw",
+   "ok": true,
+   "cer": 0.0123,
+   "marked": true
+  },
+  {
+   "doc": "nexus-pack.md",
+   "page": 1,
+   "variant": "clean",
+   "encoding": "g4",
+   "ok": true,
+   "cer": 0.0132,
+   "marked": true
+  },
+  {
+   "doc": "nexus-pack.md",
+   "page": 1,
+   "variant": "scan",
+   "encoding": "zip",
+   "ok": true,
+   "cer": 0.0105,
+   "marked": true
+  },
+  {
+   "doc": "nexus-pack.md",
+   "page": 1,
+   "variant": "scan",
+   "encoding": "jpeg",
+   "ok": true,
+   "cer": 0.0096,
+   "marked": true
+  },
+  {
+   "doc": "nexus-pack.md",
+   "page": 1,
+   "variant": "scan",
+   "encoding": "bw",
+   "ok": true,
+   "cer": 0.0128,
+   "marked": true
+  },
+  {
+   "doc": "nexus-pack.md",
+   "page": 1,
+   "variant": "scan",
+   "encoding": "g4",
+   "ok": true,
+   "cer": 0.0128,
+   "marked": true
+  },
+  {
+   "doc": "nexus-pack.md",
+   "page": 2,
+   "variant": "clean",
+   "encoding": "zip",
+   "ok": true,
+   "cer": 0.0152,
+   "marked": true
+  },
+  {
+   "doc": "nexus-pack.md",
+   "page": 2,
+   "variant": "clean",
+   "encoding": "jpeg",
+   "ok": true,
+   "cer": 0.0155,
+   "marked": true
+  },
+  {
+   "doc": "nexus-pack.md",
+   "page": 2,
+   "variant": "clean",
+   "encoding": "bw",
+   "ok": true,
+   "cer": 0.0158,
+   "marked": true
+  },
+  {
+   "doc": "nexus-pack.md",
+   "page": 2,
+   "variant": "clean",
+   "encoding": "g4",
+   "ok": true,
+   "cer": 0.0162,
+   "marked": true
+  },
+  {
+   "doc": "nexus-pack.md",
+   "page": 2,
+   "variant": "scan",
+   "encoding": "zip",
+   "ok": true,
+   "cer": 0.0162,
+   "marked": true
+  },
+  {
+   "doc": "nexus-pack.md",
+   "page": 2,
+   "variant": "scan",
+   "encoding": "jpeg",
+   "ok": true,
+   "cer": 0.0152,
+   "marked": true
+  },
+  {
+   "doc": "nexus-pack.md",
+   "page": 2,
+   "variant": "scan",
+   "encoding": "bw",
+   "ok": true,
+   "cer": 0.0162,
+   "marked": true
+  },
+  {
+   "doc": "nexus-pack.md",
+   "page": 2,
+   "variant": "scan",
+   "encoding": "g4",
+   "ok": true,
+   "cer": 0.0165,
+   "marked": true
+  },
+  {
+   "doc": "site-learning.md",
+   "page": 1,
+   "variant": "clean",
+   "encoding": "zip",
+   "ok": true,
+   "cer": 0.0058,
+   "marked": true
+  },
+  {
+   "doc": "site-learning.md",
+   "page": 1,
+   "variant": "clean",
+   "encoding": "jpeg",
+   "ok": true,
+   "cer": 0.0063,
+   "marked": true
+  },
+  {
+   "doc": "site-learning.md",
+   "page": 1,
+   "variant": "clean",
+   "encoding": "bw",
+   "ok": true,
+   "cer": 0.0043,
+   "marked": true
+  },
+  {
+   "doc": "site-learning.md",
+   "page": 1,
+   "variant": "clean",
+   "encoding": "g4",
+   "ok": true,
+   "cer": 0.0058,
+   "marked": true
+  },
+  {
+   "doc": "site-learning.md",
+   "page": 1,
+   "variant": "scan",
+   "encoding": "zip",
+   "ok": true,
+   "cer": 0.0063,
+   "marked": true
+  },
+  {
+   "doc": "site-learning.md",
+   "page": 1,
+   "variant": "scan",
+   "encoding": "jpeg",
+   "ok": true,
+   "cer": 0.0053,
+   "marked": true
+  },
+  {
+   "doc": "site-learning.md",
+   "page": 1,
+   "variant": "scan",
+   "encoding": "bw",
+   "ok": true,
+   "cer": 0.0048,
+   "marked": true
+  },
+  {
+   "doc": "site-learning.md",
+   "page": 1,
+   "variant": "scan",
+   "encoding": "g4",
+   "ok": true,
+   "cer": 0.0048,
+   "marked": true
+  },
+  {
+   "doc": "site-learning.md",
+   "page": 2,
+   "variant": "clean",
+   "encoding": "zip",
+   "ok": true,
+   "cer": 0.0302,
+   "marked": true
+  },
+  {
+   "doc": "site-learning.md",
+   "page": 2,
+   "variant": "clean",
+   "encoding": "jpeg",
+   "ok": true,
+   "cer": 0.0147,
+   "marked": true
+  },
+  {
+   "doc": "site-learning.md",
+   "page": 2,
+   "variant": "clean",
+   "encoding": "bw",
+   "ok": true,
+   "cer": 0.028,
+   "marked": true
+  },
+  {
+   "doc": "site-learning.md",
+   "page": 2,
+   "variant": "clean",
+   "encoding": "g4",
+   "ok": true,
+   "cer": 0.0206,
+   "marked": true
+  },
+  {
+   "doc": "site-learning.md",
+   "page": 2,
+   "variant": "scan",
+   "encoding": "zip",
+   "ok": true,
+   "cer": 0.014,
+   "marked": true
+  },
+  {
+   "doc": "site-learning.md",
+   "page": 2,
+   "variant": "scan",
+   "encoding": "jpeg",
+   "ok": true,
+   "cer": 0.2106,
+   "marked": true
+  },
+  {
+   "doc": "site-learning.md",
+   "page": 2,
+   "variant": "scan",
+   "encoding": "bw",
+   "ok": true,
+   "cer": 0.0155,
+   "marked": true
+  },
+  {
+   "doc": "site-learning.md",
+   "page": 2,
+   "variant": "scan",
+   "encoding": "g4",
+   "ok": true,
+   "cer": 0.0169,
+   "marked": true
+  },
+  {
+   "doc": "catdb-context.md",
+   "page": 1,
+   "variant": "clean",
+   "encoding": "zip",
+   "ok": true,
+   "cer": 0.0079,
+   "marked": true
+  },
+  {
+   "doc": "catdb-context.md",
+   "page": 1,
+   "variant": "clean",
+   "encoding": "jpeg",
+   "ok": true,
+   "cer": 0.0075,
+   "marked": true
+  },
+  {
+   "doc": "catdb-context.md",
+   "page": 1,
+   "variant": "clean",
+   "encoding": "bw",
+   "ok": true,
+   "cer": 0.007,
+   "marked": true
+  },
+  {
+   "doc": "catdb-context.md",
+   "page": 1,
+   "variant": "clean",
+   "encoding": "g4",
+   "ok": true,
+   "cer": 0.0075,
+   "marked": true
+  },
+  {
+   "doc": "catdb-context.md",
+   "page": 1,
+   "variant": "scan",
+   "encoding": "zip",
+   "ok": true,
+   "cer": 0.0095,
+   "marked": true
+  },
+  {
+   "doc": "catdb-context.md",
+   "page": 1,
+   "variant": "scan",
+   "encoding": "jpeg",
+   "ok": true,
+   "cer": 0.0083,
+   "marked": true
+  },
+  {
+   "doc": "catdb-context.md",
+   "page": 1,
+   "variant": "scan",
+   "encoding": "bw",
+   "ok": true,
+   "cer": 0.0087,
+   "marked": true
+  },
+  {
+   "doc": "catdb-context.md",
+   "page": 1,
+   "variant": "scan",
+   "encoding": "g4",
+   "ok": true,
+   "cer": 0.0108,
+   "marked": true
+  },
+  {
+   "doc": "catdb-context.md",
+   "page": 2,
+   "variant": "clean",
+   "encoding": "zip",
+   "ok": true,
+   "cer": 0.0097,
+   "marked": true
+  },
+  {
+   "doc": "catdb-context.md",
+   "page": 2,
+   "variant": "clean",
+   "encoding": "jpeg",
+   "ok": true,
+   "cer": 0.0087,
+   "marked": true
+  },
+  {
+   "doc": "catdb-context.md",
+   "page": 2,
+   "variant": "clean",
+   "encoding": "bw",
+   "ok": true,
+   "cer": 0.0076,
+   "marked": true
+  },
+  {
+   "doc": "catdb-context.md",
+   "page": 2,
+   "variant": "clean",
+   "encoding": "g4",
+   "ok": true,
+   "cer": 0.0066,
+   "marked": true
+  },
+  {
+   "doc": "catdb-context.md",
+   "page": 2,
+   "variant": "scan",
+   "encoding": "zip",
+   "ok": true,
+   "cer": 0.0112,
+   "marked": true
+  },
+  {
+   "doc": "catdb-context.md",
+   "page": 2,
+   "variant": "scan",
+   "encoding": "jpeg",
+   "ok": true,
+   "cer": 0.0112,
+   "marked": true
+  },
+  {
+   "doc": "catdb-context.md",
+   "page": 2,
+   "variant": "scan",
+   "encoding": "bw",
+   "ok": true,
+   "cer": 0.0117,
+   "marked": true
+  },
+  {
+   "doc": "catdb-context.md",
+   "page": 2,
+   "variant": "scan",
+   "encoding": "g4",
+   "ok": true,
+   "cer": 0.0122,
+   "marked": true
+  },
+  {
+   "doc": "experience-memory.md",
+   "page": 1,
+   "variant": "clean",
+   "encoding": "zip",
+   "ok": true,
+   "cer": 0.0103,
+   "marked": true
+  },
+  {
+   "doc": "experience-memory.md",
+   "page": 1,
+   "variant": "clean",
+   "encoding": "jpeg",
+   "ok": true,
+   "cer": 0.0099,
+   "marked": true
+  },
+  {
+   "doc": "experience-memory.md",
+   "page": 1,
+   "variant": "clean",
+   "encoding": "bw",
+   "ok": true,
+   "cer": 0.0103,
+   "marked": true
+  },
+  {
+   "doc": "experience-memory.md",
+   "page": 1,
+   "variant": "clean",
+   "encoding": "g4",
+   "ok": true,
+   "cer": 0.0129,
+   "marked": true
+  },
+  {
+   "doc": "experience-memory.md",
+   "page": 1,
+   "variant": "scan",
+   "encoding": "zip",
+   "ok": true,
+   "cer": 0.0095,
+   "marked": true
+  },
+  {
+   "doc": "experience-memory.md",
+   "page": 1,
+   "variant": "scan",
+   "encoding": "jpeg",
+   "ok": true,
+   "cer": 0.0099,
+   "marked": true
+  },
+  {
+   "doc": "experience-memory.md",
+   "page": 1,
+   "variant": "scan",
+   "encoding": "bw",
+   "ok": true,
+   "cer": 0.015,
+   "marked": true
+  },
+  {
+   "doc": "experience-memory.md",
+   "page": 1,
+   "variant": "scan",
+   "encoding": "g4",
+   "ok": true,
+   "cer": 0.0223,
+   "marked": true
+  },
+  {
+   "doc": "experience-memory.md",
+   "page": 2,
+   "variant": "clean",
+   "encoding": "zip",
+   "ok": true,
+   "cer": 0.1051,
+   "marked": true
+  },
+  {
+   "doc": "experience-memory.md",
+   "page": 2,
+   "variant": "clean",
+   "encoding": "jpeg",
+   "ok": true,
+   "cer": 0.1046,
+   "marked": true
+  },
+  {
+   "doc": "experience-memory.md",
+   "page": 2,
+   "variant": "clean",
+   "encoding": "bw",
+   "ok": true,
+   "cer": 0.1051,
+   "marked": true
+  },
+  {
+   "doc": "experience-memory.md",
+   "page": 2,
+   "variant": "clean",
+   "encoding": "g4",
+   "ok": true,
+   "cer": 0.0974,
+   "marked": true
+  },
+  {
+   "doc": "experience-memory.md",
+   "page": 2,
+   "variant": "scan",
+   "encoding": "zip",
+   "ok": true,
+   "cer": 0.1035,
+   "marked": true
+  },
+  {
+   "doc": "experience-memory.md",
+   "page": 2,
+   "variant": "scan",
+   "encoding": "jpeg",
+   "ok": true,
+   "cer": 0.1029,
+   "marked": true
+  },
+  {
+   "doc": "experience-memory.md",
+   "page": 2,
+   "variant": "scan",
+   "encoding": "bw",
+   "ok": true,
+   "cer": 0.1046,
+   "marked": true
+  },
+  {
+   "doc": "experience-memory.md",
+   "page": 2,
+   "variant": "scan",
+   "encoding": "g4",
+   "ok": true,
+   "cer": 0.0974,
+   "marked": true
+  },
+  {
+   "doc": "browser-agent.md",
+   "page": 1,
+   "variant": "clean",
+   "encoding": "zip",
+   "ok": true,
+   "cer": 0.0115,
+   "marked": true
+  },
+  {
+   "doc": "browser-agent.md",
+   "page": 1,
+   "variant": "clean",
+   "encoding": "jpeg",
+   "ok": true,
+   "cer": 0.011,
+   "marked": true
+  },
+  {
+   "doc": "browser-agent.md",
+   "page": 1,
+   "variant": "clean",
+   "encoding": "bw",
+   "ok": true,
+   "cer": 0.0096,
+   "marked": true
+  },
+  {
+   "doc": "browser-agent.md",
+   "page": 1,
+   "variant": "clean",
+   "encoding": "g4",
+   "ok": true,
+   "cer": 0.0091,
+   "marked": true
+  },
+  {
+   "doc": "browser-agent.md",
+   "page": 1,
+   "variant": "scan",
+   "encoding": "zip",
+   "ok": true,
+   "cer": 0.011,
+   "marked": true
+  },
+  {
+   "doc": "browser-agent.md",
+   "page": 1,
+   "variant": "scan",
+   "encoding": "jpeg",
+   "ok": true,
+   "cer": 0.01,
+   "marked": true
+  },
+  {
+   "doc": "browser-agent.md",
+   "page": 1,
+   "variant": "scan",
+   "encoding": "bw",
+   "ok": true,
+   "cer": 0.0158,
+   "marked": true
+  },
+  {
+   "doc": "browser-agent.md",
+   "page": 1,
+   "variant": "scan",
+   "encoding": "g4",
+   "ok": true,
+   "cer": 0.0177,
+   "marked": true
+  },
+  {
+   "doc": "browser-agent.md",
+   "page": 2,
+   "variant": "clean",
+   "encoding": "zip",
+   "ok": true,
+   "cer": 0.1415,
+   "marked": true
+  },
+  {
+   "doc": "browser-agent.md",
+   "page": 2,
+   "variant": "clean",
+   "encoding": "jpeg",
+   "ok": true,
+   "cer": 0.1349,
+   "marked": true
+  },
+  {
+   "doc": "browser-agent.md",
+   "page": 2,
+   "variant": "clean",
+   "encoding": "bw",
+   "ok": true,
+   "cer": 0.141,
+   "marked": true
+  },
+  {
+   "doc": "browser-agent.md",
+   "page": 2,
+   "variant": "clean",
+   "encoding": "g4",
+   "ok": true,
+   "cer": 0.1354,
+   "marked": true
+  },
+  {
+   "doc": "browser-agent.md",
+   "page": 2,
+   "variant": "scan",
+   "encoding": "zip",
+   "ok": true,
+   "cer": 0.1321,
+   "marked": true
+  },
+  {
+   "doc": "browser-agent.md",
+   "page": 2,
+   "variant": "scan",
+   "encoding": "jpeg",
+   "ok": true,
+   "cer": 0.1316,
+   "marked": true
+  },
+  {
+   "doc": "browser-agent.md",
+   "page": 2,
+   "variant": "scan",
+   "encoding": "bw",
+   "ok": true,
+   "cer": 0.1321,
+   "marked": true
+  },
+  {
+   "doc": "browser-agent.md",
+   "page": 2,
+   "variant": "scan",
+   "encoding": "g4",
+   "ok": true,
+   "cer": 0.1349,
+   "marked": true
+  }
+ ]
+}

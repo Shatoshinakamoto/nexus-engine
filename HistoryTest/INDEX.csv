@@ -2252,3 +2252,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_234652Z_apps-nti30_1eeb4ea,2026-12-12T23:46:52Z,apps-nti30,1eeb4ea,,cloud container,pass,,,,"NTI-30 smoke: n8n, GPT Researcher and NextChat through NEXUS's OpenAI-compatible API (native runtime, Qwen2.5-Coder-1.5B"
 2026-12-12_235623Z_explain-diff-study_5473750,2026-12-12T23:56:23Z,explain-diff-study,5473750,,cloud container,pass,,,,NTI-53 held-out check: outline v2 marks (checked/reached/assumed/unexplained) vs mutants on the NTI-58 diff 8439687e
 2026-12-12_235722Z_notebook-study_237e760,2026-12-12T23:57:22Z,notebook-study,237e760,,cloud container,pass,14,0,0,NTI-65 notebook: system-side citation attribution on the recorded model answers
+2026-12-13_004613Z_docconv-ocr_0e52b07,2026-12-13T00:46:13Z,docconv-ocr,0e52b07,,cloud container,fail,,,,"NTI-104 gate: scanned-PDF OCR fallback (CER, mixed doc, text PDFs unchanged)"
+2026-12-13_005825Z_docconv-ocr_94726d1,2026-12-13T00:58:25Z,docconv-ocr,94726d1,,cloud container,pass,10,0,0,"NTI-104 tests: nti104_ocr (jail, OCR off, real tesseract) + nti45 docconv regression + doc_ocr/isolation unit tests"
+2026-12-13_005900Z_docconv-ocr_94726d1,2026-12-13T00:59:00Z,docconv-ocr,94726d1,,cloud container,pass,,,,NTI-104 gate (re-run with corrected check c)
+2026-12-13_010550Z_docconv-ocr_94726d1,2026-12-13T01:05:50Z,docconv-ocr,94726d1,,cloud container,fail,,,,NTI-104 unit tests: doc_ocr and isolation modules
+2026-12-13_010721Z_docconv-ocr_94726d1,2026-12-13T01:07:21Z,docconv-ocr,94726d1,,cloud container,pass,21,0,0,"NTI-104 unit tests: doc_ocr, isolation, doc_convert modules (after test-initializer fix)"
