@@ -51,3 +51,17 @@ export function cliFiles(cli) {
   }
   return map;
 }
+
+/**
+ * The ways to start Python 3, in the order to try them, for `platform` (process.platform values).
+ * On Windows `python3` is usually the Microsoft Store alias, which only opens the Store and exits 9009, so the
+ * `py` launcher comes first, then `python` (found by the Windows installer build, 2026-12-13).
+ * @param {string} platform - "win32", "linux", "darwin", ...
+ * @returns {Array<[string, string[]]>} [program, leading arguments] pairs; never a shell string (CWE-78).
+ */
+export function pythonCandidates(platform) {
+  return platform === "win32"
+    ? [["py", ["-3"]], ["python", []], ["python3", []]]
+    : [["python3", []], ["python", []]];
+}
+

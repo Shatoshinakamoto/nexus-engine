@@ -166,6 +166,8 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-13 09:55:18 | browser-agent-gate | `75f6a44` | partial | [NTI-132 A/B: held-out set 2 with the loop guards OFF (stopped after 8 of 10 tasks)](runs/2026-12-13_095518Z_browser-agent-gate_75f6a44/RUN.md) |
+| 2026-12-13 09:53:32 | claude-rust-package | `7bcd297` | pass | [cli-programs tests incl. Windows Python lookup order](runs/2026-12-13_095332Z_claude-rust-package_7bcd297/RUN.md) |
+| 2026-12-13 09:52:23 | vendor-crlf | `7bcd297` | pass | [Vendored trees survive a core.autocrlf=true checkout (.gitattributes -text)](runs/2026-12-13_095223Z_vendor-crlf_7bcd297/RUN.md) |
 | 2026-12-13 09:22:46 | desktop-media-rules | `099c5fa` | pass | [Desktop media rules after merging main: claude-rust lib + parity, claude-ui tests](runs/2026-12-13_092246Z_desktop-media-rules_099c5fa/RUN.md) |
 | 2026-12-13 09:17:10 | desktop-media-rules | `75f6a44` | pass | [Approval wording test for mediaSafeguardsToggle](runs/2026-12-13_091710Z_desktop-media-rules_75f6a44/RUN.md) |
 | 2026-12-13 09:17:10 | browser-agent | `75f6a44` | pass | [NTI-132 deterministic tests incl. guards-off A/B switch](runs/2026-12-13_091710Z_browser-agent_75f6a44/RUN.md) |

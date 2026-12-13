@@ -1,3 +1,18 @@
+## 2026-12-13 — Vendored upstream trees keep their exact bytes on Windows checkouts
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-345 (integrity check that could not pass, inviting a re-pin)
+- **Severity:** n/a
+- **Affected:** `.gitattributes`, `scripts/vendor/fast_anything_sync.py`, `scripts/vendor/agency_agents_sync.py`,
+  `claude-rust/scripts/package.mjs`
+- **What changed:** both vendored trees are `-text` (git never converts line endings); verify names CRLF-only
+  mismatches instead of leaving people to re-pin a tree to "fix" it; packaging finds a real Python 3 on Windows.
+- **Why it is secure now:** the SHA-256 manifest check gives the same answer on every OS (NIST SI-7, AU-10), so a
+  real mismatch on Windows still means tampering or a hand edit. Python is started by bare name as argv, no shell
+  (CWE-78), scripts run with `-I`.
+- **Verification:** run `2026-12-13_095223Z_vendor-crlf_7bcd297` (autocrlf=true clone: 161 and 308 mismatched before,
+  0 and 0 after; CRLF hint and re-checkout recipe on an old checkout), `..._095332Z_claude-rust-package_7bcd297`
+  (5/5). The Windows NSIS/MSI build itself is the PC check `NTI-PC-8`.
+
 ## 2026-12-13 — Child-safety broad screen made switchable; always-on core stays locked
 - **Type:** accepted risk + hardening
 - **CVE / CWE / advisory:** none; CWE-693, CWE-176, CWE-180, CWE-636, CWE-200/359 (consent read)

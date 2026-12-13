@@ -22,3 +22,10 @@ HistoryTest/** -text
 # (found by the Windows PC pass, 2026-12-08).
 deploy/volunteer/options.json text eol=lf
 crates/nexus-p2p-core/** text eol=lf
+
+# Vendored upstream trees pinned by a per-file SHA-256 manifest (third_party/<name>.UPSTREAM.json, checked by
+# scripts/vendor/<name>_sync.py verify and by package.mjs before shipping): git must never change their bytes.
+# With core.autocrlf=true a Windows checkout turned 161 of 162 fast-anything files into CRLF and verify failed
+# (found by the Windows installer build, 2026-12-13). -text = stored and checked out byte for byte.
+third_party/fast-anything/** -text
+third_party/agency-agents/** -text

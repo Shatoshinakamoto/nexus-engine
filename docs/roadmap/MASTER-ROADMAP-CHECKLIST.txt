@@ -13,7 +13,7 @@ registered non-checkbox action/milestone sections. See PLAN_SECTIONS in the
 generator for exact section boundaries. Source lines are
 navigation hints; the full source supplies context and acceptance criteria.
 
-TOTAL INVENTORY ENTRIES = 18530. This is a source-entry count, NOT a
+TOTAL INVENTORY ENTRIES = 18531. This is a source-entry count, NOT a
 count of unique engineering tasks or a workload estimate. It deliberately
 includes overlapping plans, hierarchical milestones/subtasks, research
 proposals, recurring release work, historical items and templates. CAP mirror
@@ -600,7 +600,7 @@ docs/roadmap/MODEL-BUILDING-TERMS-PLAN.md | checkbox-only | total=0 | source-cla
 docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md | checkboxes + feature-plan task rows | total=20 | source-claimed complete=3 | needs review=17 | independently verified=0 | not independently verified=20
 docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md | checkboxes + feature-plan task rows | total=10 | source-claimed complete=6 | needs review=4 | independently verified=0 | not independently verified=10
 docs/roadmap/NATIVE-RUNTIME-PLAN.md | checkboxes + feature-plan task rows | total=11 | source-claimed complete=11 | needs review=0 | independently verified=0 | not independently verified=11
-docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md | checkboxes + feature-plan task rows | total=134 | source-claimed complete=93 | needs review=41 | independently verified=0 | not independently verified=134
+docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md | checkboxes + feature-plan task rows | total=135 | source-claimed complete=93 | needs review=42 | independently verified=0 | not independently verified=135
 docs/roadmap/NETWORK-TRAINING-ROADMAP.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=18 | needs review=0 | independently verified=0 | not independently verified=18
 docs/roadmap/NEURO-SYNAPTIC-PLAN.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=18 | needs review=0 | independently verified=0 | not independently verified=18
 docs/roadmap/NXLLM-ROADMAP.md | checkboxes + registered plan section | total=63 | source-claimed complete=60 | needs review=3 | independently verified=0 | not independently verified=63
@@ -1053,7 +1053,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UNX-RSH-09 | Study: quantisation-aware training or distillation into the Nexus ternary layout, against today's round-to-nearest conversion, on one small public model
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:334 | source-claims-done | independently-verified=no | phase=P7; dependencies=`UNX-RSH-01`; label=Met on 2026-11-26 (Report with a verdict, task-level: [`../../research/qat-ternary-study.md`](../../research/qat-ternary-study.md)):
 
-===== Feature-plan task rows | total=608 | source-claimed complete=493 | needs review=115 | independently verified=0 | not independently verified=608 =====
+===== Feature-plan task rows | total=609 | source-claimed complete=493 | needs review=116 | independently verified=0 | not independently verified=609 =====
 [x] ALR-0 | This plan, index links, changelog (with `MDC-0`).
     source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:129 | source-claims-done | independently-verified=no | status=`[x]` this PR
 [ ] ALR-1 | **Engine protocol v1** spec in `docs/specs/`: OpenAI-compatible `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`; `/v1/nexus/engine/info` (name, language, version, devices, model formats, capabilities such as streaming, mid-prompt injection, images, audio); `/health`; error shape; JSON Schemas.
@@ -1856,12 +1856,14 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:608 | source-unchecked | independently-verified=no | status=not started
 [ ] NTI-131 | Stop-on-disconnect for continuous batching (`NEXUS_BATCHING=1`): carry the `NTI-115` cancel probe into the batch scheduler so a dropped request leaves the batch at its next step
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:609 | source-unchecked | independently-verified=no | status=not started
-[ ] NTI-132 | Browser-agent loop fixes, round 2 (found by the `NTI-87` re-run): a third identical action is refused instead of run, with the step count; an A-B page cycle is named from the visited-URL counts ("you opened /products?page=2 three times"); after the one send-back, `done` needs an `extract` on the current page first; a same-site page that does not exist answers with the home page's links instead of an empty page
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:610 | source-unchecked | independently-verified=no | status=not started
+[ ] NTI-132 | Browser-agent loop fixes, round 2 (found by the `NTI-87` re-run): a third identical action is refused instead of run, with the step count; an A-B page cycle is named from the visited-URL counts ("you opened /products?page=2 three times"); after the one send-back, `done` needs an `extract` on the current page first; a same-site page that does not exist answers with the home page's links instead of an empty page. **Built 2026-12-13** (main 17300e2a; guards on by default, `AgentConfig::loop_guards_off` for A/B): 20-task gate **18/20 (met**, was 16; run 075824Z); new held-out set (10 tasks behind More > Company) **0/10 (not met**, run 071854Z; guards off 0/8, run 095518Z: the 7B does not find the pages) -> row `NTI-134`
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:610 | source-partial | independently-verified=no | status=partly done
 [ ] NTI-133 | Route memory reach (found by the `NTI-77` gate): replay the first step from the start page and same-page `extract` steps when the page is the one the atlas expects, and re-run the `NTI-77` repeat gate after `NTI-132` (most model calls were in failed runs, which teach no route)
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:611 | source-unchecked | independently-verified=no | status=not started
-[ ] NTI-110 | Browser agent as an opt-in runtime route and MCP-NX tool (`NEXUS_BROWSER_AGENT=1`) so an agent in chat can ask for a browser run; its approvals reach the person as the desktop's native dialogs (the `NTI-78` pipe protocol) and never as a tool argument (follow-up of `NTI-78`, together with `NTI-103`)
+[ ] NTI-134 | Browser-agent page finding (found by the `NTI-132` second held-out set, 0/10 with and without the guards): when no link on the page matches the task's topic, open menus and "More"-style links first and show where each top-level link leads (a site map built from links already seen), so the model picks Company > Stores instead of mapping "store" to Warehouse; re-gate on a NEW held-out set
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:612 | source-unchecked | independently-verified=no | status=not started
+[ ] NTI-110 | Browser agent as an opt-in runtime route and MCP-NX tool (`NEXUS_BROWSER_AGENT=1`) so an agent in chat can ask for a browser run; its approvals reach the person as the desktop's native dialogs (the `NTI-78` pipe protocol) and never as a tool argument (follow-up of `NTI-78`, together with `NTI-103`)
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:613 | source-unchecked | independently-verified=no | status=not started
 [x] NT-00 | Design, threat model, this roadmap
     source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:14 | source-claims-done | independently-verified=no | status=`[x]` #334
 [x] NT-01 | `.nxu` format: manifest, canonical JSON, Ed25519 signer, fail-closed verifier, CLI `update sign / verify / inspect`, `POST /v1/nexus/updates/verify`

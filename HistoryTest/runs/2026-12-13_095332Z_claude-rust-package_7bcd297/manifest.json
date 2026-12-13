@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bbd282a6d86131764f401fab0388ce0671d8e7e158cde047325c1a5e16525148",
+   "size": 1537
+  },
+  "command.txt": {
+   "sha256": "5cfd1340fde0a1525d65ee50bbfda73d6f875e00c1abbc9e3a4bfa090872b43f",
+   "size": 121
+  },
+  "environment.md": {
+   "sha256": "f51116f5edcd6bfd712ead1f7786ec841046cc6d99cb4f1baa9fe037e71783f6",
+   "size": 209
+  },
+  "logs/output.log": {
+   "sha256": "79c85d024b38b9e3976ff6c5a3c8598e854369043d281a73c1b113ff37f6c1aa",
+   "size": 1074
+  },
+  "results/summary.txt": {
+   "sha256": "b8b5276ac1e995d02649c8ac398549650d1712e74529230d01baf7feb0c6312a",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "08339b0243da39581de94c588a96d178a7f3272de1fc18304402a3a1c4f1a52a",
+  "run_id": "2026-12-13_095223Z_vendor-crlf_7bcd297"
+ },
+ "run": {
+  "area": "claude-rust-package",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "7bcd297553a9fa3cb61ef7ff17f2d25681044076",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T09:53:32Z",
+  "dirty": false,
+  "duration_s": 0.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_095332Z_claude-rust-package_7bcd297",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Windows installer build",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "cli-programs tests incl. Windows Python lookup order",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

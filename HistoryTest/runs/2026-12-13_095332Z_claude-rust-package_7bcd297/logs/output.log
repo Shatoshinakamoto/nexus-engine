@@ -1,0 +1,40 @@
+TAP version 13
+# Subtest: the terminal programs map to fixed /usr/bin names
+ok 1 - the terminal programs map to fixed /usr/bin names
+  ---
+  duration_ms: 2.839485
+  type: 'test'
+  ...
+# Subtest: any other program or path is refused
+ok 2 - any other program or path is refused
+  ---
+  duration_ms: 0.919534
+  type: 'test'
+  ...
+# Subtest: NTI-43: fast-anything installs as /usr/bin/fast-anything
+ok 3 - NTI-43: fast-anything installs as /usr/bin/fast-anything
+  ---
+  duration_ms: 1.542985
+  type: 'test'
+  ...
+# Subtest: NTI-43: the pinned fast-anything version and commit are read from the repository
+ok 4 - NTI-43: the pinned fast-anything version and commit are read from the repository
+  ---
+  duration_ms: 2.551239
+  type: 'test'
+  ...
+# Subtest: Windows: Python is found through the py launcher before the Store alias python3
+ok 5 - Windows: Python is found through the py launcher before the Store alias python3
+  ---
+  duration_ms: 0.840741
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 112.186156
