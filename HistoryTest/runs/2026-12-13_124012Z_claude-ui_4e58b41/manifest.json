@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c5c539dc937a203b6d5b3abaa78b2797204dc04340f405342754f6304bb50056",
+   "size": 1337
+  },
+  "command.txt": {
+   "sha256": "1657c2c8ce18fc06efd3e355d45005096aa1a47080f40e1f595421a3184fcf4e",
+   "size": 80
+  },
+  "environment.md": {
+   "sha256": "eccba1ebcba09b4df21c5f8664f6b09bd3367243a0e82e65a61bd8eb0cc2cc1b",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "b22157cc887333eeb73a6a908df72081932b01614031634156d021e67791dde4",
+   "size": 126370
+  },
+  "results/summary.txt": {
+   "sha256": "63c106b034d67750592c72b91b3f5022320e0b50ad9f337a860d8d916c2249a8",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ab9c84438cea9e68781efdf176f4b59ca90aec997b03672fc72fc145efaecfcd",
+  "run_id": "2026-12-13_124004Z_claude-rust_4e58b41"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4e58b4165747f94e8cf2a878b24f4218e5a984a2",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T12:40:12Z",
+  "dirty": false,
+  "duration_s": 18.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_124012Z_claude-ui_4e58b41",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 596,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI-PC-8",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-ui tests after the Speed up card labels",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

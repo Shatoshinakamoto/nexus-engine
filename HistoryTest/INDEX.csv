@@ -2426,3 +2426,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_122751Z_runtime_595d7e9,2026-12-13T12:27:51Z,runtime,595d7e9,,cloud container,pass,1,0,0,"real fit answer for a library model, written as the UI fixture"
 2026-12-13_122754Z_claude-ui_595d7e9,2026-12-13T12:27:54Z,claude-ui,595d7e9,,cloud container,pass,595,0,2,claude-ui unit tests incl. Estimate memory text from the real fit answer
 2026-12-13_123000Z_claude-rust-fast-card_ac8b15e,2026-12-13T12:30:00Z,claude-rust-fast-card,ac8b15e,,user PC (Windows),pass,4,0,,"NTI-PC-8 Speed up rerun on Windows: 7B port, cargo check, Verify 4/4 (relayed result)"
+2026-12-13_124004Z_claude-rust_4e58b41,2026-12-13T12:40:04Z,claude-rust,4e58b41,,cloud container,pass,44,0,1,agent_cli + fast card tests after the offline hint and model-summary label
+2026-12-13_124012Z_claude-ui_4e58b41,2026-12-13T12:40:12Z,claude-ui,4e58b41,,cloud container,pass,596,0,2,claude-ui tests after the Speed up card labels
