@@ -326,6 +326,10 @@ pub mod spec_auto_off;
 pub mod spec_adaptive;
 /// BSL-1/BSL-2 (Basalt plan): indexed suffix drafter + match-length draft policy (opt-in).
 pub mod spec_suffix;
+/// BSL-3: chance-binned draft windows for the MTP self-drafter (opt-in, exact).
+pub mod spec_chance;
+/// BSL-17: prefix-cache keys for prompts with pictures (opt-in, exact).
+pub mod prefix_media;
 /// BSL-8: opt-in split of decode-step time into parts (`NEXUS_STEP_CLOCK=1`).
 pub mod step_clock;
 /// BSL-9 / BSL-10: decaying hot-expert tier steering the page cache of mapped MoE weights (opt-in `NEXUS_EXPERT_TIER`).

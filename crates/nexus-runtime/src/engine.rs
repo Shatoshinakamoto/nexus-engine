@@ -476,6 +476,13 @@ impl PrefixCache {
     }
 
     fn lookup(&mut self, prompt: &[u32]) -> Option<(Vec<Option<KvLayerCache>>, usize)> {
+        self.lookup_aligned(prompt, KV_PAGE_TOKENS)
+    }
+
+    /// [`Self::lookup`] with the reused length rounded down to a multiple of `align` (pages for text prompts; BSL-17
+    /// media keys use 1: a partial last page is safe because pages are copy-on-write, as in speculative rollback).
+    fn lookup_aligned(&mut self, prompt: &[u32], align: usize) -> Option<(Vec<Option<KvLayerCache>>, usize)> {
+        let align = align.max(1);
         if self.max_entries == 0 {
             return None;
         }
@@ -489,7 +496,7 @@ impl PrefixCache {
                 .take(usable)
                 .take_while(|(a, b)| a == b)
                 .count();
-            let k = common / KV_PAGE_TOKENS * KV_PAGE_TOKENS;
+            let k = common / align * align;
             if k > 0 && best.is_none_or(|(_, bk)| k > bk) {
                 best = Some((i, k));
             }
@@ -522,10 +529,17 @@ impl PrefixCache {
     }
 
     fn insert(&mut self, prompt: &[u32], state: &InferenceState) {
+        // BSL-17: media-keyed prompts keep every row (a picture often ends mid-page); text keeps whole pages.
+        let align = if crate::prefix_media::has_media(prompt) { 1 } else { KV_PAGE_TOKENS };
+        self.insert_aligned(prompt, state, align);
+    }
+
+    fn insert_aligned(&mut self, prompt: &[u32], state: &InferenceState, align: usize) {
+        let align = align.max(1);
         if self.max_entries == 0 {
             return;
         }
-        let n = prompt.len() / KV_PAGE_TOKENS * KV_PAGE_TOKENS;
+        let n = prompt.len() / align * align;
         if n == 0 || n > self.max_tokens {
             return;
         }
@@ -556,7 +570,9 @@ impl PrefixCache {
             c.truncate(n);
         }
         // NXDB-32: `NEXUS_PREFIX_DISK_ADMIT=always` writes at the first insert instead of the first reuse.
+        // BSL-17: entries keyed by pictures stay in RAM (marked persisted so neither path ever writes them).
         let persisted = match &self.disk {
+            _ if crate::prefix_media::has_media(tokens) => true,
             Some(d) if d.cfg().admit_always && n >= d.cfg().min_tokens => {
                 persist_prefix(std::sync::Arc::clone(d), tokens.to_vec(), kv.clone());
                 true
@@ -571,6 +587,16 @@ impl PrefixCache {
             persisted,
         });
         self.evict();
+    }
+
+    /// BSL-17: a media lookup reused `used` of the `matched` tokens it was counted for (the rest ended inside a
+    /// picture); keeps the hit / reuse counters honest.
+    fn media_adjust(&mut self, matched: usize, used: usize) {
+        self.reused_tokens = self.reused_tokens.saturating_sub(matched.saturating_sub(used) as u64);
+        if used == 0 {
+            self.hits = self.hits.saturating_sub(1);
+            self.misses += 1;
+        }
     }
 
     /// NXDB-32: adds a prefix read from disk (already checked) as a RAM entry, so later sessions hit RAM.
@@ -4771,7 +4797,8 @@ impl NexusEngine {
     /// BSL-4 step 2b: one MTP position. `h_normed` is the main model's final hidden after its output norm at cache
     /// position `pos` (or, for a chained draft, the block's own normed output), `next` the token at `pos + 1`. Runs
     /// `enorm(embed(next)) | hnorm(h)`, `eh_proj`, the block's attention (appending at `pos` to its own cache) and FFN.
-    /// Returns the block's normed output and, when `want_token`, the greedy token it predicts for `pos + 2`.
+    /// Returns the block's normed output and, when `want_token`, the greedy token it predicts for `pos + 2` with its
+    /// stated chance (softmax probability of that pick over the scored rows; BSL-3 uses it to size draft windows).
     ///
     /// # Security
     /// Ids, positions and widths are checked by the helpers it calls (CWE-125, CWE-20); the LM head is the model's
@@ -4783,7 +4810,7 @@ impl NexusEngine {
         pos: usize,
         state: &mut InferenceState,
         want_token: bool,
-    ) -> Result<(Vec<f32>, Option<u32>)> {
+    ) -> Result<(Vec<f32>, Option<(u32, f32)>)> {
         let layer = self.mtp_layer().ok_or_else(|| RuntimeError::InvalidInput("this model has no MTP block".into()))?;
         let arch = &self.file.manifest().architecture;
         let hs = arch.hidden_size;
@@ -4828,7 +4855,10 @@ impl NexusEngine {
                 best = i;
             }
         }
-        Ok((out, Some(best as u32)))
+        // BSL-3: the pick's stated chance (over the scored rows only when `NEXUS_MTP_VOCAB` trims the head, so it can
+        // read high; the chance bins learn the real acceptance either way).
+        let chance = crate::spec_chance::top_chance(&logits);
+        Ok((out, Some((best as u32, chance))))
     }
 
     /// BSL-4 step 2b: the model's output norm applied to one final residual (the MTP block's hidden input).
@@ -8550,7 +8580,20 @@ impl NexusEngine {
                 return Err(RuntimeError::InvalidInput("draft length out of range".into()));
             }
             state.hidden_tap = Some(Default::default());
-            Some(MtpRun { state: self.mtp_new_state()?, pending: Default::default(), entries: 0, last: None, k: m })
+            // BSL-3: opt-in chance-binned windows, seeded with this model's measured widths (RTM-6 table).
+            let policy = crate::spec_chance::enabled().then(|| {
+                let costs = self.width_costs.lock().unwrap_or_else(|p| p.into_inner());
+                crate::spec_chance::ChancePolicy::with_costs(&costs)
+            });
+            Some(MtpRun {
+                state: self.mtp_new_state()?,
+                pending: Default::default(),
+                entries: 0,
+                last: None,
+                k: m,
+                policy,
+                chances: Vec::new(),
+            })
         } else {
             None
         };
@@ -8611,6 +8654,7 @@ impl NexusEngine {
             draft_run,
             spec_report: SpecReport::default(),
             prefix_offered: false,
+            prefix_key: None,
             late_prefix: late_prefix_eligible && prefill_start == 0,
             prefix_flight,
             first_chunk_seen: false,
@@ -8671,9 +8715,57 @@ impl NexusEngine {
         let mut session = self.begin_session_inner(prompt_ids, params, spec, use_cache)?;
         if !use_cache {
             session.prefix_offered = true; // never insert an image prompt into the prefix cache
+            // BSL-17 (opt-in): key the prompt by its pictures' content, so a follow-up with the same pictures reuses
+            // their KV rows. Same gates as text prompts (attention-only, no adapter) plus a fresh session.
+            if crate::prefix_media::enabled()
+                && self.prefix_cache_enabled()
+                && session.state.ssm_states.iter().all(Option::is_none)
+                && session.state.adapter.is_none()
+                && session.prefill_pos == 0
+            {
+                self.media_prefix_attach(&mut session, &spans);
+            }
         }
         session.image_spans = spans;
         Ok(session)
+    }
+
+    /// BSL-17: builds the media key of `session`'s prompt and attaches the longest cached prefix that does not end
+    /// inside a picture. On any refusal (short span, odd ids) the session stays a plain uncached image prompt.
+    ///
+    /// # Security
+    /// Pictures are matched by a SHA-256 of their exact rows (`prefix_media`), the match is cut back to whole
+    /// pictures and whole pages, and pages are copies of immutable shared pages (CWE-345, CWE-664, CWE-362).
+    fn media_prefix_attach(&self, session: &mut GenSession<'_>, spans: &[ImageSpan]) {
+        let views: Vec<crate::prefix_media::SpanView<'_>> = spans
+            .iter()
+            .map(|s| crate::prefix_media::SpanView {
+                start: s.start,
+                embeds: &s.embeds,
+                grid: s.grid,
+                deepstack: &s.deepstack,
+            })
+            .collect();
+        let Some(key) = crate::prefix_media::media_key(&session.prompt_ids, &views) else {
+            return;
+        };
+        let ranges: Vec<(usize, usize)> = spans.iter().map(|s| (s.start, s.start + s.embeds.len())).collect();
+        let mut cache = self.prefix_cache.lock().unwrap_or_else(|p| p.into_inner());
+        if let Some((mut kv, k)) = cache.lookup_aligned(&key, 1) {
+            let used = crate::prefix_media::snap_to_spans(k, &ranges, 1);
+            cache.media_adjust(k, used);
+            if used > 0 && kv.len() == session.state.kv_caches.len() {
+                for c in kv.iter_mut().flatten() {
+                    c.truncate(used);
+                }
+                session.state.kv_caches = kv;
+                session.state.tokens_processed = used;
+                session.prefill_pos = used;
+            }
+        }
+        drop(cache);
+        session.prefix_key = Some(key);
+        session.prefix_offered = false;
     }
 
     /// Formats `messages` via the embedded chat template and runs [`Self::generate`].
@@ -9294,8 +9386,12 @@ struct MtpRun {
     entries: usize,
     /// The last position with a verified entry.
     last: Option<usize>,
-    /// Drafts per round.
+    /// Drafts per round (the upper bound when `policy` is set).
     k: usize,
+    /// BSL-3: chance-binned window policy (`NEXUS_SPEC_POLICY=chance`; `None` = always `k` drafts).
+    policy: Option<crate::spec_chance::ChancePolicy>,
+    /// BSL-3: stated chances of the drafts proposed this round.
+    chances: Vec<f32>,
 }
 
 impl MtpRun {
@@ -9344,6 +9440,14 @@ impl MtpRun {
         }
         // Rows before `pos - 1` are used or out of date; keep only `pos - 1` (the first draft step's input).
         self.pending = self.pending.split_off(&(pos - 1));
+        self.chances.clear();
+        // BSL-3: no window can beat a plain step at the measured costs: draft nothing this round. Row `pos - 1` stays
+        // pending, so the next round's catch-up turns it into a history entry.
+        if let Some(p) = self.policy.as_mut() {
+            if !p.should_draft(self.k.min(remaining)) {
+                return Ok(Vec::new());
+            }
+        }
         let Some(h) = self.pending.remove(&(pos - 1)) else {
             return Ok(Vec::new());
         };
@@ -9352,15 +9456,33 @@ impl MtpRun {
         let mut hn = engine.output_normed(&h)?;
         let mut next = history[pos];
         for i in 0..k {
+            let t0 = Instant::now();
             let (out, tok) = engine.mtp_step(&hn, next, pos - 1 + i, &mut self.state, true)?;
+            if let Some(p) = self.policy.as_mut() {
+                p.note_draft(t0.elapsed().as_secs_f64() * 1e3);
+            }
             if i == 0 {
                 self.entries += 1;
                 self.last = Some(pos - 1);
             }
-            let t = tok.ok_or_else(|| RuntimeError::Format("MTP step gave no token".into()))?;
+            let (t, chance) = tok.ok_or_else(|| RuntimeError::Format("MTP step gave no token".into()))?;
+            // BSL-3: stop once no window holding this draft can win; the draft is dropped, not verified.
+            if let Some(p) = &self.policy {
+                self.chances.push(chance);
+                if !p.may_continue(&self.chances, k) {
+                    self.chances.pop();
+                    break;
+                }
+            }
             drafts.push(t);
             hn = out;
             next = t;
+        }
+        // BSL-3: keep the best window of the drafts made (exact either way: every kept draft is verified).
+        if let Some(p) = &self.policy {
+            let keep = p.keep(&self.chances, k);
+            drafts.truncate(keep);
+            self.chances.truncate(keep);
         }
         // Entries after the first are guesses: cut the block's cache back to the verified ones.
         for kv in self.state.kv_caches.iter_mut().flatten() {
@@ -9408,6 +9530,8 @@ pub struct GenSession<'e> {
     spec_report: SpecReport,
     /// Image soft-token runs of the prompt, fed as embeddings during prefill (NRT-1).
     image_spans: Vec<ImageSpan>,
+    /// BSL-17: the media key this session's prompt is cached under (`NEXUS_PREFIX_MEDIA=1`, prompts with pictures).
+    prefix_key: Option<Vec<u32>>,
     prefix_offered: bool,
     /// AR-02: this cold session may recheck the prefix cache once, just before its first prefill chunk.
     late_prefix: bool,
@@ -9762,7 +9886,7 @@ impl<'e> GenSession<'e> {
                     .prefix_cache
                     .lock()
                     .unwrap_or_else(|p| p.into_inner())
-                    .insert(&self.prompt_ids, &self.state);
+                    .insert(self.prefix_key.as_deref().unwrap_or(&self.prompt_ids), &self.state);
             }
             if let Some(g) = self.prefix_flight.0.take() {
                 // The cache lock is released at the end of this statement, before `g` drops (its drop locks too).
@@ -10003,6 +10127,15 @@ impl<'e> GenSession<'e> {
         }
         if let Some(p) = self.suffix.as_mut().and_then(|s| s.policy.as_mut()) {
             p.on_plan(tokens.len());
+        }
+        // BSL-3: the chance policy learns from MTP rounds only (a plain step clears the round's chances).
+        if let Some(m) = self.mtp.as_mut() {
+            if tokens.len() == 1 {
+                m.chances.clear();
+            }
+            if let Some(p) = m.policy.as_mut() {
+                p.on_plan(&m.chances, tokens.len());
+            }
         }
         // BSL-4 step 2a: arm the recurrent-state trail for this verify window (positions of `tok` and every draft but
         // the last); a plain one-token step records nothing.
@@ -10745,6 +10878,10 @@ impl<'e> GenSession<'e> {
                 p.on_complete(0, 0);
                 p.publish(&mut self.engine.width_costs.lock().unwrap_or_else(|p| p.into_inner()));
             }
+            if let Some(p) = self.mtp.as_mut().and_then(|m| m.policy.as_mut()) {
+                p.on_complete(0, 0);
+                p.publish(&mut self.engine.width_costs.lock().unwrap_or_else(|p| p.into_inner()));
+            }
             self.last_logits = chain.swap_remove(0);
             return Ok(());
         }
@@ -10759,6 +10896,10 @@ impl<'e> GenSession<'e> {
             t.publish(&mut self.engine.width_costs.lock().unwrap_or_else(|p| p.into_inner()));
         }
         if let Some(p) = self.suffix.as_mut().and_then(|s| s.policy.as_mut()) {
+            p.on_complete(drafts.len(), accepted);
+            p.publish(&mut self.engine.width_costs.lock().unwrap_or_else(|p| p.into_inner()));
+        }
+        if let Some(p) = self.mtp.as_mut().and_then(|m| m.policy.as_mut()) {
             p.on_complete(drafts.len(), accepted);
             p.publish(&mut self.engine.width_costs.lock().unwrap_or_else(|p| p.into_inner()));
         }
