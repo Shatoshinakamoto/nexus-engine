@@ -3,6 +3,8 @@
 //! Purpose: Pre-build empirical studies for Embodied Intelligence DB Part 2 `[study]` rows
 //! (EMB-21, EMB-24, EMB-27, EMB-28, EMB-30, EMB-31, EMB-33 in docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md).
 //! Deterministic, zero network, fixed LCG seeds. Archived via HistoryTest BEFORE building any winner module.
+//! EMB-30b (2026-12-13): choices now come from the generator's high bits (see `Rng::usize`); results before that
+//! date drew only one parity class wherever a bound was even.
 
 use std::collections::{BinaryHeap, HashMap, HashSet, VecDeque};
 
@@ -19,8 +21,12 @@ impl Rng {
     fn f64(&mut self) -> f64 {
         ((self.next_u64() >> 11) as f64) / ((1u64 << 53) as f64)
     }
+    /// A draw in `0..bound` from the HIGH 32 bits (multiply-shift). EMB-30b (2026-12-13): this used to be
+    /// `next % bound`, i.e. the LCG's low bits, whose lowest bit alternates 0, 1, 0, 1: with an even `bound` and an
+    /// even number of draws per step every choice had the same parity (EMB-30 only ever drew slow edges, EMB-31's
+    /// "random" walk alternated its two exits, EMB-27's start and goal always had opposite parity).
     fn usize(&mut self, bound: usize) -> usize {
-        (self.next_u64() as usize) % bound.max(1)
+        (((self.next_u64() >> 32) * bound.max(1) as u64) >> 32) as usize
     }
 }
 
