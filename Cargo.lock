@@ -5378,6 +5378,7 @@ dependencies = [
  "libc",
  "nexus-airlock",
  "nexus-catdb",
+ "nexus-embodb",
  "nexus-fm-sys",
  "nexus-mesh",
  "nexus-p2p-profile",
