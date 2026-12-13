@@ -70,6 +70,10 @@ base64 = "=0.23.1"
 getrandom = "=0.4.3"
 # WHATWG URL parsing for link and catalog allow-lists (the same parser rules as the TypeScript `URL` class).
 url = "=2.5.9"
+# NTI-117 (2026-12-13): reads model.yaml files (the MIT model.yaml open standard). Pinned; OSV.dev and RustSec
+# checked 2026-12-13 with no advisories. Chosen over serde_yaml (deprecated, RUSTSEC-2018-0005 history) and serde_yml
+# (RUSTSEC-2025-0068, unsound). Its loader copies aliases, so callers refuse anchors/aliases first (CWE-776).
+yaml-rust2 = { version = "=0.13.2", default-features = false }
 # Async runtime shared with Tauri; process, timer and I/O support for the service supervisor.
 # `signal`: the Tauri app quits through its normal stop sequence on SIGTERM and SIGINT.
 tokio = { version = "=1.54.1", features = ["rt-multi-thread", "macros", "sync", "time", "process", "io-util", "fs", "net", "signal"] }

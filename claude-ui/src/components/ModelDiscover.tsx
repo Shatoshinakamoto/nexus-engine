@@ -10,6 +10,9 @@
  * Security: model cards and every Hub string are rendered as React text, never HTML (CWE-79); "Model card" links go
  *           through app.openExternal (allow-listed hosts); the window sends only a variant id or shelf id, never a
  *           file list (CWE-20). Pickle variants show "not loadable" and no download button (CWE-502).
+ *          NTI-116 (2026-12-13): publisher picks (incl. lmstudio-community) and a capability filter; an empty search
+ *          with a publisher lists that publisher's models. NTI-117: "Open model.yaml" reads a file the person picks
+ *          (64 KiB cap, read in the window, parsed by the shell) and lists its Hugging Face sources to open here.
  * Dependencies: components/ui, lib/hubModels, lib/layoutPrefs (experience level hides hashes below Developer).
  */
 
@@ -17,9 +20,9 @@ import { useEffect, useState } from "react";
 import { Badge, Button, Callout, Card, EmptyState, Input, Meter, Select, fmtCompact, fmtRelative } from "./ui";
 import { useBridge } from "../lib/bridge-context";
 import { toast } from "../lib/store";
-import { exactFitText, FIT_CONTEXTS, fitTone, gb, jobActions, jobText } from "../lib/hubModels";
+import { CAPABILITY_OPTIONS, exactFitText, FIT_CONTEXTS, fitTone, gb, jobActions, jobText, MAX_MODEL_YAML_BYTES, modelYamlFacts } from "../lib/hubModels";
 import { showsDeveloper, useLayoutPrefs } from "../lib/layoutPrefs";
-import type { HubFit, HubHeaderFacts, HubJob, HubRepoInfo, HubSearchItem, HubVariant, ShelfEntry } from "../bridge/hub-types";
+import type { HubFit, HubHeaderFacts, HubJob, HubRepoInfo, HubSearchItem, HubSearchOpts, HubVariant, ModelYamlSummary, ShelfEntry } from "../bridge/hub-types";
 
 type ShelfData = { entries: ShelfEntry[]; packs: { memoryGiB: number; title: string; entries: string[] }[]; recommended: string[] };
 
@@ -165,6 +168,20 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
   const [card, setCard] = useState<string | null>(null);
   const [jobs, setJobs] = useState<HubJob[]>([]);
   const [shelf, setShelf] = useState<ShelfData | null>(null);
+  // NTI-116: publisher and capability filters; NTI-117: the last model.yaml read.
+  const [author, setAuthor] = useState("");
+  const [capability, setCapability] = useState<NonNullable<HubSearchOpts["capability"]>>("");
+  const [publishers, setPublishers] = useState<{ name: string; about: string }[]>([]);
+  const [yaml, setYaml] = useState<ModelYamlSummary | null>(null);
+  const openYaml = async (file: File | undefined) => {
+    if (!file) return;
+    // SECURITY: size checked before reading (CWE-400); the shell re-checks and parses safely (model_yaml.rs).
+    if (file.size > MAX_MODEL_YAML_BYTES) return setError("model.yaml can be at most 64 KiB.");
+    const r = await bridge.hub.modelYaml(await file.text());
+    if (!r.ok) return setError(r.error);
+    setError(null);
+    setYaml(r);
+  };
   // NTI-97: context length for exact fits, and the results per variant id (cleared when either changes).
   const [ctx, setCtx] = useState(4096);
   const [exact, setExact] = useState<Record<string, Exact>>({});
@@ -182,6 +199,7 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
   useEffect(() => {
     refreshJobs();
     void bridge.hub.shelf().then((r) => r.ok && setShelf(r), () => undefined);
+    void bridge.hub.publishers().then((r) => r.ok && setPublishers(r.publishers), () => undefined);
     // Progress: poll while anything is queued or running.
     const t = setInterval(refreshJobs, 1_000);
     return () => clearInterval(t);
@@ -201,7 +219,7 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
   const search = async () => {
     setBusy(true);
     setError(null);
-    const r = await bridge.hub.search(query, format, sort);
+    const r = await bridge.hub.search(query, format, sort, { author: author.trim(), capability });
     setBusy(false);
     if (!r.ok) return setError(r.error);
     if (r.open) {
@@ -237,13 +255,53 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
         <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
           <Input aria-label="Search models" placeholder="qwen coder, Qwen/Qwen3-8B-GGUF, or https://huggingface.co/…" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void search()} style={{ flex: 1, minWidth: 240 }} />
           <Select aria-label="Format" value={format} onChange={(e) => setFormat(e.target.value)} options={[{ value: "gguf", label: "GGUF" }, { value: "safetensors", label: "safetensors" }, { value: "mlx", label: "MLX" }, { value: "any", label: "Any format" }]} />
+          <Input aria-label="Publisher" placeholder="Any publisher" list="discover-publishers" value={author} onChange={(e) => setAuthor(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void search()} style={{ width: 170 }} />
+          <datalist id="discover-publishers">
+            {publishers.map((p) => (
+              <option key={p.name} value={p.name}>{p.about}</option>
+            ))}
+          </datalist>
+          <Select aria-label="Capability" value={capability} onChange={(e) => setCapability(e.target.value as typeof capability)} options={CAPABILITY_OPTIONS} />
           <Select aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value)} options={[{ value: "downloads", label: "Most downloads" }, { value: "likes", label: "Most likes" }, { value: "lastModified", label: "Recently updated" }, { value: "trending", label: "Trending" }]} />
           <Button icon="search" busy={busy} onClick={() => void search()}>
             Search
           </Button>
+          <label className="btn" title="Read a model.yaml file (open standard) and open its Hugging Face sources here">
+            Open model.yaml
+            <input type="file" accept=".yaml,.yml" hidden aria-label="Open model.yaml" onChange={(e) => { void openYaml(e.target.files?.[0]); e.target.value = ""; }} />
+          </label>
         </div>
+        {publishers.length ? (
+          <div className="row small" style={{ gap: 6, marginTop: 8, flexWrap: "wrap" }}>
+            <span className="muted">Publishers:</span>
+            {publishers.map((p) => (
+              <Button key={p.name} size="sm" variant={author === p.name ? "primary" : "ghost"} title={p.about} onClick={() => setAuthor(author === p.name ? "" : p.name)}>
+                {p.name}
+              </Button>
+            ))}
+          </div>
+        ) : null}
         {error ? <div style={{ marginTop: 8 }}><Callout tone="danger">{error}</Callout></div> : null}
       </Card>
+
+      {yaml ? (
+        <Card title={`model.yaml: ${yaml.model}`} subtitle="Read from the file you opened. Pick a source to see its download options." actions={<Button size="sm" variant="ghost" onClick={() => setYaml(null)}>Close</Button>}>
+          {yaml.description ? <p className="small">{yaml.description}</p> : null}
+          <div className="small muted">{modelYamlFacts(yaml)}</div>
+          {yaml.indirectBase ? <Callout tone="info">This file builds on {yaml.indirectBase}, which is defined in LM Studio's Hub. NEXUS does not read the Hub; open that model's own model.yaml or search for it here.</Callout> : null}
+          <div className="stack" style={{ marginTop: 8 }}>
+            {yaml.sources.map((s) => (
+              <div key={s.repo} className="row" style={{ gap: 8 }}>
+                <code className="truncate" style={{ flex: 1 }}>{s.repo}</code>
+                <Button size="sm" onClick={() => { setItems(null); setOpen({ repo: s.repo, revision: "main", file: null }); }}>Open</Button>
+              </div>
+            ))}
+            {yaml.sources.length === 0 ? <div className="small muted">No Hugging Face sources in this file.</div> : null}
+          </div>
+          {Object.keys(yaml.settings).length ? <div className="small" style={{ marginTop: 8 }}>Suggested settings: {Object.entries(yaml.settings).map(([k, v]) => `${k} ${v}`).join(", ")} (set them in My Models › Settings).</div> : null}
+          {yaml.ignored.length ? <div className="small muted" style={{ marginTop: 4 }}>Not used: {yaml.ignored.join("; ")}</div> : null}
+        </Card>
+      ) : null}
 
       <Downloads jobs={jobs} refresh={refreshJobs} />
 

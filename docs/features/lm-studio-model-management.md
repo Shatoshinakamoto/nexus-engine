@@ -39,6 +39,21 @@ flowchart LR
   (`agent_auto::memory`) and the file size: `need = size × 1.10 + 256 MiB`; fits at ≤ 70 % of free memory, tight at
   ≤ 85 %, otherwise won't fit, exactly `nexus_runtime::fit_facts::verdict` for the file-size basis. Both sides test
   the same 59 cases in `claude-rust/parity/fit-verdict-cases.json`.
+- **Publisher and capability filters (`NTI-116`).** `hub.search` also takes `author` (a Hugging Face account,
+  same allow-list as a repository part) and `capability` (`vision` and `embedding` map to the Hub's task field
+  `image-text-to-text` / `feature-extraction`; `tools` and `reasoning` to the uploader tags `tool-use` /
+  `reasoning`, so they are best effort). An empty search with a publisher lists that publisher's models.
+  `hub.publishers` returns eight one-click picks, including `lmstudio-community`, the Hugging Face account LM
+  Studio's own catalog points at; LM Studio's Hub itself is not used (its terms limit it to LM Studio's software,
+  see [item 13](../research/nti-items/13-model-sources.md)).
+- **model.yaml files (`NTI-117`).** "Open model.yaml" reads a file the person picks (64 KiB cap) and sends its
+  text to `hub.modelYaml`. `model_yaml.rs` builds the value from `yaml-rust2` parser events, refusing anchors,
+  aliases and tags (the library's loader copies aliases, so a "billion laughs" file would explode memory), more than
+  32 levels or 20,000 events. It returns the model id, every `type: huggingface` source (validated as a
+  repository id; other source types are listed as not used), the metadata overrides (parameters, architectures,
+  formats, context lengths, tool use, vision, minimum memory) and sampling hints NEXUS has an equivalent for
+  (temperature, top-p, top-k, min-p, repeat penalty, each in the My Models range). A `base` that names another
+  virtual model is reported, never fetched. Each source opens in Discover's normal variant list.
 - **Exact fit from the GGUF header (`NTI-97`).** "Check exact fit" on a GGUF variant calls `hub.fit {repo,
   revision, variant, contextLength}`. The shell re-reads the tree, then for each file (each shard of a split set)
   streams only the start of the file (first 1 MiB, doubling while the header needs more, never past 48 MiB) and
@@ -111,6 +126,8 @@ flowchart LR
 | A clicked web link adds a connector without the person (`NTI-96`) | The OS link only opens the review card; reading never saves; Save needs a native dialog. The plugin is used from Rust only and no `deep-link` permission is granted to the window (no capability change) | NIST AC-3, CM-7, CWE-352 |
 | A look-alike link reaches the card | Shell and window both allow only `nexus:` + host `add_mcp` + empty path, no user/password/port/fragment, 16 KiB cap; links are never written to the log | CWE-20, CWE-532 |
 | A hostile GGUF header exhausts memory (`NTI-97`) | Header read capped at 48 MiB; counts, string and array lengths, tensor dims and types checked with the runtime's limits before any allocation; only short ASCII strings and scalars kept; at most 64 shards; context 1 to 1,048,576 | CWE-400, CWE-789, CWE-190 |
+| A model.yaml file exhausts memory or smuggles types (`NTI-117`) | 64 KiB cap; anchors, aliases and tags refused in the event pass before any value is built; depth 32, 20,000 events; one document | CWE-776, CWE-400, CWE-674, CWE-502 |
+| A model.yaml or search filter points NEXUS at another host | Only `huggingface` sources, through the repository-id allow-list; publisher names allow-listed and sent as one encoded parameter to the fixed host | CWE-918, CWE-74, CWE-22 |
 | A bad TTL keeps a model resident or unloads at once | TTL 0 (never) or 60 s to 7 days, checked in the shell and again in the runtime (400 otherwise) | CWE-20 |
 
 Writing code to these controls does not by itself make the app compliant with any standard; formal compliance needs
@@ -132,9 +149,13 @@ an assessment.
 5. **Chat.** Hover a message for Edit / Branch. The toolbar's split icon opens a second model beside the chat; the
    eye icon opens Blind compare. Generation parameters (gear) holds temperature, top-p, system prompt and Presets
    (Save, Apply, Delete, Export, Import).
-6. **Exact fit.** On a GGUF variant pick a context (4k to 128k) and press "Check exact fit". The badge changes to
+6. **Publishers and capabilities.** Click a publisher chip (for example `lmstudio-community`) and press Search
+   with an empty box to browse it, or pick Vision / Embedding / Tool use / Reasoning to narrow any search.
+7. **model.yaml.** Press "Open model.yaml", pick the file (for example one made with `lms clone`), then Open a
+   source to see its download options.
+8. **Exact fit.** On a GGUF variant pick a context (4k to 128k) and press "Check exact fit". The badge changes to
    the header-based verdict with "(N ctx)"; the line under it shows resident size and KV per token.
-7. **Add from link.** Settings › Local connectors › Add from link. Paste the link, read the command and warnings,
+9. **Add from link.** Settings › Local connectors › Add from link. Paste the link, read the command and warnings,
    fill any keys yourself, press Save, then confirm the native dialog. Clicking a `nexus://add_mcp?...` link in a
    browser does the same steps for you up to the card (the browser asks first whether to open NEXUS).
 
@@ -143,6 +164,9 @@ Example link (a local server started with `npx -y @scope/server`):
 
 ## 5. Dependencies
 
+- `yaml-rust2` =0.13.2 (new, `NTI-117`, `default-features = false`; pulls `arraydeque` 0.5.1 and `hashlink`
+  0.12.3): model.yaml parsing, event API only. OSV.dev checked 2026-12-13: no advisories for the three crates.
+  Chosen over `serde_yaml` (deprecated) and `serde_yml` (RUSTSEC-2025-0068).
 - `tauri-plugin-deep-link` =2.6.3 (new, `NTI-96`): OS scheme registration and link events. OSV checked 2026-12-12:
   no advisories for the crate or for `tauri-plugin-single-instance` 2.5.5 (now with its `deep-link` feature).
 - Otherwise no new third-party dependencies. The shell uses crates it already had (`reqwest` with rustls, `sha2`, `serde_json`,
@@ -178,6 +202,8 @@ unchanged from the last `cargo audit` / OSV check of the existing lockfiles (see
 | Job failed: not enough free space | Free space below the file plus the 2 GiB floor; free space and Retry. |
 | "This repository is gated or private" | NEXUS opens public repositories only; download it on the Hub's terms yourself. |
 | Load returns a TTL error | "Unload after" must be 0 or 1 to 10,080 minutes. |
+| "model.yaml may not use YAML aliases" | The file uses `&anchor` / `*alias`; write the values out in full (the standard does not need them). |
+| Publisher search says "Unknown publisher name." | Use the account name only (letters, digits, `.`, `_`, `-`), not a URL. |
 | "Check exact fit" says the header is too large | The file's metadata is over 48 MiB; the size-based badge stays. |
 | Clicking a `nexus://` link does nothing | Start NEXUS once (it registers the scheme); on Linux check `xdg-mime query default x-scheme-handler/nexus`. |
 | Blind compare: "needs two local models" | Fewer than two local models are served by the proxy; Connection models are never used. |

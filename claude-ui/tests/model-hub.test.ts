@@ -11,7 +11,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { exactFitText, FIT_CONTEXTS, fitTone, formFromSettings, gb, jobActions, jobText, settingsChips, settingsFromForm } from "../src/lib/hubModels.ts";
+import { CAPABILITY_OPTIONS, exactFitText, FIT_CONTEXTS, MAX_MODEL_YAML_BYTES, modelYamlFacts, fitTone, formFromSettings, gb, jobActions, jobText, settingsChips, settingsFromForm } from "../src/lib/hubModels.ts";
 import { cpuText, memText, soonestUnloadMinutes } from "../src/layout/StatusBar.tsx";
 import { DEVELOPER_ONLY_VIEWS, normalizeLayoutPrefs, showsAdvanced, showsDeveloper, visibleNavItems } from "../src/lib/layoutPrefs.ts";
 import { createMockHub, readLinkDemo } from "../src/bridge/mockHub.ts";
@@ -194,4 +194,18 @@ test("NTI-96 deep link: only nexus://add_mcp links reach the review card", () =>
   }
   assert.equal(isAddMcpLink("other", "nexus://add_mcp?name=demo"), false);
   assert.equal(isAddMcpLink("addMcp", 42), false);
+});
+
+test("NTI-116/117: capability choices match the shell, model.yaml facts line, demo publisher browse", async () => {
+  // Same values as claude-rust/core/src/hub.rs check_capability.
+  assert.deepEqual(CAPABILITY_OPTIONS.map((o) => o.value), ["", "vision", "embedding", "tools", "reasoning"]);
+  assert.equal(MAX_MODEL_YAML_BYTES, 64 * 1024);
+  const line = modelYamlFacts({ metadata: { params: ["8B"], architectures: ["qwen3"], formats: ["gguf", "safetensors"], contextLengths: [40960], toolUse: true, vision: false, minMemoryBytes: 4_600_000_000 } });
+  assert.equal(line, "8B · qwen3 · gguf, safetensors · 40,960 ctx · tools · needs 4.6 GB");
+  const hub = createMockHub().hub;
+  const r = await hub.search("", "gguf", "downloads", { author: "lmstudio-community", capability: "vision" });
+  assert.ok(r.ok && r.items.length === 2 && r.items.every((i) => i.id.startsWith("lmstudio-community/") && i.task === "image-text-to-text"));
+  const y = await hub.modelYaml("model: qwen/qwen3-8b\nbase:\n  - key: k\n    sources:\n      - type: huggingface\n        user: lmstudio-community\n        repo: Qwen3-8B-GGUF\n");
+  assert.ok(y.ok && y.sources[0].repo === "lmstudio-community/Qwen3-8B-GGUF");
+  assert.equal((await hub.modelYaml("model: nope\n")).ok, false);
 });

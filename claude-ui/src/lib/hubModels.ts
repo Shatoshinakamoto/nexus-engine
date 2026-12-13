@@ -118,3 +118,26 @@ export function settingsChips(s: ModelLoadSettings | undefined): string[] {
   if (s.systemPrompt) out.push("system prompt");
   return out;
 }
+
+/** NTI-116: capability filter choices (vision and embedding use the Hub task; tool use and reasoning use uploader tags). */
+export const CAPABILITY_OPTIONS = [
+  { value: "", label: "Any capability" },
+  { value: "vision", label: "Vision" },
+  { value: "embedding", label: "Embedding" },
+  { value: "tools", label: "Tool use (tagged)" },
+  { value: "reasoning", label: "Reasoning (tagged)" },
+];
+
+/** NTI-117: largest model.yaml the window reads (the shell's cap, claude-rust/core/src/model_yaml.rs). */
+export const MAX_MODEL_YAML_BYTES = 64 * 1024;
+
+/** One line of facts from a model.yaml summary, e.g. "8B · qwen3 · gguf, safetensors · 40,960 ctx · tools · needs 4.6 GB". */
+export function modelYamlFacts(y: { metadata: { params: string[]; architectures: string[]; formats: string[]; contextLengths: number[]; toolUse: boolean | string | null; vision: boolean | string | null; minMemoryBytes: number | null } }): string {
+  const m = y.metadata;
+  const parts = [m.params.join("/"), m.architectures.join("/"), m.formats.join(", ")];
+  if (m.contextLengths.length) parts.push(`${Math.max(...m.contextLengths).toLocaleString("en-US")} ctx`);
+  if (m.toolUse === true) parts.push("tools");
+  if (m.vision === true) parts.push("vision");
+  if (m.minMemoryBytes) parts.push(`needs ${(m.minMemoryBytes / 1e9).toFixed(1)} GB`);
+  return parts.filter(Boolean).join(" · ");
+}

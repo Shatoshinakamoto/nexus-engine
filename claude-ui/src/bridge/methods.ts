@@ -133,6 +133,8 @@ export const BRIDGE_METHODS = [
   "hub.shelf",
   // NTI-97: exact fit badge from the GGUF header.
   "hub.fit",
+  "hub.publishers",
+  "hub.modelYaml",
   "modelPrefs.get",
   "modelPrefs.set",
   "models.load",
