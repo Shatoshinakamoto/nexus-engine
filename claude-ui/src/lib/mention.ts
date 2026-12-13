@@ -6,7 +6,8 @@
  *          picking one attaches it to the next message. A file goes as a fenced data block (lib/develop fileBlock); a
  *          skill goes as a labelled guidance block that cannot grant tools or change approvals.
  * Inputs: the composer text, the attached folder's file list (workspace.files) and a picked file's text
- *         (workspace.read). Outputs: palette items, the new composer text, the skill block, the /skill prompt.
+ *         (workspace.read). Outputs: palette items, the new composer text, the skill block, the /skill prompt, and
+ *         the short preview of the item under the pointer or keyboard focus (previewText).
  * Security: no pattern is built from input (plain prefix/substring matching, CWE-1333); paths come from the shell's
  *           folder walker (inside the folder, links skipped) and are shown as text (CWE-79); skill text is third-party
  *           content: it is fenced with a fence longer than any backtick run inside (it cannot close its block) and
@@ -73,6 +74,64 @@ export function paletteItems(files: readonly { path: string }[], query: string, 
   }
   scored.sort((a, b) => a.rank - b.rank || a.item.label.length - b.item.label.length || a.item.label.localeCompare(b.item.label));
   return scored.slice(0, limit).map((s) => s.item);
+}
+
+/** Most lines a palette preview shows. */
+export const PREVIEW_LINES = 12;
+/** Most characters a palette preview shows. */
+export const PREVIEW_CHARS = 2000;
+/** What a preview shows in place of a hidden or control character. */
+const SHOWN_FOR_HIDDEN = String.fromCharCode(0xfffd);
+
+/**
+ * True for characters a preview must not render as they are: C0/C1 controls other than tab and new line, DEL, the
+ * bidirectional embedding/override/isolate marks and the zero-width characters.
+ * Security: a file in the attached folder is third-party text; bidi marks can make the preview show code in another
+ * order than the model will read it (CWE-451, "Trojan Source") and zero-width characters hide text. Checked by code
+ * point, no pattern built from input (CWE-1333).
+ */
+function hiddenChar(cp: number): boolean {
+  if (cp === 9 || cp === 10) return false;
+  if (cp < 32 || (cp >= 0x7f && cp <= 0x9f)) return true;
+  if (cp === 0x061c || cp === 0x200e || cp === 0x200f) return true; // Arabic letter mark, LRM, RLM
+  if (cp >= 0x202a && cp <= 0x202e) return true; // LRE, RLE, PDF, LRO, RLO
+  if (cp >= 0x2066 && cp <= 0x2069) return true; // LRI, RLI, FSI, PDI
+  if ((cp >= 0x200b && cp <= 0x200d) || cp === 0x2060 || cp === 0xfeff) return true; // zero-width
+  if (cp >= 0xd800 && cp <= 0xdfff) return true; // a lone surrogate (a pair cut at the size cap)
+  return false;
+}
+
+/**
+ * The start of a file for the `@` palette preview: at most `maxLines` lines and `maxChars` characters, with hidden
+ * and control characters shown as a replacement mark.
+ * @param text      the file text as workspace.read returned it (already capped by the shell).
+ * @param maxLines  most lines kept (default PREVIEW_LINES).
+ * @param maxChars  most characters kept (default PREVIEW_CHARS).
+ * @returns the text to show and whether anything was left out.
+ * Security: the result is rendered as React text in a <pre> (escaped, CWE-79); hidden characters are made visible
+ * (CWE-451); sizes are capped so a huge file cannot stall the window (CWE-400).
+ */
+export function previewText(text: string, maxLines = PREVIEW_LINES, maxChars = PREVIEW_CHARS): { text: string; cut: boolean } {
+  // Only the head of the file is looked at, so a large file costs the same as a small one.
+  const head = text.slice(0, maxChars + 1).replace(/\r\n?/g, "\n");
+  let out = "";
+  let lines = 1;
+  let cut = text.length > maxChars;
+  for (const ch of head) {
+    if (out.length >= maxChars) {
+      cut = true;
+      break;
+    }
+    if (ch === "\n") {
+      if (lines >= maxLines) {
+        cut = true;
+        break;
+      }
+      lines += 1;
+    }
+    out += hiddenChar(ch.codePointAt(0) ?? 0) ? SHOWN_FOR_HIDDEN : ch;
+  }
+  return { text: out, cut };
 }
 
 /** Replaces the `@query` being typed with `@label ` (the person sees what was attached). */

@@ -3213,6 +3213,26 @@ button.unstyled {
 .dev-slash kbd {
   margin-left: auto;
 }
+/* NTI-38: the first lines of the palette item under the pointer or focus (text only, capped in lib/mention.ts). The
+   palette box grows to hold the list and the preview. */
+.dev-slash.dev-palette {
+  max-height: 440px;
+}
+.dev-palette-preview {
+  margin: 4px 6px;
+}
+.dev-palette-preview pre {
+  margin: 2px 0 0;
+  padding: 6px 8px;
+  max-height: 180px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .dev-env-chip.toggle {
   cursor: pointer;
   font: inherit;

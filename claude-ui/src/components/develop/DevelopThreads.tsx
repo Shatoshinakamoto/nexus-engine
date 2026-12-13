@@ -40,7 +40,7 @@ import { MAX_IMAGES_PER_MESSAGE, toPngAttachment, type AttachedImage } from "../
 import type { DevThread, ThreadKind } from "../../bridge/develop-types";
 import type { CoordRole } from "../../bridge/coord-types";
 import { footerRole } from "../../lib/thread-activity";
-import { atQuery, insertMention, paletteItems, skillBlock, skillFromChatPrompt, skillNameOf, type PaletteItem } from "../../lib/mention";
+import { atQuery, insertMention, paletteItems, previewText, skillBlock, skillFromChatPrompt, skillNameOf, type PaletteItem } from "../../lib/mention";
 import type { WorkspaceFile } from "../../bridge/types";
 import {
   bypassLeft,
@@ -252,6 +252,9 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
   const [files, setFiles] = useState<{ name: string; text: string; kind?: "skill" }[]>([]);
   // NTI-38: the attached folder's file list for the `@` palette, loaded the first time `@` is typed.
   const [atFiles, setAtFiles] = useState<{ ws: string; files: WorkspaceFile[] } | null>(null);
+  // NTI-38: the palette item under the pointer or keyboard focus, and the short preview of its first lines.
+  const [peek, setPeek] = useState<string | null>(null);
+  const [preview, setPreview] = useState<{ ws: string; path: string; text: string; cut: boolean } | { ws: string; path: string; error: string } | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const composerRef = useRef<HTMLTextAreaElement>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -934,6 +937,27 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
       stop = true;
     };
   }, [at !== null, atWs, atFiles, bridge]);
+  const palette: PaletteItem[] = at && atFiles && atFiles.ws === atWs ? paletteItems(atFiles.files, at.query) : [];
+  // The preview follows the item under the pointer or keyboard focus, else the first item (the one Tab picks).
+  const peekPath = palette.some((p) => p.path === peek) ? peek : (palette[0]?.path ?? null);
+  useEffect(() => {
+    if (!atWs || !peekPath) return;
+    let stop = false;
+    // A short pause, so typing past several names reads only the one the person stops on.
+    const timer = setTimeout(() => {
+      // SECURITY: the same capped, inside-the-folder, text-only read as attaching (workspace::read; CWE-22/59/400);
+      // nothing is attached or sent by a preview.
+      void bridge.workspace.read(atWs, peekPath).then((r) => {
+        if (stop) return;
+        setPreview(r.ok ? { ws: atWs, path: peekPath, ...previewText(r.text) } : { ws: atWs, path: peekPath, error: r.error });
+      });
+    }, 150);
+    return () => {
+      stop = true;
+      clearTimeout(timer);
+    };
+  }, [atWs, peekPath, bridge]);
+  const shownPreview = preview && preview.ws === atWs && preview.path === peekPath ? preview : null;
 
   if (!thread) {
     return (
@@ -950,7 +974,6 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
   const knowledgeCount = project?.knowledge?.length ?? 0;
 
   const slashHints = text.startsWith("/") && !text.includes(" ") && !canAdd ? SLASH_COMMANDS.filter((c) => c.cmd.startsWith(text.trim())) : [];
-  const palette: PaletteItem[] = at && atFiles && atFiles.ws === atWs ? paletteItems(atFiles.files, at.query) : [];
   /** Attaches a picked file or skill to the next message and writes `@name` into the composer. */
   const pickMention = async (item: PaletteItem) => {
     if (!atWs || !at) return;
@@ -1378,11 +1401,11 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
             </ul>
           ) : null}
           {palette.length ? (
-            <div className="dev-slash">
+            <div className="dev-slash dev-palette">
               <ul className="plain-list" aria-label="Skills and files">
                 {palette.map((p, i) => (
                   <li key={p.path}>
-                    <button type="button" className="dev-pane-row" onClick={() => void pickMention(p)}>
+                    <button type="button" className="dev-pane-row" onClick={() => void pickMention(p)} onMouseEnter={() => setPeek(p.path)} onFocus={() => setPeek(p.path)}>
                       <Badge tone={p.kind === "skill" ? "info" : "neutral"}>{p.kind}</Badge>
                       <span className="dev-tree-title">{p.label}</span>
                       {i === 0 ? <kbd className="small">Tab</kbd> : null}
@@ -1390,6 +1413,18 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
                   </li>
                 ))}
               </ul>
+              {shownPreview ? (
+                // SECURITY: file text is rendered as React text (escaped, CWE-79) after previewText made hidden and
+                // bidi characters visible (CWE-451) and cut it to 12 lines / 2,000 characters (CWE-400).
+                "error" in shownPreview ? (
+                  <p className="muted small">{`No preview: ${shownPreview.error}`}</p>
+                ) : (
+                  <figure className="dev-palette-preview">
+                    <figcaption className="muted small">{shownPreview.cut ? `${shownPreview.path} (start)` : shownPreview.path}</figcaption>
+                    <pre aria-label={`Preview of ${shownPreview.path}`}>{shownPreview.text || "(empty file)"}</pre>
+                  </figure>
+                )
+              ) : null}
               <p className="muted small">Tab in the message box picks the first one. Skills come from skills/NAME/SKILL.md in the attached folder.</p>
             </div>
           ) : null}

@@ -440,6 +440,9 @@ async function developPalette(browser, theme) {
   await msg.fill("please look at @ma");
   const list = page.getByRole("list", { name: "Skills and files" });
   check(`[${theme}] Develop @ palette lists the folder's files`, (await shows(list)) && (await list.getByRole("button", { name: /src\/main\.py/ }).count()) === 1);
+  // NTI-38: the first lines of the first item (the one Tab picks) are previewed as text.
+  const preview = page.getByLabel("Preview of src/main.py");
+  check(`[${theme}] the @ palette previews the first lines of the file`, (await shows(preview)) && (await preview.innerText()).startsWith("def greet(name):"));
   await axe(page, `[${theme}] Develop › @ palette`);
   await msg.press("Tab");
   check(`[${theme}] Tab attaches the picked file and writes @name`, await shows(page.getByLabel("Attachments").getByText("src/main.py")) && (await msg.inputValue()) === "please look at @src/main.py ");
