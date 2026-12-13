@@ -2438,4 +2438,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_133257Z_cs-dbpedia-census_3f5767b,2026-12-13T13:32:57Z,cs-dbpedia-census,3f5767b,,cloud container,partial,,,,DBpedia child-safety census + 100 turns on main before the catdb fix
 2026-12-13_133309Z_cs-gate-and-run-log_3f5767b,2026-12-13T13:33:09Z,cs-gate-and-run-log,3f5767b,,cloud container,pass,40,0,1,"Unit tests: broad-screen rule name, catdb fit-to-gate, refused Run in sandbox logged"
 2026-12-13_141953Z_basalt-wave2_b1dc3c7,2026-12-13T14:19:53Z,basalt-wave2,b1dc3c7,,cloud container,pass,4,0,,"Basalt wave 2: BSL-7 multi-input native K-quant kernels, BSL-6 worker pinning"
+2026-12-13_142029Z_idle-suspend-fix_4c0b9a8,2026-12-13T14:20:29Z,idle-suspend-fix,4c0b9a8,,cloud container,pass,1523,0,,CAP-421 idle suspension waits for in-flight requests
+2026-12-13_142816Z_explain-summary_c43d4b3,2026-12-13T14:28:16Z,explain-summary,c43d4b3,,cloud container,pass,599,0,2,"NTI-136 tests: explain summaries, bridge, claude-ui, ui-smoke"
+2026-12-13_143027Z_explain-summary-gate_c43d4b3,2026-12-13T14:30:27Z,explain-summary-gate,c43d4b3,,cloud container,pass,,,,NTI-136 gate: 7B summaries of 2 NEW held-out commits
+2026-12-13_143027Z_explain-summary-grades_c43d4b3,2026-12-13T14:30:27Z,explain-summary-grades,c43d4b3,,cloud container,pass,,,,NTI-136 hand grades of the 69 kept sentences
 2026-12-13_145732Z_basalt-wave3_81a0c1a,2026-12-13T14:57:32Z,basalt-wave3,81a0c1a,,cloud container,partial,8,0,,"BSL-9/10/12: expert tier trace replay, memory-capped A/B, exactness, unit tests"

@@ -8,7 +8,10 @@
 //          load, norm vectors) are never released (that would turn weights into zeros).
 //
 //          The server records activity on every request (middleware) and runs one background task
-//          that checks the idle clock every few seconds; `NEXUS_IDLE_SUSPEND_SECS` sets the idle
+//          that never suspends while a request is in flight (`busy()` guards held by the middleware and
+//          by every generation worker, 2026-12-13 fix: a long prompt used to lose its weight pages
+//          60 s after it ARRIVED, mid-prefill, because only arrival counted as activity). The task
+//          checks the idle clock every few seconds; `NEXUS_IDLE_SUSPEND_SECS` sets the idle
 //          time (0 turns suspension off). Residency is read from `/proc/self/pagemap` on Linux, so the
 //          released figure is observed, not assumed.
 // Inputs:  the loaded engines (trusted, owned by the server); the env var above (bounded parse).
@@ -46,6 +49,35 @@ fn now_ms() -> u64 {
 /// Records activity (every request does this through the server middleware).
 pub fn note_activity() {
     LAST_ACTIVITY_MS.store(now_ms(), Ordering::Release);
+}
+
+/// Requests (and generation workers) running now. Suspension waits while this is above zero.
+static IN_FLIGHT: AtomicU64 = AtomicU64::new(0);
+
+/// Held while a request or a generation runs; dropping it ends the work and restarts the idle clock.
+pub struct BusyGuard {
+    _private: (),
+}
+
+/// Marks work as running until the returned guard drops (nesting is fine: it is a counter).
+pub fn busy() -> BusyGuard {
+    IN_FLIGHT.fetch_add(1, Ordering::AcqRel);
+    note_activity();
+    BusyGuard { _private: () }
+}
+
+impl Drop for BusyGuard {
+    fn drop(&mut self) {
+        // The idle period starts when the work ENDS, not when the request arrived.
+        note_activity();
+        // Saturating: never wraps below zero even if guards were mismatched (CWE-191).
+        let _ = IN_FLIGHT.fetch_update(Ordering::AcqRel, Ordering::Acquire, |n| Some(n.saturating_sub(1)));
+    }
+}
+
+/// Requests or generations running now.
+pub fn in_flight() -> u64 {
+    IN_FLIGHT.load(Ordering::Acquire)
 }
 
 /// Time since the last recorded activity.
@@ -239,7 +271,9 @@ pub fn suspend_engine(engine: &NexusEngine) -> SuspendReport {
 /// done (empty when not idle long enough or already suspended in this idle period).
 pub fn maybe_suspend<'a>(engines: impl IntoIterator<Item = &'a NexusEngine>, idle: Duration) -> Vec<SuspendReport> {
     let mut period = snapshot(idle);
-    if !period.due() {
+    // SECURITY (CWE-400 / availability): never release weight pages under a running request; the
+    // prompt would fault every page back in mid-prefill (seen on the PC check of NTI-115).
+    if !period.due() || in_flight() > 0 {
         return Vec::new();
     }
     SUSPENDED_AT_MS.store(period.last_activity_ms, Ordering::Release);
@@ -255,9 +289,11 @@ pub fn maybe_suspend<'a>(engines: impl IntoIterator<Item = &'a NexusEngine>, idl
     reports
 }
 
-/// Axum middleware: every request counts as activity.
+/// Axum middleware: every request counts as activity and as in-flight work until its handler returns.
+/// A streamed body keeps running after that; the generation worker holds its own `busy()` guard
+/// (through `request_cancel::CancelGuard`), so streams stay covered too.
 pub async fn activity_middleware(req: axum::extract::Request, next: axum::middleware::Next) -> axum::response::Response {
-    note_activity();
+    let _busy = busy();
     next.run(req).await
 }
 
@@ -269,7 +305,7 @@ pub fn spawn_idle_task(state: std::sync::Arc<crate::server::RuntimeAppState>) {
     tokio::spawn(async move {
         loop {
             tokio::time::sleep(tick).await;
-            if idle_for() < idle {
+            if idle_for() < idle || in_flight() > 0 {
                 continue;
             }
             let engines: Vec<std::sync::Arc<NexusEngine>> = state.loaded_engines();

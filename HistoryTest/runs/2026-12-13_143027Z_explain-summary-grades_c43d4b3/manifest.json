@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3bb9bbdf40b552673fcea30a768a9120352f6f0a1e0c76844f077c428259fbb2",
+   "size": 1623
+  },
+  "command.txt": {
+   "sha256": "7067b9fa90b7bd40d9c6fb991e4d01738ed4957c934cd74b0382f16b87d45511",
+   "size": 124
+  },
+  "environment.md": {
+   "sha256": "0d20ccd58e3e28683b62f27976579aeac13a7398c01403721bd4009d90b492fa",
+   "size": 212
+  },
+  "logs/output.log": {
+   "sha256": "051eae016a9676bb75667ba40ee57702e35931849d25c19e317c5c53a6ecb4f3",
+   "size": 237
+  },
+  "projects/input/20130a93.txt": {
+   "sha256": "9d9d1d54e8b176af668983b892a3071cf2d58b7b590f418098ed5fd077c49d9a",
+   "size": 1564
+  },
+  "projects/input/dd1fd0c5.txt": {
+   "sha256": "834e82c665d68e71e0c609cc55d6c1e167aa64290bd7c9b902c99af20c04d156",
+   "size": 963
+  },
+  "results/summary.txt": {
+   "sha256": "b59311d97f2aede7e4198e18aa593e5343f13337589c906ca84c7674edca7e70",
+   "size": 270
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1512ba3216a2c67add4187649c6ec3a6d0882dbd7381c420dc634bb623afee0e",
+  "run_id": "2026-12-13_143027Z_explain-summary-gate_c43d4b3"
+ },
+ "run": {
+  "area": "explain-summary-grades",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "c43d4b3d",
+  "count_unit": "",
+  "date_utc": "2026-12-13T14:30:27Z",
+  "dirty": false,
+  "duration_s": 0.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_143027Z_explain-summary-grades_c43d4b3",
+  "kind": "manual",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-136 hand grades of the 69 kept sentences",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

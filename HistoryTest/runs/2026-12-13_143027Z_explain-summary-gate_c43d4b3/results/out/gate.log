@@ -1,0 +1,8 @@
+nexus explain: summarizing with qwen2.5-7b-instruct-q4_k_m (one model call per changed file)
+nexus explain: summaries for 7 file(s) in 8 call(s), 0 failed (0 file(s) saved by a half-diff retry, 0 follow-up call(s)); 0 sentence(s) left out (0 claimed no change)
+nexus explain: 7 changed symbols: 5 checked, 0 reached, 1 assumed, 1 unexplained
+dd1fd0c5 rc=0 seconds=1053
+nexus explain: summarizing with qwen2.5-7b-instruct-q4_k_m (one model call per changed file)
+nexus explain: summaries for 14 file(s) in 15 call(s), 0 failed (0 file(s) saved by a half-diff retry, 0 follow-up call(s)); 0 sentence(s) left out (0 claimed no change)
+nexus explain: 36 changed symbols: 9 checked, 8 reached, 11 assumed, 8 unexplained
+20130a93 rc=0 seconds=3040

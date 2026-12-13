@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "29e845d833a6256d2e6fcf8a045cd13e399400b8bfd83f900a9c5dffee92c89a",
+   "size": 1463
+  },
+  "command.txt": {
+   "sha256": "9a3f2920f31e0dd0ee4ef8fdd9135c680e9fcf9a2b3f17af110ea7633b0c2bca",
+   "size": 92
+  },
+  "environment.md": {
+   "sha256": "7d2c25c514f0f70751c3db518bcf40172a7bbce6a672c90b63f1b33c494342ec",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "77bc3dde04baf60842fc00d94d38e6bfd18933a45c422931b22ec9b0e0d91a99",
+   "size": 310
+  },
+  "projects/input/tests.sh": {
+   "sha256": "ceed465642a02dfadc8fc19a4faf89f98955c1db7a5c08b4fd3d7c910201101a",
+   "size": 650
+  },
+  "results/summary.txt": {
+   "sha256": "25029bfadae021edbb26f6bf613c3984f972440ca9d09b75f175ff0c1861a685",
+   "size": 227
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bc419c3baf7b7f0e2273123c699cb6a14b97a2c00a353da702b6b17d041a1d92",
+  "run_id": "2026-12-13_125601Z_explain-summary_15c320f"
+ },
+ "run": {
+  "area": "explain-summary",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "c43d4b3d",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T14:28:16Z",
+  "dirty": false,
+  "duration_s": 118.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_142816Z_explain-summary_c43d4b3",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 599,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-136 tests: explain summaries, bridge, claude-ui, ui-smoke",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

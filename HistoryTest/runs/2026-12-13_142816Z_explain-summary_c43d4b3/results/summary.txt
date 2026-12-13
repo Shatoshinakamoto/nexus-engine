@@ -1,0 +1,11 @@
+id: 2026-12-13_142816Z_explain-summary_c43d4b3
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 599
+failed: 0
+skipped: 2
+count_unit: tests
+exit_code: 0
+duration_s: 118.7
+commit: c43d4b3d
+machine: cloud

@@ -1,0 +1,3 @@
+20130a93 {'correct': 45, 'vague': 3, 'wrong': 1, 'partly': 3} 52
+dd1fd0c5 {'correct': 15, 'vague': 2} 17
+TOTAL {'correct': 60, 'vague': 5, 'wrong': 1, 'partly': 3} items 69: no false claim 94.2% (correct + vague), strictly correct 87.0%

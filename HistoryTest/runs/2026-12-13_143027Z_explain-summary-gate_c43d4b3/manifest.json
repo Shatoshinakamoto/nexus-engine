@@ -1,0 +1,90 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8102aed4f252fc0a299f96604dccb628c586fafa79f108e0b5922175295145d7",
+   "size": 2332
+  },
+  "command.txt": {
+   "sha256": "853ceaadd0b33cf298760169a862f5782573e20e5d5615321a5ddb3fe6e8b912",
+   "size": 114
+  },
+  "environment.md": {
+   "sha256": "c2b2a58f48aae0c48dc9ba3630741320f42978a174ebe70399668b2ab906e59b",
+   "size": 210
+  },
+  "logs/output.log": {
+   "sha256": "f0160db50842315b47be4a2324176f1344c07d46138014c667d49a88f695d84c",
+   "size": 647
+  },
+  "projects/input/choice.txt": {
+   "sha256": "745419ff6be4276a4ae45d961ce5d295aa857bfabf8332b7983a3c8e8180e7f9",
+   "size": 73
+  },
+  "projects/input/gate.sh": {
+   "sha256": "51185791556f8021afd34cfd14122de392bf29f8027a8b6e4efd7da693252ed4",
+   "size": 496
+  },
+  "projects/input/score.py": {
+   "sha256": "6b8ae07d87376923cf63f7c286a8b79281c5ccc3eb93cf2e7d879fb3fca72115",
+   "size": 4548
+  },
+  "projects/input/tests.sh": {
+   "sha256": "ceed465642a02dfadc8fc19a4faf89f98955c1db7a5c08b4fd3d7c910201101a",
+   "size": 650
+  },
+  "results/out/20130a93.json": {
+   "sha256": "bbd0573874fc7c96c66eaddbc66390a33f0a16e03bca8fddaa94ecb859807dbe",
+   "size": 80752
+  },
+  "results/out/dd1fd0c5.json": {
+   "sha256": "c50f6649eb18692c3e5792b6c28bf20041586f74b53906013ad60dec0d375307",
+   "size": 24488
+  },
+  "results/out/gate.log": {
+   "sha256": "7c6b163e7e4647f7ca71f263f7711932b6e3aefdefcd6211c8d8443fbe7277f1",
+   "size": 742
+  },
+  "results/out/runtime.log": {
+   "sha256": "df80d1f8be863e9099f7058dba0b729f4a3f375a0b63dae65c64e50f34273592",
+   "size": 1944
+  },
+  "results/summary.txt": {
+   "sha256": "404ddc31bba13af3ed3dd7c9cf3b6adff1fe929b2aa58f1397cf490c9c8c9401",
+   "size": 268
+  }
+ },
+ "previous": {
+  "manifest_sha256": "60d6300bed6f3bb005e783a42e1c7bb0f6387d48e16e0f51b06eb19149c5c368",
+  "run_id": "2026-12-13_142816Z_explain-summary_c43d4b3"
+ },
+ "run": {
+  "area": "explain-summary-gate",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "c43d4b3d",
+  "count_unit": "",
+  "date_utc": "2026-12-13T14:30:27Z",
+  "dirty": false,
+  "duration_s": 0.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_143027Z_explain-summary-gate_c43d4b3",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-136 gate: 7B summaries of 2 NEW held-out commits",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

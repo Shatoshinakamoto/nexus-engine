@@ -11,6 +11,26 @@
   follow planted paths, and untrusted profile input cannot index out of range or grow memory (NIST SI-10, SC-5).
 - **Verification:** `cargo test --release -p nexus-runtime --lib -- expert_tier moe_union` (8 pass); 80-token output
   identical with the tier, a profile and releases on; `HistoryTest/runs/2026-12-13_145732Z_basalt-wave3_81a0c1a`.
+## 2026-12-13 — Change summaries drop false "no change" claims; extra model calls stay bounded (NTI-136)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, OWASP LLM09 (misinformation)
+- **Severity:** n/a (no vulnerability fixed)
+- **Affected:** `claude-rust/core/src/explain_summary.rs`, `bin/nexus.rs`, `claude-ui/.../DevelopExplain.tsx`
+- **What changed:** a model sentence saying a changed part did not change is left out and listed; the follow-up call
+  and the half-diff retry are each at most one per file (at most 3 calls a file, 40 files), and the retry sends less
+  code than the first call, never more. The follow-up prompt passes the diff as marked data like the first call.
+- **Why it is secure now:** a reader is not told a changed function is untouched (OWASP LLM09); call counts stay
+  capped (CWE-400).
+- **Verification:** `HistoryTest/runs/2026-12-13_142816Z_explain-summary_c43d4b3` (pass), `HistoryTest/runs/2026-12-13_143027Z_explain-summary-gate_c43d4b3` (pass), `HistoryTest/runs/2026-12-13_143027Z_explain-summary-grades_c43d4b3` (pass, 94.2%).
+
+## 2026-12-13 — Idle suspension no longer fires under a running request (CAP-421)
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-400 (availability), CWE-362-style ordering gap (activity recorded only on arrival)
+- **Severity:** n/a (local performance/availability; a long prompt lost its weight pages mid-prefill and re-read them from disk)
+- **Affected:** `crates/nexus-runtime/src/idle_suspend.rs`, `request_cancel.rs`; `tests/fourth_mode_cap_contracts.rs`
+- **What changed:** an in-flight counter (`busy()` guards in the request middleware and in every generation worker); suspension is skipped while it is above zero, and the idle clock restarts when work ends. The counter saturates at zero (CWE-191).
+- **Why it is secure now:** weight pages are only released when nothing is running (NIST SC-6 resource availability).
+- **Verification:** `cargo test -p nexus-runtime --release --lib` (1,397 passed); `--test fourth_mode_cap_contracts` 125/125 four times in a row; live check with `NEXUS_IDLE_SUSPEND_SECS=5`: 0 releases during a 39 s request, 1 after. PC recheck queued.
 
 ## 2026-12-13 — Child-safety refusals name the layer that refused; catdb context fit to the gate; refused runs logged
 - **Type:** hardening

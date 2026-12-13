@@ -1,0 +1,11 @@
+id: 2026-12-13_143027Z_explain-summary-grades_c43d4b3
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.0
+commit: c43d4b3d
+machine: cloud

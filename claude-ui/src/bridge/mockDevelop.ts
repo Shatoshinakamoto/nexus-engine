@@ -715,6 +715,9 @@ export function mockDevelopAct(action: DevelopAction, p: Record<string, unknown>
           dropped_text: [],
           calls: 3,
           failed_calls: 0,
+          no_change_dropped: 0,
+          retried: 0,
+          follow_ups: 0,
         },
       };
     }

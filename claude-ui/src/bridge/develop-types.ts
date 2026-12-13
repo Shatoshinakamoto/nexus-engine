@@ -391,12 +391,18 @@ export interface ExplainSummary {
   files: { path: string; text: string; symbols: { handle: string; text: string }[]; cut: boolean }[];
   /** [path, why] for files with no summary. */
   not_summarized: [string, string][];
-  /** Sentences left out because they named something the change does not contain. */
+  /** Sentences left out because they named something the change does not contain, or claimed a changed part did not change (NTI-136). */
   dropped: number;
   /** The first 20 of those sentences, so the reader sees what was left out. */
   dropped_text: string[];
   calls: number;
   failed_calls: number;
+  /** NTI-136: of `dropped`, sentences that claimed a changed file or function did not change. */
+  no_change_dropped?: number;
+  /** NTI-136: files summarised after one retry with half the diff (a slow model timed out). */
+  retried?: number;
+  /** NTI-136: follow-up calls for functions the first answer left without a sentence. */
+  follow_ups?: number;
 }
 
 /** One mutant of a "prove the marks" run (NTI-108, core/src/explain_prove.rs Mutant). */

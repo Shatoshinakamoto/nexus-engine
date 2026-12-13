@@ -8,6 +8,28 @@
 - `batch_width::moe_union_experts` / `moe_spilled_batch_cap` (BSL-12 estimate; not wired into the scheduler).
 - `GET /api/ps` `nexus_serving.expert_tier` counters; `nexus-runtime run` prints an `expert_tier` line when on.
   Evidence `HistoryTest/runs/2026-12-13_145732Z_basalt-wave3_81a0c1a`.
+## 2026-12-13 - Explain summaries: no false "no changes", follow-up for skipped functions, retry of slow files (NTI-136)
+### Fixed
+- `explain_summary.rs`: a sentence claiming a changed file or function did not change ("No changes.", "is
+  unchanged") is left out (`claims_no_change`; kept when it also names a real change), counted in
+  `no_change_dropped`. These were the two wrong answers of the NTI-135 gate.
+- Functions left with no sentence get ONE follow-up call naming only them (`follow_up_prompt`, `follow_ups`).
+- A file whose call fails (a time-out on a slow CPU) is retried ONCE with its diff cut to half (`retried`); its
+  summary is marked as covering the start. At most 3 calls per file. `nexus explain` prints the new counts on stderr;
+  the Develop card's "left out" text names both reasons.
+### Tests
+- explain_summary 7 (2 new), bridge, claude-ui 599 pass / 2 skipped, ui-smoke 259/259: `HistoryTest/runs/2026-12-13_142816Z_explain-summary_c43d4b3`.
+- Gate on 2 NEW held-out commits (dd1fd0c5, 20130a93; 7B, cloud CPU): files 21/21, functions 43/43, 0 ungrounded
+  names, 0 failed calls: `HistoryTest/runs/2026-12-13_143027Z_explain-summary-gate_c43d4b3`. Hand grades of the 69 kept sentences: 94.2% with no false claim (60 correct, 5
+  vague, 3 partly, 1 wrong): `HistoryTest/runs/2026-12-13_143027Z_explain-summary-grades_c43d4b3`. The retry and follow-up paths were not needed on these two commits (unit
+  tests cover them).
+## 2026-12-13 - Idle suspension waits for running requests (CAP-421 fix)
+### Fixed
+- `nexus-runtime` idle suspension no longer releases weight pages while a request or generation is still running
+  (only arrival used to count, so prompts longer than the idle time lost their pages mid-prefill; found by the
+  `NTI-115` PC check). The idle period now starts when the work ends (`idle_suspend::busy()`, `in_flight()`).
+- CAP-421 contract test waits for a quiet gap instead of assuming one (it flaked when other tests ran in parallel).
+
 ## 2026-12-13 - Multi-input native Q4_K / Q6_K kernels (BSL-7)
 ### Changed
 - With `NEXUS_KQUANT_NATIVE=1`, batched matvecs (prefill, speculative verify, batched decode) decode each Q4_K / Q6_K

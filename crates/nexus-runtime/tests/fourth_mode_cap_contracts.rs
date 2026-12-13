@@ -2424,8 +2424,19 @@ fn cap421_idle_suspension_releases_weight_pages() {
     // Not idle yet: nothing happens.
     note_activity();
     assert!(maybe_suspend([&engine], Duration::from_secs(3600)).is_empty());
-    std::thread::sleep(Duration::from_millis(60));
-    let reports = maybe_suspend([&engine], Duration::from_millis(50));
+    // Other tests in this binary send HTTP requests in parallel, and a request in flight holds suspension off
+    // (2026-12-13 fix), so wait for a quiet gap of up to 5 s instead of assuming one.
+    let suspend_when_quiet = || {
+        let quiet_by = Instant::now() + Duration::from_secs(5);
+        loop {
+            std::thread::sleep(Duration::from_millis(60));
+            let r = maybe_suspend([&engine], Duration::from_millis(50));
+            if !r.is_empty() || Instant::now() >= quiet_by {
+                return r;
+            }
+        }
+    };
+    let reports = suspend_when_quiet();
     assert_eq!(reports.len(), 1);
     let r = reports[0];
     eprintln!("cap421 report {r:?}");
@@ -2437,6 +2448,17 @@ fn cap421_idle_suspension_releases_weight_pages() {
     assert!(ra < rb, "{r:?}");
     // Once per idle period.
     assert!(maybe_suspend([&engine], Duration::from_millis(50)).is_empty());
+
+    // 2026-12-13 PC finding: a request still running (long prefill) must never lose its pages, however long
+    // ago it arrived. While a busy guard is held nothing is released; when it drops the idle clock restarts.
+    {
+        let _running = busy();
+        std::thread::sleep(Duration::from_millis(80));
+        assert!(in_flight() >= 1);
+        assert!(maybe_suspend([&engine], Duration::from_millis(50)).is_empty(), "suspended under a running request");
+    }
+    assert!(idle_for() < Duration::from_millis(50), "the idle period starts when the work ends");
+    assert_eq!(suspend_when_quiet().len(), 1, "suspension never resumed after the running request ended");
 
     // Wake: the next request faults the pages back and answers the same.
     let t = Instant::now();
@@ -2455,7 +2477,11 @@ fn cap421_idle_suspension_releases_weight_pages() {
     assert!(resident_weight_bytes(&engine).unwrap() > ra);
 
     // HTTP: requests reset the idle clock.
-    std::thread::sleep(Duration::from_millis(120));
+    // Wait for a quiet gap (parallel tests in this binary also send requests), then show one request resets it.
+    let quiet_by = Instant::now() + Duration::from_secs(5);
+    while (idle_for() < Duration::from_millis(100) || in_flight() > 0) && Instant::now() < quiet_by {
+        std::thread::sleep(Duration::from_millis(20));
+    }
     assert!(idle_for() >= Duration::from_millis(100));
     let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
     rt.block_on(async {

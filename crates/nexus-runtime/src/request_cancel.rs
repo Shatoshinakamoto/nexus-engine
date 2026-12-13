@@ -32,14 +32,15 @@ static CANCELLED: AtomicU64 = AtomicU64::new(0);
 
 /// Installs a cancel probe for this thread until the guard drops.
 pub struct CancelGuard {
-    _private: (),
+    // The generation counts as in-flight work, so idle suspension (CAP-421) never releases weight pages under it.
+    _busy: crate::idle_suspend::BusyGuard,
 }
 
 impl CancelGuard {
     /// `probe` returns `true` once the request's client has gone.
     pub fn set(probe: impl Fn() -> bool + 'static) -> Self {
         PROBE.with(|p| *p.borrow_mut() = Some(Box::new(probe)));
-        CancelGuard { _private: () }
+        CancelGuard { _busy: crate::idle_suspend::busy() }
     }
 }
 
