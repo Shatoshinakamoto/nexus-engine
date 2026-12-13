@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c74857629cf1db58954792e1dbab863b9b094b563e53e16fd450cefa484ad16b",
+   "size": 1739
+  },
+  "command.txt": {
+   "sha256": "a40e29406f541c17831bb2be93f449cae09c83d3755efc8b28a4d2469d579b1a",
+   "size": 213
+  },
+  "environment.md": {
+   "sha256": "b476bfe2773407b6cb37ebce58a46630d192f3fe731198b2ac8e29a89915bb8b",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "79c6aad194b55af3b6b79dd752c33157b2f6065cadc6d110101bba4e44b4fefd",
+   "size": 1437
+  },
+  "results/summary.txt": {
+   "sha256": "6d9f215dca75d5fcb919fbf2d2c0193e6cb4f8e33254e17f24073e6d84d27368",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "84d73c615c5099763a0fa924687659ae0157d1ecaa6bd0a9ceeba94128052f4d",
+  "run_id": "2026-12-13_051206Z_browser-agent-gate_7a213c9"
+ },
+ "run": {
+  "area": "browser-agent",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "444373cc206edbbad7bbc41e51347ab8ca1baebd",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T05:52:49Z",
+  "dirty": false,
+  "duration_s": 7.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_055249Z_browser-agent_444373c",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 16,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (thread: Plan native tools and integrations for NEXUS)",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nti10_browser_agent.rs after the memory-gate site fix (deterministic tests, real Chromium)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

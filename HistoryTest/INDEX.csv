@@ -2318,14 +2318,18 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_034914Z_develop-fast-card_27bc328,2026-12-13T03:49:14Z,develop-fast-card,27bc328,,cloud container,pass,2,0,0,Speed up card real flow with the agent's cargo check (fast_kit::AGENT_CHECK)
 2026-12-13_035411Z_claude-rust_3bad53f,2026-12-13T03:54:11Z,claude-rust,3bad53f,,cloud container,pass,13,0,0,Sandbox hides cargo credentials (mcp_stdio)
 2026-12-13_040459Z_client-matrix-nti99_9a2f6a5,2026-12-13T04:04:59Z,client-matrix-nti99,9a2f6a5,,cloud container,pass,,,,"NTI-99 chat cell, attempt 2: Gemini CLI through router9 to the native 1.5B, model named directly, 25-minute timeout"
+2026-12-13_041453Z_browser-agent-gate_7a213c9,2026-12-13T04:14:53Z,browser-agent-gate,7a213c9,,cloud container,fail,0,1,0,"NTI-87: NTI-10 20-task browser gate re-run after the fixes, Qwen2.5-7B-Instruct on the native runtime"
 2026-12-13_044302Z_notebook_f588e01,2026-12-13T04:43:02Z,notebook,f588e01,,cloud container,pass,4,0,0,"NTI-107 notebook: unit, route, endpoint and UI tests"
 2026-12-13_045458Z_dialects-nti100_f1ca5b5,2026-12-13T04:54:58Z,dialects-nti100,f1ca5b5,,cloud container,pass,3,0,,"NTI-100 gate: Claude Code, Codex, Qwen Code chat cells direct to nexus-runtime"
 2026-12-13_045459Z_runtime_f1ca5b5,2026-12-13T04:54:59Z,runtime,f1ca5b5,,cloud container,pass,1359,0,9,NTI-100 nexus-runtime lib + dialect integration tests
 2026-12-13_050719Z_explain-prove_5391c73,2026-12-13T05:07:19Z,explain-prove,5391c73,,cloud container,pass,17,0,0,NTI-108 prove the marks: claude-rust unit and bridge tests
 2026-12-13_050729Z_explain-prove-heldout_5391c73,2026-12-13T05:07:29Z,explain-prove-heldout,5391c73,,cloud container,pass,,,,NTI-108 ported --prove on the held-out NTI-74 commit
 2026-12-13_050736Z_claude-ui_5391c73,2026-12-13T05:07:36Z,claude-ui,5391c73,,cloud container,pass,570,0,2,"NTI-108 Prove the marks button: claude-ui tsc, tests, browser smoke"
+2026-12-13_051206Z_browser-agent-gate_7a213c9,2026-12-13T05:12:06Z,browser-agent-gate,7a213c9,,cloud container,fail,,,,"NTI-77 route memory gate with the NTI-87 held-out ten tasks: two passes, one memory, Qwen2.5-7B-Instruct on the native r"
 2026-12-13_053620Z_cli-worker-nti112_add432e,2026-12-13T05:36:20Z,cli-worker-nti112,add432e,,cloud container,pass,3,1,,NTI-112 gate: CLI workers run end to end through the Develop board actions with tokens recorded
 2026-12-13_053621Z_claude-rust_add432e,2026-12-13T05:36:21Z,claude-rust,add432e,,cloud container,pass,1100,0,,NTI-112 claude-rust core lib + claude-ui tests
+2026-12-13_055249Z_browser-agent_444373c,2026-12-13T05:52:49Z,browser-agent,444373c,,cloud container,pass,16,0,3,"nti10_browser_agent.rs after the memory-gate site fix (deterministic tests, real Chromium)"
+2026-12-13_055307Z_browser-agent-gate_444373c,2026-12-13T05:53:07Z,browser-agent-gate,444373c,,cloud container,fail,0,1,0,"NTI-77 route memory gate, second run (one site for both passes): held-out ten tasks twice, Qwen2.5-7B-Instruct on the na"
 2026-12-13_061056Z_nti116-real-filters_75d1e98,2026-12-13T06:10:56Z,nti116-real-filters,75d1e98,,cloud container,pass,1,0,0,NTI-116 gate: publisher + capability filters on the real Hugging Face API
 2026-12-13_061059Z_claude-rust-core_75d1e98,2026-12-13T06:10:59Z,claude-rust-core,75d1e98,,cloud container,pass,543,0,5,claude-rust-core lib after NTI-116/117 (incl. model.yaml hostile inputs)
 2026-12-13_061138Z_claude-ui_75d1e98,2026-12-13T06:11:38Z,claude-ui,75d1e98,,cloud container,pass,573,0,2,claude-ui tests after NTI-116/117

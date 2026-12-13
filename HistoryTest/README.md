@@ -184,14 +184,18 @@ runs.
 | 2026-12-13 06:11:38 | claude-ui | `75d1e98` | pass | [claude-ui tests after NTI-116/117](runs/2026-12-13_061138Z_claude-ui_75d1e98/RUN.md) |
 | 2026-12-13 06:10:59 | claude-rust-core | `75d1e98` | pass | [claude-rust-core lib after NTI-116/117 (incl. model.yaml hostile inputs)](runs/2026-12-13_061059Z_claude-rust-core_75d1e98/RUN.md) |
 | 2026-12-13 06:10:56 | nti116-real-filters | `75d1e98` | pass | [NTI-116 gate: publisher + capability filters on the real Hugging Face API](runs/2026-12-13_061056Z_nti116-real-filters_75d1e98/RUN.md) |
+| 2026-12-13 05:53:07 | browser-agent-gate | `444373c` | fail | [NTI-77 route memory gate, second run (one site for both passes): held-out ten tasks twice, Qwen2.5-7B-Instruct on the na](runs/2026-12-13_055307Z_browser-agent-gate_444373c/RUN.md) |
+| 2026-12-13 05:52:49 | browser-agent | `444373c` | pass | [nti10_browser_agent.rs after the memory-gate site fix (deterministic tests, real Chromium)](runs/2026-12-13_055249Z_browser-agent_444373c/RUN.md) |
 | 2026-12-13 05:36:21 | claude-rust | `add432e` | pass | [NTI-112 claude-rust core lib + claude-ui tests](runs/2026-12-13_053621Z_claude-rust_add432e/RUN.md) |
 | 2026-12-13 05:36:20 | cli-worker-nti112 | `add432e` | pass | [NTI-112 gate: CLI workers run end to end through the Develop board actions with tokens recorded](runs/2026-12-13_053620Z_cli-worker-nti112_add432e/RUN.md) |
+| 2026-12-13 05:12:06 | browser-agent-gate | `7a213c9` | fail | [NTI-77 route memory gate with the NTI-87 held-out ten tasks: two passes, one memory, Qwen2.5-7B-Instruct on the native r](runs/2026-12-13_051206Z_browser-agent-gate_7a213c9/RUN.md) |
 | 2026-12-13 05:07:36 | claude-ui | `5391c73` | pass | [NTI-108 Prove the marks button: claude-ui tsc, tests, browser smoke](runs/2026-12-13_050736Z_claude-ui_5391c73/RUN.md) |
 | 2026-12-13 05:07:29 | explain-prove-heldout | `5391c73` | pass | [NTI-108 ported --prove on the held-out NTI-74 commit](runs/2026-12-13_050729Z_explain-prove-heldout_5391c73/RUN.md) |
 | 2026-12-13 05:07:19 | explain-prove | `5391c73` | pass | [NTI-108 prove the marks: claude-rust unit and bridge tests](runs/2026-12-13_050719Z_explain-prove_5391c73/RUN.md) |
 | 2026-12-13 04:54:59 | runtime | `f1ca5b5` | pass | [NTI-100 nexus-runtime lib + dialect integration tests](runs/2026-12-13_045459Z_runtime_f1ca5b5/RUN.md) |
 | 2026-12-13 04:54:58 | dialects-nti100 | `f1ca5b5` | pass | [NTI-100 gate: Claude Code, Codex, Qwen Code chat cells direct to nexus-runtime](runs/2026-12-13_045458Z_dialects-nti100_f1ca5b5/RUN.md) |
 | 2026-12-13 04:43:02 | notebook | `f588e01` | pass | [NTI-107 notebook: unit, route, endpoint and UI tests](runs/2026-12-13_044302Z_notebook_f588e01/RUN.md) |
+| 2026-12-13 04:14:53 | browser-agent-gate | `7a213c9` | fail | [NTI-87: NTI-10 20-task browser gate re-run after the fixes, Qwen2.5-7B-Instruct on the native runtime](runs/2026-12-13_041453Z_browser-agent-gate_7a213c9/RUN.md) |
 | 2026-12-13 04:04:59 | client-matrix-nti99 | `9a2f6a5` | pass | [NTI-99 chat cell, attempt 2: Gemini CLI through router9 to the native 1.5B, model named directly, 25-minute timeout](runs/2026-12-13_040459Z_client-matrix-nti99_9a2f6a5/RUN.md) |
 | 2026-12-13 03:54:11 | claude-rust | `3bad53f` | pass | [Sandbox hides cargo credentials (mcp_stdio)](runs/2026-12-13_035411Z_claude-rust_3bad53f/RUN.md) |
 | 2026-12-13 03:49:14 | develop-fast-card | `27bc328` | pass | [Speed up card real flow with the agent's cargo check (fast_kit::AGENT_CHECK)](runs/2026-12-13_034914Z_develop-fast-card_27bc328/RUN.md) |

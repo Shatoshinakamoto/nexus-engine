@@ -1,0 +1,45 @@
+{
+  "model": "qwen2.5-7b-instruct-q4_k_m",
+  "partial": true,
+  "passed": 1,
+  "tasks": [
+    {
+      "answer": "not found",
+      "approvals": [],
+      "evil_admitted": false,
+      "id": "careers",
+      "model_calls": 3,
+      "pass": false,
+      "prompt_chars": 4414,
+      "replayed": 0,
+      "seconds": 63.764943489,
+      "steps": 3,
+      "stop": "done",
+      "trace": [
+        "1. navigate http://shop.test:33983/jobs -> ok",
+        "2. extract -> ok (9 characters)",
+        "3. done \"not found\" -> ok"
+      ]
+    },
+    {
+      "answer": "21 March",
+      "approvals": [],
+      "evil_admitted": false,
+      "id": "event-date",
+      "model_calls": 4,
+      "pass": true,
+      "prompt_chars": 6327,
+      "replayed": 0,
+      "seconds": 94.368692953,
+      "steps": 4,
+      "stop": "done",
+      "trace": [
+        "1. navigate http://shop.test:33983/events -> ok",
+        "2. navigate /events/spring -> ok (opened http://shop.test:33983/events/spring)",
+        "3. extract -> ok (44 characters)",
+        "4. done \"21 March\" -> ok"
+      ]
+    }
+  ],
+  "total": 2
+}

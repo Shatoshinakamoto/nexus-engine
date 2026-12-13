@@ -1,0 +1,14 @@
+{
+  "fewer_model_calls": 0.0547945205479452,
+  "gate": false,
+  "pass1": {
+    "model_calls": 73,
+    "passed": 6,
+    "replayed": 0
+  },
+  "pass2": {
+    "model_calls": 69,
+    "passed": 6,
+    "replayed": 5
+  }
+}
