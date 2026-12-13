@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "14978cefc3ed537d84453f83d786a23b64984e419067bafb41369201649d5f47",
+   "size": 1918
+  },
+  "command.txt": {
+   "sha256": "42366b5e3aff21b2e5c999cccefb6852834f1f099f4d1e617a504fcb23b2abd3",
+   "size": 100
+  },
+  "environment.md": {
+   "sha256": "450caf953c2ce33472bd5d3449acdf8a2a14ce1f120ffed66cbe225a73f02878",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "fcaffded24e5a8354fc4dac64f562fb77473a06bf601bf07a80ea2790e1d1afd",
+   "size": 6569
+  },
+  "results/summary.txt": {
+   "sha256": "ed648d949c044c05016d782da0386c4a08c1e606270fb2447acdd8be3ff98d2d",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c5a7a1d42bfbe58aa698cca52b5f26a49e31a3c37334df0ed5cec39ea7212459",
+  "run_id": "2026-12-13_150119Z_emb-part2-studies_3cd8d16"
+ },
+ "run": {
+  "area": "embodb",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "1d4dbedbf566e496ff17d21b344cb500bf022a02",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T15:49:51Z",
+  "dirty": false,
+  "duration_s": 37.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_154951Z_embodb_1d4dbed",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 80,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Build NXDB and embodied AI databases",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "EMB-34b: embodb explain asks competence for app:<app> (all nexus-embodb tests)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

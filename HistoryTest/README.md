@@ -166,6 +166,8 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-13 15:52:25 | basalt-wave4 | `b00a920` | pass | [BSL-14: chained prefix files + free-space floor, 8-turn chat A/B and restart](runs/2026-12-13_155225Z_basalt-wave4_b00a920/RUN.md) |
+| 2026-12-13 15:49:51 | embodb | `1d4dbed` | pass | [EMB-34b: embodb explain asks competence for app:<app> (all nexus-embodb tests)](runs/2026-12-13_154951Z_embodb_1d4dbed/RUN.md) |
+| 2026-12-13 15:01:19 | emb-part2-studies | `3cd8d16` | pass | [EMB-30b: part-2 studies re-run with the RNG choice fix (high bits)](runs/2026-12-13_150119Z_emb-part2-studies_3cd8d16/RUN.md) |
 | 2026-12-13 14:57:32 | basalt-wave3 | `81a0c1a` | partial | [BSL-9/10/12: expert tier trace replay, memory-capped A/B, exactness, unit tests](runs/2026-12-13_145732Z_basalt-wave3_81a0c1a/RUN.md) |
 | 2026-12-13 14:30:27 | explain-summary-grades | `c43d4b3` | pass | [NTI-136 hand grades of the 69 kept sentences](runs/2026-12-13_143027Z_explain-summary-grades_c43d4b3/RUN.md) |
 | 2026-12-13 14:30:27 | explain-summary-gate | `c43d4b3` | pass | [NTI-136 gate: 7B summaries of 2 NEW held-out commits](runs/2026-12-13_143027Z_explain-summary-gate_c43d4b3/RUN.md) |

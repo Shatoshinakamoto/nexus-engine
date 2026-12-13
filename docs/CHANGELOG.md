@@ -7,6 +7,28 @@
 ### Added
 - `NEXUS_PREFIX_DISK_FLOOR_MIB` (default 4096): writes that would leave the volume under this free space are skipped
   (`skipped_floor` counter). Evidence `HistoryTest/runs/2026-12-13_155225Z_basalt-wave4_b00a920`.
+## 2026-12-13 - Embodied explain: competence advice for the app (EMB-34b)
+
+### Fixed
+- `crates/nexus-embodb/src/explain.rs`: `explain_task` assessed competence with the bare app name as the domain. A
+  competence domain needs a `:` that is not its first byte, so the lookup was always refused (`bad_domain`) and
+  `competence_advice` was always empty. It now asks for `app:<app>`, the domain `Competence::seed_from_atlas` writes.
+  Regression test `emb34_explain_asks_competence_for_the_app_domain` (`tests/part2.rs`; fails without the fix). Run
+  `HistoryTest/runs/2026-12-13_154951Z_embodb_1d4dbed`: 80/80 nexus-embodb tests. Found by the NXDB-58.34 bench
+  (nexus-database); after the fix both stores give equal advice on 300 of 300 calls. Plan row EMB-34b; EMB-32 row
+  notes that the MCP `task_finish` takes no proof.
+
+## 2026-12-13 - Embodied Part 2 studies: generator drew one parity class (EMB-30b)
+
+### Fixed
+- `crates/nexus-embodb/examples/emb_part2_studies.rs`: `Rng::usize` used the LCG's low bits (`next % bound`), whose
+  lowest bit alternates, so even-bounded choices drew one parity class. Now multiply-shift on the high 32 bits.
+  Re-run `HistoryTest/runs/2026-12-13_150119Z_emb-part2-studies_3cd8d16`: EMB-30 fixed 150 ms flaky 400/400 ->
+  181/400 (learned 19 -> 24/400, waiting 187.5 -> 113.9 s); EMB-31 random-walk coverage 27.7 % -> 93.4 % (novelty
+  frontier 100 %); EMB-27 5.0x -> 4.9x; EMB-21 partial items 928 -> 865. Every built module stays; the published
+  claims are corrected in `docs/research/emb-part2-studies.md` and the embodied plan (new row EMB-30b). Found while
+  mirroring EMB-30 on NXDB (nexus-database NXDB-58.30).
+
 ## 2026-12-13 - Decaying hot-expert tier, expert profile and MoE union estimate (BSL-9, BSL-10, BSL-12)
 ### Added
 - `NEXUS_EXPERT_TIER=1` (`crates/nexus-runtime/src/expert_tier.rs`, opt-in): a decaying set of hot experts per MoE layer
