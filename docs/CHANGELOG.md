@@ -1,3 +1,15 @@
+## 2026-12-13 - Code graph callers and smaller outlines (NTI-6); LCB extra instruction (NTI-7)
+### Added
+- `nexus-embodb` MCP tool `code_callers` (`CodeGraph::callers`): each reference to a name with its innermost
+  enclosing symbol and the line text (160 characters max, control characters removed).
+- `scripts/lcb/nexus_lcb.py gen --extra-instruction TEXT`: one extra system line (max 500 printable characters) for
+  answer-style studies.
+- Study harness `scripts/research/nti6_codegraph_study.py`, question sets `tests/fixtures/nti6/`, report
+  `docs/research/nti6-codegraph-study.md`.
+### Changed
+- `code_outline` returns `{name, kind, parent, lines, handle}` per symbol (no repeated path, sha256 and bytes):
+  the measured design question set went from 25,647 to 3,429 tokens together with `code_callers`.
+
 ## 2026-12-12 - Chat, research and automation apps on the native runtime (NTI-30)
 ### Fixed
 - `nexus-runtime` chat route reads `max_completion_tokens` (LangChain apps such as GPT Researcher were cut off at the

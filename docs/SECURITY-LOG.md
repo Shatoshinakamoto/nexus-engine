@@ -1,3 +1,17 @@
+## 2026-12-13 — Code graph callers tool output is bounded and cleaned (NTI-6)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-117 / CWE-150 style output injection considered; CWE-400 output size)
+- **Severity:** n/a (new read-only tool)
+- **Affected:** `crates/nexus-embodb/src/codegraph.rs`, `crates/nexus-embodb/src/mcp.rs`, `scripts/lcb/nexus_lcb.py`
+- **What changed:** `code_callers` is read-only, stays inside the `--code-root` jail like `code_refs`, caps each line
+  at 160 characters and strips control characters so a file cannot inject terminal escapes or fake protocol lines
+  into the agent's context; the result count is capped by `limit`. `nexus_lcb.py --extra-instruction` accepts only
+  printable characters, at most 500. Third-party tools in the study (TokenSave, Serena) ran on scratch copies with
+  telemetry off and were not vendored.
+- **Why it is secure now:** input validation and output bounding (OWASP ASVS V5.1, NIST SI-10, SI-15).
+- **Verification:** `cargo test -p nexus-embodb` 77/77 and LCB tests 17/17, run
+  `HistoryTest/runs/2026-12-13_001135Z_embodb_8188d3d`; gitleaks on the study runs: no leaks.
+
 ## 2026-12-12 — Runtime OpenAI dialect: `max_completion_tokens` read, neutral penalties accepted (NTI-30)
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-20 (input handling), CWE-400 (the output cap still applies)

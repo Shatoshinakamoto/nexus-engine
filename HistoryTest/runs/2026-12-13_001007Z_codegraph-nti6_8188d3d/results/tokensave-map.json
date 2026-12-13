@@ -1,0 +1,6 @@
+{"argv": ["serve"],
+ "definition": [["tokensave_body", {"symbol": "$SYMBOL"}]],
+ "type": [["tokensave_body", {"symbol": "$SYMBOL"}]],
+ "callers": [["tokensave_callers", {"symbol": "$SYMBOL"}]],
+ "outline": [["tokensave_read", {"file": "src/$FILE", "mode": "map"}]],
+ "route": [["tokensave_search", {"query": "$SYMBOL", "literal": true}]]}

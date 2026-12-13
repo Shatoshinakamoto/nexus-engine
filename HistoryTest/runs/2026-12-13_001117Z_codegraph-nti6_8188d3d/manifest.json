@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a5c17a444032364f990e6f460aacf021aad38d50af47d76c273f9bea62047682",
+   "size": 1633
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "8f7eb3042658c0f4ffbce6aea79bb16eced3f5406c3183b32dde3f7e53aa7e2e",
+   "size": 133
+  },
+  "results/final-design.jsonl": {
+   "sha256": "f0eafc29e012cbf0ff87bdec5ae1fa2e0074d377f10008dd296a86d37383c96e",
+   "size": 179564
+  },
+  "results/final-heldout.jsonl": {
+   "sha256": "9e610fdc7b13f3878ff3991654440ea5cd372cbdc784b54b0351159f0c2e2984",
+   "size": 128460
+  },
+  "results/summary.txt": {
+   "sha256": "aceea25fb6f32112775223a55e37dc2e04d10c5d5547871f1591b4010a7ad4dd",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fe33fbb3619b311a453c89bd2005f1da6b8a376423b2e0286511b63ddfe1c0f6",
+  "run_id": "2026-12-13_001007Z_codegraph-nti6_8188d3d"
+ },
+ "run": {
+  "area": "codegraph-nti6",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-13T00:11:17Z",
+  "commit": "8188d3d69e35a41398464c595e0546faaab6d9b2",
+  "count_unit": "",
+  "date_utc": "2026-12-13T00:11:17Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_001117Z_codegraph-nti6_8188d3d",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "reported",
+  "redactions": {
+   "results/final-heldout.jsonl": {
+    "secret": 8
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-6 final-run raw answers (design + held-out jsonl)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

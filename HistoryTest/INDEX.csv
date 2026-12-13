@@ -2248,3 +2248,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_234229Z_command-risk_b65522e,2026-12-12T23:42:29Z,command-risk,b65522e,,cloud container,pass,,,,NTI-95 clean-tree check: GEVA-560 replay in scratch trees
 2026-12-12_234245Z_command-risk_b65522e,2026-12-12T23:42:45Z,command-risk,b65522e,,cloud container,pass,527,0,7,"NTI-95 clean-tree check: unit, real-git and fuzz tests"
 2026-12-12_234652Z_apps-nti30_1eeb4ea,2026-12-12T23:46:52Z,apps-nti30,1eeb4ea,,cloud container,pass,,,,"NTI-30 smoke: n8n, GPT Researcher and NextChat through NEXUS's OpenAI-compatible API (native runtime, Qwen2.5-Coder-1.5B"
+2026-12-13_001007Z_codegraph-nti6_8188d3d,2026-12-13T00:10:07Z,codegraph-nti6,8188d3d,,cloud container,pass,,,,NTI-6 code-graph study: grep/read vs EMB-3 (before/after callers) vs TokenSave 7.19.1 vs Serena 2.1.0
+2026-12-13_001117Z_codegraph-nti6_8188d3d,2026-12-13T00:11:17Z,codegraph-nti6,8188d3d,,cloud container,pass,,,,NTI-6 final-run raw answers (design + held-out jsonl)
+2026-12-13_001135Z_embodb_8188d3d,2026-12-13T00:11:35Z,embodb,8188d3d,,cloud container,pass,17,0,0,NTI-6: nexus-embodb tests after code_callers + compact code_outline; LCB harness tests

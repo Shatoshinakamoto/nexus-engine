@@ -240,6 +240,7 @@ advisories for getrandom 0.2.17.
 
 ## 8. Test evidence
 
+- [`2026-12-13_001135Z_embodb_8188d3d`](../../HistoryTest/runs/2026-12-13_001135Z_embodb_8188d3d/RUN.md) 77/77: NTI-6 `code_callers` and compact `code_outline`; study [`2026-12-13_001007Z_codegraph-nti6_8188d3d`](../../HistoryTest/runs/2026-12-13_001007Z_codegraph-nti6_8188d3d/RUN.md) ([report](../research/nti6-codegraph-study.md)): EMB-3 3,429 tokens on 12 questions vs grep/read 14,695, Serena 3,046, TokenSave 5,491.
 - [`2026-12-12_190359Z_embodb_74354a9`](../../HistoryTest/runs/2026-12-12_190359Z_embodb_74354a9/RUN.md): pack v2 (vector, values guard, consent, format rules).
 - [`2026-12-12_121206Z_embodb_673435f`](../../HistoryTest/runs/2026-12-12_121206Z_embodb_673435f/RUN.md) 73/73 and bench [`2026-12-12_121247Z_embodb-study_673435f`](../../HistoryTest/runs/2026-12-12_121247Z_embodb-study_673435f/RUN.md): EMB-18b file journal + `saga_record` approval fix.
 - [`2026-12-09_205840Z_emb-part2_dd4a5f1`](../../HistoryTest/runs/2026-12-09_205840Z_emb-part2_dd4a5f1/RUN.md) 65/65 (`nexus-embodb` 63/63 + `nexus-runtime --test embodb_http` 2/2) and pre-build study archive [`2026-12-09_204329Z_emb-part2-studies_dd4a5f1`](../../HistoryTest/runs/2026-12-09_204329Z_emb-part2-studies_dd4a5f1/RUN.md) ([report](../research/emb-part2-studies.md)): EMB-18..34 Part 2 faculties, MCP read/write gating, CLI subcommands, and HTTP routes (`codegraph`, `doctwin`, and `vault` kept disabled on HTTP).

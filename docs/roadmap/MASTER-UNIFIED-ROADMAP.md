@@ -581,6 +581,7 @@ The ten-page universal model format roadmap with its README, the UNX-CON-13 cont
 - [NTI-93: post-quantum hybrid for the Noise channels (study)](../research/nti93-noise-post-quantum.md)
 - [NTI-3 study: LLMLingua-2 prompt compression on NEXUS's local model (gate not met)](../research/nti3-compression-study.md)
 - [NTI-72 study: PDF tables that swallow the next list, root cause and repair](../research/nti72-pdf-tables.md)
+- [NTI-6 study: code-graph tools (grep, EMB-3, TokenSave, Serena), tokens per solved task](../research/nti6-codegraph-study.md)
 - [Alternative language runtimes and engines beside the Rust engine (`ALR-0`..`ALR-12`, deferred)](ALTERNATIVE-RUNTIMES-PLAN.md)
 - [Peer swarms: what is built (feature page)](../features/peer-swarm.md)
 - [NEXUS STUN server list](../files/nexus-stun-servers.md)
