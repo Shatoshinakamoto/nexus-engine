@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3bb209a846d55355b8a49ccafa948650788b4e7dc462c512b2b9800f26019a51",
+   "size": 1763
+  },
+  "command.txt": {
+   "sha256": "ffcbf61270e20437660bf22d04a85d3ee4c09c98eb2a27dcd1d4aebaadf69374",
+   "size": 88
+  },
+  "environment.md": {
+   "sha256": "71f79814f3be9f081ce11293bc29f9f32ffcbdb53f4ea649b32539d64b8d7c8f",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "8c951230773e6a02d4a91f5abc701a3a6c417e65e3d149bfd02fb964b322b0c5",
+   "size": 1431
+  },
+  "projects/input/run5.sh": {
+   "sha256": "cecd6032f7113cd09b2e029cb83a6e673914052a2dbf276c7ef57a14ccee8356",
+   "size": 1408
+  },
+  "projects/input/unit.sh": {
+   "sha256": "5dccc5e388e261d5ce539f8b979a653b9410743eef1d27d2d5852fec3892ee6c",
+   "size": 286
+  },
+  "results/summary.txt": {
+   "sha256": "18042e8227e27b2dc9b93f0caa735322033e0a6f2411348b953ca91cfc4b55a7",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b756eda5ffb967daf5492f0d24e62d5797b9d622541ef5ce69d7d312068526c6",
+  "run_id": "2026-12-13_044302Z_notebook_f588e01"
+ },
+ "run": {
+  "area": "explain-prove",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "5391c73980bc8b7430ffdfc20cde0f8c19bd70e1",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T05:07:19Z",
+  "dirty": false,
+  "duration_s": 1.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_050719Z_explain-prove_5391c73",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 17,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-108 prove the marks: claude-rust unit and bridge tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

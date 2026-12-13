@@ -261,7 +261,7 @@ export function mockDevelopAct(action: DevelopAction, p: Record<string, unknown>
     x.rev += 1;
     return { ok: true, value, rev: x.rev };
   };
-  if (model && ["projectRemove", "routingSet", "activityClear", "checkRevoke", "bypassSet", "boardImport"].includes(action)) return fail("Only the person can do that.");
+  if (model && ["projectRemove", "routingSet", "activityClear", "checkRevoke", "bypassSet", "boardImport", "explainProve"].includes(action)) return fail("Only the person can do that.");
   // The browser preview has no import (develop_import.rs does it in the app).
   if (action === "boardImport") return fail("Import works in the desktop app.");
   // Bypass permissions (mirrors develop_bridge.rs): a model may use the window powers only while the project's window is open.
@@ -687,6 +687,17 @@ export function mockDevelopAct(action: DevelopAction, p: Record<string, unknown>
           cut: 0,
         },
       };
+    }
+    case "explainProve": {
+      // NTI-108: the browser preview runs no tests. It checks the payload like the shell (develop_bridge.rs
+      // develop_explain_prove) and then says the desktop app does the run.
+      if (!p.workspaceId) return fail("Attach the project's folder first (Chat › Workspace).");
+      if (typeof p.range !== "string" || !p.range.trim()) return fail("Proving the marks needs a commit range that ends at HEAD, such as main..HEAD.");
+      const test = typeof p.test === "string" ? p.test.trim() : "";
+      if (!test || test.length > 2000 || test.startsWith("-")) return fail("Type your test command, such as cargo test -p my-crate.");
+      if ("paths" in p && p.paths !== null && (!Array.isArray(p.paths) || p.paths.length > 8)) return fail("At most 8 paths.");
+      if ("sample" in p && p.sample !== null && !(Number.isInteger(p.sample) && Number(p.sample) >= 0 && Number(p.sample) <= 20)) return fail("Sample is a number from 0 to 20.");
+      return fail("The browser preview runs no tests. The desktop app proves the marks in the attached folder.");
     }
     case "bypassSet": {
       // The demo has no native dialog; the desktop app asks first (develop_bridge.rs develop_bypass_set).

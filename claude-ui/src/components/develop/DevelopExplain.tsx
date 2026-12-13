@@ -14,13 +14,18 @@
  *          (CWE-22/59, CWE-400), are cut at 120 lines, and hidden/bidi characters are shown as a visible mark
  *          (previewText, CWE-451). Every text is rendered as plain React text (CWE-79). A model can ask for an
  *          outline only inside the project's Bypass permissions window (shell rule, develop_bridge.rs).
+ *          "Prove the marks" (NTI-108, core/src/explain_prove.rs) is the one part that runs anything: the person's
+ *          own test command, once per checked/reached function with a panic! put first in its body, after the
+ *          native dialog shows the full command, folder, commits and run count. Only the person can start it (the
+ *          shell refuses a model even in Bypass), the folder must be clean and at HEAD, every file is restored, the
+ *          tests get only the allow-listed environment (CWE-526), and the desktop caps a run at 60 mutants.
  * Dependencies: React; the shared ui components; lib/develop (marks, summary, snippet helpers); lib/mention
  *          (previewText).
  */
 
 import { useState } from "react";
-import type { ExplainMark, ExplainOutline, ExplainSymbol } from "../../bridge/develop-types";
-import { EXPLAIN_MARKS, EXPLAIN_SNIPPET_LINES, explainCounts, explainSummary, snippet, testLine, testRef } from "../../lib/develop";
+import type { ExplainMark, ExplainOutline, ExplainSymbol, ProveReport } from "../../bridge/develop-types";
+import { EXPLAIN_MARKS, EXPLAIN_SNIPPET_LINES, PROVE_MAX_PATHS, explainCounts, explainSummary, parseProvePaths, proveSummary, snippet, testLine, testRef } from "../../lib/develop";
 import { previewText } from "../../lib/mention";
 import { useBridge } from "../../lib/bridge-context";
 import { toast } from "../../lib/store";
@@ -42,6 +47,8 @@ export default function DevelopExplain(props: DevPanelProps) {
   const [outline, setOutline] = useState<ExplainOutline | null>(null);
   const [untracked, setUntracked] = useState(false);
   const [error, setError] = useState("");
+  /** The range the shown outline was made from: prove uses exactly that one. */
+  const [shownRange, setShownRange] = useState("");
   const wsId = ws || props.workspaces[0]?.id || "";
 
   /** Asks the shell for the outline once, as the person. */
@@ -56,6 +63,7 @@ export default function DevelopExplain(props: DevPanelProps) {
       return toast("danger", "Explain failed", r.error);
     }
     setOutline(r.explain ?? null);
+    setShownRange(range.trim());
     setUntracked(r.untrackedHint === true);
   };
 
@@ -78,6 +86,7 @@ export default function DevelopExplain(props: DevPanelProps) {
           </p>
         ) : null}
         {outline ? <ExplainResult outline={outline} untracked={untracked} wsId={wsId} read={(w, p) => bridge.workspace.read(w, p)} /> : null}
+        {outline ? <ProveForm wsId={wsId} projectId={props.projectId} range={shownRange} /> : null}
       </div>
     </Card>
   );
@@ -213,5 +222,100 @@ function ExplainRow({ s, nameOf, wsId, read }: { s: ExplainSymbol; nameOf: Map<s
         </tr>
       ) : null}
     </>
+  );
+}
+
+/**
+ * "Prove the marks" (NTI-108): asks the shell to run the person's test command once per checked or reached function
+ * with that function broken, so a mark is only trusted when a test really fails without it. The shell shows the
+ * native dialog first; this form only collects the command, optional folders and the sample size.
+ */
+function ProveForm({ wsId, projectId, range }: { wsId: string; projectId: string; range: string }) {
+  const bridge = useBridge();
+  const [test, setTest] = useState("");
+  const [paths, setPaths] = useState("");
+  const [sample, setSample] = useState("5");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [report, setReport] = useState<ProveReport | null>(null);
+  if (!range) {
+    return <p className="small muted">To prove the marks with your tests, explain a commit range that ends at HEAD (such as main..HEAD) and commit your edits first.</p>;
+  }
+
+  /** Checks the form, then sends one explainProve action as the person. */
+  const prove = async () => {
+    const list = parseProvePaths(paths);
+    const n = Number(sample);
+    if (!list) return setError(`At most ${PROVE_MAX_PATHS} folders inside the project, separated by commas.`);
+    if (!Number.isInteger(n) || n < 0 || n > 20) return setError("Sample is a number from 0 to 20.");
+    if (!test.trim()) return setError("Type your test command, such as cargo test -p my-crate.");
+    setBusy(true);
+    setError("");
+    const r = await bridge.develop.act("explainProve", { workspaceId: wsId, projectId, range, test: test.trim(), paths: list, sample: n });
+    setBusy(false);
+    if (!r.ok) {
+      setReport(null);
+      return setError(r.error);
+    }
+    if (r.prove) setReport(r.prove);
+  };
+
+  return (
+    <details className="stack">
+      <summary className="small">Prove the marks with your tests</summary>
+      <p className="small muted">{`Runs your test command once per checked or reached function in ${range}, with that function made to panic, then puts the file back. A mark is proved when a test fails. You confirm the exact command first.`}</p>
+      <label className="row small">
+        Test command
+        <Input aria-label="Test command" placeholder="cargo test -p my-crate" value={test} maxLength={2000} onChange={(e) => setTest(e.target.value)} />
+      </label>
+      <label className="row small">
+        Only under
+        <Input aria-label="Only under these folders" placeholder="every changed Rust file, or crates/my-crate" value={paths} maxLength={2000} onChange={(e) => setPaths(e.target.value)} />
+      </label>
+      <label className="row small">
+        Also try other functions
+        <Input aria-label="Sample of other functions" type="number" min={0} max={20} value={sample} onChange={(e) => setSample(e.target.value)} />
+      </label>
+      <div className="row">
+        <Button size="sm" icon="play" busy={busy} disabled={!wsId || !test.trim()} onClick={() => void prove()}>
+          Prove the marks
+        </Button>
+      </div>
+      {error ? (
+        <p className="small muted" role="status">
+          {error}
+        </p>
+      ) : null}
+      {report ? <ProveResult report={report} /> : null}
+    </details>
+  );
+}
+
+/** A prove report: the summary line, caught/run per mark and the functions no test caught (plain text only). */
+export function ProveResult({ report }: { report: ProveReport }) {
+  const missed = report.mutants.filter((m) => m.result !== "caught");
+  return (
+    <div className="stack" aria-live="polite">
+      <p className="small">{proveSummary(report)}</p>
+      <ul className="dev-explain-legend small" aria-label="Caught per mark">
+        {report.by_mark.map((m) => (
+          <li key={m.mark}>
+            <Badge tone={MARK_TONE[m.mark]}>{m.mark}</Badge> <span>{`${m.caught} of ${m.run} caught`}</span>
+          </li>
+        ))}
+      </ul>
+      {missed.length ? (
+        <details open>
+          <summary className="small">{`Not caught (${missed.length})`}</summary>
+          <ul className="small">
+            {missed.map((m) => (
+              <li key={m.handle}>
+                <code>{m.handle}</code> <span className="muted">{`${m.mark}, ${m.result}`}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+    </div>
   );
 }

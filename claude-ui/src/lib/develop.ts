@@ -17,7 +17,7 @@
  *          (https://hermes-agent.nousresearch.com/docs/user-guide/features/kanban). Ideas only; no code copied.
  */
 
-import type { ConvergeReport, DevBoard, DevItem, DevNote, DevThread, DevelopAction, ExplainMark, ExplainOutline, ItemState, ThreadKind } from "../bridge/develop-types";
+import type { ConvergeReport, DevBoard, DevItem, DevNote, DevThread, DevelopAction, ExplainMark, ExplainOutline, ItemState, ProveReport, ThreadKind } from "../bridge/develop-types";
 
 /** Actions a model may ask for from a reply (the shell enforces the same list for the model actor). */
 export const MODEL_ACTIONS: readonly DevelopAction[] = [
@@ -770,6 +770,38 @@ export function testRef(ref: string): { path: string; name: string | null } {
   if (!m) return { path: ref, name: null };
   const name = m[2].split("::").pop() ?? m[2];
   return { path: m[1], name: name.replace(/#\d+$/, "") };
+}
+
+/** Most paths and most chars of one path the prove form sends (the shell checks the same, develop_bridge.rs). */
+export const PROVE_MAX_PATHS = 8;
+const PROVE_MAX_PATH_CHARS = 300;
+
+/**
+ * Splits the prove form's "Only under" text (comma or newline separated folders) into paths. Returns null when
+ * there are too many or one is too long, or looks like an absolute path or walks up (`..`): the shell refuses
+ * those too (explain_prove.rs, CWE-22); checking here only gives the person the reason sooner.
+ */
+export function parseProvePaths(text: string): string[] | null {
+  const parts = text
+    .split(/[,\n]/)
+    .map((x) => x.trim().replace(/\/+$/, ""))
+    .filter(Boolean);
+  if (parts.length > PROVE_MAX_PATHS) return null;
+  for (const x of parts) {
+    if (x.length > PROVE_MAX_PATH_CHARS || x.startsWith("/") || x.includes("\\") || x.split("/").includes("..")) return null;
+  }
+  return parts;
+}
+
+/** One line that sums up a prove report, e.g. "Tests caught 7 of 8 checked or reached functions (87.5%)". */
+export function proveSummary(r: ProveReport): string {
+  const cr = r.by_mark.filter((m) => m.mark === "checked" || m.mark === "reached");
+  const run = cr.reduce((a, m) => a + m.run, 0);
+  const caught = cr.reduce((a, m) => a + m.caught, 0);
+  const pct = r.checked_and_reached_caught_pct;
+  const other = r.mutants.length - r.mutants.filter((m) => m.result === "caught" || m.result === "survived").length;
+  const head = run ? `Tests caught ${caught} of ${run} checked or reached functions${pct === null ? "" : ` (${pct}%)`}` : "No checked or reached function ran";
+  return other ? `${head}; ${other} gave no verdict (did not build, timed out or had no body)` : head;
 }
 
 /** Most lines a code or test snippet shows (CWE-400). */

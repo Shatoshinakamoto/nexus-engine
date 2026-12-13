@@ -266,6 +266,14 @@ fn explain_usage() -> &'static str {
      \x20 --message FILE          with --diff: the commit message(s) of the change (counts as an explanation)\n\
      \x20 --folder DIR            the project folder (default: the current folder)\n\
      \x20 --json                  print the outline as JSON instead of Markdown\n\
+     \x20 --prove --test \"CMD\"    prove the marks (a mutation check), RANGE ending at HEAD only: each\n\
+     \x20                         checked and reached Rust function (and --sample N others, default 5) gets\n\
+     \x20                         panic! first in its body, CMD runs (split on spaces, no shell), the file is\n\
+     \x20                         restored. RUNS YOUR TESTS once per function; needs no uncommitted edits and a\n\
+     \x20                         passing CMD first\n\
+     \x20 --prove-path PREFIX     with --prove: only functions under this relative path (repeatable): the code CMD\n\
+     \x20                         really builds and runs (e.g. crates/my-crate)\n\
+     \x20 --test-timeout S        with --prove: seconds per test run (10..7200, default 900)\n\
      \x20 -o, --out FILE          write to a NEW file (never overwritten; owner-only)\n\
      \x20 -h, --help              this help\n\
      \n\
@@ -291,6 +299,9 @@ fn explain_cmd(rest: &[String]) -> ExitCode {
     };
     let (mut range, mut diff, mut message, mut folder, mut out) = (None, None, None, None, None);
     let mut json = false;
+    // NTI-108 "prove the marks": opt-in mutation check (claude_rust_core::explain_prove).
+    let (mut prove, mut test_cmd, mut prove_paths) = (false, None::<String>, Vec::<String>::new());
+    let (mut sample, mut test_timeout) = (5usize, 900u64);
     let mut it = rest.iter();
     while let Some(a) = it.next() {
         let mut value = |name: &str| it.next().cloned().ok_or_else(|| format!("{name} needs a value"));
@@ -316,6 +327,23 @@ fn explain_cmd(rest: &[String]) -> ExitCode {
                 Err(e) => return fail(&e),
             },
             "--json" => json = true,
+            "--prove" => prove = true,
+            "--test" => match value(a) {
+                Ok(v) => test_cmd = Some(v),
+                Err(e) => return fail(&e),
+            },
+            "--prove-path" => match value(a) {
+                Ok(v) => prove_paths.push(v),
+                Err(e) => return fail(&e),
+            },
+            "--sample" => match value(a).map(|v| v.parse::<usize>()) {
+                Ok(Ok(n)) if n <= claude_rust_core::explain_prove::MAX_SAMPLE => sample = n,
+                _ => return fail("--sample takes a number from 0 to 100"),
+            },
+            "--test-timeout" => match value(a).map(|v| v.parse::<u64>()) {
+                Ok(Ok(n)) if (10..=claude_rust_core::explain_prove::MAX_RUN_SECS).contains(&n) => test_timeout = n,
+                _ => return fail("--test-timeout takes seconds from 10 to 7200"),
+            },
             s if s.starts_with('-') => {
                 return fail(&format!("unknown option {}; see nexus explain --help", shown_arg(s)))
             }
@@ -374,17 +402,61 @@ fn explain_cmd(rest: &[String]) -> ExitCode {
             }
         }
     };
+    // NTI-108: --prove needs a commit range ending at the checked-out commit (the files on disk are mutated) and a
+    // test command the person typed; refused before anything runs otherwise.
+    let prove_head = match (&source, prove, &test_cmd) {
+        (_, false, None) if prove_paths.is_empty() => None,
+        (_, false, _) => return fail("--test and --prove-path go with --prove"),
+        (_, true, None) => return fail("--prove needs --test \"CMD\" (your test command, e.g. cargo test -p my-crate)"),
+        (Source::Range { head, .. }, true, Some(_)) => Some(head.clone()),
+        (_, true, Some(_)) => {
+            return fail("--prove needs a commit RANGE ending at HEAD (the files on disk are mutated)")
+        }
+    };
     let (outline, notes) = match explain_diff::run(&source) {
         Ok(x) => x,
         Err(e) => return fail(&e),
     };
+    let proof = match (prove_head, &test_cmd) {
+        (Some(head), Some(cmd)) => {
+            use claude_rust_core::explain_prove::{prove, split_command, ProveOptions};
+            eprintln!("nexus explain: proving the marks: your test command runs once per mutant, this takes a while");
+            let opts = ProveOptions {
+                argv: split_command(cmd),
+                sample,
+                limit: std::time::Duration::from_secs(test_timeout),
+                only: prove_paths,
+                env: None,
+            };
+            let root = match &source {
+                Source::Range { root, .. } => root.clone(),
+                _ => unreachable!("prove_head is only set for a range"),
+            };
+            match prove(&root, &head, &outline, &opts) {
+                Ok(r) => Some(r),
+                Err(e) => return fail(&format!("prove: {e}")),
+            }
+        }
+        _ => None,
+    };
     let mut text = if json {
-        match serde_json::to_string_pretty(&outline) {
+        let v = match &proof {
+            Some(p) => serde_json::to_value(&outline).map(|mut v| {
+                v["prove"] = serde_json::to_value(p).unwrap_or_default();
+                v
+            }),
+            None => serde_json::to_value(&outline),
+        };
+        match v.and_then(|v| serde_json::to_string_pretty(&v)) {
             Ok(s) => s + "\n",
             Err(_) => return fail("the outline could not be written as JSON"),
         }
     } else {
-        outline.to_markdown()
+        let mut t = outline.to_markdown();
+        if let Some(p) = &proof {
+            t.push_str(&prove_markdown(p));
+        }
+        t
     };
     if notes.untracked_hint && !json {
         text.push_str(
@@ -425,6 +497,27 @@ fn explain_cmd(rest: &[String]) -> ExitCode {
         outline.count(nexus_codescan::explain::Mark::Unexplained)
     );
     ExitCode::SUCCESS
+}
+
+/// NTI-108: the "Prove the marks" section of the Markdown outline: caught/run per mark and the functions whose
+/// mutant survived (the marks to distrust). Names come from the outline and are escaped by the library's `md`.
+fn prove_markdown(p: &claude_rust_core::explain_prove::ProveReport) -> String {
+    use nexus_codescan::explain::md;
+    let mut t = String::from("\n## Prove the marks (mutation check)\n\n| Mark | Caught / run |\n|---|---|\n");
+    for c in &p.by_mark {
+        t.push_str(&format!("| {} | {} / {} |\n", c.mark.as_str(), c.caught, c.run));
+    }
+    if let Some(pct) = p.checked_and_reached_caught_pct {
+        t.push_str(&format!("\nChecked and reached caught: {pct}%.\n"));
+    }
+    let left: Vec<_> = p.mutants.iter().filter(|m| m.result != "caught").collect();
+    if !left.is_empty() {
+        t.push_str("\nNot caught (a panic in these did not fail your tests):\n\n");
+        for m in left {
+            t.push_str(&format!("- `{}` ({}): {}\n", md(&m.handle), m.mark.as_str(), m.result));
+        }
+    }
+    t
 }
 
 /// The patch size cap of `nexus explain --diff` (the library's limit).

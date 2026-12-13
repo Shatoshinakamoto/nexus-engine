@@ -10,6 +10,22 @@
 ### Changed
 - claude-rust `hyper` gains the `server` feature (adds `httpdate` 1.0.3 to the lock file).
 
+## 2026-12-13 - Prove the marks of an explain outline with your own tests (NTI-108)
+### Added
+- `nexus explain BASE..HEAD --prove --test "CMD" [--prove-path DIR] [--sample N] [--test-timeout S]`
+  (`claude-rust/core/src/explain_prove.rs`): a mutation check of the outline's marks. Each checked and reached Rust
+  function gets `panic!` first in its body for one run of the person's test command, then the file is restored; the
+  report gives caught / run per mark and lists what no test caught. Needs a range ending at HEAD and a clean folder
+  (`explain_diff::check_clean_at`).
+- Develop › Explain the changes: **Prove the marks with your tests** (`develop.act` `explainProve`, person only, native
+  dialog with the full command, at most 60 runs, allow-listed environment). Types `ProveReport`, helpers
+  `parseProvePaths`/`proveSummary`, browser-preview checks in `mockDevelop.ts`.
+### Tests
+- explain_prove unit tests (a scratch crate proved and every file restored; dirty folder and HEAD~1 refused) and the
+  Develop bridge test (model refused even in Bypass, declined dialog runs nothing):
+  `HistoryTest/runs/2026-12-13_050719Z_explain-prove_5391c73`; claude-ui 570 passed + ui-smoke 253:
+  `HistoryTest/runs/2026-12-13_050736Z_claude-ui_5391c73`; held-out NTI-74 commit, checked + reached 29/29 caught:
+  `HistoryTest/runs/2026-12-13_050729Z_explain-prove-heldout_5391c73`.
 ## 2026-12-13 - Runtime dialect adapters v2: tools, streaming, developer role, reply limits (NTI-100)
 ### Added
 - `nexus-runtime` `/v1/messages` and `/v1/responses` stream (`stream: true`) and carry function tools, tool calls and

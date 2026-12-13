@@ -40,6 +40,21 @@ use tokio::io::AsyncReadExt;
 /// True while a check runs (one at a time).
 static CHECK_RUNNING: AtomicBool = AtomicBool::new(false);
 
+/// NTI-108: most mutation runs one desktop "Prove the marks" press may start (bigger checks go to the terminal).
+const MAX_DESKTOP_MUTANTS: usize = 60;
+
+/// NTI-108: the person-facing text for an explain_prove error code (fixed texts, no paths: CWE-209).
+fn prove_error_text(code: &str) -> String {
+    match code {
+        "baseline-failed" => "Your tests fail before any change. Fix them first, then prove the marks.".into(),
+        "baseline-timeout" => "Your tests took longer than 15 minutes before any change.".into(),
+        "not-owned" => "The folder belongs to another user.".into(),
+        "bad-test-command" => "Type your test command, such as cargo test -p my-crate.".into(),
+        "bad-prove-path" => "Each path is a folder inside the project, such as crates/my-crate.".into(),
+        other => other.to_string(),
+    }
+}
+
 struct RunFlag;
 impl Drop for RunFlag {
     fn drop(&mut self) {
@@ -98,6 +113,10 @@ impl Bridge {
             // SECURITY: fetching from the internet is the person's choice only, never a model's (AC-6, SC-7).
             "creditCompare" if actor == Actor::Model => Ok(bad_request("Only the person can do that.")),
             "creditCompare" => self.develop_credit_compare(&payload).await,
+            // SECURITY: NTI-108 "prove the marks" runs the project's tests with edited files: the person's choice
+            // only, never a model's, not even inside Bypass (NIST AC-6, AC-3).
+            "explainProve" if actor == Actor::Model => Ok(bad_request("Only the person can do that.")),
+            "explainProve" => self.develop_explain_prove(&payload).await,
             "checkApprove" | "checkRun" | "creditScan" | "importWorkflows" | "converge" | "explain"
                 if actor == Actor::Model =>
             {
@@ -636,6 +655,165 @@ impl Bridge {
             Ok((outline, notes)) => json!({ "ok": true, "explain": outline, "untrackedHint": notes.untracked_hint }),
             Err(e) => bad_request(e),
         })
+    }
+
+    /// `explainProve {workspaceId, range, test, paths?, sample?}` (NTI-108): "prove the marks" on the Develop card.
+    /// For each checked and reached Rust function of the range's outline (plus `sample` others), puts `panic!` first
+    /// in its body, runs the person's test command once in the attached folder, and restores the file
+    /// (crate::explain_prove). Returns `{ok, prove: ProveReport}`.
+    ///
+    /// Security: person only (checked by the caller); a native dialog shows the whole command, the folder, the
+    /// range and the number of runs before anything happens, with the NTI-81 risk warning (NIST AC-3, OWASP LLM08);
+    /// argv without a shell (CWE-78); only the allow-listed environment (develop::CHECK_ENV_ALLOW, CWE-526); one
+    /// run at a time (the check lock); the folder must be clean and at the range end, and files are restored from
+    /// byte copies (explain_prove); at most MAX_DESKTOP_MUTANTS runs so the window is not tied up for hours
+    /// (CWE-400). The test output is never shown or stored (CWE-532). Audited with counts only (AU-2).
+    async fn develop_explain_prove(&self, p: &Value) -> Result<Value, BridgeError> {
+        use crate::explain_diff::{self, Source};
+        use crate::explain_prove::{self as ep, ProveOptions};
+        let w = match self.develop_workspace(p) {
+            Ok(w) => w,
+            Err(v) => return Ok(v),
+        };
+        let (base, head) = match field(p, "range").and_then(Value::as_str).map(str::trim) {
+            Some(r) if !r.is_empty() => match explain_diff::parse_range(r) {
+                Ok(x) => x,
+                Err(e) => return Ok(bad_request(e)),
+            },
+            _ => {
+                return Ok(bad_request(
+                    "Proving the marks needs a commit range that ends at HEAD, such as main..HEAD.",
+                ))
+            }
+        };
+        let test = field(p, "test").and_then(Value::as_str).unwrap_or("");
+        let argv = ep::split_command(test);
+        if argv.is_empty() || test.len() > 2000 || argv.len() > 64 || argv[0].starts_with('-') {
+            return Ok(bad_request("Type your test command, such as cargo test -p my-crate."));
+        }
+        let paths: Vec<String> = match field(p, "paths") {
+            None | Some(Value::Null) => Vec::new(),
+            Some(Value::Array(a)) if a.len() <= 8 => {
+                let v: Vec<String> = a.iter().filter_map(Value::as_str).map(|x| x.trim().to_string()).collect();
+                if v.len() != a.len() || v.iter().any(|x| x.is_empty() || x.len() > 300) {
+                    return Ok(bad_request("Each path is a folder inside the project, such as crates/my-crate."));
+                }
+                v
+            }
+            Some(_) => return Ok(bad_request("At most 8 paths.")),
+        };
+        let sample = match field(p, "sample") {
+            None | Some(Value::Null) => 5,
+            Some(v) => match v.as_u64() {
+                Some(n) if n <= 20 => n as usize,
+                _ => return Ok(bad_request("Sample is a number from 0 to 20.")),
+            },
+        };
+        // The outline first (read only), so the dialog can say how many test runs this means.
+        let root = w.root.clone();
+        let src = Source::Range { root: root.clone(), base: base.clone(), head: head.clone() };
+        let outline = match blocking(move || Ok(explain_diff::run(&src))).await? {
+            Ok((o, _)) => o,
+            Err(e) => return Ok(bad_request(e)),
+        };
+        let runs = outline
+            .symbols
+            .iter()
+            .filter(|r| matches!(r.kind.as_str(), "fn" | "method") && r.path.ends_with(".rs"))
+            .filter(|r| paths.is_empty() || paths.iter().any(|x| ep::in_prefix(&r.path, x)))
+            .filter(|r| {
+                matches!(r.mark, nexus_codescan::explain::Mark::Checked | nexus_codescan::explain::Mark::Reached)
+            })
+            .count()
+            + sample;
+        if runs > MAX_DESKTOP_MUTANTS {
+            return Ok(bad_request(format!(
+                "That is {runs} test runs; the desktop does at most {MAX_DESKTOP_MUTANTS}. Narrow it with paths, or \
+                 run nexus explain {base}..{head} --prove in a terminal."
+            )));
+        }
+        let mut detail: Vec<String> = argv
+            .iter()
+            .enumerate()
+            .map(|(i, a)| {
+                format!(
+                    "{} {}",
+                    if i == 0 { "Program:" } else { "  arg:" },
+                    // SECURITY: NTI-69: never cut; the dialog pages long text.
+                    crate::describe::quote(a, crate::describe::FULL)
+                )
+            })
+            .collect();
+        detail.extend([
+            "Folder: the attached project folder".to_string(),
+            format!("Commits: {}..{}", crate::describe::quote(&base, 80), crate::describe::quote(&head, 80)),
+            format!(
+                "Only under: {}",
+                if paths.is_empty() {
+                    "every changed Rust file".to_string()
+                } else {
+                    paths.iter().map(|x| crate::describe::quote(x, 120)).collect::<Vec<_>>().join(", ")
+                }
+            ),
+            format!("Runs: up to {} (one baseline run, then one per function), each up to 15 minutes", runs + 1),
+            "Each function's file gets a panic! line for one run and is then restored. The folder must have no \
+             uncommitted edits."
+                .to_string(),
+        ]);
+        if let Some(family) = crate::command_risk::command_risk(&argv).reason() {
+            detail.push(format!("Warning: this command {family}. It may not be undoable."));
+        }
+        let req = ApprovalRequest {
+            action: "develop.explainProve".into(),
+            target: utf16_prefix(&format!("{base}..{head}"), 200),
+            title: format!(
+                "Run {} once per changed function to prove the marks?",
+                crate::describe::quote(&argv[0], 80)
+            ),
+            detail,
+            body: json!({ "argv": argv, "range": format!("{base}..{head}"), "paths": paths, "sample": sample }),
+            allow_label: Some("Run the tests".into()),
+        };
+        let answer = self.deps.approvals.request(&req).await?;
+        if answer.decision != Decision::Allowed {
+            return Ok(declined(answer.decision, "Nothing was run."));
+        }
+        if CHECK_RUNNING.swap(true, Ordering::SeqCst) {
+            return Ok(bad_request("A check is running. Wait for it to end."));
+        }
+        let _flag = RunFlag;
+        // SECURITY: only the allow-listed environment reaches the tests (CWE-526).
+        let mut env: Vec<(String, String)> = develop::CHECK_ENV_ALLOW
+            .iter()
+            .filter_map(|k| std::env::var(k).ok().map(|v| (k.to_string(), v)))
+            .collect();
+        env.push(("CI".into(), "true".into()));
+        env.push(("NEXUS_DEVELOP_CHECK".into(), "1".into()));
+        let opts = ProveOptions { argv, sample, limit: Duration::from_secs(900), only: paths, env: Some(env) };
+        let shown_range = format!("{base}..{head}");
+        let r = blocking(move || Ok(ep::prove(&root, &head, &outline, &opts))).await?;
+        let (decision, detail, out) = match r {
+            Ok(rep) => (
+                "allowed",
+                format!(
+                    "{} test runs; checked and reached caught: {}",
+                    rep.mutants.len(),
+                    rep.checked_and_reached_caught_pct.map_or("none ran".into(), |x| format!("{x}%"))
+                ),
+                json!({ "ok": true, "prove": rep }),
+            ),
+            Err(e) => ("failed", e.clone(), bad_request(prove_error_text(&e))),
+        };
+        // NIST AU-2: counts and outcome only, never the test output.
+        self.audit(NewAuditEntry {
+            action: "develop.explainProve".into(),
+            target: utf16_prefix(&shown_range, 200),
+            decision: decision.into(),
+            detail: utf16_prefix(&detail, 300),
+            digest: answer.digest.clone(),
+        })
+        .await;
+        Ok(out)
     }
 
     async fn develop_credit_scan(&self, p: &Value) -> Result<Value, BridgeError> {

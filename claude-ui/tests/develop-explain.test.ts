@@ -2,7 +2,8 @@
  * File: claude-ui/tests/develop-explain.test.ts
  * Purpose: Tests for the Develop board's "Explain the changes" card (NTI-108): the summary and mark words, test
  *          references and snippet helpers (src/lib/develop.ts), the outline rendering (DevelopExplain.tsx), the
- *          Bypass rule for a model's explain in a reply, and the browser preview's explain (src/bridge/mockDevelop.ts).
+ *          Bypass rule for a model's explain in a reply, the browser preview's explain (src/bridge/mockDevelop.ts), and
+ *          "prove the marks": its path parsing, summary, report rendering and the person-only rule.
  * Security: checks that names and paths render as plain text (a planted <script> name is escaped, CWE-79), that
  *           snippets are cut (CWE-400), that a model's explain needs an open Bypass window (NIST AC-6), and that a
  *           range that looks like an option is refused (CWE-88).
@@ -13,7 +14,7 @@ import { describe, it } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import type { ExplainOutline, ExplainSymbol } from "../src/bridge/develop-types";
+import type { ExplainOutline, ExplainSymbol, ProveReport } from "../src/bridge/develop-types";
 import { mockDevelopAct, mockDevelopGet } from "../src/bridge/mockDevelop";
 import {
   BYPASS_ACTIONS,
@@ -22,12 +23,14 @@ import {
   explainCounts,
   explainSummary,
   parseDevelopBlocks,
+  parseProvePaths,
+  proveSummary,
   snippet,
   testLine,
   testRef,
   withWindowContext,
 } from "../src/lib/develop";
-import { ExplainResult } from "../src/components/develop/DevelopExplain";
+import { ExplainResult, ProveResult } from "../src/components/develop/DevelopExplain";
 
 function sym(name: string, mark: ExplainSymbol["mark"], extra: Partial<ExplainSymbol> = {}): ExplainSymbol {
   return { handle: `shop/src/lib.rs:${name}`, path: "shop/src/lib.rs", name, kind: "fn", start: 1, end: 3, lines: 2, mark, tests: [], uses: [], explained: false, ...extra };
@@ -129,5 +132,49 @@ describe("explain from a reply and in the preview", () => {
     assert.ok(r.ok && r.explain, JSON.stringify(r));
     assert.equal(r.explain.symbols[0].mark, "unexplained");
     assert.equal(r.untrackedHint, false);
+  });
+});
+
+describe("prove the marks", () => {
+  const report: ProveReport = {
+    mutants: [
+      { handle: "shop/src/lib.rs:add_tax", mark: "checked", result: "caught", seconds: 1.2 },
+      { handle: "shop/src/lib.rs:round_cents", mark: "reached", result: "survived", seconds: 1.1 },
+      { handle: "shop/src/lib.rs:<script>x</script>", mark: "unexplained", result: "no-build", seconds: 0.4 },
+    ],
+    by_mark: [
+      { mark: "checked", run: 1, caught: 1 },
+      { mark: "reached", run: 1, caught: 0 },
+    ],
+    checked_and_reached_caught_pct: 50,
+  };
+  it("sums up caught of run for checked and reached, and counts runs with no verdict", () => {
+    assert.equal(proveSummary(report), "Tests caught 1 of 2 checked or reached functions (50%); 1 gave no verdict (did not build, timed out or had no body)");
+    assert.equal(proveSummary({ mutants: [], by_mark: [], checked_and_reached_caught_pct: null }), "No checked or reached function ran");
+  });
+  it("splits folders and refuses absolute, upward, backslash and too many paths", () => {
+    assert.deepEqual(parseProvePaths(" crates/a/, crates/b\nclaude-rust "), ["crates/a", "crates/b", "claude-rust"]);
+    assert.deepEqual(parseProvePaths(""), []);
+    for (const bad of ["/etc", "crates/../..", "a\\b", Array.from({ length: 9 }, (_, i) => `d${i}`).join(","), "x".repeat(301)]) {
+      assert.equal(parseProvePaths(bad), null, bad);
+    }
+  });
+  it("lists what no test caught, as plain text", () => {
+    const html = renderToStaticMarkup(createElement(ProveResult, { report }));
+    assert.ok(html.includes("Not caught (2)"));
+    assert.ok(html.includes("1 of 1 caught") && html.includes("0 of 1 caught"));
+    assert.ok(!html.includes("<script>") && html.includes("&lt;script&gt;"));
+  });
+  it("only the person can prove; the preview checks the payload and runs nothing", () => {
+    assert.ok(!BYPASS_ACTIONS.includes("explainProve"));
+    const reply = '```nexus-develop\n[{"action":"explainProve","payload":{"range":"main..HEAD","test":"true"}}]\n```';
+    assert.equal(parseDevelopBlocks(reply, true).actions.length, 0, "refused even in Bypass");
+    const ok = { workspaceId: "ws_1", range: "main..HEAD", test: "cargo test" };
+    assert.equal(mockDevelopAct("explainProve", ok, "model").ok, false);
+    for (const bad of [{ ...ok, range: "" }, { ...ok, test: "" }, { ...ok, test: "-x" }, { ...ok, sample: 21 }, { ...ok, paths: Array(9).fill("a") }]) {
+      assert.equal(mockDevelopAct("explainProve", bad, "person").ok, false, JSON.stringify(bad));
+    }
+    const r = mockDevelopAct("explainProve", ok, "person");
+    assert.ok(!r.ok && r.error.includes("desktop app"), JSON.stringify(r));
   });
 });

@@ -320,6 +320,48 @@ fn git(root: &Path, args: &[&str], cap: usize) -> Result<Vec<u8>, String> {
     Ok(buf)
 }
 
+/// NTI-108 "prove the marks": `Ok` when the folder's files ARE the new side of `head` - the folder is a plain
+/// repository ([`check_repo_config`]), `head` is the commit checked out, and no tracked file differs from it. The
+/// mutation check edits files on disk and must be able to say "git checkout" restores them.
+///
+/// Errors: fixed texts (not a plain repository, `head` is not the checked-out commit, uncommitted edits).
+///
+/// Security: the same hardened git as the outline (CWE-94, CWE-88); the revision is checked by `valid_rev`.
+pub fn check_clean_at(root: &Path, head: &str) -> Result<(), String> {
+    check_repo_config(root)?;
+    if !valid_rev(head) {
+        return Err("the range end is not a revision name".into());
+    }
+    let want = format!("{head}^{{commit}}");
+    let at = git(
+        root,
+        &["rev-parse", "--verify", "--quiet", "--end-of-options", &want],
+        4096,
+    )?;
+    let now = git(
+        root,
+        &["rev-parse", "--verify", "--quiet", "--end-of-options", "HEAD^{commit}"],
+        4096,
+    )?;
+    if at != now {
+        return Err("the range must end at the commit checked out in the folder (HEAD) to prove the marks".into());
+    }
+    let st = git(
+        root,
+        &[
+            "status",
+            "--porcelain=v1",
+            "--untracked-files=no",
+            "--ignore-submodules=all",
+        ],
+        1 << 20,
+    )?;
+    if !st.is_empty() {
+        return Err("the folder has uncommitted edits; commit or stash them before proving the marks".into());
+    }
+    Ok(())
+}
+
 /// The new side of a range, read from git's objects at one commit.
 struct GitTree {
     root: PathBuf,

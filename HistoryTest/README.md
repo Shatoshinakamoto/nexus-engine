@@ -167,6 +167,9 @@ runs.
 |---|---|---|---|---|
 | 2026-12-13 05:36:21 | claude-rust | `add432e` | pass | [NTI-112 claude-rust core lib + claude-ui tests](runs/2026-12-13_053621Z_claude-rust_add432e/RUN.md) |
 | 2026-12-13 05:36:20 | cli-worker-nti112 | `add432e` | pass | [NTI-112 gate: CLI workers run end to end through the Develop board actions with tokens recorded](runs/2026-12-13_053620Z_cli-worker-nti112_add432e/RUN.md) |
+| 2026-12-13 05:07:36 | claude-ui | `5391c73` | pass | [NTI-108 Prove the marks button: claude-ui tsc, tests, browser smoke](runs/2026-12-13_050736Z_claude-ui_5391c73/RUN.md) |
+| 2026-12-13 05:07:29 | explain-prove-heldout | `5391c73` | pass | [NTI-108 ported --prove on the held-out NTI-74 commit](runs/2026-12-13_050729Z_explain-prove-heldout_5391c73/RUN.md) |
+| 2026-12-13 05:07:19 | explain-prove | `5391c73` | pass | [NTI-108 prove the marks: claude-rust unit and bridge tests](runs/2026-12-13_050719Z_explain-prove_5391c73/RUN.md) |
 | 2026-12-13 04:54:59 | runtime | `f1ca5b5` | pass | [NTI-100 nexus-runtime lib + dialect integration tests](runs/2026-12-13_045459Z_runtime_f1ca5b5/RUN.md) |
 | 2026-12-13 04:54:58 | dialects-nti100 | `f1ca5b5` | pass | [NTI-100 gate: Claude Code, Codex, Qwen Code chat cells direct to nexus-runtime](runs/2026-12-13_045458Z_dialects-nti100_f1ca5b5/RUN.md) |
 | 2026-12-13 04:43:02 | notebook | `f588e01` | pass | [NTI-107 notebook: unit, route, endpoint and UI tests](runs/2026-12-13_044302Z_notebook_f588e01/RUN.md) |

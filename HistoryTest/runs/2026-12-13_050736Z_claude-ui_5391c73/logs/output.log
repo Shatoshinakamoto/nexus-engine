@@ -1,0 +1,7 @@
+tsc clean
+# tests 572
+# pass 570
+# fail 0
+# skipped 2
+
+253 passed, 0 failed · report: /tmp/tmp.Sf17kI0sqa/report.json

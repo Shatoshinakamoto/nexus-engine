@@ -4104,7 +4104,7 @@ mod tests {
         let cid = ck["value"]["id"].as_str().unwrap().to_string();
         assert_eq!(ck["value"]["source"], "model");
         // The model actor cannot approve, run, scan or import.
-        for a in ["checkApprove", "checkRun", "creditScan", "importWorkflows", "converge", "explain"] {
+        for a in ["checkApprove", "checkRun", "creditScan", "importWorkflows", "converge", "explain", "explainProve"] {
             assert_eq!(code(&s.ok("develop.act", json!({"action": a, "as": "model", "payload": {"id": cid}})).await), "E_BAD_REQUEST");
         }
         s.answers(Some(true));
@@ -4159,6 +4159,15 @@ mod tests {
         assert_eq!(code(&s.ok("develop.act", bad_range).await), "E_BAD_REQUEST");
         let bad_type = json!({"action": "explain", "payload": {"workspaceId": ws, "range": 7}});
         assert_eq!(code(&s.ok("develop.act", bad_type).await), "E_BAD_REQUEST");
+        // NTI-108 prove: needs a range and a test command; both are checked before git or the dialog.
+        let no_range = json!({"action": "explainProve", "payload": {"workspaceId": ws, "test": "true"}});
+        assert_eq!(code(&s.ok("develop.act", no_range).await), "E_BAD_REQUEST");
+        let no_test = json!({"action": "explainProve", "payload": {"workspaceId": ws, "range": "HEAD..HEAD"}});
+        assert_eq!(code(&s.ok("develop.act", no_test).await), "E_BAD_REQUEST");
+        let opt_test = json!({"action": "explainProve", "payload": {"workspaceId": ws, "range": "HEAD..HEAD", "test": "-x"}});
+        assert_eq!(code(&s.ok("develop.act", opt_test).await), "E_BAD_REQUEST");
+        let many = json!({"action": "explainProve", "payload": {"workspaceId": ws, "range": "HEAD..HEAD", "test": "true", "sample": 99}});
+        assert_eq!(code(&s.ok("develop.act", many).await), "E_BAD_REQUEST");
         // git only on this test's own scratch folder, with an empty HOME and no system config.
         let git = |args: &[&str]| {
             std::process::Command::new("git")
@@ -4197,6 +4206,15 @@ mod tests {
                 .await;
             assert_eq!(r["ok"], true, "{r}");
             assert_eq!(r["explain"]["symbols"].as_array().map(Vec::len), Some(0), "{r}");
+            // Prove: a declined dialog runs nothing; an allowed one is still refused while the folder has
+            // uncommitted edits, so no file is touched.
+            let prove = json!({"action": "explainProve", "payload": {"workspaceId": ws, "range": "HEAD..HEAD", "test": "true"}});
+            s.answers(Some(false));
+            assert_eq!(s.ok("develop.act", prove.clone()).await["declined"], true);
+            s.answers(Some(true));
+            let dirty = s.ok("develop.act", prove).await;
+            assert_eq!(code(&dirty), "E_BAD_REQUEST", "{dirty}");
+            assert_eq!(std::fs::read_to_string(project.join("a.rs")).unwrap(), "pub fn lonely_helper() -> u32 {\n    7\n}\n");
         } else {
             eprintln!("git not available: explain part skipped");
         }
