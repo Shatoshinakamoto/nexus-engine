@@ -409,7 +409,7 @@ export function SummaryBlock({ summary }: { summary: ExplainSummary }) {
       <p className="small muted">{`Written by ${summary.generated}. Check it against the change below.`}</p>
       {summary.dropped ? (
         <details>
-          <summary className="small muted">{`${summary.dropped} sentence(s) were left out because they named something the change does not contain.`}</summary>
+          <summary className="small muted">{`${summary.dropped} sentence(s) were left out because they named something the change does not contain or said a changed part did not change.`}</summary>
           <ul className="small muted">
             {summary.dropped_text.map((t, i) => (
               <li key={i}>{t}</li>

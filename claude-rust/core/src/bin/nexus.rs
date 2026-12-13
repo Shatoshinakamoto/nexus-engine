@@ -552,11 +552,15 @@ fn explain_cmd(rest: &[String]) -> ExitCode {
     }
     if let Some(sm) = &summary {
         eprintln!(
-            "nexus explain: summaries for {} file(s) in {} call(s), {} failed; {} sentence(s) left out as ungrounded",
+            "nexus explain: summaries for {} file(s) in {} call(s), {} failed ({} file(s) saved by a half-diff retry, {} \
+             follow-up call(s)); {} sentence(s) left out ({} claimed no change)",
             sm.files.len(),
             sm.calls,
             sm.failed_calls,
-            sm.dropped
+            sm.retried,
+            sm.follow_ups,
+            sm.dropped,
+            sm.no_change_dropped
         );
     }
     eprintln!(
