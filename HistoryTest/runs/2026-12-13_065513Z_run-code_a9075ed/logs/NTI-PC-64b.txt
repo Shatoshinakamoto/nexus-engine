@@ -1,0 +1,6 @@
+PASS default settings refuse and ask nothing (exit 2): omputer has no sandbox that keeps untrusted code away from your files and the network (on Windows NEXUS only has a Job Object, which limits processes, not files or network); --sandbox on refuses to run it. Use --sandbox off only for code you would run yourself
+PASS --yes does not get around it (exit 2)
+FAIL --sandbox off --yes runs Python (exit 1): ') |  | Run this code block in the sandbox? yes (--yes) | nexus run-code: exit 101 (failed; sandbox: none (sandbox off))
+PASS no run folder is left behind
+INFO lean check without a Lean toolchain: 2 our files and the network (on Windows NEXUS only has a Job Object, which limits processes, not files or network); --sandbox on refuses to run it. Use --sandbox off only for code you would run yourself
+PASS lean check refuses for lack of a sandbox (exit 2): ox that keeps untrusted code away from your files and the network (on Windows NEXUS only has a Job Object, which limits processes, not files or network); --sandbox on refuses to run it. Use --sandbox off only for code you would run yourself

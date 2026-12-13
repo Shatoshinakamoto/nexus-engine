@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f7b28eb2cf39513f054f6cb97426c6dc2657327123858db30fd669c2db2fc103",
+   "size": 1647
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "4fa874ea25117a9feb6a2ff2adc5a1ab215e384e4fe9d72691ad451282eb81eb",
+   "size": 138
+  },
+  "logs/mm8.txt": {
+   "sha256": "a0a83a9b8f6765e752625c15bfea4183ed748f0b9d99ba20a3e5445884ad58b0",
+   "size": 4262
+  },
+  "results/summary.txt": {
+   "sha256": "9f01804a41425c297a994bd02ef6054730228a3f68bab64036a393743917eb5a",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6723d5822b12cc476985b2f84143804d59f6cd3e35ed68f49ab7c4e0733acc3f",
+  "run_id": "2026-12-13_065342Z_claude-ui_baa9159"
+ },
+ "run": {
+  "area": "docker-hub-models",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-13T08:54:58Z",
+  "commit": "1182c07bf7bd179700da776f310989fb93658536",
+  "count_unit": "",
+  "date_utc": "2026-12-13T08:54:58Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_085458Z_docker-hub-models_1182c07",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-PC-MM-8: real Docker Hub model download on Windows",
+  "verdict": "pass",
+  "verdict_reason": "The test passed."
+ },
+ "schema": 1
+}

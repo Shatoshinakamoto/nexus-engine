@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c2928178bc9c75b1f9c2b3c230d9bdef82e24860999e9a095ef8c5850a0f78eb",
+   "size": 1691
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "88c2136fe21f7dbf953c3121619621221d8daad32737661fcb97490bf31e3e18",
+   "size": 127
+  },
+  "logs/tls6.txt": {
+   "sha256": "4150816323478875085cea92190fe37a7b204ebf7c675129d2129bf9353fb5cb",
+   "size": 568
+  },
+  "results/summary.txt": {
+   "sha256": "a54364a01b33fe7dd534c8bdad26cf222873f818e8e55352ce085f7d30be304e",
+   "size": 277
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4776ba151bccc27dd24174fa4e7eec296573ae5d90db1b4876fe10f125220235",
+  "run_id": "2026-12-12_233627Z_pq-tls_607ec5c"
+ },
+ "run": {
+  "area": "pq-tls",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-13T00:06:43Z",
+  "commit": "a9935428fd8ec98458edd4649da47612b29cbffa",
+  "count_unit": "",
+  "date_utc": "2026-12-13T00:06:43Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_000643Z_pq-tls_a993542",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 2,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-PC-24: TLS group the nexus CLI negotiates with real CDNs",
+  "verdict": "pass",
+  "verdict_reason": "Hybrid group negotiated with both servers."
+ },
+ "schema": 1
+}

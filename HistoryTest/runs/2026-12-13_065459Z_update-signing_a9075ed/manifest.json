@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "87e863c79cef97e1ae4d4b16379c7af8d9b2a0d6119dfe33401f83ee00055f76",
+   "size": 1839
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "c6b4ac85573e8d63f6e6777087fd4c4a68ff8b0c44e9e793c656eca27856b194",
+   "size": 135
+  },
+  "logs/NTI-PC-91b.txt": {
+   "sha256": "4d0b813f9c6799dd0b99db90c082bb47186e50fd9f19896dcb5999e5b9607ff5",
+   "size": 762
+  },
+  "results/summary.txt": {
+   "sha256": "a136d80f680a7ac2d3b7d5533fbd986abf92a2c968118bc64d9aefb278634c89",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "daa2cc0026886fb62df223dde33351f423d3a1626548e2268d7332f89882de13",
+  "run_id": "2026-12-13_021820Z_claude-ui_d319159"
+ },
+ "run": {
+  "area": "update-signing",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-13T06:54:59Z",
+  "commit": "a9075edb2fbb02ae6b2a05533242229d57474e8f",
+  "count_unit": "",
+  "date_utc": "2026-12-13T06:54:59Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_065459Z_update-signing_a9075ed",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 9,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-PC-91b: owner-only signing keys on Windows",
+  "verdict": "pass",
+  "verdict_reason": "Every check passed."
+ },
+ "schema": 1
+}

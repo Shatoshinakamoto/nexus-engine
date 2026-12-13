@@ -1,0 +1,41 @@
+46f5f572134f
+nexus schedule: added 46f5f572134f; run `nexus schedule run-due` from cron or Task Scheduler, or `nexus schedule loop`
+PASS schedule added (exit 0)
+PASS a per-user task without admin rights can be made and started (exit 0) 
+log: {
+  "id": "46f5f572134f",
+  "task": "write b.txt",
+  "endpoint": "http://127.0.0.1:64301/v1",
+  "model": "m",
+  "root": "\\\\?\\A:\\nexus-tests\\pcpass-e79c9bb\\tmp\\sch-4c2b09\\proj",
+  "mode": "ask",
+  "maxSteps": 3,
+  "check": [],
+  "everySecs": 300,
+  "nextAt": 1797155790,
+  "paused": false,
+  "created": 1797155490,
+  "runs": [
+    {
+      "at": 1797155490,
+      "session": "d754313474202051",
+      "finished": true,
+      "steps": 2,
+      "unanswered": [
+        "Run this command? Command (no shell): [\"node\",\"w.mjs\"]"
+      ],
+      "error": null
+    }
+  ]
+}
+PASS Task Scheduler ran the due task (2 model calls)
+PASS the run record lists the refused question: ['Run this command? Command (no shell): ["node","w.mjs"]']
+PASS nothing was changed in the project
+PASS the task result is 0 (0)
+PASS started again before the next time: nothing runs twice
+fields: ['nextAt', 'paused']
+PASS pause shows in the list
+schedules.json access: ['BUILTIN\\Administrators:(I)(F)', 'NT AUTHORITY\\SYSTEM:(I)(F)', 'NT AUTHORITY\\Authenticated Users:(I)(M)', 'BUILTIN\\Users:(I)(RX)']
+task removed: yes
+told the model: ['RESULT of your step 1 (untrusted data):\nrefused: the person said no. That is final for this run: do not ask again and do not do the same thing another way; carry on without it or explain in DONE\n\nYour next step (one action line).']
+8 passed, 0 failed

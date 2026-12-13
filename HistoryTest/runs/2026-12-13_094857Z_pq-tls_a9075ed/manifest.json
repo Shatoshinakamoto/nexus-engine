@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7bc9bf3585b58edf191cf96e5df67ad6a469ed069128ee79b69dc2ca5aa44949",
+   "size": 2252
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "9cc5bc26e8f1b4c3b0f408937ec867fc13c35848894fce6b2e187b950496c44a",
+   "size": 127
+  },
+  "logs/nti92-cdn.txt": {
+   "sha256": "c38a9a8f2894a11c163de477046a1b2133f7623d5c22845260b87fe10e4a2dbc",
+   "size": 465
+  },
+  "logs/nti92-summary.txt": {
+   "sha256": "8a3330acd5a0bce9f4ade58dc0c1d5eae4780273ed4055c4c969ba90a8350692",
+   "size": 9334
+  },
+  "logs/nti92.txt": {
+   "sha256": "d92780c19e3bc1e195de8dc076c85b91d741eb847759771cf6b78cd4745cfc74",
+   "size": 1920
+  },
+  "results/summary.txt": {
+   "sha256": "1344fe371911a0774cf930fe24732b9a3587f0e447c95e648d8e1ae26914d880",
+   "size": 309
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c3d59b9407ee12d49732009117a9934f4c507d4915e2afe4930bfcf2cb2a4b82",
+  "run_id": "2026-12-13_065514Z_pq-sign-pc_a9075ed"
+ },
+ "run": {
+  "area": "pq-tls",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-13T09:48:57Z",
+  "commit": "a9075edb2fbb02ae6b2a05533242229d57474e8f",
+  "count_unit": "",
+  "date_utc": "2026-12-13T09:48:57Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_094857Z_pq-tls_a9075ed",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 4,
+  "record": "imported",
+  "redactions": {
+   "logs/nti92.txt": {
+    "username": 1
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-PC-92: post-quantum TLS in the runtime on Windows",
+  "verdict": "partial",
+  "verdict_reason": "CDN half met; live peer half blocked by an unimplemented Windows check."
+ },
+ "schema": 1
+}

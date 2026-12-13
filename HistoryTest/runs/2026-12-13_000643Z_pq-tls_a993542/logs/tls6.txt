@@ -1,0 +1,6 @@
+[www.cloudflare.com]
+program exit 2 | nexus: The model endpoint did not answer: error sending request for url (https://www.cloudflare.com/v1/v1/chat/completions)
+offered ['X25519MLKEM768', 'X25519', 'P-256', 'P-384'] key shares ['X25519MLKEM768', 'X25519'] server chose X25519MLKEM768
+[www.google.com]
+program exit 2 | nexus: The model endpoint did not answer: error sending request for url (https://www.google.com/v1/v1/chat/completions)
+offered ['X25519MLKEM768', 'X25519', 'P-256', 'P-384'] key shares ['X25519MLKEM768', 'X25519'] server chose X25519MLKEM768

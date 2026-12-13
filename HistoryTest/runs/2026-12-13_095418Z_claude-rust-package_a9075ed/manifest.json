@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "304bd93a9184658b827c7cc1d27101a38ba3bb3ef080372b954fdc98e5bc5e67",
+   "size": 1999
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "3869a6f62cd535d66029cf263e32bcf392baa4346927d84c1a05b97e52303a7b",
+   "size": 140
+  },
+  "logs/nti8-install.txt": {
+   "sha256": "108c1a205ce39c6989ea8d73057e36637e293e6f9039ccfe35815c20754b1f37",
+   "size": 350
+  },
+  "results/summary.txt": {
+   "sha256": "5780449cb46a59a238b60d6d149d9b2477710a0600247ed9589854d232429f93",
+   "size": 303
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c092aec18bb43868ca7e2c4490d2173257ca37d04764005b662649f8e11569dc",
+  "run_id": "2026-12-13_095203Z_schedule_a9075ed"
+ },
+ "run": {
+  "area": "claude-rust-package",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-13T09:54:18Z",
+  "commit": "a9075edb2fbb02ae6b2a05533242229d57474e8f",
+  "count_unit": "",
+  "date_utc": "2026-12-13T09:54:18Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_095418Z_claude-rust-package_a9075ed",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 6,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-PC-8: NSIS install with the CLI and fast-anything, first half",
+  "verdict": "partial",
+  "verdict_reason": "Install works; PATH step fails; window half not run."
+ },
+ "schema": 1
+}
