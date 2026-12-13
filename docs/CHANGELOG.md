@@ -1,3 +1,7 @@
+## 2026-12-13 - Pool workers one per physical core, opt-in (BSL-6)
+### Added
+- `NEXUS_POOL_AFFINITY=physical` (`crates/nexus-runtime/src/pool_affinity.rs`): pins spin and epoch pool workers to
+  distinct physical cores (Linux and Windows). Off by default; PC check BSL-PC-2. Results unchanged.
 ## 2026-12-13 - Spin pool no longer collapses on shared CPUs (BSL-OSUB)
 ### Fixed
 - The default spin worker pool (`spin_pool.rs`) spun without yielding, so with two runtimes on the same cores each
