@@ -122,6 +122,19 @@ impl Bridge {
         if let Err(e) =
             blocking(move || Ok(code_runner::preflight(lang, crate::agent_cli::Sandbox::On, allow_net))).await?
         {
+            // SECURITY: a blocked run is logged too (NIST AU-2; PC recheck 2026-12-13 found no Activity entry). The
+            // detail is the fixed refusal text and the language, never the code (CWE-532).
+            self.audit(NewAuditEntry {
+                action: "code.run".into(),
+                target: lang.name().to_string(),
+                decision: "failed".into(),
+                detail: format!(
+                    "Refused before asking: {}",
+                    crate::develop::tail_text(e.as_bytes(), 300)
+                ),
+                digest: NO_DIGEST.into(),
+            })
+            .await;
             return Ok(json!({ "ok": false, "error": format!("Not run: {e}."), "code": "E_UNAVAILABLE" }));
         }
         let lines: Vec<String> = code.lines().take(400).map(|l| crate::describe::quote(l, 200)).collect();

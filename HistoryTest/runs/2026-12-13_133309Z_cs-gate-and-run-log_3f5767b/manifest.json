@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "896c07d4e12a371c550deafbefbe0633e9598a7360fa11e3b85adceb8422ff05",
+   "size": 1743
+  },
+  "command.txt": {
+   "sha256": "b3e32fc43966886305449cc46357e3e0b3534ada9300341d2f30ce84cd6494a2",
+   "size": 264
+  },
+  "environment.md": {
+   "sha256": "d8fc85c4260caa076061393c5da60333294733ac1e66abe4ac0cdbaf73a96b21",
+   "size": 209
+  },
+  "logs/output.log": {
+   "sha256": "4e91081d72f997061a68d69b10bc73e61c8406e8bd62ce6671db193805145492",
+   "size": 2394
+  },
+  "results/summary.txt": {
+   "sha256": "7e288d38bd2746c1a5ff27a6f58fa028bb4b476552118f220d664a270b7b7e3a",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4eb8c36c5093626286561d12507dd839ce6b1d06c6c3fc3b181ecc328e345133",
+  "run_id": "2026-12-13_133257Z_cs-dbpedia-census_3f5767b"
+ },
+ "run": {
+  "area": "cs-gate-and-run-log",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "3f5767ba44f6cb87710a60c652b1952e8e9c0e9f",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T13:33:09Z",
+  "dirty": true,
+  "duration_s": 102.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_133309Z_cs-gate-and-run-log_3f5767b",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 40,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (NTI thread)",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Unit tests: broad-screen rule name, catdb fit-to-gate, refused Run in sandbox logged",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

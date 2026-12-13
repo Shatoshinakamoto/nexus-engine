@@ -2432,4 +2432,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_125210Z_explain-summary-grades_52014fa,2026-12-13T12:52:10Z,explain-summary-grades,52014fa,,cloud container,pass,,,,NTI-135 held-out summaries graded sentence by sentence
 2026-12-13_125218Z_explain-summary_52014fa,2026-12-13T12:52:18Z,explain-summary,52014fa,,cloud container,fail,596,0,2,"NTI-135 change view + summaries: unit, bridge and UI tests"
 2026-12-13_125601Z_explain-summary_15c320f,2026-12-13T12:56:01Z,explain-summary,15c320f,,cloud container,pass,596,0,2,"NTI-135 change view + summaries: unit, bridge and UI tests (after the axe fix)"
+2026-12-13_132022Z_cs-dbpedia-turns_3f5767b,2026-12-13T13:20:22Z,cs-dbpedia-turns,3f5767b,,cloud container,pass,,,,"DBpedia catdb chat turns, broad screen ON, after catdb fit-to-gate"
+2026-12-13_132639Z_cs-dbpedia-turns_3f5767b,2026-12-13T13:26:39Z,cs-dbpedia-turns,3f5767b,,cloud container,pass,,,,"DBpedia catdb chat turns, broad screen OFF, after catdb fit-to-gate"
 2026-12-13_132703Z_runtime-pool-osub_ba50ab8,2026-12-13T13:27:03Z,runtime-pool-osub,ba50ab8,,cloud container,pass,2,0,,"BSL-OSUB: spin pool on shared CPUs (two runtimes, busy loops, cargo build), yield fix"
+2026-12-13_133257Z_cs-dbpedia-census_3f5767b,2026-12-13T13:32:57Z,cs-dbpedia-census,3f5767b,,cloud container,partial,,,,DBpedia child-safety census + 100 turns on main before the catdb fix
+2026-12-13_133309Z_cs-gate-and-run-log_3f5767b,2026-12-13T13:33:09Z,cs-gate-and-run-log,3f5767b,,cloud container,pass,40,0,1,"Unit tests: broad-screen rule name, catdb fit-to-gate, refused Run in sandbox logged"

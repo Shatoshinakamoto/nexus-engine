@@ -1,3 +1,20 @@
+## 2026-12-13 — Child-safety refusals name the layer that refused; catdb context fit to the gate; refused runs logged
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-223 (omission of security-relevant information), CWE-778 (insufficient logging)
+- **Severity:** n/a
+- **Affected:** `crates/nexus-runtime/src/media_content_gate.rs` (`decide`), `catdb_routes.rs` (`CatContext`,
+  `chat_context_parts`), `server.rs` (`gate_catdb_context`), `claude-rust/core/src/usage_run_bridge.rs` (`code_run`)
+- **What changed:** (1) a deny caused only by the broad-screen sources (`media-lexical-baseline`,
+  `minor-sexual-context`) is reported as rule `ms-child-safety-broad-screen`, `locked: false`; any core, model or
+  added-classifier finding is still the locked `ms-child-safety-block`, checked first. (2) a catdb context block the
+  gate refuses is cut to the passages that pass, then gated again as a whole; nothing refused reaches the model. (3) a
+  Run in sandbox refused before the dialog writes an Activity entry.
+- **Why it is secure now:** no decision changed: the same texts are refused while the broad screen is on, and the
+  locked core keeps no switch (owner decision D10). Refusals now say truthfully which layer refused (NIST AU-3). The
+  catdb cut follows `nxdb_routes::fit_to_gate` and logs counts only, never passage text (NIST AU-2, CWE-532). Every
+  blocked action is in the audit log (NIST AU-2, AU-12).
+- **Verification:** `HistoryTest/runs/2026-12-13_133257Z_cs-dbpedia-census_3f5767b` (before: DBpedia turns fact-00010/60/78 refused with broad on, pass with broad off, so the
+  broad screen refused them, not the core), `HistoryTest/runs/2026-12-13_132022Z_cs-dbpedia-turns_3f5767b` and `HistoryTest/runs/2026-12-13_132639Z_cs-dbpedia-turns_3f5767b` (after: 100/100 with broad on and off), `HistoryTest/runs/2026-12-13_133309Z_cs-gate-and-run-log_3f5767b`.
 ## 2026-12-13 — Spin pool yields its core under contention (availability)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-400 (uncontrolled resource consumption), CWE-835-like busy-wait starvation

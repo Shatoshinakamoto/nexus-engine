@@ -3720,6 +3720,54 @@ pub(crate) async fn gate_nxdb_context(
     Ok((fitted.block, report))
 }
 
+/// Gates a catdb chat context. A block the content gate refuses as a whole no longer refuses the person's turn:
+/// the passages the gate refuses are left out (`CatContext::fit_to_gate`) and what is left is gated again.
+///
+/// PC finding 2026-12-13: 3 of 100 DBpedia fact turns were refused (`ms-child-safety-block`) because one retrieved
+/// encyclopedia passage (crime/legal-case text) tripped the locked core, although the person's question was benign.
+///
+/// # Security
+/// The locked child-safety core is unchanged: nothing the gate refused reaches the model, and the block sent passed
+/// the normal (audited) gate call as a whole (NIST SI-10, owner decision D10). A block that cannot be split keeps the
+/// old behaviour (the refusal stands). The log line has counts only, never passage text (NIST AU-2, CWE-532).
+pub(crate) async fn gate_catdb_context(
+    state: &RuntimeAppState,
+    c: crate::catdb_routes::CatContext,
+) -> std::result::Result<Option<String>, ApiError> {
+    match gate_chat_text(state, &c.block, crate::media_content_gate::Stage::Prompt).await {
+        Ok(()) => return Ok(Some(c.block)),
+        Err(ApiError(RuntimeError::Security(r)))
+            if r.starts_with("content-blocked:") && !c.passages.is_empty() => {}
+        Err(e) => return Err(e),
+    }
+    let registry = state.media_safety.read().await.registry.clone();
+    let gate: crate::media_content_gate::ContentGate = state.content_gate.read().await.clone();
+    // SECURITY: classification can take time; run it off the async threads like `gate_nxdb_context`.
+    let total = c.passages.len();
+    let fitted = tokio::task::spawn_blocking(move || {
+        c.fit_to_gate(|t| {
+            gate.check_text(
+                &registry,
+                crate::media_safeguards::MediaKind::Voice,
+                t,
+                crate::media_content_gate::Stage::Prompt,
+            )
+            .is_allow()
+        })
+    })
+    .await
+    .map_err(|_| ApiError(RuntimeError::InvalidInput("catdb: internal".into())))?;
+    // NIST AU-2: a security-relevant change to what the model is given; counts only.
+    eprintln!(
+        "[nexus-runtime] catdb context: content gate refused the block; left out {} of {} passages",
+        fitted.left_out, total
+    );
+    if let Some(block) = &fitted.block {
+        gate_chat_text(state, block, crate::media_content_gate::Stage::Prompt).await?;
+    }
+    Ok(fitted.block)
+}
+
 pub(crate) async fn handle_v1_chat_completions(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<OpenAiChatRequest>,
@@ -3774,14 +3822,23 @@ pub(crate) async fn handle_v1_chat_completions(
         let models_dir = state.models_dir.clone();
         let explicit = req.nexus_catdb.clone();
         let model_name = clean_model.clone();
-        let block = tokio::task::spawn_blocking(move || {
-            crate::catdb_routes::chat_context(&models_dir, explicit.as_deref(), &model_name, &last_user)
+        let ctx = tokio::task::spawn_blocking(move || {
+            crate::catdb_routes::chat_context_parts(
+                &models_dir,
+                explicit.as_deref(),
+                &model_name,
+                &last_user,
+            )
         })
         .await
         .map_err(|_| ApiError(RuntimeError::InvalidInput("catdb: internal".into())))?
         .map_err(|e| ApiError(RuntimeError::InvalidInput(format!("catdb: {}", e.0))))?;
+        // The content gate may leave out passages it refuses; the person's message was gated above.
+        let block = match ctx {
+            Some(c) => gate_catdb_context(&state, c).await?,
+            None => None,
+        };
         if let Some(block) = block {
-            gate_chat_text(&state, &block, crate::media_content_gate::Stage::Prompt).await?;
             let at = usize::from(messages.first().is_some_and(|m| m.role == "system"));
             messages.insert(at, ChatMessageInput { role: "system".to_string(), content: block });
         }

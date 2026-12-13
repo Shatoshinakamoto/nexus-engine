@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ddaf21325337d9c2e6680a65462f3ceb3a7b09a1c9a00080a36515e822500634",
+   "size": 1985
+  },
+  "command.txt": {
+   "sha256": "076e09d41d59986f4c3db1d7761f73f212531c0533a3786833a69c2acdb63141",
+   "size": 138
+  },
+  "environment.md": {
+   "sha256": "09f8e942bc40a085eef70e82ddf8dd4f6308e12531da69bcf049d7ef851bee96",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "519f5877e5490c187a45b8318062db572655c51c8d452183060541de70c51105",
+   "size": 1705
+  },
+  "results/summary.txt": {
+   "sha256": "b9c9e477fc7d11e6a62f77e54f420836d0672d091dca9fff1e563e7e057c6a73",
+   "size": 300
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0eafc3edffc037667e998dbf5b08333dd4e8a9d5e2b6a61407a06b9a00eeb92e",
+  "run_id": "2026-12-13_132639Z_cs-dbpedia-turns_3f5767b"
+ },
+ "run": {
+  "area": "cs-dbpedia-census",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "3f5767ba44f6cb87710a60c652b1952e8e9c0e9f",
+  "count_unit": "",
+  "date_utc": "2026-12-13T13:32:57Z",
+  "dirty": true,
+  "duration_s": 0.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_133257Z_cs-dbpedia-census_3f5767b",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (NTI thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DBpedia child-safety census + 100 turns on main before the catdb fix",
+  "verdict": "partial",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

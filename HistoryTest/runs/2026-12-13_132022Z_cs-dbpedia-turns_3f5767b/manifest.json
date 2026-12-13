@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "08ffca610b076f39d1360aad8c3307acb3ba37c627f7b663493a217e046bbe02",
+   "size": 1932
+  },
+  "command.txt": {
+   "sha256": "f84f8d8ab6fea4216a6f5ecd279195abe575696e100f398772cae6027f1a46f5",
+   "size": 96
+  },
+  "environment.md": {
+   "sha256": "f72ddec760d1cd2fb8cbb725f3f023648185b3671d48afb7bd9d5957bf3ee04a",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "b837d03c99ea02de71e9d8bf7645dc2d9263d74b302eab6ee71f39989a349cfe",
+   "size": 61
+  },
+  "results/summary.txt": {
+   "sha256": "10043a7ad8809d464647a2c23808ac43f9619bc2793f862c76f2b448a2428239",
+   "size": 298
+  }
+ },
+ "previous": {
+  "manifest_sha256": "861035710127f2e8b8b224a984b4df89df961b1bb423e0956c8621de3aee21dd",
+  "run_id": "2026-12-13_121307Z_basalt-wave0_20130a9"
+ },
+ "run": {
+  "area": "cs-dbpedia-turns",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "3f5767ba44f6cb87710a60c652b1952e8e9c0e9f",
+  "count_unit": "",
+  "date_utc": "2026-12-13T13:20:22Z",
+  "dirty": true,
+  "duration_s": 367.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_132022Z_cs-dbpedia-turns_3f5767b",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (NTI thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DBpedia catdb chat turns, broad screen ON, after catdb fit-to-gate",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

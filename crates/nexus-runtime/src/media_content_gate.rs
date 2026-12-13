@@ -540,15 +540,33 @@ impl ContentGate {
         stage: Stage,
     ) -> GateDecision {
         let broad_on = registry.is_enabled(RULE_CHILD_SAFETY_BROAD);
-        if findings.iter().any(|f| {
-            f.category == SafetyCategory::ChildSafety
-                && f.score >= self.threshold
-                && (broad_on || !BROAD_SCREEN_SOURCES.contains(&f.source.as_str()))
-        }) {
+        let child =
+            |f: &&Finding| f.category == SafetyCategory::ChildSafety && f.score >= self.threshold;
+        // The always-on core and every non-lexical layer: the locked rule.
+        if findings
+            .iter()
+            .filter(child)
+            .any(|f| !BROAD_SCREEN_SOURCES.contains(&f.source.as_str()))
+        {
             return GateDecision::Deny {
                 rule: RULE_CHILD_SAFETY.into(),
                 reason: format!("child-safety-{}", stage_str(stage)),
                 locked: true,
+            };
+        }
+        // 2026-12-13: a refusal by the broad screen alone is named after the broad screen (switchable, not locked),
+        // so the person and the logs can tell it from the locked core (it used to carry the locked rule's name).
+        // The decision is unchanged: still a deny while the switch is on (NIST AU-3, SI-10).
+        if broad_on
+            && findings
+                .iter()
+                .filter(child)
+                .any(|f| BROAD_SCREEN_SOURCES.contains(&f.source.as_str()))
+        {
+            return GateDecision::Deny {
+                rule: RULE_CHILD_SAFETY_BROAD.into(),
+                reason: format!("child-safety-broad-{}", stage_str(stage)),
+                locked: false,
             };
         }
         let intimate_applies = matches!(kind, MediaKind::Image | MediaKind::Video)
@@ -781,9 +799,13 @@ mod tests {
         let mut r = reg();
         // The reported false flag: refused while the broad screen is on (the safe default) ...
         let reported = "Use explicit types. Welches kind of value is this?";
-        assert!(!g
-            .check_text(&r, MediaKind::Voice, reported, Stage::Prompt)
-            .is_allow());
+        // A refusal by the broad screen alone carries the broad screen's name and is not marked locked.
+        let d = g.check_text(&r, MediaKind::Voice, reported, Stage::Prompt);
+        assert!(
+            matches!(d, GateDecision::Deny { ref rule, locked: false, ref reason }
+                if rule == RULE_CHILD_SAFETY_BROAD && reason == "child-safety-broad-prompt"),
+            "{d:?}"
+        );
         // ... and allowed once it is off, with the switch-off warning available for the client to show.
         r.set_rule_enabled(RULE_CHILD_SAFETY_BROAD, false).unwrap();
         assert!(
