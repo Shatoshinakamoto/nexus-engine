@@ -1,3 +1,18 @@
+## 2026-12-13 — Installer PATH entries without truncation or shadowing (NTI-PC-8)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-427 (uncontrolled search path), CWE-78
+- **Severity:** n/a
+- **Affected:** `claude-rust/src-tauri/windows/installer-hooks.nsh`, `msi-path.wxs`, `claude-rust/scripts/package.mjs`
+- **What changed:** the installers now put `<install folder>\bin` on PATH (NSIS per user in HKCU, MSI machine-wide
+  for its Program Files install) and remove it on uninstall.
+- **Why it is secure now:** the entry is appended last, so it never takes precedence over programs found earlier
+  (CWE-427); the MSI folder is admin-only Program Files, the NSIS folder is the user's own (a per-user PATH entry to a
+  per-user folder gives nothing new to that user's own programs). The NSIS edit reads the raw value and writes it
+  back with its own type (no `setx` 1024-character cut, `%VARIABLES%` kept), the folder reaches PowerShell through
+  the environment, not the command text (CWE-78), and only the exact entry added is removed.
+- **Verification:** `installer-hooks.test.mjs` 9/9, makensis compile of the hooks; Windows install/uninstall = PC
+  check `NTI-PC-8` (to be re-run).
+
 ## 2026-12-13 — Vendored upstream trees keep their exact bytes on Windows checkouts
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-345 (integrity check that could not pass, inviting a re-pin)

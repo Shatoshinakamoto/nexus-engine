@@ -64,8 +64,8 @@ test("F17: a fresh per-machine MSI install goes to Program Files and never uses 
   assert.doesNotMatch(code, /<SetProperty[^>]*Condition=/, "SetProperty conditions are element text too");
   assert.match(code, /<Component Id="NexusMsiInstallDirMarker"/);
   // The fragment is only linked when something references it, so package.mjs must name both the file and the component.
-  assert.match(pack, /fragmentPaths: \[join\(here, "src-tauri", "windows", "msi-install-dir\.wxs"\)\]/);
-  assert.match(pack, /componentRefs: \["NexusMsiInstallDirMarker"\]/);
+  assert.match(pack, /fragmentPaths: \[join\(here, "src-tauri", "windows", "msi-install-dir\.wxs"\)[,\]]/);
+  assert.match(pack, /componentRefs: \["NexusMsiInstallDirMarker"[,\]]/);
 });
 
 test("F17: the NSIS uninstaller removes the per-user install-folder value", () => {
@@ -76,3 +76,36 @@ test("WebView2 is embedded at build time, never downloaded and run from %TEMP% a
   assert.match(pack, /webviewInstallMode: \{ type: "embedBootstrapper", silent: true \}/);
   assert.doesNotMatch(pack, /downloadBootstrapper/);
 });
+
+// NTI-PC-8: `nexus` from a new terminal after install, and nothing left on PATH after uninstall.
+test("NSIS: the user's PATH gets <install>\\bin after install and loses it on uninstall, safely", () => {
+  assert.match(hook, /!macro NSIS_HOOK_POSTINSTALL[\s\S]*FileExists\} "\$INSTDIR\\bin\\nexus\.exe"[\s\S]*NEXUS_USER_PATH add/);
+  assert.match(hook, /!macro NSIS_HOOK_POSTUNINSTALL[\s\S]*NEXUS_USER_PATH remove/);
+  const m = hook.match(/!macro NEXUS_USER_PATH MODE([\s\S]*?)!macroend/);
+  assert.ok(m, "the PATH macro");
+  const body = m[1];
+  // Per user only (no admin), read raw so %VARIABLES% survive, written back with the value's own type.
+  assert.match(body, /\[Microsoft\.Win32\.Registry\]::CurrentUser\.OpenSubKey\('Environment', \$\$true\)/);
+  assert.doesNotMatch(body, /LocalMachine|HKLM|setx/i, "never the machine PATH, never setx (1024-character limit)");
+  assert.match(body, /'DoNotExpandEnvironmentNames'/);
+  assert.match(body, /GetValueKind\('Path'\)/);
+  // Appended last (never shadows other programs), and only the exact folder is ever removed.
+  assert.match(body, /\$\$parts \+= \$\$d/);
+  assert.match(body, /\$\$_\.TrimEnd\('\\'\) -ne \$\$n/);
+  // The folder and the mode travel in the environment, never in the command text (CWE-78).
+  assert.match(body, /SetEnvironmentVariable\(t "NEXUS_INSTDIR", t "\$INSTDIR"\)/);
+  assert.doesNotMatch(body, /-Command "[^"]*\$INSTDIR/);
+  assert.match(body, /"\$SYSDIR\\WindowsPowerShell\\v1\.0\\powershell\.exe"/);
+  // A failed PATH edit is reported, not fatal.
+  assert.match(body, /DetailPrint "Could not update your PATH/);
+  assert.doesNotMatch(body, /Abort|SetErrorLevel/);
+});
+
+test("MSI: <install>\\bin goes on the machine PATH through the Environment table and leaves on uninstall", () => {
+  const p = readFileSync(join(root, "src-tauri", "windows", "msi-path.wxs"), "utf8").replace(/<!--[\s\S]*?-->/g, "");
+  assert.match(p, /<Environment Id="NexusBinOnPath" Name="PATH" Value="\[INSTALLDIR\]bin" Part="last" Action="set" System="yes" Permanent="no" \/>/);
+  assert.match(p, /<Component Id="NexusMsiPath" Guid="[0-9a-f-]{36}">/);
+  assert.match(pack, /"msi-path\.wxs"\)\]/);
+  assert.match(pack, /componentRefs: \[[^\]]*"NexusMsiPath"\]/);
+});
+

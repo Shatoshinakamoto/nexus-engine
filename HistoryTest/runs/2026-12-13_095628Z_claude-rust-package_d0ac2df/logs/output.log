@@ -1,0 +1,64 @@
+TAP version 13
+# Subtest: the hook runs before install and before uninstall
+ok 1 - the hook runs before install and before uninstall
+  ---
+  duration_ms: 0.960665
+  type: 'test'
+  ...
+# Subtest: only processes inside the install folder's bin folder are stopped, never by name
+ok 2 - only processes inside the install folder's bin folder are stopped, never by name
+  ---
+  duration_ms: 0.297805
+  type: 'test'
+  ...
+# Subtest: the system PowerShell is used by absolute path, and a survivor stops the installer with code 5
+ok 3 - the system PowerShell is used by absolute path, and a survivor stops the installer with code 5
+  ---
+  duration_ms: 0.127905
+  type: 'test'
+  ...
+# Subtest: package.mjs hands the hook to the NSIS bundle
+ok 4 - package.mjs hands the hook to the NSIS bundle
+  ---
+  duration_ms: 0.16575
+  type: 'test'
+  ...
+# Subtest: F17: a fresh per-machine MSI install goes to Program Files and never uses the per-user NSIS folder
+ok 5 - F17: a fresh per-machine MSI install goes to Program Files and never uses the per-user NSIS folder
+  ---
+  duration_ms: 0.633029
+  type: 'test'
+  ...
+# Subtest: F17: the NSIS uninstaller removes the per-user install-folder value
+ok 6 - F17: the NSIS uninstaller removes the per-user install-folder value
+  ---
+  duration_ms: 0.128813
+  type: 'test'
+  ...
+# Subtest: WebView2 is embedded at build time, never downloaded and run from %TEMP% at install time
+ok 7 - WebView2 is embedded at build time, never downloaded and run from %TEMP% at install time
+  ---
+  duration_ms: 0.189619
+  type: 'test'
+  ...
+# Subtest: NSIS: the user's PATH gets <install>\\bin after install and loses it on uninstall, safely
+ok 8 - NSIS: the user's PATH gets <install>\\bin after install and loses it on uninstall, safely
+  ---
+  duration_ms: 0.245761
+  type: 'test'
+  ...
+# Subtest: MSI: <install>\\bin goes on the machine PATH through the Environment table and leaves on uninstall
+ok 9 - MSI: <install>\\bin goes on the machine PATH through the Environment table and leaves on uninstall
+  ---
+  duration_ms: 0.472706
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 69.154886

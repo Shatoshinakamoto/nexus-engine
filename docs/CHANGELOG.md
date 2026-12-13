@@ -1,3 +1,13 @@
+## 2026-12-13 - Windows installers put `nexus` on PATH (NTI-PC-8 finding)
+### Changed
+- Per-user NSIS installer: appends `<install folder>\bin` to the current user's PATH after install (only when
+  `nexus.exe` was packaged) and removes exactly that entry on uninstall (`installer-hooks.nsh`).
+- MSI: appends it to the machine PATH through the Windows Installer Environment table (`msi-path.wxs`), removed on
+  uninstall.
+### Tests
+- `claude-rust/tests/scripts/installer-hooks.test.mjs` 9/9 (static), NSIS hooks compiled with makensis 3 (Linux);
+  the real install/uninstall is the PC check `NTI-PC-8`.
+
 ## 2026-12-13 - Windows installer build fixes for fast-anything (NTI-43 follow-up)
 ### Fixed
 - `.gitattributes`: `third_party/fast-anything/** -text` and `third_party/agency-agents/** -text`, so a Windows
