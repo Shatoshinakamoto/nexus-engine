@@ -1,3 +1,9 @@
+## 2026-12-13 - Sandbox hides Cargo registry tokens
+### Security
+- Sandboxed commands (local MCP connectors, `nexus` agent commands) read `~/.cargo/credentials.toml` and
+  `~/.cargo/credentials` as empty (Linux) or are denied (macOS); tests in `mcp_stdio.rs`, run
+  `HistoryTest/runs/2026-12-13_035411Z_claude-rust_3bad53f`.
+
 ## 2026-12-13 - fast-anything porting eval with real models; compiler feedback for the porting agent (NTI-44)
 ### Added
 - NTI-44 eval results (feature page `fast-anything.md` §12): reference 7/7, Qwen2.5-Coder 7B 1/7, 1.5B 0/7,

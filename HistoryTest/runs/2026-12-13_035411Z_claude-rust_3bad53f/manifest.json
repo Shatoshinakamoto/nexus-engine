@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cfb5843089fbf0b08483d54bf3c032509da085bb2d00b08287c702ef95d9eec4",
+   "size": 1612
+  },
+  "command.txt": {
+   "sha256": "d7c701c4c1a38bda587d067f9cb0f7ffab432329d53ae13f52ff0af9c6c6d1fb",
+   "size": 103
+  },
+  "environment.md": {
+   "sha256": "b5fef94380858e5136ba1dcae11c93fec5666832a00a646875ebc5345e3c29dc",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "887b28b986ab2a8e82b0d3803ef08a5c6fcde1d56dac2bb12f34d805e72f202b",
+   "size": 130
+  },
+  "results/summary.txt": {
+   "sha256": "7c9e8a367a5eb8f218dea8bddee1afc5e984ba9263a0ba16c1d87452eeb6a286",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bbc8eba269374024fc950dd741b04a2970991b9db4a7bac011c20f5acee6c086",
+  "run_id": "2026-12-13_034914Z_develop-fast-card_27bc328"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "3bad53f733a2b305e8cfa0fec28a3d7c31cb8140",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T03:54:11Z",
+  "dirty": false,
+  "duration_s": 8.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_035411Z_claude-rust_3bad53f",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 13,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI-44",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Sandbox hides cargo credentials (mcp_stdio)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,11 @@
+id: 2026-12-13_035411Z_claude-rust_3bad53f
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 13
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 8.9
+commit: 3bad53f733a2b305e8cfa0fec28a3d7c31cb8140
+machine: cloud

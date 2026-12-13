@@ -1,3 +1,20 @@
+## 2026-12-13 — Sandboxed commands can no longer read Cargo registry tokens
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-522 (insufficiently protected credentials), CWE-552
+- **Severity:** n/a (pre-existing exposure found while fixing NTI-44; no known misuse)
+- **Affected:** `claude-rust/core/src/mcp_stdio.rs` (`masked_secret_files`, `spawn_argv`, `seatbelt_argv`); used by
+  local MCP connectors and the `nexus` agent's command sandbox
+- **What changed:** `~/.cargo` is shared read-only with sandboxed programs when `~/.cargo/bin` is on PATH, and it can
+  hold registry tokens (`credentials.toml`, older `credentials`). Bubblewrap now binds `/dev/null` over each of those
+  files that exists, so it reads as empty (a read-only bind would add `nodev` and make reads fail, which breaks
+  `cargo`); a missing one cannot be created because the folder is read-only. Seatbelt denies read and write on both
+  paths after the allow rules (last match wins), with the paths passed only as parameters.
+- **Why it is secure now:** least privilege for untrusted programs (NIST AC-6, IA-5(7) no stored authenticators
+  exposed); verified that `cargo check --offline` still works with the mask.
+- **Verification:** `cargo test --lib mcp_stdio` 13/13 including `real_bubblewrap_hides_the_token` (a planted fake
+  token reads as nothing inside real bubblewrap), run `2026-12-13_035411Z_claude-rust_3bad53f`. Seatbelt rule is
+  unit-tested only (no Mac): macOS check belongs in the next PC/Mac pass.
+
 ## 2026-12-13 — Sandboxed cargo for rustup installs; fixed compiler check for the porting agent (NTI-44)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-552 (files accessible to external parties, reviewed), CWE-94 (code run by a
@@ -10,8 +27,7 @@
 - **Why it is secure now:** a port crate's `build.rs` written by the model already ran when fast-anything builds the
   port; the check runs it earlier but sandboxed (Linux/macOS: read-only system, writes only in the port crate, no
   network; NIST SC-39, SC-7). Windows uses the job object without file isolation (accepted risk already logged for
-  the `nexus` sandbox). Pre-existing, not changed here: `~/.cargo` is shared read-only when on PATH and can hold a
-  registry token in `credentials.toml`; `TODO(security)` in `home_tool_dirs` to hide it with a `/dev/null` bind.
+  the `nexus` sandbox). The registry-token exposure noted at first is fixed in the entry above.
 - **Verification:** `cargo test --lib mcp_stdio` (10 pass incl. `rustup_home_is_shared_only_with_cargo_on_path`),
   `cargo test --lib fast` (17 pass), real flow run `2026-12-13_034914Z_develop-fast-card_27bc328`; manual bwrap check:
   `cargo check --offline` fails without the `~/.rustup` bind and passes with it.
