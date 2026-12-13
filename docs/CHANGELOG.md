@@ -6,6 +6,7 @@
 - Real gate `claude-rust/core/tests/nti120_real_ollama.rs` (ignored by default).
 ### Changed
 - Hub variant files may carry a `remote` digest, used by exact fit and downloads.
+- NTI-121 Docker Hub real gate now passes (retried after Docker's anonymous pull limit reset); row marked done.
 
 ## 2026-12-13 - Discover searches Docker Hub's ai/ models (NTI-121)
 ### Added
