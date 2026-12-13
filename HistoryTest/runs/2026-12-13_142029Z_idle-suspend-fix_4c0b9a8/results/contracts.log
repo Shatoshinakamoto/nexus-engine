@@ -1,0 +1,5 @@
+batch 1 (4 runs): ok, FAILED(1), ok, FAILED(1) - failing test name not captured
+batch 2 (3 runs): ok x3
+batch 3 (6 runs): ok x6
+batch 4 (10 runs): ok x10
+batch 5 (12 runs): ok x12

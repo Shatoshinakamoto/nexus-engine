@@ -1,0 +1,11 @@
+id: 2026-12-13_142029Z_idle-suspend-fix_4c0b9a8
+verdict: pass
+verdict_reason: not recorded
+passed: 1523
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 4c0b9a8a
+machine: cloud
