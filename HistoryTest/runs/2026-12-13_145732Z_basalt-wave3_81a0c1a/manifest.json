@@ -1,0 +1,110 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7abb909732dce03ff09fbc3877c9f72f81705fb1eea097e943db6be499d72795",
+   "size": 3161
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "c51ab9c8e985ba904e7956548f3b4c2398108670175e5cc28eb229303b71d7a0",
+   "size": 131
+  },
+  "results/res/cgroup_ab.md": {
+   "sha256": "931536db668baec1fbc70bf7d8c0ba7acdd2127856d28bc22de1c2435294e3a2",
+   "size": 1451
+  },
+  "results/res/long.txt": {
+   "sha256": "456e494ed611d0d8d4c2bde207e52a3460ee40725b49a03ddbdc6010aa53fbe2",
+   "size": 755587
+  },
+  "results/res/off.ids": {
+   "sha256": "2b95e84e11aa3c568e42b657684a7c50cd18b4ff0a1ecb9ab8bcb4b5a048289c",
+   "size": 447
+  },
+  "results/res/prof.json": {
+   "sha256": "856e33b17b37343cca185bfc4e45eea60a734f4dbc684f37e4d004956d1f5c19",
+   "size": 7525
+  },
+  "results/res/replay.jsonl": {
+   "sha256": "46023c040e1aad5c340ee3b6c13b588b08a86c7f6320894aaf766ef236a7ae2c",
+   "size": 23113
+  },
+  "results/res/tier.ids": {
+   "sha256": "2b95e84e11aa3c568e42b657684a7c50cd18b4ff0a1ecb9ab8bcb4b5a048289c",
+   "size": 447
+  },
+  "results/res/trace_0.txt": {
+   "sha256": "b8ce6fcd3a907660c7a599bae6cb87a921f7e4ac754e257a298e4458ba6cd781",
+   "size": 143116
+  },
+  "results/res/trace_1.txt": {
+   "sha256": "6a9d8c8a4c62e2517a3d2693d536d315c5744a7a4a959c35f550e24010453bb3",
+   "size": 142812
+  },
+  "results/res/trace_2.txt": {
+   "sha256": "f47e2377703ccfd64aeaf53391b12067a07b47eccf7f3d36ae304fb4e1edae66",
+   "size": 144837
+  },
+  "results/res/trace_3.txt": {
+   "sha256": "ac973d156c29514023cf589d4e53b28a75b62aab956e0976a6a17cab8478ba47",
+   "size": 140844
+  },
+  "results/res/trace_4.txt": {
+   "sha256": "1960213cb4fda801d3c0a492ae549277688411448bae103c58b29f695a1b8cd7",
+   "size": 145566
+  },
+  "results/res/trace_5.txt": {
+   "sha256": "890659e6bed2e9b7c4a8fb2b2c510829a7eaaa8bb86df9835c3415851f6e5498",
+   "size": 102562
+  },
+  "results/res/trace_6.txt": {
+   "sha256": "d76aa72e532c0a7bcc8d2b8fc01f7ea4af40aad5a6686a914736b774c1d44f9e",
+   "size": 72540
+  },
+  "results/res/trace_7.txt": {
+   "sha256": "827cbc5062cea046387150bd98704de9161485d6d6da04795acc804b59beb816",
+   "size": 145047
+  },
+  "results/summary.txt": {
+   "sha256": "0c9f6fd4d26125a4eee0033c1f0810fe3e6745fd3250578f1a4f23627a9bfb43",
+   "size": 238
+  }
+ },
+ "previous": {
+  "manifest_sha256": "15a7b7126dae28bedcdd319cd72e3ff17ec32acaefad33aac5eaac72a4848f6d",
+  "run_id": "2026-12-13_141953Z_basalt-wave2_b1dc3c7"
+ },
+ "run": {
+  "area": "basalt-wave3",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-13T14:57:33Z",
+  "commit": "81a0c1af",
+  "count_unit": "",
+  "date_utc": "2026-12-13T14:57:32Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_145732Z_basalt-wave3_81a0c1a",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "BSL-9/10/12: expert tier trace replay, memory-capped A/B, exactness, unit tests",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

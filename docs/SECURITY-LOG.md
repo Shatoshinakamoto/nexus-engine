@@ -1,3 +1,17 @@
+## 2026-12-13 — Expert tier releases only file-backed pages; trace and profile files hardened (BSL-9/10)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-119, CWE-1188, CWE-400, CWE-20, CWE-129, CWE-73, CWE-59, CWE-200
+- **Severity:** n/a (new opt-in feature, off by default)
+- **Affected:** `crates/nexus-runtime/src/expert_tier.rs`, `engine.rs` (`expert_tier_observe`), `scripts/research/bsl10_profile.py`
+- **What changed:** the new tier hands pages back only for tensors `tensor_is_file_backed` confirms are in a read-only
+  file map, via `tensor_file_bytes` (never a DRV-5 RAM copy, which `MADV_DONTNEED` would zero); it refuses to start
+  beside DRV-5 or NNS-9. The routing trace is created with `create_new` + 0600 and capped at 20 M lines; the profile is
+  read up to 4 MiB with a strict schema and range-checked ids; the profile script creates its output with `O_EXCL`.
+- **Why it is secure now:** weights can never be replaced by zero pages (memory safety), file writes cannot clobber or
+  follow planted paths, and untrusted profile input cannot index out of range or grow memory (NIST SI-10, SC-5).
+- **Verification:** `cargo test --release -p nexus-runtime --lib -- expert_tier moe_union` (8 pass); 80-token output
+  identical with the tier, a profile and releases on; `HistoryTest/runs/2026-12-13_145732Z_basalt-wave3_81a0c1a`.
+
 ## 2026-12-13 — Child-safety refusals name the layer that refused; catdb context fit to the gate; refused runs logged
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-223 (omission of security-relevant information), CWE-778 (insufficient logging)

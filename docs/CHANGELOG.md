@@ -1,3 +1,13 @@
+## 2026-12-13 - Decaying hot-expert tier, expert profile and MoE union estimate (BSL-9, BSL-10, BSL-12)
+### Added
+- `NEXUS_EXPERT_TIER=1` (`crates/nexus-runtime/src/expert_tier.rs`, opt-in): a decaying set of hot experts per MoE layer
+  (Basalt tier policy); pages of other experts are handed back after use (file-backed only). Same results; no cloud
+  speed gain measured, kept as a switch for the PC check BSL-PC-3. [Feature page](features/expert-tier.md).
+- `NEXUS_EXPERT_TRACE` routing trace, `scripts/research/bsl10_profile.py` and `NEXUS_EXPERT_PROFILE` warm start (BSL-10).
+- `crates/nexus-runtime/examples/bsl9_tier_replay.rs`: replays a trace through LRU / DRV-5 / BSL-9 (hit rates).
+- `batch_width::moe_union_experts` / `moe_spilled_batch_cap` (BSL-12 estimate; not wired into the scheduler).
+- `GET /api/ps` `nexus_serving.expert_tier` counters; `nexus-runtime run` prints an `expert_tier` line when on.
+  Evidence `HistoryTest/runs/2026-12-13_145732Z_basalt-wave3_81a0c1a`.
 ## 2026-12-13 - Multi-input native Q4_K / Q6_K kernels (BSL-7)
 ### Changed
 - With `NEXUS_KQUANT_NATIVE=1`, batched matvecs (prefill, speculative verify, batched decode) decode each Q4_K / Q6_K
