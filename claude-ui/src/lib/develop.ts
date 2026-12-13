@@ -17,7 +17,7 @@
  *          (https://hermes-agent.nousresearch.com/docs/user-guide/features/kanban). Ideas only; no code copied.
  */
 
-import type { ConvergeReport, DevBoard, DevItem, DevNote, DevThread, DevelopAction, ExplainMark, ExplainOutline, ItemState, ProveReport, ThreadKind } from "../bridge/develop-types";
+import type { ConvergeReport, DevBoard, DevItem, DevNote, DevThread, DevelopAction, ExplainMark, ExplainOutline, ExplainSymbol, ItemState, ProveReport, ThreadKind } from "../bridge/develop-types";
 
 /** Actions a model may ask for from a reply (the shell enforces the same list for the model actor). */
 export const MODEL_ACTIONS: readonly DevelopAction[] = [
@@ -770,6 +770,40 @@ export function testRef(ref: string): { path: string; name: string | null } {
   if (!m) return { path: ref, name: null };
   const name = m[2].split("::").pop() ?? m[2];
   return { path: m[1], name: name.replace(/#\d+$/, "") };
+}
+
+/**
+ * The hunks of one file's diff text that touch new-side lines `start..end` (1-based), as the shell's
+ * explain_view::hunks_in does: a hunk `@@ -a,b +c,d @@` covers c..c+d-1; a removal-only hunk (d = 0) sits after
+ * line c. Integer parsing only (CWE-1333 safe: the pattern is anchored and has no nested repetition).
+ */
+export function hunksIn(text: string, start: number, end: number): string {
+  const out: string[] = [];
+  let take = false;
+  for (const line of text.split("\n")) {
+    const m = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/.exec(line);
+    if (m) {
+      const c = Number(m[1]);
+      const n = m[2] === undefined ? 1 : Number(m[2]);
+      const [lo, hi] = n === 0 ? [c, c + 1] : [c, c + n - 1];
+      take = lo <= end && hi >= start;
+    }
+    if (take && line !== "") out.push(line);
+  }
+  return out.join("\n");
+}
+
+/** How one diff line is shown: added (+), removed (-), a hunk header (@@) or context. */
+export function diffLineKind(line: string): "add" | "del" | "hunk" | "ctx" {
+  if (line.startsWith("@@")) return "hunk";
+  if (line.startsWith("+")) return "add";
+  if (line.startsWith("-")) return "del";
+  return "ctx";
+}
+
+/** "new" when every line of a symbol is added, else "changed" (from the outline's counts). */
+export function changeWord(s: Pick<ExplainSymbol, "start" | "end" | "lines">): "new" | "changed" {
+  return s.lines >= s.end - s.start + 1 ? "new" : "changed";
 }
 
 /** Most paths and most chars of one path the prove form sends (the shell checks the same, develop_bridge.rs). */

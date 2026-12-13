@@ -261,7 +261,7 @@ export function mockDevelopAct(action: DevelopAction, p: Record<string, unknown>
     x.rev += 1;
     return { ok: true, value, rev: x.rev };
   };
-  if (model && ["projectRemove", "routingSet", "activityClear", "checkRevoke", "bypassSet", "boardImport", "explainProve"].includes(action)) return fail("Only the person can do that.");
+  if (model && ["projectRemove", "routingSet", "activityClear", "checkRevoke", "bypassSet", "boardImport", "explainProve", "explainSummarize"].includes(action)) return fail("Only the person can do that.");
   // The browser preview has no import (develop_import.rs does it in the app).
   if (action === "boardImport") return fail("Import works in the desktop app.");
   // Bypass permissions (mirrors develop_bridge.rs): a model may use the window powers only while the project's window is open.
@@ -685,6 +685,36 @@ export function mockDevelopAct(action: DevelopAction, p: Record<string, unknown>
           other_files: [{ path: "README.md", kind: "docs", lines: 1 }],
           tests_changed: 0,
           cut: 0,
+        },
+        changes: {
+          files: [
+            { path: "src/main.py", status: "changed", added: 2, removed: 1, text: "@@ -1,2 +1,3 @@\n-def greet(name):\n+def greet(name, loud=False):\n+    \"\"\"Says hello.\"\"\"\n     return f\"Hello {name}\"\n", cut: false },
+            { path: "README.md", status: "changed", added: 1, removed: 0, text: "@@ -1 +1,2 @@\n # Demo\n+Run it with python3 src/main.py.\n", cut: false },
+          ],
+          files_cut: 0,
+        },
+      };
+    }
+    case "explainSummarize": {
+      // NTI-135: the browser preview has no model; it checks the payload like the shell and shows a fixed example
+      // so the card's flow can be seen. The desktop app asks first and summarizes the real change.
+      if (!p.workspaceId) return fail("Attach the project's folder first (Chat › Workspace).");
+      if (typeof p.model !== "string" || !/^[A-Za-z0-9._:/@-]{1,256}$/.test(p.model)) return fail("Choose a model to write the summaries.");
+      return {
+        ok: true,
+        rev: x.rev,
+        summary: {
+          generated: "preview example (no model ran)",
+          overall: "This change lets greet say hello loudly and explains how to run the demo.",
+          files: [
+            { path: "src/main.py", text: "greet gets an optional loud setting and a doc comment.", symbols: [{ handle: "src/main.py:greet", text: "Takes a new loud argument." }], cut: false },
+            { path: "README.md", text: "The readme says how to run the demo.", symbols: [], cut: false },
+          ],
+          not_summarized: [],
+          dropped: 0,
+          dropped_text: [],
+          calls: 3,
+          failed_calls: 0,
         },
       };
     }

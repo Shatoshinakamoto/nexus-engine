@@ -3267,6 +3267,19 @@ button.unstyled {
   font-size: 12px;
   white-space: pre;
 }
+/* NTI-135: the change itself on the explain card, coloured as in git (added / removed / hunk header). */
+.dev-diff span {
+  display: block;
+}
+.dev-diff .dev-diff-add {
+  background: var(--ok-soft);
+}
+.dev-diff .dev-diff-del {
+  background: var(--danger-soft);
+}
+.dev-diff .dev-diff-hunk {
+  color: var(--text-3);
+}
 .dev-env-chip.toggle {
   cursor: pointer;
   font: inherit;
