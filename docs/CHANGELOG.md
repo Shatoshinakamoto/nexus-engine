@@ -1,3 +1,55 @@
+## 2026-12-12 - Chat, research and automation apps on the native runtime (NTI-30)
+### Fixed
+- `nexus-runtime` chat route reads `max_completion_tokens` (LangChain apps such as GPT Researcher were cut off at the
+  32-token default) and accepts `presence_penalty` / `frequency_penalty` at 0 (NextChat always sends them).
+### Added
+- App smoke results in `docs/research/nti-items/12-client-matrix.md` §8: n8n, GPT Researcher and NextChat pass.
+
+## 2026-12-12 - Clean-tree git commands are not flagged as destructive (NTI-95)
+### Added
+- `claude-rust/core/src/git_index.rs`: reads `.git/index` (versions 2 to 4, cache tree), `HEAD`, refs and the
+  `HEAD` commit (loose or non-delta packed) without starting git, and answers whether `git checkout [HEAD] [--]
+  PATHS`, `git restore [-W|-SW] PATHS`, `git reset --hard [HEAD]` or `git clean -f[d][x]` would change any file.
+- Real-git tests `claude-rust/core/tests/nti95_clean_tree.rs`; fuzz test of 10,000 damaged index files; agent test
+  `a_clean_tree_verdict_is_judged_again_before_the_command_starts`.
+### Changed
+- `command_risk_in` (the `nexus` agent) keeps those commands normal when git would change nothing; the GEVA-560
+  replay now flags 7 of 51 near-twins with the folder known (12 before), with 50/50 destructive rows still stopped.
+- The `nexus` agent judges a normal command again right before it starts; if the tree changed while the person
+  read the question, it asks again with the `WARNING:` line.
+- Any `git clean` that is not a dry run is destructive (a repository may set `clean.requireForce=false`);
+  `xargs git checkout` is destructive.
+- `scripts/research/nti81_command_risk_gate.py`: scratch files are aged before git records them; new `gate_nti95`
+  block in `summary.json`.
+
+## 2026-12-12 - Post-quantum TLS everywhere in the workspace and hybrid `.nxu` signatures (NTI-92, NTI-91)
+### Added
+- Crate `crates/nexus-tls`: the one TLS crypto provider of the root workspace (aws-lc-rs 1.20.0 with
+  `prefer-post-quantum`: X25519MLKEM768 offered first, classical groups kept) plus `http_client()`,
+  `http_client_builder()`, `http_get()` and `install_default_provider()`. Test `tests/handshake.rs`.
+- `crates/nexus-p2p-core/src/tls.rs`: ureq TLS settings with the aws-lc-rs provider.
+- `crates/nexus-runtime/src/pq_signing.rs`: ML-DSA-65 (FIPS 204) keys (`mldsa65.pk8`, owner-only) and verification.
+- `.nxu` format **v2**: hybrid Ed25519 + ML-DSA-65 (`pq_alg`, `pq_peer`, `pq_sig`; prefix `NEXUS-NXU-V2`), both
+  signatures required; `nxu::load_update_key`; verify policy `require_pq` and `trusted_pq_keys`; refusal `pq_required`.
+- `update sign --classical` (write v1 for old peers), `update verify --require-pq`, `pq_key_id` in verify/inspect
+  output, `require_pq` in `network-training.json`.
+- Feature page [`features/post-quantum-tls.md`](features/post-quantum-tls.md); plan row `NTI-106`; PC checks
+  `NTI-PC-91`, `NTI-PC-92`.
+### Changed
+- rustls provider ring → aws-lc-rs for reqwest (no ring fallback: `rustls-tls-webpki-roots-no-provider`), quinn
+  (`rustls-aws-lc-rs`), tokio-rustls, the stage gateway (`p2pg_tls.rs`), the swarm transport/relay, ureq in
+  `nexus-p2p-core` and mysql in `nexus-federation`. 218 `reqwest::Client::new()/builder()/get()` call sites now use the
+  `nexus_tls` helpers; TLS-using binaries install the provider first in `main`.
+- Every `.nxu` NEXUS writes (update sign, passive training, aggregate, train-lora, network rounds) is format v2.
+### Fixed
+- `nexus-federation`: missing `DirBuilderExt` import in `artifacts.rs` and an undefined symlink path in
+  `tests/fourth_mode_federation.rs` (both stopped `cargo check --workspace --all-targets`).
+### Tests
+- `HistoryTest/runs/2026-12-12_233514Z_pq-tls_607ec5c`: 386 passed, 0 failed (nexus-tls, p2p-core, swarm, router9,
+  sitelearn, runtime nxu/pq/network-training/stage suites, proxy HTTP tests).
+- `HistoryTest/runs/2026-12-12_233627Z_pq-tls_607ec5c`: nexus-proxy library, 142 passed, 0 failed.
+- `HistoryTest/runs/2026-12-12_233522Z_pq-tls_607ec5c`: OSV.dev scan of Cargo.lock: new packages clean.
+
 ## 2026-12-12 - Front matter study for converted documents (NTI-60)
 ### Added
 - `docs/research/nti60-front-matter-study.md`, `scripts/research/nti60_front_matter_study.py` and held-out fixtures `tests/fixtures/nti60/heldout/`: rules vs a local Qwen2.5-1.5B on the native runtime vs model with grounding. Held-out field accuracy 51% (rules) vs 83% (model, grounded: 0 made-up values). New plan row NTI-105 builds the opt-in grounded version. Run `HistoryTest/runs/2026-12-12_232258Z_front-matter-study_a54c17c`.

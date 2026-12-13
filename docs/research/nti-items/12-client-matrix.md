@@ -1,4 +1,4 @@
-# Item 12: coding-agent clients against NEXUS (`NTI-28`)
+# Item 12: coding-agent clients and apps against NEXUS (`NTI-28`, `NTI-30`)
 
 Plan row `NTI-28` ([plan](../../roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md)): which coding-agent command lines work
 against the native runtime (`nexus-runtime serve`) and through the 9router port ([`router9`](../../features/router9.md)),
@@ -68,3 +68,27 @@ The harness gives each client an empty temporary HOME (no real credentials), pas
 dummy key, and runs clients in their non-interactive "auto-approve" modes **only inside a throw-away work folder**;
 the protocol upstream binds to loopback and caps request bodies at 8 MiB. Client logs are stored with the work and
 home paths replaced by placeholders.
+
+## 8. Chat, research and automation apps (`NTI-30`)
+
+Three apps from the owner's list, one per kind, against `nexus-runtime serve` as their OpenAI endpoint (same
+1.5B model, loopback only, dummy key):
+
+| App | Kind | How it was driven | Result |
+|---|---|---|---|
+| n8n 2.50.9 | automation | Basic LLM Chain + OpenAI Chat Model node, credential base URL = runtime `/v1`, `n8n execute` | **pass** with no change |
+| GPT Researcher 0.17.0 | research | `report_source=local` over one fixture document | **fail → pass**: report was cut at 32 tokens (164 chars) because the runtime ignored `max_completion_tokens`; after the fix 1,573 chars with the right answer (33 days). Through router9 it already passed |
+| NextChat (MIT, built at `1d3dc331`) | chat | its web UI in headless Chromium (Playwright) | **fail → pass**: the runtime refused `presence_penalty`/`frequency_penalty`, which NextChat always sends at 0; after the fix the UI answers |
+| Flowise 3.1.4 | workflow builder | — | not run: its npm install fails on a native module build here (tried first) |
+
+Fixes (commit `1eeb4ea3`, `crates/nexus-runtime`): the chat route reads `max_completion_tokens` (it wins over
+`max_tokens`, as in OpenAI's API; the same 4,096 safety cap applies), and the two penalties move to the
+conditional list in `registry/unx-generation-params.json`: accepted at exactly 0 (OpenAI's default, which changes
+nothing), still refused at any other value because ignoring it would silently change the output.
+
+Still open for `NTI-100`: a request with no output limit at all gets the runtime's 32-token default
+(`default_max_tokens`, settable at runtime); OpenAI's default is "up to the context". GPT Researcher's planning
+calls hit it (their answers were short but usable).
+
+Evidence: [`HistoryTest/runs/2026-12-12_234652Z_apps-nti30_1eeb4ea`](../../../HistoryTest/runs/2026-12-12_234652Z_apps-nti30_1eeb4ea/RUN.md)
+(scripts, workflow, before/after reports, captured requests and the NextChat server log are in `results/`).

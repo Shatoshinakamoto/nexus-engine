@@ -45,7 +45,7 @@ async fn execute_route_approval_flow() {
         cache: Arc::new(ToolCache::new()),
         failure_memory: Arc::new(FailureMemory::new()),
         verifier: Arc::new(Verifier::new()),
-        http_client: reqwest::Client::new(),
+        http_client: nexus_tls::http_client(),
         mcp_gateway: None,
         vision_cache: Default::default(),
         runtime_tuning: Default::default(),
@@ -55,7 +55,7 @@ async fn execute_route_approval_flow() {
     let url = format!("http://{}/nexus/tools/execute", l.local_addr().unwrap());
     let app = build_router(state);
     let srv = tokio::spawn(async move { axum::serve(l, app).await.unwrap() });
-    let c = reqwest::Client::new();
+    let c = nexus_tls::http_client();
     std::env::remove_var("NEXUS_MCP_NX_EXEC");
     std::env::remove_var("NEXUS_MCP_NX_ALLOW_DESTRUCTIVE");
     std::env::remove_var("NEXUS_MANAGEMENT_TOKEN");

@@ -1,0 +1,4 @@
+n8n 2.50.9 (automation): Basic LLM Chain + OpenAI Chat Model node, credential base URL = runtime /v1 -> status success, answer 'ready'
+GPT Researcher 0.17.0 (research), local document, runtime direct: before fix report 164 chars (cut at 32 tokens), after fix 1573 chars, mentions 33 days: True, 99.9 s
+GPT Researcher via router9 (before the runtime fix): 1474 chars, mentions 33: True
+NextChat @1d3dc331 (chat), built from source, browser UI in headless Chromium: before fix refused (penalties at 0); after fix reply 'ready'

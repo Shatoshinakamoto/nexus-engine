@@ -176,7 +176,7 @@ async fn generations_persist_apply_on_load_and_fail_closed() {
     let base_hash = nexus_runtime::nxu::sha256_hex(&fs::read(&model).unwrap());
     let u1 = dir.0.join("g1.nxu");
     fs::write(&u1, signed_update(&model, &dir.0, 7, None)).unwrap();
-    let c = reqwest::Client::new();
+    let c = nexus_tls::http_client();
 
     // First server: plain answer, then add + enable a generation.
     let s1 = serve(&models).await;

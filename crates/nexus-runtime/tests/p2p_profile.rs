@@ -45,7 +45,7 @@ async fn start(extra: &[&str], dir: &std::path::Path, port: u16) -> Child {
         .unwrap();
     let deadline = Instant::now() + Duration::from_secs(30);
     loop {
-        if reqwest::get(format!("http://127.0.0.1:{port}/health"))
+        if nexus_tls::http_get(format!("http://127.0.0.1:{port}/health"))
             .await
             .is_ok()
         {
@@ -88,7 +88,7 @@ async fn p2p_profile_conformance() {
     )
     .await;
     let base = format!("http://127.0.0.1:{port}");
-    let c = reqwest::Client::new();
+    let c = nexus_tls::http_client();
     let auth = format!("Bearer {token}");
 
     assert_eq!(
@@ -228,7 +228,7 @@ async fn p2p_swarm_grant_routes_fail_closed() {
     std::fs::write(&token_file, &token).unwrap();
     let port = free_port();
     let mut rt = start(&["--profile", "p2p-ai", "--p2p-token-file", token_file.to_str().unwrap()], &dir, port).await;
-    let c = reqwest::Client::new();
+    let c = nexus_tls::http_client();
     let url = |p: &str| format!("http://127.0.0.1:{port}{p}");
     // No token: refused by the profile gate (CWE-306).
     let r = c.get(url("/nexus/p2p/swarm")).send().await.unwrap();

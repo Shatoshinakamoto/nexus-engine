@@ -43,7 +43,7 @@ async fn call(
     body: Option<Value>,
     token: bool,
 ) -> (u16, Value) {
-    let c = reqwest::Client::new();
+    let c = nexus_tls::http_client();
     let url = format!("{base}{path}");
     let mut req = if method == "GET" {
         c.get(url)

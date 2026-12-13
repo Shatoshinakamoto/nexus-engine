@@ -122,7 +122,7 @@ async fn tag_routes_are_additive_confined_and_path_free() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
     let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-    let c = reqwest::Client::new();
+    let c = nexus_tls::http_client();
     let local = s.0.to_string_lossy().to_string();
 
     // Taxonomy: pinned lists, capability rules and formats.

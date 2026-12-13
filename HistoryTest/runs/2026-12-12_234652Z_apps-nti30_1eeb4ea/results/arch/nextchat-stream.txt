@@ -1,0 +1,6 @@
+data: {"choices":[{"delta":{"content":"ready","role":"assistant"},"finish_reason":null,"index":0}],"created":1797117693,"id":"chatcmpl-nexus-1797117693","model":"qwen2.5-coder-1.5b-instruct-q4_k_m","object":"chat.completion.chunk"}
+
+data: {"choices":[{"delta":{},"finish_reason":"stop","index":0}],"created":1797117693,"id":"chatcmpl-nexus-1797117693","model":"qwen2.5-coder-1.5b-instruct-q4_k_m","nexus_usage":{"completion_tokens":1,"prompt_tokens":36,"total_ms":562.371135,"ttft_ms":483.655199},"object":"chat.completion.chunk"}
+
+data: [DONE]
+

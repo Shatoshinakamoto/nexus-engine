@@ -29,6 +29,8 @@ name = "nexus-sitelearn"
 path = "src/bin/nexus_sitelearn.rs"
 
 [dependencies]
+# NTI-92: workspace TLS provider (aws-lc-rs, post-quantum hybrid key exchange first) and reqwest client helpers.
+nexus-tls.workspace = true
 # The category database the learned pages go into (research cache = per-link provenance).
 nexus-catdb.workspace = true
 # Ledger of sites, crawl frontier, hosts and usage (workspace pin, bundled SQLite; CWE-89 safe binding).

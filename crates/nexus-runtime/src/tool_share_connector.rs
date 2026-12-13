@@ -220,7 +220,7 @@ fn record(share_id: &str, call_id: &str, tool: &str, args_sha16: &str, outcome: 
 
 /// The client for one P2P-AI gateway: optional pasted CA as the only root, no redirects, bounded timeouts.
 fn gateway_client(base: &str, ca_pem: Option<&str>) -> Result<reqwest::Client, &'static str> {
-    let mut b = reqwest::Client::builder()
+    let mut b = nexus_tls::http_client_builder()
         .redirect(reqwest::redirect::Policy::none())
         .connect_timeout(Duration::from_secs(10))
         .timeout(Duration::from_secs(POLL_WAIT_S + 15));
@@ -241,7 +241,7 @@ fn gateway_client(base: &str, ca_pem: Option<&str>) -> Result<reqwest::Client, &
 }
 
 fn mcp_client() -> reqwest::Client {
-    reqwest::Client::builder()
+    nexus_tls::http_client_builder()
         .no_proxy()
         .redirect(reqwest::redirect::Policy::none())
         .timeout(Duration::from_secs(30))

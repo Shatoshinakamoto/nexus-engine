@@ -1,0 +1,8 @@
+[{"id":"nti30wf000000001","name":"NTI-30 smoke","active":false,"settings":{},"connections":{
+ "Start":{"main":[[{"node":"Chain","type":"main","index":0}]]},
+ "Model":{"ai_languageModel":[[{"node":"Chain","type":"ai_languageModel","index":0}]]}},
+ "nodes":[
+ {"id":"a1","name":"Start","type":"n8n-nodes-base.manualTrigger","typeVersion":1,"position":[0,0],"parameters":{}},
+ {"id":"a2","name":"Chain","type":"@n8n/n8n-nodes-langchain.chainLlm","typeVersion":1.5,"position":[200,0],"parameters":{"promptType":"define","text":"Reply with exactly one word: ready"}},
+ {"id":"a3","name":"Model","type":"@n8n/n8n-nodes-langchain.lmChatOpenAi","typeVersion":1.2,"position":[200,200],"parameters":{"model":{"__rl":true,"mode":"id","value":"qwen2.5-coder-1.5b-instruct-q4_k_m"},"options":{"maxTokens":32,"temperature":0}},"credentials":{"openAiApi":{"id":"nexusCred0000001","name":"NEXUS runtime"}}}
+ ]}]

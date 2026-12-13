@@ -81,7 +81,7 @@ fn url(base: &str, path: &str) -> String {
 }
 
 async fn call(base: &str, method: &str, path: &str, body: &[u8], extra: &[(&str, &str)]) -> Reply {
-    let c = reqwest::Client::new();
+    let c = nexus_tls::http_client();
     let u = url(base, path);
     let mut r = if method == "POST" { c.post(u).header("content-type", "application/json").body(body.to_vec()) } else { c.get(u) };
     r = r.bearer_auth(TOKEN);
@@ -371,7 +371,7 @@ async fn xiv_profile_proprioception_slicer_and_sweeps() {
 
 /// One binary latent exchange with the management token and optional layer headers.
 async fn latent(base: &str, packet: &nexus_runtime::latent_bus::LatentPacket, extra: &[(&str, &str)]) -> Reply {
-    let c = reqwest::Client::new();
+    let c = nexus_tls::http_client();
     let mut r = c
         .post(format!("{base}/v1/nexus/latent/exchange"))
         .header("content-type", nexus_runtime::latent_bus::LATENT_MIME)

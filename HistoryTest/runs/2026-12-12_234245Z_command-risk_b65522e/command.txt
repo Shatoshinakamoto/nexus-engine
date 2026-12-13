@@ -1,0 +1,2 @@
+# run in repository folder `claude-rust`, as an argument list (no shell)
+bash -c set -euo pipefail; cargo test -q -j 2 -p claude-rust-core 2>&1; cargo test -q -j 2 -p claude-rust-core --lib fuzzed_index_files_never_panic -- --nocapture 2>&1

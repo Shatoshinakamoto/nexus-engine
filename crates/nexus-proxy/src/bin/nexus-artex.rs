@@ -88,6 +88,9 @@ enum Cmd {
 
 #[tokio::main]
 async fn main() -> std::process::ExitCode {
+    // SECURITY (NTI-92): install the workspace aws-lc-rs TLS provider before any HTTPS/TLS client exists, so every
+    // connection offers the hybrid X25519MLKEM768 group first (FIPS 203); reqwest has no ring fallback any more.
+    nexus_tls::install_default_provider();
     let cli = Cli::parse();
     match run(cli).await {
         Ok(()) => std::process::ExitCode::SUCCESS,
@@ -100,7 +103,7 @@ async fn main() -> std::process::ExitCode {
 }
 
 async fn run(cli: Cli) -> Result<(), String> {
-    let http = reqwest::Client::new();
+    let http = nexus_tls::http_client();
     match cli.cmd {
         Cmd::Status => {
             let cfg = ArtexConfig::from_env();

@@ -1896,7 +1896,7 @@ mod tests {
             cache: Arc::new(ToolCache::new()),
             failure_memory: Arc::new(FailureMemory::new()),
             verifier: Arc::new(Verifier::new()),
-            http_client: reqwest::Client::new(),
+            http_client: nexus_tls::http_client(),
             mcp_gateway: None,
             vision_cache: Default::default(),
             runtime_tuning: Default::default(),
@@ -2913,7 +2913,7 @@ mod tests {
         let (rt_url, rt) = serve_app(runtime).await;
         let mut st = test_state(false);
         st.config.runtime_url = Some(rt_url);
-        st.http_client = reqwest::Client::builder()
+        st.http_client = nexus_tls::http_client_builder()
             .timeout(std::time::Duration::from_secs(1))
             .build()
             .unwrap();
@@ -3010,7 +3010,7 @@ mod tests {
         let (rt_url, rt) = serve_app(runtime).await;
         let mut st = test_state(false);
         st.config.runtime_url = Some(rt_url);
-        st.http_client = reqwest::Client::builder()
+        st.http_client = nexus_tls::http_client_builder()
             .timeout(std::time::Duration::from_secs(1))
             .build()
             .unwrap();

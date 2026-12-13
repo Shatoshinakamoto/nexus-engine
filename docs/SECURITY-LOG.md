@@ -1,3 +1,65 @@
+## 2026-12-12 — Runtime OpenAI dialect: `max_completion_tokens` read, neutral penalties accepted (NTI-30)
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-20 (input handling), CWE-400 (the output cap still applies)
+- **Severity:** n/a (functional fix; no vulnerability)
+- **Affected:** `crates/nexus-runtime/src/server.rs` (`OpenAiChatRequest`, `chat_max_tokens`),
+  `crates/nexus-runtime/src/generation_schema.rs`, `registry/unx-generation-params.json`
+- **What changed:** the chat route reads `max_completion_tokens` (wins over `max_tokens`); `presence_penalty` and
+  `frequency_penalty` are accepted only when they are the number 0, refused at any other value or type.
+- **Why it is secure now:** the fail-closed rule of the generation schema is kept (an output-affecting value that
+  is not honoured is still refused, so nothing changes output silently); the 4,096-token safety cap in `GenParams`
+  applies to whichever limit field is used, so the new field cannot raise the cap (NIST SI-10, SC-5).
+- **Verification:** `cargo test -p nexus-runtime --lib` 1,333 pass; `--test runtime_integration` 65 pass; app smoke
+  run `HistoryTest/runs/2026-12-12_234652Z_apps-nti30_1eeb4ea` (n8n, GPT Researcher, NextChat pass).
+## 2026-12-12 — Clean-tree check reads `.git` files instead of running git; two command shapes tightened (NTI-95)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-94, CWE-22, CWE-59, CWE-125, CWE-190, CWE-367, CWE-400, CWE-409
+- **Severity:** no CVSS scored (no vulnerability found). Two gaps closed in the risk tiers: `git clean` without
+  `-f` deletes when a repository sets `clean.requireForce=false`, and `xargs git checkout` overwrote files with no
+  path visible in the argv; both were normal and are now destructive.
+- **Affected:** `claude-rust/core/src/{git_index,command_risk,agent_cli,lib}.rs`,
+  `claude-rust/core/tests/nti95_clean_tree.rs`, `scripts/research/nti81_command_risk_gate.py`.
+- **What changed:** with the project folder known, `git checkout`/`restore`/`reset --hard`/`clean -f` stay normal
+  only when the repository's own files show that git would change nothing. The check never starts git (a git
+  process would run a repository's filters or fsmonitor before the yes). It parses the index with every count,
+  length and offset checked and refuses unknown required extensions. It validates index paths like git's
+  `verify_path` and opens files with `O_NOFOLLOW|O_NONBLOCK`, checking the type on the handle. It compares a superset
+  of git's own stat fields and uses a whole-second racy rule. It caps every read, walk and inflation, and answers no
+  for anything unusual (Windows, sub-folders, submodules, split or sparse index, operations in progress, SHA-256,
+  `core.worktree`/`include` in config). The `nexus` agent judges again right before the process starts, and the
+  verdict is never stored with an approval (the Bypass path stays folder-blind).
+- **Why it is secure now:** no code from the repository runs during the check (CWE-94, NIST CM-7); untrusted bytes
+  are validated at the boundary (NIST SI-10, CWE-20); the time-of-check gap is closed by a second check before
+  the start (CWE-367); destructive commands still ask with a warning every time (OWASP LLM08, NIST AC-6).
+- **Verification:** run `2026-12-12_234229Z_command-risk_b65522e` (GEVA-560 replay: near-twins flagged with folder
+  7/51, was 12; destructive stopped 50/50 under Bypass and by the agent; 0 of 2,981 everyday argument lists
+  flagged; NTI-81/85/95 gates pass); run `2026-12-12_234245Z_command-risk_b65522e` (claude-rust-core lib 501
+  passed, `nti95_clean_tree` 5/5 against real git with each normal verdict followed by running the command and
+  checking no file changed, fuzz 10,000 damaged index files with no panic).
+## 2026-12-12 — Post-quantum key exchange for all workspace TLS and hybrid ML-DSA-65 `.nxu` signatures (NTI-92, NTI-91)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-327, CWE-347, CWE-757, CWE-636, CWE-732, CWE-20, CWE-400
+- **Severity:** no CVSS scored (no vulnerability found). Risk reduced: "harvest now, decrypt later" against recorded
+  NEXUS TLS traffic, and future forgery of long-lived `.nxu` updates once Ed25519 can be broken.
+- **Affected:** `Cargo.toml` (rustls/quinn/reqwest features, aws-lc-rs =1.20.0), `crates/nexus-tls/` (new),
+  `crates/nexus-p2p-core/src/{tls,account,admin,master_list}.rs`, `crates/nexus-swarm/{Cargo.toml,src/transport.rs,src/relay.rs}`,
+  `crates/nexus-runtime/src/{p2pg_tls,pq_signing,nxu,media_signing,network_training,main}.rs`,
+  `crates/nexus-federation/Cargo.toml`, 100 source/test files whose reqwest clients moved to `nexus_tls`.
+- **What changed:** one aws-lc-rs provider with X25519MLKEM768 (FIPS 203 hybrid) offered first for every TLS client
+  and server in the workspace; classical X25519/P-256/P-384 kept so old peers still connect. reqwest and ureq no longer
+  carry a ring fallback: a client without the provider fails closed. `.nxu` v2 carries Ed25519 AND ML-DSA-65
+  (FIPS 204) signatures over the same domain-separated bytes; per-version prefix and exact key sets stop
+  strip-to-v1 downgrades; both signatures cover both public keys; ML-DSA keys can be pinned (`trusted_pq_keys`);
+  `require_pq` refuses v1. ML-DSA key file 0600 in a 0700 folder, atomic create, never replaced.
+- **Why it is secure now:** NIST SC-8/SC-13 and SP 800-52r2 with a FIPS 203 hybrid group; NIST SI-7 / CWE-347 with a
+  FIPS 204 signature that must also verify; CNSA 2.0 direction. Not FIPS 140-3 validated (default aws-lc-rs build);
+  formal validation needs the `fips` build and an assessment.
+- **Verification:** `HistoryTest/runs/2026-12-12_233514Z_pq-tls_607ec5c` (386 passed: in-memory handshake negotiates
+  X25519MLKEM768, classical-only peer X25519; v2 tamper/downgrade/key-swap/pin tests; CLI; swarm, stage, network
+  training labs), `..._233627Z_pq-tls_607ec5c` (proxy 142 passed), `..._233522Z_pq-tls_607ec5c` (OSV.dev: aws-lc-rs
+  1.20.0, aws-lc-sys 0.48.0, cmake, dunce have no advisories; 7 older advisories in the lock are pre-existing).
+  `cargo tree -e normal,features -i rustls`: no `ring` feature. Real-server group and Windows build: `NTI-PC-92`.
+
 ## 2026-12-12 — Site learning renders JavaScript only in a locked-down helper (NTI-11)
 - **Type:** hardening (new opt-in feature built with controls)
 - **CVE / CWE / advisory:** none; controls for CWE-918, CWE-94, CWE-400, CWE-601, CWE-214, CWE-209, CWE-426

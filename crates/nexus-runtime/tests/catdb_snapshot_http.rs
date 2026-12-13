@@ -44,7 +44,7 @@ async fn serve(models: &Path) -> String {
 }
 
 async fn post(base: &str, path: &str, body: Value) -> (u16, Value) {
-    let r = reqwest::Client::new()
+    let r = nexus_tls::http_client()
         .post(format!("{base}{path}"))
         .json(&body)
         .send()
@@ -55,7 +55,7 @@ async fn post(base: &str, path: &str, body: Value) -> (u16, Value) {
 }
 
 async fn get(base: &str, path: &str) -> (u16, Value) {
-    let r = reqwest::Client::new()
+    let r = nexus_tls::http_client()
         .get(format!("{base}{path}"))
         .send()
         .await
@@ -156,7 +156,7 @@ async fn public_snapshot_lifecycle_signing_range_rate_limit_and_privacy() {
     assert_eq!(st, 403, "{mut_res}");
 
     // Signed remote extent verification succeeds for trusted key and rejects untrusted key
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
     let local_snap = dir.0.join("client_downloaded.sqlite");
     let untrusted_err = fetch_and_verify_remote_extent(
         &client,

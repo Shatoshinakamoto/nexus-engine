@@ -25,7 +25,7 @@ fn recent_route_and_tail() {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let base = format!("http://{}", listener.local_addr().unwrap());
         let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-        let client = reqwest::Client::new();
+        let client = nexus_tls::http_client();
         let url = format!("{base}/v1/nexus/telemetry/recent");
 
         // Token required; bad filter and bad cursor refused with a fixed message.

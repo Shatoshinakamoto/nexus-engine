@@ -634,7 +634,7 @@ mod tests {
         Rig {
             base,
             state,
-            client: reqwest::Client::new(),
+            client: nexus_tls::http_client(),
             dir,
         }
     }

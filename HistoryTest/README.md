@@ -167,7 +167,13 @@ runs.
 |---|---|---|---|---|
 | 2026-12-12 23:57:22 | notebook-study | `237e760` | pass | [NTI-65 notebook: system-side citation attribution on the recorded model answers](runs/2026-12-12_235722Z_notebook-study_237e760/RUN.md) |
 | 2026-12-12 23:56:23 | explain-diff-study | `5473750` | pass | [NTI-53 held-out check: outline v2 marks (checked/reached/assumed/unexplained) vs mutants on the NTI-58 diff 8439687e](runs/2026-12-12_235623Z_explain-diff-study_5473750/RUN.md) |
+| 2026-12-12 23:46:52 | apps-nti30 | `1eeb4ea` | pass | [NTI-30 smoke: n8n, GPT Researcher and NextChat through NEXUS's OpenAI-compatible API (native runtime, Qwen2.5-Coder-1.5B](runs/2026-12-12_234652Z_apps-nti30_1eeb4ea/RUN.md) |
+| 2026-12-12 23:42:45 | command-risk | `b65522e` | pass | [NTI-95 clean-tree check: unit, real-git and fuzz tests](runs/2026-12-12_234245Z_command-risk_b65522e/RUN.md) |
+| 2026-12-12 23:42:29 | command-risk | `b65522e` | pass | [NTI-95 clean-tree check: GEVA-560 replay in scratch trees](runs/2026-12-12_234229Z_command-risk_b65522e/RUN.md) |
 | 2026-12-12 23:36:54 | notebook-study | `ba9cbd4` | pass | [NTI-65 notebook: cited answers from picked sources on a local model (cite vs verified)](runs/2026-12-12_233654Z_notebook-study_ba9cbd4/RUN.md) |
+| 2026-12-12 23:36:27 | pq-tls | `607ec5c` | pass | [NTI-92: nexus-proxy library tests on nexus_tls clients](runs/2026-12-12_233627Z_pq-tls_607ec5c/RUN.md) |
+| 2026-12-12 23:35:22 | pq-tls | `607ec5c` | pass | [OSV.dev check of the root Cargo.lock after NTI-92 (aws-lc-rs added)](runs/2026-12-12_233522Z_pq-tls_607ec5c/RUN.md) |
+| 2026-12-12 23:35:14 | pq-tls | `607ec5c` | pass | [NTI-91/92 targeted suites on the aws-lc-rs provider and .nxu v2](runs/2026-12-12_233514Z_pq-tls_607ec5c/RUN.md) |
 | 2026-12-12 23:34:24 | explain-diff-study | `23bbf94` | pass | [NTI-53 explain outline: mutation check of checked/assumed/unexplained marks (NTI-84 diff fa5f6c72)](runs/2026-12-12_233424Z_explain-diff-study_23bbf94/RUN.md) |
 | 2026-12-12 23:22:58 | front-matter-study | `a54c17c` | pass | [NTI-60 front matter: rules vs local Qwen2.5-1.5B vs model+grounding](runs/2026-12-12_232258Z_front-matter-study_a54c17c/RUN.md) |
 | 2026-12-12 23:17:14 | nexus-runtime-fit | `8f51951` | pass | [NTI-102: runtime lib fit unit tests](runs/2026-12-12_231714Z_nexus-runtime-fit_8f51951/RUN.md) |

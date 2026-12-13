@@ -225,7 +225,7 @@ pub async fn tail_from(source: TailSource, opts: &TailOptions, token: Option<&st
     let interval = Duration::from_millis(opts.interval_ms.clamp(MIN_INTERVAL_MS, MAX_INTERVAL_MS));
     // Validate everything before the first request.
     recent_url_for(source, &opts.url, &opts.topics, 0)?;
-    let client = reqwest::Client::builder()
+    let client = nexus_tls::http_client_builder()
         .timeout(Duration::from_secs(10))
         // SECURITY: no redirects, so the bearer token is never forwarded to another host (CWE-601).
         .redirect(reqwest::redirect::Policy::none())

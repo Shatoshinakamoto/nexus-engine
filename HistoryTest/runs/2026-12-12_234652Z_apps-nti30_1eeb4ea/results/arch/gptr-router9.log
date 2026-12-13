@@ -1,0 +1,55 @@
+Failed to import MCPRetriever: No module named 'langchain_mcp_adapters'
+/tmp/nti30/gptr/.venv/lib/python3.13/site-packages/gpt_researcher/config/config.py:50: FutureWarning: EMBEDDING_PROVIDER is deprecated and will be removed soon. Use EMBEDDING instead.
+  self._handle_deprecated_attributes()
+INFO:     [23:01:37] 🔍 Starting the research task for 'How many days does the 5,000 litre rainwater tank last in the dry season?'...
+INFO:     [23:01:37] 💧 Water Management Agent
+INFO:     [23:01:38] 🌐 Browsing the web to learn more about the task: How many days does the 5,000 litre rainwater tank last in the dry season?...
+INFO:     [23:01:38] 🤔 Planning the research strategy and subtasks...
+INFO:     [23:01:43] 🗂️ I will conduct my research based on the following queries: ['How long does the 5,000 litre rainwater tank last in the dry season?', 'How long does the 5,000 litre rainwater tank last in the dry season?', 'How long does the 5,000 litre rainwater tank last in the dry season?', 'How many days does the 5,000 litre rainwater tank last in the dry season?']...
+INFO:     [23:01:43] 
+🔍 Running research for 'How long does the 5,000 litre rainwater tank last in the dry season?'...
+INFO:     [23:01:43] 📚 Getting relevant content based on query: How long does the 5,000 litre rainwater tank last in the dry season?...
+INFO:     [23:01:43] 📚 Combined research context: 0 MCP sources, web content
+INFO:     [23:01:43] 
+🔍 Running research for 'How long does the 5,000 litre rainwater tank last in the dry season?'...
+INFO:     [23:01:43] 📚 Getting relevant content based on query: How long does the 5,000 litre rainwater tank last in the dry season?...
+INFO:     [23:01:43] 📚 Combined research context: 0 MCP sources, web content
+INFO:     [23:01:43] 
+🔍 Running research for 'How long does the 5,000 litre rainwater tank last in the dry season?'...
+INFO:     [23:01:43] 📚 Getting relevant content based on query: How long does the 5,000 litre rainwater tank last in the dry season?...
+INFO:     [23:01:43] 📚 Combined research context: 0 MCP sources, web content
+INFO:     [23:01:43] 
+🔍 Running research for 'How many days does the 5,000 litre rainwater tank last in the dry season?'...
+INFO:     [23:01:43] 📚 Getting relevant content based on query: How many days does the 5,000 litre rainwater tank last in the dry season?...
+INFO:     [23:01:43] 📚 Combined research context: 0 MCP sources, web content
+INFO:     [23:01:43] Finalized research step.
+💸 Total Research Costs: $0.004375
+INFO:     [23:01:43] ✍️ Writing report for 'How many days does the 5,000 litre rainwater tank last in the dry season?'...
+Tavily API key not found, set to blank. If you need a retriever, please set the TAVILY_API_KEY environment variable.
+Error: 401 Client Error: Unauthorized for url: https://api.tavily.com/search. Failed fetching sources. Resulting in empty response.
+[32m# Rainwater Tank Sizing Note (Test Fixture Written for the NTI-30 Smoke Test, 2026-12-12)
+
+## Introduction
+This report provides a detailed analysis of the rainwater tank sizing note based on the provided information. The note disc[0m
+[32musses the collection, runoff, and usage of rainwater in a household with a 120 square meter roof and 600 millimeters of annual rainfall. The tank is sized to cover most months except the dry season, when it empties in roughly 33 days.
+
+## Collection and Runoff
+The roof collects about 72,000 litres of rainwater per year be[0m
+[32mfore losses. With a 0.8 runoff coefficient, the usable figure is about 57,600 litres. This means that 57,600 litres of rainwater are available for use in the household.
+
+## Usage
+The household uses 150 litres of rainwater per day for toilets and the garden. This means that the household needs about 54,750 litres of rainw[0m
+[32mater per year, which is covered by the 57,600 litres available from the roof.
+
+## Dry Season
+The tank is sized to cover most months except the dry season, when i[0m
+[32mt empties in roughly 33 days. This means that the tank can last for approximately 33 days in the dry season.
+
+## Conclusion
+Based on the provided information, the 5,000 [0m
+[32mlitre rainwater tank can last for approximately 33 days in the dry season. This is a significant consideration for households in regions with high rainfall and limited water storage capacity.
+
+## References
+[1] NTI-30 Smoke Test, Rainwater Tank Sizing Note, 2026-12-12.[0m
+INFO:     [23:02:38] 📝 Report written for 'How many days does the 5,000 litre rainwater tank last in the dry season?'
+{"seconds": 66.7, "report_chars": 1474, "mentions_33": true}

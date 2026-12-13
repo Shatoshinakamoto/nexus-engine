@@ -283,6 +283,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Approval-surface audit: raw action first and whole, written text labelled (NTI-69)](../research/nti69-approval-surfaces.md)
 - [Held tool calls: "Ask me first" for MCP gateway tools, approved only in the native dialog (NTI-86)](../features/held-tool-calls.md)
 - [`nexus-render`: render one page with JavaScript for site learning (NTI-11)](../commands/nexus-render.md)
+- [Post-quantum TLS (aws-lc-rs, X25519MLKEM768 first) and hybrid Ed25519 + ML-DSA-65 `.nxu` signatures (NTI-92, NTI-91)](../features/post-quantum-tls.md)
 - [Agent roster: specialist roles imported as data, suggested per task (NTI-12)](../features/agent-roster.md)
 - [Agent memory contract: remember / recall / rollback / search on `nexus-catdb mcp` (NTI-58)](../features/agent-memory.md)
 - [Other agents' transcripts in catdb: opt-in, redacted, search and lessons (NTI-84, NTI-46)](../features/agent-transcripts.md)

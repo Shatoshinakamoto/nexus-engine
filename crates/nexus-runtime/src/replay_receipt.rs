@@ -252,6 +252,9 @@ mod tests {
             issued_at: 0,
             expires_at: 1,
             sig: "0".repeat(128),
+            pq_alg: None,
+            pq_peer: None,
+            pq_sig: None,
         }
     }
 

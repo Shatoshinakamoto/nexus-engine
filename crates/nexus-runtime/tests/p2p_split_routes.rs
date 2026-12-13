@@ -24,7 +24,7 @@ async fn split_status_is_read_only_bounded_and_deny_by_default() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
     tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-    let c = reqwest::Client::new();
+    let c = nexus_tls::http_client();
     let url = format!("{base}/v1/nexus/p2p/control/split");
 
     // SECURITY: deny by default.

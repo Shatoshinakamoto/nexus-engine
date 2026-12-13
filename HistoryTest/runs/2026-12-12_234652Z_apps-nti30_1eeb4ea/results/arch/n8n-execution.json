@@ -1,0 +1,220 @@
+n8n Task Broker ready on 127.0.0.1, port 5679
+Failed to start Python task runner in internal mode. because its virtual environment is missing from this system. Launching a Python runner in internal mode is intended only for debugging and is not recommended for production. Users are encouraged to deploy in external mode. See: https://docs.n8n.io/hosting/configuration/task-runners/#setting-up-external-mode
+[license SDK] Skipping renewal on init: renewOnInit is disabled in config
+[license SDK] Skipping renewal on init: license cert is not initialized
+Legacy aes-256-cbc encryption key not found; falling back to instance key
+Registered runner "JS Task Runner" (MGzZ0PFeBdWnuCAJFnWe7) 
+{
+  "data": {
+    "version": 1,
+    "startData": {},
+    "resultData": {
+      "runData": {
+        "Start": [
+          {
+            "startTime": 1797116076200,
+            "executionIndex": 0,
+            "source": [],
+            "hints": [],
+            "executionTime": 1,
+            "executionStatus": "success",
+            "data": {
+              "main": [
+                [
+                  {
+                    "json": {},
+                    "pairedItem": {
+                      "item": 0
+                    }
+                  }
+                ]
+              ]
+            }
+          }
+        ],
+        "Model": [
+          {
+            "startTime": 1797116076827,
+            "executionTime": 404,
+            "executionIndex": 2,
+            "executionStatus": "success",
+            "source": [
+              {
+                "previousNode": "Chain",
+                "previousNodeRun": 0
+              }
+            ],
+            "data": {
+              "ai_languageModel": [
+                [
+                  {
+                    "json": {
+                      "response": {
+                        "generations": [
+                          [
+                            {
+                              "text": "ready",
+                              "generationInfo": {
+                                "finish_reason": "stop",
+                                "model_name": "qwen2.5-coder-1.5b-instruct-q4_k_m"
+                              }
+                            }
+                          ]
+                        ]
+                      },
+                      "tokenUsage": {
+                        "completionTokens": 1,
+                        "promptTokens": 36,
+                        "totalTokens": 37
+                      }
+                    }
+                  }
+                ]
+              ]
+            },
+            "inputOverride": {
+              "ai_languageModel": [
+                [
+                  {
+                    "json": {
+                      "messages": [
+                        "Human: Reply with exactly one word: ready"
+                      ],
+                      "estimatedTokens": 9,
+                      "options": {
+                        "openai_api_key": {
+                          "lc": 1,
+                          "type": "secret",
+                          "id": [
+                            "OPENAI_API_KEY"
+                          ]
+                        },
+                        "model": "qwen2.5-coder-1.5b-instruct-q4_k_m",
+                        "max_tokens": 32,
+                        "temperature": 0,
+                        "max_retries": 2,
+                        "configuration": {
+                          "defaultHeaders": {
+                            "openai-platform": "org-qkmJQuJ2WnvoIKMr2UJwIJkZ"
+                          },
+                          "organization": "",
+                          "project": null,
+                          "adminAPIKey": null,
+                          "baseURL": "http://127.0.0.1:11500/v1",
+                          "fetchOptions": {
+                            "dispatcher": {
+                              "_events": {},
+                              "_eventsCount": 0
+                            }
+                          }
+                        },
+                        "model_kwargs": {},
+                        "supports_strict_tool_calling": false,
+                        "organization": {
+                          "lc": 1,
+                          "type": "secret",
+                          "id": [
+                            "OPENAI_ORGANIZATION"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                ]
+              ]
+            },
+            "metadata": {
+              "tracing": {
+                "gen_ai.operation.name": "chat",
+                "gen_ai.provider.name": "openai",
+                "gen_ai.request.model": "qwen2.5-coder-1.5b-instruct-q4_k_m",
+                "gen_ai.response.model": "qwen2.5-coder-1.5b-instruct-q4_k_m",
+                "gen_ai.usage.input_tokens": 36,
+                "gen_ai.usage.output_tokens": 1
+              },
+              "subRun": [
+                {
+                  "node": "Model",
+                  "runIndex": 0
+                }
+              ]
+            }
+          }
+        ],
+        "Chain": [
+          {
+            "startTime": 1797116076201,
+            "executionIndex": 1,
+            "source": [
+              {
+                "previousNode": "Start",
+                "previousNodeOutput": 0,
+                "previousNodeRun": 0
+              }
+            ],
+            "hints": [],
+            "executionTime": 1031,
+            "metadata": {
+              "tracing": {
+                "llm.tokens.in": 36,
+                "llm.tokens.out": 1,
+                "llm.tokens.total": 37,
+                "llm.tokens.estimated": false
+              }
+            },
+            "executionStatus": "success",
+            "data": {
+              "main": [
+                [
+                  {
+                    "json": {
+                      "text": "ready"
+                    },
+                    "pairedItem": {
+                      "item": 0
+                    }
+                  }
+                ]
+              ]
+            }
+          }
+        ]
+      },
+      "lastNodeExecuted": "Chain"
+    },
+    "executionData": {
+      "contextData": {},
+      "nodeExecutionStack": [],
+      "metadata": {
+        "Model": [
+          {
+            "subRun": [
+              {
+                "node": "Model",
+                "runIndex": 0
+              }
+            ]
+          }
+        ]
+      },
+      "waitingExecution": {},
+      "waitingExecutionSource": {},
+      "runtimeData": {
+        "version": 1,
+        "establishedAt": 1797116076198,
+        "source": "cli",
+        "triggerNode": {
+          "name": "Start",
+          "type": "n8n-nodes-base.manualTrigger"
+        }
+      }
+    },
+    "resumeToken": "[REDACTED:secret]"
+  },
+  "mode": "cli",
+  "startedAt": "2026-12-12T22:54:36.198Z",
+  "stoppedAt": "2026-12-12T22:54:37.232Z",
+  "storedAt": "db",
+  "status": "success",
+  "finished": true
+}

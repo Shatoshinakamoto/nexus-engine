@@ -69,7 +69,7 @@ async fn integrity_watch_baselines_then_stops_a_run_on_silent_change() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
     let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-    let c = reqwest::Client::new();
+    let c = nexus_tls::http_client();
 
     // Off by default: the run works and nothing is hashed or written.
     let t = run_slices(&c, &base, &g).await;

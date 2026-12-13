@@ -62,7 +62,7 @@ fn lines(body: &str) -> Vec<serde_json::Value> {
 
 /// Opens an injectable NDJSON stream on `path`, injects once, and checks the whole contract.
 async fn ndjson_contract(base: &str, path: &str, body: serde_json::Value) {
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
     let mut resp = client.post(format!("{base}{path}")).json(&body).send().await.unwrap();
     assert_eq!(resp.status(), 200, "{path}");
     let mut text = String::new();
@@ -133,7 +133,7 @@ async fn ollama_chat_and_generate_streams_take_injections() {
     )
     .await;
     // The flag needs streaming on both routes.
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
     for (path, body) in [
         ("/api/chat", serde_json::json!({"model": "tiny", "messages": [{"role": "user", "content": "hi"}], "stream": false, "nexus_inject": true})),
         ("/api/generate", serde_json::json!({"model": "tiny", "prompt": "hi", "stream": false, "nexus_inject": true})),
@@ -192,7 +192,7 @@ fn sse(body: &str) -> Vec<serde_json::Value> {
 async fn tool_enabled_stream_takes_injections() {
     let s = scratch("tools");
     let base = serve(&s.0).await;
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
     let tools = serde_json::json!([{
         "type": "function",
         "function": {"name": "get_weather", "description": "Weather for a city",
@@ -264,7 +264,7 @@ async fn tool_enabled_stream_takes_injections() {
 async fn inject_route_refuses_pictures_it_cannot_use() {
     let s = scratch("img_refuse");
     let base = serve(&s.0).await;
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
     // A 1x1 PNG.
     let png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC";
     // The picture count and the mode are checked before any session lookup, so a well-formed unknown id gets the
@@ -330,7 +330,7 @@ async fn inject_route_refuses_pictures_it_cannot_use() {
 async fn inject_route_takes_when_and_extend_tokens() {
     let s = scratch("mpx");
     let base = serve(&s.0).await;
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
     // A well-formed but unknown id: field validation answers 400 first; valid fields reach the uniform 404.
     let ghost = format!("{base}/v1/nexus/sessions/0123456789abcdef0123456789abcdef/inject");
     for bad in [
@@ -397,7 +397,7 @@ async fn inject_route_takes_when_and_extend_tokens() {
 async fn params_route_validates_and_takes_live_updates() {
     let s = scratch("mpx9");
     let base = serve(&s.0).await;
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
     let ghost = format!("{base}/v1/nexus/sessions/0123456789abcdef0123456789abcdef/params");
     for bad in [
         serde_json::json!({ "temperature": 0.5, "seed": 7 }),
@@ -459,7 +459,7 @@ async fn params_route_validates_and_takes_live_updates() {
 async fn chat_lingers_and_the_next_turn_resumes() {
     let s = scratch("mpx10");
     let base = serve(&s.0).await;
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
     let chat = |body: serde_json::Value| {
         let client = client.clone();
         let url = format!("{base}/api/chat");
@@ -524,7 +524,7 @@ async fn chat_lingers_and_the_next_turn_resumes() {
 async fn rewind_and_branch_routes() {
     let s = scratch("mpx11");
     let base = serve(&s.0).await;
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
     let ghost = format!("{base}/v1/nexus/sessions/0123456789abcdef0123456789abcdef");
     for bad in [
         serde_json::json!({}),
@@ -624,7 +624,7 @@ async fn rewind_and_branch_routes() {
 async fn authors_and_feeds_are_revocable_rate_limited_sub_capabilities() {
     let s = scratch("mpx12");
     let base = serve(&s.0).await;
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
     let ghost = format!("{base}/v1/nexus/sessions/0123456789abcdef0123456789abcdef");
     let r = client.post(format!("{ghost}/authors")).json(&serde_json::json!({ "label": "Ana" })).send().await.unwrap();
     assert_eq!(r.status(), 404, "no authors for an unknown stream");
@@ -730,7 +730,7 @@ async fn authors_and_feeds_are_revocable_rate_limited_sub_capabilities() {
 async fn compaction_is_requested_checked_and_reported() {
     let s = scratch("mpx13");
     let base = serve(&s.0).await;
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
     let mut prompt = String::new();
     for i in 0..60u32 {
         prompt.push_str(&format!("w{} x{} ", i % 37, i % 11));

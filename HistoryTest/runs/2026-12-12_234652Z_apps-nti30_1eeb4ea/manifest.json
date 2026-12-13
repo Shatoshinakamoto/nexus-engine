@@ -1,0 +1,133 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "12f8249893dc0f14ac73453bb0ddfd79c09962339a44ac1b7a4787e543433f19",
+   "size": 3617
+  },
+  "command.txt": {
+   "sha256": "85ebb43a66e29b7ee3008a8c96ea9bf384ff0ab2f40eb3da9c770d4e4f54b93b",
+   "size": 93
+  },
+  "environment.md": {
+   "sha256": "97197c84b8318058981c26cbc0d8db263edd1938945f99734fee6848bbc7ccbf",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "532632f6a0d314e6d09c599090776c9194acd459ea609e004603f08107e854dd",
+   "size": 525
+  },
+  "results/arch/gptr-direct-before-fix-requests.jsonl": {
+   "sha256": "f3d5647ff30599cfdb4060729f91721eb9ed20326396d8897da0feb1f31b9dff",
+   "size": 9844
+  },
+  "results/arch/gptr-direct-before-fix.log": {
+   "sha256": "348e33394a349d785da135a634fb865149549297cc2bbc3eb272117d266bb6aa",
+   "size": 2525
+  },
+  "results/arch/gptr-direct-fixed.log": {
+   "sha256": "321d7114f107ed82b014fcf4e9eee9f03d8b5c0fd6f04effc0d9618436abf4a0",
+   "size": 3984
+  },
+  "results/arch/gptr-report-2.json": {
+   "sha256": "73de9a895b544a674eb44478fb4b2cc3af488d3745323043faeeb460a8863dd8",
+   "size": 247
+  },
+  "results/arch/gptr-report-direct-fixed.json": {
+   "sha256": "a6e5e47a471026bc8f877272ae812c04211081853ae9b35c9f33b886119b1804",
+   "size": 1671
+  },
+  "results/arch/gptr-report-router9.json": {
+   "sha256": "a2ebe20eff48dd4a530330e563fd0e11c6501b9db600d20e6824b6b2418d823a",
+   "size": 1572
+  },
+  "results/arch/gptr-report.json": {
+   "sha256": "b5f9b5c3d784722ff24c18855c053bf58a8c86f106700775943a29c239db3a64",
+   "size": 166
+  },
+  "results/arch/gptr-router9.log": {
+   "sha256": "e2118daa2d66c0380ae732fc3452b2ca609490d81f6abd1fb08fffd8cbff1af4",
+   "size": 4636
+  },
+  "results/arch/gptr_run.py": {
+   "sha256": "e5b71fc5a3b38f9019c4e2fa12b17e1efa18707faef952d0ce029774974fca46",
+   "size": 823
+  },
+  "results/arch/n8n-credential.json": {
+   "sha256": "66f0d756155573a7cfd952bc07803134c94cf4a2921367692b20c39dfeb32b5b",
+   "size": 142
+  },
+  "results/arch/n8n-execution.json": {
+   "sha256": "5b869e239f446c96c94efe389d695a7a71a2d817bace5e181bda0f2fc37b8be3",
+   "size": 6960
+  },
+  "results/arch/n8n-workflow.json": {
+   "sha256": "d272b4c26285c535cbaedb0f82175f4dcbf457cda832afebdf4ceae7b0928006",
+   "size": 896
+  },
+  "results/arch/nextchat-before-fix.txt": {
+   "sha256": "3ce8d8886961763b13df765870139b111e398ca0928d41fc675688cabe66f016",
+   "size": 584
+  },
+  "results/arch/nextchat-server.log": {
+   "sha256": "f82293bef2910a383eb94a0353ee3b9b21271812be859bbb35fc24529513c0f2",
+   "size": 3431
+  },
+  "results/arch/nextchat-stream.txt": {
+   "sha256": "f96049bdd2473c25393f8d6054e056466a49df5733289629cf567db45ed2f444",
+   "size": 546
+  },
+  "results/arch/nextchat_ui.js": {
+   "sha256": "cefc6e8bfafa6dd665e7ae6fb5926fac256bcd5e939e4c63c5d42f1a5a0938b2",
+   "size": 1020
+  },
+  "results/arch/rainwater.txt": {
+   "sha256": "377caefa26618c305a608f309eeff9ea8c13dd18de2669c60aa8333ddc38a59c",
+   "size": 492
+  },
+  "results/summary.txt": {
+   "sha256": "bf7dc906f472707722cfc0e2c7ddc853b146c824bf018b29e7e4b75651b4c8bf",
+   "size": 290
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9a34d411a06548a9d5a9713060dcea63e6864d30078bfdc16204dd52c73dae46",
+  "run_id": "2026-12-12_224134Z_claude-rust_69e6455"
+ },
+ "run": {
+  "area": "apps-nti30",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "1eeb4ea320171e6ff25bb58664b1d65888c0b5c0",
+  "count_unit": "",
+  "date_utc": "2026-12-12T23:46:52Z",
+  "dirty": false,
+  "duration_s": 0.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_234652Z_apps-nti30_1eeb4ea",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "results/arch/n8n-credential.json": {
+    "secret": 1
+   },
+   "results/arch/n8n-execution.json": {
+    "secret": 1
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-30 smoke: n8n, GPT Researcher and NextChat through NEXUS's OpenAI-compatible API (native runtime, Qwen2.5-Coder-1.5B",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

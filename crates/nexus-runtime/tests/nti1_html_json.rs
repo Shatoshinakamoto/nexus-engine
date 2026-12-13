@@ -142,7 +142,7 @@ async fn serve(models: &Path) -> String {
 
 async fn call(base: &str, path: &str, body: Option<Value>) -> (u16, Value) {
     // Loopback only: the cloud's outbound proxy must not see these requests.
-    let c = reqwest::Client::builder().no_proxy().build().unwrap();
+    let c = nexus_tls::http_client_builder().no_proxy().build().unwrap();
     let r = match body {
         Some(b) => c
             .post(format!("{base}{path}"))

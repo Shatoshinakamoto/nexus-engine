@@ -1,0 +1,66 @@
+   ▲ Next.js 14.1.1
+   - Local:        http://127.0.0.1:13300
+   - Network:      http://127.0.0.1:13300
+
+[Next] build mode standalone
+[Next] build with chunk:  true
+ ⚠ "next start" does not work with "output: standalone" configuration. Use "node .next/standalone/server.js" instead.
+ ✓ Ready in 325ms
+[Server Config] using 1 of 1 api key - nexus-local-dummy
+(node:12517) [DEP0060] DeprecationWarning: The `util._extend` API is deprecated. Please use Object.assign() instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+Failed to proxy https://fonts.googleapis.com/css2?family=Noto%20Sans%3Awght%40300%3B400%3B700%3B900&display=swap Error: self-signed certificate in certificate chain
+    at TLSSocket.onConnectSecure (node:internal/tls/wrap:1872:34)
+    at TLSSocket.emit (node:events:514:28)
+    at TLSSocket._finishInit (node:internal/tls/wrap:1296:8)
+    at ssl.onhandshakedone (node:internal/tls/wrap:1077:12) {
+  code: 'SELF_SIGNED_CERT_IN_CHAIN'
+}
+Error: self-signed certificate in certificate chain
+    at TLSSocket.onConnectSecure (node:internal/tls/wrap:1872:34)
+    at TLSSocket.emit (node:events:514:28)
+    at TLSSocket._finishInit (node:internal/tls/wrap:1296:8)
+    at ssl.onhandshakedone (node:internal/tls/wrap:1077:12) {
+  code: 'SELF_SIGNED_CERT_IN_CHAIN'
+}
+Failed to proxy https://fonts.googleapis.com/css2?family=Noto%20Sans%3Awght%40300%3B400%3B700%3B900&display=swap Error: self-signed certificate in certificate chain
+    at TLSSocket.onConnectSecure (node:internal/tls/wrap:1872:34)
+    at TLSSocket.emit (node:events:514:28)
+    at TLSSocket._finishInit (node:internal/tls/wrap:1296:8)
+    at ssl.onhandshakedone (node:internal/tls/wrap:1077:12) {
+  code: 'SELF_SIGNED_CERT_IN_CHAIN'
+}
+Error: self-signed certificate in certificate chain
+    at TLSSocket.onConnectSecure (node:internal/tls/wrap:1872:34)
+    at TLSSocket.emit (node:events:514:28)
+    at TLSSocket._finishInit (node:internal/tls/wrap:1296:8)
+    at ssl.onhandshakedone (node:internal/tls/wrap:1077:12) {
+  code: 'SELF_SIGNED_CERT_IN_CHAIN'
+}
+[Server Config] using 1 of 1 api key - nexus-local-dummy
+[Server Config] using 1 of 1 api key - nexus-local-dummy
+[Server Config] using 1 of 1 api key - nexus-local-dummy
+[Server Config] using 1 of 1 api key - nexus-local-dummy
+[Server Config] using 1 of 1 api key - nexus-local-dummy
+[Server Config] using 1 of 1 api key - nexus-local-dummy
+[Server Config] using 1 of 1 api key - nexus-local-dummy
+[Server Config] using 1 of 1 api key - nexus-local-dummy
+[Server Config] using 1 of 1 api key - nexus-local-dummy
+[Server Config] using 1 of 1 api key - nexus-local-dummy
+[Server Config] using 1 of 1 api key - nexus-local-dummy
+[Server Config] using 1 of 1 api key - nexus-local-dummy
+[Server Config] using 1 of 1 api key - nexus-local-dummy
+[openai Route] params  { provider: 'openai', path: [ 'v1', 'chat', 'completions' ] }
+[OpenAI Route] params  { provider: 'openai', path: [ 'v1', 'chat', 'completions' ] }
+[Server Config] using 1 of 1 api key - nexus-local-dummy
+[Auth] allowed hashed codes:  []
+[Auth] got access code: 
+[Auth] hashed access code: d41d8cd98f00b204e9800998ecf8427e
+[User IP]  127.0.0.1
+[Time]  12/12/2026, 11:36:36 PM
+[Server Config] using 1 of 1 api key - nexus-local-dummy
+[Auth] use system api key
+[Proxy]  v1/chat/completions
+[Base Url] http://127.0.0.1:11500
+fetchUrl http://127.0.0.1:11500/v1/chat/completions
+[Org ID] is not set up.
