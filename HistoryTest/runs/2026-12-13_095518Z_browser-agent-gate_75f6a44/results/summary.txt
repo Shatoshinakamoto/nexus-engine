@@ -1,0 +1,11 @@
+id: 2026-12-13_095518Z_browser-agent-gate_75f6a44
+verdict: partial
+verdict_reason: stopped by the session's background time limit after 8 of 10 tasks; 0/8 already shows the guards are not why the set fails
+passed: 0
+failed: 8
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 75f6a440
+machine: cloud
