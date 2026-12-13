@@ -1,3 +1,23 @@
+## 2026-12-13 — Develop "Explain the changes" card: person action, read only (NTI-108)
+- **Type:** hardening (new feature built hardened)
+- **CVE / CWE / advisory:** none; controls for CWE-94, CWE-88, CWE-22, CWE-59, CWE-400, CWE-451, CWE-79, CWE-209;
+  NIST AC-3, AC-6.
+- **Severity:** no CVSS scored (no vulnerability found).
+- **Affected:** `claude-rust/core/src/develop_bridge.rs` (`develop_explain`), new
+  `claude-ui/src/components/develop/DevelopExplain.tsx`, `claude-ui/src/lib/develop.ts`, mock bridge.
+- **What changed:** the outline is a new `develop.act` action that only reads. It reuses `explain_diff::run`, so the
+  `.git/config` allow-list, the hardened git arguments and `valid_rev` on the range apply unchanged; a range of any
+  other type is refused. A model can reach it only inside the project's open Bypass permissions window, like
+  `converge`. The Code and test snippets use the existing inside-the-folder `workspace.read` (caps, no links out),
+  are cut at 120 lines and 16,000 characters, show hidden and bidi characters as a visible mark, and render as plain
+  text.
+- **Why it is secure now:** a model in the Develop chat cannot read outlines on its own outside Bypass (NIST AC-6),
+  repository config written by an agent still cannot make git start a program (CWE-94), and snippet text cannot
+  inject markup or hide characters from the reviewer (CWE-79, CWE-451).
+- **Verification:** `HistoryTest/runs/2026-12-13_032440Z_explain-card_777f279` (19 passed: model refused outside
+  Bypass, option-looking and non-text ranges refused), `HistoryTest/runs/2026-12-13_032527Z_claude-ui_777f279` (565
+  passed), `HistoryTest/runs/2026-12-13_032602Z_claude-ui_777f279` (smoke 253 checks, axe clean).
+
 ## 2026-12-13 — `nexus explain` runs git only in a plain repository (NTI-108)
 - **Type:** hardening (new feature built hardened)
 - **CVE / CWE / advisory:** none; controls for CWE-94 (repository config starting programs), CWE-78, CWE-88,

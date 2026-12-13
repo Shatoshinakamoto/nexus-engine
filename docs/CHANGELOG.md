@@ -1,3 +1,17 @@
+## 2026-12-13 - Develop "Explain the changes" card (NTI-108, part 2)
+### Added
+- Develop › Plan · Todos · Goals · Roadmap › **Explain the changes** (`claude-ui/src/components/develop/DevelopExplain.tsx`):
+  the explain outline of the attached folder (uncommitted changes or a commit range), one table per file in reading
+  order, an "Only assumed and unexplained" filter, and Code / test buttons that show the lines from the folder.
+- `develop.act` action `explain {workspaceId, range?}` (`develop_explain` in `claude-rust/core/src/develop_bridge.rs`),
+  returns `{ok, explain, untrackedHint}`; a model may ask for it only inside the Bypass permissions window.
+- claude-ui types `ExplainOutline`/`ExplainSymbol`, helpers `explainCounts`, `explainSummary`, `testRef`, `snippet`,
+  `testLine` (`src/lib/develop.ts`), mock bridge case, `tests/develop-explain.test.ts` (9), smoke steps in
+  `tests/ui-smoke.mjs`.
+### Changed
+- Feature pages [explain-outline.md](features/explain-outline.md) and [develop-tab.md](features/develop-tab.md); plan
+  row `NTI-108` (left: the "prove the marks" button, owned by another thread).
+
 ## 2026-12-13 - `nexus explain`: where to look first in a large diff (NTI-108, part 1)
 ### Added
 - `nexus_codescan::explain` (`crates/nexus-codescan/src/explain.rs`): the NTI-53 explain outline as a library

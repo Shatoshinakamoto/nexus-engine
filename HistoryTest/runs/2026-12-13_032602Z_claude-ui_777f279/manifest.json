@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d18d8c276fdcfb770f20e64dd956a0e67f2082565e039d4d10c985429a414ab7",
+   "size": 1842
+  },
+  "command.txt": {
+   "sha256": "88d8d7ce2c62969a3ccfff1c3dae124f886afd915b33f05ab9bef89d0c4586db",
+   "size": 255
+  },
+  "environment.md": {
+   "sha256": "e620baee1ba8483aedf86aba85b30a88cdaf32d33ce85ef1b4031b418411bae2",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "6a8c5e75f6fd11b5d93b0aef1ce78f506bc844754d547c968311735d1c35829d",
+   "size": 11991
+  },
+  "results/summary.txt": {
+   "sha256": "2057539a34a51c38ddc0b989372a50ed8792f48a87a8f04bbd9fd9c44971c2d6",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b6f4cbeffd77cbf6343922e0963baf688f46f2d67cb2fedf041d580864ec59a5",
+  "run_id": "2026-12-13_032527Z_claude-ui_777f279"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "777f2791248190eb7f2480630ab44d9c1e2f0e46",
+  "count_unit": "",
+  "date_utc": "2026-12-13T03:26:02Z",
+  "dirty": false,
+  "duration_s": 102.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_032602Z_claude-ui_777f279",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (thread: Plan native tools and integrations for NEXUS)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-108 part 2: UI smoke with the Explain the changes card",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

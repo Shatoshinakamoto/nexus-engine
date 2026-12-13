@@ -2,8 +2,8 @@
 
 Plan row `NTI-108` in [NATIVE-TOOLS-INTEGRATION-PLAN.md](../roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md), built from the
 `NTI-53` study ([write-up](../research/nti53-explain-layer-study.md)). Status 2026-12-13: library and terminal command
-built and the held-out mutation gate met (95.7%); the Develop board view and the "prove the marks" button are
-still open (section 6).
+built and the held-out mutation gate met (95.7%); the Develop card "Explain the changes" built (links from each
+row to its code and to the test that names it); the opt-in "prove the marks" button is still open (section 6).
 
 ## 1. Overview
 
@@ -50,6 +50,15 @@ flowchart LR
     yet are not in the outline (`git add -N FILE` adds them); the outline says so.
 - The study example `crates/nexus-codescan/examples/nti53_explain_diff.rs` now wraps the library (same flags, same JSON
   for the mutation script).
+- **Develop card** "Explain the changes" (Develop › Work · Plan · Ideas › Plan · Todos · Goals · Roadmap, under the
+  Converge card): `claude-ui/src/components/develop/DevelopExplain.tsx` sends `develop.act` action `explain`
+  `{workspaceId, projectId, range}` to the shell (`develop_explain` in `claude-rust/core/src/develop_bridge.rs`), which
+  runs the same `explain_diff::run` as the terminal command (no range = uncommitted changes; a range = those commits)
+  and returns `{ok, explain: Outline, untrackedHint}`. The card shows the counts per mark, one table per file in
+  reading order (callees first) with the mark, kind, name, line span, the tests that name it and the symbols it uses,
+  and an "Only assumed and unexplained" filter. Each row has a **Code** button and one button per naming test: they
+  read that file of the attached folder with `workspace.read` and show the symbol's lines (or the test's line and
+  what follows), cut at 120 lines, under the row.
 
 ## 3. How it is secure
 
@@ -67,6 +76,8 @@ Threat model: the folder, its files and its `.git` may have been written by a mo
 | A crafted name breaking the outline or the terminal | names and paths escaped for Markdown table cells; names from `.git/config` shown in errors are cut to letters, digits, `.`, `_`, `-` | CWE-116, CWE-150 |
 | Leaking details in errors | fixed messages, no absolute paths, no OS errors, git's stderr dropped | CWE-209 |
 | Overwriting files | `-o` creates a new owner-only file (`create_new`, mode 0600) and never overwrites | CWE-59, CWE-367, CWE-276 |
+| A model in the Develop chat asking for outlines of folders it should not read | `explain` is a person action; a model gets it only inside the project's open Bypass permissions window (same rule as `converge`, `checkRun`); the folder must be attached to the project | NIST AC-3, AC-6 |
+| Card snippets reaching outside the folder, or hiding text | snippets use the capped inside-the-folder `workspace.read` (no `..`, no links out), at most 120 lines and 16,000 characters; hidden and bidi characters are shown as a visible mark (`previewText`); every text is plain React text, no HTML | CWE-22, CWE-59, CWE-400, CWE-451, CWE-79 |
 
 Nothing is uploaded and no model is called. Writing code that follows these controls does not by itself make a
 system compliant with any standard; that needs an assessment.
@@ -94,6 +105,14 @@ nexus explain --diff change.patch --message change.txt --folder .
 Options: see [commands/nexus.md](../commands/nexus.md#nexus-explain-nti-108). The summary line on standard error
 gives the counts per mark.
 
+In NEXUS Desktop:
+
+1. Attach the project folder (Develop › Projects).
+2. Open Develop › Work · Plan · Ideas › Plan · Todos · Goals · Roadmap and scroll to **Explain the changes**.
+3. Pick the folder. Leave **Commit range** empty for the uncommitted changes, or type `main..HEAD` or `HEAD~3`.
+4. Press **Explain**. Read the `unexplained` rows first (tick **Only assumed and unexplained** to hide the rest);
+   press **Code** to see a symbol, or a test's name to see the test that marks it `checked`.
+
 ## 5. Dependencies
 
 No new dependencies. `nexus-codescan` (workspace crate: serde 1, sha2 0.10, both already pinned in `Cargo.lock`),
@@ -114,8 +133,12 @@ the lock files is unchanged by this row (no lock file change).
   test the outline named), `reached` 7 of 7, so 22 of 23 = 95.7% (gate: at least 90%). The miss shows the
   name-matching limit: `Refusal::code` was marked `checked` because a test contains the word `code`. The `assumed`
   `PqSigningKey::fmt` survived (really untested). `winacl.rs` (Windows only, 7 functions) could not be measured on Linux.
-- **Still open in `NTI-108`:** the Develop board view (after the owner's review of the NTI-84 outline, `NTI-PC-53`),
-  links from each row to the code and the naming test there, and the opt-in "prove the marks" mutation button.
+- The Develop card's snippets are read from the folder **as it is now**; with a commit range and later edits in the
+  working tree, the lines can differ from the commits (the caption says so).
+- The card was built before the owner's review of the NTI-84 outline (`NTI-PC-53`); the marks or the order may change
+  after that review.
+- **Still open in `NTI-108`:** the opt-in "prove the marks" mutation button (taken by the thread "Finish document and
+  catdb follow-ups", on top of this card).
 
 ## 7. Troubleshooting
 
@@ -135,3 +158,6 @@ the lock files is unchanged by this row (no lock file change).
 | [`2026-12-13_025649Z_explain-outline_7301dcc`](../../HistoryTest/runs/2026-12-13_025649Z_explain-outline_7301dcc/RUN.md) | 14 nexus-codescan unit tests (11 explain) + 9 explain_diff tests (planted `.git/config` programs never run, git flags alone block fsmonitor/textconv/external/pager/gpg, range from objects while the working tree differs) | pass, 23 |
 | [`2026-12-13_030001Z_explain-outline-parity_7301dcc`](../../HistoryTest/runs/2026-12-13_030001Z_explain-outline-parity_7301dcc/RUN.md) | Prototype vs library vs `nexus explain BASE..HEAD` on the two study diffs (67 and 48 symbols) | pass: same handles and marks (13/35/9/10 and 11/21/4/12) |
 | [`2026-12-13_030625Z_explain-outline-mutation_bba883f`](../../HistoryTest/runs/2026-12-13_030625Z_explain-outline-mutation_bba883f/RUN.md) | Held-out mutation gate: one panic mutant per changed `nexus-pq-sign` function of `80506193` (marks from `nexus explain`) | pass: checked + reached 22/23 caught (95.7%) |
+| [`2026-12-13_032440Z_explain-card_777f279`](../../HistoryTest/runs/2026-12-13_032440Z_explain-card_777f279/RUN.md) | Bridge tests for `develop.act explain` (model refused outside Bypass and allowed inside it, not a repository, option-looking and non-text ranges refused, an untested changed function marked `unexplained` with the untracked hint, `HEAD` range empty) + the explain_diff tests | pass, 19 |
+| [`2026-12-13_032527Z_claude-ui_777f279`](../../HistoryTest/runs/2026-12-13_032527Z_claude-ui_777f279/RUN.md) | claude-ui type check + every unit test (9 new for the card: mark counts, summary, test references, snippet cuts, mock refusals) | pass, 565 (2 skipped) |
+| [`2026-12-13_032602Z_claude-ui_777f279`](../../HistoryTest/runs/2026-12-13_032602Z_claude-ui_777f279/RUN.md) | Browser smoke: the card refuses an option-looking range, shows the outline, opens a symbol's code; axe scan, light and dark | pass, 253 checks (count in the run's note) |

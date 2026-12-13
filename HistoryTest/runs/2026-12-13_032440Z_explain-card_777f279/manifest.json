@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b0acf963e0cb12f8b7ce1d9609b22f9506b27af95fc84dc203b725a9ed728fe7",
+   "size": 1909
+  },
+  "command.txt": {
+   "sha256": "a41577122d635a9bd09fef5558ba9027e1c1a9a5e4ca7f0c30bf98ecd5462ea9",
+   "size": 256
+  },
+  "environment.md": {
+   "sha256": "db94a18b9a1f2c34aa0d94c2037ad0b1b9ceda3e5e7ec73403788d2ec6aa2a17",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "f9835c40e7f9be94a396aab3e9df3c68b5633f8560ffd6a18c19880d3232c5a7",
+   "size": 1805
+  },
+  "results/summary.txt": {
+   "sha256": "175801bde98713cb73ea89b55b80d37e5dc8b319d4e86e0c8867cb637ee5f06d",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a2b70b51df8b27b68cdb29a0e645f7aad1a24ca18799006d355ab3e0371faa19",
+  "run_id": "2026-12-13_030625Z_explain-outline-mutation_bba883f"
+ },
+ "run": {
+  "area": "explain-card",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "777f2791248190eb7f2480630ab44d9c1e2f0e46",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T03:24:40Z",
+  "dirty": false,
+  "duration_s": 30.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_032440Z_explain-card_777f279",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 19,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (thread: Plan native tools and integrations for NEXUS)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-108 part 2: develop.act explain bridge tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

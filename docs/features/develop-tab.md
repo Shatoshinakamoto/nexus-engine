@@ -301,6 +301,16 @@ model may ask for it only inside the Bypass permissions window (`converge` joins
 `creditScan` and `importWorkflows` there). Terminal: `nexus-develop converge`. Full page:
 [Develop board Converge](develop-converge.md).
 
+### Explain the changes (NTI-108, 2026-12-13)
+
+Under Converge, **Explain the changes** shows the explain outline of the attached folder: the uncommitted changes, or
+a commit range such as `main..HEAD`. Every changed function or type is marked `checked` (a test names it), `reached`
+(a checked one uses it), `assumed` (only the commit message or docs mention it) or `unexplained` (read these first),
+file by file with callees first. **Code** and the test buttons show the lines from the folder under each row. Read
+only; git runs only when the folder's `.git/config` passes an allow-list. A model may ask for it only inside the
+Bypass permissions window (`explain` joins `converge` there). Terminal: `nexus explain`. Full page:
+[Explain outline](explain-outline.md).
+
 ## 2. How it works
 
 ```mermaid
@@ -542,6 +552,11 @@ and `mcp-server-time` `==2026.12.5`; OSV.dev listed no advisories for these vers
 
 ## 8. Test evidence
 
+- NTI-108 Explain the changes (2026-12-13):
+  [bridge tests 19 passed](../../HistoryTest/runs/2026-12-13_032440Z_explain-card_777f279/RUN.md),
+  [UI 565 passed](../../HistoryTest/runs/2026-12-13_032527Z_claude-ui_777f279/RUN.md) (`tests/develop-explain.test.ts`,
+  9) and [built-UI smoke in Chromium, 253 checks](../../HistoryTest/runs/2026-12-13_032602Z_claude-ui_777f279/RUN.md)
+  (option-looking range refused, outline, a symbol's code, axe in light and dark).
 - NTI-38 part 2 (2026-12-13): `@` palette, `/skill`, hook-order fix and accessibility fixes,
   [UI 547 passed](../../HistoryTest/runs/2026-12-13_011444Z_claude-ui_83f0bcc/RUN.md) (`tests/mention.test.ts`, 14) and
   [built-UI smoke in Chromium, 237 checks](../../HistoryTest/runs/2026-12-13_011510Z_claude-ui_83f0bcc/RUN.md) (Develop
