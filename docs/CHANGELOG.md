@@ -1,3 +1,18 @@
+## 2026-12-13 - Develop chat `@` palette for project skills and files, `/skill` from a chat (NTI-38, part 2)
+### Added
+- Develop chat: typing `@` lists the attached folder's skills (`skills/<name>/SKILL.md`) and files; click or Tab
+  attaches one to the next message (`claude-ui/src/lib/mention.ts`, `DevelopThreads.tsx`).
+- `/skill [WHAT]`: asks the model for one `.claude/skills/<name>/SKILL.md` from this chat, proposed for Keep/Discard.
+- `tests/ui-smoke.mjs` drives the Develop chat (palette, Tab, e-mail, `/skill`, deleting the open chat) with axe.
+### Fixed
+- Deleting the open Develop chat crashed the view (React error #300): the part-1 branch hook ran after the no-chat
+  return. All hooks now run before it.
+- Develop accessibility (WCAG 2.2 A/AA, axe): command/palette hints are button lists, rail chat lists are named trees,
+  status-pill rows are groups, filled buttons in the Claude-style theme reach 4.92:1 contrast (was 4.05:1).
+- `tests/ui-smoke.mjs`: the Workspace "Edit" click is scoped to the drawer (a chat answer now has its own Edit).
+### Tests
+- `HistoryTest/runs/2026-12-13_011444Z_claude-ui_83f0bcc` (547 passed, 2 skipped; `tests/mention.test.ts`, 14).
+- `HistoryTest/runs/2026-12-13_011510Z_claude-ui_83f0bcc` (built UI in Chromium, 237 passed, 0 failed).
 ## 2026-12-13 - Develop rail running/unread marks and chat footer branch and role (NTI-38, part 1)
 ### Added
 - Develop rail: a spinner while a chat's model answers and a dot for an answer not opened yet

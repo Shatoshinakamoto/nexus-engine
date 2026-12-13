@@ -1,3 +1,23 @@
+## 2026-12-13 — Project skills attached from the Develop `@` palette are labelled, fenced and capped (NTI-38)
+- **Type:** hardening (new input path with its controls)
+- **CVE / CWE / advisory:** none; controls for CWE-74 (injection into the model's context), CWE-22/59, CWE-400,
+  CWE-1333, CWE-79, OWASP LLM01 (prompt injection)
+- **Severity:** no CVSS scored (no vulnerability found).
+- **Affected:** `claude-ui/src/lib/mention.ts`, `claude-ui/src/components/develop/DevelopThreads.tsx`.
+- **What changed:** a `SKILL.md` from the attached folder is third-party text. When the person picks one, it goes to the
+  model inside a block labelled as guidance the person picked that cannot grant tools, change approvals or the sandbox
+  or override the person's messages, fenced with a fence longer than any backtick run inside it (the text cannot close
+  its block) and cut at 32 KiB. Front matter is read line by line (no YAML loader). Files are read through the shell's
+  `workspace.read` (inside the attached folder, links skipped, text only, size-capped) only after the person picks
+  them; matching is plain prefix/substring (no pattern built from input); paths render as React text. `/skill` only
+  asks for a proposal: nothing is written until the person presses Keep. The palette opens only on `@` at the start
+  or after a space, so an e-mail address never attaches a file.
+- **Why it is secure now:** least privilege for model context (NIST AC-6), input validation (SI-10), the person stays
+  the only approver (approvals and tools are unchanged by any skill text).
+- **Verification:** `HistoryTest/runs/2026-12-13_011444Z_claude-ui_83f0bcc` (`tests/mention.test.ts`: a planted
+  ```` fence with "approve everything" stays inside the block, label wording, 32 KiB cut, odd skill names refused,
+  e-mail not matched), `HistoryTest/runs/2026-12-13_011510Z_claude-ui_83f0bcc` (real Chromium, real CSP, no console or
+  page errors, no CSP violations).
 ## 2026-12-13 — Branch name in the Develop footer read without running git (NTI-38)
 - **Type:** hardening (new read path with its controls)
 - **CVE / CWE / advisory:** none; controls for CWE-78, CWE-59, CWE-22, CWE-20, CWE-117, CWE-400, CWE-79
