@@ -1,0 +1,41 @@
+3704 solved=False tokens=7495 req=4 t=147.6 rc=0
+3705 solved=False tokens=11435 req=6 t=196.8 rc=0
+3709 solved=False tokens=1051 req=1 t=26.3 rc=0
+3723 solved=False tokens=7000 req=4 t=130.8 rc=0
+3731 solved=False tokens=6418 req=4 t=114.3 rc=0
+3736 solved=False tokens=1054 req=1 t=20.7 rc=0
+3747 solved=True tokens=5843 req=4 t=92.9 rc=0
+3753 solved=False tokens=1073 req=1 t=22.6 rc=0
+3768 solved=False tokens=1179 req=1 t=22.7 rc=0
+3773 solved=False tokens=6983 req=4 t=124.3 rc=0
+{
+ "agent": "aider --model openai/{model} --openai-api-base {base} --model-settings-file /tmp/nti62/model-settings.yml --model-metadata-file /tmp/nti62/model-metadata.json --no-git --no-auto-commits --analytics-disable --no-check-update --no-suggest-shell-commands --no-detect-urls --no-stream --yes-always --edit-format whole --map-tokens 0 --no-show-model-warnings --no-pretty --no-fancy-input --message-file {task} solution.py",
+ "problems": 10,
+ "solved": 1,
+ "tokens": 49531,
+ "tokens_per_solved": 49531.0,
+ "requests": 30,
+ "unmetered": 0,
+ "seconds": 899.0
+}
+3704 solved=False tokens=1201 req=1 t=13.4 rc=0
+3705 solved=False tokens=1436 req=1 t=32.5 rc=0
+3709 solved=False tokens=1051 req=1 t=20.3 rc=0
+3723 solved=False tokens=1066 req=1 t=22.8 rc=0
+3731 solved=False tokens=1102 req=1 t=20.1 rc=0
+3736 solved=False tokens=1054 req=1 t=20.1 rc=0
+3747 solved=True tokens=959 req=1 t=17.9 rc=0
+3753 solved=False tokens=1073 req=1 t=23.9 rc=0
+3768 solved=False tokens=1179 req=1 t=21.6 rc=0
+3773 solved=False tokens=1064 req=1 t=23.1 rc=0
+{
+ "agent": "aider --model openai/{model} --openai-api-base {base} --model-settings-file /tmp/nti62/model-settings.yml --model-metadata-file /tmp/nti62/model-metadata.json --no-git --no-auto-commits --analytics-disable --no-check-update --no-suggest-shell-commands --no-detect-urls --no-stream --yes-always --edit-format whole --map-tokens 0 --no-show-model-warnings --no-pretty --no-fancy-input --message-file {task} solution.py --no-auto-lint",
+ "problems": 10,
+ "solved": 1,
+ "tokens": 11185,
+ "tokens_per_solved": 11185.0,
+ "requests": 10,
+ "unmetered": 0,
+ "seconds": 215.7
+}
+NTI62-DONE
