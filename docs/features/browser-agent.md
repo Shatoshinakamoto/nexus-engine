@@ -115,6 +115,31 @@ One run at a time per app. A run is stopped after 15 minutes (its own 5-minute b
 questions, or when the program writes something that is not the protocol. Downloads are always refused from the
 desktop (no download folder is passed).
 
+### Route memory (`NTI-77`, opt-in)
+
+With `nexus-browse --memory DIR` (or `run_task_with_memory` from Rust) the agent keeps a route memory in the EMB-1
+screen atlas (`nexus-embodb`), so a task it has done before costs fewer model calls:
+
+1. **Pages become states.** Each page the agent sees is an atlas state keyed by its exact URL and its interactive
+   layout: the SHA-256 of the URL, and per numbered element its tag, input type, a hash of its link target and the
+   atlas's hashed, digit-masked name of its caption. The host is stored as a hash too.
+2. **Steps that worked become edges.** After a model step whose outcome is `ok`, the step is recorded from the page
+   before to the page after (click, open in a tab, select, scroll, back, switch tab, navigate; typing is recorded
+   without its text). `extract` and `done` do not move and are not recorded.
+3. **A finished task remembers its answer page.** On `done`, the page the answer was given on is stored under the
+   SHA-256 of the task text and start URL (`browse-routes.json`, at most 1,024 tasks).
+4. **A repeat walks the known route.** When the same task starts again, the agent plans the most reliable route in
+   the atlas from the current page to the answer page and runs its next step without asking the model, through the
+   same `act` path as a model step (element re-check, risk classes, approvals, write gate, allow-list). It then
+   checks that it landed on the page the atlas expected; if not, that edge's reliability drops and the model leads
+   for the rest of the run. At the answer page the model is asked as usual; its history shows the replayed steps
+   (`... (replayed from memory, no model call)`).
+5. **What is never replayed:** typed text (never stored), any form submit, purchase, log-in or download click, and
+   an element that is not unique on the page. Those steps stay with the model and, where needed, the person.
+
+The report gains `model_calls` and `replayed`. `--forget-route` drops a task's answer page (for example after a
+wrong answer). Desktop runs (`NTI-78`) do not use the memory yet.
+
 **Report.** `RunReport`: task, answer, stop reason (`done`, `step_budget`, `time_budget`, `failures`,
 `model_error`, `browser_error`), every step (action, outcome, approval asked and answer, URL, refused writes),
 approvals asked and granted, writes let through, pop-ups closed, downloads (state, bytes, SHA-256). Text typed into
@@ -144,6 +169,9 @@ direction-changing characters, and try to reach private addresses. The model's r
 | Window payload used for argument or environment injection (`NTI-78`) | Allow-list check of every field (host names only, no IP literals or ports, start page on a listed site, private addresses for exact listed sites, model name characters, 1–50 steps); fixed argument list with `--flag=value` so a value starting with `-` stays a value; cleared environment; no shell; program found only at an absolute path | CWE-20, CWE-88, CWE-78, CWE-526, CWE-426 |
 | Hostile or broken program output (`NTI-78`) | Lines capped at 1 MiB, 256 questions per run, strict JSON, known kinds only, page text cleaned for the dialog; anything else stops the run; a 15-minute wall clock | CWE-20, CWE-400, CWE-150, CWE-451 |
 | A stopped run's question left on screen (`NTI-78`) | Stop declines the open question through the approvals inbox (closes a GTK dialog; on macOS/Windows a late click is ignored) and records the refusal | CWE-451, NIST AU-2 |
+| Route memory leaks what was browsed (`NTI-77`) | Only hashes are stored: hosts, URLs, link targets and the task text as SHA-256 prefixes, captions as the atlas's digit-masked name tokens, password fields by role only; typed text never; no screenshots or pixels (the plan row asked for a JPEG per step; the atlas's stricter no-pixels rule wins) | CWE-359, CWE-200, NIST SC-28 |
+| Route memory used to skip a check or to replay a bad step (`NTI-77`) | A replayed step runs through the same checks as a model step and approvals are asked again every time; form submits, purchases, log-ins, downloads and typed text are never replayed; a step that lands on an unexpected page lowers its edge and ends replay for the run; edges below the atlas reliability floor are never planned | OWASP LLM06, LLM04, NIST AC-6 |
+| Route memory files read or changed by another account (`NTI-77`) | Folder created 0700, refused when it is a link or open to other users; atlas file 0600; route file 0600 written through a temporary file, read with a 1 MiB cap, every entry validated (hex only) | CWE-732, CWE-59, CWE-20, CWE-400 |
 | Leaving the computer while Offline Mode is on (`NTI-78`) | A run with any public site follows Offline Mode: on = one-time exception named in the Start dialog; unreadable = refused | NIST SC-7, CWE-636 |
 
 Chromium's sandbox stays on. The tests and the cloud container run as root, where Chromium only starts with
@@ -164,6 +192,18 @@ nexus-browse --task "What is the return window in the FAQ?" \
   --model qwen2.5-7b-instruct-q4_k_m --chromium /opt/chrome-headless-shell/chrome-headless-shell
 ```
 
+With route memory (`NTI-77`): the second run of the same task replays the known route and asks the model only on
+the answer page.
+
+```bash
+mkdir -m 700 -p ~/.nexus/browse-memory
+nexus-browse --task "What is the return window in the FAQ?" --start https://shop.example/ \
+  --allow shop.example --model qwen2.5-7b-instruct-q4_k_m --memory ~/.nexus/browse-memory | jq '{answer, model_calls, replayed}'
+# After a wrong answer: forget this task's route and learn it again.
+nexus-browse --task "What is the return window in the FAQ?" --start https://shop.example/ \
+  --allow shop.example --model qwen2.5-7b-instruct-q4_k_m --memory ~/.nexus/browse-memory --forget-route
+```
+
 From Rust:
 
 ```rust
@@ -181,8 +221,10 @@ let report = run_task(&mut s, &mut planner, &mut DenyAll, "task", Some("https://
 | ureq | =3.5.2 (no default features; already in the lock file via nexus-catdb) | loopback model calls | OSV query 2026-12-12: no advisories |
 | Chromium / chrome-headless-shell | person-supplied (tests: 158.0.8127.88) | the browser | keep it current; not bundled |
 | clap, serde_json, getrandom, ring | workspace pins | CLI, JSON, card key, HMAC | covered by the workspace scans |
+| nexus-embodb (`NTI-77`) | workspace path crate | screen atlas for the route memory | its third-party crates (rusqlite 0.43.0 with bundled SQLite, sha2, hex) are existing workspace pins, covered by the workspace scans |
 
-No new crate entered `Cargo.lock`.
+No new third-party crate entered `Cargo.lock` (`NTI-77` adds only the `nexus-embodb` path dependency to
+`nexus-proxy`).
 
 ## 6. Limitations & known risks
 
@@ -196,7 +238,10 @@ No new crate entered `Cargo.lock`.
   blocked and repeating it asks), not by the word list.
 - GET requests are never gated, so a site that changes state on GET (bad practice, but it happens) is not stopped.
   Keep `--allow` narrow.
-- No screenshots and no screen atlas storage yet (`NTI-77`). The desktop panel exists (`NTI-78`), but there is no
+- Route memory (`NTI-77`) saves model calls only on steps that need no typing and no approval; a site whose pages
+  change layout between visits (live prices, rotating banners with links) gets new states and replays less. A wrong
+  answer is remembered like a right one until `--forget-route`. No screenshots are kept (privacy rule of the atlas).
+  The 7B repeat gate (at least 30% fewer model calls, no pass loss) is still to run. The desktop panel exists (`NTI-78`), but there is no
   runtime route and no MCP-NX tool yet (`NTI-110`): an agent in chat cannot start a browser run. JavaScript-rendered site learning
   is `NTI-11`.
 - Desktop (`NTI-78`): Linux and macOS only (on Windows, use `nexus-browse` inside WSL); downloads are always refused;
@@ -215,6 +260,9 @@ No new crate entered `Cargo.lock`.
 | `no such element: use a number from 1 to N` again and again | The model is too small or the page has no numbered elements; try a 7B model or a start URL closer to the goal. |
 | Stop `model_error` | The model server is not on loopback, not running, or the model name is wrong (`/v1/models` lists names). |
 | A download is always refused | Pass `--download-dir` (a 0700 folder) and answer yes. |
+| `--memory must be a folder closed to other users` | `chmod 700` the folder (or let `nexus-browse` create it); it must not be a link and must hold only route-memory files. |
+| A repeated task still asks the model every step | The steps type text, submit forms or click risky buttons (never replayed), the page layout changed, or the task text or start URL differ from the first run. |
+| A repeated task keeps giving the same wrong answer | Run it once with `--forget-route`. |
 | Desktop: "Start the NEXUS runtime on Home first" | The model runs on the NEXUS runtime; start it on Home, then press Start again. |
 | Desktop: "The nexus-browse program was not found" | Install the CLI tools next to NEXUS Desktop, or set `NEXUS_BROWSE_BIN` to the absolute path of `nexus-browse`. |
 | Desktop: "No Chromium was found" | Install Chromium, or set `NEXUS_CHROMIUM` to the browser's absolute path. |
@@ -238,6 +286,8 @@ No new crate entered `Cargo.lock`.
 | `HistoryTest/runs/2026-12-13_002833Z_browser-agent-desktop_58891b4` | `NTI-78` desktop bridge: field checks, Start dialog first, each question relayed and bound to its number, `--flag=value` arguments, cleared environment, Offline Mode, bad output, unknown kinds, one run at a time, Stop declines the open question (scripted `nexus-browse` stand-ins) | pass, 6/6 |
 | `HistoryTest/runs/2026-12-13_002911Z_browser-agent-desktop_58891b4` | `NTI-78` real run without a window: desktop bridge → real `nexus-browse --approval-pipe` → headless Chromium on a loopback site; scripted planner; Start yes, first form yes, second form no | **pass**: state `done`, 2 questions, 1 allowed, exactly one POST (`/contact`), report shown |
 | `HistoryTest/runs/2026-12-13_003115Z_browser-agent-desktop_58891b4` | `nexus-browse --approval-pipe` flag surface (listed, conflicts with `--deny-all`, `--task=-...` stays a value) | pass, 3/3 |
+| `HistoryTest/runs/2026-12-13_013651Z_browser-agent_acd3787` | `NTI-77` unit tests (`browser_memory.rs`: hashed hosts, nothing readable stored, replay by hash, submits/purchases/downloads/ambiguous elements refused, routes and task goals survive reopen, hostile folders and files) with the `browser_agent.rs` unit tests | pass, 14/14 |
+| `HistoryTest/runs/2026-12-13_013659Z_browser-agent_acd3787` | `nti10_browser_agent.rs` with the `NTI-77` browser tests: a repeat walks the route (2 steps replayed, 1 model call instead of 3), a surprise page hands back to the model, a form submit is never replayed, `nexus-browse --memory` round trip (2 / 1 / 2 model calls with `--forget-route`, no task text, host, path or caption in the memory files), `--memory` and `--forget-route` refusals | pass, 16/16 (three model gates ignored) |
 | `HistoryTest/runs/2026-12-13_002924Z_claude-rust_58891b4` | whole claude-rust-core library and the TypeScript/Rust parity test after the three new bridge methods | pass, 507 + 13 (4 ignored) |
 | `HistoryTest/runs/2026-12-13_003029Z_claude-ui_58891b4` | claude-ui typecheck, i18n and the whole UI suite with the Browser agent panel | pass, 518 of 521 (3 skipped) |
 

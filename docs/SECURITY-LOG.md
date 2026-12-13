@@ -1,3 +1,24 @@
+## 2026-12-13 — Browser agent route memory stores hashes only and never replays risky steps (NTI-77)
+- **Type:** hardening (new opt-in store with its controls)
+- **CVE / CWE / advisory:** none; controls for CWE-359, CWE-200, CWE-732, CWE-59, CWE-20, CWE-400; OWASP LLM04,
+  LLM06
+- **Severity:** no CVSS scored (no vulnerability found).
+- **Affected:** `crates/nexus-proxy/src/mcp_nx/{browser_memory,browser_agent}.rs`, `src/bin/nexus-browse.rs`
+  (`--memory`, `--forget-route`).
+- **What changed:** the agent can remember routes in the EMB-1 screen atlas. Only hashes are stored: the host, URL,
+  link targets and task text as SHA-256 prefixes, element captions as the atlas's digit-masked name tokens,
+  password fields by role only, typed text never; no screenshots (the plan row's JPEG idea was dropped for the
+  atlas's stricter no-pixels rule). A replayed step runs through the same element re-check, risk classes, approvals
+  (asked again every time, never remembered), write gate and allow-list as a model step; typing, form submits,
+  purchases, log-ins, downloads and non-unique elements are never replayed; a step that lands on an unexpected page
+  lowers its edge and ends replay for that run. The folder must be 0700 and not a link; files are 0600; the route
+  file is read with a 1 MiB cap and validated entry by entry.
+- **Why it is secure now:** data minimisation and protection at rest (NIST SC-28, PT-2), least privilege for the
+  automated agent (NIST AC-6), input validation (SI-10).
+- **Verification:** `HistoryTest/runs/2026-12-13_013651Z_browser-agent_acd3787` (unit: nothing readable in tree or
+  keys, submit/purchase/download refused, open folder, link and tampered files refused, 0700/0600 modes),
+  `HistoryTest/runs/2026-12-13_013659Z_browser-agent_acd3787` (real Chromium: a form submit is never replayed and
+  approvals are asked again; the CLI memory files contain no task text, host, path or caption).
 ## 2026-12-13 — Project skills attached from the Develop `@` palette are labelled, fenced and capped (NTI-38)
 - **Type:** hardening (new input path with its controls)
 - **CVE / CWE / advisory:** none; controls for CWE-74 (injection into the model's context), CWE-22/59, CWE-400,

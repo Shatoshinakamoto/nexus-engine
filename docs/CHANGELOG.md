@@ -1,3 +1,14 @@
+## 2026-12-13 - Browser agent route memory in the screen atlas (NTI-77)
+### Added
+- `mcp_nx/browser_memory.rs` and `run_task_with_memory`: pages and working steps are kept as hashes in the EMB-1
+  screen atlas; a repeated task walks its known route without model calls and asks the model on the answer page.
+- `nexus-browse --memory DIR` and `--forget-route`; the report gains `model_calls` and `replayed`.
+### Changed
+- The browser agent's step budget counts model calls (replayed steps do not use it); step numbers in the report
+  count all steps.
+### Tests
+- `HistoryTest/runs/2026-12-13_013651Z_browser-agent_acd3787` (14 unit tests pass).
+- `HistoryTest/runs/2026-12-13_013659Z_browser-agent_acd3787` (16 browser tests pass; model gates ignored).
 ## 2026-12-13 - Develop chat `@` palette for project skills and files, `/skill` from a chat (NTI-38, part 2)
 ### Added
 - Develop chat: typing `@` lists the attached folder's skills (`skills/<name>/SKILL.md`) and files; click or Tab

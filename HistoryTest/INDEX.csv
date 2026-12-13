@@ -2282,3 +2282,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_010721Z_docconv-ocr_94726d1,2026-12-13T01:07:21Z,docconv-ocr,94726d1,,cloud container,pass,21,0,0,"NTI-104 unit tests: doc_ocr, isolation, doc_convert modules (after test-initializer fix)"
 2026-12-13_011444Z_claude-ui_83f0bcc,2026-12-13T01:14:44Z,claude-ui,83f0bcc,,cloud container,pass,547,0,2,"NTI-38 part 2: claude-ui typecheck, i18n and unit suite"
 2026-12-13_011510Z_claude-ui_83f0bcc,2026-12-13T01:15:10Z,claude-ui,83f0bcc,,cloud container,pass,,,,NTI-38 part 2: built UI smoke in Chromium incl. Develop @ palette and chat delete
+2026-12-13_013651Z_browser-agent_acd3787,2026-12-13T01:36:51Z,browser-agent,acd3787,,cloud container,pass,14,0,0,NTI-77 route memory: unit tests in browser_memory.rs and browser_agent.rs
+2026-12-13_013659Z_browser-agent_acd3787,2026-12-13T01:36:59Z,browser-agent,acd3787,,cloud container,pass,16,0,3,NTI-77 route memory: browser tests with real headless Chromium
