@@ -1,3 +1,26 @@
+## 2026-12-13 — Develop board Converge reads a project folder without running anything (NTI-82)
+- **Type:** hardening (new feature with its controls)
+- **CVE / CWE / advisory:** none; controls for CWE-78, CWE-94, CWE-59, CWE-22, CWE-20, CWE-400, CWE-1333, CWE-79
+- **Severity:** no CVSS scored (no vulnerability found).
+- **Affected:** `claude-rust/core/src/{develop_converge,develop_bridge,bridge,lib}.rs`,
+  `claude-rust/core/src/bin/nexus-develop.rs`, `claude-ui/src/{components/develop/DevelopConverge.tsx,lib/develop.ts,bridge/develop-types.ts,bridge/mockDevelop.ts}`.
+- **What changed:** new `converge` action compares an attached folder (untrusted content) with the board's acceptance
+  lines and adds "Left:" triage items. It never runs a command, build or test: a `check:` line counts only the board's
+  recorded run of the exact command the person approved. Folder reads go through the workspace walker and reader (no
+  links followed, secret files skipped, reads inside the folder, text only) with caps (100,000 names, 1 MiB per file,
+  48 MiB total, 2,000 items, 32 lines per item); acceptance paths must be plain relative paths and names identifiers;
+  matching is token and substring comparison (no pattern built from input). Items are added only through the board's
+  `itemAdd` with its rules and activity log; existing items are never changed. A model may ask for converge only
+  inside the project's Bypass permissions window (deny by default); options must be booleans. The window renders all
+  report text as plain text.
+- **Why it is secure now:** least functionality and no execution of untrusted content (NIST CM-7, SI-10), deny-by-
+  default for the model actor (AC-3, AC-6), every change logged (AU-2), bounded resources (SC-5, CWE-400).
+- **Verification:** `HistoryTest/runs/2026-12-13_005140Z_develop-converge_d2d4538` (10/10, incl. a file link and a
+  folder link out of the folder not followed, `file: ../secret.txt` not parsed, every earlier item byte-equal after a
+  run), `HistoryTest/runs/2026-12-13_004703Z_claude-rust_97a7d96` (bridge: model refused outside Bypass, allowed
+  inside, non-boolean option refused), `HistoryTest/runs/2026-12-13_005245Z_claude-ui_d2d4538` (planted `<script>`
+  title rendered as text). gitleaks on the new runs: clean.
+
 ## 2026-12-13 — Browser agent runs from NEXUS Desktop only after native dialogs (NTI-78)
 - **Type:** hardening (new feature with its controls)
 - **CVE / CWE / advisory:** none; controls for CWE-862, CWE-20, CWE-88, CWE-78, CWE-526, CWE-426, CWE-400, CWE-150,

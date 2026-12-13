@@ -1,0 +1,11 @@
+id: 2026-12-13_005150Z_develop-converge_d2d4538
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 6.6
+commit: d2d453862992761da185f490fc2003b3ed5cff7f
+machine: cloud

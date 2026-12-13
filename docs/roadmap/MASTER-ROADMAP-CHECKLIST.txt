@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-604 reachable local Markdown documents traced recursively from
+605 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 17757.
+      field: only 3 item(s) are marked independently verified, not 17758.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -231,6 +231,7 @@ docs/features/desktop-app.md | checkbox-only | total=0 | source-claimed complete
 docs/features/desktop-command-line-tools.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/desktop-model-intake.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/desktop-native-runtime.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/develop-converge.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/develop-tab.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/differential-privacy.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/direct-model-loading.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -579,7 +580,7 @@ docs/roadmap/MID-PROMPT-INJECTION-PLAN.md | checkboxes + feature-plan task rows 
 docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md | checkboxes + feature-plan task rows | total=20 | source-claimed complete=3 | needs review=17 | independently verified=0 | not independently verified=20
 docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md | checkboxes + feature-plan task rows | total=10 | source-claimed complete=6 | needs review=4 | independently verified=0 | not independently verified=10
 docs/roadmap/NATIVE-RUNTIME-PLAN.md | checkboxes + feature-plan task rows | total=11 | source-claimed complete=11 | needs review=0 | independently verified=0 | not independently verified=11
-docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md | checkboxes + feature-plan task rows | total=111 | source-claimed complete=74 | needs review=37 | independently verified=0 | not independently verified=111
+docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md | checkboxes + feature-plan task rows | total=111 | source-claimed complete=75 | needs review=36 | independently verified=0 | not independently verified=111
 docs/roadmap/NETWORK-TRAINING-ROADMAP.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=18 | needs review=0 | independently verified=0 | not independently verified=18
 docs/roadmap/NEURO-SYNAPTIC-PLAN.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=18 | needs review=0 | independently verified=0 | not independently verified=18
 docs/roadmap/NXLLM-ROADMAP.md | checkboxes + registered plan section | total=63 | source-claimed complete=60 | needs review=3 | independently verified=0 | not independently verified=63
@@ -1032,7 +1033,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UNX-RSH-09 | Study: quantisation-aware training or distillation into the Nexus ternary layout, against today's round-to-nearest conversion, on one small public model
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:334 | source-claims-done | independently-verified=no | phase=P7; dependencies=`UNX-RSH-01`; label=Met on 2026-11-26 (Report with a verdict, task-level: [`../../research/qat-ternary-study.md`](../../research/qat-ternary-study.md)):
 
-===== Feature-plan task rows | total=585 | source-claimed complete=474 | needs review=111 | independently verified=0 | not independently verified=585 =====
+===== Feature-plan task rows | total=585 | source-claimed complete=475 | needs review=110 | independently verified=0 | not independently verified=585 =====
 [x] ALR-0 | This plan, index links, changelog (with `MDC-0`).
     source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:129 | source-claims-done | independently-verified=no | status=`[x]` this PR
 [ ] ALR-1 | **Engine protocol v1** spec in `docs/specs/`: OpenAI-compatible `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`; `/v1/nexus/engine/info` (name, language, version, devices, model formats, capabilities such as streaming, mid-prompt injection, images, audio); `/health`; error shape; JSON Schemas.
@@ -1737,8 +1738,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:559 | source-unchecked | independently-verified=no | status=not started
 [x] NTI-81 | Command-content risk tiers for model-requested commands (idea from gstack `careful`): `claude-rust/core/src/command_risk.rs` sorts an argv into normal / destructive / catastrophic; Develop Bypass refuses both non-normal tiers, the `nexus` agent refuses catastrophic and asks for destructive every time with a WARNING (never remembered), connectors refuse them, the person's dialog names the harm ([feature page](../features/command-risk.md))
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:560 | source-claims-done | independently-verified=no | status=done 2026-12-12: gate v1 (out of sample) 46/50, v2 49/50 destructive incident rows stopped under Bypass (miss: `git checkout <file>`, gstack misses it too), 0 o
-[ ] NTI-82 | Develop board "Converge": compare the finished code with the plan items and acceptance checks, append what is left as new items, report the change size (fast lane vs full depth) and, when the board asks for it, the missing failing test (ideas from spec-kit, BMAD, Taskmaster, superpowers; no code)
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:561 | source-unchecked | independently-verified=no | status=not started
+[x] NTI-82 | Develop board "Converge": compare the finished code with the plan items and acceptance checks, append what is left as new items, report the change size (fast lane vs full depth) and, when the board asks for it, the missing failing test (ideas from spec-kit, BMAD, Taskmaster, superpowers; no code)
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:561 | source-claims-done | independently-verified=no | status=**done 2026-12-13**: `claude-rust/core/src/develop_converge.rs`, bridge action `converge`, `nexus-develop converge`, desktop card; acceptance lines `file:`/`sym
 [ ] NTI-83 | Recovery packet after Compact or a context reset: goal, settled decisions, touched files, last checks and open work as a bounded structured block next to the summary (ideas from planning-with-files, deja-vu)
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:562 | source-unchecked | independently-verified=no | status=not started
 [x] NTI-84 | Opt-in importer for other agents' local transcripts (Claude Code, Codex, ...) into catdb for search and handoff (idea from deja-vu): read-only, redacted with the pack redactor, per-source switch, nothing leaves the computer

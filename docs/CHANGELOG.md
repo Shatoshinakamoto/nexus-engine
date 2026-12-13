@@ -1,3 +1,26 @@
+## 2026-12-13 - Develop board "Converge": compare the code with the plan and add what is left (NTI-82)
+### Added
+- `claude-rust/core/src/develop_converge.rs`: reads acceptance lines (`file:`, `symbol:`, `test:`, `text: "..." in
+  PATH`, `check:`) from the detail and checklist of a project's plan, todo, goal and roadmap items, compares them with
+  the attached folder (read only), and adds one `Left: <title>` triage item (parent = the item, checklist = the
+  missing lines) for each item that is not built yet. A second run adds nothing while that item is open; existing
+  items are never changed. Report: built, left (missing lines and why), without lines, change size (none, fast, full),
+  files read, code files not read (over 1 MiB or not text).
+- Option "Ask for a failing test first" (`requireFailingTest`, `--require-failing-test`) and dry run.
+- Bridge action `converge` (`develop_bridge.rs`; a model only inside the Bypass permissions window), command
+  `nexus-develop converge`, desktop card **Converge with the code** under the Develop boards (`DevelopConverge.tsx`).
+- Gate `claude-rust/core/tests/nti82_converge.rs` with the fixture project `tests/fixtures/nti82-shop/`; real-folder
+  script `scripts/research/nti82_real_repo_smoke.sh`; UI tests `claude-ui/tests/develop-converge.test.ts`.
+- Docs: [`features/develop-converge.md`](features/develop-converge.md), `commands/nexus-develop.md` (`converge`),
+  `features/develop-tab.md`, `files/develop-board.md`; plan row `NTI-82` done.
+### Tests
+- `HistoryTest/runs/2026-12-13_004637Z_develop-converge_97a7d96` (9/9) and `..._005140Z_develop-converge_d2d4538`
+  (10/10): 3 planted unbuilt items added, nothing built added.
+- `HistoryTest/runs/2026-12-13_005150Z_develop-converge_d2d4538`: the nexus-engine checkout, 4 built rows and the 2
+  unbuilt ones (NTI-110, NTI-103) found; 2,626 code files read in 6.2 s (debug build).
+- `HistoryTest/runs/2026-12-13_004703Z_claude-rust_97a7d96` (524 passed, 4 ignored),
+  `..._004819Z_claude-ui_97a7d96` and `..._005245Z_claude-ui_d2d4538` (526 passed, 3 skipped).
+
 ## 2026-12-13 - Browser agent in NEXUS Desktop (NTI-78)
 ### Added
 - NEXUS Desktop **Tools › Browser agent** (`claude-ui/src/components/BrowserAgent.tsx`, helpers `src/lib/browse.ts`):
