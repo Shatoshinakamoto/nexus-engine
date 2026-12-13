@@ -18,6 +18,47 @@
 - **Verification:** `cargo test -p claude-rust-core --lib nti128` (3), `bridge::tests::models_import_asks_then_imports_checked_files`,
   `cargo test -p nexus-runtime --lib direct_load` (5), real gate `scripts/research/nti128_import_gate.py` (pass;
   HistoryTest run nti128-import-gate).
+## 2026-12-13 — NXDB chat context helper in a read-only jail (NXDB-39)
+- **Type:** hardening (new feature built with controls; stricter jail primitive) + accepted risk
+- **CVE / CWE / advisory:** none; controls for CWE-22, CWE-59, CWE-78, CWE-200, CWE-209, CWE-214, CWE-250, CWE-276,
+  CWE-306, CWE-400, CWE-426, CWE-427, CWE-732, OWASP LLM01
+- **Severity:** no CVSS scored (no vulnerability found; new input surface reviewed before release)
+- **Affected:** `crates/nexus-runtime/src/nxdb_routes.rs` (new), `server.rs` (chat field `nexus_nxdb`, routes,
+  management prefix lists), `isolation.rs` (`pre_exec_plan_read_only`, `READ_ONLY_HELPER_DENIED`,
+  `build_read_only_program`)
+- **What changed:** chats can take context from an NXDB store through the nexus-database `nxdb` binary. The routes are
+  in both management prefix lists and the feature is off until `nxdb.json` says `enabled: true`. Requests name a
+  store (`[a-z0-9_-]{1,48}`), never a path; store paths come only from the validated config (absolute, no `..`, no
+  control characters), are canonicalised, and must hold a regular `router.nxdbp`. The helper is the absolute
+  `NEXUS_NXDB_BIN` or the runtime's sibling `nxdb`, never `PATH`; it gets fixed arguments, an empty environment and
+  the prompt on stdin (64 KiB cap), its stderr is discarded, its answer is read to 8 MiB within 20 s (then killed)
+  and every field is checked (format, numbering, hex roots, lengths, no control characters, passage ranges). The
+  block passes the content gate and sits in its own system message. When the gate refuses the block (the locked
+  child-safety baseline reads a block as one document, so two harmless passages can trip it together: 12 of 100
+  eval turns), the runtime leaves out the passages the gate refuses instead of refusing the turn
+  (`fit_to_gate`): only passages that pass alone are kept, the lowest-ranked go while the rest still fails as a
+  block, and the final block passes the normal, audited gate call again. The locked rule is not weakened: nothing
+  it refuses reaches the model (owner decision D10). On Linux x86_64 the helper starts in a new read-only jail:
+  no-new-privs, die-with-parent, CPU-parser rlimits (2 GiB, 600 s CPU, `RLIMIT_FSIZE 0`, 64 files) and a seccomp
+  filter that denies the network, every delete / rename / link / mkdir / mknod / truncate / chmod / chown / xattr /
+  utime call, `process_vm_readv/writev`, `io_uring_*` and `openat2`, and refuses `open` / `openat` with `O_WRONLY`,
+  `O_RDWR`, `O_CREAT` or `O_TRUNC`. The older number-only list (`OCR_TOOL_DENIED`, NTI-104) cannot stop an
+  `O_TRUNC` open from emptying a file; the new filter can (the OCR tool is unchanged: switching it needs a run with
+  Tesseract, which this box lacks).
+- **Why it is secure now:** deny by default and token-guarded (NIST AC-3, CM-7, CWE-306); no request reaches a
+  folder the owner did not register (CWE-22, CWE-59); no planted helper (CWE-426/427); prompts never on argv or in
+  logs (CWE-214, CWE-532); bounded work (CWE-400); a compromised helper cannot change files or reach the network on
+  Linux x86_64 (NIST SC-39, CWE-732, CWE-250).
+- **Accepted risk:** on Windows and macOS the helper runs without an OS sandbox (the project's own memory-safe `nxdb`
+  reading the owner's store). `TODO(security)`: Windows Job Object / AppContainer launch, as planned for the
+  document converter (NTI-70). Stored text can still carry prompt injection; it is labelled as reference data,
+  neutralised by `nxdb` and gated, which lowers but does not remove the risk (OWASP LLM01).
+- **Verification:** `cargo test -p nexus-runtime --lib -- nxdb_routes isolation`: 20 pass, including the real content
+  gate refusing two harmless passages together and the fit keeping the rest, checked passage ranges, and a real jailed
+  helper that tries rm, mv, append, `: >` (truncate), touch (create), mkdir, ln and chmod on a file and changes
+  nothing, and a cBPF evaluation of every x86_64 call number and of open flags (`read_only_program_refuses_writing_
+  opens_and_the_listed_calls`). End to end: the real `nxdb` composes through the jail for every chat of the eval.
+  No dependency added.
 
 ## 2026-12-13 — Cloud tab: fixed catalog address, prefilled (not saved) Connection (NTI-125)
 - **Type:** hardening (new feature built with controls)
