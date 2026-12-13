@@ -4,12 +4,69 @@
   `NTI-87` got 16 of 20 in-sample tasks (was 14; the relative-link fix made buy and hours pass) and 6 of 10 held-out
   tasks, against gates of 18 and 8. `NTI-77` route memory saved 5.5% of model calls on a repeat of the held-out ten
   (73 -> 69, gate 30%), with no change in passes. Both features stay as they are (the memory is opt-in).
-- New rows `NTI-116` (agent loop fixes: refuse a third identical action, name A-B page cycles, look before a second
-  answer, links for a missing page) and `NTI-117` (route memory reach, re-gate after `NTI-116`).
+- New rows `NTI-132` (agent loop fixes: refuse a third identical action, name A-B page cycles, look before a second
+  answer, links for a missing page) and `NTI-133` (route memory reach, re-gate after `NTI-132`).
 ### Fixed
 - `crates/nexus-proxy/tests/nti10_browser_agent.rs`: the `NTI-77` memory gate now keeps one local site for both passes.
   The route memory keys pages by host and port, so a second site on a new port could never replay anything. The first
   gate run is marked invalid for `NTI-77` in its note.
+
+## 2026-12-13 - Pull Ollama models by name in Discover (NTI-120)
+### Added
+- **Ollama (by name)** source chip: `name[:tag]` or an ollama.com/library address reads that tag's registry
+  manifest; the GGUF (and vision projector) download is checked against the layer digest
+  (`claude-rust/core/src/source_ollama.rs`). No ollama.com search (its terms bar automated access).
+- Real gate `claude-rust/core/tests/nti120_real_ollama.rs` (ignored by default).
+### Changed
+- Hub variant files may carry a `remote` digest, used by exact fit and downloads.
+
+## 2026-12-13 - Discover searches Docker Hub's ai/ models (NTI-121)
+### Added
+- **Docker Hub** source chip: search Docker's `ai/` models, open `ai/<name>` or Hub addresses, one download option
+  per tag, README as the model card, exact fit and download from the tag's registry manifest
+  (`claude-rust/core/src/source_docker.rs`, `RangeSource::docker_manifest`).
+- Real gate `claude-rust/core/tests/nti121_real_dockerhub.rs` (ignored by default).
+
+## 2026-12-13 - Discover filters beyond LM Studio (NTI-127)
+### Added
+- Formats ONNX, GPTQ, AWQ, FP8, diffusion pipelines, LoRA; modalities rerank, speech to text, text to speech, image
+  and video generation; Newest sort.
+- Licence filters from the NEXUS licence registry (accepted list or commercial use), "No login needed", parameter
+  range, "Fits this PC" (Q4 estimate), saved searches with "new since last run" marks
+  (`claude-rust/core/src/discover_filters.rs`, bridge method `hub.licences`, `ModelDiscover.tsx`).
+- Search rows carry parameter count, context length, architecture, estimated Q4 size and fit; answers carry `hidden`.
+- Real gate `claude-rust/core/tests/nti127_real_filters.rs` (ignored by default).
+## 2026-12-13 - Runtime stops work when the client disconnects (NTI-115)
+### Added
+- `nexus_runtime::request_cancel`: per-request cancel probe; prefill checks it before each sub-chunk and decoding after
+  each token. `/health` field `generations_stopped_on_disconnect`.
+- `scripts/research/nti115_cancel_gate.py`: prefill tokens/s and CPU-after-disconnect gate against a loopback runtime.
+### Fixed
+- Abandoned requests on `/v1/chat/completions` (incl. the tool turn), `/v1/completions`, `/v1/messages`,
+  `/v1/responses`, `/api/chat` and `/api/generate` no longer run to the end after the client has gone.
+
+## 2026-12-13 - Discover searches ModelScope and all sources at once (NTI-118, NTI-119)
+### Added
+- Source chips in Models › Discover: Hugging Face, ModelScope, All sources (merged, each row with a source badge).
+- `claude-rust/core/src/model_sources.rs` (per-source hosts and digest kinds) and `source_modelscope.rs` (OpenAPI
+  search with format/owner/capability/sort filters, file list with SHA-256, `modelscope.cn` addresses).
+- `hub.search` / `hub.repo` / `hub.card` / `hub.fit` / `hub.download` take `source`; search answers tag rows and
+  opens with their source.
+- Real gate `claude-rust/core/tests/nti119_real_modelscope.rs` (ignored by default).
+### Changed
+- The download manager follows redirects itself and checks each hop against the job's source; jobs remember their
+  source; non-Hugging Face sources need a SHA-256 for every file and use their own models folder.
+- The hash-mismatch message names the source instead of "the Hub".
+
+## 2026-12-13 - Discover publisher and capability filters, model.yaml files (NTI-116, NTI-117)
+### Added
+- Discover publisher picks (including `lmstudio-community`) and a capability filter (vision, embedding, tool use,
+  reasoning); an empty search with a publisher lists its models (`hub.rs`, `hub.publishers`, `ModelDiscover.tsx`).
+- "Open model.yaml" (`claude-rust/core/src/model_yaml.rs`, `hub.modelYaml`): reads the MIT model.yaml standard and
+  opens its Hugging Face sources in Discover.
+- Research page `docs/research/nti-items/13-model-sources.md` and plan rows NTI-116..130 (every model source).
+### Security
+- New dependency `yaml-rust2` 0.13.2 (event parser only; anchors/aliases/tags refused).
 
 ## 2026-12-13 - CLI workers on the Develop board (NTI-112)
 ### Added

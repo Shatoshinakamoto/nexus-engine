@@ -28,6 +28,7 @@ nexus-codescan.workspace = true
 nexus-redact.workspace = true
 serde_json.workspace = true
 regex.workspace = true
+yaml-rust2.workspace = true
 sha2.workspace = true
 aes-gcm.workspace = true
 pbkdf2.workspace = true

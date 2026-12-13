@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "14ca7d77d135754bfab94912b69074dbfda1b1940d1a42b6fe6217e58db49bd1",
+   "size": 1718
+  },
+  "command.txt": {
+   "sha256": "6ac6757d1d79ce4a0c5c7d051741d5fa50f30ff13ccb90c69eca6ef106a08462",
+   "size": 159
+  },
+  "environment.md": {
+   "sha256": "1244f43712e4bf7aa0dec1ee3f7a69ff2ecb427219263b06c7d1afc95a61073a",
+   "size": 212
+  },
+  "logs/output.log": {
+   "sha256": "b9bf4bf0330985b815fb2d6bb6a8c3798daf88076a0ec8dacf4fb4698529f695",
+   "size": 668
+  },
+  "results/summary.txt": {
+   "sha256": "2d2f3cb0eb04c7112eed27563eedac82da35b15d77353461fcb1e9bf1dcc1725",
+   "size": 263
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d61a43470462db5aec417afc6f661892b1edee504412071ed404572b2e9aae79",
+  "run_id": "2026-12-13_061138Z_claude-ui_75d1e98"
+ },
+ "run": {
+  "area": "nti119-real-modelscope",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "6964edd993ccb691981038d9b690c3b2facbce4e",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T06:29:09Z",
+  "dirty": false,
+  "duration_s": 10.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_062909Z_nti119-real-modelscope_6964edd",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-118/119 real ModelScope gate: search, file list, verified 49 MB GGUF download, wrong digest refused",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

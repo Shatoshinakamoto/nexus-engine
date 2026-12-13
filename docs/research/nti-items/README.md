@@ -19,5 +19,6 @@ can offer the same. Plan and status table: [NATIVE-TOOLS-INTEGRATION-PLAN.md](..
 | 10 | Bionic feature parity map: every visible feature mapped to NEXUS, gaps handed to owners | [10-bionic-parity-map.md](10-bionic-parity-map.md) | NTI-88, NTI-89 (gaps) |
 | 11 | Model routers and free-API tools vs router9: feature diff, the measured cooldown gap built | [11-router-feature-diff.md](11-router-feature-diff.md) | NTI-21 (done) |
 | 12 | Coding-agent clients (Claude Code, Codex, Gemini CLI, Qwen Code, Aider) and apps (n8n, GPT Researcher, NextChat) against the runtime and router9 | [12-client-matrix.md](12-client-matrix.md) | NTI-99, NTI-100 |
+| 13 | Every model source for Discover beyond LM Studio: LM Studio's sources (Hub out by its terms), ModelScope, Docker Hub, Ollama, Civitai, Kaggle, LocalAI, OpenRouter, NGC; filters; rows NTI-116..130 | [13-model-sources.md](13-model-sources.md) |
 
 Order of the next items: the database tie-ins, then building the plan rows in the suggested order.

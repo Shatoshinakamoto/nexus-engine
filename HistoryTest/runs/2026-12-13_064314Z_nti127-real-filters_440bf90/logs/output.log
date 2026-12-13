@@ -1,0 +1,48 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.23s
+     Running tests/nti127_real_filters.rs (target/debug/deps/nti127_real_filters-9f59d5fc219e8ca9)
+
+running 1 test
+https://huggingface.co/api/models?filter=gptq&sort=downloads&direction=-1&limit=50&expand%5B%5D=author&expand%5B%5D=downloads&expand%5B%5D=likes&expand%5B%5D=lastModified&expand%5B%5D=pipeline_tag&expand%5B%5D=gated&expand%5B%5D=tags&expand%5B%5D=gguf&expand%5B%5D=safetensors
+  -> 50 rows
+https://huggingface.co/api/models?filter=awq&sort=downloads&direction=-1&limit=50&expand%5B%5D=author&expand%5B%5D=downloads&expand%5B%5D=likes&expand%5B%5D=lastModified&expand%5B%5D=pipeline_tag&expand%5B%5D=gated&expand%5B%5D=tags&expand%5B%5D=gguf&expand%5B%5D=safetensors
+  -> 50 rows
+https://huggingface.co/api/models?filter=fp8&sort=downloads&direction=-1&limit=50&expand%5B%5D=author&expand%5B%5D=downloads&expand%5B%5D=likes&expand%5B%5D=lastModified&expand%5B%5D=pipeline_tag&expand%5B%5D=gated&expand%5B%5D=tags&expand%5B%5D=gguf&expand%5B%5D=safetensors
+  -> 50 rows
+https://huggingface.co/api/models?filter=onnx&sort=downloads&direction=-1&limit=50&expand%5B%5D=author&expand%5B%5D=downloads&expand%5B%5D=likes&expand%5B%5D=lastModified&expand%5B%5D=pipeline_tag&expand%5B%5D=gated&expand%5B%5D=tags&expand%5B%5D=gguf&expand%5B%5D=safetensors
+  -> 50 rows
+https://huggingface.co/api/models?filter=diffusers&sort=downloads&direction=-1&limit=50&expand%5B%5D=author&expand%5B%5D=downloads&expand%5B%5D=likes&expand%5B%5D=lastModified&expand%5B%5D=pipeline_tag&expand%5B%5D=gated&expand%5B%5D=tags&expand%5B%5D=gguf&expand%5B%5D=safetensors
+  -> 50 rows
+https://huggingface.co/api/models?filter=lora&sort=downloads&direction=-1&limit=50&expand%5B%5D=author&expand%5B%5D=downloads&expand%5B%5D=likes&expand%5B%5D=lastModified&expand%5B%5D=pipeline_tag&expand%5B%5D=gated&expand%5B%5D=tags&expand%5B%5D=gguf&expand%5B%5D=safetensors
+  -> 50 rows
+https://huggingface.co/api/models?pipeline_tag=text-ranking&sort=downloads&direction=-1&limit=50&expand%5B%5D=author&expand%5B%5D=downloads&expand%5B%5D=likes&expand%5B%5D=lastModified&expand%5B%5D=pipeline_tag&expand%5B%5D=gated&expand%5B%5D=tags&expand%5B%5D=gguf&expand%5B%5D=safetensors
+  -> 50 rows
+https://huggingface.co/api/models?pipeline_tag=automatic-speech-recognition&sort=downloads&direction=-1&limit=50&expand%5B%5D=author&expand%5B%5D=downloads&expand%5B%5D=likes&expand%5B%5D=lastModified&expand%5B%5D=pipeline_tag&expand%5B%5D=gated&expand%5B%5D=tags&expand%5B%5D=gguf&expand%5B%5D=safetensors
+  -> 50 rows
+https://huggingface.co/api/models?pipeline_tag=text-to-speech&sort=downloads&direction=-1&limit=50&expand%5B%5D=author&expand%5B%5D=downloads&expand%5B%5D=likes&expand%5B%5D=lastModified&expand%5B%5D=pipeline_tag&expand%5B%5D=gated&expand%5B%5D=tags&expand%5B%5D=gguf&expand%5B%5D=safetensors
+  -> 50 rows
+https://huggingface.co/api/models?pipeline_tag=text-to-image&sort=downloads&direction=-1&limit=50&expand%5B%5D=author&expand%5B%5D=downloads&expand%5B%5D=likes&expand%5B%5D=lastModified&expand%5B%5D=pipeline_tag&expand%5B%5D=gated&expand%5B%5D=tags&expand%5B%5D=gguf&expand%5B%5D=safetensors
+  -> 50 rows
+https://huggingface.co/api/models?pipeline_tag=text-to-video&sort=downloads&direction=-1&limit=50&expand%5B%5D=author&expand%5B%5D=downloads&expand%5B%5D=likes&expand%5B%5D=lastModified&expand%5B%5D=pipeline_tag&expand%5B%5D=gated&expand%5B%5D=tags&expand%5B%5D=gguf&expand%5B%5D=safetensors
+  -> 50 rows
+https://huggingface.co/api/models?search=qwen2.5&filter=gguf&sort=downloads&direction=-1&limit=50&expand%5B%5D=author&expand%5B%5D=downloads&expand%5B%5D=likes&expand%5B%5D=lastModified&expand%5B%5D=pipeline_tag&expand%5B%5D=gated&expand%5B%5D=tags&expand%5B%5D=gguf&expand%5B%5D=safetensors
+  -> 50 rows
+rows with a parameter count: 50/50
+commercial: kept 36 hid 14
+<= 2B: kept 7 hid 43 ["Qwen/Qwen2.5-1.5B-Instruct-GGUF", "Qwen/Qwen2.5-0.5B-Instruct-GGUF", "Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF", "bartowski/Qwen2.5-0.5B-Instruct-GGUF", "MaziyarPanahi/Qwen2.5-1.5B-Instruct-GGUF", "bartowski/Qwen2.5-1.5B-Instruct-GGUF", "Qwen/Qwen2.5-Coder-0.5B-Instruct-GGUF"]
+fits in 8 GiB: kept 37 hid 13
+https://huggingface.co/api/models?search=qwen2.5&filter=gguf&filter=license%3Aapache-2.0&sort=downloads&direction=-1&limit=50&expand%5B%5D=author&expand%5B%5D=downloads&expand%5B%5D=likes&expand%5B%5D=lastModified&expand%5B%5D=pipeline_tag&expand%5B%5D=gated&expand%5B%5D=tags&expand%5B%5D=gguf&expand%5B%5D=safetensors
+  -> 50 rows
+https://huggingface.co/api/models?search=llama&author=meta-llama&sort=downloads&direction=-1&limit=50&expand%5B%5D=author&expand%5B%5D=downloads&expand%5B%5D=likes&expand%5B%5D=lastModified&expand%5B%5D=pipeline_tag&expand%5B%5D=gated&expand%5B%5D=tags&expand%5B%5D=gguf&expand%5B%5D=safetensors
+  -> 50 rows
+https://huggingface.co/api/models?search=llama&author=meta-llama&gated=false&sort=downloads&direction=-1&limit=50&expand%5B%5D=author&expand%5B%5D=downloads&expand%5B%5D=likes&expand%5B%5D=lastModified&expand%5B%5D=pipeline_tag&expand%5B%5D=gated&expand%5B%5D=tags&expand%5B%5D=gguf&expand%5B%5D=safetensors
+  -> 0 rows
+meta-llama gated rows 50 / no-login rows 0
+https://huggingface.co/api/models?search=llama&gated=false&sort=downloads&direction=-1&limit=50&expand%5B%5D=author&expand%5B%5D=downloads&expand%5B%5D=likes&expand%5B%5D=lastModified&expand%5B%5D=pipeline_tag&expand%5B%5D=gated&expand%5B%5D=tags&expand%5B%5D=gguf&expand%5B%5D=safetensors
+  -> 50 rows
+broad no-login rows 50
+ModelScope rerank rows 50
+ModelScope rerank <= 1B: kept 21 hid 29
+test nti127_every_filter_narrows_real_results ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.94s
+

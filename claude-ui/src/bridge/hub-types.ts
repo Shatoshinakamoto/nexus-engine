@@ -35,8 +35,13 @@ export interface HubHeaderFacts {
 }
 
 /** One search row. */
+/** NTI-118: where a model comes from. Discover searches Hugging Face and ModelScope; others arrive in later rows. */
+export type HubSource = "huggingface" | "modelscope" | "dockerhub" | "ollama";
+
 export interface HubSearchItem {
   id: string;
+  /** NTI-118: the source the row came from (absent = Hugging Face). */
+  source?: HubSource;
   author: string;
   likes: number;
   downloads: number;
@@ -46,6 +51,15 @@ export interface HubSearchItem {
   formats: string[];
   license: string;
   url: string;
+  /** NTI-127: parameter count, when the source reports it. */
+  params?: number | null;
+  contextLength?: number | null;
+  architecture?: string;
+  /** Every task a ModelScope repository lists (a task filter matches any of them). */
+  tasks?: string[];
+  /** NTI-127: estimated Q4 file size and the fit verdict from it (null when unknown). */
+  estQ4Bytes?: number | null;
+  fit?: "fits" | "tight" | "wont-fit" | null;
 }
 
 /** Repository details. */
@@ -96,6 +110,8 @@ export interface SystemStats {
 export interface HubJob {
   id: string;
   repo: string;
+  /** NTI-118: the job's source (absent = Hugging Face). */
+  source?: string;
   revision: string;
   label: string;
   state: "queued" | "running" | "paused" | "failed" | "done" | "cancelled";
@@ -143,19 +159,74 @@ export interface LinkDraft {
   network: boolean;
 }
 
+/** NTI-116: search options besides the words. An empty text with `author` lists that publisher's models. */
+export interface HubSearchOpts {
+  /** NTI-118: which catalog to search (default Hugging Face). */
+  source?: HubSource;
+  author?: string;
+  capability?: "" | "vision" | "embedding" | "tools" | "reasoning" | "rerank" | "speech-to-text" | "text-to-speech" | "image" | "video";
+  /** NTI-127: accepted licence ids (from hub.licences); rows with other or unknown licences are hidden. */
+  licences?: string[];
+  /** NTI-127: only licences that allow commercial use. */
+  commercial?: boolean;
+  /** NTI-127: leave out gated (login) repositories. */
+  ungated?: boolean;
+  /** NTI-127: parameter range in billions. */
+  paramsMin?: number;
+  paramsMax?: number;
+  /** NTI-127: "fits" keeps rows that fit this PC at Q4; "tight" also keeps tight fits. */
+  fits?: "" | "fits" | "tight";
+}
+
+/** NTI-127: one licence of the NEXUS licence registry. */
+export interface HubLicence {
+  id: string;
+  spdx: string;
+  flags: string[];
+  commercial: boolean;
+}
+
+/** NTI-117: what NEXUS read from a model.yaml file (claude-rust/core/src/model_yaml.rs). */
+export interface ModelYamlSummary {
+  ok: true;
+  model: string;
+  description: string;
+  sources: { key: string; repo: string; url: string }[];
+  /** Set when `base` names another virtual model (it lives in LM Studio's Hub, which NEXUS does not read). */
+  indirectBase: string | null;
+  metadata: {
+    domain: string;
+    architectures: string[];
+    formats: string[];
+    params: string[];
+    minMemoryBytes: number | null;
+    contextLengths: number[];
+    toolUse: boolean | string | null;
+    vision: boolean | string | null;
+  };
+  settings: Partial<Record<"temperature" | "topP" | "topK" | "minP" | "repeatPenalty", number>>;
+  ignored: string[];
+}
+
 /** The hub-related parts of the bridge. */
 export interface HubBridgeParts {
   hub: {
     /** Keywords search the Hub; an exact `owner/repo` or a pasted address returns `open` instead of items. */
-    search(text: string, format?: string, sort?: string): Promise<{ ok: true; items: HubSearchItem[]; open?: { repo: string; revision: string; file: string | null } } | HubFail>;
-    repo(repo: string, revision?: string): Promise<{ ok: true; repo: HubRepoInfo; revision?: string; variants: HubVariant[]; memory?: SystemStats; note?: string } | HubFail>;
-    card(repo: string, revision?: string): Promise<{ ok: true; text: string } | HubFail>;
+    search(text: string, format?: string, sort?: string, opts?: HubSearchOpts): Promise<{ ok: true; items: HubSearchItem[]; hidden?: number; open?: { source?: HubSource; repo: string; revision: string; file: string | null } } | HubFail>;
+    repo(repo: string, revision?: string, source?: HubSource): Promise<{ ok: true; repo: HubRepoInfo; revision?: string; variants: HubVariant[]; memory?: SystemStats; note?: string } | HubFail>;
+    card(repo: string, revision?: string, source?: HubSource): Promise<{ ok: true; text: string } | HubFail>;
     /** Asks natively, then queues. Pass a variant id of `repo`, or a shelf id. */
-    download(req: { repo: string; revision: string; variant: string } | { shelf: string }): Promise<{ ok: true; id: string } | HubFail>;
+    download(req: { repo: string; revision: string; variant: string; source?: HubSource } | { shelf: string }): Promise<{ ok: true; id: string } | HubFail>;
     downloads(): Promise<{ ok: true; jobs: HubJob[] } | HubFail>;
     control(id: string, action: "pause" | "resume" | "retry" | "cancel" | "remove"): Promise<{ ok: true } | HubFail>;
     /** NTI-97: exact fit from the variant's GGUF header at `contextLength` (header bytes only are read). */
-    fit(repo: string, revision: string, variant: string, contextLength: number): Promise<{ ok: true; fit: HubFit | null; facts: HubHeaderFacts } | HubFail>;
+    fit(repo: string, revision: string, variant: string, contextLength: number, source?: HubSource): Promise<{ ok: true; fit: HubFit | null; facts: HubHeaderFacts } | HubFail>;
+    /** NTI-116: one-click publisher picks (fixed list; works offline). */
+    /** NTI-127: the licence registry for the licence picker (works offline). */
+    licences(): Promise<{ ok: true; licences: HubLicence[] } | HubFail>;
+    publishers(): Promise<{ ok: true; publishers: { name: string; about: string }[] } | HubFail>;
+    /** NTI-117: reads a model.yaml text (nothing fetched or saved). */
+    modelYaml(text: string): Promise<ModelYamlSummary | HubFail>;
     shelf(): Promise<{ ok: true; entries: ShelfEntry[]; packs: { memoryGiB: number; title: string; entries: string[] }[]; recommended: string[]; memory: { total: number | null; available: number | null } } | HubFail>;
   };
   modelPrefs: {

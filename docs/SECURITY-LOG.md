@@ -1,3 +1,106 @@
+## 2026-12-13 — Ollama pull by name: NEXUS-built file names and digest checks (NTI-120)
+- **Type:** hardening (new feature built with controls)
+- **CVE / CWE / advisory:** none; controls for CWE-22, CWE-494, CWE-918, CWE-400, CWE-20
+- **Severity:** no CVSS scored (no vulnerability found; new network surface reviewed before release)
+- **Affected:** `claude-rust/core/src/{source_ollama,hub_bridge,lib}.rs`, claude-ui source list.
+- **What changed:** Ollama models are read by name from `registry.ollama.ai` (public manifests). Names pass the
+  repository allow-list (lower case), tags the OCI grammar; file names are built by NEXUS, never taken from the
+  manifest (which carries uploader `from` paths); every file carries its layer digest as the expected SHA-256;
+  adapter tags are refused; ollama.com is never fetched (keywords are answered without a request, following
+  Ollama's terms).
+- **Why it is secure now:** no traversal from registry data (CWE-22); content-addressed integrity (CWE-494, NIST
+  SI-7); only the registry and its storage bucket are reachable (CWE-918).
+- **Dependency check:** no new dependencies.
+- **Verification:** `cargo test -p claude-rust-core --lib` (incl. `nti120_*`, `hub_ollama_pull_by_name_only`); real
+  gate `nti120_real_ollama` passed (all-minilm:22m, 46 MB, SHA-256 equal to the layer digest, wrong digest refused).
+
+## 2026-12-13 — Docker Hub model source: namespace, digests and token scope (NTI-121)
+- **Type:** hardening (new feature built with controls)
+- **CVE / CWE / advisory:** none; controls for CWE-918, CWE-22, CWE-494, CWE-522, CWE-400, CWE-20
+- **Severity:** no CVSS scored (no vulnerability found; new network surface reviewed before release)
+- **Affected:** `claude-rust/core/src/{source_docker,hub_downloads,hub_bridge,lib}.rs`, claude-ui source list.
+- **What changed:** Discover can search and download Docker's `ai/` models. Only that namespace is offered; names
+  and tags are allow-listed before any URL. Manifests come from `registry-1.docker.io` with an anonymous pull token
+  fetched from `auth.docker.io` (fixed service, checked scope), sent only to the registry, kept in memory for 4
+  minutes; manifests are read without redirects and capped at 1 MiB / 64 layers. Each queued file carries its
+  layer digest as the expected SHA-256; file names from annotations are used only when they have no folder part
+  and pass the path checks.
+- **Why it is secure now:** no host outside Docker's registry, auth and CDN hosts is reachable (CWE-918); every file
+  is checked against its content address (CWE-494, NIST SI-7); no path traversal from registry data (CWE-22).
+- **Dependency check:** no new dependencies.
+- **Verification:** `cargo test -p claude-rust-core --lib` (558 pass incl. `nti121_*` and
+  `hub_dockerhub_source_search_open_and_tags`); real gate `nti121_real_dockerhub`: search and tags pass, the
+  manifest step was refused with HTTP 429 (Docker's anonymous pull limit for the shared cloud address), so the real
+  download is still open (HistoryTest run marked fail, PC check NTI-PC-MM-8).
+
+## 2026-12-13 — Discover filters fail closed on unknown licences and sizes (NTI-127)
+- **Type:** hardening (new feature built with controls)
+- **CVE / CWE / advisory:** none; controls for CWE-20, CWE-74, CWE-190, CWE-400, CWE-697
+- **Severity:** no CVSS scored (no vulnerability found; new input surface reviewed before release)
+- **Affected:** `claude-rust/core/src/{discover_filters,hub,source_modelscope,hub_bridge,bridge,methods}.rs`,
+  `claude-ui/src/components/ModelDiscover.tsx`, `lib/hubModels.ts`, bridge types and transport.
+- **What changed:** new `hub.search` fields (`licences`, `commercial`, `ungated`, `paramsMin`, `paramsMax`, `fits`)
+  are checked before any request: licence ids must exist in the compiled-in licence registry, sizes are finite
+  0..10,000 billion with min <= max, choices are allow-listed. A filter that needs a value a row lacks hides the
+  row (unknown = fail closed, as in the LIC plan). Parameter counts above 10 trillion are treated as unknown; the
+  size estimate uses saturating u128 math. Saved searches and ticked licences in window storage are size-capped
+  and shape-checked when read back. No new host is contacted.
+- **Why it is secure now:** input validation at the trust boundary (CWE-20, ASVS V5); a licence filter can no longer
+  pass a model whose licence is unknown (CWE-697); no overflow in size math (CWE-190).
+- **Dependency check:** no new dependencies.
+- **Verification:** `cargo test -p claude-rust-core --lib` (554 pass incl. `nti127_*` and the bridge test
+  `hub_discover_filters_narrow_rows_and_refuse_bad_values`), real gate `nti127_real_filters` (every filter narrows
+  real Hugging Face / ModelScope rows), claude-ui `npm test` (576 pass); HistoryTest runs in the feature page.
+## 2026-12-13 — Runtime stops generation when its client disconnects (NTI-115)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400 (uncontrolled resource consumption), CWE-770
+- **Severity:** n/a (local availability; any loopback client could start long prompts, drop them, and stack CPU work)
+- **Affected:** `crates/nexus-runtime/src/request_cancel.rs` (new), `engine.rs` (`GenSession::prefill`), `server.rs` (chat, completions, Ollama chat/generate handlers, `/health`)
+- **What changed:** each generation worker gets a thread-scoped cancel probe (stream receiver closed, or the handler's future dropped); prefill checks it per 64-token sub-chunk and decode per token. The probe is cleared when the request ends, so it never leaks to another request on the same worker thread.
+- **Why it is secure now:** abandoned requests release the CPU within one sub-chunk (NIST SC-5 denial-of-service protection, SC-6 resource availability). Continuous batching (opt-in) is not covered yet (row NTI-131).
+- **Verification:** `cargo test -p nexus-runtime --release --lib` (1,360 passed); `scripts/research/nti115_cancel_gate.py` 9/9 kinds idle within 1 s (1.5B) and 3/3 within 5 s (7B); see `docs/features/nexus-runtime.md`.
+
+## 2026-12-13 — Discover gains a second model source with per-source hosts and digests (NTI-118, NTI-119)
+- **Type:** hardening (new feature built with controls)
+- **CVE / CWE / advisory:** none; controls for CWE-918, CWE-601, CWE-494, CWE-22, CWE-20, CWE-522
+- **Severity:** no CVSS scored (no vulnerability found; new network surface reviewed before release)
+- **Affected:** `claude-rust/core/src/{model_sources,source_modelscope,hub_downloads,hub_bridge,hub}.rs`,
+  `claude-ui/src/components/ModelDiscover.tsx`, `lib/hubModels.ts`, bridge types and transport.
+- **What changed:** each source has its own https host allow-list (`model_sources.rs`); the shell re-checks it before
+  every request. The download client no longer follows redirects automatically: `ReqwestSource::open` follows at
+  most 5 hops itself and refuses any hop outside the job's source (ModelScope: `modelscope.cn` and subdomains, which
+  include its CDN). Jobs from any source other than Hugging Face are refused unless every file carries a 64-hex
+  SHA-256 from the source, and ModelScope files without one are never listed. Each source has its own models
+  folder. Prepared for later rows: Docker Hub (anonymous pull token kept in memory, sent only to
+  `registry-1.docker.io`), Ollama and Civitai (exact storage-bucket hosts), all refused in Discover until built.
+- **Why it is secure now:** no request or redirect can leave the chosen source's hosts (CWE-918, CWE-601, OWASP
+  API7); integrity is checked against the source's own digest before a file is kept (CWE-494, NIST SI-7);
+  repository and file names pass the existing allow-lists (CWE-22).
+- **Dependency check:** no new dependencies.
+- **Verification:** `cargo test -p claude-rust-core --lib` (549 pass incl. `nti118_*`, `nti119_*` and the bridge test
+  `hub_modelscope_source_search_open_and_files`), real gates `nti119_real_modelscope` (search, 49 MB GGUF downloaded,
+  SHA-256 equal to ModelScope's, wrong digest refused) and `nti32_real_hub` (Hugging Face resume still passes),
+  claude-ui `npm test`; HistoryTest runs listed in the feature page.
+
+## 2026-12-13 — model.yaml reader and Discover search filters (NTI-116, NTI-117)
+- **Type:** hardening (new feature built with controls); new dependency
+- **CVE / CWE / advisory:** none; controls for CWE-776, CWE-400, CWE-674, CWE-502, CWE-918, CWE-74, CWE-22, CWE-451
+- **Severity:** no CVSS scored (no vulnerability found; new input surface reviewed before release)
+- **Affected:** `claude-rust/core/src/{model_yaml,hub,hub_bridge,bridge,methods,limits}.rs`, `claude-rust/Cargo.toml`,
+  `claude-ui/src/components/ModelDiscover.tsx`, `lib/hubModels.ts`, bridge types.
+- **What changed:** model.yaml text (a file the person picks) is capped at 64 KiB and parsed from `yaml-rust2`
+  events by NEXUS's own builder: anchors, aliases and tags are refused before any value exists, so the library's
+  alias-copying loader is never used (billion laughs). Depth 32, 20,000 events, one document. Only `huggingface`
+  sources pass, through the repository-id allow-list; sampling hints outside the My Models ranges are dropped.
+  Publisher names are allow-listed and sent as one encoded parameter to the fixed Hugging Face host.
+  LM Studio's Hub is not contacted (its terms, 2026-08-23, limit it to LM Studio's software).
+- **Why it is secure now:** bounded, type-safe parsing of an untrusted format (CWE-776, CWE-400, CWE-502); no new
+  host reachable (CWE-918).
+- **Dependency check:** `yaml-rust2` 0.13.2, `arraydeque` 0.5.1, `hashlink` 0.12.3 queried on OSV.dev 2026-12-13: no
+  advisories. `serde_yaml` (deprecated) and `serde_yml` (RUSTSEC-2025-0068) rejected.
+- **Verification:** `cargo test -p claude-rust-core` (lib 543 incl. `nti116_*`, `nti117_*` hostile-input tests),
+  real gate `--test nti116_real_filters -- --ignored` (pass), claude-ui `npm test` (573 pass).
+
 ## 2026-12-13 — CLI workers: sandboxed external coding tools with a counting relay (NTI-112)
 - **Type:** hardening + accepted risk
 - **CVE / CWE / advisory:** none for the tools used (OSV 2026-12-13: @qwen-code/qwen-code 0.29.10, @openai/codex 0.177.3, @anthropic-ai/claude-code 2.1.346, httpdate 1.0.3); controls for CWE-78, CWE-22, CWE-59, CWE-200, CWE-367, CWE-441, CWE-526, CWE-770, CWE-798, CWE-918

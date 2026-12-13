@@ -39,6 +39,63 @@ flowchart LR
   (`agent_auto::memory`) and the file size: `need = size × 1.10 + 256 MiB`; fits at ≤ 70 % of free memory, tight at
   ≤ 85 %, otherwise won't fit, exactly `nexus_runtime::fit_facts::verdict` for the file-size basis. Both sides test
   the same 59 cases in `claude-rust/parity/fit-verdict-cases.json`.
+- **Publisher and capability filters (`NTI-116`).** `hub.search` also takes `author` (a Hugging Face account,
+  same allow-list as a repository part) and `capability` (`vision` and `embedding` map to the Hub's task field
+  `image-text-to-text` / `feature-extraction`; `tools` and `reasoning` to the uploader tags `tool-use` /
+  `reasoning`, so they are best effort). An empty search with a publisher lists that publisher's models.
+  `hub.publishers` returns eight one-click picks, including `lmstudio-community`, the Hugging Face account LM
+  Studio's own catalog points at; LM Studio's Hub itself is not used (its terms limit it to LM Studio's software,
+  see [item 13](../research/nti-items/13-model-sources.md)).
+- **model.yaml files (`NTI-117`).** "Open model.yaml" reads a file the person picks (64 KiB cap) and sends its
+  text to `hub.modelYaml`. `model_yaml.rs` builds the value from `yaml-rust2` parser events, refusing anchors,
+  aliases and tags (the library's loader copies aliases, so a "billion laughs" file would explode memory), more than
+  32 levels or 20,000 events. It returns the model id, every `type: huggingface` source (validated as a
+  repository id; other source types are listed as not used), the metadata overrides (parameters, architectures,
+  formats, context lengths, tool use, vision, minimum memory) and sampling hints NEXUS has an equivalent for
+  (temperature, top-p, top-k, min-p, repeat penalty, each in the My Models range). A `base` that names another
+  virtual model is reported, never fetched. Each source opens in Discover's normal variant list.
+- **More model sources (`NTI-118`, `NTI-119`).** Discover has source chips: **Hugging Face**, **ModelScope** and
+  **All sources** (both searched at once in the window and merged by `lib/hubModels.ts` `mergeSourceResults`; rows
+  carry a source badge and the same `owner/name` on two sources stays two rows, because their files can differ).
+  `core/src/model_sources.rs` holds each source's id, label, host allow-list and the kind of digest a file carries;
+  `hub.search`, `hub.repo`, `hub.card`, `hub.fit` and `hub.download` take `source` (absent = Hugging Face; Docker
+  Hub, Ollama and Civitai are known to the download manager but answer "not available in Discover yet" until their
+  rows land). ModelScope (`core/src/source_modelscope.rs`) uses its public OpenAPI search
+  (`/openapi/v1/models`: `search`, `owner`, `filter.library` for the format, `filter.task` for vision/embedding,
+  `filter.custom_tag` for tool use/reasoning, sort) and the repository file list, which gives a SHA-256 for every
+  file; files without one or with an unsafe path are dropped. Downloads use `resolve/master/<file>` and land in
+  `<models>/modelscope/<owner>/<name>` (Hugging Face stays in `<models>/hf`). The download manager now follows
+  redirects itself, checking every hop against the job's source (ModelScope: `modelscope.cn` and subdomains), and
+  every non-Hugging Face file must carry a SHA-256 before it is queued.
+- **Docker Hub (`NTI-121`).** The **Docker Hub** chip searches Docker's curated `ai/` namespace (Docker Model
+  Runner models) through `hub.docker.com/v2/namespaces/ai/repositories` (name filter, by pulls or last update);
+  `ai/<name>`, `https://hub.docker.com/r/ai/<name>` or `docker.io/ai/<name>[:tag]` opens a model. Each tag
+  (`135m-q4_K_M`, `8b-safetensors`, ...) is one download option with its size and fit badge; old Docker config
+  manifests are skipped. When a tag is downloaded or its exact fit checked, the shell reads that tag's registry
+  manifest (`core/src/source_docker.rs` `manifest_files`; CNCF ModelPack and older Docker layer types) with an
+  anonymous pull token (`hub_downloads::RangeSource::docker_manifest`), keeps GGUF / safetensors / config layers,
+  and queues them with the layer digest as both address and SHA-256. Files land in `<models>/dockerhub/ai/<name>`.
+- **Ollama by name (`NTI-120`).** The **Ollama (by name)** chip takes `name[:tag]`, `namespace/name:tag` or an
+  `ollama.com/library/...` address (`core/src/source_ollama.rs` `parse_name`, default `library` and `latest`) and
+  reads that tag's manifest from `registry.ollama.ai`. The GGUF model layer (and a vision projector, if any) becomes
+  one download option named `<name>-<tag>.gguf`; template, parameter, system and licence layers are not needed
+  (the GGUF carries its template) and adapter tags are refused. Files are addressed by layer digest and checked
+  against it; blobs redirect to Ollama's storage bucket, the only other host allowed. Keywords get a message
+  instead of a request: NEXUS never searches ollama.com, whose terms (Aug 2026, s4) bar automated access. "All
+  sources" leaves Ollama out for the same reason. Files land in `<models>/ollama/<namespace>/<name>`.
+- **Filters beyond LM Studio (`NTI-127`).** Format adds ONNX, GPTQ, AWQ, FP8, diffusion pipelines and LoRA
+  adapters; capability adds rerank, speech to text, text to speech, image and video generation; sort adds Newest.
+  The source does what it can itself (Hugging Face `filter=license:<id>` for one licence, `gated=false` for "No
+  login needed", `expand[]=gguf,safetensors` for each row's parameter count, context length and architecture;
+  ModelScope `filter.license`, custom tags for GPTQ/AWQ/FP8, its own task names, its `params` field). The shell
+  then applies `core/src/discover_filters.rs`: accepted licences (ids from the NEXUS licence registry
+  `registry/unx-license-flags.json`, compiled in and served as `hub.licences`), "Commercial use allowed" (registry
+  flag `commercial-allowed`), a parameter range in billions, and "Fits this PC" from a Q4_K_M size estimate
+  (0.606 bytes per parameter) through the same fit formula as the variant badges. A filter that needs a value the
+  row lacks (no licence, no parameter count, no memory reading) hides the row (fail closed). Answers carry
+  `hidden`, the number the filters removed. Rows show size, licence, a "Fits at Q4" badge, and, for saved
+  searches, a "new" mark on models updated since that search last ran. Saved searches (at most 20) and the ticked
+  licences are kept in window storage and shape-checked when read back.
 - **Exact fit from the GGUF header (`NTI-97`).** "Check exact fit" on a GGUF variant calls `hub.fit {repo,
   revision, variant, contextLength}`. The shell re-reads the tree, then for each file (each shard of a split set)
   streams only the start of the file (first 1 MiB, doubling while the header needs more, never past 48 MiB) and
@@ -111,6 +168,15 @@ flowchart LR
 | A clicked web link adds a connector without the person (`NTI-96`) | The OS link only opens the review card; reading never saves; Save needs a native dialog. The plugin is used from Rust only and no `deep-link` permission is granted to the window (no capability change) | NIST AC-3, CM-7, CWE-352 |
 | A look-alike link reaches the card | Shell and window both allow only `nexus:` + host `add_mcp` + empty path, no user/password/port/fragment, 16 KiB cap; links are never written to the log | CWE-20, CWE-532 |
 | A hostile GGUF header exhausts memory (`NTI-97`) | Header read capped at 48 MiB; counts, string and array lengths, tensor dims and types checked with the runtime's limits before any allocation; only short ASCII strings and scalars kept; at most 64 shards; context 1 to 1,048,576 | CWE-400, CWE-789, CWE-190 |
+| A model.yaml file exhausts memory or smuggles types (`NTI-117`) | 64 KiB cap; anchors, aliases and tags refused in the event pass before any value is built; depth 32, 20,000 events; one document | CWE-776, CWE-400, CWE-674, CWE-502 |
+| A second source becomes a path to other hosts (`NTI-118`) | The window sends only a source id from a fixed list; each source has its own host allow-list, re-checked before every request and at every redirect hop (redirects followed by hand, at most 5); a Hugging Face address pasted while ModelScope is picked opens on Hugging Face | CWE-918, CWE-601, OWASP API7 |
+| A Docker Hub answer leads NEXUS elsewhere or writes outside the folder (`NTI-121`) | Only the `ai/` namespace; names and tags pass allow-lists before any URL; layer file names from annotations are used only without folder parts and after the Hub path checks, else a fixed name; digests must be `sha256:` + 64 hex; manifests capped at 1 MiB and 64 layers; the pull token is fetched from `auth.docker.io` and sent only to `registry-1.docker.io`, manifests are read without following redirects | CWE-918, CWE-22, CWE-494, CWE-522, CWE-400 |
+| An Ollama manifest names files or hosts (`NTI-120`) | File names are built by NEXUS from the checked name and tag, never from the manifest (its `from` paths are ignored); digests must be `sha256:` + 64 hex; at most 64 layers; only `registry.ollama.ai` and its storage bucket are reachable; ollama.com is never fetched | CWE-22, CWE-494, CWE-918, CWE-400 |
+| A file from a new source is swapped in transit (`NTI-119`) | Non-Hugging Face files are refused unless the source lists a SHA-256; ModelScope files without one are not shown; the hash is checked before the file is moved into place, a mismatch deletes it | CWE-494, NIST SI-7 |
+| Hostile filter values from the window (`NTI-127`) | Licence ids must exist in the compiled-in registry; sizes are finite numbers 0 to 10,000 billion with min <= max; formats, tasks, sorts and fit choices are allow-listed; all checked before any request | CWE-20, CWE-74 |
+| A filter shows a model whose licence or size is unknown as if it matched | Unknown licence, size or memory reading hides the row for any filter that needs it (LIC rule: unknown = fail closed); absurd parameter counts (> 10 trillion) are treated as unknown; size math is saturating | CWE-697, CWE-190 |
+| Saved searches in window storage are edited to inject values | Read back with a 256 KiB cap, only known fields with the right types are kept, strings capped, at most 20 entries; the shell re-checks every value | CWE-20, CWE-400 |
+| A model.yaml or search filter points NEXUS at another host | Only `huggingface` sources, through the repository-id allow-list; publisher names allow-listed and sent as one encoded parameter to the fixed host | CWE-918, CWE-74, CWE-22 |
 | A bad TTL keeps a model resident or unloads at once | TTL 0 (never) or 60 s to 7 days, checked in the shell and again in the runtime (400 otherwise) | CWE-20 |
 
 Writing code to these controls does not by itself make the app compliant with any standard; formal compliance needs
@@ -132,17 +198,35 @@ an assessment.
 5. **Chat.** Hover a message for Edit / Branch. The toolbar's split icon opens a second model beside the chat; the
    eye icon opens Blind compare. Generation parameters (gear) holds temperature, top-p, system prompt and Presets
    (Save, Apply, Delete, Export, Import).
-6. **Exact fit.** On a GGUF variant pick a context (4k to 128k) and press "Check exact fit". The badge changes to
+6. **Publishers and capabilities.** Click a publisher chip (for example `lmstudio-community`) and press Search
+   with an empty box to browse it, or pick Vision / Embedding / Tool use / Reasoning to narrow any search.
+7. **model.yaml.** Press "Open model.yaml", pick the file (for example one made with `lms clone`), then Open a
+   source to see its download options.
+8. **Exact fit.** On a GGUF variant pick a context (4k to 128k) and press "Check exact fit". The badge changes to
    the header-based verdict with "(N ctx)"; the line under it shows resident size and KV per token.
-7. **Add from link.** Settings › Local connectors › Add from link. Paste the link, read the command and warnings,
+9. **Add from link.** Settings › Local connectors › Add from link. Paste the link, read the command and warnings,
    fill any keys yourself, press Save, then confirm the native dialog. Clicking a `nexus://add_mcp?...` link in a
    browser does the same steps for you up to the card (the browser asks first whether to open NEXUS).
+10. **Other sources.** In Discover pick the **ModelScope** chip (or **All sources**), then search, type
+   `owner/name`, or paste a `https://www.modelscope.cn/models/owner/name` address. Download works as on Hugging
+   Face; the Downloads card shows a ModelScope badge on those jobs.
+11. **More filters.** Under the search box: Licence (Any, Commercial use allowed, or My accepted licences, which
+   opens a tick list from the NEXUS licence registry), No login needed, min B / max B (billions of parameters, for
+   example `0.5` and `8`), and Fits this PC. Press **Save search** to keep the words and filters; run it later from
+   the Saved row, where models updated since the last run are marked **new**.
+12. **Docker Hub.** Pick the **Docker Hub** chip, search (for example `smollm2`) or type `ai/qwen3`, then pick a
+   tag and press Download.
+13. **Ollama.** Pick **Ollama (by name)**, type a name from ollama.com/library such as `qwen2.5:0.5b`, press Search,
+   then Download the option shown.
 
 Example link (a local server started with `npx -y @scope/server`):
 `nexus://add_mcp?name=Files&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsIkBzY29wZS9zZXJ2ZXIiXX0`
 
 ## 5. Dependencies
 
+- `yaml-rust2` =0.13.2 (new, `NTI-117`, `default-features = false`; pulls `arraydeque` 0.5.1 and `hashlink`
+  0.12.3): model.yaml parsing, event API only. OSV.dev checked 2026-12-13: no advisories for the three crates.
+  Chosen over `serde_yaml` (deprecated) and `serde_yml` (RUSTSEC-2025-0068).
 - `tauri-plugin-deep-link` =2.6.3 (new, `NTI-96`): OS scheme registration and link events. OSV checked 2026-12-12:
   no advisories for the crate or for `tauri-plugin-single-instance` 2.5.5 (now with its `deep-link` feature).
 - Otherwise no new third-party dependencies. The shell uses crates it already had (`reqwest` with rustls, `sha2`, `serde_json`,
@@ -150,6 +234,15 @@ Example link (a local server started with `npx -y @scope/server`):
 unchanged from the last `cargo audit` / OSV check of the existing lockfiles (see SECURITY-LOG); no version changed.
 
 ## 6. Limitations and known risks
+
+- **Docker Hub's anonymous pull limit** (100 manifests/blobs an hour per network address) can block downloads on
+  shared networks; signing in with a Docker token is not offered yet. Size filters hide Docker Hub rows (the
+  repository list has no parameter counts; unknown fails closed).
+- **"Fits this PC" in search results is an estimate** (Q4_K_M size from the parameter count, `NTI-127`); the
+  variant list and "Check exact fit" use the real file sizes and GGUF headers.
+- **The licence picker is Discover's own accepted list** (same registry ids as the LIC plan); it is not yet shared
+  with the per-project licence profiles. Licences the registry does not know (custom or `other`) never pass a
+  licence filter.
 
 - **Clicked links are verified by build and unit tests only in the cloud.** The real click from a browser on
   Windows (cold and warm start) is a PC check. On Linux the scheme is registered for the running binary
@@ -174,10 +267,20 @@ unchanged from the last `cargo audit` / OSV check of the existing lockfiles (see
 |---|---|
 | "Model search is off" | Settings › Privacy › allow catalog search (the same switch as the existing catalog search). |
 | Download asks for an Offline Mode exception | Offline Mode is on; the dialog lets this one download through; Offline Mode stays on. |
-| Job failed: "did not match the Hub's SHA-256" | The file was corrupted or swapped in transit and was deleted; press Retry. |
+| Job failed: "did not match the SHA-256 that <source> lists" | The file was corrupted or swapped in transit and was deleted; press Retry. |
+| "ModelScope is not available…" / "Docker Hub is not available in Discover yet" | That source's row is not built yet; use Hugging Face or ModelScope. |
+| Ollama: "Ollama models are pulled by name" | Type the exact name from ollama.com/library, for example `qwen2.5:0.5b`; NEXUS does not search Ollama's site. |
+| Ollama: "This tag is an adapter" | The tag is a LoRA on top of another model; pull the base model's tag. |
+| Docker Hub: "anonymous pull limit for this network was reached" | Docker allows 100 anonymous registry pulls an hour per network address; shared or office networks hit it. Wait for the window to pass and press Retry. |
+| "N hidden by your filters" but the list looks short | A filter needs a value the row lacks (no licence, no size) and fails closed; loosen that filter. |
+| "Sizes are numbers of billions of parameters" | Type plain numbers (`0.5`, `8`); leave a box empty for no bound. |
+| "Fits this PC" hides everything | The shell could not read available memory, or every model is above the Q4 estimate; check the variant list for exact sizes. |
+| A ModelScope repository shows fewer files than its web page | Files without a SHA-256 in ModelScope's list, or with unsafe paths, are hidden on purpose. |
 | Job failed: not enough free space | Free space below the file plus the 2 GiB floor; free space and Retry. |
 | "This repository is gated or private" | NEXUS opens public repositories only; download it on the Hub's terms yourself. |
 | Load returns a TTL error | "Unload after" must be 0 or 1 to 10,080 minutes. |
+| "model.yaml may not use YAML aliases" | The file uses `&anchor` / `*alias`; write the values out in full (the standard does not need them). |
+| Publisher search says "Unknown publisher name." | Use the account name only (letters, digits, `.`, `_`, `-`), not a URL. |
 | "Check exact fit" says the header is too large | The file's metadata is over 48 MiB; the size-based badge stays. |
 | Clicking a `nexus://` link does nothing | Start NEXUS once (it registers the scheme); on Linux check `xdg-mime query default x-scheme-handler/nexus`. |
 | Blind compare: "needs two local models" | Fewer than two local models are served by the proxy; Connection models are never used. |
@@ -195,4 +298,4 @@ unchanged from the last `cargo audit` / OSV check of the existing lockfiles (see
 - Real Hub gate (`claude-rust/core/tests/nti32_real_hub.rs`, ignored by default): Q4_K_M (84 MB) interrupted at
   10.0 MB, manager re-created from saved state, resumed with Range (resumes 1, restarts 0), SHA-256 equal to the
   Hub's; Q2_K with a wrong hash ended failed + `mismatch`, no file left.
-- HistoryTest runs: `HistoryTest/runs/2026-12-12_222033Z_nti32-real-hub_f54a37f` (real Hub gate 2/2), `HistoryTest/runs/2026-12-12_222052Z_claude-rust-core_f54a37f` (474 passed), `HistoryTest/runs/2026-12-12_222135Z_nexus-runtime-ttl_f54a37f` (5 passed), `HistoryTest/runs/2026-12-12_222136Z_claude-ui_f54a37f` (501 passed); NTI-96/97: `HistoryTest/runs/2026-12-12_225008Z_nti97-header-fit_3dadf63` (16/16 files), `HistoryTest/runs/2026-12-12_225014Z_claude-rust-core_3dadf63` (484 passed), `HistoryTest/runs/2026-12-12_225054Z_claude-rust-tauri_3dadf63` (desktop build + 15 passed), `HistoryTest/runs/2026-12-12_225118Z_claude-ui_3dadf63` (509 passed).
+- HistoryTest runs: `HistoryTest/runs/2026-12-12_222033Z_nti32-real-hub_f54a37f` (real Hub gate 2/2), `HistoryTest/runs/2026-12-12_222052Z_claude-rust-core_f54a37f` (474 passed), `HistoryTest/runs/2026-12-12_222135Z_nexus-runtime-ttl_f54a37f` (5 passed), `HistoryTest/runs/2026-12-12_222136Z_claude-ui_f54a37f` (501 passed); NTI-96/97: `HistoryTest/runs/2026-12-12_225008Z_nti97-header-fit_3dadf63` (16/16 files), `HistoryTest/runs/2026-12-12_225014Z_claude-rust-core_3dadf63` (484 passed), `HistoryTest/runs/2026-12-12_225054Z_claude-rust-tauri_3dadf63` (desktop build + 15 passed), `HistoryTest/runs/2026-12-12_225118Z_claude-ui_3dadf63` (509 passed). NTI-118/119: `HistoryTest/runs/2026-12-13_062909Z_nti119-real-modelscope_6964edd` (real ModelScope gate: search, 49 MB GGUF SHA-256 matched, wrong digest refused), `HistoryTest/runs/2026-12-13_062919Z_nti32-real-hub_6964edd` (Hugging Face gate 2/2 after the redirect change), `HistoryTest/runs/2026-12-13_062931Z_claude-rust-core_6964edd` (549 passed), `HistoryTest/runs/2026-12-13_063007Z_claude-ui_6964edd` (575 passed). NTI-127: `HistoryTest/runs/2026-12-13_064314Z_nti127-real-filters_440bf90` (real gate: every filter narrows real results), `HistoryTest/runs/2026-12-13_064325Z_claude-rust-core_440bf90` (554 passed), `HistoryTest/runs/2026-12-13_064403Z_claude-ui_440bf90` (576 passed). NTI-121: `HistoryTest/runs/2026-12-13_065256Z_nti121-real-dockerhub_baa9159` (fail: search and tags pass, manifest refused by Docker's anonymous pull limit, HTTP 429), `HistoryTest/runs/2026-12-13_065303Z_claude-rust-core_baa9159` (558 passed), `HistoryTest/runs/2026-12-13_065342Z_claude-ui_baa9159` (577 passed).

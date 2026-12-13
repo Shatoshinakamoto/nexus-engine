@@ -145,17 +145,62 @@ export function createMockHub(audit: (action: string, target: string, decision: 
 
   return {
     hub: {
-      async search(text) {
+      async search(text, _format, _sort, opts) {
         const t = text.trim();
+        // NTI-120 demo: Ollama is pulled by name only.
+        if (opts?.source === "ollama") {
+          const m = /^([a-z0-9][\w.-]*)(?::([\w.-]+))?$/.exec(t);
+          if (!m) return { ok: false, error: "Ollama models are pulled by name, for example qwen2.5:0.5b." };
+          return { ok: true, items: [], open: { source: "ollama", repo: `library/${m[1]}`, revision: m[2] ?? "latest", file: null } };
+        }
+        // NTI-121 demo: Docker Hub ai/ models.
+        if (opts?.source === "dockerhub") {
+          if (/^ai\/[\w.-]+$/.test(t)) return { ok: true, items: [], open: { source: "dockerhub", repo: t, revision: "main", file: null } };
+          const ids = ["ai/smollm2", `ai/${t || "qwen3"}`];
+          return { ok: true, items: ids.map((id) => ({ id, source: "dockerhub" as const, author: "ai", likes: 40, downloads: 1238026, updatedAt: "2026-08-12T00:00:00.000Z", task: "", gated: false, formats: [], license: "", url: `https://hub.docker.com/r/${id}` })) };
+        }
+        // NTI-118/119 demo: ModelScope rows carry their source; the real search runs in the shell.
+        if (opts?.source === "modelscope") {
+          if (!t) return { ok: false, error: "Type a model name or owner/model to search ModelScope." };
+          if (/^[A-Za-z0-9][\w.-]*\/[A-Za-z0-9][\w.-]*$/.test(t)) return { ok: true, items: [], open: { source: "modelscope", repo: t, revision: "master", file: null } };
+          const ids = [`Qwen/${t}3-0.6B-GGUF`, `Embedding-GGUF/${t}-embed-GGUF`];
+          return { ok: true, items: ids.map((id) => ({ id, source: "modelscope" as const, author: id.split("/")[0], likes: 7, downloads: 8183, updatedAt: "2026-10-02T00:00:00.000Z", task: "text-generation", gated: false, formats: ["gguf"], license: "apache-2.0", url: `https://www.modelscope.cn/models/${id}` })) };
+        }
+        if (!t && opts?.author) {
+          const ids = [`${opts.author}/Demo-1.5B-GGUF`, `${opts.author}/Demo-7B-GGUF`];
+          return { ok: true, items: ids.map((id) => ({ id, author: opts.author ?? "", likes: 10, downloads: 1000, updatedAt: "2026-10-02T00:00:00.000Z", task: opts.capability === "vision" ? "image-text-to-text" : "text-generation", gated: false, formats: ["gguf"], license: "apache-2.0", url: `https://huggingface.co/${id}` })) };
+        }
         if (!t) return { ok: false, error: "Type a model name, owner/model, or paste a Hugging Face address." };
         const m = /^https:\/\/huggingface\.co\/([^/]+\/[^/]+)(?:\/(?:blob|resolve)\/([^/]+)\/(.+))?$/.exec(t);
         if (m) return { ok: true, items: [], open: { repo: m[1], revision: m[2] ?? "main", file: m[3] ?? null } };
         if (/^[A-Za-z0-9][\w.-]*\/[A-Za-z0-9][\w.-]*$/.test(t)) return { ok: true, items: [], open: { repo: t, revision: "main", file: null } };
         const ids = [`Qwen/${t}2.5-0.5B-Instruct-GGUF`, `bartowski/${t}-7B-Instruct-GGUF`, `unsloth/${t}-14B-GGUF`];
-        return { ok: true, items: ids.map((id, i) => ({ id, author: id.split("/")[0], likes: [171, 88, 40][i], downloads: [757812, 120554, 48012][i], updatedAt: "2026-10-02T00:00:00.000Z", task: "text-generation", gated: false, formats: ["gguf"], license: "apache-2.0", url: `https://huggingface.co/${id}` })) };
+        const params = [494e6, 7.6e9, 14.8e9];
+        const all = ids.map((id, i) => ({ id, author: id.split("/")[0], likes: [171, 88, 40][i], downloads: [757812, 120554, 48012][i], updatedAt: "2026-10-02T00:00:00.000Z", task: "text-generation", gated: false, formats: ["gguf"], license: ["apache-2.0", "apache-2.0", "cc-by-nc-4.0"][i], url: `https://huggingface.co/${id}`, params: params[i], estQ4Bytes: Math.round(params[i] * 0.606), fit: (params[i] * 0.606 * 1.1 <= DEMO_AVAILABLE * 0.7 ? "fits" : params[i] * 0.606 * 1.1 <= DEMO_AVAILABLE * 0.85 ? "tight" : "wont-fit") as "fits" | "tight" | "wont-fit" }));
+        // NTI-127 demo of the shell's post-filters (claude-rust/core/src/discover_filters.rs does it for real).
+        const items = all.filter((r) =>
+          (!opts?.commercial || r.license !== "cc-by-nc-4.0") &&
+          (!opts?.licences?.length || opts.licences.includes(r.license)) &&
+          (opts?.paramsMin === undefined || r.params >= opts.paramsMin * 1e9) &&
+          (opts?.paramsMax === undefined || r.params <= opts.paramsMax * 1e9) &&
+          (!opts?.fits || r.fit === "fits" || (opts.fits === "tight" && r.fit === "tight")));
+        return { ok: true, items, hidden: all.length - items.length };
       },
       async repo(repo) {
         return { ok: true, repo: { id: repo, likes: 171, downloads: 757812, updatedAt: "2026-10-02T00:00:00.000Z", task: "text-generation", gated: false, license: "apache-2.0", baseModel: null, commit: "0".repeat(40), url: `https://huggingface.co/${repo}` }, revision: "main", variants: demoVariants(repo), memory: { memTotal: 16 * GIB, memAvailable: DEMO_AVAILABLE, cpuPercent: cpu, cores: 8 } };
+      },
+      async licences() {
+        return { ok: true, licences: [{ id: "apache-2.0", spdx: "Apache-2.0", flags: ["permissive", "commercial-allowed"], commercial: true }, { id: "mit", spdx: "MIT", flags: ["permissive", "commercial-allowed"], commercial: true }, { id: "cc-by-nc-4.0", spdx: "CC-BY-NC-4.0", flags: ["non-commercial"], commercial: false }] };
+      },
+      async publishers() {
+        return { ok: true, publishers: [{ name: "lmstudio-community", about: "GGUF and MLX conversions picked for LM Studio" }, { name: "ggml-org", about: "llama.cpp project's reference GGUFs" }, { name: "bartowski", about: "Wide range of GGUF quantisations" }] };
+      },
+      async modelYaml(text) {
+        // Demo: the shell parses for real; here only `model:` and Hugging Face `user`/`repo` pairs are picked out.
+        const model = /^model:\s*(\S+)/m.exec(text)?.[1] ?? "";
+        if (!/^[\w.-]+\/[\w.-]+$/.test(model)) return { ok: false, error: "model.yaml needs `model: organization/name`." };
+        const users = [...text.matchAll(/user:\s*(\S+)\s*\n\s*repo:\s*(\S+)/g)];
+        return { ok: true, model, description: "", sources: users.map((u) => ({ key: `${u[1]}/${u[2]}`, repo: `${u[1]}/${u[2]}`, url: `https://huggingface.co/${u[1]}/${u[2]}` })), indirectBase: null, metadata: { domain: "llm", architectures: [], formats: [], params: [], minMemoryBytes: null, contextLengths: [], toolUse: null, vision: null }, settings: {}, ignored: [] };
       },
       async card(repo) {
         return { ok: true, text: `# ${repo}\n\nDemo model card. The real app shows the repository's README as plain text.` };

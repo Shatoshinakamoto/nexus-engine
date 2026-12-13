@@ -1,0 +1,75 @@
+{
+  "model": "qwen2.5-coder-1.5b-instruct-q4_k_m",
+  "prefill": [
+    {
+      "words": 150,
+      "prompt_tokens": 218,
+      "seconds": 3.85,
+      "prompt_tokens_per_s": 56.7
+    },
+    {
+      "words": 600,
+      "prompt_tokens": 702,
+      "seconds": 13.09,
+      "prompt_tokens_per_s": 53.6
+    },
+    {
+      "words": 1200,
+      "prompt_tokens": 1341,
+      "seconds": 28.02,
+      "prompt_tokens_per_s": 47.9
+    }
+  ],
+  "cancel": [
+    {
+      "kind": "stream",
+      "cpu_s_before_drop": 15.7,
+      "seconds_to_idle": 1.0,
+      "cpu_s_after_drop": 3.5,
+      "pass": true
+    },
+    {
+      "kind": "plain",
+      "cpu_s_before_drop": 15.6,
+      "seconds_to_idle": 1.0,
+      "cpu_s_after_drop": 3.7,
+      "pass": true
+    },
+    {
+      "kind": "tools-stream",
+      "cpu_s_before_drop": 15.7,
+      "seconds_to_idle": 1.0,
+      "cpu_s_after_drop": 2.9,
+      "pass": true
+    },
+    {
+      "kind": "tools-plain",
+      "cpu_s_before_drop": 15.6,
+      "seconds_to_idle": 1.5,
+      "cpu_s_after_drop": 4.2,
+      "pass": true
+    },
+    {
+      "kind": "completions",
+      "cpu_s_before_drop": 15.7,
+      "seconds_to_idle": 1.0,
+      "cpu_s_after_drop": 3.1,
+      "pass": true
+    },
+    {
+      "kind": "decode-plain",
+      "cpu_s_before_drop": 15.7,
+      "seconds_to_idle": 0.5,
+      "cpu_s_after_drop": 0.4,
+      "pass": true
+    }
+  ],
+  "drop_after_s": 4.0,
+  "limit_s": 10.0,
+  "stopped_counter": {
+    "before": 0,
+    "after": 6
+  },
+  "still_serving": true,
+  "pass": true
+}

@@ -2330,3 +2330,18 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_053621Z_claude-rust_add432e,2026-12-13T05:36:21Z,claude-rust,add432e,,cloud container,pass,1100,0,,NTI-112 claude-rust core lib + claude-ui tests
 2026-12-13_055249Z_browser-agent_444373c,2026-12-13T05:52:49Z,browser-agent,444373c,,cloud container,pass,16,0,3,"nti10_browser_agent.rs after the memory-gate site fix (deterministic tests, real Chromium)"
 2026-12-13_055307Z_browser-agent-gate_444373c,2026-12-13T05:53:07Z,browser-agent-gate,444373c,,cloud container,fail,0,1,0,"NTI-77 route memory gate, second run (one site for both passes): held-out ten tasks twice, Qwen2.5-7B-Instruct on the na"
+2026-12-13_061056Z_nti116-real-filters_75d1e98,2026-12-13T06:10:56Z,nti116-real-filters,75d1e98,,cloud container,pass,1,0,0,NTI-116 gate: publisher + capability filters on the real Hugging Face API
+2026-12-13_061059Z_claude-rust-core_75d1e98,2026-12-13T06:10:59Z,claude-rust-core,75d1e98,,cloud container,pass,543,0,5,claude-rust-core lib after NTI-116/117 (incl. model.yaml hostile inputs)
+2026-12-13_061138Z_claude-ui_75d1e98,2026-12-13T06:11:38Z,claude-ui,75d1e98,,cloud container,pass,573,0,2,claude-ui tests after NTI-116/117
+2026-12-13_062909Z_nti119-real-modelscope_6964edd,2026-12-13T06:29:09Z,nti119-real-modelscope,6964edd,,cloud container,pass,1,0,0,"NTI-118/119 real ModelScope gate: search, file list, verified 49 MB GGUF download, wrong digest refused"
+2026-12-13_062919Z_nti32-real-hub_6964edd,2026-12-13T06:29:19Z,nti32-real-hub,6964edd,,cloud container,pass,2,0,0,Hugging Face resume/mismatch gate after the multi-source download refactor
+2026-12-13_062931Z_claude-rust-core_6964edd,2026-12-13T06:29:31Z,claude-rust-core,6964edd,,cloud container,pass,549,0,5,claude-rust core lib tests after NTI-118/119
+2026-12-13_063007Z_claude-ui_6964edd,2026-12-13T06:30:07Z,claude-ui,6964edd,,cloud container,pass,575,0,2,claude-ui tests after NTI-118/119
+2026-12-13_063016Z_cancel-nti115_d93a0c8,2026-12-13T06:30:16Z,cancel-nti115,d93a0c8,,cloud container,pass,18,0,,NTI-115 stop on disconnect + prefill speed gate
+2026-12-13_063039Z_runtime_ec7a510,2026-12-13T06:30:39Z,runtime,ec7a510,,cloud container,pass,1360,0,9,nexus-runtime lib tests after NTI-115 (merged main)
+2026-12-13_064314Z_nti127-real-filters_440bf90,2026-12-13T06:43:14Z,nti127-real-filters,440bf90,,cloud container,pass,1,0,0,NTI-127 real gate: every Discover filter narrows real Hugging Face and ModelScope results
+2026-12-13_064325Z_claude-rust-core_440bf90,2026-12-13T06:43:25Z,claude-rust-core,440bf90,,cloud container,pass,554,0,5,claude-rust core lib tests after NTI-127
+2026-12-13_064403Z_claude-ui_440bf90,2026-12-13T06:44:03Z,claude-ui,440bf90,,cloud container,pass,576,0,2,claude-ui tests after NTI-127
+2026-12-13_065256Z_nti121-real-dockerhub_baa9159,2026-12-13T06:52:56Z,nti121-real-dockerhub,baa9159,,cloud container,fail,0,1,0,"NTI-121 real Docker Hub gate: search and tags pass, registry manifest refused (HTTP 429 anonymous pull limit)"
+2026-12-13_065303Z_claude-rust-core_baa9159,2026-12-13T06:53:03Z,claude-rust-core,baa9159,,cloud container,pass,558,0,5,claude-rust core lib tests after NTI-121
+2026-12-13_065342Z_claude-ui_baa9159,2026-12-13T06:53:42Z,claude-ui,baa9159,,cloud container,pass,577,0,2,claude-ui tests after NTI-121

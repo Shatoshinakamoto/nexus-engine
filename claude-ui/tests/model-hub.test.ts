@@ -11,7 +11,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { exactFitText, FIT_CONTEXTS, fitTone, formFromSettings, gb, jobActions, jobText, settingsChips, settingsFromForm } from "../src/lib/hubModels.ts";
+import { CAPABILITY_OPTIONS, cleanSavedSearches, FORMAT_OPTIONS, isNewSince, loadAcceptedLicences, loadSavedSearches, paramsText, parseBillions, SORT_OPTIONS, storeAcceptedLicences, storeSavedSearches, DISCOVER_SOURCES, mergeSourceResults, sourceLabel, exactFitText, FIT_CONTEXTS, MAX_MODEL_YAML_BYTES, modelYamlFacts, fitTone, formFromSettings, gb, jobActions, jobText, settingsChips, settingsFromForm } from "../src/lib/hubModels.ts";
 import { cpuText, memText, soonestUnloadMinutes } from "../src/layout/StatusBar.tsx";
 import { DEVELOPER_ONLY_VIEWS, normalizeLayoutPrefs, showsAdvanced, showsDeveloper, visibleNavItems } from "../src/lib/layoutPrefs.ts";
 import { createMockHub, readLinkDemo } from "../src/bridge/mockHub.ts";
@@ -194,4 +194,106 @@ test("NTI-96 deep link: only nexus://add_mcp links reach the review card", () =>
   }
   assert.equal(isAddMcpLink("other", "nexus://add_mcp?name=demo"), false);
   assert.equal(isAddMcpLink("addMcp", 42), false);
+});
+
+test("NTI-116/117: capability choices match the shell, model.yaml facts line, demo publisher browse", async () => {
+  // Same values as claude-rust/core/src/hub.rs check_capability.
+  assert.deepEqual(CAPABILITY_OPTIONS.map((o) => o.value).slice(0, 5), ["", "vision", "embedding", "tools", "reasoning"]);
+  assert.equal(MAX_MODEL_YAML_BYTES, 64 * 1024);
+  const line = modelYamlFacts({ metadata: { params: ["8B"], architectures: ["qwen3"], formats: ["gguf", "safetensors"], contextLengths: [40960], toolUse: true, vision: false, minMemoryBytes: 4_600_000_000 } });
+  assert.equal(line, "8B · qwen3 · gguf, safetensors · 40,960 ctx · tools · needs 4.6 GB");
+  const hub = createMockHub().hub;
+  const r = await hub.search("", "gguf", "downloads", { author: "lmstudio-community", capability: "vision" });
+  assert.ok(r.ok && r.items.length === 2 && r.items.every((i) => i.id.startsWith("lmstudio-community/") && i.task === "image-text-to-text"));
+  const y = await hub.modelYaml("model: qwen/qwen3-8b\nbase:\n  - key: k\n    sources:\n      - type: huggingface\n        user: lmstudio-community\n        repo: Qwen3-8B-GGUF\n");
+  assert.ok(y.ok && y.sources[0].repo === "lmstudio-community/Qwen3-8B-GGUF");
+  assert.equal((await hub.modelYaml("model: nope\n")).ok, false);
+});
+
+test("NTI-118/119: Discover sources match the shell's allow-list; ModelScope rows and opens carry their source", async () => {
+  // Same ids the shell accepts in Discover (claude-rust/core/src/hub_bridge.rs source_arg).
+  assert.deepEqual(DISCOVER_SOURCES.map((s) => s.value), ["huggingface", "dockerhub", "ollama", "modelscope"]);
+  assert.equal(sourceLabel(undefined), "Hugging Face");
+  assert.equal(sourceLabel("modelscope"), "ModelScope");
+  assert.equal(sourceLabel("other"), "other");
+  const hub = createMockHub().hub;
+  const r = await hub.search("nomic", "gguf", "downloads", { source: "modelscope" });
+  assert.ok(r.ok && r.items.length > 0 && r.items.every((i) => i.source === "modelscope" && i.url.startsWith("https://www.modelscope.cn/models/")));
+  const o = await hub.search("Qwen/Qwen3-0.6B-GGUF", "gguf", "downloads", { source: "modelscope" });
+  assert.ok(o.ok && o.open?.source === "modelscope" && o.open.revision === "master");
+  assert.equal((await hub.search("", "gguf", "downloads", { source: "modelscope" })).ok, false);
+});
+
+test("NTI-118: merged results keep each source's rows, sort by count, interleave otherwise", () => {
+  const hf = [{ id: "a/x", source: "huggingface", downloads: 5, likes: 1 }, { id: "a/y", source: "huggingface", downloads: 1, likes: 9 }];
+  const ms = [{ id: "a/x", source: "modelscope", downloads: 7, likes: 2 }];
+  assert.deepEqual(mergeSourceResults([hf, ms], "downloads").map((r) => `${r.source}:${r.id}`), ["modelscope:a/x", "huggingface:a/x", "huggingface:a/y"]);
+  assert.deepEqual(mergeSourceResults([hf, ms], "likes").map((r) => r.likes), [9, 2, 1]);
+  assert.deepEqual(mergeSourceResults([hf, ms], "lastModified").map((r) => `${r.source}:${r.id}`), ["huggingface:a/x", "modelscope:a/x", "huggingface:a/y"]);
+  assert.equal(mergeSourceResults([hf, hf], "downloads").length, 2, "exact duplicates dropped");
+  assert.equal(mergeSourceResults([hf, ms], "downloads", 1).length, 1);
+});
+
+test("NTI-127: filter choices match the shell; sizes, saved searches and licences are checked", async () => {
+  // Same values as claude-rust/core/src/hub.rs check_format / check_sort / check_capability.
+  assert.deepEqual(FORMAT_OPTIONS.map((o) => o.value), ["gguf", "safetensors", "mlx", "onnx", "gptq", "awq", "fp8", "diffusers", "lora", "any"]);
+  assert.deepEqual(SORT_OPTIONS.map((o) => o.value), ["downloads", "likes", "lastModified", "trending", "newest"]);
+  assert.deepEqual(CAPABILITY_OPTIONS.map((o) => o.value).slice(5), ["rerank", "speech-to-text", "text-to-speech", "image", "video"]);
+  assert.equal(parseBillions(""), undefined);
+  assert.equal(parseBillions(" 7.5 "), 7.5);
+  for (const bad of ["-1", "abc", "1e9", "Infinity"]) assert.equal(parseBillions(bad), null, bad);
+  assert.equal(paramsText(7_615_616_512), "7.6B");
+  assert.equal(paramsText(494_000_000), "494M");
+  assert.equal(paramsText(70_000_000_000), "70B");
+  assert.equal(paramsText(null), "");
+  // Saved searches read back from storage are shape-checked and capped.
+  const hostile = [{ name: "x".repeat(500), query: 5, opts: { author: "a", licences: ["mit", 3], paramsMin: "7", fits: "fits", __proto__: { evil: 1 } } }, "junk", null, { name: "" }, ...Array.from({ length: 30 }, (_, i) => ({ name: `s${i}` }))];
+  const clean = cleanSavedSearches(hostile);
+  assert.equal(clean.length, 20);
+  assert.equal(clean[0].name.length, 60);
+  assert.equal(clean[0].query, "");
+  assert.deepEqual(clean[0].opts, { author: "a", licences: ["mit"], fits: "fits" });
+  assert.equal(clean[0].source, "huggingface");
+  // Storage round trip with a fake store; oversized or broken text reads as empty.
+  const mem = new Map<string, string>();
+  const store = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v) };
+  storeSavedSearches([{ name: "HF: qwen", query: "qwen", source: "huggingface", format: "gguf", sort: "downloads", opts: { commercial: true }, seenAt: 5 }], store);
+  assert.equal(loadSavedSearches(store)[0].opts.commercial, true);
+  storeAcceptedLicences(["mit", "apache-2.0"], store);
+  assert.deepEqual(loadAcceptedLicences(store), ["mit", "apache-2.0"]);
+  for (const v of ["{not json", JSON.stringify(["ok", "bad id!", 3])]) {
+    mem.set("nexus.discover.licences.v1", v);
+    assert.ok(loadAcceptedLicences(store).every((x) => x === "ok"));
+  }
+  assert.equal(isNewSince("2026-10-02T00:00:00.000Z", Date.parse("2026-10-01T00:00:00Z")), true);
+  assert.equal(isNewSince("2026-10-02T00:00:00.000Z", 0), false, "first run marks nothing new");
+  assert.equal(isNewSince("garbage", 1), false);
+  // Demo bridge narrows rows like the shell.
+  const hub = createMockHub().hub;
+  const all = await hub.search("qwen", "gguf", "downloads", {});
+  const com = await hub.search("qwen", "gguf", "downloads", { commercial: true });
+  const small = await hub.search("qwen", "gguf", "downloads", { paramsMax: 8 });
+  assert.ok(all.ok && com.ok && small.ok);
+  assert.equal(all.items.length, 3);
+  assert.equal(com.items.length, 2);
+  assert.equal(com.hidden, 1);
+  assert.ok(small.items.every((r) => (r.params ?? 0) <= 8e9));
+  const lic = await hub.licences();
+  assert.ok(lic.ok && lic.licences.some((l) => l.id === "mit" && l.commercial));
+});
+
+test("NTI-121: demo Docker Hub search keeps ai/ rows and opens ai/<name>", async () => {
+  const hub = createMockHub().hub;
+  const r = await hub.search("smol", "gguf", "downloads", { source: "dockerhub" });
+  assert.ok(r.ok && r.items.every((i) => i.source === "dockerhub" && i.id.startsWith("ai/")));
+  const o = await hub.search("ai/smollm2", "gguf", "downloads", { source: "dockerhub" });
+  assert.ok(o.ok && o.open?.source === "dockerhub" && o.open.repo === "ai/smollm2");
+  assert.equal(sourceLabel("dockerhub"), "Docker Hub");
+});
+
+test("NTI-120: demo Ollama pulls by name and refuses keywords", async () => {
+  const hub = createMockHub().hub;
+  const o = await hub.search("qwen2.5:0.5b", "gguf", "downloads", { source: "ollama" });
+  assert.ok(o.ok && o.open?.source === "ollama" && o.open.repo === "library/qwen2.5" && o.open.revision === "0.5b");
+  assert.equal((await hub.search("small chat model", "gguf", "downloads", { source: "ollama" })).ok, false);
 });

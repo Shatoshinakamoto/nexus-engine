@@ -144,7 +144,7 @@ wrong answer). Desktop runs (`NTI-78`) do not use the memory yet.
 Qwen2.5-7B-Instruct: 73 model calls in the first pass, 69 in the repeat (5.5% fewer; the gate asks for 30%), 6 of 10
 passed both times, 5 steps replayed. Most calls come from tasks the model fails (three ran to the 12-step budget),
 and a failed run teaches no route. On the six passed tasks the calls went from 33 to 30. The first step from the start
-page, `extract` and the answer still need the model. The memory stays opt-in; follow-up row `NTI-117`.
+page, `extract` and the answer still need the model. The memory stays opt-in; follow-up row `NTI-133`.
 
 **Report.** `RunReport`: task, answer, stop reason (`done`, `step_budget`, `time_budget`, `failures`,
 `model_error`, `browser_error`), every step (action, outcome, approval asked and answer, URL, refused writes),
@@ -243,7 +243,7 @@ No new third-party crate entered `Cargo.lock` (`NTI-77` adds only the `nexus-emb
   settings-updates), goes back and forth between two pages (page3-first, and gift in the held-out set: the repeat
   note does not catch an A-B-A-B cycle), answers the same text again after the one send-back instead of looking at
   the page (price-page2), and guesses a URL instead of following links (careers). Held-out: 6 of 10. Follow-up row
-  `NTI-116`.
+  `NTI-132`.
 - A 7B planner on a 4-CPU machine takes about 2.8 minutes per task (20 tasks in 56 minutes).
 - Risk words are English only; a purchase button in another language is caught by the write gate (its POST is
   blocked and repeating it asks), not by the word list.

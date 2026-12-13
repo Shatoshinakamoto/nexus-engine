@@ -224,6 +224,8 @@ pub fn check_sort(sort: &str) -> Option<&'static str> {
         "likes" => Some("likes"),
         "lastModified" | "updated" => Some("lastModified"),
         "trending" | "trendingScore" => Some("trendingScore"),
+        // NTI-127: newest first.
+        "newest" | "createdAt" => Some("createdAt"),
         _ => None,
     }
 }
@@ -235,8 +237,105 @@ pub fn check_format(format: &str) -> Option<Option<&'static str>> {
         "gguf" => Some(Some("gguf")),
         "safetensors" => Some(Some("safetensors")),
         "mlx" => Some(Some("mlx")),
+        // NTI-127: more formats NEXUS loads (ONNX, the pre-quantised GPTQ/AWQ/FP8 checkpoints NFL-4 decodes,
+        // diffusion pipelines and LoRA adapters), each a Hub tag.
+        "onnx" => Some(Some("onnx")),
+        "gptq" => Some(Some("gptq")),
+        "awq" => Some(Some("awq")),
+        "fp8" => Some(Some("fp8")),
+        "diffusers" => Some(Some("diffusers")),
+        "lora" => Some(Some("lora")),
         _ => None,
     }
+}
+
+/// Publishers offered as one-click picks in Discover (NTI-116). These are Hugging Face accounts that publish
+/// ready-to-run conversions; `lmstudio-community` is the account LM Studio's own catalog points at, so its models
+/// are reachable here without touching LM Studio's Hub (whose terms limit it to LM Studio's software).
+pub const PUBLISHER_PICKS: [(&str, &str); 8] = [
+    ("lmstudio-community", "GGUF and MLX conversions picked for LM Studio"),
+    ("ggml-org", "llama.cpp project's reference GGUFs"),
+    ("bartowski", "Wide range of GGUF quantisations"),
+    ("unsloth", "GGUF and dynamic quants, often first for new models"),
+    ("mlx-community", "MLX conversions for Apple Silicon"),
+    ("Qwen", "Qwen models from the publisher"),
+    ("google", "Gemma models from the publisher"),
+    ("microsoft", "Phi models from the publisher"),
+];
+
+/// Checks a publisher (Hub account) name for the `author` filter; same allow-list as a repository part.
+/// @returns `Some(None)` for no filter, `Some(Some(name))` for a valid name, `None` for an invalid one.
+pub fn check_author(author: &str) -> Option<Option<String>> {
+    let a = author.trim();
+    if a.is_empty() {
+        return Some(None);
+    }
+    // SECURITY: allow-list pattern; the value is sent as one encoded query parameter (CWE-20, CWE-74).
+    (REPO_PART.is_match(a) && !a.contains("..") && !a.ends_with('.')).then(|| Some(a.to_string()))
+}
+
+/// A capability filter (NTI-116), mapped to what the Hub can filter on. Vision and embedding use the Hub's task
+/// field; tool use and reasoning use tags the uploader chose, so they are best effort and labelled "tagged".
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Capability {
+    Vision,
+    Embedding,
+    ToolUse,
+    Reasoning,
+    /// NTI-127 modalities beyond LM Studio's chat focus.
+    Rerank,
+    SpeechToText,
+    TextToSpeech,
+    ImageGen,
+    VideoGen,
+}
+
+impl Capability {
+    /// The `(parameter, value)` pair added to the Hub search request.
+    pub fn param(self) -> (&'static str, &'static str) {
+        match self {
+            Capability::Vision => ("pipeline_tag", "image-text-to-text"),
+            Capability::Embedding => ("pipeline_tag", "feature-extraction"),
+            Capability::ToolUse => ("filter", "tool-use"),
+            Capability::Reasoning => ("filter", "reasoning"),
+            Capability::Rerank => ("pipeline_tag", "text-ranking"),
+            Capability::SpeechToText => ("pipeline_tag", "automatic-speech-recognition"),
+            Capability::TextToSpeech => ("pipeline_tag", "text-to-speech"),
+            Capability::ImageGen => ("pipeline_tag", "text-to-image"),
+            Capability::VideoGen => ("pipeline_tag", "text-to-video"),
+        }
+    }
+}
+
+/// Checks the capability filter: `""`/`any`, `vision`, `embedding`, `tools`, `reasoning`.
+pub fn check_capability(c: &str) -> Option<Option<Capability>> {
+    match c {
+        "" | "any" => Some(None),
+        "vision" => Some(Some(Capability::Vision)),
+        "embedding" => Some(Some(Capability::Embedding)),
+        "tools" => Some(Some(Capability::ToolUse)),
+        "reasoning" => Some(Some(Capability::Reasoning)),
+        "rerank" => Some(Some(Capability::Rerank)),
+        "speech-to-text" => Some(Some(Capability::SpeechToText)),
+        "text-to-speech" => Some(Some(Capability::TextToSpeech)),
+        "image" => Some(Some(Capability::ImageGen)),
+        "video" => Some(Some(Capability::VideoGen)),
+        _ => None,
+    }
+}
+
+/// Search options besides the words (NTI-116).
+#[derive(Clone, Debug, Default)]
+pub struct SearchOpts {
+    pub format: Option<&'static str>,
+    pub sort: &'static str,
+    pub author: Option<String>,
+    pub capability: Option<Capability>,
+    pub limit: usize,
+    /// NTI-127: one licence id (from the licence registry) the source can filter on itself.
+    pub licence: Option<String>,
+    /// NTI-127: leave out gated (login / licence-click) repositories.
+    pub ungated: bool,
 }
 
 /// The search request URL on the fixed host. `query` must already be a keyword from [`parse_query`].
@@ -246,6 +345,39 @@ pub fn search_url(query: &str, format: Option<&str>, sort: &str, limit: usize) -
     if let Some(f) = format {
         s.append_pair("filter", f);
     }
+    finish_search(s, sort, limit)
+}
+
+/// The search request URL with publisher and capability filters. An empty `query` with an author lists that
+/// publisher's models (browsing, as LM Studio's catalog does for its curated account).
+///
+/// Security: every value goes through the form encoder as one parameter; the host is fixed (CWE-74, CWE-918).
+pub fn search_url_with(query: &str, o: &SearchOpts) -> String {
+    let mut s = url::form_urlencoded::Serializer::new(String::new());
+    if !query.is_empty() {
+        s.append_pair("search", query);
+    }
+    if let Some(a) = &o.author {
+        s.append_pair("author", a);
+    }
+    if let Some(f) = o.format {
+        s.append_pair("filter", f);
+    }
+    if let Some(c) = o.capability {
+        let (k, v) = c.param();
+        s.append_pair(k, v);
+    }
+    if let Some(l) = &o.licence {
+        s.append_pair("filter", &format!("license:{l}"));
+    }
+    if o.ungated {
+        s.append_pair("gated", "false");
+    }
+    let sort = if o.sort.is_empty() { "downloads" } else { o.sort };
+    finish_search(s, sort, o.limit)
+}
+
+fn finish_search(mut s: url::form_urlencoded::Serializer<'_, String>, sort: &str, limit: usize) -> String {
     s.append_pair("sort", sort);
     s.append_pair("direction", "-1");
     s.append_pair("limit", &limit.clamp(1, MAX_RESULTS).to_string());
@@ -257,6 +389,9 @@ pub fn search_url(query: &str, format: Option<&str>, sort: &str, limit: usize) -
         "pipeline_tag",
         "gated",
         "tags",
+        // NTI-127: parameter count, context length and architecture for the size and fit filters.
+        "gguf",
+        "safetensors",
     ] {
         s.append_pair("expand[]", e);
     }
@@ -317,6 +452,15 @@ fn count(v: Option<&Value>) -> u64 {
     v.and_then(Value::as_u64).unwrap_or(0)
 }
 
+/// The parameter count a search row reports (NTI-127): the GGUF header total, else the safetensors total.
+/// Values above 10 trillion are treated as unknown (no real model is that large; guards the size math).
+fn params_of(m: &Value) -> Option<u64> {
+    ["gguf", "safetensors"]
+        .iter()
+        .find_map(|k| m.get(*k).and_then(|g| g.get("total")).and_then(Value::as_u64))
+        .filter(|n| *n > 0 && *n <= 10_000_000_000_000)
+}
+
 /// Normalises a search answer into at most [`MAX_RESULTS`] rows.
 pub fn normalize_search(answer: &Value) -> Vec<Value> {
     let Some(list) = answer.as_array() else { return vec![] };
@@ -340,6 +484,7 @@ pub fn normalize_search(answer: &Value) -> Vec<Value> {
                 .collect();
             Some(json!({
                 "id": repo.id(),
+                "source": "huggingface",
                 "author": repo.owner,
                 "likes": count(m.get("likes")),
                 "downloads": count(m.get("downloads")),
@@ -349,6 +494,9 @@ pub fn normalize_search(answer: &Value) -> Vec<Value> {
                 "formats": formats,
                 "license": tags.iter().find_map(|t| t.strip_prefix("license:")).unwrap_or(""),
                 "url": page_url(&repo),
+                "params": params_of(m),
+                "contextLength": m.get("gguf").and_then(|g| g.get("context_length")).and_then(Value::as_u64),
+                "architecture": cut(m.get("gguf").and_then(|g| g.get("architecture")), 32),
             }))
         })
         .take(MAX_RESULTS)
@@ -624,6 +772,66 @@ pub fn card_text(raw: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn nti116_publisher_and_capability_filters() {
+        let o = SearchOpts {
+            format: Some("gguf"),
+            sort: "downloads",
+            author: check_author("lmstudio-community").unwrap(),
+            capability: check_capability("vision").unwrap(),
+            limit: 20,
+            ..Default::default()
+        };
+        let u = search_url_with("", &o);
+        assert!(u.starts_with("https://huggingface.co/api/models?author=lmstudio-community&filter=gguf"), "{u}");
+        assert!(u.contains("pipeline_tag=image-text-to-text") && !u.contains("search="), "{u}");
+        let t = search_url_with("qwen", &SearchOpts { capability: Some(Capability::ToolUse), limit: 5, ..Default::default() });
+        assert!(t.contains("search=qwen") && t.contains("filter=tool-use") && t.contains("sort=downloads"), "{t}");
+        // SECURITY: hostile author names never reach the URL (CWE-74).
+        for bad in ["a&b=c", "../x", "a/b", "x.", "-x", "a b"] {
+            assert_eq!(check_author(bad), None, "{bad}");
+        }
+        assert_eq!(check_author(" "), Some(None));
+        assert_eq!(check_capability("shell"), None);
+        for (p, _) in PUBLISHER_PICKS {
+            assert!(check_author(p).unwrap().is_some(), "{p}");
+        }
+    }
+
+    #[test]
+    fn nti127_more_formats_modalities_licence_and_size_fields() {
+        for f in ["onnx", "gptq", "awq", "fp8", "diffusers", "lora"] {
+            assert_eq!(check_format(f), Some(Some(f)), "{f}");
+        }
+        assert_eq!(check_format("pickle"), None);
+        assert_eq!(check_sort("newest"), Some("createdAt"));
+        for (c, v) in [
+            ("rerank", "text-ranking"),
+            ("speech-to-text", "automatic-speech-recognition"),
+            ("text-to-speech", "text-to-speech"),
+            ("image", "text-to-image"),
+            ("video", "text-to-video"),
+        ] {
+            assert_eq!(check_capability(c).unwrap().unwrap().param(), ("pipeline_tag", v), "{c}");
+        }
+        let o = SearchOpts { licence: Some("mit".into()), ungated: true, limit: 5, ..Default::default() };
+        let u = search_url_with("qwen", &o);
+        assert!(u.contains("filter=license%3Amit") && u.contains("gated=false"), "{u}");
+        assert!(u.contains("expand%5B%5D=gguf") && u.contains("expand%5B%5D=safetensors"), "{u}");
+        let rows = normalize_search(&json!([
+            {"id": "a/gguf", "gguf": {"total": 7615616512u64, "context_length": 131072, "architecture": "qwen2"}},
+            {"id": "a/st", "safetensors": {"total": 494032768u64}},
+            {"id": "a/huge", "safetensors": {"total": u64::MAX}},
+            {"id": "a/none"}
+        ]));
+        assert_eq!(rows[0]["params"], 7615616512u64);
+        assert_eq!(rows[0]["contextLength"], 131072);
+        assert_eq!(rows[0]["architecture"], "qwen2");
+        assert_eq!(rows[1]["params"], 494032768u64);
+        assert_eq!(rows[2]["params"], Value::Null, "absurd counts are unknown");
+        assert_eq!(rows[3]["params"], Value::Null);
+    }
 
     #[test]
     fn query_kinds() {

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1c0c53a01f206dc02415f5e249e977de4882b6788cc290e710867d1a1f9dc0b8",
+   "size": 1400
+  },
+  "command.txt": {
+   "sha256": "1657c2c8ce18fc06efd3e355d45005096aa1a47080f40e1f595421a3184fcf4e",
+   "size": 80
+  },
+  "environment.md": {
+   "sha256": "b8814b70e76bc5cdcc85b4efae3a79ae3e61e6866dcc9882e6c46e36d2ca27f0",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "6267b5c5f9a10740472a2c334d761e9e5f716bc11ce143822fa2f37a4131953c",
+   "size": 121824
+  },
+  "results/summary.txt": {
+   "sha256": "bc812de415e1669f446c4f48a4ccfaafdbb05d355e2a0f5293af4ad1bf862ef6",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a910c69be2ae56fd2e72ddb2561957d253578f0e4ac85dc020fe301a2aa2efd3",
+  "run_id": "2026-12-13_062931Z_claude-rust-core_6964edd"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "6964edd993ccb691981038d9b690c3b2facbce4e",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T06:30:07Z",
+  "dirty": false,
+  "duration_s": 16.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_063007Z_claude-ui_6964edd",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 575,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-ui tests after NTI-118/119",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
