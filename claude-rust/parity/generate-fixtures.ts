@@ -629,6 +629,9 @@ const POST_FREEZE_BODIES: unknown[] = [
   { enabled: true, allow_write: true, path: "../x" }, { allow_write: true }, { enabled: "yes" },
   { op: "learn", learn: { url: "https://docs.example.org/", requested_by: "me", catdb: "notes", insecure_allow_private_hosts: ["10.0.0.1"] }, path: "/x" },
   { op: "learn", learn: ["https://e.org/"] }, { op: "suggest", text: "learn this site https://e.org/" }, { op: "forget", site_id: 3, forget_passages: true },
+  // NTI-11 follow-up: render_javascript passes through (the runtime decides); a non-boolean is passed as-is and refused there.
+  { op: "learn", learn: { url: "https://app.example.org/", requested_by: "me", catdb: "notes", render_javascript: true, renderer: "/bin/sh" } },
+  { op: "learn", learn: { url: "https://app.example.org/", requested_by: "me", catdb: "notes", render_javascript: "yes" } },
   { op: "import", bundle: {} }, { op: "export", site_id: 1 }, { op: "tick" }, { op: "LEARN" },
   { enabled: true, refresh_days: 7, insecure_allow_private_hosts: ["10.0.0.1"], use_system_proxy: true, trusted_bundle_keys: ["ab"] },
   // Live telemetry bodies: a valid filter and cursor, no filter, refused filters (upper case, space, too long, too

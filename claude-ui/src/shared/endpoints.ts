@@ -219,7 +219,12 @@ const SITES_SETTINGS_KEYS = [
   "enabled", "refresh_days", "auto_refresh", "max_pages_per_site", "max_depth", "min_host_delay_ms", "pages_per_tick",
   "max_pages_per_hour", "use_sitemaps", "pages_per_user_per_day",
 ];
-const SITES_LEARN_KEYS = ["url", "requested_by", "catdb", "category", "whole_host", "max_pages", "max_depth", "refresh_days", "auto_refresh"];
+// NTI-11 follow-up: `render_javascript` asks for the headless render of one site. The runtime refuses it unless the
+// operator turned `render_javascript` on in sitelearn.json (not a window setting) and the render helper is installed.
+const SITES_LEARN_KEYS = [
+  "url", "requested_by", "catdb", "category", "whole_host", "max_pages", "max_depth", "refresh_days", "auto_refresh",
+  "render_javascript",
+];
 
 export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   health: () => ({ method: "GET", path: "/health" }),

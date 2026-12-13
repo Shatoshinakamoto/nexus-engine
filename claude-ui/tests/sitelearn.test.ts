@@ -10,7 +10,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { learnBody, relTime, setRefreshBody, settingsBody, statusLabel } from "../src/lib/sitelearn";
+import { learnBody, learnRefusal, relTime, setRefreshBody, settingsBody, statusLabel } from "../src/lib/sitelearn";
 import { RUNTIME_ENDPOINTS, resolveEndpoint } from "../src/shared/endpoints";
 import { SENSITIVE_RUNTIME_ACTIONS } from "../src/bridge/types";
 
@@ -25,6 +25,22 @@ test("learn bodies are exact and hostile links are refused", () => {
   assert.ok("problem" in learnBody("https://e.org/", "notes", "me", { refreshDays: 0 }));
   assert.ok("problem" in learnBody("https://e.org/", "notes", "me", { refreshDays: 366 }));
   assert.ok("problem" in learnBody("https://e.org/", "notes", "me", { category: "../../etc" }));
+});
+
+test("render JavaScript is asked per site and its refusals are explained (NTI-11 follow-up)", () => {
+  const on = learnBody("https://app.example.org/", "notes", "me", { renderJavascript: true });
+  assert.deepEqual(on, { body: { op: "learn", learn: { url: "https://app.example.org/", requested_by: "me", catdb: "notes", render_javascript: true } } });
+  // Off by default: the key is left out, not sent as false.
+  const off = learnBody("https://app.example.org/", "notes", "me", { renderJavascript: false });
+  assert.ok("body" in off && !("render_javascript" in (off.body.learn as Record<string, unknown>)));
+  // The bridge passes the key on (the runtime decides; the window cannot turn rendering on in the config).
+  const c = resolveEndpoint(RUNTIME_ENDPOINTS as never, "sitesOp", { op: "learn", learn: { url: "https://app.example.org/", requested_by: "me", catdb: "n", render_javascript: true, renderer: "/bin/sh" } });
+  assert.deepEqual((c.body as { learn: Record<string, unknown> }).learn, { url: "https://app.example.org/", requested_by: "me", catdb: "n", render_javascript: true });
+  // SECURITY: render_javascript is not a window setting: settings bodies drop it (CWE-915).
+  assert.deepEqual(settingsBody({ enabled: true, render_javascript: true } as never), { enabled: true });
+  assert.match(learnRefusal("refused: render_disabled"), /render_javascript.*sitelearn\.json/);
+  assert.match(learnRefusal("render_unavailable"), /nexus-render helper/);
+  assert.equal(learnRefusal("bad_config"), "bad_config");
 });
 
 test("refresh and settings bodies", () => {
