@@ -8,6 +8,16 @@
 - `claude-rust/tests/scripts/installer-hooks.test.mjs` 9/9 (static), NSIS hooks compiled with makensis 3 (Linux);
   the real install/uninstall is the PC check `NTI-PC-8`.
 
+## 2026-12-13 - Browser agent loop guards (NTI-132): 20-task 7B gate met, 18/20
+### Added
+- `run_task` loop guards: refuse a toggle undo, a repeat of a step that changed nothing, a third identical step, a
+  guessed same-site address (with the start page's links) and a fourth visit to one page; notes for checkbox state,
+  missing pages and page cycles; read-only auto-extract on the send-back; "(filled)" for password fields.
+  `AgentConfig::loop_guards_off` (tests: `NEXUS_BROWSER_AGENT_NO_GUARDS=1`) for A/B runs.
+- Second held-out set (10 tasks behind More > Company) and gate `gate_held_out_two_ten_tasks_with_a_local_model`.
+### Changed
+- 7B results: 20 tasks 18/20 (was 16, gate met); second held-out set 0/10 with guards, 0/8 without. New row
+  `NTI-134` (page finding).
 ## 2026-12-13 - Windows installer build fixes for fast-anything (NTI-43 follow-up)
 ### Fixed
 - `.gitattributes`: `third_party/fast-anything/** -text` and `third_party/agency-agents/** -text`, so a Windows
