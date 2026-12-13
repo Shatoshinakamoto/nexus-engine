@@ -270,8 +270,22 @@ export interface HubBridgeParts {
     eject(model: string): Promise<{ ok: true; data: unknown } | HubFail>;
     loaded(): Promise<{ ok: true; data: { models: { name: string; size: number; expires_at: string }[] } } | HubFail>;
     estimate(path: string, contextLength?: number): Promise<{ ok: true; data: unknown } | HubFail>;
+    /** NTI-128: native file dialog, then a native confirmation, then copy / hard link / move into
+     *  `<models>/imported/<publisher>/<model>/`. The window names only the mode and optional names. */
+    importFiles(mode: ImportMode, publisher?: string, model?: string): Promise<ImportResult | HubFail>;
   };
   system: {
     stats(): Promise<SystemStats>;
   };
+}
+
+/** How `models.import` brings a file in (NTI-128). */
+export type ImportMode = "copy" | "link" | "move";
+
+/** The answer of `models.import`: files imported and files skipped with a reason. */
+export interface ImportResult {
+  ok: true;
+  cancelled?: boolean;
+  imported: { name: string; dest: string; repo: string; format: "gguf" | "safetensors"; size: number; sha256: string | null }[];
+  skipped: { name: string; reason: string }[];
 }

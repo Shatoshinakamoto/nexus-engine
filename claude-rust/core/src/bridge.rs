@@ -668,6 +668,7 @@ impl Bridge {
             "models.eject" => self.models_eject(&p).await,
             "models.loaded" => self.models_loaded().await,
             "models.estimate" => self.models_estimate(&p).await,
+            "models.import" => self.models_import(&p).await,
             "system.stats" => Ok(crate::sysstats::read()),
             "localMcp.fromLink" => self.local_mcp_from_link(&p).await,
 
@@ -4534,6 +4535,54 @@ mod tests {
             r#"{{"id":{id},"name":"m{id}","type":"LORA","nsfw":false,"nsfwLevel":{level},"minor":{minor},"poi":false,"tags":["style"],"creator":{{"username":"u"}},"stats":{{"downloadCount":1}},"description":"<p>Hello &amp; bye</p>","modelVersions":[{{"id":{id}0,"name":"v1","baseModel":"SD 1.5","nsfwLevel":{level},"files":[{{"name":"w.safetensors","type":"Model","primary":true,"metadata":{{"format":"SafeTensor"}},"pickleScanResult":"Success","virusScanResult":"Success","sizeKB":2.0,"hashes":{{"SHA256":"{sha}"}}}}]}}]}}"#
         )
     }
+    /// NTI-128: `models.import` takes only files from the native dialog, checks them, asks once natively, and
+    /// imports into `<home>/.cache/nexus/models/imported/<publisher>/<model>/`; links and wrong types are skipped.
+    #[tokio::test]
+    async fn models_import_asks_then_imports_checked_files() {
+        let s = setup("bridge-import", vec![]);
+        let src = s.dir.join("picked");
+        std::fs::create_dir_all(&src).unwrap();
+        let mut g = b"GGUF".to_vec();
+        g.extend_from_slice(&[3, 0, 0, 0, 9, 9, 9, 9]);
+        std::fs::write(src.join("tiny-q4.gguf"), &g).unwrap();
+        std::fs::write(src.join("evil.bin"), b"\x80\x02pickle").unwrap();
+        std::fs::write(src.join("fake.gguf"), b"nope").unwrap();
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(src.join("tiny-q4.gguf"), src.join("link.gguf")).unwrap();
+        let picks: Vec<_> = ["tiny-q4.gguf", "evil.bin", "fake.gguf", "link.gguf"].iter().map(|n| src.join(n)).collect();
+        // Cancelled dialog: nothing happens.
+        let c = s.ok("models.import", json!({})).await;
+        assert_eq!(c["cancelled"], true, "{c}");
+        assert_eq!(s.ok("models.import", json!({"mode": "steal"})).await["ok"], false);
+        *s.dialog.picks.lock().unwrap() = Some(picks.clone());
+        // Declined: nothing written.
+        s.answers(Some(false));
+        let before = s.asked();
+        let d = s.ok("models.import", json!({"mode": "copy", "publisher": "me"})).await;
+        assert_eq!(d["ok"], false, "{d}");
+        assert_eq!(s.asked(), before + 1);
+        let dest = s.dir.join(".cache/nexus/models/imported/me/tiny-q4/tiny-q4.gguf");
+        assert!(!dest.exists());
+        // Allowed: the GGUF is copied with its hash; the others are skipped with reasons.
+        s.answers(Some(true));
+        let r = s.ok("models.import", json!({"mode": "copy", "publisher": "me"})).await;
+        assert_eq!(r["ok"], true, "{r}");
+        assert_eq!(r["imported"].as_array().unwrap().len(), 1, "{r}");
+        assert_eq!(r["imported"][0]["repo"], "me/tiny-q4");
+        assert_eq!(r["imported"][0]["sha256"].as_str().unwrap().len(), 64);
+        assert_eq!(std::fs::read(&dest).unwrap(), g);
+        let skipped = r["skipped"].as_array().unwrap();
+        assert_eq!(skipped.len(), if cfg!(unix) { 3 } else { 2 }, "{r}");
+        let q = s.dialog.asked.lock().unwrap().last().cloned().unwrap();
+        assert!(q.message.contains("Import 1 model file") || q.title.contains("Import 1 model file"), "{q:?}");
+        // A second import of the same file is refused (never overwritten).
+        let again = s.ok("models.import", json!({"mode": "copy", "publisher": "me"})).await;
+        assert_eq!(again["imported"], json!([]), "{again}");
+        // Too many files at once.
+        *s.dialog.picks.lock().unwrap() = Some(vec![src.join("tiny-q4.gguf"); crate::model_import::MAX_FILES + 1]);
+        assert_eq!(s.ok("models.import", json!({})).await["ok"], false);
+    }
+
     /// NTI-122: Civitai search keeps only rows that pass the safe-content lock, a mature model opens nothing even
     /// by address, versions become safetensors options with Civitai's SHA-256 and the version id as the remote,
     /// the card is plain text, and every request carries nsfw=false.

@@ -11,7 +11,7 @@
 //! Dependencies: none.
 
 /// Every bridge method the window may call, in the TypeScript order.
-pub const BRIDGE_METHODS: [&str; 115] = [
+pub const BRIDGE_METHODS: [&str; 116] = [
     "app.info",
     "app.openExternal",
     "app.diagnostics",
@@ -143,6 +143,7 @@ pub const BRIDGE_METHODS: [&str; 115] = [
     "models.eject",
     "models.loaded",
     "models.estimate",
+    "models.import",
     "system.stats",
     "localMcp.fromLink",
     // NTI-86: the MCP gateway's held tool calls (list, decline, approve after the native dialog).

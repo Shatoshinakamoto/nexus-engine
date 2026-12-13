@@ -331,3 +331,17 @@ test("NTI-120: demo Ollama pulls by name and refuses keywords", async () => {
   assert.ok(o.ok && o.open?.source === "ollama" && o.open.repo === "library/qwen2.5" && o.open.revision === "0.5b");
   assert.equal((await hub.search("small chat model", "gguf", "downloads", { source: "ollama" })).ok, false);
 });
+
+test("NTI-128: demo import names the destination under imported/<publisher>/<model>; copies carry a hash, links do not", async () => {
+  const hub = createMockHub();
+  const copy = await hub.runtimeModels.importFiles("copy", "me", "tiny");
+  assert.equal(copy.ok, true);
+  if (!copy.ok) return;
+  assert.equal(copy.imported[0].repo, "me/tiny");
+  assert.match(copy.imported[0].dest, /imported\/me\/tiny\/tiny\.gguf$/);
+  assert.equal(copy.imported[0].sha256?.length, 64);
+  assert.match(copy.skipped[0].reason, /pickle/);
+  const link = await hub.runtimeModels.importFiles("link");
+  assert.equal(link.ok && link.imported[0].sha256, null);
+  assert.equal(link.ok && link.imported[0].repo.startsWith("local/"), true);
+});

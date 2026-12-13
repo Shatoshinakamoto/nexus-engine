@@ -76,7 +76,7 @@ filter set, the shared design, and the plan rows (`NTI-116`..`NTI-130` in the
 | `NTI-122` | Civitai source (diffusion; mature content locked off) | 8 |
 | `NTI-124` | Curated collections: LocalAI gallery (+ GPT4All study) | 9 |
 | `NTI-125` | Cloud tab: OpenRouter catalog through Connections | 10 |
-| `NTI-128` | Import local model files (sideload) | 11 |
+| `NTI-128` | Import local model files (sideload) — done 2026-12-13 | 11 |
 | `NTI-129` | `nexus get` CLI over every source | 12 |
 | `NTI-126` | Hugging Face mirror and compatible hubs | 13 |
 | `NTI-123` | Kaggle Models (person's token) | 14 |

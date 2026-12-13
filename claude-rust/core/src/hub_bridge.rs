@@ -12,7 +12,10 @@
 //!  - `modelPrefs.get`, `modelPrefs.set {model, settings}`, `models.load {model}`, `models.eject {model}`,
 //!    `models.loaded`, `models.estimate {path, contextLength}`: My Models (NTI-34);
 //!  - `system.stats`: the status bar's RAM / CPU readout (NTI-36);
-//!  - `localMcp.fromLink {link}`: reads an "Add to NEXUS" link into a draft for the confirmation card (NTI-37).
+//!  - `localMcp.fromLink {link}`: reads an "Add to NEXUS" link into a draft for the confirmation card (NTI-37);
+//!  - `models.import {mode?, publisher?, model?}`: import local model files after a native dialog and confirmation
+//!    (NTI-128, crate::model_import).
+//!
 //! Rules live in crate::hub, crate::hub_downloads, crate::hub_shelf, crate::model_prefs, crate::sysstats and
 //! crate::mcp_link; this file adds the privacy switch, Offline Mode, the native confirmation and the activity log.
 //! Inputs: window payloads (untrusted); Hub answers (untrusted); the runtime's answers.
@@ -1076,6 +1079,129 @@ impl Bridge {
             }
             Err(e) => Ok(hub_bad(e)),
         }
+    }
+}
+
+
+impl Bridge {
+    /// `models.import {mode?, publisher?, model?}` (plan NTI-128, the counterpart of LM Studio's `lms import`):
+    /// the native "Browse files" dialog, a check of every chosen file (crate::model_import::plan), one native
+    /// confirmation naming each file, its destination and the mode, then the import and an activity-log entry.
+    /// Returns `{ok, cancelled?, imported: [{name, dest, repo, format, size, sha256}], skipped: [{name, reason}]}`.
+    /// Security: the window names only the mode and optional names; the files come from the OS dialog and are
+    /// checked here (CWE-20, CWE-59, CWE-434); nothing is written before the person allows it (NIST AC-3, AU-2).
+    pub(super) async fn models_import(&self, p: &Value) -> Result<Value, BridgeError> {
+        use crate::model_import::{self as mi, Mode};
+        let Some(mode) = Mode::parse(field(p, "mode").and_then(Value::as_str)) else {
+            return Ok(hub_bad("mode must be \"copy\", \"link\" or \"move\"."));
+        };
+        // SECURITY: optional names are length-capped here and pattern-checked by model_import (CWE-20).
+        let name_arg = |k: &str| -> Result<Option<String>, Value> {
+            match field(p, k) {
+                None | Some(Value::Null) => Ok(None),
+                Some(Value::String(s)) if s.len() <= 96 => Ok(Some(s.clone())),
+                _ => Err(hub_bad(format!("{k} must be a short name."))),
+            }
+        };
+        let (publisher, model) = match (name_arg("publisher"), name_arg("model")) {
+            (Ok(a), Ok(b)) => (a, b),
+            (Err(e), _) | (_, Err(e)) => return Ok(e),
+        };
+        let Some(chosen) = self.deps.approvals.dialog().pick_paths(false).await else {
+            return Ok(json!({ "ok": true, "cancelled": true, "imported": [], "skipped": [] }));
+        };
+        // SECURITY: a bounded number of files per import (CWE-400).
+        if chosen.len() > mi::MAX_FILES {
+            return Ok(hub_bad(format!("Choose at most {} files at a time.", mi::MAX_FILES)));
+        }
+        let root = self.deps.home.join(".cache").join("nexus").join("models");
+        let (plans, mut skipped) = blocking(move || {
+            let mut plans: Vec<mi::Planned> = vec![];
+            let mut skipped = vec![];
+            for src in &chosen {
+                let name = src.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+                match mi::plan(src, &root, publisher.as_deref(), model.as_deref()) {
+                    // Two chosen files with the same name would collide in one folder: keep the first.
+                    Ok(pl) if plans.iter().any(|x| x.dest == pl.dest) => {
+                        skipped.push(json!({ "name": name, "reason": "Another chosen file has the same name." }))
+                    }
+                    Ok(pl) => plans.push(pl),
+                    Err(e) => skipped.push(json!({ "name": name, "reason": e })),
+                }
+            }
+            Ok((plans, skipped))
+        })
+        .await?;
+        if plans.is_empty() {
+            return Ok(json!({ "ok": true, "imported": [], "skipped": skipped }));
+        }
+        let mut detail = vec![format!("How: {}", mode.describe())];
+        for pl in &plans {
+            detail.push(format!(
+                "{} ({}, {}) -> {}",
+                crate::describe::quote(&pl.src.to_string_lossy(), 200),
+                pl.format,
+                human_bytes(pl.size),
+                crate::describe::quote(&pl.dest.to_string_lossy(), 200),
+            ));
+        }
+        let req = ApprovalRequest {
+            action: "models.import".into(),
+            target: plans.iter().map(|x| x.repo.as_str()).collect::<Vec<_>>().join(", "),
+            title: format!("Import {} model file{} into NEXUS?", plans.len(), if plans.len() == 1 { "" } else { "s" }),
+            detail,
+            body: json!({
+                "mode": format!("{mode:?}").to_lowercase(),
+                "files": plans.iter().map(|x| json!({
+                    "src": x.src.to_string_lossy(), "dest": x.dest.to_string_lossy(), "size": x.size,
+                })).collect::<Vec<_>>(),
+            }),
+            allow_label: Some("Import".into()),
+        };
+        let answer = self.deps.approvals.request(&req).await?;
+        if answer.decision != Decision::Allowed {
+            return Ok(declined(answer.decision, "Nothing was imported."));
+        }
+        let (imported, failed) = blocking(move || {
+            let mut imported = vec![];
+            let mut failed = vec![];
+            for pl in &plans {
+                let name = pl.dest.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+                match mi::execute(pl, mode) {
+                    Ok(sha) => imported.push(json!({
+                        "name": name, "dest": pl.dest.to_string_lossy(), "repo": pl.repo,
+                        "format": pl.format, "size": pl.size, "sha256": sha,
+                    })),
+                    Err(e) => failed.push(json!({ "name": name, "reason": e })),
+                }
+            }
+            Ok((imported, failed))
+        })
+        .await?;
+        skipped.extend(failed);
+        self.audit(crate::audit_log::entry(
+            "models.import",
+            &utf16_prefix(&req.target, 200),
+            "allowed",
+            &format!("{} imported ({}), {} skipped", imported.len(), mode.describe(), skipped.len()),
+        ))
+        .await;
+        Ok(json!({ "ok": true, "imported": imported, "skipped": skipped }))
+    }
+}
+
+fn human_bytes(n: u64) -> String {
+    const U: [&str; 5] = ["B", "KB", "MB", "GB", "TB"];
+    let mut v = n as f64;
+    let mut i = 0;
+    while v >= 1024.0 && i < U.len() - 1 {
+        v /= 1024.0;
+        i += 1;
+    }
+    if i == 0 {
+        format!("{n} B")
+    } else {
+        format!("{v:.1} {}", U[i])
     }
 }
 

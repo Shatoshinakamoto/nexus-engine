@@ -168,7 +168,11 @@ runs.
 | 2026-12-13 08:34:36 | claude-rust | `12c509d` | pass | [NXDB-39b: nxdb window actions in claude-rust-core: lib tests + TypeScript parity](runs/2026-12-13_083436Z_claude-rust_12c509d/RUN.md) |
 | 2026-12-13 08:34:06 | claude-ui | `12c509d` | pass | [NXDB-39b: NXDB stores card, window rules and endpoint builders: claude-ui unit tests + typecheck](runs/2026-12-13_083406Z_claude-ui_12c509d/RUN.md) |
 | 2026-12-13 08:34:04 | runtime | `12c509d` | pass | [NXDB-39b: nxdb config patch + preview gate step, nexus-runtime unit tests](runs/2026-12-13_083404Z_runtime_12c509d/RUN.md) |
+| 2026-12-13 08:21:16 | claude-ui | `4350db9` | pass | [claude-ui tests after NTI-128](runs/2026-12-13_082116Z_claude-ui_4350db9/RUN.md) |
+| 2026-12-13 08:15:22 | nexus-runtime-direct-load | `4350db9` | pass | [nexus-runtime direct_load unit tests incl. NTI-128 library listing](runs/2026-12-13_081522Z_nexus-runtime-direct-load_4350db9/RUN.md) |
 | 2026-12-13 08:14:19 | runtime | `5aa33f0` | pass | [NXDB-39 nexus_nxdb chat context, read-only helper jail and content-gate fit: nexus-runtime unit tests](runs/2026-12-13_081419Z_runtime_5aa33f0/RUN.md) |
+| 2026-12-13 08:13:59 | claude-rust-core | `4350db9` | pass | [claude-rust core lib tests after NTI-128](runs/2026-12-13_081359Z_claude-rust-core_4350db9/RUN.md) |
+| 2026-12-13 08:13:45 | nti128-import-gate | `4350db9` | pass | [NTI-128 real GGUF import (copy/link/move) then nexus-runtime lists and generates](runs/2026-12-13_081345Z_nti128-import-gate_4350db9/RUN.md) |
 | 2026-12-13 07:38:06 | claude-ui | `7ed4a41` | pass | [claude-ui tests after NTI-125](runs/2026-12-13_073806Z_claude-ui_7ed4a41/RUN.md) |
 | 2026-12-13 07:37:22 | claude-rust-core | `7ed4a41` | pass | [claude-rust-core lib tests after NTI-125](runs/2026-12-13_073722Z_claude-rust-core_7ed4a41/RUN.md) |
 | 2026-12-13 07:37:15 | nti125-real-openrouter | `7ed4a41` | pass | [NTI-125 real OpenRouter catalog: rows, filters, open-weight links](runs/2026-12-13_073715Z_nti125-real-openrouter_7ed4a41/RUN.md) |

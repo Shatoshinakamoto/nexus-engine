@@ -15,6 +15,17 @@
 - `POST /v1/nexus/nxdb/context` (preview) runs the same content-gate step as a chat, so it shows exactly what a chat
   would be given.
 
+## 2026-12-13 - Import local model files into My Models (NTI-128)
+### Added
+- My Models › **Import files…** (bridge `models.import`, `claude-rust/core/src/model_import.rs`): choose GGUF or
+  safetensors files in the native dialog and copy, hard-link or move them into
+  `~/.cache/nexus/models/imported/<publisher>/<model>/` after one native confirmation (LM Studio `lms import`
+  counterpart). Copies report their SHA-256. BRIDGE_METHODS is now 116.
+- nexus-runtime lists the NEXUS library (`imported`, `hf`, `modelscope`, `docker`, `ollama`, `civitai` areas) as
+  `<area>--<owner>--<name>`, so imported and Discover-downloaded models load from My Models (`NEXUS_DIRECT_LIBRARY=0`
+  turns it off).
+- Gate: `scripts/research/nti128_import_gate.py` + ignored test `claude-rust/core/tests/nti128_real_import.rs`.
+
 ## 2026-12-13 - NXDB stores as chat context (`nexus_nxdb`, NXDB-39)
 ### Added
 - Opt-in NXDB chat context: `POST /v1/chat/completions` takes `"nexus_nxdb": "<store>"` (or, with `auto_bound`, the

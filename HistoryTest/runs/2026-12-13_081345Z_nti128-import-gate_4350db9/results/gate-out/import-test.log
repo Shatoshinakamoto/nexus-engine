@@ -1,0 +1,10 @@
+
+running 1 test
+NTI128_SUMMARY {"sha256":"66967fbece6dbe97886593fdbb73589584927e29119ec31f08090732d1861739","copy":"<home>/.cache/nexus/models/imported/local/stories15M-q4_0/stories15M-q4_0.gguf","link":"<home>/.cache/nexus/models/imported/gate/linked/linked-copy.gguf","move":"<home>/.cache/nexus/models/imported/gate/moved/moved-copy.gguf","refused":["second import","symlink","pickle renamed .gguf",".bin"]}
+test nti128_real_gguf_copy_link_move ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.24s
+
+   Compiling claude-rust-core v0.1.0 (/home/user/nexus-engine/claude-rust/core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.02s
+     Running tests/nti128_real_import.rs (target/debug/deps/nti128_real_import-b1697e81fcad9923)

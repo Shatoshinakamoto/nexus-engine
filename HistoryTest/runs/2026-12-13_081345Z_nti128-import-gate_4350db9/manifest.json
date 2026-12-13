@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "425d7bb3c5e0e9e53cb81702a3f9de9162607ad31178821ef376f0af792e13a0",
+   "size": 1922
+  },
+  "command.txt": {
+   "sha256": "e3237c0fb6320b0eaffa330f77a6a71ec9504ba016c158bd81e267cc0d073c9b",
+   "size": 197
+  },
+  "environment.md": {
+   "sha256": "82b04dff991f78ce9c67f9c0332f20b2d3ea3c79aefed9b1bbcdcc57e8819a76",
+   "size": 208
+  },
+  "logs/output.log": {
+   "sha256": "7e90be0e0ca664ed45ab8eb9dc63e2fc7b5a9a7ab9c9d58863c5c0a560c6c126",
+   "size": 515
+  },
+  "results/gate-out/generate.json": {
+   "sha256": "b690970674364434d5b0e2eaf06519dabecfabe79f87dceaa711f911566c466e",
+   "size": 691
+  },
+  "results/gate-out/import-test.log": {
+   "sha256": "a66841aa83e7021377239fadfb73896e8074d539d1663c385afc27f7cbfcf5bb",
+   "size": 801
+  },
+  "results/gate-out/runtime.log": {
+   "sha256": "c96ce5b627c42cd20c6601b71806f5e0a269b075970bf16b2ba8fc23bd45d80f",
+   "size": 215
+  },
+  "results/gate-out/summary.json": {
+   "sha256": "12777711985d0c7c78d5dd37f55795f0bdab67ae89cae3468525067b0b2cb2a5",
+   "size": 514
+  },
+  "results/gate-out/tags.json": {
+   "sha256": "5008f28481c95008faeef5f9407e77b5c8921a5e3b4dc260a5793f8d6146e7d6",
+   "size": 1028
+  },
+  "results/summary.txt": {
+   "sha256": "138b7b8a1616be0a628b05233465bb560046dcfcbdba13aa3a14781a0beb3d73",
+   "size": 298
+  }
+ },
+ "previous": {
+  "manifest_sha256": "43e40602c92945dc15e5494cf885f526f66676f88cbac40b0b099dd13637d14c",
+  "run_id": "2026-12-13_073806Z_claude-ui_7ed4a41"
+ },
+ "run": {
+  "area": "nti128-import-gate",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4350db9186f3b06efe4dfe1d985bab2f8fe11c47",
+  "count_unit": "",
+  "date_utc": "2026-12-13T08:13:45Z",
+  "dirty": false,
+  "duration_s": 9.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_081345Z_nti128-import-gate_4350db9",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-128 real GGUF import (copy/link/move) then nexus-runtime lists and generates",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
