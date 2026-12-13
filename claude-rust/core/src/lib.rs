@@ -86,6 +86,8 @@ pub mod fast_kit;
 pub mod pack;
 // NTI-108: `nexus explain` (explain outline of a diff: checked / reached / assumed / unexplained); remove to drop it.
 pub mod explain_diff;
+// NTI-108: opt-in mutation check of an explain outline ("prove the marks").
+pub mod explain_prove;
 // NTI-81: risk tiers for model-requested commands (Bypass never covers deleting/publishing commands).
 pub mod command_risk;
 // NTI-95: reads `.git/index` (no git process) so a clean-tree `git checkout .` is not flagged as destructive.
