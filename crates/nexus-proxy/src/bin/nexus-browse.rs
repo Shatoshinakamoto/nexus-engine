@@ -8,9 +8,11 @@
 //          `nexus-runtime serve`) picks one action per step; the agent runs it in a fresh,
 //          throw-away headless browser behind the CAP-306 egress proxy.
 // Inputs:  CLI flags (task, start URL, allowed hosts, model endpoint + name, budgets);
-//          the person's yes/no answers on the controlling terminal (/dev/tty).
+//          the person's yes/no answers on the controlling terminal (/dev/tty), or, with
+//          --approval-pipe (NTI-78, NEXUS Desktop), from the parent program over stdin.
 // Outputs: the run report as JSON on stdout (and, with --report, in a new 0600 file);
-//          approval questions and warnings on stderr; exit codes below.
+//          approval questions and warnings on stderr (on stdout as JSON lines with
+//          --approval-pipe); exit codes below.
 // Trust boundaries: web pages and the model's replies are untrusted; the person at the
 //          terminal is the only one who can approve a risky action.
 // Security controls:
@@ -24,6 +26,10 @@
 //   - CWE-22 / CWE-732: downloads go only to --download-dir, which must be a real directory
 //     closed to other users (0700); files are named by a random id, never by the site.
 //   - CWE-532: typed passwords appear as *** in the report; nothing is logged elsewhere.
+//   - NTI-78 pipe mode: a question names its number; only the exact answer `{"n":N,"approve":true}`
+//     for that number allows the action; anything else (no answer, a longer or malformed line,
+//     another number, a closed pipe) refuses it (fail closed, NIST AC-3). The pipe belongs to the
+//     parent that started this program (NEXUS Desktop), which asks the person in a native dialog.
 // Dependencies: nexus_proxy::mcp_nx::{browser, browser_agent}, clap (workspace), serde_json.
 // =============================================================================
 
@@ -95,6 +101,11 @@ struct Cli {
     /// Refuse every risky action without asking (for unattended runs).
     #[arg(long)]
     deny_all: bool,
+    /// Ask approvals over stdin/stdout instead of the terminal (NTI-78: NEXUS Desktop starts this program and
+    /// shows each question in a native dialog). Each question is one JSON line on stdout; the answer is one JSON
+    /// line on stdin; the report is the last stdout line, as `{"type":"report","report":{...}}`.
+    #[arg(long, conflicts_with = "deny_all")]
+    approval_pipe: bool,
     /// Turn off Chromium's sandbox. INSECURE — DEV ONLY: needed only when running as root in a
     /// throw-away container, where Chromium will not start with its sandbox.
     #[arg(long)]
@@ -262,6 +273,39 @@ fn ask_tty(card: &ApprovalCard, req: &ApprovalRequest) -> Option<ApprovalCard> {
     matches!(line.trim().to_ascii_lowercase().as_str(), "yes" | "y").then(|| card.clone())
 }
 
+/// NTI-78: asks the parent program over the pipes; `None` (refuse) unless it answers yes for this question.
+///
+/// # Security
+/// The question carries display-safe page text only (CWE-150, CWE-451) and the first 8 characters of the card id
+/// (the card itself never leaves this process). The answer is read with a 256-byte cap (CWE-400) and must name
+/// this question's number; any other line, or a closed pipe, refuses (fail closed, NIST AC-3).
+fn ask_pipe(n: &mut u64, card: &ApprovalCard, req: &ApprovalRequest) -> Option<ApprovalCard> {
+    *n += 1;
+    let q = serde_json::json!({
+        "type": "approval",
+        "n": *n,
+        "kind": req.kind.as_str(),
+        "url": display_safe(&req.url, 300),
+        "element": display_safe(&req.element, 200),
+        "detail": display_safe(&req.detail, 300),
+        "card": &card.id[..card.id.len().min(8)],
+    });
+    {
+        let mut out = std::io::stdout().lock();
+        writeln!(out, "{q}").ok()?;
+        out.flush().ok()?;
+    }
+    let mut line = String::new();
+    std::io::stdin()
+        .lock()
+        .take(256)
+        .read_line(&mut line)
+        .ok()?;
+    let v: serde_json::Value = serde_json::from_str(line.trim()).ok()?;
+    (v["n"].as_u64() == Some(*n) && v["approve"] == serde_json::Value::Bool(true))
+        .then(|| card.clone())
+}
+
 fn run(cli: Cli) -> Result<u8, (u8, String)> {
     if cli.task.trim().is_empty() || cli.task.chars().count() > 4_000 {
         return Err(usage("--task must be 1 to 4,000 characters"));
@@ -313,8 +357,15 @@ fn run(cli: Cli) -> Result<u8, (u8, String)> {
         .open("/dev/tty")
         .is_ok();
     let mut card_approver;
+    let mut pipe_approver;
     let mut deny = DenyAll;
-    let approver: &mut dyn Approver = if cli.deny_all || !tty_ok {
+    let approver: &mut dyn Approver = if cli.approval_pipe {
+        let mut n = 0u64;
+        pipe_approver =
+            CardApprover::new(move |c: &ApprovalCard, r: &ApprovalRequest| ask_pipe(&mut n, c, r))
+                .map_err(|_| (EXIT_RUN, "random source unavailable".to_string()))?;
+        &mut pipe_approver
+    } else if cli.deny_all || !tty_ok {
         if !cli.deny_all {
             eprintln!("nexus-browse: no terminal to ask on; every risky action will be refused.");
         }
@@ -344,7 +395,13 @@ fn run(cli: Cli) -> Result<u8, (u8, String)> {
             .map_err(|_| (EXIT_RUN, "cannot write --report (exists?)".to_string()))?;
     }
     let mut out = std::io::stdout().lock();
-    let _ = out.write_all(&json);
+    if cli.approval_pipe {
+        // One line, so the parent reads it like the questions.
+        let line = serde_json::json!({"type": "report", "report": report}).to_string();
+        let _ = out.write_all(line.as_bytes());
+    } else {
+        let _ = out.write_all(&json);
+    }
     let _ = out.write_all(b"\n");
     Ok(match report.stop.as_str() {
         "done" => 0,

@@ -201,6 +201,12 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
     code: {
       run: (lang, code, allowNet) => c("code.run", allowNet ? { lang, code, allowNet: true } : { lang, code }),
     },
+    // NTI-78: the core shows the native dialogs; these calls only ask, read and stop.
+    browse: {
+      start: (req) => c("browse.start", req),
+      status: () => c("browse.status", {}),
+      stop: () => c("browse.stop", {}),
+    },
     docs: {
       get: (id, projectId) => c("docs.get", projectId ? { id, projectId } : { id }),
       act: (id, projectId, action, payload) => c("docs.act", { id, projectId, action, payload: payload ?? {} }),

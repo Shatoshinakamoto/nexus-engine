@@ -15,6 +15,7 @@ import type { DevBoard, DevelopAction, DevelopActResult, DevelopFail } from "./d
 import type { CoordAction, CoordActResult, CoordFail, CoordView } from "./coord-types";
 import type { DocsAction, DocsActResult, DocsFail, DocsView } from "./docs-types";
 import type { RosterFail, RosterList, RosterProfileView } from "./roster-types";
+import type { BrowseStartRequest, BrowseStartResult, BrowseStatusResult, BrowseStopResult } from "./browse-types";
 
 /** One row of the usage summary (plan NTI-88); `cost` is present only when a price is known. */
 export interface UsageRow {
@@ -1141,6 +1142,16 @@ export interface Bridge extends HubBridgeParts {
    */
   code: {
     run(lang: string, code: string, allowNet?: boolean): Promise<import("../lib/markdown").RunCodeResult>;
+  };
+  /**
+   * Browser agent (plan NTI-78): `start` asks the person in a native dialog that lists the task and every site, then
+   * runs `nexus-browse`; each risky action (form, sign-in, purchase, download, password) asks again in its own native
+   * dialog. The window can only ask, read the status and stop; nothing here approves anything.
+   */
+  browse: {
+    start(req: BrowseStartRequest): Promise<BrowseStartResult>;
+    status(): Promise<BrowseStatusResult>;
+    stop(): Promise<BrowseStopResult>;
   };
   docs: {
     get(id: string, projectId?: string): Promise<DocsView | DocsFail>;
