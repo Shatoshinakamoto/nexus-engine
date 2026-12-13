@@ -1,0 +1,82 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "09525c4b13697a473aeb4e555069dc3e8171bb6b6c3e36954169d7ba672237c8",
+   "size": 2599
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "ec31a83184c6b6731c88d9431a9fc30c412afe9afae89f912fe2cb7ee109ef8e",
+   "size": 269
+  },
+  "results/compare.json": {
+   "sha256": "8ed35583c6c9bb1548034c16159b907a03128fb2ee71c714f5b7de0f77d4d8ed",
+   "size": 167
+  },
+  "results/normal-eval.jsonl": {
+   "sha256": "27c2b962006c37d99175adc5a98ea55fdf62e74e99070ab0ab84afa548250cb9",
+   "size": 7804
+  },
+  "results/normal-score.json": {
+   "sha256": "46579dd211481de2095d8fc8ab324ba0d3d9b0fa5d32393f7cb4bc1039b32b4b",
+   "size": 172
+  },
+  "results/normal.jsonl": {
+   "sha256": "ca3c178494723502a9236a65ba3545a1c0a35554091688c8b694c1a1a9fd4bd5",
+   "size": 32775
+  },
+  "results/summary.txt": {
+   "sha256": "2a339027f049d88bbea38e47f576b660a2f9a28a0cad5d138216e9045b2465d0",
+   "size": 265
+  },
+  "results/terse-eval.jsonl": {
+   "sha256": "d9be7b72173e17b61363cc00167057567ecd1929d1aaebc96a66fdbce7e064e3",
+   "size": 7755
+  },
+  "results/terse-score.json": {
+   "sha256": "f7a540f7bb98ac4da9ced60cb9130194d34cdcbc43b04ed033e383b21aa3b180",
+   "size": 173
+  },
+  "results/terse.jsonl": {
+   "sha256": "1e820fdaa86de08a100642831c40e0cedeeea640c1c7507c9649a7eb5a15c137",
+   "size": 30241
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1f46f94846acd9c45de169311343e31b7ba672dc5725f49ecf20c788fb6b1653",
+  "run_id": "2026-12-13_001152Z_claude-rust_efcb198"
+ },
+ "run": {
+  "area": "lcb-nti7",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-13T00:16:51Z",
+  "commit": "581dc4943bb2e3d3fa3ecb087599939c69ebf1fe",
+  "count_unit": "",
+  "date_utc": "2026-12-13T00:16:51Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 30,
+  "files_changed_in_project": null,
+  "harness_commit": "8188d3d6",
+  "id": "2026-12-13_001651Z_lcb-nti7_581dc49",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 10,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-7 say-less study: LCB v6 easy 40, Qwen2.5-Coder-1.5B Q4_K_M native, normal vs terse instruction",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

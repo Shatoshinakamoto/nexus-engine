@@ -171,6 +171,7 @@ runs.
 | 2026-12-13 00:48:19 | claude-ui | `97a7d96` | pass | [claude-ui typecheck, i18n and tests after NTI-82 (Converge card)](runs/2026-12-13_004819Z_claude-ui_97a7d96/RUN.md) |
 | 2026-12-13 00:47:03 | claude-rust | `97a7d96` | pass | [claude-rust-core lib + parity after NTI-82 (converge action, bridge and CLI)](runs/2026-12-13_004703Z_claude-rust_97a7d96/RUN.md) |
 | 2026-12-13 00:46:37 | develop-converge | `97a7d96` | pass | [NTI-82 gate: converge adds the 3 planted unbuilt items and nothing built](runs/2026-12-13_004637Z_develop-converge_97a7d96/RUN.md) |
+| 2026-12-13 00:37:50 | agent-nti9 | `581dc49` | partial | [NTI-9 agent study: tool pruning, 3-confirmation micro-skill, failure-loop redirect; Qwen2.5-Coder-1.5B native, LCB v6 ea](runs/2026-12-13_003750Z_agent-nti9_581dc49/RUN.md) |
 | 2026-12-13 00:31:15 | browser-agent-desktop | `58891b4` | pass | [NTI-78 nexus-browse --approval-pipe flag surface (no browser)](runs/2026-12-13_003115Z_browser-agent-desktop_58891b4/RUN.md) |
 | 2026-12-13 00:30:29 | claude-ui | `58891b4` | pass | [claude-ui typecheck, i18n and full test suite after the Browser agent panel (NTI-78)](runs/2026-12-13_003029Z_claude-ui_58891b4/RUN.md) |
 | 2026-12-13 00:29:24 | claude-rust | `58891b4` | pass | [claude-rust-core lib + parity after NTI-78 (bridge methods 109 -> 112)](runs/2026-12-13_002924Z_claude-rust_58891b4/RUN.md) |
@@ -178,6 +179,7 @@ runs.
 | 2026-12-13 00:28:33 | browser-agent-desktop | `58891b4` | pass | [NTI-78 desktop bridge: browse.start/status/stop with a scripted nexus-browse](runs/2026-12-13_002833Z_browser-agent-desktop_58891b4/RUN.md) |
 | 2026-12-13 00:18:41 | pq-keys | `f16a233` | pass | [NTI-PC-91 Linux half: PC-signed v1/v2 .nxu verified on Linux; Linux-signed v2 made for the PC](runs/2026-12-13_001841Z_pq-keys_f16a233/RUN.md) |
 | 2026-12-13 00:18:25 | pq-keys | `f16a233` | pass | [NTI-PC-91 fix: private key files (create owner-only, refuse wider ACL/mode)](runs/2026-12-13_001825Z_pq-keys_f16a233/RUN.md) |
+| 2026-12-13 00:16:51 | lcb-nti7 | `581dc49` | fail | [NTI-7 say-less study: LCB v6 easy 40, Qwen2.5-Coder-1.5B Q4_K_M native, normal vs terse instruction](runs/2026-12-13_001651Z_lcb-nti7_581dc49/RUN.md) |
 | 2026-12-13 00:11:52 | claude-rust | `efcb198` | pass | [NTI verification gate re-run after the NTI-PC-64 fix (Linux behaviour unchanged)](runs/2026-12-13_001152Z_claude-rust_efcb198/RUN.md) |
 | 2026-12-13 00:11:35 | embodb | `8188d3d` | pass | [NTI-6: nexus-embodb tests after code_callers + compact code_outline; LCB harness tests](runs/2026-12-13_001135Z_embodb_8188d3d/RUN.md) |
 | 2026-12-13 00:11:17 | codegraph-nti6 | `8188d3d` | pass | [NTI-6 final-run raw answers (design + held-out jsonl)](runs/2026-12-13_001117Z_codegraph-nti6_8188d3d/RUN.md) |

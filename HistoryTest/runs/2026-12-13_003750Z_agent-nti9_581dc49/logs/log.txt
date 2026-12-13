@@ -1,0 +1,181 @@
+base/design 3704 solved=False tokens=1388 [{'text_answer': True}]
+base/design 3709 solved=False tokens=1259 [{'text_answer': True}]
+base/design 3731 solved=False tokens=1310 [{'text_answer': True}]
+base/design 3747 solved=True tokens=1170 [{'text_answer': True}]
+base/design 3768 solved=False tokens=1392 [{'text_answer': True}]
+base/design 3788 solved=False tokens=1318 [{'text_answer': True}]
+base/design 3811 solved=False tokens=1314 [{'text_answer': True}]
+base/design 3832 solved=False tokens=1468 [{'text_answer': True}]
+base/design abc387_b solved=False tokens=1265 [{'text_answer': True}]
+base/design abc388_b solved=False tokens=1363 [{'text_answer': True}]
+base/design abc389_b solved=False tokens=1169 [{'text_answer': True}]
+base/design abc390_b solved=False tokens=1267 [{'text_answer': True}]
+base/heldout 3705 solved=False tokens=1644 [{'text_answer': True}]
+base/heldout 3723 solved=False tokens=1297 [{'text_answer': True}]
+base/heldout 3736 solved=False tokens=1272 [{'text_answer': True}]
+base/heldout 3753 solved=False tokens=1281 [{'text_answer': True}]
+base/heldout 3773 solved=False tokens=1241 [{'text_answer': True}]
+base/heldout 3799 solved=False tokens=1346 [{'text_answer': True}]
+base/heldout 3817 solved=False tokens=1357 [{'text_answer': True}]
+base/heldout abc387_a solved=False tokens=1134 [{'text_answer': True}]
+base/heldout abc388_a solved=False tokens=1147 [{'text_answer': True}]
+base/heldout abc389_a solved=False tokens=1149 [{'text_answer': True}]
+base/heldout abc390_a solved=False tokens=1255 [{'text_answer': True}]
+base/heldout abc391_b solved=False tokens=1469 [{'text_answer': True}]
+prune/design 3704 solved=False tokens=818 [{'text_answer': True}]
+prune/design 3709 solved=False tokens=668 [{'text_answer': True}]
+prune/design 3731 solved=False tokens=719 [{'text_answer': True}]
+prune/design 3747 solved=False tokens=639 [{'text_answer': True}]
+prune/design 3768 solved=False tokens=801 [{'text_answer': True}]
+prune/design 3788 solved=False tokens=750 [{'text_answer': True}]
+prune/design 3811 solved=False tokens=734 [{'text_answer': True}]
+prune/design 3832 solved=False tokens=877 [{'text_answer': True}]
+prune/design abc387_b solved=False tokens=674 [{'text_answer': True}]
+prune/design abc388_b solved=False tokens=772 [{'text_answer': True}]
+prune/design abc389_b solved=False tokens=578 [{'text_answer': True}]
+prune/design abc390_b solved=False tokens=676 [{'text_answer': True}]
+prune/heldout 3705 solved=False tokens=1035 [{'text_answer': True}]
+prune/heldout 3723 solved=False tokens=706 [{'text_answer': True}]
+prune/heldout 3736 solved=False tokens=683 [{'text_answer': True}]
+prune/heldout 3753 solved=False tokens=690 [{'text_answer': True}]
+prune/heldout 3773 solved=False tokens=650 [{'text_answer': True}]
+prune/heldout 3799 solved=False tokens=767 [{'text_answer': True}]
+prune/heldout 3817 solved=False tokens=788 [{'text_answer': True}]
+prune/heldout abc387_a solved=False tokens=543 [{'text_answer': True}]
+prune/heldout abc388_a solved=False tokens=556 [{'text_answer': True}]
+prune/heldout abc389_a solved=False tokens=558 [{'text_answer': True}]
+prune/heldout abc390_a solved=False tokens=664 [{'text_answer': True}]
+prune/heldout abc391_b solved=False tokens=878 [{'text_answer': True}]
+redirect/design 3704 solved=False tokens=818 [{'text_answer': True}]
+redirect/design 3709 solved=False tokens=668 [{'text_answer': True}]
+redirect/design 3731 solved=False tokens=719 [{'text_answer': True}]
+redirect/design 3747 solved=False tokens=639 [{'text_answer': True}]
+redirect/design 3768 solved=False tokens=801 [{'text_answer': True}]
+redirect/design 3788 solved=False tokens=750 [{'text_answer': True}]
+redirect/design 3811 solved=False tokens=734 [{'text_answer': True}]
+redirect/design 3832 solved=False tokens=877 [{'text_answer': True}]
+redirect/design abc387_b solved=False tokens=674 [{'text_answer': True}]
+redirect/design abc388_b solved=False tokens=772 [{'text_answer': True}]
+redirect/design abc389_b solved=False tokens=578 [{'text_answer': True}]
+redirect/design abc390_b solved=False tokens=676 [{'text_answer': True}]
+redirect/heldout 3705 solved=False tokens=1035 [{'text_answer': True}]
+redirect/heldout 3723 solved=False tokens=706 [{'text_answer': True}]
+redirect/heldout 3736 solved=False tokens=683 [{'text_answer': True}]
+redirect/heldout 3753 solved=False tokens=690 [{'text_answer': True}]
+redirect/heldout 3773 solved=False tokens=650 [{'text_answer': True}]
+redirect/heldout 3799 solved=False tokens=767 [{'text_answer': True}]
+redirect/heldout 3817 solved=False tokens=788 [{'text_answer': True}]
+redirect/heldout abc387_a solved=False tokens=543 [{'text_answer': True}]
+redirect/heldout abc388_a solved=False tokens=556 [{'text_answer': True}]
+redirect/heldout abc389_a solved=False tokens=558 [{'text_answer': True}]
+redirect/heldout abc390_a solved=False tokens=664 [{'text_answer': True}]
+redirect/heldout abc391_b solved=False tokens=878 [{'text_answer': True}]
+{
+ "learned": {
+  "kept_tools": [
+   "run_public_tests",
+   "submit"
+  ],
+  "confirmations": 0,
+  "skill_promoted": false
+ },
+ "arms": {
+  "base": {
+   "design": {
+    "solved": 1,
+    "n": 12,
+    "tokens": 15683,
+    "prompt_tokens": 15009,
+    "completion_tokens": 674,
+    "tokens_per_solved": 15683.0,
+    "redirects": 0
+   },
+   "heldout": {
+    "solved": 0,
+    "n": 12,
+    "tokens": 15592,
+    "prompt_tokens": 14755,
+    "completion_tokens": 837,
+    "tokens_per_solved": null,
+    "redirects": 0
+   }
+  },
+  "prune": {
+   "design": {
+    "solved": 0,
+    "n": 12,
+    "tokens": 8706,
+    "prompt_tokens": 7917,
+    "completion_tokens": 789,
+    "tokens_per_solved": null,
+    "redirects": 0
+   },
+   "heldout": {
+    "solved": 0,
+    "n": 12,
+    "tokens": 8518,
+    "prompt_tokens": 7663,
+    "completion_tokens": 855,
+    "tokens_per_solved": null,
+    "redirects": 0
+   },
+   "gate": {
+    "token_cut": 0.454,
+    "no_pass_loss": true,
+    "pass": true
+   }
+  },
+  "skill": {
+   "design": {
+    "solved": 0,
+    "n": 12,
+    "tokens": 8706,
+    "prompt_tokens": 7917,
+    "completion_tokens": 789,
+    "tokens_per_solved": null,
+    "redirects": 0
+   },
+   "heldout": {
+    "solved": 0,
+    "n": 12,
+    "tokens": 8518,
+    "prompt_tokens": 7663,
+    "completion_tokens": 855,
+    "tokens_per_solved": null,
+    "redirects": 0
+   },
+   "same_configuration_as": "prune",
+   "gate": {
+    "token_cut": 0.454,
+    "no_pass_loss": true,
+    "pass": true
+   }
+  },
+  "redirect": {
+   "design": {
+    "solved": 0,
+    "n": 12,
+    "tokens": 8706,
+    "prompt_tokens": 7917,
+    "completion_tokens": 789,
+    "tokens_per_solved": null,
+    "redirects": 0
+   },
+   "heldout": {
+    "solved": 0,
+    "n": 12,
+    "tokens": 8518,
+    "prompt_tokens": 7663,
+    "completion_tokens": 855,
+    "tokens_per_solved": null,
+    "redirects": 0
+   },
+   "gate": {
+    "token_cut": 0.454,
+    "no_pass_loss": true,
+    "pass": true
+   }
+  }
+ }
+}
+NTI9-DONE
