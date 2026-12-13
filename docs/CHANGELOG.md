@@ -1,3 +1,16 @@
+## 2026-12-13 - Browser agent 7B gates re-run: NTI-87 16/20 and held-out 6/10, NTI-77 memory -5.5% (not met)
+### Changed
+- Plan rows `NTI-87` and `NTI-77` and the [browser agent page](features/browser-agent.md) carry the 7B results.
+  `NTI-87` got 16 of 20 in-sample tasks (was 14; the relative-link fix made buy and hours pass) and 6 of 10 held-out
+  tasks, against gates of 18 and 8. `NTI-77` route memory saved 5.5% of model calls on a repeat of the held-out ten
+  (73 -> 69, gate 30%), with no change in passes. Both features stay as they are (the memory is opt-in).
+- New rows `NTI-116` (agent loop fixes: refuse a third identical action, name A-B page cycles, look before a second
+  answer, links for a missing page) and `NTI-117` (route memory reach, re-gate after `NTI-116`).
+### Fixed
+- `crates/nexus-proxy/tests/nti10_browser_agent.rs`: the `NTI-77` memory gate now keeps one local site for both passes.
+  The route memory keys pages by host and port, so a second site on a new port could never replay anything. The first
+  gate run is marked invalid for `NTI-77` in its note.
+
 ## 2026-12-13 - CLI workers on the Develop board (NTI-112)
 ### Added
 - "Hand to a CLI worker" card (Develop › Plan · Todos · Goals · Roadmap) and `develop.act` actions `cliWorkerPresets`,
