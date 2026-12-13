@@ -1,3 +1,20 @@
+## 2026-12-13 — Cloud tab: fixed catalog address, prefilled (not saved) Connection (NTI-125)
+- **Type:** hardening (new feature built with controls)
+- **CVE / CWE / advisory:** none; controls for CWE-918, CWE-20, CWE-22, CWE-522, CWE-862, CWE-400
+- **Severity:** no CVSS scored (no vulnerability found)
+- **Affected:** `claude-rust/core/src/{source_openrouter,hub_bridge,lib}.rs`, claude-ui Discover, Connections, store.
+- **What changed:** Discover reads OpenRouter's public catalog from one fixed address (no key, nothing from the
+  window in the URL, 16 MiB cap, catalog switch applies). Model ids pass an allow-list; open-weight links pass the
+  Hugging Face repository pattern; prices must be finite and not negative. "Use through a Connection" only fills the
+  Connections form: the existing native confirmation (host and key name) still decides the save, and the key stays
+  in the OS key store.
+- **Why it is secure now:** no server-side request forgery from catalog data (CWE-918); a key reaches only the
+  host the person confirmed (CWE-522, CWE-862); no path or repository injection into downloads (CWE-22, CWE-20).
+- **Dependency check:** no new dependencies.
+- **Verification:** `cargo test -p claude-rust-core --lib` (574 passed, incl. `nti125_*`, `hub_cloud_catalog_search`);
+  real gate `nti125_real_openrouter` passed (466 models, 466 rows, 184 open-weight rows; 5 linked repositories
+  exist on Hugging Face; each filter narrows the list).
+
 ## 2026-12-13 — LocalAI gallery collection: pinned digest, two-source SHA-256 agreement (NTI-124)
 - **Type:** hardening (new feature built with controls)
 - **CVE / CWE / advisory:** none; controls for CWE-494, CWE-22, CWE-502, CWE-918, CWE-20

@@ -153,6 +153,14 @@ export function createMockHub(audit: (action: string, target: string, decision: 
           if (!m) return { ok: false, error: "Ollama models are pulled by name, for example qwen2.5:0.5b." };
           return { ok: true, items: [], open: { source: "ollama", repo: `library/${m[1]}`, revision: m[2] ?? "latest", file: null } };
         }
+        // NTI-125 demo: the Cloud tab (the shell reads OpenRouter's real public catalog).
+        if (opts?.source === "cloud") {
+          const rows = [
+            { id: "qwen/qwen3-8b", name: "Qwen3 8B", contextLength: 40960, pricePromptPerM: 0, priceCompletionPerM: 0, inputs: ["text"], outputs: ["text"], tools: true, reasoning: true, openWeight: true, hfRepo: "Qwen/Qwen3-8B" },
+            { id: "vendor/closed-model", name: "Closed model", contextLength: 200000, pricePromptPerM: 3, priceCompletionPerM: 15, inputs: ["text", "image"], outputs: ["text"], tools: true, reasoning: false, openWeight: false, hfRepo: null },
+          ].filter((r) => (!opts.openWeight || r.openWeight) && (!opts.free || (r.pricePromptPerM === 0 && r.priceCompletionPerM === 0)) && `${r.id} ${r.name}`.toLowerCase().includes(t.toLowerCase()));
+          return { ok: true, hidden: 0, connection: { name: "OpenRouter", baseUrl: "https://openrouter.ai/api/v1", keyName: "OPENROUTER_API_KEY" }, items: rows.map((r) => ({ ...r, source: "cloud" as const, author: r.id.split("/")[0], likes: 0, downloads: 0, updatedAt: "", task: "", gated: false, formats: [], license: "", url: `https://openrouter.ai/${r.id}` })) };
+        }
         // NTI-124 demo: the LocalAI gallery collection (the shell searches the real, pinned copy offline).
         if (opts?.source === "localai") {
           const all = [

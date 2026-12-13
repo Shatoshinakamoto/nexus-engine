@@ -2157,6 +2157,10 @@ mod tests {
                 r#"{{"schemaVersion":2,"layers":[{{"mediaType":"application/vnd.ollama.image.model","digest":"sha256:{m}","size":270885952}},{{"mediaType":"application/vnd.ollama.image.license","digest":"sha256:{l}","size":11357}}]}}"#
             ));
         }
+        // NTI-125: OpenRouter's public catalog (one closed model, one open-weight model, one bad id).
+        if url == "https://openrouter.ai/api/v1/models" {
+            return Some(r#"{"data":[{"id":"openai/gpt-x","name":"GPT X","context_length":1000000,"pricing":{"prompt":"0.000008","completion":"0.00004"},"architecture":{"input_modalities":["text","image"],"output_modalities":["text"]},"supported_parameters":["tools"]},{"id":"qwen/qwen3-8b","name":"Qwen3 8B","is_open_weight":true,"hugging_face_id":"Qwen/Qwen3-8B","pricing":{"prompt":"0","completion":"0"}},{"id":"Bad Id","name":"x"}]}"#.into());
+        }
         // NTI-122: Civitai search (one safe, one mature-rated, one marked minor) and two models.
         if url.starts_with("https://civitai.com/api/v1/models?") {
             return Some(format!(r#"{{"items":[{},{},{}]}}"#, civitai_fake(10, 1, false), civitai_fake(11, 15, false), civitai_fake(12, 1, true)));
@@ -4564,6 +4568,27 @@ mod tests {
         assert_eq!(d["ok"], false, "{d}");
         let other = s.ok("hub.repo", json!({"repo": "someone/10", "source": "civitai"})).await;
         assert_eq!(other["ok"], false);
+    }
+    /// NTI-125: the Cloud tab reads only OpenRouter's fixed catalog address (privacy switch applies), drops bad
+    /// ids, filters open-weight models and returns the Connection preset to prefill.
+    #[tokio::test]
+    async fn hub_cloud_catalog_search() {
+        let s = setup("bridge-cloud", vec![]);
+        let off = s.ok("hub.search", json!({"text": "", "source": "cloud"})).await;
+        assert_eq!(off["ok"], false, "catalog search switch applies: {off}");
+        let mut on = default_config();
+        on.privacy.allow_catalog_search = true;
+        s.config.save(&on.to_value()).unwrap();
+        let r = s.ok("hub.search", json!({"text": "", "source": "cloud"})).await;
+        let items = r["items"].as_array().cloned().unwrap_or_default();
+        assert_eq!(items.len(), 2, "{r}");
+        assert_eq!(r["connection"]["baseUrl"], "https://openrouter.ai/api/v1");
+        let o = s.ok("hub.search", json!({"text": "", "source": "cloud", "openWeight": true})).await;
+        assert_eq!(o["items"][0]["hfRepo"], "Qwen/Qwen3-8B");
+        assert_eq!(o["items"].as_array().unwrap().len(), 1);
+        let v = s.ok("hub.search", json!({"text": "gpt", "source": "cloud", "capability": "vision"})).await;
+        assert_eq!(v["items"][0]["id"], "openai/gpt-x");
+        assert!(s.fetcher.gets.lock().unwrap().iter().filter(|u| u.contains("openrouter")).all(|u| u == "https://openrouter.ai/api/v1/models"));
     }
     /// NTI-124: the LocalAI gallery collection is searched offline (no request, even with catalog search off),
     /// rows open Hugging Face at the gallery's pinned commit with its file picked, and bad filters are refused.

@@ -182,6 +182,10 @@ impl Bridge {
         if !self.hub_allowed() {
             return Ok(privacy_off());
         }
+        // NTI-125: the Cloud tab (OpenRouter's public catalog); models are used through a Connection.
+        if field(p, "source").and_then(Value::as_str) == Some("cloud") {
+            return Ok(self.cloud_search(p).await);
+        }
         let Some(author) = hub::check_author(field(p, "author").and_then(Value::as_str).unwrap_or("")) else {
             return Ok(hub_bad("Unknown publisher name."));
         };
@@ -365,6 +369,48 @@ impl Bridge {
 
     /// The search answer after the NTI-127 filters: kept rows (each with `estQ4Bytes` and `fit`) and the number
     /// the filters hid, so the window can say so.
+    /// `hub.search {source: "cloud", text?, capability?, sort?, openWeight?, free?}` (NTI-125): OpenRouter's catalog.
+    ///
+    /// Security: only the fixed catalog address is requested (crate::source_openrouter::MODELS_URL), with no key
+    /// and nothing from the window in it (CWE-918); the answer is size-capped by the fetcher (CWE-400).
+    async fn cloud_search(&self, p: &Value) -> Value {
+        use crate::source_openrouter as or;
+        let Some(capability) = hub::check_capability(field(p, "capability").and_then(Value::as_str).unwrap_or(""))
+        else {
+            return hub_bad("Unknown capability filter.");
+        };
+        let Some(sort) = hub::check_sort(field(p, "sort").and_then(Value::as_str).unwrap_or("")) else {
+            return hub_bad("Unknown sort order.");
+        };
+        let text = field(p, "text").and_then(Value::as_str).unwrap_or("");
+        // SECURITY: the same length and character rules as the other searches (CWE-20).
+        let words = if text.trim().is_empty() {
+            String::new()
+        } else {
+            match hub::parse_query(text) {
+                Ok(HubQuery::Keyword(k)) => k,
+                Ok(HubQuery::Repo(r) | HubQuery::File { repo: r, .. }) => r.id(),
+                Err(e) => return hub_bad(e),
+            }
+        };
+        let f = or::CloudFilter {
+            open_weight: field(p, "openWeight").and_then(Value::as_bool).unwrap_or(false),
+            free: field(p, "free").and_then(Value::as_bool).unwrap_or(false),
+        };
+        let reply = match self.deps.catalog.get(or::MODELS_URL.to_string(), HUB_TIMEOUT, or::MAX_ANSWER_BYTES).await {
+            Ok(r) => r,
+            Err(e) => return hub_fetch_failure(e),
+        };
+        if !(200..300).contains(&reply.status) {
+            return json!({ "ok": false, "error": format!("OpenRouter answered HTTP {}.", reply.status), "code": "E_UNAVAILABLE" });
+        }
+        let Ok(v) = serde_json::from_str::<Value>(&reply.text) else {
+            return hub_bad("OpenRouter's answer was not JSON.");
+        };
+        let items = or::search(or::normalize(&v), &words, capability, f, sort);
+        json!({ "ok": true, "items": items, "hidden": 0, "connection": { "name": "OpenRouter", "baseUrl": or::API_BASE, "keyName": or::KEY_NAME } })
+    }
+
     /// `hub.search {source: "localai", ...}` (NTI-124): the LocalAI gallery collection, offline.
     fn collection_search(p: &Value) -> Value {
         let Some(capability) = hub::check_capability(field(p, "capability").and_then(Value::as_str).unwrap_or(""))

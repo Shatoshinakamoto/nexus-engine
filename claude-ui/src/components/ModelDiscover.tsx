@@ -25,10 +25,10 @@
 import { useEffect, useState } from "react";
 import { Badge, Button, Callout, Card, EmptyState, Input, Meter, Select, fmtCompact, fmtRelative } from "./ui";
 import { useBridge } from "../lib/bridge-context";
-import { toast } from "../lib/store";
-import { CAPABILITY_OPTIONS, DISCOVER_SOURCES, exactFitText, FIT_FILTER_OPTIONS, FORMAT_OPTIONS, isNewSince, loadAcceptedLicences, loadSavedSearches, mergeSourceResults, paramsText, parseBillions, SORT_OPTIONS, storeAcceptedLicences, storeSavedSearches, type SavedSearch, FIT_CONTEXTS, fitTone, gb, jobActions, jobText, MAX_MODEL_YAML_BYTES, modelYamlFacts, sourceLabel } from "../lib/hubModels";
+import { navigate, setState, toast } from "../lib/store";
+import { CAPABILITY_OPTIONS, DISCOVER_SOURCES, exactFitText, FIT_FILTER_OPTIONS, FORMAT_OPTIONS, isNewSince, loadAcceptedLicences, loadSavedSearches, mergeSourceResults, paramsText, parseBillions, SORT_OPTIONS, storeAcceptedLicences, storeSavedSearches, type SavedSearch, FIT_CONTEXTS, fitTone, gb, jobActions, jobText, MAX_MODEL_YAML_BYTES, modelYamlFacts, priceText, sourceLabel } from "../lib/hubModels";
 import { showsDeveloper, useLayoutPrefs } from "../lib/layoutPrefs";
-import type { HubFit, HubHeaderFacts, HubJob, HubRepoInfo, HubSearchItem, HubLicence, HubSearchOpts, HubSource, HubVariant, ModelYamlSummary, ShelfEntry } from "../bridge/hub-types";
+import type { CloudConnectionPreset, HubFit, HubHeaderFacts, HubJob, HubRepoInfo, HubSearchItem, HubLicence, HubSearchOpts, HubSource, HubVariant, ModelYamlSummary, ShelfEntry } from "../bridge/hub-types";
 
 type ShelfData = { entries: ShelfEntry[]; packs: { memoryGiB: number; title: string; entries: string[] }[]; recommended: string[] };
 
@@ -195,6 +195,10 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
   const [hidden, setHidden] = useState(0);
   // NTI-122: rows the source answered but the locked safe-content check hid (Civitai).
   const [locked, setLocked] = useState(0);
+  // NTI-125: Cloud tab filters and the Connection its rows are used through (from the last Cloud search).
+  const [openWeight, setOpenWeight] = useState(false);
+  const [free, setFree] = useState(false);
+  const [cloudConn, setCloudConn] = useState<CloudConnectionPreset | null>(null);
   const openYaml = async (file: File | undefined) => {
     if (!file) return;
     // SECURITY: size checked before reading (CWE-400); the shell re-checks and parses safely (model_yaml.rs).
@@ -257,6 +261,8 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
       licences: licenceMode === "accepted" ? accepted : undefined,
       commercial: licenceMode === "commercial",
       ungated,
+      openWeight: source === "cloud" ? openWeight : undefined,
+      free: source === "cloud" ? free : undefined,
       paramsMin,
       paramsMax,
       fits,
@@ -269,7 +275,7 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
     setError(null);
     if (src === "all") {
       // NTI-118: every Discover source at once; one failing source does not hide the others.
-      const all = await Promise.all(DISCOVER_SOURCES.filter((s) => s.value !== "ollama" && s.value !== "civitai" && s.value !== "localai").map((s) => bridge.hub.search(q, fmt, srt, { ...opts, source: s.value }).catch(() => null)));
+      const all = await Promise.all(DISCOVER_SOURCES.filter((s) => s.value !== "ollama" && s.value !== "civitai" && s.value !== "localai" && s.value !== "cloud").map((s) => bridge.hub.search(q, fmt, srt, { ...opts, source: s.value }).catch(() => null)));
       setBusy(false);
       const okOnes = all.filter((x): x is Extract<typeof x, { ok: true }> => !!x && x.ok);
       if (!okOnes.length) {
@@ -294,6 +300,7 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
     } else {
       setHidden(r.hidden ?? 0);
       setLocked(r.lockedHidden ?? 0);
+      setCloudConn(r.connection ?? null);
       setItems(r.items);
     }
   };
@@ -396,6 +403,16 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
           <Input aria-label="Smallest size in billions of parameters" placeholder="min B" inputMode="decimal" value={pMin} onChange={(e) => setPMin(e.target.value)} style={{ width: 80 }} />
           <Input aria-label="Largest size in billions of parameters" placeholder="max B" inputMode="decimal" value={pMax} onChange={(e) => setPMax(e.target.value)} style={{ width: 80 }} />
           <Select aria-label="Fits this PC" value={fits} onChange={(e) => setFits(e.target.value as typeof fits)} options={FIT_FILTER_OPTIONS} />
+          {source === "cloud" ? (
+            <>
+              <label className="row" style={{ gap: 4 }}>
+                <input type="checkbox" checked={openWeight} onChange={(e) => setOpenWeight(e.target.checked)} aria-label="Open weights only" /> Open weights only
+              </label>
+              <label className="row" style={{ gap: 4 }}>
+                <input type="checkbox" checked={free} onChange={(e) => setFree(e.target.checked)} aria-label="Free only" /> Free only
+              </label>
+            </>
+          ) : null}
           <Button size="sm" variant="ghost" icon="plus" onClick={saveSearch}>Save search</Button>
         </div>
         {licenceMode === "accepted" ? (
@@ -461,7 +478,33 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
           <div className="discover-list" data-testid="hub-results">
             {items && items.length === 0 ? <EmptyState icon="search" title="No models found">Try other words or another format.</EmptyState> : null}
             {items ? <div className="small muted">Showing {items.length} models from {srcInfo.label}{hidden ? ` · ${hidden} hidden by your filters` : ""}{locked ? ` · ${locked} hidden by the safe-content lock` : ""}</div> : null}
-            {items?.map((m) => (
+            {items?.map((m) => m.source === "cloud" ? (
+              // NTI-125: a Cloud row is not opened here; it is used through a Connection, and open weights link to
+              // their Hugging Face download.
+              <div key={`cloud:${m.id}`} className="discover-row">
+                <div className="truncate" style={{ fontWeight: 600 }}>{m.name || m.id} <code className="small muted">{m.id}</code></div>
+                <div className="small muted">
+                  {m.contextLength ? `${fmtCompact(m.contextLength)} context` : "context unknown"}
+                  {` · in ${priceText(m.pricePromptPerM)} / out ${priceText(m.priceCompletionPerM)} per 1M tokens`}
+                </div>
+                <div className="row small" style={{ gap: 4, flexWrap: "wrap" }}>
+                  {m.inputs?.includes("image") ? <Badge tone="info">vision</Badge> : null}
+                  {m.tools ? <Badge tone="info">tools</Badge> : null}
+                  {m.reasoning ? <Badge tone="info">reasoning</Badge> : null}
+                  {m.openWeight ? <Badge tone="ok">open weights</Badge> : null}
+                  {cloudConn ? (
+                    <Button size="sm" onClick={() => { setState({ pendingConnection: { ...cloudConn, model: m.id } }); navigate("connections"); }}>
+                      Use through a Connection
+                    </Button>
+                  ) : null}
+                  {m.hfRepo ? (
+                    <Button size="sm" variant="ghost" onClick={() => { setSource("huggingface"); setItems(null); setOpen({ source: "huggingface", repo: m.hfRepo as string, revision: "main", file: null }); }}>
+                      Run it locally
+                    </Button>
+                  ) : null}
+                </div>
+              </div>
+            ) : (
               <button key={`${m.source ?? ""}:${m.id}:${m.name ?? ""}`} type="button" className="discover-row" aria-pressed={open?.repo === m.id && (open?.source ?? "huggingface") === (m.source ?? "huggingface") && (!m.file || open?.file === m.file)} onClick={() => setOpen({ source: m.source ?? "huggingface", repo: m.id, revision: m.revision ?? (m.source === "modelscope" ? "master" : "main"), file: m.file ?? null })}>
                 <div className="truncate" style={{ fontWeight: 600 }}>{m.name && m.name !== m.id ? `${m.name} · ` : ""}{m.id}{source === "all" ? <> <Badge tone="info">{sourceLabel(m.source)}</Badge></> : null}{m.collection ? <> <Badge tone="info">{m.collection}</Badge></> : null}</div>
                 {m.description ? <div className="small muted truncate">{m.description}</div> : null}

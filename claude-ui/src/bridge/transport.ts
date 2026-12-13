@@ -35,6 +35,8 @@ function searchFilters(o?: HubSearchOpts): Record<string, unknown> {
   if (typeof o.paramsMin === "number") out.paramsMin = o.paramsMin;
   if (typeof o.paramsMax === "number") out.paramsMax = o.paramsMax;
   if (o.fits) out.fits = o.fits;
+  if (o.openWeight) out.openWeight = true;
+  if (o.free) out.free = true;
   return out;
 }
 

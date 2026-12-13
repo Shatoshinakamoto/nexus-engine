@@ -37,7 +37,7 @@ export interface HubHeaderFacts {
 /** One search row. */
 /** NTI-118: where a model comes from. Discover searches Hugging Face and ModelScope; others arrive in later rows. */
 /** NTI-124: "localai" is a search-only source (an offline collection whose rows open on Hugging Face). */
-export type HubSource = "huggingface" | "modelscope" | "dockerhub" | "ollama" | "civitai" | "localai";
+export type HubSource = "huggingface" | "modelscope" | "dockerhub" | "ollama" | "civitai" | "localai" | "cloud";
 
 export interface HubSearchItem {
   id: string;
@@ -69,6 +69,25 @@ export interface HubSearchItem {
   description?: string;
   /** Real download size (collections); the fit badge then uses it instead of the Q4 estimate. */
   sizeBytes?: number;
+  /** NTI-125: Cloud rows (OpenRouter catalog): price per million tokens (null = unknown or variable), kinds of input
+   *  and output, tool and reasoning support, and the Hugging Face repository of open weights. */
+  pricePromptPerM?: number | null;
+  priceCompletionPerM?: number | null;
+  inputs?: string[];
+  outputs?: string[];
+  tools?: boolean;
+  reasoning?: boolean;
+  openWeight?: boolean;
+  hfRepo?: string | null;
+}
+
+/** NTI-125: the Connection a Cloud row is used through (prefilled on the Connections page, saved only after the
+ *  native confirmation there). */
+export interface CloudConnectionPreset {
+  name: string;
+  baseUrl: string;
+  keyName: string;
+  model?: string;
 }
 
 /** Repository details. */
@@ -185,6 +204,9 @@ export interface HubSearchOpts {
   paramsMax?: number;
   /** NTI-127: "fits" keeps rows that fit this PC at Q4; "tight" also keeps tight fits. */
   fits?: "" | "fits" | "tight";
+  /** NTI-125 (Cloud tab): only open-weight models / only free ones. */
+  openWeight?: boolean;
+  free?: boolean;
 }
 
 /** NTI-127: one licence of the NEXUS licence registry. */
@@ -221,7 +243,7 @@ export interface ModelYamlSummary {
 export interface HubBridgeParts {
   hub: {
     /** Keywords search the Hub; an exact `owner/repo` or a pasted address returns `open` instead of items. */
-    search(text: string, format?: string, sort?: string, opts?: HubSearchOpts): Promise<{ ok: true; items: HubSearchItem[]; hidden?: number; lockedHidden?: number; open?: { source?: HubSource; repo: string; revision: string; file: string | null } } | HubFail>;
+    search(text: string, format?: string, sort?: string, opts?: HubSearchOpts): Promise<{ ok: true; items: HubSearchItem[]; hidden?: number; lockedHidden?: number; connection?: CloudConnectionPreset; open?: { source?: HubSource; repo: string; revision: string; file: string | null } } | HubFail>;
     repo(repo: string, revision?: string, source?: HubSource): Promise<{ ok: true; repo: HubRepoInfo; revision?: string; variants: HubVariant[]; memory?: SystemStats; note?: string } | HubFail>;
     card(repo: string, revision?: string, source?: HubSource): Promise<{ ok: true; text: string } | HubFail>;
     /** Asks natively, then queues. Pass a variant id of `repo`, or a shelf id. */

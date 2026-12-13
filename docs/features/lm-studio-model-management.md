@@ -106,6 +106,15 @@ flowchart LR
   pinned commit with the gallery's file picked, so the download path and checks are the Hugging Face ones. The
   GPT4All list was studied and not built (MD5-only hashes, 20 of 32 files on gpt4all.io; the 12 on Hugging Face
   are found by the normal search).
+- **Cloud tab (`NTI-125`).** The **Cloud (OpenRouter)** chip lists OpenRouter's public model catalog
+  (`openrouter.ai/api/v1/models`, read with no key; `core/src/source_openrouter.rs`) with context length, price per
+  million tokens (in and out; "varies" when OpenRouter lists none), vision / tools / reasoning badges and an
+  **open weights** badge. Filters: words, capability (vision, tools, reasoning, speech, image or video output),
+  **Open weights only**, **Free only**, newest first. **Use through a Connection** opens Connections with the
+  OpenRouter preset prefilled (`https://openrouter.ai/api/v1`, key name `OPENROUTER_API_KEY`); nothing is saved
+  until Save asks natively there, and the key never leaves the OS key store except to that host. **Run it locally**
+  (open-weight rows) opens the model's Hugging Face repository in Discover. Licence and size filters do not apply
+  to cloud rows (no weights are downloaded). The catalog switch ("Search model catalogs") must be on.
 - **Filters beyond LM Studio (`NTI-127`).** Format adds ONNX, GPTQ, AWQ, FP8, diffusion pipelines and LoRA
   adapters; capability adds rerank, speech to text, text to speech, image and video generation; sort adds Newest.
   The source does what it can itself (Hugging Face `filter=license:<id>` for one licence, `gated=false` for "No
@@ -197,6 +206,7 @@ flowchart LR
 | An Ollama manifest names files or hosts (`NTI-120`) | File names are built by NEXUS from the checked name and tag, never from the manifest (its `from` paths are ignored); digests must be `sha256:` + 64 hex; at most 64 layers; only `registry.ollama.ai` and its storage bucket are reachable; ollama.com is never fetched | CWE-22, CWE-494, CWE-918, CWE-400 |
 | Civitai serves mature, pickled, mislabelled or redirected content (`NTI-122`) | Safe-content lock (PG only, not `nsfw`/`minor`/`poi`, blocked words in name and tags) on search, details, card, files and download, locked on with no switch; safetensors only with both Civitai scans passed; SHA-256 required; file names from an ASCII allow-list or a fixed name; description reduced to plain text; downloads only via `civitai.com`, `b2.civitai.com` and the R2 bucket | CWE-502, CWE-494, CWE-22, CWE-79, CWE-918, CWE-400 |
 | A curated collection is changed or names a bad file (`NTI-124`) | Compiled in with its SHA-256 pinned (a different file is refused whole); every entry re-checked (repository, 40-hex commit, paths, SHA-256, known licence); gallery and Hugging Face digests had to agree at build time; rows open Hugging Face at the pinned commit, so the Hub's LFS SHA-256 checks the download | CWE-494, CWE-22, CWE-20 |
+| The cloud catalog points the app elsewhere or injects text (`NTI-125`) | Only the fixed catalog address is requested, with no key and nothing from the window; model ids allow-listed; Hugging Face ids must pass the repository pattern before "Run it locally"; prices must be finite and not negative; texts capped; the Connection is only prefilled, Save still asks natively and names the host the key goes to | CWE-918, CWE-20, CWE-22, CWE-522, CWE-862 |
 | A file from a new source is swapped in transit (`NTI-119`) | Non-Hugging Face files are refused unless the source lists a SHA-256; ModelScope files without one are not shown; the hash is checked before the file is moved into place, a mismatch deletes it | CWE-494, NIST SI-7 |
 | Hostile filter values from the window (`NTI-127`) | Licence ids must exist in the compiled-in registry; sizes are finite numbers 0 to 10,000 billion with min <= max; formats, tasks, sorts and fit choices are allow-listed; all checked before any request | CWE-20, CWE-74 |
 | A filter shows a model whose licence or size is unknown as if it matched | Unknown licence, size or memory reading hides the row for any filter that needs it (LIC rule: unknown = fail closed); absurd parameter counts (> 10 trillion) are treated as unknown; size math is saturating | CWE-697, CWE-190 |
@@ -247,6 +257,9 @@ an assessment.
    paste a `civitai.com/models/...` address, open a model and Download a version. Mature content stays hidden.
 15. **LocalAI gallery.** Pick **LocalAI gallery**, type words such as `qwen coder` or pick a capability, open a
    row; the gallery's file is highlighted among the options. Works offline until you open a row.
+16. **Cloud models.** Pick **Cloud (OpenRouter)**, search (for example `qwen`), tick **Open weights only** or
+   **Free only** if you like, then press **Use through a Connection** (store `OPENROUTER_API_KEY` under Settings ›
+   Keys first) or **Run it locally** for open weights.
 
 Example link (a local server started with `npx -y @scope/server`):
 `nexus://add_mcp?name=Files&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsIkBzY29wZS9zZXJ2ZXIiXX0`
@@ -300,6 +313,8 @@ unchanged from the last `cargo audit` / OSV check of the existing lockfiles (see
 | "ModelScope is not available…" / "Docker Hub is not available in Discover yet" | That source's row is not built yet; use Hugging Face or ModelScope. |
 | Ollama: "Ollama models are pulled by name" | Type the exact name from ollama.com/library, for example `qwen2.5:0.5b`; NEXUS does not search Ollama's site. |
 | Ollama: "This tag is an adapter" | The tag is a LoRA on top of another model; pull the base model's tag. |
+| Cloud: "Use through a Connection" does not show | The catalog answer had no Connection preset (an older shell); update the app. |
+| Cloud: the form says to add the key | Store your OpenRouter key as `OPENROUTER_API_KEY` under Settings › Keys, then pick it in the form and Save. |
 | LocalAI gallery shows nothing at all | The collection file does not match its pinned digest (a hand edit or a broken build); rebuild it with the build script and update the digest together. |
 | Civitai: "NEXUS does not offer this Civitai model." | The model or version failed the safe-content lock (mature rating, flagged, or a blocked word). This cannot be changed. |
 | Civitai: a model opens with no download options | No version has a safetensors primary file with passed scans and a SHA-256 (for example pickle-only checkpoints). |

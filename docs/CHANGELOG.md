@@ -1,3 +1,12 @@
+## 2026-12-13 - Cloud tab in Discover: OpenRouter catalog through Connections (NTI-125)
+### Added
+- **Cloud (OpenRouter)** source chip: OpenRouter's public model catalog with context length, price per million
+  tokens, vision / tools / reasoning / open-weights badges, "Open weights only" and "Free only" filters
+  (`claude-rust/core/src/source_openrouter.rs`). **Use through a Connection** prefills the OpenRouter Connection
+  (saved only after the native confirmation); **Run it locally** opens an open-weight model's Hugging Face
+  repository.
+- Real gate `claude-rust/core/tests/nti125_real_openrouter.rs` (ignored by default).
+
 ## 2026-12-13 - LocalAI gallery collection in Discover (NTI-124)
 ### Added
 - **LocalAI gallery** source chip: an offline search over 990 checked entries of LocalAI's model gallery (MIT),
