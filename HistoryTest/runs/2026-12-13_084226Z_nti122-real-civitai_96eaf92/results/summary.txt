@@ -1,0 +1,11 @@
+id: 2026-12-13_084226Z_nti122-real-civitai_96eaf92
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 8.1
+commit: 96eaf92eba735cdca65e37fcb8d56fbf09224592
+machine: cloud

@@ -2362,3 +2362,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_081359Z_claude-rust-core_4350db9,2026-12-13T08:13:59Z,claude-rust-core,4350db9,,cloud container,pass,578,0,5,claude-rust core lib tests after NTI-128
 2026-12-13_081522Z_nexus-runtime-direct-load_4350db9,2026-12-13T08:15:22Z,nexus-runtime-direct-load,4350db9,,cloud container,pass,5,0,0,nexus-runtime direct_load unit tests incl. NTI-128 library listing
 2026-12-13_082116Z_claude-ui_4350db9,2026-12-13T08:21:16Z,claude-ui,4350db9,,cloud container,pass,582,0,2,claude-ui tests after NTI-128
+2026-12-13_084218Z_nti129-get-gate_96eaf92,2026-12-13T08:42:18Z,nti129-get-gate,96eaf92,,cloud container,pass,,,,"nexus get: real HF + Ollama downloads with digest checks, refusals"
+2026-12-13_084226Z_nti122-real-civitai_96eaf92,2026-12-13T08:42:26Z,nti122-real-civitai,96eaf92,,cloud container,pass,1,0,0,"Civitai real gate incl. D10 mature switch (off: 0/50 adult rows; on: adult rows kept, child-safety lock holds)"
+2026-12-13_084234Z_claude-rust-core_96eaf92,2026-12-13T08:42:34Z,claude-rust-core,96eaf92,,cloud container,pass,584,0,5,claude-rust core lib after NTI-129 + D10 switch
+2026-12-13_084322Z_claude-rust-parity_96eaf92,2026-12-13T08:43:22Z,claude-rust-parity,96eaf92,,cloud container,pass,13,0,0,parity fixtures after privacy.allowMatureModels
+2026-12-13_084324Z_claude-ui_96eaf92,2026-12-13T08:43:24Z,claude-ui,96eaf92,,cloud container,pass,582,0,2,claude-ui after D10 switch

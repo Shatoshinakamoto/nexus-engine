@@ -1,0 +1,4 @@
+$ nexus get https://evil.example/a/b
+nexus get: that address is not on a supported model source
+
+[exit 2]

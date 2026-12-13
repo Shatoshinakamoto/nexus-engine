@@ -15,7 +15,7 @@
 - **Why it is secure now:** the child-safety rule stays locked and fails closed (missing flags hide the row); the
   person's choice controls only adult content (D10); downloads keep the per-source host allow-lists, SHA-256 and
   pickle refusal (NIST SI-7, AC-3).
-- **Verification:** core lib 589 passed (incl. `mature_switch_allows_adult_content_but_child_lock_holds`,
+- **Verification:** core lib 584 passed (incl. `mature_switch_allows_adult_content_but_child_lock_holds`,
   `hub_civitai_safe_content_locked` switch-on half, `nti129_*`); parity 13 passed; real Civitai gate (switch off:
   "sexy"/"nude"/"lingerie" keep 0/50; switch on: "nude" 50/50 kept, no `minor`/`poi`/child word among them); real
   `nexus get` gate pass. HistoryTest runs listed in docs/commands/nexus-get.md.

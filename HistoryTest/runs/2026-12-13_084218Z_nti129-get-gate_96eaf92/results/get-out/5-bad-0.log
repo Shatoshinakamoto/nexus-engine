@@ -1,0 +1,4 @@
+$ nexus get http://huggingface.co/a/b
+nexus get: only https addresses are accepted
+
+[exit 2]

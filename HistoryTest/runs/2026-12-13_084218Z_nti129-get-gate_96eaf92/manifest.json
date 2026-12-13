@@ -1,0 +1,94 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "708cc6d6eba2cfe92ac3b36a6f2c25c0ae02b7e9aad35be129c4914c374a464a",
+   "size": 1802
+  },
+  "command.txt": {
+   "sha256": "ab8907ddbe2bfedec2f783c5abdd776ff19902a2439648b6c068c72e6656348d",
+   "size": 130
+  },
+  "environment.md": {
+   "sha256": "bce4c62ceca28b24d23714e6d40fdaa5aeb4c7ff8e3d96e3ee5a454bcc281b66",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "fce857f8a1ab605e4e1fd390816a0e1e2160a6252c2cad1f2a6d5f597c982825",
+   "size": 405
+  },
+  "results/get-out/1-hf.log": {
+   "sha256": "9ba3721314aa1faf7e00569ea50d65dd0ef59dc603c1e7b0ea169efaaa9e16a4",
+   "size": 559
+  },
+  "results/get-out/2-ollama.log": {
+   "sha256": "cabb30ecd361911e2523d44f130a2cc5f2370f94fda4fe518994ed3257999eab",
+   "size": 448
+  },
+  "results/get-out/3-no-yes.log": {
+   "sha256": "aeb8e595f08161c9a5f56c174262cd7c17d722e76b5a6842f01e13287c7a9fa9",
+   "size": 383
+  },
+  "results/get-out/4-search.log": {
+   "sha256": "7512fbaffd8e8a72a1ec05ba033e29621005f366beceff0907ef105f87b0613d",
+   "size": 646
+  },
+  "results/get-out/5-bad-0.log": {
+   "sha256": "255c8184b634e8fb1a6473127b2a8872e1009157ce48636d4a4bfa74a9643bcc",
+   "size": 93
+  },
+  "results/get-out/5-bad-1.log": {
+   "sha256": "e2844dbf213b6f59e164c27f3b3a912070747091a5ae1e8d271a48b5d5e825c6",
+   "size": 106
+  },
+  "results/get-out/5-bad-2.log": {
+   "sha256": "8daa2f0ebd09a77f913e21a21e39c8a8f4c2291267be3805a61df27657ce82ea",
+   "size": 267
+  },
+  "results/get-out/5-bad-3.log": {
+   "sha256": "009678a0815a3b47a1ace194f4803ea18cb4043024d6f9f91e8e18b2be1aec7e",
+   "size": 72
+  },
+  "results/get-out/summary.json": {
+   "sha256": "7e51e556e7a01fa851e30d40b9a8af36c6078bf78c7202d71fbb1997885a3c0c",
+   "size": 404
+  },
+  "results/summary.txt": {
+   "sha256": "60a22af36ce4451b63258065a8d5572d944b4d6bb422ed46f6014e4d6ccd9bd6",
+   "size": 295
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7c7de6c7d77e79957789927e177284d3e742267d151572775734ce8b01b23892",
+  "run_id": "2026-12-13_082116Z_claude-ui_4350db9"
+ },
+ "run": {
+  "area": "nti129-get-gate",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "96eaf92eba735cdca65e37fcb8d56fbf09224592",
+  "count_unit": "",
+  "date_utc": "2026-12-13T08:42:18Z",
+  "dirty": false,
+  "duration_s": 7.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_084218Z_nti129-get-gate_96eaf92",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus get: real HF + Ollama downloads with digest checks, refusals",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

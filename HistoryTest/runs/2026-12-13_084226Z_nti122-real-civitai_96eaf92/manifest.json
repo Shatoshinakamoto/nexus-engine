@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c9f0b756f21d4b7dadfde9beff77d29422817c61ca27c1f8ddc9a9dcf0ae8a9f",
+   "size": 1438
+  },
+  "command.txt": {
+   "sha256": "ff07ae7e147b6618fc6ba32ffd3920984d33c9b47ea498b0212691b300abd646",
+   "size": 156
+  },
+  "environment.md": {
+   "sha256": "29693f98d39c4f0dfff89aaff488928214ee85b2dd83c3cd8b25b193357a6ace",
+   "size": 209
+  },
+  "logs/output.log": {
+   "sha256": "d0d47019c0d93e4409533403a4c7fc1fb5a2ec21e2f0585881ea51cec624c89c",
+   "size": 1262
+  },
+  "results/summary.txt": {
+   "sha256": "903020c9fc0fca9a3a6ff185b006b8009dccf2dd7eccc4c635ddb7f7424999f8",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8d0cfa0ae26ec0847b11a4b66cf0f700d8bfeef3747f80836b1f77f7f35e5a5a",
+  "run_id": "2026-12-13_084218Z_nti129-get-gate_96eaf92"
+ },
+ "run": {
+  "area": "nti122-real-civitai",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "96eaf92eba735cdca65e37fcb8d56fbf09224592",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T08:42:26Z",
+  "dirty": false,
+  "duration_s": 8.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_084226Z_nti122-real-civitai_96eaf92",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Civitai real gate incl. D10 mature switch (off: 0/50 adult rows; on: adult rows kept, child-safety lock holds)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

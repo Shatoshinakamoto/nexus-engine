@@ -87,5 +87,7 @@ nexus get https://civitai.com/models/83761
 
 - Gate script `scripts/research/nti129_get_gate.py` (HF Q2_K and Ollama all-minilm:22m downloads with digest checks,
   no-terminal refusal, word search, bad targets exit 2).
-- HistoryTest runs: recorded with this change (`nti129-get-gate`, `nti122-real-civitai` with the D10 switch half,
-  `claude-rust-core`, `claude-ui`); see `HistoryTest/INDEX.csv`.
+- HistoryTest runs: `HistoryTest/runs/2026-12-13_084218Z_nti129-get-gate_96eaf92` (pass),
+  `HistoryTest/runs/2026-12-13_084226Z_nti122-real-civitai_96eaf92` (pass; switch off keeps 0/50 adult rows, switch on
+  keeps adult rows with no `minor`/`poi`/child word), `HistoryTest/runs/2026-12-13_084234Z_claude-rust-core_96eaf92`,
+  `HistoryTest/runs/2026-12-13_084322Z_claude-rust-parity_96eaf92`, `HistoryTest/runs/2026-12-13_084324Z_claude-ui_96eaf92`.

@@ -1,0 +1,11 @@
+id: 2026-12-13_084218Z_nti129-get-gate_96eaf92
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 7.5
+commit: 96eaf92eba735cdca65e37fcb8d56fbf09224592
+machine: cloud
