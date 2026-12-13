@@ -1779,7 +1779,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] NTI-99 | Gemini-API surface in router9 (`/v1beta/models/*:generateContent` and `:streamGenerateContent`) so Gemini CLI can use NEXUS (from `NTI-28`)
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:578 | source-unchecked | independently-verified=no | status=not started
 [ ] NTI-100 | Native runtime dialect gaps seen by `NTI-28`: streaming `/v1/messages`, the `developer` role, opt-in clamp of `max_tokens` above the cap instead of 400, and a larger default than 32 tokens when a request sets no limit (`NTI-30`)
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:579 | source-unchecked | independently-verified=no | status=not started
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:579 | source-unmarked | independently-verified=no | status=in progress 2026-12-13 (thread "Run tool, router and client studies")
 [ ] NTI-101 | `NTI-8` folding measured with a real model choosing its own follow-up queries (agent loop over the same 19 recorded outputs + new held-out ones) before folding becomes the default
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:580 | source-unchecked | independently-verified=no | status=not started
 [x] NTI-102 | Runtime fit route (`fit_facts::model_facts`) sums every shard of a split GGUF set, as the desktop's `hub.fit` does (found by `NTI-97`: Qwen2.5-7B split undercounted 6.93 vs 8.09 GB)
@@ -1799,7 +1799,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] NTI-109 | Real Windows isolation for untrusted code (run-code, desktop Run, Lean solutions): AppContainer or a restricted token plus a firewall rule, so `--sandbox on` can run there again (follow-up of the `NTI-PC-64` failure)
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:588 | source-unchecked | independently-verified=no | status=not started
 [ ] NTI-111 | Answer-only line against placeholder echoes for small local coding models in NEXUS's own agent prompts (from `NTI-7`: "# YOUR CODE HERE" echoed 8/40 times without it, 0/40 with it); LCB harness default stays verbatim
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:589 | source-unchecked | independently-verified=no | status=not started
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:589 | source-unmarked | independently-verified=no | status=closed 2026-12-13, gate NOT met, not built: held-out LCB v5 easy 40, Qwen2.5-Coder-1.5B 5 → 4, SmolLM2-1.7B 2 → 4 (both within noise); echoes drop but NEXUS pro
 [ ] NTI-112 | CWF worker kind "external CLI": agent spec (`{task}`/`{dir}`/`{base}`/`{model}`), scratch task folder, loopback counting relay with a per-task token budget, coordinator-side sandboxed checks; per-tool presets with terms note and advisory check (no Aider preset while CVE-2026-10175/10177 are unfixed)
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:590 | source-unchecked | independently-verified=no | status=not started (after `NTI-100`)
 [ ] NTI-110 | Browser agent as an opt-in runtime route and MCP-NX tool (`NEXUS_BROWSER_AGENT=1`) so an agent in chat can ask for a browser run; its approvals reach the person as the desktop's native dialogs (the `NTI-78` pipe protocol) and never as a tool argument (follow-up of `NTI-78`, together with `NTI-103`)

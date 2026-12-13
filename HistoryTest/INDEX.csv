@@ -2287,6 +2287,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_013659Z_browser-agent_acd3787,2026-12-13T01:36:59Z,browser-agent,acd3787,,cloud container,pass,16,0,3,NTI-77 route memory: browser tests with real headless Chromium
 2026-12-13_014047Z_claude-ui_921722a,2026-12-13T01:40:47Z,claude-ui,921722a,,cloud container,pass,548,0,2,"NTI-11 follow-up: claude-ui typecheck, i18n and unit suite with the Render JavaScript switch"
 2026-12-13_014113Z_claude-rust_921722a,2026-12-13T01:41:13Z,claude-rust,921722a,,cloud container,pass,13,0,0,NTI-11 follow-up: TypeScript/Rust bridge parity with the render_javascript learn key
+2026-12-13_015748Z_lcb-nti111_89522d2,2026-12-13T01:57:48Z,lcb-nti111,89522d2,,cloud container,fail,8,72,,"NTI-111 held-out check: say-less line on LCB v5 easy 40 (seed 2), Qwen2.5-Coder-1.5B and SmolLM2-1.7B, native runtime"
 2026-12-13_020126Z_pq-sign_8050619,2026-12-13T02:01:26Z,pq-sign,8050619,,cloud container,pass,226,0,0,"NTI-106: hybrid Ed25519 + ML-DSA-65 envelope in nexus-pq-sign, catdb, sitelearn and embodb (full crate suites)"
 2026-12-13_020324Z_pq-sign-runtime_8050619,2026-12-13T02:03:24Z,pq-sign-runtime,8050619,,cloud container,pass,37,0,0,"NTI-106: runtime end to end with hybrid envelopes (snapshot manifest, lesson/site/pack swarm sharing labs, .nxu re-expor"
 2026-12-13_020549Z_pq-sign-osv_8050619,2026-12-13T02:05:49Z,pq-sign-osv,8050619,,cloud container,fail,,,,NTI-106: OSV.dev check of the root Cargo.lock after adding crates/nexus-pq-sign

@@ -17,6 +17,10 @@
 ### Tests
 - `HistoryTest/runs/2026-12-13_020126Z_pq-sign_8050619` (226 passed) (shared crate, catdb, sitelearn, embodb) and `HistoryTest/runs/2026-12-13_020324Z_pq-sign-runtime_8050619` (37 passed) (runtime library + snapshot, lesson, site and pack
   sharing labs).
+## 2026-12-13 - NTI-111 held-out check (not built)
+### Changed
+- `docs/research/nti7-say-less-study.md`: held-out check on LCB v5 easy 40 with two models; the answer-only line
+  does not hold its pass gain (Qwen2.5-Coder-1.5B 5 → 4, SmolLM2-1.7B 2 → 4), so row NTI-111 is closed unbuilt.
 
 ## 2026-12-13 - Desktop "Render JavaScript" switch for learned sites (NTI-11 follow-up)
 ### Added

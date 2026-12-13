@@ -46,3 +46,22 @@ accuracy went up 10 points**, so the line is not built as a token saver. The acc
 
 - [`2026-12-13_001651Z_lcb-nti7_581dc49`](../../HistoryTest/runs/2026-12-13_001651Z_lcb-nti7_581dc49/RUN.md)
   (samples, grades, scores and the comparison for both arms).
+
+## Held-out check for NTI-111 (2026-12-13)
+
+NTI-111 asked a held-out set and a second model to confirm the pass gain before anything is built. Set: LCB v5
+(`test5.jsonl`, sha256 `7f77571c...`), 40 easy problems, seed 2, no overlap with the set above. The line is the same,
+with max 1,000 tokens.
+
+| Model | Normal pass@1 | With the line | Delta (95% CI) | Placeholder echoes | Output tokens |
+|---|---|---|---|---|---|
+| Qwen2.5-Coder-1.5B Q4_K_M | 5/40 | 4/40 | −2.5 points (−10 to +5) | 4 → 0 | 4,254 → 3,601 |
+| SmolLM2-1.7B-Instruct Q4_K_M (Apache-2.0) | 2/40 | 4/40 | +5 points (−5 to +15) | 16 → 6 | 3,571 → 4,494 |
+
+- **Gate not met.** With the first model the line fixed one echo problem but broke two others, a net loss. Neither
+  change lies outside its confidence interval, and pooled over both models it is 7/80 against 8/80.
+- The line does reliably reduce placeholder echoes. However, the echo comes from the LiveCodeBench prompt template
+  (`# YOUR CODE HERE`), and NEXUS's own agent prompts contain no such placeholder. The `nexus` agent already refuses
+  a code block without a `FILE:`/`EDIT:` line.
+- **Decision:** nothing is built, and row NTI-111 is closed as not built. The harness default stays verbatim.
+- Evidence: [`2026-12-13_015748Z_lcb-nti111_89522d2`](../../HistoryTest/runs/2026-12-13_015748Z_lcb-nti111_89522d2/RUN.md).

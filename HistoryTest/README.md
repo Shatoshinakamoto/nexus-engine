@@ -168,6 +168,7 @@ runs.
 | 2026-12-13 02:05:49 | pq-sign-osv | `8050619` | fail | [NTI-106: OSV.dev check of the root Cargo.lock after adding crates/nexus-pq-sign](runs/2026-12-13_020549Z_pq-sign-osv_8050619/RUN.md) |
 | 2026-12-13 02:03:24 | pq-sign-runtime | `8050619` | pass | [NTI-106: runtime end to end with hybrid envelopes (snapshot manifest, lesson/site/pack swarm sharing labs, .nxu re-expor](runs/2026-12-13_020324Z_pq-sign-runtime_8050619/RUN.md) |
 | 2026-12-13 02:01:26 | pq-sign | `8050619` | pass | [NTI-106: hybrid Ed25519 + ML-DSA-65 envelope in nexus-pq-sign, catdb, sitelearn and embodb (full crate suites)](runs/2026-12-13_020126Z_pq-sign_8050619/RUN.md) |
+| 2026-12-13 01:57:48 | lcb-nti111 | `89522d2` | fail | [NTI-111 held-out check: say-less line on LCB v5 easy 40 (seed 2), Qwen2.5-Coder-1.5B and SmolLM2-1.7B, native runtime](runs/2026-12-13_015748Z_lcb-nti111_89522d2/RUN.md) |
 | 2026-12-13 01:41:13 | claude-rust | `921722a` | pass | [NTI-11 follow-up: TypeScript/Rust bridge parity with the render_javascript learn key](runs/2026-12-13_014113Z_claude-rust_921722a/RUN.md) |
 | 2026-12-13 01:40:47 | claude-ui | `921722a` | pass | [NTI-11 follow-up: claude-ui typecheck, i18n and unit suite with the Render JavaScript switch](runs/2026-12-13_014047Z_claude-ui_921722a/RUN.md) |
 | 2026-12-13 01:36:59 | browser-agent | `acd3787` | pass | [NTI-77 route memory: browser tests with real headless Chromium](runs/2026-12-13_013659Z_browser-agent_acd3787/RUN.md) |
