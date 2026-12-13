@@ -1,3 +1,14 @@
+## 2026-12-13 - Embodied explain: competence advice for the app (EMB-34b)
+
+### Fixed
+- `crates/nexus-embodb/src/explain.rs`: `explain_task` assessed competence with the bare app name as the domain. A
+  competence domain needs a `:` that is not its first byte, so the lookup was always refused (`bad_domain`) and
+  `competence_advice` was always empty. It now asks for `app:<app>`, the domain `Competence::seed_from_atlas` writes.
+  Regression test `emb34_explain_asks_competence_for_the_app_domain` (`tests/part2.rs`; fails without the fix). Run
+  `HistoryTest/runs/2026-12-13_154951Z_embodb_1d4dbed`: 80/80 nexus-embodb tests. Found by the NXDB-58.34 bench
+  (nexus-database); after the fix both stores give equal advice on 300 of 300 calls. Plan row EMB-34b; EMB-32 row
+  notes that the MCP `task_finish` takes no proof.
+
 ## 2026-12-13 - Embodied Part 2 studies: generator drew one parity class (EMB-30b)
 
 ### Fixed
