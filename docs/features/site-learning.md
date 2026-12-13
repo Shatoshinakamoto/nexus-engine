@@ -197,8 +197,10 @@ browser, and the rendered HTML, with the text and the links the scripts wrote, i
 
 - **Opt-in twice.** The operator turns on `render_javascript` in `sitelearn.json` (off by default; the desktop
   window's settings route cannot change it), and the learn request asks for it (`render_javascript: true`,
-  `nexus-sitelearn learn --render-javascript`). It is kept per site (ledger column `site.render_js`). The MCP
-  `learn_site` tool cannot ask for it: an agent never decides to run a site's scripts.
+  `nexus-sitelearn learn --render-javascript`, or the desktop card's **Render JavaScript** switch, added
+  2026-12-13). It is kept per site (ledger column `site.render_js`). The MCP `learn_site` tool cannot ask for it: an
+  agent never decides to run a site's scripts. The desktop bridge passes only the per-request key; when the operator
+  has not turned rendering on, the card explains the `render_disabled` / `render_unavailable` refusal in plain words.
 - **The helper.** Site learning sits below the browser broker, so it runs the `nexus-render` helper
   ([command](../commands/nexus-render.md)) once per page, like the document converter: fixed argv, cleared
   environment, one JSON request on stdin, one answer on stdout, killed on timeout. The helper starts Chromium on the
@@ -294,7 +296,8 @@ Following these controls does not by itself make the system compliant with any s
 10. A site that builds its pages with scripts (`NTI-11`): put `"render_javascript": true` in `sitelearn.json`,
     install `nexus-render` next to the runtime and set `NEXUS_CHROMIUM` to a Chromium or chrome-headless-shell
     program, then learn with `"render_javascript": true` in the request (or `nexus-sitelearn learn URL --catdb NAME
-    --render-javascript`). The tick report's `rendered` / `render_failed` counts show what happened.
+    --render-javascript`, or the **Render JavaScript** switch on the desktop card). The tick report's `rendered` /
+    `render_failed` counts show what happened.
 
 ## 5. Dependencies
 
@@ -383,6 +386,8 @@ No new third-party crate was downloaded; all were already in `Cargo.lock`.
 
 ## 8. Test evidence
 
+- Desktop Render JavaScript switch (2026-12-13): `HistoryTest/runs/2026-12-13_014047Z_claude-ui_921722a` (UI
+  suite, 548 passed) and `HistoryTest/runs/2026-12-13_014113Z_claude-rust_921722a` (bridge parity, 13 passed).
 - `NTI-11` render JavaScript (2026-12-12): `nexus-proxy` `tests/nti11_render_javascript.rs` with the real
   `nexus-render` helper and headless Chromium against a JavaScript-only site: all 3 pages learned with their own
   sentence and citation (the control without rendering learns none of them and never sees the script's links), the

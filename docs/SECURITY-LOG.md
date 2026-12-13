@@ -1,3 +1,17 @@
+## 2026-12-13 — The desktop window may ask for rendering, never turn it on (NTI-11 follow-up)
+- **Type:** hardening (new window-passable key with its limits)
+- **CVE / CWE / advisory:** none; controls for CWE-915 (mass assignment), CWE-94; OWASP LLM06
+- **Severity:** no CVSS scored (no vulnerability found).
+- **Affected:** `claude-ui/src/shared/endpoints.ts`, `claude-rust/core/src/endpoints.rs` (`sitesOp` learn keys),
+  `claude-ui/src/components/LearnedSites.tsx`, `claude-ui/src/lib/sitelearn.ts`.
+- **What changed:** the learn request from the desktop card may carry `render_javascript`. Running a site's scripts
+  still needs the operator's `render_javascript: true` in `sitelearn.json`, which stays out of the window's settings
+  route (settings bodies drop the key), plus the installed `nexus-render` helper; otherwise the runtime refuses with
+  `render_disabled` / `render_unavailable`. The MCP `learn_site` tool still cannot ask for it.
+- **Why it is secure now:** the person asks per site from the window, the operator's opt-in stays file-only (NIST
+  CM-7, AC-6); allow-listed keys on both bridges, checked against each other by the parity fixtures.
+- **Verification:** `HistoryTest/runs/2026-12-13_014047Z_claude-ui_921722a` (`tests/sitelearn.test.ts`: key passes, extra `renderer` key dropped,
+  settings drop `render_javascript`, refusal texts), `HistoryTest/runs/2026-12-13_014113Z_claude-rust_921722a` (bridge parity incl. the new bodies).
 ## 2026-12-13 — Browser agent route memory stores hashes only and never replays risky steps (NTI-77)
 - **Type:** hardening (new opt-in store with its controls)
 - **CVE / CWE / advisory:** none; controls for CWE-359, CWE-200, CWE-732, CWE-59, CWE-20, CWE-400; OWASP LLM04,

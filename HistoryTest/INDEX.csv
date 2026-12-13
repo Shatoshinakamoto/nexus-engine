@@ -2284,3 +2284,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_011510Z_claude-ui_83f0bcc,2026-12-13T01:15:10Z,claude-ui,83f0bcc,,cloud container,pass,,,,NTI-38 part 2: built UI smoke in Chromium incl. Develop @ palette and chat delete
 2026-12-13_013651Z_browser-agent_acd3787,2026-12-13T01:36:51Z,browser-agent,acd3787,,cloud container,pass,14,0,0,NTI-77 route memory: unit tests in browser_memory.rs and browser_agent.rs
 2026-12-13_013659Z_browser-agent_acd3787,2026-12-13T01:36:59Z,browser-agent,acd3787,,cloud container,pass,16,0,3,NTI-77 route memory: browser tests with real headless Chromium
+2026-12-13_014047Z_claude-ui_921722a,2026-12-13T01:40:47Z,claude-ui,921722a,,cloud container,pass,548,0,2,"NTI-11 follow-up: claude-ui typecheck, i18n and unit suite with the Render JavaScript switch"
+2026-12-13_014113Z_claude-rust_921722a,2026-12-13T01:41:13Z,claude-rust,921722a,,cloud container,pass,13,0,0,NTI-11 follow-up: TypeScript/Rust bridge parity with the render_javascript learn key

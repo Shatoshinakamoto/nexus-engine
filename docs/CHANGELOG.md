@@ -1,3 +1,11 @@
+## 2026-12-13 - Desktop "Render JavaScript" switch for learned sites (NTI-11 follow-up)
+### Added
+- Learned sites card: a **Render JavaScript** switch sends `render_javascript: true` with the learn request; the
+  `render_disabled` / `render_unavailable` refusals are explained in plain words (`learnRefusal`).
+- Both desktop bridges (`claude-ui/src/shared/endpoints.ts`, `claude-rust/core/src/endpoints.rs`) pass the one
+  per-request key; parity fixtures regenerated with a render body and a non-boolean one.
+### Tests
+- `HistoryTest/runs/2026-12-13_014047Z_claude-ui_921722a` (UI suite, 548 passed) and `HistoryTest/runs/2026-12-13_014113Z_claude-rust_921722a` (TypeScript/Rust bridge parity, 13 passed).
 ## 2026-12-13 - Browser agent route memory in the screen atlas (NTI-77)
 ### Added
 - `mcp_nx/browser_memory.rs` and `run_task_with_memory`: pages and working steps are kept as hashes in the EMB-1
