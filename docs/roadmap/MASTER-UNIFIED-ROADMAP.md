@@ -603,6 +603,7 @@ The ten-page universal model format roadmap with its README, the UNX-CON-13 cont
 - [swarm.json configuration (2026-12-01)](../configuration/swarm-json.md)
 - [Passive and network training roadmap (NT)](NETWORK-TRAINING-ROADMAP.md)
 - [Drive health, benchmark archive and opt-in diagnostics: plan (`DRV-*`, `BENCH-*`, `DIAG-*`)](STORAGE-AND-DIAGNOSTICS-PLAN.md)
+- [Names for building models from other models: merge, fuse, grow and training (`MBT-*`)](MODEL-BUILDING-TERMS-PLAN.md)
 - [NEXUS Engine — Live Build, Debug, Verification & UI Goals](VERIFICATION-AND-DEBUG-GOALS.md)
 - [NEXUS Desktop UI — Legacy Feature Parity & Porting Goals (`UIP-01`..`UIP-12`)](DESKTOP-UI-PORT-GOALS.md)
 - [Unified multi-modal `.nxm`: plan, taxonomy and reference catalog](universal-nxm/README.md)
