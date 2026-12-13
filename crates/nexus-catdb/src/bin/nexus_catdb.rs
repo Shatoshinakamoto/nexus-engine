@@ -43,7 +43,8 @@ enum Cmd {
     AddCategory { path: String },
     /// Teach a passage to a category (text from --file, `-` = stdin). Office files, PDFs and e-books
     /// (by extension, or --format) are converted to Markdown first by the isolated `nexus-docconv`
-    /// helper and taught as one passage per section, each citing the file (NTI-71).
+    /// helper and taught as one passage per section, each citing the file (NTI-71). Markdown files
+    /// (.md, .markdown, --format md) are taught the same way without conversion (NTI-107).
     Teach {
         #[arg(long)]
         category: String,
@@ -126,6 +127,9 @@ enum Cmd {
     /// Instruction skills (NTI-26): import a skill collection (folders with SKILL.md), suggest skills for a task.
     #[command(subcommand)]
     Skills(SkillsCmd),
+    /// Notebook (NTI-107): answers from picked documents/categories only, citations attached by the system.
+    #[command(subcommand)]
+    Notebook(NotebookCmd),
     /// Explain a routing decision: chosen vs runner-up per level and the tokens that decided it (LRN-11).
     Explain { prompt: String },
     /// Time travel: categories and their sizes at a past moment, from the operation log (LRN-11).
@@ -186,6 +190,49 @@ enum Cmd {
         #[arg(long)]
         clear: bool,
     },
+}
+
+/// The sources and local model of a notebook call (NTI-107).
+#[derive(clap::Args)]
+struct NotebookPick {
+    /// A document to use, by the name it was taught under (its `#part-N` passages included); repeat for several.
+    #[arg(long = "doc")]
+    docs: Vec<String>,
+    /// A category sub-tree to use (a/b); repeat for several.
+    #[arg(long = "category")]
+    categories: Vec<String>,
+    /// Local model endpoint (loopback only), e.g. http://127.0.0.1:11436 (NEXUS runtime).
+    #[arg(long, default_value = "http://127.0.0.1:11436")]
+    endpoint: String,
+    /// Model name as the endpoint knows it.
+    #[arg(long)]
+    model: String,
+    /// Seconds per model call (5..600).
+    #[arg(long, default_value_t = 300)]
+    timeout: u64,
+}
+
+#[derive(Subcommand)]
+enum NotebookCmd {
+    /// Ask a question; prints the answer (sentences, system citations, shown passages) as JSON with a Markdown view.
+    Ask {
+        question: String,
+        #[command(flatten)]
+        pick: NotebookPick,
+    },
+    /// A short cited overview of the picked sources; --speak writes it as WAV through the runtime's native voice.
+    Overview {
+        #[command(flatten)]
+        pick: NotebookPick,
+        /// Write the spoken overview (cited sentences only) to this new file (created 0600, never overwritten).
+        #[arg(long)]
+        speak: Option<PathBuf>,
+        /// Voice name for --speak.
+        #[arg(long, default_value = "default")]
+        voice: String,
+    },
+    /// Print one passage by id (what a citation opens).
+    Passage { id: i64 },
 }
 
 #[derive(Subcommand)]
@@ -715,6 +762,40 @@ fn run(cli: Cli) -> Result<serde_json::Value, CatDbError> {
     let enc = |v: Result<serde_json::Value, serde_json::Error>| v.map_err(|_| CatDbError("encode"));
     match cli.cmd {
         Cmd::Stats => enc(serde_json::to_value(db.stats()?)),
+        Cmd::Notebook(c) => {
+            use nexus_catdb::notebook::Sources;
+            let chat = |p: &NotebookPick| {
+                nexus_catdb::model_summary::LoopbackChat::new(&p.endpoint, &p.model, p.timeout)
+                    .map(|c| c.with_max_tokens(300))
+            };
+            let sources = |p: &NotebookPick| Sources { documents: p.docs.clone(), categories: p.categories.clone() };
+            match c {
+                NotebookCmd::Ask { question, pick } => {
+                    let a = db.notebook_ask(&sources(&pick), &question, &chat(&pick)?)?;
+                    let md = a.to_markdown();
+                    let mut v = serde_json::to_value(&a).map_err(|_| CatDbError("encode"))?;
+                    v["markdown"] = md.into();
+                    Ok(v)
+                }
+                NotebookCmd::Overview { pick, speak, voice } => {
+                    let m = chat(&pick)?;
+                    let a = db.notebook_overview(&sources(&pick), &m)?;
+                    let mut v = serde_json::to_value(&a).map_err(|_| CatDbError("encode"))?;
+                    v["markdown"] = a.to_markdown().into();
+                    if let Some(out) = speak {
+                        let wav = nexus_catdb::notebook::speak(&m, &voice, &a.speech_text())?;
+                        // SECURITY: new file only, owner-only (CWE-59, CWE-732).
+                        write_new_private(&out, &wav)?;
+                        v["speech"] = serde_json::json!({"file": out.display().to_string(), "bytes": wav.len()});
+                    }
+                    Ok(v)
+                }
+                NotebookCmd::Passage { id } => {
+                    let (category, source, text) = db.passage_text(id)?;
+                    Ok(serde_json::json!({"id": id, "category": category, "source": source, "text": text}))
+                }
+            }
+        }
         Cmd::Categories => enc(serde_json::to_value(db.categories()?)),
         Cmd::AddCategory { path } => Ok(serde_json::json!({"category": db.add_category(&path)?})),
         Cmd::Teach {
@@ -727,10 +808,33 @@ fn run(cli: Cli) -> Result<serde_json::Value, CatDbError> {
             use nexus_catdb::docs;
             // NTI-71: a document format (explicit --format, or a non-text extension) goes through the converter.
             let label = match format.as_deref() {
+                Some(f) if matches!(f.to_ascii_lowercase().as_str(), "md" | "markdown") => None,
                 Some(f) => Some(docs::canonical_label(f).ok_or(CatDbError("unsupported_format"))?),
                 None if file != "-" => docs::label_for_name(&file).filter(|l| *l != "csv"),
                 None => None,
             };
+            // NTI-107: a Markdown file (.md / .markdown, or --format md) is already Markdown: it is taught in heading
+            // sections like a converted document (one passage per section, citing the file), with no converter.
+            let is_md = match format.as_deref() {
+                Some(f) => matches!(f.to_ascii_lowercase().as_str(), "md" | "markdown"),
+                None => {
+                    let lower = file.to_ascii_lowercase();
+                    file != "-" && (lower.ends_with(".md") || lower.ends_with(".markdown"))
+                }
+            };
+            if is_md {
+                let text = read_text(&file)?;
+                let name = if source == "cli" {
+                    std::path::Path::new(&file)
+                        .file_name()
+                        .map(|n| n.to_string_lossy().into_owned())
+                        .unwrap_or_else(|| "document.md".into())
+                } else {
+                    source
+                };
+                let taught = docs::teach_markdown(&mut db, &category, &name, &text, chunk_chars)?;
+                return enc(serde_json::to_value(&taught));
+            }
             let Some(label) = label else {
                 let text = read_text(&file)?;
                 return enc(serde_json::to_value(db.teach(&category, &text, &source)?));

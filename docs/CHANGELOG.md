@@ -1,3 +1,16 @@
+## 2026-12-13 - Grounded front matter for converted documents (NTI-105, gate not met)
+### Added
+- `nexus-docconv --front-matter MODEL [--fm-endpoint URL]` (opt-in, loopback runtime only): a local model proposes
+  title, authors, date, type, organisation and language; NEXUS keeps a value only when the document contains it
+  (names, titles, organisation) or a date parses from its text, lists the rest under `dropped:`, and marks the block
+  `generated: local-model <id>` (`crates/nexus-runtime/src/front_matter.rs`). Feature page section 11.
+- Gate script `scripts/research/nti105_front_matter_gate.py` with fixture sets `tests/fixtures/nti105/docs.py`
+  (development) and `heldout2.py` (40 fresh documents, the gate).
+- Plan row NTI-113 (authors follow-up, judged on a new set 3).
+### Tests
+- Gate `HistoryTest/runs/2026-12-13_024400Z_front-matter_d274c8b`: Qwen2.5-7B 86.7% (target 90%, FAIL), 0
+  ungrounded values, non-loopback endpoints refused 4/4. Development runs `020812Z`, `020813Z`, `024455Z`.
+
 ## 2026-12-13 - Scanned PDFs read by OCR in nexus-docconv (NTI-104)
 ### Added
 - `nexus-docconv` (and everything that uses it: documents ingest, catdb teach, site learning) reads PDF pages without a text layer with Tesseract 5 when it is installed, in a jailed child process; pages are stitched in order and marked `<!-- page N: OCR (tesseract) -->`; converter id `anydoc-0.2.5-nexus-1-ocr-tesseract`. Environment `NEXUS_DOCCONV_OCR`, `NEXUS_TESSERACT_BIN`, `NEXUS_DOCCONV_OCR_LANG`. Code `crates/nexus-runtime/src/doc_ocr.rs`; feature page section 10.

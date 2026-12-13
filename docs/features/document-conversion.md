@@ -400,3 +400,99 @@ NEXUS_DOCCONV_OCR=off nexus-docconv scanned-letter.pdf    # old behaviour: refus
 - Tests run `2026-12-13_005825Z_docconv-ocr_94726d1`: nti104_ocr 3/3, nti45_docconv 7/7; unit tests run
   `2026-12-13_010721Z_docconv-ocr_94726d1`: 21/21 (doc_ocr, isolation, doc_convert).
 
+
+## 11. Grounded front matter from a local model (`NTI-105`)
+
+### 11.1 Overview
+
+`nexus-docconv FILE --front-matter MODEL` puts a YAML block first in the Markdown with six fields: `title`,
+`authors`, `date`, `type`, `organization` and `language`. A LOCAL model on the NEXUS runtime proposes them and NEXUS
+keeps a value only when the document itself supports it, so the block never says something the document does not.
+It is off by default. It came from the `NTI-60` study, where fixed rules reached 94% on their own templates but 51%
+on unseen layouts.
+
+### 11.2 How it works
+
+1. The document is converted as usual (sections 2, 9 and 10).
+2. The first 3,000 characters go to `POST {fm-endpoint}/v1/chat/completions` (temperature 0, 256 tokens) with the
+   field instructions (`front_matter::prompt`, v2: hints for title, authors, organisation and language).
+3. The answer is parsed with serde_json and shape-checked: strings up to 300 characters, ISO `YYYY-MM-DD` date, the
+   type from a fixed list (`DOC_TYPES`), an ISO 639-1 language code.
+4. Grounding (`front_matter::ground`): the title, each author and the organisation must appear in the document after
+   normalising case, quotes, Markdown marks and spaces; the date must parse from a span of the text (numeric,
+   written and several languages' month names). Type and language are classifications from fixed lists and are not
+   grounded. Values that fail are removed and named under `dropped:`.
+5. When the model gives no title (and none was dropped), the first Markdown heading is used: a line of the document.
+6. The block ends with `generated: "local-model <id>"`.
+
+```yaml
+---
+title: "Quarterly safety review"
+authors: ["Priya Nair"]
+date: "2025-09-01"
+type: "report"
+organization: "Eastmoor University"
+language: "en"
+generated: "local-model qwen2.5-7b-instruct-q4_k_m"
+dropped: [authors]
+---
+```
+
+### 11.3 How it is secure
+
+| Threat | Control | Reference |
+|---|---|---|
+| Document text sent off the machine | `--fm-endpoint` must be `http(s)` to a loopback host without user info; anything else exits 64; the client is `nexus_tls::http_client` with a 300 s timeout | NIST SC-7, CWE-918 |
+| The model invents a value | every kept name, title, organisation and date must be found in the document; others are dropped and named | OWASP LLM09 |
+| Hostile model output | serde_json only, allow-listed shapes and lengths, control characters removed; answer body capped (1 MiB) | CWE-20, CWE-400, OWASP LLM05 |
+| A title adds YAML keys or ends the block | every value is a double-quoted, escaped scalar; newlines and tabs become spaces | CWE-116 |
+| A failed model call silently drops the block | the conversion is refused (exit 2) instead of writing a document without the block the person asked for | CWE-754 |
+| Overreliance on generated fields | `generated:` names the model; `dropped:` lists what was removed | OWASP LLM09 |
+
+### 11.4 How to use it
+
+```sh
+nexus-runtime serve --models-dir ~/models --port 11436          # any OpenAI-compatible NEXUS runtime on loopback
+nexus-docconv minutes.docx --front-matter qwen2.5-7b-instruct-q4_k_m -o minutes.md
+nexus-docconv report.pdf --front-matter qwen2.5-7b-instruct-q4_k_m --fm-endpoint http://127.0.0.1:11561
+```
+
+### 11.5 Dependencies
+
+No new crate: serde_json and reqwest through `nexus-tls` are already runtime dependencies. Model used for the gate:
+Qwen2.5-7B-Instruct Q4_K_M (Apache-2.0, sha256 `65b8fcd9...1423`), weights not committed.
+
+### 11.6 Limitations and known risks
+
+- **Gate not met**: 86.7% field accuracy on the fresh 40-document set (target 90%); see 11.8. Authors is the weak
+  field (65%): signers of press releases and memos are often left out, honorifics (Dr., Arch.) are kept.
+- Only the first 3,000 characters are read: a date or author on the last page of a long document is missed.
+- Grounding checks that a value is IN the document, not that it is the RIGHT value (a recipient's name is grounded
+  but wrong); type and language are not grounded.
+- About 40-50 s per document on 4 CPU cores with a 7B model; the 1.5B model is faster but scored 80% on set 1.
+- `catdb teach` does not call it yet (off by default anyway).
+
+### 11.7 Troubleshooting
+
+| Error (stderr) | Meaning | Fix |
+|---|---|---|
+| `--fm-endpoint must be a loopback http(s) URL` (exit 64) | the endpoint is not on this machine | use `127.0.0.1`, `[::1]` or `localhost` |
+| `refused: front-matter-model-unreachable` (exit 2) | the runtime is not running, or is offline | start it; `POST /v1/nexus/offline {"offline_mode":false}` |
+| `refused: front-matter-model-status:404` | the runtime does not know the model id | use the id from `GET /v1/models` |
+| `refused: front-matter-bad-model` | the id has characters outside `[A-Za-z0-9._:-]` | use the id as listed |
+| many `dropped:` fields | the model wrote values the document does not contain | normal for scans and short notes; check the document |
+
+### 11.8 Test evidence
+
+- Unit tests in `crates/nexus-runtime/src/front_matter.rs` (parsing, shapes, grounding, YAML escaping, loopback check,
+  first-heading fallback).
+- Gate script `scripts/research/nti105_front_matter_gate.py` with two sets: set 1 (development: 30 self-made +
+  12 NTI-60 held-out documents, `tests/fixtures/nti105/docs.py`) and set 2 (the gate: 40 fresh documents in 9
+  languages, `tests/fixtures/nti105/heldout2.py`, written after set 1 was inspected and never used to change the prompt).
+- `HistoryTest/runs/2026-12-13_020813Z_front-matter_02a7265` (1.5B, v1, set 1: 80.2%, fail) and
+  `..._020812Z_front-matter_02a7265` (7B, v1, set 1: 81.75%, fail).
+- `HistoryTest/runs/2026-12-13_024455Z_front-matter_d274c8b` (7B, v2, set 1: 90.48%, development only).
+- **Gate** `HistoryTest/runs/2026-12-13_024400Z_front-matter_d274c8b` (7B, v2, set 2): **86.67%, FAIL**; title 87.5,
+  authors 65, date 90, type 90, organisation 87.5, language 100; **0 ungrounded values**; 4/4 non-loopback endpoints
+  refused. The follow-up (authors from signature lines, honorifics) is plan row `NTI-113` and must be judged on a
+  new set 3.

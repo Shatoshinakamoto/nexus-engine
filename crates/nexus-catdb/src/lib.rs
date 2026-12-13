@@ -50,6 +50,8 @@ pub mod mcp;
 // NTI-58: agent memory contract (remember / recall / rollback / search) for Agency agents with memory.
 pub mod memory;
 pub mod model_summary;
+/// NTI-107: notebook view (answers from picked sources with system-attached citations).
+pub mod notebook;
 pub mod partitions;
 // NTI-12: agent roster importer (agency-agents shape) and role routing under `roles/<division>/<slug>`.
 pub mod roles;

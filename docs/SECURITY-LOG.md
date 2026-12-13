@@ -1,3 +1,18 @@
+## 2026-12-13 — Document front matter from a local model stays on the machine and is grounded (NTI-105)
+- **Type:** hardening (new opt-in feature)
+- **CVE / CWE / advisory:** none; CWE-918, CWE-20, CWE-116, CWE-400, CWE-754, OWASP LLM05/LLM09
+- **Severity:** n/a (no vulnerability fixed)
+- **Affected:** `crates/nexus-runtime/src/front_matter.rs`, `src/bin/nexus_docconv.rs` (`--front-matter`, `--fm-endpoint`)
+- **What changed:** converted text is sent only to a loopback runtime (`http(s)`, loopback host, no user info;
+  others exit 64) through `nexus_tls::http_client` with a 300 s timeout and a 1 MiB answer cap; the answer is parsed
+  with serde_json, shape-checked, and every name, title, organisation and date must be found in the document, else it
+  is dropped and named; values are written as escaped double-quoted YAML scalars; a failed model call refuses the
+  conversion instead of writing the document without the block.
+- **Why it is secure now:** documents never leave the machine (NIST SC-7); model output is untrusted data and cannot
+  add facts the document does not hold (OWASP LLM09) or keys to the YAML (CWE-116).
+- **Verification:** unit tests in `front_matter.rs`; gate run `HistoryTest/runs/2026-12-13_024400Z_front-matter_d274c8b`
+  (0 ungrounded values on 40 documents; 4/4 non-loopback endpoints refused). Accuracy gate not met (86.7%).
+
 ## 2026-12-13 — Scanned-PDF OCR fallback runs Tesseract in a jail (NTI-104)
 - **Type:** hardening (new feature with its own isolation) + accepted risk
 - **CVE / CWE / advisory:** none; CWE-250, CWE-400, CWE-409, CWE-426, CWE-427, CWE-88, CWE-117

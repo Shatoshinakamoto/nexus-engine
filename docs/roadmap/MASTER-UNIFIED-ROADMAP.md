@@ -279,6 +279,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Document conversion: office, PDF and e-book files to Markdown in an isolated helper (NTI-45)](../features/document-conversion.md)
 - [fast-anything: the pinned in-repo fork and `nexus fast` (NTI-19, NTI-40..44: Develop Speed up card, MCP catalog, installers, porting eval)](../features/fast-anything.md)
 - [`nexus pack`: one project folder packed into one model-ready file, secrets kept out (NTI-5)](../features/nexus-pack.md)
+- [Notebook: answers from picked catdb sources with system-checked citations (NTI-107)](../features/notebook.md)
 - [Command risk tiers: a model cannot approve its own `rm -rf` or force-push (NTI-81)](../features/command-risk.md)
 - [Approval-surface audit: raw action first and whole, written text labelled (NTI-69)](../research/nti69-approval-surfaces.md)
 - [Held tool calls: "Ask me first" for MCP gateway tools, approved only in the native dialog (NTI-86)](../features/held-tool-calls.md)

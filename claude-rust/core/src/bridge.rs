@@ -98,7 +98,7 @@ use crate::vault::{vault_name, Vault};
 use crate::workspace::{is_workspace_id, Workspace, Workspaces};
 
 /// Proxy and runtime actions that may run longer than the normal 30 s (tool and workflow runs, file checks).
-const LONG_ACTIONS: [&str; 7] = [
+const LONG_ACTIONS: [&str; 8] = [
     // SWM-11: a split generation waits for peer stages (up to 256 tokens).
     "runtime.swarmGenerate",
     "proxy.toolsExecute",
@@ -108,6 +108,8 @@ const LONG_ACTIONS: [&str; 7] = [
     "runtime.slicesPlan",
     "runtime.nxuPack",
     "runtime.nxuUnpack",
+    // NTI-107: a notebook answer waits for the local model (the runtime gives it at most 110 s).
+    "runtime.catdbOp",
 ];
 
 /// The services as the bridge needs them (the supervisor in the app, a fake in tests).

@@ -199,6 +199,8 @@ export const PROXY_ENDPOINTS: Record<ProxyAction, Builder> = {
 export const CATDB_OPS: readonly string[] = [
   "create", "stats", "categories", "add_category", "teach", "forget", "passages", "classify", "context",
   "research_lookup", "research_remember", "bind",
+  // NTI-107: the notebook view (answers from picked sources only; a citation opens its passage by id).
+  "notebook_ask", "notebook_overview", "notebook_passage",
 ];
 const CATDB_KEYS = [
   "op", "db", "category", "text", "source", "passage_id", "prompt", "beam", "k", "max_chars", "limit", "offset", "url",
@@ -206,6 +208,8 @@ const CATDB_KEYS = [
   // NTI-75: `teach` with a small document (base64) + its file name + passage size; the runtime converts it in its
   // isolated helper. Larger files go through the catdb.teachFile bridge method (own 3.5 MiB cap).
   "document", "name", "chunk_chars",
+  // NTI-107: notebook source picks (document names as taught, category paths); the runtime caps them at 32.
+  "documents", "categories",
 ];
 
 /** Site-learning operations the window may run (same list as SITES_OPS in claude-rust core/src/endpoints.rs).

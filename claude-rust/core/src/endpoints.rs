@@ -688,6 +688,8 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
                 Some(
                     "create" | "stats" | "categories" | "add_category" | "teach" | "forget" | "passages" | "classify"
                         | "context" | "research_lookup" | "research_remember" | "bind"
+                        // NTI-107: the notebook view (answers from picked sources, citations opened by id).
+                        | "notebook_ask" | "notebook_overview" | "notebook_passage"
                 )
             ) {
                 return Err("Invalid catdb operation".to_string());
@@ -698,7 +700,8 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
                     &o,
                     &[
                         "op", "db", "category", "text", "source", "passage_id", "prompt", "beam", "k", "max_chars", "limit",
-                        "offset", "url", "title", "ttl_days", "model", "document", "name", "chunk_chars",
+                        "offset", "url", "title", "ttl_days", "model", "document", "name", "chunk_chars", "documents",
+                        "categories",
                     ],
                 )),
             )

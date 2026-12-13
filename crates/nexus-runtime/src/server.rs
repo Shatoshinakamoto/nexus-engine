@@ -3301,6 +3301,11 @@ pub async fn serve_runtime(config: ServerConfig) -> Result<()> {
     nexus_p2p_profile::check_bind(&config.host, nexus_p2p_profile::active().is_some())
         .map_err(RuntimeError::InvalidInput)?;
     let listener = tokio::net::TcpListener::bind(addr).await?;
+    // NTI-107: remember the bound port so in-process features (the catdb notebook) can reach this runtime's own
+    // chat route over loopback. Only the port is kept; nothing is exposed.
+    if let Ok(a) = listener.local_addr() {
+        let _ = SELF_PORT.set(a.port());
+    }
     // Graceful shutdown on SIGTERM / Ctrl-C (backend idea 59): in-flight requests finish first.
     // LAT-B7: TCP_NODELAY on accepted sockets, so each small SSE / NDJSON token frame is sent at once instead of
     // waiting on Nagle plus the peer's delayed ACK. Same bytes; no security effect (bind policy unchanged above).
@@ -3309,6 +3314,14 @@ pub async fn serve_runtime(config: ServerConfig) -> Result<()> {
         .with_graceful_shutdown(shutdown_signal())
         .await?;
     Ok(())
+}
+
+/// NTI-107: the port this runtime's HTTP server bound (set once by `serve`).
+static SELF_PORT: std::sync::OnceLock<u16> = std::sync::OnceLock::new();
+
+/// NTI-107: the port this runtime listens on, once `serve` has bound it (None in tests that build only a router).
+pub fn self_port() -> Option<u16> {
+    SELF_PORT.get().copied()
 }
 
 /// Process-wide "stop now" latch. `POST /v1/nexus/shutdown` fires it; `shutdown_signal` waits on it next to the OS
