@@ -111,7 +111,8 @@ def main() -> int:
                      "text_page_kept": code == 0 and s47.norm(text_only)[:200] in s47.norm(out)}
     # (c) text-layer PDFs: byte-identical with OCR on and off.
     same = []
-    for f in a.text_pdfs:
+    # The born-digital corpus PDFs (text layer) are checked too, besides any named on the command line.
+    for f in list(a.text_pdfs) + sorted(str(x) for x in (work / "corpus").glob("d*.pdf")):
         on = convert(a.docconv, Path(f), True)
         off = convert(a.docconv, Path(f), False)
         same.append({"file": Path(f).name, "identical": on == off, "converted": on[0] == 0})
