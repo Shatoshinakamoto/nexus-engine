@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "17ca3ae8f56d193adbf1fb3d53cd28d1b93fbdc4c92aab329e8e84acdfe509a5",
+   "size": 1792
+  },
+  "artifacts/crlfrun/crlf_check.sh": {
+   "sha256": "faece3dd1a8309f677ab71dc2d726ff55fab01cef2fcc31cb059a1c068430385",
+   "size": 1513
+  },
+  "command.txt": {
+   "sha256": "74f8292e1e713503e6477ebf54ce1db6c2fd1d3d24628af37746215cca75cb29",
+   "size": 99
+  },
+  "environment.md": {
+   "sha256": "7c8bb3379376699f5274fd60f6ce8d82d328ff3e61ebc22b6d213f1f475d8a45",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "e3a071f94766c34538707f9dead492fa20c9a69c440b745a490e9ac1c7360b74",
+   "size": 668
+  },
+  "results/summary.txt": {
+   "sha256": "a3b4e9e910b206f1e7e4353d6658da6b6931cbd10d33fad6abde3ecdfd670261",
+   "size": 292
+  }
+ },
+ "previous": {
+  "manifest_sha256": "30ae5b4159d0adf939dfc55bdb9a3540f0f37ccc8013573b89f47d5f00a95d0b",
+  "run_id": "2026-12-13_092246Z_desktop-media-rules_099c5fa"
+ },
+ "run": {
+  "area": "vendor-crlf",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "7bcd297553a9fa3cb61ef7ff17f2d25681044076",
+  "count_unit": "",
+  "date_utc": "2026-12-13T09:52:23Z",
+  "dirty": false,
+  "duration_s": 61.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_095223Z_vendor-crlf_7bcd297",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Windows installer build",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Vendored trees survive a core.autocrlf=true checkout (.gitattributes -text)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

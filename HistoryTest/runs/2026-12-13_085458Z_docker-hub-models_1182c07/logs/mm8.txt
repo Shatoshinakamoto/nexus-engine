@@ -1,0 +1,114 @@
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded hashlink v0.12.3
+  Downloaded arraydeque v0.5.1
+  Downloaded yaml-rust2 v0.13.2
+   Compiling hashbrown v0.17.2
+   Compiling httpdate v1.0.3
+   Compiling arraydeque v0.5.1
+   Compiling nexus-codescan v0.1.0 (A:\nexus-tests\pcpass-e79c9bb\wt9\crates\nexus-codescan)
+   Compiling nexus-redact v0.1.0 (A:\nexus-tests\pcpass-e79c9bb\wt9\crates\nexus-redact)
+   Compiling indexmap v2.14.2
+   Compiling hashlink v0.12.3
+   Compiling yaml-rust2 v0.13.2
+   Compiling h2 v0.4.20
+   Compiling serde_json v1.0.157
+   Compiling hyper v1.12.0
+   Compiling hyper-util v0.1.21
+   Compiling hyper-rustls v0.27.10
+   Compiling reqwest v0.13.5
+   Compiling claude-rust-core v0.1.0 (A:\nexus-tests\pcpass-e79c9bb\wt9\claude-rust\core)
+warning: constant `MAX_DEPTH` is never used
+  --> core\src\git_index.rs:45:7
+   |
+45 | const MAX_DEPTH: usize = 64;
+   |       ^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `MAX_SMALL_FILE` is never used
+  --> core\src\git_index.rs:46:7
+   |
+46 | const MAX_SMALL_FILE: u64 = 64 << 10;
+   |       ^^^^^^^^^^^^^^
+
+warning: constant `MAX_PACKED_REFS` is never used
+  --> core\src\git_index.rs:47:7
+   |
+47 | const MAX_PACKED_REFS: u64 = 32 << 20;
+   |       ^^^^^^^^^^^^^^^
+
+warning: constant `MAX_LOOSE_OBJECT` is never used
+  --> core\src\git_index.rs:48:7
+   |
+48 | const MAX_LOOSE_OBJECT: u64 = 16 << 20;
+   |       ^^^^^^^^^^^^^^^^
+
+warning: constant `MAX_PACK_INDEXES` is never used
+  --> core\src\git_index.rs:49:7
+   |
+49 | const MAX_PACK_INDEXES: usize = 256;
+   |       ^^^^^^^^^^^^^^^^
+
+warning: constant `EMPTY_BLOB` is never used
+  --> core\src\git_index.rs:59:7
+   |
+59 | const EMPTY_BLOB: [u8; OID_LEN] = [
+   |       ^^^^^^^^^^
+
+warning: constant `BUSY_MARKERS` is never used
+   --> core\src\git_index.rs:491:7
+    |
+491 | const BUSY_MARKERS: [&str; 10] = [
+    |       ^^^^^^^^^^^^
+
+warning: function `config_unusual` is never used
+   --> core\src\git_index.rs:534:4
+    |
+534 | fn config_unusual(text: &[u8]) -> bool {
+    |    ^^^^^^^^^^^^^^
+
+warning: function `hex_oid` is never used
+   --> core\src\git_index.rs:749:4
+    |
+749 | fn hex_oid(s: &[u8]) -> Option<[u8; OID_LEN]> {
+    |    ^^^^^^^
+
+warning: function `safe_branch_ref` is never used
+   --> core\src\git_index.rs:768:4
+    |
+768 | fn safe_branch_ref(r: &str) -> bool {
+    |    ^^^^^^^^^^^^^^^
+
+warning: function `inflate_prefix` is never used
+   --> core\src\git_index.rs:827:4
+    |
+827 | fn inflate_prefix(z: &[u8], limit: usize) -> Option<Vec<u8>> {
+    |    ^^^^^^^^^^^^^^
+
+warning: function `pack_object_header` is never used
+   --> core\src\git_index.rs:920:4
+    |
+920 | fn pack_object_header(b: &[u8]) -> Option<(u8, usize)> {
+    |    ^^^^^^^^^^^^^^^^^^
+
+warning: function `idx_lookup` is never used
+   --> core\src\git_index.rs:938:4
+    |
+938 | fn idx_lookup<R: std::io::Read + std::io::Seek>(
+    |    ^^^^^^^^^^
+
+warning: `claude-rust-core` (lib) generated 13 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 35.95s
+     Running tests\nti121_real_dockerhub.rs (A:\nexus-tests\pcpass-e79c9bb\target6-cli\debug\deps\nti121_real_dockerhub-7985ff649895272b.exe)
+
+running 1 test
+search rows: [String("ai/smollm2"), String("ai/smollm2-vllm")]
+tags: [String("360m-safetensors"), String("360m-q8_0"), String("360m-q4_K_M"), String("360m-mlx"), String("360m-f16"), String("360m"), String("135m-safetensors"), String("135m-q8_0"), String("135m-q4_K_M"), String("135m-mlx"), String("135m-f16"), String("135m"), String("1.7b-safetensors"), String("1.7b-q8_0"), String("1.7b-q4_K_M"), String("1.7b-mlx"), String("1.7b-f16"), String("1.7b")]
+manifest files: [ManifestFile { path: "SmolLM2-135M-Instruct-Q4_K_M.gguf", size: 105454144, digest: "sha256:ed5fa30c487b282ec156c29062f1222e5c20875a944ac98289dbd242e947f747" }]
+state Done bytes 105454144 error None
+sha256 ed5fa30c487b282ec156c29062f1222e5c20875a944ac98289dbd242e947f747 OK
+test real_dockerhub_search_tags_manifest_and_verified_download ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.22s
+

@@ -1,0 +1,11 @@
+id: 2026-12-13_095223Z_vendor-crlf_7bcd297
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 61.2
+commit: 7bcd297553a9fa3cb61ef7ff17f2d25681044076
+machine: cloud

@@ -217,8 +217,8 @@ rely on the approval hold for app-changing calls.
 `fast_anything_sync.py verify` (tree matches its SHA-256 manifest) and requires `--version` to equal the version in
 `third_party/fast-anything/Cargo.toml`; the manifest records version, SHA-256 and upstream commit, and both licence
 texts ship as `bin/fast-anything.LICENSE-MIT` / `.LICENSE-APACHE`. Windows (NSIS/MSI) and macOS get the program in the
-same `bin/` resources folder; they do not edit PATH (CLI-9 rule), so `nexus fast` works from `<install>\bin\nexus.exe`
-and the card finds it next to the app. Windows NSIS/MSI install is a PC check (`NTI-PC-8`).
+same `bin/` resources folder; the Windows installers put that folder on PATH (per-user NSIS: HKCU; MSI: machine PATH;
+removed on uninstall), macOS does not edit PATH, and the card finds the program next to the app either way. Windows NSIS/MSI install is a PC check (`NTI-PC-8`).
 
 Build the program with `CARGO_TARGET_DIR=target/fast-anything` so the pinned tree stays byte-identical (a `target/`
 inside `third_party/fast-anything/` makes `verify` report hundreds of mismatches).

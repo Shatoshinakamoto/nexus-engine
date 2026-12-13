@@ -1,0 +1,388 @@
+{
+  "accuracy": 0.6684782608695652,
+  "correct": 123,
+  "in_suggestions": 161,
+  "in_suggestions_rate": 0.875,
+  "misses": [
+    {
+      "expected": "academic",
+      "got": "finance",
+      "line": 1
+    },
+    {
+      "expected": "academic",
+      "got": "specialized",
+      "line": 5
+    },
+    {
+      "expected": "academic",
+      "got": "project-management",
+      "line": 6
+    },
+    {
+      "expected": "design",
+      "got": "engineering",
+      "line": 11
+    },
+    {
+      "expected": "design",
+      "got": "engineering",
+      "line": 14
+    },
+    {
+      "expected": "design",
+      "got": "specialized",
+      "line": 16
+    },
+    {
+      "expected": "design",
+      "got": "engineering",
+      "line": 17
+    },
+    {
+      "expected": "design",
+      "got": "specialized",
+      "line": 20
+    },
+    {
+      "expected": "engineering",
+      "got": "security",
+      "line": 28
+    },
+    {
+      "expected": "engineering",
+      "got": "security",
+      "line": 32
+    },
+    {
+      "expected": "engineering",
+      "got": "specialized",
+      "line": 35
+    },
+    {
+      "expected": "finance",
+      "got": "specialized",
+      "line": 37
+    },
+    {
+      "expected": "finance",
+      "got": "specialized",
+      "line": 38
+    },
+    {
+      "expected": "finance",
+      "got": "marketing",
+      "line": 40
+    },
+    {
+      "expected": "finance",
+      "got": "specialized",
+      "line": 42
+    },
+    {
+      "expected": "finance",
+      "got": "specialized",
+      "line": 43
+    },
+    {
+      "expected": "game-development",
+      "got": "security",
+      "line": 52
+    },
+    {
+      "expected": "gis",
+      "got": "engineering",
+      "line": 60
+    },
+    {
+      "expected": "gis",
+      "got": "specialized",
+      "line": 63
+    },
+    {
+      "expected": "healthcare",
+      "got": "specialized",
+      "line": 73
+    },
+    {
+      "expected": "paid-media",
+      "got": "marketing",
+      "line": 88
+    },
+    {
+      "expected": "paid-media",
+      "got": "marketing",
+      "line": 92
+    },
+    {
+      "expected": "product",
+      "got": "design",
+      "line": 97
+    },
+    {
+      "expected": "product",
+      "got": "marketing",
+      "line": 98
+    },
+    {
+      "expected": "product",
+      "got": "finance",
+      "line": 99
+    },
+    {
+      "expected": "product",
+      "got": "specialized",
+      "line": 101
+    },
+    {
+      "expected": "product",
+      "got": "engineering",
+      "line": 103
+    },
+    {
+      "expected": "project-management",
+      "got": "specialized",
+      "line": 105
+    },
+    {
+      "expected": "project-management",
+      "got": "product",
+      "line": 106
+    },
+    {
+      "expected": "project-management",
+      "got": "specialized",
+      "line": 107
+    },
+    {
+      "expected": "project-management",
+      "got": "finance",
+      "line": 109
+    },
+    {
+      "expected": "project-management",
+      "got": "sales",
+      "line": 111
+    },
+    {
+      "expected": "project-management",
+      "got": "specialized",
+      "line": 112
+    },
+    {
+      "expected": "research",
+      "got": "engineering",
+      "line": 116
+    },
+    {
+      "expected": "research",
+      "got": "marketing",
+      "line": 118
+    },
+    {
+      "expected": "research",
+      "got": "healthcare",
+      "line": 119
+    },
+    {
+      "expected": "research",
+      "got": "specialized",
+      "line": 120
+    },
+    {
+      "expected": "research",
+      "got": "healthcare",
+      "line": 121
+    },
+    {
+      "expected": "research",
+      "got": "engineering",
+      "line": 123
+    },
+    {
+      "expected": "sales",
+      "got": "specialized",
+      "line": 124
+    },
+    {
+      "expected": "sales",
+      "got": "specialized",
+      "line": 125
+    },
+    {
+      "expected": "sales",
+      "got": "specialized",
+      "line": 127
+    },
+    {
+      "expected": "sales",
+      "got": "specialized",
+      "line": 128
+    },
+    {
+      "expected": "sales",
+      "got": "specialized",
+      "line": 131
+    },
+    {
+      "expected": "sales",
+      "got": "specialized",
+      "line": 132
+    },
+    {
+      "expected": "security",
+      "got": "engineering",
+      "line": 136
+    },
+    {
+      "expected": "security",
+      "got": "engineering",
+      "line": 142
+    },
+    {
+      "expected": "specialized",
+      "got": "paid-media",
+      "line": 156
+    },
+    {
+      "expected": "support",
+      "got": "engineering",
+      "line": 169
+    },
+    {
+      "expected": "support",
+      "got": "specialized",
+      "line": 170
+    },
+    {
+      "expected": "support",
+      "got": "specialized",
+      "line": 171
+    },
+    {
+      "expected": "support",
+      "got": "specialized",
+      "line": 172
+    },
+    {
+      "expected": "support",
+      "got": "marketing",
+      "line": 174
+    },
+    {
+      "expected": "testing",
+      "got": "engineering",
+      "line": 176
+    },
+    {
+      "expected": "testing",
+      "got": "engineering",
+      "line": 177
+    },
+    {
+      "expected": "testing",
+      "got": "sales",
+      "line": 178
+    },
+    {
+      "expected": "testing",
+      "got": "engineering",
+      "line": 180
+    },
+    {
+      "expected": "testing",
+      "got": "specialized",
+      "line": 181
+    },
+    {
+      "expected": "testing",
+      "got": "marketing",
+      "line": 182
+    },
+    {
+      "expected": "testing",
+      "got": "engineering",
+      "line": 183
+    },
+    {
+      "expected": "testing",
+      "got": "engineering",
+      "line": 184
+    }
+  ],
+  "n": 184,
+  "per_division": {
+    "academic": {
+      "correct": 7,
+      "n": 10
+    },
+    "design": {
+      "correct": 6,
+      "n": 11
+    },
+    "engineering": {
+      "correct": 11,
+      "n": 14
+    },
+    "finance": {
+      "correct": 5,
+      "n": 10
+    },
+    "game-development": {
+      "correct": 9,
+      "n": 10
+    },
+    "gis": {
+      "correct": 9,
+      "n": 11
+    },
+    "healthcare": {
+      "correct": 6,
+      "n": 7
+    },
+    "marketing": {
+      "correct": 11,
+      "n": 11
+    },
+    "paid-media": {
+      "correct": 8,
+      "n": 10
+    },
+    "product": {
+      "correct": 5,
+      "n": 10
+    },
+    "project-management": {
+      "correct": 5,
+      "n": 11
+    },
+    "research": {
+      "correct": 2,
+      "n": 8
+    },
+    "sales": {
+      "correct": 4,
+      "n": 10
+    },
+    "security": {
+      "correct": 9,
+      "n": 11
+    },
+    "spatial-computing": {
+      "correct": 9,
+      "n": 9
+    },
+    "specialized": {
+      "correct": 12,
+      "n": 13
+    },
+    "support": {
+      "correct": 3,
+      "n": 8
+    },
+    "testing": {
+      "correct": 2,
+      "n": 10
+    }
+  }
+}

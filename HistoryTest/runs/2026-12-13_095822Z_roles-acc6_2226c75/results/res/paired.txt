@@ -1,0 +1,6 @@
+held L1 base 123 picker 125 n 184 gain 7 loss 5 p=0.774 delta 1.09 CI [-2.72, 4.89]
+held L3 base 123 picker 127 n 184 gain 25 loss 21 p=0.659 delta 2.17 CI [-4.89, 9.24]
+held M2 base 123 picker 122 n 184 gain 30 loss 31 p=1.000 delta -0.54 CI [-8.70, 7.61]
+dev L1 base 32 picker 36 n 50 gain 4 loss 0 p=0.125 delta 8.00 CI [2.00, 16.00]
+dev L3 base 32 picker 35 n 50 gain 6 loss 3 p=0.508 delta 6.00 CI [-6.00, 18.00]
+dev M2 base 32 picker 39 n 50 gain 11 loss 4 p=0.118 delta 14.00 CI [0.00, 28.00]

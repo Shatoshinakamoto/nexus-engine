@@ -12,6 +12,47 @@
 - **Why it is secure now:** NIST AC-3 / AC-6 deny-by-default file access, CWE-367 single-handle check.
 - **Verification:** Windows-target clippy (-D warnings) clean, Linux nexus-p2pg 19 and p2pg_stage 10 tests pass:
   `HistoryTest/runs/2026-12-13_095914Z_p2pg-windows-acl_17300e2`. The Windows test `tests_windows::seed_and_trust_rules_windows` runs on the PC in NTI-PC-92.
+## 2026-12-13 — Runtime sampler entropy cap switch (ACC-5)
+- **Type:** hardening (new opt-in switch with input checks)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-117, CWE-400
+- **Severity:** n/a
+- **Affected:** crates/nexus-runtime/src/sampler.rs
+- **What changed:** `NEXUS_SAMPLER_ENTROPY_CAP` is read once at start; only finite numbers from 0.05 to 8 turn it on,
+  anything else is ignored with a warning that does not echo the value. The bisection runs a fixed 40 steps over at
+  most 256 candidates. Greedy decoding is never changed; unset reproduces earlier output token for token.
+- **Why it is secure now:** bounded work per token (CWE-400), allow-listed range (CWE-20), no log injection (CWE-117).
+- **Verification:** `cargo test --release -p nexus-runtime --lib sampler` 14 passed; off-check on LCB 3704 x3 identical;
+  HistoryTest run 2026-12-13_095821Z_lcb-focus_2226c75.
+
+## 2026-12-13 — Installer PATH entries without truncation or shadowing (NTI-PC-8)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-427 (uncontrolled search path), CWE-78
+- **Severity:** n/a
+- **Affected:** `claude-rust/src-tauri/windows/installer-hooks.nsh`, `msi-path.wxs`, `claude-rust/scripts/package.mjs`
+- **What changed:** the installers now put `<install folder>\bin` on PATH (NSIS per user in HKCU, MSI machine-wide
+  for its Program Files install) and remove it on uninstall.
+- **Why it is secure now:** the entry is appended last, so it never takes precedence over programs found earlier
+  (CWE-427); the MSI folder is admin-only Program Files, the NSIS folder is the user's own (a per-user PATH entry to a
+  per-user folder gives nothing new to that user's own programs). The NSIS edit reads the raw value and writes it
+  back with its own type (no `setx` 1024-character cut, `%VARIABLES%` kept), the folder reaches PowerShell through
+  the environment, not the command text (CWE-78), and only the exact entry added is removed.
+- **Verification:** `installer-hooks.test.mjs` 9/9, makensis compile of the hooks; Windows install/uninstall = PC
+  check `NTI-PC-8` (to be re-run).
+
+## 2026-12-13 — Vendored upstream trees keep their exact bytes on Windows checkouts
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-345 (integrity check that could not pass, inviting a re-pin)
+- **Severity:** n/a
+- **Affected:** `.gitattributes`, `scripts/vendor/fast_anything_sync.py`, `scripts/vendor/agency_agents_sync.py`,
+  `claude-rust/scripts/package.mjs`
+- **What changed:** both vendored trees are `-text` (git never converts line endings); verify names CRLF-only
+  mismatches instead of leaving people to re-pin a tree to "fix" it; packaging finds a real Python 3 on Windows.
+- **Why it is secure now:** the SHA-256 manifest check gives the same answer on every OS (NIST SI-7, AU-10), so a
+  real mismatch on Windows still means tampering or a hand edit. Python is started by bare name as argv, no shell
+  (CWE-78), scripts run with `-I`.
+- **Verification:** run `2026-12-13_095223Z_vendor-crlf_7bcd297` (autocrlf=true clone: 161 and 308 mismatched before,
+  0 and 0 after; CRLF hint and re-checkout recipe on an old checkout), `..._095332Z_claude-rust-package_7bcd297`
+  (5/5). The Windows NSIS/MSI build itself is the PC check `NTI-PC-8`.
 
 ## 2026-12-13 — Child-safety broad screen made switchable; always-on core stays locked
 - **Type:** accepted risk + hardening

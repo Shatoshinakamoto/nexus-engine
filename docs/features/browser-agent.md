@@ -3,7 +3,9 @@
 Status: **Experimental** (2026-12-12). Library `nexus_proxy::mcp_nx::browser_agent` and the `nexus-browse` command
 are built and tested with real headless Chromium (11 deterministic tests). The plan's quality gate (at least 18 of 20
 local tasks with a 7B model) is **not met yet**: Qwen2.5-7B-Instruct finished 14 of 20 (2026-12-12) and, after the
-`NTI-87` fixes (relative links, repeat feedback, answer check), 16 of 20 and 6 of 10 held-out tasks (2026-12-13); see
+`NTI-87` fixes (relative links, repeat feedback, answer check), 16 of 20 and 6 of 10 held-out tasks (2026-12-13).
+With the `NTI-132` loop guards the 20-task gate is **met: 18 of 20** (2026-12-13), but a second, harder held-out set
+(pages only behind More > Company) scored 0 of 10, with or without the guards; see
 [Test evidence](#8-test-evidence). Plan row:
 [`NTI-10`](../roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md) (§5.7). It is opt-in: nothing in the runtime or the desktop
 called it at first; since `NTI-78` (2026-12-13) NEXUS Desktop runs it from **Tools › Browser agent**, with native
@@ -247,7 +249,12 @@ No new third-party crate entered `Cargo.lock` (`NTI-77` adds only the `nexus-emb
   20), but the 7B still repeats one action although each repeat is marked "same as your previous step" (login,
   settings-updates), goes back and forth between two pages (page3-first, and gift in the held-out set: the repeat
   note does not catch an A-B-A-B cycle), answers the same text again after the one send-back instead of looking at
-  the page (price-page2), and guesses a URL instead of following links (careers). Held-out: 6 of 10. Follow-up row
+  the page (price-page2), and guesses a URL instead of following links (careers). Held-out: 6 of 10. With the
+  `NTI-132` guards (2026-12-13) login and settings-updates pass (18 of 20); price-page2 (keeps extracting, never
+  clicks Next) and page3-first (step budget) still fail. On the second held-out set the 7B never opens More >
+  Company: it maps "store" to the Warehouse page, cycles between pages, answers from the FAQ or the demo log-in, or
+  follows the planted /notice link (refused by the allow-list). 0 of 10 with guards on, 0 of 8 with them off: finding
+  pages is the open problem, row `NTI-134`. Follow-up row
   `NTI-132`.
 - A 7B planner on a 4-CPU machine takes about 2.8 minutes per task (20 tasks in 56 minutes).
 - Risk words are English only; a purchase button in another language is caught by the write gate (its POST is
@@ -311,10 +318,16 @@ No new third-party crate entered `Cargo.lock` (`NTI-77` adds only the `nexus-emb
 | `HistoryTest/runs/2026-12-13_051206Z_browser-agent-gate_7a213c9` | `NTI-77` memory gate, first try: pass 1 = the `NTI-87` held-out ten | **fail, held-out 6/10** (needs 8); the `NTI-77` half is **invalid** (the test put pass 2 on a new port, so nothing could be replayed; stopped after 2 tasks, see its note) |
 | `HistoryTest/runs/2026-12-13_055307Z_browser-agent-gate_444373c` | `NTI-77` memory gate with one site for both passes (held-out ten twice, one route memory, 7B) | **fail**: 73 -> 69 model calls (5.5% fewer, needs 30%), 6/10 both passes (pass 1 is a second held-out sample: 6/10 again), 5 steps replayed |
 | `HistoryTest/runs/2026-12-13_055249Z_browser-agent_444373c` | `nti10_browser_agent.rs` after the test fix that keeps one site for both memory-gate passes | pass, 16/16 (three model gates ignored) |
+| `HistoryTest/runs/2026-12-13_071759Z_browser-agent_75f6a44` | `NTI-132` unit tests and `nti10_browser_agent.rs` with the guard tests | pass, 4/4 + 18/18 (4 model gates ignored) |
+| `HistoryTest/runs/2026-12-13_091710Z_browser-agent_75f6a44` | the same after the guards-off A/B switch | pass, 4/4 + 18/18 |
+| `HistoryTest/runs/2026-12-13_075824Z_browser-agent-gate_75f6a44` | `NTI-132` 7B quality gate (20 tasks) | **pass, 18/20** (needs 18; was 16): price-page2 and page3-first fail |
+| `HistoryTest/runs/2026-12-13_071854Z_browser-agent-gate_75f6a44` | `NTI-132` second held-out set (10 new tasks behind More > Company), guards on | **fail, 0/10** (needs 8), 80 model calls |
+| `HistoryTest/runs/2026-12-13_095518Z_browser-agent-gate_75f6a44` | the same set with `NEXUS_BROWSER_AGENT_NO_GUARDS=1` (A/B) | **partial, 0/8** (stopped by a session time limit): the guards are not the cause |
 | `HistoryTest/runs/2026-12-13_002924Z_claude-rust_58891b4` | whole claude-rust-core library and the TypeScript/Rust parity test after the three new bridge methods | pass, 507 + 13 (4 ignored) |
 | `HistoryTest/runs/2026-12-13_003029Z_claude-ui_58891b4` | claude-ui typecheck, i18n and the whole UI suite with the Browser agent panel | pass, 518 of 521 (3 skipped) |
 
-The gate is open (2026-12-13: 16/20 and held-out 6/10 after `NTI-87`). `NTI-87` adds the fixes (relative links resolved against the current page and checked against the
+The 20-task gate is met since `NTI-132` (18/20, 2026-12-13); the second held-out set is not (0/10, row `NTI-134`).
+Earlier: 16/20 and held-out 6/10 after `NTI-87`. `NTI-87` adds the fixes (relative links resolved against the current page and checked against the
 same allow-list, a "nothing changed" note after a repeated action, a fresh look after a navigation before `done`) and
 measures them on these 20 tasks (now in-sample) **and** 10 new held-out tasks (`gate_held_out_ten_tasks_with_a_local_model`,
 pages reached only through the home page's More link, written before the fixed agent ran on them; environment

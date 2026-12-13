@@ -1,0 +1,11 @@
+id: 2026-12-13_000643Z_pq-tls_a993542
+verdict: pass
+verdict_reason: Hybrid group negotiated with both servers.
+passed: 2
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: a9935428fd8ec98458edd4649da47612b29cbffa
+machine: pc

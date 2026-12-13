@@ -166,6 +166,15 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-13 09:59:14 | p2pg-windows-acl | `17300e2` | pass | [nexus-p2pg Windows owner/DACL checks for stage seed/trust files and ledger (NTI-PC-92 follow-up)](runs/2026-12-13_095914Z_p2pg-windows-acl_17300e2/RUN.md) |
+| 2026-12-13 09:58:22 | roles-acc6 | `2226c75` | fail | [ACC-6 paired rescore: L3 role picker vs shipped picker on the NTI-76 held-out set](runs/2026-12-13_095822Z_roles-acc6_2226c75/RUN.md) |
+| 2026-12-13 09:58:21 | lcb-focus | `2226c75` | fail | [ACC-5 Focus entropy cap (NEXUS_SAMPLER_ENTROPY_CAP=1.0) on 80 LCB easy problems](runs/2026-12-13_095821Z_lcb-focus_2226c75/RUN.md) |
+| 2026-12-13 09:56:28 | claude-rust-package | `d0ac2df` | pass | [Installer PATH hooks: static checks + makensis compile](runs/2026-12-13_095628Z_claude-rust-package_d0ac2df/RUN.md) |
+| 2026-12-13 09:55:18 | browser-agent-gate | `75f6a44` | partial | [NTI-132 A/B: held-out set 2 with the loop guards OFF (stopped after 8 of 10 tasks)](runs/2026-12-13_095518Z_browser-agent-gate_75f6a44/RUN.md) |
+| 2026-12-13 09:54:18 | claude-rust-package | `a9075ed` | partial | [NTI-PC-8: NSIS install with the CLI and fast-anything, first half](runs/2026-12-13_095418Z_claude-rust-package_a9075ed/RUN.md) |
+| 2026-12-13 09:53:32 | claude-rust-package | `7bcd297` | pass | [cli-programs tests incl. Windows Python lookup order](runs/2026-12-13_095332Z_claude-rust-package_7bcd297/RUN.md) |
+| 2026-12-13 09:52:23 | vendor-crlf | `7bcd297` | pass | [Vendored trees survive a core.autocrlf=true checkout (.gitattributes -text)](runs/2026-12-13_095223Z_vendor-crlf_7bcd297/RUN.md) |
+| 2026-12-13 09:52:03 | schedule | `a9075ed` | pass | [NTI-PC-63: nexus schedule run-due from Windows Task Scheduler](runs/2026-12-13_095203Z_schedule_a9075ed/RUN.md) |
+| 2026-12-13 09:48:57 | pq-tls | `a9075ed` | partial | [NTI-PC-92: post-quantum TLS in the runtime on Windows](runs/2026-12-13_094857Z_pq-tls_a9075ed/RUN.md) |
 | 2026-12-13 09:22:46 | desktop-media-rules | `099c5fa` | pass | [Desktop media rules after merging main: claude-rust lib + parity, claude-ui tests](runs/2026-12-13_092246Z_desktop-media-rules_099c5fa/RUN.md) |
 | 2026-12-13 09:17:10 | desktop-media-rules | `75f6a44` | pass | [Approval wording test for mediaSafeguardsToggle](runs/2026-12-13_091710Z_desktop-media-rules_75f6a44/RUN.md) |
 | 2026-12-13 09:17:10 | browser-agent | `75f6a44` | pass | [NTI-132 deterministic tests incl. guards-off A/B switch](runs/2026-12-13_091710Z_browser-agent_75f6a44/RUN.md) |
@@ -173,6 +182,7 @@ runs.
 | 2026-12-13 09:13:05 | desktop-media-rules | `75f6a44` | fail | [Desktop media safety rules card: claude-rust core lib + parity, claude-ui unit tests](runs/2026-12-13_091305Z_desktop-media-rules_75f6a44/RUN.md) |
 | 2026-12-13 09:06:18 | child-safety-census | `75f6a44` | pass | [Child-safety false-flag census, run 2: core reads adult-role words in adult content](runs/2026-12-13_090618Z_child-safety-census_75f6a44/RUN.md) |
 | 2026-12-13 08:56:40 | child-safety-census | `75f6a44` | pass | [Child-safety false-flag census: broad screen on vs off, always-on core](runs/2026-12-13_085640Z_child-safety-census_75f6a44/RUN.md) |
+| 2026-12-13 08:54:58 | docker-hub-models | `1182c07` | pass | [NTI-PC-MM-8: real Docker Hub model download on Windows](runs/2026-12-13_085458Z_docker-hub-models_1182c07/RUN.md) |
 | 2026-12-13 08:50:36 | work-loop | `ce82c54` | pass | [ACC-1 work loop --candidates: unit tests + scripted e2e](runs/2026-12-13_085036Z_work-loop_ce82c54/RUN.md) |
 | 2026-12-13 08:50:28 | lcb-accuracy | `ce82c54` | pass | [ACC-1..4: accuracy retest of dropped answer modes on LiveCodeBench (80 easy, Qwen2.5-Coder 1.5B/0.5B, native runtime)](runs/2026-12-13_085028Z_lcb-accuracy_ce82c54/RUN.md) |
 | 2026-12-13 08:43:24 | claude-ui | `96eaf92` | pass | [claude-ui after D10 switch](runs/2026-12-13_084324Z_claude-ui_96eaf92/RUN.md) |
@@ -205,6 +215,9 @@ runs.
 | 2026-12-13 07:00:51 | claude-ui | `b89fb1f` | pass | [claude-ui tests after NTI-120](runs/2026-12-13_070051Z_claude-ui_b89fb1f/RUN.md) |
 | 2026-12-13 07:00:12 | claude-rust-core | `b89fb1f` | pass | [claude-rust-core lib tests after NTI-120](runs/2026-12-13_070012Z_claude-rust-core_b89fb1f/RUN.md) |
 | 2026-12-13 07:00:03 | nti120-real-ollama | `b89fb1f` | pass | [NTI-120 real Ollama registry pull by name (all-minilm:22m)](runs/2026-12-13_070003Z_nti120-real-ollama_b89fb1f/RUN.md) |
+| 2026-12-13 06:55:14 | pq-sign-pc | `a9075ed` | pass | [NTI-PC-106: hybrid signatures for packs and lesson bundles](runs/2026-12-13_065514Z_pq-sign-pc_a9075ed/RUN.md) |
+| 2026-12-13 06:55:13 | run-code | `a9075ed` | partial | [NTI-PC-64b: run-code refuses without isolation on Windows](runs/2026-12-13_065513Z_run-code_a9075ed/RUN.md) |
+| 2026-12-13 06:54:59 | update-signing | `a9075ed` | pass | [NTI-PC-91b: owner-only signing keys on Windows](runs/2026-12-13_065459Z_update-signing_a9075ed/RUN.md) |
 | 2026-12-13 06:53:42 | claude-ui | `baa9159` | pass | [claude-ui tests after NTI-121](runs/2026-12-13_065342Z_claude-ui_baa9159/RUN.md) |
 | 2026-12-13 06:53:03 | claude-rust-core | `baa9159` | pass | [claude-rust core lib tests after NTI-121](runs/2026-12-13_065303Z_claude-rust-core_baa9159/RUN.md) |
 | 2026-12-13 06:52:56 | nti121-real-dockerhub | `baa9159` | fail | [NTI-121 real Docker Hub gate: search and tags pass, registry manifest refused (HTTP 429 anonymous pull limit)](runs/2026-12-13_065256Z_nti121-real-dockerhub_baa9159/RUN.md) |
@@ -297,6 +310,9 @@ runs.
 | 2026-12-13 00:11:17 | codegraph-nti6 | `8188d3d` | pass | [NTI-6 final-run raw answers (design + held-out jsonl)](runs/2026-12-13_001117Z_codegraph-nti6_8188d3d/RUN.md) |
 | 2026-12-13 00:10:20 | claude-rust | `efcb198` | pass | [NTI-PC-64 fix: Windows Job refused for untrusted code (run-code, desktop Run, Lean); claude-rust-core lib + parity](runs/2026-12-13_001020Z_claude-rust_efcb198/RUN.md) |
 | 2026-12-13 00:10:07 | codegraph-nti6 | `8188d3d` | pass | [NTI-6 code-graph study: grep/read vs EMB-3 (before/after callers) vs TokenSave 7.19.1 vs Serena 2.1.0](runs/2026-12-13_001007Z_codegraph-nti6_8188d3d/RUN.md) |
+| 2026-12-13 00:07:11 | update-signing | `a993542` | partial | [NTI-PC-91: hybrid .nxu signing on Windows](runs/2026-12-13_000711Z_update-signing_a993542/RUN.md) |
+| 2026-12-13 00:07:10 | run-code | `a993542` | fail | [NTI-PC-64: nexus run-code escape tests on Windows](runs/2026-12-13_000710Z_run-code_a993542/RUN.md) |
+| 2026-12-13 00:06:43 | pq-tls | `a993542` | pass | [NTI-PC-24: TLS group the nexus CLI negotiates with real CDNs](runs/2026-12-13_000643Z_pq-tls_a993542/RUN.md) |
 | 2026-12-12 23:57:22 | notebook-study | `237e760` | pass | [NTI-65 notebook: system-side citation attribution on the recorded model answers](runs/2026-12-12_235722Z_notebook-study_237e760/RUN.md) |
 | 2026-12-12 23:56:23 | explain-diff-study | `5473750` | pass | [NTI-53 held-out check: outline v2 marks (checked/reached/assumed/unexplained) vs mutants on the NTI-58 diff 8439687e](runs/2026-12-12_235623Z_explain-diff-study_5473750/RUN.md) |
 | 2026-12-12 23:46:52 | apps-nti30 | `1eeb4ea` | pass | [NTI-30 smoke: n8n, GPT Researcher and NextChat through NEXUS's OpenAI-compatible API (native runtime, Qwen2.5-Coder-1.5B](runs/2026-12-12_234652Z_apps-nti30_1eeb4ea/RUN.md) |

@@ -5,6 +5,44 @@
   reachable by this account, SYSTEM and Administrators; the trust file may be readable by others but writable only by
   them; both checked on the open handle (share mode read-only). The plan ledger gets a protected owner-only DACL.
   Evidence: [`HistoryTest/runs/2026-12-13_095914Z_p2pg-windows-acl_17300e2`](../HistoryTest/runs/2026-12-13_095914Z_p2pg-windows-acl_17300e2/RUN.md).
+## 2026-12-13 - Accuracy retest: Focus entropy cap (ACC-5) and L3 role picker (ACC-6)
+### Added
+- `NEXUS_SAMPLER_ENTROPY_CAP` (nexus-runtime sampler, off by default): ACC-5 "Focus" study switch that caps a
+  sampled step's top-k entropy by lowering its temperature. Unit test `focus_entropy_cap_sharpens_flat_steps_only`.
+### Changed
+- Retest write-up `docs/research/accuracy-retest-dropped-items.md`: Focus measured worse (-7.5 points per sample,
+  -11.25 best-of-4 on 80 LCB easy problems) and stays dropped; the L3 role picker shows no paired gain (+2.17, CI
+  -4.9..9.2) and stays unbuilt. Arena catalog EXP-M5 row and NTI-76 study updated.
+## 2026-12-13 - Windows installers put `nexus` on PATH (NTI-PC-8 finding)
+### Changed
+- Per-user NSIS installer: appends `<install folder>\bin` to the current user's PATH after install (only when
+  `nexus.exe` was packaged) and removes exactly that entry on uninstall (`installer-hooks.nsh`).
+- MSI: appends it to the machine PATH through the Windows Installer Environment table (`msi-path.wxs`), removed on
+  uninstall.
+### Tests
+- `claude-rust/tests/scripts/installer-hooks.test.mjs` 9/9 (static), NSIS hooks compiled with makensis 3 (Linux);
+  the real install/uninstall is the PC check `NTI-PC-8`.
+
+## 2026-12-13 - Browser agent loop guards (NTI-132): 20-task 7B gate met, 18/20
+### Added
+- `run_task` loop guards: refuse a toggle undo, a repeat of a step that changed nothing, a third identical step, a
+  guessed same-site address (with the start page's links) and a fourth visit to one page; notes for checkbox state,
+  missing pages and page cycles; read-only auto-extract on the send-back; "(filled)" for password fields.
+  `AgentConfig::loop_guards_off` (tests: `NEXUS_BROWSER_AGENT_NO_GUARDS=1`) for A/B runs.
+- Second held-out set (10 tasks behind More > Company) and gate `gate_held_out_two_ten_tasks_with_a_local_model`.
+### Changed
+- 7B results: 20 tasks 18/20 (was 16, gate met); second held-out set 0/10 with guards, 0/8 without. New row
+  `NTI-134` (page finding).
+## 2026-12-13 - Windows installer build fixes for fast-anything (NTI-43 follow-up)
+### Fixed
+- `.gitattributes`: `third_party/fast-anything/** -text` and `third_party/agency-agents/** -text`, so a Windows
+  checkout with `core.autocrlf=true` keeps the pinned bytes (before: 161/162 and 308/308 files CRLF, verify failed).
+- `scripts/vendor/fast_anything_sync.py` / `agency_agents_sync.py verify`: CRLF-only mismatches are named and the
+  re-checkout command is printed.
+- `claude-rust/scripts/package.mjs --fast-anything`: finds Python 3 via `py -3`, `python`, then `python3` on Windows
+  (the Store alias `python3` exited 9009).
+### Tests
+- `HistoryTest/runs/2026-12-13_095223Z_vendor-crlf_7bcd297`, `..._095332Z_claude-rust-package_7bcd297`.
 
 ## 2026-12-13 - Child-safety broad screen is switchable; always-on core; desktop Media safety rules card
 ### Added

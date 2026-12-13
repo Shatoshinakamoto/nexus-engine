@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d1b0bcf9be696b3dd353cd522fa428d8409f2db1735c1eba17665caa05a96f67",
+   "size": 2342
+  },
+  "artifacts/outab/gateab.sh": {
+   "sha256": "c3d7925ca7574099a84c43f8cec2410c9075a415e0e61a8d5bfaa388a20723f5",
+   "size": 624
+  },
+  "artifacts/outab/report-ho2-noguards.json": {
+   "sha256": "26d50f9900011471f506d73f4feea50051d1638a3c41fa3c5f3a40c204cfbd7e",
+   "size": 7530
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "ce679eb8e8f18a06a53ad94b0d1da27a5534cf0a0e60808553cef63ae3c6b5be",
+   "size": 265
+  },
+  "results/summary.txt": {
+   "sha256": "2ddb9c288797e3a875a2cd942cfd64730cd9833bf01e70e5a298ddb0a18cb990",
+   "size": 354
+  }
+ },
+ "previous": {
+  "manifest_sha256": "30ae5b4159d0adf939dfc55bdb9a3540f0f37ccc8013573b89f47d5f00a95d0b",
+  "run_id": "2026-12-13_092246Z_desktop-media-rules_099c5fa"
+ },
+ "run": {
+  "area": "browser-agent-gate",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-13T09:55:18Z",
+  "commit": "75f6a440",
+  "count_unit": "",
+  "date_utc": "2026-12-13T09:55:18Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 8,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_095518Z_browser-agent-gate_75f6a44",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 0,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "Claude (thread: Plan native tools and integrations for NEXUS)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-132 A/B: held-out set 2 with the loop guards OFF (stopped after 8 of 10 tasks)",
+  "verdict": "partial",
+  "verdict_reason": "stopped by the session's background time limit after 8 of 10 tasks; 0/8 already shows the guards are not why the set fails"
+ },
+ "schema": 1
+}

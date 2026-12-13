@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8f44640ecb4d5bf9eb235a7e60b281dd6c00fe8c81cfa637810c0c9264236ef7",
+   "size": 1683
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "9a2e1d4dd5bac880ae2c7001ec09dd1bad5bb16f211f031028550ff72f00880c",
+   "size": 131
+  },
+  "logs/NTI-PC-106.txt": {
+   "sha256": "ac3ef9a25a4fd913465af5e2c1f5957f611b7573955d6622549dc14705763cf0",
+   "size": 1334
+  },
+  "results/summary.txt": {
+   "sha256": "4c0a3d3b1e3b1ed0c12450bcf9217848d202856f1cd8b88f196383bc740ab769",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "15760387676fd81447d000a2afd76b5424f75554e1c9d701fe2da3de34520f73",
+  "run_id": "2026-12-13_065513Z_run-code_a9075ed"
+ },
+ "run": {
+  "area": "pq-sign-pc",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-13T06:55:14Z",
+  "commit": "a9075edb2fbb02ae6b2a05533242229d57474e8f",
+  "count_unit": "",
+  "date_utc": "2026-12-13T06:55:14Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_065514Z_pq-sign-pc_a9075ed",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 13,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-PC-106: hybrid signatures for packs and lesson bundles",
+  "verdict": "pass",
+  "verdict_reason": "Every check passed."
+ },
+ "schema": 1
+}

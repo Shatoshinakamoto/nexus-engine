@@ -319,9 +319,21 @@ def cmd_verify(_: argparse.Namespace) -> int:
     now = manifest_of(DEST)
     want = meta['files']
     bad = sorted(k for k in set(now) | set(want) if now.get(k) != want.get(k))
+    crlf = 0
     for k in bad[:200]:
-        print(f'  mismatch: {k}')
+        hint = ''
+        p = DEST / k
+        # A file that matches once CRLF is turned back into LF was changed by git's line-ending conversion
+        # (core.autocrlf=true on Windows), not by a person: say so, so nobody "fixes" it by re-pinning.
+        if k in want and p.is_file() and not p.is_symlink():
+            if hashlib.sha256(p.read_bytes().replace(b'\r\n', b'\n')).hexdigest() == want[k]:
+                hint, crlf = ' (line endings only: CRLF from a Windows checkout)', crlf + 1
+        print(f'  mismatch: {k}{hint}')
     print(f'{len(want)} files pinned at {meta["commit"][:12]}; {len(bad)} mismatched')
+    if crlf:
+        print(f'{crlf} file(s) differ only by CRLF line endings: .gitattributes keeps this tree byte for byte '
+              '(-text); re-check it out: git rm -r -q --cached third_party/fast-anything && '
+              'git checkout HEAD -- third_party/fast-anything', file=sys.stderr)
     return 1 if bad else 0
 
 

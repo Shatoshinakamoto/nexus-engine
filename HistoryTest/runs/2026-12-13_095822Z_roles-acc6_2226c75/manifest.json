@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4c55feda094b3ebde5a120c8ce4b4f9334ff98c869a51de103e59e2488f42a68",
+   "size": 2381
+  },
+  "artifacts/paired.py": {
+   "sha256": "ccfcb975d44b9b5b9e6144866848677a84a3dace99f51e6f3ef5d50a26784890",
+   "size": 1479
+  },
+  "command.txt": {
+   "sha256": "be4f53cfb03ce4c5d2bf6d38cac0f248b051c2398622e101a69a42760806d573",
+   "size": 68
+  },
+  "environment.md": {
+   "sha256": "fa54e1909443650ed3b77508731081f8128b2e0715a010e4ae96fd1c5cee9f4f",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "results/res/base-dev.json": {
+   "sha256": "e128dfdb620490fc111d8560f07366ba19b5cabf97f1f751549b0b8eca9249c8",
+   "size": 2819
+  },
+  "results/res/base-held.json": {
+   "sha256": "1708e137a5c4479bdb5d8432fe87b5717dfa90e3e081a6fbaa4c55db2a8614a2",
+   "size": 6625
+  },
+  "results/res/paired.txt": {
+   "sha256": "d9109749c069a8c5fcd6dfb09529deb0c63971dbdfda5418de1cff0cf17058bc",
+   "size": 500
+  },
+  "results/summary.txt": {
+   "sha256": "905ed328981a8d7455115e2f5c920a30e976bd27379b606409316c653c7106a7",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1cd89fca8e16a5cf24ccea8cfa01f60bfc8e45028405baee17e12749c5518433",
+  "run_id": "2026-12-13_095821Z_lcb-focus_2226c75"
+ },
+ "run": {
+  "area": "roles-acc6",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "2226c757",
+  "count_unit": "",
+  "date_utc": "2026-12-13T09:58:22Z",
+  "dirty": false,
+  "duration_s": 0.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_095822Z_roles-acc6_2226c75",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "ACC-6 paired rescore: L3 role picker vs shipped picker on the NTI-76 held-out set",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

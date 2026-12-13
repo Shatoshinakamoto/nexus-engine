@@ -1,0 +1,11 @@
+id: 2026-12-13_000710Z_run-code_a993542
+verdict: fail
+verdict_reason: File and network escapes succeed under the default sandbox.
+passed: 5
+failed: 4
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: a9935428fd8ec98458edd4649da47612b29cbffa
+machine: pc

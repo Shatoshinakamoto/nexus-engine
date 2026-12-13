@@ -1,0 +1,11 @@
+id: 2026-12-13_000711Z_update-signing_a993542
+verdict: partial
+verdict_reason: Signing works; key file protection depends on the folder.
+passed: 6
+failed: 1
+skipped: 1
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: a9935428fd8ec98458edd4649da47612b29cbffa
+machine: pc

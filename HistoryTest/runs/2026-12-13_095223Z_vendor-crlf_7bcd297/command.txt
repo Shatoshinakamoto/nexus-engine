@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash /var/tmp/crlfrun/crlf_check.sh
