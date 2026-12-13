@@ -7,6 +7,11 @@
 ### Tests
 - `HistoryTest/runs/2026-12-13_005953Z_claude-ui_431ded7` (532 passed, 3 skipped; `tests/thread-activity.test.ts`).
 - `HistoryTest/runs/2026-12-13_010019Z_claude-rust_431ded7` (525 passed, 4 ignored; hostile branch names refused).
+## 2026-12-13 - External coding CLIs as coordinator workers (NTI-62)
+### Added
+- `scripts/research/nti62_cli_workers.py`: runs any coding CLI from an agent spec on scratch task folders, counts
+  tokens through a loopback relay, grades in the LCB sandbox. Write-up `docs/research/nti62-cli-workers.md`.
+- Plan row NTI-112 (CWF "external CLI" worker kind) and PC check NTI-PC-62.
 
 ## 2026-12-13 - Develop board "Converge": compare the code with the plan and add what is left (NTI-82)
 ### Added

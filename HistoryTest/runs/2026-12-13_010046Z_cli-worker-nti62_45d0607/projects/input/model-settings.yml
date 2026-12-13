@@ -1,0 +1,7 @@
+# Aider model settings for the NTI-62 run: the native runtime's default reply cap is 32 tokens (row NTI-100),
+# so the worker must ask for a real limit itself.
+- name: openai/qwen2.5-coder-1.5b-instruct-q4_k_m
+  edit_format: whole
+  extra_params:
+    max_tokens: 2000
+    temperature: 0

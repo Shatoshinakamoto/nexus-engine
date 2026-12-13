@@ -1,0 +1,11 @@
+id: 2026-12-13_010046Z_cli-worker-nti62_45d0607
+verdict: pass
+verdict_reason: not recorded
+passed: 1
+failed: 9
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 45d0607f93690f30e28ff7269cb4aa1380c087f8
+machine: cloud

@@ -2274,3 +2274,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_005245Z_claude-ui_d2d4538,2026-12-13T00:52:45Z,claude-ui,d2d4538,,cloud container,pass,526,0,3,"claude-ui typecheck, i18n and tests after the NTI-82 not-read badge"
 2026-12-13_005953Z_claude-ui_431ded7,2026-12-13T00:59:53Z,claude-ui,431ded7,,cloud container,pass,532,0,3,"claude-ui typecheck, i18n and tests after NTI-38 rail marks and footer chips"
 2026-12-13_010019Z_claude-rust_431ded7,2026-12-13T01:00:19Z,claude-rust,431ded7,,cloud container,pass,525,0,4,claude-rust-core lib + parity after NTI-38 branch reader
+2026-12-13_010046Z_cli-worker-nti62_45d0607,2026-12-13T01:00:46Z,cli-worker-nti62,45d0607,,cloud container,pass,1,9,,"NTI-62: Aider 0.86.2 as a coordinator worker on 10 LCB v6 easy problems, Qwen2.5-Coder-1.5B native, default vs --no-auto"

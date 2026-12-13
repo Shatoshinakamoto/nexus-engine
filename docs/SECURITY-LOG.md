@@ -14,6 +14,22 @@
 - **Verification:** `HistoryTest/runs/2026-12-13_010019Z_claude-rust_431ded7` (`git_branch_reads_head_only_and_refuses_odd_names`:
   detached, tag, traversal, space, empty, trailing slash, double slash, bidi override, 201-byte name and a linked HEAD
   all give no branch), `HistoryTest/runs/2026-12-13_005953Z_claude-ui_431ded7` (planted script title rendered as text).
+## 2026-12-13 — Aider 0.86.2 used in a study with two unfixed advisories (NTI-62)
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** CVE-2026-10175 (GHSA-7w7m-v5vp-w699, code injection in architect mode), CVE-2026-10177
+  (GHSA-hchg-qm84-cj9p, SSRF in a URL fetch path); CWE-94, CWE-918
+- **Severity:** CVSS 3.1 AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:L/A:L for both (OSV); EPSS 0.0024 / 0.0021 (FIRST,
+  2026-12-12); not in CISA KEV (catalog 2026.12.11). No fixed release: 0.86.2 is the latest on PyPI.
+- **Affected:** study only (`scripts/research/nti62_cli_workers.py` run with aider-chat 0.86.2 as the worker); nothing
+  shipped depends on Aider.
+- **What changed:** the worker ran in a scratch folder with no secrets, HOME inside it, a placeholder API key, no
+  architect mode, `--no-detect-urls`, `--no-suggest-shell-commands`, analytics and update checks off, and only the
+  loopback relay as model endpoint. The relay binds 127.0.0.1, forwards only the chat route, and caps body size.
+  Plan row NTI-112 says no Aider preset ships until a fixed release exists.
+- **Why it is secure now:** exposure limited to a disposable folder and loopback endpoint (NIST SC-7, CM-7, least
+  functionality); risk recorded per NIST RA-3 / SSDF RV.2.
+- **Verification:** OSV query for aider-chat 0.86.2, FIRST EPSS API, CISA KEV feed checked 2026-12-13; run
+  `HistoryTest/runs/2026-12-13_010046Z_cli-worker-nti62_45d0607`; gitleaks on the run: no leaks.
 
 ## 2026-12-13 — Develop board Converge reads a project folder without running anything (NTI-82)
 - **Type:** hardening (new feature with its controls)
