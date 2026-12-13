@@ -117,7 +117,13 @@ def write_rows(path: str, rows: list) -> None:
 
 # ----------------------------------------------------------------------------------------------- ACC-1 best-of-N
 def cmd_bestof(a) -> int:
-    probs, samples = load_problems(a.problems), load_samples(a.samples)
+    probs = load_problems(a.problems)
+    # Several files may be given (e.g. the greedy run first, then extra samples made only where it failed); the
+    # candidates of each problem are tried in file order, then sample order.
+    samples = {}
+    for path in a.samples:
+        for qid, lst in load_samples(path).items():
+            samples.setdefault(qid, []).extend(lst)
     prefix = L.sandbox_prefix()
     rows, stats = [], {"mode": "bestof", "n": a.n, "problems": 0, "picked_index": {}, "public_pass_any": 0,
                        "completion_tokens": 0, "model_seconds": 0.0, "model_calls": 0}
@@ -256,7 +262,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sp = ap.add_subparsers(dest="cmd", required=True)
     b = sp.add_parser("bestof")
-    b.add_argument("--problems", required=True); b.add_argument("--samples", required=True)
+    b.add_argument("--problems", required=True); b.add_argument("--samples", required=True, nargs="+")
     b.add_argument("--n", type=int, required=True); b.add_argument("--out", required=True); b.add_argument("--stats", required=True)
     r = sp.add_parser("repair")
     r.add_argument("--problems", required=True); r.add_argument("--samples", required=True)
