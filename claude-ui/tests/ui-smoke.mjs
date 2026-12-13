@@ -274,6 +274,27 @@ async function run(theme) {
   await axe(page, `[${theme}] Settings with draft`);
   await page.getByRole("button", { name: "Discard" }).click();
 
+  // PC finding 2026-12-13: the status-bar Offline pill follows Offline Mode at once when it is turned off and on.
+  await page.getByRole("button", { name: "Privacy", exact: true }).click();
+  const offlineSwitch = page.getByRole("switch", { name: "Runtime Offline Mode" });
+  if (await offlineSwitch.count()) {
+    // The pill's text is its label plus a screen-reader note, so compare the start of the button's text.
+    const pill = page.getByLabel("Offline Mode status").getByRole("button");
+    const pillSays = async (text) => {
+      for (let i = 0; i < 30; i++) {
+        const now = (await pill.textContent()) ?? "";
+        if (now.startsWith(text) && (text !== "Offline" || !now.startsWith("Offline Mode: OFF"))) return true;
+        await page.waitForTimeout(100);
+      }
+      return false;
+    };
+    const wasOn = (await offlineSwitch.getAttribute("aria-checked")) === "true";
+    await offlineSwitch.click();
+    check(`[${theme}] the Offline pill changes when Offline Mode is switched`, await pillSays(wasOn ? "Offline Mode: OFF" : "Offline"));
+    await offlineSwitch.click();
+    check(`[${theme}] the Offline pill changes back`, await pillSays(wasOn ? "Offline" : "Offline Mode: OFF"));
+  } else check(`[${theme}] the runtime Offline Mode switch is shown in Settings › Privacy`, false);
+
   await collectCsp(page, theme);
   await browser.close();
 }

@@ -74,6 +74,10 @@ export function configChanges(prev: DesktopConfig, next: DesktopConfig): ConfigC
     if (next.engineStatePath === null) add("engineStatePath", "Engine state: back to this app's own file");
     else add("engineStatePath", `Engine state file: ${next.engineStatePath}`, true);
   }
+  if ((prev.modelLibraryDir ?? null) !== (next.modelLibraryDir ?? null)) {
+    if (!next.modelLibraryDir) add("modelLibraryDir", "Model downloads: back to the default folder");
+    else add("modelLibraryDir", `Model downloads folder: ${next.modelLibraryDir}`, true);
+  }
   if (prev.setupDone !== next.setupDone) add("setupDone", next.setupDone ? "First-run setup finished" : "First-run setup shows again at the next start");
 
   // MCP servers are compared by name; an added or edited server can run a new program.

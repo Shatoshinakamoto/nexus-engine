@@ -111,7 +111,9 @@ impl Bridge {
                 .parent()
                 .map(Path::to_path_buf)
                 .unwrap_or_else(|| self.deps.develop_dir.clone());
-            let root = self.deps.home.join(".cache").join("nexus").join("models").join("hf");
+            // PC finding 2026-12-13: downloads go to the model library folder chosen in Settings (another drive),
+            // read once when the download manager starts (a change applies at the next app start).
+            let root = self.deps.config.get().model_library(&self.deps.home).join("hf");
             let source: Arc<dyn crate::hub_downloads::RangeSource> = match ReqwestSource::new() {
                 Ok(s) => Arc::new(s),
                 Err(_) => Arc::new(NoSource),
@@ -799,8 +801,74 @@ impl Bridge {
         if matches!(action, "resume" | "retry") && !self.hub_allowed() {
             return Ok(privacy_off());
         }
+        // SECURITY (PC finding 2026-12-13): resume and retry download again, so they follow the runtime's Offline
+        // Mode exactly like a new download: a native one-time-exception dialog when it is on, refused when it cannot
+        // be read (fail closed), and an activity-log entry either way (NIST AC-3, AU-2, SC-7).
+        let mut digest = NO_DIGEST.to_string();
+        if matches!(action, "resume" | "retry") {
+            let Some(job) = self.hub().get(id) else {
+                return Ok(hub_bad("Unknown download."));
+            };
+            let target = utf16_prefix(&format!("{} {}", job.repo.id(), job.label), 160);
+            match self.offline_state().await {
+                OfflineState::Off => {}
+                OfflineState::Unreadable => {
+                    self.audit(NewAuditEntry {
+                        action: format!("hub.{action}"),
+                        target,
+                        decision: "declined".into(),
+                        detail: "Refused: the runtime's Offline Mode could not be read".into(),
+                        digest: NO_DIGEST.into(),
+                    })
+                    .await;
+                    return Ok(
+                        json!({ "ok": false, "error": "The runtime did not say whether Offline Mode is on, so nothing was downloaded.", "code": "E_UNAVAILABLE" }),
+                    );
+                }
+                OfflineState::On => {
+                    let left = job.total_bytes().saturating_sub(job.done_bytes);
+                    let req = crate::describe::ApprovalRequest {
+                        action: format!("hub.{action}"),
+                        target: target.clone(),
+                        title: format!(
+                            "{} {} from {} while Offline Mode is on?",
+                            if action == "resume" { "Resume downloading" } else { "Download again" },
+                            crate::describe::quote(&job.repo.id(), 120),
+                            job.source.label()
+                        ),
+                        detail: vec![
+                            "Offline Mode is on. Allowing this download is a one-time exception; Offline Mode stays on."
+                                .into(),
+                            format!("About {:.2} GB left to download ({}).", left as f64 / 1e9, job.label),
+                        ],
+                        body: json!({ "id": id, "action": action, "repo": job.repo.id(), "source": job.source.as_str(), "offlineException": true }),
+                        allow_label: Some(if action == "resume" { "Resume" } else { "Retry" }.into()),
+                    };
+                    let answer = self.deps.approvals.request(&req).await?;
+                    if answer.decision != Decision::Allowed {
+                        return Ok(declined(answer.decision, "Nothing was downloaded."));
+                    }
+                    digest = answer.digest;
+                }
+            }
+        }
         match self.hub().control(id, action) {
             Ok(()) => {
+                if action == "resume" || action == "retry" {
+                    let target = self
+                        .hub()
+                        .get(id)
+                        .map(|j| utf16_prefix(&format!("{} {}", j.repo.id(), j.label), 160))
+                        .unwrap_or_else(|| utf16_prefix(id, 32));
+                    self.audit(NewAuditEntry {
+                        action: format!("hub.{action}"),
+                        target,
+                        decision: "allowed".into(),
+                        detail: if digest == NO_DIGEST { "Download continued".into() } else { "Download continued as a one-time Offline Mode exception".into() },
+                        digest: digest.clone(),
+                    })
+                    .await;
+                }
                 if action == "cancel" || action == "remove" {
                     self.audit(NewAuditEntry {
                         action: format!("hub.{action}"),
@@ -1019,7 +1087,7 @@ impl Bridge {
         if chosen.len() > mi::MAX_FILES {
             return Ok(hub_bad(format!("Choose at most {} files at a time.", mi::MAX_FILES)));
         }
-        let root = self.deps.home.join(".cache").join("nexus").join("models");
+        let root = self.deps.config.get().model_library(&self.deps.home);
         let (plans, mut skipped) = blocking(move || {
             let mut plans: Vec<mi::Planned> = vec![];
             let mut skipped = vec![];

@@ -214,7 +214,10 @@ export function buildLaunchPlan(
   if (service === "runtime") {
     const modelsDir = config.modelRoots[0] ?? join(paths, "models");
     const args = ["serve", "--models-dir", modelsDir, "--host", "127.0.0.1", "--port", String(port), ...svc.args];
-    return { ok: true, plan: { service, program: svc.binary, args, env: [], cwd: paths.dataDir, port, healthUrl } };
+    // PC finding 2026-12-13: the runtime lists the model library from the folder chosen in Settings (validated
+    // absolute path, CWE-22); set only when chosen.
+    const env = config.modelLibraryDir ? [{ name: "NEXUS_LIBRARY_DIR", value: config.modelLibraryDir, secret: false }] : [];
+    return { ok: true, plan: { service, program: svc.binary, args, env, cwd: paths.dataDir, port, healthUrl } };
   }
 
   // Gateway: it needs at least one server and one allowed tool, or it refuses to start.

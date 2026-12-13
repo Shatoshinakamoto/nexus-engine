@@ -259,6 +259,10 @@ pub struct DesktopConfig {
     pub mcp: McpConfig,
     /// Live proxy tuning keys that are set, in TUNING_FIELDS order.
     pub tuning: Map<String, Value>,
+    /// PC finding 2026-12-13: the folder Discover, `models.import` and the runtime's library use for model files
+    /// (`<dir>/hf`, `<dir>/imported`, ...), so downloads can go to another drive. None = `~/.cache/nexus/models`.
+    /// Written only when set (after `tuning`, as config.ts does), so earlier settings keep their exact form.
+    pub model_library_dir: Option<String>,
 }
 
 impl DesktopConfig {
@@ -299,7 +303,18 @@ impl DesktopConfig {
                 m.insert("approvalTools".into(), json!(self.mcp.approval_tools));
             }
         }
+        if let (Some(dir), Some(m)) = (&self.model_library_dir, v.as_object_mut()) {
+            m.insert("modelLibraryDir".into(), json!(dir));
+        }
         v
+    }
+
+    /// The model library folder: the chosen one, or `<home>/.cache/nexus/models`.
+    pub fn model_library(&self, home: &std::path::Path) -> std::path::PathBuf {
+        match &self.model_library_dir {
+            Some(d) => std::path::PathBuf::from(d),
+            None => home.join(".cache").join("nexus").join("models"),
+        }
     }
 }
 
@@ -325,6 +340,7 @@ pub fn default_config() -> DesktopConfig {
         engine_state_path: None,
         setup_done: false,
         model_roots: vec![],
+        model_library_dir: None,
         appearance: Appearance {
             theme: "system".into(),
             density: "comfortable".into(),
@@ -559,6 +575,33 @@ fn engine_state_path_(v: Option<&Value>) -> R<Option<String>> {
         return fail("engineStatePath", "must end in .db, .sqlite or .sqlite3");
     }
     Ok(Some(s.clone()))
+}
+
+/// Checks the optional model library folder: None (or an empty value) means `~/.cache/nexus/models`.
+/// Mirrors `modelLibraryDir()` in config.ts, with the same messages in the same order.
+/// SECURITY: an absolute folder path without `..` segments and without control, bidirectional or zero-width
+/// characters (CWE-22, CWE-73 external control of file name, CWE-451). Choosing one is confirmed in the native
+/// settings dialog (config_diff marks it sensitive; NIST CM-5).
+fn model_library_dir_(v: Option<&Value>) -> R<Option<String>> {
+    let s = match v {
+        None | Some(Value::Null) => return Ok(None),
+        Some(Value::String(s)) if s.is_empty() => return Ok(None),
+        Some(Value::String(s)) if utf16_len(s) <= 1024 => s,
+        Some(_) => return fail("modelLibraryDir", "must be text up to 1024 characters"),
+    };
+    if has_hidden_or_control(s) {
+        return fail("modelLibraryDir", "must not contain control or invisible characters");
+    }
+    if !ABSOLUTE_FILE.is_match(s) || DOT_DOT.is_match(s) {
+        return fail("modelLibraryDir", "must be an absolute folder path");
+    }
+    Ok(Some(s.clone()))
+}
+
+/// Checks a model library folder without the rest of the settings: for `nexus get --library` and
+/// NEXUS_LIBRARY_DIR. Returns the cleaned value (None for empty) or the reason ("modelLibraryDir: ...").
+pub fn check_model_library_dir(v: Option<&Value>) -> Result<Option<String>, String> {
+    model_library_dir_(v)
 }
 
 /// Checks an engine state path without the rest of the settings: for Studio's `dbPath` and the Settings field.
@@ -960,6 +1003,7 @@ pub fn validate_config(input: &Value) -> Result<DesktopConfig, String> {
         engine_state_path: engine_state_path_(input.get("engineStatePath"))?,
         setup_done: bool_(input.get("setupDone"), "setupDone", d.setup_done)?,
         model_roots: model_roots_(input.get("modelRoots"))?,
+        model_library_dir: model_library_dir_(input.get("modelLibraryDir"))?,
         appearance: Appearance {
             theme: one_of(
                 a.get("theme"),

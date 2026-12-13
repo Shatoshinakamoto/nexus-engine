@@ -3180,6 +3180,91 @@ mod tests {
         assert!(s.dialog.asked.lock().unwrap()[1].message.contains("Offline Mode is on"));
     }
 
+    /// PC finding 2026-12-13 (security): Retry and Resume of a model download follow Offline Mode like a new
+    /// download: a one-time-exception question when it is on (declining downloads nothing), refused when it cannot
+    /// be read, and an activity-log entry for each decision.
+    #[tokio::test]
+    async fn hub_retry_and_resume_follow_offline_mode() {
+        let s = setup(
+            "bridge-hub-offline-resume",
+            vec![
+                (200, "application/json", "{\"offline_mode\":true}", vec![]),
+                (200, "application/json", "{\"nothing\":1}", vec![]),
+                (200, "application/json", "{\"offline_mode\":true}", vec![]),
+                (200, "application/json", "{\"offline_mode\":false}", vec![]),
+            ],
+        );
+        let mut on = default_config();
+        on.privacy.allow_catalog_search = true;
+        s.config.save(&on.to_value()).unwrap();
+        // A download manager whose source has no files: the job fails at once, so it can be retried.
+        let fake = crate::hub_downloads::tests::FakeHub::new(&[]);
+        let m = crate::hub_downloads::Downloads::new(
+            s.dir.join("models"),
+            None,
+            fake.clone(),
+            Arc::new(|_| Some(1u64 << 40)),
+            1000,
+        );
+        assert!(s.bridge.hub.set(Arc::clone(&m)).is_ok());
+        let id = m
+            .add(
+                crate::hub::RepoId::parse("Org/Model-GGUF").unwrap(),
+                "main".into(),
+                "Q4".into(),
+                vec![crate::hub_downloads::JobFile {
+                    path: "m.gguf".into(),
+                    size: 10,
+                    sha256: Some("ab".repeat(32)),
+                    done_sha256: None,
+                    remote: None,
+                }],
+            )
+            .unwrap();
+        for _ in 0..200 {
+            if m.get(&id).unwrap().state == crate::hub_downloads::JobState::Failed {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+        assert_eq!(m.get(&id).unwrap().state, crate::hub_downloads::JobState::Failed);
+        let opens = fake.opens.lock().unwrap().len();
+        // Offline Mode on and the person declines: nothing is requested again.
+        s.answers(Some(false));
+        let r = s.ok("hub.control", json!({"id": id, "action": "retry"})).await;
+        assert_eq!(code(&r), "E_DECLINED", "{r}");
+        assert!(s.dialog.asked.lock().unwrap()[0].message.contains("Offline Mode is on"));
+        assert_eq!(m.get(&id).unwrap().state, crate::hub_downloads::JobState::Failed);
+        // Offline Mode cannot be read: refused without a question, and logged.
+        let r = s.ok("hub.control", json!({"id": id, "action": "retry"})).await;
+        assert_eq!(code(&r), "E_UNAVAILABLE", "{r}");
+        assert_eq!(s.asked(), 1);
+        let last = s.audit.list(1).await.unwrap();
+        assert_eq!((last[0].action.as_str(), last[0].decision.as_str()), ("hub.retry", "declined"));
+        // Offline Mode on and the person allows: a one-time exception, logged as such.
+        s.answers(Some(true));
+        let r = s.ok("hub.control", json!({"id": id, "action": "retry"})).await;
+        assert_eq!(r["ok"], true, "{r}");
+        let last = s.audit.list(1).await.unwrap();
+        assert_eq!(last[0].action, "hub.retry");
+        assert!(last[0].detail.contains("one-time Offline Mode exception"), "{:?}", last[0]);
+        // Offline Mode off: no question, still logged.
+        for _ in 0..200 {
+            if m.get(&id).unwrap().state == crate::hub_downloads::JobState::Failed {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+        let asked = s.asked();
+        let r = s.ok("hub.control", json!({"id": id, "action": "retry"})).await;
+        assert_eq!(r["ok"], true, "{r}");
+        assert_eq!(s.asked(), asked);
+        assert_eq!(s.audit.list(1).await.unwrap()[0].detail, "Download continued");
+        assert!(fake.opens.lock().unwrap().len() > opens);
+        // An unknown id is refused before any question.
+        assert_eq!(s.ok("hub.control", json!({"id": "nope", "action": "resume"})).await["ok"], false);
+    }
+
     #[tokio::test]
     async fn downloads_limits_catalog_and_diagnostics() {
         let s = setup("bridge-misc", vec![(200, "application/json", "{\"offline_mode\":false}", vec![]), (200, "application/json", "{\"offline_mode\":false}", vec![])]);

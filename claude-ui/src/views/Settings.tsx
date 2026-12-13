@@ -26,10 +26,10 @@ import type { DesktopConfig, ProxyTuning, SecretMeta, ServiceId, UpdateCheck as 
 import { Badge, Button, Callout, Card, CodeBlock, Dialog, EmptyState, Field, Input, KeyValues, Page, Segmented, Select, SettingRow, Skeleton, Switch, TextArea, fmtRelative, ScrollArea, TableWrap } from "../components/ui";
 import { act, asLoad, useBridge } from "../lib/bridge-context";
 import { setAppearanceExtras, useAppearanceExtras, type AccentId, type UiScale } from "../lib/layoutPrefs";
-import { getState, openSetup, setState, toast, useApp, useAsync } from "../lib/store";
+import { getState, offlineChanged, openSetup, setState, toast, useApp, useAsync } from "../lib/store";
 import { SERVICE_NAME, servicesToRestart } from "./Setup";
 import { SettingsShare } from "../components/SettingsShare";
-import { MAX_CONFIG_BYTES, SECRET_REF, TUNING_FIELDS, checkEngineStatePath, defaultConfig, validateConfig, type TuningField } from "../shared/config";
+import { MAX_CONFIG_BYTES, SECRET_REF, TUNING_FIELDS, checkEngineStatePath, checkModelLibraryDir, defaultConfig, validateConfig, type TuningField } from "../shared/config";
 import { configChanges } from "../shared/config-diff";
 import { t } from "../strings/en";
 import { launchPreview, reservedFlagIn } from "../shared/launch";
@@ -273,6 +273,19 @@ function EngineState({ config, update }: SectionProps) {
 
 function Models({ config, update }: SectionProps) {
   const [next, setNext] = useState("");
+  // PC finding 2026-12-13: model downloads (Discover), imports and the runtime's library can live on another drive.
+  // Security: the typed path goes into the draft as typed, so Save refuses it until it is a valid absolute folder
+  // (shared/config, CWE-22, CWE-73); choosing one is a confirmed change in the native settings dialog.
+  const [library, setLibrary] = useState(config.modelLibraryDir ?? "");
+  const libraryChecked = checkModelLibraryDir(library.trim());
+  const setLibraryDir = (raw: string) => {
+    setLibrary(raw);
+    const value = raw.trim();
+    update((c) => {
+      const { modelLibraryDir: _old, ...rest } = c;
+      return value === "" ? rest : { ...rest, modelLibraryDir: value };
+    });
+  };
   const add = () => {
     const p = next.trim();
     if (!/^(?:\/|~\/|~$|[A-Za-z]:[\\/])/.test(p)) return toast("danger", "Use a full folder path", "For example ~/models, /data/models or C:\\models.");
@@ -302,6 +315,19 @@ function Models({ config, update }: SectionProps) {
             Add folder
           </Button>
         </div>
+        <Field
+          label="Model downloads folder"
+          htmlFor="model-library"
+          hint="Where Discover downloads, imported files and nexus get models go (for example A:\nexus-models). Empty: ~/.cache/nexus/models. Takes effect the next time NEXUS Desktop starts; files already downloaded stay where they are."
+        >
+          <div className="row">
+            <Input id="model-library" value={library} placeholder="~/.cache/nexus/models" maxLength={1024} spellCheck={false} onChange={(e) => setLibraryDir(e.target.value)} style={{ flex: 1 }} />
+            <Button variant="ghost" icon="x" disabled={library === "" && !config.modelLibraryDir} onClick={() => setLibraryDir("")}>
+              Use the default folder
+            </Button>
+          </div>
+        </Field>
+        {!libraryChecked.ok ? <Callout tone="warn">{libraryChecked.error.replace(/^modelLibraryDir: /, "The folder ")}.</Callout> : null}
       </div>
     </Card>
   );
@@ -495,6 +521,7 @@ function RuntimeOfflineSwitch() {
     const r = await bridge.runtime.call<{ offline_mode: boolean }>("offlineSet", { offline_mode: next, allow_lan_p2p: false });
     if (r.ok) {
       offline.refresh();
+      offlineChanged();
       toast("info", next ? "Offline Mode enabled" : "Offline Mode relaxed");
     } else {
       toast("danger", "Could not change Offline Mode", r.error);

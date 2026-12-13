@@ -151,12 +151,40 @@ function engineStatePath(v: unknown): string | null {
 }
 
 /**
+ * The folder for model downloads, imports and the runtime's library (PC finding 2026-12-13: downloads can go to
+ * another drive), or null for `~/.cache/nexus/models`. An empty value means null. Left out of the saved settings
+ * when null, so earlier settings keep their exact form.
+ * SECURITY: an absolute folder path without `..` segments and without control, bidirectional or zero-width
+ * characters (CWE-22, CWE-73, CWE-451). Choosing one is confirmed in the native settings dialog (NIST CM-5).
+ */
+function modelLibraryDir(v: unknown): string | null {
+  if (v === undefined || v === null || v === "") return null;
+  if (typeof v !== "string" || v.length > 1024) fail("modelLibraryDir", "must be text up to 1024 characters");
+  for (const ch of v) if (isHiddenOrControl(ch.codePointAt(0) ?? 0)) fail("modelLibraryDir", "must not contain control or invisible characters");
+  if (!/^(?:\/|[A-Za-z]:[\\/])/.test(v) || /(^|[\\/])\.\.([\\/]|$)/.test(v)) fail("modelLibraryDir", "must be an absolute folder path");
+  return v;
+}
+
+/**
  * Checks an engine state path without throwing: for Studio's `dbPath` and the Settings field.
  * @returns the cleaned value (null for empty), or the reason it is refused.
  */
 export function checkEngineStatePath(v: unknown): { ok: true; path: string | null } | { ok: false; error: string } {
   try {
     return { ok: true, path: engineStatePath(v) };
+  } catch (error) {
+    if (error instanceof ConfigError) return { ok: false, error: error.message };
+    throw error;
+  }
+}
+
+/**
+ * Checks a model library folder without throwing: for the Settings field.
+ * @returns the cleaned value (null for empty), or the reason it is refused.
+ */
+export function checkModelLibraryDir(v: unknown): { ok: true; path: string | null } | { ok: false; error: string } {
+  try {
+    return { ok: true, path: modelLibraryDir(v) };
   } catch (error) {
     if (error instanceof ConfigError) return { ok: false, error: error.message };
     throw error;
@@ -402,6 +430,8 @@ export function validateConfig(input: unknown): ValidateResult {
       mcp: mcp(input.mcp),
       tuning: tuning(input.tuning),
     };
+    const libraryDir = modelLibraryDir(input.modelLibraryDir);
+    if (libraryDir !== null) config.modelLibraryDir = libraryDir;
     return { ok: true, config };
   } catch (error) {
     if (error instanceof ConfigError) return { ok: false, error: error.message };

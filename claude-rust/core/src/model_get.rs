@@ -334,11 +334,14 @@ pub struct GetOpts {
     /// `--mature`: show mature (18+) Civitai models for this run (D10 switchable default; the child-safety lock
     /// holds either way).
     pub mature: bool,
+    /// `--library DIR` (or NEXUS_LIBRARY_DIR): the model library folder, e.g. on another drive (PC finding
+    /// 2026-12-13). Checked like the desktop setting (absolute, no `..`, no hidden characters; CWE-22).
+    pub library: Option<String>,
 }
 
 const USAGE: &str = "nexus get: search for a model and download it into the NEXUS library (NTI-129, like `lms get`)\n\
 \n\
-usage: nexus get TARGET [--source hf|modelscope|ollama|docker|civitai] [--quant NAME] [--revision REV] [--list] [--mature] [--yes]\n\
+usage: nexus get TARGET [--source hf|modelscope|ollama|docker|civitai] [--quant NAME] [--revision REV] [--list] [--mature] [--yes] [--library DIR]\n\
 \n\
 TARGET is one of:\n\
 \x20 words                     search (Hugging Face unless --source), then pick a row\n\
@@ -349,8 +352,9 @@ TARGET is one of:\n\
 --list    show the options (size, fit on this PC) and stop\n\
 --mature  include mature (18+) Civitai models (off by default; content sexualising minors is never shown)\n\
 --yes     download without asking (needed when there is no terminal)\n\
+--library DIR  the model library folder (absolute; default NEXUS_LIBRARY_DIR, else ~/.cache/nexus/models)\n\
 \n\
-Files go to ~/.cache/nexus/models/<source>/<owner>/<name>/ (Hugging Face: hf/) and are kept only when their\n\
+Files go to <library>/<source>/<owner>/<name>/ (Hugging Face: hf/) and are kept only when their\n\
 size and SHA-256 match what the source lists. Pickle files are never downloaded. Exit: 0 ok, 1 refused/failed, 2 usage.\n";
 
 /// Parses the arguments after `get`.
@@ -368,6 +372,7 @@ pub fn parse_args(args: &[String]) -> Result<Option<GetOpts>, String> {
             "--list" => o.list = true,
             "-y" | "--yes" => o.yes = true,
             "--mature" => o.mature = true,
+            "--library" => o.library = Some(val("--library")?),
             s if s.starts_with("--") => return Err(format!("unknown flag {}", clean(s, 40))),
             s => words.push(s.to_string()),
         }
@@ -413,7 +418,17 @@ pub fn cli_main(args: &[String], home: &Path) -> u8 {
             return 1;
         }
     };
-    let root = home.join(".cache").join("nexus").join("models").join("hf");
+    // SECURITY: a chosen library folder is checked like the desktop setting (CWE-22, CWE-73); a bad one stops.
+    let chosen = o.library.clone().or_else(|| std::env::var("NEXUS_LIBRARY_DIR").ok());
+    let library = match crate::config::check_model_library_dir(chosen.map(serde_json::Value::String).as_ref()) {
+        Ok(Some(dir)) => PathBuf::from(dir),
+        Ok(None) => home.join(".cache").join("nexus").join("models"),
+        Err(e) => {
+            eprintln!("nexus get: {}", e.replace("modelLibraryDir", "library folder"));
+            return 2;
+        }
+    };
+    let root = library.join("hf");
     let stdin = std::io::stdin();
     let terminal = stdin.is_terminal();
     let mut ask = |q: &str| -> Option<String> {
@@ -738,6 +753,12 @@ mod tests {
         assert!(parse_args(&[]).is_err());
         assert!(parse_args(&["a/b".into(), "--source".into(), "lmstudio".into()]).is_err());
         assert!(parse_args(&["a/b".into(), "--evil".into()]).is_err());
+        let l = parse_args(&["a/b".into(), "--library".into(), "/mnt/a/models".into()]).unwrap().unwrap();
+        assert_eq!(l.library.as_deref(), Some("/mnt/a/models"));
+        assert!(parse_args(&["a/b".into(), "--library".into()]).is_err());
+        // A relative or `..` library folder stops before any request (exit 2).
+        assert_eq!(cli_main(&["a/b".into(), "--library".into(), "rel/x".into()], Path::new("/home/me")), 2);
+        assert_eq!(cli_main(&["a/b".into(), "--library".into(), "/a/../b".into()], Path::new("/home/me")), 2);
         assert_eq!(clean("a\u{1b}[31mb\nc", 10), "a[31mbc");
     }
 
