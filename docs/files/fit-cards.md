@@ -134,6 +134,10 @@ detects an edited card. `GET /v1/nexus/fit` and `nexus-fit` then use the card's 
 
 Run `nexus-fit --card measured` with the same `NEXUS_*` settings as the bench runs, or pass `--setting K=V`.
 
+Cross-machine check (PRC-41, 2026-12-13): a machine card and a model card signed on the owner's Windows PC verify
+with the cloud build, and copies with one changed field are refused there and on the PC
+([run](../../HistoryTest/runs/2026-12-13_114624Z_runtime-fitcard-pc-verify_196f727/RUN.md)).
+
 ## Limitations
 
 - Model cards can be made from GGUF, safetensors and `.nexus` files (RTM-2). For `.nxm` there is no header reader:

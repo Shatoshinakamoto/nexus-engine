@@ -2417,4 +2417,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_114335Z_claude-rust_dd1fd0c,2026-12-13T11:43:35Z,claude-rust,dd1fd0c,,cloud container,pass,594,0,5,core lib incl. cold_start_link (MM-6)
 2026-12-13_114335Z_runtime_dd1fd0c,2026-12-13T11:43:35Z,runtime,dd1fd0c,,cloud container,pass,1,0,0,"library folders + fit route for library models (PC findings a, b)"
 2026-12-13_114416Z_claude-ui_dd1fd0c,2026-12-13T11:44:16Z,claude-ui,dd1fd0c,,cloud container,pass,593,0,2,claude-ui unit tests after MM-4 fix
+2026-12-13_114624Z_runtime-fitcard-pc-verify_196f727,2026-12-13T11:46:24Z,runtime-fitcard-pc-verify,196f727,,cloud container,pass,,,,PRC-41 PC-made fit cards verify in the cloud
 2026-12-13_115025Z_claude-rust_87f9997,2026-12-13T11:50:25Z,claude-rust,87f9997,,cloud container,pass,26,0,0,agent_cli no-terminal check + repeat stop; Speed up card real flow
