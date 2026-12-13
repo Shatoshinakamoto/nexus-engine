@@ -2280,3 +2280,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_010046Z_cli-worker-nti62_45d0607,2026-12-13T01:00:46Z,cli-worker-nti62,45d0607,,cloud container,pass,1,9,,"NTI-62: Aider 0.86.2 as a coordinator worker on 10 LCB v6 easy problems, Qwen2.5-Coder-1.5B native, default vs --no-auto"
 2026-12-13_010550Z_docconv-ocr_94726d1,2026-12-13T01:05:50Z,docconv-ocr,94726d1,,cloud container,fail,,,,NTI-104 unit tests: doc_ocr and isolation modules
 2026-12-13_010721Z_docconv-ocr_94726d1,2026-12-13T01:07:21Z,docconv-ocr,94726d1,,cloud container,pass,21,0,0,"NTI-104 unit tests: doc_ocr, isolation, doc_convert modules (after test-initializer fix)"
+2026-12-13_020812Z_front-matter_02a7265,2026-12-13T02:08:12Z,front-matter,02a7265,,cloud container,fail,,,,"NTI-105 front-matter gate, set 1 (42 docs), model 7b"
+2026-12-13_020813Z_front-matter_02a7265,2026-12-13T02:08:13Z,front-matter,02a7265,,cloud container,fail,,,,"NTI-105 front-matter gate, set 1 (42 docs), model 1p5b"
