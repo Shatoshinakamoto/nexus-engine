@@ -1,0 +1,11 @@
+id: 2026-12-13_100600Z_runtime_83884e5
+verdict: pass
+verdict_reason: not recorded
+passed: 94
+failed: 6
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 6660.0
+commit: 83884e55e
+machine: cloud

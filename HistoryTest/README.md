@@ -184,6 +184,7 @@ runs.
 | 2026-12-13 10:21:34 | pq-crossverify | `66b27bf` | pass | [NTI-PC-106 Linux half: PC-signed hybrid embodied pack verifies on Linux](runs/2026-12-13_102134Z_pq-crossverify_66b27bf/RUN.md) |
 | 2026-12-13 10:18:46 | desktop-pc-fixes | `6ae8853` | pass | [NTI-PC-7 fixes: pack Save as (workspace.pack save), plain teach refusals, Markdown teach in the runtime](runs/2026-12-13_101846Z_desktop-pc-fixes_6ae8853/RUN.md) |
 | 2026-12-13 10:16:58 | claude-ui | `6ae8853` | pass | [NTI-PC-7 desktop fixes: pack Save as, Use in Develop inserts only](runs/2026-12-13_101658Z_claude-ui_6ae8853/RUN.md) |
+| 2026-12-13 10:06:00 | runtime | `83884e5` | pass | [NXDB-39 chat eval through nexus-runtime: NXDB 94 vs catdb 57 vs none 52 of 100 (1.5B model)](runs/2026-12-13_100600Z_runtime_83884e5/RUN.md) |
 | 2026-12-13 10:02:05 | claude-rust | `f9ffbf9` | pass | [NTI-PC-64b Python fallback + NTI-PC-63 schedules ACL and refused-command record](runs/2026-12-13_100205Z_claude-rust_f9ffbf9/RUN.md) |
 | 2026-12-13 09:59:14 | p2pg-windows-acl | `17300e2` | pass | [nexus-p2pg Windows owner/DACL checks for stage seed/trust files and ledger (NTI-PC-92 follow-up)](runs/2026-12-13_095914Z_p2pg-windows-acl_17300e2/RUN.md) |
 | 2026-12-13 09:58:22 | roles-acc6 | `2226c75` | fail | [ACC-6 paired rescore: L3 role picker vs shipped picker on the NTI-76 held-out set](runs/2026-12-13_095822Z_roles-acc6_2226c75/RUN.md) |

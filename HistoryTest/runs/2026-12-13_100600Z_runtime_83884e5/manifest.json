@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9b0a3f5415bd27b2b922f13a5c9eff4a93609651644e57f3b10c9db907038e85",
+   "size": 3261
+  },
+  "command.txt": {
+   "sha256": "3eca0be350d1708b1acc50e44a55e4e0b78e4d2613e2b3a0542b6d069532f6b7",
+   "size": 282
+  },
+  "environment.md": {
+   "sha256": "fa39e2bce90b52656c8e30bc9aa6dcf4f9b19e9b969aa61979966a6e0d7d7f89",
+   "size": 126
+  },
+  "results/chat-eval-summary.json": {
+   "sha256": "b7779a00d975c5142d4be5df5f79e6ccdd1daa85a6cbc78ea1d4f0b9a8f4cdbc",
+   "size": 4913
+  },
+  "results/eval3-report.json": {
+   "sha256": "e9b297ce576b88e30369193bda4d33a40a162a745b56a5f6345abfe80715a46f",
+   "size": 57503
+  },
+  "results/run1-report.json": {
+   "sha256": "112068e9823dd2aafaa0906944f31d05c0c00d80b2cb4fc76357b15eb01cc88f",
+   "size": 52369
+  },
+  "results/summary.txt": {
+   "sha256": "c6a2243859023c81bb0d43f3a8a3c4d1afa4abcee1638ab0c6f66933665dfd2f",
+   "size": 226
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e125d75ec5448c1729de9e353388194cb78cfe64910384908ad623d137371720",
+  "run_id": "2026-12-13_115743Z_runtime-nxmfacts-real_81ae622"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-13T12:11:03Z",
+  "commit": "83884e55e",
+  "count_unit": "",
+  "date_utc": "2026-12-13T10:06:00Z",
+  "dirty": false,
+  "duration_s": 6660.0,
+  "exit_code": null,
+  "failed": 6,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_100600Z_runtime_83884e5",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 94,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "Build NXDB and embodied AI databases (NXDB-39)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NXDB-39 chat eval through nexus-runtime: NXDB 94 vs catdb 57 vs none 52 of 100 (1.5B model)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -1,0 +1,1 @@
+NEXUS_MATVEC_POOL=rayon python3 -I tests/real/runtime/nxdb_chat_eval.py --runtime nexus-runtime --nxdb nxdb --model qwen2.5-coder-1.5b-instruct-q4_k_m.gguf --store STORE --catdb full.catdb --items items-nocontext.jsonl --gold gold.jsonl --limit 100 --max-tokens 48 --out eval3.json
