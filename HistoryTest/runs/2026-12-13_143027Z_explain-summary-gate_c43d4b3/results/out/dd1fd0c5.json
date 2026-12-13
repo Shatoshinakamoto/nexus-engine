@@ -1,0 +1,296 @@
+{
+  "symbols": [
+    {
+      "handle": "claude-rust/core/src/mcp_link.rs:cold_start_link",
+      "path": "claude-rust/core/src/mcp_link.rs",
+      "name": "cold_start_link",
+      "kind": "fn",
+      "start": 207,
+      "end": 220,
+      "lines": 14,
+      "mark": "checked",
+      "tests": [
+        "claude-rust/core/src/mcp_link.rs:tests::cold_start_link_next_to_the_data_dir_switch"
+      ],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-runtime/src/direct_load.rs:list_direct_models",
+      "path": "crates/nexus-runtime/src/direct_load.rs",
+      "name": "list_direct_models",
+      "kind": "fn",
+      "start": 243,
+      "end": 309,
+      "lines": 7,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-runtime/tests/library_dirs.rs:chosen_and_default_library_folders_are_both_listed"
+      ],
+      "uses": [
+        "crates/nexus-runtime/src/direct_load.rs:library_roots"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-runtime/src/direct_load.rs:library_roots",
+      "path": "crates/nexus-runtime/src/direct_load.rs",
+      "name": "library_roots",
+      "kind": "fn",
+      "start": 398,
+      "end": 417,
+      "lines": 13,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-runtime/tests/library_dirs.rs:chosen_and_default_library_folders_are_both_listed"
+      ],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-runtime/src/direct_load.rs:library_root",
+      "path": "crates/nexus-runtime/src/direct_load.rs",
+      "name": "library_root",
+      "kind": "fn",
+      "start": 420,
+      "end": 422,
+      "lines": 2,
+      "mark": "assumed",
+      "tests": [],
+      "uses": [
+        "crates/nexus-runtime/src/direct_load.rs:library_roots"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-runtime/src/direct_load.rs:resolve_direct_name",
+      "path": "crates/nexus-runtime/src/direct_load.rs",
+      "name": "resolve_direct_name",
+      "kind": "fn",
+      "start": 533,
+      "end": 550,
+      "lines": 1,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-runtime/tests/library_dirs.rs:chosen_and_default_library_folders_are_both_listed"
+      ],
+      "uses": [
+        "crates/nexus-runtime/src/direct_load.rs:list_direct_models",
+        "crates/nexus-runtime/src/direct_load.rs:library_roots"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "claude-rust/src-tauri/src/deep_link.rs:start",
+      "path": "claude-rust/src-tauri/src/deep_link.rs",
+      "name": "start",
+      "kind": "fn",
+      "start": 41,
+      "end": 75,
+      "lines": 11,
+      "mark": "checked",
+      "tests": [
+        "claude-rust/core/tests/nti119_real_modelscope.rs",
+        "claude-rust/core/tests/nti120_real_ollama.rs"
+      ],
+      "uses": [
+        "claude-rust/core/src/mcp_link.rs:cold_start_link"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-runtime/src/unx_routes.rs:handle_nexus_models_fit",
+      "path": "crates/nexus-runtime/src/unx_routes.rs",
+      "name": "handle_nexus_models_fit",
+      "kind": "fn",
+      "start": 905,
+      "end": 953,
+      "lines": 17,
+      "mark": "unexplained",
+      "tests": [],
+      "uses": [
+        "crates/nexus-runtime/src/direct_load.rs:resolve_direct_name"
+      ],
+      "explained": false
+    }
+  ],
+  "order": [
+    "claude-rust/core/src/mcp_link.rs",
+    "crates/nexus-runtime/src/direct_load.rs",
+    "claude-rust/src-tauri/src/deep_link.rs",
+    "crates/nexus-runtime/src/unx_routes.rs"
+  ],
+  "other_files": [
+    {
+      "path": "claude-rust/core/src/mcp_link.rs",
+      "kind": "file-level lines",
+      "lines": 11
+    },
+    {
+      "path": "claude-ui/src/views/Chat.tsx",
+      "kind": "file-level lines",
+      "lines": 7
+    },
+    {
+      "path": "crates/nexus-runtime/src/direct_load.rs",
+      "kind": "file-level lines",
+      "lines": 7
+    },
+    {
+      "path": "crates/nexus-runtime/tests/library_dirs.rs",
+      "kind": "file-level lines",
+      "lines": 11
+    }
+  ],
+  "tests_changed": 3,
+  "cut": 0,
+  "summary": {
+    "generated": "model qwen2.5-7b-instruct-q4_k_m",
+    "overall": "This change adds functionality for handling cold start links in multiple components and libraries. It also improves error handling and testing for library directory and model loading. The UI updates ensure that the \"Edit and resend\" button behaves correctly.",
+    "files": [
+      {
+        "path": "claude-rust/core/src/mcp_link.rs",
+        "text": "Adds a new function for handling cold start links.",
+        "symbols": [
+          {
+            "handle": "claude-rust/core/src/mcp_link.rs:cold_start_link",
+            "text": "Checks for a specific link format next to the data directory switch."
+          }
+        ],
+        "cut": false
+      },
+      {
+        "path": "crates/nexus-runtime/src/direct_load.rs",
+        "text": "Changes how library folders are handled and lists them.",
+        "symbols": [
+          {
+            "handle": "crates/nexus-runtime/src/direct_load.rs:list_direct_models",
+            "text": "Now iterates through multiple library roots, avoiding duplicates."
+          },
+          {
+            "handle": "crates/nexus-runtime/src/direct_load.rs:library_roots",
+            "text": "Returns a vector of library paths, including chosen and default folders."
+          },
+          {
+            "handle": "crates/nexus-runtime/src/direct_load.rs:library_root",
+            "text": "Now returns the first path from library_roots."
+          },
+          {
+            "handle": "crates/nexus-runtime/src/direct_load.rs:resolve_direct_name",
+            "text": "Extends the list of roots to include multiple library paths."
+          }
+        ],
+        "cut": false
+      },
+      {
+        "path": "claude-rust/src-tauri/src/deep_link.rs",
+        "text": "Adds logic for handling cold start links and updates link processing.",
+        "symbols": [
+          {
+            "handle": "claude-rust/src-tauri/src/deep_link.rs:start",
+            "text": "Checks for cold start links and processes them if found."
+          }
+        ],
+        "cut": false
+      },
+      {
+        "path": "crates/nexus-runtime/src/unx_routes.rs",
+        "text": "Adds error handling and model path resolution.",
+        "symbols": [
+          {
+            "handle": "crates/nexus-runtime/src/unx_routes.rs:handle_nexus_models_fit",
+            "text": "Now resolves direct model names not under the models folder."
+          }
+        ],
+        "cut": false
+      },
+      {
+        "path": "claude-ui/src/views/Chat.tsx",
+        "text": "The `MemoMessage` component now re-renders when `onEdit` changes, ensuring \"Edit and resend\" appears correctly.",
+        "symbols": [],
+        "cut": false
+      },
+      {
+        "path": "claude-ui/tests/ui-smoke.mjs",
+        "text": "Adds a check for the \"Edit and resend\" button after sending a message.",
+        "symbols": [],
+        "cut": false
+      },
+      {
+        "path": "crates/nexus-runtime/tests/library_dirs.rs",
+        "text": "Adds tests for library directory handling and model loading.",
+        "symbols": [],
+        "cut": false
+      }
+    ],
+    "not_summarized": [],
+    "dropped": 0,
+    "dropped_text": [],
+    "calls": 8,
+    "failed_calls": 0,
+    "no_change_dropped": 0,
+    "retried": 0,
+    "follow_ups": 0
+  },
+  "changes": {
+    "files": [
+      {
+        "path": "claude-rust/core/src/mcp_link.rs",
+        "status": "changed",
+        "added": 38,
+        "removed": 0,
+        "text": "@@ -196,8 +196,46 @@ pub fn os_link_event(link: &str) -> Option<Value> {\n     ok.then(|| serde_json::json!({ \"type\": \"link\", \"kind\": \"addMcp\", \"link\": link.trim() }))\n }\n \n+/// The `nexus://` link a cold start was given next to `--nexus-data-dir=PATH` (PC finding MM-6, 2026-12-13).\n+/// The deep-link plugin reads a link only when it is the sole argument, so `app --nexus-data-dir=X nexus://...`\n+/// lost the link. `args` are the process arguments without the program name.\n+///\n+/// # Security\n+/// Accepted only in this exact shape: every other argument is a `--nexus-data-dir=` switch and exactly one argument\n+/// starts with `nexus:` (anything else, e.g. an extra flag, returns None, so an argument list cannot smuggle a link\n+/// past other options; CWE-88). The link itself is still checked by [`os_link_event`] before use.\n+pub fn cold_start_link<S: AsRef<str>>(args: &[S]) -> Option<String> {\n+    let mut link = None;\n+    for a in args.iter().map(AsRef::as_ref) {\n+        if a.starts_with(crate::paths::DATA_DIR_SWITCH) {\n+            continue;\n+        }\n+        if a.get(..6).is_some_and(|p| p.eq_ignore_ascii_case(\"nexus:\")) && link.is_none() {\n+            link = Some(a.to_string());\n+            continue;\n+        }\n+        return None;\n+    }\n+    link\n+}\n+\n #[cfg(test)]\n mod tests {\n+    #[test]\n+    fn cold_start_link_next_to_the_data_dir_switch() {\n+        use super::cold_start_link;\n+        let l = \"nexus://add_mcp?config=e30\";\n+        assert_eq!(cold_start_link(&[\"--nexus-data-dir=/d\", l]).as_deref(), Some(l));\n+        assert_eq!(cold_start_link(&[l, \"--nexus-data-dir=/d\"]).as_deref(), Some(l));\n+        assert_eq!(cold_start_link(&[l]).as_deref(), Some(l));\n+        assert_eq!(cold_start_link::<&str>(&[]), None);\n+        assert_eq!(cold_start_link(&[\"--nexus-data-dir=/d\"]), None);\n+        assert_eq!(cold_start_link(&[\"--evil\", l]), None);\n+        assert_eq!(cold_start_link(&[l, l]), None);\n+        assert_eq!(cold_start_link(&[\"--nexus-data-dir=/d\", \"https://x.example\"]), None);\n+        assert_eq!(cold_start_link(&[\"nexüs://x\"]), None);\n+    }\n+\n     use super::*;\n     use base64::engine::general_purpose::STANDARD;\n \n",
+        "cut": false
+      },
+      {
+        "path": "claude-rust/src-tauri/src/deep_link.rs",
+        "status": "changed",
+        "added": 11,
+        "removed": 3,
+        "text": "@@ -53,10 +53,18 @@ pub fn start<R: Runtime>(handle: &AppHandle<R>) {\n             forward(&h, url.as_str());\n         }\n     });\n-    // A link that started the app (cold start) is delivered once the window listens.\n-    if let Ok(Some(urls)) = dl.get_current() {\n+    // A link that started the app (cold start) is delivered once the window listens. The plugin reads it only as the\n+    // sole argument; next to `--nexus-data-dir=PATH` it is found by claude_rust_core::mcp_link::cold_start_link\n+    // (PC finding MM-6, strict argument shape, CWE-88).\n+    let links: Vec<String> = match dl.get_current() {\n+        Ok(Some(urls)) => urls.iter().map(|u| u.as_str().to_string()).collect(),\n+        _ => {\n+            let args: Vec<String> = std::env::args_os().skip(1).map(|a| a.to_string_lossy().into_owned()).collect();\n+            claude_rust_core::mcp_link::cold_start_link(&args).into_iter().collect()\n+        }\n+    };\n+    if !links.is_empty() {\n         let h = handle.clone();\n-        let links: Vec<String> = urls.iter().map(|u| u.as_str().to_string()).collect();\n         tauri::async_runtime::spawn(async move {\n             tokio::time::sleep(COLD_START_DELAY).await;\n             for l in links {\n",
+        "cut": false
+      },
+      {
+        "path": "claude-ui/src/views/Chat.tsx",
+        "status": "changed",
+        "added": 7,
+        "removed": 1,
+        "text": "@@ -182,7 +182,13 @@ type MessageProps = {\n  * close over this turn and the conversation id, both of which are covered (a different conversation means\n  * different turn ids, so different components).\n  */\n-const MemoMessage = memo(Message, (a: MessageProps, b: MessageProps) => a.turn === b.turn && a.isLatestAssistant === b.isLatestAssistant);\n+// PC finding MM-4 (2026-12-13): `onEdit` is undefined while a reply streams and set once it ends, so whether it is\n+// present must re-render the row, or \"Edit and resend\" stays missing until the chat is reopened. The callbacks\n+// themselves are new on every render and are compared only by presence.\n+const MemoMessage = memo(\n+  Message,\n+  (a: MessageProps, b: MessageProps) => a.turn === b.turn && a.isLatestAssistant === b.isLatestAssistant && !a.onEdit === !b.onEdit,\n+);\n \n /**\n  * CAP-358: a reply with confidence colours from the native runtime, shown as plain text in coloured runs with a legend.\n",
+        "cut": false
+      },
+      {
+        "path": "claude-ui/tests/ui-smoke.mjs",
+        "status": "changed",
+        "added": 3,
+        "removed": 0,
+        "text": "@@ -146,6 +146,9 @@ async function run(theme) {\n   await composer.press(\"Enter\");\n   const reply = await page.getByText(\"Here is what NEXUS did\").first().waitFor({ timeout: 8000 }).then(() => true, () => false);\n   check(`[${theme}] chat streams a reply`, reply);\n+  // PC finding MM-4: the message just sent offers \"Edit and resend\" once the reply has finished (no reopen needed).\n+  const editBtn = page.getByRole(\"button\", { name: \"Edit and resend\" });\n+  check(`[${theme}] a just-sent message offers Edit and resend`, await editBtn.first().waitFor({ timeout: 8000 }).then(() => true, () => false));\n \n   // Narrator needs to hear which Mode and Tier are chosen (F10): each is a group of toggle buttons with aria-pressed.\n   for (const group of [\"Chat mode\", \"Quality tier\"]) {\n",
+        "cut": false
+      },
+      {
+        "path": "crates/nexus-runtime/src/direct_load.rs",
+        "status": "changed",
+        "added": 30,
+        "removed": 14,
+        "text": "@@ -257,8 +257,14 @@ pub fn list_direct_models(models_dir: &Path) -> Vec<DirectModel> {\n     }\n     // NTI-128: files the desktop downloaded (Discover) or imported (`models.import`) live in the NEXUS library\n     // `~/.cache/nexus/models/<area>/<owner>/<name>/`; list them so My Models can load them.\n-    if let Some(lib) = library_root() {\n+    // PC finding (b) 2026-12-13: after the person moves downloads to another folder, models already in the default\n+    // folder stay listed (chosen folder first; a name already listed is not repeated).\n+    for lib in library_roots() {\n+        let before = out.len();\n         scan_library(&lib, &mut out);\n+        let mut fresh = out.split_off(before);\n+        fresh.retain(|m| !out.iter().any(|o| o.name == m.name));\n+        out.extend(fresh);\n     }\n     if s.ollama {\n         if let Some(dir) = nexus_ollama::discover_models_dir(None) {\n@@ -384,25 +390,35 @@ pub fn extra_roots() -> Vec<PathBuf> {\n /// source (NTI-32, NTI-118..122).\n const LIBRARY_AREAS: [&str; 6] = [\"imported\", \"hf\", \"modelscope\", \"docker\", \"ollama\", \"civitai\"];\n \n-/// The NEXUS library `~/.cache/nexus/models` (the folder NEXUS Desktop downloads and imports into), unless\n-/// `NEXUS_DIRECT_LIBRARY=0`. Security: a fixed folder under the person's home; nothing outside it is followed.\n-pub fn library_root() -> Option<PathBuf> {\n+/// The NEXUS library folders (where NEXUS Desktop downloads and imports), unless `NEXUS_DIRECT_LIBRARY=0`: the\n+/// folder the person chose (`NEXUS_LIBRARY_DIR`, PC finding 2026-12-13) first, then the default\n+/// `~/.cache/nexus/models`, so models downloaded before the change stay listed. Only folders that exist.\n+/// Security: the chosen folder is used only when absolute and without `..` segments (CWE-22); the default is a fixed\n+/// folder under the person's home; nothing outside these roots is followed.\n+pub fn library_roots() -> Vec<PathBuf> {\n     if matches!(std::env::var(\"NEXUS_DIRECT_LIBRARY\").ok().as_deref().map(str::trim), Some(\"0\") | Some(\"false\") | Some(\"off\")) {\n-        return None;\n+        return vec![];\n     }\n-    // PC finding 2026-12-13: NEXUS Desktop passes the library folder the person chose (another drive) as\n-    // NEXUS_LIBRARY_DIR. SECURITY: only an absolute path without `..` segments is used (CWE-22); anything else\n-    // falls back to the default folder.\n+    let mut out = vec![];\n     if let Some(chosen) = std::env::var_os(\"NEXUS_LIBRARY_DIR\").filter(|v| !v.is_empty()) {\n         let dir = PathBuf::from(chosen);\n         let clean = dir.is_absolute() && !dir.components().any(|c| matches!(c, std::path::Component::ParentDir));\n-        if clean {\n-            return dir.is_dir().then_some(dir);\n+        if clean && dir.is_dir() {\n+            out.push(dir);\n         }\n     }\n-    let home = std::env::var_os(\"HOME\").or_else(|| std::env::var_os(\"USERPROFILE\"))?;\n-    let dir = PathBuf::from(home).join(\".cache\").join(\"nexus\").join(\"models\");\n-    dir.is_dir().then_some(dir)\n+    if let Some(home) = std::env::var_os(\"HOME\").or_else(|| std::env::var_os(\"USERPROFILE\")) {\n+        let dir = PathBuf::from(home).join(\".cache\").join(\"nexus\").join(\"models\");\n+        if dir.is_dir() && !out.contains(&dir) {\n+            out.push(dir);\n+        }\n+    }\n+    out\n+}\n+\n+/// The first NEXUS library folder (see [`library_roots`]).\n+pub fn library_root() -> Option<PathBuf> {\n+    library_roots().into_iter().next()\n }\n \n /// Lists `<lib>/<area>/<owner>/<name>/` folders of the NEXUS library under the name prefix `<area>--<owner>--<name>`\n@@ -525,7 +541,7 @@ pub fn resolve_direct_name(models_dir: &Path, name: &str) -> Option<DirectModel>\n         roots.extend(extra_roots());\n         roots.extend(hf_cache_root());\n         // NTI-128: or the NEXUS library the desktop downloads and imports into.\n-        roots.extend(library_root());\n+        roots.extend(library_roots());\n         if !roots.iter().filter_map(|r| std::fs::canonicalize(r).ok()).any(|r| p.starts_with(&r)) {\n             return None;\n         }\n",
+        "cut": false
+      },
+      {
+        "path": "crates/nexus-runtime/src/unx_routes.rs",
+        "status": "changed",
+        "added": 17,
+        "removed": 7,
+        "text": "@@ -908,13 +908,23 @@ pub async fn handle_nexus_models_fit(\n ) -> Response {\n     let vram_bytes: Option<u64> = None;\n     let ram_bytes = state.hardware.available_ram_bytes;\n-    let ex = match crate::tags::explain_with_budget(\n-        &state.tag_cache,\n-        &state.models_dir,\n-        q.path.trim(),\n-        ram_bytes,\n-        vram_bytes,\n-    ) {\n+    let mut found = crate::tags::explain_with_budget(&state.tag_cache, &state.models_dir, q.path.trim(), ram_bytes, vram_bytes);\n+    // PC finding (a) 2026-12-13: a model listed by its direct name (a Discover download in the NEXUS library,\n+    // `hf--owner--name`) is not a path under the models folder; estimate it from the file the name resolves to.\n+    // SECURITY: resolve_direct_name keeps only entries inside the allowed roots (CWE-22, CWE-59), and the file is\n+    // read through the same explain code, rooted at its own folder with its bare file name.\n+    if matches!(found, Err(crate::tags::TagError::NotFound)) {\n+        if let Some(m) = crate::direct_load::resolve_direct_name(&state.models_dir, q.path.trim()) {\n+            if m.path.is_file() {\n+                if let (Some(dir), Some(file)) = (m.path.parent(), m.path.file_name().and_then(|f| f.to_str())) {\n+                    // A fresh cache: the shared one is keyed by path under the models folder, and two library files\n+                    // could share a bare file name.\n+                    found = crate::tags::explain_with_budget(&crate::tags::TagCache::new(), dir, file, ram_bytes, vram_bytes);\n+                }\n+            }\n+        }\n+    }\n+    let ex = match found {\n         Ok(ex) => ex,\n         Err(e) => return err_resp(StatusCode::BAD_REQUEST, e.message()),\n     };\n",
+        "cut": false
+      },
+      {
+        "path": "crates/nexus-runtime/tests/library_dirs.rs",
+        "status": "added",
+        "added": 75,
+        "removed": 0,
+        "text": "@@ -0,0 +1,75 @@\n+//! File: crates/nexus-runtime/tests/library_dirs.rs\n+//! Purpose: PC findings 2026-12-13 for the NEXUS model library: (b) with a chosen folder (`NEXUS_LIBRARY_DIR`) the\n+//!          default `~/.cache/nexus/models` stays listed (chosen first, a name is never listed twice), and a bad\n+//!          chosen folder (relative, `..`) is ignored; the direct names resolve to files inside those roots only.\n+//! Security: CWE-22 (only absolute folders without `..`), CWE-59 (resolve_direct_name containment).\n+//!          (a) the fit route (`Estimate memory`) answers for a library model named `hf--owner--name`.\n+//! Runs in its own process because it sets process environment variables (one test function, so no races).\n+\n+use nexus_runtime::direct_load::{library_roots, list_direct_models, resolve_direct_name};\n+\n+#[tokio::test]\n+async fn chosen_and_default_library_folders_are_both_listed() {\n+    let base = std::env::temp_dir().join(format!(\"nexus-libdirs-{}\", std::process::id()));\n+    let _ = std::fs::remove_dir_all(&base);\n+    let home = base.join(\"home\");\n+    let default_lib = home.join(\".cache/nexus/models\");\n+    let chosen = base.join(\"drive-a/nexus-models\");\n+    let models = base.join(\"models\");\n+    for (dir, file, body) in [\n+        (default_lib.join(\"hf/acme/old\"), \"old-q4.gguf\", b\"GGUF-old\".as_slice()),\n+        (default_lib.join(\"hf/acme/both\"), \"both-q4.gguf\", b\"GGUF-default\".as_slice()),\n+        (chosen.join(\"hf/acme/new\"), \"new-q4.gguf\", b\"GGUF-new\".as_slice()),\n+        (chosen.join(\"hf/acme/both\"), \"both-q4.gguf\", b\"GGUF-chosen\".as_slice()),\n+    ] {\n+        std::fs::create_dir_all(&dir).unwrap();\n+        std::fs::write(dir.join(file), body).unwrap();\n+    }\n+    std::fs::create_dir_all(&models).unwrap();\n+    std::env::set_var(\"HOME\", &home);\n+    std::env::set_var(\"USERPROFILE\", &home);\n+    std::env::remove_var(\"NEXUS_DIRECT_LIBRARY\");\n+\n+    // Default only.\n+    std::env::remove_var(\"NEXUS_LIBRARY_DIR\");\n+    assert_eq!(library_roots(), vec![default_lib.clone()]);\n+\n+    // Chosen first, default kept.\n+    std::env::set_var(\"NEXUS_LIBRARY_DIR\", &chosen);\n+    assert_eq!(library_roots(), vec![chosen.clone(), default_lib.clone()]);\n+    let names: Vec<String> = list_direct_models(&models).into_iter().map(|m| m.name).filter(|n| n.starts_with(\"hf--\")).collect();\n+    let mut sorted = names.clone();\n+    sorted.sort();\n+    assert_eq!(sorted, vec![\"hf--acme--both\", \"hf--acme--new\", \"hf--acme--old\"], \"{names:?}\");\n+    // The chosen folder wins a name both have.\n+    let both = resolve_direct_name(&models, \"hf--acme--both\").unwrap();\n+    assert_eq!(std::fs::read(&both.path).unwrap(), b\"GGUF-chosen\");\n+    assert!(resolve_direct_name(&models, \"hf--acme--old\").is_some());\n+\n+    // (a) The fit route estimates a library model by its direct name (it is not a path under the models folder).\n+    let fit_dir = chosen.join(\"hf/acme/fit\");\n+    std::fs::create_dir_all(&fit_dir).unwrap();\n+    nexus_ollama::build_synthetic_transformer_gguf(&fit_dir.join(\"fit-q4.gguf\")).unwrap();\n+    let app = nexus_runtime::build_router(std::sync::Arc::new(nexus_runtime::RuntimeAppState::new(&models, Some(512))));\n+    let listener = tokio::net::TcpListener::bind(\"127.0.0.1:0\").await.unwrap();\n+    let addr = listener.local_addr().unwrap();\n+    let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });\n+    let client = nexus_tls::http_client();\n+    let r = client.get(format!(\"http://{addr}/nexus/models/fit?path=hf--acme--fit\")).send().await.unwrap();\n+    assert_eq!(r.status(), reqwest::StatusCode::OK);\n+    let v: serde_json::Value = r.json().await.unwrap();\n+    assert!(v[\"fit\"][\"total_estimated_bytes\"].as_u64().unwrap_or(0) > 0, \"{v}\");\n+    let r = client.get(format!(\"http://{addr}/nexus/models/fit?path=hf--acme--nope\")).send().await.unwrap();\n+    assert_eq!(r.status(), reqwest::StatusCode::BAD_REQUEST);\n+    server.abort();\n+\n+    // A relative or `..` chosen folder is ignored (default still listed).\n+    for bad in [\"relative/models\", \"/tmp/../etc\"] {\n+        std::env::set_var(\"NEXUS_LIBRARY_DIR\", bad);\n+        assert_eq!(library_roots(), vec![default_lib.clone()], \"{bad}\");\n+    }\n+    // The switch turns the library off entirely.\n+    std::env::set_var(\"NEXUS_DIRECT_LIBRARY\", \"0\");\n+    assert!(library_roots().is_empty());\n+    let _ = std::fs::remove_dir_all(&base);\n+}\n",
+        "cut": false
+      }
+    ],
+    "files_cut": 0
+  }
+}

@@ -1,0 +1,1020 @@
+{
+  "symbols": [
+    {
+      "handle": "crates/nexus-runtime/src/engine.rs:NexusEngine::linear",
+      "path": "crates/nexus-runtime/src/engine.rs",
+      "name": "linear",
+      "kind": "method",
+      "start": 2228,
+      "end": 2247,
+      "lines": 2,
+      "mark": "unexplained",
+      "tests": [],
+      "uses": [
+        "crates/nexus-runtime/src/step_clock.rs:Part",
+        "crates/nexus-runtime/src/step_clock.rs:part"
+      ],
+      "explained": false
+    },
+    {
+      "handle": "crates/nexus-runtime/src/engine.rs:NexusEngine::logits_from_hidden",
+      "path": "crates/nexus-runtime/src/engine.rs",
+      "name": "logits_from_hidden",
+      "kind": "method",
+      "start": 4340,
+      "end": 4365,
+      "lines": 1,
+      "mark": "assumed",
+      "tests": [],
+      "uses": [
+        "crates/nexus-runtime/src/engine.rs:NexusEngine::linear",
+        "crates/nexus-runtime/src/step_clock.rs:Part",
+        "crates/nexus-runtime/src/step_clock.rs:absorbing"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-runtime/src/engine.rs:NexusEngine::linear_batch",
+      "path": "crates/nexus-runtime/src/engine.rs",
+      "name": "linear_batch",
+      "kind": "method",
+      "start": 4581,
+      "end": 4610,
+      "lines": 1,
+      "mark": "assumed",
+      "tests": [],
+      "uses": [
+        "crates/nexus-runtime/src/step_clock.rs:Part",
+        "crates/nexus-runtime/src/step_clock.rs:part"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-runtime/src/engine.rs:NexusEngine::forward_batch_head",
+      "path": "crates/nexus-runtime/src/engine.rs",
+      "name": "forward_batch_head",
+      "kind": "method",
+      "start": 4699,
+      "end": 4755,
+      "lines": 1,
+      "mark": "assumed",
+      "tests": [],
+      "uses": [
+        "crates/nexus-runtime/src/engine.rs:NexusEngine::linear_batch",
+        "crates/nexus-runtime/src/step_clock.rs:Part",
+        "crates/nexus-runtime/src/step_clock.rs:absorbing"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-runtime/src/engine.rs:NexusEngine::attn_attend_items",
+      "path": "crates/nexus-runtime/src/engine.rs",
+      "name": "attn_attend_items",
+      "kind": "method",
+      "start": 5684,
+      "end": 5835,
+      "lines": 1,
+      "mark": "assumed",
+      "tests": [],
+      "uses": [
+        "crates/nexus-runtime/src/step_clock.rs:Part",
+        "crates/nexus-runtime/src/step_clock.rs:absorbing"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-runtime/src/engine.rs:NexusEngine::attn_attend",
+      "path": "crates/nexus-runtime/src/engine.rs",
+      "name": "attn_attend",
+      "kind": "method",
+      "start": 5838,
+      "end": 5971,
+      "lines": 1,
+      "mark": "assumed",
+      "tests": [],
+      "uses": [
+        "crates/nexus-runtime/src/step_clock.rs:Part",
+        "crates/nexus-runtime/src/step_clock.rs:absorbing"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-runtime/src/engine.rs:GenSession::step",
+      "path": "crates/nexus-runtime/src/engine.rs",
+      "name": "step",
+      "kind": "method",
+      "start": 9101,
+      "end": 9111,
+      "lines": 2,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-runtime/src/step_clock.rs:tests::parts_are_exclusive_and_add_up_when_enabled",
+        "crates/nexus-runtime/tests/bsl19_batch_identity.rs:check"
+      ],
+      "uses": [
+        "crates/nexus-runtime/src/engine.rs:GenSession::begin_step",
+        "crates/nexus-runtime/src/step_clock.rs:step"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-runtime/src/engine.rs:GenSession::begin_step",
+      "path": "crates/nexus-runtime/src/engine.rs",
+      "name": "begin_step",
+      "kind": "method",
+      "start": 9118,
+      "end": 9247,
+      "lines": 4,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "crates/nexus-runtime/src/engine.rs:GenSession::step",
+        "crates/nexus-runtime/src/step_clock.rs:Part",
+        "crates/nexus-runtime/src/step_clock.rs:enabled",
+        "crates/nexus-runtime/src/step_clock.rs:part",
+        "crates/nexus-runtime/src/step_clock.rs:step",
+        "crates/nexus-runtime/src/step_clock.rs:json"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-runtime/src/step_clock.rs:Part",
+      "path": "crates/nexus-runtime/src/step_clock.rs",
+      "name": "Part",
+      "kind": "enum",
+      "start": 34,
+      "end": 47,
+      "lines": 14,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-runtime/src/step_clock.rs:tests::parts_are_exclusive_and_add_up_when_enabled"
+      ],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-runtime/src/step_clock.rs:PARTS",
+      "path": "crates/nexus-runtime/src/step_clock.rs",
+      "name": "PARTS",
+      "kind": "const",
+      "start": 50,
+      "end": 50,
+      "lines": 1,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-runtime/src/step_clock.rs:NAMES",
+      "path": "crates/nexus-runtime/src/step_clock.rs",
+      "name": "NAMES",
+      "kind": "const",
+      "start": 52,
+      "end": 52,
+      "lines": 1,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "crates/nexus-runtime/src/step_clock.rs:PARTS"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-runtime/src/step_clock.rs:MAX_DEPTH",
+      "path": "crates/nexus-runtime/src/step_clock.rs",
+      "name": "MAX_DEPTH",
+      "kind": "const",
+      "start": 54,
+      "end": 54,
+      "lines": 1,
+      "mark": "assumed",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-runtime/src/step_clock.rs:NANOS",
+      "path": "crates/nexus-runtime/src/step_clock.rs",
+      "name": "NANOS",
+      "kind": "static",
+      "start": 56,
+      "end": 56,
+      "lines": 1,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "crates/nexus-runtime/src/step_clock.rs:PARTS"
+      ],
+      "explained": false
+    },
+    {
+      "handle": "crates/nexus-runtime/src/step_clock.rs:STEPS",
+      "path": "crates/nexus-runtime/src/step_clock.rs",
+      "name": "STEPS",
+      "kind": "static",
+      "start": 57,
+      "end": 57,
+      "lines": 1,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": false
+    },
+    {
+      "handle": "crates/nexus-runtime/src/step_clock.rs:STEP_NANOS",
+      "path": "crates/nexus-runtime/src/step_clock.rs",
+      "name": "STEP_NANOS",
+      "kind": "static",
+      "start": 58,
+      "end": 58,
+      "lines": 1,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": false
+    },
+    {
+      "handle": "crates/nexus-runtime/src/step_clock.rs:enabled",
+      "path": "crates/nexus-runtime/src/step_clock.rs",
+      "name": "enabled",
+      "kind": "fn",
+      "start": 61,
+      "end": 71,
+      "lines": 10,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-runtime/src/step_clock.rs:tests::parts_are_exclusive_and_add_up_when_enabled"
+      ],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-runtime/src/step_clock.rs:enabled::ON",
+      "path": "crates/nexus-runtime/src/step_clock.rs",
+      "name": "ON",
+      "kind": "static",
+      "start": 62,
+      "end": 62,
+      "lines": 1,
+      "mark": "unexplained",
+      "tests": [],
+      "uses": [],
+      "explained": false
+    },
+    {
+      "handle": "crates/nexus-runtime/src/step_clock.rs:Stack",
+      "path": "crates/nexus-runtime/src/step_clock.rs",
+      "name": "Stack",
+      "kind": "struct",
+      "start": 74,
+      "end": 80,
+      "lines": 7,
+      "mark": "assumed",
+      "tests": [],
+      "uses": [
+        "crates/nexus-runtime/src/step_clock.rs:Part",
+        "crates/nexus-runtime/src/step_clock.rs:MAX_DEPTH"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-runtime/src/step_clock.rs:STACK",
+      "path": "crates/nexus-runtime/src/step_clock.rs",
+      "name": "STACK",
+      "kind": "static",
+      "start": 83,
+      "end": 84,
+      "lines": 2,
+      "mark": "unexplained",
+      "tests": [],
+      "uses": [
+        "crates/nexus-runtime/src/step_clock.rs:Part",
+        "crates/nexus-runtime/src/step_clock.rs:MAX_DEPTH",
+        "crates/nexus-runtime/src/step_clock.rs:Stack"
+      ],
+      "explained": false
+    },
+    {
+      "handle": "crates/nexus-runtime/src/step_clock.rs:add",
+      "path": "crates/nexus-runtime/src/step_clock.rs",
+      "name": "add",
+      "kind": "fn",
+      "start": 87,
+      "end": 91,
+      "lines": 5,
+      "mark": "assumed",
+      "tests": [],
+      "uses": [
+        "crates/nexus-runtime/src/step_clock.rs:Part",
+        "crates/nexus-runtime/src/step_clock.rs:NANOS",
+        "crates/nexus-runtime/src/step_clock.rs:part"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-runtime/src/step_clock.rs:charge",
+      "path": "crates/nexus-runtime/src/step_clock.rs",
+      "name": "charge",
+      "kind": "fn",
+      "start": 94,
+      "end": 101,
+      "lines": 8,
+      "mark": "assumed",
+      "tests": [],
+      "uses": [
+        "crates/nexus-runtime/src/step_clock.rs:Stack"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-runtime/src/step_clock.rs:Guard",
+      "path": "crates/nexus-runtime/src/step_clock.rs",
+      "name": "Guard",
+      "kind": "struct",
+      "start": 104,
+      "end": 107,
+      "lines": 4,
+      "mark": "reached",
+      "tests": [],
+      "uses": [],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-runtime/src/step_clock.rs:open",
+      "path": "crates/nexus-runtime/src/step_clock.rs",
+      "name": "open",
+      "kind": "fn",
+      "start": 109,
+      "end": 137,
+      "lines": 29,
+      "mark": "assumed",
+      "tests": [],
+      "uses": [
+        "crates/nexus-runtime/src/step_clock.rs:Part",
+        "crates/nexus-runtime/src/step_clock.rs:MAX_DEPTH",
+        "crates/nexus-runtime/src/step_clock.rs:enabled",
+        "crates/nexus-runtime/src/step_clock.rs:STACK",
+        "crates/nexus-runtime/src/step_clock.rs:charge",
+        "crates/nexus-runtime/src/step_clock.rs:Guard"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-runtime/src/step_clock.rs:part",
+      "path": "crates/nexus-runtime/src/step_clock.rs",
+      "name": "part",
+      "kind": "fn",
+      "start": 140,
+      "end": 142,
+      "lines": 3,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-runtime/src/step_clock.rs:tests::parts_are_exclusive_and_add_up_when_enabled"
+      ],
+      "uses": [
+        "crates/nexus-runtime/src/step_clock.rs:Part",
+        "crates/nexus-runtime/src/step_clock.rs:Guard"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-runtime/src/step_clock.rs:absorbing",
+      "path": "crates/nexus-runtime/src/step_clock.rs",
+      "name": "absorbing",
+      "kind": "fn",
+      "start": 145,
+      "end": 147,
+      "lines": 3,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-runtime/src/step_clock.rs:tests::parts_are_exclusive_and_add_up_when_enabled"
+      ],
+      "uses": [
+        "crates/nexus-runtime/src/step_clock.rs:Part",
+        "crates/nexus-runtime/src/step_clock.rs:Guard"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-runtime/src/step_clock.rs:step",
+      "path": "crates/nexus-runtime/src/step_clock.rs",
+      "name": "step",
+      "kind": "fn",
+      "start": 150,
+      "end": 152,
+      "lines": 3,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-runtime/src/step_clock.rs:tests::parts_are_exclusive_and_add_up_when_enabled",
+        "crates/nexus-runtime/tests/bsl19_batch_identity.rs:check"
+      ],
+      "uses": [
+        "crates/nexus-runtime/src/engine.rs:GenSession::step",
+        "crates/nexus-runtime/src/step_clock.rs:Part",
+        "crates/nexus-runtime/src/step_clock.rs:Guard"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-runtime/src/step_clock.rs:Guard::drop",
+      "path": "crates/nexus-runtime/src/step_clock.rs",
+      "name": "drop",
+      "kind": "method",
+      "start": 155,
+      "end": 176,
+      "lines": 22,
+      "mark": "unexplained",
+      "tests": [],
+      "uses": [
+        "crates/nexus-runtime/src/step_clock.rs:STEPS",
+        "crates/nexus-runtime/src/step_clock.rs:STEP_NANOS",
+        "crates/nexus-runtime/src/step_clock.rs:STACK",
+        "crates/nexus-runtime/src/step_clock.rs:charge"
+      ],
+      "explained": false
+    },
+    {
+      "handle": "crates/nexus-runtime/src/step_clock.rs:Snapshot",
+      "path": "crates/nexus-runtime/src/step_clock.rs",
+      "name": "Snapshot",
+      "kind": "struct",
+      "start": 181,
+      "end": 188,
+      "lines": 8,
+      "mark": "reached",
+      "tests": [],
+      "uses": [
+        "crates/nexus-runtime/src/step_clock.rs:PARTS"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-runtime/src/step_clock.rs:snapshot",
+      "path": "crates/nexus-runtime/src/step_clock.rs",
+      "name": "snapshot",
+      "kind": "fn",
+      "start": 191,
+      "end": 201,
+      "lines": 11,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-runtime/src/step_clock.rs:tests::parts_are_exclusive_and_add_up_when_enabled"
+      ],
+      "uses": [
+        "crates/nexus-runtime/src/step_clock.rs:PARTS",
+        "crates/nexus-runtime/src/step_clock.rs:NANOS",
+        "crates/nexus-runtime/src/step_clock.rs:STEPS",
+        "crates/nexus-runtime/src/step_clock.rs:STEP_NANOS",
+        "crates/nexus-runtime/src/step_clock.rs:Snapshot"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-runtime/src/step_clock.rs:reset",
+      "path": "crates/nexus-runtime/src/step_clock.rs",
+      "name": "reset",
+      "kind": "fn",
+      "start": 204,
+      "end": 210,
+      "lines": 7,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-runtime/src/step_clock.rs:tests::parts_are_exclusive_and_add_up_when_enabled"
+      ],
+      "uses": [
+        "crates/nexus-runtime/src/step_clock.rs:NANOS",
+        "crates/nexus-runtime/src/step_clock.rs:STEPS",
+        "crates/nexus-runtime/src/step_clock.rs:STEP_NANOS"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-runtime/src/step_clock.rs:json",
+      "path": "crates/nexus-runtime/src/step_clock.rs",
+      "name": "json",
+      "kind": "fn",
+      "start": 213,
+      "end": 241,
+      "lines": 29,
+      "mark": "checked",
+      "tests": [
+        "crates/nexus-runtime/tests/adapter_generations_http.rs",
+        "crates/nexus-runtime/tests/catdb_snapshot_http.rs"
+      ],
+      "uses": [
+        "crates/nexus-runtime/src/step_clock.rs:NAMES",
+        "crates/nexus-runtime/src/step_clock.rs:enabled",
+        "crates/nexus-runtime/src/step_clock.rs:snapshot"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "crates/nexus-runtime/src/server.rs:handle_api_ps",
+      "path": "crates/nexus-runtime/src/server.rs",
+      "name": "handle_api_ps",
+      "kind": "fn",
+      "start": 4529,
+      "end": 4564,
+      "lines": 2,
+      "mark": "assumed",
+      "tests": [],
+      "uses": [
+        "crates/nexus-runtime/src/step_clock.rs:snapshot",
+        "crates/nexus-runtime/src/step_clock.rs:json"
+      ],
+      "explained": true
+    },
+    {
+      "handle": "scripts/research/bsl19_serve_identity.py:check_endpoint",
+      "path": "scripts/research/bsl19_serve_identity.py",
+      "name": "check_endpoint",
+      "kind": "def",
+      "start": 40,
+      "end": 55,
+      "lines": 16,
+      "mark": "unexplained",
+      "tests": [],
+      "uses": [],
+      "explained": false
+    },
+    {
+      "handle": "scripts/research/bsl19_serve_identity.py:ask",
+      "path": "scripts/research/bsl19_serve_identity.py",
+      "name": "ask",
+      "kind": "def",
+      "start": 58,
+      "end": 68,
+      "lines": 11,
+      "mark": "unexplained",
+      "tests": [],
+      "uses": [
+        "crates/nexus-runtime/src/step_clock.rs:json"
+      ],
+      "explained": false
+    },
+    {
+      "handle": "scripts/research/bsl19_serve_identity.py:at_once",
+      "path": "scripts/research/bsl19_serve_identity.py",
+      "name": "at_once",
+      "kind": "def",
+      "start": 71,
+      "end": 78,
+      "lines": 8,
+      "mark": "unexplained",
+      "tests": [],
+      "uses": [],
+      "explained": false
+    },
+    {
+      "handle": "scripts/research/bsl19_serve_identity.py:main",
+      "path": "scripts/research/bsl19_serve_identity.py",
+      "name": "main",
+      "kind": "def",
+      "start": 81,
+      "end": 110,
+      "lines": 30,
+      "mark": "unexplained",
+      "tests": [],
+      "uses": [
+        "crates/nexus-runtime/src/step_clock.rs:json",
+        "scripts/research/bsl19_serve_identity.py:check_endpoint",
+        "scripts/research/bsl19_serve_identity.py:at_once"
+      ],
+      "explained": false
+    }
+  ],
+  "order": [
+    "crates/nexus-runtime/src/engine.rs",
+    "crates/nexus-runtime/src/step_clock.rs",
+    "crates/nexus-runtime/src/server.rs",
+    "scripts/research/bsl19_serve_identity.py"
+  ],
+  "other_files": [
+    {
+      "path": "NOTICE",
+      "kind": "other",
+      "lines": 5
+    },
+    {
+      "path": "crates/nexus-runtime/src/lib.rs",
+      "kind": "file-level lines",
+      "lines": 2
+    },
+    {
+      "path": "crates/nexus-runtime/src/step_clock.rs",
+      "kind": "file-level lines",
+      "lines": 79
+    },
+    {
+      "path": "crates/nexus-runtime/tests/bsl19_batch_identity.rs",
+      "kind": "file-level lines",
+      "lines": 65
+    },
+    {
+      "path": "docs/README.md",
+      "kind": "docs",
+      "lines": 2
+    },
+    {
+      "path": "docs/commands/bsl19-serve-identity.md",
+      "kind": "docs",
+      "lines": 42
+    },
+    {
+      "path": "docs/configuration/environment-variables.md",
+      "kind": "docs",
+      "lines": 1
+    },
+    {
+      "path": "docs/features/step-clock.md",
+      "kind": "docs",
+      "lines": 65
+    },
+    {
+      "path": "docs/roadmap/BASALT-OPTIMIZATIONS-PLAN.md",
+      "kind": "docs",
+      "lines": 2
+    },
+    {
+      "path": "docs/roadmap/MASTER-UNIFIED-ROADMAP.md",
+      "kind": "docs",
+      "lines": 2
+    },
+    {
+      "path": "scripts/research/bsl19_serve_identity.py",
+      "kind": "file-level lines",
+      "lines": 49
+    },
+    {
+      "path": "third_party/basalt.UPSTREAM.json",
+      "kind": "other",
+      "lines": 29
+    }
+  ],
+  "tests_changed": 16,
+  "cut": 0,
+  "summary": {
+    "generated": "model qwen2.5-7b-instruct-q4_k_m",
+    "overall": "This change adds step timing for specific operations and updates performance stats. It also includes new documentation and features for a Python script and updates various files across different directories.",
+    "files": [
+      {
+        "path": "crates/nexus-runtime/src/engine.rs",
+        "text": "Adds step timing for specific operations.",
+        "symbols": [
+          {
+            "handle": "crates/nexus-runtime/src/engine.rs:NexusEngine::linear",
+            "text": "Adds step timing for matrix multiplication."
+          },
+          {
+            "handle": "crates/nexus-runtime/src/engine.rs:NexusEngine::logits_from_hidden",
+            "text": "Adds step timing for head operations."
+          },
+          {
+            "handle": "crates/nexus-runtime/src/engine.rs:NexusEngine::linear_batch",
+            "text": "Adds step timing for matrix multiplication."
+          },
+          {
+            "handle": "crates/nexus-runtime/src/engine.rs:NexusEngine::forward_batch_head",
+            "text": "Adds step timing for head operations."
+          },
+          {
+            "handle": "crates/nexus-runtime/src/engine.rs:NexusEngine::attn_attend_items",
+            "text": "Adds step timing for attention operations."
+          },
+          {
+            "handle": "crates/nexus-runtime/src/engine.rs:NexusEngine::attn_attend",
+            "text": "Adds step timing for attention operations."
+          },
+          {
+            "handle": "crates/nexus-runtime/src/engine.rs:GenSession::step",
+            "text": "Adds step timing for decoding."
+          },
+          {
+            "handle": "crates/nexus-runtime/src/engine.rs:GenSession::begin_step",
+            "text": "Adds step timing for decoding."
+          }
+        ],
+        "cut": false
+      },
+      {
+        "path": "crates/nexus-runtime/src/step_clock.rs",
+        "text": "Implements a step clock for tracking decode step times.",
+        "symbols": [
+          {
+            "handle": "crates/nexus-runtime/src/step_clock.rs:Part",
+            "text": "Enum for named parts of a decode step."
+          },
+          {
+            "handle": "crates/nexus-runtime/src/step_clock.rs:PARTS",
+            "text": "Defines the number of parts."
+          },
+          {
+            "handle": "crates/nexus-runtime/src/step_clock.rs:NAMES",
+            "text": "Provides part names in JSON order."
+          },
+          {
+            "handle": "crates/nexus-runtime/src/step_clock.rs:MAX_DEPTH",
+            "text": "Limits the part nesting depth."
+          },
+          {
+            "handle": "crates/nexus-runtime/src/step_clock.rs:NANOS",
+            "text": "Atomic counters for part times."
+          },
+          {
+            "handle": "crates/nexus-runtime/src/step_clock.rs:STEPS",
+            "text": "Counts total decode steps."
+          },
+          {
+            "handle": "crates/nexus-runtime/src/step_clock.rs:STEP_NANOS",
+            "text": "Tracks total step nanoseconds."
+          },
+          {
+            "handle": "crates/nexus-runtime/src/step_clock.rs:enabled",
+            "text": "Checks if the step clock is enabled."
+          },
+          {
+            "handle": "crates/nexus-runtime/src/step_clock.rs:enabled::ON",
+            "text": "Checks the environment variable for the switch."
+          },
+          {
+            "handle": "crates/nexus-runtime/src/step_clock.rs:Stack",
+            "text": "Thread-local stack for part tracking."
+          },
+          {
+            "handle": "crates/nexus-runtime/src/step_clock.rs:STACK",
+            "text": "Thread-local stack for part tracking."
+          },
+          {
+            "handle": "crates/nexus-runtime/src/step_clock.rs:add",
+            "text": "Adds time to a part's counter."
+          },
+          {
+            "handle": "crates/nexus-runtime/src/step_clock.rs:charge",
+            "text": "Charges time to the innermost open part."
+          },
+          {
+            "handle": "crates/nexus-runtime/src/step_clock.rs:Guard",
+            "text": "Guard struct for timing parts."
+          },
+          {
+            "handle": "crates/nexus-runtime/src/step_clock.rs:open",
+            "text": "Opens a part."
+          },
+          {
+            "handle": "crates/nexus-runtime/src/step_clock.rs:part",
+            "text": "Opens a non-absorbing part."
+          },
+          {
+            "handle": "crates/nexus-runtime/src/step_clock.rs:absorbing",
+            "text": "Opens an absorbing part."
+          },
+          {
+            "handle": "crates/nexus-runtime/src/step_clock.rs:step",
+            "text": "Opens a decode step."
+          },
+          {
+            "handle": "crates/nexus-runtime/src/step_clock.rs:Guard::drop",
+            "text": "Closes a part and records time."
+          },
+          {
+            "handle": "crates/nexus-runtime/src/step_clock.rs:Snapshot",
+            "text": "Struct for storing timing snapshot."
+          },
+          {
+            "handle": "crates/nexus-runtime/src/step_clock.rs:snapshot",
+            "text": "Returns the current timing snapshot."
+          },
+          {
+            "handle": "crates/nexus-runtime/src/step_clock.rs:reset",
+            "text": "Resets timing counters."
+          },
+          {
+            "handle": "crates/nexus-runtime/src/step_clock.rs:json",
+            "text": "Returns timing data as JSON."
+          }
+        ],
+        "cut": false
+      },
+      {
+        "path": "crates/nexus-runtime/src/server.rs",
+        "text": "Adds step clock data to performance stats.",
+        "symbols": [
+          {
+            "handle": "crates/nexus-runtime/src/server.rs:handle_api_ps",
+            "text": "Includes step clock data if NEXUS_STEP_CLOCK=1."
+          }
+        ],
+        "cut": false
+      },
+      {
+        "path": "scripts/research/bsl19_serve_identity.py",
+        "text": "Adds new functions for testing server responses and command-line argument parsing.",
+        "symbols": [
+          {
+            "handle": "scripts/research/bsl19_serve_identity.py:check_endpoint",
+            "text": "Validates the server endpoint URL."
+          },
+          {
+            "handle": "scripts/research/bsl19_serve_identity.py:ask",
+            "text": "Sends a single chat request to the server."
+          },
+          {
+            "handle": "scripts/research/bsl19_serve_identity.py:at_once",
+            "text": "Submits multiple chat requests simultaneously."
+          },
+          {
+            "handle": "scripts/research/bsl19_serve_identity.py:main",
+            "text": "Manages command-line arguments and orchestrates the testing process."
+          }
+        ],
+        "cut": false
+      },
+      {
+        "path": "NOTICE",
+        "text": "Updates copyright and adds new licensing information.",
+        "symbols": [],
+        "cut": false
+      },
+      {
+        "path": "crates/nexus-runtime/src/lib.rs",
+        "text": "Adds a new module for split decode-step time management and updates documentation.",
+        "symbols": [],
+        "cut": false
+      },
+      {
+        "path": "crates/nexus-runtime/tests/bsl19_batch_identity.rs",
+        "text": "Adds synthetic model building and batch identity testing.",
+        "symbols": [],
+        "cut": false
+      },
+      {
+        "path": "docs/README.md",
+        "text": "Adds a new feature for splitting decode-step time.",
+        "symbols": [],
+        "cut": false
+      },
+      {
+        "path": "docs/commands/bsl19-serve-identity.md",
+        "text": "Adds documentation and usage details for a Python script.",
+        "symbols": [],
+        "cut": false
+      },
+      {
+        "path": "docs/configuration/environment-variables.md",
+        "text": "Adds a new environment variable and updates an existing one.",
+        "symbols": [],
+        "cut": false
+      },
+      {
+        "path": "docs/features/step-clock.md",
+        "text": "Describes a new feature for measuring decode steps and explains how to use it.",
+        "symbols": [],
+        "cut": false
+      },
+      {
+        "path": "docs/roadmap/BASALT-OPTIMIZATIONS-PLAN.md",
+        "text": "Describes optimizations and their status.",
+        "symbols": [],
+        "cut": false
+      },
+      {
+        "path": "docs/roadmap/MASTER-UNIFIED-ROADMAP.md",
+        "text": "Adds two new feature entries and updates an existing one.",
+        "symbols": [],
+        "cut": false
+      },
+      {
+        "path": "third_party/basalt.UPSTREAM.json",
+        "text": "Adds new ideas and updates existing entries for licensing and dates.",
+        "symbols": [],
+        "cut": false
+      }
+    ],
+    "not_summarized": [],
+    "dropped": 0,
+    "dropped_text": [],
+    "calls": 15,
+    "failed_calls": 0,
+    "no_change_dropped": 0,
+    "retried": 0,
+    "follow_ups": 0
+  },
+  "changes": {
+    "files": [
+      {
+        "path": "NOTICE",
+        "status": "changed",
+        "added": 5,
+        "removed": 1,
+        "text": "@@ -51,7 +51,11 @@ Copyright (c) 2026 Jesús Gulfo\n   crates/nexus-runtime/src/spec_suffix.rs, and the epoch-tagged job claims\n   and spin-then-yield wait (include/basalt/kernels/cpu/pool.hpp,\n   include/basalt/core/spin_wait.hpp) in\n-  crates/nexus-runtime/src/spin_pool_epoch.rs. The full MIT licence text is in\n+  crates/nexus-runtime/src/spin_pool_epoch.rs. Ideas from window_clock.hpp and\n+  the batch identity tools are written anew in\n+  crates/nexus-runtime/src/step_clock.rs,\n+  crates/nexus-runtime/tests/bsl19_batch_identity.rs and\n+  scripts/research/bsl19_serve_identity.py. The full MIT licence text is in\n   third_party/licenses/basalt-MIT.txt.\n \n fast-anything (https://github.com/EL4CTEO/fast-anything), MIT License OR\n",
+        "cut": false
+      },
+      {
+        "path": "crates/nexus-runtime/src/engine.rs",
+        "status": "changed",
+        "added": 13,
+        "removed": 0,
+        "text": "@@ -2232,6 +2232,8 @@ impl NexusEngine {\n         out: &mut [f32],\n         state: &mut InferenceState,\n     ) -> Result<()> {\n+        // BSL-8: weight matvec time (no-op unless NEXUS_STEP_CLOCK=1).\n+        let _clock = crate::step_clock::part(crate::step_clock::Part::Matvec);\n         if let Some(gpu) = &self.gpu_q8 {\n             if gpu.matches(name) {\n                 gpu.matvec(&self.file, x, out)?;\n@@ -4336,6 +4338,7 @@ impl NexusEngine {\n \n     /// Final RMSNorm, LM head, logit scale and soft-cap for one hidden state (the tail of `forward_token`).\n     pub(crate) fn logits_from_hidden(&self, hidden: &[f32], state: &mut InferenceState) -> Result<Vec<f32>> {\n+        let _clock = crate::step_clock::absorbing(crate::step_clock::Part::Head); // BSL-8\n         let arch = &self.file.manifest().architecture;\n         let out_norm = self.norm_cache.get(\"output_norm.weight\").ok_or_else(|| {\n             RuntimeError::Format(\"missing required tensor 'output_norm.weight'\".into())\n@@ -4581,6 +4584,7 @@ impl NexusEngine {\n         xs: &[&[f32]],\n         adapters: &[Option<std::sync::Arc<crate::lora_overlay::LoraOverlay>>],\n     ) -> Result<Vec<Vec<f32>>> {\n+        let _clock = crate::step_clock::part(crate::step_clock::Part::Matvec); // BSL-8\n         // SECURITY: one adapter slot per input, checked before any matvec (CWE-129).\n         if adapters.len() != xs.len() {\n             return Err(RuntimeError::InvalidInput(\"adapter list does not match the batch\".into()));\n@@ -4698,6 +4702,7 @@ impl NexusEngine {\n         items: &[BatchToken],\n         hidden: &[Vec<f32>],\n     ) -> Result<Vec<Option<Vec<f32>>>> {\n+        let _clock = crate::step_clock::absorbing(crate::step_clock::Part::Head); // BSL-8\n         let arch = &self.file.manifest().architecture;\n         let hs = arch.hidden_size;\n         let n = items.len();\n@@ -5683,6 +5688,7 @@ impl NexusEngine {\n         rotated: &[(usize, usize, Vec<f32>)],\n         states: &[&mut InferenceState],\n     ) -> Result<Vec<Vec<f32>>> {\n+        let _clock = crate::step_clock::absorbing(crate::step_clock::Part::Attention); // BSL-8\n         let variant = &self.file.manifest().architecture.variant;\n         let (n_q, n_kv, head_dim) = self.attn_geometry(layer);\n         let q_dim = n_q * head_dim;\n@@ -5836,6 +5842,7 @@ impl NexusEngine {\n         q: &[f32],\n         state: &mut InferenceState,\n     ) -> Result<Vec<f32>> {\n+        let _clock = crate::step_clock::absorbing(crate::step_clock::Part::Attention); // BSL-8\n         let variant = &self.file.manifest().architecture.variant;\n         let (n_q, n_kv, head_dim) = self.attn_geometry(layer);\n         let q_dim = n_q * head_dim;\n@@ -9092,6 +9099,8 @@ impl<'e> GenSession<'e> {\n     /// Generates one token (plus, with speculation on, any draft tokens the model confirms in the same round).\n     /// Prefill must be complete.\n     pub fn step<F: FnMut(u32, &str) -> bool>(&mut self, on_token: &mut F) -> Result<()> {\n+        // BSL-8: one timed decode step (parts below add up to it; no-op unless NEXUS_STEP_CLOCK=1).\n+        let _clock = crate::step_clock::step();\n         let Some(plan) = self.begin_step(on_token)? else {\n             return Ok(());\n         };\n@@ -9130,6 +9139,7 @@ impl<'e> GenSession<'e> {\n         if sampled {\n             self.confidence.observe(&self.last_logits);\n         }\n+        let sample_clock = crate::step_clock::part(crate::step_clock::Part::Sample); // BSL-8\n         let mut tok = match self.forced.pop_front() {\n             Some(t) => t,\n             None if self.json.is_some() => self.sample_constrained()?,\n@@ -9149,6 +9159,7 @@ impl<'e> GenSession<'e> {\n                 self.sampler.sample(&biased, &self.history, &self.params)?\n             }\n         };\n+        drop(sample_clock);\n         // MPX-13: a compacted session keeps the time to first token of the answer it continues.\n         if self.step == 0 && self.ttft_ms == 0.0 {\n             self.ttft_ms = self.start.elapsed().as_secs_f64() * 1000.0;\n@@ -9189,6 +9200,7 @@ impl<'e> GenSession<'e> {\n             self.draft_run = None;\n             self.spec_report.auto_off = true;\n         }\n+        let draft_clock = crate::step_clock::part(crate::step_clock::Part::Draft); // BSL-8\n         if think_guard {\n             // Plain one-token step.\n         } else if self.draft_run.is_some() && self.image_spans.is_empty() && self.history.len() == pos + 1 {\n@@ -9224,6 +9236,7 @@ impl<'e> GenSession<'e> {\n                 .early_exit_drafts(tok, pos, &mut self.state, exit, n.min(remaining))?;\n             tokens.extend_from_slice(&v);\n         }\n+        drop(draft_clock);\n         if let Some(t) = &mut self.draft_tuner {\n             t.on_plan(tokens.len());\n         }\n",
+        "cut": false
+      },
+      {
+        "path": "crates/nexus-runtime/src/lib.rs",
+        "status": "changed",
+        "added": 2,
+        "removed": 0,
+        "text": "@@ -326,6 +326,8 @@ pub mod spec_auto_off;\n pub mod spec_adaptive;\n /// BSL-1/BSL-2 (Basalt plan): indexed suffix drafter + match-length draft policy (opt-in).\n pub mod spec_suffix;\n+/// BSL-8: opt-in split of decode-step time into parts (`NEXUS_STEP_CLOCK=1`).\n+pub mod step_clock;\n pub mod linger;\n // MPX-12: several authors and context feeds on one injectable stream (revocable, rate-limited sub-capabilities).\n pub mod authors;\n",
+        "cut": false
+      },
+      {
+        "path": "crates/nexus-runtime/src/server.rs",
+        "status": "changed",
+        "added": 2,
+        "removed": 0,
+        "text": "@@ -4552,6 +4552,8 @@ async fn handle_api_ps(State(state): State<Arc<RuntimeAppState>>) -> impl IntoRe\n                     // only: no paths or token ids (CWE-200).\n                     \"prefix_disk\": eng.prefix_disk_stats(),\n                     \"sharded_matvecs\": crate::engine::sharded_matvec_count(),\n+                    // BSL-8: decode-step time parts; null unless NEXUS_STEP_CLOCK=1 (numbers only, CWE-200).\n+                    \"step_clock\": crate::step_clock::json(),\n                     \"matvec_threads\": crate::matvec_threads(),\n                     \"kv_page_tokens\": crate::engine::KV_PAGE_TOKENS,\n                 },\n",
+        "cut": false
+      },
+      {
+        "path": "crates/nexus-runtime/src/step_clock.rs",
+        "status": "added",
+        "added": 300,
+        "removed": 0,
+        "text": "@@ -0,0 +1,300 @@\n+//! step_clock.rs -- BSL-8 (Basalt plan): where a decode step's time goes (opt-in).\n+//!\n+//! Purpose: a speed claim needs a cause. With `NEXUS_STEP_CLOCK=1`, every decode step (`GenSession::step`) is split\n+//! into exclusive time parts: weight matvecs, attention over the KV cache, the LM head, sampling, drafting, and\n+//! \"other\" (norms, RoPE, residual adds, routing, bookkeeping: whatever no named part claimed). Parts are exclusive:\n+//! entering a part pauses the part around it, so the parts of a step add up to the step's wall time. The head and\n+//! attention parts absorb what they call (the head's matvec counts as head, not matvec). Prefill is not counted:\n+//! parts are recorded only inside a step.\n+//!\n+//! The totals are process-wide (atomic counters) and are shown in `GET /api/ps` under `nexus_serving.step_clock`\n+//! while the switch is on. Work done by pool workers for a matvec is inside the caller's matvec part (wall time as\n+//! the token sees it), so the split is \"time of the token\", not CPU time.\n+//!\n+//! Basalt's `window_clock.hpp` splits a GPU decode window into gpu_wait / cpu_offload / launch / side; NEXUS is\n+//! CPU-first, so its parts are the CPU stages of a step instead.\n+//!\n+//! Attribution: idea follows Basalt's `include/basalt/core/window_clock.hpp` (commit 2b9ba7f,\n+//! https://github.com/jesdga95/basalt, MIT, Copyright (c) 2026 Jesús Gulfo); written for NEXUS, no code copied.\n+//!\n+//! Inputs / trust boundary: none from users; the switch is an environment variable read once.\n+//! Security controls: counters are numbers only (no prompts, tokens or paths, CWE-200 / CWE-532); saturating adds\n+//! (CWE-190); a fixed-size part stack per thread (CWE-400: nesting deeper than [`MAX_DEPTH`] is not timed, never\n+//! grows memory); no `unsafe`. Off by default, and when off a guard costs one cached boolean read.\n+//! Dependencies: std only.\n+\n+use std::cell::RefCell;\n+use std::sync::atomic::{AtomicU64, Ordering::Relaxed};\n+use std::sync::OnceLock;\n+use std::time::Instant;\n+\n+/// A named part of a decode step.\n+#[derive(Clone, Copy, Debug, PartialEq, Eq)]\n+#[repr(usize)]\n+pub enum Part {\n+    /// Time inside a step that no other part claimed.\n+    Other = 0,\n+    /// Weight matvecs (`linear`, `linear_batch`).\n+    Matvec = 1,\n+    /// Attention over the KV cache (scores, softmax, weighted sum).\n+    Attention = 2,\n+    /// Output norm and LM head (absorbs its matvec).\n+    Head = 3,\n+    /// Choosing the next token from the logits.\n+    Sample = 4,\n+    /// Proposing draft tokens (speculative decoding).\n+    Draft = 5,\n+}\n+\n+/// Number of parts.\n+pub const PARTS: usize = 6;\n+/// Part names in JSON order.\n+pub const NAMES: [&str; PARTS] = [\"other\", \"matvec\", \"attention\", \"head\", \"sample\", \"draft\"];\n+/// SECURITY: deepest nesting that is timed (CWE-400); deeper guards are no-ops.\n+pub const MAX_DEPTH: usize = 16;\n+\n+static NANOS: [AtomicU64; PARTS] = [const { AtomicU64::new(0) }; PARTS];\n+static STEPS: AtomicU64 = AtomicU64::new(0);\n+static STEP_NANOS: AtomicU64 = AtomicU64::new(0);\n+\n+/// Whether `NEXUS_STEP_CLOCK` is `1`/`on`/`true` (read once; default off).\n+pub fn enabled() -> bool {\n+    static ON: OnceLock<bool> = OnceLock::new();\n+    *ON.get_or_init(|| {\n+        matches!(\n+            std::env::var(\"NEXUS_STEP_CLOCK\")\n+                .map(|v| v.trim().to_ascii_lowercase())\n+                .as_deref(),\n+            Ok(\"1\") | Ok(\"on\") | Ok(\"true\")\n+        )\n+    })\n+}\n+\n+/// Per-thread stack of open parts: (part, absorbing, time the part was last resumed).\n+struct Stack {\n+    open: [(Part, bool); MAX_DEPTH],\n+    depth: usize,\n+    /// Depth past MAX_DEPTH or inside an absorbing part: guards that were not pushed.\n+    skipped: usize,\n+    since: Option<Instant>,\n+}\n+\n+thread_local! {\n+    static STACK: RefCell<Stack> =\n+        const { RefCell::new(Stack { open: [(Part::Other, false); MAX_DEPTH], depth: 0, skipped: 0, since: None }) };\n+}\n+\n+fn add(part: Part, nanos: u128) {\n+    let n = u64::try_from(nanos).unwrap_or(u64::MAX);\n+    // SECURITY: saturating add on a shared counter (CWE-190).\n+    let _ = NANOS[part as usize].fetch_update(Relaxed, Relaxed, |v| Some(v.saturating_add(n)));\n+}\n+\n+/// Charges the time since the last resume to the innermost open part and restarts the clock.\n+fn charge(s: &mut Stack, now: Instant) {\n+    if s.depth > 0 {\n+        if let Some(t) = s.since {\n+            add(s.open[s.depth - 1].0, now.duration_since(t).as_nanos());\n+        }\n+    }\n+    s.since = Some(now);\n+}\n+\n+/// An open part; closes on drop. Created by [`part`], [`absorbing`] or [`step`].\n+pub struct Guard {\n+    pushed: bool,\n+    root: Option<Instant>,\n+}\n+\n+fn open(p: Part, absorb: bool, root: bool) -> Guard {\n+    if !enabled() {\n+        return Guard {\n+            pushed: false,\n+            root: None,\n+        };\n+    }\n+    STACK.with(|c| {\n+        let mut s = c.borrow_mut();\n+        // Parts count only inside a step (prefill and other work are not timed).\n+        let inside_absorbing = s.depth > 0 && s.open[s.depth - 1].1;\n+        if (!root && s.depth == 0) || inside_absorbing || s.depth >= MAX_DEPTH || (root && s.depth > 0) {\n+            s.skipped += 1;\n+            return Guard {\n+                pushed: false,\n+                root: None,\n+            };\n+        }\n+        let now = Instant::now();\n+        charge(&mut s, now);\n+        let d = s.depth;\n+        s.open[d] = (p, absorb);\n+        s.depth += 1;\n+        Guard {\n+            pushed: true,\n+            root: root.then_some(now),\n+        }\n+    })\n+}\n+\n+/// Opens part `p` (nested parts inside it take their own time).\n+pub fn part(p: Part) -> Guard {\n+    open(p, false, false)\n+}\n+\n+/// Opens part `p` that also takes the time of every part opened inside it (used for the head and attention).\n+pub fn absorbing(p: Part) -> Guard {\n+    open(p, true, false)\n+}\n+\n+/// Opens a decode step (the root); its unclaimed time is [`Part::Other`].\n+pub fn step() -> Guard {\n+    open(Part::Other, false, true)\n+}\n+\n+impl Drop for Guard {\n+    fn drop(&mut self) {\n+        let pushed = self.pushed;\n+        let root = self.root;\n+        STACK.with(|c| {\n+            let mut s = c.borrow_mut();\n+            if !pushed {\n+                s.skipped = s.skipped.saturating_sub(1);\n+                return;\n+            }\n+            let now = Instant::now();\n+            charge(&mut s, now);\n+            s.depth = s.depth.saturating_sub(1);\n+            if s.depth == 0 {\n+                s.since = None;\n+            }\n+            if let Some(t) = root {\n+                STEPS.fetch_add(1, Relaxed);\n+                let n = u64::try_from(now.duration_since(t).as_nanos()).unwrap_or(u64::MAX);\n+                let _ = STEP_NANOS.fetch_update(Relaxed, Relaxed, |v| Some(v.saturating_add(n)));\n+            }\n+        });\n+    }\n+}\n+\n+/// Totals since start (or the last [`reset`]).\n+#[derive(Clone, Debug, Default, PartialEq, Eq)]\n+pub struct Snapshot {\n+    /// Decode steps timed.\n+    pub steps: u64,\n+    /// Wall nanoseconds of all timed steps.\n+    pub step_nanos: u64,\n+    /// Exclusive nanoseconds per part, in [`NAMES`] order.\n+    pub nanos: [u64; PARTS],\n+}\n+\n+/// Current totals.\n+pub fn snapshot() -> Snapshot {\n+    let mut nanos = [0u64; PARTS];\n+    for (i, n) in nanos.iter_mut().enumerate() {\n+        *n = NANOS[i].load(Relaxed);\n+    }\n+    Snapshot {\n+        steps: STEPS.load(Relaxed),\n+        step_nanos: STEP_NANOS.load(Relaxed),\n+        nanos,\n+    }\n+}\n+\n+/// Clears the totals (tests, A/B runs in one process).\n+pub fn reset() {\n+    for n in &NANOS {\n+        n.store(0, Relaxed);\n+    }\n+    STEPS.store(0, Relaxed);\n+    STEP_NANOS.store(0, Relaxed);\n+}\n+\n+/// JSON for `/api/ps`: `null` when the switch is off; otherwise steps, ms per step and each part's share.\n+pub fn json() -> serde_json::Value {\n+    if !enabled() {\n+        return serde_json::Value::Null;\n+    }\n+    let s = snapshot();\n+    let mut parts = serde_json::Map::new();\n+    for (i, name) in NAMES.iter().enumerate() {\n+        let share = if s.step_nanos > 0 {\n+            s.nanos[i] as f64 / s.step_nanos as f64\n+        } else {\n+            0.0\n+        };\n+        let ms_per_step = if s.steps > 0 {\n+            s.nanos[i] as f64 / s.steps as f64 / 1e6\n+        } else {\n+            0.0\n+        };\n+        parts.insert(\n+            (*name).to_string(),\n+            serde_json::json!({\"share\": (share * 1e4).round() / 1e4, \"ms_per_step\": (ms_per_step * 1e4).round() / 1e4}),\n+        );\n+    }\n+    let ms = if s.steps > 0 {\n+        s.step_nanos as f64 / s.steps as f64 / 1e6\n+    } else {\n+        0.0\n+    };\n+    serde_json::json!({\"steps\": s.steps, \"ms_per_step\": (ms * 1e4).round() / 1e4, \"parts\": parts})\n+}\n+\n+#[cfg(test)]\n+mod tests {\n+    use super::*;\n+    use std::time::Duration;\n+\n+    fn busy(d: Duration) {\n+        let t = Instant::now();\n+        while t.elapsed() < d {\n+            std::hint::spin_loop();\n+        }\n+    }\n+\n+    // The switch is read once per process; these tests exercise the stack logic directly when it is off.\n+    #[test]\n+    fn parts_are_exclusive_and_add_up_when_enabled() {\n+        if !enabled() {\n+            // Off: guards are no-ops and record nothing.\n+            let before = snapshot();\n+            {\n+                let _s = step();\n+                let _m = part(Part::Matvec);\n+                busy(Duration::from_millis(1));\n+            }\n+            assert_eq!(snapshot(), before);\n+            return;\n+        }\n+        reset();\n+        {\n+            let _s = step();\n+            {\n+                let _m = part(Part::Matvec);\n+                busy(Duration::from_millis(4));\n+            }\n+            {\n+                let _h = absorbing(Part::Head);\n+                let _inner = part(Part::Matvec); // absorbed into head\n+                busy(Duration::from_millis(4));\n+            }\n+            busy(Duration::from_millis(2));\n+        }\n+        let s = snapshot();\n+        assert_eq!(s.steps, 1);\n+        let sum: u64 = s.nanos.iter().sum();\n+        assert!(\n+            sum <= s.step_nanos + 1_000 && sum + 1_000_000 >= s.step_nanos,\n+            \"parts add up: {s:?}\"\n+        );\n+        assert!(s.nanos[Part::Matvec as usize] >= 3_500_000 && s.nanos[Part::Matvec as usize] < 7_000_000);\n+        assert!(s.nanos[Part::Head as usize] >= 3_500_000);\n+        assert!(s.nanos[Part::Other as usize] >= 1_500_000);\n+        // A part outside any step is not timed.\n+        {\n+            let _m = part(Part::Matvec);\n+            busy(Duration::from_micros(200));\n+        }\n+        assert_eq!(snapshot(), s);\n+    }\n+}\n",
+        "cut": false
+      },
+      {
+        "path": "crates/nexus-runtime/tests/bsl19_batch_identity.rs",
+        "status": "added",
+        "added": 251,
+        "removed": 0,
+        "text": "@@ -0,0 +1,251 @@\n+// =============================================================================\n+// File: crates/nexus-runtime/tests/bsl19_batch_identity.rs\n+// Purpose: BSL-19 (Basalt optimizations plan): row invariance and batch identity. A session's logits must not depend\n+//          on which other sessions share its batched forward call, how many there are, or in which order they sit.\n+//          Each test prefills several sessions to different lengths, then runs decode steps where every step is\n+//          computed four ways: each session alone, all sessions batched in order, batched in reverse order, and in\n+//          pairs. All four must give the same bits. This is what lets an exact speed item (BSL-5 pool, BSL-7\n+//          multi-token kernels, BSL-12 batch caps) claim \"same tokens\" with proof, and what keeps a served answer\n+//          the same whether or not other users are being served at the same time.\n+// Inputs/Outputs: deterministic synthetic dense, MoE and variant models built by `nexus_ollama` in a scratch folder\n+//                 (removed on drop); optional real GGUF models listed in `NEXUS_BSL19_MODELS` (comma-separated\n+//                 paths). No network.\n+// Security controls exercised: answer independence from other tenants' requests (a batched answer that differed\n+//   from an unbatched one would leak that others are being served and could be steered by them; ASVS V1.1.2\n+//   isolation intent, NIST SC-4 information in shared resources). Batch validation itself is covered by\n+//   runtime_integration.rs (CWE-20 / CWE-125).\n+// How to run: `cargo test --release -p nexus-runtime --test bsl19_batch_identity`; repeat with\n+//   `NEXUS_MATVEC_POOL=epoch` (the pool kind is read once per process) and with `NEXUS_BSL19_MODELS=/path/a.gguf`.\n+// Attribution: idea follows Basalt's batch identity checks (docs/architecture/batching.md, tools/batch_identity.py\n+//   at commit 2b9ba7f, https://github.com/jesdga95/basalt, MIT, Copyright (c) 2026 Jesús Gulfo); written for NEXUS,\n+//   no code copied.\n+// Dependencies: `nexus_runtime`, `nexus_ollama` (synthetic fixture builders already used by other tests).\n+// =============================================================================\n+\n+use nexus_ollama::{\n+    build_synthetic_moe_safetensors, build_synthetic_transformer_gguf, build_synthetic_variant_gguf, compile_gguf,\n+    compile_safetensors, CompileOptions, QuantPolicy,\n+};\n+use nexus_runtime::{BatchToken, InferenceState, NexusEngine};\n+use std::fs;\n+use std::path::{Path, PathBuf};\n+use std::sync::atomic::{AtomicU64, Ordering};\n+\n+static COUNTER: AtomicU64 = AtomicU64::new(1);\n+\n+/// Per-test scratch directory, deleted on drop.\n+struct Scratch(PathBuf);\n+\n+impl Scratch {\n+    fn new(label: &str) -> Self {\n+        let id = COUNTER.fetch_add(1, Ordering::Relaxed);\n+        let p = PathBuf::from(env!(\"CARGO_TARGET_TMPDIR\")).join(format!(\"bsl19_{label}_{}_{id}\", std::process::id()));\n+        fs::create_dir_all(&p).unwrap();\n+        Self(p)\n+    }\n+}\n+\n+impl Drop for Scratch {\n+    fn drop(&mut self) {\n+        let _ = fs::remove_dir_all(&self.0);\n+    }\n+}\n+\n+fn opts() -> CompileOptions {\n+    CompileOptions {\n+        policy: QuantPolicy::Q8_0,\n+        group_size: 32,\n+        verify_digest: false,\n+    }\n+}\n+\n+fn bits(v: &[f32]) -> Vec<u32> {\n+    v.iter().map(|x| x.to_bits()).collect()\n+}\n+\n+/// Greedy pick (lowest index on ties), so the decode continues the same way in every arrangement.\n+fn argmax(v: &[f32]) -> u32 {\n+    let mut best = 0usize;\n+    for (i, &x) in v.iter().enumerate() {\n+        if x > v[best] {\n+            best = i;\n+        }\n+    }\n+    best as u32\n+}\n+\n+/// How the sessions of one decode step are grouped into `forward_batch` calls.\n+#[derive(Clone, Copy, Debug)]\n+enum Arrangement {\n+    Alone,\n+    InOrder,\n+    Reversed,\n+    Pairs,\n+}\n+\n+/// Prefills `prompts.len()` sessions (each alone, token by token), then runs `steps` greedy decode steps where each\n+/// step's one-token-per-session work is grouped as `arr`. Returns every step's logits bits per session.\n+fn decode(engine: &NexusEngine, prompts: &[Vec<u32>], steps: usize, arr: Arrangement) -> Vec<Vec<Vec<u32>>> {\n+    let n = prompts.len();\n+    let mut states: Vec<InferenceState> = (0..n).map(|_| engine.new_state().unwrap()).collect();\n+    let mut next = vec![0u32; n];\n+    let mut pos = vec![0usize; n];\n+    for (s, p) in prompts.iter().enumerate() {\n+        let mut last = Vec::new();\n+        for (i, &t) in p.iter().enumerate() {\n+            last = engine.forward_token(t, i, &mut states[s]).unwrap();\n+        }\n+        next[s] = argmax(&last);\n+        pos[s] = p.len();\n+    }\n+    let mut out: Vec<Vec<Vec<u32>>> = vec![Vec::new(); n];\n+    for _ in 0..steps {\n+        let groups: Vec<Vec<usize>> = match arr {\n+            Arrangement::Alone => (0..n).map(|s| vec![s]).collect(),\n+            Arrangement::InOrder => vec![(0..n).collect()],\n+            Arrangement::Reversed => vec![(0..n).rev().collect()],\n+            Arrangement::Pairs => (0..n).collect::<Vec<_>>().chunks(2).map(|c| c.to_vec()).collect(),\n+        };\n+        for g in groups {\n+            // Each group is one batched call over just its sessions' states.\n+            let items: Vec<BatchToken> = g\n+                .iter()\n+                .enumerate()\n+                .map(|(k, &s)| BatchToken {\n+                    state: k,\n+                    token: next[s],\n+                    pos: pos[s],\n+                    want_logits: true,\n+                })\n+                .collect();\n+            let logits = {\n+                // Collect `&mut` to exactly the group's states, in the group's order.\n+                let mut refs: Vec<&mut InferenceState> = Vec::with_capacity(g.len());\n+                let mut rest: Vec<Option<&mut InferenceState>> = states.iter_mut().map(Some).collect();\n+                for &s in &g {\n+                    refs.push(rest[s].take().expect(\"session listed twice in a group\"));\n+                }\n+                engine.forward_batch(&mut refs, &items).unwrap()\n+            };\n+            for (k, &s) in g.iter().enumerate() {\n+                let l = logits[k].as_ref().expect(\"logits requested\");\n+                out[s].push(bits(l));\n+                next[s] = argmax(l);\n+                pos[s] += 1;\n+            }\n+        }\n+    }\n+    out\n+}\n+\n+/// Checks all four arrangements against \"alone\"; returns the number of compared logit rows.\n+fn check(label: &str, engine: &NexusEngine, prompts: &[Vec<u32>], steps: usize) -> usize {\n+    let want = decode(engine, prompts, steps, Arrangement::Alone);\n+    for arr in [Arrangement::InOrder, Arrangement::Reversed, Arrangement::Pairs] {\n+        let got = decode(engine, prompts, steps, arr);\n+        for (s, (g, w)) in got.iter().zip(&want).enumerate() {\n+            for (step, (gr, wr)) in g.iter().zip(w).enumerate() {\n+                assert!(\n+                    gr == wr,\n+                    \"{label}: session {s} step {step} differs in arrangement {arr:?}\"\n+                );\n+            }\n+        }\n+    }\n+    want.iter().map(|w| w.len()).sum()\n+}\n+\n+/// Four synthetic prompts of different lengths (token ids inside every synthetic vocabulary).\n+fn synthetic_prompts() -> Vec<Vec<u32>> {\n+    vec![vec![5, 11, 2, 7, 9], vec![9, 1], vec![3, 4, 12, 6, 8, 10, 13], vec![12]]\n+}\n+\n+/// BSL-19: dense, MoE and variant synthetic models give the same bits alone, in order, reversed and in pairs.\n+#[test]\n+fn synthetic_models_are_batch_invariant() {\n+    let scratch = Scratch::new(\"synth\");\n+    let dir = &scratch.0;\n+    let mut engines: Vec<(String, NexusEngine)> = Vec::new();\n+    let dense = dir.join(\"dense.gguf\");\n+    build_synthetic_transformer_gguf(&dense).unwrap();\n+    let dense_nx = dir.join(\"dense.nexus\");\n+    compile_gguf(&dense, &dense_nx, &opts()).unwrap();\n+    engines.push((\"dense\".into(), NexusEngine::load(&dense_nx, Some(256)).unwrap()));\n+    let moe = dir.join(\"moe_st\");\n+    build_synthetic_moe_safetensors(&moe).unwrap();\n+    let moe_nx = dir.join(\"moe.nexus\");\n+    compile_safetensors(&moe, &moe_nx, &opts()).unwrap();\n+    engines.push((\"moe\".into(), NexusEngine::load(&moe_nx, Some(256)).unwrap()));\n+    for fam in [\"gemma2\", \"qwen3moe\"] {\n+        let g = dir.join(format!(\"{fam}.gguf\"));\n+        build_synthetic_variant_gguf(&g, fam).unwrap();\n+        let nx = dir.join(format!(\"{fam}.nexus\"));\n+        compile_gguf(&g, &nx, &opts()).unwrap();\n+        engines.push((fam.into(), NexusEngine::load(&nx, Some(256)).unwrap()));\n+    }\n+    let prompts = synthetic_prompts();\n+    for (label, engine) in &engines {\n+        assert!(\n+            engine.batched_forward_supported(),\n+            \"{label}: should take the batched path\"\n+        );\n+        let rows = check(label, engine, &prompts, 6);\n+        assert_eq!(rows, prompts.len() * 6, \"{label}: every step compared\");\n+    }\n+}\n+\n+/// BSL-19: a session's bits do not depend on how many other sessions share its call (widths 1..=6).\n+#[test]\n+fn row_bits_do_not_depend_on_batch_width() {\n+    let scratch = Scratch::new(\"width\");\n+    let g = scratch.0.join(\"dense.gguf\");\n+    build_synthetic_transformer_gguf(&g).unwrap();\n+    let nx = scratch.0.join(\"dense.nexus\");\n+    compile_gguf(&g, &nx, &opts()).unwrap();\n+    let engine = NexusEngine::load(&nx, Some(256)).unwrap();\n+    // Session 0 is the probe; sessions 1.. are neighbours added one at a time.\n+    let probe = vec![5u32, 11, 2];\n+    let mut reference: Option<Vec<u32>> = None;\n+    for width in 1..=6usize {\n+        let prompts: Vec<Vec<u32>> = (0..width)\n+            .map(|s| {\n+                if s == 0 {\n+                    probe.clone()\n+                } else {\n+                    vec![(s as u32 * 3) % 14 + 1; s]\n+                }\n+            })\n+            .collect();\n+        let got = decode(&engine, &prompts, 1, Arrangement::InOrder);\n+        match &reference {\n+            None => reference = Some(got[0][0].clone()),\n+            Some(r) => assert!(&got[0][0] == r, \"probe bits changed at batch width {width}\"),\n+        }\n+    }\n+}\n+\n+/// BSL-19 on real models (skipped unless `NEXUS_BSL19_MODELS` lists GGUF/.nexus paths): four chat prompts, 8 decode\n+/// steps, all arrangements bit-identical.\n+#[test]\n+fn real_models_are_batch_invariant() {\n+    let Ok(list) = std::env::var(\"NEXUS_BSL19_MODELS\") else {\n+        eprintln!(\"NEXUS_BSL19_MODELS not set; skipped\");\n+        return;\n+    };\n+    let texts = [\n+        \"Write a Python function that reverses a string.\",\n+        \"2 + 2 =\",\n+        \"List three colours:\",\n+        \"def fib(n):\",\n+    ];\n+    for path in list.split(',').map(str::trim).filter(|p| !p.is_empty()) {\n+        let engine = NexusEngine::load(Path::new(path), Some(512)).unwrap();\n+        let prompts: Vec<Vec<u32>> = texts.iter().map(|t| engine.prompt_token_ids(t).unwrap()).collect();\n+        let rows = check(path, &engine, &prompts, 8);\n+        eprintln!(\n+            \"{}: {rows} logit rows bit-identical in 4 arrangements (batched path: {})\",\n+            Path::new(path).file_name().unwrap_or_default().to_string_lossy(),\n+            engine.batched_forward_supported()\n+        );\n+    }\n+}\n",
+        "cut": false
+      },
+      {
+        "path": "docs/README.md",
+        "status": "changed",
+        "added": 2,
+        "removed": 0,
+        "text": "@@ -406,6 +406,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm`\n - [`features/latency-fast-paths.md`](features/latency-fast-paths.md) - latency audit fast paths (2026-12-06): spinning worker pool (`NEXUS_MATVEC_POOL`), attention split by head and exact AVX2 attention, top-k sampler without a full sort, BPE merge with cached ranks; all bit-identical\n - [`features/suffix-drafter.md`](features/suffix-drafter.md) - BSL-1/2 (2026-12-13, opt-in): indexed suffix drafter (`NEXUS_SPECULATIVE=suffix`) and match-length draft policy (`NEXUS_SPEC_POLICY=bucket`) after Basalt's design; output unchanged\n - [`features/epoch-claim-pool.md`](features/epoch-claim-pool.md) - BSL-5 (2026-12-13, opt-in): `NEXUS_MATVEC_POOL=epoch`, epoch-tagged job claims and spin-then-yield waits after Basalt's CPU pool; results unchanged\n+- [`features/step-clock.md`](features/step-clock.md) - BSL-8 (2026-12-13, opt-in): `NEXUS_STEP_CLOCK=1` splits decode-step time into matvec, attention, head, sample, draft and other in `/api/ps`\n - [`features/network-training.md`](features/network-training.md) - receive, quarantine, verify, merge and (opt-in) share training updates over the peer swarm; strikes only for provable faults (NT-08). Command: [`commands/network-training.md`](commands/network-training.md); config: [`configuration/network-training.md`](configuration/network-training.md).\n - [`features/knowledge-mesh.md`](features/knowledge-mesh.md) - fourth mode private knowledge mesh (Domain VI): `nexus-mesh.toml`, CA-certified peers, encrypted namespaces, mandatory egress scrubber, signed `.nxskill` capsules and `.nxbundle` deltas, revocation, audit chain, `.nxbrain` backup; `/v1/nexus/mesh/*` and `/v1/nexus/skills/*`. Command: [`commands/nexus-mesh.md`](commands/nexus-mesh.md). Config: [`configuration/nexus-mesh-toml.md`](configuration/nexus-mesh-toml.md).\n - [`features/adapter-generations.md`](features/adapter-generations.md) - verified LoRA updates kept per `.nexus` model, linked into a provenance chain; the enabled one is applied whenever `serve` loads the model (NT-05). Command: [`commands/generations.md`](commands/generations.md); store format: [`files/adapter-generations-store.md`](files/adapter-generations-store.md).\n@@ -448,6 +449,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm`\n | [`docs/commands/grow.md`](./commands/grow.md) | `nexus-runtime grow` and `grow-scan`: grow a GGUF model (depth, widen, MoE) from a JSON plan, optionally into a `.nxm`; find growable local models. |\n | [`docs/commands/nexus-lcb.md`](./commands/nexus-lcb.md) | `scripts/lcb/nexus_lcb.py`: LiveCodeBench harness (fetch, select, gen, sandboxed eval, score, compare). |\n | [`docs/commands/basalt-upstream.md`](./commands/basalt-upstream.md) | `scripts/upstream/basalt_upstream.py`: report Basalt upstream commits since the pin per `BSL` item, licence-change check, move the pin after review. |\n+| [`docs/commands/bsl19-serve-identity.md`](./commands/bsl19-serve-identity.md) | `scripts/research/bsl19_serve_identity.py`: served answers one at a time vs many at once must be byte-identical (BSL-19). |\n | [`docs/commands/history-test.md`](./commands/history-test.md) | `scripts/history_test.py`: record, add to, note, invalidate, index and verify test runs in `HistoryTest/`. |\n | [`docs/commands/bench-archive.md`](./commands/bench-archive.md) | `scripts/bench_archive.py`: candidates, add, backfill, index and verify benchmark entries in `HistoryTest/benchmarks/`. |\n | [`docs/commands/unx-fetch-headers.md`](./commands/unx-fetch-headers.md) | `scripts/unx-fetch-headers.py`: header-only download of pinned public model files into the fingerprint fixtures (`UNX-DET-03`). |\n",
+        "cut": false
+      },
+      {
+        "path": "docs/commands/bsl19-serve-identity.md",
+        "status": "added",
+        "added": 42,
+        "removed": 0,
+        "text": "@@ -0,0 +1,42 @@\n+# `scripts/research/bsl19_serve_identity.py` - served-answer identity check (BSL-19)\n+\n+**Purpose.** Checks that an answer from `nexus-runtime serve` does not depend on what other users send at the same\n+time. It sends the same greedy (temperature 0) chat requests one at a time, then all at once (and, with `--reverse`,\n+all at once in reverse submit order), and compares the reply texts byte for byte. Start the server with\n+`NEXUS_BATCHING=1` so concurrent requests really share batched forward calls (check `peak_running` in `/api/ps`).\n+Part of the [Basalt plan](../roadmap/BASALT-OPTIMIZATIONS-PLAN.md) row BSL-19; the engine-level twin is the test\n+`crates/nexus-runtime/tests/bsl19_batch_identity.rs`.\n+**Privileges:** normal user. **Dependencies:** Python 3 standard library only.\n+\n+**Synopsis.**\n+\n+```\n+python3 -I scripts/research/bsl19_serve_identity.py --endpoint URL --model NAME [--prompts FILE]\n+                                                   [--max-tokens N] [--timeout SEC] [--reverse]\n+```\n+\n+| Option | Type | Default | Allowed | What it does |\n+|---|---|---|---|---|\n+| `--endpoint` | URL | required | `https://...`, or `http://` to loopback only | Server base URL; `/v1/chat/completions` is appended |\n+| `--model` | string | required | | Model id the server lists |\n+| `--prompts` | path | 8 built-in coding prompts | text file, one prompt per line, first 64 used | Prompts to send |\n+| `--max-tokens` | int | 96 | 1..4096 | Reply length per request |\n+| `--timeout` | seconds | 1800 | 1..7200 | Per request |\n+| `--reverse` | flag | off | | Also submit all at once in reverse order |\n+\n+**Security implications.** Plain `http://` is refused unless the host is loopback, so prompts never cross a network\n+in clear text (CWE-319). Replies are read with a 16 MiB cap (CWE-400). No API key is read or sent; prompts are not\n+printed, only their indices (CWE-532).\n+\n+**Environment variables.** None. **Exit codes:** 0 every reply identical, 1 some differed, 2 usage error.\n+**Output:** JSON on stdout: `prompts`, `max_tokens`, `together` and `together_reversed` (`identical`,\n+`differing_prompt_indices`), `all_identical`.\n+\n+**Examples.**\n+\n+```sh\n+NEXUS_BATCHING=1 nexus-runtime serve --models-dir ~/models --port 11482 &\n+python3 -I scripts/research/bsl19_serve_identity.py --endpoint http://127.0.0.1:11482 --model qwen2.5-0.5b-instruct-q8_0\n+python3 -I scripts/research/bsl19_serve_identity.py --endpoint http://127.0.0.1:11482 --model m --reverse --max-tokens 256\n+python3 -I scripts/research/bsl19_serve_identity.py --endpoint http://127.0.0.1:11482 --model m --prompts my_prompts.txt\n+```\n",
+        "cut": false
+      },
+      {
+        "path": "docs/configuration/environment-variables.md",
+        "status": "changed",
+        "added": 1,
+        "removed": 0,
+        "text": "@@ -171,6 +171,7 @@ variables in this version.\n | `NEXUS_SPEC_ADAPTIVE` | nexus-runtime generation sessions with `NEXUS_SPECULATIVE=prompt-lookup` | off | `1`/`on`/`true` picks the draft length per round from live acceptance and measured pass time (`NEXUS_SPEC_DRAFT` is the upper bound); output unchanged ([serving runtime](../features/serving-runtime.md)) | none; compared with an allow-list, bounded table (CWE-20, CWE-129) |\n | `NEXUS_SPECULATIVE=suffix` | nexus-runtime generation sessions (greedy requests only) | off | `suffix` (this value; `prompt-lookup`, `early-exit` are the older drafters) | BSL-1: drafts come from the indexed suffix drafter (trigram and 8-gram tables over the whole history, longest match wins, most recent on ties) instead of the fixed 6-gram scan. `NEXUS_SPEC_DRAFT` bounds the draft (default 10). Output unchanged; see [suffix drafter](../features/suffix-drafter.md) | history indexed up to 2^19 tokens, then no new entries (CWE-400) |\n | `NEXUS_SPEC_POLICY` | nexus-runtime sessions with `NEXUS_SPECULATIVE=suffix` | off | `bucket` | BSL-2: learns draft acceptance per match-length bucket (<6, <12, <24, longer; decayed counts with priors) and drafts only when the expected tokens per millisecond beat plain decode by 5 %, else decodes one token. Output unchanged | allow-list compare; fixed-size tables (CWE-20, CWE-129) |\n+| `NEXUS_STEP_CLOCK` | nexus-runtime, read once | off | `1`/`on`/`true` | BSL-8: splits each decode step's wall time into matvec, attention, head, sample, draft and other, shown in `GET /api/ps` under `nexus_serving.step_clock` ([step clock](../features/step-clock.md)) | numbers only (CWE-200); fixed-size per-thread stack (CWE-400) |\n | `NEXUS_ASR_SKIP_SILENT` | nexus-runtime, when a Whisper model loads | unset | `1` | Skips 30-second windows with no speech; can drop very quiet speech, so opt-in. |\n \n ## Added 2026-12-05 (loader licence gate, LIC-6)\n",
+        "cut": false
+      },
+      {
+        "path": "docs/features/step-clock.md",
+        "status": "added",
+        "added": 65,
+        "removed": 0,
+        "text": "@@ -0,0 +1,65 @@\n+# Decode step clock (`BSL-8`)\n+\n+Opt-in measurement from the [Basalt optimizations plan](../roadmap/BASALT-OPTIMIZATIONS-PLAN.md), in\n+`crates/nexus-runtime/src/step_clock.rs`. The idea follows Basalt's `window_clock.hpp` (MIT, Jesús Gulfo, commit\n+`2b9ba7f`); NEXUS times CPU stages instead of GPU window parts. No code was copied.\n+\n+## Overview\n+\n+A speed claim needs a cause. With `NEXUS_STEP_CLOCK=1`, every decode step is split into exclusive time parts:\n+**matvec** (weight matrix times vector), **attention** (over the KV cache), **head** (output norm and LM head),\n+**sample**, **draft** (speculative proposals) and **other** (norms, RoPE, residual adds, routing, bookkeeping).\n+The parts add up to the step's wall time. `GET /api/ps` shows them under `nexus_serving.step_clock`.\n+\n+## How it works\n+\n+- Each thread keeps a small fixed-size stack of open parts. Opening a part charges the elapsed time to the part\n+  around it, then starts its own clock; closing does the reverse. So time is never counted twice.\n+- `head` and `attention` **absorb** what they call: the LM head's matvec counts as head, not matvec.\n+- Parts are recorded only inside a decode step (`GenSession::step`). Prefill and the batching scheduler's split\n+  `begin_step` / `complete_step` path are not timed.\n+- Pool workers' time for a matvec is inside the caller's matvec part, so the split is the token's wall time, not CPU\n+  time. Drafting by early exit runs layers inside the draft part; their matvecs count as matvec.\n+- Totals are process-wide atomic counters. Output: `steps`, `ms_per_step`, and per part `ms_per_step` and `share`.\n+\n+Example (cloud 4 vCPU, Qwen2.5-Coder-1.5B Q8_0, 4 LCB problems, 2026-12-13): matvec 80.5 %, head 12.9 %,\n+attention 3.2 %, other 3.2 %, sample 0.2 %, 113 ms per step.\n+\n+## How it is secure\n+\n+| Threat | Control | Reference |\n+|---|---|---|\n+| Leaking prompts through metrics | Counters hold numbers only: no tokens, prompts or paths | CWE-200, CWE-532 |\n+| Counter overflow | Saturating adds | CWE-190 |\n+| Unbounded nesting | Fixed stack of 16; deeper parts are not timed and use no memory | CWE-400 |\n+| Bad switch values | Allow-list `1`/`on`/`true`; anything else is off | CWE-20 |\n+\n+`/api/ps` is an existing route with its existing access rules. No `unsafe` code.\n+\n+## How to use it\n+\n+```sh\n+NEXUS_STEP_CLOCK=1 nexus-runtime serve --models-dir ~/models --port 11500 &\n+# ... send requests ...\n+curl -s http://127.0.0.1:11500/api/ps | python3 -c \"import json,sys; print(json.load(sys.stdin)['models'][0]['nexus_serving']['step_clock'])\"\n+```\n+\n+Totals run from server start; restart the server between A/B configs.\n+\n+## Dependencies\n+\n+Rust standard library and the `serde_json` already used by the runtime. No new crates. CVE check: not applicable,\n+2026-12-13.\n+\n+## Limitations & known risks\n+\n+- Two `Instant::now()` calls per part, about 200 parts per token on a 1.5B model: a few microseconds on steps of\n+  around 100 ms (well under 0.1 %). It is off by default anyway.\n+- Not per request: the totals mix every session served since start.\n+\n+## Troubleshooting\n+\n+| Symptom | Cause | Fix |\n+|---|---|---|\n+| `step_clock` is `null` | Switch off | Start the server with `NEXUS_STEP_CLOCK=1` |\n+| `steps` stays 0 | Requests ran through the batching scheduler (`NEXUS_BATCHING=1`) or only prefill happened | Measure without batching |\n",
+        "cut": false
+      },
+      {
+        "path": "docs/roadmap/BASALT-OPTIMIZATIONS-PLAN.md",
+        "status": "changed",
+        "added": 2,
+        "removed": 1,
+        "text": "@@ -232,7 +232,8 @@ drafter in the same rep, which removes most of the base run's first-in-rep slown\n | BSL-2 | **built, opt-in** (`NEXUS_SPEC_POLICY=bucket`) | 24/24 | 1.108 / 1.085 / 1.300 (**1.108**) | **1.057 / 1.065 / 1.175** | Passes the cloud +5 % bar on the smoke subset; needs the LCB standard set and BSL-PC-1 before it can be a default |\n | BSL-5 | **built, opt-in** (`NEXUS_MATVEC_POOL=epoch`, `spin_pool_epoch.rs`, 3 unit tests) | 24/24 | 1.048 / 0.986 / 1.107 (1.048) | 0.999 / 0.968 / 1.000 | No measured gain on the idle 4-vCPU box (expected: the gain is from descheduled workers). Kept as a switch; BSL-PC-1 on the 5900X |\n | BSL-18 | **studied, exact form: measured, no gain** | n/a | n/a | n/a | Qwen2.5-0.5B Q8_0 head, 256 greedy steps on 4 LCB prompts: the Cauchy-Schwarz bound (row and block level) never rules out a row (151,936 of 151,936 kept). Lossy top-K rescore: top-16 finds the argmax in 248/256 steps, top-64 in 256/256. New lossy candidate **BSL-18b** (switch only, never default; needs LCB delta + KLD). Study tool `crates/nexus-runtime/examples/bsl18_logit_dump.rs` |\n-| BSL-8, BSL-19 | not started | | | | Wave 0 leftovers |\n+| BSL-8 | **done, opt-in** (`NEXUS_STEP_CLOCK=1`, `step_clock.rs`, parts in `/api/ps`) | n/a | n/a | n/a | Qwen2.5-Coder-1.5B Q8_0, 4 LCB problems: matvec 80.5 %, head 12.9 %, attention 3.2 %, other 3.2 %, sample 0.2 %, 113 ms/step. The head's 13 % backs BSL-18b as the next lossy candidate |\n+| BSL-19 | **done** (`tests/bsl19_batch_identity.rs`, `scripts/research/bsl19_serve_identity.py`) | yes | n/a | n/a | SmolLM2-135M Q8, Qwen2.5-0.5B Q8 and Q4_K_M, Qwen2.5-Coder-1.5B Q8 + synthetic dense, MoE, Gemma 2, Qwen3-MoE: every logit row bit-identical alone, in order, reversed and in pairs, with the spin and the epoch pool. Served: 8/8 replies identical one at a time vs 8 at once (both orders), `NEXUS_BATCHING=1`, peak 8 running |\n \n LCB pass@1 of the base run on these 8 problems: 25.0 % (Wilson 95 % 7.2-59.1). Every candidate gave byte-identical\n completions, so its pass@1 is the same.\n",
+        "cut": false
+      },
+      {
+        "path": "docs/roadmap/MASTER-UNIFIED-ROADMAP.md",
+        "status": "changed",
+        "added": 2,
+        "removed": 0,
+        "text": "@@ -206,6 +206,8 @@ One page per shipped feature: what it does, how to run it, and which guarantees\n - [Latency fast paths (2026-12-06)](../features/latency-fast-paths.md)\n - [Suffix drafter and draft policy, BSL-1/2 (2026-12-13)](../features/suffix-drafter.md)\n - [Epoch claim worker pool, BSL-5 (2026-12-13)](../features/epoch-claim-pool.md)\n+- [Decode step clock, BSL-8 (2026-12-13)](../features/step-clock.md)\n+- [Served-answer identity check, BSL-19 (2026-12-13)](../commands/bsl19-serve-identity.md)\n - [Feature Documentation: Context Packer, KV-Prefix Stabilizer & Working Memory Scrubber (`crates/nexus-packer`)](../features/nexus-packer.md)\n - [Feature Specification: Ollama HTTP/SSE Reverse Proxy & Verifier (`crates/nexus-proxy`)](../features/nexus-proxy.md)\n - [Native `.nexus` Inference Runtime (F-23)](../features/nexus-runtime.md)\n",
+        "cut": false
+      },
+      {
+        "path": "scripts/research/bsl19_serve_identity.py",
+        "status": "added",
+        "added": 114,
+        "removed": 0,
+        "text": "@@ -0,0 +1,114 @@\n+#!/usr/bin/env python3\n+\"\"\"BSL-19 (Basalt plan): served-answer identity, one request at a time vs many at once.\n+\n+Purpose: an answer from `nexus-runtime serve` must not depend on what other users send at the same time. This tool\n+sends the same greedy (temperature 0) chat requests to a running server twice: first one at a time, then all at once\n+(and, with --reverse, all at once in reverse submit order), and compares the reply texts byte for byte. Run it\n+against a server started with `NEXUS_BATCHING=1` so concurrent requests really share batched forward calls.\n+\n+Inputs: --endpoint (loopback URL of a running server), --model, optional --prompts FILE (one prompt per line;\n+built-in coding prompts otherwise). Output: one JSON summary on stdout; exit 0 when every reply matched, 1 when any\n+differed, 2 on usage errors.\n+\n+Security: only http(s) URLs are accepted, and plain http only to loopback (prompts stay on this machine, CWE-319);\n+replies are bounded by --max-tokens and the request timeout (CWE-400); no API keys are read or sent; prompts are not\n+logged, only their index (CWE-532). Standard library only (no new dependencies).\n+\n+Attribution: idea follows Basalt's tools/greedy_identity.py (commit 2b9ba7f, https://github.com/jesdga95/basalt,\n+MIT, Copyright (c) 2026 Jesús Gulfo); written for NEXUS, no code copied.\n+\"\"\"\n+import argparse\n+import concurrent.futures as cf\n+import ipaddress\n+import json\n+import sys\n+import urllib.parse\n+import urllib.request\n+\n+DEFAULT_PROMPTS = [\n+    \"Write a Python function that reverses a string.\",\n+    \"Write a Python function that returns the n-th Fibonacci number.\",\n+    \"Explain in two sentences what a hash table is.\",\n+    \"Write a Python function that checks whether a number is prime.\",\n+    \"List three sorting algorithms and their time complexity.\",\n+    \"Write a Python function that merges two sorted lists.\",\n+    \"def is_palindrome(s):\",\n+    \"Write a SQL query that counts rows per day in a table named events.\",\n+]\n+\n+\n+def check_endpoint(url: str) -> str:\n+    \"\"\"Allow-list the endpoint: http(s) only; plain http only to loopback (CWE-319).\"\"\"\n+    u = urllib.parse.urlparse(url)\n+    if u.scheme not in (\"http\", \"https\") or not u.hostname:\n+        raise SystemExit(2)\n+    if u.scheme == \"http\":\n+        host = u.hostname\n+        ok = host == \"localhost\"\n+        try:\n+            ok = ok or ipaddress.ip_address(host).is_loopback\n+        except ValueError:\n+            pass\n+        if not ok:\n+            print(\"plain http is allowed to loopback only\", file=sys.stderr)\n+            raise SystemExit(2)\n+    return url.rstrip(\"/\")\n+\n+\n+def ask(endpoint: str, model: str, prompt: str, max_tokens: int, timeout: int) -> str:\n+    \"\"\"One greedy chat completion; returns the reply text.\"\"\"\n+    body = json.dumps({\n+        \"model\": model, \"temperature\": 0, \"max_tokens\": max_tokens, \"stream\": False,\n+        \"messages\": [{\"role\": \"user\", \"content\": prompt}],\n+    }).encode()\n+    req = urllib.request.Request(endpoint + \"/v1/chat/completions\", data=body,\n+                                 headers={\"Content-Type\": \"application/json\"})\n+    with urllib.request.urlopen(req, timeout=timeout) as r:  # SECURITY: endpoint allow-listed above\n+        data = json.loads(r.read(16 * 1024 * 1024))  # SECURITY: bounded read (CWE-400)\n+    return data[\"choices\"][0][\"message\"][\"content\"]\n+\n+\n+def at_once(endpoint, model, prompts, max_tokens, timeout, order):\n+    \"\"\"Submits every prompt at the same time (in `order`) and returns replies by prompt index.\"\"\"\n+    out = [None] * len(prompts)\n+    with cf.ThreadPoolExecutor(max_workers=len(prompts)) as ex:\n+        futs = {ex.submit(ask, endpoint, model, prompts[i], max_tokens, timeout): i for i in order}\n+        for f in cf.as_completed(futs):\n+            out[futs[f]] = f.result()\n+    return out\n+\n+\n+def main(argv=None) -> int:\n+    ap = argparse.ArgumentParser(description=__doc__.split(\"\\n\\n\")[0])\n+    ap.add_argument(\"--endpoint\", required=True)\n+    ap.add_argument(\"--model\", required=True)\n+    ap.add_argument(\"--prompts\", help=\"file with one prompt per line\")\n+    ap.add_argument(\"--max-tokens\", type=int, default=96)\n+    ap.add_argument(\"--timeout\", type=int, default=1800)\n+    ap.add_argument(\"--reverse\", action=\"store_true\", help=\"also submit all at once in reverse order\")\n+    a = ap.parse_args(argv)\n+    if not 1 <= a.max_tokens <= 4096 or not 1 <= a.timeout <= 7200:\n+        return 2\n+    endpoint = check_endpoint(a.endpoint)\n+    prompts = DEFAULT_PROMPTS\n+    if a.prompts:\n+        with open(a.prompts, encoding=\"utf-8\") as f:\n+            prompts = [l.rstrip(\"\\n\") for l in f if l.strip()][:64]  # SECURITY: at most 64 prompts (CWE-400)\n+    alone = [ask(endpoint, a.model, p, a.max_tokens, a.timeout) for p in prompts]\n+    runs = {\"together\": at_once(endpoint, a.model, prompts, a.max_tokens, a.timeout, range(len(prompts)))}\n+    if a.reverse:\n+        runs[\"together_reversed\"] = at_once(endpoint, a.model, prompts, a.max_tokens, a.timeout,\n+                                            range(len(prompts) - 1, -1, -1))\n+    summary = {\"prompts\": len(prompts), \"max_tokens\": a.max_tokens}\n+    ok = True\n+    for name, got in runs.items():\n+        diff = [i for i, (g, w) in enumerate(zip(got, alone)) if g != w]\n+        summary[name] = {\"identical\": len(prompts) - len(diff), \"differing_prompt_indices\": diff}\n+        ok = ok and not diff\n+    summary[\"all_identical\"] = ok\n+    print(json.dumps(summary, indent=2))\n+    return 0 if ok else 1\n+\n+\n+if __name__ == \"__main__\":\n+    sys.exit(main())\n",
+        "cut": false
+      },
+      {
+        "path": "third_party/basalt.UPSTREAM.json",
+        "status": "changed",
+        "added": 29,
+        "removed": 0,
+        "text": "@@ -160,6 +160,35 @@\n    ],\n    \"licence\": \"MIT\",\n    \"date\": \"2026-12-13\"\n+  },\n+  {\n+   \"item\": \"BSL-8\",\n+   \"kind\": \"idea\",\n+   \"upstream_files\": [\n+    \"include/basalt/core/window_clock.hpp\"\n+   ],\n+   \"upstream_commit\": \"2b9ba7fdab2bb7a40b72f200caa8006355ed7b76\",\n+   \"nexus_files\": [\n+    \"crates/nexus-runtime/src/step_clock.rs\"\n+   ],\n+   \"licence\": \"MIT\",\n+   \"date\": \"2026-12-13\"\n+  },\n+  {\n+   \"item\": \"BSL-19\",\n+   \"kind\": \"idea\",\n+   \"upstream_files\": [\n+    \"docs/architecture/batching.md\",\n+    \"tools/batch_identity.py\",\n+    \"tools/greedy_identity.py\"\n+   ],\n+   \"upstream_commit\": \"2b9ba7fdab2bb7a40b72f200caa8006355ed7b76\",\n+   \"nexus_files\": [\n+    \"crates/nexus-runtime/tests/bsl19_batch_identity.rs\",\n+    \"scripts/research/bsl19_serve_identity.py\"\n+   ],\n+   \"licence\": \"MIT\",\n+   \"date\": \"2026-12-13\"\n   }\n  ]\n }\n",
+        "cut": false
+      }
+    ],
+    "files_cut": 0
+  }
+}

@@ -1,3 +1,15 @@
+## 2026-12-13 — Change summaries drop false "no change" claims; extra model calls stay bounded (NTI-136)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, OWASP LLM09 (misinformation)
+- **Severity:** n/a (no vulnerability fixed)
+- **Affected:** `claude-rust/core/src/explain_summary.rs`, `bin/nexus.rs`, `claude-ui/.../DevelopExplain.tsx`
+- **What changed:** a model sentence saying a changed part did not change is left out and listed; the follow-up call
+  and the half-diff retry are each at most one per file (at most 3 calls a file, 40 files), and the retry sends less
+  code than the first call, never more. The follow-up prompt passes the diff as marked data like the first call.
+- **Why it is secure now:** a reader is not told a changed function is untouched (OWASP LLM09); call counts stay
+  capped (CWE-400).
+- **Verification:** `HistoryTest/runs/2026-12-13_142816Z_explain-summary_c43d4b3` (pass), `HistoryTest/runs/2026-12-13_143027Z_explain-summary-gate_c43d4b3` (pass), `HistoryTest/runs/2026-12-13_143027Z_explain-summary-grades_c43d4b3` (pass, 94.2%).
+
 ## 2026-12-13 — Plain-English change summaries ask before code leaves the folder and cannot name what is not there (NTI-135)
 - **Type:** hardening (new feature)
 - **CVE / CWE / advisory:** none; CWE-400, CWE-79, CWE-116, CWE-150, CWE-319, CWE-214, CWE-532, OWASP LLM01/LLM02/LLM09

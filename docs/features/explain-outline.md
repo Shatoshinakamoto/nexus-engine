@@ -111,6 +111,15 @@ explanation. So the outline now carries both:
   does not contain is left out and counted. So the words can still be vague or wrong, but they cannot send the
   reader to a function, file or ticket that is not in the change. The summary always says which model wrote it.
 
+  **NTI-136 fixes (2026-12-13):** every file and function the summaries cover is part of the change, so a sentence
+  that says one did not change ("No changes.", "is unchanged", "remains the same") is false and is left out too,
+  unless the same sentence also says what did change ("... is unchanged, but it now rounds"). Functions left with no
+  sentence (the model skipped the line, or every sentence was left out) get one follow-up call that names only them
+  and says each one changed. A file whose call fails (most often a time-out on a slow CPU) is tried once more with
+  its diff cut to half; its summary is then marked as covering the start of the change. So a file costs at most 3
+  calls (first try, half-diff retry, follow-up), and the counts are reported (`retried`, `follow_ups`,
+  `no_change_dropped` in the JSON; one stderr line in the CLI).
+
 ## 3. How it is secure
 
 Threat model: the folder, its files and its `.git` may have been written by a model working there. The person's own
@@ -244,7 +253,7 @@ the lock files is unchanged by this row (no lock file change).
 | `That is N test runs; the desktop does at most 60` | too many checked/reached functions | narrow with folders, or run `nexus explain ... --prove` in a terminal |
 | `Choose a model to write the summaries.` | no model typed and no chat default | type a model the proxy serves (Models page) |
 | `There is no text change to summarize.` | only binary files changed, or nothing | nothing to summarize |
-| A file or function has no sentence | the model skipped that line, or every sentence named something outside the change (listed under "left out") | try a larger model, or read the change itself |
+| A file or function has no sentence | the model skipped that line twice (the first answer and the NTI-136 follow-up), or every sentence named something outside the change or claimed no change (listed under "left out"); a file both of whose calls failed is listed under "Not summarized" | try a larger model or a faster machine, or read the change itself |
 | `--summarize needs --model M` / `The endpoint must be https, or http on this computer` | CLI flags | add `--model`; use a local runtime URL or https |
 | A symbol you expected is missing | it is in a file the caps left out (see "Outline cut"), an untracked file, or a language the scanners do not read | check "Other changed files" |
 
@@ -264,4 +273,7 @@ the lock files is unchanged by this row (no lock file change).
 | [`2026-12-13_125210Z_explain-summary-grades_52014fa`](../../HistoryTest/runs/2026-12-13_125210Z_explain-summary-grades_52014fa/RUN.md) | Hand grading of all 78 summary sentences against the diff | pass: 91.0% with no false claim (69 correct, 5 partly, 2 wrong, 2 vague) |
 | [`2026-12-13_125218Z_explain-summary_52014fa`](../../HistoryTest/runs/2026-12-13_125218Z_explain-summary_52014fa/RUN.md) | Unit, bridge, UI and ui-smoke tests for the change view and summaries | fail: 2 axe label-content-name-mismatch (fixed in 15c320f2) |
 | [`2026-12-13_125601Z_explain-summary_15c320f`](../../HistoryTest/runs/2026-12-13_125601Z_explain-summary_15c320f/RUN.md) | Same tests after the label fix | pass: codescan 19, claude-rust 23, claude-ui 596, ui-smoke 257/257 |
+| [`2026-12-13_142816Z_explain-summary_c43d4b3`](../../HistoryTest/runs/2026-12-13_142816Z_explain-summary_c43d4b3/RUN.md) | NTI-136 tests: no-change claims, half-diff retry, follow-up call; explain, bridge and UI suites | pass: claude-rust 25, codescan 19, claude-ui 599, ui-smoke 259/259 |
+| [`2026-12-13_143027Z_explain-summary-gate_c43d4b3`](../../HistoryTest/runs/2026-12-13_143027Z_explain-summary-gate_c43d4b3/RUN.md) | NTI-136 gate: 7B summaries of NEW held-out commits dd1fd0c5 and 20130a93 | pass: files 21/21, functions 43/43, ungrounded 0, failed calls 0 |
+| [`2026-12-13_143027Z_explain-summary-grades_c43d4b3`](../../HistoryTest/runs/2026-12-13_143027Z_explain-summary-grades_c43d4b3/RUN.md) | Hand grades of the 69 kept sentences | pass: 94.2% no false claim (60 correct, 5 vague, 3 partly, 1 wrong) |
 | [`2026-12-13_050736Z_claude-ui_5391c73`](../../HistoryTest/runs/2026-12-13_050736Z_claude-ui_5391c73/RUN.md) | claude-ui tsc + 570 tests (Prove form, report, mock) + ui-smoke browser pass | pass, 570 + 253 |

@@ -1,0 +1,18 @@
+# Hand grades, NTI-136 gate, commit dd1fd0c5 (graded against `git show dd1fd0c5`). correct|partly|wrong|vague
+overall.1 correct  cold-start link handling added in several places
+overall.2 vague    tests for library folders are added; "improves error handling" is loose
+overall.3 correct  Edit and resend fix
+mcp_link.rs:FILE correct
+mcp_link.rs:cold_start_link correct
+direct_load.rs:FILE correct
+direct_load.rs:list_direct_models correct  loops over library_roots, skips duplicate names
+direct_load.rs:library_roots correct
+direct_load.rs:library_root correct
+direct_load.rs:resolve_direct_name correct
+deep_link.rs:FILE correct
+deep_link.rs:start correct  falls back to argv cold_start_link
+unx_routes.rs:FILE vague   it is a NotFound fallback that resolves direct names, "error handling" is loose
+unx_routes.rs:handle_nexus_models_fit correct
+Chat.tsx:FILE correct  re-render when onEdit presence changes
+ui-smoke.mjs:FILE correct
+library_dirs.rs:FILE correct
