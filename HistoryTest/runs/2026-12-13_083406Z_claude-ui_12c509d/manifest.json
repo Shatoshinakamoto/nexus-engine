@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d71130899c77ed8ad547af70daa99633170c8a5cc05b0bc3f17373a9f3ab8ab2",
+   "size": 1901
+  },
+  "command.txt": {
+   "sha256": "02b4e05241787bc42cb9e7d77b51a6efc245fcaa67aa67ac26634bb806ab340e",
+   "size": 107
+  },
+  "environment.md": {
+   "sha256": "40c4ca75b7fe91be4dab803bd6e8afc755aad1a67a84b191590901491a8f48ee",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "499e63f35d8ef77b6cacc2de3aae9f8cf6f2baee7301ba13bb52460ba8ab3177",
+   "size": 124237
+  },
+  "results/summary.txt": {
+   "sha256": "6ddee764699c3e5b1af17df9307e8c288320f3bb4c243c635afcfc0721c4d97b",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "11aefb866fc709ba7f59d824e311b3c716369f86f68299c559dd55bb496cfcf8",
+  "run_id": "2026-12-13_083404Z_runtime_12c509d"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "12c509d3e205d858ffc8bccd0186f0545b2aefd7",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T08:34:06Z",
+  "dirty": false,
+  "duration_s": 21.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_083406Z_claude-ui_12c509d",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 585,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NXDB-39b desktop card (Design the new database LLM architecture)",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NXDB-39b: NXDB stores card, window rules and endpoint builders: claude-ui unit tests + typecheck",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

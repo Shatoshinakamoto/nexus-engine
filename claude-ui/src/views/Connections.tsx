@@ -24,7 +24,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Badge, Button, Callout, Card, CodeBlock, EmptyState, Field, Input, Page, Select, Switch, TableWrap, TextArea } from "../components/ui";
 import { useBridge } from "../lib/bridge-context";
-import { toast, useApp } from "../lib/store";
+import { setState, toast, useApp } from "../lib/store";
 import { shellQuote } from "../shared/playground";
 import { describeP2pJoin, parseP2pJoin, p2pJoinErrorText } from "../shared/p2p-join";
 import { t } from "../strings/en";
@@ -85,6 +85,25 @@ export function ConnectionsView() {
   const [keys, setKeys] = useState<SecretMeta[]>([]);
   const [draft, setDraft] = useState<ConnectionInfo | null>(null);
   const [catalogOpen, setCatalogOpen] = useState(false);
+  // NTI-125: true once the list and key names were read, so a prefill sees the saved keys.
+  const [loaded, setLoaded] = useState(false);
+  // NTI-125: a Cloud row in Discover asked for a Connection; prefill the form once (nothing is saved here, Save
+  // still asks natively and names the host the key goes to).
+  const pendingConnection = useApp((s) => s.pendingConnection);
+  useEffect(() => {
+    if (!pendingConnection || !loaded) return;
+    setState({ pendingConnection: null });
+    const trimmed = (u: string) => (u.endsWith("/") ? u.slice(0, -1) : u);
+    const existing = items.find((c) => trimmed(c.baseUrl) === pendingConnection.baseUrl);
+    if (existing) {
+      toast("info", `${existing.name} is already a connection`, pendingConnection.model ? `Pick ${pendingConnection.model} as the model in Chat.` : undefined);
+      return;
+    }
+    const hasKey = keys.some((k) => k.name === pendingConnection.keyName);
+    setDraft({ ...EMPTY, name: pendingConnection.name.slice(0, 64), kind: "openai", baseUrl: pendingConnection.baseUrl, secret: hasKey ? pendingConnection.keyName : null });
+    if (!hasKey) toast("info", `Add the key ${pendingConnection.keyName}`, "Store it under Settings › Keys, then pick it in the form.");
+    else if (pendingConnection.model) toast("info", "Save the connection", `Then pick ${pendingConnection.model} as the model in Chat.`);
+  }, [pendingConnection, loaded, items, keys]);
   const [connectorsOpen, setConnectorsOpen] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [results, setResults] = useState<Record<string, { ok: boolean; text: string }>>({});
@@ -98,6 +117,7 @@ export function ConnectionsView() {
       setItems(r.items);
     } else toast("danger", r.error);
     setKeys(await bridge.secrets.list());
+    setLoaded(true);
   };
   useEffect(() => {
     void load();

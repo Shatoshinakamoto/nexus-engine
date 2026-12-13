@@ -153,6 +153,31 @@ export function createMockHub(audit: (action: string, target: string, decision: 
           if (!m) return { ok: false, error: "Ollama models are pulled by name, for example qwen2.5:0.5b." };
           return { ok: true, items: [], open: { source: "ollama", repo: `library/${m[1]}`, revision: m[2] ?? "latest", file: null } };
         }
+        // NTI-125 demo: the Cloud tab (the shell reads OpenRouter's real public catalog).
+        if (opts?.source === "cloud") {
+          const rows = [
+            { id: "qwen/qwen3-8b", name: "Qwen3 8B", contextLength: 40960, pricePromptPerM: 0, priceCompletionPerM: 0, inputs: ["text"], outputs: ["text"], tools: true, reasoning: true, openWeight: true, hfRepo: "Qwen/Qwen3-8B" },
+            { id: "vendor/closed-model", name: "Closed model", contextLength: 200000, pricePromptPerM: 3, priceCompletionPerM: 15, inputs: ["text", "image"], outputs: ["text"], tools: true, reasoning: false, openWeight: false, hfRepo: null },
+          ].filter((r) => (!opts.openWeight || r.openWeight) && (!opts.free || (r.pricePromptPerM === 0 && r.priceCompletionPerM === 0)) && `${r.id} ${r.name}`.toLowerCase().includes(t.toLowerCase()));
+          return { ok: true, hidden: 0, connection: { name: "OpenRouter", baseUrl: "https://openrouter.ai/api/v1", keyName: "OPENROUTER_API_KEY" }, items: rows.map((r) => ({ ...r, source: "cloud" as const, author: r.id.split("/")[0], likes: 0, downloads: 0, updatedAt: "", task: "", gated: false, formats: [], license: "", url: `https://openrouter.ai/${r.id}` })) };
+        }
+        // NTI-124 demo: the LocalAI gallery collection (the shell searches the real, pinned copy offline).
+        if (opts?.source === "localai") {
+          const all = [
+            { id: "Qwen/Qwen2.5-0.5B-Instruct-GGUF", name: "qwen2.5-0.5b-instruct", file: "qwen2.5-0.5b-instruct-q4_k_m.gguf", description: "Small chat model", sizeBytes: 491400032 },
+            { id: "nomic-ai/nomic-embed-text-v1.5-GGUF", name: "nomic-embed-text-v1.5", file: "nomic-embed-text-v1.5.Q8_0.gguf", description: "Text embeddings", sizeBytes: 146146432 },
+          ];
+          const words = t.toLowerCase().split(/\s+/).filter(Boolean);
+          const rows = all.filter((r) => words.every((w) => `${r.id} ${r.name} ${r.description}`.toLowerCase().includes(w)));
+          return { ok: true, hidden: 0, items: rows.map((r) => ({ ...r, source: "huggingface" as const, collection: "LocalAI gallery", revision: "9217f5db79a29953eb74d5343926648285ec7e67", author: r.id.split("/")[0], likes: 0, downloads: 0, updatedAt: "", task: "", gated: false, formats: ["gguf"], license: "apache-2.0", url: `https://huggingface.co/${r.id}` })) };
+        }
+        // NTI-122 demo: Civitai image models (the shell screens real answers with the content filter).
+        if (opts?.source === "civitai") {
+          const m = /^https:\/\/civitai\.com\/models\/(\d{1,12})/.exec(t);
+          if (m) return { ok: true, items: [], open: { source: "civitai", repo: `civitai/${m[1]}`, revision: "main", file: null } };
+          const ids = ["civitai/83761", "civitai/120096"];
+          return { ok: true, lockedHidden: 3, items: ids.map((id) => ({ id, source: "civitai" as const, author: "demo", likes: 9, downloads: 12000, updatedAt: "", task: "text-to-image", gated: false, formats: ["safetensors", "lora"], license: "", url: `https://civitai.com/models/${id.split("/")[1]}` })) };
+        }
         // NTI-121 demo: Docker Hub ai/ models.
         if (opts?.source === "dockerhub") {
           if (/^ai\/[\w.-]+$/.test(t)) return { ok: true, items: [], open: { source: "dockerhub", repo: t, revision: "main", file: null } };
@@ -277,6 +302,16 @@ export function createMockHub(audit: (action: string, target: string, decision: 
       async estimate(path, contextLength) {
         const ctx = contextLength ?? 4096;
         return { ok: true, data: { path, fit: { context_len_used: ctx, estimated_total_bytes: 900 * 1024 ** 2 + ctx * 24_576 } } };
+      },
+      async importFiles(mode, publisher, model) {
+        // Demo: one GGUF imported, one pickle file skipped (the real bridge asks natively first).
+        const pub = publisher || "local";
+        const name = model || "my-model-q4_k_m";
+        return {
+          ok: true,
+          imported: [{ name: `${name}.gguf`, dest: `~/.cache/nexus/models/imported/${pub}/${name}/${name}.gguf`, repo: `${pub}/${name}`, format: "gguf", size: 1_100_000_000, sha256: mode === "copy" ? "ab".repeat(32) : null }],
+          skipped: [{ name: "model.bin", reason: "Only .gguf and .safetensors files can be imported (pickle formats can run code when loaded)." }],
+        };
       },
     },
     system: {

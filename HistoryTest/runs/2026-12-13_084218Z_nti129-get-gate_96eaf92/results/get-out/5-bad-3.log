@@ -1,0 +1,4 @@
+$ nexus get a/b --source lmstudio
+nexus get: unknown --source
+
+[exit 2]

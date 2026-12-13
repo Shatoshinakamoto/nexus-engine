@@ -245,6 +245,32 @@ const SITES_LEARN_KEYS = [
   "render_javascript",
 ];
 
+/** Keys of the runtime's NXDB config patch (crates/nexus-runtime/src/nxdb_routes.rs `ConfigPatch`). */
+const NXDB_CONFIG_KEYS = ["enabled", "auto_bound", "budget_tokens", "stores"];
+/** Keys of one registered NXDB store (`NxdbStore`). */
+const NXDB_STORE_KEYS = ["name", "path", "model"];
+/** Most stores the runtime keeps (`MAX_STORES`). */
+const NXDB_MAX_STORES = 64;
+
+/**
+ * Body of `nxdbConfigSet`: the documented patch keys only; `stores`, when sent, must be a list of at most 64 objects,
+ * each cut down to `name`, `path` and `model` (the same rule as nxdb_config_body in claude-rust core/src/endpoints.rs).
+ * @throws Error("Invalid stores") for any other `stores`.
+ * SECURITY: mass assignment is refused at both ends (CWE-915: here and the runtime's deny_unknown_fields); names,
+ * paths, models and the budget are validated again by the runtime (CWE-20, CWE-22); the action is sensitive.
+ */
+function nxdbConfigBody(b: unknown): Record<string, unknown> {
+  const body = pick(obj(b), NXDB_CONFIG_KEYS);
+  if (body.stores !== undefined) {
+    const list = body.stores;
+    if (!Array.isArray(list) || list.length > NXDB_MAX_STORES || !list.every((e) => e !== null && typeof e === "object" && !Array.isArray(e))) {
+      throw new Error("Invalid stores");
+    }
+    body.stores = list.map((e) => pick(e as Record<string, unknown>, NXDB_STORE_KEYS));
+  }
+  return body;
+}
+
 export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   health: () => ({ method: "GET", path: "/health" }),
   models: () => ({ method: "GET", path: "/v1/models" }),
@@ -613,6 +639,14 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
     };
     return { method: "POST", path: "/v1/nexus/embodb/config", body: { enabled: flag("enabled"), allow_write: flag("allow_write") } };
   },
+  // NXDB stores as chat context (docs/features/nxdb-chat-context.md, NXDB-39b). SECURITY: documented keys only
+  // (CWE-915); the config change is a patch (keys left out keep their saved values) and sensitive (native
+  // confirmation + audit); the preview names a registered store, never a path (CWE-22); the runtime runs `nxdb` in
+  // its read-only helper jail and validates everything again.
+  nxdbConfig: () => ({ method: "GET", path: "/v1/nexus/nxdb/config" }),
+  nxdbConfigSet: (b) => ({ method: "POST", path: "/v1/nexus/nxdb/config", body: nxdbConfigBody(b) }),
+  nxdbList: () => ({ method: "GET", path: "/v1/nexus/nxdb/list" }),
+  nxdbContext: (b) => ({ method: "POST", path: "/v1/nexus/nxdb/context", body: pick(obj(b), ["store", "question"]) }),
 };
 
 /**

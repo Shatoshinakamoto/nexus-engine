@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-614 reachable local Markdown documents traced recursively from
+625 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 17775.
+      field: only 3 item(s) are marked independently verified, not 17780.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -134,6 +134,7 @@ docs/commands/nexus-develop.md | checkbox-only | total=0 | source-claimed comple
 docs/commands/nexus-docconv.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/nexus-embodb.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/nexus-fit.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/commands/nexus-get.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/nexus-gpu-bench.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/nexus-ir.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/nexus-lcb.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -152,7 +153,10 @@ docs/commands/nexus-stuns.md | checkbox-only | total=0 | source-claimed complete
 docs/commands/nexus-ternary.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/nexus-weightpack.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/nexus.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/commands/nti124-localai-collection.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/commands/nti128-import-gate.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/nti33-shelf-build.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/commands/nxdb-chat-eval.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/nxn.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/ogec-sd-decode-check.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/p2p-desktop-gateway-e2e.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -196,12 +200,14 @@ docs/configuration/growth-limits.md | checkbox-only | total=0 | source-claimed c
 docs/configuration/mcp-servers.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/configuration/network-training.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/configuration/nexus-mesh-toml.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/configuration/nxdb-json.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/configuration/passive-training.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/configuration/retrieval-settings.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/configuration/router9-json.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/configuration/sitelearn-json.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/configuration/swarm-json.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/cross-project-index.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/accuracy-modes.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/adapter-generations.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/agent-coordination.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/agent-guardrail.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -218,6 +224,7 @@ docs/features/browser-agent.md | checkbox-only | total=0 | source-claimed comple
 docs/features/c2pa-content-credentials.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/catdb-context.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/chat-template-fidelity.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/child-safety-broad-screen.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/claude-desktop.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/cli-workers.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/cognitive-workspace.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -342,6 +349,7 @@ docs/features/nexus-store.md | checkbox-only | total=0 | source-claimed complete
 docs/features/nexus-ternary-kernels.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/nexus-usage.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/notebook.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/nxdb-chat-context.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/nxm-segment-encryption.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/nxrepro-capsule.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/nxu-updates.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -406,6 +414,7 @@ docs/files/docs-settings-store.md | checkbox-only | total=0 | source-claimed com
 docs/files/fit-cards.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/gitattributes.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/gitleaks-ignore.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/files/localai-collection.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/model-shelf.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/nexus-ir-manifest.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/nexus-stun-servers.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -506,6 +515,7 @@ docs/reports/20261120-validation-audit.md | checkbox-only | total=0 | source-cla
 docs/reports/20261121-050658-validation-followup.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/reports/20261201-rubiks-cube-benchmarks.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/reports/20261208-project-overview-remaining.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/research/accuracy-retest-dropped-items.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/arena-ideas-catalog.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/arena-suggestions-audit.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/data/nti53-outline-nti84.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -586,10 +596,11 @@ docs/roadmap/MDC-17-DATACENTER-ACCELERATORS-RESEARCH.md | checkbox-only | total=
 docs/roadmap/MDC-18-HARDWARE-GAPS.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md | checkboxes + feature-plan task rows | total=14 | source-claimed complete=14 | needs review=0 | independently verified=0 | not independently verified=14
 docs/roadmap/MID-PROMPT-INJECTION-PLAN.md | checkboxes + feature-plan task rows | total=13 | source-claimed complete=13 | needs review=0 | independently verified=0 | not independently verified=13
+docs/roadmap/MODEL-BUILDING-TERMS-PLAN.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md | checkboxes + feature-plan task rows | total=20 | source-claimed complete=3 | needs review=17 | independently verified=0 | not independently verified=20
 docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md | checkboxes + feature-plan task rows | total=10 | source-claimed complete=6 | needs review=4 | independently verified=0 | not independently verified=10
 docs/roadmap/NATIVE-RUNTIME-PLAN.md | checkboxes + feature-plan task rows | total=11 | source-claimed complete=11 | needs review=0 | independently verified=0 | not independently verified=11
-docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md | checkboxes + feature-plan task rows | total=134 | source-claimed complete=88 | needs review=46 | independently verified=0 | not independently verified=134
+docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md | checkboxes + feature-plan task rows | total=134 | source-claimed complete=93 | needs review=41 | independently verified=0 | not independently verified=134
 docs/roadmap/NETWORK-TRAINING-ROADMAP.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=18 | needs review=0 | independently verified=0 | not independently verified=18
 docs/roadmap/NEURO-SYNAPTIC-PLAN.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=18 | needs review=0 | independently verified=0 | not independently verified=18
 docs/roadmap/NXLLM-ROADMAP.md | checkboxes + registered plan section | total=63 | source-claimed complete=60 | needs review=3 | independently verified=0 | not independently verified=63
@@ -1042,7 +1053,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UNX-RSH-09 | Study: quantisation-aware training or distillation into the Nexus ternary layout, against today's round-to-nearest conversion, on one small public model
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:334 | source-claims-done | independently-verified=no | phase=P7; dependencies=`UNX-RSH-01`; label=Met on 2026-11-26 (Report with a verdict, task-level: [`../../research/qat-ternary-study.md`](../../research/qat-ternary-study.md)):
 
-===== Feature-plan task rows | total=608 | source-claimed complete=488 | needs review=120 | independently verified=0 | not independently verified=608 =====
+===== Feature-plan task rows | total=608 | source-claimed complete=493 | needs review=115 | independently verified=0 | not independently verified=608 =====
 [x] ALR-0 | This plan, index links, changelog (with `MDC-0`).
     source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:129 | source-claims-done | independently-verified=no | status=`[x]` this PR
 [ ] ALR-1 | **Engine protocol v1** spec in `docs/specs/`: OpenAI-compatible `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`; `/v1/nexus/engine/info` (name, language, version, devices, model formats, capabilities such as streaming, mid-prompt injection, images, audio); `/health`; error shape; JSON Schemas.
@@ -1823,24 +1834,24 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:597 | source-claims-done | independently-verified=no | status=done 2026-12-13: `source_modelscope.rs`; real gate `nti119_real_modelscope` passed (search found the repo, 49 MB GGUF downloaded, SHA-256 matched, wrong digest
 [x] NTI-120 | Ollama library pull by name through the registry (OCI digests); no ollama.com search (its terms bar automated access)
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:598 | source-claims-done | independently-verified=no | status=done 2026-12-13: `source_ollama.rs` (name[:tag] -> registry manifest -> GGUF + projector, digest-checked); real gate `nti120_real_ollama` passed (all-minilm:22m
-[ ] NTI-121 | Docker Hub `ai/` model source (Hub API search, anonymous registry token, OCI GGUF layer digests)
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:599 | source-partial | independently-verified=no | status=partly done 2026-12-13: `source_docker.rs` + `RangeSource::docker_manifest`, Docker Hub chip (search, tags as options, README card, exact fit, digest-checked do
-[ ] NTI-122 | Civitai source for image models (checkpoints, LoRA; safetensors only, pickle refused; mature content always filtered and locked off; optional key in the vault)
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:600 | source-unchecked | independently-verified=no | status=not started
+[x] NTI-121 | Docker Hub `ai/` model source (Hub API search, anonymous registry token, OCI GGUF layer digests)
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:599 | source-claims-done | independently-verified=no | status=done 2026-12-13: `source_docker.rs` + `RangeSource::docker_manifest`, Docker Hub chip (search, tags as options, README card, exact fit, digest-checked download)
+[x] NTI-122 | Civitai source for image models (checkpoints, LoRA; safetensors only, pickle refused; mature content a switch, off by default, child-safety lock always on (owner 2026-12-13); optional key in the vault)
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:600 | source-claims-done | independently-verified=no | status=done 2026-12-13: `source_civitai.rs` (safe-content lock on every answer, no switch; safetensors only with both Civitai scans passed; SHA-256), Civitai (images)
 [ ] NTI-123 | Kaggle Models source (anonymous search; download with the person's Kaggle token after its licence is shown)
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:601 | source-unchecked | independently-verified=no | status=not started
-[ ] NTI-124 | Curated collections: LocalAI gallery (MIT) as a pinned, reviewed collection with SHA-256 per file; GPT4All list studied (MD5 only, used only via Hugging Face hashes)
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:602 | source-unchecked | independently-verified=no | status=not started
+[x] NTI-124 | Curated collections: LocalAI gallery (MIT) as a pinned, reviewed collection with SHA-256 per file; GPT4All list studied (MD5 only, used only via Hugging Face hashes)
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:602 | source-claims-done | independently-verified=no | status=done 2026-12-13: `collections.rs` + `localai-collection.json` (990 of 2,160 gallery entries; gallery and Hugging Face SHA-256 agree at a pinned commit; digest p
 [ ] NTI-125 | Cloud tab: OpenRouter model catalog (context, price, open-weight link) used through Connections
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:603 | source-unchecked | independently-verified=no | status=not started
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:603 | source-partial | independently-verified=no | status=done 2026-12-13: `source_openrouter.rs` (fixed catalog address, allow-listed ids, prices per 1M tokens, open-weight Hugging Face links), Cloud (OpenRouter) chip
 [ ] NTI-126 | Hugging Face mirror and Hugging Face-compatible hubs (person-set https base: hf-mirror.com, OpenCSG/CSGHub, self-hosted), never LM Studio's proxy
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:604 | source-unchecked | independently-verified=no | status=not started
 [x] NTI-127 | Discover filters beyond LM Studio: formats (GGUF, safetensors, MLX, GPTQ, AWQ, FP8, ONNX, Ollama, `.nxm`, diffusion, LoRA), modality, parameter and size ranges, quant, fits this PC, accepted licences, commercial use, no-login, saved searches
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:605 | source-claims-done | independently-verified=no | status=done 2026-12-13: `discover_filters.rs` + `hub.licences`; formats, modalities, newest, registry licences / commercial use (fail closed), no login, parameter rang
-[ ] NTI-128 | Import local model files (LM Studio `lms import` equivalent): native picker, copy / hard link / move into `<publisher>/<model>/`, magic check, dialog
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:606 | source-unchecked | independently-verified=no | status=not started
-[ ] NTI-129 | `nexus get` CLI: words, `owner/model[@quant]`, or a URL of any supported source; same checks and confirmation as Discover
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:607 | source-unchecked | independently-verified=no | status=not started
+[x] NTI-128 | Import local model files (LM Studio `lms import` equivalent): native picker, copy / hard link / move into `<publisher>/<model>/`, magic check, dialog
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:606 | source-claims-done | independently-verified=no | status=done 2026-12-13 (bridge `models.import`, core/src/model_import.rs, runtime lists the NEXUS library; gate run nti128-import-gate pass: real GGUF imported 3 ways,
+[x] NTI-129 | `nexus get` CLI: words, `owner/model[@quant]`, or a URL of any supported source; same checks and confirmation as Discover
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:607 | source-claims-done | independently-verified=no | status=done 2026-12-13 (core/src/model_get.rs + shared model_resolve.rs; gate nti129-get-gate pass: HF Q2_K + Ollama all-minilm:22m digests matched, no-terminal refusa
 [ ] NTI-130 | Study: NVIDIA NGC catalog listing with link-out only (no container pulls)
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:608 | source-unchecked | independently-verified=no | status=not started
 [ ] NTI-131 | Stop-on-disconnect for continuous batching (`NEXUS_BATCHING=1`): carry the `NTI-115` cancel probe into the batch scheduler so a dropped request leaves the batch at its next step

@@ -91,6 +91,7 @@ Reserved flags (the app sets them itself and refuses them in `args`): proxy `--h
 |---|---|---|---|---|
 | `allowCatalogSearch` | boolean | `false` (was `true` before 2026-11-23) | | Models › Get models may search huggingface.co when you type a search. This is the only internet request the app makes on its own. Off by default, so a fresh install sends nothing until the person turns it on (in the setup wizard's Privacy step or in Settings › Privacy). Existing settings files keep their value. |
 | `allowUpdateChecks` | boolean | `false` | | Settings › Privacy › Check for updates. When on, Settings › Privacy › Check now asks the app's update feed once (no background checks); the app asks again before it downloads or installs anything. Off: `updates.check` and `updates.install` are refused and nothing is contacted. A build made without `--update-pubkey` has no feed and refuses both either way. Secure value: `false` unless the person wants in-app updates (NIST AC-21). |
+| `allowMatureModels` | boolean | `false` | | Settings › Privacy › Show mature (18+) models (added 2026-12-13, owner decision D10: mature content is a switchable safe default). On: Models › Discover lists Civitai models rated above PG. Content that sexualises minors, models marked `minor` or `poi` (a real person's likeness) and young-people words on mature models stay hidden whatever this says (child-safety lock). Secure value: `false` unless the person wants mature models. |
 
 ### `shortcuts`
 
@@ -171,7 +172,7 @@ Ranges match `crates/nexus-proxy/src/routes/state.rs`. Only keys you set are sto
   "modelRoots": ["~/models", "/data/models"],
   "appearance": { "theme": "system", "density": "comfortable", "reduceMotion": false },
   "chat": { "defaultModel": "llama3.2", "temperature": 0.7, "showReceipts": true, "keepHistory": true },
-  "privacy": { "allowCatalogSearch": false, "allowUpdateChecks": false },
+  "privacy": { "allowCatalogSearch": false, "allowUpdateChecks": false, "allowMatureModels": false },
   "shortcuts": { "quickAsk": "CommandOrControl+Shift+Space" },
   "mcp": {
     "servers": [

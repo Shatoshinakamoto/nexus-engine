@@ -43,7 +43,7 @@ export function defaultConfig(): DesktopConfig {
     appearance: { theme: "system", density: "comfortable", reduceMotion: false },
     chat: { defaultModel: "", temperature: 0.7, showReceipts: true, keepHistory: true },
     // Both internet switches start off: the private choice is the default (plan section 5.5, CISA Secure by Design).
-    privacy: { allowCatalogSearch: false, allowUpdateChecks: false },
+    privacy: { allowCatalogSearch: false, allowUpdateChecks: false, allowMatureModels: false },
     shortcuts: { quickAsk: null },
     mcp: { servers: [], allowedTools: [], toolPolicies: {} },
     tuning: {},
@@ -395,6 +395,8 @@ export function validateConfig(input: unknown): ValidateResult {
       privacy: {
         allowCatalogSearch: bool(p.allowCatalogSearch, "privacy.allowCatalogSearch", d.privacy.allowCatalogSearch),
         allowUpdateChecks: bool(p.allowUpdateChecks, "privacy.allowUpdateChecks", d.privacy.allowUpdateChecks),
+        // D10 (restated 2026-12-13): mature (18+) models in Discover are a switchable default, off until turned on.
+        allowMatureModels: bool(p.allowMatureModels, "privacy.allowMatureModels", d.privacy.allowMatureModels),
       },
       shortcuts: { quickAsk },
       mcp: mcp(input.mcp),

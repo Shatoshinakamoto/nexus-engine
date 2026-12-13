@@ -1,0 +1,7 @@
+$ nexus get nomic-ai/nomic-embed-text-v1.5-GGUF@Q3_K_S
+Download nomic-ai/nomic-embed-text-v1.5-GGUF (Q3_K_S) from Hugging Face?
+  nomic-embed-text-v1.5.Q3_K_S.gguf  59.6 MB  sha256 5818855f9ca49f00
+  1 file(s), 59.6 MB in total, saved to <home>/.cache/nexus/models/hf/nomic-ai/nomic-embed-text-v1.5-GGUF
+nexus get: no terminal to ask; pass --yes to download without asking
+
+[exit 1]

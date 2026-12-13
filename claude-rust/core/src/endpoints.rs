@@ -163,6 +163,35 @@ fn pick_keys(o: &Map<String, Value>, keys: &[&str]) -> Map<String, Value> {
     picked
 }
 
+/// Most stores the runtime keeps (`MAX_STORES` in crates/nexus-runtime/src/nxdb_routes.rs).
+const NXDB_MAX_STORES: usize = 64;
+
+/// Body of `nxdbConfigSet`: the runtime's patch keys only; `stores`, when sent, must be a list of at most 64 objects,
+/// each cut down to `name`, `path` and `model` (the same rule as nxdbConfigBody in claude-ui endpoints.ts).
+///
+/// # Errors
+/// `"Invalid stores"` for any other `stores`.
+///
+/// # Security
+/// Mass assignment is refused here and by the runtime's `deny_unknown_fields` (CWE-915); names, paths, models and the
+/// budget are validated again by the runtime (CWE-20, CWE-22).
+fn nxdb_config_body(o: &Map<String, Value>) -> Result<Map<String, Value>, String> {
+    let mut body = pick_keys(o, &["enabled", "auto_bound", "budget_tokens", "stores"]);
+    if let Some(list) = body.get("stores") {
+        let entries = match list {
+            Value::Array(a) if a.len() <= NXDB_MAX_STORES && a.iter().all(Value::is_object) => a,
+            _ => return Err("Invalid stores".to_string()),
+        };
+        let cut: Vec<Value> = entries
+            .iter()
+            .filter_map(Value::as_object)
+            .map(|e| Value::Object(pick_keys(e, &["name", "path", "model"])))
+            .collect();
+        body.insert("stores".into(), Value::Array(cut));
+    }
+    Ok(body)
+}
+
 fn enc(units: &[u16]) -> Result<String, String> {
     encode_uri_component_units(units)
 }
@@ -752,6 +781,15 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
             }
             EndpointCall::post("/v1/nexus/embodb/config", Value::Object(m))
         }
+        // NXDB stores as chat context (docs/features/nxdb-chat-context.md, NXDB-39b). SECURITY: documented keys only
+        // (CWE-915); the config change is a patch and sensitive (native confirmation + audit); the preview names a
+        // registered store, never a path (CWE-22); the runtime validates everything again.
+        "nxdbConfig" => EndpointCall::get("/v1/nexus/nxdb/config"),
+        "nxdbConfigSet" => EndpointCall::post("/v1/nexus/nxdb/config", Value::Object(nxdb_config_body(&o)?)),
+        "nxdbList" => EndpointCall::get("/v1/nexus/nxdb/list"),
+        "nxdbContext" => {
+            EndpointCall::post("/v1/nexus/nxdb/context", Value::Object(pick_keys(&o, &["store", "question"])))
+        }
         "sitesList" => EndpointCall::get("/v1/nexus/catdb/sites"),
         "sitesSettingsSet" => EndpointCall::post(
             "/v1/nexus/catdb/sites/settings",
@@ -920,5 +958,27 @@ mod tests {
             resolve_endpoint(Table::Proxy, None, None).unwrap_err(),
             "Action is not allowed: undefined"
         );
+    }
+
+    #[test]
+    fn nxdb_bodies_keep_only_the_documented_keys() {
+        let set = |b: Value| resolve_endpoint(Table::Runtime, Some(&json!("nxdbConfigSet")), Some(&b));
+        let c = set(json!({"enabled": true, "x": 1, "stores": [{"name": "wiki", "path": "/s/wiki", "model": "q", "extra": "/etc"}]}))
+            .unwrap();
+        assert_eq!(c.path, "/v1/nexus/nxdb/config");
+        assert_eq!(c.body, Some(json!({"enabled": true, "stores": [{"name": "wiki", "path": "/s/wiki", "model": "q"}]})));
+        // A switch alone sends no `stores`, so the runtime keeps the saved list.
+        assert_eq!(set(json!({"auto_bound": false})).unwrap().body, Some(json!({"auto_bound": false})));
+        let too_many: Vec<Value> = (0..65).map(|_| json!({})).collect();
+        for bad in [json!({"stores": "x"}), json!({"stores": [1]}), json!({"stores": [[]]}), json!({"stores": too_many})] {
+            assert_eq!(set(bad).unwrap_err(), "Invalid stores");
+        }
+        let c = resolve_endpoint(
+            Table::Runtime,
+            Some(&json!("nxdbContext")),
+            Some(&json!({"store": "wiki", "question": "q", "path": "/etc"})),
+        )
+        .unwrap();
+        assert_eq!((c.path.as_str(), c.body), ("/v1/nexus/nxdb/context", Some(json!({"store": "wiki", "question": "q"}))));
     }
 }

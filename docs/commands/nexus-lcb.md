@@ -73,5 +73,54 @@ python3 -I scripts/lcb/nexus_lcb.py gen --problems standard.jsonl --out opus.jso
   --model MODEL --api-key-env MY_API_KEY --temperature 1.0 --max-tokens 32000
 ```
 
-Tests: `python3 -I scripts/lcb/test_nexus_lcb.py` (16 tests: safe decoding, extraction, grading pass/wrong/timeout/
-runtime error, forged-result refusal, network refusal, pass@k and Wilson maths).
+Tests: `python3 -I -m unittest discover -s scripts/lcb` (25 tests: safe decoding, extraction, grading pass/wrong/
+timeout/runtime error, forged-result refusal, network refusal, pass@k and Wilson maths, plus the accuracy modes below).
+
+`select` writes `n_public` per problem (2026-12-13): the first `n_public` entries of `tests` are the examples printed in
+the problem statement. Older problem files lack it and are refused by `accuracy_modes.py`.
+
+## Accuracy modes: `scripts/lcb/accuracy_modes.py` (ACC rows)
+
+Owner rule 2026-12-13: an accuracy gain counts even when it is slower; every mode reports Speed, Accuracy and Usage.
+Results and verdicts: [accuracy retest](../research/accuracy-retest-dropped-items.md). Each subcommand writes a
+samples file (one sample per problem) for `nexus_lcb.py eval`, plus a stats JSON (model seconds, calls, tokens).
+
+```
+python3 -I scripts/lcb/accuracy_modes.py bestof   --problems P --samples S [S2 ...] --n N --out OUT --stats STATS
+python3 -I scripts/lcb/accuracy_modes.py repair   --problems P --samples S --out OUT --stats STATS [--rounds R]
+                                                  --endpoint URL --model NAME [--api-key-env VAR] [--temperature T]
+                                                  [--top-p P] [--max-tokens N] [--seed S] [--request-timeout SEC]
+                                                  [--extra-instruction TEXT]
+python3 -I scripts/lcb/accuracy_modes.py escalate --problems P --small S_SMALL --big S_BIG --out OUT --stats STATS
+```
+
+| Subcommand | Option | Type | Default | Allowed | What it does |
+|---|---|---|---|---|---|
+| all | `--problems` | path | required | file from `select` with `n_public` | Problems; refused without `n_public` (fail closed) |
+| all | `--out`, `--stats` | paths | required | | Samples file for `eval`; stats JSON |
+| bestof | `--samples` | paths | required | `gen` outputs | Candidates per problem, tried in file order then sample order |
+| bestof | `--n` | int | required | 1..16 | Candidates considered; the first that passes the public tests is kept, else sample 0 |
+| repair | `--samples` | path | required | `gen` output | Sample 0 of each problem is the starting answer |
+| repair | `--rounds` | int | 2 | 1..5 | Repair turns while the public tests fail |
+| repair | `--endpoint`, `--model`, `--api-key-env`, `--temperature` (0), `--top-p` (0.95), `--max-tokens` (1000), `--seed` (0), `--request-timeout` (7200), `--extra-instruction` | | | | Same meaning as in `gen` |
+| escalate | `--small`, `--big` | paths | required | `gen` outputs | Keep the small answer when it passes the public tests, else take the big one |
+
+**Security implications.** Modes only ever grade on PUBLIC tests (the examples printed in the statement); private
+tests are used only by the final `eval`, so a mode cannot select on the answer key (CWE-345). Model code runs only
+inside the same sandboxed grader as `eval` (CWE-94, NIST SC-7). `repair` shows the model its own program's output for
+a public input (capped at 600 characters per field by the grader's detail mode, CWE-400) inside a fenced block
+labelled as program output. `--endpoint` with `http://` should stay on loopback.
+
+**Exit codes:** 0 ok, 1 error, 2 usage. **Output:** JSONL samples with `acc_*` fields; stats JSON.
+
+```sh
+# ACC-1 adaptive best-of-4: greedy first, 3 extra samples only where greedy fails its public tests
+python3 -I scripts/lcb/nexus_lcb.py gen --problems P --out g.jsonl --endpoint E --model M --temperature 0
+python3 -I scripts/lcb/nexus_lcb.py gen --problems fails.jsonl --out s.jsonl --endpoint E --model M --n 3 --temperature 0.8 --seed 100
+python3 -I scripts/lcb/accuracy_modes.py bestof --problems P --samples g.jsonl s.jsonl --n 4 --out b.jsonl --stats b.json
+# ACC-2 two repair rounds
+python3 -I scripts/lcb/accuracy_modes.py repair --problems P --samples g.jsonl --rounds 2 --endpoint E --model M --out r.jsonl --stats r.json
+# ACC-3 escalate small -> big
+python3 -I scripts/lcb/accuracy_modes.py escalate --problems P --small g_small.jsonl --big g_big.jsonl --out e.jsonl --stats e.json
+python3 -I scripts/lcb/nexus_lcb.py eval --problems P --samples e.jsonl --out e-eval.jsonl
+```

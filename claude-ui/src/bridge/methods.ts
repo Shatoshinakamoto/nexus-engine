@@ -142,6 +142,7 @@ export const BRIDGE_METHODS = [
   "models.eject",
   "models.loaded",
   "models.estimate",
+  "models.import",
   "system.stats",
   "localMcp.fromLink",
   // NTI-86: the MCP gateway's held tool calls (list, decline, approve after the native dialog).

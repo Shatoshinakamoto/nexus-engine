@@ -831,6 +831,14 @@ export function createMockBridge(): Bridge {
         return ok({ enabled: false, allow_write: false, files: {} });
       case "embodbTools":
         return ok({ tools: [] });
+      case "nxdbConfig":
+        // Honest preview: no runtime, so NXDB stores are off and none is registered.
+        return ok({ enabled: false, auto_bound: false, budget_tokens: 1024, stores: [] });
+      case "nxdbList":
+        return ok({ enabled: false, auto_bound: false, budget_tokens: 1024, helper_found: false, stores: [] });
+      case "nxdbConfigSet":
+      case "nxdbContext":
+        return { ok: false, error: "NXDB stores are read by the NEXUS runtime; start the desktop app with the runtime to use them.", status: 503, code: "E_UPSTREAM" };
       case "embodbConfigSet":
         return { ok: false, error: "Embodied memory runs in the NEXUS runtime; start the desktop app with the runtime to use it.", status: 503, code: "E_UPSTREAM" };
       case "sitesList":

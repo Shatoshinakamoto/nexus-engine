@@ -6,7 +6,11 @@
  *          estimate, chat temperature / top-p / system prompt). "Estimate" shows the runtime's memory estimate at the
  *          chosen context length before loading. Settings are saved per model and used by every load from the app
  *          and by Chat when the model is picked.
- * Inputs: proxy `tags` (installed models), bridge.runtimeModels (load / eject / loaded / estimate), bridge.modelPrefs.
+ *          "Import files…" (plan NTI-128, like LM Studio's `lms import`) opens the native file dialog and copies,
+ *          hard-links or moves GGUF / safetensors files into `<models>/imported/<publisher>/<model>/` after a native
+ *          confirmation; the runtime then lists them as `imported--<publisher>--<model>`.
+ * Inputs: proxy `tags` (installed models), bridge.runtimeModels (load / eject / loaded / estimate / importFiles),
+ *         bridge.modelPrefs.
  * Outputs: load / eject requests to the local runtime; saved settings.
  * Security: model names come from the runtime's own list and are re-checked by the shell (CWE-20); settings are
  *           validated here (lib/hubModels) and again in the shell (model_prefs.rs); everything renders as text.
@@ -19,7 +23,64 @@ import { asLoad, useBridge } from "../lib/bridge-context";
 import { toast, useAsync } from "../lib/store";
 import { formFromSettings, settingsChips, settingsFromForm, type SettingsForm } from "../lib/hubModels";
 import { showsAdvanced, useLayoutPrefs } from "../lib/layoutPrefs";
-import type { ModelLoadSettings } from "../bridge/hub-types";
+import type { ImportMode, ImportResult, ModelLoadSettings } from "../bridge/hub-types";
+
+/** The publisher / model name pattern the shell accepts (crate::hub RepoId); checked again there (CWE-20). */
+const IMPORT_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$/;
+
+/** NTI-128 import dialog: mode and optional names; the files themselves are chosen in the native dialog. */
+function ImportDialog({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
+  const bridge = useBridge();
+  const [mode, setMode] = useState<ImportMode>("copy");
+  const [publisher, setPublisher] = useState("");
+  const [model, setModel] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<ImportResult | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const bad = (v: string) => v.trim() !== "" && (!IMPORT_NAME.test(v.trim()) || v.includes(".."));
+  const run = async () => {
+    setBusy(true);
+    setErr(null);
+    const r = await bridge.runtimeModels.importFiles(mode, publisher.trim() || undefined, model.trim() || undefined);
+    setBusy(false);
+    if (!r.ok) return setErr(r.error);
+    setResult(r);
+    if (r.imported.length) onDone();
+  };
+  return (
+    <Dialog open title="Import model files" onClose={onClose}>
+      <div className="stack" data-testid="import-models">
+        <p className="small muted">Choose .gguf or .safetensors files in the next window. Pickle files (.bin, .pt, .ckpt) are never imported because they can run code when loaded.</p>
+        <Field label="How">
+          <Select aria-label="Import mode" value={mode} onChange={(e) => setMode(e.target.value as ImportMode)} options={[
+            { value: "copy", label: "Copy (keep the original)" },
+            { value: "link", label: "Hard link (same drive, no extra space)" },
+            { value: "move", label: "Move (same drive)" },
+          ]} />
+        </Field>
+        <Field label="Publisher (optional, default local)">
+          <Input aria-label="Publisher" value={publisher} placeholder="local" onChange={(e) => setPublisher(e.target.value)} />
+        </Field>
+        <Field label="Model name (optional, default the file name)">
+          <Input aria-label="Model name" value={model} onChange={(e) => setModel(e.target.value)} />
+        </Field>
+        {bad(publisher) || bad(model) ? <Callout tone="warn">Names may use letters, digits, '.', '_' and '-' only.</Callout> : null}
+        {err ? <Callout tone="danger" title="Import failed.">{err}</Callout> : null}
+        {result?.cancelled ? <div className="small muted">No files were chosen.</div> : null}
+        {result && !result.cancelled ? (
+          <div className="small" data-testid="import-result">
+            {result.imported.map((f) => <div key={f.dest}>Imported {f.name} as {f.repo} ({fmtBytes(f.size)}){f.sha256 ? `, SHA-256 ${f.sha256.slice(0, 12)}…` : ""}</div>)}
+            {result.skipped.map((f) => <div key={f.name} className="muted">Skipped {f.name}: {f.reason}</div>)}
+          </div>
+        ) : null}
+        <div className="row" style={{ gap: 8, justifyContent: "flex-end" }}>
+          <Button size="sm" onClick={onClose}>Close</Button>
+          <Button size="sm" variant="primary" busy={busy} disabled={bad(publisher) || bad(model)} onClick={() => void run()}>Choose files…</Button>
+        </div>
+      </div>
+    </Dialog>
+  );
+}
 
 interface Tag {
   name: string;
@@ -108,6 +169,7 @@ export function MyModels() {
   const [sort, setSort] = useState("name");
   const [editing, setEditing] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [importing, setImporting] = useState(false);
   const refreshLoaded = () => void bridge.runtimeModels.loaded().then((r) => setLoaded(r.ok ? r.data.models ?? [] : []), () => setLoaded([]));
   useEffect(() => {
     refreshLoaded();
@@ -132,14 +194,19 @@ export function MyModels() {
     <Card
       title="My Models"
       subtitle={`${rows.length} models · ${loaded.length} loaded in the runtime`}
-      actions={<Button size="sm" icon="refresh" label="Refresh" onClick={() => (tags.refresh(), refreshLoaded())} />}
+      actions={
+        <div className="row" style={{ gap: 6 }}>
+          <Button size="sm" onClick={() => setImporting(true)}>Import files…</Button>
+          <Button size="sm" icon="refresh" label="Refresh" onClick={() => (tags.refresh(), refreshLoaded())} />
+        </div>
+      }
     >
       <div className="row" style={{ gap: 8, marginBottom: 12 }}>
         <Input aria-label="Filter models" placeholder="Filter models…" value={filter} onChange={(e) => setFilter(e.target.value)} style={{ flex: 1 }} />
         <Select aria-label="Sort models" value={sort} onChange={(e) => setSort(e.target.value)} options={[{ value: "name", label: "Name" }, { value: "latest", label: "Latest" }, { value: "size", label: "Largest" }]} />
       </div>
       {tags.error && !tags.data ? <Callout tone="danger" title="Could not list models.">{tags.error}</Callout> : null}
-      {rows.length === 0 && !tags.loading ? <EmptyState icon="cube" title="No models yet">Use Discover to download one.</EmptyState> : null}
+      {rows.length === 0 && !tags.loading ? <EmptyState icon="cube" title="No models yet">Use Discover to download one, or Import files… to add one you already have.</EmptyState> : null}
       <div className="stack" data-testid="my-models">
         {rows.map((m) => {
           const isLoaded = loaded.find((l) => l.name === m.name);
@@ -162,6 +229,7 @@ export function MyModels() {
           );
         })}
       </div>
+      {importing ? <ImportDialog onClose={() => setImporting(false)} onDone={() => tags.refresh()} /> : null}
       {editing ? (
         <SettingsDialog
           model={editing}

@@ -11,7 +11,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CAPABILITY_OPTIONS, cleanSavedSearches, FORMAT_OPTIONS, isNewSince, loadAcceptedLicences, loadSavedSearches, paramsText, parseBillions, SORT_OPTIONS, storeAcceptedLicences, storeSavedSearches, DISCOVER_SOURCES, mergeSourceResults, sourceLabel, exactFitText, FIT_CONTEXTS, MAX_MODEL_YAML_BYTES, modelYamlFacts, fitTone, formFromSettings, gb, jobActions, jobText, settingsChips, settingsFromForm } from "../src/lib/hubModels.ts";
+import { CAPABILITY_OPTIONS, cleanSavedSearches, priceText, FORMAT_OPTIONS, isNewSince, loadAcceptedLicences, loadSavedSearches, paramsText, parseBillions, SORT_OPTIONS, storeAcceptedLicences, storeSavedSearches, DISCOVER_SOURCES, mergeSourceResults, sourceLabel, exactFitText, FIT_CONTEXTS, MAX_MODEL_YAML_BYTES, modelYamlFacts, fitTone, formFromSettings, gb, jobActions, jobText, settingsChips, settingsFromForm } from "../src/lib/hubModels.ts";
 import { cpuText, memText, soonestUnloadMinutes } from "../src/layout/StatusBar.tsx";
 import { DEVELOPER_ONLY_VIEWS, normalizeLayoutPrefs, showsAdvanced, showsDeveloper, visibleNavItems } from "../src/lib/layoutPrefs.ts";
 import { createMockHub, readLinkDemo } from "../src/bridge/mockHub.ts";
@@ -212,7 +212,7 @@ test("NTI-116/117: capability choices match the shell, model.yaml facts line, de
 
 test("NTI-118/119: Discover sources match the shell's allow-list; ModelScope rows and opens carry their source", async () => {
   // Same ids the shell accepts in Discover (claude-rust/core/src/hub_bridge.rs source_arg).
-  assert.deepEqual(DISCOVER_SOURCES.map((s) => s.value), ["huggingface", "dockerhub", "ollama", "modelscope"]);
+  assert.deepEqual(DISCOVER_SOURCES.map((s) => s.value), ["huggingface", "dockerhub", "ollama", "civitai", "localai", "cloud", "modelscope"]);
   assert.equal(sourceLabel(undefined), "Hugging Face");
   assert.equal(sourceLabel("modelscope"), "ModelScope");
   assert.equal(sourceLabel("other"), "other");
@@ -291,9 +291,57 @@ test("NTI-121: demo Docker Hub search keeps ai/ rows and opens ai/<name>", async
   assert.equal(sourceLabel("dockerhub"), "Docker Hub");
 });
 
+test("NTI-122: demo Civitai search reports rows hidden by the lock and opens civitai.com addresses", async () => {
+  const hub = createMockHub().hub;
+  const r = await hub.search("watercolor", "", "downloads", { source: "civitai" });
+  assert.ok(r.ok && r.items.every((i) => i.source === "civitai" && i.id.startsWith("civitai/")) && r.lockedHidden === 3);
+  const o = await hub.search("https://civitai.com/models/83761/x", "", "downloads", { source: "civitai" });
+  assert.ok(o.ok && o.open?.source === "civitai" && o.open.repo === "civitai/83761");
+  assert.equal(sourceLabel("civitai"), "Civitai (images)");
+});
+
+test("NTI-124: demo LocalAI collection rows carry the pinned commit and the picked file", async () => {
+  const hub = createMockHub().hub;
+  const r = await hub.search("embed", "", "downloads", { source: "localai" });
+  assert.ok(r.ok && r.items.length === 1);
+  const row = r.items[0];
+  assert.equal(row.collection, "LocalAI gallery");
+  assert.equal(row.revision?.length, 40);
+  assert.ok(row.file?.endsWith(".gguf") && row.source === "huggingface");
+  assert.equal(sourceLabel("localai"), "LocalAI gallery");
+});
+
+test("NTI-125: demo Cloud rows carry prices, open-weight links and the Connection preset", async () => {
+  const hub = createMockHub().hub;
+  const r = await hub.search("", "", "downloads", { source: "cloud" });
+  assert.ok(r.ok && r.items.length === 2 && r.connection?.baseUrl === "https://openrouter.ai/api/v1");
+  const open = await hub.search("", "", "downloads", { source: "cloud", openWeight: true });
+  assert.ok(open.ok && open.items.length === 1 && open.items[0].hfRepo === "Qwen/Qwen3-8B");
+  assert.equal(priceText(0), "free");
+  assert.equal(priceText(null), "varies");
+  assert.equal(priceText(0.15), "$0.15");
+  assert.equal(priceText(0.075), "$0.075");
+  assert.equal(priceText(15), "$15.00");
+  assert.equal(sourceLabel("cloud"), "Cloud (OpenRouter)");
+});
+
 test("NTI-120: demo Ollama pulls by name and refuses keywords", async () => {
   const hub = createMockHub().hub;
   const o = await hub.search("qwen2.5:0.5b", "gguf", "downloads", { source: "ollama" });
   assert.ok(o.ok && o.open?.source === "ollama" && o.open.repo === "library/qwen2.5" && o.open.revision === "0.5b");
   assert.equal((await hub.search("small chat model", "gguf", "downloads", { source: "ollama" })).ok, false);
+});
+
+test("NTI-128: demo import names the destination under imported/<publisher>/<model>; copies carry a hash, links do not", async () => {
+  const hub = createMockHub();
+  const copy = await hub.runtimeModels.importFiles("copy", "me", "tiny");
+  assert.equal(copy.ok, true);
+  if (!copy.ok) return;
+  assert.equal(copy.imported[0].repo, "me/tiny");
+  assert.match(copy.imported[0].dest, /imported\/me\/tiny\/tiny\.gguf$/);
+  assert.equal(copy.imported[0].sha256?.length, 64);
+  assert.match(copy.skipped[0].reason, /pickle/);
+  const link = await hub.runtimeModels.importFiles("link");
+  assert.equal(link.ok && link.imported[0].sha256, null);
+  assert.equal(link.ok && link.imported[0].repo.startsWith("local/"), true);
 });

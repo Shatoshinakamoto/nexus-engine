@@ -313,6 +313,11 @@ export const RUNTIME_ACTIONS = [
   "embodbStatus",
   "embodbTools",
   "embodbConfigSet",
+  // NXDB stores as chat context (docs/features/nxdb-chat-context.md, NXDB-39b): settings, store list, preview.
+  "nxdbConfig",
+  "nxdbConfigSet",
+  "nxdbList",
+  "nxdbContext",
 ] as const;
 export type RuntimeAction = (typeof RUNTIME_ACTIONS)[number];
 
@@ -422,6 +427,8 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   "sitesSettingsSet",
   // Embodied memory: turning it on or allowing writes lets agents keep records of screens, tasks and skills.
   "embodbConfigSet",
+  // NXDB: turning it on, binding stores to models or changing the store list changes what chats are given as context.
+  "nxdbConfigSet",
 ];
 
 /**
@@ -597,7 +604,7 @@ export interface DesktopConfig {
   modelRoots: string[];
   appearance: { theme: ThemePref; density: "comfortable" | "compact"; reduceMotion: boolean };
   chat: { defaultModel: string; temperature: number; showReceipts: boolean; keepHistory: boolean };
-  privacy: { allowCatalogSearch: boolean; allowUpdateChecks: boolean };
+  privacy: { allowCatalogSearch: boolean; allowUpdateChecks: boolean; allowMatureModels: boolean };
   shortcuts: { quickAsk: string | null };
   /**
    * MCP Gateway servers and tool policies (passed to the gateway as NEXUS_MCP_* environment variables).

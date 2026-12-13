@@ -1,0 +1,11 @@
+id: 2026-12-13_085036Z_work-loop_ce82c54
+verdict: pass
+verdict_reason: not recorded
+passed: 23
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: ce82c547a71c8815c194815f95b3a6c844450ad7
+machine: cloud

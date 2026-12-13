@@ -35,6 +35,8 @@ function searchFilters(o?: HubSearchOpts): Record<string, unknown> {
   if (typeof o.paramsMin === "number") out.paramsMin = o.paramsMin;
   if (typeof o.paramsMax === "number") out.paramsMax = o.paramsMax;
   if (o.fits) out.fits = o.fits;
+  if (o.openWeight) out.openWeight = true;
+  if (o.free) out.free = true;
   return out;
 }
 
@@ -188,6 +190,7 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
       eject: (model) => c("models.eject", { model }),
       loaded: () => c("models.loaded"),
       estimate: (path, contextLength) => c("models.estimate", contextLength ? { path, contextLength } : { path }),
+      importFiles: (mode, publisher, model) => c("models.import", { mode, ...(publisher ? { publisher } : {}), ...(model ? { model } : {}) }),
     },
     system: {
       stats: () => c("system.stats"),

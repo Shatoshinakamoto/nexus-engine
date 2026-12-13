@@ -1,0 +1,11 @@
+id: 2026-12-13_085028Z_lcb-accuracy_ce82c54
+verdict: pass
+verdict_reason: Best-of-N with public-test selection is a large, significant accuracy gain at a known speed/usage cost: built opt-in (ACC-1). Repair is already on in the work loop; escalation 0.5->1.5 shows no gain; answer-only line stays a harness option.
+passed: 1
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: ce82c547a71c8815c194815f95b3a6c844450ad7
+machine: cloud

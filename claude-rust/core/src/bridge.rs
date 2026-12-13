@@ -668,6 +668,7 @@ impl Bridge {
             "models.eject" => self.models_eject(&p).await,
             "models.loaded" => self.models_loaded().await,
             "models.estimate" => self.models_estimate(&p).await,
+            "models.import" => self.models_import(&p).await,
             "system.stats" => Ok(crate::sysstats::read()),
             "localMcp.fromLink" => self.local_mcp_from_link(&p).await,
 
@@ -2156,6 +2157,20 @@ mod tests {
             return Some(format!(
                 r#"{{"schemaVersion":2,"layers":[{{"mediaType":"application/vnd.ollama.image.model","digest":"sha256:{m}","size":270885952}},{{"mediaType":"application/vnd.ollama.image.license","digest":"sha256:{l}","size":11357}}]}}"#
             ));
+        }
+        // NTI-125: OpenRouter's public catalog (one closed model, one open-weight model, one bad id).
+        if url == "https://openrouter.ai/api/v1/models" {
+            return Some(r#"{"data":[{"id":"openai/gpt-x","name":"GPT X","context_length":1000000,"pricing":{"prompt":"0.000008","completion":"0.00004"},"architecture":{"input_modalities":["text","image"],"output_modalities":["text"]},"supported_parameters":["tools"]},{"id":"qwen/qwen3-8b","name":"Qwen3 8B","is_open_weight":true,"hugging_face_id":"Qwen/Qwen3-8B","pricing":{"prompt":"0","completion":"0"}},{"id":"Bad Id","name":"x"}]}"#.into());
+        }
+        // NTI-122: Civitai search (one safe, one mature-rated, one marked minor) and two models.
+        if url.starts_with("https://civitai.com/api/v1/models?") {
+            return Some(format!(r#"{{"items":[{},{},{}]}}"#, civitai_fake(10, 1, false), civitai_fake(11, 15, false), civitai_fake(12, 1, true)));
+        }
+        if url == "https://civitai.com/api/v1/models/10" {
+            return Some(civitai_fake(10, 1, false));
+        }
+        if url == "https://civitai.com/api/v1/models/11" {
+            return Some(civitai_fake(11, 15, false));
         }
         // NTI-121: Docker Hub ai/ namespace search, repository and tags.
         if url.starts_with("https://hub.docker.com/v2/namespaces/ai/repositories?") {
@@ -4510,13 +4525,150 @@ mod tests {
             .filter_map(|f| f["path"].as_str().map(String::from))
             .collect();
         assert_eq!(files, ["Qwen3-0.6B-Q8_0.gguf"], "only hashed, safe files: {rr}");
-        for bad in ["civitai"] {
-            let e = s.ok("hub.search", json!({"text": "qwen", "source": bad})).await;
-            assert!(e["error"].as_str().unwrap_or("").contains("not available in Discover yet"), "{e}");
-        }
         assert_eq!(code(&s.ok("hub.search", json!({"text": "qwen", "source": "evil.example"})).await), "E_BAD_REQUEST");
         assert!(s.fetcher.gets.lock().unwrap().iter().all(|u| u.starts_with("https://www.modelscope.cn/")
             || u.starts_with("https://huggingface.co/")), "only the two fixed hosts are asked");
+    }
+    /// A Civitai model answer for the fake fetcher (NTI-122): one version `<id>0` with one safetensors file.
+    fn civitai_fake(id: u64, level: u64, minor: bool) -> String {
+        let sha = "AB".repeat(32);
+        format!(
+            r#"{{"id":{id},"name":"m{id}","type":"LORA","nsfw":false,"nsfwLevel":{level},"minor":{minor},"poi":false,"tags":["style"],"creator":{{"username":"u"}},"stats":{{"downloadCount":1}},"description":"<p>Hello &amp; bye</p>","modelVersions":[{{"id":{id}0,"name":"v1","baseModel":"SD 1.5","nsfwLevel":{level},"files":[{{"name":"w.safetensors","type":"Model","primary":true,"metadata":{{"format":"SafeTensor"}},"pickleScanResult":"Success","virusScanResult":"Success","sizeKB":2.0,"hashes":{{"SHA256":"{sha}"}}}}]}}]}}"#
+        )
+    }
+    /// NTI-128: `models.import` takes only files from the native dialog, checks them, asks once natively, and
+    /// imports into `<home>/.cache/nexus/models/imported/<publisher>/<model>/`; links and wrong types are skipped.
+    #[tokio::test]
+    async fn models_import_asks_then_imports_checked_files() {
+        let s = setup("bridge-import", vec![]);
+        let src = s.dir.join("picked");
+        std::fs::create_dir_all(&src).unwrap();
+        let mut g = b"GGUF".to_vec();
+        g.extend_from_slice(&[3, 0, 0, 0, 9, 9, 9, 9]);
+        std::fs::write(src.join("tiny-q4.gguf"), &g).unwrap();
+        std::fs::write(src.join("evil.bin"), b"\x80\x02pickle").unwrap();
+        std::fs::write(src.join("fake.gguf"), b"nope").unwrap();
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(src.join("tiny-q4.gguf"), src.join("link.gguf")).unwrap();
+        let picks: Vec<_> = ["tiny-q4.gguf", "evil.bin", "fake.gguf", "link.gguf"].iter().map(|n| src.join(n)).collect();
+        // Cancelled dialog: nothing happens.
+        let c = s.ok("models.import", json!({})).await;
+        assert_eq!(c["cancelled"], true, "{c}");
+        assert_eq!(s.ok("models.import", json!({"mode": "steal"})).await["ok"], false);
+        *s.dialog.picks.lock().unwrap() = Some(picks.clone());
+        // Declined: nothing written.
+        s.answers(Some(false));
+        let before = s.asked();
+        let d = s.ok("models.import", json!({"mode": "copy", "publisher": "me"})).await;
+        assert_eq!(d["ok"], false, "{d}");
+        assert_eq!(s.asked(), before + 1);
+        let dest = s.dir.join(".cache/nexus/models/imported/me/tiny-q4/tiny-q4.gguf");
+        assert!(!dest.exists());
+        // Allowed: the GGUF is copied with its hash; the others are skipped with reasons.
+        s.answers(Some(true));
+        let r = s.ok("models.import", json!({"mode": "copy", "publisher": "me"})).await;
+        assert_eq!(r["ok"], true, "{r}");
+        assert_eq!(r["imported"].as_array().unwrap().len(), 1, "{r}");
+        assert_eq!(r["imported"][0]["repo"], "me/tiny-q4");
+        assert_eq!(r["imported"][0]["sha256"].as_str().unwrap().len(), 64);
+        assert_eq!(std::fs::read(&dest).unwrap(), g);
+        let skipped = r["skipped"].as_array().unwrap();
+        assert_eq!(skipped.len(), if cfg!(unix) { 3 } else { 2 }, "{r}");
+        let q = s.dialog.asked.lock().unwrap().last().cloned().unwrap();
+        assert!(q.message.contains("Import 1 model file") || q.title.contains("Import 1 model file"), "{q:?}");
+        // A second import of the same file is refused (never overwritten).
+        let again = s.ok("models.import", json!({"mode": "copy", "publisher": "me"})).await;
+        assert_eq!(again["imported"], json!([]), "{again}");
+        // Too many files at once.
+        *s.dialog.picks.lock().unwrap() = Some(vec![src.join("tiny-q4.gguf"); crate::model_import::MAX_FILES + 1]);
+        assert_eq!(s.ok("models.import", json!({})).await["ok"], false);
+    }
+
+    /// NTI-122: Civitai search keeps only rows that pass the safe-content lock, a mature model opens nothing even
+    /// by address, versions become safetensors options with Civitai's SHA-256 and the version id as the remote,
+    /// the card is plain text, and every request carries nsfw=false.
+    #[tokio::test]
+    async fn hub_civitai_safe_content_locked() {
+        let s = setup("bridge-civitai", vec![]);
+        let mut on = default_config();
+        on.privacy.allow_catalog_search = true;
+        s.config.save(&on.to_value()).unwrap();
+        let r = s.ok("hub.search", json!({"text": "watercolor", "source": "civitai"})).await;
+        let items = r["items"].as_array().cloned().unwrap_or_default();
+        assert_eq!(items.len(), 1, "{r}");
+        assert_eq!(items[0]["id"], "civitai/10");
+        assert_eq!(r["lockedHidden"], 2);
+        assert!(s.fetcher.gets.lock().unwrap().iter().filter(|u| u.contains("civitai.com/api/v1/models?")).all(|u| u.contains("nsfw=false")));
+        let none = s.ok("hub.search", json!({"text": "x", "source": "civitai", "capability": "embedding"})).await;
+        assert_eq!(none["items"], json!([]));
+        let o = s.ok("hub.search", json!({"text": "https://civitai.com/models/10/x?modelVersionId=100", "source": "civitai"})).await;
+        assert_eq!(o["open"], json!({"source": "civitai", "repo": "civitai/10", "revision": "100", "file": null}));
+        let rr = s.ok("hub.repo", json!({"repo": "civitai/10", "source": "civitai"})).await;
+        let v = rr["variants"].as_array().cloned().unwrap_or_default();
+        assert_eq!(v.len(), 1, "{rr}");
+        assert_eq!(v[0]["files"][0]["remote"], "100");
+        assert_eq!(v[0]["files"][0]["sha256"], "ab".repeat(32));
+        let card = s.ok("hub.card", json!({"repo": "civitai/10", "source": "civitai"})).await;
+        assert_eq!(card["text"], "Hello & bye", "{card}");
+        for m in ["hub.repo", "hub.card"] {
+            let e = s.ok(m, json!({"repo": "civitai/11", "source": "civitai"})).await;
+            assert!(e["error"].as_str().unwrap_or("").contains("does not offer"), "{m} {e}");
+        }
+        let d = s.ok("hub.download", json!({"repo": "civitai/11", "source": "civitai", "variant": "110"})).await;
+        assert_eq!(d["ok"], false, "{d}");
+        let other = s.ok("hub.repo", json!({"repo": "someone/10", "source": "civitai"})).await;
+        assert_eq!(other["ok"], false);
+        // D10 (2026-12-13): with "Show mature (18+) models" on, the mature model is listed and opens; the model
+        // marked `minor` stays hidden (child-safety lock), and the request asks Civitai for mature rows.
+        let mut mature = on.clone();
+        mature.privacy.allow_mature_models = true;
+        s.config.save(&mature.to_value()).unwrap();
+        let r = s.ok("hub.search", json!({"text": "watercolor", "source": "civitai"})).await;
+        let ids: Vec<_> = r["items"].as_array().unwrap().iter().map(|i| i["id"].clone()).collect();
+        assert_eq!(ids, vec![json!("civitai/10"), json!("civitai/11")], "{r}");
+        assert_eq!(r["lockedHidden"], 1);
+        assert!(s.fetcher.gets.lock().unwrap().last().unwrap().contains("nsfw=true"));
+        let rr = s.ok("hub.repo", json!({"repo": "civitai/11", "source": "civitai"})).await;
+        assert_eq!(rr["variants"].as_array().map(Vec::len), Some(1), "{rr}");
+    }
+    /// NTI-125: the Cloud tab reads only OpenRouter's fixed catalog address (privacy switch applies), drops bad
+    /// ids, filters open-weight models and returns the Connection preset to prefill.
+    #[tokio::test]
+    async fn hub_cloud_catalog_search() {
+        let s = setup("bridge-cloud", vec![]);
+        let off = s.ok("hub.search", json!({"text": "", "source": "cloud"})).await;
+        assert_eq!(off["ok"], false, "catalog search switch applies: {off}");
+        let mut on = default_config();
+        on.privacy.allow_catalog_search = true;
+        s.config.save(&on.to_value()).unwrap();
+        let r = s.ok("hub.search", json!({"text": "", "source": "cloud"})).await;
+        let items = r["items"].as_array().cloned().unwrap_or_default();
+        assert_eq!(items.len(), 2, "{r}");
+        assert_eq!(r["connection"]["baseUrl"], "https://openrouter.ai/api/v1");
+        let o = s.ok("hub.search", json!({"text": "", "source": "cloud", "openWeight": true})).await;
+        assert_eq!(o["items"][0]["hfRepo"], "Qwen/Qwen3-8B");
+        assert_eq!(o["items"].as_array().unwrap().len(), 1);
+        let v = s.ok("hub.search", json!({"text": "gpt", "source": "cloud", "capability": "vision"})).await;
+        assert_eq!(v["items"][0]["id"], "openai/gpt-x");
+        assert!(s.fetcher.gets.lock().unwrap().iter().filter(|u| u.contains("openrouter")).all(|u| u == "https://openrouter.ai/api/v1/models"));
+    }
+    /// NTI-124: the LocalAI gallery collection is searched offline (no request, even with catalog search off),
+    /// rows open Hugging Face at the gallery's pinned commit with its file picked, and bad filters are refused.
+    #[tokio::test]
+    async fn hub_localai_collection_offline_search() {
+        let s = setup("bridge-localai", vec![]);
+        let before = s.fetcher.gets.lock().unwrap().len();
+        let r = s.ok("hub.search", json!({"text": "qwen", "source": "localai"})).await;
+        let items = r["items"].as_array().cloned().unwrap_or_default();
+        assert!(!items.is_empty(), "{r}");
+        assert!(items.iter().all(|i| i["source"] == "huggingface" && i["collection"] == "LocalAI gallery"
+            && i["revision"].as_str().is_some_and(|v| v.len() == 40) && i["file"].as_str().is_some_and(|f| f.to_ascii_lowercase().ends_with(".gguf"))));
+        let v = s.ok("hub.search", json!({"text": "", "source": "localai", "capability": "vision"})).await;
+        assert!(!v["items"].as_array().unwrap().is_empty());
+        let none = s.ok("hub.search", json!({"text": "", "source": "localai", "format": "mlx"})).await;
+        assert_eq!(none["items"], json!([]));
+        assert_eq!(code(&s.ok("hub.search", json!({"text": "x", "source": "localai", "capability": "evil"})).await), "E_BAD_REQUEST");
+        assert_eq!(s.fetcher.gets.lock().unwrap().len(), before, "no network request for a collection search");
     }
     /// NTI-120: Ollama is pulled by name: keywords get the no-search message without any request, a name opens
     /// the tag, and the tag's manifest becomes one option whose files carry the layer digests.

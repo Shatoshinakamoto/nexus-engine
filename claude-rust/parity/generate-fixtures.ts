@@ -106,7 +106,39 @@ function replay(name: string, outKey: string) {
 }
 const frozenCleanText = replay("cleanText", "output");
 const frozenQuote = replay("quote", "output");
-const frozenDescribe = replay("describe", "request");
+const frozenDescribeRaw = replay("describe", "request");
+
+/**
+ * Config keys added after the Electron answers were frozen, with the default the frozen answers implied.
+ * `privacy.allowMatureModels` (2026-12-13, D10 switchable mature-content default): the frozen cases all ran with
+ * it off, so it is removed from the input before the frozen comparison and put back (off) into every config the
+ * frozen answer carries. A case with the key on would differ from the frozen input and stop the generator.
+ */
+function dropAddedKeys(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(dropAddedKeys);
+  if (!v || typeof v !== "object") return v;
+  const out: Record<string, unknown> = {};
+  for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
+    if (k === "privacy" && x && typeof x === "object" && (x as Record<string, unknown>).allowMatureModels === false) {
+      const { allowMatureModels: _drop, ...rest } = x as Record<string, unknown>;
+      out[k] = rest;
+    } else out[k] = dropAddedKeys(x);
+  }
+  return out;
+}
+function addAddedKeys(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(addAddedKeys);
+  if (!v || typeof v !== "object") return v;
+  const out: Record<string, unknown> = {};
+  for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
+    if (k === "privacy" && x && typeof x === "object" && "allowUpdateChecks" in (x as object) && !("allowMatureModels" in (x as object))) {
+      out[k] = { ...(x as Record<string, unknown>), allowMatureModels: false };
+    } else out[k] = addAddedKeys(x);
+  }
+  return out;
+}
+const frozenDescribe = (input: Record<string, unknown>) =>
+  addAddedKeys(frozenDescribeRaw(dropAddedKeys(input) as Record<string, unknown>));
 const frozenNoProxy = replay("noProxy", "output");
 const frozenChildEnv = replay("childEnv", "env");
 
@@ -213,7 +245,7 @@ function partialConfig(invalid: number): Record<string, unknown> {
   if (chance(0.2)) c.modelRoots = Array.from({ length: int(4) }, () => pick(ROOTS));
   if (chance(0.2)) c.appearance = { theme: pick(["system", "light", "dark", "blue"]), density: pick(["comfortable", "compact"]), reduceMotion: chance(0.5) };
   if (chance(0.3)) c.chat = { defaultModel: pick(MODELS), temperature: pick([0, 0.7, 1, 2, 1.25, 2.5, -1]), showReceipts: chance(0.5), keepHistory: chance(0.5) };
-  if (chance(0.2)) c.privacy = { allowCatalogSearch: chance(0.5), allowUpdateChecks: chance(0.5) };
+  if (chance(0.2)) c.privacy = { allowCatalogSearch: chance(0.5), allowUpdateChecks: chance(0.5), allowMatureModels: false };
   if (chance(0.15)) c.shortcuts = { quickAsk: chance(0.3) ? null : pick(SHORTCUTS) };
   if (chance(0.35)) {
     const servers = Array.from({ length: int(3) }, (_, i) => serverInput(i));
@@ -603,6 +635,10 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   "embodbStatus",
   "embodbTools",
   "embodbConfigSet",
+  "nxdbConfig",
+  "nxdbConfigSet",
+  "nxdbList",
+  "nxdbContext",
   "telemetryRecent",
   "firingRecent",
   "firingCapture",
@@ -651,6 +687,12 @@ const POST_FREEZE_BODIES: unknown[] = [
   { rule_id: "ms-child-safety-broad-screen", enabled: false }, { rule_id: "ms-child-safety-broad-screen", enabled: true, path: "/x" },
   { rule_id: "ms-child-safety-block", enabled: false }, { rule_id: "ms-../etc", enabled: false }, { rule_id: "MS-X", enabled: true },
   { rule_id: "child-safety", enabled: false }, { rule_id: `ms-${"a".repeat(61)}`, enabled: false }, { rule_id: ["ms-x"], enabled: false },
+  // NXDB bodies (NXDB-39b): a patch with stores whose extra keys must be dropped, a switch alone (no `stores`), refused
+  // store lists (not a list, a non-object entry, a nested list, null, 65 entries), and a preview with an extra path.
+  { enabled: true, budget_tokens: 512, stores: [{ name: "wiki", path: "/s/wiki", model: "qwen", extra: "/etc" }], extra: 1 },
+  { auto_bound: false }, { stores: [] }, { stores: "wiki" }, { stores: [1] }, { stores: [["wiki"]] }, { stores: [null] },
+  { stores: Array.from({ length: 65 }, (_, i) => ({ name: `s${i}`, path: "/s" })) },
+  { store: "wiki", question: "Who is Edwin Towler?", path: "/etc/passwd" },
 ];
 const resolve = (table: "proxy" | "runtime", action: unknown, body: unknown) => {
   try {

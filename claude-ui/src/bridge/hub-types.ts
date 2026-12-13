@@ -36,7 +36,8 @@ export interface HubHeaderFacts {
 
 /** One search row. */
 /** NTI-118: where a model comes from. Discover searches Hugging Face and ModelScope; others arrive in later rows. */
-export type HubSource = "huggingface" | "modelscope" | "dockerhub" | "ollama";
+/** NTI-124: "localai" is a search-only source (an offline collection whose rows open on Hugging Face). */
+export type HubSource = "huggingface" | "modelscope" | "dockerhub" | "ollama" | "civitai" | "localai" | "cloud";
 
 export interface HubSearchItem {
   id: string;
@@ -60,6 +61,33 @@ export interface HubSearchItem {
   /** NTI-127: estimated Q4 file size and the fit verdict from it (null when unknown). */
   estQ4Bytes?: number | null;
   fit?: "fits" | "tight" | "wont-fit" | null;
+  /** NTI-124: rows from a curated collection: its name, the entry id, the pinned commit and the picked file. */
+  collection?: string;
+  name?: string;
+  revision?: string;
+  file?: string;
+  description?: string;
+  /** Real download size (collections); the fit badge then uses it instead of the Q4 estimate. */
+  sizeBytes?: number;
+  /** NTI-125: Cloud rows (OpenRouter catalog): price per million tokens (null = unknown or variable), kinds of input
+   *  and output, tool and reasoning support, and the Hugging Face repository of open weights. */
+  pricePromptPerM?: number | null;
+  priceCompletionPerM?: number | null;
+  inputs?: string[];
+  outputs?: string[];
+  tools?: boolean;
+  reasoning?: boolean;
+  openWeight?: boolean;
+  hfRepo?: string | null;
+}
+
+/** NTI-125: the Connection a Cloud row is used through (prefilled on the Connections page, saved only after the
+ *  native confirmation there). */
+export interface CloudConnectionPreset {
+  name: string;
+  baseUrl: string;
+  keyName: string;
+  model?: string;
 }
 
 /** Repository details. */
@@ -176,6 +204,9 @@ export interface HubSearchOpts {
   paramsMax?: number;
   /** NTI-127: "fits" keeps rows that fit this PC at Q4; "tight" also keeps tight fits. */
   fits?: "" | "fits" | "tight";
+  /** NTI-125 (Cloud tab): only open-weight models / only free ones. */
+  openWeight?: boolean;
+  free?: boolean;
 }
 
 /** NTI-127: one licence of the NEXUS licence registry. */
@@ -212,7 +243,7 @@ export interface ModelYamlSummary {
 export interface HubBridgeParts {
   hub: {
     /** Keywords search the Hub; an exact `owner/repo` or a pasted address returns `open` instead of items. */
-    search(text: string, format?: string, sort?: string, opts?: HubSearchOpts): Promise<{ ok: true; items: HubSearchItem[]; hidden?: number; open?: { source?: HubSource; repo: string; revision: string; file: string | null } } | HubFail>;
+    search(text: string, format?: string, sort?: string, opts?: HubSearchOpts): Promise<{ ok: true; items: HubSearchItem[]; hidden?: number; lockedHidden?: number; connection?: CloudConnectionPreset; open?: { source?: HubSource; repo: string; revision: string; file: string | null } } | HubFail>;
     repo(repo: string, revision?: string, source?: HubSource): Promise<{ ok: true; repo: HubRepoInfo; revision?: string; variants: HubVariant[]; memory?: SystemStats; note?: string } | HubFail>;
     card(repo: string, revision?: string, source?: HubSource): Promise<{ ok: true; text: string } | HubFail>;
     /** Asks natively, then queues. Pass a variant id of `repo`, or a shelf id. */
@@ -239,8 +270,22 @@ export interface HubBridgeParts {
     eject(model: string): Promise<{ ok: true; data: unknown } | HubFail>;
     loaded(): Promise<{ ok: true; data: { models: { name: string; size: number; expires_at: string }[] } } | HubFail>;
     estimate(path: string, contextLength?: number): Promise<{ ok: true; data: unknown } | HubFail>;
+    /** NTI-128: native file dialog, then a native confirmation, then copy / hard link / move into
+     *  `<models>/imported/<publisher>/<model>/`. The window names only the mode and optional names. */
+    importFiles(mode: ImportMode, publisher?: string, model?: string): Promise<ImportResult | HubFail>;
   };
   system: {
     stats(): Promise<SystemStats>;
   };
+}
+
+/** How `models.import` brings a file in (NTI-128). */
+export type ImportMode = "copy" | "link" | "move";
+
+/** The answer of `models.import`: files imported and files skipped with a reason. */
+export interface ImportResult {
+  ok: true;
+  cancelled?: boolean;
+  imported: { name: string; dest: string; repo: string; format: "gguf" | "safetensors"; size: number; sha256: string | null }[];
+  skipped: { name: string; reason: string }[];
 }

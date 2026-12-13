@@ -19,6 +19,191 @@
   `HistoryTest/runs/2026-12-13_085640Z_child-safety-census_75f6a44` and `..._090618Z_child-safety-census_75f6a44`
   (core-only false flags: SQuAD 0/2,067, HotpotQA 18/19,309, repo 13/2,296, Gemini CLI prompt 0/1, adult-only 1/50);
   claude-ui `tests/media-rules-card.test.ts` 14/14 with endpoints.
+## 2026-12-13 — Work-loop best-of-N candidates and LCB accuracy modes (ACC-1..4)
+- **Type:** hardening (new opt-in feature with bounded controls)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-59, CWE-345, CWE-400
+- **Severity:** n/a
+- **Affected:** claude-rust/core/src/work_loop.rs, bin/nexus-develop.rs; scripts/lcb/accuracy_modes.py (new),
+  lcb_child.py, nexus_lcb.py.
+- **What changed:** `--candidates N` lets the work loop try up to 8 sampled answers on a failing item. Each runs only
+  the person-approved check; item files are snapshotted and restored byte for byte after a failing candidate; N and
+  temperature are range-checked. LCB modes pick among samples with public tests only (files without `n_public` are
+  refused) and label program output fed back to the model as data, capped at 600 chars.
+- **Why it is secure now:** no new command, path or network surface; same approved-check and path rules as before
+  (NIST CM-7, SI-7); bounded calls (CWE-400); no hidden-test leakage into selection (CWE-345).
+- **Verification:** `cargo test -p claude-rust-core work_loop` incl. `candidates_keep_the_first_passing_answer_and_roll_back_failures`;
+  `scripts/work_loop_e2e.py` 16/16; `python3 -I -m unittest discover -s scripts/lcb` 25 OK; gitleaks no leaks.
+  HistoryTest runs 2026-12-13_085028Z_lcb-accuracy_ce82c54 and 2026-12-13_085036Z_work-loop_ce82c54.
+
+## 2026-12-13 — Civitai mature content becomes a switch; child-safety lock kept; `nexus get` (NTI-129)
+- **Type:** hardening (policy change by the owner) + new feature
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-918, CWE-502, CWE-494, CWE-150
+- **Severity:** n/a
+- **Affected:** claude-rust/core/src/source_civitai.rs, config.rs, config_diff.rs, hub_bridge.rs, model_resolve.rs
+  (new), model_get.rs (new), bin/nexus.rs; claude-ui config, Settings, Discover text.
+- **What changed:** the owner restated D10 (2026-12-13): only child safety is locked; mature content must be
+  switchable. Civitai mature models now show only when the person turns on Settings › Privacy › Show mature (18+)
+  models (default off; `nexus get --mature` per run). Locked whatever the switch says: models Civitai marks `minor`,
+  any name/tag word on `CHILD_WORDS`, mature models or versions with a young-people word (`CHILD_WORDS_MATURE`),
+  models marked `poi` (real-person likeness, non-consensual imagery risk), non-public models. Civitai's aggregated
+  level bit 32 (some showcase images blocked by Civitai) no longer hides a model when the switch is on, because
+  nearly every explicit model carries it. `nexus get` adds a terminal path that uses the same resolver and download
+  manager as Discover and refuses to download without a `y` answer or `--yes`.
+- **Why it is secure now:** the child-safety rule stays locked and fails closed (missing flags hide the row); the
+  person's choice controls only adult content (D10); downloads keep the per-source host allow-lists, SHA-256 and
+  pickle refusal (NIST SI-7, AC-3).
+- **Verification:** core lib 584 passed (incl. `mature_switch_allows_adult_content_but_child_lock_holds`,
+  `hub_civitai_safe_content_locked` switch-on half, `nti129_*`); parity 13 passed; real Civitai gate (switch off:
+  "sexy"/"nude"/"lingerie" keep 0/50; switch on: "nude" 50/50 kept, no `minor`/`poi`/child word among them); real
+  `nexus get` gate pass. HistoryTest runs listed in docs/commands/nexus-get.md.
+## 2026-12-13 — NXDB config route becomes a locked patch; desktop NXDB card behind native confirmation (NXDB-39b)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-362 (lost update), CWE-636 (fail closed on a damaged file),
+  CWE-915 (mass assignment), CWE-20 / CWE-22 (input rules), CWE-79 (React text only), OWASP LLM01
+- **Severity:** no CVSS scored (no vulnerability found; behaviour hardened before the desktop exposed the route)
+- **Affected:** `crates/nexus-runtime/src/nxdb_routes.rs` (`ConfigPatch`, `apply_patch`, `handle_config_post`,
+  `handle_context`), `server.rs` (`gate_nxdb_context` now `pub(crate)`); `claude-ui/src/shared/endpoints.ts`,
+  `bridge/types.ts`, `bridge/mock.ts`, `lib/nxdb.ts`, `components/NxdbStores.tsx`, `views/ModelWorkshop.tsx`;
+  `claude-rust/core/src/endpoints.rs`, `methods.rs`, `describe.rs`; `claude-rust/parity/*`
+- **What changed:** `POST /v1/nexus/nxdb/config` used to replace the whole `nxdb.json`, so a client sending only
+  `{"enabled": true}` would have wiped the registered stores, and two writers could lose each other's change. It now
+  takes a patch (unknown keys refused), and reads, changes, validates and saves under the NXDB lock; a damaged file is
+  replaced only by a patch that names the whole store list (other patches answer `bad_config`). The preview route
+  runs the same content-gate step as a chat. The desktop's new `nxdbConfigSet` action is in
+  `SENSITIVE_RUNTIME_ACTIONS` of both shells (native confirmation with wording that names the change and the store
+  count, audit record); both shells forward documented keys only and cut each store to `name`, `path`, `model`
+  (at most 64, else refused). The card checks names, absolute paths (no `..`, no control characters, 4,096 bytes),
+  models, budgets and question size before a request is built; the runtime checks them again.
+- **Why it is secure now:** a switch can no longer drop data the owner registered, concurrent changes are serialised
+  (NIST SI-10, CWE-362), a compromised window cannot register a folder or switch context injection on without the
+  person's confirmation (NIST AC-3, AU-2), and the preview never shows text a chat would not get.
+- **Verification:** `cargo test -p nexus-runtime --lib -- nxdb_routes isolation` 21 passed (new
+  `a_config_change_keeps_every_key_it_does_not_name`); claude-ui `npm test` 585 passed, 3 skipped, `npm run
+  typecheck` clean, `check-i18n` OK; claude-rust-core `cargo test --lib --test parity` 575 + 13 passed (new
+  `nxdb_bodies_keep_only_the_documented_keys`); parity fixtures regenerated (1,650 new cases, 0 changed). HistoryTest
+  runs listed in `docs/features/nxdb-chat-context.md` section 8. No dependency added or changed.
+
+## 2026-12-13 — Import local model files: dialog-only paths, content check, no overwrite (NTI-128)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-59, CWE-367, CWE-434, CWE-502, CWE-22, CWE-73, CWE-400
+- **Severity:** n/a (new feature, built with the controls below)
+- **Affected:** claude-rust/core/src/model_import.rs (new), hub_bridge.rs (`models.import`), approvals.rs (test
+  dialog only), crates/nexus-runtime/src/direct_load.rs (library listing), claude-ui MyModels.tsx
+- **What changed:** files come only from the OS file dialog; a chosen link, non-regular, empty or oversized file is
+  refused; the opened file must be the one checked (device + inode), re-checked right before link or move; type is
+  judged by content (GGUF magic, safetensors header) and pickle formats are never imported; file, publisher and model
+  names are allow-listed and the destination is built under `imported/` from checked parts, whose folders must be
+  real folders; copies use a create-new temporary name then rename; Move is hard link + unlink so an existing file is
+  never replaced; at most 16 files; one native confirmation names every file, destination and mode, and the result
+  is audited. The runtime lists library folders only when they are real folders and every entry resolves inside the
+  library.
+- **Why it is secure now:** link-following, swap and overwrite paths are closed (CWE-59, CWE-367), unsafe formats
+  cannot enter (CWE-434, CWE-502), writes stay inside the library (CWE-22, CWE-73), and nothing happens without the
+  person's native approval (NIST AC-3, AU-2).
+- **Verification:** `cargo test -p claude-rust-core --lib nti128` (3), `bridge::tests::models_import_asks_then_imports_checked_files`,
+  `cargo test -p nexus-runtime --lib direct_load` (5), real gate `scripts/research/nti128_import_gate.py` (pass;
+  HistoryTest run nti128-import-gate).
+
+## 2026-12-13 — NXDB chat context helper in a read-only jail (NXDB-39)
+- **Type:** hardening (new feature built with controls; stricter jail primitive) + accepted risk
+- **CVE / CWE / advisory:** none; controls for CWE-22, CWE-59, CWE-78, CWE-200, CWE-209, CWE-214, CWE-250, CWE-276,
+  CWE-306, CWE-400, CWE-426, CWE-427, CWE-732, OWASP LLM01
+- **Severity:** no CVSS scored (no vulnerability found; new input surface reviewed before release)
+- **Affected:** `crates/nexus-runtime/src/nxdb_routes.rs` (new), `server.rs` (chat field `nexus_nxdb`, routes,
+  management prefix lists), `isolation.rs` (`pre_exec_plan_read_only`, `READ_ONLY_HELPER_DENIED`,
+  `build_read_only_program`)
+- **What changed:** chats can take context from an NXDB store through the nexus-database `nxdb` binary. The routes are
+  in both management prefix lists and the feature is off until `nxdb.json` says `enabled: true`. Requests name a
+  store (`[a-z0-9_-]{1,48}`), never a path; store paths come only from the validated config (absolute, no `..`, no
+  control characters), are canonicalised, and must hold a regular `router.nxdbp`. The helper is the absolute
+  `NEXUS_NXDB_BIN` or the runtime's sibling `nxdb`, never `PATH`; it gets fixed arguments, an empty environment and
+  the prompt on stdin (64 KiB cap), its stderr is discarded, its answer is read to 8 MiB within 20 s (then killed)
+  and every field is checked (format, numbering, hex roots, lengths, no control characters, passage ranges). The
+  block passes the content gate and sits in its own system message. When the gate refuses the block (the locked
+  child-safety baseline reads a block as one document, so two harmless passages can trip it together: 12 of 100
+  eval turns), the runtime leaves out the passages the gate refuses instead of refusing the turn
+  (`fit_to_gate`): only passages that pass alone are kept, the lowest-ranked go while the rest still fails as a
+  block, and the final block passes the normal, audited gate call again. The locked rule is not weakened: nothing
+  it refuses reaches the model (owner decision D10). On Linux x86_64 the helper starts in a new read-only jail:
+  no-new-privs, die-with-parent, CPU-parser rlimits (2 GiB, 600 s CPU, `RLIMIT_FSIZE 0`, 64 files) and a seccomp
+  filter that denies the network, every delete / rename / link / mkdir / mknod / truncate / chmod / chown / xattr /
+  utime call, `process_vm_readv/writev`, `io_uring_*` and `openat2`, and refuses `open` / `openat` with `O_WRONLY`,
+  `O_RDWR`, `O_CREAT` or `O_TRUNC`. The older number-only list (`OCR_TOOL_DENIED`, NTI-104) cannot stop an
+  `O_TRUNC` open from emptying a file; the new filter can (the OCR tool is unchanged: switching it needs a run with
+  Tesseract, which this box lacks).
+- **Why it is secure now:** deny by default and token-guarded (NIST AC-3, CM-7, CWE-306); no request reaches a
+  folder the owner did not register (CWE-22, CWE-59); no planted helper (CWE-426/427); prompts never on argv or in
+  logs (CWE-214, CWE-532); bounded work (CWE-400); a compromised helper cannot change files or reach the network on
+  Linux x86_64 (NIST SC-39, CWE-732, CWE-250).
+- **Accepted risk:** on Windows and macOS the helper runs without an OS sandbox (the project's own memory-safe `nxdb`
+  reading the owner's store). `TODO(security)`: Windows Job Object / AppContainer launch, as planned for the
+  document converter (NTI-70). Stored text can still carry prompt injection; it is labelled as reference data,
+  neutralised by `nxdb` and gated, which lowers but does not remove the risk (OWASP LLM01).
+- **Verification:** `cargo test -p nexus-runtime --lib -- nxdb_routes isolation`: 20 pass, including the real content
+  gate refusing two harmless passages together and the fit keeping the rest, checked passage ranges, and a real jailed
+  helper that tries rm, mv, append, `: >` (truncate), touch (create), mkdir, ln and chmod on a file and changes
+  nothing, and a cBPF evaluation of every x86_64 call number and of open flags (`read_only_program_refuses_writing_
+  opens_and_the_listed_calls`). End to end: the real `nxdb` composes through the jail for every chat of the eval.
+  No dependency added.
+
+## 2026-12-13 — Cloud tab: fixed catalog address, prefilled (not saved) Connection (NTI-125)
+- **Type:** hardening (new feature built with controls)
+- **CVE / CWE / advisory:** none; controls for CWE-918, CWE-20, CWE-22, CWE-522, CWE-862, CWE-400
+- **Severity:** no CVSS scored (no vulnerability found)
+- **Affected:** `claude-rust/core/src/{source_openrouter,hub_bridge,lib}.rs`, claude-ui Discover, Connections, store.
+- **What changed:** Discover reads OpenRouter's public catalog from one fixed address (no key, nothing from the
+  window in the URL, 16 MiB cap, catalog switch applies). Model ids pass an allow-list; open-weight links pass the
+  Hugging Face repository pattern; prices must be finite and not negative. "Use through a Connection" only fills the
+  Connections form: the existing native confirmation (host and key name) still decides the save, and the key stays
+  in the OS key store.
+- **Why it is secure now:** no server-side request forgery from catalog data (CWE-918); a key reaches only the
+  host the person confirmed (CWE-522, CWE-862); no path or repository injection into downloads (CWE-22, CWE-20).
+- **Dependency check:** no new dependencies.
+- **Verification:** `cargo test -p claude-rust-core --lib` (574 passed, incl. `nti125_*`, `hub_cloud_catalog_search`);
+  real gate `nti125_real_openrouter` passed (466 models, 466 rows, 184 open-weight rows; 5 linked repositories
+  exist on Hugging Face; each filter narrows the list).
+
+## 2026-12-13 — LocalAI gallery collection: pinned digest, two-source SHA-256 agreement (NTI-124)
+- **Type:** hardening (new feature built with controls)
+- **CVE / CWE / advisory:** none; controls for CWE-494, CWE-22, CWE-502, CWE-918, CWE-20
+- **Severity:** no CVSS scored (no vulnerability found)
+- **Affected:** `claude-rust/core/src/{collections,discover_filters,hub_bridge,lib}.rs`,
+  `claude-rust/core/model-shelf/localai-collection.json`, `scripts/research/nti124_localai_collection.py`, claude-ui
+  source list.
+- **What changed:** a third-party model list (LocalAI gallery, MIT) is shipped as a compiled-in file whose SHA-256 is
+  pinned; the shell refuses a different file and re-checks each entry (repository and path patterns, 40-hex commit,
+  64-hex SHA-256, licence in the registry). At build time an entry is kept only when the gallery's SHA-256 equals
+  Hugging Face's LFS SHA-256 for the same path at the pinned commit; the gallery YAML is read with `safe_load`.
+  Collection search makes no network request.
+- **Why it is secure now:** a changed list or a file swapped on the Hub after review cannot reach a download
+  (CWE-494, NIST SI-7); no traversal from list data (CWE-22); no YAML object construction (CWE-502).
+- **Dependency check:** no new Rust or npm dependencies; the build script uses PyYAML 6.0.3 already on the build
+  machine (`safe_load` only); OSV.dev query for PyYAML 6.0.3 on 2026-12-13: no advisories.
+- **Verification:** `cargo test -p claude-rust-core --lib` (incl. `nti124_*`, `hub_localai_collection_offline_search`);
+  real gate `nti124_real_collection` passed (50 files of 40 spread entries matched SHA-256 and size at their commit;
+  smallest entry downloaded and verified; wrong digest refused).
+
+## 2026-12-13 — Civitai source: locked safe-content check, safetensors only, SHA-256 (NTI-122)
+- **Type:** hardening (new feature built with controls)
+- **CVE / CWE / advisory:** none; controls for CWE-502, CWE-494, CWE-22, CWE-79, CWE-918, CWE-400, CWE-20
+- **Severity:** no CVSS scored (no vulnerability found; new network surface reviewed before release)
+- **Affected:** `claude-rust/core/src/{source_civitai,model_sources,hub_bridge,lib}.rs`, claude-ui source list.
+- **What changed:** Discover can search and download Civitai image models. Every request sends `nsfw=false`, and the
+  shell screens every answer (search, details, card, file list, download) with a lock that has no switch: Civitai
+  rating PG (`nsfwLevel` 1) only, not `nsfw`/`minor`/`poi`, public, no blocked word in name or tags; missing fields
+  fail closed. Only a version's primary safetensors file is offered, and only when Civitai's pickle and virus scans
+  both say Success and it lists a 64-hex SHA-256; the exact byte size is required. File names come from an ASCII
+  allow-list or are replaced by `civitai-<version>.safetensors`. Descriptions are reduced to plain text (script and
+  style contents dropped). Download redirects may go only to `b2.civitai.com` and Civitai's R2 bucket (added
+  `b2.civitai.com`, seen 2026-12-13 for older files).
+- **Why it is secure now:** mature content stays under the child-safety lock (D10, the only locked rule) because
+  Civitai's mature content cannot be reliably separated from depictions of minors; no pickle loading (CWE-502);
+  integrity by SHA-256 (CWE-494, NIST SI-7); no traversal (CWE-22); no markup from the source (CWE-79); fixed hosts
+  (CWE-918).
+- **Dependency check:** no new dependencies.
+- **Verification:** `cargo test -p claude-rust-core --lib` (567 passed, incl. `nti122_*`,
+  `hub_civitai_safe_content_locked`); real gate `nti122_real_civitai` passed (searches for "nude" and "lingerie"
+  kept 0 of 50 rows, "sexy" 0 of 50; watercolor LoRA 4.7 MB downloaded, SHA-256 matched, wrong digest refused).
 
 ## 2026-12-13 — Ollama pull by name: NEXUS-built file names and digest checks (NTI-120)
 - **Type:** hardening (new feature built with controls)

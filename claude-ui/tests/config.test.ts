@@ -39,6 +39,7 @@ test("defaults keep risky features off and the gateway on the app's own Node", (
   assert.equal(d.services.gateway.enabled, false);
   assert.equal(d.services.gateway.binary, "node");
   assert.equal(d.privacy.allowUpdateChecks, false);
+  assert.equal(d.privacy.allowMatureModels, false, "mature models are off until the person turns them on (D10)");
   assert.deepEqual(d.mcp, { servers: [], allowedTools: [], toolPolicies: {} });
   for (const port of [d.services.proxy.port, d.services.runtime.port, d.services.gateway.port, d.services.ollama.port]) {
     assert.ok(port >= 1024, "unprivileged ports only");

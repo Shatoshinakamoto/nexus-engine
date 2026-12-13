@@ -1,0 +1,11 @@
+id: 2026-12-13_092246Z_desktop-media-rules_099c5fa
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 14
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 101.2
+commit: 099c5fa8dfd988632b94321386ae558b62fd97ff
+machine: cloud

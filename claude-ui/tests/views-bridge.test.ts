@@ -410,6 +410,7 @@ test("the typed bridge only sends allow-listed method names and drops malformed 
     bridge.runtimeModels.eject("qwen2.5:0.5b"),
     bridge.runtimeModels.loaded(),
     bridge.runtimeModels.estimate("/models/x.gguf", 4096),
+    bridge.runtimeModels.importFiles("copy"),
     bridge.system.stats(),
     bridge.localMcp.fromLink("nexus://add_mcp?name=x&config=e30"),
     // NTI-86: held MCP gateway calls.

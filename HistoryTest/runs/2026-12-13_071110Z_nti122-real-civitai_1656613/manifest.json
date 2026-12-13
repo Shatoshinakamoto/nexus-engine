@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "56f8cf3bb39165c48ea3a5c15ab2db9e969aeea851af2c4599c2fef1df3ea32c",
+   "size": 1703
+  },
+  "command.txt": {
+   "sha256": "ff07ae7e147b6618fc6ba32ffd3920984d33c9b47ea498b0212691b300abd646",
+   "size": 156
+  },
+  "environment.md": {
+   "sha256": "fdf39d814d7ec5fc0d1a24946d69a294fec39e4faf5a166dfa294aa8e9a44124",
+   "size": 209
+  },
+  "logs/output.log": {
+   "sha256": "87dc5570c4fa6c8e4ffa32e81aac9074e9d3f47fcce085961535d6d4c9d9d069",
+   "size": 1096
+  },
+  "results/summary.txt": {
+   "sha256": "7b8e3228ab186630cdfe3f562118a0f0432f4944cff3ef7e5c06f6c508b1cd01",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d6aa08c796e0f4dff888a9d093642d130de33639e6e9607a75b410d33b2ffb37",
+  "run_id": "2026-12-13_070146Z_nti121-real-dockerhub_b89fb1f"
+ },
+ "run": {
+  "area": "nti122-real-civitai",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "16566138d8ae301c87cf0e3d11720c2375866526",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T07:11:10Z",
+  "dirty": false,
+  "duration_s": 9.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_071110Z_nti122-real-civitai_1656613",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread Add LM Studio-style model management (NTI-122)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-122 real Civitai gate: safe-content lock on real searches, LoRA download with SHA-256",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

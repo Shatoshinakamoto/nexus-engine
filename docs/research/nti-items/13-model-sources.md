@@ -76,7 +76,7 @@ filter set, the shared design, and the plan rows (`NTI-116`..`NTI-130` in the
 | `NTI-122` | Civitai source (diffusion; mature content locked off) | 8 |
 | `NTI-124` | Curated collections: LocalAI gallery (+ GPT4All study) | 9 |
 | `NTI-125` | Cloud tab: OpenRouter catalog through Connections | 10 |
-| `NTI-128` | Import local model files (sideload) | 11 |
+| `NTI-128` | Import local model files (sideload) — done 2026-12-13 | 11 |
 | `NTI-129` | `nexus get` CLI over every source | 12 |
 | `NTI-126` | Hugging Face mirror and compatible hubs | 13 |
 | `NTI-123` | Kaggle Models (person's token) | 14 |
@@ -84,6 +84,15 @@ filter set, the shared design, and the plan rows (`NTI-116`..`NTI-130` in the
 
 Gate for each source row: a real search returns results in Discover, and one real small file downloads with its
 digest checked (recorded in HistoryTest), plus hostile-answer unit tests.
+
+## 5a. GPT4All model list study (`NTI-124`, 2026-12-13)
+
+`nomic-ai/gpt4all` `gpt4all-chat/metadata/models3.json` at commit `b666d16db5ae` (MIT): 32 entries. 20 files are
+served from `gpt4all.io` and 12 from Hugging Face (`resolve/main`, unpinned). 28 entries carry only an MD5 sum and 4
+(embedding models) a SHA-256. MD5 is not accepted for integrity (project rule), so `gpt4all.io` files cannot be
+checked; the 12 Hugging Face files are already reachable through the normal Hugging Face search, which checks the
+Hub's own SHA-256. Decision: no GPT4All collection; the LocalAI gallery (SHA-256 per file) is the curated
+collection.
 
 ## 6. Sources (read 2026-12-13)
 

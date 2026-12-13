@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "acaa68dcde052a049f8b5df2ab023058ea6ff7ec9c5d3e74127a6e6d915e756a",
+   "size": 1867
+  },
+  "command.txt": {
+   "sha256": "0fc15ef7c81b1909e21b757c836a07053d578620ced8f912946bba4d15d72afc",
+   "size": 127
+  },
+  "environment.md": {
+   "sha256": "d2b10841a83ce38840d2ac72709aba56bd31909ad932d2704eff167a124dbf92",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "39f8a29921ab335373d5c5b0fe34b01ee2d64b9e527f6a1905c6860958a9883b",
+   "size": 1997
+  },
+  "results/summary.txt": {
+   "sha256": "9d9049fea1903c2b55c9c84d7ca4e8aef347d745a9855faf69660745537c7dc4",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "091341382613650da5958681ad964e26772ccb89b09b10685d28d23e08f200b9",
+  "run_id": "2026-12-13_081419Z_runtime_5aa33f0"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "12c509d3e205d858ffc8bccd0186f0545b2aefd7",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T08:34:04Z",
+  "dirty": false,
+  "duration_s": 1.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_083404Z_runtime_12c509d",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 21,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NXDB-39b desktop card (Design the new database LLM architecture)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NXDB-39b: nxdb config patch + preview gate step, nexus-runtime unit tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

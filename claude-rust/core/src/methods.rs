@@ -11,7 +11,7 @@
 //! Dependencies: none.
 
 /// Every bridge method the window may call, in the TypeScript order.
-pub const BRIDGE_METHODS: [&str; 115] = [
+pub const BRIDGE_METHODS: [&str; 116] = [
     "app.info",
     "app.openExternal",
     "app.diagnostics",
@@ -143,6 +143,7 @@ pub const BRIDGE_METHODS: [&str; 115] = [
     "models.eject",
     "models.loaded",
     "models.estimate",
+    "models.import",
     "system.stats",
     "localMcp.fromLink",
     // NTI-86: the MCP gateway's held tool calls (list, decline, approve after the native dialog).
@@ -215,7 +216,7 @@ pub const PROXY_ACTIONS: [&str; 51] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 150] = [
+pub const RUNTIME_ACTIONS: [&str; 154] = [
     "health",
     "models",
     "safeguardsGet",
@@ -388,6 +389,11 @@ pub const RUNTIME_ACTIONS: [&str; 150] = [
     "embodbStatus",
     "embodbTools",
     "embodbConfigSet",
+    // NXDB stores as chat context (docs/features/nxdb-chat-context.md, NXDB-39b): settings, store list, preview.
+    "nxdbConfig",
+    "nxdbConfigSet",
+    "nxdbList",
+    "nxdbContext",
 ];
 
 /// Proxy actions that change state or run code: confirmed natively and audited.
@@ -410,7 +416,7 @@ pub const SENSITIVE_PROXY_ACTIONS: [&str; 13] = [
 ];
 
 /// Runtime actions that change state: confirmed natively and audited.
-pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 57] = [
+pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 58] = [
     "safeguardsToggle",
     // Switching a media safety rule off or on: confirmed natively and written to the activity log.
     "mediaSafeguardsToggle",
@@ -485,6 +491,8 @@ pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 57] = [
     "sitesSettingsSet",
     // Embodied memory: turning it on or allowing writes lets agents keep records of screens, tasks and skills.
     "embodbConfigSet",
+    // NXDB: turning it on, binding stores to models or changing the store list changes what chats are given as context.
+    "nxdbConfigSet",
 ];
 
 /// Named slots of the encrypted vault.

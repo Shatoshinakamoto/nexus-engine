@@ -1,0 +1,11 @@
+id: 2026-12-13_073715Z_nti125-real-openrouter_7ed4a41
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 6.9
+commit: 7ed4a41e4dcb4f0be7e3eb9535166cd77f138f50
+machine: cloud

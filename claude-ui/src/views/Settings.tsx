@@ -520,6 +520,9 @@ function Privacy({ config, update }: SectionProps) {
           <Switch label="Check for updates" checked={config.privacy.allowUpdateChecks} onChange={(v) => set({ allowUpdateChecks: v })} />
         </SettingRow>
         <UpdateCheck />
+        <SettingRow title="Show mature (18+) models" description="Lets Models › Discover list Civitai models rated above PG. Off by default. Models that sexualise minors, or that are marked as showing real people, are never shown whatever this says.">
+          <Switch label="Show mature (18+) models" checked={config.privacy.allowMatureModels} onChange={(v) => set({ allowMatureModels: v })} />
+        </SettingRow>
       </Card>
       <Card title="Never sent">
         <p className="small">

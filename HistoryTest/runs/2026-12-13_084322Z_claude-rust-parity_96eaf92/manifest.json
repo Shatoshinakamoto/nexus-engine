@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a7bcb71017245f877e99b24cbaa64fac2f1c93944a69976245a06ee8d5cb5c99",
+   "size": 1366
+  },
+  "command.txt": {
+   "sha256": "b0bf27ba106d7ba669dc7b21817b2012e50835bfc99dd01b520c97bede4214c3",
+   "size": 118
+  },
+  "environment.md": {
+   "sha256": "c0cdc429f701e1d48efc6cb14ce2d3eb357a18e54dadc781531f38a2dbcc56e5",
+   "size": 208
+  },
+  "logs/output.log": {
+   "sha256": "14fe072813b00e4a32b127d7d99ae934f02784e9fb57e96f9ce8735407e76f45",
+   "size": 800
+  },
+  "results/summary.txt": {
+   "sha256": "8157b2c34a91d0109a7625e8f4149528f36c5f5530fe849f35fe8e361f8e2b96",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "35244131e40212aeefda6ccfe1ee12723bb646cb571e68695f88653be8acd346",
+  "run_id": "2026-12-13_084234Z_claude-rust-core_96eaf92"
+ },
+ "run": {
+  "area": "claude-rust-parity",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "96eaf92eba735cdca65e37fcb8d56fbf09224592",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T08:43:22Z",
+  "dirty": false,
+  "duration_s": 1.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_084322Z_claude-rust-parity_96eaf92",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 13,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "parity fixtures after privacy.allowMatureModels",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

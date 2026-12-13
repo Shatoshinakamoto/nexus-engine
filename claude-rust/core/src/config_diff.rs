@@ -372,6 +372,10 @@ pub fn config_changes(prev: &DesktopConfig, next: &DesktopConfig) -> Vec<ConfigC
             false,
         );
     }
+    if prev.privacy.allow_mature_models != next.privacy.allow_mature_models {
+        let state = if next.privacy.allow_mature_models { "shown" } else { "hidden" };
+        add("privacy.allowMatureModels".into(), format!("Mature (18+) models {state}"), false);
+    }
     if prev.appearance.theme != next.appearance.theme {
         add(
             "appearance.theme".into(),

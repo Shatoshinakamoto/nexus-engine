@@ -118,6 +118,7 @@ export function configChanges(prev: DesktopConfig, next: DesktopConfig): ConfigC
   for (const k of ["allowCatalogSearch", "allowUpdateChecks"] as const) {
     if (prev.privacy[k] !== next.privacy[k]) add(`privacy.${k}`, `${k === "allowCatalogSearch" ? "Catalog search" : "Update checks"} ${next.privacy[k] ? "allowed" : "turned off"}`);
   }
+  if (prev.privacy.allowMatureModels !== next.privacy.allowMatureModels) add("privacy.allowMatureModels", `Mature (18+) models ${next.privacy.allowMatureModels ? "shown" : "hidden"}`);
   for (const k of ["theme", "density", "reduceMotion"] as const) {
     if (prev.appearance[k] !== next.appearance[k]) add(`appearance.${k}`, `Appearance ${k === "reduceMotion" ? "reduced motion" : k}: ${String(next.appearance[k])}`);
   }

@@ -16,6 +16,122 @@
 ### Security
 - `GET /v1/nexus/media/consent` (consent records naming real people) now needs the management token like the other
   management reads.
+## 2026-12-13 - Accuracy modes: best-of-N candidates in the work loop, LCB accuracy modes (ACC-1..4)
+### Added
+- `nexus-develop work --candidates N` (1-8, default off) and `--candidate-temperature T` (ACC-1): after a failing
+  check, up to N-1 sampled answers per item, first one the approved check passes is kept, others rolled back. Report
+  `candidateCalls`, `candidateWins`. Qwen2.5-Coder-1.5B on 80 LCB easy problems: 13.75% -> 42.5%.
+- `scripts/lcb/accuracy_modes.py` (`bestof`, `repair`, `escalate`) with tests; `lcb_child.py` opt-in failure detail.
+- `docs/features/accuracy-modes.md`, `docs/research/accuracy-retest-dropped-items.md` (inventory of dropped items and
+  their accuracy retest).
+### Changed
+- `nexus_lcb.py select` writes `n_public`. LiveCodeBench method rule now uses the Speed/Accuracy/Usage triangle.
+- Arena catalog "Adaptive committee sizing" and NTI-111 rows updated with the retest results.
+## 2026-12-13 - `nexus get` and a mature-content switch for Civitai (NTI-129, D10)
+### Added
+- `nexus get TARGET` (`claude-rust/core/src/model_get.rs`): search and download a model from Hugging Face,
+  ModelScope, Ollama (by name), Docker Hub `ai/` or Civitai into the NEXUS library, with `--list`, `--quant`,
+  `--revision`, `--source`, `--mature`, `--yes`; terminal confirmation before any download. Command page
+  `docs/commands/nexus-get.md`; gate `scripts/research/nti129_get_gate.py`.
+- Settings › Privacy › **Show mature (18+) models** (`privacy.allowMatureModels`, off by default).
+### Changed
+- Civitai mature content is no longer locked off: it follows the new switch (owner, 2026-12-13: only child safety
+  is locked). The child-safety lock stays on whatever the switch says (`minor` flag, child-safety words, young-people
+  words on mature models, real-person `poi` models).
+- Discover's source side moved into `core/src/model_resolve.rs`, shared by the window and `nexus get` (no behaviour
+  change; all bridge tests unchanged).
+- Parity generator: `privacy.allowMatureModels` is adapted around the frozen Electron answers (`dropAddedKeys` /
+  `addAddedKeys` in `parity/generate-fixtures.ts`).
+## 2026-12-13 - NXDB stores card in NEXUS Desktop (NXDB-39b)
+### Added
+- **Model Workshop › NXDB stores** (`claude-ui/src/components/NxdbStores.tsx`, rules `claude-ui/src/lib/nxdb.ts`):
+  switch NXDB chat context on or off, automatic use for bound models, context budget, register and remove store
+  folders (optionally bound to a model; removing never touches the folder), helper and per-store status, and a
+  question preview with sources, tokens, compose time and passages left out by the content check.
+- Window runtime actions `nxdbConfig`, `nxdbList`, `nxdbContext` and the sensitive `nxdbConfigSet` (native
+  confirmation with its own wording, audit) in `claude-ui/src/shared/endpoints.ts`, `bridge/types.ts`, `mock.ts`
+  (honest preview: off, nothing registered) and `claude-rust/core/src/{endpoints,methods,describe}.rs`; parity
+  fixtures regenerated (1,650 new cases, no existing answer changed). Tests `claude-ui/tests/nxdb.test.ts`,
+  `endpoints.rs` `nxdb_bodies_keep_only_the_documented_keys`.
+### Changed
+- `POST /v1/nexus/nxdb/config` is now a patch (`nxdb_routes::ConfigPatch`, `apply_patch`): only the keys sent change,
+  read-change-validate-save happens under one lock, and a damaged file is replaced only by a patch naming `stores`.
+- `POST /v1/nexus/nxdb/context` (preview) runs the same content-gate step as a chat, so it shows exactly what a chat
+  would be given.
+
+## 2026-12-13 - Import local model files into My Models (NTI-128)
+### Added
+- My Models › **Import files…** (bridge `models.import`, `claude-rust/core/src/model_import.rs`): choose GGUF or
+  safetensors files in the native dialog and copy, hard-link or move them into
+  `~/.cache/nexus/models/imported/<publisher>/<model>/` after one native confirmation (LM Studio `lms import`
+  counterpart). Copies report their SHA-256. BRIDGE_METHODS is now 116.
+- nexus-runtime lists the NEXUS library (`imported`, `hf`, `modelscope`, `docker`, `ollama`, `civitai` areas) as
+  `<area>--<owner>--<name>`, so imported and Discover-downloaded models load from My Models (`NEXUS_DIRECT_LIBRARY=0`
+  turns it off).
+- Gate: `scripts/research/nti128_import_gate.py` + ignored test `claude-rust/core/tests/nti128_real_import.rs`.
+
+## 2026-12-13 - NXDB stores as chat context (`nexus_nxdb`, NXDB-39)
+### Added
+- Opt-in NXDB chat context: `POST /v1/chat/completions` takes `"nexus_nxdb": "<store>"` (or, with `auto_bound`, the
+  store registered for the chat's model); the nexus-database `nxdb` binary composes the context for the last user
+  message (`nxdb compose STORE - --chat`), it is added as its own system message, and the response carries
+  `nexus_nxdb` (store, path, tokens, partitions read / unreadable, compose time, numbered sources with partition
+  roots). Streaming chats carry it on the last chunk. Code `crates/nexus-runtime/src/nxdb_routes.rs`, wiring in
+  `server.rs`.
+- Management routes `GET/POST /v1/nexus/nxdb/config`, `GET /v1/nexus/nxdb/list`, `POST /v1/nexus/nxdb/context`
+  (preview). Config `<models_dir>/.nexus-nxdb/nxdb.json` (off by default; up to 64 registered stores).
+- `isolation::pre_exec_plan_read_only` and `READ_ONLY_HELPER_DENIED`: a jail for helpers that may only read
+  files (seccomp also checks `open` / `openat` flags; `build_read_only_program`).
+- Content gate fit for NXDB context (`nxdb_routes::fit_to_gate`, `server.rs` `gate_nxdb_context`): when the gate
+  refuses the context block, the passages it refuses are left out instead of refusing the chat turn; the response
+  says `left_out_by_gate`. Found by the eval: the locked child-safety baseline refused 12 of 100 NXDB turns (3 of 100
+  catdb turns) whose harmless encyclopedia passages tripped it together.
+- Eval `tests/real/runtime/nxdb_chat_eval.py` (no context vs catdb vs NXDB through the runtime; `--free-form`,
+  `--conds`, refusal labels).
+- Docs: [features/nxdb-chat-context.md](features/nxdb-chat-context.md),
+  [configuration/nxdb-json.md](configuration/nxdb-json.md), [commands/nxdb-chat-eval.md](commands/nxdb-chat-eval.md).
+### Security
+- The `nxdb` helper runs with fixed arguments, an empty environment and the prompt on stdin, capped (64 KiB in, 8 MiB
+  out, 256 sources) and timed (20 s); on Linux x86_64 in a read-only jail (rlimits, no network, no file changes, no
+  write/create/truncate opens). No sandbox on other platforms yet (accepted risk, SECURITY-LOG).
+
+## 2026-12-13 - Cloud tab in Discover: OpenRouter catalog through Connections (NTI-125)
+### Added
+- **Cloud (OpenRouter)** source chip: OpenRouter's public model catalog with context length, price per million
+  tokens, vision / tools / reasoning / open-weights badges, "Open weights only" and "Free only" filters
+  (`claude-rust/core/src/source_openrouter.rs`). **Use through a Connection** prefills the OpenRouter Connection
+  (saved only after the native confirmation); **Run it locally** opens an open-weight model's Hugging Face
+  repository.
+- Real gate `claude-rust/core/tests/nti125_real_openrouter.rs` (ignored by default).
+
+## 2026-12-13 - LocalAI gallery collection in Discover (NTI-124)
+### Added
+- **LocalAI gallery** source chip: an offline search over 990 checked entries of LocalAI's model gallery (MIT),
+  each pinned to a Hugging Face commit with SHA-256 per file (`claude-rust/core/src/collections.rs`,
+  `claude-rust/core/model-shelf/localai-collection.json`, digest pinned).
+- Build script `scripts/research/nti124_localai_collection.py`; real gate
+  `claude-rust/core/tests/nti124_real_collection.rs` (ignored by default).
+### Changed
+- Discover's fit filter uses a row's real download size when it has one (collections) instead of the Q4 estimate.
+## 2026-12-13 - Plan: names for merge, fuse, grow and training from existing models (MBT)
+### Added
+- [`docs/roadmap/MODEL-BUILDING-TERMS-PLAN.md`](roadmap/MODEL-BUILDING-TERMS-PLAN.md): inventory of every feature that
+  builds a model from other models (18 features), the overlaps (Merge, Fuse and Slice fuse are one operation; "fuse" means
+  cross-family in the literature and in the track-2 spec; "grow", "teach" and "compose" each mean two things; Grow writes
+  lineage `merge`), the recommended scheme (umbrella "Build and train from existing models"; Build lane Merge, Grow,
+  Bundle, Bake, Carve; Train lane Train, Distil, Fuse, Heal, Self-train; Teach for databases), migration rules (machine
+  names stay aliases forever, old identifiers never get a new meaning) and rows `MBT-0`..`MBT-14`. No code renamed.
+
+## 2026-12-13 - Civitai image models in Discover, safe content locked on (NTI-122)
+### Added
+- **Civitai (images)** source chip: search Civitai's public API or paste a civitai.com/models address; checkpoints,
+  LoRA / LoCon / DoRA, embeddings and VAEs as safetensors only, each checked against Civitai's SHA-256
+  (`claude-rust/core/src/source_civitai.rs`). A safe-content lock (PG only, flagged models and blocked words hidden)
+  runs on every answer and cannot be turned off; the window shows how many rows it hid.
+- Real gate `claude-rust/core/tests/nti122_real_civitai.rs` (ignored by default).
+### Changed
+- Civitai downloads may also redirect to `b2.civitai.com` (Civitai's own storage front for older files).
+- Every Discover source is now offered (no more "not available in Discover yet").
 
 ## 2026-12-13 - Browser agent 7B gates re-run: NTI-87 16/20 and held-out 6/10, NTI-77 memory -5.5% (not met)
 ### Changed

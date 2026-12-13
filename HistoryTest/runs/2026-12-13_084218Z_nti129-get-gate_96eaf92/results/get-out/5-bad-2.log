@@ -1,0 +1,4 @@
+$ nexus get ollama:two words
+nexus get: Ollama models are pulled by name, for example qwen2.5:0.5b or llama3.2:1b. NEXUS does not search ollama.com (its terms do not allow automated access); browse ollama.com/library in your browser and type the name here.
+
+[exit 2]

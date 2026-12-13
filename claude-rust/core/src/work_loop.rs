@@ -73,6 +73,11 @@ pub trait Model {
     fn chat_slot(&mut self, _slot: &str, system: &str, user: &str) -> Result<String, String> {
         self.chat(system, user)
     }
+    /// ACC-1: one more answer to the same question, sampled at `temperature` with `seed` (an endpoint that cannot
+    /// sample returns its normal answer; the default does exactly that).
+    fn chat_sample(&mut self, slot: &str, system: &str, user: &str, _temperature: f32, _seed: u64) -> Result<String, String> {
+        self.chat_slot(slot, system, user)
+    }
     /// Tokens the endpoint reported so far: (prompt, completion), summed over calls (CLI-8 receipts; 0 when unknown).
     fn usage(&self) -> (u64, u64) {
         (0, 0)
@@ -116,6 +121,11 @@ pub struct WorkSpec {
     pub map_chars: usize,
     /// Show long files whole and expect whole-file rewrites (the behaviour before DEV-10 delta repair; for comparison).
     pub whole_files: bool,
+    /// ACC-1 (opt-in, accuracy over speed): answers per item and round when the check fails; 1 = off (default),
+    /// at most [`MAX_CANDIDATES`]. Each extra answer costs one model call and one check run.
+    pub candidates: usize,
+    /// Sampling temperature for the extra candidates (0..=2; 0.8 measured on LiveCodeBench).
+    pub candidate_temperature: f32,
 }
 
 /// One planned item.
@@ -143,6 +153,9 @@ pub struct WorkReport {
     pub checks_replayed: usize,
     pub refused_writes: Vec<String>,
     pub check_tails: Vec<String>,
+    /// ACC-1: extra candidate answers asked, and rounds a candidate made pass.
+    pub candidate_calls: usize,
+    pub candidate_wins: usize,
 }
 
 impl WorkReport {
@@ -151,6 +164,7 @@ impl WorkReport {
         json!({
             "passed": self.passed, "rounds": self.rounds, "modelCalls": self.model_calls,
             "filesWritten": self.files_written, "editsApplied": self.edits_applied, "checksReplayed": self.checks_replayed, "refusedWrites": self.refused_writes,
+            "candidateCalls": self.candidate_calls, "candidateWins": self.candidate_wins,
             "coordinator": self.coordinator, "workers": self.workers, "itemIds": self.item_ids,
             "items": self.items.iter().map(|i| json!({"title": i.title, "files": i.files})).collect::<Vec<_>>(),
             "lastCheckOutput": self.check_tails.last(),
@@ -984,6 +998,180 @@ pub fn run_command_with(
     })
 }
 
+/// Most answers one item may get per round with `--candidates` (ACC-1; CWE-400: bounds model calls and check runs).
+pub const MAX_CANDIDATES: usize = 8;
+
+/// ACC-1 candidate search (opt-in). For each item in turn, asks its worker for up to `spec.candidates - 1` more
+/// answers with [`Model::chat_sample`] (temperature `spec.candidate_temperature`, a distinct seed per try), writes
+/// each through [`apply_answer`], runs the check, and keeps the first answer under which it passes. A failing
+/// candidate is rolled back to the item's files as they were before it, so the project ends either passing or exactly
+/// as the normal round left it.
+///
+/// Returns the passing check result, or `None` when no candidate passed.
+/// Security: candidates are ordinary worker answers and go through the same write rules; the only command run is the
+/// approved check (`check`); snapshots hold at most [`MAX_FILES_PER_ITEM`] files of at most [`MAX_FILE_BYTES`] each.
+#[allow(clippy::too_many_arguments)]
+fn try_candidates(
+    root: &Path,
+    plan: &[PlanItem],
+    prompts: &[String],
+    workers: &[String],
+    protected: &[String],
+    spec: &WorkSpec,
+    round: usize,
+    model: &mut dyn Model,
+    check: &mut dyn FnMut() -> Result<(bool, Option<i32>, String), String>,
+    rep: &mut WorkReport,
+    log: &mut dyn Write,
+) -> Result<Option<(bool, Option<i32>, String)>, String> {
+    let extra = spec.candidates.clamp(1, MAX_CANDIDATES) - 1;
+    let temp = if spec.candidate_temperature.is_finite() { spec.candidate_temperature.clamp(0.0, 2.0) } else { 0.8 };
+    let mut notes = std::collections::HashMap::new();
+    for (i, it) in plan.iter().enumerate() {
+        let Some(user) = prompts.get(i) else { break };
+        let w = &workers[i % workers.len().max(1)];
+        let saved = snapshot_files(root, &it.files);
+        for k in 1..=extra {
+            rep.model_calls += 1;
+            rep.candidate_calls += 1;
+            let seed = (round as u64) * 1000 + (i as u64) * 10 + k as u64;
+            let ans = model.chat_sample(w, WORK_SYSTEM, user, temp, seed)?;
+            apply_answer(root, it, protected, spec.whole_files, &ans, i, &mut notes, rep);
+            let res = check()?;
+            let _ = writeln!(log, "round {round}: item {} candidate {} check {}", i + 1, k + 1,
+                             if res.0 { "passed" } else { "failed" });
+            if res.0 {
+                rep.candidate_wins += 1;
+                return Ok(Some(res));
+            }
+            restore_files(root, &saved);
+        }
+    }
+    Ok(None)
+}
+
+/// The item's files as they are now (`None` = missing), for [`restore_files`]. Only regular files are read, at most
+/// [`MAX_FILE_BYTES`] + 1 bytes each (CWE-400); paths come from the validated plan.
+fn snapshot_files(root: &Path, files: &[String]) -> Vec<(String, Option<Vec<u8>>)> {
+    files
+        .iter()
+        .filter_map(|f| safe_rel_path(f))
+        .map(|rel| {
+            let p = root.join(&rel);
+            let body = match std::fs::symlink_metadata(&p) {
+                Ok(m) if m.is_file() => std::fs::File::open(&p).ok().and_then(|fh| {
+                    let mut v = Vec::new();
+                    fh.take(MAX_FILE_BYTES as u64 + 1).read_to_end(&mut v).ok().map(|_| v)
+                }),
+                _ => None,
+            };
+            (rel, body)
+        })
+        .collect()
+}
+
+/// Puts the item's files back as [`snapshot_files`] saw them: rewrites saved files atomically, removes files that did
+/// not exist then (regular files only; a link or folder that appeared is left alone and the next check judges it).
+fn restore_files(root: &Path, saved: &[(String, Option<Vec<u8>>)]) {
+    for (rel, body) in saved {
+        let p = root.join(rel);
+        match body {
+            Some(b) => {
+                let _ = write_file_atomic(&p, b);
+            }
+            None => {
+                if std::fs::symlink_metadata(&p).map(|m| m.is_file()).unwrap_or(false) {
+                    let _ = std::fs::remove_file(&p);
+                }
+            }
+        }
+    }
+}
+
+/// Writes one worker answer's `FILE:` and `EDIT:` blocks for item `i` (the DEV-10 rules: only the item's files, inside
+/// the project folder, long files only through EDIT blocks). Refusals go to `rep.refused_writes`, and an EDIT or
+/// long-file refusal is kept in `edit_notes` so the worker hears about it next round.
+///
+/// Security: every write goes through [`write_allowed`] (CWE-22/59/73, protected check files, size cap); EDIT blocks
+/// are applied to the bounded current text only (CWE-400).
+#[allow(clippy::too_many_arguments)]
+fn apply_answer(
+    root: &Path,
+    it: &PlanItem,
+    protected: &[String],
+    whole_files: bool,
+    ans: &str,
+    i: usize,
+    edit_notes: &mut std::collections::HashMap<usize, String>,
+    rep: &mut WorkReport,
+) {
+    let root = root.to_path_buf();
+    for (path, text) in parse_files(ans) {
+        // DEV-10 delta repair, measured 2026-12-07: a worker shown only the outline of a long file answered
+        // with a 15-byte `FILE:` block and wiped the 30 KB module. A file too long to show whole may only
+        // change through EDIT blocks; the refusal goes back to the worker next round.
+        if !whole_files {
+            if let Some(rel) = safe_rel_path(&path) {
+                let long = std::fs::symlink_metadata(root.join(&rel))
+                    .map(|m| m.is_file() && m.len() as usize > BIG_FILE_CHARS)
+                    .unwrap_or(false);
+                if long {
+                    let msg = format!("{rel}: too long to rewrite whole; change it with EDIT blocks");
+                    edit_notes.insert(i, msg.clone());
+                    rep.refused_writes.push(msg);
+                    continue;
+                }
+            }
+        }
+        match write_allowed(&root, &it.files, protected, &path, &text) {
+            Ok(()) => rep.files_written += 1,
+            Err(e) => rep.refused_writes.push(e),
+        }
+    }
+    // DEV-10 delta repair: EDIT blocks change long files in place. Same path checks as whole files.
+    let mut by_file: Vec<(String, Vec<(String, String)>)> = Vec::new();
+    for (path, search, replace) in parse_edits(ans) {
+        let Some(rel) = safe_rel_path(&path) else {
+            rep.refused_writes
+                .push(format!("{path}: not a safe relative path"));
+            continue;
+        };
+        match by_file.iter_mut().find(|(p, _)| *p == rel) {
+            Some((_, v)) => v.push((search, replace)),
+            None => by_file.push((rel, vec![(search, replace)])),
+        }
+    }
+    for (rel, edits) in by_file {
+        let cur = match std::fs::symlink_metadata(root.join(&rel)) {
+            Ok(m) if m.is_file() => {
+                let mut s = String::new();
+                let _ = std::fs::File::open(root.join(&rel)).and_then(|fh| {
+                    fh.take(MAX_FILE_BYTES as u64 + 1).read_to_string(&mut s)
+                });
+                s
+            }
+            _ => {
+                rep.refused_writes
+                    .push(format!("{rel}: EDIT needs an existing file"));
+                continue;
+            }
+        };
+        match apply_edits(&cur, &edits)
+            .and_then(|t| write_allowed(&root, &it.files, protected, &rel, &t))
+        {
+            Ok(()) => {
+                rep.files_written += 1;
+                rep.edits_applied += edits.len();
+            }
+            Err(e) => {
+                let msg = format!("{rel}: {e}");
+                edit_notes.insert(i, msg.clone());
+                rep.refused_writes.push(msg);
+            }
+        }
+    }
+}
+
 /// Runs the whole loop. `log` gets one line per step (no file contents, no model text beyond titles).
 pub fn run(
     spec: &WorkSpec,
@@ -1155,6 +1343,8 @@ pub fn run(
     let mut unchanged_since: Option<usize> = None;
     for round in 1..=rounds {
         rep.rounds = round;
+        // ACC-1: each worker's prompt of this round, kept so extra candidates can be asked the same question.
+        let mut prompts: Vec<String> = Vec::with_capacity(plan.len());
         for (i, it) in plan.iter().enumerate() {
             let w = rep.workers[i % workers].clone();
             let me = Who::Model { thread: w.clone() };
@@ -1202,70 +1392,8 @@ pub fn run(
             }
             rep.model_calls += 1;
             let ans = model.chat_slot(&w, WORK_SYSTEM, &user)?;
-            for (path, text) in parse_files(&ans) {
-                // DEV-10 delta repair, measured 2026-12-07: a worker shown only the outline of a long file answered
-                // with a 15-byte `FILE:` block and wiped the 30 KB module. A file too long to show whole may only
-                // change through EDIT blocks; the refusal goes back to the worker next round.
-                if !spec.whole_files {
-                    if let Some(rel) = safe_rel_path(&path) {
-                        let long = std::fs::symlink_metadata(root.join(&rel))
-                            .map(|m| m.is_file() && m.len() as usize > BIG_FILE_CHARS)
-                            .unwrap_or(false);
-                        if long {
-                            let msg = format!("{rel}: too long to rewrite whole; change it with EDIT blocks");
-                            edit_notes.insert(i, msg.clone());
-                            rep.refused_writes.push(msg);
-                            continue;
-                        }
-                    }
-                }
-                match write_allowed(&root, &it.files, &protected, &path, &text) {
-                    Ok(()) => rep.files_written += 1,
-                    Err(e) => rep.refused_writes.push(e),
-                }
-            }
-            // DEV-10 delta repair: EDIT blocks change long files in place. Same path checks as whole files.
-            let mut by_file: Vec<(String, Vec<(String, String)>)> = Vec::new();
-            for (path, search, replace) in parse_edits(&ans) {
-                let Some(rel) = safe_rel_path(&path) else {
-                    rep.refused_writes
-                        .push(format!("{path}: not a safe relative path"));
-                    continue;
-                };
-                match by_file.iter_mut().find(|(p, _)| *p == rel) {
-                    Some((_, v)) => v.push((search, replace)),
-                    None => by_file.push((rel, vec![(search, replace)])),
-                }
-            }
-            for (rel, edits) in by_file {
-                let cur = match std::fs::symlink_metadata(root.join(&rel)) {
-                    Ok(m) if m.is_file() => {
-                        let mut s = String::new();
-                        let _ = std::fs::File::open(root.join(&rel)).and_then(|fh| {
-                            fh.take(MAX_FILE_BYTES as u64 + 1).read_to_string(&mut s)
-                        });
-                        s
-                    }
-                    _ => {
-                        rep.refused_writes
-                            .push(format!("{rel}: EDIT needs an existing file"));
-                        continue;
-                    }
-                };
-                match apply_edits(&cur, &edits)
-                    .and_then(|t| write_allowed(&root, &it.files, &protected, &rel, &t))
-                {
-                    Ok(()) => {
-                        rep.files_written += 1;
-                        rep.edits_applied += edits.len();
-                    }
-                    Err(e) => {
-                        let msg = format!("{rel}: {e}");
-                        edit_notes.insert(i, msg.clone());
-                        rep.refused_writes.push(msg);
-                    }
-                }
-            }
+            apply_answer(&root, it, &protected, spec.whole_files, &ans, i, &mut edit_notes, &mut rep);
+            prompts.push(user.clone());
             cstore.act(
                 &me,
                 "statusSet",
@@ -1298,6 +1426,20 @@ pub fn run(
                 }
                 res
             }
+        };
+        // ACC-1 (owner rule 2026-12-13, accuracy over speed; opt-in `--candidates N`): when the check fails, ask
+        // each item's worker for up to N-1 more answers at a sampling temperature and keep the first under which the
+        // approved check passes; a candidate that fails is rolled back. LiveCodeBench, Qwen2.5-Coder-1.5B, 80
+        // problems: pass@1 13.75 % -> 42.5 % at 2.75x model time (docs/research/accuracy-retest-dropped-items.md).
+        let (passed, code, tail) = if !passed && spec.candidates > 1 {
+            let mut check_fn = || run_check(&root, &check);
+            match try_candidates(&root, &plan, &prompts, &rep.workers.clone(), &protected, spec, round, model,
+                                 &mut check_fn, &mut rep, log)? {
+                Some(res) => res,
+                None => (passed, code, tail),
+            }
+        } else {
+            (passed, code, tail)
         };
         let _ = writeln!(
             log,
@@ -1426,14 +1568,43 @@ impl Model for HttpModel {
     }
 
     fn chat_turns(&mut self, slot: &str, system: &str, turns: &[(String, String)]) -> Result<String, String> {
+        self.chat_turns_with(slot, system, turns, 0.2, None)
+    }
+
+    fn chat_sample(&mut self, slot: &str, system: &str, user: &str, temperature: f32, seed: u64) -> Result<String, String> {
+        self.chat_turns_with(slot, system, &[("user".to_string(), user.to_string())], temperature, Some(seed))
+    }
+
+    fn usage(&self) -> (u64, u64) {
+        (self.prompt_tokens, self.completion_tokens)
+    }
+}
+
+impl HttpModel {
+    /// One chat call with an explicit temperature and optional seed (ACC-1 candidates); see [`Model::chat_turns`].
+    fn chat_turns_with(
+        &mut self,
+        slot: &str,
+        system: &str,
+        turns: &[(String, String)],
+        temperature: f32,
+        seed: Option<u64>,
+    ) -> Result<String, String> {
         let mut messages = vec![json!({"role": "system", "content": system})];
         for (role, text) in turns {
             // SECURITY: only the two conversation roles are sent; a caller cannot inject a second system turn.
             let role = if role == "assistant" { "assistant" } else { "user" };
             messages.push(json!({"role": role, "content": text}));
         }
-        let mut body = json!({"model": self.model, "temperature": 0.2, "max_tokens": self.max_tokens,
+        // SECURITY: temperature is clamped to a finite 0..=2 (CWE-20); the seed is a plain integer.
+        let t = if temperature.is_finite() { temperature.clamp(0.0, 2.0) } else { 0.2 };
+        // f32 -> f64 with 3 decimals, so 0.7 is sent as 0.7 (not 0.699999988).
+        let t = (t as f64 * 1000.0).round() / 1000.0;
+        let mut body = json!({"model": self.model, "temperature": t, "max_tokens": self.max_tokens,
             "messages": messages});
+        if let Some(sd) = seed {
+            body["seed"] = json!(sd);
+        }
         let warm = self.warm && !slot.is_empty();
         if warm {
             body["nexus_linger_secs"] = json!(300);
@@ -1492,15 +1663,95 @@ impl Model for HttpModel {
             .map(str::to_string)
             .ok_or_else(|| "The model endpoint's answer has no message.".into())
     }
-
-    fn usage(&self) -> (u64, u64) {
-        (self.prompt_tokens, self.completion_tokens)
-    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Scripted model for ACC-1: returns its answers in order and records the sampling settings it was asked for.
+    struct Seq(Vec<String>, Vec<(f32, u64)>);
+    impl Model for Seq {
+        fn chat(&mut self, _: &str, _: &str) -> Result<String, String> {
+            Ok(self.0.remove(0))
+        }
+        fn chat_sample(&mut self, _: &str, _: &str, _: &str, t: f32, seed: u64) -> Result<String, String> {
+            self.1.push((t, seed));
+            Ok(self.0.remove(0))
+        }
+    }
+
+    fn acc_spec(root: &Path, candidates: usize) -> WorkSpec {
+        WorkSpec {
+            project_id: "pj_0000000000000001".into(),
+            goal: String::new(),
+            root: root.to_path_buf(),
+            check: CheckSpec { id: String::new(), argv: vec![], workdir: String::new(), timeout_secs: 5 },
+            workers: 1,
+            max_rounds: 1,
+            map_chars: 0,
+            whole_files: false,
+            candidates,
+            candidate_temperature: 0.8,
+        }
+    }
+
+    #[test]
+    fn candidates_keep_the_first_passing_answer_and_roll_back_failures() {
+        let root = std::env::temp_dir().join(format!("nexus-acc1-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::write(root.join("a.txt"), "orig").unwrap();
+        let plan = vec![PlanItem { title: "a".into(), files: vec!["a.txt".into()], instructions: String::new() }];
+        let ans = |t: &str| format!("FILE: a.txt\n```\n{t}\n```\n");
+        let pass = |root: &Path| std::fs::read_to_string(root.join("a.txt")).unwrap_or_default().trim() == "good";
+
+        // Second candidate passes: it is kept, the search stops, sampling settings are passed through.
+        let mut m = Seq(vec![ans("bad"), ans("good"), ans("never asked")], vec![]);
+        let mut rep = WorkReport::default();
+        let r2 = root.clone();
+        let mut check = move || Ok::<_, String>((pass(&r2), Some(0), String::new()));
+        let got = try_candidates(&root, &plan, &["q".into()], &["w".into()], &[], &acc_spec(&root, 4), 1, &mut m,
+                                 &mut check, &mut rep, &mut std::io::sink()).unwrap();
+        assert!(got.unwrap().0);
+        assert_eq!(std::fs::read_to_string(root.join("a.txt")).unwrap().trim(), "good");
+        assert_eq!((rep.candidate_calls, rep.candidate_wins), (2, 1));
+        assert_eq!(m.1.iter().map(|x| x.0).collect::<Vec<_>>(), vec![0.8, 0.8]);
+        assert_ne!(m.1[0].1, m.1[1].1, "each candidate gets its own seed");
+
+        // No candidate passes: every one is rolled back, the file is as before the search.
+        std::fs::write(root.join("a.txt"), "orig").unwrap();
+        let mut m = Seq(vec![ans("bad1"), ans("bad2")], vec![]);
+        let mut rep = WorkReport::default();
+        let r2 = root.clone();
+        let mut check = move || Ok::<_, String>((pass(&r2), Some(1), String::new()));
+        let got = try_candidates(&root, &plan, &["q".into()], &["w".into()], &[], &acc_spec(&root, 3), 1, &mut m,
+                                 &mut check, &mut rep, &mut std::io::sink()).unwrap();
+        assert!(got.is_none());
+        assert_eq!(std::fs::read_to_string(root.join("a.txt")).unwrap(), "orig");
+        assert_eq!((rep.candidate_calls, rep.candidate_wins), (2, 0));
+
+        // A file that did not exist before a failing candidate is removed again; writes outside the item are refused.
+        std::fs::remove_file(root.join("a.txt")).unwrap();
+        let mut m = Seq(vec![format!("{}FILE: ../escape.txt\n```\nx\n```\n", ans("bad"))], vec![]);
+        let mut rep = WorkReport::default();
+        let r2 = root.clone();
+        let mut check = move || Ok::<_, String>((pass(&r2), Some(1), String::new()));
+        assert!(try_candidates(&root, &plan, &["q".into()], &["w".into()], &[], &acc_spec(&root, 2), 1, &mut m,
+                               &mut check, &mut rep, &mut std::io::sink()).unwrap().is_none());
+        assert!(!root.join("a.txt").exists());
+        assert!(!root.parent().unwrap().join("escape.txt").exists());
+        assert_eq!(rep.refused_writes.len(), 1);
+
+        // Off (candidates 1) asks nothing; the cap bounds calls.
+        let mut m = Seq(vec![], vec![]);
+        let mut rep = WorkReport::default();
+        let mut check = || Ok::<_, String>((false, Some(1), String::new()));
+        assert!(try_candidates(&root, &plan, &["q".into()], &["w".into()], &[], &acc_spec(&root, 1), 1, &mut m,
+                               &mut check, &mut rep, &mut std::io::sink()).unwrap().is_none());
+        assert_eq!(rep.candidate_calls, 0);
+        let _ = std::fs::remove_dir_all(&root);
+    }
 
     #[test]
     fn paths_are_checked() {

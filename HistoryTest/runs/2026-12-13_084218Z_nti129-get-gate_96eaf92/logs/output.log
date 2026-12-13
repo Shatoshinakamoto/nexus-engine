@@ -1,0 +1,19 @@
+{
+  "verdict": "pass",
+  "checks": {
+    "hf_exit_0": true,
+    "hf_sha256_matches_lfs": true,
+    "hf_sha256": "a25579241bc4d68d246fe9e12720dda4ed2f735d18e677a207d01d55591f6907",
+    "ollama_exit_0": true,
+    "ollama_sha256_matches_layer": true,
+    "no_yes_refused": true,
+    "search_lists_rows": true,
+    "bad_targets_exit_2": true,
+    "bad_codes": [
+      2,
+      2,
+      2,
+      2
+    ]
+  }
+}
