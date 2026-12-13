@@ -11,7 +11,7 @@
 //! Dependencies: none.
 
 /// Every bridge method the window may call, in the TypeScript order.
-pub const BRIDGE_METHODS: [&str; 109] = [
+pub const BRIDGE_METHODS: [&str; 112] = [
     "app.info",
     "app.openExternal",
     "app.diagnostics",
@@ -107,6 +107,10 @@ pub const BRIDGE_METHODS: [&str; 109] = [
     // NTI-88 usage panel (read-only) and NTI-89 chat Run button (native dialog, sandbox only), 2026-12-12.
     "usage.summary",
     "code.run",
+    // NTI-78: browser agent runs from the desktop (native dialogs for the start and every risky action).
+    "browse.start",
+    "browse.status",
+    "browse.stop",
     "quality.plan",
     "quality.findings",
     "quality.head",

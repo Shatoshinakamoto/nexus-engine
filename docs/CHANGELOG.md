@@ -5,6 +5,105 @@
 - A PDF with one wrongly flagged page is no longer refused whole: the page is named in the Markdown with its reason.
 ### Tests
 - `crates/nexus-runtime/tests/nti104_ocr.rs` (jail, OCR off, real Tesseract on 4 encodings); gate `scripts/research/nti104_ocr_gate.py`: 128/128 scanned PDFs converted, median CER 1.4% (runs `HistoryTest/runs/2026-12-13_005900Z_docconv-ocr_94726d1`, `HistoryTest/runs/2026-12-13_005825Z_docconv-ocr_94726d1`; first gate run `HistoryTest/runs/2026-12-13_004613Z_docconv-ocr_0e52b07` failed one check that compared a refusal with a conversion, see its note).
+## 2026-12-13 - Develop rail running/unread marks and chat footer branch and role (NTI-38, part 1)
+### Added
+- Develop rail: a spinner while a chat's model answers and a dot for an answer not opened yet
+  (`claude-ui/src/lib/thread-activity.ts`, `ActivityMark` in `DevelopRail.tsx`; memory only).
+- Develop chat footer: branch of the first attached folder and the chat's role (kind plus coordinator role).
+- `quality.head` also returns `branch` (`claude-rust/core/src/audit_kit.rs` `git_branch`: `.git/HEAD` only, no git run).
+### Tests
+- `HistoryTest/runs/2026-12-13_005953Z_claude-ui_431ded7` (532 passed, 3 skipped; `tests/thread-activity.test.ts`).
+- `HistoryTest/runs/2026-12-13_010019Z_claude-rust_431ded7` (525 passed, 4 ignored; hostile branch names refused).
+## 2026-12-13 - External coding CLIs as coordinator workers (NTI-62)
+### Added
+- `scripts/research/nti62_cli_workers.py`: runs any coding CLI from an agent spec on scratch task folders, counts
+  tokens through a loopback relay, grades in the LCB sandbox. Write-up `docs/research/nti62-cli-workers.md`.
+- Plan row NTI-112 (CWF "external CLI" worker kind) and PC check NTI-PC-62.
+
+## 2026-12-13 - Develop board "Converge": compare the code with the plan and add what is left (NTI-82)
+### Added
+- `claude-rust/core/src/develop_converge.rs`: reads acceptance lines (`file:`, `symbol:`, `test:`, `text: "..." in
+  PATH`, `check:`) from the detail and checklist of a project's plan, todo, goal and roadmap items, compares them with
+  the attached folder (read only), and adds one `Left: <title>` triage item (parent = the item, checklist = the
+  missing lines) for each item that is not built yet. A second run adds nothing while that item is open; existing
+  items are never changed. Report: built, left (missing lines and why), without lines, change size (none, fast, full),
+  files read, code files not read (over 1 MiB or not text).
+- Option "Ask for a failing test first" (`requireFailingTest`, `--require-failing-test`) and dry run.
+- Bridge action `converge` (`develop_bridge.rs`; a model only inside the Bypass permissions window), command
+  `nexus-develop converge`, desktop card **Converge with the code** under the Develop boards (`DevelopConverge.tsx`).
+- Gate `claude-rust/core/tests/nti82_converge.rs` with the fixture project `tests/fixtures/nti82-shop/`; real-folder
+  script `scripts/research/nti82_real_repo_smoke.sh`; UI tests `claude-ui/tests/develop-converge.test.ts`.
+- Docs: [`features/develop-converge.md`](features/develop-converge.md), `commands/nexus-develop.md` (`converge`),
+  `features/develop-tab.md`, `files/develop-board.md`; plan row `NTI-82` done.
+### Tests
+- `HistoryTest/runs/2026-12-13_004637Z_develop-converge_97a7d96` (9/9) and `..._005140Z_develop-converge_d2d4538`
+  (10/10): 3 planted unbuilt items added, nothing built added.
+- `HistoryTest/runs/2026-12-13_005150Z_develop-converge_d2d4538`: the nexus-engine checkout, 4 built rows and the 2
+  unbuilt ones (NTI-110, NTI-103) found; 2,626 code files read in 6.2 s (debug build).
+- `HistoryTest/runs/2026-12-13_004703Z_claude-rust_97a7d96` (524 passed, 4 ignored),
+  `..._004819Z_claude-ui_97a7d96` and `..._005245Z_claude-ui_d2d4538` (526 passed, 3 skipped).
+## 2026-12-13 - Say-less and tool-pruning studies (NTI-7, NTI-9)
+### Added
+- `scripts/research/nti9_agent_study.py`: LCB agent loop with native tool calls and four arms (all tools, pruned by
+  design-half usage, 3-confirmation micro-skill, rule-based failure-loop redirect); report
+  `docs/research/nti9-tool-pruning-study.md`.
+- `docs/research/nti7-say-less-study.md`: "say less" line measured on LCB v6 easy 40 (gate not met; pass gain kept
+  as plan row NTI-111).
+- Plan: rows NTI-7 and NTI-9 updated, new row NTI-111, PC check NTI-PC-9.
+
+## 2026-12-13 - Browser agent in NEXUS Desktop (NTI-78)
+### Added
+- NEXUS Desktop **Tools › Browser agent** (`claude-ui/src/components/BrowserAgent.tsx`, helpers `src/lib/browse.ts`):
+  task, sites (1 to 8 host names), optional start page, private addresses for a dev server, model and step budget;
+  Start, Stop, state, approvals asked and allowed, the answer and every step with its outcome, approval and refused
+  writes.
+- Bridge methods `browse.start`, `browse.status`, `browse.stop` (`claude-rust/core/src/browse_bridge.rs`;
+  BRIDGE_METHODS 109 → 112, parity fixtures regenerated). A run starts only after "Start" in a native dialog that
+  lists the task and every site; each risky action asks again in its own native dialog ("Allow once").
+- `nexus-browse --approval-pipe`: approvals as JSON lines over stdin/stdout for a parent program (NEXUS Desktop);
+  the report is one line `{"type":"report",...}`. Smoke script `scripts/research/nti78_cli_smoke.sh`.
+- Environment variables `NEXUS_BROWSE_BIN`, `NEXUS_BROWSE_NO_SANDBOX` (dev only); `NEXUS_CHROMIUM` is also read by
+  the desktop.
+- Tests: bridge tests with scripted `nexus-browse` stand-ins, an ignored real run (`browse_real_run_one_form_allowed_one_refused`)
+  with `nexus-browse` and headless Chromium, `claude-ui/tests/browse.test.ts`. Test dialogs take a queue of answers.
+- Plan row `NTI-110` (runtime route + MCP-NX tool, the rest of the old `NTI-78`); PC check `NTI-PC-78`.
+
+## 2026-12-13 - Private signing keys owner-only on Windows; PC-signed `.nxu` verified on Linux (NTI-PC-91)
+### Fixed
+- Windows key files (`ed25519.pk8`, `mldsa65.pk8`, media provenance key) only inherited their folder's ACL; they now
+  get a protected owner-only DACL before the key is written (`crates/nexus-runtime/src/key_file.rs`, `winacl.rs`).
+### Changed
+- Loading a key that others can read or change is refused (`signing-key-file-not-private`,
+  `pq-key-file-not-private`) on Windows and Unix, instead of being used.
+### Tests
+- `HistoryTest/runs/2026-12-13_001825Z_pq-keys_f16a233`: 34 passed, 0 failed.
+- `HistoryTest/runs/2026-12-13_001841Z_pq-keys_f16a233`: PC-signed v1/v2 files verify on Linux (`pq_required` for
+  v1 with `--require-pq`); a Linux-signed v2 file is in the project library (`nti91-linux-signed.zip`) for the PC.
+## 2026-12-13 - Code graph callers and smaller outlines (NTI-6); LCB extra instruction (NTI-7)
+### Added
+- `nexus-embodb` MCP tool `code_callers` (`CodeGraph::callers`): each reference to a name with its innermost
+  enclosing symbol and the line text (160 characters max, control characters removed).
+- `scripts/lcb/nexus_lcb.py gen --extra-instruction TEXT`: one extra system line (max 500 printable characters) for
+  answer-style studies.
+- Study harness `scripts/research/nti6_codegraph_study.py`, question sets `tests/fixtures/nti6/`, report
+  `docs/research/nti6-codegraph-study.md`.
+### Changed
+- `code_outline` returns `{name, kind, parent, lines, handle}` per symbol (no repeated path, sha256 and bytes):
+  the measured design question set went from 25,647 to 3,429 tokens together with `code_callers`.
+
+## 2026-12-13 - Fix: untrusted code no longer runs under a Windows Job that isolates nothing (NTI-PC-64)
+### Security
+- `agent_cli::jail_untrusted` / `untrusted_isolation_ok`: with `--sandbox on`, a Windows Job Object is refused for
+  untrusted code. Used by `nexus run-code`, the desktop **Run in sandbox** button (`code.run`) and `nexus lean`
+  (solutions run code while compiling). Real Windows isolation is row `NTI-109`.
+### Fixed
+- Windows: Python blocks start with `py -3 -I` (the `python3` Store alias exited 9009); shell blocks are refused with a
+  clear message (no `sh`); the temporary folder removal retries briefly after a killed run.
+### Tests
+- `HistoryTest/runs/2026-12-13_001020Z_claude-rust_efcb198` (lib 502 + parity 13 passed, incl.
+  `a_windows_job_is_never_accepted_for_untrusted_code_under_sandbox_on`; Windows-only tests
+  `windows_refuses_sandbox_on_before_asking` and the `code.run` Windows branch run on the PC),
+  `..._001152Z_claude-rust_efcb198` (gate 17/17 on Linux).
 
 ## 2026-12-13 - Explain layer and notebook studies (NTI-53, NTI-65)
 ### Added

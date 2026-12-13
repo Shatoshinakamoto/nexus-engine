@@ -6,7 +6,9 @@ local tasks with a 7B model) is **not met yet**: Qwen2.5-7B-Instruct finished 14
 [Test evidence](#8-test-evidence). The `NTI-87` fixes (relative links, repeat feedback, answer check) are built and
 await their 7B re-run on the 20 tasks plus 10 held-out tasks. Plan row:
 [`NTI-10`](../roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md) (§5.7). It is opt-in: nothing in the runtime or the desktop
-calls it yet (`NTI-78`).
+called it at first; since `NTI-78` (2026-12-13) NEXUS Desktop runs it from **Tools › Browser agent**, with native
+dialogs for the start and for every risky action ([Desktop](#desktop-tools--browser-agent-nti-78)). The runtime route
+and the MCP-NX tool are row `NTI-110`.
 
 ## 1. Overview
 
@@ -52,7 +54,8 @@ flowchart LR
 | `Run::act` | Re-probes the element just before acting (`PROBE_FN`): if it is gone or its tag or caption changed since the model saw it, the action is refused ("element changed"). Then clicks, types (Enter optional) or selects, and waits for the page to settle. |
 | Broker additions (`browser.rs`) | Isolated world per tab (`call_fn`, compile-time page functions only), tabs (at most 8), back, settle wait, the write gate, pop-up closing, and downloads (refused, or stored under the browser's random id, at most 64 MiB, SHA-256 reported). |
 | `LoopbackPlanner` | Calls an OpenAI-compatible `/v1/chat/completions` on loopback only (default: the native `nexus-runtime serve`), temperature 0, at most 160 tokens, no proxy, no redirects, 16 KiB reply cap. |
-| `nexus-browse` | The terminal command ([nexus-browse.md](../commands/nexus-browse.md)): asks approvals on `/dev/tty`. |
+| `nexus-browse` | The terminal command ([nexus-browse.md](../commands/nexus-browse.md)): asks approvals on `/dev/tty`, or with `--approval-pipe` (`NTI-78`) over stdin/stdout to NEXUS Desktop. |
+| Desktop bridge (`claude-rust/core/src/browse_bridge.rs`, `NTI-78`) | Bridge methods `browse.start`, `browse.status`, `browse.stop`: checks the request, asks "Start" in a native dialog, runs `nexus-browse --approval-pipe` and turns each question into a native "Allow once" dialog. Panel: `claude-ui/src/components/BrowserAgent.tsx` (Tools › Browser agent). |
 | Loop feedback (`run_task`, `NTI-87`) | A `navigate` to a relative link (`/contact`, `product/green-mug`, `?page=2`, `../faq`) is resolved against the current page by `resolve_relative` (same scheme and host only) and the history line says which URL opened. An action identical to the previous one gets "(same as your previous step; ...)"; a click or select that left the page exactly as it was gets "(the page did not change)". A `done` given after the model left the page it last extracted is sent back once ("not accepted yet: ... check this page"). |
 
 **The write gate.** For the whole run, every request of every agent tab (and of cross-site frames) is paused inside
@@ -65,6 +68,52 @@ person (`page_write`) and, if approved, the write goes through once.
 action any page in the session's browser context that the agent did not open is closed. Links with
 `target=_blank` are shown as "(opens a new tab)", and the model opens them with `open_tab`, which goes through the
 same allow-list and write gate.
+
+### Desktop: Tools › Browser agent (`NTI-78`)
+
+```mermaid
+sequenceDiagram
+  participant W as Window (Tools › Browser agent)
+  participant C as Desktop core (browse_bridge.rs)
+  participant D as Native dialog
+  participant B as nexus-browse --approval-pipe
+  W->>C: browse.start {task, hosts, startUrl, private, model, maxSteps}
+  C->>C: check fields; runtime up; program and Chromium found; Offline Mode read
+  C->>D: "Let the browser agent work on these sites?" (task, every site, model, steps)
+  D-->>C: Start
+  C->>B: fixed argument list, cleared environment
+  loop each risky action
+    B->>C: {"type":"approval","n":N,"kind":...}
+    C->>D: "Let the browser agent send a form on shop.example?" (page, element, detail)
+    D-->>C: Allow once / Cancel / no answer in 120 s
+    C->>B: {"n":N,"approve":true|false}
+  end
+  B->>C: {"type":"report","report":{...}}
+  W->>C: browse.status (polled while it runs)
+```
+
+1. The person types the task, the sites (1 to 8 host names, `*.` allowed), an optional start page on one of them,
+   an optional model (empty = the default chat model) and the most steps (1 to 50). For a dev server, they add
+   `site=IP:port` private addresses and may allow plain `http://`.
+2. `browse.start` checks every field again (unknown keys refused), needs the NEXUS runtime to be running (the model
+   runs there), finds `nexus-browse` next to the app (or at `NEXUS_BROWSE_BIN`) and Chromium (`NEXUS_CHROMIUM` or
+   `chromium`, `chromium-browser`, `google-chrome`, `chrome-headless-shell` in absolute `PATH` folders).
+3. If any site has no private address, Offline Mode is read from the runtime: on, the dialog says the run is a
+   one-time exception; unreadable, nothing starts.
+4. Only after **Start** in the native dialog does the program start, with `--approval-pipe` and each value joined to
+   its flag (`--task=...`), a cleared environment, and no shell.
+5. Each risky action arrives as one question line and becomes its own native dialog ("Allow once"). The answer goes
+   back for that question number only. A malformed question, an unknown kind or a dialog error is answered "no"
+   without a dialog.
+6. **Stop** (in the panel) stops the program; if a question is open it is declined through the approvals inbox, so
+   the dialog closes where the platform allows and the refusal is recorded. During the Start question, Stop declines
+   it.
+7. The panel polls `browse.status` every 1.5 s while the run goes and then shows the answer, the stop reason, the
+   approvals asked and allowed, and every step (action, outcome, approval, refused writes).
+
+One run at a time per app. A run is stopped after 15 minutes (its own 5-minute budget plus dialog time), after 256
+questions, or when the program writes something that is not the protocol. Downloads are always refused from the
+desktop (no download folder is passed).
 
 **Report.** `RunReport`: task, answer, stop reason (`done`, `step_budget`, `time_budget`, `failures`,
 `model_error`, `browser_error`), every step (action, outcome, approval asked and answer, URL, refused writes),
@@ -91,6 +140,11 @@ direction-changing characters, and try to reach private addresses. The model's r
 | Secrets in logs | Typed passwords replaced by `***` in the report and the prompt history; card key from the OS CSPRNG, never stored | CWE-532, NIST SC-13 |
 | Runaway loops and huge pages | Step, time and consecutive-failure budgets; caps on elements (150), state text (2,000), extract (8,000), model reply (16 KiB), task (4,000) | CWE-400, CWE-834 |
 | Model endpoint used to reach the network | Planner speaks plain HTTP to loopback only, no proxy, no redirects | CWE-918, CWE-601 |
+| Desktop window starts a run or approves an action by itself (`NTI-78`) | No bridge method approves anything: the run starts only after "Start" in a native dialog listing the task and every site, each risky action needs "Allow once" in its own native dialog, and the window can only ask, read the status and stop; every start and decision is in the activity log with its digest | CWE-862, NIST AC-3, AU-2 |
+| Window payload used for argument or environment injection (`NTI-78`) | Allow-list check of every field (host names only, no IP literals or ports, start page on a listed site, private addresses for exact listed sites, model name characters, 1–50 steps); fixed argument list with `--flag=value` so a value starting with `-` stays a value; cleared environment; no shell; program found only at an absolute path | CWE-20, CWE-88, CWE-78, CWE-526, CWE-426 |
+| Hostile or broken program output (`NTI-78`) | Lines capped at 1 MiB, 256 questions per run, strict JSON, known kinds only, page text cleaned for the dialog; anything else stops the run; a 15-minute wall clock | CWE-20, CWE-400, CWE-150, CWE-451 |
+| A stopped run's question left on screen (`NTI-78`) | Stop declines the open question through the approvals inbox (closes a GTK dialog; on macOS/Windows a late click is ignored) and records the refusal | CWE-451, NIST AU-2 |
+| Leaving the computer while Offline Mode is on (`NTI-78`) | A run with any public site follows Offline Mode: on = one-time exception named in the Start dialog; unreadable = refused | NIST SC-7, CWE-636 |
 
 Chromium's sandbox stays on. The tests and the cloud container run as root, where Chromium only starts with
 `--no-sandbox`; that switch is labelled INSECURE — DEV ONLY everywhere it appears.
@@ -142,8 +196,12 @@ No new crate entered `Cargo.lock`.
   blocked and repeating it asks), not by the word list.
 - GET requests are never gated, so a site that changes state on GET (bad practice, but it happens) is not stopped.
   Keep `--allow` narrow.
-- No screenshots and no screen atlas storage yet (`NTI-77`); no runtime route, MCP tool or desktop approval cards
-  yet (`NTI-78`). JavaScript-rendered site learning is `NTI-11`.
+- No screenshots and no screen atlas storage yet (`NTI-77`). The desktop panel exists (`NTI-78`), but there is no
+  runtime route and no MCP-NX tool yet (`NTI-110`): an agent in chat cannot start a browser run. JavaScript-rendered site learning
+  is `NTI-11`.
+- Desktop (`NTI-78`): Linux and macOS only (on Windows, use `nexus-browse` inside WSL); downloads are always refused;
+  one run at a time; the panel shows the report after the run, not each step live; the `NTI-PC-78` click-through on a
+  real desktop is still to do.
 - Linux/macOS only (the broker uses the DevTools pipe on fds 3/4); Windows is refused.
 
 ## 7. Troubleshooting
@@ -157,6 +215,11 @@ No new crate entered `Cargo.lock`.
 | `no such element: use a number from 1 to N` again and again | The model is too small or the page has no numbered elements; try a 7B model or a start URL closer to the goal. |
 | Stop `model_error` | The model server is not on loopback, not running, or the model name is wrong (`/v1/models` lists names). |
 | A download is always refused | Pass `--download-dir` (a 0700 folder) and answer yes. |
+| Desktop: "Start the NEXUS runtime on Home first" | The model runs on the NEXUS runtime; start it on Home, then press Start again. |
+| Desktop: "The nexus-browse program was not found" | Install the CLI tools next to NEXUS Desktop, or set `NEXUS_BROWSE_BIN` to the absolute path of `nexus-browse`. |
+| Desktop: "No Chromium was found" | Install Chromium, or set `NEXUS_CHROMIUM` to the browser's absolute path. |
+| Desktop: "The runtime did not say whether Offline Mode is on" | Restart the runtime on Home; a run that only uses private addresses does not need this answer. |
+| Desktop: run "Failed", "sent something this app does not understand" | The `nexus-browse` program is older than the app (no `--approval-pipe`); install the matching version. |
 
 ## 8. Test evidence
 
@@ -172,6 +235,11 @@ No new crate entered `Cargo.lock`.
 
 | `HistoryTest/runs/2026-12-12_220956Z_browser-agent_f32c041` | `NTI-87` unit tests in `browser_agent.rs` incl. `relative_links_resolve_on_the_same_site_only` | pass, 9/9 |
 | `HistoryTest/runs/2026-12-12_221012Z_browser-agent_f32c041` | `nti10_browser_agent.rs` with the `NTI-87` test `relative_links_repeats_and_early_answers_get_feedback` (real Chromium) | pass, 12/12 (the two model gates ignored) |
+| `HistoryTest/runs/2026-12-13_002833Z_browser-agent-desktop_58891b4` | `NTI-78` desktop bridge: field checks, Start dialog first, each question relayed and bound to its number, `--flag=value` arguments, cleared environment, Offline Mode, bad output, unknown kinds, one run at a time, Stop declines the open question (scripted `nexus-browse` stand-ins) | pass, 6/6 |
+| `HistoryTest/runs/2026-12-13_002911Z_browser-agent-desktop_58891b4` | `NTI-78` real run without a window: desktop bridge → real `nexus-browse --approval-pipe` → headless Chromium on a loopback site; scripted planner; Start yes, first form yes, second form no | **pass**: state `done`, 2 questions, 1 allowed, exactly one POST (`/contact`), report shown |
+| `HistoryTest/runs/2026-12-13_003115Z_browser-agent-desktop_58891b4` | `nexus-browse --approval-pipe` flag surface (listed, conflicts with `--deny-all`, `--task=-...` stays a value) | pass, 3/3 |
+| `HistoryTest/runs/2026-12-13_002924Z_claude-rust_58891b4` | whole claude-rust-core library and the TypeScript/Rust parity test after the three new bridge methods | pass, 507 + 13 (4 ignored) |
+| `HistoryTest/runs/2026-12-13_003029Z_claude-ui_58891b4` | claude-ui typecheck, i18n and the whole UI suite with the Browser agent panel | pass, 518 of 521 (3 skipped) |
 
 The gate is open. `NTI-87` adds the fixes (relative links resolved against the current page and checked against the
 same allow-list, a "nothing changed" note after a repeated action, a fresh look after a navigation before `done`) and

@@ -290,6 +290,10 @@ pub mod media_safety_models;
 pub mod media_signing;
 // NTI-91: ML-DSA-65 (FIPS 204) keys for hybrid Ed25519 + ML-DSA-65 `.nxu` signatures.
 pub mod pq_signing;
+// Owner-only creation and checks for private key files (NTI-PC-91 follow-up).
+pub mod key_file;
+#[cfg(windows)]
+pub mod winacl;
 // RTM-4 signed fit cards (machine / model / measured). Remove with src/fit_card.rs.
 pub mod fit_card;
 // RTM-3 + AR-19 predict-then-confirm recommender over fit cards. Remove with src/fit_recommend.rs.

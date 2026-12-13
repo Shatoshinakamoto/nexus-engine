@@ -1,0 +1,18 @@
+PASS challenge: both checkers pass, both verdicts recorded
+PASS challenge: verdict record does not name the model
+PASS challenge: a changed (pinned) challenge is refused before the run
+PASS challenge: a command cannot change a frozen file without the person's yes
+PASS schedule: run recorded with its session and the 2 unanswered questions
+PASS schedule: side effects asked and were refused (nothing changed)
+PASS schedule: paused schedule does not run
+PASS usage: scheduled run counted (200 prompt / 40 answer tokens, local = free)
+PASS usage: no task text in the view
+PASS run-code: block ran after --yes
+PASS run-code: no terminal and no --yes = not run
+PASS run-code: sandboxed block cannot write outside its folder
+PASS lean: sample proof accepted (receipt lnr_10f08597da04979a37251bea)
+PASS lean: receipt stored as evidence
+PASS lean: sorry refused
+PASS lean: extra axiom refused; Cogentic verdict carries the receipt
+PASS lean: a changed pinned challenge is refused
+passed=17 failed=0

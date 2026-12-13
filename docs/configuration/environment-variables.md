@@ -221,3 +221,14 @@ variables in this version.
 | `NEXUS_RENDER_BIN` | nexus-runtime site learning and `nexus-sitelearn` (when the learner opens) | unset: `nexus-render` next to the running program | absolute path of the `nexus-render` helper ([command](../commands/nexus-render.md)) | A relative value is ignored; `PATH` is never searched (CWE-426) |
 | `NEXUS_CHROMIUM` | same | unset: "render JavaScript" unavailable (`render_unavailable`) | absolute path of Chromium, Chrome or chrome-headless-shell | The browser runs the site's scripts in its own sandbox, behind the broker's egress proxy (allow-list + public addresses only) with writes refused; point it only at a browser build you trust |
 | `NEXUS_RENDER_NO_SANDBOX` | same | unset | `1` = ask for Chromium without its sandbox | SECURITY-WARNING: INSECURE — DEV ONLY. The helper honours it only when it runs as root (throw-away containers, where Chromium will not start otherwise); as any other user the render is refused (`render-no-sandbox-refused`) |
+
+## Added 2026-12-13 (NEXUS Desktop browser agent, `NTI-78`)
+
+Read by the NEXUS Desktop core (`claude-rust/core/src/browse_bridge.rs`) when Tools › Browser agent starts a run.
+None of them reaches the `nexus-browse` program: it starts with a cleared environment and gets its values as flags.
+
+| Variable | Read by | Default | Values | Security note |
+|---|---|---|---|---|
+| `NEXUS_BROWSE_BIN` | NEXUS Desktop, `browse.start` | unset: `nexus-browse` next to the app, in its `bin/` folder, or in absolute `PATH` folders | absolute path of `nexus-browse` | A relative value or a path that is not a file finds nothing (CWE-426); point it only at a build you trust, because the program gets the person's task and sites ([feature page](../features/browser-agent.md#desktop-tools--browser-agent-nti-78)) |
+| `NEXUS_CHROMIUM` | NEXUS Desktop, `browse.start` (also `nexus-browse`, site learning; see above) | unset: `chromium`, `chromium-browser`, `google-chrome` or `chrome-headless-shell` in absolute `PATH` folders | absolute path of Chromium, Chrome or chrome-headless-shell | Set but unusable = no browser (the desktop does not fall back to `PATH`); use a current build, the browser is the main attack surface |
+| `NEXUS_BROWSE_NO_SANDBOX` | NEXUS Desktop, `browse.start` | unset | `1` = pass `--insecure-no-sandbox` | SECURITY-WARNING: INSECURE — DEV ONLY. Honoured only when the desktop runs as root (a throw-away container, where Chromium will not start otherwise); ignored for any other user |

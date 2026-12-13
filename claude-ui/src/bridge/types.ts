@@ -15,6 +15,7 @@ import type { DevBoard, DevelopAction, DevelopActResult, DevelopFail } from "./d
 import type { CoordAction, CoordActResult, CoordFail, CoordView } from "./coord-types";
 import type { DocsAction, DocsActResult, DocsFail, DocsView } from "./docs-types";
 import type { RosterFail, RosterList, RosterProfileView } from "./roster-types";
+import type { BrowseStartRequest, BrowseStartResult, BrowseStatusResult, BrowseStopResult } from "./browse-types";
 
 /** One row of the usage summary (plan NTI-88); `cost` is present only when a price is known. */
 export interface UsageRow {
@@ -1142,6 +1143,16 @@ export interface Bridge extends HubBridgeParts {
   code: {
     run(lang: string, code: string, allowNet?: boolean): Promise<import("../lib/markdown").RunCodeResult>;
   };
+  /**
+   * Browser agent (plan NTI-78): `start` asks the person in a native dialog that lists the task and every site, then
+   * runs `nexus-browse`; each risky action (form, sign-in, purchase, download, password) asks again in its own native
+   * dialog. The window can only ask, read the status and stop; nothing here approves anything.
+   */
+  browse: {
+    start(req: BrowseStartRequest): Promise<BrowseStartResult>;
+    status(): Promise<BrowseStatusResult>;
+    stop(): Promise<BrowseStopResult>;
+  };
   docs: {
     get(id: string, projectId?: string): Promise<DocsView | DocsFail>;
     act(id: string, projectId: string, action: DocsAction, payload?: Record<string, unknown>): Promise<DocsActResult>;
@@ -1154,7 +1165,7 @@ export interface Bridge extends HubBridgeParts {
     plan(id: string): Promise<AuditPlan | AuditFail>;
     /** SARIF reports written by the catalog tools in the folder, as findings (plan QAH-9). Read-only. */
     findings(id: string): Promise<AuditFindings | AuditFail>;
-    /** Current commit and whether .gitignore ignores the audit reports (QAH-15/16). Read-only; git is not run. */
+    /** Current commit, branch (NTI-38) and whether .gitignore ignores the audit reports (QAH-15/16). Read-only; git is not run. */
     head(id: string): Promise<AuditHead | AuditFail>;
     /** Person-only: append `nexus-audit-*.sarif` to the folder's .gitignore (QAH-16). Only appends. */
     gitignore(id: string): Promise<AuditGitignore | AuditFail>;

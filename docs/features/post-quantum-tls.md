@@ -65,7 +65,7 @@ provenance keys never get an ML-DSA companion (marks are short-lived receipts, s
 | Key substitution | Both signatures cover `peer` and `pq_peer` | CWE-347 |
 | Ed25519 forged + attacker's own ML-DSA key | `trusted_pq_keys` pins the SHA-256 of trusted ML-DSA keys | NIST IA-3 |
 | Oversized PQ fields | Exact hex lengths checked before decoding; 512 KiB header cap | CWE-20, CWE-400 |
-| Key theft | `mldsa65.pk8` 0600 in a 0700 folder, atomic create, never replaced or printed | CWE-732, CWE-532, NIST SC-12 |
+| Key theft or swap | Key files owner-only before the key is written (Unix 0600; Windows protected DACL, one ACE for the user, since 2026-12-13 after `NTI-PC-91`); a key others can read or change is refused on load; atomic create, never replaced or printed | CWE-732, CWE-345, CWE-532, NIST SC-12 |
 | Home-made crypto | Only rustls + aws-lc-rs (AWS-LC, FIPS-validated code base) | CWE-327 |
 
 Writing code this way does not make NEXUS FIPS 140-3 validated: that needs the aws-lc-rs `fips` build and a formal
@@ -126,6 +126,7 @@ claude-rust apps already build it on Windows; the root workspace's Windows NSIS 
 | panic "No provider set" | A reqwest client was built with `reqwest::Client::new()` before any provider install | Use `nexus_tls::http_client()`, or call `nexus_tls::install_default_provider()` in `main` |
 | panic "no process-level CryptoProvider available" from ureq | A ureq agent with TLS built without `tls::tls_builder()` | Pass `.tls_config(nexus_p2p_core::tls::tls_builder().build())` |
 | `pq_required` refusal | Node requires PQ, file is v1 | Re-sign without `--classical`, or turn `require_pq` off for old peers |
+| `signing-key-file-not-private` / `pq-key-file-not-private` | The key file can be read or changed by another account (Windows ACL with e.g. `Authenticated Users`, or Unix group/other bits), or is owned by another account | Treat the key as possibly copied: make a new key in a private folder (move the old files away first). Only if you are sure nobody used the access, lock it: Windows `icacls KEY /inheritance:r /grant:r "%USERNAME%:F"`, Unix `chmod 600 KEY` |
 | `pq-key-malformed` | `mldsa65.pk8` damaged | Restore it from backup; it is never replaced automatically (that would change your signer identity) |
 | Windows build fails in `aws-lc-sys` | Missing C toolchain pieces | Same requirements as claude-rust: MSVC build tools; NASM comes from `prebuilt-nasm` |
 

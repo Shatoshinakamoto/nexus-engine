@@ -1,0 +1,90 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8dbaea061f5f8e97a3593040252b4e5e8c0b5629a99824c07904f3a86bd086c0",
+   "size": 2895
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "aacb7bbcf5c7a239537b4b7e7c7f063e8bbb77647a9752b637543dc7b4edb856",
+   "size": 235
+  },
+  "logs/log.txt": {
+   "sha256": "8844196a264d633bc77c2d43fab8722aad10e0ab344b58a507b4762b618b1054",
+   "size": 6920
+  },
+  "results/base-design.jsonl": {
+   "sha256": "f897f30d48090bb762439a32d2927adfb8e4b0d9615fd7728471210a5ad71ac5",
+   "size": 2793
+  },
+  "results/base-heldout.jsonl": {
+   "sha256": "74268edf06eb899cae18e8e6a8168c1f648162cd83a5cb9dfb6104ddc8ef4f1e",
+   "size": 2815
+  },
+  "results/learned.json": {
+   "sha256": "b79b7514df6871e86c0c7a0ff379b9fe0a4006a4f05e72531c049b51f2a599fc",
+   "size": 103
+  },
+  "results/prune-design.jsonl": {
+   "sha256": "9903bfcccf1be63d7099385888d8e0262b01d7acc751f8e59f07ede48ef71b5f",
+   "size": 2786
+  },
+  "results/prune-heldout.jsonl": {
+   "sha256": "0f849c4e35ff3666b2df3869c77df9a9c49597dd367eb1cf48deca20441712b4",
+   "size": 2801
+  },
+  "results/redirect-design.jsonl": {
+   "sha256": "542b5dec20b4a79b4dde7546c9ed029b41b208aaf141a960564e88ccb0adcb19",
+   "size": 2821
+  },
+  "results/redirect-heldout.jsonl": {
+   "sha256": "60abc9b25f498bbbb41de0b98ab5efac6ffb1f00b8aea804b9bf62a3d12bb619",
+   "size": 2837
+  },
+  "results/summary.json": {
+   "sha256": "a5d264c02e8736328ee693a56a77ba3921cb88c637d775bf7ec2bc2088430ca6",
+   "size": 1940
+  },
+  "results/summary.txt": {
+   "sha256": "896598af141b7b3a1a0db5455c3e7291c16d66d31ec32fc685f08df3b0b8cf11",
+   "size": 290
+  }
+ },
+ "previous": {
+  "manifest_sha256": "26e8b0fada2d393d6106d1e268976a06efc722bdbe92f7d6f4afd3a12f0e5172",
+  "run_id": "2026-12-13_001651Z_lcb-nti7_581dc49"
+ },
+ "run": {
+  "area": "agent-nti9",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-13T00:37:50Z",
+  "commit": "581dc4943bb2e3d3fa3ecb087599939c69ebf1fe",
+  "count_unit": "",
+  "date_utc": "2026-12-13T00:37:50Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "581dc494",
+  "id": "2026-12-13_003750Z_agent-nti9_581dc49",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-9 agent study: tool pruning, 3-confirmation micro-skill, failure-loop redirect; Qwen2.5-Coder-1.5B native, LCB v6 ea",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

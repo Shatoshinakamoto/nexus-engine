@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "392f0231b1c4b1e66f20548c38633b1b2a70d18c349b8a35701308a3962b431e",
+   "size": 1870
+  },
+  "command.txt": {
+   "sha256": "6312e7632ff62af7a7898ff392214f8fc7d5a512e22dc791e485516f65e421d9",
+   "size": 234
+  },
+  "environment.md": {
+   "sha256": "d9f1956891047d97ea477a1da242b09a508659300d54cbea9c3d7de18bd63714",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "d1142e04b92f1101b1962dec7a22e68a02b895317f635fb14a5a85c854801671",
+   "size": 2965
+  },
+  "results/summary.txt": {
+   "sha256": "49b5f0f9f74e82e5fecd602ec3a2d0a30cdf7d184fb345b30afd3994943c65e5",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "aa7911f375e129397be7e273c862fb52d98cac290eb090296e1b3872ec310ec1",
+  "run_id": "2026-12-12_235722Z_notebook-study_237e760"
+ },
+ "run": {
+  "area": "pq-keys",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "f16a23381e5d3fcca9104cf290bd06c8feb057f8",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T00:18:25Z",
+  "dirty": false,
+  "duration_s": 6.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_001825Z_pq-keys_f16a233",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 34,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Add post-quantum signatures to NEXUS (NTI-91 follow-up)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-PC-91 fix: private key files (create owner-only, refuse wider ACL/mode)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

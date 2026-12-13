@@ -44,7 +44,7 @@ Exit: 0 passed, 1 failed, 2 not run.
 **In NEXUS Desktop (`NTI-89`).** In Chat, a finished answer's Python, JavaScript and shell blocks show a **Run in
 sandbox** button (other languages, help pages and answers still streaming show none). A click calls the bridge method
 `code.run {lang, code, allowNet?}` (`claude-rust/core/src/usage_run_bridge.rs`): the shell shows the **native**
-approval dialog with the language, network setting and the code (default Cancel, audited); only "Run" continues. The
+approval dialog (on Windows the button refuses before any dialog, see section 6) with the language, network setting and the code (default Cancel, audited); only "Run" continues. The
 window has no field to skip the dialog. The block then runs exactly like `nexus run-code --sandbox on`: no sandbox
 means no run, no network, 60 s, output tail 16 KiB shown as plain text under the block.
 
@@ -55,13 +55,22 @@ None new. Needs `python3`, `node` or `sh` on the machine, and bubblewrap on Linu
 ## 6. Limitations and known risks
 
 - `--sandbox off` gives no isolation: only for code you would run yourself.
-- Windows Job and macOS Seatbelt paths untested here (PC check `NTI-PC-64`).
+- **Windows: refused under `--sandbox on` (fail closed, 2026-12-13).** The PC check `NTI-PC-64` (at `a9935428f`,
+  5 passed, 4 failed) showed the Windows Job Object only caps processes: a block wrote and read files outside its
+  folder and opened a network connection while the question said "network off". Since then, on Windows,
+  `nexus run-code` and the desktop **Run in sandbox** button refuse with `--sandbox on` (the desktop always uses
+  on), and nothing is asked. `--sandbox off` still runs, with **no isolation**, for code you would run yourself.
+  Real isolation (AppContainer, or a restricted token plus a firewall rule) is row `NTI-109`.
+- On Windows, Python blocks start with the `py -3 -I` launcher (`python3` is often the Microsoft Store alias, exit
+  9009) and shell blocks are refused (no `sh`).
+- macOS Seatbelt path untested here.
 
 ## 7. Troubleshooting
 
 | Message | Fix |
 |---|---|
 | a sandbox error before the question | install bubblewrap (Linux), or `--sandbox auto` for code you would run yourself |
+| `this computer has no sandbox that keeps untrusted code away from your files and the network` (Windows) | expected until `NTI-109`; use `--sandbox off` only for code you would run yourself |
 | `with code on standard input there is no terminal to ask` | read the block, then add `--yes` |
 | `N runnable blocks found; pick one with --block 1..N` | pass `--block` |
 

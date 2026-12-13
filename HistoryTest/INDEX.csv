@@ -2252,8 +2252,31 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_234652Z_apps-nti30_1eeb4ea,2026-12-12T23:46:52Z,apps-nti30,1eeb4ea,,cloud container,pass,,,,"NTI-30 smoke: n8n, GPT Researcher and NextChat through NEXUS's OpenAI-compatible API (native runtime, Qwen2.5-Coder-1.5B"
 2026-12-12_235623Z_explain-diff-study_5473750,2026-12-12T23:56:23Z,explain-diff-study,5473750,,cloud container,pass,,,,NTI-53 held-out check: outline v2 marks (checked/reached/assumed/unexplained) vs mutants on the NTI-58 diff 8439687e
 2026-12-12_235722Z_notebook-study_237e760,2026-12-12T23:57:22Z,notebook-study,237e760,,cloud container,pass,14,0,0,NTI-65 notebook: system-side citation attribution on the recorded model answers
+2026-12-13_001007Z_codegraph-nti6_8188d3d,2026-12-13T00:10:07Z,codegraph-nti6,8188d3d,,cloud container,pass,,,,NTI-6 code-graph study: grep/read vs EMB-3 (before/after callers) vs TokenSave 7.19.1 vs Serena 2.1.0
+2026-12-13_001020Z_claude-rust_efcb198,2026-12-13T00:10:20Z,claude-rust,efcb198,,cloud container,pass,515,0,3,"NTI-PC-64 fix: Windows Job refused for untrusted code (run-code, desktop Run, Lean); claude-rust-core lib + parity"
+2026-12-13_001117Z_codegraph-nti6_8188d3d,2026-12-13T00:11:17Z,codegraph-nti6,8188d3d,,cloud container,pass,,,,NTI-6 final-run raw answers (design + held-out jsonl)
+2026-12-13_001135Z_embodb_8188d3d,2026-12-13T00:11:35Z,embodb,8188d3d,,cloud container,pass,17,0,0,NTI-6: nexus-embodb tests after code_callers + compact code_outline; LCB harness tests
+2026-12-13_001152Z_claude-rust_efcb198,2026-12-13T00:11:52Z,claude-rust,efcb198,,cloud container,pass,,,,NTI verification gate re-run after the NTI-PC-64 fix (Linux behaviour unchanged)
+2026-12-13_001651Z_lcb-nti7_581dc49,2026-12-13T00:16:51Z,lcb-nti7,581dc49,,cloud container,fail,10,30,,"NTI-7 say-less study: LCB v6 easy 40, Qwen2.5-Coder-1.5B Q4_K_M native, normal vs terse instruction"
+2026-12-13_001825Z_pq-keys_f16a233,2026-12-13T00:18:25Z,pq-keys,f16a233,,cloud container,pass,34,0,0,"NTI-PC-91 fix: private key files (create owner-only, refuse wider ACL/mode)"
+2026-12-13_001841Z_pq-keys_f16a233,2026-12-13T00:18:41Z,pq-keys,f16a233,,cloud container,pass,,,,NTI-PC-91 Linux half: PC-signed v1/v2 .nxu verified on Linux; Linux-signed v2 made for the PC
+2026-12-13_002833Z_browser-agent-desktop_58891b4,2026-12-13T00:28:33Z,browser-agent-desktop,58891b4,,cloud container,pass,6,0,1,NTI-78 desktop bridge: browse.start/status/stop with a scripted nexus-browse
+2026-12-13_002911Z_browser-agent-desktop_58891b4,2026-12-13T00:29:11Z,browser-agent-desktop,58891b4,,cloud container,pass,1,0,0,NTI-78 real run: nexus-browse --approval-pipe + headless Chromium through the desktop bridge
+2026-12-13_002924Z_claude-rust_58891b4,2026-12-13T00:29:24Z,claude-rust,58891b4,,cloud container,pass,520,0,4,claude-rust-core lib + parity after NTI-78 (bridge methods 109 -> 112)
+2026-12-13_003029Z_claude-ui_58891b4,2026-12-13T00:30:29Z,claude-ui,58891b4,,cloud container,pass,518,0,3,"claude-ui typecheck, i18n and full test suite after the Browser agent panel (NTI-78)"
+2026-12-13_003115Z_browser-agent-desktop_58891b4,2026-12-13T00:31:15Z,browser-agent-desktop,58891b4,,cloud container,pass,,,,NTI-78 nexus-browse --approval-pipe flag surface (no browser)
+2026-12-13_003750Z_agent-nti9_581dc49,2026-12-13T00:37:50Z,agent-nti9,581dc49,,cloud container,partial,,,,"NTI-9 agent study: tool pruning, 3-confirmation micro-skill, failure-loop redirect; Qwen2.5-Coder-1.5B native, LCB v6 ea"
 2026-12-13_004613Z_docconv-ocr_0e52b07,2026-12-13T00:46:13Z,docconv-ocr,0e52b07,,cloud container,fail,,,,"NTI-104 gate: scanned-PDF OCR fallback (CER, mixed doc, text PDFs unchanged)"
+2026-12-13_004637Z_develop-converge_97a7d96,2026-12-13T00:46:37Z,develop-converge,97a7d96,,cloud container,pass,9,0,0,NTI-82 gate: converge adds the 3 planted unbuilt items and nothing built
+2026-12-13_004703Z_claude-rust_97a7d96,2026-12-13T00:47:03Z,claude-rust,97a7d96,,cloud container,pass,524,0,4,"claude-rust-core lib + parity after NTI-82 (converge action, bridge and CLI)"
+2026-12-13_004819Z_claude-ui_97a7d96,2026-12-13T00:48:19Z,claude-ui,97a7d96,,cloud container,pass,526,0,3,"claude-ui typecheck, i18n and tests after NTI-82 (Converge card)"
+2026-12-13_005140Z_develop-converge_d2d4538,2026-12-13T00:51:40Z,develop-converge,d2d4538,,cloud container,pass,10,0,0,"NTI-82 gate after the not-read count: 3 planted unbuilt items added, nothing built"
+2026-12-13_005150Z_develop-converge_d2d4538,2026-12-13T00:51:50Z,develop-converge,d2d4538,,cloud container,pass,,,,"NTI-82 real folder: converge on the nexus-engine checkout (4 built rows, 2 unbuilt)"
+2026-12-13_005245Z_claude-ui_d2d4538,2026-12-13T00:52:45Z,claude-ui,d2d4538,,cloud container,pass,526,0,3,"claude-ui typecheck, i18n and tests after the NTI-82 not-read badge"
 2026-12-13_005825Z_docconv-ocr_94726d1,2026-12-13T00:58:25Z,docconv-ocr,94726d1,,cloud container,pass,10,0,0,"NTI-104 tests: nti104_ocr (jail, OCR off, real tesseract) + nti45 docconv regression + doc_ocr/isolation unit tests"
 2026-12-13_005900Z_docconv-ocr_94726d1,2026-12-13T00:59:00Z,docconv-ocr,94726d1,,cloud container,pass,,,,NTI-104 gate (re-run with corrected check c)
+2026-12-13_005953Z_claude-ui_431ded7,2026-12-13T00:59:53Z,claude-ui,431ded7,,cloud container,pass,532,0,3,"claude-ui typecheck, i18n and tests after NTI-38 rail marks and footer chips"
+2026-12-13_010019Z_claude-rust_431ded7,2026-12-13T01:00:19Z,claude-rust,431ded7,,cloud container,pass,525,0,4,claude-rust-core lib + parity after NTI-38 branch reader
+2026-12-13_010046Z_cli-worker-nti62_45d0607,2026-12-13T01:00:46Z,cli-worker-nti62,45d0607,,cloud container,pass,1,9,,"NTI-62: Aider 0.86.2 as a coordinator worker on 10 LCB v6 easy problems, Qwen2.5-Coder-1.5B native, default vs --no-auto"
 2026-12-13_010550Z_docconv-ocr_94726d1,2026-12-13T01:05:50Z,docconv-ocr,94726d1,,cloud container,fail,,,,NTI-104 unit tests: doc_ocr and isolation modules
 2026-12-13_010721Z_docconv-ocr_94726d1,2026-12-13T01:07:21Z,docconv-ocr,94726d1,,cloud container,pass,21,0,0,"NTI-104 unit tests: doc_ocr, isolation, doc_convert modules (after test-initializer fix)"

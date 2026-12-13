@@ -1,0 +1,11 @@
+id: 2026-12-13_002833Z_browser-agent-desktop_58891b4
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 6
+failed: 0
+skipped: 1
+count_unit: tests
+exit_code: 0
+duration_s: 28.4
+commit: 58891b4e1fee3fdfe618b08a7fd30fcab280bcbd
+machine: cloud

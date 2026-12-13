@@ -1,0 +1,3 @@
+# Fixture shop settings (NTI-82 test data).
+retries = 3
+timeout_secs = 10

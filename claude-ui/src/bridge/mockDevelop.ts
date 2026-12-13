@@ -265,7 +265,7 @@ export function mockDevelopAct(action: DevelopAction, p: Record<string, unknown>
   // The browser preview has no import (develop_import.rs does it in the app).
   if (action === "boardImport") return fail("Import works in the desktop app.");
   // Bypass permissions (mirrors develop_bridge.rs): a model may use the window powers only while the project's window is open.
-  if (model && ["checkApprove", "checkRun", "creditScan", "importWorkflows"].includes(action)) {
+  if (model && ["checkApprove", "checkRun", "creditScan", "importWorkflows", "converge"].includes(action)) {
     const pid = action === "checkApprove" || action === "checkRun" ? x.checks.find((c) => c.id === p.id)?.projectId : str(p.projectId);
     const pr = x.projects.find((q) => q.id === pid);
     if (!pr || (pr.bypassUntil ?? 0) <= t) return fail("Only the person can do that. (Bypass permissions are off for this project.)");
@@ -603,6 +603,33 @@ export function mockDevelopAct(action: DevelopAction, p: Record<string, unknown>
     case "importWorkflows":
       if (!p.workspaceId) return fail("Attach the project's folder first (Chat › Workspace).");
       return done({ found: 0, added: 0 });
+    case "converge": {
+      // NTI-82: the browser preview reads no folder; it reports every item with acceptance lines as built and adds
+      // nothing, so the card's flow can be seen. The desktop app compares the real folder (develop_converge.rs).
+      if (!p.workspaceId) return fail("Attach the project's folder first (Chat › Workspace).");
+      if (!x.projects.some((q) => q.id === p.projectId)) return fail("Unknown project.");
+      for (const k of ["requireFailingTest", "dryRun"]) if (k in p && typeof p[k] !== "boolean") return fail("Options must be true or false.");
+      const mine = x.items.filter((i) => i.projectId === p.projectId && ["plan", "todo", "goal", "roadmap"].includes(i.kind) && i.state !== "cancelled" && !i.title.startsWith("Left: "));
+      const hasLines = (i: DevItem) => /^(file|symbol|test|text|check):/im.test(`${i.detail}\n${i.checklist.map((l) => l.text).join("\n")}`);
+      return {
+        ok: true,
+        rev: x.rev,
+        converge: {
+          projectId: String(p.projectId),
+          checked: mine.length,
+          built: mine.filter(hasLines).map((i) => ({ id: i.id, title: i.title, state: i.state, lines: 1, openLeft: null })),
+          left: [],
+          unchecked: mine.filter((i) => !hasLines(i)).map((i) => ({ id: i.id, title: i.title, state: i.state })),
+          added: 0,
+          lane: "none",
+          size: { items: 0, files: 0 },
+          filesRead: 0,
+          codeNotRead: 0,
+          truncated: false,
+          dryRun: p.dryRun === true,
+        },
+      };
+    }
     case "bypassSet": {
       // The demo has no native dialog; the desktop app asks first (develop_bridge.rs develop_bypass_set).
       const pr = x.projects.find((q) => q.id === p.projectId);

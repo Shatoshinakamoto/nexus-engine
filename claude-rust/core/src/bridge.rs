@@ -633,6 +633,10 @@ impl Bridge {
             // NTI-88: usage panel (read-only). NTI-89: chat Run button (native dialog first, sandbox only).
             "usage.summary" => self.usage_summary(&p).await,
             "code.run" => self.code_run(&p).await,
+            // NTI-78: the browser agent from the desktop (native "Start" and per-action dialogs, one run).
+            "browse.start" => self.browse_start(&p).await,
+            "browse.status" => self.browse_status().await,
+            "browse.stop" => self.browse_stop().await,
             "quality.plan" => self.audit_plan(&p).await,
             "quality.findings" => self.audit_findings(&p).await,
             "quality.head" => self.audit_head(&p).await,
@@ -1915,6 +1919,9 @@ mod roster_bridge;
 // NTI-88 / NTI-89: usage.summary and code.run.
 #[path = "usage_run_bridge.rs"]
 mod usage_run_bridge;
+// NTI-78: browser agent runs (nexus-browse --approval-pipe); remove with its three match arms to drop it.
+#[path = "browse_bridge.rs"]
+mod browse_bridge;
 
 // Documenter panel (plan DOC-10); remove with its two match arms to drop it.
 #[path = "docs_bridge.rs"]
@@ -3949,7 +3956,7 @@ mod tests {
         let cid = ck["value"]["id"].as_str().unwrap().to_string();
         assert_eq!(ck["value"]["source"], "model");
         // The model actor cannot approve, run, scan or import.
-        for a in ["checkApprove", "checkRun", "creditScan", "importWorkflows"] {
+        for a in ["checkApprove", "checkRun", "creditScan", "importWorkflows", "converge"] {
             assert_eq!(code(&s.ok("develop.act", json!({"action": a, "as": "model", "payload": {"id": cid}})).await), "E_BAD_REQUEST");
         }
         s.answers(Some(true));
@@ -3977,6 +3984,18 @@ mod tests {
         assert_eq!(imp["value"]["added"], 1, "{imp}");
         let scan = s.ok("develop.act", json!({"action": "creditScan", "payload": {"workspaceId": ws}})).await;
         assert_eq!(scan["scan"]["findings"][0]["url"], "https://github.com/ggml-org/ggml");
+        // NTI-82: converge reads the attached folder and adds what is left; a model needs an open Bypass window.
+        let item = json!({"action": "itemAdd", "payload": {"projectId": pj, "title": "Engine", "detail": "file: no/such/file.rs"}});
+        assert_eq!(s.ok("develop.act", item).await["ok"], true);
+        let as_model = json!({"action": "converge", "as": "model", "payload": {"projectId": pj, "workspaceId": ws}});
+        assert_eq!(code(&s.ok("develop.act", as_model).await), "E_BAD_REQUEST");
+        let bad_opt = json!({"action": "converge", "payload": {"projectId": pj, "workspaceId": ws, "dryRun": "yes"}});
+        assert_eq!(code(&s.ok("develop.act", bad_opt).await), "E_BAD_REQUEST");
+        let person = json!({"action": "converge", "payload": {"projectId": pj, "workspaceId": ws}});
+        let cv = s.ok("develop.act", person).await;
+        let missing = &cv["converge"]["left"][0]["missing"][0];
+        assert_eq!(cv["converge"]["added"], 1, "{cv}");
+        assert_eq!(missing["line"], "file: no/such/file.rs", "{cv}");
         let log = std::fs::read_to_string(s.dir.join("audit.jsonl")).unwrap_or_default();
         assert!(log.contains("develop.checkRun"), "the run is in the activity log");
     }
@@ -4007,6 +4026,12 @@ mod tests {
         let h = s.ok("quality.head", json!({"id": ws})).await;
         assert_eq!(h["ok"], true, "{h}");
         assert_eq!(h["gitignored"], false, "{h}");
+        // NTI-38: a folder without .git has no branch; with `ref: refs/heads/main` the footer gets "main".
+        assert!(h["branch"].is_null(), "{h}");
+        std::fs::create_dir_all(project.join(".git")).unwrap();
+        std::fs::write(project.join(".git/HEAD"), "ref: refs/heads/main\n").unwrap();
+        assert_eq!(s.ok("quality.head", json!({"id": ws})).await["branch"], "main");
+        std::fs::remove_dir_all(project.join(".git")).unwrap();
         let g = s.ok("quality.gitignore", json!({"id": ws})).await;
         assert_eq!(g["added"], true, "{g}");
         assert_eq!(s.ok("quality.head", json!({"id": ws})).await["gitignored"], true);
@@ -4074,6 +4099,12 @@ mod tests {
         assert!(detail.contains("Network: off") && detail.contains("print(6 * 7)"), "{detail}");
         s.answers(Some(true));
         let r = s.ok("code.run", json!({"lang": "python", "code": "print(6 * 7)"})).await;
+        // NTI-PC-64: Windows has no isolating sandbox yet, so the desktop button must refuse there (fail closed).
+        if cfg!(windows) {
+            assert_eq!(r["ok"], false, "{r}");
+            assert!(r["error"].as_str().unwrap().contains("Job Object"), "{r}");
+            return;
+        }
         if r["ok"] == false {
             assert_eq!(code(&r), "E_UNAVAILABLE", "{r}");
             eprintln!("skipped run: {}", r["error"]);
@@ -4172,6 +4203,9 @@ mod tests {
         let run = s.ok("develop.act", json!({"action": "checkRun", "as": "model", "payload": {"id": cid, "workspaceId": ws}})).await;
         assert_eq!(run["run"]["passed"], true, "{run}");
         assert_eq!(code(&s.ok("develop.act", json!({"action": "checkApprove", "as": "model", "payload": {"id": sh}})).await), "E_BAD_REQUEST");
+        // NTI-82: inside the window the model may converge (read-only on the folder; items added as the model).
+        let cv = json!({"action": "converge", "as": "model", "payload": {"projectId": pj, "workspaceId": ws, "dryRun": true}});
+        assert_eq!(s.ok("develop.act", cv).await["converge"]["dryRun"], true);
         // Still person-only inside the window.
         assert_eq!(code(&s.ok("develop.act", json!({"action": "routingSet", "as": "model", "payload": {"mode": "auto"}})).await), "E_BAD_REQUEST");
         // Kill switch: off without a dialog, and the model is refused again.
@@ -4874,5 +4908,421 @@ mod tests {
             .push_back((401, "application/json", "{}", vec![]));
         let old = s.ok("gatewayApprovals.list", json!(null)).await;
         assert!(old["error"].as_str().unwrap().contains("earlier session"), "{old}");
+    }
+
+    /// NTI-78: the browse tests share one run slot and the process-wide NEXUS_BROWSE_BIN, so they run one at a time.
+    static BROWSE_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+    /// Writes an executable stand-in for `nexus-browse` (a /bin/sh script that speaks the pipe protocol).
+    #[cfg(unix)]
+    fn fake_browse(dir: &std::path::Path, name: &str, body: &str) -> PathBuf {
+        use std::os::unix::fs::PermissionsExt;
+        let p = dir.join(name);
+        std::fs::write(&p, format!("#!/bin/sh\n{body}")).unwrap();
+        std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o700)).unwrap();
+        p
+    }
+
+    /// Polls browse.status until the run leaves `asking`/`running` (at most 10 s).
+    #[cfg(unix)]
+    async fn browse_wait(s: &Setup) -> Value {
+        for _ in 0..200 {
+            let r = s.ok("browse.status", json!({})).await;
+            if !matches!(r["run"]["state"].as_str(), Some("asking" | "running")) {
+                return r["run"].clone();
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        panic!("the browse run did not end");
+    }
+
+    #[cfg(unix)]
+    fn browse_request() -> Value {
+        json!({
+            "task": "Send the contact form", "hosts": ["shop.test"], "startUrl": "http://shop.test/",
+            "allowHttp": true, "private": [{"host": "shop.test", "address": "127.0.0.1:9"}],
+            "model": "test-model", "maxSteps": 5
+        })
+    }
+
+    /// NTI-78: a run starts only after "Start", each risky action is relayed to the native dialog and the answer
+    /// goes back for that question only; the program gets a fixed argument list and a cleared environment.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn browse_start_asks_first_and_relays_each_answer() {
+        let _g = BROWSE_LOCK.lock().await;
+        let s = setup("bridge-browse", vec![]);
+        let d = s.dir.to_string_lossy().into_owned();
+        let bin = fake_browse(
+            &s.dir,
+            "fake-nexus-browse",
+            &format!(
+                r#"printf '%s\n' "$@" > '{d}/args.txt'
+export -p > '{d}/env.txt'
+echo '{{"type":"approval","n":1,"kind":"form_submit","url":"http://shop.test/contact","element":"[3] button Send","detail":"POST /contact","card":"abcd1234"}}'
+read -r a1
+echo '{{"type":"approval","n":2,"kind":"purchase","url":"http://shop.test/buy","element":"[5] button Buy","detail":"POST /buy","card":"efgh5678"}}'
+read -r a2
+printf '%s\n%s\n' "$a1" "$a2" > '{d}/answers.txt'
+echo '{{"type":"report","report":{{"stop":"done","answer":"sent"}}}}'
+"#
+            ),
+        );
+        std::env::set_var(super::browse_bridge::BIN_ENV, &bin);
+        std::env::set_var(super::browse_bridge::CHROMIUM_ENV, &bin);
+        std::env::set_var("NEXUS_BROWSE_TEST_MARK", "must-not-reach-the-program");
+
+        // A bad request is refused before any dialog.
+        let bad = s.ok("browse.start", json!({"task": "x", "hosts": ["10.0.0.1"]})).await;
+        assert_eq!(code(&bad), "E_BAD_REQUEST");
+        assert_eq!(s.asked(), 0);
+
+        // "Start" declined: nothing runs.
+        s.answers(Some(false));
+        let no = s.ok("browse.start", browse_request()).await;
+        assert_eq!(no["declined"], true, "{no}");
+        assert_eq!(s.asked(), 1);
+        assert_eq!(s.ok("browse.status", json!({})).await["run"]["state"], "declined");
+        assert!(
+            !s.dir.join("args.txt").exists(),
+            "the program must not start without Start"
+        );
+
+        // Start yes, first action yes, second action no.
+        s.dialog.queue.lock().unwrap().extend([true, true, false]);
+        let started = s.ok("browse.start", browse_request()).await;
+        assert_eq!(started["ok"], true, "{started}");
+        let run = browse_wait(&s).await;
+        assert_eq!(run["state"], "done", "{run}");
+        assert_eq!(run["approvalsAsked"], 2);
+        assert_eq!(run["approvalsAllowed"], 1);
+        assert_eq!(run["report"]["answer"], "sent");
+        let answers: Vec<Value> = std::fs::read_to_string(s.dir.join("answers.txt"))
+            .unwrap()
+            .lines()
+            .map(|l| serde_json::from_str(l).unwrap())
+            .collect();
+        assert_eq!(
+            answers,
+            vec![json!({"n": 1, "approve": true}), json!({"n": 2, "approve": false})]
+        );
+
+        let asked = s.dialog.asked.lock().unwrap().clone();
+        assert_eq!(asked.len(), 4);
+        assert!(asked[1].message.contains("work on these sites"), "{}", asked[1].message);
+        assert!(
+            asked[1].detail.contains("shop.test = 127.0.0.1:9"),
+            "{}",
+            asked[1].detail
+        );
+        assert!(
+            asked[2].message.contains("send a form on shop.test"),
+            "{}",
+            asked[2].message
+        );
+        assert!(
+            asked[3].message.contains("buy or pay on shop.test"),
+            "{}",
+            asked[3].message
+        );
+        assert_eq!(asked[2].allow_label, "Allow once");
+
+        let args = std::fs::read_to_string(s.dir.join("args.txt")).unwrap();
+        for want in [
+            "--approval-pipe",
+            "--task=Send the contact form",
+            "--allow=shop.test",
+            "--start=http://shop.test/",
+            "--private=shop.test=127.0.0.1:9",
+            "--endpoint=http://127.0.0.1:21436",
+            "--model=test-model",
+            "--max-steps=5",
+        ] {
+            assert!(args.lines().any(|l| l == want), "{want} missing in {args}");
+        }
+        assert!(!args.contains("--insecure-no-sandbox"));
+        let env = std::fs::read_to_string(s.dir.join("env.txt")).unwrap();
+        assert!(
+            !env.contains("must-not-reach") && !env.contains("NEXUS_BROWSE_BIN"),
+            "{env}"
+        );
+
+        // Every start and decision is in the activity log.
+        let log = std::fs::read_to_string(s.dir.join("audit.jsonl")).unwrap();
+        assert!(
+            log.contains("browse.start") && log.matches("browse.approve").count() >= 2,
+            "{log}"
+        );
+        std::env::remove_var("NEXUS_BROWSE_TEST_MARK");
+    }
+
+    /// NTI-78: Offline Mode is followed (unreadable = refused), bad program output and malformed questions fail
+    /// closed, a second run is refused while one goes, and Stop ends a run even while its dialog is open.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn browse_runs_fail_closed_and_stop() {
+        let _g = BROWSE_LOCK.lock().await;
+        let s = setup(
+            "bridge-browse-closed",
+            vec![(200, "application/json", "{\"offline_mode\":true}", vec![])],
+        );
+        let d = s.dir.to_string_lossy().into_owned();
+        let leaves = json!({"task": "Read the news", "hosts": ["news.example"], "model": "m"});
+
+        let hang = fake_browse(
+            &s.dir,
+            "hang",
+            r#"echo '{"type":"approval","n":1,"kind":"login","url":"https://news.example/login","element":"Sign in","detail":""}'
+read -r a
+"#,
+        );
+        std::env::set_var(super::browse_bridge::BIN_ENV, &hang);
+        std::env::set_var(super::browse_bridge::CHROMIUM_ENV, &hang);
+
+        // Offline Mode on: the start question says it is a one-time exception.
+        let off = s.ok("browse.start", leaves.clone()).await;
+        assert_eq!(off["declined"], true, "{off}");
+        assert!(s.dialog.asked.lock().unwrap()[0].detail.contains("Offline Mode is on"));
+        // Offline Mode unreadable (no usable answer from the runtime): refused before any dialog.
+        let unread = s.ok("browse.start", leaves.clone()).await;
+        assert_eq!(code(&unread), "E_UNAVAILABLE", "{unread}");
+        assert_eq!(s.asked(), 1);
+
+        // Output that is not the protocol stops the run.
+        s.answers(Some(true));
+        let junk = fake_browse(&s.dir, "junk", "echo 'not json'\nread -r a\n");
+        std::env::set_var(super::browse_bridge::BIN_ENV, &junk);
+        assert_eq!(s.ok("browse.start", browse_request()).await["ok"], true);
+        let run = browse_wait(&s).await;
+        assert_eq!(run["state"], "failed");
+        assert!(run["error"].as_str().unwrap().contains("does not understand"), "{run}");
+
+        // A question of an unknown kind is answered "no" without a dialog.
+        let odd = fake_browse(
+            &s.dir,
+            "odd",
+            &format!(
+                r#"echo '{{"type":"approval","n":1,"kind":"rm_rf","url":"","element":"","detail":""}}'
+read -r a
+printf '%s\n' "$a" > '{d}/odd.txt'
+echo '{{"type":"report","report":{{"stop":"done"}}}}'
+"#
+            ),
+        );
+        std::env::set_var(super::browse_bridge::BIN_ENV, &odd);
+        let before = s.asked();
+        assert_eq!(s.ok("browse.start", browse_request()).await["ok"], true);
+        let run = browse_wait(&s).await;
+        assert_eq!(run["state"], "done", "{run}");
+        assert_eq!(s.asked(), before + 1, "only the Start question");
+        let odd_answer: Value =
+            serde_json::from_str(std::fs::read_to_string(s.dir.join("odd.txt")).unwrap().trim()).unwrap();
+        assert_eq!(odd_answer, json!({"n": 1, "approve": false}));
+
+        // A run whose question stays open: a second start is refused, Stop ends it.
+        // Last, because a scripted dialog that never answers keeps the dialog turn (as an open macOS or Windows
+        // dialog does until it is closed).
+        s.dialog.queue.lock().unwrap().push_back(true);
+        s.answers(None);
+        let want = s.asked() + 2;
+        std::env::set_var(super::browse_bridge::BIN_ENV, &hang);
+        assert_eq!(s.ok("browse.start", browse_request()).await["ok"], true);
+        for _ in 0..200 {
+            if s.asked() == want {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+        assert_eq!(s.asked(), want, "the login question must reach the dialog");
+        assert_eq!(code(&s.ok("browse.start", browse_request()).await), "E_BUSY");
+        assert_eq!(s.ok("browse.stop", json!({})).await["ok"], true);
+        let run = browse_wait(&s).await;
+        assert_eq!(run["state"], "stopped", "{run}");
+        assert_eq!(code(&s.ok("browse.stop", json!({})).await), "E_UNAVAILABLE");
+
+        // Stop declined the open question through the inbox, and the refusal is in the activity log.
+        let log = std::fs::read_to_string(s.dir.join("audit.jsonl")).unwrap();
+        assert!(log.contains("Declined in Activity"), "{log}");
+    }
+
+    /// A tiny HTTP/1.1 server on loopback for the NTI-78 real test: `answer(method, path, body)` gives the reply
+    /// (content type, body). One request per connection.
+    #[cfg(unix)]
+    fn tiny_server(answer: impl Fn(&str, &str, &str) -> (String, String) + Send + Sync + 'static) -> u16 {
+        use std::io::{BufRead, BufReader, Read, Write};
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = l.local_addr().unwrap().port();
+        let answer = Arc::new(answer);
+        std::thread::spawn(move || {
+            for conn in l.incoming().flatten() {
+                let answer = Arc::clone(&answer);
+                std::thread::spawn(move || {
+                    let mut r = BufReader::new(conn.try_clone().unwrap());
+                    let mut first = String::new();
+                    if r.read_line(&mut first).is_err() {
+                        return;
+                    }
+                    let mut len = 0usize;
+                    loop {
+                        let mut h = String::new();
+                        if r.read_line(&mut h).is_err() || h.trim().is_empty() {
+                            break;
+                        }
+                        if let Some(v) = h.to_ascii_lowercase().strip_prefix("content-length:") {
+                            len = v.trim().parse().unwrap_or(0);
+                        }
+                    }
+                    let mut body = vec![0u8; len.min(1 << 20)];
+                    let _ = r.read_exact(&mut body);
+                    let mut parts = first.split_whitespace();
+                    let (m, path) = (parts.next().unwrap_or(""), parts.next().unwrap_or(""));
+                    let (ctype, text) = answer(m, path, &String::from_utf8_lossy(&body));
+                    let status = if ctype.is_empty() { "404 Not Found" } else { "200 OK" };
+                    let mut w = conn;
+                    let _ = write!(
+                        w,
+                        "HTTP/1.1 {status}\r\nContent-Type: {ctype}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{text}",
+                        text.len()
+                    );
+                });
+            }
+        });
+        port
+    }
+
+    /// NTI-78 desktop click-through without a window: the real `nexus-browse` and a real headless Chromium on a
+    /// loopback site, driven by a scripted planner. The person allows the first form ("Send message") and refuses
+    /// the second ("Sign up"): exactly one POST reaches the site and the report is shown.
+    /// Run: NEXUS_BROWSE_BIN=<abs nexus-browse> NEXUS_CHROMIUM=<abs chrome-headless-shell> [NEXUS_BROWSE_NO_SANDBOX=1
+    /// as root, INSECURE — DEV ONLY] cargo test -p claude-rust-core --lib browse_real -- --ignored
+    #[cfg(unix)]
+    #[tokio::test]
+    #[ignore = "needs nexus-browse and Chromium (NEXUS_BROWSE_BIN, NEXUS_CHROMIUM)"]
+    async fn browse_real_run_one_form_allowed_one_refused() {
+        let _g = BROWSE_LOCK.lock().await;
+        assert!(
+            std::env::var_os(super::browse_bridge::BIN_ENV).is_some(),
+            "set NEXUS_BROWSE_BIN"
+        );
+        assert!(
+            std::env::var_os(super::browse_bridge::CHROMIUM_ENV).is_some(),
+            "set NEXUS_CHROMIUM"
+        );
+        let posts: Arc<Mutex<Vec<String>>> = Arc::default();
+        let seen = Arc::clone(&posts);
+        let site = tiny_server(move |m, path, _| {
+            let page = |title: &str, body: &str| {
+                (
+                    "text/html".to_string(),
+                    format!("<!doctype html><html><head><title>{title}</title></head><body>{body}</body></html>"),
+                )
+            };
+            match (m, path) {
+                ("GET", "/") => page(
+                    "Shop",
+                    "<h1>Shop</h1><form method=post action=\"/contact\"><button type=submit>Send message</button></form>\
+                     <form method=post action=\"/newsletter\"><button type=submit>Sign up</button></form>",
+                ),
+                ("POST", p @ ("/contact" | "/newsletter")) => {
+                    seen.lock().unwrap().push(p.to_string());
+                    page("Thanks", "<p>Thanks.</p>")
+                }
+                _ => (String::new(), String::new()),
+            }
+        });
+        let calls = Arc::new(Mutex::new(0usize));
+        let prompts: Arc<Mutex<Vec<String>>> = Arc::default();
+        let (c2, p2) = (Arc::clone(&calls), Arc::clone(&prompts));
+        let planner = tiny_server(move |_, path, body| {
+            if path != "/v1/chat/completions" {
+                return (String::new(), String::new());
+            }
+            let v: Value = serde_json::from_str(body).unwrap_or(Value::Null);
+            let user = v["messages"][1]["content"].as_str().unwrap_or("").to_string();
+            p2.lock().unwrap().push(user.clone());
+            let index_of = |label: &str| {
+                user.lines()
+                    .find(|l| l.contains(&format!("button \"{label}\"")))
+                    .and_then(|l| l.trim().strip_prefix('[')?.split(']').next()?.parse::<u32>().ok())
+                    .unwrap_or(1)
+            };
+            let n = {
+                let mut c = c2.lock().unwrap();
+                *c += 1;
+                *c
+            };
+            let action = match n {
+                1 => json!({"action": "click", "index": index_of("Send message")}),
+                2 => json!({"action": "navigate", "url": format!("http://shop.test:{site}/")}),
+                3 => json!({"action": "click", "index": index_of("Sign up")}),
+                _ => json!({"action": "done", "answer": "Sent the message; the sign-up was refused."}),
+            };
+            let reply = json!({"choices": [{"message": {"role": "assistant", "content": action.to_string()}}]});
+            ("application/json".to_string(), reply.to_string())
+        });
+
+        let s = setup("bridge-browse-real", vec![]);
+        {
+            let mut l = s.services.list.lock().unwrap();
+            for e in l.iter_mut() {
+                if e.id == ServiceId::Runtime {
+                    e.port = planner;
+                }
+            }
+        }
+        s.dialog.queue.lock().unwrap().extend([true, true, false]);
+        let started = s
+            .ok(
+                "browse.start",
+                json!({
+                    "task": "Send the contact message, then sign up for the newsletter.",
+                    "hosts": ["shop.test"], "startUrl": format!("http://shop.test:{site}/"), "allowHttp": true,
+                    "private": [{"host": "shop.test", "address": format!("127.0.0.1:{site}")}],
+                    "model": "scripted", "maxSteps": 8
+                }),
+            )
+            .await;
+        assert_eq!(started["ok"], true, "{started}");
+        let mut run = Value::Null;
+        for _ in 0..240 {
+            run = s.ok("browse.status", json!({})).await["run"].clone();
+            if !matches!(run["state"].as_str(), Some("asking" | "running")) {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(500)).await;
+        }
+        let asked: Vec<String> = s
+            .dialog
+            .asked
+            .lock()
+            .unwrap()
+            .iter()
+            .map(|q| q.message.clone())
+            .collect();
+        let report = serde_json::to_string_pretty(&run).unwrap();
+        if let Some(out) = std::env::var_os("NEXUS_BROWSE_REAL_REPORT") {
+            let _ = std::fs::write(
+                out,
+                serde_json::to_string_pretty(&json!({
+                    "run": run, "dialogTitles": asked, "posts": *posts.lock().unwrap(), "plannerCalls": *calls.lock().unwrap()
+                }))
+                .unwrap(),
+            );
+        }
+        assert_eq!(run["state"], "done", "{report}\nprompts: {:?}", prompts.lock().unwrap());
+        assert_eq!(*posts.lock().unwrap(), vec!["/contact".to_string()], "{report}");
+        assert_eq!(run["approvalsAsked"], 2, "{report}");
+        assert_eq!(run["approvalsAllowed"], 1, "{report}");
+        assert_eq!(asked.len(), 3, "{asked:?}");
+        assert!(
+            asked[1].contains("shop.test") && asked[2].contains("shop.test"),
+            "{asked:?}"
+        );
+        assert!(
+            run["report"]["answer"].as_str().unwrap_or("").contains("refused"),
+            "{report}"
+        );
+        let steps = run["report"]["steps"].as_array().cloned().unwrap_or_default();
+        assert!(steps.iter().any(|st| st["approval"][1] == false), "{report}");
     }
 }

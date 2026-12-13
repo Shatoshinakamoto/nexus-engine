@@ -112,5 +112,14 @@ class Maths(unittest.TestCase):
         self.assertTrue(0.39 < lo < 0.41 and 0.59 < hi < 0.61)
 
 
+class ExtraInstruction(unittest.TestCase):
+    def test_default_is_verbatim_and_extra_is_capped_and_cleaned(self):
+        self.assertEqual(L.system_message(None), L.SYSTEM_MESSAGE)
+        self.assertEqual(L.system_message("Be brief."), L.SYSTEM_MESSAGE + " Be brief.")
+        long = L.system_message("x\n" * 1000)
+        self.assertNotIn("\n", long)
+        self.assertLessEqual(len(long), len(L.SYSTEM_MESSAGE) + 1 + L.MAX_EXTRA_INSTRUCTION)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

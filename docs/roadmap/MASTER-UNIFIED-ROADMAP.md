@@ -320,6 +320,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Fourth mode Domain XIV: `slices/pin` and `convert/linearize-ssm` (grid endpoints 3 and 39)](../features/fourth-mode-xiv-pin-linearize.md)
 - [Fourth mode Domain XIV: engine quality columns (6, 8, 14, 16, 17, 19)](../features/fourth-mode-xiv-engine-qualities.md)
 - [NEXUS Desktop "P2P-AI Network" workspace (E6, E7; PRC-F-16/17)](../features/p2p-ai-network-workspace.md)
+- [Develop board "Converge": compare the code with the plan items, add what is left (NTI-82)](../features/develop-converge.md)
 
 ## Command reference
 
@@ -584,6 +585,10 @@ The ten-page universal model format roadmap with its README, the UNX-CON-13 cont
 - [NTI-93: post-quantum hybrid for the Noise channels (study)](../research/nti93-noise-post-quantum.md)
 - [NTI-3 study: LLMLingua-2 prompt compression on NEXUS's local model (gate not met)](../research/nti3-compression-study.md)
 - [NTI-72 study: PDF tables that swallow the next list, root cause and repair](../research/nti72-pdf-tables.md)
+- [NTI-6 study: code-graph tools (grep, EMB-3, TokenSave, Serena), tokens per solved task](../research/nti6-codegraph-study.md)
+- [NTI-7 study: "say less" answer-style line on a local coding model (token gate not met, passes up)](../research/nti7-say-less-study.md)
+- [NTI-9 study: tool pruning, micro-skill and failure-loop redirect in a local agent loop (partial)](../research/nti9-tool-pruning-study.md)
+- [NTI-62: external coding CLIs as coordinator workers (design + Aider run)](../research/nti62-cli-workers.md)
 - [Alternative language runtimes and engines beside the Rust engine (`ALR-0`..`ALR-12`, deferred)](ALTERNATIVE-RUNTIMES-PLAN.md)
 - [Peer swarms: what is built (feature page)](../features/peer-swarm.md)
 - [NEXUS STUN server list](../files/nexus-stun-servers.md)

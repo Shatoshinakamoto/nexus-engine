@@ -20,6 +20,143 @@
 - **Verification:** `cargo test -p nexus-runtime --features docconv --test nti104_ocr --test nti45_docconv` 10/10
   (run `2026-12-13_005825Z_docconv-ocr_94726d1`; the jail test shows the same probes succeed unjailed and fail
   jailed); gate run `2026-12-13_005900Z_docconv-ocr_94726d1` PASS.
+## 2026-12-13 — Branch name in the Develop footer read without running git (NTI-38)
+- **Type:** hardening (new read path with its controls)
+- **CVE / CWE / advisory:** none; controls for CWE-78, CWE-59, CWE-22, CWE-20, CWE-117, CWE-400, CWE-79
+- **Severity:** no CVSS scored (no vulnerability found).
+- **Affected:** `claude-rust/core/src/{audit_kit,audit_bridge}.rs` (`git_branch`, `quality.head`),
+  `claude-ui/src/components/develop/{DevelopThreads,DevelopRail}.tsx`, `claude-ui/src/lib/thread-activity.ts`.
+- **What changed:** the window shows the attached folder's branch. The shell reads only `<folder>/.git/HEAD` (4 KiB
+  cap, a link is refused, `.git` must be a real folder) and runs no git, so no hook, filter or config of an untrusted
+  repository can run. Only `ref: refs/heads/NAME` gives a branch, and NAME must be 1-200 bytes of letters, digits and
+  `._/-` without `..`, `//` or a leading/trailing `/`, so control and bidi characters never reach the window or a log.
+  The rail's running/unread marks read only ids and flags from the chat store, never message text.
+- **Why it is secure now:** least functionality (NIST CM-7), input validation at the trust boundary (SI-10), output
+  rendered as React text.
+- **Verification:** `HistoryTest/runs/2026-12-13_010019Z_claude-rust_431ded7` (`git_branch_reads_head_only_and_refuses_odd_names`:
+  detached, tag, traversal, space, empty, trailing slash, double slash, bidi override, 201-byte name and a linked HEAD
+  all give no branch), `HistoryTest/runs/2026-12-13_005953Z_claude-ui_431ded7` (planted script title rendered as text).
+## 2026-12-13 — Aider 0.86.2 used in a study with two unfixed advisories (NTI-62)
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** CVE-2026-10175 (GHSA-7w7m-v5vp-w699, code injection in architect mode), CVE-2026-10177
+  (GHSA-hchg-qm84-cj9p, SSRF in a URL fetch path); CWE-94, CWE-918
+- **Severity:** CVSS 3.1 AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:L/A:L for both (OSV); EPSS 0.0024 / 0.0021 (FIRST,
+  2026-12-12); not in CISA KEV (catalog 2026.12.11). No fixed release: 0.86.2 is the latest on PyPI.
+- **Affected:** study only (`scripts/research/nti62_cli_workers.py` run with aider-chat 0.86.2 as the worker); nothing
+  shipped depends on Aider.
+- **What changed:** the worker ran in a scratch folder with no secrets, HOME inside it, a placeholder API key, no
+  architect mode, `--no-detect-urls`, `--no-suggest-shell-commands`, analytics and update checks off, and only the
+  loopback relay as model endpoint. The relay binds 127.0.0.1, forwards only the chat route, and caps body size.
+  Plan row NTI-112 says no Aider preset ships until a fixed release exists.
+- **Why it is secure now:** exposure limited to a disposable folder and loopback endpoint (NIST SC-7, CM-7, least
+  functionality); risk recorded per NIST RA-3 / SSDF RV.2.
+- **Verification:** OSV query for aider-chat 0.86.2, FIRST EPSS API, CISA KEV feed checked 2026-12-13; run
+  `HistoryTest/runs/2026-12-13_010046Z_cli-worker-nti62_45d0607`; gitleaks on the run: no leaks.
+
+## 2026-12-13 — Develop board Converge reads a project folder without running anything (NTI-82)
+- **Type:** hardening (new feature with its controls)
+- **CVE / CWE / advisory:** none; controls for CWE-78, CWE-94, CWE-59, CWE-22, CWE-20, CWE-400, CWE-1333, CWE-79
+- **Severity:** no CVSS scored (no vulnerability found).
+- **Affected:** `claude-rust/core/src/{develop_converge,develop_bridge,bridge,lib}.rs`,
+  `claude-rust/core/src/bin/nexus-develop.rs`, `claude-ui/src/{components/develop/DevelopConverge.tsx,lib/develop.ts,bridge/develop-types.ts,bridge/mockDevelop.ts}`.
+- **What changed:** new `converge` action compares an attached folder (untrusted content) with the board's acceptance
+  lines and adds "Left:" triage items. It never runs a command, build or test: a `check:` line counts only the board's
+  recorded run of the exact command the person approved. Folder reads go through the workspace walker and reader (no
+  links followed, secret files skipped, reads inside the folder, text only) with caps (100,000 names, 1 MiB per file,
+  48 MiB total, 2,000 items, 32 lines per item); acceptance paths must be plain relative paths and names identifiers;
+  matching is token and substring comparison (no pattern built from input). Items are added only through the board's
+  `itemAdd` with its rules and activity log; existing items are never changed. A model may ask for converge only
+  inside the project's Bypass permissions window (deny by default); options must be booleans. The window renders all
+  report text as plain text.
+- **Why it is secure now:** least functionality and no execution of untrusted content (NIST CM-7, SI-10), deny-by-
+  default for the model actor (AC-3, AC-6), every change logged (AU-2), bounded resources (SC-5, CWE-400).
+- **Verification:** `HistoryTest/runs/2026-12-13_005140Z_develop-converge_d2d4538` (10/10, incl. a file link and a
+  folder link out of the folder not followed, `file: ../secret.txt` not parsed, every earlier item byte-equal after a
+  run), `HistoryTest/runs/2026-12-13_004703Z_claude-rust_97a7d96` (bridge: model refused outside Bypass, allowed
+  inside, non-boolean option refused), `HistoryTest/runs/2026-12-13_005245Z_claude-ui_d2d4538` (planted `<script>`
+  title rendered as text). gitleaks on the new runs: clean.
+
+## 2026-12-13 — Browser agent runs from NEXUS Desktop only after native dialogs (NTI-78)
+- **Type:** hardening (new feature with its controls)
+- **CVE / CWE / advisory:** none; controls for CWE-862, CWE-20, CWE-88, CWE-78, CWE-526, CWE-426, CWE-400, CWE-150,
+  CWE-451, CWE-636, CWE-918
+- **Severity:** no CVSS scored (no vulnerability found). One flaw was found and fixed before release: Stop during an
+  open question first dropped the question, which left the native dialog on screen (a later click would look like
+  consent, CWE-451) and held the dialog turn so the next confirmation waited; Stop now declines the question through
+  the approvals inbox.
+- **Affected:** `claude-rust/core/src/{browse_bridge,bridge,methods,approvals}.rs`, `crates/nexus-proxy/src/bin/nexus-browse.rs`,
+  `claude-ui/src/{components/BrowserAgent.tsx,lib/browse.ts,bridge/*}`.
+- **What changed:** the window can ask for a browser agent run, read its status and stop it; it cannot approve
+  anything. The core checks every field (host names only, no IP literals or ports; start page on a listed site with an
+  allowed scheme; private addresses for exact listed sites; model name characters; 1–50 steps; unknown keys refused),
+  shows the task, every site and any Offline Mode exception in a native "Start" dialog, then starts `nexus-browse
+  --approval-pipe` with `--flag=value` arguments, a cleared environment and no shell. Each risky action arrives as one
+  capped JSON line and is shown in its own native dialog with page text cleaned; the answer is bound to the question
+  number, and the program refuses any other answer. Malformed output, unknown kinds, more than 256 questions or 15
+  minutes stop the run. Chromium's sandbox stays on except for root with `NEXUS_BROWSE_NO_SANDBOX=1` (dev only).
+- **Why it is secure now:** consent comes only from the person in native dialogs (NIST AC-3, OWASP LLM06, CWE-862);
+  inputs are allow-listed at the boundary (NIST SI-10, CWE-20, CWE-918); the child process cannot be steered by
+  argument or environment injection (CWE-88, CWE-78, CWE-526); every start and decision is in the activity log with
+  its digest and no typed values (NIST AU-2, CWE-532); network use follows Offline Mode and fails closed when it
+  cannot be read (NIST SC-7, CWE-636).
+- **Verification:** runs `2026-12-13_002833Z_browser-agent-desktop_58891b4` (bridge 6/6),
+  `2026-12-13_002911Z_browser-agent-desktop_58891b4` (real `nexus-browse` + headless Chromium: one form allowed, one
+  refused, exactly one POST), `2026-12-13_003115Z_browser-agent-desktop_58891b4` (CLI 3/3),
+  `2026-12-13_002924Z_claude-rust_58891b4` (core 507 + parity 13), `2026-12-13_003029Z_claude-ui_58891b4` (UI 518,
+  3 skipped); gitleaks clean on the new sources and the run folders. No new dependency.
+
+## 2026-12-13 — Signing keys on Windows were not owner-only (NTI-PC-91 finding)
+- **Type:** patch
+- **CVE / CWE / advisory:** none (found in our own PC run); CWE-732, CWE-345
+- **Severity:** no CVSS scored. Found on the owner's PC at a9935428: with `--key` on a shared drive (A:),
+  `mldsa65.pk8` inherited `Authenticated Users: Modify`, so any local account could read the private key (sign as
+  the owner) or replace it. The Ed25519 key loader had the same gap: its Windows `restrict()` was a no-op.
+- **Affected:** `crates/nexus-runtime/src/{media_signing,pq_signing}.rs` (the `.nxu` update keys `ed25519.pk8` and
+  `mldsa65.pk8`, and the media provenance key); new `key_file.rs`, `winacl.rs`.
+- **What changed:** new key files are made owner-only BEFORE any key byte is written: Unix 0600 (folder 0700 when
+  created here); Windows a protected DACL with one ACE for the current user's SID from the process token (folder:
+  one inherited owner ACE when created here). On load a key is refused with `*-key-file-not-private` when anyone but
+  the user can read or change it: Unix group/other bits or another owner uid; Windows owner other than the
+  user/Administrators/SYSTEM, or any allow ACE for another SID (NULL DACL refused). Keys are not silently re-locked,
+  because someone with that access may already have copied or swapped them.
+- **Why it is secure now:** NIST AC-3, AC-6, SC-12; CWE-732 closed for these keys; a planted or edited key is refused
+  (CWE-345). A key in the normal user profile (user + SYSTEM + Administrators) still loads.
+- **Verification:** `HistoryTest/runs/2026-12-13_001825Z_pq-keys_f16a233` (Unix: 34 passed, 0 failed, including
+  modes 0640/0604/0660/0666 refused); Windows code compile-checked with clippy for `x86_64-pc-windows-gnu` (no
+  warnings); the Windows behaviour itself is PC rerun `NTI-PC-91b`. Cross-machine: `..._001841Z_pq-keys_f16a233`.
+## 2026-12-13 — Code graph callers tool output is bounded and cleaned (NTI-6)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-117 / CWE-150 style output injection considered; CWE-400 output size)
+- **Severity:** n/a (new read-only tool)
+- **Affected:** `crates/nexus-embodb/src/codegraph.rs`, `crates/nexus-embodb/src/mcp.rs`, `scripts/lcb/nexus_lcb.py`
+- **What changed:** `code_callers` is read-only, stays inside the `--code-root` jail like `code_refs`, caps each line
+  at 160 characters and strips control characters so a file cannot inject terminal escapes or fake protocol lines
+  into the agent's context; the result count is capped by `limit`. `nexus_lcb.py --extra-instruction` accepts only
+  printable characters, at most 500. Third-party tools in the study (TokenSave, Serena) ran on scratch copies with
+  telemetry off and were not vendored.
+- **Why it is secure now:** input validation and output bounding (OWASP ASVS V5.1, NIST SI-10, SI-15).
+- **Verification:** `cargo test -p nexus-embodb` 77/77 and LCB tests 17/17, run
+  `HistoryTest/runs/2026-12-13_001135Z_embodb_8188d3d`; gitleaks on the study runs: no leaks.
+
+## 2026-12-13 — Windows Job Object was presented as a sandbox for untrusted code (NTI-64, NTI-89, NTI-23)
+- **Type:** patch
+- **CVE / CWE / advisory:** none (CWE-693 protection mechanism failure, CWE-269, CWE-918; found by PC check NTI-PC-64)
+- **Severity:** high for Windows users of `nexus run-code` / desktop "Run in sandbox" (model-written code could read
+  and write files outside its folder and use the network after the person's yes, while the question said "network
+  off"); not scored with CVSS (internal finding, never released); Linux/macOS unaffected.
+- **Affected:** `claude-rust/core/src/{agent_cli,code_runner,lean_check}.rs` and the `code.run` bridge method, from
+  2026-12-12 (`nexus run-code` and `nexus lean` in `ef30cc7f`, the desktop button in the NTI-89 commit) to the fix; found at `a9935428f`.
+- **What changed:** `jail_untrusted` refuses a Windows Job under `--sandbox on` before anything is asked (fail closed).
+  `--sandbox off` still runs, labelled as no isolation. The question now names the isolation in use.
+- **Why it is secure now:** untrusted code runs only where files and network are confined (bubblewrap, Seatbelt);
+  elsewhere it is refused unless the person explicitly turns the sandbox off (NIST SC-39, SC-7, AC-3; CISA
+  Secure by Design: secure defaults). Real Windows isolation tracked as `NTI-109`.
+- **Verification:** `a_windows_job_is_never_accepted_for_untrusted_code_under_sandbox_on` (all platforms),
+  `windows_refuses_sandbox_on_before_asking` and the Windows branch of `code_run_asks_first_and_runs_only_in_the_sandbox`
+  (PC re-run `NTI-PC-64b`); Linux runs `HistoryTest/runs/2026-12-13_001020Z_claude-rust_efcb198`,
+  `..._001152Z_claude-rust_efcb198`.
+- **Accepted risk (narrowed):** the agent's own commands (CLI-3) and person-written challenge checkers still run under
+  the Windows Job with the existing SECURITY-LOG accepted risk; they are not model-written code run after a single yes.
 
 ## 2026-12-12 — Runtime OpenAI dialect: `max_completion_tokens` read, neutral penalties accepted (NTI-30)
 - **Type:** patch

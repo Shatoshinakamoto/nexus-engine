@@ -221,6 +221,34 @@ Plan has four boards (Planning, Todos, Goals, Roadmap) over the board store, lai
 card's title and detail, and **Move to board**. Same `itemUpdate`/`itemMove` actions, same gates; no new route.
 Tests: `claude-ui/tests/develop.test.ts` (`reorderValue`, demo `itemMove` order).
 
+### Project view marks and footer (NTI-38 part 1, 2026-12-13)
+
+Ideas from LM Studio Bionic's session list and footer (public screenshots only, no code):
+
+- **Rail marks.** Each chat row in the left rail shows a spinner while its model is answering and a dot when an answer
+  arrived that you have not opened yet (also in Starred and Recents). Opening the chat clears the dot. Chats that
+  already had answers when the window opened count as read. The "seen" state lives in memory only
+  (`claude-ui/src/lib/thread-activity.ts`); nothing is saved and no message text is read for it.
+- **Footer.** Next to the attached-folder and knowledge counts, the chat footer shows the **branch** of the first
+  attached folder and the chat's **role** (its kind, plus "coordinator" or "worker" when the coordinator gave it a
+  role). The branch comes from the read-only `quality.head` bridge method, which now also returns `branch`: the shell
+  reads `.git/HEAD` only (`audit_kit::git_branch`), runs no git, refuses a linked HEAD and shows only names made of
+  letters, digits and `._/-` (no `..`, at most 200 bytes). A detached HEAD or a folder that is not a git checkout shows
+  no branch chip.
+
+Still to come in `NTI-38`: an `@` palette for skills and files, a skill made from a chat, other apps' skills, and file
+previews.
+
+### Converge with the code (NTI-82, 2026-12-13)
+
+Below the four boards, **Converge with the code** compares the attached project folder with each item's acceptance
+lines (`file:`, `symbol:`, `test:`, `text: "..." in PATH`, `check:`) and adds a `Left: <title>` item in Triage for each
+item that is not built yet, with the missing lines as its checklist. It only reads the folder (nothing runs, links are
+not followed) and never changes or closes an existing item; options "Ask for a failing test first" and "Dry run". A
+model may ask for it only inside the Bypass permissions window (`converge` joins `checkApprove`, `checkRun`,
+`creditScan` and `importWorkflows` there). Terminal: `nexus-develop converge`. Full page:
+[Develop board Converge](develop-converge.md).
+
 ## 2. How it works
 
 ```mermaid
@@ -461,6 +489,15 @@ and `mcp-server-time` `==2026.12.5`; OSV.dev listed no advisories for these vers
 | A reply did not change the board | The callout lists skipped actions and why (unknown id, not allowed from chat, bad JSON). |
 
 ## 8. Test evidence
+
+- NTI-38 part 1 (2026-12-13): rail marks and footer chips,
+  [UI 532 passed](../../HistoryTest/runs/2026-12-13_005953Z_claude-ui_431ded7/RUN.md) (`tests/thread-activity.test.ts`),
+  [core 525 passed](../../HistoryTest/runs/2026-12-13_010019Z_claude-rust_431ded7/RUN.md) (`git_branch` hostile names,
+  `quality.head` branch).
+- NTI-82 Converge (2026-12-13): gate on a fixture project, 3 planted unbuilt items added and nothing built
+  ([run](../../HistoryTest/runs/2026-12-13_005140Z_develop-converge_d2d4538/RUN.md), 10/10); the nexus-engine checkout
+  itself ([run](../../HistoryTest/runs/2026-12-13_005150Z_develop-converge_d2d4538/RUN.md), pass). More in
+  [develop-converge.md](develop-converge.md#8-test-evidence).
 
 - G-20 import (2026-12-08): the IDE's own `export_develop` output imported with `nexus-develop`
   (`HistoryTest/runs/2026-12-08_074759Z_claude-rust_e8d6004`) and in the real window

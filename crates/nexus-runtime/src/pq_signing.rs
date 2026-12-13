@@ -11,7 +11,8 @@
 //   - NIST FIPS 204 / SP 800-131A / CNSA 2.0: ML-DSA-65 (security category 3), "pure" mode, empty context string;
 //     the message is already domain-separated by the caller (`NEXUS-NXU-V2\n`).
 //   - CWE-327: vetted library only (aws-lc-rs 1.20.0, the AWS-LC FIPS-validated code base); no home-made crypto.
-//   - CWE-732 / NIST SC-12: key folder 0700 when created here, key file 0600, created atomically with a hard link so
+//   - CWE-732 / NIST SC-12: key folder 0700 when created here, key file 0600 (owner-only DACL on Windows, via
+//     `key_file`; a key others can read or replace is refused), created atomically with a hard link so
 //     a racing process never overwrites an existing key; a malformed key is an error, never silently replaced.
 //   - CWE-20 / CWE-400: verification checks exact hex lengths (public key 1,952 bytes, signature 3,309 bytes)
 //     before decoding, so oversize input never reaches the library.
@@ -49,18 +50,6 @@ impl std::fmt::Debug for PqSigningKey {
             .field("key_id", &self.key_id())
             .finish()
     }
-}
-
-#[cfg(unix)]
-fn restrict(path: &Path, mode: u32) -> std::io::Result<()> {
-    use std::os::unix::fs::PermissionsExt;
-    std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode))
-}
-#[cfg(not(unix))]
-fn restrict(_path: &Path, _mode: u32) -> std::io::Result<()> {
-    // TODO(security): on Windows the file inherits the per-user profile folder ACL (owner + SYSTEM + admins), the
-    // same as the Ed25519 key next to it; an explicit owner-only DACL is tracked with the code-signing work.
-    Ok(())
 }
 
 /// The ML-DSA-65 key file that pairs with the Ed25519 key at `ed25519_path` (same folder, [`KEY_FILE`]).
@@ -101,10 +90,9 @@ impl PqSigningKey {
         };
         let existed = dir.exists();
         std::fs::create_dir_all(dir).map_err(|_| "pq-key-folder-unavailable".to_string())?;
-        if !existed {
-            // SECURITY: a folder created here is owner-only; a folder the user chose keeps its own permissions.
-            restrict(dir, 0o700).map_err(|_| "pq-key-folder-permissions".to_string())?;
-        }
+        // SECURITY: a folder created here is owner-only (0700 / owner-only inherited DACL on Windows); a folder the
+        // user chose keeps its own permissions, the key file itself is still made private.
+        crate::key_file::lock_new_dir(dir, existed).map_err(|e| format!("pq-{e}"))?;
         let pair = PqdsaKeyPair::generate(&ML_DSA_65_SIGNING)
             .map_err(|_| "pq-key-generation-failed".to_string())?;
         let pkcs8 = pair
@@ -115,20 +103,17 @@ impl PqSigningKey {
             .and_then(|n| n.to_str())
             .ok_or("pq-key-path-invalid")?;
         let tmp = dir.join(format!("{file_name}.tmp-{}", std::process::id()));
-        // SECURITY: create_new never follows or reuses an existing entry (CWE-59); 0600 before the key is linked in.
-        let wrote = (|| -> std::io::Result<()> {
+        // SECURITY: create_new (CWE-59), then owner-only (0600 / protected owner DACL on Windows) BEFORE the key
+        // bytes are written (CWE-732; NTI-PC-91 found the Windows path only inherited the folder ACL).
+        let wrote = crate::key_file::create_private(&tmp).and_then(|mut f| {
             use std::io::Write;
-            let mut f = std::fs::OpenOptions::new()
-                .write(true)
-                .create_new(true)
-                .open(&tmp)?;
-            restrict(&tmp, 0o600)?;
-            f.write_all(pkcs8.as_ref())?;
-            f.sync_all()
-        })();
-        if wrote.is_err() {
+            f.write_all(pkcs8.as_ref())
+                .and_then(|_| f.sync_all())
+                .map_err(|_| "key-write-failed".to_string())
+        });
+        if let Err(e) = wrote {
             let _ = std::fs::remove_file(&tmp);
-            return Err("pq-key-write-failed".into());
+            return Err(format!("pq-{e}"));
         }
         // `hard_link` fails if another process created the key first: use theirs, never overwrite (CWE-367).
         let linked = std::fs::hard_link(&tmp, path);
@@ -145,6 +130,8 @@ impl PqSigningKey {
     /// `pq-key-unreadable` or `pq-key-malformed`.
     pub fn load_at(path: &Path) -> Result<Self, String> {
         let meta = std::fs::metadata(path).map_err(|_| "pq-key-unreadable".to_string())?;
+        // SECURITY (NTI-PC-91): refuse a key that anyone else can read or replace (CWE-732, CWE-345).
+        crate::key_file::check_private(path).map_err(|e| format!("pq-{e}"))?;
         // SECURITY: a PKCS#8 ML-DSA-65 key is a few KB; refuse anything large before reading (CWE-400).
         if !meta.is_file() || meta.len() > 16 * 1024 {
             return Err("pq-key-malformed".into());
@@ -298,6 +285,14 @@ mod tests {
                     & 0o777,
                 0o700
             );
+        }
+        // NTI-PC-91: a key others can read or change is refused, not silently re-locked.
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o660)).unwrap();
+            assert_eq!(PqSigningKey::load_or_create_at(&p).unwrap_err(), "pq-key-file-not-private");
+            std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o600)).unwrap();
         }
         // A damaged key is an error and is never replaced.
         std::fs::write(&p, b"not a key").unwrap();

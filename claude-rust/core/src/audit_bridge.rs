@@ -53,8 +53,10 @@ impl Bridge {
     }
 
     /// `quality.head {id}` (plan QAH-15): the current commit of the attached folder (`head`, or null when it is
-    /// not a plain git checkout) and whether `.gitignore` already ignores the audit reports (`gitignored`, QAH-16).
-    /// Read-only: `.git` files are read without running git; links are refused (crate::audit_kit::git_head).
+    /// not a plain git checkout), the branch name (`branch`, NTI-38, null when detached) and whether `.gitignore`
+    /// already ignores the audit reports (`gitignored`, QAH-16).
+    /// Read-only: `.git` files are read without running git; links are refused (crate::audit_kit::git_head,
+    /// crate::audit_kit::git_branch).
     pub(super) async fn audit_head(&self, p: &Value) -> Result<Value, BridgeError> {
         let w = match self.workspace_of(p) {
             Ok(w) => w,
@@ -65,6 +67,8 @@ impl Bridge {
             Ok(json!({
                 "ok": true,
                 "head": crate::audit_kit::git_head(&root),
+                // NTI-38: the branch name for the Develop chat footer (None when detached or not a checkout).
+                "branch": crate::audit_kit::git_branch(&root),
                 "gitignored": crate::audit_kit::gitignore_covers_reports(&root),
             }))
         })

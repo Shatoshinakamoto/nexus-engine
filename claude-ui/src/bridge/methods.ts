@@ -107,6 +107,10 @@ export const BRIDGE_METHODS = [
   // NTI-88 usage panel (read-only) and NTI-89 chat Run button (native dialog first, sandbox only).
   "usage.summary",
   "code.run",
+  // NTI-78: browser agent runs (native dialogs for the start and every risky action).
+  "browse.start",
+  "browse.status",
+  "browse.stop",
   "quality.plan",
   "quality.findings",
   "quality.head",

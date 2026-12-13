@@ -382,6 +382,10 @@ test("the typed bridge only sends allow-listed method names and drops malformed 
     bridge.roster.get(),
     bridge.usage.summary(7),
     bridge.code.run("python", "print(1)"),
+    // NTI-78 browser agent.
+    bridge.browse.start({ task: "Find the opening hours", hosts: ["example.com"] }),
+    bridge.browse.status(),
+    bridge.browse.stop(),
     bridge.docs.get("ws_0123456789abcdef"),
     bridge.docs.act("ws_0123456789abcdef", "pj_0123456789abcdef", "index"),
     bridge.quality.plan("ws_0123456789abcdef"),

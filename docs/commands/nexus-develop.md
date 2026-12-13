@@ -10,6 +10,7 @@ Source: `claude-rust/core/src/bin/nexus-develop.rs`. Build: `cargo build -p clau
 
 ```text
 nexus-develop [--nexus-data-dir=PATH] show [--project ID] [--json]
+nexus-develop [--nexus-data-dir=PATH] converge --project ID --folder DIR [--require-failing-test] [--dry-run] [--json]
 nexus-develop [--nexus-data-dir=PATH] act ACTION 'JSON' | -
 nexus-develop [--nexus-data-dir=PATH] mcp [--thread=ID]
 nexus-develop [--nexus-data-dir=PATH] mcp --channel=NAME
@@ -147,6 +148,38 @@ nexus-develop audit links --kind=latency
 # Keep the scanners' SARIF reports out of git (dry run first)
 nexus-develop audit gitignore --root="$PWD" && nexus-develop audit gitignore --root="$PWD" --write
 ```
+
+## `converge`: compare the code with the plan (NTI-82)
+
+Added 2026-12-13 (plan [`NTI-82`](../roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md), feature page
+[Converge](../features/develop-converge.md)). Compares the folder with the acceptance lines (`file:`, `symbol:`,
+`test:`, `text:`, `check:`) of the project's plan, todo, goal and roadmap items and, unless `--dry-run`, adds one
+`Left: <title>` triage item for each item that is not built yet. Runs **as the person**.
+
+| Item | Argument | Default | What it does | Security notes |
+|---|---|---|---|---|
+| `--project ID` | `pj_` + 16 hex (required) | – | The board project whose items are checked. | Id format checked before the board is read; exit 2 otherwise. |
+| `--folder DIR` | existing folder (required) | – | The project's code. Resolved once (`canonicalize`) and must be a directory. | Read only: no command, build or test runs (CWE-78); links not followed, secret files skipped, reads stay inside (CWE-59, CWE-22); 100,000 names, 1 MiB per file, 48 MiB in total (CWE-400). |
+| `--dry-run` | flag | off | Report only; the board is not written (same revision after). | – |
+| `--require-failing-test` | flag | off | For a left item with no `test:` line, the new item's first checklist line asks for a failing test first. | – |
+| `--json` | flag | text | Prints `{ok, converge: report, rev}` (fields in the feature page). Text output: one summary line, a note when code files were not read or the folder was cut, then each left item with its missing lines and why. | The report holds item titles and file paths from the board and folder; read before sharing. |
+
+Exit codes: `0` ok, `1` unknown project or board error, `2` usage (unknown flag, bad project id, `--folder` not an
+existing folder). Environment: none read. Converge never changes or closes an existing item; a second run does not add
+an item again while the first "Left:" item is open.
+
+```bash
+# What is left, without changing the board
+nexus-develop converge --project pj_0123456789abcdef --folder "$HOME/src/shop" --dry-run
+# Add the Left items; ask for a failing test first where an item names no test
+nexus-develop converge --project pj_0123456789abcdef --folder "$HOME/src/shop" --require-failing-test
+# Machine-readable report, e.g. for a script that counts left items
+nexus-develop converge --project pj_0123456789abcdef --folder "$PWD" --dry-run --json | python3 -c 'import json,sys; print(len(json.load(sys.stdin)["converge"]["left"]))'
+```
+
+In the desktop window the same report comes from Develop › Plan · Todos · Goals · Roadmap › **Converge with the
+code** (bridge action `converge`); a model may ask for it only inside the project's Bypass permissions window. Not
+offered over `mcp`.
 
 ## Actions
 

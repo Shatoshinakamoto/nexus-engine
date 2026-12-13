@@ -1958,6 +1958,12 @@ export function createMockBridge(): Bridge {
     code: {
       run: () => delay({ ok: false, error: "The browser preview cannot run code. Use NEXUS Desktop." }),
     },
+    // NTI-78 in the browser preview: no browser agent runs here (no native dialogs, no program).
+    browse: {
+      start: () => delay({ ok: false as const, error: "The browser preview cannot run the browser agent. Use NEXUS Desktop.", code: "E_UNAVAILABLE" }),
+      status: () => delay({ ok: true as const, run: null }),
+      stop: () => delay({ ok: false as const, error: "No browser agent run is going.", code: "E_UNAVAILABLE" }),
+    },
     docs: {
       async get(id, projectId) {
         return delay(mockDocsGet(id, projectId));

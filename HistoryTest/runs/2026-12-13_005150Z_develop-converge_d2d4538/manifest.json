@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "26fcdc8ca63fc187cb1a4211af72e92370cf1c236b761b5385834e5d9888bad9",
+   "size": 2060
+  },
+  "command.txt": {
+   "sha256": "10e056181ee7448c1fae1f80a53373e448d543bcfba3f7f3b8760f245f968a7c",
+   "size": 146
+  },
+  "environment.md": {
+   "sha256": "a6282b5ece6295657e25792910337315c25db851dde052ecfac3449daefb44f0",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "d46f0442de5e14efb07e80c53633c735e0f96e42b771597e66683b45c329c642",
+   "size": 427
+  },
+  "results/summary.txt": {
+   "sha256": "55979ddf0f2a41772ff5af61f74ac80f7d332343876459c3facd8f4bd9cc6dc2",
+   "size": 296
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a1fa29e6796e78114e0fa7af36661bad5a349dd5015373fc15d6110bfca91d49",
+  "run_id": "2026-12-13_005140Z_develop-converge_d2d4538"
+ },
+ "run": {
+  "area": "develop-converge",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "d2d453862992761da185f490fc2003b3ed5cff7f",
+  "count_unit": "",
+  "date_utc": "2026-12-13T00:51:50Z",
+  "dirty": false,
+  "duration_s": 6.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_005150Z_develop-converge_d2d4538",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI-82",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-82 real folder: converge on the nexus-engine checkout (4 built rows, 2 unbuilt)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

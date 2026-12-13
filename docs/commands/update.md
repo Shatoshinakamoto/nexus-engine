@@ -41,7 +41,7 @@ signer verifies its own output against the base before writing and never overwri
 | `--clip-norm` | number | 0 | 0 to 1e6 | Claim only. |
 | `--parent` | hex | none | 64 lowercase hex | Provenance chain. |
 | `--lifetime-days` | integer | 30 | 1 to 30 | Validity window (replay limit, CWE-294). |
-| `--key` | path | see Environment | file path | Created on first use (0600 in a 0700 folder), together with `mldsa65.pk8` next to it. **Keep both private**: anyone with them can sign as you. |
+| `--key` | path | see Environment | file path | Created on first use, together with `mldsa65.pk8` next to it: owner-only (Unix 0600, folder 0700; Windows a protected DACL for your account only). A key file that others can read or change is refused (`signing-key-file-not-private` / `pq-key-file-not-private`). **Keep both private**: anyone with them can sign as you. |
 | `--classical` | flag | off | | Write format **v1** (Ed25519 only) for peers older than NTI-91. Off = format **v2**, hybrid Ed25519 + ML-DSA-65 (NTI-91). **Security:** v1 has no post-quantum signature; use only for old peers. |
 
 Since 2026-12-12 (NTI-91) every `.nxu` that NEXUS writes (this command, passive training, `update aggregate`,

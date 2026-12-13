@@ -102,7 +102,7 @@ export function advanceDemoHead(): void {
 }
 export function mockAuditHead(id: string): AuditHead | AuditFail {
   if (id !== WS) return { ok: false, error: "That folder is not attached.", code: "E_BAD_REQUEST" };
-  return { ok: true, head: demoHead, gitignored: demoIgnored };
+  return { ok: true, head: demoHead, branch: "main", gitignored: demoIgnored };
 }
 export function mockAuditGitignore(id: string): AuditGitignore | AuditFail {
   if (id !== WS) return { ok: false, error: "That folder is not attached.", code: "E_BAD_REQUEST" };

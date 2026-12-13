@@ -370,6 +370,28 @@ impl Sandbox {
     }
 }
 
+/// Refusal text when the only "sandbox" is a Windows Job Object (NTI-PC-64, 2026-12-13).
+pub const NO_UNTRUSTED_ISOLATION: &str = "this computer has no sandbox that keeps untrusted code away from your files and the network (on Windows NEXUS only has a Job Object, which limits processes, not files or network); --sandbox on refuses to run it. Use --sandbox off only for code you would run yourself";
+
+/// NTI-64 fix (PC check NTI-PC-64 failed on Windows at a9935428f): decides whether a `jail` result may run
+/// UNTRUSTED code (a chat code block, a Lean solution). `win_job` is the second value `jail` returns.
+/// With `Sandbox::On` a Windows Job is refused: it neither confines file access nor blocks the network, so running
+/// model-written code under it while saying "sandbox" and "network off" would be false (CWE-693, NIST SC-39, SC-7).
+/// Fail closed until real isolation (AppContainer or a restricted token plus a firewall rule) exists.
+pub fn untrusted_isolation_ok(sandbox: Sandbox, win_job: bool) -> Result<(), String> {
+    if sandbox == Sandbox::On && win_job {
+        return Err(NO_UNTRUSTED_ISOLATION.into());
+    }
+    Ok(())
+}
+
+/// `jail` for UNTRUSTED code: the same, plus `untrusted_isolation_ok` (refuses a Windows Job under `Sandbox::On`).
+pub fn jail_untrusted(argv: &[String], root: &Path, sandbox: Sandbox, allow_net: bool) -> Result<(Vec<String>, bool, &'static str), String> {
+    let r = jail(argv, root, sandbox, allow_net)?;
+    untrusted_isolation_ok(sandbox, r.1)?;
+    Ok(r)
+}
+
 /// CLI-3: wraps a command for this computer's sandbox. Returns (argv to start, put it in a Windows job, label).
 /// - Linux: bubblewrap (fixed path): read-only system, empty home except toolchain folders, fresh /tmp, own
 ///   namespaces, no network unless allowed, the project folder writable but its `.git` read-only (no hooks or

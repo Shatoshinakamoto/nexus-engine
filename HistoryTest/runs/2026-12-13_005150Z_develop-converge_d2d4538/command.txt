@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+scripts/research/nti82_real_repo_smoke.sh claude-rust/target/debug/nexus-develop .

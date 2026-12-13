@@ -33,6 +33,7 @@ nexus-browse --task TEXT --allow HOST [--allow HOST ...] --model NAME --chromium
 | `--download-dir` | path | none | a folder you own, mode 0700 (created 0700 if missing); not a link | Where approved downloads go. Without it every download is refused. | Files are named by the browser's random id, never by the site (CWE-22); 64 MiB cap. |
 | `--report` | path | none | a path that does not exist yet | Also write the JSON report to this file (0600). | Never overwrites or follows an existing path. |
 | `--deny-all` | switch | off | — | Refuse every risky action without asking (unattended runs). | The safe choice for scripts. |
+| `--approval-pipe` | switch | off | not with `--deny-all` | `NTI-78`: ask approvals over stdin/stdout instead of the terminal. NEXUS Desktop starts the program this way and shows each question in a native dialog (see [Pipe protocol](#pipe-protocol---approval-pipe)). | The program trusts its parent with the answers: use it only from NEXUS Desktop or another program that asks a person. |
 | `--insecure-no-sandbox` | switch | off | — | Turn off Chromium's sandbox. | **INSECURE — DEV ONLY.** Only for root in a throw-away container. Prints a warning. |
 | `-h`, `--help` / `-V`, `--version` | — | — | — | Help and version. | — |
 
@@ -44,6 +45,22 @@ command prints the page, the element as the model saw it and the form or request
 that one action; anything else refuses it, and the model is told it was refused. Each answer is tied to a signed
 card that works once, for that exact action, for 5 minutes. With no terminal (cron, CI) every risky action is
 refused and a note is printed.
+
+### Pipe protocol (`--approval-pipe`)
+
+Added by `NTI-78` for NEXUS Desktop (Tools › Browser agent). Every line is one JSON object.
+
+- **Question** (stdout): `{"type":"approval","n":N,"kind":K,"url":U,"element":E,"detail":D,"card":C}`. `n` counts
+  from 1 in this run; `kind` is one of `form_submit`, `login`, `purchase`, `download`, `password`, `page_write`;
+  `url`, `element` and `detail` are page-derived text, cleaned of control, separator and bidi characters and capped
+  (300, 200 and 300 characters); `card` is the first 8 characters of the signed card id (the card itself never
+  leaves the process).
+- **Answer** (stdin): `{"n":N,"approve":true}` allows that one action. Anything else refuses it: `approve` false, a
+  different `n`, a line that is not JSON, a line longer than 256 bytes, or a closed pipe (fail closed, NIST AC-3).
+- **Report** (stdout, last line): `{"type":"report","report":{...}}` with the same report as without the flag.
+
+The parent must answer each question before the next one comes; the program waits on stdin meanwhile. In NEXUS
+Desktop a question that gets no answer within 120 seconds is refused.
 
 ## Environment variables
 
@@ -58,6 +75,8 @@ The browser runs with a cleaned environment (no inherited secrets).
 stdout: the run report as pretty JSON (`task`, `answer`, `stop`, `steps[]` with `action`, `outcome`, `approval`,
 `url`, `blocked_writes`, then `approvals_asked`, `approvals_granted`, `writes_passed`, `popups_closed`,
 `downloads[]` as `[state, bytes, sha256]`). Typed passwords appear as `***`.
+With `--approval-pipe` the report is one line instead, wrapped as `{"type":"report","report":{...}}`, after the
+question lines.
 
 | Code | Meaning |
 |---|---|
