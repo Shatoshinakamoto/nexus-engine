@@ -1,0 +1,7 @@
+machine.json: valid machine card, signed by key fe08ecbf134dbb07
+INVALID: signature-invalid
+tampered machine.json: refused ()
+model.json: valid model card, signed by key fe08ecbf134dbb07
+INVALID: signature-invalid
+tampered model.json: refused ()
+PASS: 2 PC-made cards verify in the cloud; 2 tampered copies refused

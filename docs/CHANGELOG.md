@@ -1,3 +1,8 @@
+## 2026-12-13 - PRC-41: PC-made fit cards verify in the cloud
+- **Verified** signed machine and model fit cards made on the owner's PC verify with the cloud build (key
+  `fe08ecbf134dbb07`); edited copies are refused. Script `tests/real/runtime/prc41_verify_pc_cards.sh`; run
+  [`2026-12-13_114624Z_runtime-fitcard-pc-verify_196f727`](../HistoryTest/runs/2026-12-13_114624Z_runtime-fitcard-pc-verify_196f727/RUN.md) (pass).
+
 ## 2026-12-13 - Model downloads: PC desktop findings (Offline Mode on Resume/Retry, library folder, Offline pill)
 ### Security
 - Resume and Retry of a model download (Models › Discover › Downloads, shelf) ignored the runtime's Offline Mode and

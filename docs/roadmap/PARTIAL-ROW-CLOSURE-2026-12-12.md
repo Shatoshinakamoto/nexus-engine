@@ -333,7 +333,7 @@ Delivered: posterior, recommender and frozen confirmation built; cloud 19/21 ins
 
 Delivered: fit cards (`--card`, `--sign`, `--verify-card`), schema and tamper refusal built with 6 tests. Source: `docs/roadmap/RUNTIME-METHODS-PLAN.md:50`.
 
-- [ ] PRC-41 (PC) a PC-made card verifies in the cloud
+- [x] PRC-41 (PC) a PC-made card verifies in the cloud. Done 2026-12-13: machine + model cards signed on the PC (key `fe08ecbf134dbb07`) verify in the cloud and edited copies are refused ([cloud run](../../HistoryTest/runs/2026-12-13_114624Z_runtime-fitcard-pc-verify_196f727/RUN.md); PC half passed the same day: tampered card refused, exit 1)
 - [x] PRC-42 (BUILD) `.nxm` model card. Done 2026-12-12: `nexus-ollama compile-nxm --fit-card`, `fit_card::nxm_model_card`, `nexus-fit --verify-card model.nxm` ([tests](../../HistoryTest/runs/2026-12-12_132624Z_runtime-nxmcard_3b0ff79/RUN.md), [CLI run](../../HistoryTest/runs/2026-12-12_132634Z_runtime-nxmcard-cli_3b0ff79/RUN.md)).
 
 ## RTM-5
