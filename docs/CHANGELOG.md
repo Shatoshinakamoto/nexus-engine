@@ -1,3 +1,18 @@
+## 2026-12-13 - fast-anything porting eval with real models; compiler feedback for the porting agent (NTI-44)
+### Added
+- NTI-44 eval results (feature page `fast-anything.md` §12): reference 7/7, Qwen2.5-Coder 7B 1/7, 1.5B 0/7,
+  7B with compiler feedback 2/5 run; `nti44_porting_eval.py --agent-check`.
+### Changed
+- Develop › Speed up: the porting agent now always runs with `--check ["cargo","check","--offline"]`
+  (`fast_kit::AGENT_CHECK`), so compiler errors go back to the model before it may finish (measured better).
+### Fixed
+- `nexus` command sandbox (bubblewrap, `mcp_stdio::home_tool_dirs`): `~/.rustup` is shared read-only when
+  `~/.cargo/bin` is on PATH; before, every `cargo` in the sandbox failed with "no default is configured".
+### Tests
+- `HistoryTest/runs/2026-12-13_034826Z_nti44-porting-eval_b8a8bbf`, `..._034831Z_nti44-porting-eval_b8a8bbf`,
+  `..._034831Z_nti44-porting-eval_b8a8bbf-2`, `..._034831Z_nti44-porting-eval_764890e`,
+  `..._034914Z_develop-fast-card_27bc328`.
+
 ## 2026-12-12 - fast-anything in the Develop tab, MCP catalog and installers (NTI-41/42/43/44)
 ### Added
 - Develop › Quality › Speed up card (`claude-ui/src/components/develop/DevelopFast.tsx`, bridge

@@ -2202,3 +2202,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_222311Z_claude-rust_e72935b,2026-12-12T22:23:11Z,claude-rust,e72935b,,cloud container,fail,0,2,0,NTI-90 BEFORE: rustls without prefer-post-quantum (expected to fail: X25519 negotiated)
 2026-12-12_222332Z_claude-rust_e72935b,2026-12-12T22:23:32Z,claude-rust,e72935b,,cloud container,pass,2,0,0,"NTI-90 AFTER: prefer-post-quantum on; hybrid X25519MLKEM768 negotiated, X25519 fallback"
 2026-12-12_222332Z_claude-rust_e72935b-2,2026-12-12T22:23:32Z,claude-rust,e72935b,,cloud container,pass,438,0,1,claude-rust-core lib after NTI-90 TLS feature change
+2026-12-13_034826Z_nti44-porting-eval_b8a8bbf,2026-12-13T03:48:26Z,nti44-porting-eval,b8a8bbf,,cloud container,pass,7,,6,NTI-44 reference ceiling (MOCK agent pastes upstream ports)
+2026-12-13_034831Z_nti44-porting-eval_764890e,2026-12-13T03:48:31Z,nti44-porting-eval,764890e,,cloud container,partial,2,3,2,NTI-44 7B + compiler feedback (agent --check cargo check --offline)
+2026-12-13_034831Z_nti44-porting-eval_b8a8bbf,2026-12-13T03:48:31Z,nti44-porting-eval,b8a8bbf,,cloud container,fail,1,6,,NTI-44 Qwen2.5-Coder 7B Q4_K_M as porting agent (pass@1)
+2026-12-13_034831Z_nti44-porting-eval_b8a8bbf-2,2026-12-13T03:48:31Z,nti44-porting-eval,b8a8bbf,,cloud container,fail,0,7,,NTI-44 Qwen2.5-Coder 1.5B Q8_0 as porting agent (pass@1)
+2026-12-13_034914Z_develop-fast-card_27bc328,2026-12-13T03:49:14Z,develop-fast-card,27bc328,,cloud container,pass,2,0,0,Speed up card real flow with the agent's cargo check (fast_kit::AGENT_CHECK)

@@ -1,3 +1,21 @@
+## 2026-12-13 — Sandboxed cargo for rustup installs; fixed compiler check for the porting agent (NTI-44)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-552 (files accessible to external parties, reviewed), CWE-94 (code run by a
+  model-written build script, reviewed)
+- **Severity:** n/a
+- **Affected:** `claude-rust/core/src/mcp_stdio.rs` (`home_tool_dirs`), `claude-rust/core/src/fast_kit.rs` (`agent_spec`)
+- **What changed:** the bubblewrap/Seatbelt sandbox shares `~/.rustup` read-only when `~/.cargo/bin` is on PATH
+  (toolchains and settings, no credentials). The Speed up card's agent gets a fixed check, `cargo check --offline`,
+  chosen by NEXUS, never by the model, run as argv (no shell) inside the `nexus` sandbox with no network.
+- **Why it is secure now:** a port crate's `build.rs` written by the model already ran when fast-anything builds the
+  port; the check runs it earlier but sandboxed (Linux/macOS: read-only system, writes only in the port crate, no
+  network; NIST SC-39, SC-7). Windows uses the job object without file isolation (accepted risk already logged for
+  the `nexus` sandbox). Pre-existing, not changed here: `~/.cargo` is shared read-only when on PATH and can hold a
+  registry token in `credentials.toml`; `TODO(security)` in `home_tool_dirs` to hide it with a `/dev/null` bind.
+- **Verification:** `cargo test --lib mcp_stdio` (10 pass incl. `rustup_home_is_shared_only_with_cargo_on_path`),
+  `cargo test --lib fast` (17 pass), real flow run `2026-12-13_034914Z_develop-fast-card_27bc328`; manual bwrap check:
+  `cargo check --offline` fails without the `~/.rustup` bind and passes with it.
+
 ## 2026-12-12 — fast-anything: person-only Speed up card, MCP approval holds, pinned installer copy (NTI-41/42/43)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-862 (missing authorization), CWE-367 (TOCTOU), CWE-494 (download of code

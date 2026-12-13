@@ -1,0 +1,11 @@
+id: 2026-12-13_034831Z_nti44-porting-eval_764890e
+verdict: partial
+verdict_reason: not recorded
+passed: 2
+failed: 3
+skipped: 2
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 764890e6
+machine: cloud

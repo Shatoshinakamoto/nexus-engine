@@ -1,0 +1,166 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "02b8c92b277f5701c4f6938e6f549e19476978901d11ccc93934e9d92ed3d539",
+   "size": 3969
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "4dbece3dee989d23e990766cf0975a548d5327ba55e46ed8b56be262905afb60",
+   "size": 137
+  },
+  "logs/7b-check.log": {
+   "sha256": "9b8c5a6118a7dfe1af7d969a95a3b17a1e14b8d80d552aad8899e8f75b017cbd",
+   "size": 3627
+  },
+  "results/7b-check/NOTES.txt": {
+   "sha256": "2d208396dc9b77a19cd3259a32b0a6af6f94a72178331b5194d0a14b7f1ba4a8",
+   "size": 161
+  },
+  "results/7b-check/apps/fuzzy-dedupe-cpp/fuzzy.find_duplicates/Cargo.toml": {
+   "sha256": "2285ed9e3ef4be0fccecd6c024b5e97ab32b150f2fdafe292131373286cce41e",
+   "size": 425
+  },
+  "results/7b-check/apps/fuzzy-dedupe-cpp/fuzzy.find_duplicates/TASK.md": {
+   "sha256": "22f22263aada4acf054753de2d2fcb037b6aa453a7175fa37e79353a50890697",
+   "size": 3713
+  },
+  "results/7b-check/apps/fuzzy-dedupe-cpp/fuzzy.find_duplicates/agent.log": {
+   "sha256": "9399da3e842efe79bfa6e7a6eaa205b8452e3637e3bb1ba6f01dae990452f28c",
+   "size": 1867
+  },
+  "results/7b-check/apps/fuzzy-dedupe-cpp/fuzzy.find_duplicates/src/lib.rs": {
+   "sha256": "152393fb81158a6bbdc309dc204f61d1a7590df698e0cb89c778eb098f51aa53",
+   "size": 16477
+  },
+  "results/7b-check/apps/fuzzy-dedupe-cpp/fuzzy.find_duplicates/src/port.rs": {
+   "sha256": "552417cb2159c09ae694c55ac63519c8a60fd00f579e22e0e67502aca64a62d3",
+   "size": 1872
+  },
+  "results/7b-check/apps/fuzzy-dedupe-go/main.findDuplicates/Cargo.toml": {
+   "sha256": "84fbba986beb44b8938aed3118a86f2d227caefb9e6cf6769e95a35151cfb36d",
+   "size": 419
+  },
+  "results/7b-check/apps/fuzzy-dedupe-go/main.findDuplicates/TASK.md": {
+   "sha256": "4877be14deb12cdbdda2980f1ce2e17579a6ab222fa9500f90cd86feb222e92c",
+   "size": 3408
+  },
+  "results/7b-check/apps/fuzzy-dedupe-go/main.findDuplicates/agent.log": {
+   "sha256": "b5de3ee81e3607ef97a1f73467ffba18eefc04ff7ac0627c74cf48ac1007c127",
+   "size": 1861
+  },
+  "results/7b-check/apps/fuzzy-dedupe-go/main.findDuplicates/src/lib.rs": {
+   "sha256": "ce9607edb71768338027667880ab230917b6012bbd64e2ff22dfecf9e9176366",
+   "size": 16474
+  },
+  "results/7b-check/apps/fuzzy-dedupe-go/main.findDuplicates/src/port.rs": {
+   "sha256": "4a6ae16036a534bc1cad587f0f5745075ef74d031f901b9627dcf78e062f79ae",
+   "size": 1641
+  },
+  "results/7b-check/apps/fuzzy-dedupe-ts/fuzzy.findDuplicates/Cargo.toml": {
+   "sha256": "4c4c8440a9361129e1d59dfcf6c3cbfe1d1d251af4ee210818c23dc59909fcbf",
+   "size": 482
+  },
+  "results/7b-check/apps/fuzzy-dedupe-ts/fuzzy.findDuplicates/TASK.md": {
+   "sha256": "797b7c5cebe08da43fb1fde0b9fd03575ab47f0def3dcd73ef81dd38dffad7cf",
+   "size": 2964
+  },
+  "results/7b-check/apps/fuzzy-dedupe-ts/fuzzy.findDuplicates/agent.log": {
+   "sha256": "b152de23932f006039dbd6a5bbf6efa78bda1eaf9bbe502586bcef77a42f4145",
+   "size": 2147
+  },
+  "results/7b-check/apps/fuzzy-dedupe-ts/fuzzy.findDuplicates/src/lib.rs": {
+   "sha256": "445c9c614ba2c391ce94c45c61dc5eb2ff3d307e589d9027bf188004749d3d4f",
+   "size": 1523
+  },
+  "results/7b-check/apps/fuzzy-dedupe/fuzzy.find_duplicates/Cargo.toml": {
+   "sha256": "ab2934df992d881370fa07025c93adb83799974bbe7a49407ae7ff10de46fb80",
+   "size": 434
+  },
+  "results/7b-check/apps/fuzzy-dedupe/fuzzy.find_duplicates/TASK.md": {
+   "sha256": "77184f90d5c5c4291541c22084ffa261108fe6c2b7a9743f67ef50bc888dd17d",
+   "size": 3442
+  },
+  "results/7b-check/apps/fuzzy-dedupe/fuzzy.find_duplicates/agent.log": {
+   "sha256": "5a95b11476b25fffefbe24b5b8e6e449af40b752c2abd3cd5f21cdaa8ef5c89d",
+   "size": 1130
+  },
+  "results/7b-check/apps/fuzzy-dedupe/fuzzy.find_duplicates/src/lib.rs": {
+   "sha256": "ec3e0eb3a8f70de3d2cb0f1738a7d8b09f5f5d46a3500238990b24ef91ee9b6d",
+   "size": 1405
+  },
+  "results/7b-check/apps/mandelbrot-c/mandelbrot.mandelbrot/Cargo.toml": {
+   "sha256": "9c4631356e7ac535bdb043b1467092e430df9fa283d1eab03d18d354f2b72a00",
+   "size": 425
+  },
+  "results/7b-check/apps/mandelbrot-c/mandelbrot.mandelbrot/TASK.md": {
+   "sha256": "49e303a01b05236613e1aad4cd5e38400af6238d49a7a504368dd0f96fdd8e18",
+   "size": 3245
+  },
+  "results/7b-check/apps/mandelbrot-c/mandelbrot.mandelbrot/agent.log": {
+   "sha256": "386d299879d0b9127c3e8f46b02e82493245d32c82ad03e8c66cfdc451e3e8d4",
+   "size": 1128
+  },
+  "results/7b-check/apps/mandelbrot-c/mandelbrot.mandelbrot/src/lib.rs": {
+   "sha256": "8943ab5842deebcda5586cb7925af5c7b22642f2cde3b00f9e384794cca10bf1",
+   "size": 31471
+  },
+  "results/7b-check/apps/mandelbrot-c/mandelbrot.mandelbrot/src/port.rs": {
+   "sha256": "fa57ca2d68745c20afad25305f2ed49529e49ad99c0e7d2e4a24f0bee76cb708",
+   "size": 1071
+  },
+  "results/7b-check/results.jsonl": {
+   "sha256": "55c5257c237d7f0c2746f476fa4bea6bc4ae209e0cf70a02b2efbda26dee1dc5",
+   "size": 2271
+  },
+  "results/7b-check/summary.json": {
+   "sha256": "7d7f461c0181f381105461d0971686750b15306655d2231da4375378445f9253",
+   "size": 188
+  },
+  "results/7b-check/summary.md": {
+   "sha256": "23a34bb819f8a26aeb295d74d0536a7589ba2dfe73f161c1032bc164bd64c558",
+   "size": 535
+  },
+  "results/summary.txt": {
+   "sha256": "8692659004404d19bc62ab4f95f89cd671ee68d2fb20975a45acb8a2487beee6",
+   "size": 233
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e6315c957450f97bd9ae2ccaaf9920a04df805e9ba81e98d08c55046eed9cb57",
+  "run_id": "2026-12-13_034831Z_nti44-porting-eval_b8a8bbf-2"
+ },
+ "run": {
+  "area": "nti44-porting-eval",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-13T03:48:31Z",
+  "commit": "764890e6",
+  "count_unit": "",
+  "date_utc": "2026-12-13T03:48:31Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 3,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_034831Z_nti44-porting-eval_764890e",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "NTI-44",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-44 7B + compiler feedback (agent --check cargo check --offline)",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

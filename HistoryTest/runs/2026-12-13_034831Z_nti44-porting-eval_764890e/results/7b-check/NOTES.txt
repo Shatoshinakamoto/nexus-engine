@@ -1,0 +1,1 @@
+2026-12-13: mandelbrot-c check-arm row removed: runtime was still loading after an OOM restart (endpoint did not answer after 5 s); infra failure, re-run below.

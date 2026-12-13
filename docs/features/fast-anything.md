@@ -161,6 +161,11 @@ No new dependency was added to NEXUS's own crates; `agent_fast.rs` uses the stan
 | `HistoryTest/runs/2026-12-12_214530Z_claude-ui-develop-preview_c53961a` | NTI-41 click-through in the browser preview: overview card, five steps, ranked list, port, verify, switch on only after verify, disable (10/10) | pass |
 | `HistoryTest/runs/2026-12-12_214426Z_claude-ui_c53961a`, `..._214443Z_claude-rust_c53961a` | claude-ui 482 tests, claude-rust-core 399 lib tests after NTI-41 | pass |
 | `HistoryTest/runs/2026-12-12_221744Z_claude-rust-package_b8a8bbf` | NTI-43 gate: real deb with `--fast-anything`; `nexus fast --version` answers `fast-anything 1.8.2` from PATH after `dpkg -i`; gone after `dpkg -r` | pass |
+| `HistoryTest/runs/2026-12-13_034826Z_nti44-porting-eval_b8a8bbf` | NTI-44 reference ceiling: upstream ports pasted by a MOCK, 7/7 cloud-runnable apps | pass (MOCK, not a model result) |
+| `HistoryTest/runs/2026-12-13_034831Z_nti44-porting-eval_b8a8bbf` | NTI-44 Qwen2.5-Coder 7B Q4_K_M as porting agent: pass@1 1/7 | fail (measured) |
+| `HistoryTest/runs/2026-12-13_034831Z_nti44-porting-eval_b8a8bbf-2` | NTI-44 Qwen2.5-Coder 1.5B Q8_0: pass@1 0/7 | fail (measured) |
+| `HistoryTest/runs/2026-12-13_034831Z_nti44-porting-eval_764890e` | NTI-44 7B with compiler feedback (`--check` cargo check): 2/5 run vs 1/5 without | partial (2 apps not run) |
+| `HistoryTest/runs/2026-12-13_034914Z_develop-fast-card_27bc328` | Speed up card real flow with the agent's sandboxed `cargo check` | pass (plumbing) |
 
 The "348× faster" in the e2e log is upstream's hand-written reference port, pasted by the mock; it is not a NEXUS
 model result.
@@ -190,6 +195,8 @@ Programs are found at absolute locations only (next to the app, its `bin/`, abso
 activity log (AU-2, AU-10). Port digests never follow links and are capped (CWE-59, CWE-400). Function ids and model
 names are allow-listed and the app command always follows `--` (CWE-88).
 
+Since NTI-44 the porting agent always runs with `--check ["cargo","check","--offline"]` (`fast_kit::AGENT_CHECK`): NEXUS picks it, `nexus` runs it in its sandbox without network, and compiler errors go back to the model before it may finish (§12). `--offline` uses the crates already in the Cargo cache; on a computer that has never built a port, the first attempt may fail that check until fast-anything's own build has filled the cache.
+
 ## 10. MCP toolkit catalog entry (`NTI-42`)
 
 `registry/mcp-toolkits.json` lists `fast-anything` (`fast-anything mcp`, runtime `binary`). Like every catalog entry it
@@ -215,3 +222,50 @@ and the card finds it next to the app. Windows NSIS/MSI install is a PC check (`
 
 Build the program with `CARGO_TARGET_DIR=target/fast-anything` so the pinned tree stays byte-identical (a `target/`
 inside `third_party/fast-anything/` makes `verify` report hundreds of mismatches).
+
+## 12. Real-model porting eval (`NTI-44`)
+
+**Method** (LiveCodeBench-style, owner rule 2026-12-12): `scripts/research/nti44_porting_eval.py` copies each of
+upstream's example apps into a fresh temp folder, scans it with fast-anything, takes the top function fast-anything
+marks worth porting, and asks the agent for one Rust port (`port --attempts 1`). **pass@1 = fast-anything's own
+`verify` passes**: the port builds and matches every recorded real call (no hand-written tests, no partial credit).
+The "reference" agent is a MOCK that pastes upstream's hand-written port: it is the ceiling and proves the plumbing,
+not a model result. Models ran on the native `nexus-runtime serve` (CPU, 4 cores) through `nexus ... -` (NTI-40).
+
+| App (language) | Reference (MOCK) | Qwen2.5-Coder 7B Q4_K_M | 7B + compiler feedback | Qwen2.5-Coder 1.5B Q8_0 |
+|---|---|---|---|---|
+| fuzzy-dedupe (Python) | pass, 226× | no build | builds, 16/33 calls | builds unchanged, 0/33 |
+| fuzzy-dedupe-ts (Node) | pass, 35× | no build | timed out (40 min) | 0/35 |
+| fuzzy-dedupe-go (Go) | pass, 29.9× | no build | **pass 37/37, 2.3×** | 0/37 |
+| fuzzy-dedupe-php (PHP) | pass, 152× | no build | not run | 0/36 |
+| fuzzy-dedupe-rb (Ruby) | pass, 1,015× | builds, 4/37 | not run | 0/37 |
+| fuzzy-dedupe-cpp (C++) | pass, 4.2× | no build | builds, 0/38 | 0/38 |
+| mandelbrot-c (C) | pass, 1.85× | **pass 53/53, 1.04×** | pass 53/53, 1.00× | 0/53 |
+| **pass@1** | **7/7** | **1/7** | **2/5 run** (no feedback, same 5: 1/5) | **0/7** |
+
+Speedups are per call, from fast-anything's micro-benchmark; one run each, so treat them as rough.
+
+**What we learned**
+
+- The 1.5B model reads the starter file and stops: it never writes a port (the "builds" are fast-anything's
+  untouched starter). It is not usable as a porting agent.
+- The 7B model writes plausible Rust, but in auto-edit mode the agent may not run commands, so it never saw a
+  compiler error; it even claimed "compiled with `cargo check`" when that command had been refused. 5 of 7 ports did
+  not build.
+- Giving the agent a fixed `--check '["cargo","check","--offline"]'` (run by `nexus` in its sandbox, no network)
+  sends compiler errors back before DONE. That first exposed a sandbox bug: rustup's `cargo` proxy could not see
+  `~/.rustup`, so `cargo` never worked inside the `nexus` sandbox. Fixed in `mcp_stdio::home_tool_dirs` (shared
+  read-only when `~/.cargo/bin` is on PATH; unit test `rustup_home_is_shared_only_with_cargo_on_path`).
+- With the feedback, Go went from "no build" to verified, and Python and C++ ports now build. It costs time (the
+  Go port took 27 min, TypeScript hit the 40-min cap) because each fix round re-sends the compiler output on CPU.
+  Because it measured better, the Speed up card now always passes this check (`fast_kit::AGENT_CHECK`). PHP and
+  Ruby were not re-run with feedback (time); the plan row records that.
+- Contamination: upstream's examples and reference ports are public (MIT/Apache) and may be in the models' training
+  data; the 7B still mostly failed, so this does not inflate the result much, but treat 1/7 vs 7/7 as indicative.
+
+**Not run in the cloud** (PC check `NTI-PC-4`): Java, Java-build and Kotlin examples need Java 22+ (cloud has 21);
+C#, R and PowerShell need dotnet, Rscript and pwsh; Swift and CUDA hosts need their toolchains/GPU (GPU only with the
+person's yes). The PC run should also try a larger local coder model and `--attempts 3`.
+
+Runs: see §8 (`nti44-porting-eval` rows).
+
