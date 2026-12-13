@@ -249,3 +249,41 @@ fn real_models_are_batch_invariant() {
         );
     }
 }
+
+/// BSL-4 step 1 (2026-12-13): one sequence's prompt run as one batched chain gives the same logit bits for every
+/// position as the token path (`forward_token` one at a time). Covers the batched Gated DeltaNet mixer and the Qwen3.5
+/// gated attention on real models (skipped unless `NEXUS_BSL19_MODELS` lists GGUF/.nexus paths).
+#[test]
+fn real_models_prefill_chain_matches_token_path() {
+    let Ok(list) = std::env::var("NEXUS_BSL19_MODELS") else {
+        eprintln!("NEXUS_BSL19_MODELS not set; skipped");
+        return;
+    };
+    let text = "Write a Python function that returns the n-th Fibonacci number, with a short docstring.";
+    for path in list.split(',').map(str::trim).filter(|p| !p.is_empty()) {
+        let engine = NexusEngine::load(Path::new(path), Some(512)).unwrap();
+        let ids = engine.prompt_token_ids(text).unwrap();
+        let mut tok_state = engine.new_state().unwrap();
+        let want: Vec<Vec<u32>> = ids
+            .iter()
+            .enumerate()
+            .map(|(i, &t)| bits(&engine.forward_token(t, i, &mut tok_state).unwrap()))
+            .collect();
+        let mut chain_state = engine.new_state().unwrap();
+        let got = engine.forward_chain(&ids, 0, &mut chain_state, true).unwrap();
+        assert_eq!(got.len(), want.len(), "{path}: one logit row per prompt token");
+        for (i, (g, w)) in got.iter().zip(&want).enumerate() {
+            assert!(&bits(g) == w, "{path}: position {i} differs between chain and token path");
+        }
+        // The state each path left must continue identically: one more token on both.
+        let next = argmax(&engine.forward_token(ids[0], ids.len(), &mut tok_state).unwrap());
+        let next_chain = argmax(&engine.forward_token(ids[0], ids.len(), &mut chain_state).unwrap());
+        assert_eq!(next, next_chain, "{path}: states diverge after the prompt");
+        eprintln!(
+            "{}: {} prompt positions bit-identical chain vs token path (batched path: {})",
+            Path::new(path).file_name().unwrap_or_default().to_string_lossy(),
+            got.len(),
+            engine.batched_forward_supported()
+        );
+    }
+}

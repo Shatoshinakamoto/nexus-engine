@@ -4582,7 +4582,9 @@ impl NexusEngine {
             && self.file.manifest().layers.iter().all(|l| {
                 // RCR-3: sparse MoE layers batch too (expert-major, `batch_moe_block`). NRT-4 (2026-12-07): the
                 // Gemma 4 26B-A4B dense + expert layer (`pre_ffn_norm_2`) batches via `batch_gemma4_moe_ffn`.
-                matches!(l.kind, LayerKind::AttentionMlp | LayerKind::AttentionMoe)
+                // BSL-4 step 1 (2026-12-13): Gated DeltaNet mixers (Qwen3.5) batch too: projections shared, the
+                // recurrence runs item by item in order on each sequence's own state (`batch_gated_delta_block`).
+                matches!(l.kind, LayerKind::AttentionMlp | LayerKind::AttentionMoe | LayerKind::GatedDeltaNet)
             })
     }
 
@@ -4860,7 +4862,10 @@ impl NexusEngine {
             let mut scratch = vec![0.0f32; hs];
             let t_attn = layer_profile::start();
             self.prefetch_layer_dense(layer);
-            if arch.variant.mla.is_some() {
+            if layer.kind == LayerKind::GatedDeltaNet {
+                // BSL-4 step 1: Gated DeltaNet mixer, same arithmetic per item as `run_gated_delta_block`.
+                self.batch_gated_delta_block(layer, layer_pos, states, items, &nrefs, hidden, &ads)?;
+            } else if arch.variant.mla.is_some() {
                 // NRT-4: multi-head latent attention, projections batched, then each item in order (append, attend).
                 let which: Vec<usize> = items.iter().map(|it| it.state).collect();
                 let proj = self.mla_project(layer, &nrefs, states, &which)?;
@@ -4912,7 +4917,33 @@ impl NexusEngine {
                     }
                 }
             } else {
-            let qs = self.linear_batch(require_role(layer, "q_proj")?, &nrefs, &ads)?;
+            // BSL-4 step 1: Qwen3.5 gated attention. `q_proj` yields `[q_h | gate_h]` per head (as on the token path in
+            // `run_attention_block`); split each item's row into its query and its output gate.
+            let (qs, out_gates) = if arch.variant.attn_output_gate {
+                let (n_q, _, head_dim) = self.attn_geometry(layer);
+                let q_dim = n_q * head_dim;
+                let qgs = self.linear_batch(require_role(layer, "q_proj")?, &nrefs, &ads)?;
+                let mut qs = Vec::with_capacity(n);
+                let mut gs = Vec::with_capacity(n);
+                for qg in &qgs {
+                    // SECURITY: the gated projection must hold exactly two halves per head (CWE-125).
+                    if qg.len() != 2 * q_dim {
+                        return Err(RuntimeError::Format("gated q_proj has the wrong width".into()));
+                    }
+                    let mut q = vec![0.0f32; q_dim];
+                    let mut g = vec![0.0f32; q_dim];
+                    for h in 0..n_q {
+                        let src = &qg[2 * h * head_dim..2 * (h + 1) * head_dim];
+                        q[h * head_dim..(h + 1) * head_dim].copy_from_slice(&src[..head_dim]);
+                        g[h * head_dim..(h + 1) * head_dim].copy_from_slice(&src[head_dim..]);
+                    }
+                    qs.push(q);
+                    gs.push(g);
+                }
+                (qs, Some(gs))
+            } else {
+                (self.linear_batch(require_role(layer, "q_proj")?, &nrefs, &ads)?, None)
+            };
             let ks = self.linear_batch(require_role(layer, "k_proj")?, &nrefs, &ads)?;
             let vs = match layer.tensors.get("v_proj") {
                 Some(name) => {
@@ -4958,6 +4989,18 @@ impl NexusEngine {
                     source_lens.insert(layer_pos, lens);
                 }
             }
+            if let Some(gs) = out_gates {
+                // Qwen3.5 output gate: sigmoid(gate) times each head's output, exactly as `run_attention_block`.
+                for (o, g) in attn_outs.iter_mut().zip(&gs) {
+                    // SECURITY: lengths checked before the elementwise gate (CWE-125).
+                    if g.len() != o.len() {
+                        return Err(RuntimeError::Format("attention output gate does not match the heads".into()));
+                    }
+                    for (x, &y) in o.iter_mut().zip(g) {
+                        *x *= 1.0 / (1.0 + (-y).exp());
+                    }
+                }
+            }
             let arefs: Vec<&[f32]> = attn_outs.iter().map(|v| v.as_slice()).collect();
             let proj = self.linear_batch(require_role(layer, "o_proj")?, &arefs, &ads)?;
             count_matvecs(states, 1);
@@ -4972,7 +5015,11 @@ impl NexusEngine {
             }
             layer_profile::add(&layer_profile::ATTN_NS, t_attn);
             // --- feed-forward block: sparse MoE (RCR-3) or dense MLP ---
-            if layer.kind == LayerKind::AttentionMoe {
+            // BSL-4 step 1: a Gated DeltaNet layer with a router has a sparse MoE FFN (Qwen3.5 MoE), as on the
+            // token path.
+            let moe_ffn = layer.kind == LayerKind::AttentionMoe
+                || (layer.kind == LayerKind::GatedDeltaNet && layer.tensors.contains_key("router"));
+            if moe_ffn {
                 let t0 = layer_profile::start();
                 if layer.tensors.contains_key("pre_ffn_norm_2") {
                     // NRT-4: Gemma 4 26B-A4B dense GeGLU + expert block, batched.
@@ -7570,6 +7617,95 @@ impl NexusEngine {
         let rs = arch.variant.residual_scale.unwrap_or(1.0);
         for (h, &p) in hidden.iter_mut().zip(proj.iter()) {
             *h += rs * p;
+        }
+        Ok(())
+    }
+
+    /// BSL-4 step 1 (2026-12-13): the Gated DeltaNet mixer for a whole batch. The four input projections and
+    /// `out_proj` go through [`Self::linear_batch`] (one weight read for every item; the multi-input kernels are
+    /// bit-identical to the single-input ones), and [`crate::gated_delta::gdn_step`] runs item by item in item order
+    /// on each item's own sequence state, so items of one sequence see the state their predecessor left, exactly as
+    /// on the token path ([`Self::run_gated_delta_block`]). `nrefs` are the items' `attn_norm` outputs.
+    ///
+    /// Design credit: batching the recurrent layers so that prefill and multi-token verification share one weight
+    /// pass follows Basalt (MIT, Jesús Gulfo, <https://github.com/jesdga95/basalt>); no code was copied.
+    ///
+    /// # Security
+    /// One input, adapter and residual per item (checked, CWE-125); projection widths are checked against the layer
+    /// geometry before the step, which checks every length again (CWE-787); a missing state fails closed (CWE-20).
+    #[allow(clippy::too_many_arguments)]
+    fn batch_gated_delta_block(
+        &self,
+        layer: &LayerDescriptor,
+        layer_pos: usize,
+        states: &mut [&mut InferenceState],
+        items: &[BatchToken],
+        nrefs: &[&[f32]],
+        hidden: &mut [Vec<f32>],
+        ads: &[Option<std::sync::Arc<crate::lora_overlay::LoraOverlay>>],
+    ) -> Result<()> {
+        let arch = &self.file.manifest().architecture;
+        let n = items.len();
+        // SECURITY: one normalised input and one residual per item (CWE-125).
+        if nrefs.len() != n || hidden.len() != n || ads.len() != n {
+            return Err(RuntimeError::InvalidInput("Gated DeltaNet batch does not match the items".into()));
+        }
+        let gw = self.gdn_weights.get(&layer_pos).ok_or_else(|| {
+            RuntimeError::Format(format!("missing Gated DeltaNet weights for layer {}", layer.index))
+        })?;
+        let s = &gw.spec;
+        let qkv = self.linear_batch(require_role(layer, "gdn_qkv")?, nrefs, ads)?;
+        let z = self.linear_batch(require_role(layer, "gdn_z")?, nrefs, ads)?;
+        let b = self.linear_batch(require_role(layer, "gdn_beta")?, nrefs, ads)?;
+        let a = self.linear_batch(require_role(layer, "gdn_alpha")?, nrefs, ads)?;
+        let mut outs: Vec<Vec<f32>> = Vec::with_capacity(n);
+        for (i, it) in items.iter().enumerate() {
+            // SECURITY: widths from the weights must match the validated geometry (CWE-125).
+            if qkv[i].len() != s.conv_dim()
+                || z[i].len() != s.value_dim()
+                || b[i].len() != s.v_heads
+                || a[i].len() != s.v_heads
+            {
+                return Err(RuntimeError::Format(format!(
+                    "Gated DeltaNet projections do not match the geometry of layer {}",
+                    layer.index
+                )));
+            }
+            let st = states
+                .get_mut(it.state)
+                .and_then(|st| st.ssm_states.get_mut(layer_pos))
+                .and_then(Option::as_mut)
+                .ok_or_else(|| {
+                    RuntimeError::Format(format!("missing Gated DeltaNet state for layer {}", layer.index))
+                })?;
+            let mut o = vec![0.0f32; s.value_dim()];
+            crate::gated_delta::gdn_step(
+                gw,
+                &qkv[i],
+                &z[i],
+                &b[i],
+                &a[i],
+                arch.rms_norm_eps,
+                &mut st.conv_state,
+                &mut st.ssm_state,
+                &mut o,
+            )
+            .map_err(|e| RuntimeError::Format(format!("layer {}: {e}", layer.index)))?;
+            outs.push(o);
+        }
+        let orefs: Vec<&[f32]> = outs.iter().map(|v| v.as_slice()).collect();
+        let proj = self.linear_batch(require_role(layer, "out_proj")?, &orefs, ads)?;
+        // Five matvecs per item, as the token path counts them (four inputs + out_proj).
+        for it in items {
+            if let Some(st) = states.get_mut(it.state) {
+                st.cpu_matvecs = st.cpu_matvecs.saturating_add(5);
+            }
+        }
+        let rs = arch.variant.residual_scale.unwrap_or(1.0);
+        for (h, p) in hidden.iter_mut().zip(&proj) {
+            for (x, &y) in h.iter_mut().zip(p) {
+                *x += rs * y;
+            }
         }
         Ok(())
     }
