@@ -72,8 +72,12 @@ pub fn explain_task(
         .filter(|t| t.parent == Some(task_id))
         .map(|t| (t.id, t.title, t.status))
         .collect::<Vec<_>>();
+    // Competence keys an app's know-how as `app:<app>` (see `Competence::seed_from_atlas`). A bare app name has no
+    // `:`, so it is never a valid domain: asking with it always failed and the advice was always empty (found by the
+    // NXDB-58.34 bench, 2026-12-13). `app` is the same bare name the skills and affordances below are listed by.
+    // SECURITY: the domain is still checked by `Competence::assess` (allow-listed characters, length cap; CWE-20).
     let competence_advice = match (competence, ctx.app) {
-        (Some(c), Some(app)) => c.assess(app).ok(),
+        (Some(c), Some(app)) => c.assess(&format!("app:{app}")).ok(),
         _ => None,
     };
     let matching_skills = match (skills, ctx.app) {
