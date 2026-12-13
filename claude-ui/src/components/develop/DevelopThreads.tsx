@@ -38,6 +38,8 @@ import { DevelopSidePanels, fmtLeft } from "./DevelopSidePanels";
 import { ConnectorsMenu, forgetConnectorTools, GithubPicker, useConnections, useConnectorTools } from "./DevelopConnectors";
 import { MAX_IMAGES_PER_MESSAGE, toPngAttachment, type AttachedImage } from "../../lib/images";
 import type { DevThread, ThreadKind } from "../../bridge/develop-types";
+import type { CoordRole } from "../../bridge/coord-types";
+import { footerRole } from "../../lib/thread-activity";
 import {
   bypassLeft,
   CHAT_MODE_HINT,
@@ -162,6 +164,30 @@ function truncateTurns(convId: string, n: number): void {
 
 function fmtK(n: number): string {
   return n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : String(n);
+}
+
+/**
+ * NTI-38: the branch of an attached folder for the chat footer, read once per folder and thread through the shell's
+ * read-only `quality.head` (git is not run; .git/HEAD only, links refused). Null when detached, not a git checkout,
+ * or no folder is attached.
+ */
+function useBranch(workspaceId: string | undefined, threadId: string | undefined): string | null {
+  const bridge = useBridge();
+  const [branch, setBranch] = useState<string | null>(null);
+  useEffect(() => {
+    let stop = false;
+    if (!workspaceId) {
+      setBranch(null);
+      return;
+    }
+    void bridge.quality.head(workspaceId).then((h) => {
+      if (!stop) setBranch(h.ok ? (h.branch ?? null) : null);
+    });
+    return () => {
+      stop = true;
+    };
+  }, [bridge, workspaceId, threadId]);
+  return branch;
 }
 
 export default function DevelopThreads({ board, projectId, act, selectedThread, openThread, startThread, pendingPrompt, clearPending, workspaces }: DevPanelProps) {
@@ -578,7 +604,8 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
   // is mail, so no thread ever polls another (owner rule 2026-12-06).
   const sendRef = useRef(send);
   sendRef.current = send;
-  const [coordRole, setCoordRole] = useState(false);
+  // The thread's coordinator role ("coordinator" | "worker"), or null; also shown in the footer (NTI-38).
+  const [coordRole, setCoordRole] = useState<CoordRole | null>(null);
   const [wakeIdle, setWakeIdleState] = useState(false);
   useEffect(() => {
     if (!thread) return;
@@ -592,8 +619,9 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
       try {
         const r = await bridge.coord.get(projectId);
         if (!r.ok || stop) return;
-        const has = r.coord.roles.some((x) => x.threadId === thread.id);
-        setCoordRole(has);
+        const rec = r.coord.roles.find((x) => x.threadId === thread.id);
+        const has = !!rec;
+        setCoordRole(rec?.role ?? null);
         if (has && !timer) timer = setInterval(() => void tick(), WAKE_CHECK_MS);
         if (!has || (r.coord.unread?.[thread.id] ?? 0) === 0) return;
         const res = await wakeThread(bridge, {
@@ -886,6 +914,8 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
   const lastAssistant = conv ? [...conv.turns].reverse().find((t) => t.role === "assistant") : undefined;
   const pct = breakdown ? Math.round(breakdown.share * 100) : 0;
   const attached = workspaces.length;
+  // NTI-38 (Bionic-style footer): the branch of the first attached folder, read from .git/HEAD by the shell.
+  const branch = useBranch(workspaces[0]?.id, thread?.id);
   const knowledgeCount = project?.knowledge?.length ?? 0;
 
   const slashHints = text.startsWith("/") && !text.includes(" ") && !canAdd ? SLASH_COMMANDS.filter((c) => c.cmd.startsWith(text.trim())) : [];
@@ -1399,6 +1429,16 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
             <span className="dev-env-chip" title={`${knowledgeCount} knowledge entr${knowledgeCount === 1 ? "y" : "ies"} in the project`}>
               <Icon name="book" size={13} /> {knowledgeCount}
             </span>
+            {branch ? (
+              <span className="dev-env-chip branch" title={`Branch of the attached folder: ${branch}`}>
+                <Icon name="flow" size={13} /> {branch}
+              </span>
+            ) : null}
+            {thread ? (
+              <span className="dev-env-chip role" title={`Role: ${footerRole(KIND_LABEL[thread.kind], coordRole)}`}>
+                <Icon name="users" size={13} /> {footerRole(KIND_LABEL[thread.kind], coordRole)}
+              </span>
+            ) : null}
             <span style={{ flex: 1 }} />
             {breakdown ? (
               <button

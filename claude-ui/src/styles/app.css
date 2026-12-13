@@ -2732,6 +2732,32 @@ button.unstyled {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* NTI-38: answering spinner and new-answer dot after a chat's title in the Develop rail; a long title shrinks
+   (min-width 0) so the mark stays visible. */
+.dev-tree-row > .dev-tree-title {
+  min-width: 0;
+}
+.dev-mark {
+  margin-left: auto;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-3);
+}
+.dev-mark.unread {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+/* NTI-38: branch and role chips in the Develop chat footer. */
+.dev-env-chip.branch,
+.dev-env-chip.role {
+  max-width: 18ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .dev-chat {
   display: flex;
   flex-direction: column;

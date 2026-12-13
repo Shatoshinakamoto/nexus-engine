@@ -930,6 +930,30 @@ pub fn git_head(root: &Path) -> Option<String> {
     })
 }
 
+/// The project's current branch name (NTI-38: the Develop chat footer), read from `.git/HEAD` only: `main` for
+/// `ref: refs/heads/main`. Returns `None` for a detached HEAD, a folder that is not a plain git checkout, or anything
+/// that looks wrong.
+///
+/// Security: no program runs (CWE-78); only `<root>/.git/HEAD` is read, never through a link, capped at 4 KiB
+/// (CWE-59, CWE-400); the name is allow-listed (`[A-Za-z0-9._/-]`, at most 200 bytes, no `..`, no `//`, no leading or
+/// trailing `/`) because it is shown in the window and may be logged (CWE-20, CWE-117).
+pub fn git_branch(root: &Path) -> Option<String> {
+    let git = root.join(".git");
+    if !fs::symlink_metadata(&git).ok()?.file_type().is_dir() {
+        return None;
+    }
+    let head = small_plain_file(&git.join("HEAD"), 4096)?;
+    let name = head.trim().strip_prefix("ref: refs/heads/")?;
+    let ok = !name.is_empty()
+        && name.len() <= 200
+        && !name.contains("..")
+        && !name.contains("//")
+        && !name.starts_with('/')
+        && !name.ends_with('/')
+        && name.bytes().all(|b| b.is_ascii_alphanumeric() || b"._/-".contains(&b));
+    ok.then(|| name.to_string())
+}
+
 /// True when the project's top `.gitignore` already has a line that ignores the audit reports
 /// (`nexus-audit-*.sarif`, `*.sarif` or `/nexus-audit-*.sarif`). A link or a file over 1 MiB counts as "no".
 pub fn gitignore_covers_reports(root: &Path) -> bool {
@@ -1313,6 +1337,42 @@ mod tests {
         assert!(!on_path("../x"));
         assert!(!on_path(""));
     }
+    #[test]
+    fn git_branch_reads_head_only_and_refuses_odd_names() {
+        let d = crate::fsutil::test_dir("audit-branch");
+        assert_eq!(git_branch(&d), None, "not a git checkout");
+        fs::create_dir_all(d.join(".git")).unwrap();
+        for (head, want) in [
+            ("ref: refs/heads/main\n", Some("main")),
+            ("ref: refs/heads/feature/nti-38", Some("feature/nti-38")),
+            // Detached HEAD, other ref kinds and hostile names: no branch.
+            (&*"a".repeat(40), None),
+            ("ref: refs/tags/v1", None),
+            ("ref: refs/heads/../../etc/passwd", None),
+            ("ref: refs/heads/a b", None),
+            ("ref: refs/heads/", None),
+            ("ref: refs/heads/x/", None),
+            ("ref: refs/heads/a//b", None),
+            ("ref: refs/heads/\u{202e}evil", None),
+        ] {
+            fs::write(d.join(".git/HEAD"), head).unwrap();
+            assert_eq!(git_branch(&d).as_deref(), want, "{head}");
+        }
+        fs::write(d.join(".git/HEAD"), format!("ref: refs/heads/{}", "b".repeat(201))).unwrap();
+        assert_eq!(git_branch(&d), None, "too long");
+        #[cfg(unix)]
+        {
+            // A HEAD that is a link is not followed.
+            let e = crate::fsutil::test_dir("audit-branch-link");
+            fs::write(e.join("HEAD"), "ref: refs/heads/main").unwrap();
+            fs::remove_file(d.join(".git/HEAD")).unwrap();
+            std::os::unix::fs::symlink(e.join("HEAD"), d.join(".git/HEAD")).unwrap();
+            assert_eq!(git_branch(&d), None);
+            let _ = fs::remove_dir_all(&e);
+        }
+        let _ = fs::remove_dir_all(&d);
+    }
+
     #[test]
     fn git_head_and_gitignore_reports() {
         let d = crate::fsutil::test_dir("audit-head");

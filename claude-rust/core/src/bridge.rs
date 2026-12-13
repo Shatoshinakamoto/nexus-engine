@@ -4026,6 +4026,12 @@ mod tests {
         let h = s.ok("quality.head", json!({"id": ws})).await;
         assert_eq!(h["ok"], true, "{h}");
         assert_eq!(h["gitignored"], false, "{h}");
+        // NTI-38: a folder without .git has no branch; with `ref: refs/heads/main` the footer gets "main".
+        assert!(h["branch"].is_null(), "{h}");
+        std::fs::create_dir_all(project.join(".git")).unwrap();
+        std::fs::write(project.join(".git/HEAD"), "ref: refs/heads/main\n").unwrap();
+        assert_eq!(s.ok("quality.head", json!({"id": ws})).await["branch"], "main");
+        std::fs::remove_dir_all(project.join(".git")).unwrap();
         let g = s.ok("quality.gitignore", json!({"id": ws})).await;
         assert_eq!(g["added"], true, "{g}");
         assert_eq!(s.ok("quality.head", json!({"id": ws})).await["gitignored"], true);
