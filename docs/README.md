@@ -368,6 +368,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 - [`features/native-gemma3n.md`](features/native-gemma3n.md) - native Gemma 3n E2B/E4B: AltUp text graph from the GGUF and the USM Conformer audio tower read from the Hugging Face checkpoint beside it (PRC-21b).
 - [`features/native-audio-input.md`](features/native-audio-input.md) - native audio input (NRT-8): Voxtral's Whisper-style encoder and projector in-process, `input_audio` WAV parts in `/v1/chat/completions`, `run --audio`.
 - [`features/real-media-production.md`](features/real-media-production.md) - real media production: content gate (locked child-safety rule, fail closed), EU AI Act provenance mark, output registry with consent quarantine, real text production route.
+- [`features/child-safety-broad-screen.md`](features/child-safety-broad-screen.md) - child-safety broad screen switch (2026-12-13): why the wide word screen can be switched off (false flags on ordinary prompts), the disclaimer, and the always-on, locked core that refuses a clear minor word with a clear sexual word in one sentence.
 - [Structured output](features/structured-output.md) - `response_format` and Ollama `format` with constrained JSON decoding (UNX-RUN-05)
 - [Document embedding and re-index](features/document-embedding.md) - documents and memories embedded by the native embedder, text queries, re-index job, mixed spaces refused (UNX-RUN-14, UNX-RUN-26)
 - [Native CLIP vision encoder](features/native-clip-vision.md) - image embeddings and zero-shot labels computed natively (UNX-RUN-16)

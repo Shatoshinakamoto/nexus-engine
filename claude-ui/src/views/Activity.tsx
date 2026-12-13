@@ -43,6 +43,7 @@ const ACTION_LABELS: Record<string, string> = {
   "proxy.configReset": "Reset engine tuning",
   "runtime.safeguardsToggle": "Changed a safeguard",
   "runtime.safeguardsProfile": "Applied a safety profile",
+  "runtime.mediaSafeguardsToggle": "Changed a media safety rule",
   "runtime.governorSet": "Changed governor settings",
   "runtime.sweepPeersAdd": "Added a P2P peer",
   "runtime.sweepPeersRemove": "Removed a P2P peer",

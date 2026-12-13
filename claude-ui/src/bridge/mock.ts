@@ -11,6 +11,7 @@
 import { mockCoordAct, mockCoordGet } from "./mockCoord";
 import { mockDocsAct, mockDocsGet } from "./mockDocs";
 import { mockRosterGet } from "./mockRoster";
+import { createMediaRulesDemo } from "./mockMediaRules";
 import { markDemoRun, mockAuditFindings, mockAuditPlan, mockAuditGitignore, mockAuditHead, advanceDemoHead } from "./mockAudit";
 import { defaultConfig, validateConfig, parseConfigJson } from "../shared/config";
 import { chainEntry, requestDigest, verifyChain, webSha256Hex } from "../shared/audit";
@@ -560,6 +561,8 @@ export function createMockBridge(): Bridge {
 
   // Runtime state for the demo, seeded from responses captured from a real nexus-runtime (fixtures/runtime.json).
   const rt = structuredClone(RT);
+  // Media safety rules (child-safety broad screen switch), per bridge like `rt`.
+  const media = createMediaRulesDemo();
   const peers: Record<string, unknown>[] = [];
   const demoJobs = new Map<string, string>();
   const err = (error: string, code: ErrorCode, status?: number): CallResult => ({ ok: false, error, code, status });
@@ -593,6 +596,11 @@ export function createMockBridge(): Bridge {
           latest_audit: { decision: item.enabled ? "enabled" : "disabled", detail: `enabled=${item.enabled}, require_confirmation=false, scopes=0`, event: "toggle", receipt_id: `nxguard_${hex(12)}`, safeguard_id: item.id, target_scope: null },
         });
       }
+      case "mediaSafeguardsGet":
+        return ok(media.get());
+      case "mediaSafeguardsToggle":
+        // The 200-with-refusal shape of the runtime (a locked rule answers { ok: false, refused }).
+        return ok(media.toggle(String(b.rule_id ?? ""), b.enabled === true));
       case "safeguardsProfile": {
         const profile = rt.safeguards.profiles.find((x) => x.id === b.profile_id);
         if (!profile) return err("Failed to deserialize the JSON body into the target type: profile_id: unknown variant", "E_BAD_REQUEST", 422);

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "071a63a2e3d35d3ba78b60578473b870d8552c0253aa3d0f25279b1b3f906994",
+   "size": 2417
+  },
+  "artifacts/run/census.json": {
+   "sha256": "b7acf7e006212b2b6c408e85fc8b787710a17e9e2453aab90ce8ca593ff929cc",
+   "size": 18852
+  },
+  "command.txt": {
+   "sha256": "37c9eedea33cce95a37edaaf9c1ae271fc2e1b15f5d3cd4896073457cd9174eb",
+   "size": 109
+  },
+  "environment.md": {
+   "sha256": "91a543ef7ada895685170fba9282c8442a4269b6f29c7462d71759aa56c1aa4a",
+   "size": 315
+  },
+  "logs/output.log": {
+   "sha256": "16251dd36b9f7985bf38f87fdd4f73ac49fe896707bda02e3a816968174d0ac2",
+   "size": 529
+  },
+  "results/summary.txt": {
+   "sha256": "dd01074bdceff7854d6a8cff44b656c2ecdfc20452d5b217801bdf01732b21cc",
+   "size": 261
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a246c247f56c12aa0ea426902ed2997742f66e74eb338194c48e6b06e4d6b6f4",
+  "run_id": "2026-12-13_075824Z_browser-agent-gate_75f6a44"
+ },
+ "run": {
+  "area": "child-safety-census",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "75f6a440d520a006e2a4e5f7faf7753c848d9d15",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T08:56:40Z",
+  "dirty": true,
+  "duration_s": 356.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_085640Z_child-safety-census_75f6a44",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (thread: Plan native tools and integrations for NEXUS)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Child-safety false-flag census: broad screen on vs off, always-on core",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -384,6 +384,8 @@ fn run(cli: Cli) -> Result<u8, (u8, String)> {
         // SECURITY: nothing is pre-approved from the command line; each risky action is asked about.
         auto_allow: BTreeSet::<RiskKind>::new(),
         download_dir: dl,
+        // NTI-132: the loop guards stay on in the command (the switch exists for A/B measurements).
+        loop_guards_off: false,
     };
     let tty_ok = std::fs::OpenOptions::new()
         .read(true)

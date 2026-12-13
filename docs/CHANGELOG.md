@@ -1,3 +1,22 @@
+## 2026-12-13 - Child-safety broad screen is switchable; always-on core; desktop Media safety rules card
+### Added
+- Rule `ms-child-safety-broad-screen` (on by default, switchable with a disclaimer): the lexical baseline and the minor
+  detector, which false-flag ordinary text (the Gemini CLI prompt, coding prompts with "explicit" and "kind").
+  Start-up switch `NEXUS_CHILD_SAFETY_BROAD_SCREEN=off`.
+- Always-on core `MinorSexualCore` (`minor-sexual-core`) under the locked `ms-child-safety-block`: a clear minor word or
+  an age under 18 with a clear sexual word in the same sentence. It cannot be switched off. Adult-role words count
+  only when the sentence does not say the people are adults, so adult-only mature content passes it.
+- Desktop **Runtime > Safeguards > Media safety rules** card: lock badges, a hover hint on why the broad screen is
+  not hard-locked, a disclaimer dialog before switching off (bridge actions `mediaSafeguardsGet`,
+  `mediaSafeguardsToggle`; the toggle is a sensitive action with its own approval text).
+- Census `scripts/research/child_safety_fp_corpus.py` + ignored test `child_safety_false_flag_census`. Core-only
+  refusals: SQuAD 0/2,067 (broad 11), HotpotQA 18/19,309 (broad 60), repository 13/2,296 (broad 205), Gemini CLI
+  prompt 0/1, adult-only mature prompts 1/50 (broad 7). Feature page
+  [child-safety-broad-screen](features/child-safety-broad-screen.md).
+### Security
+- `GET /v1/nexus/media/consent` (consent records naming real people) now needs the management token like the other
+  management reads.
+
 ## 2026-12-13 - Browser agent 7B gates re-run: NTI-87 16/20 and held-out 6/10, NTI-77 memory -5.5% (not met)
 ### Changed
 - Plan rows `NTI-87` and `NTI-77` and the [browser agent page](features/browser-agent.md) carry the 7B results.

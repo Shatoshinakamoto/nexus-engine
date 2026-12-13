@@ -145,6 +145,9 @@ export const RUNTIME_ACTIONS = [
   "safeguardsGet",
   "safeguardsToggle",
   "safeguardsProfile",
+  // Media safety rules (UNX-SEC-07); the child-safety broad screen is switchable (owner request 2026-12-13).
+  "mediaSafeguardsGet",
+  "mediaSafeguardsToggle",
   "governorGet",
   "governorSet",
   "governorEvaluate",
@@ -342,6 +345,8 @@ export const SENSITIVE_PROXY_ACTIONS: readonly ProxyAction[] = [
 ];
 export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   "safeguardsToggle",
+  // Switching a media safety rule off or on: confirmed natively and written to the activity log.
+  "mediaSafeguardsToggle",
   "safeguardsProfile",
   "governorSet",
   // P2P porting B2: writing a node setup and starting or stopping a node that serves other people.

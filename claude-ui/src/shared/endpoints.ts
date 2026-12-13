@@ -45,6 +45,21 @@ function obj(body: unknown): Record<string, unknown> {
 
 const enc = encodeURIComponent;
 
+/** Media safety rule ids (`ms-` and lower-case words), as the runtime declares them. */
+const MEDIA_RULE_ID = /^ms-[a-z0-9-]{1,60}$/;
+
+/**
+ * Body of `mediaSafeguardsToggle`: exactly `{ rule_id, enabled }`.
+ * SECURITY: the id must look like a media rule id and `enabled` must be a real boolean, so a renderer cannot send
+ * extra keys or a truthy string (CWE-20, CWE-915); the runtime still refuses unknown and locked rules.
+ */
+function mediaToggleBody(body: unknown): { rule_id: string; enabled: boolean } {
+  const b = obj(body);
+  if (typeof b.rule_id !== "string" || !MEDIA_RULE_ID.test(b.rule_id)) throw new Error("Invalid rule_id");
+  if (typeof b.enabled !== "boolean") throw new Error("Invalid enabled");
+  return { rule_id: b.rule_id, enabled: b.enabled };
+}
+
 /** 1..32 telemetry topic names (`[a-z0-9_.:-]{1,64}`) joined by commas: the runtime's own filter rule. */
 const TELEMETRY_TOPICS = /^[a-z0-9_.:-]{1,64}(,[a-z0-9_.:-]{1,64}){0,31}$/;
 
@@ -236,6 +251,8 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   safeguardsGet: () => ({ method: "GET", path: "/v1/nexus/safeguards" }),
   safeguardsToggle: (b) => ({ method: "POST", path: "/v1/nexus/safeguards/toggle", body: obj(b) }),
   safeguardsProfile: (b) => ({ method: "POST", path: "/v1/nexus/safeguards/profile", body: obj(b) }),
+  mediaSafeguardsGet: () => ({ method: "GET", path: "/v1/nexus/media/safeguards" }),
+  mediaSafeguardsToggle: (b) => ({ method: "POST", path: "/v1/nexus/media/safeguards/toggle", body: mediaToggleBody(b) }),
   governorGet: () => ({ method: "GET", path: "/v1/nexus/governor/config" }),
   governorSet: (b) => ({ method: "POST", path: "/v1/nexus/governor/config", body: obj(b) }),
   // SECURITY: the runtime's evaluate route also accepts `config` (replaces the governor config), and

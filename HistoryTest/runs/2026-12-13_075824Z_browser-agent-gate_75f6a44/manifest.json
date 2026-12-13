@@ -1,0 +1,73 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d95b94b1968a862d9fb829da6a599cbe47da6215dd09867884f65d43e3936b50",
+   "size": 1999
+  },
+  "artifacts/out20/gate20.sh": {
+   "sha256": "71833508147cb8603e7986704ce27f2e09c764e1f7a384cdbce8d32d83f01a3e",
+   "size": 570
+  },
+  "artifacts/out20/report20.json": {
+   "sha256": "1548d2a2e11e49bb3323309ab19f414e5d441c709f9e855e7c761d2496a7cc46",
+   "size": 14015
+  },
+  "command.txt": {
+   "sha256": "c52e2566b14307e38476daeeabe0e3f3be7050f94c4e20b00cb0a830b5932e42",
+   "size": 125
+  },
+  "environment.md": {
+   "sha256": "6ef0297b302b28387f00d04e219031c12ff8d824ca2456484b0bf67702913a7f",
+   "size": 445
+  },
+  "logs/output.log": {
+   "sha256": "0b04db160220520b456bd5f3baa824b9d510386d70a2bb2321eee4a8ca08c556",
+   "size": 7943
+  },
+  "results/summary.txt": {
+   "sha256": "192e8c01ec95d4d0087d8c1c7a359f888f683f81f81329f224f5a4927cb35343",
+   "size": 261
+  }
+ },
+ "previous": {
+  "manifest_sha256": "54aecc619b977c9205244fe1986b13684f0f5419c01a5469afa2f61b3b9a906d",
+  "run_id": "2026-12-13_071854Z_browser-agent-gate_75f6a44"
+ },
+ "run": {
+  "area": "browser-agent-gate",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "75f6a440d520a006e2a4e5f7faf7753c848d9d15",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T07:58:24Z",
+  "dirty": true,
+  "duration_s": 3159.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_075824Z_browser-agent-gate_75f6a44",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {
+   "artifacts/out20/report20.json": {
+    "email": 2
+   },
+   "logs/output.log": {
+    "email": 2
+   }
+  },
+  "requested_by": "Claude (thread: Plan native tools and integrations for NEXUS)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-132 7B gate: the 20 NTI-10 gate tasks, need 18/20",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -2697,6 +2697,7 @@ mod tests {
                 "quorumsDelete" => json!({"quorum_id": "quorum-1"}),
                 "toolsExecute" => json!({"tool_name": "fs:write", "args": {"path": "/x"}}),
                 "generationsSet" => json!({"model": "tiny", "action": "disable"}),
+                "mediaSafeguardsToggle" => json!({"rule_id": "ms-child-safety-broad-screen", "enabled": false}),
                 _ => json!({}),
             };
             let r = s.ok(method, json!({"action": action, "body": body})).await;

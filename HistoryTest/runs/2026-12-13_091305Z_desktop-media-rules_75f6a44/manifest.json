@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2016a17253ac2c2c5e08b7d0226ca087e349243719167282b01cb3a663e5cb61",
+   "size": 1917
+  },
+  "command.txt": {
+   "sha256": "7a6f7f2bfaea3dffbcd3e8fb197e42dafe1092b287cf5ed23b029ca66628f9fd",
+   "size": 568
+  },
+  "environment.md": {
+   "sha256": "f32ba989228cc950fd0b698e3c64e6ef243476e53beff36823fd6781b8a34f3c",
+   "size": 209
+  },
+  "logs/output.log": {
+   "sha256": "5623045d2b409221ec35a1f5f558bfcb7f480f1395e46f9ceaa4741732abb565",
+   "size": 253
+  },
+  "results/summary.txt": {
+   "sha256": "fc996ba6e31a1f22eb64852fae2f27b11debe42ca9cfc13147819658ceda3406",
+   "size": 266
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5d2200a1e11a9a0ab51eb67c703af6431a6de8df0bc1b3ef1fa9ec7522bd2b8a",
+  "run_id": "2026-12-13_090618Z_child-safety-census_75f6a44"
+ },
+ "run": {
+  "area": "desktop-media-rules",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "75f6a440d520a006e2a4e5f7faf7753c848d9d15",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T09:13:05Z",
+  "dirty": true,
+  "duration_s": 67.7,
+  "exit_code": 101,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_091305Z_desktop-media-rules_75f6a44",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 560,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (thread: Plan native tools and integrations for NEXUS)",
+  "shortened_logs": [],
+  "skipped": 5,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop media safety rules card: claude-rust core lib + parity, claude-ui unit tests",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

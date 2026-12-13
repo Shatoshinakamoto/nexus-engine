@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "500cf915a3602f656c30d3bc6a566087059ea405d9333d4c1e68f89caab3a22e",
+   "size": 1536
+  },
+  "command.txt": {
+   "sha256": "c9bd4545c8f6eda265ff521a3e4847b0bf3b58a80748d2316ddc593cf2204359",
+   "size": 628
+  },
+  "environment.md": {
+   "sha256": "441b6d7a7daaa6dd1b491b1ba0c3af776ebab11e1ffa7e94504cd0db2a4e999f",
+   "size": 209
+  },
+  "logs/output.log": {
+   "sha256": "9ead5b0d452f9bf430a6324b5f0ffe57c016fa91e1db93a695eea445e6fa8faa",
+   "size": 211
+  },
+  "results/summary.txt": {
+   "sha256": "d8e346e48d3b0eb934a80304b815dd3918e563e0bb913793cb2a2b16e030d7d5",
+   "size": 261
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0d2b7b726e60b06685b87bde65ce091b30303b4cc5438df5444a576bdf4fc606",
+  "run_id": "2026-12-13_091305Z_desktop-media-rules_75f6a44"
+ },
+ "run": {
+  "area": "desktop-media-rules",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "75f6a440d520a006e2a4e5f7faf7753c848d9d15",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T09:14:59Z",
+  "dirty": true,
+  "duration_s": 79.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_091459Z_desktop-media-rules_75f6a44",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 14,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (thread: Plan native tools and integrations for NEXUS)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop media safety rules card, re-run after test body fix",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

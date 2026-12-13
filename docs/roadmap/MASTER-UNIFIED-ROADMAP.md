@@ -357,6 +357,7 @@ One page per user-facing command or script: usage, inputs, outputs and the secur
 - [Real-run bug ledger (`RRB-nnn`)](../qa/real-run/bug-ledger.md)
 - [Mock and placeholder audit, 2026-11-29: fabricated values and unearned ticks, with fix status](../qa/mock-audit-2026-11-29.md)
 - [Real media production, content gate, provenance mark and output quarantine](../features/real-media-production.md)
+- [Child-safety broad screen switch and the always-on core (2026-12-13)](../features/child-safety-broad-screen.md)
 - [Native vision: Gemma 3 sees pictures inside NEXUS (`NRT-1`)](../features/native-vision.md)
 - [Native embeddings: real embedding models inside NEXUS (`NRT-2`)](../features/native-embeddings.md)
 - [Native training: LoRA adapters trained inside NEXUS (`NRT-9`)](../features/native-training.md)

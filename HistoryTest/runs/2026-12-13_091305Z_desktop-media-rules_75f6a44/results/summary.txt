@@ -1,0 +1,11 @@
+id: 2026-12-13_091305Z_desktop-media-rules_75f6a44
+verdict: fail
+verdict_reason: The command ended with exit code 101.
+passed: 560
+failed: 1
+skipped: 5
+count_unit: tests
+exit_code: 101
+duration_s: 67.7
+commit: 75f6a440d520a006e2a4e5f7faf7753c848d9d15
+machine: cloud

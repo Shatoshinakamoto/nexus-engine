@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "011c0430484ff6c5ade7e9915bb54e3535646c3d05d8239f93e5f0232e51a6ed",
+   "size": 2031
+  },
+  "command.txt": {
+   "sha256": "0b6c9a010e695fad2b55e369d34dd81082a26fd8f6a4a96b4d03b92e1403e40a",
+   "size": 343
+  },
+  "environment.md": {
+   "sha256": "1e424d3bbdd907c23a8f73689f3577f614ba2f56c9ce6b776ca8c156056efbce",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "f079f3e6e3520baed91b3a10952e51d4314469b8f11206b5516edf4676842ba4",
+   "size": 1674
+  },
+  "results/summary.txt": {
+   "sha256": "92418b45ec407f9b6d6c6c51b5b15b298c51df12a818c0349510ac058c318144",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d6aa08c796e0f4dff888a9d093642d130de33639e6e9607a75b410d33b2ffb37",
+  "run_id": "2026-12-13_070146Z_nti121-real-dockerhub_b89fb1f"
+ },
+ "run": {
+  "area": "browser-agent",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "75f6a440d520a006e2a4e5f7faf7753c848d9d15",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T07:17:17Z",
+  "dirty": true,
+  "duration_s": 8.7,
+  "exit_code": 0,
+  "failed": 2,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_071717Z_browser-agent_75f6a44",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 20,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (thread: Plan native tools and integrations for NEXUS)",
+  "shortened_logs": [],
+  "skipped": 4,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-132 browser-agent loop guards: deterministic tests with real headless Chromium",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

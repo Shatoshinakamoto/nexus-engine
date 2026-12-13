@@ -1,3 +1,25 @@
+## 2026-12-13 — Child-safety broad screen made switchable; always-on core stays locked
+- **Type:** accepted risk + hardening
+- **CVE / CWE / advisory:** none; CWE-693, CWE-176, CWE-180, CWE-636, CWE-200/359 (consent read)
+- **Severity:** no CVSS scored (policy change, no vulnerability)
+- **Affected:** `crates/nexus-runtime/src/{media_content_gate,media_minor_detector,media_safeguards,server}.rs`,
+  claude-ui Media safety rules card, claude-rust endpoints/describe.
+- **What changed:** at the owner's request (2026-12-13), the wide child-safety word screens (lexical baseline + minor
+  detector) became the switchable rule `ms-child-safety-broad-screen` (on by default; switching off shows a
+  disclaimer, needs desktop approval and is logged). A new always-on core keeps the locked `ms-child-safety-block`:
+  a clear minor word or stated/spelled age under 18 with a clear sexual word in one sentence, after the same folding
+  as the broad screen. The owner's request for a full off switch was declined: the core has no switch, preset or
+  setting. Separately, `GET /v1/nexus/media/consent` was reachable without the management token; it now needs it.
+- **Accepted risk:** with the broad screen off, a request that keeps the minor word and the sexual word in different
+  full sentences passes the core (model layers still check when installed).
+- **Why it is secure now:** the switch can only drop findings of the two broad sources (fixed allow-list); core and
+  model findings always deny; a classifier error is a deny (fail closed); only the exact value `off` relaxes the
+  start-up switch (NIST AC-3, SI-10, AU-2).
+- **Verification:** `cargo test -p nexus-runtime --lib -- media_ test_management_request` 76 passed; census runs
+  `HistoryTest/runs/2026-12-13_085640Z_child-safety-census_75f6a44` and `..._090618Z_child-safety-census_75f6a44`
+  (core-only false flags: SQuAD 0/2,067, HotpotQA 18/19,309, repo 13/2,296, Gemini CLI prompt 0/1, adult-only 1/50);
+  claude-ui `tests/media-rules-card.test.ts` 14/14 with endpoints.
+
 ## 2026-12-13 — Ollama pull by name: NEXUS-built file names and digest checks (NTI-120)
 - **Type:** hardening (new feature built with controls)
 - **CVE / CWE / advisory:** none; controls for CWE-22, CWE-494, CWE-918, CWE-400, CWE-20

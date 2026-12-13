@@ -1,0 +1,11 @@
+id: 2026-12-13_071717Z_browser-agent_75f6a44
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 20
+failed: 2
+skipped: 4
+count_unit: tests
+exit_code: 0
+duration_s: 8.7
+commit: 75f6a440d520a006e2a4e5f7faf7753c848d9d15
+machine: cloud

@@ -564,7 +564,8 @@ impl RuntimeAppState {
             generation_load: std::sync::Mutex::new(HashMap::new()),
             media_inject: crate::media_inject::MediaInjectRegistry::default(),
             speech_reports: RwLock::new(crate::speech_measure::ReportStore::default()),
-            media_safety: RwLock::new(crate::media_safeguards::MediaSafetyState::new()),
+            // 2026-12-13: start-up switch for the child-safety broad screen (the locked core stays on).
+            media_safety: RwLock::new(crate::media_safeguards::MediaSafetyState::from_env()),
             production_consent: RwLock::new(
                 crate::production_consent::QuarantineRegistry::default(),
             ),
@@ -1424,6 +1425,9 @@ const MANAGEMENT_READ_PREFIXES: &[&str] = &[
 ];
 /// Exact production read paths (the job list has no trailing segment).
 const MANAGEMENT_READ_EXACT: &[&str] = &[
+    // SECURITY: the consent records name real people and the purpose they agreed to (UNX-SR-22, CWE-200, CWE-359);
+    // found unguarded while adding the child-safety broad-screen switch (2026-12-13).
+    "/v1/nexus/media/consent",
     // SECURITY: the local diagnostics log describes this computer's runs (DIAG-4, CWE-200).
     "/v1/nexus/diagnostics",
     // SECURITY: the last drive reports and the models drive's temperature describe this computer (DRV-11, CWE-200).
@@ -12593,6 +12597,11 @@ mod tests {
             "/nexus/models/label",
             "/v1/nexus/format/verify",
             "/v1/nexus/safeguards/toggle",
+            // Media rule switches (the child-safety broad screen among them) and consent records.
+            "/v1/nexus/media/safeguards/toggle",
+            "/v1/nexus/media/safeguards/preset",
+            "/v1/nexus/media/consent",
+            "/v1/nexus/media/consent/revoke",
             "/v1/nexus/swarm/settings",
             "/v1/nexus/swarm/kill",
             "/v1/nexus/swarm/fetch",
@@ -12621,9 +12630,13 @@ mod tests {
             "/v1/nexus/jobs/events",
             "/v1/nexus/production/records",
             "/v1/nexus/datasets/ledger",
+            // Consent records name real people (2026-12-13).
+            "/v1/nexus/media/consent",
         ] {
             assert!(is_management_request(&get, path), "{path} is management");
         }
+        // The media rules contract is a plain read the desktop shows (no personal data).
+        assert!(!is_management_request(&get, "/v1/nexus/media/safeguards"));
         // Non-production reads are never management.
         assert!(!is_management_request(&get, "/v1/nexus/composites/operate"));
         assert!(!is_management_request(&get, "/health"));

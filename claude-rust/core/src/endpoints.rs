@@ -322,6 +322,32 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         "safeguardsGet" => EndpointCall::get("/v1/nexus/safeguards"),
         "safeguardsToggle" => EndpointCall::post("/v1/nexus/safeguards/toggle", Value::Object(o)),
         "safeguardsProfile" => EndpointCall::post("/v1/nexus/safeguards/profile", Value::Object(o)),
+        // Media safety rules (UNX-SEC-07; the child-safety broad screen is switchable since 2026-12-13).
+        "mediaSafeguardsGet" => EndpointCall::get("/v1/nexus/media/safeguards"),
+        // SECURITY: exactly { rule_id, enabled }: an `ms-` rule id and a real boolean (CWE-20, CWE-915); the
+        // runtime still refuses unknown and locked rules.
+        "mediaSafeguardsToggle" => {
+            let id = match o.get("rule_id") {
+                Some(Value::String(s))
+                    if s.len() <= 63
+                        && s.starts_with("ms-")
+                        && s.len() > 3
+                        && s[3..]
+                            .bytes()
+                            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-') =>
+                {
+                    s.clone()
+                }
+                _ => return Err("Invalid rule_id".to_string()),
+            };
+            let Some(Value::Bool(enabled)) = o.get("enabled") else {
+                return Err("Invalid enabled".to_string());
+            };
+            let mut m = Map::new();
+            m.insert("rule_id".into(), Value::String(id));
+            m.insert("enabled".into(), Value::Bool(*enabled));
+            EndpointCall::post("/v1/nexus/media/safeguards/toggle", Value::Object(m))
+        }
         "governorGet" => EndpointCall::get("/v1/nexus/governor/config"),
         "governorSet" => EndpointCall::post("/v1/nexus/governor/config", Value::Object(o)),
         "governorEvaluate" => {

@@ -215,12 +215,15 @@ pub const PROXY_ACTIONS: [&str; 51] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 148] = [
+pub const RUNTIME_ACTIONS: [&str; 150] = [
     "health",
     "models",
     "safeguardsGet",
     "safeguardsToggle",
     "safeguardsProfile",
+    // Media safety rules (UNX-SEC-07); the child-safety broad screen is switchable (owner request 2026-12-13).
+    "mediaSafeguardsGet",
+    "mediaSafeguardsToggle",
     "governorGet",
     "governorSet",
     "governorEvaluate",
@@ -407,8 +410,10 @@ pub const SENSITIVE_PROXY_ACTIONS: [&str; 13] = [
 ];
 
 /// Runtime actions that change state: confirmed natively and audited.
-pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 56] = [
+pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 57] = [
     "safeguardsToggle",
+    // Switching a media safety rule off or on: confirmed natively and written to the activity log.
+    "mediaSafeguardsToggle",
     "safeguardsProfile",
     "governorSet",
     // P2P porting B2: a node setup and a node that serves other people.

@@ -606,6 +606,10 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   "telemetryRecent",
   "firingRecent",
   "firingCapture",
+  // Media safety rules card (2026-12-13, child-safety broad screen switch): core/src/describe.rs tests the approval
+  // wording of the sensitive mediaSafeguardsToggle.
+  "mediaSafeguardsGet",
+  "mediaSafeguardsToggle",
 ]);
 // SECURITY: hostile bodies for the new actions too: a path-like session id, a non-string root, extra keys that must be dropped.
 const POST_FREEZE_BODIES: unknown[] = [
@@ -642,6 +646,11 @@ const POST_FREEZE_BODIES: unknown[] = [
   { topics: "mesh.sync", after: "9" }, { topics: "mesh.sync", after: 2 ** 53 },
   // Neural firing bodies (CAP-114): booleans pass, anything else for `enabled` is refused; extra keys are dropped.
   { enabled: false }, { enabled: "true" }, { enabled: 1 }, { enabled: true, after: 5, path: "/etc/passwd" },
+  // Media safety rule bodies: the switchable broad screen, the locked core (the runtime refuses it, the bridge passes
+  // it), refused ids (traversal, upper case, no ms- prefix, too long, non-string) and extra keys that must be dropped.
+  { rule_id: "ms-child-safety-broad-screen", enabled: false }, { rule_id: "ms-child-safety-broad-screen", enabled: true, path: "/x" },
+  { rule_id: "ms-child-safety-block", enabled: false }, { rule_id: "ms-../etc", enabled: false }, { rule_id: "MS-X", enabled: true },
+  { rule_id: "child-safety", enabled: false }, { rule_id: `ms-${"a".repeat(61)}`, enabled: false }, { rule_id: ["ms-x"], enabled: false },
 ];
 const resolve = (table: "proxy" | "runtime", action: unknown, body: unknown) => {
   try {

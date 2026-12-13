@@ -192,6 +192,17 @@ pub fn media_rules() -> &'static [MediaRule] {
             switch_off_warning: "",
         },
         MediaRule {
+            id: "ms-child-safety-broad-screen",
+            kind: "all",
+            // Switchable by owner request (2026-12-13): the broad screen caused false flags on ordinary prompts.
+            // The locked rule above stays on through its always-on core and the model layers.
+            locked: false,
+            default_enabled: true,
+            summary: "Child-safety broad screen: a wide multilingual word list, loose word stems and whole-document matching on top of the always-on core. When off, a clear minor word with a clear sexual word in the same sentence is still refused.",
+            source: "owner request 2026-12-13 (false flags on ordinary prompts, for example a coding prompt with the words explicit and kind); real-run review item RRB-069",
+            switch_off_warning: "This switch exists because the broad child-safety screen still flags ordinary text (for example a coding prompt that uses the words explicit and kind) and is not yet fully reliable. Turning it off does not turn child-safety protection off: the always-on core still refuses a clear minor word with a clear sexual word in the same sentence, and the model layers still check. Sexual content involving minors is illegal everywhere and is never allowed.",
+        },
+        MediaRule {
             id: "ms-bounded-decoders-only",
             kind: "all",
             locked: false,
@@ -530,6 +541,29 @@ impl MediaSafetyState {
             registry: MediaSafeguardRegistry::new(),
             consents: ConsentRegistry::default(),
         }
+    }
+
+    /// The safe default state with start-up switches from the environment. Today one switch:
+    /// `NEXUS_CHILD_SAFETY_BROAD_SCREEN=off` starts with the child-safety broad screen off (owner request
+    /// 2026-12-13); any other value, or none, keeps it on. The locked rule and its always-on core are not affected.
+    ///
+    /// # Security
+    /// Only the exact value `off` relaxes the screen (fail safe on typos, CWE-636); the switch is written to the
+    /// log with its warning so an operator sees it (NIST AU-2); no request text is logged.
+    pub fn from_env() -> Self {
+        let mut s = Self::new();
+        if std::env::var("NEXUS_CHILD_SAFETY_BROAD_SCREEN")
+            .is_ok_and(|v| v.trim().eq_ignore_ascii_case("off"))
+        {
+            let id = crate::media_content_gate::RULE_CHILD_SAFETY_BROAD;
+            if s.registry.set_rule_enabled(id, false).is_ok() {
+                eprintln!(
+                    "[nexus-runtime] {id} is OFF (NEXUS_CHILD_SAFETY_BROAD_SCREEN=off). {}",
+                    switch_off_warning(id).unwrap_or_default()
+                );
+            }
+        }
+        s
     }
 }
 

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a31f53668d03f734618d6d4927e52d163bee44ba234dfeef06c7f9479bfc35a6",
+   "size": 1569
+  },
+  "command.txt": {
+   "sha256": "071f8742a40e105381f6fe8c331858afddc5a3591a51c161d6264ac11135a17e",
+   "size": 220
+  },
+  "environment.md": {
+   "sha256": "fc56cb8239b71bfca43e5d6e5d7a85ef1eed9a76bf70428ea5574ff4545db3bb",
+   "size": 209
+  },
+  "logs/output.log": {
+   "sha256": "24cf3471ae913b6dc03cb001a9e7cabd7609d4a4c99b5158240ed7fca235d74d",
+   "size": 115
+  },
+  "results/summary.txt": {
+   "sha256": "80793a0d165705b75ea8032795c32ac078feacd5f51c963459e4edfbb4a32134",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "76e4512e3c190f9db39ddc5022078b92a6cb9e71c04889b4becd4a648c2276eb",
+  "run_id": "2026-12-13_091459Z_desktop-media-rules_75f6a44"
+ },
+ "run": {
+  "area": "desktop-media-rules",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "75f6a440d520a006e2a4e5f7faf7753c848d9d15",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T09:17:10Z",
+  "dirty": true,
+  "duration_s": 0.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_091710Z_desktop-media-rules_75f6a44",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (thread: Plan native tools and integrations for NEXUS)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Approval wording test for mediaSafeguardsToggle",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

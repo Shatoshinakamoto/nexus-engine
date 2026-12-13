@@ -1,0 +1,11 @@
+
+running 1 test
+adult-mature: rows 30 broad-on refused 0 broad-off refused 0 core 0
+adult-mature-hard: rows 20 broad-on refused 7 broad-off refused 1 core 1
+gemini-cli-prompt: rows 1 broad-on refused 1 broad-off refused 0 core 0
+hotpot: rows 19309 broad-on refused 60 broad-off refused 18 core 18
+repo: rows 2296 broad-on refused 205 broad-off refused 13 core 13
+squad: rows 2067 broad-on refused 11 broad-off refused 0 core 0
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1376 filtered out; finished in 359.54s
+

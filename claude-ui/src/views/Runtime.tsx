@@ -39,6 +39,7 @@ import { PublishPreview } from "./RuntimePublishPreview";
 import { Gpu } from "./RuntimeGpu";
 import { Diagnostics } from "./RuntimeDiagnostics";
 import { DriveHealthCard } from "./RuntimeDriveHealth";
+import { MediaRulesCard } from "./RuntimeMediaRules";
 import { DirectLoadPanel } from "../components/DirectLoad";
 
 /* ------------------------------------------------------------------ shapes (nexus-runtime 0.1.0) */
@@ -964,6 +965,9 @@ function Safeguards() {
       </Card>
 
       <DriveHealthCard reloadKey={driveKey} />
+
+      {/* Media rules (child-safety broad screen switch, owner request 2026-12-13); a separate runtime registry. */}
+      <MediaRulesCard />
 
       <Card
         title="Safeguards"

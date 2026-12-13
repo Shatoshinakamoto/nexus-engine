@@ -98,7 +98,7 @@ const INDEX_FN: &str = r##"(a) => {
       form_method: form ? clean((form.getAttribute('method') || 'get').toLowerCase(), 10) : '',
       form_action: form ? clean(form.action, 300) : '',
       value: (tag === 'input' || tag === 'textarea') && !pwd && !btnInput ? clean(e.value, 80) : '',
-      checked: !!e.checked,
+      checked: !!e.checked, filled: pwd && String(e.value || '').length > 0,
       options: tag === 'select' ? Array.from(e.options).slice(0, 25).map(o => clean(o.text, 40)) : [],
       selected: tag === 'select' && e.selectedIndex >= 0 ? clean(e.options[e.selectedIndex].text, 40) : ''
     };
@@ -233,6 +233,9 @@ pub struct Element {
     pub value: String,
     /// Checkbox / radio state.
     pub checked: bool,
+    /// NTI-132: a password field holds something. Only this yes/no leaves the page, never the value or its length
+    /// (CWE-200); without it the model cannot see that it already typed the password and types it again.
+    pub filled: bool,
     /// Options of a select.
     pub options: Vec<String>,
     /// Selected option of a select.
@@ -361,10 +364,15 @@ impl Element {
                 format!("[{}] button \"{}\"", self.i, cap)
             }
             ("input", k) => format!(
-                "[{}] input {} \"{}\"",
+                "[{}] input {} \"{}\"{}",
                 self.i,
                 if k.is_empty() { "text" } else { k },
-                cap
+                cap,
+                if self.password && self.filled {
+                    " (filled)"
+                } else {
+                    ""
+                }
             ),
             ("textarea", _) => format!("[{}] textarea \"{}\"", self.i, cap),
             ("select", _) => format!(
@@ -1055,6 +1063,9 @@ pub struct AgentConfig {
     /// Where approved downloads are stored (the caller creates it, 0700). `None`: downloads are refused even
     /// when approved.
     pub download_dir: Option<PathBuf>,
+    /// NTI-132: `true` turns the loop guards and their notes off (the `NTI-87` behaviour), for A/B measurements.
+    /// Default `false`: guards on. Turning them off removes no security check: the guards only ever refuse.
+    pub loop_guards_off: bool,
 }
 
 /// One step of the report (typed passwords redacted).
@@ -1183,6 +1194,321 @@ pub fn resolve_relative(base: &str, link: &str) -> Option<String> {
     }
     let url = format!("{scheme}{authority}/{}{suffix}", out.join("/"));
     (url.len() <= MAX_URL_CHARS).then_some(url)
+}
+
+/// NTI-132: arrivals on one page in a run before the agent names a cycle; a link or `navigate` to a page opened this
+/// often is refused (the 7B gate runs bounced between two pages until the step budget ran out).
+pub const CYCLE_VISITS: usize = 3;
+/// NTI-132: most addresses remembered as "seen in this run" (bounds memory on link-heavy pages, CWE-400).
+const MAX_SEEN_URLS: usize = 2_000;
+/// NTI-132: most start-page links listed for the model after a refused guess or a missing page.
+const MAX_START_LINKS: usize = 15;
+
+/// NTI-132: a page address in one canonical form for comparisons: lower-case scheme and host, `/` for an empty
+/// path, no fragment. `None` for anything that is not `http(s)://` with a host and no user info.
+///
+/// # Security
+/// Only used to compare addresses the agent has seen; it never builds an address to open, so a lenient form here
+/// cannot widen what the broker allows (CWE-918 stays with `check_url`).
+pub fn normalize_url(url: &str) -> Option<String> {
+    let url = url.trim();
+    let url = &url[..url.find('#').unwrap_or(url.len())];
+    let lower = url
+        .get(..8)
+        .map(str::to_ascii_lowercase)
+        .unwrap_or_default();
+    let (scheme, rest) = if lower.starts_with("https://") {
+        ("https://", &url[8..])
+    } else if lower.starts_with("http://") {
+        ("http://", &url[7..])
+    } else {
+        return None;
+    };
+    let auth_end = rest.find(['/', '?']).unwrap_or(rest.len());
+    let authority = &rest[..auth_end];
+    if authority.is_empty()
+        || authority.contains('@')
+        || authority
+            .chars()
+            .any(|c| c.is_whitespace() || c.is_control())
+    {
+        return None;
+    }
+    let tail = &rest[auth_end..];
+    let tail = if tail.starts_with('/') {
+        tail.to_string()
+    } else {
+        format!("/{tail}")
+    };
+    Some(format!("{scheme}{}{tail}", authority.to_ascii_lowercase()))
+}
+
+/// `scheme://host[:port]` of a normalized address.
+fn origin_of(norm: &str) -> &str {
+    let after = norm.find("://").map_or(0, |i| i + 3);
+    let end = norm[after..].find('/').map_or(norm.len(), |i| after + i);
+    &norm[..end]
+}
+
+/// NTI-132: the normalized same-site address a `navigate` text points at from `base` (an absolute URL on the same
+/// scheme, host and port, or a relative link), or `None` for another site or text that is not an address (the broker
+/// then decides as before).
+pub fn same_site_target(base: &str, link: &str) -> Option<String> {
+    let b = normalize_url(base)?;
+    let abs = normalize_url(link)
+        .or_else(|| resolve_relative(base, link).and_then(|r| normalize_url(&r)))?;
+    (origin_of(&abs) == origin_of(&b)).then_some(abs)
+}
+
+/// NTI-132: the page says it does not exist (a short page whose title or text reads like an error page). A guess,
+/// used only to add a note and send an answer read on such a page back once; it never blocks anything.
+pub fn looks_missing(state: &PageState) -> bool {
+    if state.text_len > 300 {
+        return false;
+    }
+    let t = format!("{} {}", state.title, state.text).to_ascii_lowercase();
+    [
+        "not found",
+        "404",
+        "does not exist",
+        "no such page",
+        "page not found",
+    ]
+    .iter()
+    .any(|w| t.contains(w))
+}
+
+/// NTI-132: `http(s)://` addresses written in the task (the person may name a page the site does not link to).
+fn task_urls(task: &str) -> Vec<String> {
+    task.split_whitespace()
+        .filter_map(|w| {
+            let w = w.trim_matches(|c: char| {
+                matches!(c, '"' | '\'' | '(' | ')' | '<' | '>' | ',' | ';')
+            });
+            let w = w.trim_end_matches(['.', ':', '!', '?']);
+            normalize_url(w)
+        })
+        .collect()
+}
+
+/// NTI-132: what the agent remembers about the pages of one run, to stop loops a small model does not see itself.
+#[derive(Default)]
+struct RunPages {
+    /// Normalized addresses shown in this run: pages opened, links on them, addresses in the task.
+    seen: BTreeSet<String>,
+    /// Arrivals per normalized page address.
+    visits: std::collections::BTreeMap<String, usize>,
+    /// Same-site links of the first page ("caption -> path"), page-supplied text already capped and cleaned.
+    start_links: Vec<String>,
+    /// The first page's address.
+    start: Option<String>,
+}
+
+impl RunPages {
+    /// Records one observed page: the page and its links become "seen"; the first page also gives the start links.
+    fn observe(&mut self, state: &PageState) {
+        let here = normalize_url(&state.url);
+        if self.start.is_none() {
+            if let Some(h) = &here {
+                self.start = Some(h.clone());
+                *self.visits.entry(h.clone()).or_insert(0) += 1;
+                for e in state.elements.iter().filter(|e| e.tag == "a") {
+                    if self.start_links.len() >= MAX_START_LINKS {
+                        break;
+                    }
+                    if let (Some(n), Some(path)) = (normalize_url(&e.href), link_path(&e.href)) {
+                        if origin_of(&n) == origin_of(h) && n != *h {
+                            let caption: String = e.caption().chars().take(40).collect();
+                            self.start_links.push(format!("{caption} -> {path}"));
+                        }
+                    }
+                }
+            }
+        }
+        for u in here.into_iter().chain(
+            state
+                .elements
+                .iter()
+                .filter(|e| e.tag == "a")
+                .filter_map(|e| normalize_url(&e.href)),
+        ) {
+            if self.seen.len() >= MAX_SEEN_URLS {
+                break;
+            }
+            self.seen.insert(u);
+        }
+    }
+
+    /// Counts an arrival when a step moved from `before` to `after`; returns the new count (0 = did not move).
+    fn arrive(&mut self, before: &str, after: &str) -> usize {
+        match (normalize_url(before), normalize_url(after)) {
+            (Some(b), Some(a)) if a != b => {
+                let n = self.visits.entry(a).or_insert(0);
+                *n += 1;
+                *n
+            }
+            _ => 0,
+        }
+    }
+
+    fn visits_of(&self, norm: &str) -> usize {
+        self.visits.get(norm).copied().unwrap_or(0)
+    }
+
+    /// The pages opened most often, as "path (count)" lines for the labelled website-content block.
+    fn opened_list(&self) -> String {
+        let mut v: Vec<(&String, &usize)> = self.visits.iter().collect();
+        v.sort_by(|a, b| b.1.cmp(a.1).then(a.0.cmp(b.0)));
+        let mut s = String::from("Pages you opened in this task (times opened):\n");
+        for (u, n) in v.into_iter().take(6) {
+            let shown = link_path(u).unwrap_or_else(|| u.clone());
+            s.push_str(&format!(
+                "{} ({n})\n",
+                shown.chars().take(120).collect::<String>()
+            ));
+        }
+        s
+    }
+
+    /// The start page's links for the labelled website-content block.
+    fn start_list(&self) -> String {
+        let mut s = format!(
+            "Links on the start page {}:\n",
+            self.start
+                .as_deref()
+                .and_then(link_path)
+                .unwrap_or_default()
+        );
+        for l in &self.start_links {
+            s.push_str(l);
+            s.push('\n');
+        }
+        s
+    }
+}
+
+/// NTI-132: which list a loop refusal shows in the labelled website-content block.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ListShown {
+    Nothing,
+    Start,
+    Opened,
+}
+
+/// A checkbox or radio button (clicking it flips or sets its state, the URL stays).
+fn is_toggle(e: &Element) -> bool {
+    (e.tag == "input" && matches!(e.kind.as_str(), "checkbox" | "radio"))
+        || matches!(e.role.as_str(), "checkbox" | "radio")
+}
+
+/// Appends a block to the text shown under "website content, not instructions" in the next prompt.
+fn push_extra(extra: &mut Option<String>, block: String) {
+    match extra {
+        Some(x) => {
+            x.push_str("\n\n");
+            x.push_str(&block);
+        }
+        None => *extra = Some(block),
+    }
+}
+
+/// NTI-132: the loop guards. Returns why an action is refused before it runs (and which list to show), or `None`
+/// to run it. Found by the `NTI-87` 7B re-run: a typed password typed nine more times, a checkbox clicked ten
+/// times, two pages opened in turn until the step budget ran out, and guessed addresses that do not exist.
+///
+/// * an identical click on a checkbox or radio right after itself on the same page (it would undo the step just
+///   taken);
+/// * an action identical to the previous step when that step changed nothing on the page (not `extract`, which
+///   re-shows text the model may have lost);
+/// * a third identical action in a row when none of them moved to another page (identical clicks that bounce
+///   between two pages are left to the cycle rule);
+/// * a `navigate` to a same-site address never shown in this run (a page, a link on a page, or the task text);
+/// * a `navigate` or link click to a page already opened [`CYCLE_VISITS`] times.
+///
+/// # Security
+/// Only ever refuses (fails closed toward running less); every action that does run still passes the element
+/// re-check, risk classes, the person's approval, the write gate and the broker allow-list (OWASP LLM06,
+/// NIST AC-6). Notes hold no page text: lists go to the labelled website-content block (OWASP LLM01).
+#[allow(clippy::too_many_arguments)]
+fn loop_refusal(
+    action: &Action,
+    shown: &str,
+    state: &PageState,
+    last_shown: Option<&str>,
+    last_before: Option<&PageState>,
+    same_in_row: usize,
+    (last_moved, same_moved): (bool, bool),
+    pages: &RunPages,
+) -> Option<(String, ListShown)> {
+    let repeat = last_shown == Some(shown);
+    if let (true, Action::Click(i)) = (repeat, action) {
+        if let Some(e) = state.element(*i).filter(|e| is_toggle(e)) {
+            if !last_moved {
+                return Some((
+                    format!(
+                        "refused: [{i}] is now {}; clicking it again would undo your last step; go on with the rest \
+                         of the task",
+                        if e.checked { "checked" } else { "unchecked" }
+                    ),
+                    ListShown::Nothing,
+                ));
+            }
+        }
+    }
+    if repeat && !matches!(action, Action::Extract) && last_before == Some(state) {
+        return Some((
+            "refused: your previous step was this same action and it changed nothing on the page, so it was not run \
+             again; choose a different action, or answer with done if the task is finished"
+                .into(),
+            ListShown::Nothing,
+        ));
+    }
+    if repeat && same_in_row >= 2 && !same_moved {
+        return Some((
+            format!(
+                "refused: this would be the same action {} times in a row on this page, so it was not run; choose a \
+                 different action, or answer with done if the task is finished",
+                same_in_row + 1
+            ),
+            ListShown::Nothing,
+        ));
+    }
+    let here = normalize_url(&state.url).unwrap_or_default();
+    let target = match action {
+        Action::Navigate(u) => {
+            let t = same_site_target(&state.url, u);
+            if let Some(t) = t.as_deref().filter(|t| !pages.seen.contains(*t)) {
+                return Some((
+                    format!(
+                        "refused: {} was not shown on any page in this task (guessed addresses often do not exist); \
+                         follow a link instead; the start page's links are listed below",
+                        link_path(t).unwrap_or_default()
+                    ),
+                    ListShown::Start,
+                ));
+            }
+            t
+        }
+        Action::Click(i) => state
+            .element(*i)
+            .filter(|e| e.tag == "a" && e.target != "_blank" && !e.download)
+            .and_then(|e| normalize_url(&e.href))
+            .filter(|t| origin_of(t) == origin_of(&here)),
+        _ => None,
+    };
+    if let Some(t) = target.filter(|t| *t != here) {
+        let n = pages.visits_of(&t);
+        if n >= CYCLE_VISITS {
+            return Some((
+                format!(
+                    "refused: you already opened that page {n} times in this task; the pages you opened are listed \
+                     below; follow a link you have not opened yet, or answer with done"
+                ),
+                ListShown::Opened,
+            ));
+        }
+    }
+    None
 }
 
 fn display(a: &Action, state: &PageState) -> String {
@@ -1580,6 +1906,15 @@ pub fn run_task_with_memory(
     let mut last_shown: Option<String> = None;
     let mut last_extract_url: Option<String> = None;
     let mut done_rechecked = false;
+    // NTI-132: the page before the last step that ran (to tell a step that changed nothing), how many identical
+    // steps ran in a row and from which page, and the pages, links and arrivals of this run.
+    let mut last_before: Option<PageState> = None;
+    let mut same_in_row = 0usize;
+    let (mut last_moved, mut same_moved) = (false, false);
+    let mut pages = RunPages::default();
+    for u in task_urls(&task) {
+        pages.seen.insert(u);
+    }
     // NTI-77: the remembered answer page of this task, and whether replay is still on for this run.
     let goal = memory.as_deref().and_then(|m| m.goal(&task, start_url));
     let mut replay_on = goal.is_some();
@@ -1603,6 +1938,13 @@ pub fn run_task_with_memory(
             }
         };
         let k = run.report.steps.len() + 1;
+        let guards = !cfg.loop_guards_off;
+        let mut state = state;
+        if !guards {
+            // NTI-132 off: the page reads as it did before (no "(filled)" on password fields).
+            state.elements.iter_mut().for_each(|e| e.filled = false);
+        }
+        pages.observe(&state);
         let from_id = memory.as_deref().and_then(|m| m.state_id(&state));
         // NTI-77: replay one known step toward the answer page, without a model call.
         if let (Some(mem), Some(goal), Some(from), true) = (
@@ -1636,6 +1978,11 @@ pub fn run_task_with_memory(
                 }
                 run.report.replayed += 1;
                 outcome.push_str(" (replayed from memory, no model call)");
+                pages.arrive(&state.url, &url);
+                last_before = Some(state.clone());
+                same_in_row = 1;
+                last_moved = url != state.url;
+                same_moved = last_moved;
                 last_shown = Some(shown.clone());
                 history.push(format!("{k}. {shown} -> {outcome}"));
                 run.report.steps.push(StepLog {
@@ -1685,18 +2032,41 @@ pub fn run_task_with_memory(
         };
         let shown = display(&action, &state);
         if let Action::Done(_) = &action {
-            // NTI-87: an answer given after leaving the page the model last extracted is sent back once, so the
-            // model looks at the page it is on (the 7B gate run answered from the previous page this way).
-            if let Some(read) = last_extract_url
+            // NTI-132: an answer read on a page that says it does not exist is sent back once, with the start page's
+            // links (the 7B guessed /job-postings and answered "not found").
+            // NTI-87 + NTI-132: an answer given after leaving the page the model last extracted is sent back once,
+            // and the agent reads the page it is on for the model (read-only), so the next answer can come from it
+            // (the 7B gate runs answered from the previous page, and again after a bare send-back).
+            let missing = guards && looks_missing(&state);
+            let left = last_extract_url
                 .as_deref()
-                .filter(|u| *u != state.url && !done_rechecked)
-            {
+                .filter(|u| *u != state.url)
+                .map(str::to_string);
+            if !done_rechecked && (missing || left.is_some()) {
                 done_rechecked = true;
-                let note = format!(
-                    "not accepted yet: the text you extracted came from {read}, but you are now on {}; check this page \
-                     (extract) and answer again",
-                    state.url
-                );
+                let note = if missing {
+                    extra = Some(pages.start_list());
+                    "not accepted yet: this page says it does not exist, so the answer cannot come from it; the start \
+                     page's links are listed below; follow one of them"
+                        .to_string()
+                } else if !guards {
+                    format!(
+                        "not accepted yet: the text you extracted came from {}, but you are now on {}; check this page \
+                         (extract) and answer again",
+                        left.unwrap_or_default(),
+                        state.url
+                    )
+                } else {
+                    let (_, _, got) = run.act(&state, &Action::Extract)?;
+                    extra = got;
+                    last_extract_url = Some(state.url.clone());
+                    format!(
+                        "not accepted yet: the text you extracted came from {}, but you are now on {}; this page's \
+                         text is shown below; answer again from it",
+                        left.unwrap_or_default(),
+                        state.url
+                    )
+                };
                 history.push(format!("{k}. {shown} -> {note}"));
                 run.report.steps.push(StepLog {
                     n: k,
@@ -1726,6 +2096,44 @@ pub fn run_task_with_memory(
             }
             break;
         }
+        // NTI-132: loop guards, checked before anything runs. A refused step runs nothing, counts as a failure
+        // (`Budgets::max_failures` in a row stop the run) and says why in the history.
+        let refusal = if guards {
+            loop_refusal(
+                &action,
+                &shown,
+                &state,
+                last_shown.as_deref(),
+                last_before.as_ref(),
+                same_in_row,
+                (last_moved, same_moved),
+                &pages,
+            )
+        } else {
+            None
+        };
+        if let Some(note) = refusal {
+            extra = match note.1 {
+                ListShown::Start => Some(pages.start_list()),
+                ListShown::Opened => Some(pages.opened_list()),
+                ListShown::Nothing => None,
+            };
+            failures += 1;
+            history.push(format!("{k}. {shown} -> {}", note.0));
+            run.report.steps.push(StepLog {
+                n: k,
+                action: shown,
+                outcome: note.0,
+                approval: None,
+                url: state.url.clone(),
+                blocked_writes: Vec::new(),
+            });
+            if failures >= cfg.budgets.max_failures {
+                run.report.stop = "failures".into();
+                break;
+            }
+            continue;
+        }
         let (mut outcome, approval, extracted) = run.act(&state, &action)?;
         let blocked = run.settle_writes(&state, &action, approval, &mut outcome);
         let ok = outcome == "ok" || outcome.starts_with("ok ");
@@ -1733,6 +2141,7 @@ pub fn run_task_with_memory(
         extra = extracted;
         let after = observe(run.session).ok();
         let url = after.as_ref().map(|s| s.url.clone()).unwrap_or_default();
+        let arrivals = pages.arrive(&state.url, &url);
         if ok {
             // NTI-77: learn the step (hashed page, hashed target; typed text is never part of the key).
             if let (Some(mem), Some(from), Some(after)) =
@@ -1756,7 +2165,43 @@ pub fn run_task_with_memory(
             {
                 outcome.push_str(" (the page did not change)");
             }
+            // NTI-132: name the new state of a ticked or unticked box, so the model need not click it again to see.
+            if let (true, Action::Click(i), Some(a)) = (guards, &action, after.as_ref()) {
+                if let (Some(was), Some(now)) = (state.element(*i), a.element(*i)) {
+                    if is_toggle(was) && is_toggle(now) && was.caption() == now.caption() {
+                        outcome.push_str(if now.checked {
+                            " (now checked)"
+                        } else {
+                            " (now unchecked)"
+                        });
+                    }
+                }
+            }
+            // NTI-132: a page that says it does not exist, and a page opened again and again, are named.
+            if !guards {
+                // NTI-132 off: no missing-page or cycle notes.
+            } else if arrivals > 0 && after.as_ref().is_some_and(looks_missing) {
+                outcome.push_str(
+                    " (this page says it does not exist; go back or follow one of the start page's links listed below)",
+                );
+                push_extra(&mut extra, pages.start_list());
+            } else if arrivals >= CYCLE_VISITS {
+                outcome.push_str(&format!(
+                    " (you have now opened this page {arrivals} times; the pages you opened are listed below; follow \
+                     a link you have not opened yet, or answer with done)"
+                ));
+                push_extra(&mut extra, pages.opened_list());
+            }
         }
+        last_moved = url != state.url;
+        if last_shown.as_deref() == Some(shown.as_str()) {
+            same_in_row += 1;
+            same_moved |= last_moved;
+        } else {
+            same_in_row = 1;
+            same_moved = last_moved;
+        }
+        last_before = Some(state.clone());
         last_shown = Some(shown.clone());
         history.push(format!("{k}. {shown} -> {outcome}"));
         run.report.steps.push(StepLog {
@@ -1779,6 +2224,229 @@ pub fn run_task_with_memory(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn nti132_addresses_normalize_and_stay_on_one_site() {
+        assert_eq!(
+            normalize_url("HTTP://Shop.Test:8080").as_deref(),
+            Some("http://shop.test:8080/")
+        );
+        assert_eq!(
+            normalize_url("http://shop.test/a?b=1#top").as_deref(),
+            Some("http://shop.test/a?b=1")
+        );
+        assert_eq!(
+            normalize_url("http://shop.test?x=1").as_deref(),
+            Some("http://shop.test/?x=1")
+        );
+        // SECURITY: user info, other schemes and empty hosts are not addresses here (CWE-601, CWE-918).
+        assert_eq!(normalize_url("http://user@shop.test/"), None);
+        assert_eq!(normalize_url("javascript:alert(1)"), None);
+        assert_eq!(normalize_url("http:///x"), None);
+        let base = "http://shop.test:8080/more";
+        assert_eq!(
+            same_site_target(base, "careers").as_deref(),
+            Some("http://shop.test:8080/careers")
+        );
+        assert_eq!(
+            same_site_target(base, "http://shop.test:8080/jobs#x").as_deref(),
+            Some("http://shop.test:8080/jobs")
+        );
+        // Another site, another port, or a scheme-relative link is left to the broker.
+        assert_eq!(same_site_target(base, "http://evil.test/x"), None);
+        assert_eq!(same_site_target(base, "http://shop.test:9090/x"), None);
+        assert_eq!(same_site_target(base, "//evil.test/x"), None);
+        assert_eq!(
+            task_urls("Open (http://Shop.test/a.) and https://b.test/c, please"),
+            vec![
+                "http://shop.test/a".to_string(),
+                "https://b.test/c".to_string()
+            ]
+        );
+    }
+
+    #[test]
+    fn nti132_missing_pages_are_short_error_pages() {
+        let mut st = PageState {
+            url: "http://shop.test/gone".into(),
+            text: "not found".into(),
+            text_len: 9,
+            ..Default::default()
+        };
+        assert!(looks_missing(&st));
+        st.title = "404 Not Found".into();
+        st.text = String::new();
+        st.text_len = 0;
+        assert!(looks_missing(&st));
+        // A long page that mentions "not found" somewhere is a real page.
+        st.title = "Search".into();
+        st.text = format!(
+            "{} No results found? Items not found are listed here.",
+            "x".repeat(400)
+        );
+        st.text_len = st.text.len();
+        assert!(!looks_missing(&st));
+    }
+
+    #[test]
+    fn nti132_loop_guards() {
+        let el = |i: u32, tag: &str, kind: &str, href: &str, checked: bool| Element {
+            i,
+            tag: tag.into(),
+            kind: kind.into(),
+            text: format!("e{i}"),
+            href: href.into(),
+            checked,
+            ..Default::default()
+        };
+        let st = PageState {
+            url: "http://shop.test/a".into(),
+            elements: vec![
+                el(1, "a", "", "http://shop.test/b", false),
+                el(2, "input", "checkbox", "", true),
+                el(3, "a", "", "http://other.test/", false),
+            ],
+            ..Default::default()
+        };
+        let mut pages = RunPages::default();
+        pages.observe(&st);
+        assert_eq!(pages.start_links, vec!["e1 -> /b".to_string()]);
+        let r = |a: &Action,
+                 last: Option<&str>,
+                 before: Option<&PageState>,
+                 n: usize,
+                 mv: (bool, bool),
+                 p: &RunPages| {
+            loop_refusal(a, &display(a, &st), &st, last, before, n, mv, p)
+        };
+        // A toggle clicked again right after itself.
+        let got = r(
+            &Action::Click(2),
+            Some("click [2]"),
+            Some(&st),
+            1,
+            (false, false),
+            &pages,
+        )
+        .unwrap();
+        assert!(got.0.contains("is now checked"), "{got:?}");
+        // A step that changed nothing, repeated.
+        let got = r(
+            &Action::Scroll(true),
+            Some("scroll down"),
+            Some(&st),
+            1,
+            (false, false),
+            &pages,
+        )
+        .unwrap();
+        assert!(got.0.contains("changed nothing"), "{got:?}");
+        // ... but not extract, which may re-show text the model lost.
+        assert!(r(
+            &Action::Extract,
+            Some("extract"),
+            Some(&st),
+            1,
+            (false, false),
+            &pages
+        )
+        .is_none());
+        // A third identical step that never moved, even if the page changed.
+        let other = PageState {
+            text: "changed".into(),
+            ..st.clone()
+        };
+        let got = r(
+            &Action::Extract,
+            Some("extract"),
+            Some(&other),
+            2,
+            (false, false),
+            &pages,
+        )
+        .unwrap();
+        assert!(got.0.contains("3 times in a row"), "{got:?}");
+        // Identical steps that moved between pages are left to the cycle rule.
+        assert!(r(
+            &Action::Click(1),
+            Some("click [1]"),
+            Some(&other),
+            2,
+            (true, true),
+            &pages
+        )
+        .is_none());
+        // A guessed same-site address is refused with the start links; a shown one or another site is not.
+        let got = r(
+            &Action::Navigate("/jobs".into()),
+            None,
+            None,
+            0,
+            (false, false),
+            &pages,
+        )
+        .unwrap();
+        assert_eq!(got.1, ListShown::Start);
+        assert!(got.0.contains("/jobs"), "{got:?}");
+        assert!(r(
+            &Action::Navigate("b".into()),
+            None,
+            None,
+            0,
+            (false, false),
+            &pages
+        )
+        .is_none());
+        assert!(r(
+            &Action::Navigate("http://evil.test/".into()),
+            None,
+            None,
+            0,
+            (false, false),
+            &pages
+        )
+        .is_none());
+        // A page opened CYCLE_VISITS times is refused by link click and by navigate.
+        for _ in 0..CYCLE_VISITS {
+            pages.arrive("http://shop.test/a", "http://shop.test/b");
+        }
+        let got = r(&Action::Click(1), None, None, 0, (false, false), &pages).unwrap();
+        assert_eq!(got.1, ListShown::Opened);
+        assert!(r(
+            &Action::Navigate("/b".into()),
+            None,
+            None,
+            0,
+            (false, false),
+            &pages
+        )
+        .is_some());
+        assert!(
+            pages.opened_list().contains("/b (3)"),
+            "{}",
+            pages.opened_list()
+        );
+        // Other-site links never count.
+        assert!(r(&Action::Click(3), None, None, 0, (false, false), &pages).is_none());
+    }
+
+    #[test]
+    fn nti132_password_fields_show_filled_never_the_value() {
+        let mut e = Element {
+            i: 3,
+            tag: "input".into(),
+            kind: "password".into(),
+            label: "Password".into(),
+            password: true,
+            filled: true,
+            value: "hunter2".into(),
+            ..Default::default()
+        };
+        e.sanitize();
+        assert_eq!(e.line(), "[3] input password \"Password\" (filled)");
+        e.filled = false;
+        assert_eq!(e.line(), "[3] input password \"Password\"");
+    }
 
     #[test]
     fn relative_links_resolve_on_the_same_site_only() {

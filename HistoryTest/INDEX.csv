@@ -2349,3 +2349,13 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_070012Z_claude-rust-core_b89fb1f,2026-12-13T07:00:12Z,claude-rust-core,b89fb1f,,cloud container,pass,561,0,5,claude-rust-core lib tests after NTI-120
 2026-12-13_070051Z_claude-ui_b89fb1f,2026-12-13T07:00:51Z,claude-ui,b89fb1f,,cloud container,pass,578,0,2,claude-ui tests after NTI-120
 2026-12-13_070146Z_nti121-real-dockerhub_b89fb1f,2026-12-13T07:01:46Z,nti121-real-dockerhub,b89fb1f,,cloud container,pass,1,0,0,NTI-121 real Docker Hub gate retry after pull limit reset
+2026-12-13_071717Z_browser-agent_75f6a44,2026-12-13T07:17:17Z,browser-agent,75f6a44,,cloud container,pass,20,2,4,NTI-132 browser-agent loop guards: deterministic tests with real headless Chromium
+2026-12-13_071759Z_browser-agent_75f6a44,2026-12-13T07:17:59Z,browser-agent,75f6a44,,cloud container,pass,22,0,4,NTI-132 browser-agent loop guards: deterministic tests with real headless Chromium (re-run after test fixes)
+2026-12-13_071854Z_browser-agent-gate_75f6a44,2026-12-13T07:18:54Z,browser-agent-gate,75f6a44,,cloud container,fail,0,1,0,"NTI-132 7B gate: second held-out set (10 new tasks), need 8/10"
+2026-12-13_075824Z_browser-agent-gate_75f6a44,2026-12-13T07:58:24Z,browser-agent-gate,75f6a44,,cloud container,pass,1,0,0,"NTI-132 7B gate: the 20 NTI-10 gate tasks, need 18/20"
+2026-12-13_085640Z_child-safety-census_75f6a44,2026-12-13T08:56:40Z,child-safety-census,75f6a44,,cloud container,pass,1,0,0,"Child-safety false-flag census: broad screen on vs off, always-on core"
+2026-12-13_090618Z_child-safety-census_75f6a44,2026-12-13T09:06:18Z,child-safety-census,75f6a44,,cloud container,pass,1,0,0,"Child-safety false-flag census, run 2: core reads adult-role words in adult content"
+2026-12-13_091305Z_desktop-media-rules_75f6a44,2026-12-13T09:13:05Z,desktop-media-rules,75f6a44,,cloud container,fail,560,1,5,"Desktop media safety rules card: claude-rust core lib + parity, claude-ui unit tests"
+2026-12-13_091459Z_desktop-media-rules_75f6a44,2026-12-13T09:14:59Z,desktop-media-rules,75f6a44,,cloud container,pass,14,0,0,"Desktop media safety rules card, re-run after test body fix"
+2026-12-13_091710Z_browser-agent_75f6a44,2026-12-13T09:17:10Z,browser-agent,75f6a44,,cloud container,pass,22,0,4,NTI-132 deterministic tests incl. guards-off A/B switch
+2026-12-13_091710Z_desktop-media-rules_75f6a44,2026-12-13T09:17:10Z,desktop-media-rules,75f6a44,,cloud container,pass,1,0,0,Approval wording test for mediaSafeguardsToggle

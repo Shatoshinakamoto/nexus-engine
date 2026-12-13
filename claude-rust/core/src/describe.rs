@@ -487,6 +487,40 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
                 "Apply",
             )
         }
+        // Media safety rules (owner request 2026-12-13: the child-safety broad screen is switchable).
+        // SECURITY: the dialog names the rule and, for the broad screen, says that the locked core stays on, so the
+        // person approves knowing what changes (NIST AC-3, AU-2). The runtime refuses the locked core whatever is
+        // approved here.
+        "mediaSafeguardsToggle" => {
+            let on = b.get("enabled") == Some(&Value::Bool(true));
+            let raw = b.get("rule_id").and_then(Value::as_str).unwrap_or("");
+            let id = quote_value(nullish_or(b.get("rule_id"), Some(&empty)), FULL);
+            let mut detail: Vec<String> = Vec::new();
+            if raw == "ms-child-safety-broad-screen" && !on {
+                detail.push(
+                    "The broad child-safety word screen still flags ordinary text and is not yet fully reliable, \
+                     which is why it can be switched off."
+                        .into(),
+                );
+                detail.push(
+                    "Child-safety protection stays on: the locked core still refuses a clear minor word with a clear \
+                     sexual word in the same sentence, and the safety model layers still check."
+                        .into(),
+                );
+            } else if on {
+                detail.push("The runtime makes this media check again.".into());
+            } else {
+                detail.push("The runtime stops making this media check until it restarts.".into());
+            }
+            req(
+                act,
+                body,
+                if id.is_empty() { "media rule".into() } else { id.clone() },
+                format!("Turn {} the media safety rule {id}?", if on { "on" } else { "off" }),
+                detail,
+                if on { "Turn on" } else { "Turn off" },
+            )
+        }
         "governorSet" => req(
             act,
             body,
@@ -1331,6 +1365,31 @@ mod tests {
         );
         assert_eq!(quote_value(Some(&json!({"a": 1})), 120), "{\"a\":1}");
         assert_eq!(quote(&"x".repeat(10), 5), "xxxx…");
+    }
+
+    /// The media rule switch names the rule; switching the broad screen off says the locked core stays on.
+    #[test]
+    fn media_rule_switch_names_the_rule_and_the_core() {
+        let call = resolve_endpoint(
+            Table::Runtime,
+            Some(&json!("mediaSafeguardsToggle")),
+            Some(&json!({"rule_id": "ms-child-safety-broad-screen", "enabled": false, "extra": 1})),
+        )
+        .unwrap();
+        let r = describe_runtime("mediaSafeguardsToggle", &call);
+        assert_eq!(r.title, "Turn off the media safety rule ms-child-safety-broad-screen?");
+        assert!(r.detail[1].contains("the locked core still refuses"));
+        assert_eq!(r.allow_label.as_deref(), Some("Turn off"));
+        assert_eq!(r.body["body"], json!({"rule_id": "ms-child-safety-broad-screen", "enabled": false}));
+        let on = resolve_endpoint(
+            Table::Runtime,
+            Some(&json!("mediaSafeguardsToggle")),
+            Some(&json!({"rule_id": "ms-synthetic-provenance-mark", "enabled": true})),
+        )
+        .unwrap();
+        let r = describe_runtime("mediaSafeguardsToggle", &on);
+        assert_eq!(r.title, "Turn on the media safety rule ms-synthetic-provenance-mark?");
+        assert_eq!(r.detail, vec!["The runtime makes this media check again.".to_string()]);
     }
 
     #[test]

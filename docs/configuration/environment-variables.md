@@ -239,3 +239,9 @@ None of them reaches the `nexus-browse` program: it starts with a cleared enviro
 | Variable | Read by | Default | Values | Security note |
 |---|---|---|---|---|
 | `NEXUS_REQUIRE_PQ` | every verifier of lesson bundles, `.dbar` archives, catdb snapshot manifests, site bundles and embodied packs (`nexus_pq_sign::Policy::from_env`, read on each verification): nexus-runtime, nexus-catdb, nexus-sitelearn, nexus-embodb | unset (off) | `1`, `true`, `yes`, `on` = on; unset, empty, `0`, `false`, `no`, `off` = off; **any other value = on** (fail closed) | On: Ed25519-only (v1) files are refused with `pq_required`, so only hybrid Ed25519 + ML-DSA-65 files are accepted (FIPS 204, CWE-757). Recommended: on once every peer runs a build from 2026-12-13 or later. A swarm peer that still sends v1 files is ignored, not struck. `.nxu` updates use their own `require_pq` setting ([post-quantum-tls](../features/post-quantum-tls.md)). [Feature page](../features/hybrid-signatures.md). |
+
+## Added 2026-12-13 (child-safety broad screen switch)
+
+| Variable | Read by | Default | Values | Security note |
+|---|---|---|---|---|
+| `NEXUS_CHILD_SAFETY_BROAD_SCREEN` | nexus-runtime, once at start (`MediaSafetyState::from_env`) | unset (broad screen **on**) | `off` (trimmed, any case) = the broad screen starts off; **anything else, including `0` or `false`, leaves it on** (fail safe) | Switches only the broad child-safety word screen (`ms-child-safety-broad-screen`), which still false-flags ordinary text. The always-on core (`ms-child-safety-block`: a clear minor word with a clear sexual word in one sentence) **cannot** be switched off by this or any other setting. Starting with it off writes one line with the disclaimer to the runtime log (NIST AU-2). The desktop card and `POST /v1/nexus/media/safeguards/toggle` change it while the runtime runs. Recommended: unset. [Feature page](../features/child-safety-broad-screen.md). |
