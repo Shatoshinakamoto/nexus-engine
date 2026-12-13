@@ -72,6 +72,10 @@ the prototype and `nexus explain BASE..HEAD` give the same handles and marks (ru
 `2026-12-13_030001Z_explain-outline-parity_7301dcc`). The library takes symbols in scan order, so its outline is the
 same on every run (the prototype iterated a hash map: which 3 of more than 3 naming tests it listed could vary).
 
+Held-out check of the built version (the `NTI-108` gate): on the `NTI-106` commit `80506193`, every changed function
+of `nexus-pq-sign` mutated: checked 15/16 caught (13 by the named test), reached 7/7, assumed 0/1; checked + reached
+95.7% (run `2026-12-13_030625Z_explain-outline-mutation_bba883f`).
+
 ## Limitations
 
 - Name matching, not a type-aware call graph: a common name can make a false `checked`/`reached` (generic names

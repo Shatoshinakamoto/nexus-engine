@@ -14,6 +14,8 @@
 ### Tests
 - `HistoryTest/runs/2026-12-13_025649Z_explain-outline_7301dcc` (23 passed),
   `HistoryTest/runs/2026-12-13_030001Z_explain-outline-parity_7301dcc` (same marks as the prototype on both study diffs).
+- Held-out mutation gate met: `HistoryTest/runs/2026-12-13_030625Z_explain-outline-mutation_bba883f` (checked + reached
+  22 of 23 mutants caught, 95.7%, on the NTI-106 commit).
 
 ## 2026-12-13 - Gemini CLI can use NEXUS through router9 (NTI-99)
 ### Added

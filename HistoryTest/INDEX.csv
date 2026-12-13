@@ -2300,3 +2300,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_023851Z_claude-ui_3a7079f,2026-12-13T02:38:51Z,claude-ui,3a7079f,,cloud container,pass,,,,NTI-38 other apps' skills: browser smoke test (light + dark)
 2026-12-13_025649Z_explain-outline_7301dcc,2026-12-13T02:56:49Z,explain-outline,7301dcc,,cloud container,pass,23,0,0,NTI-108 explain outline: nexus-codescan explain module + claude-rust explain_diff (nexus explain) unit tests
 2026-12-13_030001Z_explain-outline-parity_7301dcc,2026-12-13T03:00:01Z,explain-outline-parity,7301dcc,,cloud container,pass,,,,NTI-108 parity: prototype vs library vs nexus explain (git objects) on the NTI-53 study diffs
+2026-12-13_030625Z_explain-outline-mutation_bba883f,2026-12-13T03:06:25Z,explain-outline-mutation,bba883f,,cloud container,pass,,,,NTI-108 held-out mutation gate: nexus explain marks vs panic mutants on the NTI-106 commit (nexus-pq-sign)

@@ -2,7 +2,8 @@
 
 Plan row `NTI-108` in [NATIVE-TOOLS-INTEGRATION-PLAN.md](../roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md), built from the
 `NTI-53` study ([write-up](../research/nti53-explain-layer-study.md)). Status 2026-12-13: library and terminal command
-built; the Develop board view, the "prove the marks" button and the held-out mutation gate are still open (section 6).
+built and the held-out mutation gate met (95.7%); the Develop board view and the "prove the marks" button are
+still open (section 6).
 
 ## 1. Overview
 
@@ -108,10 +109,13 @@ the lock files is unchanged by this row (no lock file change).
 - Repositories with uncommon config keys are refused even when harmless; the patch-file route always works.
 - Linked worktrees and submodules (`.git` is a file) are refused for git; use `--diff`.
 - Uncommitted mode: untracked new files are left out until `git add -N`.
+- **Held-out gate met (2026-12-13):** on the `NTI-106` commit `80506193` (written after the study, never used to tune
+  the marks), every changed function of `nexus-pq-sign` got a panic mutant: `checked` 15 of 16 caught (13 by the very
+  test the outline named), `reached` 7 of 7, so 22 of 23 = 95.7% (gate: at least 90%). The miss shows the
+  name-matching limit: `Refusal::code` was marked `checked` because a test contains the word `code`. The `assumed`
+  `PqSigningKey::fmt` survived (really untested). `winacl.rs` (Windows only, 7 functions) could not be measured on Linux.
 - **Still open in `NTI-108`:** the Develop board view (after the owner's review of the NTI-84 outline, `NTI-PC-53`),
-  links from each row to the code and the naming test there, the opt-in "prove the marks" mutation button, and the
-  held-out mutation gate (checked and reached symbols caught by tests at least 90% on a new diff; planned on the
-  `NTI-106` commit `80506193`, crate `nexus-pq-sign`: 16 checked and 13 reached functions).
+  links from each row to the code and the naming test there, and the opt-in "prove the marks" mutation button.
 
 ## 7. Troubleshooting
 
@@ -130,3 +134,4 @@ the lock files is unchanged by this row (no lock file change).
 |---|---|---|
 | [`2026-12-13_025649Z_explain-outline_7301dcc`](../../HistoryTest/runs/2026-12-13_025649Z_explain-outline_7301dcc/RUN.md) | 14 nexus-codescan unit tests (11 explain) + 9 explain_diff tests (planted `.git/config` programs never run, git flags alone block fsmonitor/textconv/external/pager/gpg, range from objects while the working tree differs) | pass, 23 |
 | [`2026-12-13_030001Z_explain-outline-parity_7301dcc`](../../HistoryTest/runs/2026-12-13_030001Z_explain-outline-parity_7301dcc/RUN.md) | Prototype vs library vs `nexus explain BASE..HEAD` on the two study diffs (67 and 48 symbols) | pass: same handles and marks (13/35/9/10 and 11/21/4/12) |
+| [`2026-12-13_030625Z_explain-outline-mutation_bba883f`](../../HistoryTest/runs/2026-12-13_030625Z_explain-outline-mutation_bba883f/RUN.md) | Held-out mutation gate: one panic mutant per changed `nexus-pq-sign` function of `80506193` (marks from `nexus explain`) | pass: checked + reached 22/23 caught (95.7%) |
