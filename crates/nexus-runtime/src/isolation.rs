@@ -555,12 +555,110 @@ mod linux {
         p
     }
 
+    /// `BPF_JMP | BPF_JSET | BPF_K`: jump when `acc & k != 0`.
+    pub const BPF_JMP_JSET_K: u16 = 0x45;
+    /// `open(2)` flags that can change a file or create one: `O_WRONLY | O_RDWR | O_CREAT | O_TRUNC` (x86_64
+    /// values 0o1, 0o2, 0o100, 0o1000). `O_TMPFILE` needs `O_WRONLY` or `O_RDWR`, so it is covered too.
+    pub const OPEN_WRITE_FLAGS: u32 = 0o1 | 0o2 | 0o100 | 0o1000;
+    pub const SYS_OPEN: u32 = 2;
+    pub const SYS_OPENAT: u32 = 257;
+    /// `openat2` passes its flags in a struct a filter cannot read, so it is refused whole.
+    pub const SYS_OPENAT2: u32 = 437;
+    /// Offset of the low 32 bits of `seccomp_data.args[i]` (little-endian x86_64): 16 + 8 * i.
+    pub const fn arg_low(i: u32) -> u32 {
+        16 + 8 * i
+    }
+
+    /// Builds the read-only helper filter (NXDB-39): like [`build_seccomp_program`], plus a check of the
+    /// `open` / `openat` flags so a file can only be opened for reading, and `openat2` refused. Layout, with
+    /// `l = denied.len()`, `E = EPERM`, `A = ALLOW`:
+    ///
+    /// ```text
+    /// [0]        LD  arch
+    /// [1]        JEQ AUDIT_ARCH_X86_64 ? next : E          (foreign arch)
+    /// [2]        LD  nr
+    /// [3]        JGE X32_SYSCALL_BIT  ? E : next           (x32 ABI)
+    /// [4]        JEQ open    ? next : [7]
+    /// [5]        LD  args[1] (low word: the flags)
+    /// [6]        JSET OPEN_WRITE_FLAGS ? E : A
+    /// [7]        JEQ openat  ? next : [10]
+    /// [8]        LD  args[2] (low word: the flags)
+    /// [9]        JSET OPEN_WRITE_FLAGS ? E : A
+    /// [10]       JEQ openat2 ? E : next
+    /// [11..11+l) JEQ denied[i] ? E : next
+    /// [11+l]     RET ALLOW
+    /// [12+l]     RET EPERM
+    /// ```
+    ///
+    /// SECURITY: number-only filters cannot stop `open(path, O_TRUNC)`, which empties an existing file, or
+    /// `O_CREAT`, which makes a new one; this filter can (CWE-732, NIST SC-39). Only the low 32 bits of the flags
+    /// are read: `open` flags are an `int`, so the kernel ignores the high bits too.
+    ///
+    /// # Panics
+    /// When the deny list is longer than 240 entries (8-bit jump offsets).
+    pub fn build_read_only_program(denied: &[u32]) -> Vec<SockFilter> {
+        let l = denied.len();
+        assert!(l <= 240, "seccomp deny list too long for 8-bit jumps");
+        let allow_at = 11 + l;
+        let eperm_at = 12 + l;
+        let ins = |code: u16, jt: usize, jf: usize, k: u32| SockFilter {
+            code,
+            jt: jt as u8,
+            jf: jf as u8,
+            k,
+        };
+        let mut p = Vec::with_capacity(13 + l);
+        p.push(ins(BPF_LD_W_ABS, 0, 0, 4));
+        p.push(ins(BPF_JMP_JEQ_K, 0, eperm_at - 2, AUDIT_ARCH_X86_64));
+        p.push(ins(BPF_LD_W_ABS, 0, 0, 0));
+        p.push(ins(BPF_JMP_JGE_K, eperm_at - 4, 0, X32_SYSCALL_BIT));
+        // [4..7) open: flags are the second argument.
+        p.push(ins(BPF_JMP_JEQ_K, 0, 2, SYS_OPEN));
+        p.push(ins(BPF_LD_W_ABS, 0, 0, arg_low(1)));
+        p.push(ins(
+            BPF_JMP_JSET_K,
+            eperm_at - 7,
+            allow_at - 7,
+            OPEN_WRITE_FLAGS,
+        ));
+        // [7..10) openat: flags are the third argument.
+        p.push(ins(BPF_JMP_JEQ_K, 0, 2, SYS_OPENAT));
+        p.push(ins(BPF_LD_W_ABS, 0, 0, arg_low(2)));
+        p.push(ins(
+            BPF_JMP_JSET_K,
+            eperm_at - 10,
+            allow_at - 10,
+            OPEN_WRITE_FLAGS,
+        ));
+        // [10] openat2: refused whole.
+        p.push(ins(BPF_JMP_JEQ_K, eperm_at - 11, 0, SYS_OPENAT2));
+        for (i, nr) in denied.iter().enumerate() {
+            let here = 11 + i;
+            p.push(ins(BPF_JMP_JEQ_K, eperm_at - here - 1, 0, *nr));
+        }
+        p.push(ins(BPF_RET_K, 0, 0, SECCOMP_RET_ALLOW));
+        p.push(ins(BPF_RET_K, 0, 0, SECCOMP_RET_ERRNO_EPERM));
+        p
+    }
+
     /// Reference evaluator of a cBPF program over one `(arch, nr)` pair,
     /// used by the tests to prove the jump layout (a real kernel install
     /// is covered by the integration probe). Supports only the opcodes
     /// [`build_seccomp_program`] emits; anything else returns `None`.
     #[cfg(test)]
     pub fn evaluate(program: &[SockFilter], arch: u32, nr: u32) -> Option<u32> {
+        evaluate_args(program, arch, nr, &[0; 6])
+    }
+
+    /// [`evaluate`] with the call's six arguments (the low 32-bit words are readable, as in
+    /// [`build_read_only_program`]; `JSET` supported).
+    #[cfg(test)]
+    pub fn evaluate_args(
+        program: &[SockFilter],
+        arch: u32,
+        nr: u32,
+        args: &[u64; 6],
+    ) -> Option<u32> {
         let mut acc = 0u32;
         let mut pc = 0usize;
         // A program of n instructions runs at most n steps: jumps only go forward.
@@ -571,9 +669,21 @@ mod linux {
                     acc = match ins.k {
                         0 => nr,
                         4 => arch,
+                        // Low word of args[i] (little-endian), high word at +4.
+                        k if (16..64).contains(&k) && k % 4 == 0 => {
+                            let a = args[((k - 16) / 8) as usize];
+                            if (k - 16) % 8 == 0 {
+                                a as u32
+                            } else {
+                                (a >> 32) as u32
+                            }
+                        }
                         _ => return None,
                     };
                     pc += 1;
+                }
+                BPF_JMP_JSET_K => {
+                    pc += 1 + if acc & ins.k != 0 { ins.jt } else { ins.jf } as usize;
                 }
                 BPF_JMP_JEQ_K => {
                     pc += 1 + if acc == ins.k { ins.jt } else { ins.jf } as usize;
@@ -650,6 +760,31 @@ pub const OCR_TOOL_DENIED: &[u32] = &[
     41, 42, 43, 49, 50, 53, 76, 77, 82, 83, 84, 85, 86, 87, 88, 90, 91, 92, 93, 94, 101, 258, 260,
     263, 264, 265, 266, 268, 288, 316,
 ];
+
+/// x86_64 numbers a read-only helper may not call (NXDB-39, the `nxdb` composer): [`OCR_TOOL_DENIED`] plus calls
+/// that change files another way or reach other processes: `utime` (132), `mknod` (133), `setxattr` / `lsetxattr`
+/// / `fsetxattr` (188-190), `removexattr` / `lremovexattr` / `fremovexattr` (197-199), `utimes` (235), `mknodat`
+/// (259), `futimesat` (261), `utimensat` (280), `process_vm_readv` / `process_vm_writev` (310, 311) and
+/// `io_uring_setup` / `io_uring_enter` / `io_uring_register` (425-427, whose queued opens a filter never sees).
+/// Used with [`pre_exec_plan_read_only`], whose filter also refuses `open` / `openat` with write flags.
+pub const READ_ONLY_HELPER_DENIED: &[u32] = &[
+    41, 42, 43, 49, 50, 53, 76, 77, 82, 83, 84, 85, 86, 87, 88, 90, 91, 92, 93, 94, 101, 132, 133,
+    188, 189, 190, 197, 198, 199, 235, 258, 259, 260, 261, 263, 264, 265, 266, 268, 280, 288, 310,
+    311, 316, 425, 426, 427,
+];
+
+/// A [`PreExecPlan`] for a helper that may only READ files (NXDB-39): the target's rlimits, and a filter that
+/// denies [`READ_ONLY_HELPER_DENIED`], refuses `open` / `openat` with `O_WRONLY`, `O_RDWR`, `O_CREAT` or
+/// `O_TRUNC`, and refuses `openat2` (see `build_read_only_program`). Unlike [`OCR_TOOL_DENIED`] alone, the helper
+/// can neither empty a file (`O_TRUNC`) nor create one (CWE-732, NIST SC-39).
+pub fn pre_exec_plan_read_only(target: IsolationTarget) -> PreExecPlan {
+    PreExecPlan {
+        target,
+        extra_rlimits: &[],
+        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+        program: Some(linux::build_read_only_program(READ_ONLY_HELPER_DENIED)),
+    }
+}
 
 /// A [`PreExecPlan`] with the target's rlimits and namespaces but the given seccomp deny list instead of the
 /// target's own (installed pre-exec, so the list must not contain `execve`). Used for the OCR tool (NTI-104).
@@ -779,6 +914,98 @@ mod tests {
             assert!(l.contains(&nr), "{nr}");
         }
         assert!(!l.contains(&59) && !l.contains(&322) && !l.contains(&2) && !l.contains(&257));
+    }
+
+    #[test]
+    fn read_only_helper_list_extends_the_ocr_list_and_keeps_exec() {
+        let l = READ_ONLY_HELPER_DENIED;
+        let mut sorted = l.to_vec();
+        sorted.sort_unstable();
+        sorted.dedup();
+        assert_eq!(l.to_vec(), sorted);
+        for nr in OCR_TOOL_DENIED {
+            assert!(l.contains(nr), "{nr}");
+        }
+        for nr in [133u32, 259, 310, 311, 425, 426, 427, 188, 280] {
+            assert!(l.contains(&nr), "{nr}");
+        }
+        // exec (the filter installs before the helper's own exec) and plain opens stay allowed by number.
+        assert!(!l.contains(&59) && !l.contains(&322) && !l.contains(&2) && !l.contains(&257));
+    }
+
+    #[test]
+    fn read_only_program_refuses_writing_opens_and_the_listed_calls() {
+        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+        {
+            use linux::*;
+            const EPERM: u32 = SECCOMP_RET_ERRNO_EPERM;
+            const ALLOW: u32 = SECCOMP_RET_ALLOW;
+            let denied = READ_ONLY_HELPER_DENIED;
+            let prog = build_read_only_program(denied);
+            assert_eq!(prog.len(), 13 + denied.len());
+            let x = AUDIT_ARCH_X86_64;
+            let run = |nr: u32, args: [u64; 6]| evaluate_args(&prog, x, nr, &args);
+            // Reading opens pass: O_RDONLY, with O_CLOEXEC / O_DIRECTORY / O_NOFOLLOW / O_NONBLOCK.
+            for flags in [
+                0u64,
+                0o2000000,
+                0o200000,
+                0o400000,
+                0o4000,
+                0o2000000 | 0o200000,
+            ] {
+                assert_eq!(
+                    run(SYS_OPEN, [0, flags, 0, 0, 0, 0]),
+                    Some(ALLOW),
+                    "open {flags:o}"
+                );
+                assert_eq!(
+                    run(SYS_OPENAT, [0, 0, flags, 0, 0, 0]),
+                    Some(ALLOW),
+                    "openat {flags:o}"
+                );
+            }
+            // Any write flag is refused, alone or mixed in, and the high word does not matter.
+            for w in [
+                0o1u64,
+                0o2,
+                0o100,
+                0o1000,
+                0o1 | 0o100 | 0o1000,
+                0o20200000 | 0o2,
+            ] {
+                for extra in [0u64, 0o2000000, 0xffff_ffff_0000_0000] {
+                    let f = w | extra;
+                    assert_eq!(run(SYS_OPEN, [0, f, 0, 0, 0, 0]), Some(EPERM), "open {f:o}");
+                    assert_eq!(
+                        run(SYS_OPENAT, [0, 0, f, 0, 0, 0]),
+                        Some(EPERM),
+                        "openat {f:o}"
+                    );
+                }
+            }
+            // openat checks its third argument, not the second (that is the path pointer).
+            assert_eq!(run(SYS_OPENAT, [0, 0o1, 0, 0, 0, 0]), Some(ALLOW));
+            assert_eq!(run(SYS_OPENAT2, [0; 6]), Some(EPERM));
+            for nr in denied {
+                assert_eq!(run(*nr, [0; 6]), Some(EPERM), "nr {nr}");
+            }
+            for nr in 0u32..=460 {
+                if !denied.contains(&nr) && ![SYS_OPENAT2].contains(&nr) {
+                    assert_eq!(run(nr, [0; 6]), Some(ALLOW), "nr {nr}");
+                }
+            }
+            assert_eq!(
+                evaluate_args(&prog, x, X32_SYSCALL_BIT | 2, &[0; 6]),
+                Some(EPERM)
+            );
+            assert_eq!(evaluate_args(&prog, 0x4000_0003, 0, &[0; 6]), Some(EPERM));
+            // Every jump lands inside the program.
+            for (i, p) in prog.iter().enumerate() {
+                assert!(i + 1 + (p.jt as usize) < prog.len() || p.code == BPF_RET_K);
+                assert!(i + 1 + (p.jf as usize) < prog.len() || p.code == BPF_RET_K);
+            }
+        }
     }
 
     #[test]

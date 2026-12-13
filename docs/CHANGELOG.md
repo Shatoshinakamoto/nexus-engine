@@ -1,3 +1,28 @@
+## 2026-12-13 - NXDB stores as chat context (`nexus_nxdb`, NXDB-39)
+### Added
+- Opt-in NXDB chat context: `POST /v1/chat/completions` takes `"nexus_nxdb": "<store>"` (or, with `auto_bound`, the
+  store registered for the chat's model); the nexus-database `nxdb` binary composes the context for the last user
+  message (`nxdb compose STORE - --chat`), it is added as its own system message, and the response carries
+  `nexus_nxdb` (store, path, tokens, partitions read / unreadable, compose time, numbered sources with partition
+  roots). Streaming chats carry it on the last chunk. Code `crates/nexus-runtime/src/nxdb_routes.rs`, wiring in
+  `server.rs`.
+- Management routes `GET/POST /v1/nexus/nxdb/config`, `GET /v1/nexus/nxdb/list`, `POST /v1/nexus/nxdb/context`
+  (preview). Config `<models_dir>/.nexus-nxdb/nxdb.json` (off by default; up to 64 registered stores).
+- `isolation::pre_exec_plan_read_only` and `READ_ONLY_HELPER_DENIED`: a jail for helpers that may only read
+  files (seccomp also checks `open` / `openat` flags; `build_read_only_program`).
+- Content gate fit for NXDB context (`nxdb_routes::fit_to_gate`, `server.rs` `gate_nxdb_context`): when the gate
+  refuses the context block, the passages it refuses are left out instead of refusing the chat turn; the response
+  says `left_out_by_gate`. Found by the eval: the locked child-safety baseline refused 12 of 100 NXDB turns (3 of 100
+  catdb turns) whose harmless encyclopedia passages tripped it together.
+- Eval `tests/real/runtime/nxdb_chat_eval.py` (no context vs catdb vs NXDB through the runtime; `--free-form`,
+  `--conds`, refusal labels).
+- Docs: [features/nxdb-chat-context.md](features/nxdb-chat-context.md),
+  [configuration/nxdb-json.md](configuration/nxdb-json.md), [commands/nxdb-chat-eval.md](commands/nxdb-chat-eval.md).
+### Security
+- The `nxdb` helper runs with fixed arguments, an empty environment and the prompt on stdin, capped (64 KiB in, 8 MiB
+  out, 256 sources) and timed (20 s); on Linux x86_64 in a read-only jail (rlimits, no network, no file changes, no
+  write/create/truncate opens). No sandbox on other platforms yet (accepted risk, SECURITY-LOG).
+
 ## 2026-12-13 - Discover publisher and capability filters, model.yaml files (NTI-116, NTI-117)
 ### Added
 - Discover publisher picks (including `lmstudio-community`) and a capability filter (vision, embedding, tool use,

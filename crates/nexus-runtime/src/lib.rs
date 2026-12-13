@@ -456,6 +456,8 @@ pub mod convert_repack;
 pub mod catdb_routes;
 /// DBA-11: opt-in read-only public snapshot endpoints (`/v1/nexus/public/catdb/*`).
 pub mod catdb_snapshot_routes;
+/// NXDB-39: opt-in NXDB store chat context (`/v1/nexus/nxdb/*`, `nexus_nxdb`), through the `nxdb` binary.
+pub mod nxdb_routes;
 /// LRN-9b: swarm experience-memory lesson sharing worker (`share.lessons`).
 pub mod lessons_share;
 /// EMB-13: opt-in routes over the embodied intelligence databases (docs/features/embodied-databases.md).

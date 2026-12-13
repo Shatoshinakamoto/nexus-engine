@@ -1402,6 +1402,8 @@ const MANAGEMENT_READ_PREFIXES: &[&str] = &[
     "/v1/nexus/mesh/",
     // SECURITY: category database listings show taught categories and passage counts (catdb, CWE-200).
     "/v1/nexus/catdb/",
+    // SECURITY: NXDB store listings show private store folders; the context preview reads them (NXDB-39, CWE-200).
+    "/v1/nexus/nxdb/",
     // SECURITY: embodied databases show plans, app maps, skills and competence (EMB-13, CWE-200).
     "/v1/nexus/embodb/",
     // SECURITY: the telemetry stream reveals what the machine is working on (shared fourth mode
@@ -1471,6 +1473,8 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     // SECURITY: category database config, teach/forget and research cache writes change what chats are given
     // as context (catdb, CWE-306).
     "/v1/nexus/catdb/",
+    // SECURITY: NXDB config registers store folders and switches chat context on (NXDB-39, CWE-306).
+    "/v1/nexus/nxdb/",
     // SECURITY: embodied database config and tool calls change plans, skills and app maps (EMB-13, CWE-306).
     "/v1/nexus/embodb/",
     // Owner-local P2P-AI control (p2p porting plan, Phase A step 3): setup arguments and join files.
@@ -2810,6 +2814,13 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             get(crate::catdb_routes::handle_config_get).post(crate::catdb_routes::handle_config_post),
         )
         .route("/v1/nexus/catdb/list", get(crate::catdb_routes::handle_list))
+        // NXDB-39: opt-in NXDB store chat context (nxdb_routes.rs, docs/features/nxdb-chat-context.md).
+        .route(
+            "/v1/nexus/nxdb/config",
+            get(crate::nxdb_routes::handle_config_get).post(crate::nxdb_routes::handle_config_post),
+        )
+        .route("/v1/nexus/nxdb/list", get(crate::nxdb_routes::handle_list))
+        .route("/v1/nexus/nxdb/context", post(crate::nxdb_routes::handle_context))
         .route("/v1/nexus/catdb/op", post(crate::catdb_routes::handle_op))
         // DBA-11: opt-in read-only public category snapshots (never under /v1/nexus/catdb/* management guard; denies by default).
         .route("/v1/nexus/public/catdb/:db/manifest", get(crate::catdb_snapshot_routes::handle_public_manifest))
@@ -3597,6 +3608,11 @@ pub(crate) struct OpenAiChatRequest {
     /// last user message is added as its own system message. Refused when the feature is off or the name is unknown.
     #[serde(default)]
     nexus_catdb: Option<String>,
+    /// NXDB-39 (opt-in, docs/features/nxdb-chat-context.md): name of a registered NXDB store whose context for the
+    /// last user message is added as its own system message (through the `nxdb` binary). Refused when the feature
+    /// is off, the name is unknown or the store cannot be read; the response then carries `nexus_nxdb`.
+    #[serde(default)]
+    nexus_nxdb: Option<String>,
     /// UNX-RUN-05 (2026-12-08): OpenAI `response_format` (`text`, `json_object`, `json_schema`): the answer is
     /// decoded under the constraint (`json_constraint.rs`); unsupported schema keywords are refused by name.
     #[serde(default)]
@@ -3647,6 +3663,55 @@ pub(crate) async fn gate_chat_text(
     .await
     .map(|_| ())
     .map_err(|r| ApiError(RuntimeError::Security(r)))
+}
+
+/// NXDB-39: the content gate for an NXDB context block. A block the gate allows is sent as it is. When the gate
+/// refuses it with a content block (a passage of harmless reference text can trip the locked child-safety baseline,
+/// which reads a whole block as one document: in the NXDB-39 eval, 12 of 100 encyclopedia contexts), the passages
+/// the gate refuses are left out (`nxdb_routes::fit_to_gate`) instead of refusing the person's chat turn; the
+/// report says how many (`left_out_by_gate`). Any other gate error is returned as before.
+///
+/// # Security
+/// The locked rule keeps its strength: every passage left in passed the same gate, the resulting block passes the
+/// normal gate call (audited) before it is sent, and nothing the gate refused reaches the model (NIST SI-10,
+/// owner decision D10). The audit line has counts only, never passage text (CWE-532).
+async fn gate_nxdb_context(
+    state: &RuntimeAppState,
+    c: crate::nxdb_routes::ChatContext,
+) -> std::result::Result<(Option<String>, serde_json::Value), ApiError> {
+    match gate_chat_text(state, &c.block, crate::media_content_gate::Stage::Prompt).await {
+        Ok(()) => return Ok((Some(c.block), c.report)),
+        Err(ApiError(RuntimeError::Security(r))) if r.starts_with("content-blocked:") => {}
+        Err(e) => return Err(e),
+    }
+    let registry = state.media_safety.read().await.registry.clone();
+    let gate: crate::media_content_gate::ContentGate = state.content_gate.read().await.clone();
+    // SECURITY: classification can take time; run it off the async threads like `media_produce::gate_text`.
+    let (fitted, report) = tokio::task::spawn_blocking(move || {
+        let f = crate::nxdb_routes::fit_to_gate(&c, |t| {
+            gate.check_text(
+                &registry,
+                crate::media_safeguards::MediaKind::Voice,
+                t,
+                crate::media_content_gate::Stage::Prompt,
+            )
+            .is_allow()
+        });
+        let report = crate::nxdb_routes::fitted_report(&c, &f);
+        (f, report)
+    })
+    .await
+    .map_err(|_| ApiError(RuntimeError::InvalidInput("nxdb: internal".into())))?;
+    // NIST AU-2: a security-relevant change to what the model is given; counts only.
+    eprintln!(
+        "[nexus-runtime] nxdb context: content gate refused the block; left out {} of {} passages",
+        fitted.left_out,
+        fitted.left_out + fitted.kept.len()
+    );
+    if let Some(block) = &fitted.block {
+        gate_chat_text(state, block, crate::media_content_gate::Stage::Prompt).await?;
+    }
+    Ok((fitted.block, report))
 }
 
 pub(crate) async fn handle_v1_chat_completions(
@@ -3715,6 +3780,33 @@ pub(crate) async fn handle_v1_chat_completions(
             messages.insert(at, ChatMessageInput { role: "system".to_string(), content: block });
         }
     }
+    // NXDB-39: context from a registered NXDB store (explicit `nexus_nxdb`, or the store registered for this model
+    // when `auto_bound` is on). Off by default; the `nxdb` binary composes it in a read-only jail (nxdb_routes.rs);
+    // added as its own system message after the caller's system prompt and gated like the prompt (OWASP LLM01).
+    let nxdb_json: Option<serde_json::Value> = {
+        let last_user = messages.iter().rev().find(|m| m.role == "user").map(|m| m.content.clone()).unwrap_or_default();
+        let models_dir = state.models_dir.clone();
+        let explicit = req.nexus_nxdb.clone();
+        let model_name = clean_model.clone();
+        let ctx = tokio::task::spawn_blocking(move || {
+            crate::nxdb_routes::chat_context(&models_dir, explicit.as_deref(), &model_name, &last_user)
+        })
+        .await
+        .map_err(|_| ApiError(RuntimeError::InvalidInput("nxdb: internal".into())))?
+        .map_err(|e| ApiError(RuntimeError::InvalidInput(format!("nxdb: {}", e.0))))?;
+        match ctx {
+            Some(c) => {
+                // The content gate may leave out passages it refuses; the person's message was gated above.
+                let (block, report) = gate_nxdb_context(&state, c).await?;
+                if let Some(block) = block {
+                    let at = usize::from(messages.first().is_some_and(|m| m.role == "system"));
+                    messages.insert(at, ChatMessageInput { role: "system".to_string(), content: block });
+                }
+                Some(report)
+            }
+            None => None,
+        }
+    };
     // LIC-10b: a licence pool is checked against the model before it loads (fail closed, CWE-863).
     licence_pool_check(&state, &clean_model, req.nexus_licence_pool.as_ref()).await?;
     let engine = state.get_or_load_engine(&clean_model).await?;
@@ -3910,6 +4002,7 @@ pub(crate) async fn handle_v1_chat_completions(
         let model_clone = clean_model.clone();
         let id_clone = id.clone();
         let vision_json_clone = vision_json.clone();
+        let nxdb_json_clone = nxdb_json.clone();
         // W5-F6: streamed output passes the content gate in windows (see media_stream_gate.rs).
         let mut sg = crate::media_stream_gate::StreamGate::new(&state, "chat-stream").await;
 
@@ -4031,6 +4124,9 @@ pub(crate) async fn handle_v1_chat_completions(
                             });
                             if let Some(v) = &vision_json_clone {
                                 c2["nexus_vision"] = v.clone();
+                            }
+                            if let Some(v) = &nxdb_json_clone {
+                                c2["nexus_nxdb"] = v.clone();
                             }
                             let _ = tx.blocking_send(Ok(Event::default().data(c1.to_string())));
                             send_last(c2);
@@ -4170,6 +4266,9 @@ pub(crate) async fn handle_v1_chat_completions(
             if let Some(v) = &vision_json {
                 final_chunk["nexus_vision"] = v.clone();
             }
+            if let Some(v) = &nxdb_json {
+                final_chunk["nexus_nxdb"] = v.clone();
+            }
             if let Some(u) = usage {
                 final_chunk["nexus_usage"] = u;
             }
@@ -4265,6 +4364,9 @@ pub(crate) async fn handle_v1_chat_completions(
     });
     if let Some(v) = vision_json {
         body["nexus_vision"] = v;
+    }
+    if let Some(v) = nxdb_json {
+        body["nexus_nxdb"] = v;
     }
     linger_json(think_after.as_ref(), &mut body, linger_secs);
     Ok(Json(body).into_response())
