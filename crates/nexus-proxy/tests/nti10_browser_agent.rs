@@ -1591,11 +1591,16 @@ fn gate_held_out_ten_tasks_with_a_local_model() {
 /// NTI-77 gate: the held-out ten tasks twice with one route memory. Pass 1 only learns (no goal is known yet, so
 /// it acts exactly like the NTI-87 held-out run); pass 2 replays. Needs at least 30% fewer model calls in pass 2
 /// and no fewer passes. Ignored by default (needs a model server); run with `--test-threads=1`.
+///
+/// Both passes use ONE local site (one port): the route memory keys pages by host and port and tasks by their start
+/// URL, as it must for real sites, so a second site on a new port would be a different site and nothing could be
+/// replayed (the first run of this gate, 2026-12-13_051206Z, made that mistake).
 #[test]
 #[ignore]
 fn gate_route_memory_repeat_ten_tasks_with_a_local_model() {
     let report = std::env::var("NEXUS_BROWSER_AGENT_MEMORY_REPORT").ok();
     let mut mem = RouteMemory::memory().unwrap();
+    let (port, posts) = site();
     let p1 = run_gate_with(
         held_out_tasks(),
         0,
@@ -1604,6 +1609,7 @@ fn gate_route_memory_repeat_ten_tasks_with_a_local_model() {
             .map(|r| format!("{r}.pass1.json"))
             .as_deref(),
         Some(&mut mem),
+        Some((port, posts.clone())),
     );
     let p2 = run_gate_with(
         held_out_tasks(),
@@ -1613,6 +1619,7 @@ fn gate_route_memory_repeat_ten_tasks_with_a_local_model() {
             .map(|r| format!("{r}.pass2.json"))
             .as_deref(),
         Some(&mut mem),
+        Some((port, posts)),
     );
     let saved = 1.0 - p2.1 as f64 / p1.1.max(1) as f64;
     let out = serde_json::json!({
@@ -1633,21 +1640,23 @@ fn gate_route_memory_repeat_ten_tasks_with_a_local_model() {
 
 /// Runs one task set against the model named by the environment; asserts `need` passes unless filtered.
 fn run_gate(tasks: Vec<(&'static str, &'static str, Check)>, need: usize, report: Option<&str>) {
-    run_gate_with(tasks, need, report, None);
+    run_gate_with(tasks, need, report, None, None);
 }
 
-/// [`run_gate`] with an optional route memory; returns (passed, model calls, replayed steps).
+/// [`run_gate`] with an optional route memory and an optional already running site (`site()`, so several passes
+/// can share one host and port); returns (passed, model calls, replayed steps).
 fn run_gate_with(
     tasks: Vec<(&'static str, &'static str, Check)>,
     need: usize,
     report: Option<&str>,
     mut memory: Option<&mut RouteMemory>,
+    shared_site: Option<(u16, Posts)>,
 ) -> (usize, usize, usize) {
     let endpoint =
         std::env::var("NEXUS_BROWSER_AGENT_ENDPOINT").expect("NEXUS_BROWSER_AGENT_ENDPOINT");
     let model = std::env::var("NEXUS_BROWSER_AGENT_MODEL").expect("NEXUS_BROWSER_AGENT_MODEL");
     let only = std::env::var("NEXUS_BROWSER_AGENT_ONLY").unwrap_or_default();
-    let (port, posts) = site();
+    let (port, posts) = shared_site.unwrap_or_else(site);
     let dir = std::env::temp_dir().join(format!("nti10-gate-dl-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     {
