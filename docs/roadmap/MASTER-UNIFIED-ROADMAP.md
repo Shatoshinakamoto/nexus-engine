@@ -583,6 +583,7 @@ The ten-page universal model format roadmap with its README, the UNX-CON-13 cont
 - [NTI item 10: Bionic feature parity map (NTI-15)](../research/nti-items/10-bionic-parity-map.md)
 - [NTI item 11: model routers vs router9, cooldown built (NTI-21)](../research/nti-items/11-router-feature-diff.md)
 - [NTI item 12: coding-agent client matrix (NTI-28)](../research/nti-items/12-client-matrix.md)
+- [NTI item 13: every model source for Discover (NTI-116..130)](../research/nti-items/13-model-sources.md)
 - [NTI-24: post-quantum readiness inventory (ML-KEM, ML-DSA)](../research/nti24-post-quantum-inventory.md)
 - [NTI-25 and NTI-50: media model licences and the diffusers oracle](../research/nti25-media-candidates.md)
 - [NTI-67: screenshot-to-UI-code study on a native vision model](../research/nti67-screenshot-to-ui-study.md)

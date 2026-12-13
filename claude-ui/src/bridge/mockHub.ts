@@ -145,8 +145,12 @@ export function createMockHub(audit: (action: string, target: string, decision: 
 
   return {
     hub: {
-      async search(text) {
+      async search(text, _format, _sort, opts) {
         const t = text.trim();
+        if (!t && opts?.author) {
+          const ids = [`${opts.author}/Demo-1.5B-GGUF`, `${opts.author}/Demo-7B-GGUF`];
+          return { ok: true, items: ids.map((id) => ({ id, author: opts.author ?? "", likes: 10, downloads: 1000, updatedAt: "2026-10-02T00:00:00.000Z", task: opts.capability === "vision" ? "image-text-to-text" : "text-generation", gated: false, formats: ["gguf"], license: "apache-2.0", url: `https://huggingface.co/${id}` })) };
+        }
         if (!t) return { ok: false, error: "Type a model name, owner/model, or paste a Hugging Face address." };
         const m = /^https:\/\/huggingface\.co\/([^/]+\/[^/]+)(?:\/(?:blob|resolve)\/([^/]+)\/(.+))?$/.exec(t);
         if (m) return { ok: true, items: [], open: { repo: m[1], revision: m[2] ?? "main", file: m[3] ?? null } };
@@ -156,6 +160,16 @@ export function createMockHub(audit: (action: string, target: string, decision: 
       },
       async repo(repo) {
         return { ok: true, repo: { id: repo, likes: 171, downloads: 757812, updatedAt: "2026-10-02T00:00:00.000Z", task: "text-generation", gated: false, license: "apache-2.0", baseModel: null, commit: "0".repeat(40), url: `https://huggingface.co/${repo}` }, revision: "main", variants: demoVariants(repo), memory: { memTotal: 16 * GIB, memAvailable: DEMO_AVAILABLE, cpuPercent: cpu, cores: 8 } };
+      },
+      async publishers() {
+        return { ok: true, publishers: [{ name: "lmstudio-community", about: "GGUF and MLX conversions picked for LM Studio" }, { name: "ggml-org", about: "llama.cpp project's reference GGUFs" }, { name: "bartowski", about: "Wide range of GGUF quantisations" }] };
+      },
+      async modelYaml(text) {
+        // Demo: the shell parses for real; here only `model:` and Hugging Face `user`/`repo` pairs are picked out.
+        const model = /^model:\s*(\S+)/m.exec(text)?.[1] ?? "";
+        if (!/^[\w.-]+\/[\w.-]+$/.test(model)) return { ok: false, error: "model.yaml needs `model: organization/name`." };
+        const users = [...text.matchAll(/user:\s*(\S+)\s*\n\s*repo:\s*(\S+)/g)];
+        return { ok: true, model, description: "", sources: users.map((u) => ({ key: `${u[1]}/${u[2]}`, repo: `${u[1]}/${u[2]}`, url: `https://huggingface.co/${u[1]}/${u[2]}` })), indirectBase: null, metadata: { domain: "llm", architectures: [], formats: [], params: [], minMemoryBytes: null, contextLengths: [], toolUse: null, vision: null }, settings: {}, ignored: [] };
       },
       async card(repo) {
         return { ok: true, text: `# ${repo}\n\nDemo model card. The real app shows the repository's README as plain text.` };

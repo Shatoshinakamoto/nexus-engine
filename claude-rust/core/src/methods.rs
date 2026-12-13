@@ -11,7 +11,7 @@
 //! Dependencies: none.
 
 /// Every bridge method the window may call, in the TypeScript order.
-pub const BRIDGE_METHODS: [&str; 112] = [
+pub const BRIDGE_METHODS: [&str; 114] = [
     "app.info",
     "app.openExternal",
     "app.diagnostics",
@@ -133,6 +133,9 @@ pub const BRIDGE_METHODS: [&str; 112] = [
     "hub.shelf",
     // NTI-97: exact fit badge from the GGUF header.
     "hub.fit",
+    // NTI-116 publisher picks; NTI-117 model.yaml reader (no network).
+    "hub.publishers",
+    "hub.modelYaml",
     "modelPrefs.get",
     "modelPrefs.set",
     "models.load",

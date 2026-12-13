@@ -160,15 +160,30 @@ impl Bridge {
         serde_json::from_str(&reply.text).map_err(|_| hub_bad("Hugging Face's answer was not JSON."))
     }
 
-    /// `hub.search {text, format?, sort?}`.
+    /// `hub.search {text, format?, sort?, author?, capability?}`.
+    ///
+    /// NTI-116: `author` narrows the search to one Hugging Face publisher (an empty `text` then lists that
+    /// publisher's models) and `capability` adds the vision / embedding / tool-use / reasoning filter.
     pub(super) async fn hub_search(&self, p: &Value) -> Result<Value, BridgeError> {
         if !self.hub_allowed() {
             return Ok(privacy_off());
         }
+        let Some(author) = hub::check_author(field(p, "author").and_then(Value::as_str).unwrap_or("")) else {
+            return Ok(hub_bad("Unknown publisher name."));
+        };
+        let Some(capability) = hub::check_capability(field(p, "capability").and_then(Value::as_str).unwrap_or(""))
+        else {
+            return Ok(hub_bad("Unknown capability filter."));
+        };
         let text = field(p, "text").and_then(Value::as_str).unwrap_or("");
-        let q = match hub::parse_query(text) {
-            Ok(q) => q,
-            Err(e) => return Ok(hub_bad(e)),
+        // Browsing a publisher needs no words; otherwise the text is read as before.
+        let q = if text.trim().is_empty() && author.is_some() {
+            HubQuery::Keyword(String::new())
+        } else {
+            match hub::parse_query(text) {
+                Ok(q) => q,
+                Err(e) => return Ok(hub_bad(e)),
+            }
         };
         let Some(format) = hub::check_format(field(p, "format").and_then(Value::as_str).unwrap_or("")) else {
             return Ok(hub_bad("Unknown format filter."));
@@ -183,14 +198,32 @@ impl Bridge {
             HubQuery::File { repo, revision, path } => Ok(
                 json!({ "ok": true, "open": { "repo": repo.id(), "revision": revision, "file": path }, "items": [] }),
             ),
-            HubQuery::Keyword(k) => match self
-                .hub_json(hub::search_url(&k, format, sort, hub::MAX_RESULTS), 2 << 20)
-                .await
-            {
-                Ok(v) => Ok(json!({ "ok": true, "items": hub::normalize_search(&v) })),
-                Err(e) => Ok(e),
-            },
+            HubQuery::Keyword(k) => {
+                let opts = hub::SearchOpts { format, sort, author, capability, limit: hub::MAX_RESULTS };
+                match self.hub_json(hub::search_url_with(&k, &opts), 2 << 20).await {
+                    Ok(v) => Ok(json!({ "ok": true, "items": hub::normalize_search(&v) })),
+                    Err(e) => Ok(e),
+                }
+            }
         }
+    }
+
+    /// `hub.modelYaml {text}` (NTI-117): reads a model.yaml the person opened. Nothing is fetched or saved; the
+    /// Hugging Face sources it names open through the usual Discover path.
+    ///
+    /// Security: size and shape checks in `model_yaml` (CWE-400, CWE-776); the text never reaches a shell or a URL.
+    pub(super) fn hub_model_yaml(&self, p: &Value) -> Value {
+        match field(p, "text").and_then(Value::as_str) {
+            Some(t) => crate::model_yaml::summarize(t),
+            None => hub_bad("Pass the model.yaml text."),
+        }
+    }
+
+    /// `hub.publishers {}`: the one-click publisher picks (NTI-116). Works offline (a fixed list).
+    pub(super) fn hub_publishers(&self) -> Value {
+        let rows: Vec<Value> =
+            hub::PUBLISHER_PICKS.iter().map(|(name, about)| json!({ "name": name, "about": about })).collect();
+        json!({ "ok": true, "publishers": rows })
     }
 
     fn repo_arg(p: &Value) -> Result<(RepoId, String), Value> {

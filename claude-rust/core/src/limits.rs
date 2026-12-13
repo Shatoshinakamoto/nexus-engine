@@ -46,6 +46,8 @@ pub fn method_payload_bytes(method: &str) -> usize {
         "modelPrefs.set" => 20 * KIB,
         // NTI-37: a link of at most 16 KiB plus the envelope.
         "localMcp.fromLink" => 17 * KIB,
+        // NTI-117: a model.yaml text (64 KiB cap in model_yaml.rs) plus JSON escaping headroom.
+        "hub.modelYaml" => 160 * KIB,
         // One WAV recording of at most 4 MiB (crate::voice::MAX_WAV_BYTES), base64-encoded, plus the envelope.
         "voice.transcribe" => 6 * MIB,
         // NTI-75: one picked file of at most crate::bridge catdb_bridge MAX_TEACH_FILE_BYTES (2.5 MiB), base64,

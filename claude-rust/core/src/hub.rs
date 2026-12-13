@@ -239,6 +239,75 @@ pub fn check_format(format: &str) -> Option<Option<&'static str>> {
     }
 }
 
+/// Publishers offered as one-click picks in Discover (NTI-116). These are Hugging Face accounts that publish
+/// ready-to-run conversions; `lmstudio-community` is the account LM Studio's own catalog points at, so its models
+/// are reachable here without touching LM Studio's Hub (whose terms limit it to LM Studio's software).
+pub const PUBLISHER_PICKS: [(&str, &str); 8] = [
+    ("lmstudio-community", "GGUF and MLX conversions picked for LM Studio"),
+    ("ggml-org", "llama.cpp project's reference GGUFs"),
+    ("bartowski", "Wide range of GGUF quantisations"),
+    ("unsloth", "GGUF and dynamic quants, often first for new models"),
+    ("mlx-community", "MLX conversions for Apple Silicon"),
+    ("Qwen", "Qwen models from the publisher"),
+    ("google", "Gemma models from the publisher"),
+    ("microsoft", "Phi models from the publisher"),
+];
+
+/// Checks a publisher (Hub account) name for the `author` filter; same allow-list as a repository part.
+/// @returns `Some(None)` for no filter, `Some(Some(name))` for a valid name, `None` for an invalid one.
+pub fn check_author(author: &str) -> Option<Option<String>> {
+    let a = author.trim();
+    if a.is_empty() {
+        return Some(None);
+    }
+    // SECURITY: allow-list pattern; the value is sent as one encoded query parameter (CWE-20, CWE-74).
+    (REPO_PART.is_match(a) && !a.contains("..") && !a.ends_with('.')).then(|| Some(a.to_string()))
+}
+
+/// A capability filter (NTI-116), mapped to what the Hub can filter on. Vision and embedding use the Hub's task
+/// field; tool use and reasoning use tags the uploader chose, so they are best effort and labelled "tagged".
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Capability {
+    Vision,
+    Embedding,
+    ToolUse,
+    Reasoning,
+}
+
+impl Capability {
+    /// The `(parameter, value)` pair added to the Hub search request.
+    pub fn param(self) -> (&'static str, &'static str) {
+        match self {
+            Capability::Vision => ("pipeline_tag", "image-text-to-text"),
+            Capability::Embedding => ("pipeline_tag", "feature-extraction"),
+            Capability::ToolUse => ("filter", "tool-use"),
+            Capability::Reasoning => ("filter", "reasoning"),
+        }
+    }
+}
+
+/// Checks the capability filter: `""`/`any`, `vision`, `embedding`, `tools`, `reasoning`.
+pub fn check_capability(c: &str) -> Option<Option<Capability>> {
+    match c {
+        "" | "any" => Some(None),
+        "vision" => Some(Some(Capability::Vision)),
+        "embedding" => Some(Some(Capability::Embedding)),
+        "tools" => Some(Some(Capability::ToolUse)),
+        "reasoning" => Some(Some(Capability::Reasoning)),
+        _ => None,
+    }
+}
+
+/// Search options besides the words (NTI-116).
+#[derive(Clone, Debug, Default)]
+pub struct SearchOpts {
+    pub format: Option<&'static str>,
+    pub sort: &'static str,
+    pub author: Option<String>,
+    pub capability: Option<Capability>,
+    pub limit: usize,
+}
+
 /// The search request URL on the fixed host. `query` must already be a keyword from [`parse_query`].
 pub fn search_url(query: &str, format: Option<&str>, sort: &str, limit: usize) -> String {
     let mut s = url::form_urlencoded::Serializer::new(String::new());
@@ -246,6 +315,33 @@ pub fn search_url(query: &str, format: Option<&str>, sort: &str, limit: usize) -
     if let Some(f) = format {
         s.append_pair("filter", f);
     }
+    finish_search(s, sort, limit)
+}
+
+/// The search request URL with publisher and capability filters. An empty `query` with an author lists that
+/// publisher's models (browsing, as LM Studio's catalog does for its curated account).
+///
+/// Security: every value goes through the form encoder as one parameter; the host is fixed (CWE-74, CWE-918).
+pub fn search_url_with(query: &str, o: &SearchOpts) -> String {
+    let mut s = url::form_urlencoded::Serializer::new(String::new());
+    if !query.is_empty() {
+        s.append_pair("search", query);
+    }
+    if let Some(a) = &o.author {
+        s.append_pair("author", a);
+    }
+    if let Some(f) = o.format {
+        s.append_pair("filter", f);
+    }
+    if let Some(c) = o.capability {
+        let (k, v) = c.param();
+        s.append_pair(k, v);
+    }
+    let sort = if o.sort.is_empty() { "downloads" } else { o.sort };
+    finish_search(s, sort, o.limit)
+}
+
+fn finish_search(mut s: url::form_urlencoded::Serializer<'_, String>, sort: &str, limit: usize) -> String {
     s.append_pair("sort", sort);
     s.append_pair("direction", "-1");
     s.append_pair("limit", &limit.clamp(1, MAX_RESULTS).to_string());
@@ -624,6 +720,31 @@ pub fn card_text(raw: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn nti116_publisher_and_capability_filters() {
+        let o = SearchOpts {
+            format: Some("gguf"),
+            sort: "downloads",
+            author: check_author("lmstudio-community").unwrap(),
+            capability: check_capability("vision").unwrap(),
+            limit: 20,
+        };
+        let u = search_url_with("", &o);
+        assert!(u.starts_with("https://huggingface.co/api/models?author=lmstudio-community&filter=gguf"), "{u}");
+        assert!(u.contains("pipeline_tag=image-text-to-text") && !u.contains("search="), "{u}");
+        let t = search_url_with("qwen", &SearchOpts { capability: Some(Capability::ToolUse), limit: 5, ..Default::default() });
+        assert!(t.contains("search=qwen") && t.contains("filter=tool-use") && t.contains("sort=downloads"), "{t}");
+        // SECURITY: hostile author names never reach the URL (CWE-74).
+        for bad in ["a&b=c", "../x", "a/b", "x.", "-x", "a b"] {
+            assert_eq!(check_author(bad), None, "{bad}");
+        }
+        assert_eq!(check_author(" "), Some(None));
+        assert_eq!(check_capability("shell"), None);
+        for (p, _) in PUBLISHER_PICKS {
+            assert!(check_author(p).unwrap().is_some(), "{p}");
+        }
+    }
 
     #[test]
     fn query_kinds() {

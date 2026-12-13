@@ -143,11 +143,39 @@ export interface LinkDraft {
   network: boolean;
 }
 
+/** NTI-116: search options besides the words. An empty text with `author` lists that publisher's models. */
+export interface HubSearchOpts {
+  author?: string;
+  capability?: "" | "vision" | "embedding" | "tools" | "reasoning";
+}
+
+/** NTI-117: what NEXUS read from a model.yaml file (claude-rust/core/src/model_yaml.rs). */
+export interface ModelYamlSummary {
+  ok: true;
+  model: string;
+  description: string;
+  sources: { key: string; repo: string; url: string }[];
+  /** Set when `base` names another virtual model (it lives in LM Studio's Hub, which NEXUS does not read). */
+  indirectBase: string | null;
+  metadata: {
+    domain: string;
+    architectures: string[];
+    formats: string[];
+    params: string[];
+    minMemoryBytes: number | null;
+    contextLengths: number[];
+    toolUse: boolean | string | null;
+    vision: boolean | string | null;
+  };
+  settings: Partial<Record<"temperature" | "topP" | "topK" | "minP" | "repeatPenalty", number>>;
+  ignored: string[];
+}
+
 /** The hub-related parts of the bridge. */
 export interface HubBridgeParts {
   hub: {
     /** Keywords search the Hub; an exact `owner/repo` or a pasted address returns `open` instead of items. */
-    search(text: string, format?: string, sort?: string): Promise<{ ok: true; items: HubSearchItem[]; open?: { repo: string; revision: string; file: string | null } } | HubFail>;
+    search(text: string, format?: string, sort?: string, opts?: HubSearchOpts): Promise<{ ok: true; items: HubSearchItem[]; open?: { repo: string; revision: string; file: string | null } } | HubFail>;
     repo(repo: string, revision?: string): Promise<{ ok: true; repo: HubRepoInfo; revision?: string; variants: HubVariant[]; memory?: SystemStats; note?: string } | HubFail>;
     card(repo: string, revision?: string): Promise<{ ok: true; text: string } | HubFail>;
     /** Asks natively, then queues. Pass a variant id of `repo`, or a shelf id. */
@@ -156,6 +184,10 @@ export interface HubBridgeParts {
     control(id: string, action: "pause" | "resume" | "retry" | "cancel" | "remove"): Promise<{ ok: true } | HubFail>;
     /** NTI-97: exact fit from the variant's GGUF header at `contextLength` (header bytes only are read). */
     fit(repo: string, revision: string, variant: string, contextLength: number): Promise<{ ok: true; fit: HubFit | null; facts: HubHeaderFacts } | HubFail>;
+    /** NTI-116: one-click publisher picks (fixed list; works offline). */
+    publishers(): Promise<{ ok: true; publishers: { name: string; about: string }[] } | HubFail>;
+    /** NTI-117: reads a model.yaml text (nothing fetched or saved). */
+    modelYaml(text: string): Promise<ModelYamlSummary | HubFail>;
     shelf(): Promise<{ ok: true; entries: ShelfEntry[]; packs: { memoryGiB: number; title: string; entries: string[] }[]; recommended: string[]; memory: { total: number | null; available: number | null } } | HubFail>;
   };
   modelPrefs: {

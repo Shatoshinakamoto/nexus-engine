@@ -7,6 +7,25 @@
 - **Why it is secure now:** abandoned requests release the CPU within one sub-chunk (NIST SC-5 denial-of-service protection, SC-6 resource availability). Continuous batching (opt-in) is not covered yet (row NTI-131).
 - **Verification:** `cargo test -p nexus-runtime --release --lib` (1,360 passed); `scripts/research/nti115_cancel_gate.py` 9/9 kinds idle within 1 s (1.5B) and 3/3 within 5 s (7B); see `docs/features/nexus-runtime.md`.
 
+## 2026-12-13 — model.yaml reader and Discover search filters (NTI-116, NTI-117)
+- **Type:** hardening (new feature built with controls); new dependency
+- **CVE / CWE / advisory:** none; controls for CWE-776, CWE-400, CWE-674, CWE-502, CWE-918, CWE-74, CWE-22, CWE-451
+- **Severity:** no CVSS scored (no vulnerability found; new input surface reviewed before release)
+- **Affected:** `claude-rust/core/src/{model_yaml,hub,hub_bridge,bridge,methods,limits}.rs`, `claude-rust/Cargo.toml`,
+  `claude-ui/src/components/ModelDiscover.tsx`, `lib/hubModels.ts`, bridge types.
+- **What changed:** model.yaml text (a file the person picks) is capped at 64 KiB and parsed from `yaml-rust2`
+  events by NEXUS's own builder: anchors, aliases and tags are refused before any value exists, so the library's
+  alias-copying loader is never used (billion laughs). Depth 32, 20,000 events, one document. Only `huggingface`
+  sources pass, through the repository-id allow-list; sampling hints outside the My Models ranges are dropped.
+  Publisher names are allow-listed and sent as one encoded parameter to the fixed Hugging Face host.
+  LM Studio's Hub is not contacted (its terms, 2026-08-23, limit it to LM Studio's software).
+- **Why it is secure now:** bounded, type-safe parsing of an untrusted format (CWE-776, CWE-400, CWE-502); no new
+  host reachable (CWE-918).
+- **Dependency check:** `yaml-rust2` 0.13.2, `arraydeque` 0.5.1, `hashlink` 0.12.3 queried on OSV.dev 2026-12-13: no
+  advisories. `serde_yaml` (deprecated) and `serde_yml` (RUSTSEC-2025-0068) rejected.
+- **Verification:** `cargo test -p claude-rust-core` (lib 543 incl. `nti116_*`, `nti117_*` hostile-input tests),
+  real gate `--test nti116_real_filters -- --ignored` (pass), claude-ui `npm test` (573 pass).
+
 ## 2026-12-13 — CLI workers: sandboxed external coding tools with a counting relay (NTI-112)
 - **Type:** hardening + accepted risk
 - **CVE / CWE / advisory:** none for the tools used (OSV 2026-12-13: @qwen-code/qwen-code 0.29.10, @openai/codex 0.177.3, @anthropic-ai/claude-code 2.1.346, httpdate 1.0.3); controls for CWE-78, CWE-22, CWE-59, CWE-200, CWE-367, CWE-441, CWE-526, CWE-770, CWE-798, CWE-918

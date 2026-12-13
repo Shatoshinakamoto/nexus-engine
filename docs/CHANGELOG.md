@@ -7,6 +7,16 @@
 - Abandoned requests on `/v1/chat/completions` (incl. the tool turn), `/v1/completions`, `/v1/messages`,
   `/v1/responses`, `/api/chat` and `/api/generate` no longer run to the end after the client has gone.
 
+## 2026-12-13 - Discover publisher and capability filters, model.yaml files (NTI-116, NTI-117)
+### Added
+- Discover publisher picks (including `lmstudio-community`) and a capability filter (vision, embedding, tool use,
+  reasoning); an empty search with a publisher lists its models (`hub.rs`, `hub.publishers`, `ModelDiscover.tsx`).
+- "Open model.yaml" (`claude-rust/core/src/model_yaml.rs`, `hub.modelYaml`): reads the MIT model.yaml standard and
+  opens its Hugging Face sources in Discover.
+- Research page `docs/research/nti-items/13-model-sources.md` and plan rows NTI-116..130 (every model source).
+### Security
+- New dependency `yaml-rust2` 0.13.2 (event parser only; anchors/aliases/tags refused).
+
 ## 2026-12-13 - CLI workers on the Develop board (NTI-112)
 ### Added
 - "Hand to a CLI worker" card (Develop › Plan · Todos · Goals · Roadmap) and `develop.act` actions `cliWorkerPresets`,

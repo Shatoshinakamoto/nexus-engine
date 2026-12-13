@@ -149,7 +149,10 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
     },
     // LM Studio-style model management (plan NTI-31..37).
     hub: {
-      search: (text, format, sort) => c("hub.search", { text, format: format ?? "", sort: sort ?? "" }),
+      search: (text, format, sort, opts) =>
+        c("hub.search", { text, format: format ?? "", sort: sort ?? "", author: opts?.author ?? "", capability: opts?.capability ?? "" }),
+      publishers: () => c("hub.publishers"),
+      modelYaml: (text) => c("hub.modelYaml", { text }),
       repo: (repo, revision) => c("hub.repo", { repo, revision: revision ?? "main" }),
       card: (repo, revision) => c("hub.card", { repo, revision: revision ?? "main" }),
       download: (req) => c("hub.download", req),
