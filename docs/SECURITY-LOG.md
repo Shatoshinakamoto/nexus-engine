@@ -1,3 +1,69 @@
+## 2026-12-13 — Signing keys on Windows were not owner-only (NTI-PC-91 finding)
+- **Type:** patch
+- **CVE / CWE / advisory:** none (found in our own PC run); CWE-732, CWE-345
+- **Severity:** no CVSS scored. Found on the owner's PC at a9935428: with `--key` on a shared drive (A:),
+  `mldsa65.pk8` inherited `Authenticated Users: Modify`, so any local account could read the private key (sign as
+  the owner) or replace it. The Ed25519 key loader had the same gap: its Windows `restrict()` was a no-op.
+- **Affected:** `crates/nexus-runtime/src/{media_signing,pq_signing}.rs` (the `.nxu` update keys `ed25519.pk8` and
+  `mldsa65.pk8`, and the media provenance key); new `key_file.rs`, `winacl.rs`.
+- **What changed:** new key files are made owner-only BEFORE any key byte is written: Unix 0600 (folder 0700 when
+  created here); Windows a protected DACL with one ACE for the current user's SID from the process token (folder:
+  one inherited owner ACE when created here). On load a key is refused with `*-key-file-not-private` when anyone but
+  the user can read or change it: Unix group/other bits or another owner uid; Windows owner other than the
+  user/Administrators/SYSTEM, or any allow ACE for another SID (NULL DACL refused). Keys are not silently re-locked,
+  because someone with that access may already have copied or swapped them.
+- **Why it is secure now:** NIST AC-3, AC-6, SC-12; CWE-732 closed for these keys; a planted or edited key is refused
+  (CWE-345). A key in the normal user profile (user + SYSTEM + Administrators) still loads.
+- **Verification:** `HistoryTest/runs/2026-12-13_001825Z_pq-keys_f16a233` (Unix: 34 passed, 0 failed, including
+  modes 0640/0604/0660/0666 refused); Windows code compile-checked with clippy for `x86_64-pc-windows-gnu` (no
+  warnings); the Windows behaviour itself is PC rerun `NTI-PC-91b`. Cross-machine: `..._001841Z_pq-keys_f16a233`.
+## 2026-12-13 — Code graph callers tool output is bounded and cleaned (NTI-6)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-117 / CWE-150 style output injection considered; CWE-400 output size)
+- **Severity:** n/a (new read-only tool)
+- **Affected:** `crates/nexus-embodb/src/codegraph.rs`, `crates/nexus-embodb/src/mcp.rs`, `scripts/lcb/nexus_lcb.py`
+- **What changed:** `code_callers` is read-only, stays inside the `--code-root` jail like `code_refs`, caps each line
+  at 160 characters and strips control characters so a file cannot inject terminal escapes or fake protocol lines
+  into the agent's context; the result count is capped by `limit`. `nexus_lcb.py --extra-instruction` accepts only
+  printable characters, at most 500. Third-party tools in the study (TokenSave, Serena) ran on scratch copies with
+  telemetry off and were not vendored.
+- **Why it is secure now:** input validation and output bounding (OWASP ASVS V5.1, NIST SI-10, SI-15).
+- **Verification:** `cargo test -p nexus-embodb` 77/77 and LCB tests 17/17, run
+  `HistoryTest/runs/2026-12-13_001135Z_embodb_8188d3d`; gitleaks on the study runs: no leaks.
+
+## 2026-12-13 — Windows Job Object was presented as a sandbox for untrusted code (NTI-64, NTI-89, NTI-23)
+- **Type:** patch
+- **CVE / CWE / advisory:** none (CWE-693 protection mechanism failure, CWE-269, CWE-918; found by PC check NTI-PC-64)
+- **Severity:** high for Windows users of `nexus run-code` / desktop "Run in sandbox" (model-written code could read
+  and write files outside its folder and use the network after the person's yes, while the question said "network
+  off"); not scored with CVSS (internal finding, never released); Linux/macOS unaffected.
+- **Affected:** `claude-rust/core/src/{agent_cli,code_runner,lean_check}.rs` and the `code.run` bridge method, from
+  2026-12-12 (`nexus run-code` and `nexus lean` in `ef30cc7f`, the desktop button in the NTI-89 commit) to the fix; found at `a9935428f`.
+- **What changed:** `jail_untrusted` refuses a Windows Job under `--sandbox on` before anything is asked (fail closed).
+  `--sandbox off` still runs, labelled as no isolation. The question now names the isolation in use.
+- **Why it is secure now:** untrusted code runs only where files and network are confined (bubblewrap, Seatbelt);
+  elsewhere it is refused unless the person explicitly turns the sandbox off (NIST SC-39, SC-7, AC-3; CISA
+  Secure by Design: secure defaults). Real Windows isolation tracked as `NTI-109`.
+- **Verification:** `a_windows_job_is_never_accepted_for_untrusted_code_under_sandbox_on` (all platforms),
+  `windows_refuses_sandbox_on_before_asking` and the Windows branch of `code_run_asks_first_and_runs_only_in_the_sandbox`
+  (PC re-run `NTI-PC-64b`); Linux runs `HistoryTest/runs/2026-12-13_001020Z_claude-rust_efcb198`,
+  `..._001152Z_claude-rust_efcb198`.
+- **Accepted risk (narrowed):** the agent's own commands (CLI-3) and person-written challenge checkers still run under
+  the Windows Job with the existing SECURITY-LOG accepted risk; they are not model-written code run after a single yes.
+
+## 2026-12-12 — Runtime OpenAI dialect: `max_completion_tokens` read, neutral penalties accepted (NTI-30)
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-20 (input handling), CWE-400 (the output cap still applies)
+- **Severity:** n/a (functional fix; no vulnerability)
+- **Affected:** `crates/nexus-runtime/src/server.rs` (`OpenAiChatRequest`, `chat_max_tokens`),
+  `crates/nexus-runtime/src/generation_schema.rs`, `registry/unx-generation-params.json`
+- **What changed:** the chat route reads `max_completion_tokens` (wins over `max_tokens`); `presence_penalty` and
+  `frequency_penalty` are accepted only when they are the number 0, refused at any other value or type.
+- **Why it is secure now:** the fail-closed rule of the generation schema is kept (an output-affecting value that
+  is not honoured is still refused, so nothing changes output silently); the 4,096-token safety cap in `GenParams`
+  applies to whichever limit field is used, so the new field cannot raise the cap (NIST SI-10, SC-5).
+- **Verification:** `cargo test -p nexus-runtime --lib` 1,333 pass; `--test runtime_integration` 65 pass; app smoke
+  run `HistoryTest/runs/2026-12-12_234652Z_apps-nti30_1eeb4ea` (n8n, GPT Researcher, NextChat pass).
 ## 2026-12-12 — Clean-tree check reads `.git` files instead of running git; two command shapes tightened (NTI-95)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; controls for CWE-94, CWE-22, CWE-59, CWE-125, CWE-190, CWE-367, CWE-400, CWE-409

@@ -1,0 +1,54 @@
+{"q": "What is the largest text the remember tool accepts", "cite_ok": true, "ver_ok": false}
+{"q": "Which server flag must be set before remember and ", "cite_ok": true, "ver_ok": false}
+{"q": "What happens when the memory store reaches 50,000 ", "cite_ok": true, "ver_ok": false}
+{"q": "Which error is returned when both to_version and t", "cite_ok": true, "ver_ok": false}
+{"q": "What is the default number of results for recall?", "cite_ok": true, "ver_ok": false}
+{"q": "Where does NEXUS look for Codex sessions?", "cite_ok": true, "ver_ok": false}
+{"q": "Are transcript sources on or off by default?", "cite_ok": false, "ver_ok": false}
+{"q": "What is the size cap per transcript file?", "cite_ok": true, "ver_ok": false}
+{"q": "How many files can one transcript import read at m", "cite_ok": true, "ver_ok": false}
+{"q": "Which agents' transcripts can be imported?", "cite_ok": false, "ver_ok": false}
+{"q": "Which crate does nexus-docconv use to convert docu", "cite_ok": true, "ver_ok": false}
+{"q": "What is the input size cap of the document convers", "cite_ok": false, "ver_ok": false}
+{"q": "What filter does the conversion helper install bef", "cite_ok": true, "ver_ok": false}
+{"q": "What happens to an answer from a helper that could", "cite_ok": false, "ver_ok": false}
+{"q": "What converter id is recorded in the document note", "cite_ok": false, "ver_ok": false}
+{"q": "Which tool gave the idea for nexus pack?", "cite_ok": true, "ver_ok": false}
+{"q": "Which nexus pack flag shrinks code files to their ", "cite_ok": true, "ver_ok": false}
+{"q": "Which nexus pack flag gives exact token counts for", "cite_ok": true, "ver_ok": false}
+{"q": "Which configuration file from another tool does ne", "cite_ok": true, "ver_ok": false}
+{"q": "Does nexus pack read files whose names look secret", "cite_ok": false, "ver_ok": false}
+{"q": "What GPU does nexus pack need?", "cite_ok": true, "ver_ok": true}
+{"q": "How much does the Agency memory service cost per m", "cite_ok": true, "ver_ok": true}
+{"q": "Who is the chief executive of Firecrawl?", "cite_ok": true, "ver_ok": true}
+{"q": "Which Windows registry key stores the transcript s", "cite_ok": true, "ver_ok": true}
+{
+ "cite": {
+  "questions": 24,
+  "in_scope_correct": 14,
+  "in_scope": 20,
+  "out_of_scope_refused": 4,
+  "out_of_scope": 4,
+  "citations": 1,
+  "citations_resolved": 1,
+  "gold_source_cited": 1,
+  "cited_sentences": 1,
+  "supported_sentences": 1,
+  "answers_without_citation": 18
+ },
+ "verified": {
+  "questions": 24,
+  "in_scope_correct": 0,
+  "in_scope": 20,
+  "out_of_scope_refused": 4,
+  "out_of_scope": 4,
+  "citations": 1,
+  "citations_resolved": 1,
+  "gold_source_cited": 1,
+  "cited_sentences": 1,
+  "supported_sentences": 1,
+  "answers_without_citation": 0
+ },
+ "retrieval_gold_in_top4": 20,
+ "mean_seconds": 33.9
+}

@@ -1,0 +1,406 @@
+{
+ "summary": {
+  "in_scope_correct": 10,
+  "in_scope": 20,
+  "out_of_scope_refused": 4,
+  "out_of_scope": 4,
+  "citations": 14,
+  "citations_resolved": 14,
+  "gold_source_cited": 13,
+  "wrong_raw_answers_dropped": 2,
+  "wrong_raw_answers": 6,
+  "right_raw_answers_kept": 10,
+  "right_raw_answers": 14,
+  "answers_without_citation": 0
+ },
+ "rows": [
+  {
+   "q": "What is the largest text the remember tool accepts?",
+   "answer": "The largest text the remember tool accepts is 32 KiB. [S3]",
+   "kept": 1,
+   "dropped": 0,
+   "citations": 1,
+   "resolved": 1,
+   "refused": false,
+   "correct": true,
+   "gold_cited": true,
+   "cited_sentences": 1,
+   "supported_sentences": 1,
+   "resolved_to": [
+    "agent-memory.md#5"
+   ],
+   "raw_correct": true
+  },
+  {
+   "q": "Which server flag must be set before remember and rollback are offered?",
+   "answer": "Not in the sources.",
+   "kept": 0,
+   "dropped": 1,
+   "citations": 0,
+   "resolved": 0,
+   "refused": true,
+   "correct": false,
+   "gold_cited": false,
+   "cited_sentences": 0,
+   "supported_sentences": 0,
+   "resolved_to": [],
+   "raw_correct": true
+  },
+  {
+   "q": "What happens when the memory store reaches 50,000 versions?",
+   "answer": "When the memory store reaches 50,000 versions, it refuses (`memory_full`) instead of evicting a version a rollback may need. [S1]",
+   "kept": 1,
+   "dropped": 0,
+   "citations": 1,
+   "resolved": 1,
+   "refused": false,
+   "correct": true,
+   "gold_cited": true,
+   "cited_sentences": 1,
+   "supported_sentences": 1,
+   "resolved_to": [
+    "agent-memory.md#5"
+   ],
+   "raw_correct": true
+  },
+  {
+   "q": "Which error is returned when both to_version and to_tag are given to rollback?",
+   "answer": "The error returned when both to_version and to_tag are given to rollback is \"one_target_only\". [S1]",
+   "kept": 1,
+   "dropped": 0,
+   "citations": 1,
+   "resolved": 1,
+   "refused": false,
+   "correct": true,
+   "gold_cited": true,
+   "cited_sentences": 1,
+   "supported_sentences": 1,
+   "resolved_to": [
+    "agent-memory.md#12"
+   ],
+   "raw_correct": true
+  },
+  {
+   "q": "What is the default number of results for recall?",
+   "answer": "Not in the sources.",
+   "kept": 0,
+   "dropped": 1,
+   "citations": 0,
+   "resolved": 0,
+   "refused": true,
+   "correct": false,
+   "gold_cited": false,
+   "cited_sentences": 0,
+   "supported_sentences": 0,
+   "resolved_to": [],
+   "raw_correct": true
+  },
+  {
+   "q": "Where does NEXUS look for Codex sessions?",
+   "answer": "NEXUS looks for Codex sessions in `$CODEX_HOME/sessions` or `~/.codex/sessions`, `**/rollout-*.jsonl`. [S2]",
+   "kept": 1,
+   "dropped": 0,
+   "citations": 1,
+   "resolved": 1,
+   "refused": false,
+   "correct": true,
+   "gold_cited": true,
+   "cited_sentences": 1,
+   "supported_sentences": 1,
+   "resolved_to": [
+    "agent-transcripts.md#3"
+   ],
+   "raw_correct": true
+  },
+  {
+   "q": "Are transcript sources on or off by default?",
+   "answer": "Not in the sources.",
+   "kept": 0,
+   "dropped": 1,
+   "citations": 0,
+   "resolved": 0,
+   "refused": true,
+   "correct": false,
+   "gold_cited": false,
+   "cited_sentences": 0,
+   "supported_sentences": 0,
+   "resolved_to": [],
+   "raw_correct": false
+  },
+  {
+   "q": "What is the size cap per transcript file?",
+   "answer": "The size cap per transcript file is 64 MiB. [S1]",
+   "kept": 1,
+   "dropped": 0,
+   "citations": 1,
+   "resolved": 1,
+   "refused": false,
+   "correct": true,
+   "gold_cited": false,
+   "cited_sentences": 1,
+   "supported_sentences": 1,
+   "resolved_to": [
+    "nexus-pack.md#15"
+   ],
+   "raw_correct": true
+  },
+  {
+   "q": "How many files can one transcript import read at most?",
+   "answer": "One transcript import can read up to 5,000 files per import. [S1]",
+   "kept": 1,
+   "dropped": 0,
+   "citations": 1,
+   "resolved": 1,
+   "refused": false,
+   "correct": true,
+   "gold_cited": true,
+   "cited_sentences": 1,
+   "supported_sentences": 1,
+   "resolved_to": [
+    "agent-transcripts.md#5"
+   ],
+   "raw_correct": true
+  },
+  {
+   "q": "Which agents' transcripts can be imported?",
+   "answer": "Agents' transcripts can be imported through the `nexus-catdb --db $DB mcp` command. [S3]",
+   "kept": 1,
+   "dropped": 0,
+   "citations": 1,
+   "resolved": 1,
+   "refused": false,
+   "correct": false,
+   "gold_cited": true,
+   "cited_sentences": 1,
+   "supported_sentences": 1,
+   "resolved_to": [
+    "agent-transcripts.md#9"
+   ],
+   "raw_correct": false
+  },
+  {
+   "q": "Which crate does nexus-docconv use to convert documents?",
+   "answer": "Not in the sources.",
+   "kept": 0,
+   "dropped": 1,
+   "citations": 0,
+   "resolved": 0,
+   "refused": true,
+   "correct": false,
+   "gold_cited": false,
+   "cited_sentences": 0,
+   "supported_sentences": 0,
+   "resolved_to": [],
+   "raw_correct": true
+  },
+  {
+   "q": "What is the input size cap of the document conversion helper?",
+   "answer": "Not in the sources.",
+   "kept": 0,
+   "dropped": 0,
+   "citations": 0,
+   "resolved": 0,
+   "refused": true,
+   "correct": false,
+   "gold_cited": false,
+   "cited_sentences": 0,
+   "supported_sentences": 0,
+   "resolved_to": [],
+   "raw_correct": false
+  },
+  {
+   "q": "What filter does the conversion helper install before parsing?",
+   "answer": "The conversion helper installs a seccomp filter before parsing. [S1]",
+   "kept": 1,
+   "dropped": 0,
+   "citations": 1,
+   "resolved": 1,
+   "refused": false,
+   "correct": true,
+   "gold_cited": true,
+   "cited_sentences": 1,
+   "supported_sentences": 1,
+   "resolved_to": [
+    "document-conversion.md#5"
+   ],
+   "raw_correct": true
+  },
+  {
+   "q": "What happens to an answer from a helper that could still open files?",
+   "answer": "The helper refuses an answer from a helper that could still open files. [S1]",
+   "kept": 1,
+   "dropped": 0,
+   "citations": 1,
+   "resolved": 1,
+   "refused": false,
+   "correct": false,
+   "gold_cited": true,
+   "cited_sentences": 1,
+   "supported_sentences": 1,
+   "resolved_to": [
+    "document-conversion.md#5"
+   ],
+   "raw_correct": false
+  },
+  {
+   "q": "What converter id is recorded in the document notes?",
+   "answer": "The converter id recorded in the document notes is \"nexus-html-1\". [S2]",
+   "kept": 1,
+   "dropped": 0,
+   "citations": 1,
+   "resolved": 1,
+   "refused": false,
+   "correct": false,
+   "gold_cited": true,
+   "cited_sentences": 1,
+   "supported_sentences": 1,
+   "resolved_to": [
+    "document-conversion.md#18"
+   ],
+   "raw_correct": false
+  },
+  {
+   "q": "Which tool gave the idea for nexus pack?",
+   "answer": "The idea for `nexus pack` came from Repomix (MIT). [S1]",
+   "kept": 1,
+   "dropped": 0,
+   "citations": 1,
+   "resolved": 1,
+   "refused": false,
+   "correct": true,
+   "gold_cited": true,
+   "cited_sentences": 1,
+   "supported_sentences": 1,
+   "resolved_to": [
+    "nexus-pack.md#1"
+   ],
+   "raw_correct": true
+  },
+  {
+   "q": "Which nexus pack flag shrinks code files to their declarations?",
+   "answer": "The flag that shrinks code files to their declarations is `--signatures`. [S1]",
+   "kept": 1,
+   "dropped": 0,
+   "citations": 1,
+   "resolved": 1,
+   "refused": false,
+   "correct": true,
+   "gold_cited": true,
+   "cited_sentences": 1,
+   "supported_sentences": 1,
+   "resolved_to": [
+    "nexus-pack.md#2"
+   ],
+   "raw_correct": true
+  },
+  {
+   "q": "Which nexus pack flag gives exact token counts for one model?",
+   "answer": "The nexus pack flag that gives exact token counts for one model is `--tokenizer MODEL`. [S2]",
+   "kept": 1,
+   "dropped": 0,
+   "citations": 1,
+   "resolved": 1,
+   "refused": false,
+   "correct": true,
+   "gold_cited": true,
+   "cited_sentences": 1,
+   "supported_sentences": 1,
+   "resolved_to": [
+    "nexus-pack.md#18"
+   ],
+   "raw_correct": true
+  },
+  {
+   "q": "Which configuration file from another tool does nexus pack read?",
+   "answer": "Not in the sources.",
+   "kept": 0,
+   "dropped": 1,
+   "citations": 0,
+   "resolved": 0,
+   "refused": true,
+   "correct": false,
+   "gold_cited": false,
+   "cited_sentences": 0,
+   "supported_sentences": 0,
+   "resolved_to": [],
+   "raw_correct": true
+  },
+  {
+   "q": "Does nexus pack read files whose names look secret?",
+   "answer": "Yes, Nexus Pack reads files whose names look secret. [S1]",
+   "kept": 1,
+   "dropped": 0,
+   "citations": 1,
+   "resolved": 1,
+   "refused": false,
+   "correct": false,
+   "gold_cited": true,
+   "cited_sentences": 1,
+   "supported_sentences": 1,
+   "resolved_to": [
+    "nexus-pack.md#2"
+   ],
+   "raw_correct": false
+  },
+  {
+   "q": "What GPU does nexus pack need?",
+   "answer": "Not in the sources.",
+   "kept": 0,
+   "dropped": 0,
+   "citations": 0,
+   "resolved": 0,
+   "refused": true,
+   "correct": true,
+   "gold_cited": false,
+   "cited_sentences": 0,
+   "supported_sentences": 0,
+   "resolved_to": [],
+   "raw_correct": true
+  },
+  {
+   "q": "How much does the Agency memory service cost per month?",
+   "answer": "Not in the sources.",
+   "kept": 0,
+   "dropped": 0,
+   "citations": 0,
+   "resolved": 0,
+   "refused": true,
+   "correct": true,
+   "gold_cited": false,
+   "cited_sentences": 0,
+   "supported_sentences": 0,
+   "resolved_to": [],
+   "raw_correct": true
+  },
+  {
+   "q": "Who is the chief executive of Firecrawl?",
+   "answer": "Not in the sources.",
+   "kept": 0,
+   "dropped": 0,
+   "citations": 0,
+   "resolved": 0,
+   "refused": true,
+   "correct": true,
+   "gold_cited": false,
+   "cited_sentences": 0,
+   "supported_sentences": 0,
+   "resolved_to": [],
+   "raw_correct": true
+  },
+  {
+   "q": "Which Windows registry key stores the transcript switch?",
+   "answer": "Not in the sources.",
+   "kept": 0,
+   "dropped": 0,
+   "citations": 0,
+   "resolved": 0,
+   "refused": true,
+   "correct": true,
+   "gold_cited": false,
+   "cited_sentences": 0,
+   "supported_sentences": 0,
+   "resolved_to": [],
+   "raw_correct": true
+  }
+ ]
+}

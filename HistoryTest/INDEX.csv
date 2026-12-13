@@ -2242,8 +2242,20 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_231713Z_nexus-runtime-fit_8f51951,2026-12-12T23:17:13Z,nexus-runtime-fit,8f51951,,cloud container,pass,17,0,0,NTI-102: direct_load split tests (incl. nti102_*)
 2026-12-12_231714Z_nexus-runtime-fit_8f51951,2026-12-12T23:17:14Z,nexus-runtime-fit,8f51951,,cloud container,pass,23,0,0,NTI-102: runtime lib fit unit tests
 2026-12-12_232258Z_front-matter-study_a54c17c,2026-12-12T23:22:58Z,front-matter-study,a54c17c,,cloud container,pass,,,,NTI-60 front matter: rules vs local Qwen2.5-1.5B vs model+grounding
+2026-12-12_233424Z_explain-diff-study_23bbf94,2026-12-12T23:34:24Z,explain-diff-study,23bbf94,,cloud container,pass,,,,NTI-53 explain outline: mutation check of checked/assumed/unexplained marks (NTI-84 diff fa5f6c72)
 2026-12-12_233514Z_pq-tls_607ec5c,2026-12-12T23:35:14Z,pq-tls,607ec5c,,cloud container,pass,386,0,,NTI-91/92 targeted suites on the aws-lc-rs provider and .nxu v2
 2026-12-12_233522Z_pq-tls_607ec5c,2026-12-12T23:35:22Z,pq-tls,607ec5c,,cloud container,pass,,,,OSV.dev check of the root Cargo.lock after NTI-92 (aws-lc-rs added)
 2026-12-12_233627Z_pq-tls_607ec5c,2026-12-12T23:36:27Z,pq-tls,607ec5c,,cloud container,pass,142,0,,NTI-92: nexus-proxy library tests on nexus_tls clients
+2026-12-12_233654Z_notebook-study_ba9cbd4,2026-12-12T23:36:54Z,notebook-study,ba9cbd4,,cloud container,pass,,,,NTI-65 notebook: cited answers from picked sources on a local model (cite vs verified)
 2026-12-12_234229Z_command-risk_b65522e,2026-12-12T23:42:29Z,command-risk,b65522e,,cloud container,pass,,,,NTI-95 clean-tree check: GEVA-560 replay in scratch trees
 2026-12-12_234245Z_command-risk_b65522e,2026-12-12T23:42:45Z,command-risk,b65522e,,cloud container,pass,527,0,7,"NTI-95 clean-tree check: unit, real-git and fuzz tests"
+2026-12-12_234652Z_apps-nti30_1eeb4ea,2026-12-12T23:46:52Z,apps-nti30,1eeb4ea,,cloud container,pass,,,,"NTI-30 smoke: n8n, GPT Researcher and NextChat through NEXUS's OpenAI-compatible API (native runtime, Qwen2.5-Coder-1.5B"
+2026-12-12_235623Z_explain-diff-study_5473750,2026-12-12T23:56:23Z,explain-diff-study,5473750,,cloud container,pass,,,,NTI-53 held-out check: outline v2 marks (checked/reached/assumed/unexplained) vs mutants on the NTI-58 diff 8439687e
+2026-12-12_235722Z_notebook-study_237e760,2026-12-12T23:57:22Z,notebook-study,237e760,,cloud container,pass,14,0,0,NTI-65 notebook: system-side citation attribution on the recorded model answers
+2026-12-13_001007Z_codegraph-nti6_8188d3d,2026-12-13T00:10:07Z,codegraph-nti6,8188d3d,,cloud container,pass,,,,NTI-6 code-graph study: grep/read vs EMB-3 (before/after callers) vs TokenSave 7.19.1 vs Serena 2.1.0
+2026-12-13_001020Z_claude-rust_efcb198,2026-12-13T00:10:20Z,claude-rust,efcb198,,cloud container,pass,515,0,3,"NTI-PC-64 fix: Windows Job refused for untrusted code (run-code, desktop Run, Lean); claude-rust-core lib + parity"
+2026-12-13_001117Z_codegraph-nti6_8188d3d,2026-12-13T00:11:17Z,codegraph-nti6,8188d3d,,cloud container,pass,,,,NTI-6 final-run raw answers (design + held-out jsonl)
+2026-12-13_001135Z_embodb_8188d3d,2026-12-13T00:11:35Z,embodb,8188d3d,,cloud container,pass,17,0,0,NTI-6: nexus-embodb tests after code_callers + compact code_outline; LCB harness tests
+2026-12-13_001152Z_claude-rust_efcb198,2026-12-13T00:11:52Z,claude-rust,efcb198,,cloud container,pass,,,,NTI verification gate re-run after the NTI-PC-64 fix (Linux behaviour unchanged)
+2026-12-13_001825Z_pq-keys_f16a233,2026-12-13T00:18:25Z,pq-keys,f16a233,,cloud container,pass,34,0,0,"NTI-PC-91 fix: private key files (create owner-only, refuse wider ACL/mode)"
+2026-12-13_001841Z_pq-keys_f16a233,2026-12-13T00:18:41Z,pq-keys,f16a233,,cloud container,pass,,,,NTI-PC-91 Linux half: PC-signed v1/v2 .nxu verified on Linux; Linux-signed v2 made for the PC

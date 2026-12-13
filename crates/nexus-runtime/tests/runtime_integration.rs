@@ -2809,7 +2809,7 @@ async fn generation_schema_route_and_openai_subset_refusals() {
             .len()
             >= 7
     );
-    assert!(schema["openai_dialect"]["refused"]["presence_penalty"].is_string());
+    assert!(schema["openai_dialect"]["refused_conditionally"]["presence_penalty"].is_string());
 
     // Alias resolution over both registries.
     let resp = client

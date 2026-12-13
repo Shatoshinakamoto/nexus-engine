@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "dc8da012c5eca43bcbd10b7dd226d16853c652a27f1f216bb1e4e62973b9c5bc",
+   "size": 2157
+  },
+  "command.txt": {
+   "sha256": "bf90dc6b1807e1c795d6f10160dbde82214713fdb8c7494e839c2be00606c5f5",
+   "size": 85
+  },
+  "environment.md": {
+   "sha256": "2504e9477721616d6e3efaa1f73623ba762f8789ee998435df2cd865c4397b41",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "8b9d238c6795cea9f81c9458f3de6bcd5685c48029c7e37f0252f7a98af30c92",
+   "size": 709
+  },
+  "results/emb3-before-change-design.jsonl": {
+   "sha256": "b7797b00ecd42440f6e63de6fbc5684e99c3c0a138db1f5cf21b5eb05090c2b5",
+   "size": 180104
+  },
+  "results/summary.txt": {
+   "sha256": "8361ad5f46b2b5c1362065bb076a66728207e7876d71cecdeace586f3f7403ab",
+   "size": 295
+  },
+  "results/tokensave-map.json": {
+   "sha256": "37c546ed5902ca03012e9ac60b2c89a4620d448bb7dafe33081b54c87319664c",
+   "size": 339
+  }
+ },
+ "previous": {
+  "manifest_sha256": "98491ba79817c3de16952b231294e5f251f1b706242ea9d63a857c84adf9c658",
+  "run_id": "2026-12-12_234652Z_apps-nti30_1eeb4ea"
+ },
+ "run": {
+  "area": "codegraph-nti6",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "8188d3d69e35a41398464c595e0546faaab6d9b2",
+  "count_unit": "",
+  "date_utc": "2026-12-13T00:10:07Z",
+  "dirty": false,
+  "duration_s": 11.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_001007Z_codegraph-nti6_8188d3d",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-6 code-graph study: grep/read vs EMB-3 (before/after callers) vs TokenSave 7.19.1 vs Serena 2.1.0",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

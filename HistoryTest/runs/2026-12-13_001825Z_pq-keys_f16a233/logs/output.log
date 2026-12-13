@@ -1,0 +1,49 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.26s
+     Running unittests src/lib.rs (target/debug/deps/nexus_runtime-f37429b5e6e373b6)
+
+running 33 tests
+test key_file::tests::new_files_are_private_and_wider_modes_are_refused ... ok
+test media_signing::tests::a_malformed_key_file_is_an_error_and_is_not_replaced ... ok
+test media_signing::tests::a_key_is_created_once_reused_and_owner_only ... ok
+test media_signing::tests::key_at_path_leaves_an_existing_folder_alone ... ok
+test media_signing::tests::a_signature_verifies_and_every_change_breaks_it ... ok
+test nxu::tests::an_extra_or_missing_tensor_is_refused ... ok
+test nxu::tests::canonical_json_sorts_keys_and_refuses_floats ... ok
+test nxu::tests::gram_trick_matches_the_naive_product_norm ... ok
+test nxu::tests::a_delta_too_large_for_the_base_is_refused ... ok
+test nxu::tests::hybrid_v2_round_trips_and_both_signatures_are_present ... ok
+test nxu::tests::either_signature_failing_refuses_the_file ... ok
+test nxu::tests::load_update_key_makes_both_keys_and_signs_v2 ... ok
+test nxu::tests::non_canonical_headers_and_manifests_are_refused ... ok
+test nxu::tests::old_v1_files_still_verify_unless_pq_is_required ... ok
+test nxu::tests::non_finite_and_oversized_values_are_refused ... ok
+test nxu::tests::malformed_pq_fields_and_unknown_versions_are_refused ... ok
+test nxu::tests::safetensors_base_and_files_on_disk_work_end_to_end ... ok
+test nxu::tests::signed_update_round_trips_and_verifies ... ok
+test nxu::tests::structural_attacks_are_refused ... ok
+test nxu::tests::stripping_the_pq_signature_cannot_downgrade_to_v1 ... ok
+test nxu::tests::pinned_pq_keys_hold_even_if_ed25519_is_forged ... ok
+test nxu::tests::targets_outside_the_allow_list_are_refused ... ok
+test nxu::tests::swapping_in_another_pq_key_is_refused ... ok
+test nxu::tests::tampering_with_any_signed_byte_is_refused ... ok
+test nxu::tests::unknown_missing_or_out_of_range_manifest_fields_are_refused ... ok
+test nxu::tests::verified_deltas_expand_scale_b_a_and_respect_the_element_cap ... ok
+test pq_signing::tests::beside_path ... ok
+test nxu::tests::validity_window_and_peer_policy_are_enforced ... ok
+test pq_signing::tests::key_file_created_once_and_reloaded ... ok
+test pq_signing::tests::sizes_match_fips_204 ... ok
+test nxu::tests::wrong_base_and_base_shape_mismatch_are_refused ... ok
+test pq_signing::tests::sign_verify_and_tamper ... ok
+test nxu::tests::an_update_with_max_targets_fits_the_header_cap ... ok
+
+test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 1322 filtered out; finished in 0.12s
+
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.55s
+     Running tests/nxu_cli.rs (target/debug/deps/nxu_cli-588698f80d318701)
+
+running 1 test
+test update_sign_verify_inspect_and_refusals ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+

@@ -1,0 +1,164 @@
+[
+ {
+  "q": "What is the largest text the remember tool accepts?",
+  "key": [
+   "32 KiB"
+  ],
+  "file": "agent-memory.md"
+ },
+ {
+  "q": "Which server flag must be set before remember and rollback are offered?",
+  "key": [
+   "--allow-write"
+  ],
+  "file": "agent-memory.md"
+ },
+ {
+  "q": "What happens when the memory store reaches 50,000 versions?",
+  "key": [
+   "refuse",
+   "memory_full"
+  ],
+  "file": "agent-memory.md"
+ },
+ {
+  "q": "Which error is returned when both to_version and to_tag are given to rollback?",
+  "key": [
+   "one_target_only"
+  ],
+  "file": "agent-memory.md"
+ },
+ {
+  "q": "What is the default number of results for recall?",
+  "key": [
+   "10"
+  ],
+  "file": "agent-memory.md"
+ },
+ {
+  "q": "Where does NEXUS look for Codex sessions?",
+  "key": [
+   ".codex/sessions",
+   "CODEX_HOME"
+  ],
+  "file": "agent-transcripts.md"
+ },
+ {
+  "q": "Are transcript sources on or off by default?",
+  "key": [
+   "off"
+  ],
+  "file": "agent-transcripts.md"
+ },
+ {
+  "q": "What is the size cap per transcript file?",
+  "key": [
+   "64 MiB"
+  ],
+  "file": "agent-transcripts.md"
+ },
+ {
+  "q": "How many files can one transcript import read at most?",
+  "key": [
+   "5,000"
+  ],
+  "file": "agent-transcripts.md"
+ },
+ {
+  "q": "Which agents' transcripts can be imported?",
+  "key": [
+   "Codex"
+  ],
+  "file": "agent-transcripts.md"
+ },
+ {
+  "q": "Which crate does nexus-docconv use to convert documents?",
+  "key": [
+   "anydoc"
+  ],
+  "file": "document-conversion.md"
+ },
+ {
+  "q": "What is the input size cap of the document conversion helper?",
+  "key": [
+   "32 MiB"
+  ],
+  "file": "document-conversion.md"
+ },
+ {
+  "q": "What filter does the conversion helper install before parsing?",
+  "key": [
+   "seccomp"
+  ],
+  "file": "document-conversion.md"
+ },
+ {
+  "q": "What happens to an answer from a helper that could still open files?",
+  "key": [
+   "refused"
+  ],
+  "file": "document-conversion.md"
+ },
+ {
+  "q": "What converter id is recorded in the document notes?",
+  "key": [
+   "anydoc-0.2.5-nexus-1"
+  ],
+  "file": "document-conversion.md"
+ },
+ {
+  "q": "Which tool gave the idea for nexus pack?",
+  "key": [
+   "Repomix"
+  ],
+  "file": "nexus-pack.md"
+ },
+ {
+  "q": "Which nexus pack flag shrinks code files to their declarations?",
+  "key": [
+   "--signatures"
+  ],
+  "file": "nexus-pack.md"
+ },
+ {
+  "q": "Which nexus pack flag gives exact token counts for one model?",
+  "key": [
+   "--tokenizer"
+  ],
+  "file": "nexus-pack.md"
+ },
+ {
+  "q": "Which configuration file from another tool does nexus pack read?",
+  "key": [
+   "repomix.config.json"
+  ],
+  "file": "nexus-pack.md"
+ },
+ {
+  "q": "Does nexus pack read files whose names look secret?",
+  "key": [
+   "never read"
+  ],
+  "file": "nexus-pack.md"
+ },
+ {
+  "q": "What GPU does nexus pack need?",
+  "key": [],
+  "file": null
+ },
+ {
+  "q": "How much does the Agency memory service cost per month?",
+  "key": [],
+  "file": null
+ },
+ {
+  "q": "Who is the chief executive of Firecrawl?",
+  "key": [],
+  "file": null
+ },
+ {
+  "q": "Which Windows registry key stores the transcript switch?",
+  "key": [],
+  "file": null
+ }
+]

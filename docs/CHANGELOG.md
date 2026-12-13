@@ -1,3 +1,52 @@
+## 2026-12-13 - Private signing keys owner-only on Windows; PC-signed `.nxu` verified on Linux (NTI-PC-91)
+### Fixed
+- Windows key files (`ed25519.pk8`, `mldsa65.pk8`, media provenance key) only inherited their folder's ACL; they now
+  get a protected owner-only DACL before the key is written (`crates/nexus-runtime/src/key_file.rs`, `winacl.rs`).
+### Changed
+- Loading a key that others can read or change is refused (`signing-key-file-not-private`,
+  `pq-key-file-not-private`) on Windows and Unix, instead of being used.
+### Tests
+- `HistoryTest/runs/2026-12-13_001825Z_pq-keys_f16a233`: 34 passed, 0 failed.
+- `HistoryTest/runs/2026-12-13_001841Z_pq-keys_f16a233`: PC-signed v1/v2 files verify on Linux (`pq_required` for
+  v1 with `--require-pq`); a Linux-signed v2 file is in the project library (`nti91-linux-signed.zip`) for the PC.
+## 2026-12-13 - Code graph callers and smaller outlines (NTI-6); LCB extra instruction (NTI-7)
+### Added
+- `nexus-embodb` MCP tool `code_callers` (`CodeGraph::callers`): each reference to a name with its innermost
+  enclosing symbol and the line text (160 characters max, control characters removed).
+- `scripts/lcb/nexus_lcb.py gen --extra-instruction TEXT`: one extra system line (max 500 printable characters) for
+  answer-style studies.
+- Study harness `scripts/research/nti6_codegraph_study.py`, question sets `tests/fixtures/nti6/`, report
+  `docs/research/nti6-codegraph-study.md`.
+### Changed
+- `code_outline` returns `{name, kind, parent, lines, handle}` per symbol (no repeated path, sha256 and bytes):
+  the measured design question set went from 25,647 to 3,429 tokens together with `code_callers`.
+
+## 2026-12-13 - Fix: untrusted code no longer runs under a Windows Job that isolates nothing (NTI-PC-64)
+### Security
+- `agent_cli::jail_untrusted` / `untrusted_isolation_ok`: with `--sandbox on`, a Windows Job Object is refused for
+  untrusted code. Used by `nexus run-code`, the desktop **Run in sandbox** button (`code.run`) and `nexus lean`
+  (solutions run code while compiling). Real Windows isolation is row `NTI-109`.
+### Fixed
+- Windows: Python blocks start with `py -3 -I` (the `python3` Store alias exited 9009); shell blocks are refused with a
+  clear message (no `sh`); the temporary folder removal retries briefly after a killed run.
+### Tests
+- `HistoryTest/runs/2026-12-13_001020Z_claude-rust_efcb198` (lib 502 + parity 13 passed, incl.
+  `a_windows_job_is_never_accepted_for_untrusted_code_under_sandbox_on`; Windows-only tests
+  `windows_refuses_sandbox_on_before_asking` and the `code.run` Windows branch run on the PC),
+  `..._001152Z_claude-rust_efcb198` (gate 17/17 on Linux).
+
+## 2026-12-13 - Explain layer and notebook studies (NTI-53, NTI-65)
+### Added
+- NTI-53: `crates/nexus-codescan/examples/nti53_explain_diff.rs` (dependency-ordered outline of a diff with checked / reached / assumed / unexplained marks) and `scripts/research/nti53_mutation_check.py`; write-up `docs/research/nti53-explain-layer-study.md`, outline for owner review `docs/research/data/nti53-outline-nti84.md`. Held-out mutation check: checked 8/8 and reached 8/8 caught. New plan row NTI-108. Runs `HistoryTest/runs/2026-12-12_233424Z_explain-diff-study_23bbf94`, `HistoryTest/runs/2026-12-12_235623Z_explain-diff-study_5473750`.
+- NTI-65: `scripts/research/nti65_notebook_study.py` and `tests/fixtures/nti65/questions.json`; write-up `docs/research/nti65-notebook-study.md`. A 1.5B local model labels 1 of 24 answers; system-side citations resolve 14/14. New plan row NTI-107. Runs `HistoryTest/runs/2026-12-12_233654Z_notebook-study_ba9cbd4`, `HistoryTest/runs/2026-12-12_235722Z_notebook-study_237e760`.
+
+## 2026-12-12 - Chat, research and automation apps on the native runtime (NTI-30)
+### Fixed
+- `nexus-runtime` chat route reads `max_completion_tokens` (LangChain apps such as GPT Researcher were cut off at the
+  32-token default) and accepts `presence_penalty` / `frequency_penalty` at 0 (NextChat always sends them).
+### Added
+- App smoke results in `docs/research/nti-items/12-client-matrix.md` §8: n8n, GPT Researcher and NextChat pass.
+
 ## 2026-12-12 - Clean-tree git commands are not flagged as destructive (NTI-95)
 ### Added
 - `claude-rust/core/src/git_index.rs`: reads `.git/index` (versions 2 to 4, cache tree), `HEAD`, refs and the

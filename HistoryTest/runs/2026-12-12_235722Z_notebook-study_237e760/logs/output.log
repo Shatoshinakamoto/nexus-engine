@@ -1,0 +1,38 @@
+{
+ "in_scope_correct": 10,
+ "in_scope": 20,
+ "out_of_scope_refused": 4,
+ "out_of_scope": 4,
+ "citations": 14,
+ "citations_resolved": 14,
+ "gold_source_cited": 13,
+ "wrong_raw_answers_dropped": 2,
+ "wrong_raw_answers": 6,
+ "right_raw_answers_kept": 10,
+ "right_raw_answers": 14,
+ "answers_without_citation": 0
+}
+ok  | What is the largest text the remember tool accepts? | The largest text the remember tool accepts is 32 KiB. [S3]
+BAD | Which server flag must be set before remember and rollb | Not in the sources.
+ok  | What happens when the memory store reaches 50,000 versi | When the memory store reaches 50,000 versions, it refuses (`memory_full`) instead of evicting a version a roll
+ok  | Which error is returned when both to_version and to_tag | The error returned when both to_version and to_tag are given to rollback is "one_target_only". [S1]
+BAD | What is the default number of results for recall? | Not in the sources.
+ok  | Where does NEXUS look for Codex sessions? | NEXUS looks for Codex sessions in `$CODEX_HOME/sessions` or `~/.codex/sessions`, `**/rollout-*.jsonl`. [S2]
+BAD | Are transcript sources on or off by default? | Not in the sources.
+ok  | What is the size cap per transcript file? | The size cap per transcript file is 64 MiB. [S1]
+ok  | How many files can one transcript import read at most? | One transcript import can read up to 5,000 files per import. [S1]
+BAD | Which agents' transcripts can be imported? | Agents' transcripts can be imported through the `nexus-catdb --db $DB mcp` command. [S3]
+BAD | Which crate does nexus-docconv use to convert documents | Not in the sources.
+BAD | What is the input size cap of the document conversion h | Not in the sources.
+ok  | What filter does the conversion helper install before p | The conversion helper installs a seccomp filter before parsing. [S1]
+BAD | What happens to an answer from a helper that could stil | The helper refuses an answer from a helper that could still open files. [S1]
+BAD | What converter id is recorded in the document notes? | The converter id recorded in the document notes is "nexus-html-1". [S2]
+ok  | Which tool gave the idea for nexus pack? | The idea for `nexus pack` came from Repomix (MIT). [S1]
+ok  | Which nexus pack flag shrinks code files to their decla | The flag that shrinks code files to their declarations is `--signatures`. [S1]
+ok  | Which nexus pack flag gives exact token counts for one  | The nexus pack flag that gives exact token counts for one model is `--tokenizer MODEL`. [S2]
+BAD | Which configuration file from another tool does nexus p | Not in the sources.
+BAD | Does nexus pack read files whose names look secret? | Yes, Nexus Pack reads files whose names look secret. [S1]
+ok  | What GPU does nexus pack need? | Not in the sources.
+ok  | How much does the Agency memory service cost per month? | Not in the sources.
+ok  | Who is the chief executive of Firecrawl? | Not in the sources.
+ok  | Which Windows registry key stores the transcript switch | Not in the sources.
