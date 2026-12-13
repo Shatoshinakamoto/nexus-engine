@@ -1,3 +1,15 @@
+## 2026-12-13 - CLI workers on the Develop board (NTI-112)
+### Added
+- "Hand to a CLI worker" card (Develop › Plan · Todos · Goals · Roadmap) and `develop.act` actions `cliWorkerPresets`,
+  `cliWorkerRun`, `cliWorkerApply`, `cliWorkerDiscard` (claude-rust `core/src/cli_worker.rs`,
+  `core/src/cli_worker_bridge.rs`; claude-ui `DevelopCliWorker.tsx`). Presets: Qwen Code, Codex CLI, Claude Code;
+  Aider refused while its advisories are unfixed.
+- Loopback counting relay with a per-task token budget; scratch copy in `.nexus/cli-workers/<run>` without secrets or
+  caches; approved checks run sandboxed on the copy; each run adds a subagent thread and a note with the tokens.
+- "Short instructions" option for slow local models.
+### Changed
+- claude-rust `hyper` gains the `server` feature (adds `httpdate` 1.0.3 to the lock file).
+
 ## 2026-12-13 - Runtime dialect adapters v2: tools, streaming, developer role, reply limits (NTI-100)
 ### Added
 - `nexus-runtime` `/v1/messages` and `/v1/responses` stream (`stream: true`) and carry function tools, tool calls and

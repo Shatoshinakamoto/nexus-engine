@@ -212,7 +212,13 @@ export type DevelopAction =
   | "fastPort"
   | "fastVerify"
   | "fastEnable"
-  | "fastDisable";
+  | "fastDisable"
+  // NTI-112: hand an item to an external coding CLI (claude-rust core/src/cli_worker_bridge.rs); the model may
+  // only read the presets.
+  | "cliWorkerPresets"
+  | "cliWorkerRun"
+  | "cliWorkerApply"
+  | "cliWorkerDiscard";
 
 /** One ranked function from a fast-anything scan (fast_kit::scan_view). */
 export interface FastHotspot {
@@ -357,3 +363,60 @@ export interface ExplainOutline {
 }
 
 export type DevelopActResult = { ok: true; value?: unknown; rev?: number; run?: DevCheckRun; scan?: { findings: CreditFinding[]; truncated: boolean; filesRead: number }; compare?: CreditCompareResult; converge?: ConvergeReport; explain?: ExplainOutline; untrackedHint?: boolean } | DevelopFail;
+
+/** NTI-112: one external CLI worker preset (cliWorkerPresets). */
+export interface CliWorkerPreset {
+  id: "qwen-code" | "codex" | "claude-code";
+  name: string;
+  program: string;
+  wire: string;
+  licence: string;
+  terms: string;
+  advisory: string;
+  installed: boolean;
+}
+
+/** cliWorkerPresets value. */
+export interface CliWorkerPresets {
+  presets: CliWorkerPreset[];
+  refused: { tool: string; why: string }[];
+  defaults: { budget: number; minutes: number };
+  limits: { minBudget: number; maxBudget: number; maxMinutes: number };
+  sandbox: string;
+  runtimeUp: boolean;
+}
+
+/** Token counts the relay read from the runtime's answers for one run. */
+export interface CliWorkerUsage {
+  requests: number;
+  metered: number;
+  unmetered: number;
+  failed: number;
+  prompt: number;
+  completion: number;
+  total: number;
+  budget: number;
+  budgetReached: boolean;
+  refused: number;
+  blocked: number;
+}
+
+/** cliWorkerRun value. */
+export interface CliWorkerRun {
+  runId: string;
+  preset: string;
+  model: string;
+  exitCode: number | null;
+  timedOut: boolean;
+  seconds: number;
+  usage: CliWorkerUsage;
+  changes: { path: string; kind: "added" | "modified" | "deleted"; sha256: string; bytes: number }[];
+  changesDigest: string;
+  changeError: string | null;
+  checks: { name: string; ran: boolean; passed?: boolean; exitCode?: number | null; timedOut?: boolean; tail?: string; why?: string }[];
+  outputTail: string;
+  threadId: string;
+  noteId: string;
+  sandbox: string;
+  copied: { files: number; bytes: number; skippedSecret: number; skippedBig: number; skippedLinks: number };
+}

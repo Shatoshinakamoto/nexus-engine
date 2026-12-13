@@ -1,3 +1,14 @@
+## 2026-12-13 — CLI workers: sandboxed external coding tools with a counting relay (NTI-112)
+- **Type:** hardening + accepted risk
+- **CVE / CWE / advisory:** none for the tools used (OSV 2026-12-13: @qwen-code/qwen-code 0.29.10, @openai/codex 0.177.3, @anthropic-ai/claude-code 2.1.346, httpdate 1.0.3); controls for CWE-78, CWE-22, CWE-59, CWE-200, CWE-367, CWE-441, CWE-526, CWE-770, CWE-798, CWE-918
+- **Severity:** n/a (new feature)
+- **Affected:** claude-rust `core/src/cli_worker.rs`, `core/src/cli_worker_bridge.rs`, `core/src/develop_bridge.rs`; claude-ui `DevelopCliWorker.tsx`
+- **What changed:** person-only run and apply with native dialogs; tools run in the `mcp_stdio` sandbox on a copy without secret-looking files, with a placeholder key and the reduced environment; a 127.0.0.1 relay serves only the chat routes to a loopback upstream, drops Authorization, caps bodies and connections, and enforces a token budget; apply re-checks the SHA-256 list. Aider stays refused (CVE-2026-10175 / CVE-2026-10177 unfixed).
+- **Accepted risks:** (1) the network stays on inside the sandbox because the relay is a loopback socket; a tool could reach the internet, but it holds no real key and the project copy has no secret-looking files. (2) On Windows the worker runs without a sandbox; the dialog warns. (3) Claude Code is proprietary and runs under the person's own Anthropic terms. (4) The budget is checked between calls, so one call can overshoot it.
+- **Why it is secure now:** least privilege (NIST AC-6), boundary protection of the relay (SC-7), audit of each run/apply (AU-2, AU-10), integrity check before writing (SI-7).
+- **Verification:** `cargo test -p claude-rust-core --lib` (533 passed), `cli_worker_real_flow` gate runs with real Codex and Qwen Code (see `docs/features/cli-workers.md` Test evidence), claude-ui `npm test` (567 passed).
+
+
 ## 2026-12-13 — Runtime dialect adapters v2 keep named refusals and bounds (NTI-100)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-20, CWE-117, CWE-400 considered)
@@ -13,6 +24,7 @@
 - **Why it is secure now:** allow-list input validation and resource bounds (OWASP ASVS V5.1, NIST SI-10, SC-5).
 - **Verification:** `cargo test -p nexus-runtime --lib dialects nti100`; live client gate in the NTI-100 HistoryTest
   run.
+
 ## 2026-12-13 — Notebook answers use only picked sources, local models and system citations (NTI-107)
 - **Type:** hardening (new feature)
 - **CVE / CWE / advisory:** none; CWE-89, CWE-918, CWE-601, CWE-400, CWE-117, CWE-79, CWE-915, OWASP LLM01/LLM09

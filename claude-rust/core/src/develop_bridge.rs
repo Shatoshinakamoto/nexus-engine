@@ -52,7 +52,7 @@ fn bad_request(msg: impl Into<String>) -> Value {
 }
 
 impl Bridge {
-    fn develop_store(&self) -> DevelopStore {
+    pub(super) fn develop_store(&self) -> DevelopStore {
         DevelopStore::new(self.deps.develop_dir.clone())
     }
 
@@ -129,6 +129,10 @@ impl Bridge {
             // NTI-41: fast-anything card; the model may only read status (rule inside develop_fast).
             "fastStatus" | "fastScan" | "fastPort" | "fastVerify" | "fastEnable" | "fastDisable" => {
                 self.develop_fast(&action, actor, &payload).await
+            }
+            // NTI-112: CLI worker card; the model may only read the presets (rule inside develop_cli_worker).
+            "cliWorkerPresets" | "cliWorkerRun" | "cliWorkerApply" | "cliWorkerDiscard" => {
+                self.develop_cli_worker(&action, actor, &payload).await
             }
             "checkApprove" => self.develop_check_approve(&payload).await,
             "checkRun" => self.develop_check_run(&payload, false).await,

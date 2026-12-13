@@ -312,6 +312,37 @@ export function mockDevelopAct(action: DevelopAction, p: Record<string, unknown>
         return { ok: true, value: { id: fid, verified: true, fix: null } } as unknown as DevelopActResult;
     }
   }
+  // NTI-112: CLI worker card (mock: a short fake run; the real work is in claude-rust cli_worker_bridge.rs).
+  if (action.startsWith("cliWorker")) {
+    const presets = {
+      presets: [
+        { id: "qwen-code", name: "Qwen Code", program: "qwen", wire: "OpenAI chat completions", licence: "Apache-2.0", terms: "Runs under its own licence.", advisory: "OSV checked 2026-12-13: no known advisories.", installed: true },
+        { id: "codex", name: "Codex CLI", program: "codex", wire: "OpenAI Responses", licence: "Apache-2.0", terms: "Runs under its own licence.", advisory: "OSV checked 2026-12-13: no known advisories.", installed: false },
+        { id: "claude-code", name: "Claude Code", program: "claude", wire: "Anthropic messages", licence: "Proprietary", terms: "Use it under your own agreement.", advisory: "OSV checked 2026-12-13: no known advisories.", installed: false },
+      ],
+      refused: [{ tool: "aider", why: "Unfixed advisories; no preset." }],
+      defaults: { budget: 200000, minutes: 20 },
+      limits: { minBudget: 1000, maxBudget: 5000000, maxMinutes: 60 },
+      sandbox: "bubblewrap",
+      runtimeUp: true,
+    };
+    if (action === "cliWorkerPresets") return { ok: true, value: presets } as unknown as DevelopActResult;
+    if (model) return fail("Only the person can do that.");
+    if (!p.workspaceId) return fail("Attach the project's folder first (Chat › Workspace).");
+    if (action === "cliWorkerRun") {
+      if (!str(p.itemId)) return fail("Pick an item from the board.");
+      return { ok: true, value: {
+        runId: "cw_0123456789abcdef", preset: str(p.preset), model: str(p.model), exitCode: 0, timedOut: false, seconds: 42,
+        usage: { requests: 2, metered: 2, unmetered: 0, failed: 0, prompt: 3100, completion: 120, total: 3220, budget: Number(p.budget) || 200000, budgetReached: false, refused: 0, blocked: 0 },
+        changes: [{ path: "greet.py", kind: "modified", sha256: "ab".repeat(32), bytes: 52 }], changesDigest: "cd".repeat(32), changeError: null,
+        checks: [{ name: "unit tests", ran: true, passed: true, exitCode: 0, timedOut: false, tail: "OK" }],
+        outputTail: "I changed greet.py.", threadId: "", noteId: "", sandbox: "bubblewrap",
+        copied: { files: 2, bytes: 300, skippedSecret: 0, skippedBig: 0, skippedLinks: 0 },
+      } } as unknown as DevelopActResult;
+    }
+    if (action === "cliWorkerApply") return { ok: true, value: { written: 1, notDeleted: 0 } } as unknown as DevelopActResult;
+    if (action === "cliWorkerDiscard") return { ok: true, value: { discarded: str(p.runId) } } as unknown as DevelopActResult;
+  }
   switch (action) {
     case "projectCreate": {
       if (model && ("instructions" in p || "knowledge" in p || "repos" in p)) return fail("Only the person can set project instructions, knowledge and repositories.");
