@@ -1,3 +1,14 @@
+## 2026-12-13 - Embodied Part 2 studies: generator drew one parity class (EMB-30b)
+
+### Fixed
+- `crates/nexus-embodb/examples/emb_part2_studies.rs`: `Rng::usize` used the LCG's low bits (`next % bound`), whose
+  lowest bit alternates, so even-bounded choices drew one parity class. Now multiply-shift on the high 32 bits.
+  Re-run `HistoryTest/runs/2026-12-13_150119Z_emb-part2-studies_3cd8d16`: EMB-30 fixed 150 ms flaky 400/400 ->
+  181/400 (learned 19 -> 24/400, waiting 187.5 -> 113.9 s); EMB-31 random-walk coverage 27.7 % -> 93.4 % (novelty
+  frontier 100 %); EMB-27 5.0x -> 4.9x; EMB-21 partial items 928 -> 865. Every built module stays; the published
+  claims are corrected in `docs/research/emb-part2-studies.md` and the embodied plan (new row EMB-30b). Found while
+  mirroring EMB-30 on NXDB (nexus-database NXDB-58.30).
+
 ## 2026-12-13 - Decaying hot-expert tier, expert profile and MoE union estimate (BSL-9, BSL-10, BSL-12)
 ### Added
 - `NEXUS_EXPERT_TIER=1` (`crates/nexus-runtime/src/expert_tier.rs`, opt-in): a decaying set of hot experts per MoE layer

@@ -1,0 +1,11 @@
+id: 2026-12-13_150119Z_emb-part2-studies_3cd8d16
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 17.0
+commit: 3cd8d168b489808dff12182815d12e6426991e0a
+machine: cloud

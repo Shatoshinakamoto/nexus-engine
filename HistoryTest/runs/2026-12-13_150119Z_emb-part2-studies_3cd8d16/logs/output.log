@@ -1,0 +1,8 @@
+=== Embodied Intelligence DB Part 2 Pre-Build Studies ===
+[EMB-21 Rehearsal] batches=200 direct_partial_corrupt_batches=48 (partial_items=865) | rehearsal_caught_before_live=48 clean_committed=152 live_partial_corruptions=0
+[EMB-24 Effector Ladder] tasks=300 screenshot_first_avg=2750.0 tok / 3.60s (ok=297/300) | ladder_avg=643.5 tok / 0.75s (ok=300/300) | token_reduction=4.3x time_reduction=4.8x
+[EMB-27 World Atlas] goals=120 blind_probe_steps=2057 (ok=116) | world_atlas_route_steps=423 (ok=116) | step_reduction=4.9x
+[EMB-28 Vocal Gestures] classes=5 pcm_16k=128960 B | param_programs=508 B (compression=253.9x) | acoustic_classes_separable=true | human_listener_eval=untested_needs_PC
+[EMB-30 Learned Waits] steps=400 fixed_150ms=(flaky=181/400, wait=60s) | fixed_500ms=(flaky=0/400, wait=200s) | learned_p95=(flaky=24/400, wait=113.9s)
+[EMB-31 Sandbox Curiosity] states=64 budget=160 random_walk_avg=59.8 (93.4%) | novelty_frontier_avg=64.0 (100.0%)
+[EMB-33 Turn Taking] turns=300 fixed_350ms_interruptions=150/300 (50.0%) fixed_800ms_wait=800.0ms | learned_memory_interruptions=5/300 (1.7%) avg_wait=416.8ms
