@@ -2349,3 +2349,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_070012Z_claude-rust-core_b89fb1f,2026-12-13T07:00:12Z,claude-rust-core,b89fb1f,,cloud container,pass,561,0,5,claude-rust-core lib tests after NTI-120
 2026-12-13_070051Z_claude-ui_b89fb1f,2026-12-13T07:00:51Z,claude-ui,b89fb1f,,cloud container,pass,578,0,2,claude-ui tests after NTI-120
 2026-12-13_070146Z_nti121-real-dockerhub_b89fb1f,2026-12-13T07:01:46Z,nti121-real-dockerhub,b89fb1f,,cloud container,pass,1,0,0,NTI-121 real Docker Hub gate retry after pull limit reset
+2026-12-13_071110Z_nti122-real-civitai_1656613,2026-12-13T07:11:10Z,nti122-real-civitai,1656613,,cloud container,pass,1,0,0,"NTI-122 real Civitai gate: safe-content lock on real searches, LoRA download with SHA-256"
+2026-12-13_071120Z_claude-rust-core_1656613,2026-12-13T07:11:20Z,claude-rust-core,1656613,,cloud container,pass,567,0,5,claude-rust-core lib tests after NTI-122
+2026-12-13_071158Z_claude-ui_1656613,2026-12-13T07:11:58Z,claude-ui,1656613,,cloud container,pass,579,0,2,claude-ui tests after NTI-122
