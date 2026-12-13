@@ -190,6 +190,7 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
       eject: (model) => c("models.eject", { model }),
       loaded: () => c("models.loaded"),
       estimate: (path, contextLength) => c("models.estimate", contextLength ? { path, contextLength } : { path }),
+      importFiles: (mode, publisher, model) => c("models.import", { mode, ...(publisher ? { publisher } : {}), ...(model ? { model } : {}) }),
     },
     system: {
       stats: () => c("system.stats"),

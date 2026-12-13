@@ -255,6 +255,11 @@ pub fn list_direct_models(models_dir: &Path) -> Vec<DirectModel> {
     if let Some(hub) = hf_cache_root() {
         scan_hf_cache(&hub, &mut out);
     }
+    // NTI-128: files the desktop downloaded (Discover) or imported (`models.import`) live in the NEXUS library
+    // `~/.cache/nexus/models/<area>/<owner>/<name>/`; list them so My Models can load them.
+    if let Some(lib) = library_root() {
+        scan_library(&lib, &mut out);
+    }
     if s.ollama {
         if let Some(dir) = nexus_ollama::discover_models_dir(None) {
             for m in nexus_ollama::list_ollama_models(&dir).unwrap_or_default() {
@@ -375,6 +380,57 @@ pub fn extra_roots() -> Vec<PathBuf> {
     std::env::split_paths(&v).filter(|p| !p.as_os_str().is_empty() && p.is_dir()).take(8).collect()
 }
 
+/// Areas of the NEXUS library the desktop writes: `imported` (NTI-128 `models.import`) and one folder per Discover
+/// source (NTI-32, NTI-118..122).
+const LIBRARY_AREAS: [&str; 6] = ["imported", "hf", "modelscope", "docker", "ollama", "civitai"];
+
+/// The NEXUS library `~/.cache/nexus/models` (the folder NEXUS Desktop downloads and imports into), unless
+/// `NEXUS_DIRECT_LIBRARY=0`. Security: a fixed folder under the person's home; nothing outside it is followed.
+pub fn library_root() -> Option<PathBuf> {
+    if matches!(std::env::var("NEXUS_DIRECT_LIBRARY").ok().as_deref().map(str::trim), Some("0") | Some("false") | Some("off")) {
+        return None;
+    }
+    let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"))?;
+    let dir = PathBuf::from(home).join(".cache").join("nexus").join("models");
+    dir.is_dir().then_some(dir)
+}
+
+/// Lists `<lib>/<area>/<owner>/<name>/` folders of the NEXUS library under the name prefix `<area>--<owner>--<name>`
+/// (so they never shadow models-folder names). Owner and name folders that are links are skipped, and every listed
+/// entry must resolve inside the library (CWE-59, CWE-22); counts are bounded (CWE-400).
+fn scan_library(lib: &Path, out: &mut Vec<DirectModel>) {
+    let is_real_dir = |p: &Path| std::fs::symlink_metadata(p).is_ok_and(|m| m.is_dir());
+    for area in LIBRARY_AREAS {
+        let area_dir = lib.join(area);
+        if !is_real_dir(&area_dir) {
+            continue;
+        }
+        for owner in std::fs::read_dir(&area_dir).into_iter().flatten().flatten().take(MAX_LISTED) {
+            let op = owner.path();
+            let oname = owner.file_name().to_string_lossy().to_string();
+            if oname.starts_with('.') || !is_real_dir(&op) {
+                continue;
+            }
+            for model in std::fs::read_dir(&op).into_iter().flatten().flatten().take(MAX_LISTED) {
+                let mp = model.path();
+                let mname = model.file_name().to_string_lossy().to_string();
+                if mname.starts_with('.') || !is_real_dir(&mp) || out.len() >= MAX_LISTED {
+                    continue;
+                }
+                let prefix = format!("{area}--{oname}--{mname}");
+                let before = out.len();
+                scan_root(&mp, lib, Some(&prefix), out);
+                // A folder with one model file lists as `<area>--<owner>--<name>` alone (no repeated stem).
+                if out.len() == before + 1 && out[before].source == DirectSource::Gguf {
+                    if crate::server::validate_model_name(&prefix).is_ok() {
+                        out[before].name = prefix;
+                    }
+                }
+            }
+        }
+    }
+}
+
 /// The Hugging Face hub cache (`HF_HUB_CACHE`, else `HF_HOME/hub`, else `~/.cache/huggingface/hub`) when
 /// `NEXUS_DIRECT_HF_CACHE=1`. Security: opt-in; nothing outside this root is ever followed.
 pub fn hf_cache_root() -> Option<PathBuf> {
@@ -453,10 +509,13 @@ pub fn resolve_direct_name(models_dir: &Path, name: &str) -> Option<DirectModel>
     // SECURITY: a folder entry must stay inside the models folder after resolving links (CWE-22, CWE-59).
     if matches!(found.source, DirectSource::Gguf | DirectSource::Safetensors) {
         let p = std::fs::canonicalize(&found.path).ok()?;
-        // NFL-5: the entry must sit inside the models folder, an opted-in extra folder or the opted-in HF cache.
+        // NFL-5: the entry must sit inside the models folder, an opted-in extra folder, the opted-in HF cache or
+        // (NTI-128) the NEXUS library.
         let mut roots = vec![models_dir.to_path_buf()];
         roots.extend(extra_roots());
         roots.extend(hf_cache_root());
+        // NTI-128: or the NEXUS library the desktop downloads and imports into.
+        roots.extend(library_root());
         if !roots.iter().filter_map(|r| std::fs::canonicalize(r).ok()).any(|r| p.starts_with(&r)) {
             return None;
         }
@@ -590,6 +649,43 @@ mod tests {
         scan_root(&base, &base, Some("dir"), &mut out);
         assert_eq!(out.len(), 1);
         assert_eq!(out[0].name, "dir--m");
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    /// NTI-128: imported and downloaded files in the NEXUS library are listed under `<area>--<owner>--<name>`;
+    /// links and wrong areas are not.
+    #[test]
+    fn library_lists_imported_and_downloaded_models() {
+        let base = std::env::temp_dir().join(format!("nti128-lib-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let one = base.join("imported/local/tiny-q4");
+        std::fs::create_dir_all(&one).unwrap();
+        std::fs::write(one.join("tiny-q4.gguf"), b"GGUF-x").unwrap();
+        let two = base.join("hf/acme/pair");
+        std::fs::create_dir_all(&two).unwrap();
+        std::fs::write(two.join("a-q4.gguf"), b"GGUF-a").unwrap();
+        std::fs::write(two.join("a-q8.gguf"), b"GGUF-b").unwrap();
+        std::fs::create_dir_all(base.join("elsewhere/x/y")).unwrap();
+        std::fs::write(base.join("elsewhere/x/y/z.gguf"), b"GGUF-z").unwrap();
+        #[cfg(unix)]
+        {
+            let outside = std::env::temp_dir().join(format!("nti128-out-{}", std::process::id()));
+            std::fs::create_dir_all(&outside).unwrap();
+            std::fs::write(outside.join("evil.gguf"), b"GGUF-e").unwrap();
+            std::fs::create_dir_all(base.join("imported/bad")).unwrap();
+            std::os::unix::fs::symlink(&outside, base.join("imported/bad/link")).unwrap();
+            std::os::unix::fs::symlink(outside.join("evil.gguf"), one.join("evil.gguf")).unwrap();
+        }
+        let mut out = Vec::new();
+        scan_library(&base, &mut out);
+        let mut names: Vec<_> = out.iter().map(|m| m.name.clone()).collect();
+        names.sort();
+        assert_eq!(
+            names,
+            vec!["hf--acme--pair--a-q4", "hf--acme--pair--a-q8", "imported--local--tiny-q4"],
+            "{names:?}"
+        );
+        assert!(out.iter().all(|m| crate::server::validate_model_name(&m.name).is_ok()));
         let _ = std::fs::remove_dir_all(&base);
     }
 

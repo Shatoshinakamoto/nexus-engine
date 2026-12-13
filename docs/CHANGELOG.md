@@ -1,3 +1,14 @@
+## 2026-12-13 - Import local model files into My Models (NTI-128)
+### Added
+- My Models › **Import files…** (bridge `models.import`, `claude-rust/core/src/model_import.rs`): choose GGUF or
+  safetensors files in the native dialog and copy, hard-link or move them into
+  `~/.cache/nexus/models/imported/<publisher>/<model>/` after one native confirmation (LM Studio `lms import`
+  counterpart). Copies report their SHA-256. BRIDGE_METHODS is now 116.
+- nexus-runtime lists the NEXUS library (`imported`, `hf`, `modelscope`, `docker`, `ollama`, `civitai` areas) as
+  `<area>--<owner>--<name>`, so imported and Discover-downloaded models load from My Models (`NEXUS_DIRECT_LIBRARY=0`
+  turns it off).
+- Gate: `scripts/research/nti128_import_gate.py` + ignored test `claude-rust/core/tests/nti128_real_import.rs`.
+
 ## 2026-12-13 - Cloud tab in Discover: OpenRouter catalog through Connections (NTI-125)
 ### Added
 - **Cloud (OpenRouter)** source chip: OpenRouter's public model catalog with context length, price per million

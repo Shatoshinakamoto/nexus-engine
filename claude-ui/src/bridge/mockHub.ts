@@ -303,6 +303,16 @@ export function createMockHub(audit: (action: string, target: string, decision: 
         const ctx = contextLength ?? 4096;
         return { ok: true, data: { path, fit: { context_len_used: ctx, estimated_total_bytes: 900 * 1024 ** 2 + ctx * 24_576 } } };
       },
+      async importFiles(mode, publisher, model) {
+        // Demo: one GGUF imported, one pickle file skipped (the real bridge asks natively first).
+        const pub = publisher || "local";
+        const name = model || "my-model-q4_k_m";
+        return {
+          ok: true,
+          imported: [{ name: `${name}.gguf`, dest: `~/.cache/nexus/models/imported/${pub}/${name}/${name}.gguf`, repo: `${pub}/${name}`, format: "gguf", size: 1_100_000_000, sha256: mode === "copy" ? "ab".repeat(32) : null }],
+          skipped: [{ name: "model.bin", reason: "Only .gguf and .safetensors files can be imported (pickle formats can run code when loaded)." }],
+        };
+      },
     },
     system: {
       async stats() {

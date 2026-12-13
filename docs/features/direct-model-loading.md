@@ -117,6 +117,11 @@ cannot shadow a models-folder name. `NEXUS_DIRECT_HF_CACHE=1` lists the Hugging 
 `hf--<org>__<name>__<rev8>` (safetensors folder) or `hf--<org>__<name>__<rev8>--<file>` (GGUF). Snapshot files are
 symlinks into the cache's `blobs/`; they are followed only when they resolve inside the cache root (CWE-59, CWE-22).
 Example: `NEXUS_DIRECT_LOAD=1 NEXUS_DIRECT_HF_CACHE=1 NEXUS_DIRECT_DIRS=/data/models:/mnt/more nexus-runtime ...`.
+**NEXUS library (`NTI-128`, 2026-12-13, on by default).** The folder NEXUS Desktop downloads and imports into,
+`~/.cache/nexus/models`, is listed too: each `<area>/<owner>/<name>/` folder (areas `imported`, `hf`, `modelscope`,
+`docker`, `ollama`, `civitai`) is listed as `<area>--<owner>--<name>` (one GGUF in the folder) or
+`<area>--<owner>--<name>--<stem>` (several). Owner and name folders that are links are skipped and every entry must
+resolve inside the library (CWE-59, CWE-22). `NEXUS_DIRECT_LIBRARY=0` turns it off.
 **llamafile (PRC-12b, 2026-12-12).** A `*.llamafile` is a program with a ZIP archive appended; its weights are a
 stored `.gguf` member. `nexus_ollama::llamafile::find_gguf_member` reads only the ZIP end records, the central
 directory and one local header (absolute or archive-relative offsets, ZIP64 for files over 4 GiB), and the GGUF is

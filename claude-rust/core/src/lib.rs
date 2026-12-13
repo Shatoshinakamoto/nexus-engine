@@ -126,6 +126,7 @@ pub mod source_ollama;
 pub mod source_civitai;
 pub mod collections;
 pub mod source_openrouter;
+pub mod model_import;
 pub mod hub_downloads;
 pub mod hub_shelf;
 pub mod mcp_link;

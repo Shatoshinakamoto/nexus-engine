@@ -555,6 +555,8 @@ pub(crate) mod testdialog {
         pub queue: Mutex<std::collections::VecDeque<bool>>,
         pub delay: Duration,
         pub asked: Mutex<Vec<DialogQuestion>>,
+        /// What the "Browse files" dialog returns (NTI-128 tests); None = cancelled.
+        pub picks: Mutex<Option<Vec<std::path::PathBuf>>>,
     }
 
     impl ScriptedDialog {
@@ -564,6 +566,7 @@ pub(crate) mod testdialog {
                 queue: Mutex::new(Default::default()),
                 delay,
                 asked: Mutex::new(vec![]),
+                picks: Mutex::new(None),
             })
         }
     }
@@ -581,6 +584,11 @@ pub(crate) mod testdialog {
                     None => std::future::pending().await,
                 }
             })
+        }
+
+        fn pick_paths(&self, _folder: bool) -> BoxFuture<Option<Vec<std::path::PathBuf>>> {
+            let picks = self.picks.lock().unwrap().clone();
+            Box::pin(async move { picks })
         }
     }
 }

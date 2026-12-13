@@ -115,6 +115,16 @@ flowchart LR
   until Save asks natively there, and the key never leaves the OS key store except to that host. **Run it locally**
   (open-weight rows) opens the model's Hugging Face repository in Discover. Licence and size filters do not apply
   to cloud rows (no weights are downloaded). The catalog switch ("Search model catalogs") must be on.
+- **Import model files (`NTI-128`, like LM Studio's documented `lms import`).** My Models › **Import files…**
+  asks how (Copy, Hard link on the same drive, Move on the same drive) and for optional publisher / model names, then
+  opens the operating system's file dialog. Each chosen file is checked in the shell (`core/src/model_import.rs`): a
+  regular file (not a link), an allow-listed name, GGUF magic or a valid safetensors header (pickle formats never),
+  at most 16 files. One native confirmation names every file, its destination
+  `~/.cache/nexus/models/imported/<publisher>/<model>/<file>` (publisher `local` and the file name by default) and
+  the mode; nothing is written before Allow. Copies go to a temporary name, are hashed (SHA-256 shown) and renamed
+  into place; an existing file is never overwritten. nexus-runtime lists the NEXUS library
+  (`imported`, `hf`, `modelscope`, `docker`, `ollama`, `civitai` areas) as `<area>--<owner>--<name>`, so imported
+  and downloaded models show in My Models and load (switch off with `NEXUS_DIRECT_LIBRARY=0`).
 - **Filters beyond LM Studio (`NTI-127`).** Format adds ONNX, GPTQ, AWQ, FP8, diffusion pipelines and LoRA
   adapters; capability adds rerank, speech to text, text to speech, image and video generation; sort adds Newest.
   The source does what it can itself (Hugging Face `filter=license:<id>` for one licence, `gated=false` for "No
@@ -207,6 +217,7 @@ flowchart LR
 | Civitai serves mature, pickled, mislabelled or redirected content (`NTI-122`) | Safe-content lock (PG only, not `nsfw`/`minor`/`poi`, blocked words in name and tags) on search, details, card, files and download, locked on with no switch; safetensors only with both Civitai scans passed; SHA-256 required; file names from an ASCII allow-list or a fixed name; description reduced to plain text; downloads only via `civitai.com`, `b2.civitai.com` and the R2 bucket | CWE-502, CWE-494, CWE-22, CWE-79, CWE-918, CWE-400 |
 | A curated collection is changed or names a bad file (`NTI-124`) | Compiled in with its SHA-256 pinned (a different file is refused whole); every entry re-checked (repository, 40-hex commit, paths, SHA-256, known licence); gallery and Hugging Face digests had to agree at build time; rows open Hugging Face at the pinned commit, so the Hub's LFS SHA-256 checks the download | CWE-494, CWE-22, CWE-20 |
 | The cloud catalog points the app elsewhere or injects text (`NTI-125`) | Only the fixed catalog address is requested, with no key and nothing from the window; model ids allow-listed; Hugging Face ids must pass the repository pattern before "Run it locally"; prices must be finite and not negative; texts capped; the Connection is only prefilled, Save still asks natively and names the host the key goes to | CWE-918, CWE-20, CWE-22, CWE-522, CWE-862 |
+| An imported file is a link, a swapped file, a pickle or lands outside the library (`NTI-128`) | Files come only from the OS dialog; links, non-regular and empty files refused; the opened file must be the checked one (device + inode) and is re-checked right before link or move; type by content (GGUF magic, safetensors header), pickle never; names allow-listed (ASCII letters, digits, `.`, `_`, `-`), destination built from checked parts under `imported/`, its folders must be real folders; never overwrites (create-new temp + rename, hard link instead of rename for Move); one native confirmation per import, audited; runtime lists library entries only when they resolve inside the library | CWE-59, CWE-367, CWE-434, CWE-502, CWE-22, CWE-73, CWE-400, NIST AC-3, AU-2 |
 | A file from a new source is swapped in transit (`NTI-119`) | Non-Hugging Face files are refused unless the source lists a SHA-256; ModelScope files without one are not shown; the hash is checked before the file is moved into place, a mismatch deletes it | CWE-494, NIST SI-7 |
 | Hostile filter values from the window (`NTI-127`) | Licence ids must exist in the compiled-in registry; sizes are finite numbers 0 to 10,000 billion with min <= max; formats, tasks, sorts and fit choices are allow-listed; all checked before any request | CWE-20, CWE-74 |
 | A filter shows a model whose licence or size is unknown as if it matched | Unknown licence, size or memory reading hides the row for any filter that needs it (LIC rule: unknown = fail closed); absurd parameter counts (> 10 trillion) are treated as unknown; size math is saturating | CWE-697, CWE-190 |
@@ -302,11 +313,18 @@ unchanged from the last `cargo audit` / OSV check of the existing lockfiles (see
   app's site data). Scores are an Elo estimate over few votes, not a benchmark; LiveCodeBench-style evals stay the
   main measure.
 - **Split view's second pane** is temporary: closing it deletes that conversation.
+- **Import (`NTI-128`)**: Hard link and Move work only on the same drive (the dialog says to use Copy otherwise).
+  A hard-linked file is the same file in both places: editing it elsewhere changes the imported model. Link and Move
+  do not hash the file (no read). Split GGUF sets import shard by shard under one model name (pass the same model
+  name). Windows import on the owner's PC is a PC check (NTI-PC-MM-9).
 
 ## 7. Troubleshooting
 
 | Symptom | Cause and fix |
 |---|---|
+| Import says "Hard links work only on the same drive" | The file is on another drive or file system; choose Copy. |
+| Import skips a file "named .gguf but is not a GGUF file" | The file is damaged or not a model; re-download it. `.bin`/`.pt`/`.ckpt` files are never imported (pickle). |
+| An imported model is missing from My Models | Press Refresh; the runtime lists `imported--<publisher>--<model>`; check `NEXUS_DIRECT_LIBRARY` is not `0` and direct loading is on. |
 | "Model search is off" | Settings › Privacy › allow catalog search (the same switch as the existing catalog search). |
 | Download asks for an Offline Mode exception | Offline Mode is on; the dialog lets this one download through; Offline Mode stays on. |
 | Job failed: "did not match the SHA-256 that <source> lists" | The file was corrupted or swapped in transit and was deleted; press Retry. |

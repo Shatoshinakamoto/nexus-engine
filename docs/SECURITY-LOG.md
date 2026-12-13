@@ -1,3 +1,24 @@
+## 2026-12-13 — Import local model files: dialog-only paths, content check, no overwrite (NTI-128)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-59, CWE-367, CWE-434, CWE-502, CWE-22, CWE-73, CWE-400
+- **Severity:** n/a (new feature, built with the controls below)
+- **Affected:** claude-rust/core/src/model_import.rs (new), hub_bridge.rs (`models.import`), approvals.rs (test
+  dialog only), crates/nexus-runtime/src/direct_load.rs (library listing), claude-ui MyModels.tsx
+- **What changed:** files come only from the OS file dialog; a chosen link, non-regular, empty or oversized file is
+  refused; the opened file must be the one checked (device + inode), re-checked right before link or move; type is
+  judged by content (GGUF magic, safetensors header) and pickle formats are never imported; file, publisher and model
+  names are allow-listed and the destination is built under `imported/` from checked parts, whose folders must be
+  real folders; copies use a create-new temporary name then rename; Move is hard link + unlink so an existing file is
+  never replaced; at most 16 files; one native confirmation names every file, destination and mode, and the result
+  is audited. The runtime lists library folders only when they are real folders and every entry resolves inside the
+  library.
+- **Why it is secure now:** link-following, swap and overwrite paths are closed (CWE-59, CWE-367), unsafe formats
+  cannot enter (CWE-434, CWE-502), writes stay inside the library (CWE-22, CWE-73), and nothing happens without the
+  person's native approval (NIST AC-3, AU-2).
+- **Verification:** `cargo test -p claude-rust-core --lib nti128` (3), `bridge::tests::models_import_asks_then_imports_checked_files`,
+  `cargo test -p nexus-runtime --lib direct_load` (5), real gate `scripts/research/nti128_import_gate.py` (pass;
+  HistoryTest run nti128-import-gate).
+
 ## 2026-12-13 — Cloud tab: fixed catalog address, prefilled (not saved) Connection (NTI-125)
 - **Type:** hardening (new feature built with controls)
 - **CVE / CWE / advisory:** none; controls for CWE-918, CWE-20, CWE-22, CWE-522, CWE-862, CWE-400
