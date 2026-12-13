@@ -55,8 +55,10 @@ Copyright (c) 2026 Jesús Gulfo
   the batch identity tools are written anew in
   crates/nexus-runtime/src/step_clock.rs,
   crates/nexus-runtime/tests/bsl19_batch_identity.rs and
-  scripts/research/bsl19_serve_identity.py. The full MIT licence text is in
-  third_party/licenses/basalt-MIT.txt.
+  scripts/research/bsl19_serve_identity.py. The K8V5 KV page layout on
+  Hadamard-rotated heads (include/basalt/kernels/kv_k8v5.cuh) is written anew
+  in crates/nexus-runtime/src/kv_store.rs and kv_attention.rs (BSL-16). The
+  full MIT licence text is in third_party/licenses/basalt-MIT.txt.
 
 fast-anything (https://github.com/EL4CTEO/fast-anything), MIT License OR
 Apache License 2.0, Copyright (c) 2026 EL4CTEO

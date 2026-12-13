@@ -260,6 +260,21 @@
    ],
    "licence": "MIT",
    "date": "2026-12-13"
+  },
+  {
+   "item": "BSL-16",
+   "kind": "design",
+   "upstream_files": [
+    "include/basalt/kernels/kv_k8v5.cuh",
+    "src/kernels/cuda/dense_ops_attn_prep.cuh"
+   ],
+   "upstream_commit": "2b9ba7fdab2bb7a40b72f200caa8006355ed7b76",
+   "nexus_files": [
+    "crates/nexus-runtime/src/kv_store.rs",
+    "crates/nexus-runtime/src/kv_attention.rs"
+   ],
+   "licence": "MIT",
+   "date": "2026-12-13"
   }
  ]
 }

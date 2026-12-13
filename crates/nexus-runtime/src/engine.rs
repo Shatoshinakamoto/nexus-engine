@@ -894,15 +894,18 @@ impl KvLayerCache {
         }
         let slot = self.seq_len % KV_PAGE_TOKENS;
         if slot == 0 && (self.k_pages.len() + self.base) * KV_PAGE_TOKENS == self.seq_len {
-            // int8c keeps page 0 exact: its mean becomes the key centre for every later page.
-            let fmt = if self.store == KvStore::Int8Centered && self.k_pages.is_empty() && self.base == 0 {
+            // int8c (and k8v5) keep page 0 exact: its mean becomes the key centre for every later page.
+            // BSL-16: k8v5 centres its keys the same way.
+            let centred = matches!(self.store, KvStore::Int8Centered | KvStore::K8V5);
+            let fmt = if centred && self.k_pages.is_empty() && self.base == 0 {
                 KvStore::F32
             } else {
                 self.store
             };
             let (stride, group) = (self.kv_stride, self.group);
             self.k_pages.push(std::sync::Arc::new(KvPageBuf::new(fmt, stride, group)));
-            self.v_pages.push(std::sync::Arc::new(KvPageBuf::new(fmt, stride, group)));
+            // BSL-16: K8V5 stores values in their own (Q5_1) layout; every other format uses one layout for both.
+            self.v_pages.push(std::sync::Arc::new(KvPageBuf::new_value(fmt, stride, group)));
         }
         let page = self.seq_len / KV_PAGE_TOKENS - self.base;
         let (stride, group) = (self.kv_stride, self.group);
@@ -918,7 +921,7 @@ impl KvLayerCache {
         );
         std::sync::Arc::make_mut(&mut self.v_pages[page]).write_row(slot, stride, group, v_vec, None);
         self.seq_len += 1;
-        if self.store == KvStore::Int8Centered
+        if matches!(self.store, KvStore::Int8Centered | KvStore::K8V5)
             && self.seq_len == KV_PAGE_TOKENS
             && self.centre.is_none()
             && self.base == 0
@@ -1052,10 +1055,16 @@ impl KvLayerCache {
 
     /// NXDB-32: the key and value rows of the first `n` tokens as `f32` (`n * kv_stride` values each), for writing a
     /// prefix to disk. `None` when they cannot be exported so that re-appending gives the same pages: pages were
-    /// freed (AR-07), `n` is past the cached tokens, or the format is int8c (its scales would be recomputed).
+    /// freed (AR-07), `n` is past the cached tokens, or the format is int8c or k8v5 (their scales would be
+    /// recomputed from already-rounded values).
     pub(crate) fn export_rows(&self, n: usize) -> Option<(Vec<f32>, Vec<f32>)> {
         use crate::kv_store::KvStore;
-        if n == 0 || n > self.seq_len || self.reclaimed_tokens() > 0 || self.store == KvStore::Int8Centered {
+        // int8c and k8v5 are refused: re-quantizing decoded rows would not rebuild the same pages.
+        if n == 0
+            || n > self.seq_len
+            || self.reclaimed_tokens() > 0
+            || matches!(self.store, KvStore::Int8Centered | KvStore::K8V5)
+        {
             return None;
         }
         let (kp, vp) = self.page_views();
