@@ -1144,6 +1144,62 @@ pub struct InferenceState {
     /// PRC-35 (`SWM-17` expert-sharded stages): routed experts held by peers; `None` = every expert runs here.
     /// Set only by `swarm_stage` for states that never use the prefix cache or the batched pass.
     pub(crate) expert_offload: Option<ExpertOffloadRef>,
+    /// BSL-4 step 2a: while a speculative verify window runs on a model with Gated DeltaNet layers, the recurrent
+    /// state each layer had right after each verified position, so a rejected draft can be undone exactly (the
+    /// attention KV is cut back as before; a recurrent state cannot be cut back). `None` outside verify windows.
+    pub(crate) ssm_trail: Option<SsmTrail>,
+    /// BSL-4 step 2b: while the MTP drafter is on, the final residual (before the output norm) of every position this
+    /// state runs, newest last, for the drafter's own history. Bounded by [`MTP_TAP_MAX`]. `None` when off.
+    pub(crate) hidden_tap: Option<std::collections::VecDeque<(usize, Vec<f32>)>>,
+}
+
+/// BSL-4 step 2b: most positions [`InferenceState::hidden_tap`] keeps between two drafter syncs (oldest dropped
+/// first; a missing position only lowers the drafter's hit rate, never changes the output). Bounds memory (CWE-400).
+pub const MTP_TAP_MAX: usize = 8192;
+
+impl InferenceState {
+    /// BSL-4 step 2a: arms the recurrent-state trail for positions `from..upto` (what a speculative verify window
+    /// does); public for the cost study `examples/bsl4_verify_cost.rs` and tests. `upto <= from` disarms it.
+    pub fn arm_ssm_trail(&mut self, from: usize, upto: usize) {
+        self.ssm_trail = (upto > from).then(|| SsmTrail { from, upto, at: Default::default() });
+    }
+
+    /// BSL-4 step 2b: records `hidden` (one position's final residual) when the tap is on.
+    fn tap_hidden(&mut self, pos: usize, hidden: &[f32]) {
+        if let Some(tap) = self.hidden_tap.as_mut() {
+            if tap.len() >= MTP_TAP_MAX {
+                tap.pop_front();
+            }
+            tap.push_back((pos, hidden.to_vec()));
+        }
+    }
+}
+
+/// BSL-4 step 2a: recurrent-state snapshots taken during one verify window (see [`InferenceState::ssm_trail`]).
+///
+/// # Security
+/// Bounded: only positions `from..upto` are recorded, and `upto - from` is the window's draft count, itself capped by
+/// the drafters (`PROMPT_LOOKUP_MAX_DRAFT_M`), so memory is at most drafts x recurrent state (CWE-400).
+#[derive(Debug, Clone, Default)]
+pub struct SsmTrail {
+    /// First cache position to record (the window's `tok`).
+    pub(crate) from: usize,
+    /// One past the last position to record (the last draft is never needed: when it is accepted, the live state is
+    /// already right).
+    pub(crate) upto: usize,
+    /// Position -> per-layer state after that position (only recurrent layers are `Some`).
+    pub(crate) at: std::collections::BTreeMap<usize, Vec<Option<SsmLayerState>>>,
+}
+
+impl SsmTrail {
+    /// Records layer `layer_pos`'s state after position `pos` when the position is inside the window.
+    fn record(&mut self, pos: usize, layer_pos: usize, layers: usize, st: &SsmLayerState) {
+        if pos < self.from || pos >= self.upto || layer_pos >= layers {
+            return;
+        }
+        let row = self.at.entry(pos).or_insert_with(|| vec![None; layers]);
+        row[layer_pos] = Some(st.clone());
+    }
 }
 
 /// Most routed experts one remote expert call may name (CWE-400). Larger than any shipped `top_k`.
@@ -1503,6 +1559,8 @@ pub struct NexusEngine {
     /// BSL-9 / BSL-10 (opt-in, `NEXUS_EXPERT_TIER` / `NEXUS_EXPERT_TRACE`): the decaying hot-expert tier and the
     /// routing trace. Decided on the first MoE routing step; `None` inside = both off.
     expert_tier: std::sync::OnceLock<Option<std::sync::Mutex<ExpertTierRuntime>>>,
+    /// BSL-4 step 2b: the MTP block as a layer descriptor (`mtp.*` tensors), when the model has a usable one.
+    mtp_layer: std::sync::OnceLock<Option<LayerDescriptor>>,
 }
 
 /// BSL-9: the tier policy plus what the engine needs to act on it.
@@ -2118,6 +2176,17 @@ impl NexusEngine {
                 shortconv_weights.insert(layer_pos, load_shortconv_layer_weights(&file, layer)?);
             }
         }
+        // BSL-4 step 2b: the MTP block's small vectors (norms), present only when it was kept at load (`NEXUS_MTP`).
+        let mtp_vectors: Vec<String> = file
+            .manifest()
+            .tensors
+            .iter()
+            .filter(|t| t.name.starts_with("mtp.") && t.shape.len() == 1)
+            .map(|t| t.name.clone())
+            .collect();
+        for name in mtp_vectors {
+            norm_cache.insert(name.clone(), file.read_tensor_f32(&name)?);
+        }
 
         Ok(Self {
             file,
@@ -2186,6 +2255,7 @@ impl NexusEngine {
             batched_fit: std::sync::OnceLock::new(),
             ordered_reader: std::sync::OnceLock::new(),
             expert_tier: std::sync::OnceLock::new(),
+            mtp_layer: std::sync::OnceLock::new(),
         })
     }
 
@@ -3134,6 +3204,8 @@ impl NexusEngine {
             gate: None,
             gate_profile: None,
             expert_offload: None,
+            ssm_trail: None,
+            hidden_tap: None,
         })
     }
 
@@ -3152,6 +3224,7 @@ impl NexusEngine {
         state: &mut InferenceState,
     ) -> Result<Vec<f32>> {
         let hidden = self.forward_token_hidden(token_id, pos, state)?;
+        state.tap_hidden(pos, &hidden); // BSL-4 step 2b (no-op unless the MTP drafter is on)
         // 3./4. Final RMSNorm, LM head, Granite logit scale, Gemma 2 soft-cap, padding of unproducible rows.
         let logits = self.logits_from_hidden(&hidden, state)?;
         state.tokens_processed += 1;
@@ -3166,7 +3239,8 @@ impl NexusEngine {
     /// Same validation as `forward_token` (token id, position, RoPE limit, state shape; `CWE-20`, `CWE-125`,
     /// `CWE-400`), done by the shared helper before any weight is read.
     pub fn forward_token_no_logits(&self, token_id: u32, pos: usize, state: &mut InferenceState) -> Result<()> {
-        self.forward_token_hidden(token_id, pos, state)?;
+        let hidden = self.forward_token_hidden(token_id, pos, state)?;
+        state.tap_hidden(pos, &hidden); // BSL-4 step 2b (no-op unless the MTP drafter is on)
         state.tokens_processed += 1;
         Ok(())
     }
@@ -3360,7 +3434,7 @@ impl NexusEngine {
                 }
                 LayerKind::GatedDeltaNet => {
                     let t0 = layer_profile::start();
-                    self.run_gated_delta_block(layer, layer_pos, hidden, &mut norm_buf, state)?;
+                    self.run_gated_delta_block(layer, layer_pos, pos, hidden, &mut norm_buf, state)?;
                     layer_profile::add(&layer_profile::ATTN_NS, t0);
                     let t0 = layer_profile::start();
                     if layer.tensors.contains_key("router") {
@@ -4568,6 +4642,167 @@ impl NexusEngine {
         })
     }
 
+    /// BSL-4 step 2a (opt-in `NEXUS_SPEC_RECURRENT=1`): whether greedy draft-and-verify may run on this model although
+    /// it has recurrent layers. Only Gated DeltaNet layers qualify (their whole state is snapshotted per verified
+    /// position, see [`SsmTrail`]); Mamba, Mamba-2 and short-convolution layers keep the old refusal.
+    pub fn spec_recurrent_ok(&self) -> bool {
+        // The MTP drafter (`NEXUS_SPECULATIVE=mtp`) exists for exactly these models, so it implies the rollback.
+        let on = matches!(std::env::var("NEXUS_SPEC_RECURRENT").as_deref(), Ok("1") | Ok("on") | Ok("true"))
+            || crate::engine::mtp_selected();
+        on && self.file.manifest().layers.iter().all(|l| {
+            matches!(l.kind, LayerKind::AttentionMlp | LayerKind::AttentionMoe | LayerKind::GatedDeltaNet)
+        })
+    }
+
+    /// BSL-4 step 2b: the model's multi-token-prediction block as a layer descriptor, when the `mtp.*` tensors were
+    /// kept at load (`NEXUS_MTP=1` or `NEXUS_SPECULATIVE=mtp`) and every tensor the drafter runs is present. Only the
+    /// Qwen3.5 layout is recognised (gated attention, per-head q/k norms, dense SwiGLU FFN); anything else returns
+    /// `None` and the session decodes without this drafter.
+    ///
+    /// Design credit: running the checkpoint's own MTP layer as the drafter follows Basalt (MIT, Jesús Gulfo,
+    /// <https://github.com/jesdga95/basalt>, `src/models/qwen35/loaded.cpp`, `src/dense/forward_chunk.cpp`); no code
+    /// was copied.
+    pub fn mtp_layer(&self) -> Option<&LayerDescriptor> {
+        self.mtp_layer
+            .get_or_init(|| {
+                let arch = &self.file.manifest().architecture;
+                if !arch.variant.attn_output_gate {
+                    return None;
+                }
+                let roles = [
+                    ("attn_norm", "mtp.attn_norm.weight"),
+                    ("q_proj", "mtp.attn_q.weight"),
+                    ("k_proj", "mtp.attn_k.weight"),
+                    ("v_proj", "mtp.attn_v.weight"),
+                    ("o_proj", "mtp.attn_output.weight"),
+                    ("q_norm", "mtp.attn_q_norm.weight"),
+                    ("k_norm", "mtp.attn_k_norm.weight"),
+                    ("ffn_norm", "mtp.post_attention_norm.weight"),
+                    ("gate_proj", "mtp.ffn_gate.weight"),
+                    ("up_proj", "mtp.ffn_up.weight"),
+                    ("down_proj", "mtp.ffn_down.weight"),
+                ];
+                let extra = [
+                    "mtp.nextn.eh_proj.weight",
+                    "mtp.nextn.enorm.weight",
+                    "mtp.nextn.hnorm.weight",
+                    "mtp.nextn.shared_head_norm.weight",
+                ];
+                // SECURITY: every tensor must exist before the drafter is offered (fail closed, CWE-20).
+                if roles.iter().any(|(_, t)| self.file.tensor_entry(t).is_none())
+                    || extra.iter().any(|t| self.file.tensor_entry(t).is_none())
+                {
+                    return None;
+                }
+                let hs = arch.hidden_size;
+                // SECURITY: the fusing projection must map [embedding | hidden] (2 x hidden) to hidden (CWE-125).
+                if self.file.tensor_entry("mtp.nextn.eh_proj.weight").map(|e| e.shape.clone()) != Some(vec![hs, 2 * hs]) {
+                    return None;
+                }
+                Some(LayerDescriptor {
+                    index: self.file.manifest().layers.len(),
+                    kind: LayerKind::AttentionMlp,
+                    tensors: roles.iter().map(|(r, t)| (r.to_string(), t.to_string())).collect(),
+                    num_experts: None,
+                    top_k: None,
+                    ssm_d_inner: None,
+                    ssm_d_conv: None,
+                    ssm_d_state: None,
+                    ssm_dt_rank: None,
+                })
+            })
+            .as_ref()
+    }
+
+    /// BSL-4 step 2b: a state for the MTP block: one KV cache at layer position `layers` (the block's own), nothing
+    /// else. The block's attention reads only this cache.
+    pub(crate) fn mtp_new_state(&self) -> Result<InferenceState> {
+        let layer = self.mtp_layer().ok_or_else(|| RuntimeError::InvalidInput("this model has no MTP block".into()))?;
+        let mut st = self.new_state()?;
+        st.kv_caches.iter_mut().for_each(|c| *c = None);
+        st.ssm_states.iter_mut().for_each(|c| *c = None);
+        let (_, n_kv, hd) = self.attn_geometry(layer);
+        let stride = n_kv.saturating_mul(hd);
+        if stride == 0 {
+            return Err(RuntimeError::Format("MTP block has no key/value heads".into()));
+        }
+        st.kv_caches.push(Some(KvLayerCache::with_store(stride, hd, self.kv_store())));
+        st.ssm_states.push(None);
+        Ok(st)
+    }
+
+    /// BSL-4 step 2b: one MTP position. `h_normed` is the main model's final hidden after its output norm at cache
+    /// position `pos` (or, for a chained draft, the block's own normed output), `next` the token at `pos + 1`. Runs
+    /// `enorm(embed(next)) | hnorm(h)`, `eh_proj`, the block's attention (appending at `pos` to its own cache) and FFN.
+    /// Returns the block's normed output and, when `want_token`, the greedy token it predicts for `pos + 2`.
+    ///
+    /// # Security
+    /// Ids, positions and widths are checked by the helpers it calls (CWE-125, CWE-20); the LM head is the model's
+    /// own and argmax only looks at producible rows.
+    pub(crate) fn mtp_step(
+        &self,
+        h_normed: &[f32],
+        next: u32,
+        pos: usize,
+        state: &mut InferenceState,
+        want_token: bool,
+    ) -> Result<(Vec<f32>, Option<u32>)> {
+        let layer = self.mtp_layer().ok_or_else(|| RuntimeError::InvalidInput("this model has no MTP block".into()))?;
+        let arch = &self.file.manifest().architecture;
+        let hs = arch.hidden_size;
+        let eps = arch.rms_norm_eps;
+        // SECURITY: one hidden row of the model width (CWE-125).
+        if h_normed.len() != hs || pos >= arch.max_seq_len {
+            return Err(RuntimeError::InvalidInput("MTP input does not fit the model".into()));
+        }
+        let emb = self.token_embedding(next)?;
+        let mut cat = vec![0.0f32; 2 * hs];
+        rmsnorm(&emb, self.get_norm("mtp.nextn.enorm.weight")?, eps, &mut cat[..hs])?;
+        rmsnorm(h_normed, self.get_norm("mtp.nextn.hnorm.weight")?, eps, &mut cat[hs..])?;
+        let mut z = vec![0.0f32; hs];
+        self.linear("mtp.nextn.eh_proj.weight", &cat, &mut z, state)?;
+        let mut norm_buf = vec![0.0f32; hs];
+        let mut proj_buf = vec![0.0f32; hs];
+        let lp = layer.index;
+        self.run_attention_block(layer, lp, pos, &mut z, &mut norm_buf, &mut proj_buf, state)?;
+        self.run_dense_mlp_block(layer, &mut z, &mut norm_buf, &mut proj_buf, state)?;
+        let mut out = vec![0.0f32; hs];
+        rmsnorm(&z, self.get_norm("mtp.nextn.shared_head_norm.weight")?, eps, &mut out)?;
+        if !want_token {
+            return Ok((out, None));
+        }
+        let head = if !arch.tie_word_embeddings && self.file.tensor_entry("output.weight").is_some() {
+            "output.weight"
+        } else {
+            "token_embd.weight"
+        };
+        let rows = self.lm_head_rows(head, arch.vocab_size)?;
+        // Draft vocabulary: score only the first `NEXUS_MTP_VOCAB` token ids (BPE ids roughly follow frequency), so a
+        // draft costs a fraction of the head. Exact either way: the main model verifies every draft.
+        let keep = mtp_draft_vocab().map_or(rows, |v| v.min(rows));
+        let mut logits = vec![0.0f32; keep];
+        if keep == rows || !matvec_tensor_row_prefix(&self.file, head, &out, &mut logits)? {
+            logits.resize(rows, 0.0);
+            self.linear(head, &out, &mut logits, state)?;
+        }
+        let mut best = 0usize;
+        for (i, &x) in logits.iter().enumerate() {
+            if x > logits[best] {
+                best = i;
+            }
+        }
+        Ok((out, Some(best as u32)))
+    }
+
+    /// BSL-4 step 2b: the model's output norm applied to one final residual (the MTP block's hidden input).
+    pub(crate) fn output_normed(&self, hidden: &[f32]) -> Result<Vec<f32>> {
+        let arch = &self.file.manifest().architecture;
+        let out_norm = self.get_norm("output_norm.weight")?;
+        let mut o = vec![0.0f32; hidden.len()];
+        rmsnorm(hidden, out_norm, arch.rms_norm_eps, &mut o)?;
+        Ok(o)
+    }
+
     pub fn batched_forward_supported(&self) -> bool {
         // RCR-3: the batched layers run every per-family step of the token path (biases, sandwich norms, GeGLU,
         // residual / embedding / logit scales, soft-caps, sliding windows, Gemma 4 layer scale, model-specific
@@ -4723,6 +4958,12 @@ impl NexusEngine {
             return Err(RuntimeError::InvalidInput(
                 "residual batch does not match items".into(),
             ));
+        }
+        // BSL-4 step 2b: every item's final residual for the MTP drafter's history (no-op unless it is on).
+        for (it, h) in items.iter().zip(hidden) {
+            if let Some(st) = states.get_mut(it.state) {
+                st.tap_hidden(it.pos, h);
+            }
         }
         // Final norm and LM head, only for items that need logits.
         let out_norm = self.norm_cache.get("output_norm.weight").ok_or_else(|| {
@@ -7578,6 +7819,7 @@ impl NexusEngine {
         &self,
         layer: &LayerDescriptor,
         layer_pos: usize,
+        pos: usize,
         hidden: &mut [f32],
         norm_buf: &mut [f32],
         state: &mut InferenceState,
@@ -7612,6 +7854,11 @@ impl NexusEngine {
             &mut o,
         )
         .map_err(|e| RuntimeError::Format(format!("layer {}: {e}", layer.index)))?;
+        // BSL-4 step 2a: inside a verify window, keep this position's state so a rejected draft can be undone.
+        let layers = state.ssm_states.len();
+        if let (Some(trail), Some(Some(st))) = (state.ssm_trail.as_mut(), state.ssm_states.get(layer_pos)) {
+            trail.record(pos, layer_pos, layers, st);
+        }
         let mut proj = vec![0.0f32; hidden.len()];
         self.linear(require_role(layer, "out_proj")?, &o, &mut proj, state)?;
         let rs = arch.variant.residual_scale.unwrap_or(1.0);
@@ -7691,6 +7938,13 @@ impl NexusEngine {
                 &mut o,
             )
             .map_err(|e| RuntimeError::Format(format!("layer {}: {e}", layer.index)))?;
+            // BSL-4 step 2a: inside a verify window, keep this position's state so a rejected draft can be undone.
+            if let Some(stt) = states.get_mut(it.state) {
+                let layers = stt.ssm_states.len();
+                if let (Some(trail), Some(Some(cur))) = (stt.ssm_trail.as_mut(), stt.ssm_states.get(layer_pos)) {
+                    trail.record(it.pos, layer_pos, layers, cur);
+                }
+            }
             outs.push(o);
         }
         let orefs: Vec<&[f32]> = outs.iter().map(|v| v.as_slice()).collect();
@@ -8160,13 +8414,17 @@ impl NexusEngine {
         let prefix_flight = FlightSlot(prefix_flight);
         // Speculation is lossless only for deterministic greedy decoding (argmax) over an attention-only model
         // (SSM state cannot be rolled back). Anything else silently decodes plainly.
+        // BSL-4 step 2a: a model whose only recurrent layers are Gated DeltaNet (Qwen3.5) may draft too when
+        // `NEXUS_SPEC_RECURRENT=1`: its states are snapshotted per verified position and restored on a rejection.
+        let attention_only = state.ssm_states.iter().all(Option::is_none);
         let spec_enabled = spec.enabled
             && params.temperature <= 0.0
             && (params.repetition_penalty - 1.0).abs() <= 1e-6
-            && state.ssm_states.iter().all(Option::is_none);
+            && (attention_only || self.spec_recurrent_ok());
         // RCR-8: an early-exit draft needs at least one layer after the exit to differ from the full model.
         let layers_n = self.file.manifest().layers.len();
-        let early_exit = match (spec_enabled, spec.early_exit) {
+        // An early-exit draft runs the first layers on the live state, which a recurrent layer cannot undo.
+        let early_exit = match (spec_enabled && attention_only, spec.early_exit) {
             (true, Some(n)) => {
                 let exit = if n == 0 { (layers_n * 3 / 4).max(1) } else { n };
                 // SECURITY: exit depth and draft length range-checked before use (CWE-20, CWE-400).
@@ -8195,8 +8453,21 @@ impl NexusEngine {
         };
         // BSL-1 (Basalt plan): `NEXUS_SPECULATIVE=suffix` swaps the linear-scan drafter for the indexed suffix drafter.
         let use_suffix = spec_enabled && early_exit.is_none() && draft_run.is_none() && crate::spec_suffix::selected();
+        // BSL-4 step 2b: `NEXUS_SPECULATIVE=mtp` drafts with the model's own MTP block when it has one (else plain).
+        let use_mtp = spec_enabled && early_exit.is_none() && draft_run.is_none() && mtp_selected();
+        let mtp = if use_mtp && self.mtp_layer().is_some() {
+            let m = spec.lookup.draft_m;
+            // SECURITY: draft length range-checked (CWE-20, CWE-400).
+            if m == 0 || m > crate::speculative::PROMPT_LOOKUP_MAX_DRAFT_M {
+                return Err(RuntimeError::InvalidInput("draft length out of range".into()));
+            }
+            state.hidden_tap = Some(Default::default());
+            Some(MtpRun { state: self.mtp_new_state()?, pending: Default::default(), entries: 0, last: None, k: m })
+        } else {
+            None
+        };
         let draft_m = spec.lookup.draft_m;
-        let drafter = if spec_enabled && early_exit.is_none() && draft_run.is_none() && !use_suffix {
+        let drafter = if spec_enabled && early_exit.is_none() && draft_run.is_none() && !use_suffix && !use_mtp {
             Some(PromptLookupDrafter::new(spec.lookup).map_err(RuntimeError::InvalidInput)?)
         } else {
             None
@@ -8247,6 +8518,7 @@ impl NexusEngine {
             }),
             drafter,
             suffix,
+            mtp,
             early_exit,
             draft_run,
             spec_report: SpecReport::default(),
@@ -8840,7 +9112,8 @@ impl SpecOptions {
     pub fn from_env() -> Self {
         let mode = std::env::var("NEXUS_SPECULATIVE").unwrap_or_default();
         // BSL-1: `suffix` is prompt lookup with the indexed suffix drafter (crate::spec_suffix).
-        let enabled = mode == "prompt-lookup" || mode == "early-exit" || mode == "suffix";
+        // BSL-4 step 2b: `mtp` drafts with the model's own multi-token-prediction block (Qwen3.5).
+        let enabled = mode == "prompt-lookup" || mode == "early-exit" || mode == "suffix" || mode == "mtp";
         let mut lookup = PromptLookupConfig::default();
         let get = |k: &str| {
             std::env::var(k)
@@ -8854,6 +9127,10 @@ impl SpecOptions {
         let early_exit = (mode == "early-exit").then(|| get("NEXUS_SPEC_EXIT_LAYERS").unwrap_or(0));
         if early_exit.is_some() {
             lookup.draft_m = 4;
+        }
+        // BSL-4 step 2b: each MTP draft costs one block plus the LM head, so its default round is short (2).
+        if mode == "mtp" {
+            lookup.draft_m = 2;
         }
         if let Some(m) = get("NEXUS_SPEC_DRAFT") {
             lookup.draft_m = m;
@@ -8894,6 +9171,118 @@ pub struct StepPlan {
     pub pos: usize,
 }
 
+/// BSL-4 step 2b: `NEXUS_MTP_VOCAB` = how many leading LM-head rows (token ids) an MTP draft scores; unset or `0` =
+/// all. Values below 1024 are ignored (too few to draft with). Read once.
+pub(crate) fn mtp_draft_vocab() -> Option<usize> {
+    static V: std::sync::OnceLock<Option<usize>> = std::sync::OnceLock::new();
+    *V.get_or_init(|| {
+        std::env::var("NEXUS_MTP_VOCAB").ok().and_then(|v| v.trim().parse::<usize>().ok()).filter(|&v| v >= 1024)
+    })
+}
+
+/// BSL-4 step 2b: `NEXUS_SPECULATIVE=mtp` selects the MTP self-drafter.
+pub(crate) fn mtp_selected() -> bool {
+    std::env::var("NEXUS_SPECULATIVE").is_ok_and(|v| v.trim() == "mtp")
+}
+
+/// BSL-4 step 2b: the MTP self-drafter of one session. The model's multi-token-prediction block keeps its own KV
+/// history: one entry per verified position `c`, built from the main model's normed final hidden at `c` and the
+/// token at `c + 1` (Basalt's pairing). Each round it catches up on positions verified since the last round (from the
+/// main state's hidden tap), then chains `k` greedy guesses from the last verified hidden, and cuts its cache back to
+/// the verified entries. The main model verifies every guess, so the output equals plain greedy decoding; the drafter
+/// only changes how many forward passes it takes.
+///
+/// # Security
+/// Bounded: drafts per round <= `PROMPT_LOOKUP_MAX_DRAFT_M`, the tap holds at most [`MTP_TAP_MAX`] rows, and
+/// pending rows at or after the current position are dropped each round (CWE-400). Any error disables the drafter for
+/// the session (fail safe, never a wrong token).
+#[derive(Clone)]
+struct MtpRun {
+    /// The block's own state (one KV cache).
+    state: InferenceState,
+    /// Final residuals by position, not yet turned into history entries.
+    pending: std::collections::BTreeMap<usize, Vec<f32>>,
+    /// Verified entries in the block's cache.
+    entries: usize,
+    /// The last position with a verified entry.
+    last: Option<usize>,
+    /// Drafts per round.
+    k: usize,
+}
+
+impl MtpRun {
+    /// Catches up on verified positions and proposes up to `k` drafts for positions `pos + 1 ..`. `history[pos]` is
+    /// the token just emitted; `main` is the session's state (its tap is drained here).
+    fn propose(
+        &mut self,
+        engine: &NexusEngine,
+        main: &mut InferenceState,
+        history: &[u32],
+        pos: usize,
+        remaining: usize,
+    ) -> Result<Vec<u32>> {
+        if let Some(tap) = main.hidden_tap.as_mut() {
+            for (p, h) in tap.drain(..) {
+                self.pending.insert(p, h);
+            }
+        }
+        // Rows at or after `pos` belong to drafts that were rejected (their positions are run again later).
+        self.pending.split_off(&pos);
+        if pos == 0 || history.len() != pos + 1 {
+            return Ok(Vec::new());
+        }
+        // The session went back (rollback or rewind): start the block's history again.
+        if self.last.is_some_and(|l| l + 1 > pos - 1) {
+            for kv in self.state.kv_caches.iter_mut().flatten() {
+                kv.truncate(0);
+            }
+            self.entries = 0;
+            self.last = None;
+        }
+        // Catch up: entries for verified positions c <= pos - 2 (the entry for pos - 1 is the first draft step).
+        let todo: Vec<usize> = self
+            .pending
+            .range(..pos - 1)
+            .map(|(&c, _)| c)
+            .filter(|&c| self.last.is_none_or(|l| c > l))
+            .collect();
+        for c in todo {
+            let h = self.pending.remove(&c).unwrap_or_default();
+            let hn = engine.output_normed(&h)?;
+            let next = *history.get(c + 1).ok_or_else(|| RuntimeError::InvalidInput("MTP history gap".into()))?;
+            engine.mtp_step(&hn, next, c, &mut self.state, false)?;
+            self.entries += 1;
+            self.last = Some(c);
+        }
+        // Rows before `pos - 1` are used or out of date; keep only `pos - 1` (the first draft step's input).
+        self.pending = self.pending.split_off(&(pos - 1));
+        let Some(h) = self.pending.remove(&(pos - 1)) else {
+            return Ok(Vec::new());
+        };
+        let k = self.k.min(remaining);
+        let mut drafts = Vec::with_capacity(k);
+        let mut hn = engine.output_normed(&h)?;
+        let mut next = history[pos];
+        for i in 0..k {
+            let (out, tok) = engine.mtp_step(&hn, next, pos - 1 + i, &mut self.state, true)?;
+            if i == 0 {
+                self.entries += 1;
+                self.last = Some(pos - 1);
+            }
+            let t = tok.ok_or_else(|| RuntimeError::Format("MTP step gave no token".into()))?;
+            drafts.push(t);
+            hn = out;
+            next = t;
+        }
+        // Entries after the first are guesses: cut the block's cache back to the verified ones.
+        for kv in self.state.kv_caches.iter_mut().flatten() {
+            kv.truncate(self.entries);
+        }
+        Ok(drafts)
+    }
+
+}
+
 /// One in-flight generation, advanced by [`GenSession::prefill`] and [`GenSession::step`].
 ///
 /// Holds the per-request state (KV pages, sampler, output buffer) so a scheduler can interleave many sessions
@@ -8920,6 +9309,8 @@ pub struct GenSession<'e> {
     drafter: Option<PromptLookupDrafter>,
     /// BSL-1/BSL-2: indexed suffix drafter (and optional policy) when `NEXUS_SPECULATIVE=suffix`.
     suffix: Option<crate::spec_suffix::SuffixRun>,
+    /// BSL-4 step 2b: the MTP self-drafter (`NEXUS_SPECULATIVE=mtp`).
+    mtp: Option<MtpRun>,
     /// RTM-6: adaptive draft length for prompt lookup (`NEXUS_SPEC_ADAPTIVE=1`; `None` = fixed length).
     draft_tuner: Option<crate::spec_adaptive::DraftTuner>,
     /// RCR-8: `(exit layers, draft length)` when drafts come from the model's own early exit instead of `drafter`.
@@ -9454,12 +9845,18 @@ impl<'e> GenSession<'e> {
         let think_guard =
             (self.min_think > 0 && (self.in_think || !self.forced.is_empty())) || self.json.is_some();
         // AR-10: stop drafting for the rest of the session once its drafts keep failing (same tokens, less work).
-        if (self.drafter.is_some() || self.suffix.is_some() || self.early_exit.is_some() || self.draft_run.is_some())
+        if (self.drafter.is_some()
+            || self.suffix.is_some()
+            || self.mtp.is_some()
+            || self.early_exit.is_some()
+            || self.draft_run.is_some())
             && crate::spec_auto_off::should_stop(self.spec_report.proposed, self.spec_report.accepted)
             && crate::spec_auto_off::enabled()
         {
             self.drafter = None;
             self.suffix = None;
+            self.mtp = None;
+            self.state.hidden_tap = None;
             self.early_exit = None;
             self.draft_run = None;
             self.spec_report.auto_off = true;
@@ -9477,6 +9874,18 @@ impl<'e> GenSession<'e> {
                     // A failing draft must never fail the answer: drop it and decode plainly (fail safe).
                     eprintln!("[nexus-runtime] draft model disabled for this session: {e}");
                     self.draft_run = None;
+                }
+            }
+        } else if self.mtp.is_some() && self.image_spans.is_empty() && self.history.len() == pos + 1 {
+            // BSL-4 step 2b: the model's own MTP block proposes; verified with `tok` in one chain like every drafter.
+            let m = self.mtp.as_mut().expect("checked above");
+            match m.propose(self.engine, &mut self.state, &self.history, pos, remaining) {
+                Ok(v) => tokens.extend_from_slice(&v),
+                Err(e) => {
+                    // A failing drafter must never fail the answer: drop it and decode plainly (fail safe).
+                    eprintln!("[nexus-runtime] MTP drafter disabled for this session: {e}");
+                    self.mtp = None;
+                    self.state.hidden_tap = None;
                 }
             }
         } else if let Some(d) = &self.drafter {
@@ -9507,6 +9916,14 @@ impl<'e> GenSession<'e> {
         if let Some(p) = self.suffix.as_mut().and_then(|s| s.policy.as_mut()) {
             p.on_plan(tokens.len());
         }
+        // BSL-4 step 2a: arm the recurrent-state trail for this verify window (positions of `tok` and every draft but
+        // the last); a plain one-token step records nothing.
+        let recurrent = self.state.ssm_states.iter().any(Option::is_some);
+        self.state.ssm_trail = (recurrent && tokens.len() > 1).then(|| SsmTrail {
+            from: pos,
+            upto: pos + tokens.len() - 1,
+            at: Default::default(),
+        });
         Ok(Some(StepPlan { tokens, pos }))
     }
 
@@ -10268,6 +10685,22 @@ impl<'e> GenSession<'e> {
             c[2].fetch_add(accepted as u64, Relaxed);
         }
         self.spec_report.rolled_back += (drafts.len() - accepted) as u64;
+        // BSL-4 step 2a: recurrent layers go back to the state they had right after the last kept position.
+        let trail = self.state.ssm_trail.take();
+        if accepted < drafts.len() && self.state.ssm_states.iter().any(Option::is_some) {
+            let kept = pos + accepted;
+            let row = trail.and_then(|mut t| t.at.remove(&kept)).ok_or_else(|| {
+                // SECURITY: fail closed: never continue from a recurrent state that includes rejected drafts (CWE-664).
+                RuntimeError::InvalidInput("no recurrent-state snapshot for the rejected draft".into())
+            })?;
+            for (live, snap) in self.state.ssm_states.iter_mut().zip(row) {
+                if live.is_some() {
+                    *live = Some(snap.ok_or_else(|| {
+                        RuntimeError::InvalidInput("recurrent-state snapshot is missing a layer".into())
+                    })?);
+                }
+            }
+        }
         // Roll back KV entries of the rejected suffix: valid entries are `tok` plus the accepted drafts.
         let keep = pos + 1 + accepted;
         for kv in self.state.kv_caches.iter_mut().flatten() {
@@ -10386,6 +10819,55 @@ pub fn matvec_tensor(nf: &NexusFile, tensor_name: &str, x: &[f32], out: &mut [f3
         out,
         if big { crate::matvec_threads() } else { 1 },
     )
+}
+
+/// BSL-4 step 2b: `out = W[..out.len()] * x` for the FIRST `out.len()` rows of a row-major Q8_0 / Q4_0 / F16 matrix
+/// (fixed bytes per row), row-sharded over the matvec threads. Used by the MTP drafter to score a token-id prefix of
+/// the LM head ("draft vocabulary"). Returns `Ok(false)` (nothing computed) for any other dtype.
+///
+/// # Security
+/// The byte length must divide evenly into rows and the prefix must fit (checked, CWE-125/CWE-190); threads write
+/// disjoint output ranges and are joined before return (CWE-362, CWE-400).
+pub(crate) fn matvec_tensor_row_prefix(nf: &NexusFile, tensor_name: &str, x: &[f32], out: &mut [f32]) -> Result<bool> {
+    let entry = nf
+        .tensor_entry(tensor_name)
+        .ok_or_else(|| RuntimeError::Format(format!("tensor '{tensor_name}' not found in .nexus file")))?;
+    if entry.shape.len() != 2 || !matches!(entry.dtype, NexusTensorDtype::Q8_0 | NexusTensorDtype::Q4_0 | NexusTensorDtype::F16) {
+        return Ok(false);
+    }
+    let (rows, cols) = (entry.shape[0], entry.shape[1]);
+    let keep = out.len();
+    let bytes = nf.tensor_bytes(entry)?;
+    // SECURITY: fixed-width rows, prefix inside the tensor, input of the right width (CWE-125, CWE-190).
+    if rows == 0 || keep == 0 || keep > rows || x.len() != cols || bytes.len() % rows != 0 {
+        return Err(RuntimeError::Format(format!("row prefix does not fit '{tensor_name}'")));
+    }
+    let row_bytes = bytes.len() / rows;
+    let dtype = entry.dtype;
+    let run = |r: usize, b: &[u8], o: &mut [f32]| -> Result<()> {
+        match dtype {
+            NexusTensorDtype::Q8_0 => matvec_q8_0(r, cols, b, x, o)?,
+            NexusTensorDtype::Q4_0 => matvec_q4_0(r, cols, b, x, o)?,
+            _ => matvec_f16(r, cols, b, x, o)?,
+        }
+        Ok(())
+    };
+    let threads = crate::matvec_threads().clamp(1, crate::MATVEC_MAX_THREADS).min(keep);
+    let per = keep.div_ceil(threads);
+    std::thread::scope(|sc| -> Result<()> {
+        let mut handles = Vec::with_capacity(threads);
+        for (i, o) in out.chunks_mut(per).enumerate() {
+            let start = i * per;
+            let b = &bytes[start * row_bytes..(start + o.len()) * row_bytes];
+            let run = &run;
+            handles.push(sc.spawn(move || run(o.len(), b, o)));
+        }
+        for h in handles {
+            h.join().map_err(|_| RuntimeError::Format("row prefix worker panicked".into()))??;
+        }
+        Ok(())
+    })?;
+    Ok(true)
 }
 
 /// [`matvec_tensor`] with an explicit row-shard thread count (`1` = the serial reference path).
@@ -11579,7 +12061,7 @@ mod lm_head_padding_tests {
 
 #[cfg(test)]
 mod mrope_tests {
-    use super::{mrope_apply, rope_apply, InferenceState, RopeSpec};
+    use super::{mrope_apply, rope_apply, InferenceState, RopeSpec, SsmLayerState, SsmTrail, MTP_TAP_MAX};
 
     fn spec() -> RopeSpec<'static> {
         RopeSpec {
@@ -11679,11 +12161,62 @@ mod mrope_tests {
             gate: None,
             gate_profile: None,
             expert_offload: None,
+            ssm_trail: None,
+            hidden_tap: None,
         };
         assert_eq!(st.rope_pos(12).unwrap(), 7);
         assert!(st.rope_pos(4).is_err());
         assert_eq!(st.mrope_pos(11), Some([10, 10, 11]));
         assert_eq!(st.mrope_pos(12), None);
         assert_eq!(st.mrope_pos(9), None);
+    }
+
+    /// BSL-4 step 2a: the trail records only positions inside its window and layer positions inside the state.
+    #[test]
+    fn ssm_trail_records_only_inside_its_window() {
+        let st = SsmLayerState::new(4, 2, 3).unwrap();
+        let mut t = SsmTrail { from: 10, upto: 12, at: Default::default() };
+        t.record(9, 0, 2, &st); // before the window
+        t.record(12, 0, 2, &st); // the last draft: never needed
+        t.record(10, 5, 2, &st); // layer outside the state
+        assert!(t.at.is_empty());
+        t.record(10, 1, 2, &st);
+        t.record(11, 0, 2, &st);
+        assert_eq!(t.at.len(), 2);
+        assert!(t.at[&10][0].is_none() && t.at[&10][1].is_some());
+    }
+
+    /// BSL-4 step 2b: the hidden tap keeps at most `MTP_TAP_MAX` rows, dropping the oldest, and is a no-op when off.
+    #[test]
+    fn hidden_tap_is_bounded_and_off_by_default() {
+        let mut st = InferenceState {
+            kv_caches: Vec::new(),
+            ssm_states: Vec::new(),
+            experts_evaluated: 0,
+            experts_skipped: 0,
+            tokens_processed: 0,
+            gpu_q8_matvecs: 0,
+            cpu_matvecs: 0,
+            adapter: None,
+            rope_shift: 0,
+            mrope_block: None,
+            deepstack_block: None,
+            ple: None,
+            altup: None,
+            gate: None,
+            gate_profile: None,
+            expert_offload: None,
+            ssm_trail: None,
+            hidden_tap: None,
+        };
+        st.tap_hidden(0, &[1.0]);
+        assert!(st.hidden_tap.is_none());
+        st.hidden_tap = Some(Default::default());
+        for p in 0..MTP_TAP_MAX + 5 {
+            st.tap_hidden(p, &[p as f32]);
+        }
+        let tap = st.hidden_tap.as_ref().unwrap();
+        assert_eq!(tap.len(), MTP_TAP_MAX);
+        assert_eq!(tap.front().unwrap().0, 5);
     }
 }

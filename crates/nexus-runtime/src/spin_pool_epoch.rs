@@ -281,19 +281,35 @@ mod tests {
         }
     }
 
+    /// The pool is process-wide and other tests in this module use it at the same time; a busy pool answers `None`
+    /// (the caller then runs inline), which is correct behaviour, so these checks retry until they get the pool.
+    fn until_pool<R>(mut f: impl FnMut() -> Option<R>) -> R {
+        for _ in 0..2000 {
+            if let Some(r) = f() {
+                return r;
+            }
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        panic!("pool stayed busy for 2 s");
+    }
+
     #[test]
     fn panics_nesting_oversize_and_concurrent_callers_are_safe() {
-        assert!(dispatch(4, 3, &|i| {
-            if i == 1 {
-                panic!("task panic in test");
-            }
-        })
-        .is_some());
+        until_pool(|| {
+            dispatch(4, 3, &|i| {
+                if i == 1 {
+                    panic!("task panic in test");
+                }
+            })
+        });
         let nested = AtomicU32::new(0);
-        let _ = dispatch(4, 2, &|_| {
-            if dispatch(4, 2, &|_| {}).is_none() {
-                nested.fetch_add(1, SeqCst);
-            }
+        until_pool(|| {
+            nested.store(0, SeqCst);
+            dispatch(4, 2, &|_| {
+                if dispatch(4, 2, &|_| {}).is_none() {
+                    nested.fetch_add(1, SeqCst);
+                }
+            })
         });
         assert_eq!(nested.load(SeqCst), 2);
         assert!(dispatch(4, MAX_TASKS + 1, &|_| {}).is_none());

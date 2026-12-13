@@ -1078,6 +1078,19 @@ pub fn native_kquant_enabled() -> bool {
     std::env::var("NEXUS_KQUANT_NATIVE").is_ok_and(|v| v == "1")
 }
 
+/// BSL-4 step 2b (Basalt plan, opt-in): `NEXUS_MTP=1` keeps the first multi-token-prediction (`nextn`) block of a
+/// GGUF (Qwen3.5) as plain tensors named `mtp.<tail>` (for example `mtp.attn_q.weight`, `mtp.nextn.eh_proj.weight`),
+/// outside the layer list, so the runtime can run it as a self-drafter. Off (exactly `1` turns it on): the block is
+/// left out as before and nothing about the forward graph changes.
+///
+/// # Security
+/// A fixed switch value (CWE-20); the kept tensors go through the same checked sink as every other tensor.
+pub fn mtp_tensors_enabled() -> bool {
+    // `NEXUS_SPECULATIVE=mtp` (the drafter itself) implies keeping its tensors.
+    std::env::var("NEXUS_MTP").is_ok_and(|v| v == "1")
+        || std::env::var("NEXUS_SPECULATIVE").is_ok_and(|v| v.trim() == "mtp")
+}
+
 /// Text-model metadata that comes from outside the GGUF file (an Ollama manifest).
 #[derive(Default)]
 pub(crate) struct GgufTextMeta {
@@ -1285,6 +1298,31 @@ pub(crate) fn emit_gguf<S: TensorSink>(
         )?;
         tally.encoded(canon_name.clone(), &info.dtype_name, &encoded, info.num_elements, info.byte_len as u64);
         sink.push(canon_name, info.row_major_shape.clone(), encoded)?;
+    }
+
+    // BSL-4 step 2b (opt-in `NEXUS_MTP=1`): the first `nextn` block as `mtp.*` tensors for the MTP self-drafter. Only
+    // plain (unfused, unpacked) tensors are kept; anything else in the block leaves the drafter unavailable (the
+    // runtime checks for every tensor it needs before it offers the drafter).
+    if mtp_tensors_enabled() && main_layers != usize::MAX {
+        let prefix = format!("blk.{main_layers}.");
+        for info in gguf.tensors.iter().filter(|t| t.name.starts_with(&prefix)) {
+            let tail = &info.name[prefix.len()..];
+            // SECURITY: a fixed name space and a bounded, plain tail; nothing outside `mtp.` is ever written (CWE-20).
+            if tail.is_empty() || tail.len() > 64 || !tail.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'_') {
+                continue;
+            }
+            let name = format!("mtp.{tail}");
+            if let Some(dt) = engine_dtype_for(info.ggml_type()?) {
+                if sink.borrow(&name, &info.row_major_shape, dt, info.shard, info.abs_offset, info.byte_len as u64)? {
+                    tally.borrowed(name, dt, info.num_elements, info.byte_len as u64);
+                    continue;
+                }
+            }
+            let weights_f32 = gguf.read_tensor_f32_by_info(info)?;
+            let encoded = encode_tensor(&name, None, &info.row_major_shape, &weights_f32, opts)?;
+            tally.encoded(name.clone(), &info.dtype_name, &encoded, info.num_elements, info.byte_len as u64);
+            sink.push(name, info.row_major_shape.clone(), encoded)?;
+        }
     }
 
     // Vision or audio encoder tensors (validated above by `vision_spec_from_mmproj` / `audio_spec_from_mmproj`),
