@@ -166,6 +166,7 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-13 14:20:29 | idle-suspend-fix | `4c0b9a8` | pass | [CAP-421 idle suspension waits for in-flight requests](runs/2026-12-13_142029Z_idle-suspend-fix_4c0b9a8/RUN.md) |
+| 2026-12-13 14:19:53 | basalt-wave2 | `b1dc3c7` | pass | [Basalt wave 2: BSL-7 multi-input native K-quant kernels, BSL-6 worker pinning](runs/2026-12-13_141953Z_basalt-wave2_b1dc3c7/RUN.md) |
 | 2026-12-13 13:33:09 | cs-gate-and-run-log | `3f5767b` | pass | [Unit tests: broad-screen rule name, catdb fit-to-gate, refused Run in sandbox logged](runs/2026-12-13_133309Z_cs-gate-and-run-log_3f5767b/RUN.md) |
 | 2026-12-13 13:32:57 | cs-dbpedia-census | `3f5767b` | partial | [DBpedia child-safety census + 100 turns on main before the catdb fix](runs/2026-12-13_133257Z_cs-dbpedia-census_3f5767b/RUN.md) |
 | 2026-12-13 13:27:03 | runtime-pool-osub | `ba50ab8` | pass | [BSL-OSUB: spin pool on shared CPUs (two runtimes, busy loops, cargo build), yield fix](runs/2026-12-13_132703Z_runtime-pool-osub_ba50ab8/RUN.md) |

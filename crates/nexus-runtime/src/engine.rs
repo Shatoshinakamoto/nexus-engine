@@ -10190,6 +10190,13 @@ fn kquant_row_encoding(dtype: NexusTensorDtype) -> Option<crate::sharding::RowEn
 ///
 /// # Errors
 /// A kernel length check, or a dtype that is not one of the three.
+/// BSL-7: multi-item native K-quant kernels in batched matvecs; on unless `NEXUS_KQUANT_MULTI=0` (A/B; results are
+/// identical either way). Read once.
+fn k_multi_enabled() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| !matches!(std::env::var("NEXUS_KQUANT_MULTI").as_deref(), Ok("0") | Ok("off")))
+}
+
 fn kquant_matvec(dtype: NexusTensorDtype, rows: usize, cols: usize, data: &[u8], x: &[f32], out: &mut [f32]) -> Result<()> {
     use nexus_ternary_kernels::kquant::{matvec_bf16, matvec_q4_k, matvec_q5_k, matvec_q6_k};
     match dtype {
@@ -10629,6 +10636,28 @@ pub fn matvec_tensor_batch(
                     r += n;
                     continue;
                 }
+            }
+            // BSL-7 (Basalt plan): native Q4_K / Q6_K rows (`NEXUS_KQUANT_NATIVE=1`) are decoded once for up to 8
+            // items; every item gets the bits of the one-item kernel. `None` = no AVX2: per-item loop below.
+            if matches!(dtype, NexusTensorDtype::Q4_K | NexusTensorDtype::Q6_K) && xs.len() > 1 && k_multi_enabled() {
+                let kind = if dtype == NexusTensorDtype::Q4_K { "Q4_K" } else { "Q6_K" };
+                for (xg, og) in xs
+                    .chunks(nexus_ternary_kernels::kquant::MULTI_MAX)
+                    .zip(outs_t.chunks_mut(nexus_ternary_kernels::kquant::MULTI_MAX))
+                {
+                    let mut dsts: Vec<&mut [f32]> = og.iter_mut().map(|o| &mut o[r - row0..r - row0 + n]).collect();
+                    match nexus_ternary_kernels::kquant::try_matvec_k_multi(kind, n, cols, d, xg, &mut dsts) {
+                        Some(res) => res?,
+                        None => {
+                            // A one-item tail (or no AVX2) runs the one-item kernel.
+                            for (x, o) in xg.iter().zip(dsts.iter_mut()) {
+                                kquant_matvec(dtype, n, cols, d, x, o)?;
+                            }
+                        }
+                    }
+                }
+                r += n;
+                continue;
             }
             for (x, o) in xs.iter().zip(outs_t.iter_mut()) {
                 let dst = &mut o[r - row0..r - row0 + n];

@@ -5,6 +5,16 @@
   `NTI-115` PC check). The idle period now starts when the work ends (`idle_suspend::busy()`, `in_flight()`).
 - CAP-421 contract test waits for a quiet gap instead of assuming one (it flaked when other tests ran in parallel).
 
+## 2026-12-13 - Multi-input native Q4_K / Q6_K kernels (BSL-7)
+### Changed
+- With `NEXUS_KQUANT_NATIVE=1`, batched matvecs (prefill, speculative verify, batched decode) decode each Q4_K / Q6_K
+  block once for up to 8 inputs (`nexus_ternary_kernels::kquant::try_matvec_k_multi`); outputs are bit-identical.
+  Kernel 1.35-2.2x; Qwen2.5-Coder-1.5B Q4_K_M prompt 1.5x faster. `NEXUS_KQUANT_MULTI=0` turns it off.
+  Kernel timing: `cargo run --release -p nexus-ternary-kernels --example bsl7_kmulti_bench`. Evidence `HistoryTest/runs/2026-12-13_141953Z_basalt-wave2_b1dc3c7`.
+## 2026-12-13 - Pool workers one per physical core, opt-in (BSL-6)
+### Added
+- `NEXUS_POOL_AFFINITY=physical` (`crates/nexus-runtime/src/pool_affinity.rs`): pins spin and epoch pool workers to
+  distinct physical cores (Linux and Windows). Off by default; PC check BSL-PC-2. Results unchanged.
 ## 2026-12-13 - Child safety: broad-screen refusals named as such; catdb leaves out refused passages; Run in sandbox refusal logged
 ### Fixed
 - A refusal by the switchable broad screen alone now reads `content-blocked:ms-child-safety-broad-screen:child-safety-broad-<stage>`

@@ -121,7 +121,11 @@ fn pool(threads: usize) -> Option<&'static Pool> {
         for i in 1..threads {
             let spawned = std::thread::Builder::new()
                 .name(format!("nexus-spin-{i}"))
-                .spawn(move || worker(shared));
+                .spawn(move || {
+                    // BSL-6: one worker per physical core when NEXUS_POOL_AFFINITY=physical (no-op otherwise).
+                    crate::pool_affinity::pin_worker(i);
+                    worker(shared)
+                });
             if spawned.is_err() {
                 return None;
             }

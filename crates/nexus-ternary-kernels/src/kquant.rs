@@ -449,6 +449,84 @@ mod avx2 {
         store_reduce(r)
     }
 
+    /// BSL-7: [`q4_k_row`] for up to [`super::MULTI_MAX`] inputs at once. The block's codes are unpacked and turned
+    /// into f32 vectors once; each input then runs exactly the single-input steps in the same order, so
+    /// `out[i]` has the bits of `q4_k_row(row, xs[i], xsums[i])`.
+    #[target_feature(enable = "avx2")]
+    pub(super) unsafe fn q4_k_row_multi(row: &[u8], xs: &[&[f32]], xsums: &[Vec<f32>], out: &mut [f32]) {
+        let n = xs.len();
+        let mask = _mm256_set1_epi8(0x0f);
+        let mut r = [_mm256_setzero_ps(); super::MULTI_MAX];
+        let mut m = [0.0f32; super::MULTI_MAX];
+        let mut codes = [0u8; 64];
+        let mut qf = [_mm256_setzero_ps(); 8];
+        for (bi, blk) in row.chunks_exact(Q4_K_BLOCK_BYTES).enumerate() {
+            let blk: &[u8; Q4_K_BLOCK_BYTES] = blk.try_into().expect("chunks_exact yields a whole block");
+            let sm = q4_k_scales(blk);
+            for j in 0..4 {
+                // SECURITY: 32 bytes at 16 + 32j <= 144, inside the block (CWE-125).
+                let v = _mm256_loadu_si256(blk.as_ptr().add(16 + 32 * j) as *const __m256i);
+                _mm256_storeu_si256(codes.as_mut_ptr() as *mut __m256i, _mm256_and_si256(v, mask));
+                _mm256_storeu_si256(
+                    codes.as_mut_ptr().add(32) as *mut __m256i,
+                    _mm256_and_si256(_mm256_srli_epi16(v, 4), mask),
+                );
+                for (t, q) in qf.iter_mut().enumerate() {
+                    let c8 = _mm_loadl_epi64(codes.as_ptr().add(8 * t) as *const __m128i);
+                    *q = _mm256_cvtepi32_ps(_mm256_cvtepu8_epi32(c8));
+                }
+                for half in 0..2 {
+                    let s = 2 * j + half;
+                    let xo = bi * QK_K + 64 * j + 32 * half;
+                    let ds = _mm256_set1_ps(sm[s].0);
+                    for it in 0..n {
+                        let x = xs[it];
+                        let mut l = _mm256_setzero_ps();
+                        for k in 0..4 {
+                            let xv = _mm256_loadu_ps(x.as_ptr().add(xo + 8 * k));
+                            l = _mm256_add_ps(l, _mm256_mul_ps(qf[4 * half + k], xv));
+                        }
+                        r[it] = _mm256_add_ps(r[it], _mm256_mul_ps(ds, l));
+                        m[it] += sm[s].1 * xsums[it][bi * 8 + s];
+                    }
+                }
+            }
+        }
+        for it in 0..n {
+            out[it] = store_reduce(r[it]) - m[it];
+        }
+    }
+
+    /// BSL-7: [`q6_k_row`] for up to [`super::MULTI_MAX`] inputs at once (codes decoded once; per-input steps as in
+    /// the single-input kernel, so the bits match).
+    #[target_feature(enable = "avx2")]
+    pub(super) unsafe fn q6_k_row_multi(row: &[u8], xs: &[&[f32]], out: &mut [f32]) {
+        let n = xs.len();
+        let mut r = [_mm256_setzero_ps(); super::MULTI_MAX];
+        let mut q = [0i8; QK_K];
+        for (bi, blk) in row.chunks_exact(Q6_K_BLOCK_BYTES).enumerate() {
+            let blk: &[u8; Q6_K_BLOCK_BYTES] = blk.try_into().expect("chunks_exact yields a whole block");
+            let sc = q6_k_codes(blk, &mut q);
+            for (g, &dg) in sc.iter().enumerate() {
+                let xo = bi * QK_K + 16 * g;
+                let q0 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(q.as_ptr().add(16 * g) as *const __m128i)));
+                let q1 =
+                    _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(q.as_ptr().add(16 * g + 8) as *const __m128i)));
+                let d = _mm256_set1_ps(dg);
+                for it in 0..n {
+                    let x = xs[it];
+                    let mut l = _mm256_setzero_ps();
+                    l = _mm256_add_ps(l, _mm256_mul_ps(q0, _mm256_loadu_ps(x.as_ptr().add(xo))));
+                    l = _mm256_add_ps(l, _mm256_mul_ps(q1, _mm256_loadu_ps(x.as_ptr().add(xo + 8))));
+                    r[it] = _mm256_add_ps(r[it], _mm256_mul_ps(d, l));
+                }
+            }
+        }
+        for it in 0..n {
+            out[it] = store_reduce(r[it]);
+        }
+    }
+
     #[target_feature(enable = "avx2")]
     pub(super) unsafe fn bf16_row(row: &[u8], x: &[f32]) -> f32 {
         let mut r = _mm256_setzero_ps();
@@ -580,8 +658,126 @@ pub fn portable_row(kind: &str, row: &[u8], x: &[f32]) -> Option<f32> {
     }
 }
 
+/// Most inputs one multi-input K-quant call serves (BSL-7).
+pub const MULTI_MAX: usize = 8;
+
+/// BSL-7 (Basalt plan): `outs[i] = W xs[i]` for a Q4_K or Q6_K matrix, decoding every weight block once for up to
+/// [`MULTI_MAX`] inputs (speculative verify windows, batched decode, prefill chunks). Each output has exactly the
+/// bits of the one-input kernel ([`matvec_q4_k`] / [`matvec_q6_k`]). Returns `None` when the AVX2 form is not in
+/// use, the kind is not `"Q4_K"` / `"Q6_K"`, or the inputs do not fit; the caller then runs one matvec per input.
+///
+/// # Security
+/// Every input and output is size-checked with [`check_args`] before any unsafe read (CWE-125, CWE-787); at most
+/// [`MULTI_MAX`] inputs (CWE-400).
+pub fn try_matvec_k_multi(
+    kind: &str,
+    rows: usize,
+    cols: usize,
+    data: &[u8],
+    xs: &[&[f32]],
+    outs: &mut [&mut [f32]],
+) -> Option<Result<(), TernaryError>> {
+    if xs.len() < 2 || xs.len() > MULTI_MAX || xs.len() != outs.len() || !use_avx2() {
+        return None;
+    }
+    let block_bytes = match kind {
+        "Q4_K" => Q4_K_BLOCK_BYTES,
+        "Q6_K" => Q6_K_BLOCK_BYTES,
+        _ => return None,
+    };
+    let mut row_bytes = 0;
+    for (x, o) in xs.iter().zip(outs.iter()) {
+        match check_args(kind, rows, cols, data, x, o, QK_K, block_bytes) {
+            Ok(rb) => row_bytes = rb,
+            Err(e) => return Some(Err(e)),
+        }
+    }
+    #[cfg(target_arch = "x86_64")]
+    {
+        let n = xs.len();
+        let xsums: Vec<Vec<f32>> = if kind == "Q4_K" { xs.iter().map(|x| xsums32(x)).collect() } else { Vec::new() };
+        let mut tmp = [0.0f32; MULTI_MAX];
+        for (ri, row) in data.chunks_exact(row_bytes).enumerate() {
+            // SAFETY: AVX2 checked by `use_avx2`; every `x` matches the row (check_args above).
+            unsafe {
+                if kind == "Q4_K" {
+                    avx2::q4_k_row_multi(row, xs, &xsums, &mut tmp[..n]);
+                } else {
+                    avx2::q6_k_row_multi(row, xs, &mut tmp[..n]);
+                }
+            }
+            for (o, v) in outs.iter_mut().zip(&tmp[..n]) {
+                o[ri] = *v;
+            }
+        }
+        Some(Ok(()))
+    }
+    #[cfg(not(target_arch = "x86_64"))]
+    {
+        let _ = row_bytes;
+        None
+    }
+}
+
 #[cfg(test)]
 mod tests {
+    /// BSL-7: the multi-input kernels give every input the bits of the one-input kernel.
+    #[test]
+    fn multi_input_k_kernels_match_single_input_bits() {
+        let (rows, cols) = (5usize, 512usize);
+        let mut seed = 0x9E37_79B9u32;
+        let mut next = || {
+            seed ^= seed << 13;
+            seed ^= seed >> 17;
+            seed ^= seed << 5;
+            seed
+        };
+        for (kind, bb) in [("Q4_K", Q4_K_BLOCK_BYTES), ("Q6_K", Q6_K_BLOCK_BYTES)] {
+            let mut data: Vec<u8> = (0..rows * cols / QK_K * bb).map(|_| next() as u8).collect();
+            // Keep the f16 scales finite and small: d / dmin (Q4_K bytes 0..4) or d (Q6_K bytes 208..210).
+            for blk in data.chunks_exact_mut(bb) {
+                let (a, b) = if kind == "Q4_K" { (0, 4) } else { (208, 210) };
+                for k in (a..b).step_by(2) {
+                    blk[k] = (next() % 256) as u8;
+                    blk[k + 1] = 0x20 + (next() % 8) as u8; // exponent well inside the normal range
+                }
+            }
+            for n in 2..=MULTI_MAX {
+                let xs_own: Vec<Vec<f32>> = (0..n)
+                    .map(|_| (0..cols).map(|_| (next() % 2001) as f32 / 1000.0 - 1.0).collect())
+                    .collect();
+                let xs: Vec<&[f32]> = xs_own.iter().map(|v| v.as_slice()).collect();
+                let mut outs_own = vec![vec![0.0f32; rows]; n];
+                let mut outs: Vec<&mut [f32]> = outs_own.iter_mut().map(|v| v.as_mut_slice()).collect();
+                let Some(res) = try_matvec_k_multi(kind, rows, cols, &data, &xs, &mut outs) else {
+                    return; // no AVX2 on this CPU: nothing to compare
+                };
+                res.unwrap();
+                for (x, got) in xs.iter().zip(&outs_own) {
+                    let mut want = vec![0.0f32; rows];
+                    if kind == "Q4_K" {
+                        matvec_q4_k(rows, cols, &data, x, &mut want).unwrap();
+                    } else {
+                        matvec_q6_k(rows, cols, &data, x, &mut want).unwrap();
+                    }
+                    let gb: Vec<u32> = got.iter().map(|v| v.to_bits()).collect();
+                    let wb: Vec<u32> = want.iter().map(|v| v.to_bits()).collect();
+                    assert_eq!(gb, wb, "{kind} n={n}");
+                }
+            }
+            // Size errors are reported, not read past (CWE-125).
+            let short = vec![0.0f32; cols - 1];
+            let ok = vec![0.0f32; cols];
+            let xs: Vec<&[f32]> = vec![&ok, &short];
+            let mut o1 = vec![0.0f32; rows];
+            let mut o2 = vec![0.0f32; rows];
+            let mut outs: Vec<&mut [f32]> = vec![&mut o1, &mut o2];
+            if let Some(r) = try_matvec_k_multi(kind, rows, cols, &data, &xs, &mut outs) {
+                assert!(r.is_err());
+            }
+        }
+    }
+
     use super::*;
 
     /// Deterministic bytes (xorshift), so blocks hold every bit pattern; f16 scales are forced into a normal,
