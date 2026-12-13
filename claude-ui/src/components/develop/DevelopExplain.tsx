@@ -228,7 +228,7 @@ function ExplainRow({ s, nameOf, wsId, read, diff = "", said = "" }: { s: Explai
             Code
           </Button>
           {hunks ? (
-            <Button size="sm" variant="ghost" aria-pressed={showHunks} aria-label={`Show what changed in ${s.name}`} onClick={() => setShowHunks(!showHunks)}>
+            <Button size="sm" variant="ghost" aria-pressed={showHunks} aria-label={`Show the change in ${s.name}`} onClick={() => setShowHunks(!showHunks)}>
               Change
             </Button>
           ) : null}
