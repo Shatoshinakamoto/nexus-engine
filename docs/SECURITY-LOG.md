@@ -1,3 +1,25 @@
+## 2026-12-13 — Civitai mature content becomes a switch; child-safety lock kept; `nexus get` (NTI-129)
+- **Type:** hardening (policy change by the owner) + new feature
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-918, CWE-502, CWE-494, CWE-150
+- **Severity:** n/a
+- **Affected:** claude-rust/core/src/source_civitai.rs, config.rs, config_diff.rs, hub_bridge.rs, model_resolve.rs
+  (new), model_get.rs (new), bin/nexus.rs; claude-ui config, Settings, Discover text.
+- **What changed:** the owner restated D10 (2026-12-13): only child safety is locked; mature content must be
+  switchable. Civitai mature models now show only when the person turns on Settings › Privacy › Show mature (18+)
+  models (default off; `nexus get --mature` per run). Locked whatever the switch says: models Civitai marks `minor`,
+  any name/tag word on `CHILD_WORDS`, mature models or versions with a young-people word (`CHILD_WORDS_MATURE`),
+  models marked `poi` (real-person likeness, non-consensual imagery risk), non-public models. Civitai's aggregated
+  level bit 32 (some showcase images blocked by Civitai) no longer hides a model when the switch is on, because
+  nearly every explicit model carries it. `nexus get` adds a terminal path that uses the same resolver and download
+  manager as Discover and refuses to download without a `y` answer or `--yes`.
+- **Why it is secure now:** the child-safety rule stays locked and fails closed (missing flags hide the row); the
+  person's choice controls only adult content (D10); downloads keep the per-source host allow-lists, SHA-256 and
+  pickle refusal (NIST SI-7, AC-3).
+- **Verification:** core lib 589 passed (incl. `mature_switch_allows_adult_content_but_child_lock_holds`,
+  `hub_civitai_safe_content_locked` switch-on half, `nti129_*`); parity 13 passed; real Civitai gate (switch off:
+  "sexy"/"nude"/"lingerie" keep 0/50; switch on: "nude" 50/50 kept, no `minor`/`poi`/child word among them); real
+  `nexus get` gate pass. HistoryTest runs listed in docs/commands/nexus-get.md.
+
 ## 2026-12-13 — Import local model files: dialog-only paths, content check, no overwrite (NTI-128)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-59, CWE-367, CWE-434, CWE-502, CWE-22, CWE-73, CWE-400

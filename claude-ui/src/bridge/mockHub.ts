@@ -171,7 +171,7 @@ export function createMockHub(audit: (action: string, target: string, decision: 
           const rows = all.filter((r) => words.every((w) => `${r.id} ${r.name} ${r.description}`.toLowerCase().includes(w)));
           return { ok: true, hidden: 0, items: rows.map((r) => ({ ...r, source: "huggingface" as const, collection: "LocalAI gallery", revision: "9217f5db79a29953eb74d5343926648285ec7e67", author: r.id.split("/")[0], likes: 0, downloads: 0, updatedAt: "", task: "", gated: false, formats: ["gguf"], license: "apache-2.0", url: `https://huggingface.co/${r.id}` })) };
         }
-        // NTI-122 demo: Civitai image models (the shell screens real answers with the safe-content lock).
+        // NTI-122 demo: Civitai image models (the shell screens real answers with the content filter).
         if (opts?.source === "civitai") {
           const m = /^https:\/\/civitai\.com\/models\/(\d{1,12})/.exec(t);
           if (m) return { ok: true, items: [], open: { source: "civitai", repo: `civitai/${m[1]}`, revision: "main", file: null } };

@@ -193,7 +193,7 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
   const [saved, setSaved] = useState<SavedSearch[]>(() => loadSavedSearches());
   const [seenAt, setSeenAt] = useState(0);
   const [hidden, setHidden] = useState(0);
-  // NTI-122: rows the source answered but the locked safe-content check hid (Civitai).
+  // NTI-122: rows the source answered but the content check hid (Civitai: mature content while the Settings › Privacy switch is off, and the always-on child-safety lock).
   const [locked, setLocked] = useState(0);
   // NTI-125: Cloud tab filters and the Connection its rows are used through (from the last Cloud search).
   const [openWeight, setOpenWeight] = useState(false);
@@ -477,7 +477,7 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
         <div className="discover-grid">
           <div className="discover-list" data-testid="hub-results">
             {items && items.length === 0 ? <EmptyState icon="search" title="No models found">Try other words or another format.</EmptyState> : null}
-            {items ? <div className="small muted">Showing {items.length} models from {srcInfo.label}{hidden ? ` · ${hidden} hidden by your filters` : ""}{locked ? ` · ${locked} hidden by the safe-content lock` : ""}</div> : null}
+            {items ? <div className="small muted">Showing {items.length} models from {srcInfo.label}{hidden ? ` · ${hidden} hidden by your filters` : ""}{locked ? ` · ${locked} hidden by the content filter (Settings › Privacy › Show mature models)` : ""}</div> : null}
             {items?.map((m) => m.source === "cloud" ? (
               // NTI-125: a Cloud row is not opened here; it is used through a Connection, and open weights link to
               // their Hugging Face download.

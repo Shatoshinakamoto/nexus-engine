@@ -236,6 +236,9 @@ pub struct ChatSettings {
 pub struct Privacy {
     pub allow_catalog_search: bool,
     pub allow_update_checks: bool,
+    /// Show mature (18+) models in Discover (Civitai). Off by default; a switchable safe default (owner decision
+    /// D10, 2026-12-13). The child-safety lock in crate::source_civitai holds either way.
+    pub allow_mature_models: bool,
 }
 
 /// The whole validated settings document.
@@ -280,7 +283,7 @@ impl DesktopConfig {
                 "showReceipts": self.chat.show_receipts,
                 "keepHistory": self.chat.keep_history,
             },
-            "privacy": { "allowCatalogSearch": self.privacy.allow_catalog_search, "allowUpdateChecks": self.privacy.allow_update_checks },
+            "privacy": { "allowCatalogSearch": self.privacy.allow_catalog_search, "allowUpdateChecks": self.privacy.allow_update_checks, "allowMatureModels": self.privacy.allow_mature_models },
             "shortcuts": { "quickAsk": self.quick_ask },
             "mcp": {
                 "servers": self.mcp.servers.iter().map(McpServer::to_value).collect::<Vec<_>>(),
@@ -338,6 +341,7 @@ pub fn default_config() -> DesktopConfig {
         privacy: Privacy {
             allow_catalog_search: false,
             allow_update_checks: false,
+            allow_mature_models: false,
         },
         quick_ask: None,
         mcp: McpConfig::default(),
@@ -1011,6 +1015,11 @@ pub fn validate_config(input: &Value) -> Result<DesktopConfig, String> {
                 p.get("allowUpdateChecks"),
                 "privacy.allowUpdateChecks",
                 d.privacy.allow_update_checks,
+            )?,
+            allow_mature_models: bool_(
+                p.get("allowMatureModels"),
+                "privacy.allowMatureModels",
+                d.privacy.allow_mature_models,
             )?,
         },
         quick_ask,

@@ -7,12 +7,17 @@
 //!         (checked here), JSON answers from civitai.com (untrusted).
 //! Outputs: URLs on civitai.com only; Discover rows, details, card text and variants.
 //! Security:
-//!  - Safe content is LOCKED ON (not a setting): a model, and each version, is shown only when Civitai rates it
-//!    PG (`nsfwLevel` exactly 1), it is not marked `nsfw`, `minor` or `poi` (real person likeness), it is public,
-//!    and no tag is on [`BLOCKED_TAGS`]. Anything missing or unexpected hides the row (fail closed). The same
-//!    check runs again on the fresh answer before a card, file list or download, so a pasted link to a mature
-//!    model opens nothing. Reason: Civitai's mature content cannot be told apart from depictions of minors
-//!    reliably, so it sits under the child-safety lock (owner decision D10, the only locked rule).
+//!  - Mature (18+) content is a SWITCHABLE SAFE DEFAULT (owner decision D10, restated 2026-12-13: only child
+//!    safety is locked). Off (the default): a model, and each version, is shown only when Civitai rates it PG
+//!    (`nsfwLevel` exactly 1), it is not marked `nsfw`, and no tag or name word is on [`ADULT_WORDS`]. On
+//!    (Settings › Privacy "Show mature (18+) models", or `nexus get --mature`): every rating Civitai serves is
+//!    allowed (levels 1..=63).
+//!  - LOCKED whatever the switch says (child safety, D10): a model marked `minor` is never shown; a model whose
+//!    name or tags hold a word on [`CHILD_WORDS`] is never shown; a mature model (or version) whose name or tags
+//!    hold a word on [`CHILD_WORDS_MATURE`] (words about young people, harmless on PG art) is never shown. Models
+//!    marked `poi` (a real person's likeness) are never shown either (non-consensual imagery of real people).
+//!    The model must be public. Anything missing or unexpected hides the row (fail closed). The same check runs
+//!    again on the fresh answer before a card, file list or download, so a pasted link opens nothing it hides.
 //!  - Only safetensors files are offered; pickle checkpoints (`.ckpt`, `.pt`, `.bin`) are never listed because
 //!    loading them can run code (CWE-502). Civitai's own pickle and virus scans must both say "Success".
 //!  - Each file must carry a 64-hex SHA-256 from Civitai; crate::hub_downloads keeps no file without a match
@@ -45,9 +50,9 @@ const TYPES: [(&str, &str); 6] = [
     ("TextualInversion", "embedding"),
     ("VAE", "vae"),
 ];
-/// Words that hide a model, in its tags or its name, even when Civitai rates it PG (fail closed on words that
-/// signal mature content).
-pub const BLOCKED_TAGS: [&str; 22] = [
+/// Words that hide a model while mature content is off, in its tags or its name, even when Civitai rates it PG
+/// (fail closed on words that signal mature content).
+pub const ADULT_WORDS: [&str; 20] = [
     "nsfw",
     "nude",
     "nudity",
@@ -68,20 +73,49 @@ pub const BLOCKED_TAGS: [&str; 22] = [
     "breasts",
     "boobs",
     "girlfriend",
-    // SECURITY: words used for sexualised depictions of minors; part of the child-safety lock (D10).
-    "loli",
-    "shota",
 ];
+/// SECURITY: words used for sexualised depictions of minors: they hide a model ALWAYS (child-safety lock, D10).
+pub const CHILD_WORDS: [&str; 6] = ["loli", "lolicon", "shota", "shotacon", "toddlercon", "cub"];
+/// SECURITY: words about young people; harmless on PG art, but together with a mature rating they hide the model
+/// ALWAYS (child-safety lock, D10; the same "minor term + sexual signal" rule as the runtime's content gate).
+pub const CHILD_WORDS_MATURE: [&str; 22] = [
+    "child",
+    "children",
+    "kid",
+    "kids",
+    "teen",
+    "teens",
+    "teenage",
+    "teenager",
+    "young",
+    "younger",
+    "youth",
+    "minor",
+    "minors",
+    "underage",
+    "schoolgirl",
+    "schoolboy",
+    "school",
+    "student",
+    "highschool",
+    "toddler",
+    "baby",
+    "petite",
+];
+/// Highest browsing-level mask Civitai uses (PG 1, PG-13 2, R 4, X 8, XXX 16, and bit 32 that Civitai sets on a
+/// model when some of its showcase images were blocked by its moderators; the blocked images are not served, and
+/// most explicit models carry it, so it does not hide a model when mature content is on).
+const MAX_LEVEL: u64 = 63;
 /// Shown when a model fails the safe-content check (never says which part failed).
 pub const NOT_OFFERED: &str = "NEXUS does not offer this Civitai model.";
 
-/// The search request. `nsfw=false` is always sent, and the answer is screened again here (the API's own flag
-/// misses models whose pictures are rated above PG).
-pub fn search_url(query: &str, o: &SearchOpts) -> String {
+/// The search request. `nsfw=false` is sent unless mature content is switched on, and the answer is screened
+/// again here either way (the API's own flag misses models whose pictures are rated above PG).
+pub fn search_url(query: &str, o: &SearchOpts, mature: bool) -> String {
     let mut s = url::form_urlencoded::Serializer::new(String::new());
     s.append_pair("limit", &MAX_RESULTS.to_string());
-    // SECURITY: mature content is requested off on every call; there is no code path that sends `true`.
-    s.append_pair("nsfw", "false");
+    // SECURITY: mature content is requested only when the person switched it on (D10 switchable default).
+    s.append_pair("nsfw", if mature { "true" } else { "false" });
     let q = query.trim();
     if !q.is_empty() {
         s.append_pair("query", q);
@@ -177,29 +211,77 @@ fn cut(v: Option<&Value>, max: usize) -> String {
         .collect()
 }
 
-/// The safe-content check for a model (see the module header). Every field must be present and as expected.
-pub fn model_is_safe(m: &Value) -> bool {
-    let flag_off = |k: &str| m.get(k).and_then(Value::as_bool) == Some(false);
-    let level_ok = m.get("nsfwLevel").and_then(Value::as_u64) == Some(SAFE_LEVEL);
-    // `availability` is absent on older answers; when present it must be Public.
-    let public = m.get("availability").is_none_or(|a| a.as_str() == Some("Public"));
-    let clean = |t: &str| {
-        let t = t.to_ascii_lowercase();
-        !t.split(|c: char| !c.is_ascii_alphanumeric())
-            .any(|w| BLOCKED_TAGS.contains(&w))
-    };
-    let tags_ok = match m.get("tags") {
-        None => true,
-        Some(Value::Array(tags)) => tags.iter().all(|t| t.as_str().is_some_and(clean)),
-        Some(_) => false,
-    };
-    let name_ok = m.get("name").and_then(Value::as_str).is_some_and(clean);
-    flag_off("nsfw") && flag_off("minor") && flag_off("poi") && level_ok && public && tags_ok && name_ok
+/// Splits a name or tag into lower-case words.
+fn words(t: &str) -> Vec<String> {
+    t.to_ascii_lowercase()
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .map(str::to_string)
+        .collect()
 }
 
-/// The safe-content check for one version.
-pub fn version_is_safe(v: &Value) -> bool {
-    v.get("nsfwLevel").and_then(Value::as_u64) == Some(SAFE_LEVEL)
+/// The words of a model's name and tags, or None when the tags are not a list of strings (fail closed).
+fn model_words(m: &Value) -> Option<Vec<String>> {
+    let mut out = words(m.get("name")?.as_str()?);
+    match m.get("tags") {
+        None => {}
+        Some(Value::Array(tags)) => {
+            for t in tags {
+                out.extend(words(t.as_str()?));
+            }
+        }
+        Some(_) => return None,
+    }
+    Some(out)
+}
+
+/// True when a Civitai browsing level may be shown: exactly PG with mature content off; with it on, any rating
+/// but Civitai's own "Blocked" bit.
+fn level_ok(level: Option<u64>, mature: bool) -> bool {
+    match level {
+        Some(l) if mature => (1..=MAX_LEVEL).contains(&l),
+        Some(l) => l == SAFE_LEVEL,
+        None => false,
+    }
+}
+
+/// The content check for a model (see the module header). Every field must be present and as expected.
+/// @param mature the person's mature-content switch (off by default).
+pub fn model_allowed(m: &Value, mature: bool) -> bool {
+    let flag = |k: &str| m.get(k).and_then(Value::as_bool);
+    let level = m.get("nsfwLevel").and_then(Value::as_u64);
+    // `availability` is absent on older answers; when present it must be Public.
+    let public = m.get("availability").is_none_or(|a| a.as_str() == Some("Public"));
+    let Some(ws) = model_words(m) else { return false };
+    let has = |list: &[&str]| ws.iter().any(|w| list.contains(&w.as_str()));
+    // SECURITY: child-safety lock and real-person likeness, whatever the switch says (D10).
+    if flag("minor") != Some(false) || flag("poi") != Some(false) || has(&CHILD_WORDS) || !public {
+        return false;
+    }
+    let is_mature = flag("nsfw") != Some(false) || level != Some(SAFE_LEVEL);
+    if is_mature && has(&CHILD_WORDS_MATURE) {
+        return false;
+    }
+    if !mature {
+        return flag("nsfw") == Some(false) && level == Some(SAFE_LEVEL) && !has(&ADULT_WORDS);
+    }
+    flag("nsfw").is_some() && level_ok(level, true)
+}
+
+/// The content check for one version of an allowed model `m`.
+pub fn version_allowed(m: &Value, v: &Value, mature: bool) -> bool {
+    let level = v.get("nsfwLevel").and_then(Value::as_u64);
+    if !level_ok(level, mature) {
+        return false;
+    }
+    // SECURITY: a mature version of a model about young people is hidden (child-safety lock, D10).
+    let vwords = v.get("name").and_then(Value::as_str).map(words).unwrap_or_default();
+    let mwords = model_words(m).unwrap_or_default();
+    let young = mwords
+        .iter()
+        .chain(vwords.iter())
+        .any(|w| CHILD_WORDS_MATURE.contains(&w.as_str()) || CHILD_WORDS.contains(&w.as_str()));
+    !(level != Some(SAFE_LEVEL) && young)
 }
 
 fn kind_of(m: &Value) -> Option<&'static str> {
@@ -209,7 +291,7 @@ fn kind_of(m: &Value) -> Option<&'static str> {
 
 /// Normalises a search answer into Discover rows (source `civitai`), dropping every row that fails the check.
 /// @returns (rows, hidden) where hidden counts rows dropped by the safe-content lock.
-pub fn normalize_search(answer: &Value) -> (Vec<Value>, usize) {
+pub fn normalize_search(answer: &Value, mature: bool) -> (Vec<Value>, usize) {
     let Some(list) = answer.get("items").and_then(Value::as_array) else {
         return (vec![], 0);
     };
@@ -218,7 +300,7 @@ pub fn normalize_search(answer: &Value) -> (Vec<Value>, usize) {
         .iter()
         .take(MAX_RESULTS * 2)
         .filter_map(|m| {
-            if !model_is_safe(m) {
+            if !model_allowed(m, mature) {
                 hidden += 1;
                 return None;
             }
@@ -229,7 +311,7 @@ pub fn normalize_search(answer: &Value) -> (Vec<Value>, usize) {
             let base = m
                 .get("modelVersions")
                 .and_then(Value::as_array)
-                .and_then(|v| v.iter().find(|v| version_is_safe(v)))
+                .and_then(|vs| vs.iter().find(|v| version_allowed(m, v, mature)))
                 .map(|v| cut(v.get("baseModel"), 40))
                 .unwrap_or_default();
             Some(json!({
@@ -260,8 +342,8 @@ pub fn normalize_search(answer: &Value) -> (Vec<Value>, usize) {
 
 /// Normalises a model answer into Discover details and the plain-text card.
 /// @returns Err(NOT_OFFERED) when the model fails the safe-content check.
-pub fn normalize_info(repo: &RepoId, m: &Value) -> Result<(Value, String), String> {
-    if !model_is_safe(m) || m.get("id").and_then(Value::as_u64) != model_id(repo) {
+pub fn normalize_info(repo: &RepoId, m: &Value, mature: bool) -> Result<(Value, String), String> {
+    if !model_allowed(m, mature) || m.get("id").and_then(Value::as_u64) != model_id(repo) {
         return Err(NOT_OFFERED.into());
     }
     let stats = m.get("stats");
@@ -426,8 +508,8 @@ fn primary_file(v: &Value, version: u64) -> Result<(String, u64, String), &'stat
 
 /// Builds the download options: one per safe version whose primary file passes [`primary_file`], newest first.
 /// The file's `remote` is the version id (what civitai.com/api/download/models/<id> serves).
-pub fn variants(m: &Value) -> Vec<Value> {
-    if !model_is_safe(m) {
+pub fn variants(m: &Value, mature: bool) -> Vec<Value> {
+    if !model_allowed(m, mature) {
         return vec![];
     }
     let kind = kind_of(m).unwrap_or("checkpoint");
@@ -437,7 +519,7 @@ pub fn variants(m: &Value) -> Vec<Value> {
         .into_iter()
         .flatten()
         .take(MAX_VERSIONS)
-        .filter(|v| version_is_safe(v))
+        .filter(|v| version_allowed(m, v, mature))
         .filter_map(|v| {
             let vid = v.get("id")?.as_u64().filter(|i| *i > 0 && *i < 1_000_000_000_000)?;
             let (path, size, sha) = primary_file(v, vid).ok()?;
@@ -494,19 +576,20 @@ mod tests {
     }
 
     #[test]
-    fn nti122_search_url_always_sends_nsfw_false() {
+    fn nti122_search_url_sends_nsfw_false_unless_switched_on() {
         let o = SearchOpts {
             sort: "likes",
             format: Some("lora"),
             ..Default::default()
         };
-        let u = search_url("water color", &o);
+        let u = search_url("water color", &o, false);
         assert!(u.starts_with("https://civitai.com/api/v1/models?"));
         assert!(u.contains("nsfw=false"));
         assert!(u.contains("types=LORA") && u.contains("types=DoRA") && !u.contains("Checkpoint"));
         assert!(u.contains("sort=Highest+Rated"));
         assert!(u.contains("query=water+color"));
-        assert!(search_url("", &SearchOpts::default()).contains("types=Checkpoint"));
+        assert!(search_url("", &SearchOpts::default(), false).contains("types=Checkpoint"));
+        assert!(search_url("x", &SearchOpts::default(), true).contains("nsfw=true"));
         assert!(serves(None) && serves(Some(Capability::ImageGen)) && !serves(Some(Capability::Embedding)));
     }
 
@@ -534,7 +617,7 @@ mod tests {
 
     #[test]
     fn nti122_safe_content_lock_fails_closed() {
-        assert!(model_is_safe(&safe_model()));
+        assert!(model_allowed(&safe_model(), false));
         let tweak = |k: &str, v: Value| {
             let mut m = safe_model();
             m[k] = v;
@@ -555,32 +638,32 @@ mod tests {
             tweak("name", json!("Sexy watercolor")),
             tweak("name", json!(null)),
         ] {
-            assert!(!model_is_safe(&m), "{m}");
+            assert!(!model_allowed(&m, false), "{m}");
         }
         for k in ["nsfw", "nsfwLevel", "minor", "poi"] {
             let mut m = safe_model();
             m.as_object_mut().unwrap().remove(k);
-            assert!(!model_is_safe(&m), "missing {k}");
+            assert!(!model_allowed(&m, false), "missing {k}");
         }
         let mut mature = safe_model();
         mature["id"] = json!(2);
         mature["nsfwLevel"] = json!(8);
-        let (rows, hidden) = normalize_search(&json!({ "items": [safe_model(), mature] }));
+        let (rows, hidden) = normalize_search(&json!({ "items": [safe_model(), mature.clone()] }), false);
         assert_eq!((rows.len(), hidden), (1, 1));
         assert_eq!(rows[0]["id"], "civitai/83761");
         assert_eq!(rows[0]["source"], "civitai");
         assert_eq!(rows[0]["license"], "");
-        assert!(normalize_info(&repo_of(2), &mature).is_err());
+        assert!(normalize_info(&repo_of(2), &mature, false).is_err());
         assert!(
-            normalize_info(&repo_of(999), &safe_model()).is_err(),
+            normalize_info(&repo_of(999), &safe_model(), false).is_err(),
             "id must match the repository"
         );
-        assert!(variants(&mature).is_empty());
+        assert!(variants(&mature, false).is_empty());
     }
 
     #[test]
     fn nti122_variants_safetensors_only_with_sha() {
-        let v = variants(&safe_model());
+        let v = variants(&safe_model(), false);
         assert_eq!(v.len(), 1, "mature version and pickle version are left out");
         assert_eq!(v[0]["id"], "89026");
         assert_eq!(
@@ -593,24 +676,27 @@ mod tests {
         assert_eq!(v[0]["recommended"], true);
         let mut m = safe_model();
         m["modelVersions"][0]["files"][0]["virusScanResult"] = json!("Pending");
-        assert!(variants(&m).is_empty());
+        assert!(variants(&m, false).is_empty());
         let mut m = safe_model();
         m["modelVersions"][0]["files"][0]["hashes"] = json!({ "SHA256": "zz" });
-        assert!(variants(&m).is_empty());
+        assert!(variants(&m, false).is_empty());
         let mut m = safe_model();
         m["modelVersions"][0]["files"][0]["sizeKB"] = json!(1.0001);
-        assert!(variants(&m).is_empty(), "a size that is not whole bytes is refused");
+        assert!(
+            variants(&m, false).is_empty(),
+            "a size that is not whole bytes is refused"
+        );
         let mut m = safe_model();
         m["modelVersions"][0]["files"][0]["name"] = json!("../../x.safetensors");
-        assert_eq!(variants(&m)[0]["files"][0]["path"], "civitai-89026.safetensors");
+        assert_eq!(variants(&m, false)[0]["files"][0]["path"], "civitai-89026.safetensors");
         let mut m = safe_model();
         m["modelVersions"][0]["files"][0]["name"] = json!("Good_name-v2.safetensors");
-        assert_eq!(variants(&m)[0]["files"][0]["path"], "Good_name-v2.safetensors");
+        assert_eq!(variants(&m, false)[0]["files"][0]["path"], "Good_name-v2.safetensors");
     }
 
     #[test]
     fn nti122_card_is_plain_text() {
-        let (_, card) = normalize_info(&repo_of(83761), &safe_model()).unwrap();
+        let (_, card) = normalize_info(&repo_of(83761), &safe_model(), false).unwrap();
         assert!(!card.contains('<') && !card.contains('>'), "{card}");
         assert!(card.contains("Title") && card.contains("Use wc & enjoy"));
         assert!(!card.contains("alert"), "script contents are dropped");
@@ -620,5 +706,62 @@ mod tests {
             "decoded text stays text (rendered as text)"
         );
         assert!(html_text(&"x".repeat(10_000), 100).len() <= 100);
+    }
+
+    /// D10 restated 2026-12-13: mature content follows the person's switch; the child-safety lock and the
+    /// real-person rule hold either way.
+    #[test]
+    fn mature_switch_allows_adult_content_but_child_lock_holds() {
+        let tweak = |pairs: &[(&str, Value)]| {
+            let mut m = safe_model();
+            for (k, v) in pairs {
+                m[*k] = v.clone();
+            }
+            let level = m["nsfwLevel"].clone();
+            for v in m["modelVersions"].as_array_mut().unwrap() {
+                v["nsfwLevel"] = level.clone();
+            }
+            m
+        };
+        let adult = tweak(&[
+            ("nsfw", json!(true)),
+            ("nsfwLevel", json!(60)),
+            ("tags", json!(["style", "nude"])),
+        ]);
+        assert!(!model_allowed(&adult, false), "off by default");
+        assert!(model_allowed(&adult, true), "on: adult content shown");
+        assert!(!variants(&adult, true).is_empty());
+        assert!(normalize_info(&repo_of(83761), &adult, true).is_ok());
+        let (rows, hidden) = normalize_search(&json!({ "items": [adult.clone()] }), true);
+        assert_eq!((rows.len(), hidden), (1, 0));
+        // Locked whatever the switch says.
+        for m in [
+            tweak(&[("nsfw", json!(true)), ("nsfwLevel", json!(15)), ("minor", json!(true))]),
+            tweak(&[("nsfw", json!(true)), ("nsfwLevel", json!(15)), ("poi", json!(true))]),
+            tweak(&[
+                ("nsfw", json!(true)),
+                ("nsfwLevel", json!(15)),
+                ("tags", json!(["teen"])),
+            ]),
+            tweak(&[
+                ("nsfw", json!(true)),
+                ("nsfwLevel", json!(8)),
+                ("name", json!("Schoolgirl style")),
+            ]),
+            tweak(&[("nsfwLevel", json!(1)), ("tags", json!(["loli"]))]),
+            tweak(&[("nsfw", json!(true)), ("nsfwLevel", json!(64))]),
+            tweak(&[("nsfw", json!(true)), ("nsfwLevel", json!(0))]),
+            tweak(&[("nsfw", json!(true)), ("nsfwLevel", json!(null))]),
+        ] {
+            assert!(!model_allowed(&m, true), "{m}");
+            assert!(!model_allowed(&m, false), "{m}");
+        }
+        // PG art about young people stays fine; the same words only hide mature models.
+        let pg_kids = tweak(&[("tags", json!(["children's book", "kids"]))]);
+        assert!(model_allowed(&pg_kids, false) && model_allowed(&pg_kids, true));
+        // A mature version of a PG model about young people is hidden.
+        let mut mixed = pg_kids.clone();
+        mixed["modelVersions"][0]["nsfwLevel"] = json!(4);
+        assert!(!version_allowed(&mixed, &mixed["modelVersions"][0], true));
     }
 }

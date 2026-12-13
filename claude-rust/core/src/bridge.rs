@@ -4617,6 +4617,18 @@ mod tests {
         assert_eq!(d["ok"], false, "{d}");
         let other = s.ok("hub.repo", json!({"repo": "someone/10", "source": "civitai"})).await;
         assert_eq!(other["ok"], false);
+        // D10 (2026-12-13): with "Show mature (18+) models" on, the mature model is listed and opens; the model
+        // marked `minor` stays hidden (child-safety lock), and the request asks Civitai for mature rows.
+        let mut mature = on.clone();
+        mature.privacy.allow_mature_models = true;
+        s.config.save(&mature.to_value()).unwrap();
+        let r = s.ok("hub.search", json!({"text": "watercolor", "source": "civitai"})).await;
+        let ids: Vec<_> = r["items"].as_array().unwrap().iter().map(|i| i["id"].clone()).collect();
+        assert_eq!(ids, vec![json!("civitai/10"), json!("civitai/11")], "{r}");
+        assert_eq!(r["lockedHidden"], 1);
+        assert!(s.fetcher.gets.lock().unwrap().last().unwrap().contains("nsfw=true"));
+        let rr = s.ok("hub.repo", json!({"repo": "civitai/11", "source": "civitai"})).await;
+        assert_eq!(rr["variants"].as_array().map(Vec::len), Some(1), "{rr}");
     }
     /// NTI-125: the Cloud tab reads only OpenRouter's fixed catalog address (privacy switch applies), drops bad
     /// ids, filters open-weight models and returns the Connection preset to prefill.

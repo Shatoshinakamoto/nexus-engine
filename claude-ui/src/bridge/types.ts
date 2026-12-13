@@ -592,7 +592,7 @@ export interface DesktopConfig {
   modelRoots: string[];
   appearance: { theme: ThemePref; density: "comfortable" | "compact"; reduceMotion: boolean };
   chat: { defaultModel: string; temperature: number; showReceipts: boolean; keepHistory: boolean };
-  privacy: { allowCatalogSearch: boolean; allowUpdateChecks: boolean };
+  privacy: { allowCatalogSearch: boolean; allowUpdateChecks: boolean; allowMatureModels: boolean };
   shortcuts: { quickAsk: string | null };
   /**
    * MCP Gateway servers and tool policies (passed to the gateway as NEXUS_MCP_* environment variables).

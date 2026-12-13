@@ -1,3 +1,19 @@
+## 2026-12-13 - `nexus get` and a mature-content switch for Civitai (NTI-129, D10)
+### Added
+- `nexus get TARGET` (`claude-rust/core/src/model_get.rs`): search and download a model from Hugging Face,
+  ModelScope, Ollama (by name), Docker Hub `ai/` or Civitai into the NEXUS library, with `--list`, `--quant`,
+  `--revision`, `--source`, `--mature`, `--yes`; terminal confirmation before any download. Command page
+  `docs/commands/nexus-get.md`; gate `scripts/research/nti129_get_gate.py`.
+- Settings › Privacy › **Show mature (18+) models** (`privacy.allowMatureModels`, off by default).
+### Changed
+- Civitai mature content is no longer locked off: it follows the new switch (owner, 2026-12-13: only child safety
+  is locked). The child-safety lock stays on whatever the switch says (`minor` flag, child-safety words, young-people
+  words on mature models, real-person `poi` models).
+- Discover's source side moved into `core/src/model_resolve.rs`, shared by the window and `nexus get` (no behaviour
+  change; all bridge tests unchanged).
+- Parity generator: `privacy.allowMatureModels` is adapted around the frozen Electron answers (`dropAddedKeys` /
+  `addAddedKeys` in `parity/generate-fixtures.ts`).
+
 ## 2026-12-13 - Import local model files into My Models (NTI-128)
 ### Added
 - My Models › **Import files…** (bridge `models.import`, `claude-rust/core/src/model_import.rs`): choose GGUF or

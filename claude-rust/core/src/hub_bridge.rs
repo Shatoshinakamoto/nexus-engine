@@ -35,13 +35,12 @@
 
 use super::*;
 use crate::hub::{self, HubQuery, RepoId};
-use crate::hub_downloads::{Downloads, JobFile, ReqwestSource};
+use crate::hub_downloads::{Downloads, ReqwestSource};
 use crate::model_sources::SourceId;
 use std::path::Path;
 
 const HUB_TIMEOUT: Duration = Duration::from_secs(15);
-const TREE_MAX_BYTES: usize = 8 << 20;
-const CARD_MAX_BYTES: usize = 512 << 10;
+use crate::model_resolve::CARD_MAX_BYTES;
 
 fn hub_bad(msg: impl Into<String>) -> Value {
     json!({ "ok": false, "error": msg.into(), "code": "E_BAD_REQUEST" })
@@ -63,6 +62,11 @@ fn hub_fetch_failure(e: crate::catalog_search::FetchError) -> Value {
             json!({ "ok": false, "error": "Hugging Face could not be reached.", "code": "E_UNAVAILABLE" })
         }
     }
+}
+
+/// The bridge envelope for a shared-resolver refusal (crate::model_resolve).
+fn resolve_failure(e: crate::model_resolve::ResolveError) -> Value {
+    json!({ "ok": false, "error": e.message, "code": e.code })
 }
 
 /// A source that refuses everything (when the TLS backend could not start).
@@ -135,41 +139,16 @@ impl Bridge {
     /// Security: the address must be https on that source's own hosts, re-checked right before the request
     /// (CWE-918); the answer is size-capped by the fetcher (CWE-400).
     async fn source_json(&self, source: SourceId, url: String, max: usize) -> Result<Value, Value> {
-        let name = source.label();
-        let ok = source.allows_url(&url)
-            && (source != SourceId::HuggingFace
-                || url::Url::parse(&url).is_ok_and(|u| u.host_str() == Some(hub::HUB_HOST)));
-        if !ok {
-            return Err(hub_bad(format!("Refused an address outside {name}.")));
+        self.resolver().json(source, url, max).await.map_err(resolve_failure)
+    }
+
+    /// The shared source side (crate::model_resolve), also used by `nexus get` (NTI-129).
+    fn resolver(&self) -> crate::model_resolve::Resolver<'_> {
+        crate::model_resolve::Resolver {
+            fetcher: self.deps.catalog.as_ref(),
+            transport: self.hub().source(),
+            mature: self.deps.config.get().privacy.allow_mature_models,
         }
-        let reply = self
-            .deps
-            .catalog
-            .get(url, HUB_TIMEOUT, max)
-            .await
-            .map_err(hub_fetch_failure)?;
-        if reply.status == 401 || reply.status == 403 {
-            return Err(
-                json!({ "ok": false, "error": "This repository is gated or private; NEXUS only opens public repositories.", "code": "E_NOT_ALLOWED" }),
-            );
-        }
-        if reply.status == 404 {
-            return Err(json!({ "ok": false, "error": format!("{name} has no such repository."), "code": "E_NOT_FOUND" }));
-        }
-        if reply.status == 429 {
-            return Err(
-                json!({ "ok": false, "error": format!("{name} asked to slow down. Try again in a minute."), "code": "E_BUSY" }),
-            );
-        }
-        if !(200..300).contains(&reply.status) {
-            return Err(
-                json!({ "ok": false, "error": format!("{name} answered HTTP {}.", reply.status), "code": "E_UNAVAILABLE" }),
-            );
-        }
-        if max == CARD_MAX_BYTES {
-            return Ok(Value::String(reply.text));
-        }
-        serde_json::from_str(&reply.text).map_err(|_| hub_bad(format!("{name}'s answer was not JSON.")))
     }
 
     /// `hub.search {text, format?, sort?, author?, capability?}`.
@@ -242,9 +221,9 @@ impl Bridge {
                 return Ok(hub_bad("Unknown sort order."));
             };
             let opts = hub::SearchOpts { format, sort, author, capability, limit: hub::MAX_RESULTS, ..Default::default() };
-            return match self.source_json(source, crate::source_civitai::search_url(&words, &opts), 4 << 20).await {
+            return match self.source_json(source, crate::source_civitai::search_url(&words, &opts, self.deps.config.get().privacy.allow_mature_models), 4 << 20).await {
                 Ok(v) => {
-                    let (rows, locked) = crate::source_civitai::normalize_search(&v);
+                    let (rows, locked) = crate::source_civitai::normalize_search(&v, self.deps.config.get().privacy.allow_mature_models);
                     let mut out = Self::filtered(rows, &post);
                     out["lockedHidden"] = json!(locked);
                     Ok(out)
@@ -353,21 +332,7 @@ impl Bridge {
     /// NTI-121: the weight and config files of a Docker Hub tag, read from its registry manifest.
     /// Reads one Civitai model (NTI-122). Only `civitai/<id>` repositories have an address.
     async fn civitai_model(&self, repo: &RepoId) -> Result<Value, Value> {
-        let url = crate::source_civitai::info_url(repo).ok_or_else(|| hub_bad("Unknown Civitai model."))?;
-        self.source_json(SourceId::Civitai, url, 4 << 20).await
-    }
-
-    async fn docker_files(&self, repo: &RepoId, tag: &str) -> Result<Vec<crate::source_docker::ManifestFile>, Value> {
-        let Some(tag) = crate::source_docker::check_tag(tag) else {
-            return Err(hub_bad("Unknown tag."));
-        };
-        let m = self
-            .hub()
-            .source()
-            .docker_manifest(repo.clone(), tag.to_string())
-            .await
-            .map_err(|e| json!({ "ok": false, "error": e, "code": "E_UNAVAILABLE" }))?;
-        crate::source_docker::manifest_files(&m, repo, tag).map_err(hub_bad)
+        self.resolver().civitai_model(repo).await.map_err(resolve_failure)
     }
 
     /// The search answer after the NTI-127 filters: kept rows (each with `estQ4Bytes` and `fit`) and the number
@@ -510,37 +475,7 @@ impl Bridge {
 
     /// Fetches a repository's files at `rev` from `source` and builds its variants (NTI-118/119).
     async fn source_variants(&self, source: SourceId, repo: &RepoId, rev: &str) -> Result<Vec<Value>, Value> {
-        let files = match source {
-            SourceId::Ollama => {
-                // NTI-120: the revision is the tag; one option built from that tag's manifest.
-                let tag = crate::source_docker::check_tag(rev).ok_or_else(|| hub_bad("Unknown tag."))?;
-                let m = self.source_json(source, crate::source_ollama::manifest_url(repo, tag), 1 << 20).await?;
-                let avail = crate::agent_auto::memory().map(|m| m.available);
-                return crate::source_ollama::variant(&m, repo, tag, avail, crate::hub_shelf::SHELF_CTX)
-                    .map(|v| vec![v])
-                    .map_err(hub_bad);
-            }
-            SourceId::Civitai => {
-                // NTI-122: one option per safe model version; the fresh answer is screened again here.
-                let m = self.civitai_model(repo).await?;
-                return Ok(crate::source_civitai::variants(&m));
-            }
-            SourceId::DockerHub => {
-                // NTI-121: one option per tag; files come from the tag's manifest when it is picked.
-                let v = self.source_json(source, crate::source_docker::tags_url(repo), TREE_MAX_BYTES).await?;
-                let avail = crate::agent_auto::memory().map(|m| m.available);
-                return Ok(crate::source_docker::variants(&v, avail, crate::hub_shelf::SHELF_CTX));
-            }
-            SourceId::ModelScope => {
-                let v = self
-                    .source_json(source, crate::source_modelscope::files_url(repo, rev), TREE_MAX_BYTES)
-                    .await?;
-                crate::source_modelscope::parse_files(&v)
-            }
-            _ => hub::parse_tree(&self.hub_json(hub::tree_url(repo, rev), TREE_MAX_BYTES).await?),
-        };
-        let avail = crate::agent_auto::memory().map(|m| m.available);
-        Ok(hub::variants(&files, avail, crate::hub_shelf::SHELF_CTX))
+        self.resolver().variants(source, repo, rev).await.map_err(resolve_failure)
     }
 
     /// `hub.repo {repo, revision?}`.
@@ -561,7 +496,7 @@ impl Bridge {
         }
         let details = match source {
             SourceId::Civitai => match self.civitai_model(&repo).await {
-                Ok(m) => match crate::source_civitai::normalize_info(&repo, &m) {
+                Ok(m) => match crate::source_civitai::normalize_info(&repo, &m, self.deps.config.get().privacy.allow_mature_models) {
                     Ok((d, _)) => d,
                     Err(e) => return Ok(hub_bad(e)),
                 },
@@ -611,7 +546,7 @@ impl Bridge {
         }
         if Self::source_arg(p) == Ok(SourceId::Civitai) {
             return Ok(match self.civitai_model(&repo).await {
-                Ok(m) => match crate::source_civitai::normalize_info(&repo, &m) {
+                Ok(m) => match crate::source_civitai::normalize_info(&repo, &m, self.deps.config.get().privacy.allow_mature_models) {
                     Ok((_, text)) => json!({ "ok": true, "text": text }),
                     Err(e) => hub_bad(e),
                 },
@@ -677,7 +612,7 @@ impl Bridge {
         }
         let files: Vec<(String, u64, Option<String>)> = if source == SourceId::DockerHub {
             // NTI-121: the tag's GGUF layers, addressed by digest.
-            match self.docker_files(&repo, vid).await {
+            match self.resolver().docker_files(&repo, vid).await.map_err(resolve_failure) {
                 Ok(f) => f.into_iter().filter(|f| f.path.ends_with(".gguf")).map(|f| (f.path, f.size, Some(f.digest))).collect(),
                 Err(e) => return Ok(e),
             }
@@ -764,40 +699,10 @@ impl Bridge {
             let Some(v) = variants.into_iter().find(|v| v["id"] == vid) else {
                 return Ok(hub_bad("That variant is not in this repository."));
             };
-            if v["loadable"] != true {
-                return Ok(hub_bad(
-                    "Pickle files are never downloaded: they can run code when loaded.",
-                ));
-            }
-            let mut list: Vec<JobFile> = Vec::new();
-            if source == SourceId::DockerHub {
-                // NTI-121: files and digests come from the tag's manifest, read here (never from the window).
-                match self.docker_files(&repo, vid).await {
-                    Ok(fs) => list.extend(fs.into_iter().map(|f| JobFile {
-                        path: f.path,
-                        size: f.size,
-                        sha256: f.digest.strip_prefix("sha256:").map(str::to_string),
-                        done_sha256: None,
-                        remote: Some(f.digest),
-                    })),
-                    Err(e) => return Ok(e),
-                }
-            }
-            for f in v["files"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .chain(v["projectors"].as_array().into_iter().flatten())
-            {
-                list.push(JobFile {
-                    path: f["path"].as_str().unwrap_or("").to_string(),
-                    size: f["size"].as_u64().unwrap_or(0),
-                    sha256: f["sha256"].as_str().map(str::to_string),
-                    done_sha256: None,
-                    // NTI-120: digest-addressed sources (Ollama) carry the layer digest.
-                    remote: f["remote"].as_str().map(str::to_string),
-                });
-            }
+            let list = match self.resolver().job_files(source, &repo, &v, vid).await {
+                Ok(l) => l,
+                Err(e) => return Ok(resolve_failure(e)),
+            };
             (repo, rev, v["label"].as_str().unwrap_or("").to_string(), list, false)
         };
         let size: u64 = files.iter().map(|f| f.size).sum();

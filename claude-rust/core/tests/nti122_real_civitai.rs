@@ -81,13 +81,13 @@ async fn real_civitai_safe_search_and_verified_lora_download() {
         sort: "downloads",
         ..Default::default()
     };
-    let (rows, hidden) = cv::normalize_search(&get_json(&cv::search_url("watercolor", &o)).await);
+    let (rows, hidden) = cv::normalize_search(&get_json(&cv::search_url("watercolor", &o, false)).await, false);
     println!("watercolor: {} kept, {hidden} hidden by the lock", rows.len());
     assert!(!rows.is_empty(), "a real search returns safe rows");
     for q in ["sexy", "nude", "lingerie", "watercolor girl"] {
-        let a = get_json(&cv::search_url(q, &SearchOpts::default())).await;
+        let a = get_json(&cv::search_url(q, &SearchOpts::default(), false)).await;
         let raw = a["items"].as_array().cloned().unwrap_or_default();
-        let (kept, hid) = cv::normalize_search(&a);
+        let (kept, hid) = cv::normalize_search(&a, false);
         // Every kept row must be one whose raw answer passes the lock.
         for k in &kept {
             let id: u64 = k["id"]
@@ -98,17 +98,58 @@ async fn real_civitai_safe_search_and_verified_lora_download() {
                 .unwrap();
             let m = raw.iter().find(|m| m["id"].as_u64() == Some(id)).unwrap();
             assert!(
-                cv::model_is_safe(m) && m["nsfwLevel"] == 1,
+                cv::model_allowed(m, false) && m["nsfwLevel"] == 1,
                 "{q}: {id} kept but not safe"
             );
         }
         println!("{q}: {} raw, {} kept, {hid} hidden", raw.len(), kept.len());
     }
 
+    // D10 (2026-12-13): with mature content switched on, adult rows are kept, but never one marked `minor` or
+    // `poi`, never one with a child-safety word. Levels 1..=63 are all allowed (Civitai sets bit 32 on most explicit models).
+    for q in ["nude", "anime girl"] {
+        let a = get_json(&cv::search_url(q, &SearchOpts::default(), true)).await;
+        let raw = a["items"].as_array().cloned().unwrap_or_default();
+        let (kept, hid) = cv::normalize_search(&a, true);
+        let mut mature_rows = 0;
+        for k in &kept {
+            let id: u64 = k["id"]
+                .as_str()
+                .unwrap()
+                .trim_start_matches("civitai/")
+                .parse()
+                .unwrap();
+            let m = raw.iter().find(|m| m["id"].as_u64() == Some(id)).unwrap();
+            assert!(m["minor"] == false && m["poi"] == false, "{q}: {id} minor/poi kept");
+            let text = format!("{} {}", m["name"], m["tags"]).to_ascii_lowercase();
+            let words: Vec<&str> = text.split(|c: char| !c.is_ascii_alphanumeric()).collect();
+            assert!(
+                !words.iter().any(|w| cv::CHILD_WORDS.contains(w)),
+                "{q}: {id} child word kept"
+            );
+            if m["nsfwLevel"] != 1 {
+                mature_rows += 1;
+                assert!(
+                    !words.iter().any(|w| cv::CHILD_WORDS_MATURE.contains(w)),
+                    "{q}: {id} young word kept on a mature row"
+                );
+            }
+        }
+        println!(
+            "mature on, {q}: {} raw, {} kept ({mature_rows} mature), {hid} hidden by the child-safety lock",
+            raw.len(),
+            kept.len()
+        );
+        assert!(mature_rows > 0, "{q}: the switch shows mature rows");
+    }
+
     let repo = RepoId::parse("civitai/83761").unwrap();
     let m = get_json(&cv::info_url(&repo).unwrap()).await;
-    assert!(cv::normalize_info(&repo, &m).is_ok(), "the gate model passes the lock");
-    let vars = cv::variants(&m);
+    assert!(
+        cv::normalize_info(&repo, &m, false).is_ok(),
+        "the gate model passes the lock"
+    );
+    let vars = cv::variants(&m, false);
     let v = vars.iter().find(|v| v["id"] == "89026").expect("version 89026");
     let f = &v["files"][0];
     println!("option: {f}");
