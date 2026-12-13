@@ -1,3 +1,12 @@
+## 2026-12-13 - Runtime stops work when the client disconnects (NTI-115)
+### Added
+- `nexus_runtime::request_cancel`: per-request cancel probe; prefill checks it before each sub-chunk and decoding after
+  each token. `/health` field `generations_stopped_on_disconnect`.
+- `scripts/research/nti115_cancel_gate.py`: prefill tokens/s and CPU-after-disconnect gate against a loopback runtime.
+### Fixed
+- Abandoned requests on `/v1/chat/completions` (incl. the tool turn), `/v1/completions`, `/v1/messages`,
+  `/v1/responses`, `/api/chat` and `/api/generate` no longer run to the end after the client has gone.
+
 ## 2026-12-13 - CLI workers on the Develop board (NTI-112)
 ### Added
 - "Hand to a CLI worker" card (Develop › Plan · Todos · Goals · Roadmap) and `develop.act` actions `cliWorkerPresets`,

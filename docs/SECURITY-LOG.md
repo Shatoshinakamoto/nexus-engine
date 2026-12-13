@@ -1,3 +1,12 @@
+## 2026-12-13 — Runtime stops generation when its client disconnects (NTI-115)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400 (uncontrolled resource consumption), CWE-770
+- **Severity:** n/a (local availability; any loopback client could start long prompts, drop them, and stack CPU work)
+- **Affected:** `crates/nexus-runtime/src/request_cancel.rs` (new), `engine.rs` (`GenSession::prefill`), `server.rs` (chat, completions, Ollama chat/generate handlers, `/health`)
+- **What changed:** each generation worker gets a thread-scoped cancel probe (stream receiver closed, or the handler's future dropped); prefill checks it per 64-token sub-chunk and decode per token. The probe is cleared when the request ends, so it never leaks to another request on the same worker thread.
+- **Why it is secure now:** abandoned requests release the CPU within one sub-chunk (NIST SC-5 denial-of-service protection, SC-6 resource availability). Continuous batching (opt-in) is not covered yet (row NTI-131).
+- **Verification:** `cargo test -p nexus-runtime --release --lib` (1,360 passed); `scripts/research/nti115_cancel_gate.py` 9/9 kinds idle within 1 s (1.5B) and 3/3 within 5 s (7B); see `docs/features/nexus-runtime.md`.
+
 ## 2026-12-13 — CLI workers: sandboxed external coding tools with a counting relay (NTI-112)
 - **Type:** hardening + accepted risk
 - **CVE / CWE / advisory:** none for the tools used (OSV 2026-12-13: @qwen-code/qwen-code 0.29.10, @openai/codex 0.177.3, @anthropic-ai/claude-code 2.1.346, httpdate 1.0.3); controls for CWE-78, CWE-22, CWE-59, CWE-200, CWE-367, CWE-441, CWE-526, CWE-770, CWE-798, CWE-918
