@@ -622,6 +622,9 @@ mod linux {
 /// hang the child forever (CWE-364, CWE-667). So the program is built here.
 pub struct PreExecPlan {
     target: IsolationTarget,
+    /// Extra rlimits applied after the target's own (NTI-104: the jailed OCR tool lowers AS/CPU/FSIZE/NOFILE).
+    /// Lowering only: a value above the target's hard limit fails the spawn (fail closed).
+    extra_rlimits: &'static [(i32, u64, u64)],
     #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
     program: Option<Vec<linux::SockFilter>>,
 }
@@ -631,9 +634,44 @@ pub struct PreExecPlan {
 pub fn pre_exec_plan(target: IsolationTarget) -> PreExecPlan {
     PreExecPlan {
         target,
+        extra_rlimits: &[],
         #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
         program: (target == IsolationTarget::GpuHelper)
             .then(|| linux::build_seccomp_program(denied_syscalls(target))),
+    }
+}
+
+/// x86_64 numbers the jailed OCR tool may not call (NTI-104): the network family plus every call that deletes,
+/// renames, links, creates directories, truncates or changes owners/modes of files, and ptrace. `execve` stays
+/// allowed because the filter is installed before the tool's own exec. With `RLIMIT_FSIZE 0` on top, the tool can
+/// read files but cannot change any file's content or name (it can still create an EMPTY file through `open`,
+/// whose flags cBPF on syscall numbers cannot inspect; documented residual risk).
+pub const OCR_TOOL_DENIED: &[u32] = &[
+    41, 42, 43, 49, 50, 53, 76, 77, 82, 83, 84, 85, 86, 87, 88, 90, 91, 92, 93, 94, 101, 258, 260,
+    263, 264, 265, 266, 268, 288, 316,
+];
+
+/// A [`PreExecPlan`] with the target's rlimits and namespaces but the given seccomp deny list instead of the
+/// target's own (installed pre-exec, so the list must not contain `execve`). Used for the OCR tool (NTI-104).
+pub fn pre_exec_plan_denying(target: IsolationTarget, denied: &'static [u32]) -> PreExecPlan {
+    debug_assert!(
+        !denied.contains(&59) && !denied.contains(&322),
+        "a pre-exec filter must allow execve"
+    );
+    PreExecPlan {
+        target,
+        extra_rlimits: &[],
+        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+        program: Some(linux::build_seccomp_program(denied)),
+    }
+}
+
+impl PreExecPlan {
+    /// Adds rlimits (`resource, cur, max`, Linux numbers) applied after the target's own set, e.g. the OCR
+    /// tool's `RLIMIT_FSIZE 0` (doc_ocr.rs, NTI-104). Built in the parent, so no allocation happens after fork.
+    pub fn with_extra_rlimits(mut self, limits: &'static [(i32, u64, u64)]) -> Self {
+        self.extra_rlimits = limits;
+        self
     }
 }
 
@@ -663,7 +701,11 @@ pub fn pre_exec_hardening(plan: &PreExecPlan) -> std::io::Result<()> {
             if prctl(PR_SET_PDEATHSIG, SIGKILL as u64, 0, 0, 0) != 0 {
                 return Err(std::io::Error::last_os_error());
             }
-            for (res, cur, max) in crate::isolation::rlimits(plan.target) {
+            // SECURITY: target limits first, then the caller's extra (lower) limits (CWE-400, CWE-770).
+            for (res, cur, max) in crate::isolation::rlimits(plan.target)
+                .iter()
+                .chain(plan.extra_rlimits)
+            {
                 let rl = RLimit {
                     cur: *cur,
                     max: *max,
@@ -695,7 +737,7 @@ pub fn pre_exec_hardening(plan: &PreExecPlan) -> std::io::Result<()> {
     {
         // SECURITY: fail closed (CWE-636, NIST SC-39): this build cannot apply the hardening, so a spawn that asked
         // for it must not proceed unhardened. (Job Object / sandbox-exec enforcement is not wired into the spawn path.)
-        let _ = plan.target;
+        let _ = (plan.target, plan.extra_rlimits);
         Err(std::io::Error::new(
             std::io::ErrorKind::Unsupported,
             "process hardening is not enforced on this platform",
@@ -725,6 +767,19 @@ pub fn self_imprison(target: IsolationTarget) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ocr_tool_list_is_sorted_keeps_exec_and_denies_network() {
+        let l = OCR_TOOL_DENIED;
+        let mut sorted = l.to_vec();
+        sorted.sort_unstable();
+        sorted.dedup();
+        assert_eq!(l.to_vec(), sorted);
+        for nr in [41u32, 53, 42, 43, 288, 49, 50, 87, 263, 82, 264, 316, 101] {
+            assert!(l.contains(&nr), "{nr}");
+        }
+        assert!(!l.contains(&59) && !l.contains(&322) && !l.contains(&2) && !l.contains(&257));
+    }
 
     #[test]
     fn denied_sets_match_the_spec() {

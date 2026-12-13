@@ -78,6 +78,8 @@ pub mod lmstudio_api;
 pub mod lmstudio_ws;
 // NTI-45: office/PDF/EPUB -> Markdown in the isolated `nexus-docconv` helper (parser side behind feature `docconv`).
 pub mod doc_convert;
+// NTI-104: scanned-PDF OCR fallback (page images from the imprisoned helper, Tesseract in a jail).
+pub mod doc_ocr;
 // NTI-72: repairs PDF tables that swallowed the following list (runs inside the docconv helper).
 pub mod pdf_table_repair;
 // NTI-1: native HTML/JSON -> Markdown (std only, all platforms); docs/features/document-conversion.md
