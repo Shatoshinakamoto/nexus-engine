@@ -1,0 +1,11 @@
+id: 2026-12-13_125601Z_explain-summary_15c320f
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 596
+failed: 0
+skipped: 2
+count_unit: tests
+exit_code: 0
+duration_s: 114.7
+commit: 15c320f25a237a255b8134182f52e049b5e03bb2
+machine: cloud

@@ -19,16 +19,21 @@
  *          native dialog shows the full command, folder, commits and run count. Only the person can start it (the
  *          shell refuses a model even in Bypass), the folder must be clean and at HEAD, every file is restored, the
  *          tests get only the allow-listed environment (CWE-526), and the desktop caps a run at 60 mutants.
+ *          NTI-135 (owner review NTI-PC-53: explain the change to a person): the card also shows the change itself
+ *          (each file's git-style diff, and each function's hunks under its row) and, on the person's request, plain-
+ *          English summaries by a model they pick (explainSummarize: the shell asks in a native dialog before any
+ *          code is sent, and drops sentences naming things the change does not contain). Diff lines and summaries
+ *          are plain React text (CWE-79), long diffs are cut for display (CWE-400).
  * Dependencies: React; the shared ui components; lib/develop (marks, summary, snippet helpers); lib/mention
  *          (previewText).
  */
 
 import { useState } from "react";
-import type { ExplainMark, ExplainOutline, ExplainSymbol, ProveReport } from "../../bridge/develop-types";
-import { EXPLAIN_MARKS, EXPLAIN_SNIPPET_LINES, PROVE_MAX_PATHS, explainCounts, explainSummary, parseProvePaths, proveSummary, snippet, testLine, testRef } from "../../lib/develop";
+import type { ExplainChanges, ExplainFileDiff, ExplainMark, ExplainOutline, ExplainSummary, ExplainSymbol, ProveReport } from "../../bridge/develop-types";
+import { EXPLAIN_MARKS, EXPLAIN_SNIPPET_LINES, PROVE_MAX_PATHS, changeWord, diffLineKind, explainCounts, hunksIn, explainSummary, parseProvePaths, proveSummary, snippet, testLine, testRef } from "../../lib/develop";
 import { previewText } from "../../lib/mention";
 import { useBridge } from "../../lib/bridge-context";
-import { toast } from "../../lib/store";
+import { toast, useApp } from "../../lib/store";
 import { Badge, Button, Card, Input } from "../ui";
 import { WorkspacePicker } from "./DevelopChecks";
 import type { DevPanelProps } from "../../views/Develop";
@@ -47,8 +52,10 @@ export default function DevelopExplain(props: DevPanelProps) {
   const [outline, setOutline] = useState<ExplainOutline | null>(null);
   const [untracked, setUntracked] = useState(false);
   const [error, setError] = useState("");
-  /** The range the shown outline was made from: prove uses exactly that one. */
+  /** The range the shown outline was made from: prove and summaries use exactly that one. */
   const [shownRange, setShownRange] = useState("");
+  const [changes, setChanges] = useState<ExplainChanges | null>(null);
+  const [summary, setSummary] = useState<ExplainSummary | null>(null);
   const wsId = ws || props.workspaces[0]?.id || "";
 
   /** Asks the shell for the outline once, as the person. */
@@ -63,12 +70,14 @@ export default function DevelopExplain(props: DevPanelProps) {
       return toast("danger", "Explain failed", r.error);
     }
     setOutline(r.explain ?? null);
+    setChanges(r.changes ?? null);
+    setSummary(null);
     setShownRange(range.trim());
     setUntracked(r.untrackedHint === true);
   };
 
   return (
-    <Card title="Explain the changes" subtitle="Where to look first in a large change: each changed function marked by how tests and words cover it. Read only; nothing runs but git.">
+    <Card title="Explain the changes" subtitle="What changed and where to look first: the change itself, each changed function marked by how tests cover it, and plain-English summaries on request. Read only; nothing runs but git.">
       <div className="stack">
         <WorkspacePicker props={props} value={wsId} onChange={setWs} />
         <div className="row small">
@@ -85,7 +94,8 @@ export default function DevelopExplain(props: DevPanelProps) {
             {error}
           </p>
         ) : null}
-        {outline ? <ExplainResult outline={outline} untracked={untracked} wsId={wsId} read={(w, p) => bridge.workspace.read(w, p)} /> : null}
+        {outline ? <SummarizeForm wsId={wsId} projectId={props.projectId} range={shownRange} onDone={setSummary} /> : null}
+        {outline ? <ExplainResult outline={outline} untracked={untracked} wsId={wsId} read={(w, p) => bridge.workspace.read(w, p)} changes={changes} summary={summary} /> : null}
         {outline ? <ProveForm wsId={wsId} projectId={props.projectId} range={shownRange} /> : null}
       </div>
     </Card>
@@ -96,13 +106,31 @@ export default function DevelopExplain(props: DevPanelProps) {
 type ReadFn = (wsId: string, path: string) => Promise<{ ok: true; text: string } | { ok: false; error: string }>;
 
 /** The outline: legend with counts, files in reading order with one table each, other files (plain text only). */
-export function ExplainResult({ outline, untracked, wsId, read }: { outline: ExplainOutline; untracked: boolean; wsId: string; read: ReadFn }) {
+export function ExplainResult({
+  outline,
+  untracked,
+  wsId,
+  read,
+  changes = null,
+  summary = null,
+}: {
+  outline: ExplainOutline;
+  untracked: boolean;
+  wsId: string;
+  read: ReadFn;
+  changes?: ExplainChanges | null;
+  summary?: ExplainSummary | null;
+}) {
   const counts = explainCounts(outline);
+  const diffOf = new Map((changes?.files ?? []).map((f) => [f.path, f]));
+  const fileSum = new Map((summary?.files ?? []).map((f) => [f.path, f]));
+  const symSum = new Map((summary?.files ?? []).flatMap((f) => f.symbols.map((x) => [x.handle, x.text] as const)));
   const [onlyOpen, setOnlyOpen] = useState(false);
   const shown = (s: ExplainSymbol) => !onlyOpen || s.mark === "assumed" || s.mark === "unexplained";
   const nameOf = new Map(outline.symbols.map((s) => [s.handle, s.name]));
   return (
     <div className="stack" aria-live="polite">
+      {summary ? <SummaryBlock summary={summary} /> : null}
       <p className="small">{explainSummary(outline)}</p>
       <ul className="dev-explain-legend small" aria-label="Marks">
         {EXPLAIN_MARKS.map((m) => (
@@ -126,7 +154,10 @@ export function ExplainResult({ outline, untracked, wsId, read }: { outline: Exp
           <section key={file} className="stack" aria-label={`Changes in ${file}`}>
             <h4>
               <code>{file}</code>
+              {diffOf.get(file) ? <span className="muted small">{` +${diffOf.get(file)?.added ?? 0} −${diffOf.get(file)?.removed ?? 0}`}</span> : null}
             </h4>
+            {fileSum.get(file)?.text ? <p className="small">{fileSum.get(file)?.text}</p> : null}
+            {diffOf.get(file) ? <FileChange f={diffOf.get(file) as ExplainFileDiff} /> : null}
             <table className="dev-explain-table small">
               <thead>
                 <tr>
@@ -139,7 +170,7 @@ export function ExplainResult({ outline, untracked, wsId, read }: { outline: Exp
               </thead>
               <tbody>
                 {rows.map((s) => (
-                  <ExplainRow key={s.handle} s={s} nameOf={nameOf} wsId={wsId} read={read} />
+                  <ExplainRow key={s.handle} s={s} nameOf={nameOf} wsId={wsId} read={read} diff={diffOf.get(s.path)?.text ?? ""} said={symSum.get(s.handle) ?? ""} />
                 ))}
               </tbody>
             </table>
@@ -153,6 +184,8 @@ export function ExplainResult({ outline, untracked, wsId, read }: { outline: Exp
             {outline.other_files.map((f) => (
               <li key={`${f.path}\n${f.kind}`}>
                 <code>{f.path}</code> <span className="muted">{`${f.kind}${f.lines ? `, ${f.lines} line(s)` : ""}`}</span>
+                {fileSum.get(f.path)?.text ? <p className="small">{fileSum.get(f.path)?.text}</p> : null}
+                {diffOf.get(f.path) ? <FileChange f={diffOf.get(f.path) as ExplainFileDiff} /> : null}
               </li>
             ))}
           </ul>
@@ -163,8 +196,10 @@ export function ExplainResult({ outline, untracked, wsId, read }: { outline: Exp
 }
 
 /** One symbol row; "Code" and each test open a snippet read from the attached folder under the row. */
-function ExplainRow({ s, nameOf, wsId, read }: { s: ExplainSymbol; nameOf: Map<string, string>; wsId: string; read: ReadFn }) {
+function ExplainRow({ s, nameOf, wsId, read, diff = "", said = "" }: { s: ExplainSymbol; nameOf: Map<string, string>; wsId: string; read: ReadFn; diff?: string; said?: string }) {
   const [open, setOpen] = useState<{ title: string; text: string; cut: boolean } | null>(null);
+  const [showHunks, setShowHunks] = useState(false);
+  const hunks = diff ? hunksIn(diff, s.start, s.end) : "";
   const [busy, setBusy] = useState(false);
   const uses = s.uses.slice(0, 5).map((h) => nameOf.get(h) ?? h);
 
@@ -192,6 +227,12 @@ function ExplainRow({ s, nameOf, wsId, read }: { s: ExplainSymbol; nameOf: Map<s
           <Button size="sm" variant="ghost" busy={busy} aria-label={`Show the code of ${s.name}`} onClick={() => void show(`Code of ${s.name}`, s.path, () => [s.start, s.end])}>
             Code
           </Button>
+          {hunks ? (
+            <Button size="sm" variant="ghost" aria-pressed={showHunks} aria-label={`Show the change in ${s.name}`} onClick={() => setShowHunks(!showHunks)}>
+              Change
+            </Button>
+          ) : null}
+          <div className="small muted">{said ? `${changeWord(s)}: ${said}` : changeWord(s)}</div>
         </td>
         <td>{s.lines}</td>
         <td>{uses.join(", ")}</td>
@@ -209,6 +250,13 @@ function ExplainRow({ s, nameOf, wsId, read }: { s: ExplainSymbol; nameOf: Map<s
           })}
         </td>
       </tr>
+      {showHunks && hunks ? (
+        <tr>
+          <td colSpan={5}>
+            <DiffBlock text={hunks} label={`What changed in ${s.name}`} />
+          </td>
+        </tr>
+      ) : null}
       {open ? (
         <tr>
           <td colSpan={5}>
@@ -315,6 +363,100 @@ export function ProveResult({ report }: { report: ProveReport }) {
             ))}
           </ul>
         </details>
+      ) : null}
+    </div>
+  );
+}
+
+/** Most diff lines one block shows (CWE-400); the rest is counted. */
+const DIFF_LINES = 400;
+
+/** A diff shown as git does: added lines green, removed red, hunk headers dim. Plain text only (CWE-79). */
+export function DiffBlock({ text, label }: { text: string; label: string }) {
+  const lines = text.split("\n").filter((l, i, a) => l !== "" || i < a.length - 1);
+  const shown = lines.slice(0, DIFF_LINES);
+  return (
+    <figure className="dev-explain-snippet">
+      <figcaption className="small muted">{lines.length > DIFF_LINES ? `${label} (first ${DIFF_LINES} of ${lines.length} lines)` : label}</figcaption>
+      <pre aria-label={label} tabIndex={0} className="dev-diff">
+        {shown.map((l, i) => (
+          <span key={i} className={`dev-diff-${diffLineKind(l)}`}>
+            {`${l}\n`}
+          </span>
+        ))}
+      </pre>
+    </figure>
+  );
+}
+
+/** One file's change behind a "Show the change" toggle. */
+function FileChange({ f }: { f: ExplainFileDiff }) {
+  return (
+    <details>
+      <summary className="small">{`Show the change (${f.status}, +${f.added} −${f.removed})`}</summary>
+      {f.text ? <DiffBlock text={f.text} label={`Change in ${f.path}`} /> : <p className="small muted">{f.status === "binary" ? "Binary file: no text to show." : "Too large to show here; nexus explain prints it in a terminal."}</p>}
+      {f.cut && f.text ? <p className="small muted">This change is longer than the view shows.</p> : null}
+    </details>
+  );
+}
+
+/** The plain-English summary of the whole change, with who wrote it and what was left out. */
+export function SummaryBlock({ summary }: { summary: ExplainSummary }) {
+  return (
+    <section className="stack" aria-label="What changed">
+      <h4>What changed</h4>
+      {summary.overall ? <p>{summary.overall}</p> : <p className="small muted">The model gave no summary of the whole change; see each file below.</p>}
+      <p className="small muted">{`Written by ${summary.generated}. Check it against the change below.`}</p>
+      {summary.dropped ? (
+        <details>
+          <summary className="small muted">{`${summary.dropped} sentence(s) were left out because they named something the change does not contain.`}</summary>
+          <ul className="small muted">
+            {summary.dropped_text.map((t, i) => (
+              <li key={i}>{t}</li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+      {summary.not_summarized.length ? <p className="small muted">{`Not summarized: ${summary.not_summarized.map(([p, why]) => `${p} (${why})`).join(", ")}`}</p> : null}
+    </section>
+  );
+}
+
+/**
+ * "Summarize" (NTI-135): asks the shell for plain-English summaries written by a model the person picks. The
+ * shell shows a native dialog naming the model and how much code is sent before anything leaves the folder.
+ */
+function SummarizeForm({ wsId, projectId, range, onDone }: { wsId: string; projectId: string; range: string; onDone: (s: ExplainSummary) => void }) {
+  const bridge = useBridge();
+  const defaultModel = useApp((st) => st.config?.chat.defaultModel) ?? "";
+  const [model, setModel] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const pick = model.trim() || defaultModel;
+
+  const go = async () => {
+    setBusy(true);
+    setError("");
+    const r = await bridge.develop.act("explainSummarize", { workspaceId: wsId, projectId, range: range || null, model: pick });
+    setBusy(false);
+    if (!r.ok) return setError(r.error);
+    if (r.summary) onDone(r.summary);
+  };
+
+  return (
+    <div className="row small">
+      <label className="row">
+        Model
+        <Input aria-label="Model for the summaries" placeholder={defaultModel || "a model name"} value={model} maxLength={256} onChange={(e) => setModel(e.target.value)} />
+      </label>
+      <Button size="sm" icon="sparkles" busy={busy} disabled={!wsId || !pick} onClick={() => void go()}>
+        Summarize in plain English
+      </Button>
+      <span className="muted">One call per changed file; you confirm before any code is sent.</span>
+      {error ? (
+        <span className="muted" role="status">
+          {error}
+        </span>
       ) : null}
     </div>
   );

@@ -1,0 +1,3960 @@
+
+> @nexus-engine/claude-ui@1.0.0 test
+> tsx --import ./tests/support/register.mjs --test tests/*.test.ts
+
+TAP version 13
+# Subtest: lines up to 300 characters stay whole; longer ones continue, indented, with nothing cut
+ok 1 - lines up to 300 characters stay whole; longer ones continue, indented, with nothing cut
+  ---
+  duration_ms: 1.805159
+  type: 'test'
+  ...
+# Subtest: a line is never split inside a character outside the Basic Multilingual Plane
+ok 2 - a line is never split inside a character outside the Basic Multilingual Plane
+  ---
+  duration_ms: 0.583746
+  type: 'test'
+  ...
+# Subtest: control, separator and bidi characters cannot add lines or reverse text
+ok 3 - control, separator and bidi characters cannot add lines or reverse text
+  ---
+  duration_ms: 0.348424
+  type: 'test'
+  ...
+# Subtest: 12 lines a page, at most 8 pages; more is refused with a plain reason
+ok 4 - 12 lines a page, at most 8 pages; more is refused with a plain reason
+  ---
+  duration_ms: 0.786927
+  type: 'test'
+  ...
+# Subtest: canonical JSON sorts keys, drops undefined and refuses what JSON cannot carry
+ok 5 - canonical JSON sorts keys, drops undefined and refuses what JSON cannot carry
+  ---
+  duration_ms: 1.646398
+  type: 'test'
+  ...
+# Subtest: request digests ignore key order but not content
+ok 6 - request digests ignore key order but not content
+  ---
+  duration_ms: 0.549243
+  type: 'test'
+  ...
+# Subtest: Web Crypto and Node crypto give the same SHA-256 (the demo and Electron agree)
+ok 7 - Web Crypto and Node crypto give the same SHA-256 (the demo and Electron agree)
+  ---
+  duration_ms: 11.035102
+  type: 'test'
+  ...
+# Subtest: a fresh chain starts at the genesis hash and verifies in any order
+ok 8 - a fresh chain starts at the genesis hash and verifies in any order
+  ---
+  duration_ms: 1.606982
+  type: 'test'
+  ...
+# Subtest: editing, deleting, inserting or re-linking an entry is detected
+ok 9 - editing, deleting, inserting or re-linking an entry is detected
+  ---
+  duration_ms: 0.869389
+  type: 'test'
+  ...
+# Subtest: a rotated log may start later, but must stay linked from there
+ok 10 - a rotated log may start later, but must stay linked from there
+  ---
+  duration_ms: 0.301847
+  type: 'test'
+  ...
+# Subtest: entries are cleaned, capped and never go back in time
+ok 11 - entries are cleaned, capped and never go back in time
+  ---
+  duration_ms: 0.254816
+  type: 'test'
+  ...
+# Subtest: no change, no entries
+ok 12 - no change, no entries
+  ---
+  duration_ms: 1.627658
+  type: 'test'
+  ...
+# Subtest: program, arguments and tool servers need confirmation
+ok 13 - program, arguments and tool servers need confirmation
+  ---
+  duration_ms: 1.213589
+  type: 'test'
+  ...
+# Subtest: allowing a tool or lowering its risk needs confirmation; removing or raising does not
+ok 14 - allowing a tool or lowering its risk needs confirmation; removing or raising does not
+  ---
+  duration_ms: 2.401563
+  type: 'test'
+  ...
+# Subtest: new system instructions and switched-off guards need confirmation; other tuning does not
+ok 15 - new system instructions and switched-off guards need confirmation; other tuning does not
+  ---
+  duration_ms: 0.567327
+  type: 'test'
+  ...
+# Subtest: everyday settings are listed but do not ask
+ok 16 - everyday settings are listed but do not ask
+  ---
+  duration_ms: 0.8156
+  type: 'test'
+  ...
+# Subtest: sensitive changes are listed first
+ok 17 - sensitive changes are listed first
+  ---
+  duration_ms: 0.371333
+  type: 'test'
+  ...
+# Subtest: the external-link allow-list accepts only plain https links to its hosts
+ok 18 - the external-link allow-list accepts only plain https links to its hosts
+  ---
+  duration_ms: 0.477305
+  type: 'test'
+  ...
+# Subtest: every link the app shows passes its own allow-list
+ok 19 - every link the app shows passes its own allow-list
+  ---
+  duration_ms: 0.188864
+  type: 'test'
+  ...
+# Subtest: the window CSP has no inline script, eval or remote origins
+ok 20 - the window CSP has no inline script, eval or remote origins
+  ---
+  duration_ms: 0.27986
+  type: 'test'
+  ...
+# Subtest: a production build carries the strict CSP, not the dev one
+ok 21 - a production build carries the strict CSP, not the dev one
+  ---
+  duration_ms: 0.254517
+  type: 'test'
+  ...
+# Subtest: help links resolve inside the repository and never climb out of it
+ok 22 - help links resolve inside the repository and never climb out of it
+  ---
+  duration_ms: 0.5343
+  type: 'test'
+  ...
+# Subtest: rms of a frame
+ok 23 - rms of a frame
+  ---
+  duration_ms: 0.785613
+  type: 'test'
+  ...
+# Subtest: sustained speech fires exactly once after the hold time
+ok 24 - sustained speech fires exactly once after the hold time
+  ---
+  duration_ms: 0.349794
+  type: 'test'
+  ...
+# Subtest: clicks, short bursts and quiet rooms do not fire
+ok 25 - clicks, short bursts and quiet rooms do not fire
+  ---
+  duration_ms: 0.191347
+  type: 'test'
+  ...
+# Subtest: a steady hum is learned; speech above it still fires
+ok 26 - a steady hum is learned; speech above it still fires
+  ---
+  duration_ms: 0.134715
+  type: 'test'
+  ...
+# Subtest: invalid levels are ignored
+ok 27 - invalid levels are ignored
+  ---
+  duration_ms: 0.156285
+  type: 'test'
+  ...
+# Subtest: site names follow the core's rule
+ok 28 - site names follow the core's rule
+  ---
+  duration_ms: 1.783877
+  type: 'test'
+  ...
+# Subtest: the form becomes a checked start request
+ok 29 - the form becomes a checked start request
+  ---
+  duration_ms: 0.507334
+  type: 'test'
+  ...
+# Subtest: report rows are capped plain text
+ok 30 - report rows are capped plain text
+  ---
+  duration_ms: 0.359953
+  type: 'test'
+  ...
+# Subtest: the panel only asks, reads and stops; it renders report text as text
+ok 31 - the panel only asks, reads and stops; it renders report text as text
+  ---
+  duration_ms: 0.388799
+  type: 'test'
+  ...
+# Subtest: database names and categories follow the runtime's allow-lists
+ok 32 - database names and categories follow the runtime's allow-lists
+  ---
+  duration_ms: 0.776966
+  type: 'test'
+  ...
+# Subtest: teach and research bodies are exact and refuse hostile input
+ok 33 - teach and research bodies are exact and refuse hostile input
+  ---
+  duration_ms: 1.9881
+  type: 'test'
+  ...
+# Subtest: NTI-75: Teach a file checks the picked file and catdbOp passes the document keys only
+ok 34 - NTI-75: Teach a file checks the picked file and catdbOp passes the document keys only
+  ---
+  duration_ms: 0.722561
+  type: 'test'
+  ...
+# Subtest: NTI-107: notebook ops are allow-listed, pass the picks only, and document picks are parsed and capped
+ok 35 - NTI-107: notebook ops are allow-listed, pass the picks only, and document picks are parsed and capped
+  ---
+  duration_ms: 107.737938
+  type: 'test'
+  ...
+# Subtest: PC check 2026-12-13: every change re-reads the database list, so the counters move after teaching
+ok 36 - PC check 2026-12-13: every change re-reads the database list, so the counters move after teaching
+  ---
+  duration_ms: 0.302001
+  type: 'test'
+  ...
+# Subtest: confidence is requested only when asked, and spans colour the streamed text
+ok 37 - confidence is requested only when asked, and spans colour the streamed text
+  ---
+  duration_ms: 44.770856
+  type: 'test'
+  ...
+# Subtest: a rollback trims colours and a follow-up split moves them to the new turn
+ok 38 - a rollback trims colours and a follow-up split moves them to the new turn
+  ---
+  duration_ms: 82.651956
+  type: 'test'
+  ...
+# Subtest: span checks and caps
+ok 39 - span checks and caps
+  ---
+  duration_ms: 24.464684
+  type: 'test'
+  ...
+# Subtest: a context update splits the reply and is sent with as=context
+ok 40 - a context update splits the reply and is sent with as=context
+  ---
+  duration_ms: 4.671132
+  type: 'test'
+  ...
+# Subtest: a follow-up waits for the answer and splits where the runtime says, even inside a piece
+ok 41 - a follow-up waits for the answer and splits where the runtime says, even inside a piece
+  ---
+  duration_ms: 3.19422
+  type: 'test'
+  ...
+# Subtest: a follow-up event for text already received moves the tail; restart mode splits at the next text
+ok 42 - a follow-up event for text already received moves the tail; restart mode splits at the next text
+  ---
+  duration_ms: 0.984538
+  type: 'test'
+  ...
+# Subtest: follow-ups the answer never reached are not split in and are reported
+ok 43 - follow-ups the answer never reached are not split in and are reported
+  ---
+  duration_ms: 0.865829
+  type: 'test'
+  ...
+# Subtest: at most eight follow-ups wait per reply
+ok 44 - at most eight follow-ups wait per reply
+  ---
+  duration_ms: 0.828738
+  type: 'test'
+  ...
+# Subtest: MPX-5: undo removes the newest queued follow-up and returns its text; keepGoing sends extendTokens
+ok 45 - MPX-5: undo removes the newest queued follow-up and returns its text; keepGoing sends extendTokens
+  ---
+  duration_ms: 1.054906
+  type: 'test'
+  ...
+# Subtest: fitHistory
+    # Subtest: leaves a short chat alone
+    ok 1 - leaves a short chat alone
+      ---
+      duration_ms: 1.203923
+      type: 'test'
+      ...
+    # Subtest: keeps a 600-message chat under the shell's 500-message cap, newest messages and the system prompt kept
+    ok 2 - keeps a 600-message chat under the shell's 500-message cap, newest messages and the system prompt kept
+      ---
+      duration_ms: 0.998861
+      type: 'test'
+      ...
+    # Subtest: keeps twenty 100,000-character messages under the 2 MiB request cap
+    ok 3 - keeps twenty 100,000-character messages under the 2 MiB request cap
+      ---
+      duration_ms: 13.839549
+      type: 'test'
+      ...
+    # Subtest: counts multi-byte text by its UTF-8 size
+    ok 4 - counts multi-byte text by its UTF-8 size
+      ---
+      duration_ms: 14.627024
+      type: 'test'
+      ...
+    # Subtest: always sends the newest message, shortened only when it is over the per-message cap
+    ok 5 - always sends the newest message, shortened only when it is over the per-message cap
+      ---
+      duration_ms: 0.416312
+      type: 'test'
+      ...
+    # Subtest: handles an empty list
+    ok 6 - handles an empty list
+      ---
+      duration_ms: 0.159384
+      type: 'test'
+      ...
+    1..6
+ok 46 - fitHistory
+  ---
+  duration_ms: 32.157712
+  type: 'suite'
+  ...
+# Subtest: branch copies the chat up to the message into a new open chat
+ok 47 - branch copies the chat up to the message into a new open chat
+  ---
+  duration_ms: 4.00252
+  type: 'test'
+  ...
+# Subtest: edit a message and continue: later turns dropped and the edit is resent; an answer is edited in place
+ok 48 - edit a message and continue: later turns dropped and the edit is resent; an answer is edited in place
+  ---
+  duration_ms: 1.409921
+  type: 'test'
+  ...
+# Subtest: edit stops a reply that is still streaming first
+ok 49 - edit stops a reply that is still streaming first
+  ---
+  duration_ms: 0.437151
+  type: 'test'
+  ...
+# Subtest: per-message stats: tokens per second and the stats line
+ok 50 - per-message stats: tokens per second and the stats line
+  ---
+  duration_ms: 0.163732
+  type: 'test'
+  ...
+# Subtest: presets: save, replace by name, export and import round trip
+ok 51 - presets: save, replace by name, export and import round trip
+  ---
+  duration_ms: 0.640616
+  type: 'test'
+  ...
+# Subtest: presets: hostile or broken input is refused field by field
+ok 52 - presets: hostile or broken input is refused field by field
+  ---
+  duration_ms: 0.374174
+  type: 'test'
+  ...
+# Subtest: split view: second pane copies the history, sends to both, refuses remote models, and is hidden from the list
+ok 53 - split view: second pane copies the history, sends to both, refuses remote models, and is hidden from the list
+  ---
+  duration_ms: 1.148475
+  type: 'test'
+  ...
+# Subtest: CSPRNG helpers: no modulo bias path, random pair is two different local models
+ok 54 - CSPRNG helpers: no modulo bias path, random pair is two different local models
+  ---
+  duration_ms: 0.249272
+  type: 'test'
+  ...
+# Subtest: NTI-66 gate: blind round hides names, stores the vote, then reveals; prompt stored only as SHA-256
+ok 55 - NTI-66 gate: blind round hides names, stores the vote, then reveals; prompt stored only as SHA-256
+  ---
+  duration_ms: 10.507062
+  type: 'test'
+  ...
+# Subtest: blind round refuses bad pairs and empty prompts
+ok 56 - blind round refuses bad pairs and empty prompts
+  ---
+  duration_ms: 0.6623
+  type: 'test'
+  ...
+# Subtest: scores: Elo from the person's votes, judges kept separate, bad stored votes skipped
+ok 57 - scores: Elo from the person's votes, judges kept separate, bad stored votes skipped
+  ---
+  duration_ms: 2.203962
+  type: 'test'
+  ...
+# Subtest: sycophancy rule: the judge sees no model names, a fresh shuffle and never the person's vote
+ok 58 - sycophancy rule: the judge sees no model names, a fresh shuffle and never the person's vote
+  ---
+  duration_ms: 0.627792
+  type: 'test'
+  ...
+# Subtest: askBlindJudge runs a third model at temperature 0 on the masked prompt and refuses a model judging itself
+ok 59 - askBlindJudge runs a third model at temperature 0 on the masked prompt and refuses a model judging itself
+  ---
+  duration_ms: 0.908065
+  type: 'test'
+  ...
+# Subtest: undo of a dequeued message folds the reply back into one turn and returns the text
+ok 60 - undo of a dequeued message folds the reply back into one turn and returns the text
+  ---
+  duration_ms: 3.960487
+  type: 'test'
+  ...
+# Subtest: a scheduled undo plus the runtime's rollback trims by code points and drops the added turn
+ok 61 - a scheduled undo plus the runtime's rollback trims by code points and drops the added turn
+  ---
+  duration_ms: 2.886434
+  type: 'test'
+  ...
+# Subtest: warms each model once and sends only its name
+ok 62 - warms each model once and sends only its name
+  ---
+  duration_ms: 3.550972
+  type: 'test'
+  ...
+# Subtest: a failed warm-up is tried again on the next visit
+ok 63 - a failed warm-up is tried again on the next visit
+  ---
+  duration_ms: 4.236514
+  type: 'test'
+  ...
+# Subtest: CLI worker card (NTI-112)
+    # Subtest: says what a run spent
+    ok 1 - says what a run spent
+      ---
+      duration_ms: 15.552469
+      type: 'test'
+      ...
+    # Subtest: lets a model read the presets only
+    ok 2 - lets a model read the presets only
+      ---
+      duration_ms: 1.628389
+      type: 'test'
+      ...
+    1..2
+ok 64 - CLI worker card (NTI-112)
+  ---
+  duration_ms: 18.180948
+  type: 'suite'
+  ...
+# Subtest: cogentic session (CG-01)
+    # Subtest: rejects bad input before creating anything
+    ok 1 - rejects bad input before creating anything
+      ---
+      duration_ms: 886.152003
+      type: 'test'
+      ...
+    # Subtest: plans rounds round-robin and refuses attempts before a plan
+    ok 2 - plans rounds round-robin and refuses attempts before a plan
+      ---
+      duration_ms: 974.114222
+      type: 'test'
+      ...
+    # Subtest: accepts a draft only when BOTH verification stages pass
+    ok 3 - accepts a draft only when BOTH verification stages pass
+      ---
+      duration_ms: 1602.5055
+      type: 'test'
+      ...
+    # Subtest: promotes isolated-verified fragments to the ledger, deduplicated, with receipts and exclusions
+    ok 4 - promotes isolated-verified fragments to the ledger, deduplicated, with receipts and exclusions
+      ---
+      duration_ms: 1606.723087
+      type: 'test'
+      ...
+    # Subtest: stops honestly at the round budget and refuses unknown sessions
+    ok 5 - stops honestly at the round budget and refuses unknown sessions
+      ---
+      duration_ms: 2149.691502
+      type: 'test'
+      ...
+    # Subtest: never allows an attempt id to be reused within an open session
+    ok 6 - never allows an attempt id to be reused within an open session
+      ---
+      duration_ms: 1434.020771
+      type: 'test'
+      ...
+    1..6
+ok 65 - cogentic session (CG-01)
+  ---
+  duration_ms: 8654.811016
+  type: 'suite'
+  ...
+# Subtest: the second model gets the same history and prompt; Use this one swaps the answer and model
+ok 66 - the second model gets the same history and prompt; Use this one swaps the answer and model
+  ---
+  duration_ms: 5.082639
+  type: 'test'
+  ...
+# Subtest: Keep this one leaves the chat alone; a running comparison is cancelled; bad names are refused
+ok 67 - Keep this one leaves the chat alone; a running comparison is cancelled; bad names are refused
+  ---
+  duration_ms: 0.717298
+  type: 'test'
+  ...
+# Subtest: the default config is valid and round-trips unchanged
+ok 68 - the default config is valid and round-trips unchanged
+  ---
+  duration_ms: 2.529531
+  type: 'test'
+  ...
+# Subtest: defaults keep risky features off and the gateway on the app's own Node
+ok 69 - defaults keep risky features off and the gateway on the app's own Node
+  ---
+  duration_ms: 0.24161
+  type: 'test'
+  ...
+# Subtest: unknown keys are dropped, at the top level and inside sections
+ok 70 - unknown keys are dropped, at the top level and inside sections
+  ---
+  duration_ms: 0.161803
+  type: 'test'
+  ...
+# Subtest: non-object input and a wrong version are refused
+ok 71 - non-object input and a wrong version are refused
+  ---
+  duration_ms: 0.3814
+  type: 'test'
+  ...
+# Subtest: program names: bare names and absolute paths only, no shell metacharacters or ..
+ok 72 - program names: bare names and absolute paths only, no shell metacharacters or ..
+  ---
+  duration_ms: 0.467648
+  type: 'test'
+  ...
+# Subtest: reserved launch flags cannot be added as arguments, including --flag=value
+ok 73 - reserved launch flags cannot be added as arguments, including --flag=value
+  ---
+  duration_ms: 0.459538
+  type: 'test'
+  ...
+# Subtest: arguments are bounded and free of control characters
+ok 74 - arguments are bounded and free of control characters
+  ---
+  duration_ms: 0.196605
+  type: 'test'
+  ...
+# Subtest: ports must be unprivileged and unique
+ok 75 - ports must be unprivileged and unique
+  ---
+  duration_ms: 0.196053
+  type: 'test'
+  ...
+# Subtest: credentials in MCP server env must be keychain references
+ok 76 - credentials in MCP server env must be keychain references
+  ---
+  duration_ms: 0.922509
+  type: 'test'
+  ...
+# Subtest: SSE servers need http(s) without credentials
+ok 77 - SSE servers need http(s) without credentials
+  ---
+  duration_ms: 0.548848
+  type: 'test'
+  ...
+# Subtest: server names are unique and allowed tools must name a configured server
+ok 78 - server names are unique and allowed tools must name a configured server
+  ---
+  duration_ms: 0.295354
+  type: 'test'
+  ...
+# Subtest: allowed tools without a risk level fail closed to destructive
+ok 79 - allowed tools without a risk level fail closed to destructive
+  ---
+  duration_ms: 0.246429
+  type: 'test'
+  ...
+# Subtest: model folders are absolute, de-duplicated and capped
+ok 80 - model folders are absolute, de-duplicated and capped
+  ---
+  duration_ms: 0.229268
+  type: 'test'
+  ...
+# Subtest: text settings refuse control characters and bad formats
+ok 81 - text settings refuse control characters and bad formats
+  ---
+  duration_ms: 1.168171
+  type: 'test'
+  ...
+# Subtest: the global shortcut accepts accelerators only
+ok 82 - the global shortcut accepts accelerators only
+  ---
+  duration_ms: 1.121133
+  type: 'test'
+  ...
+# Subtest: live tuning keeps known keys within the proxy's own ranges
+ok 83 - live tuning keeps known keys within the proxy's own ranges
+  ---
+  duration_ms: 0.676427
+  type: 'test'
+  ...
+# Subtest: parseConfigJson caps size before parsing and reports bad JSON plainly
+ok 84 - parseConfigJson caps size before parsing and reports bad JSON plainly
+  ---
+  duration_ms: 0.277205
+  type: 'test'
+  ...
+# Subtest: modelLibraryDir: an absolute folder or left out (PC finding 2026-12-13)
+ok 85 - modelLibraryDir: an absolute folder or left out (PC finding 2026-12-13)
+  ---
+  duration_ms: 0.402842
+  type: 'test'
+  ...
+# Subtest: connector presets
+    # Subtest: are https or null, unique, and include Claude's defaults
+    ok 1 - are https or null, unique, and include Claude's defaults
+      ---
+      duration_ms: 2.24666
+      type: 'test'
+      ...
+    # Subtest: search matches name and host
+    ok 2 - search matches name and host
+      ---
+      duration_ms: 0.159645
+      type: 'test'
+      ...
+    1..2
+ok 86 - connector presets
+  ---
+  duration_ms: 3.156176
+  type: 'suite'
+  ...
+# Subtest: connector tools in chats
+    # Subtest: lists tools one line each and is empty with no connectors
+    ok 1 - lists tools one line each and is empty with no connectors
+      ---
+      duration_ms: 0.645178
+      type: 'test'
+      ...
+    # Subtest: puts the tools into the chat system prompt
+    ok 2 - puts the tools into the chat system prompt
+      ---
+      duration_ms: 0.464011
+      type: 'test'
+      ...
+    # Subtest: accepts only switched-on connectors and their listed tools
+    ok 3 - accepts only switched-on connectors and their listed tools
+      ---
+      duration_ms: 0.977548
+      type: 'test'
+      ...
+    # Subtest: runs at most three calls per reply and treats non-object arguments as {}
+    ok 4 - runs at most three calls per reply and treats non-object arguments as {}
+      ---
+      duration_ms: 0.228484
+      type: 'test'
+      ...
+    # Subtest: fences results so connector text cannot close the block
+    ok 5 - fences results so connector text cannot close the block
+      ---
+      duration_ms: 0.272607
+      type: 'test'
+      ...
+    1..5
+ok 87 - connector tools in chats
+  ---
+  duration_ms: 2.895915
+  type: 'suite'
+  ...
+# Subtest: wake text: fixed data header, trust labels kept, bounded
+ok 88 - wake text: fixed data header, trust labels kept, bounded
+  ---
+  duration_ms: 1.770543
+  type: 'test'
+  ...
+# Subtest: a running answer gets the messages as a new user turn (measured: changes course)
+ok 89 - a running answer gets the messages as a new user turn (measured: changes course)
+  ---
+  duration_ms: 3.418449
+  type: 'test'
+  ...
+# Subtest: an idle thread starts a turn only when waking is on; otherwise mail stays unread
+ok 90 - an idle thread starts a turn only when waking is on; otherwise mail stays unread
+  ---
+  duration_ms: 0.30647
+  type: 'test'
+  ...
+# Subtest: no mail: no turn, no injection
+ok 91 - no mail: no turn, no injection
+  ---
+  duration_ms: 0.174497
+  type: 'test'
+  ...
+# Subtest: coord methods are bridge methods
+ok 92 - coord methods are bridge methods
+  ---
+  duration_ms: 0.490709
+  type: 'test'
+  ...
+# Subtest: release hands the PC to the next thread and tells the coordinator
+ok 93 - release hands the PC to the next thread and tells the coordinator
+  ---
+  duration_ms: 1.147434
+  type: 'test'
+  ...
+# Subtest: decision answers arrive as the person's words
+ok 94 - decision answers arrive as the person's words
+  ---
+  duration_ms: 0.239485
+  type: 'test'
+  ...
+# Subtest: directive reaches every open thread
+ok 95 - directive reaches every open thread
+  ---
+  duration_ms: 0.362775
+  type: 'test'
+  ...
+# Subtest: depth up-scaling stacks the first and last N layers
+ok 96 - depth up-scaling stacks the first and last N layers
+  ---
+  duration_ms: 1.471781
+  type: 'test'
+  ...
+# Subtest: growProblem accepts valid plans of each method and the plan carries only that method's fields
+ok 97 - growProblem accepts valid plans of each method and the plan carries only that method's fields
+  ---
+  duration_ms: 0.815389
+  type: 'test'
+  ...
+# Subtest: growProblem refuses bad plans before the confirmation dialog
+ok 98 - growProblem refuses bad plans before the confirmation dialog
+  ---
+  duration_ms: 0.536853
+  type: 'test'
+  ...
+# Subtest: the runtime memory budget is one extra argument, rewritten in place
+ok 99 - the runtime memory budget is one extra argument, rewritten in place
+  ---
+  duration_ms: 0.429727
+  type: 'test'
+  ...
+# Subtest: grow and passive actions forward only documented keys; the changing ones are sensitive
+ok 100 - grow and passive actions forward only documented keys; the changing ones are sensitive
+  ---
+  duration_ms: 0.385131
+  type: 'test'
+  ...
+# Subtest: max-sessions argument round-trips and refuses bad values
+ok 101 - max-sessions argument round-trips and refuses bad values
+  ---
+  duration_ms: 1.159807
+  type: 'test'
+  ...
+# Subtest: nxuPath accepts only absolute .nxu paths without ..
+ok 102 - nxuPath accepts only absolute .nxu paths without ..
+  ---
+  duration_ms: 1.595027
+  type: 'test'
+  ...
+# Subtest: aggregateProblem accepts an inbox or three listed files, and the body carries only the chosen method's settings
+ok 103 - aggregateProblem accepts an inbox or three listed files, and the body carries only the chosen method's settings
+  ---
+  duration_ms: 1.150253
+  type: 'test'
+  ...
+# Subtest: aggregateProblem refuses bad forms before the confirmation dialog
+ok 104 - aggregateProblem refuses bad forms before the confirmation dialog
+  ---
+  duration_ms: 0.667495
+  type: 'test'
+  ...
+# Subtest: updateVerify and aggregateStart forward only documented keys; combining is sensitive
+ok 105 - updateVerify and aggregateStart forward only documented keys; combining is sensitive
+  ---
+  duration_ms: 0.430676
+  type: 'test'
+  ...
+# Subtest: paths and output names follow the runtime's rules
+ok 106 - paths and output names follow the runtime's rules
+  ---
+  duration_ms: 1.201178
+  type: 'test'
+  ...
+# Subtest: peer rows show only well-formed peers, no addresses, capped
+ok 107 - peer rows show only well-formed peers, no addresses, capped
+  ---
+  duration_ms: 1.34249
+  type: 'test'
+  ...
+# Subtest: swarm bodies send the consent version and only known scopes
+ok 108 - swarm bodies send the consent version and only known scopes
+  ---
+  duration_ms: 0.309382
+  type: 'test'
+  ...
+# Subtest: slice forms are range-checked and bodies keep documented keys
+ok 109 - slice forms are range-checked and bodies keep documented keys
+  ---
+  duration_ms: 0.461391
+  type: 'test'
+  ...
+# Subtest: GPU, update and media forms
+ok 110 - GPU, update and media forms
+  ---
+  duration_ms: 0.657669
+  type: 'test'
+  ...
+# Subtest: OGEC-14: speech engine choice, speed range and request body
+ok 111 - OGEC-14: speech engine choice, speed range and request body
+  ---
+  duration_ms: 0.421178
+  type: 'test'
+  ...
+# Subtest: audio chunks join in order into a WAV file
+ok 112 - audio chunks join in order into a WAV file
+  ---
+  duration_ms: 0.772589
+  type: 'test'
+  ...
+# Subtest: task endpoints validate ids and `from`; new actions keep only documented keys
+ok 113 - task endpoints validate ids and `from`; new actions keep only documented keys
+  ---
+  duration_ms: 0.888622
+  type: 'test'
+  ...
+# Subtest: the browser preview shows the swarm off and refuses runtime work honestly
+ok 114 - the browser preview shows the swarm off and refuses runtime work honestly
+  ---
+  duration_ms: 1337.977815
+  type: 'test'
+  ...
+# Subtest: split generation (SWM-11): form checks, body, endpoint keys and answer parsing
+ok 115 - split generation (SWM-11): form checks, body, endpoint keys and answer parsing
+  ---
+  duration_ms: 1.425034
+  type: 'test'
+  ...
+# Subtest: OGEC-14 image: form checks, documented body keys, and only a real PNG becomes a picture
+ok 116 - OGEC-14 image: form checks, documented body keys, and only a real PNG becomes a picture
+  ---
+  duration_ms: 0.849532
+  type: 'test'
+  ...
+# Subtest: converge words
+    # Subtest: sums up a report in one line
+    ok 1 - sums up a report in one line
+      ---
+      duration_ms: 0.701133
+      type: 'test'
+      ...
+    # Subtest: names the change size in plain words
+    ok 2 - names the change size in plain words
+      ---
+      duration_ms: 0.240337
+      type: 'test'
+      ...
+    # Subtest: shows the same grammar the shell reads
+    ok 3 - shows the same grammar the shell reads
+      ---
+      duration_ms: 0.677649
+      type: 'test'
+      ...
+    1..3
+ok 117 - converge words
+  ---
+  duration_ms: 2.444711
+  type: 'suite'
+  ...
+# Subtest: converge report card
+    # Subtest: lists left items with their missing lines, and built and unchecked items
+    ok 1 - lists left items with their missing lines, and built and unchecked items
+      ---
+      duration_ms: 7.47632
+      type: 'test'
+      ...
+    # Subtest: renders titles and lines as plain text
+    ok 2 - renders titles and lines as plain text
+      ---
+      duration_ms: 0.938547
+      type: 'test'
+      ...
+    # Subtest: says when the folder was too large to read in full
+    ok 3 - says when the folder was too large to read in full
+      ---
+      duration_ms: 0.958003
+      type: 'test'
+      ...
+    1..3
+ok 118 - converge report card
+  ---
+  duration_ms: 9.56786
+  type: 'suite'
+  ...
+# Subtest: converge from a reply and in the preview
+    # Subtest: a model may ask for converge only in Bypass; the window fills in the folder and project
+    ok 1 - a model may ask for converge only in Bypass; the window fills in the folder and project
+      ---
+      duration_ms: 0.515839
+      type: 'test'
+      ...
+    # Subtest: the preview needs a folder, refuses non-boolean options and a model outside Bypass, and adds nothing
+    ok 2 - the preview needs a folder, refuses non-boolean options and a model outside Bypass, and adds nothing
+      ---
+      duration_ms: 1.906858
+      type: 'test'
+      ...
+    1..2
+ok 119 - converge from a reply and in the preview
+  ---
+  duration_ms: 2.62101
+  type: 'suite'
+  ...
+# Subtest: explain words
+    # Subtest: counts symbols and changed lines per mark and sums up in one line
+    ok 1 - counts symbols and changed lines per mark and sums up in one line
+      ---
+      duration_ms: 1.240584
+      type: 'test'
+      ...
+    # Subtest: names the four marks in reading order
+    ok 2 - names the four marks in reading order
+      ---
+      duration_ms: 0.107337
+      type: 'test'
+      ...
+    # Subtest: splits test references at the first single colon
+    ok 3 - splits test references at the first single colon
+      ---
+      duration_ms: 0.370946
+      type: 'test'
+      ...
+    # Subtest: finds a test's line by plain search and cuts snippets
+    ok 4 - finds a test's line by plain search and cuts snippets
+      ---
+      duration_ms: 0.381632
+      type: 'test'
+      ...
+    1..4
+ok 120 - explain words
+  ---
+  duration_ms: 2.86068
+  type: 'suite'
+  ...
+# Subtest: explain outline card
+    # Subtest: shows the legend, one table per file with marks and tests, and other files
+    ok 1 - shows the legend, one table per file with marks and tests, and other files
+      ---
+      duration_ms: 10.236708
+      type: 'test'
+      ...
+    # Subtest: renders names and paths as plain text
+    ok 2 - renders names and paths as plain text
+      ---
+      duration_ms: 1.228796
+      type: 'test'
+      ...
+    # Subtest: says when the shell's limits cut the outline
+    ok 3 - says when the shell's limits cut the outline
+      ---
+      duration_ms: 2.134273
+      type: 'test'
+      ...
+    1..3
+ok 121 - explain outline card
+  ---
+  duration_ms: 13.881003
+  type: 'suite'
+  ...
+# Subtest: explain from a reply and in the preview
+    # Subtest: a model may ask for explain only in Bypass; the window fills in the folder and project
+    ok 1 - a model may ask for explain only in Bypass; the window fills in the folder and project
+      ---
+      duration_ms: 0.591285
+      type: 'test'
+      ...
+    # Subtest: the preview needs a folder, refuses option-like ranges and a model outside Bypass
+    ok 2 - the preview needs a folder, refuses option-like ranges and a model outside Bypass
+      ---
+      duration_ms: 2.370664
+      type: 'test'
+      ...
+    1..2
+ok 122 - explain from a reply and in the preview
+  ---
+  duration_ms: 3.234875
+  type: 'suite'
+  ...
+# Subtest: prove the marks
+    # Subtest: sums up caught of run for checked and reached, and counts runs with no verdict
+    ok 1 - sums up caught of run for checked and reached, and counts runs with no verdict
+      ---
+      duration_ms: 0.263155
+      type: 'test'
+      ...
+    # Subtest: splits folders and refuses absolute, upward, backslash and too many paths
+    ok 2 - splits folders and refuses absolute, upward, backslash and too many paths
+      ---
+      duration_ms: 0.296012
+      type: 'test'
+      ...
+    # Subtest: lists what no test caught, as plain text
+    ok 3 - lists what no test caught, as plain text
+      ---
+      duration_ms: 0.718479
+      type: 'test'
+      ...
+    # Subtest: only the person can prove; the preview checks the payload and runs nothing
+    ok 4 - only the person can prove; the preview checks the payload and runs nothing
+      ---
+      duration_ms: 0.473
+      type: 'test'
+      ...
+    1..4
+ok 123 - prove the marks
+  ---
+  duration_ms: 1.890733
+  type: 'suite'
+  ...
+# Subtest: parseDevelopBlocks
+    # Subtest: reads a list of allowed actions
+    ok 1 - reads a list of allowed actions
+      ---
+      duration_ms: 1.516946
+      type: 'test'
+      ...
+    # Subtest: refuses actions only the person may take
+    ok 2 - refuses actions only the person may take
+      ---
+      duration_ms: 0.415542
+      type: 'test'
+      ...
+    # Subtest: skips bad JSON, non-objects and oversized blocks, and ignores other fences
+    ok 3 - skips bad JSON, non-objects and oversized blocks, and ignores other fences
+      ---
+      duration_ms: 0.278846
+      type: 'test'
+      ...
+    # Subtest: caps the number of actions per reply
+    ok 4 - caps the number of actions per reply
+      ---
+      duration_ms: 0.149347
+      type: 'test'
+      ...
+    # Subtest: turns a non-object payload into an empty object
+    ok 5 - turns a non-object payload into an empty object
+      ---
+      duration_ms: 0.080891
+      type: 'test'
+      ...
+    1..5
+ok 124 - parseDevelopBlocks
+  ---
+  duration_ms: 3.366013
+  type: 'suite'
+  ...
+# Subtest: queueSections
+    # Subtest: puts items in progress first and fills today's focus up to five by priority
+    ok 1 - puts items in progress first and fills today's focus up to five by priority
+      ---
+      duration_ms: 0.474059
+      type: 'test'
+      ...
+    1..1
+ok 125 - queueSections
+  ---
+  duration_ms: 0.576903
+  type: 'suite'
+  ...
+# Subtest: threadTree
+    # Subtest: nests subagents under their parent and keeps orphans as roots
+    ok 1 - nests subagents under their parent and keeps orphans as roots
+      ---
+      duration_ms: 0.40065
+      type: 'test'
+      ...
+    1..1
+ok 126 - threadTree
+  ---
+  duration_ms: 0.59045
+  type: 'suite'
+  ...
+# Subtest: context and links
+    # Subtest: reports when the context shrinks
+    ok 1 - reports when the context shrinks
+      ---
+      duration_ms: 0.169161
+      type: 'test'
+      ...
+    # Subtest: encodes search text and only lets GitHub open
+    ok 2 - encodes search text and only lets GitHub open
+      ---
+      duration_ms: 0.242616
+      type: 'test'
+      ...
+    # Subtest: tells the model how to change the board and that it cannot run checks
+    ok 3 - tells the model how to change the board and that it cannot run checks
+      ---
+      duration_ms: 0.312985
+      type: 'test'
+      ...
+    1..3
+ok 127 - context and links
+  ---
+  duration_ms: 0.850161
+  type: 'suite'
+  ...
+# Subtest: demo board rules
+    # Subtest: sends a model's done to review and refuses the person's done while a check has not passed
+    ok 1 - sends a model's done to review and refuses the person's done while a check has not passed
+      ---
+      duration_ms: 1.888546
+      type: 'test'
+      ...
+    # Subtest: exports confirmed credits as a Markdown table with escaped cells
+    ok 2 - exports confirmed credits as a Markdown table with escaped cells
+      ---
+      duration_ms: 0.567953
+      type: 'test'
+      ...
+    1..2
+ok 128 - demo board rules
+  ---
+  duration_ms: 2.623071
+  type: 'suite'
+  ...
+# Subtest: Claude-desktop layout helpers
+    # Subtest: filters the rail by section and keeps a matching subthread's parent
+    ok 1 - filters the rail by section and keeps a matching subthread's parent
+      ---
+      duration_ms: 0.768709
+      type: 'test'
+      ...
+    # Subtest: lists recents without subagents or archived chats, and artifacts per chat
+    ok 2 - lists recents without subagents or archived chats, and artifacts per chat
+      ---
+      duration_ms: 0.328065
+      type: 'test'
+      ...
+    # Subtest: accepts only relative knowledge paths inside the folder or https links
+    ok 3 - accepts only relative knowledge paths inside the folder or https links
+      ---
+      duration_ms: 0.283447
+      type: 'test'
+      ...
+    # Subtest: keeps instructions, knowledge and archiving person-only, and sends instructions to models
+    ok 4 - keeps instructions, knowledge and archiving person-only, and sends instructions to models
+      ---
+      duration_ms: 0.829964
+      type: 'test'
+      ...
+    1..4
+ok 129 - Claude-desktop layout helpers
+  ---
+  duration_ms: 2.463304
+  type: 'suite'
+  ...
+# Subtest: context window, compaction and modes
+    # Subtest: splits the window into parts that add up and drops the oldest messages first
+    ok 1 - splits the window into parts that add up and drops the oldest messages first
+      ---
+      duration_ms: 0.611326
+      type: 'test'
+      ...
+    # Subtest: keeps the system prompt within the limit, rules first, and tells the model its mode
+    ok 2 - keeps the system prompt within the limit, rules first, and tells the model its mode
+      ---
+      duration_ms: 0.7862
+      type: 'test'
+      ...
+    # Subtest: gives a thread its own notes as data (DEV-7 Credits review), capped, and no other thread's
+    ok 3 - gives a thread its own notes as data (DEV-7 Credits review), capped, and no other thread's
+      ---
+      duration_ms: 0.901875
+      type: 'test'
+      ...
+    # Subtest: describes proposed actions as plain text
+    ok 4 - describes proposed actions as plain text
+      ---
+      duration_ms: 0.272001
+      type: 'test'
+      ...
+    1..4
+ok 130 - context window, compaction and modes
+  ---
+  duration_ms: 2.812375
+  type: 'suite'
+  ...
+# Subtest: Claude desktop parity: styles, thinking, slash commands, panels, files, Bypass
+    # Subtest: adds the response style and thinking rules to the system prompt
+    ok 1 - adds the response style and thinking rules to the system prompt
+      ---
+      duration_ms: 0.517322
+      type: 'test'
+      ...
+    # Subtest: splits a <think> block from the answer
+    ok 2 - splits a <think> block from the answer
+      ---
+      duration_ms: 0.464513
+      type: 'test'
+      ...
+    # Subtest: parses only known slash commands
+    ok 3 - parses only known slash commands
+      ---
+      duration_ms: 0.392309
+      type: 'test'
+      ...
+    # Subtest: keeps several side panels open and drops unknown saved values
+    ok 4 - keeps several side panels open and drops unknown saved values
+      ---
+      duration_ms: 0.215924
+      type: 'test'
+      ...
+    # Subtest: fences attached files so their text cannot close the block
+    ok 5 - fences attached files so their text cannot close the block
+      ---
+      duration_ms: 0.59135
+      type: 'test'
+      ...
+    # Subtest: allows check actions from a reply only in Bypass, and fills in the folder
+    ok 6 - allows check actions from a reply only in Bypass, and fills in the folder
+      ---
+      duration_ms: 0.192398
+      type: 'test'
+      ...
+    # Subtest: mock shell: Bypass is person-only, time-limited and still refuses shells
+    ok 7 - mock shell: Bypass is person-only, time-limited and still refuses shells
+      ---
+      duration_ms: 0.713343
+      type: 'test'
+      ...
+    1..7
+ok 131 - Claude desktop parity: styles, thinking, slash commands, panels, files, Bypass
+  ---
+  duration_ms: 3.331106
+  type: 'suite'
+  ...
+# Subtest: connectors: remote models, web sources, attachments, share (DEV-25..28)
+    # Subtest: reads remote model ids and refuses malformed ones
+    ok 1 - reads remote model ids and refuses malformed ones
+      ---
+      duration_ms: 0.205933
+      type: 'test'
+      ...
+    # Subtest: fences hostile web text and keeps titles on one line
+    ok 2 - fences hostile web text and keeps titles on one line
+      ---
+      duration_ms: 0.360901
+      type: 'test'
+      ...
+    # Subtest: caps web material
+    ok 3 - caps web material
+      ---
+      duration_ms: 0.326385
+      type: 'test'
+      ...
+    # Subtest: splits attachments from the typed text
+    ok 4 - splits attachments from the typed text
+      ---
+      duration_ms: 0.100587
+      type: 'test'
+      ...
+    # Subtest: exports a chat page with escaped text and no scripts
+    ok 5 - exports a chat page with escaped text and no scripts
+      ---
+      duration_ms: 0.15762
+      type: 'test'
+      ...
+    # Subtest: adds the Research instruction only when asked
+    ok 6 - adds the Research instruction only when asked
+      ---
+      duration_ms: 0.307781
+      type: 'test'
+      ...
+    # Subtest: keeps linked repositories person-only and well-formed on the demo board
+    ok 7 - keeps linked repositories person-only and well-formed on the demo board
+      ---
+      duration_ms: 2.139664
+      type: 'test'
+      ...
+    1..7
+ok 132 - connectors: remote models, web sources, attachments, share (DEV-25..28)
+  ---
+  duration_ms: 3.782234
+  type: 'suite'
+  ...
+# Subtest: reorderValue (editable boards, G-17)
+    # Subtest: moves between neighbours and stops at the column ends
+    ok 1 - moves between neighbours and stops at the column ends
+      ---
+      duration_ms: 0.362681
+      type: 'test'
+      ...
+    # Subtest: only compares cards of the same board, state and priority
+    ok 2 - only compares cards of the same board, state and priority
+      ---
+      duration_ms: 0.097189
+      type: 'test'
+      ...
+    # Subtest: steps past a neighbour with an equal order
+    ok 3 - steps past a neighbour with an equal order
+      ---
+      duration_ms: 0.097639
+      type: 'test'
+      ...
+    # Subtest: the demo shell keeps state and stores the new order on itemMove
+    ok 4 - the demo shell keeps state and stores the new order on itemMove
+      ---
+      duration_ms: 0.306905
+      type: 'test'
+      ...
+    1..4
+ok 133 - reorderValue (editable boards, G-17)
+  ---
+  duration_ms: 0.979739
+  type: 'suite'
+  ...
+# Subtest: records are shape-checked and hostile ones dropped
+ok 134 - records are shape-checked and hostile ones dropped
+  ---
+  duration_ms: 1.630507
+  type: 'test'
+  ...
+# Subtest: summary and file name
+ok 135 - summary and file name
+  ---
+  duration_ms: 0.511836
+  type: 'test'
+  ...
+# Subtest: endpoints forward no body; deleting is sensitive
+ok 136 - endpoints forward no body; deleting is sensitive
+  ---
+  duration_ms: 0.278559
+  type: 'test'
+  ...
+# Subtest: preview is honest: off and empty, export and delete need the runtime
+ok 137 - preview is honest: off and empty, export and delete need the runtime
+  ---
+  duration_ms: 976.979873
+  type: 'test'
+  ...
+# Subtest: DIAG-6 public share: status and preview are shape-checked; notes are fixed text
+ok 138 - DIAG-6 public share: status and preview are shape-checked; notes are fixed text
+  ---
+  duration_ms: 1.037214
+  type: 'test'
+  ...
+# Subtest: settings body keeps the documented keys and parses the cap
+ok 139 - settings body keeps the documented keys and parses the cap
+  ---
+  duration_ms: 1.988005
+  type: 'test'
+  ...
+# Subtest: settings body refuses bad values
+ok 140 - settings body refuses bad values
+  ---
+  duration_ms: 0.478968
+  type: 'test'
+  ...
+# Subtest: endpoints forward only documented keys; saving is sensitive
+ok 141 - endpoints forward only documented keys; saving is sensitive
+  ---
+  duration_ms: 0.346412
+  type: 'test'
+  ...
+# Subtest: direct formats are recognised from the tags listing
+ok 142 - direct formats are recognised from the tags listing
+  ---
+  duration_ms: 0.157562
+  type: 'test'
+  ...
+# Subtest: docs preview: unknown folder refused, summary shown, writes gated by the opt-in
+ok 143 - docs preview: unknown folder refused, summary shown, writes gated by the opt-in
+  ---
+  duration_ms: 1.382627
+  type: 'test'
+  ...
+# Subtest: a full answer is read and summarised
+ok 144 - a full answer is read and summarised
+  ---
+  duration_ms: 1.061485
+  type: 'test'
+  ...
+# Subtest: switch off and refused readings say so plainly
+ok 145 - switch off and refused readings say so plainly
+  ---
+  duration_ms: 0.203638
+  type: 'test'
+  ...
+# Subtest: malformed and hostile parts are dropped
+ok 146 - malformed and hostile parts are dropped
+  ---
+  duration_ms: 0.627218
+  type: 'test'
+  ...
+# Subtest: ages read naturally
+ok 147 - ages read naturally
+  ---
+  duration_ms: 0.168365
+  type: 'test'
+  ...
+# Subtest: endpoint is a body-less management read, not sensitive
+ok 148 - endpoint is a body-less management read, not sensitive
+  ---
+  duration_ms: 0.344447
+  type: 'test'
+  ...
+# Subtest: the browser preview is honest: no run, no drive read
+ok 149 - the browser preview is honest: no run, no drive read
+  ---
+  duration_ms: 797.213559
+  type: 'test'
+  ...
+# Subtest: integrity outcomes are checked and summarised (DRV-10)
+ok 150 - integrity outcomes are checked and summarised (DRV-10)
+  ---
+  duration_ms: 0.627811
+  type: 'test'
+  ...
+# Subtest: a slice run without a storage report says the safeguards were off
+ok 151 - a slice run without a storage report says the safeguards were off
+  ---
+  duration_ms: 0.778082
+  type: 'test'
+  ...
+# Subtest: a slice run summary names the drive, slow windows, cool-downs and the single reader
+ok 152 - a slice run summary names the drive, slow windows, cool-downs and the single reader
+  ---
+  duration_ms: 0.179107
+  type: 'test'
+  ...
+# Subtest: a fuse without a write report says the safeguards were off
+ok 153 - a fuse without a write report says the safeguards were off
+  ---
+  duration_ms: 0.137566
+  type: 'test'
+  ...
+# Subtest: a fuse summary gives bytes, write speed, lowest free space and pauses
+ok 154 - a fuse summary gives bytes, write speed, lowest free space and pauses
+  ---
+  duration_ms: 0.099181
+  type: 'test'
+  ...
+# Subtest: a fuse with the floor switched off says so
+ok 155 - a fuse with the floor switched off says so
+  ---
+  duration_ms: 0.123037
+  type: 'test'
+  ...
+# Subtest: the throttle part says when it engaged and the level range it chose
+ok 156 - the throttle part says when it engaged and the level range it chose
+  ---
+  duration_ms: 0.077124
+  type: 'test'
+  ...
+# Subtest: switch bodies: two booleans, writes imply on
+ok 157 - switch bodies: two booleans, writes imply on
+  ---
+  duration_ms: 1.262722
+  type: 'test'
+  ...
+# Subtest: bridge: exact body, missing switch is false, non-boolean refused, sensitive
+ok 158 - bridge: exact body, missing switch is false, non-boolean refused, sensitive
+  ---
+  duration_ms: 0.651451
+  type: 'test'
+  ...
+# Subtest: status summary and competence rows tolerate hostile shapes
+ok 159 - status summary and competence rows tolerate hostile shapes
+  ---
+  duration_ms: 0.500291
+  type: 'test'
+  ...
+# Subtest: every allow-listed action has exactly one route, and nothing else does
+ok 160 - every allow-listed action has exactly one route, and nothing else does
+  ---
+  duration_ms: 2.189573
+  type: 'test'
+  ...
+# Subtest: routes are absolute loopback paths without traversal, whatever the body
+ok 161 - routes are absolute loopback paths without traversal, whatever the body
+  ---
+  duration_ms: 3.443426
+  type: 'test'
+  ...
+# Subtest: unknown actions and prototype keys are refused
+ok 162 - unknown actions and prototype keys are refused
+  ---
+  duration_ms: 0.806943
+  type: 'test'
+  ...
+# Subtest: query values are encoded and bounded; limits are clamped
+ok 163 - query values are encoded and bounded; limits are clamped
+  ---
+  duration_ms: 0.280891
+  type: 'test'
+  ...
+# Subtest: bodies are plain objects; arrays and scalars become {}
+ok 164 - bodies are plain objects; arrays and scalars become {}
+  ---
+  duration_ms: 0.139072
+  type: 'test'
+  ...
+# Subtest: governor 'what if' forwards only sample fields, never settings or growth
+ok 165 - governor 'what if' forwards only sample fields, never settings or growth
+  ---
+  duration_ms: 1.255446
+  type: 'test'
+  ...
+# Subtest: the tuner's estimate can never apply, and apply is a separate action
+ok 166 - the tuner's estimate can never apply, and apply is a separate action
+  ---
+  duration_ms: 0.264879
+  type: 'test'
+  ...
+# Subtest: peer removal takes one safe path segment
+ok 167 - peer removal takes one safe path segment
+  ---
+  duration_ms: 0.251598
+  type: 'test'
+  ...
+# Subtest: actions that change state or run code are marked sensitive
+ok 168 - actions that change state or run code are marked sensitive
+  ---
+  duration_ms: 0.304973
+  type: 'test'
+  ...
+# Subtest: splitCommand keeps quoted spaces and shell characters as plain data
+ok 169 - splitCommand keeps quoted spaces and shell characters as plain data
+  ---
+  duration_ms: 1.45045
+  type: 'test'
+  ...
+# Subtest: fastSteps follows scan, port, verify and enable
+ok 170 - fastSteps follows scan, port, verify and enable
+  ---
+  duration_ms: 0.395278
+  type: 'test'
+  ...
+# Subtest: the preview bridge keeps the shell's rules for the card
+ok 171 - the preview bridge keeps the shell's rules for the card
+  ---
+  duration_ms: 1.771315
+  type: 'test'
+  ...
+# Subtest: reads whole files from nexus-file blocks, longer fences included
+ok 172 - reads whole files from nexus-file blocks, longer fences included
+  ---
+  duration_ms: 1.98861
+  type: 'test'
+  ...
+# Subtest: unsafe paths, oversized files and too many files are skipped
+ok 173 - unsafe paths, oversized files and too many files are skipped
+  ---
+  duration_ms: 2.049535
+  type: 'test'
+  ...
+# Subtest: linked checks come from the chat's board items
+ok 174 - linked checks come from the chat's board items
+  ---
+  duration_ms: 0.414249
+  type: 'test'
+  ...
+# Subtest: file blocks are shown as a pointer to the Changes card
+ok 175 - file blocks are shown as a pointer to the Changes card
+  ---
+  duration_ms: 1.174516
+  type: 'test'
+  ...
+# Subtest: firing actions are runtime actions; neither needs a confirmation
+ok 176 - firing actions are runtime actions; neither needs a confirmation
+  ---
+  duration_ms: 0.694239
+  type: 'test'
+  ...
+# Subtest: golden frame decodes exactly
+ok 177 - golden frame decodes exactly
+  ---
+  duration_ms: 7.636066
+  type: 'test'
+  ...
+# Subtest: tampered, truncated and malformed frames are refused
+ok 178 - tampered, truncated and malformed frames are refused
+  ---
+  duration_ms: 17.399822
+  type: 'test'
+  ...
+# Subtest: page answers are shape-checked
+ok 179 - page answers are shape-checked
+  ---
+  duration_ms: 0.369087
+  type: 'test'
+  ...
+# Subtest: scene is bounded, fades and sizes the layout
+ok 180 - scene is bounded, fades and sizes the layout
+  ---
+  duration_ms: 6.856392
+  type: 'test'
+  ...
+# Subtest: projection: inside the canvas, depth turns with the angle, surprise shifts the colour
+ok 181 - projection: inside the canvas, depth turns with the angle, surprise shifts the colour
+  ---
+  duration_ms: 0.394407
+  type: 'test'
+  ...
+# Subtest: endpoints: cursor clamps to 0, capture needs a boolean
+ok 182 - endpoints: cursor clamps to 0, capture needs a boolean
+  ---
+  duration_ms: 0.416318
+  type: 'test'
+  ...
+# Subtest: nodeRows keeps well-formed peers only and bounds the claims
+ok 183 - nodeRows keeps well-formed peers only and bounds the claims
+  ---
+  duration_ms: 1.832118
+  type: 'test'
+  ...
+# Subtest: parseCap accepts whole numbers or empty only
+ok 184 - parseCap accepts whole numbers or empty only
+  ---
+  duration_ms: 0.174727
+  type: 'test'
+  ...
+# Subtest: certWarning warns below 30 days and when expired
+ok 185 - certWarning warns below 30 days and when expired
+  ---
+  duration_ms: 0.410455
+  type: 'test'
+  ...
+# Subtest: advancedFields gives nothing extra for plain Ollama
+ok 186 - advancedFields gives nothing extra for plain Ollama
+  ---
+  duration_ms: 0.16861
+  type: 'test'
+  ...
+# Subtest: advancedFields builds the NEXUS proxy, native lane and STUN fields
+ok 187 - advancedFields builds the NEXUS proxy, native lane and STUN fields
+  ---
+  duration_ms: 0.229972
+  type: 'test'
+  ...
+# Subtest: advancedFields refuses bad ports, tokens and STUN entries
+ok 188 - advancedFields refuses bad ports, tokens and STUN entries
+  ---
+  duration_ms: 0.155427
+  type: 'test'
+  ...
+# Subtest: liveLines shows bounded, typed readings only
+ok 189 - liveLines shows bounded, typed readings only
+  ---
+  duration_ms: 0.32874
+  type: 'test'
+  ...
+# Subtest: p2pNodePrepare forwards the advanced keys and nothing else
+ok 190 - p2pNodePrepare forwards the advanced keys and nothing else
+  ---
+  duration_ms: 0.16684
+  type: 'test'
+  ...
+# Subtest: p2pGateway* actions map to the runtime routes and drop unknown keys
+ok 191 - p2pGateway* actions map to the runtime routes and drop unknown keys
+  ---
+  duration_ms: 0.341057
+  type: 'test'
+  ...
+# Subtest: isolationText names a profile or says the node is a native process
+ok 192 - isolationText names a profile or says the node is a native process
+  ---
+  duration_ms: 0.360466
+  type: 'test'
+  ...
+# Subtest: the real registry becomes form fields for every task
+ok 193 - the real registry becomes form fields for every task
+  ---
+  duration_ms: 3.976826
+  type: 'test'
+  ...
+# Subtest: a backend marks the settings it does not map
+ok 194 - a backend marks the settings it does not map
+  ---
+  duration_ms: 0.487176
+  type: 'test'
+  ...
+# Subtest: values are checked against the schema before a body is built
+ok 195 - values are checked against the schema before a body is built
+  ---
+  duration_ms: 0.63701
+  type: 'test'
+  ...
+# Subtest: hostile or malformed schemas are dropped, not thrown on
+ok 196 - hostile or malformed schemas are dropped, not thrown on
+  ---
+  duration_ms: 0.346209
+  type: 'test'
+  ...
+# Subtest: fromForm builds the exact runtime body; blank and 0 clear a cap
+ok 197 - fromForm builds the exact runtime body; blank and 0 clear a cap
+  ---
+  duration_ms: 1.75444
+  type: 'test'
+  ...
+# Subtest: fromForm refuses anything that is not a plain decimal
+ok 198 - fromForm refuses anything that is not a plain decimal
+  ---
+  duration_ms: 0.248137
+  type: 'test'
+  ...
+# Subtest: toForm and describe round-trip a policy
+ok 199 - toForm and describe round-trip a policy
+  ---
+  duration_ms: 0.285452
+  type: 'test'
+  ...
+# Subtest: growthLimitsSet forwards only the policy keys and is a sensitive action
+ok 200 - growthLimitsSet forwards only the policy keys and is a sensitive action
+  ---
+  duration_ms: 0.278903
+  type: 'test'
+  ...
+# Subtest: the Ask me first setting
+    # Subtest: keeps only allowed tools, exactly named, in allowed order; an empty list is left out
+    ok 1 - keeps only allowed tools, exactly named, in allowed order; an empty list is left out
+      ---
+      duration_ms: 2.537086
+      type: 'test'
+      ...
+    # Subtest: confirms turning it off for a tool that stays allowed, not turning it on
+    ok 2 - confirms turning it off for a tool that stays allowed, not turning it on
+      ---
+      duration_ms: 0.95816
+      type: 'test'
+      ...
+    1..2
+ok 201 - the Ask me first setting
+  ---
+  duration_ms: 4.338567
+  type: 'suite'
+  ...
+# Subtest: launch plans
+    # Subtest: grant a destructive tool to the proxy only when the gateway holds it
+    ok 1 - grant a destructive tool to the proxy only when the gateway holds it
+      ---
+      duration_ms: 1.073055
+      type: 'test'
+      ...
+    # Subtest: refuse a missing, short or reused approver token and mask it in the preview
+    ok 2 - refuse a missing, short or reused approver token and mask it in the preview
+      ---
+      duration_ms: 0.513549
+      type: 'test'
+      ...
+    1..2
+ok 202 - launch plans
+  ---
+  duration_ms: 1.821099
+  type: 'suite'
+  ...
+# Subtest: catalog and preview bridge
+    # Subtest: turns Ask me first on for catalog tools marked requires_approval
+    ok 1 - turns Ask me first on for catalog tools marked requires_approval
+      ---
+      duration_ms: 0.51833
+      type: 'test'
+      ...
+    # Subtest: lists nothing and refuses unknown ids in the preview
+    ok 2 - lists nothing and refuses unknown ids in the preview
+      ---
+      duration_ms: 243.300997
+      type: 'test'
+      ...
+    1..2
+ok 203 - catalog and preview bridge
+  ---
+  duration_ms: 244.446205
+  type: 'suite'
+  ...
+# Subtest: DR-29: a glossary help topic exists and is in the Reference group
+ok 204 - DR-29: a glossary help topic exists and is in the Reference group
+  ---
+  duration_ms: 0.812288
+  type: 'test'
+  ...
+# Subtest: DR-29: the glossary defines every new term - component, role, linked, packed, trust level
+ok 205 - DR-29: the glossary defines every new term - component, role, linked, packed, trust level
+  ---
+  duration_ms: 0.184139
+  type: 'test'
+  ...
+# Subtest: DR-29: the glossary is reachable by path and search
+ok 206 - DR-29: the glossary is reachable by path and search
+  ---
+  duration_ms: 0.099126
+  type: 'test'
+  ...
+# Subtest: DR-30: Tabs renders the ARIA tabs pattern
+ok 207 - DR-30: Tabs renders the ARIA tabs pattern
+  ---
+  duration_ms: 6.722223
+  type: 'test'
+  ...
+# Subtest: DR-30: Tabs uses a roving tabindex (one tab in the tab order)
+ok 208 - DR-30: Tabs uses a roving tabindex (one tab in the tab order)
+  ---
+  duration_ms: 0.93276
+  type: 'test'
+  ...
+# Subtest: DR-30: Tabs wires arrow-key navigation (WCAG 2.1.1)
+ok 209 - DR-30: Tabs wires arrow-key navigation (WCAG 2.1.1)
+  ---
+  duration_ms: 13.482873
+  type: 'test'
+  ...
+# Subtest: t()
+    # Subtest: returns catalog text for a known key
+    ok 1 - returns catalog text for a known key
+      ---
+      duration_ms: 0.823187
+      type: 'test'
+      ...
+    # Subtest: substitutes {placeholders} as plain text
+    ok 2 - substitutes {placeholders} as plain text
+      ---
+      duration_ms: 0.145885
+      type: 'test'
+      ...
+    # Subtest: renders a missing key as the key itself (the build check catches it)
+    ok 3 - renders a missing key as the key itself (the build check catches it)
+      ---
+      duration_ms: 0.115289
+      type: 'test'
+      ...
+    # Subtest: states the no-telemetry claim exactly as the plan pins it (DR-28)
+    ok 4 - states the no-telemetry claim exactly as the plan pins it (DR-28)
+      ---
+      duration_ms: 0.092315
+      type: 'test'
+      ...
+    # Subtest: names the Help classify action (DR-03)
+    ok 5 - names the Help classify action (DR-03)
+      ---
+      duration_ms: 0.203506
+      type: 'test'
+      ...
+    # Subtest: keeps every value plain text (CWE-79)
+    ok 6 - keeps every value plain text (CWE-79)
+      ---
+      duration_ms: 0.482894
+      type: 'test'
+      ...
+    1..6
+ok 210 - t()
+  ---
+  duration_ms: 3.020971
+  type: 'suite'
+  ...
+# Subtest: command line
+    # Subtest: splits like plain shell words but expands nothing
+    ok 1 - splits like plain shell words but expands nothing
+      ---
+      duration_ms: 1.320108
+      type: 'test'
+      ...
+    # Subtest: joins back to the same arguments
+    ok 2 - joins back to the same arguments
+      ---
+      duration_ms: 1.062993
+      type: 'test'
+      ...
+    1..2
+ok 211 - command line
+  ---
+  duration_ms: 3.456377
+  type: 'suite'
+  ...
+# Subtest: presets
+    # Subtest: pin exact versions and have unique ids
+    ok 1 - pin exact versions and have unique ids
+      ---
+      duration_ms: 1.047636
+      type: 'test'
+      ...
+    # Subtest: use npx.cmd on Windows and fill the folder
+    ok 2 - use npx.cmd on Windows and fill the folder
+      ---
+      duration_ms: 0.336984
+      type: 'test'
+      ...
+    1..2
+ok 212 - presets
+  ---
+  duration_ms: 1.535831
+  type: 'suite'
+  ...
+# Subtest: refusals mirror the shell
+    # Subtest: refuses shells, privilege raisers, inline code and hidden characters
+    ok 1 - refuses shells, privilege raisers, inline code and hidden characters
+      ---
+      duration_ms: 0.321051
+      type: 'test'
+      ...
+    # Subtest: allows key variables but not loader variables
+    ok 2 - allows key variables but not loader variables
+      ---
+      duration_ms: 0.297725
+      type: 'test'
+      ...
+    # Subtest: makes stdio- ids
+    ok 3 - makes stdio- ids
+      ---
+      duration_ms: 0.330266
+      type: 'test'
+      ...
+    1..3
+ok 213 - refusals mirror the shell
+  ---
+  duration_ms: 1.117338
+  type: 'suite'
+  ...
+# Subtest: preview bridge
+    # Subtest: saves, lists tools for and calls a local connector only while Connections are on
+    ok 1 - saves, lists tools for and calls a local connector only while Connections are on
+      ---
+      duration_ms: 1928.767051
+      type: 'test'
+      ...
+    1..1
+ok 214 - preview bridge
+  ---
+  duration_ms: 1929.045236
+  type: 'suite'
+  ...
+# Subtest: recorder links copied values and parameterizes literals
+ok 215 - recorder links copied values and parameterizes literals
+  ---
+  duration_ms: 11.504786
+  type: 'test'
+  ...
+# Subtest: sealed macro round-trips; tampering, cycles and undefined parameters are refused
+ok 216 - sealed macro round-trips; tampering, cycles and undefined parameters are refused
+  ---
+  duration_ms: 12.352081
+  type: 'test'
+  ...
+# Subtest: one-click run substitutes parameters, pipes outputs and stops on failure
+ok 217 - one-click run substitutes parameters, pipes outputs and stops on failure
+  ---
+  duration_ms: 3.485408
+  type: 'test'
+  ...
+# Subtest: a tool that changed since recording is refused before anything runs
+ok 218 - a tool that changed since recording is refused before anything runs
+  ---
+  duration_ms: 1.626153
+  type: 'test'
+  ...
+# Subtest: substitution, binding and jsonpath stay data-only
+ok 219 - substitution, binding and jsonpath stay data-only
+  ---
+  duration_ms: 0.52356
+  type: 'test'
+  ...
+# Subtest: macro graph renders as a DAG card
+ok 220 - macro graph renders as a DAG card
+  ---
+  duration_ms: 11.243549
+  type: 'test'
+  ...
+# Subtest: cross-language: opens the Rust-sealed macro and writes one for Rust
+ok 221 - cross-language: opens the Rust-sealed macro and writes one for Rust # SKIP
+  ---
+  duration_ms: 0.169493
+  type: 'test'
+  ...
+# Subtest: block parsing: headings, lists, code, quotes, rules and tables
+ok 222 - block parsing: headings, lists, code, quotes, rules and tables
+  ---
+  duration_ms: 5.128348
+  type: 'test'
+  ...
+# Subtest: parsing is bounded for huge or pathological input
+ok 223 - parsing is bounded for huge or pathological input
+  ---
+  duration_ms: 147.104175
+  type: 'test'
+  ...
+# Subtest: markup in model output is shown as text, never as HTML
+ok 224 - markup in model output is shown as text, never as HTML
+  ---
+  duration_ms: 1.366982
+  type: 'test'
+  ...
+# Subtest: only http(s) links become anchors; other schemes stay plain text
+ok 225 - only http(s) links become anchors; other schemes stay plain text
+  ---
+  duration_ms: 0.859235
+  type: 'test'
+  ...
+# Subtest: relative links are anchors only when the Help view can handle them
+ok 226 - relative links are anchors only when the Help view can handle them
+  ---
+  duration_ms: 0.842956
+  type: 'test'
+  ...
+# Subtest: help headings get GitHub-style, unique anchors
+ok 227 - help headings get GitHub-style, unique anchors
+  ---
+  duration_ms: 1.203699
+  type: 'test'
+  ...
+# Subtest: fuzzy matching prefers direct and early matches and keeps order on ties
+ok 228 - fuzzy matching prefers direct and early matches and keeps order on ties
+  ---
+  duration_ms: 1.474222
+  type: 'test'
+  ...
+# Subtest: the proxy always binds 127.0.0.1 with the app's own port, database and upstream
+ok 229 - the proxy always binds 127.0.0.1 with the app's own port, database and upstream
+  ---
+  duration_ms: 0.95035
+  type: 'test'
+  ...
+# Subtest: reserved flags are refused even if a config skipped validation
+ok 230 - reserved flags are refused even if a config skipped validation
+  ---
+  duration_ms: 0.20087
+  type: 'test'
+  ...
+# Subtest: the runtime serves the first model folder, or the app's own
+ok 231 - the runtime serves the first model folder, or the app's own
+  ---
+  duration_ms: 1.153671
+  type: 'test'
+  ...
+# Subtest: the gateway needs a server, an allowed tool, a long token and every key it uses
+ok 232 - the gateway needs a server, an allowed tool, a long token and every key it uses
+  ---
+  duration_ms: 1.504414
+  type: 'test'
+  ...
+# Subtest: a real gateway launch runs the bundled script with resolved keys
+ok 233 - a real gateway launch runs the bundled script with resolved keys
+  ---
+  duration_ms: 1.085763
+  type: 'test'
+  ...
+# Subtest: the proxy learns the gateway address and token only when the gateway is on
+ok 234 - the proxy learns the gateway address and token only when the gateway is on
+  ---
+  duration_ms: 0.213237
+  type: 'test'
+  ...
+# Subtest: previews never contain or ask for a secret
+ok 235 - previews never contain or ask for a secret
+  ---
+  duration_ms: 0.285429
+  type: 'test'
+  ...
+# Subtest: NTI-89: only python/js/sh blocks get a Run button, and only when the caller passes onRunCode
+ok 236 - NTI-89: only python/js/sh blocks get a Run button, and only when the caller passes onRunCode
+  ---
+  duration_ms: 2.791658
+  type: 'test'
+  ...
+# Subtest: a normal answer is parsed and joined in rule order
+ok 237 - a normal answer is parsed and joined in rule order
+  ---
+  duration_ms: 4.333109
+  type: 'test'
+  ...
+# Subtest: malformed and hostile parts are dropped; a bad lock flag only locks
+ok 238 - malformed and hostile parts are dropped; a bad lock flag only locks
+  ---
+  duration_ms: 1.304126
+  type: 'test'
+  ...
+# Subtest: hover hints say why the broad screen is switchable and the core is not
+ok 239 - hover hints say why the broad screen is switchable and the core is not
+  ---
+  duration_ms: 0.467869
+  type: 'test'
+  ...
+# Subtest: endpoints: a body-less read and a validated, sensitive toggle
+ok 240 - endpoints: a body-less read and a validated, sensitive toggle
+  ---
+  duration_ms: 0.728621
+  type: 'test'
+  ...
+# Subtest: browser preview: the broad screen switches with its disclaimer; the core is refused
+ok 241 - browser preview: the broad screen switches with its disclaimer; the core is refused
+  ---
+  duration_ms: 1949.800875
+  type: 'test'
+  ...
+# Subtest: atQuery
+    # Subtest: finds the @word being typed at the start or after white space
+    ok 1 - finds the @word being typed at the start or after white space
+      ---
+      duration_ms: 1.208033
+      type: 'test'
+      ...
+    # Subtest: ignores e-mail addresses, finished mentions and very long words
+    ok 2 - ignores e-mail addresses, finished mentions and very long words
+      ---
+      duration_ms: 0.176147
+      type: 'test'
+      ...
+    1..2
+ok 242 - atQuery
+  ---
+  duration_ms: 2.121605
+  type: 'suite'
+  ...
+# Subtest: skillNameOf
+    # Subtest: names skills from .../skills/<name>/SKILL.md
+    ok 1 - names skills from .../skills/<name>/SKILL.md
+      ---
+      duration_ms: 0.215178
+      type: 'test'
+      ...
+    # Subtest: refuses other paths and names outside the Agent Skills rule
+    ok 2 - refuses other paths and names outside the Agent Skills rule
+      ---
+      duration_ms: 0.141451
+      type: 'test'
+      ...
+    1..2
+ok 243 - skillNameOf
+  ---
+  duration_ms: 0.461426
+  type: 'suite'
+  ...
+# Subtest: paletteItems
+    # Subtest: puts skills first, then prefix matches before substring matches, shorter first
+    ok 1 - puts skills first, then prefix matches before substring matches, shorter first
+      ---
+      duration_ms: 0.253956
+      type: 'test'
+      ...
+    # Subtest: matches without case, lists everything for an empty query and caps the list
+    ok 2 - matches without case, lists everything for an empty query and caps the list
+      ---
+      duration_ms: 8.016029
+      type: 'test'
+      ...
+    1..2
+ok 244 - paletteItems
+  ---
+  duration_ms: 8.575544
+  type: 'suite'
+  ...
+# Subtest: insertMention
+    # Subtest: replaces the @query with the picked label and a space
+    ok 1 - replaces the @query with the picked label and a space
+      ---
+      duration_ms: 0.601488
+      type: 'test'
+      ...
+    1..1
+ok 245 - insertMention
+  ---
+  duration_ms: 0.857658
+  type: 'suite'
+  ...
+# Subtest: parseSkill
+    # Subtest: reads name and description from front matter and returns the body
+    ok 1 - reads name and description from front matter and returns the body
+      ---
+      duration_ms: 0.54371
+      type: 'test'
+      ...
+    # Subtest: treats a file without front matter as all body and caps long fields
+    ok 2 - treats a file without front matter as all body and caps long fields
+      ---
+      duration_ms: 0.334326
+      type: 'test'
+      ...
+    1..2
+ok 246 - parseSkill
+  ---
+  duration_ms: 1.113746
+  type: 'suite'
+  ...
+# Subtest: skillBlock
+    # Subtest: labels the skill as picked guidance that cannot grant tools or change approvals
+    ok 1 - labels the skill as picked guidance that cannot grant tools or change approvals
+      ---
+      duration_ms: 2.376778
+      type: 'test'
+      ...
+    # Subtest: uses a fence longer than any backtick run inside so the body cannot close it
+    ok 2 - uses a fence longer than any backtick run inside so the body cannot close it
+      ---
+      duration_ms: 0.311926
+      type: 'test'
+      ...
+    # Subtest: cleans the label and cuts very long bodies with a note
+    ok 3 - cleans the label and cuts very long bodies with a note
+      ---
+      duration_ms: 0.166614
+      type: 'test'
+      ...
+    1..3
+ok 247 - skillBlock
+  ---
+  duration_ms: 2.990956
+  type: 'suite'
+  ...
+# Subtest: /skill
+    # Subtest: is a known slash command with an optional hint
+    ok 1 - is a known slash command with an optional hint
+      ---
+      duration_ms: 0.203329
+      type: 'test'
+      ...
+    # Subtest: asks for one reviewed SKILL.md with front matter and no secrets
+    ok 2 - asks for one reviewed SKILL.md with front matter and no secrets
+      ---
+      duration_ms: 0.406727
+      type: 'test'
+      ...
+    1..2
+ok 248 - /skill
+  ---
+  duration_ms: 0.682729
+  type: 'suite'
+  ...
+# Subtest: previewText
+    # Subtest: keeps the first lines and says when it cut
+    ok 1 - keeps the first lines and says when it cut
+      ---
+      duration_ms: 0.339566
+      type: 'test'
+      ...
+    # Subtest: caps characters for one huge line
+    ok 2 - caps characters for one huge line
+      ---
+      duration_ms: 0.361846
+      type: 'test'
+      ...
+    # Subtest: turns CRLF into new lines and keeps tabs
+    ok 3 - turns CRLF into new lines and keeps tabs
+      ---
+      duration_ms: 0.056429
+      type: 'test'
+      ...
+    # Subtest: shows bidi, zero-width and control characters as a visible mark (Trojan Source)
+    ok 4 - shows bidi, zero-width and control characters as a visible mark (Trojan Source)
+      ---
+      duration_ms: 0.196313
+      type: 'test'
+      ...
+    # Subtest: never shows half of a surrogate pair
+    ok 5 - never shows half of a surrogate pair
+      ---
+      duration_ms: 0.643385
+      type: 'test'
+      ...
+    1..5
+ok 249 - previewText
+  ---
+  duration_ms: 1.722312
+  type: 'suite'
+  ...
+# Subtest: paletteFrom (other apps' skills)
+    # Subtest: finds skills directly inside an attached skills folder
+    ok 1 - finds skills directly inside an attached skills folder
+      ---
+      duration_ms: 0.128662
+      type: 'test'
+      ...
+    # Subtest: lists other folders' skills (never their other files), after the project's own
+    ok 2 - lists other folders' skills (never their other files), after the project's own
+      ---
+      duration_ms: 0.531288
+      type: 'test'
+      ...
+    # Subtest: matches paletteItems for one folder
+    ok 3 - matches paletteItems for one folder
+      ---
+      duration_ms: 0.143256
+      type: 'test'
+      ...
+    1..3
+ok 250 - paletteFrom (other apps' skills)
+  ---
+  duration_ms: 0.888533
+  type: 'suite'
+  ...
+# Subtest: acceptance checks decide from the run's results
+ok 251 - acceptance checks decide from the run's results
+  ---
+  duration_ms: 1.630643
+  type: 'test'
+  ...
+# Subtest: missing steps, empty lists and pattern syntax fail closed
+ok 252 - missing steps, empty lists and pattern syntax fail closed
+  ---
+  duration_ms: 0.713818
+  type: 'test'
+  ...
+# Subtest: stored missions and checks are re-checked
+ok 253 - stored missions and checks are re-checked
+  ---
+  duration_ms: 0.555701
+  type: 'test'
+  ...
+# Subtest: real explain answer fills the card
+ok 254 - real explain answer fills the card
+  ---
+  duration_ms: 1.433212
+  type: 'test'
+  ...
+# Subtest: refusal, not-ready status and a note map across
+ok 255 - refusal, not-ready status and a note map across
+  ---
+  duration_ms: 0.166532
+  type: 'test'
+  ...
+# Subtest: demo shape passes through; junk does not throw
+ok 256 - demo shape passes through; junk does not throw
+  ---
+  duration_ms: 0.118078
+  type: 'test'
+  ...
+# Subtest: real explain answer carries the why-this-tag evidence
+ok 257 - real explain answer carries the why-this-tag evidence
+  ---
+  duration_ms: 0.195125
+  type: 'test'
+  ...
+# Subtest: evidence is bounded and type-checked (CWE-20, CWE-400)
+ok 258 - evidence is bounded and type-checked (CWE-20, CWE-400)
+  ---
+  duration_ms: 0.313018
+  type: 'test'
+  ...
+# Subtest: fit badge tones follow the nexus-fit verdict
+ok 259 - fit badge tones follow the nexus-fit verdict
+  ---
+  duration_ms: 0.993415
+  type: 'test'
+  ...
+# Subtest: download jobs: progress text and the buttons each state offers
+ok 260 - download jobs: progress text and the buttons each state offers
+  ---
+  duration_ms: 0.791671
+  type: 'test'
+  ...
+# Subtest: per-model settings form: round trip and the same ranges as the shell
+ok 261 - per-model settings form: round trip and the same ranges as the shell
+  ---
+  duration_ms: 0.687645
+  type: 'test'
+  ...
+# Subtest: status bar text: memory, CPU and the soonest TTL unload
+ok 262 - status bar text: memory, CPU and the soonest TTL unload
+  ---
+  duration_ms: 0.291114
+  type: 'test'
+  ...
+# Subtest: experience levels: Simple hides advanced, Power hides developer-only views, Developer shows all
+ok 263 - experience levels: Simple hides advanced, Power hides developer-only views, Developer shows all
+  ---
+  duration_ms: 0.428183
+  type: 'test'
+  ...
+# Subtest: demo hub: search -> detail -> variants with fit badges; pickle refused; download queues a job
+ok 264 - demo hub: search -> detail -> variants with fit badges; pickle refused; download queues a job
+  ---
+  duration_ms: 1.241524
+  type: 'test'
+  ...
+# Subtest: NTI-37: an Add-to-NEXUS link is read into a draft only; env values dropped; shells and http refused
+ok 265 - NTI-37: an Add-to-NEXUS link is read into a draft only; env values dropped; shells and http refused
+  ---
+  duration_ms: 0.912875
+  type: 'test'
+  ...
+# Subtest: NTI-97: exact fit text and the header-based badge turns tighter as the context grows
+ok 266 - NTI-97: exact fit text and the header-based badge turns tighter as the context grows
+  ---
+  duration_ms: 10.651293
+  type: 'test'
+  ...
+# Subtest: NTI-96 deep link: only nexus://add_mcp links reach the review card
+ok 267 - NTI-96 deep link: only nexus://add_mcp links reach the review card
+  ---
+  duration_ms: 0.302544
+  type: 'test'
+  ...
+# Subtest: NTI-116/117: capability choices match the shell, model.yaml facts line, demo publisher browse
+ok 268 - NTI-116/117: capability choices match the shell, model.yaml facts line, demo publisher browse
+  ---
+  duration_ms: 0.777154
+  type: 'test'
+  ...
+# Subtest: NTI-118/119: Discover sources match the shell's allow-list; ModelScope rows and opens carry their source
+ok 269 - NTI-118/119: Discover sources match the shell's allow-list; ModelScope rows and opens carry their source
+  ---
+  duration_ms: 1.476368
+  type: 'test'
+  ...
+# Subtest: NTI-118: merged results keep each source's rows, sort by count, interleave otherwise
+ok 270 - NTI-118: merged results keep each source's rows, sort by count, interleave otherwise
+  ---
+  duration_ms: 0.327081
+  type: 'test'
+  ...
+# Subtest: NTI-127: filter choices match the shell; sizes, saved searches and licences are checked
+ok 271 - NTI-127: filter choices match the shell; sizes, saved searches and licences are checked
+  ---
+  duration_ms: 1.019278
+  type: 'test'
+  ...
+# Subtest: NTI-121: demo Docker Hub search keeps ai/ rows and opens ai/<name>
+ok 272 - NTI-121: demo Docker Hub search keeps ai/ rows and opens ai/<name>
+  ---
+  duration_ms: 0.208642
+  type: 'test'
+  ...
+# Subtest: NTI-122: demo Civitai search reports rows hidden by the lock and opens civitai.com addresses
+ok 273 - NTI-122: demo Civitai search reports rows hidden by the lock and opens civitai.com addresses
+  ---
+  duration_ms: 0.1446
+  type: 'test'
+  ...
+# Subtest: NTI-124: demo LocalAI collection rows carry the pinned commit and the picked file
+ok 274 - NTI-124: demo LocalAI collection rows carry the pinned commit and the picked file
+  ---
+  duration_ms: 0.215823
+  type: 'test'
+  ...
+# Subtest: NTI-125: demo Cloud rows carry prices, open-weight links and the Connection preset
+ok 275 - NTI-125: demo Cloud rows carry prices, open-weight links and the Connection preset
+  ---
+  duration_ms: 0.19873
+  type: 'test'
+  ...
+# Subtest: NTI-120: demo Ollama pulls by name and refuses keywords
+ok 276 - NTI-120: demo Ollama pulls by name and refuses keywords
+  ---
+  duration_ms: 0.138158
+  type: 'test'
+  ...
+# Subtest: NTI-128: demo import names the destination under imported/<publisher>/<model>; copies carry a hash, links do not
+ok 277 - NTI-128: demo import names the destination under imported/<publisher>/<model>; copies carry a hash, links do not
+  ---
+  duration_ms: 0.134363
+  type: 'test'
+  ...
+# Subtest: Estimate memory reads the runtime's real fit answer
+ok 278 - Estimate memory reads the runtime's real fit answer
+  ---
+  duration_ms: 0.390559
+  type: 'test'
+  ...
+# Subtest: local model servers
+    # Subtest: are on this computer, unique and include LM Studio and AnythingLLM
+    ok 1 - are on this computer, unique and include LM Studio and AnythingLLM
+      ---
+      duration_ms: 0.771564
+      type: 'test'
+      ...
+    # Subtest: only the local kind may use plain http
+    ok 2 - only the local kind may use plain http
+      ---
+      duration_ms: 0.130318
+      type: 'test'
+      ...
+    1..2
+ok 279 - local model servers
+  ---
+  duration_ms: 1.659542
+  type: 'suite'
+  ...
+# Subtest: repositories on GitHub and its alternatives
+    # Subtest: normalises pasted names
+    ok 1 - normalises pasted names
+      ---
+      duration_ms: 0.553942
+      type: 'test'
+      ...
+    # Subtest: refuses traversal and odd names
+    ok 2 - refuses traversal and odd names
+      ---
+      duration_ms: 0.275459
+      type: 'test'
+      ...
+    # Subtest: labels the host
+    ok 3 - labels the host
+      ---
+      duration_ms: 0.125312
+      type: 'test'
+      ...
+    1..3
+ok 280 - repositories on GitHub and its alternatives
+  ---
+  duration_ms: 1.097462
+  type: 'suite'
+  ...
+# Subtest: connectors other apps offer
+    # Subtest: lists Antigravity's and LM Studio's examples and stays https
+    ok 1 - lists Antigravity's and LM Studio's examples and stays https
+      ---
+      duration_ms: 0.372457
+      type: 'test'
+      ...
+    1..1
+ok 281 - connectors other apps offer
+  ---
+  duration_ms: 0.613939
+  type: 'suite'
+  ...
+# Subtest: model names follow the runtime's rule
+ok 282 - model names follow the runtime's rule
+  ---
+  duration_ms: 1.569781
+  type: 'test'
+  ...
+# Subtest: update ids must be 64 lowercase hex
+ok 283 - update ids must be 64 lowercase hex
+  ---
+  duration_ms: 0.374034
+  type: 'test'
+  ...
+# Subtest: network toggle bodies carry only the three keys and never share while off
+ok 284 - network toggle bodies carry only the three keys and never share while off
+  ---
+  duration_ms: 0.869104
+  type: 'test'
+  ...
+# Subtest: generation bodies need a valid id for enable and delete, none for disable
+ok 285 - generation bodies need a valid id for enable and delete, none for disable
+  ---
+  duration_ms: 0.318399
+  type: 'test'
+  ...
+# Subtest: the four actions exist and the two changes are sensitive
+ok 286 - the four actions exist and the two changes are sensitive
+  ---
+  duration_ms: 0.276168
+  type: 'test'
+  ...
+# Subtest: endpoints forward documented keys only and refuse other generation actions
+ok 287 - endpoints forward documented keys only and refuse other generation actions
+  ---
+  duration_ms: 0.7855
+  type: 'test'
+  ...
+# Subtest: blockers explain, in order, why nothing flows
+ok 288 - blockers explain, in order, why nothing flows
+  ---
+  duration_ms: 0.578008
+  type: 'test'
+  ...
+# Subtest: refusal rows: largest first, bounded, junk dropped
+ok 289 - refusal rows: largest first, bounded, junk dropped
+  ---
+  duration_ms: 8.271964
+  type: 'test'
+  ...
+# Subtest: lineage follows parents, stops at missing parents and loops
+ok 290 - lineage follows parents, stops at missing parents and loops
+  ---
+  duration_ms: 0.352783
+  type: 'test'
+  ...
+# Subtest: display helpers
+ok 291 - display helpers
+  ---
+  duration_ms: 8.208321
+  type: 'test'
+  ...
+# Subtest: LoRA DP fields: off sends nothing; on checks the runtime's ranges
+ok 292 - LoRA DP fields: off sends nothing; on checks the runtime's ranges
+  ---
+  duration_ms: 0.561382
+  type: 'test'
+  ...
+# Subtest: loraTrain forwards the DP keys and nothing else
+ok 293 - loraTrain forwards the DP keys and nothing else
+  ---
+  duration_ms: 0.18597
+  type: 'test'
+  ...
+# Subtest: runtime gate settings parse into the form, internal ones are read only
+ok 294 - runtime gate settings parse into the form, internal ones are read only
+  ---
+  duration_ms: 1.208854
+  type: 'test'
+  ...
+# Subtest: neuroSet bodies use the runtime's ranges
+ok 295 - neuroSet bodies use the runtime's ranges
+  ---
+  duration_ms: 0.508571
+  type: 'test'
+  ...
+# Subtest: endpoints forward only documented keys; changing settings is sensitive
+ok 296 - endpoints forward only documented keys; changing settings is sensitive
+  ---
+  duration_ms: 0.306775
+  type: 'test'
+  ...
+# Subtest: preview is honest: no loaded models, changes need the runtime
+ok 297 - preview is honest: no loaded models, changes need the runtime
+  ---
+  duration_ms: 884.573727
+  type: 'test'
+  ...
+# Subtest: store names, paths, models and budgets follow the runtime's rules
+ok 298 - store names, paths, models and budgets follow the runtime's rules
+  ---
+  duration_ms: 0.981318
+  type: 'test'
+  ...
+# Subtest: adding and removing stores builds the whole new list and nothing else
+ok 299 - adding and removing stores builds the whole new list and nothing else
+  ---
+  duration_ms: 1.009578
+  type: 'test'
+  ...
+# Subtest: previews name a store and a bounded question
+ok 300 - previews name a store and a bounded question
+  ---
+  duration_ms: 0.217195
+  type: 'test'
+  ...
+# Subtest: nxdb endpoints keep documented keys only; a switch never sends stores
+ok 301 - nxdb endpoints keep documented keys only; a switch never sends stores
+  ---
+  duration_ms: 0.663824
+  type: 'test'
+  ...
+# Subtest: runtime error codes become plain words
+ok 302 - runtime error codes become plain words
+  ---
+  duration_ms: 0.290621
+  type: 'test'
+  ...
+# Subtest: offline mode (DR-28)
+    # Subtest: defaults to offline, like the runtime's /v1/nexus/offline default
+    ok 1 - defaults to offline, like the runtime's /v1/nexus/offline default
+      ---
+      duration_ms: 795.556821
+      type: 'test'
+      ...
+    # Subtest: refuses catalog search, pulls and update checks while offline, and audits each refusal
+    ok 2 - refuses catalog search, pulls and update checks while offline, and audits each refusal
+      ---
+      duration_ms: 795.143701
+      type: 'test'
+      ...
+    # Subtest: lets the same calls through again after Offline Mode is turned off
+    ok 3 - lets the same calls through again after Offline Mode is turned off
+      ---
+      duration_ms: 1617.382566
+      type: 'test'
+      ...
+    # Subtest: re-enabling offline mode blocks the calls again
+    ok 4 - re-enabling offline mode blocks the calls again
+      ---
+      duration_ms: 882.634625
+      type: 'test'
+      ...
+    1..4
+ok 303 - offline mode (DR-28)
+  ---
+  duration_ms: 4091.94376
+  type: 'suite'
+  ...
+# Subtest: parseP2pJoin
+    # Subtest: accepts a well-formed document and describes it without the token
+    ok 1 - accepts a well-formed document and describes it without the token
+      ---
+      duration_ms: 1.114189
+      type: 'test'
+      ...
+    # Subtest: accepts wss:// attach urls and optional ca pins
+    ok 2 - accepts wss:// attach urls and optional ca pins
+      ---
+      duration_ms: 0.444424
+      type: 'test'
+      ...
+    # Subtest: refuses every malformed shape with the node parser's codes
+    ok 3 - refuses every malformed shape with the node parser's codes
+      ---
+      duration_ms: 1.437057
+      type: 'test'
+      ...
+    # Subtest: allows loopback attach urls only with the dev flag, like the node parser
+    ok 4 - allows loopback attach urls only with the dev flag, like the node parser
+      ---
+      duration_ms: 0.250016
+      type: 'test'
+      ...
+    1..4
+ok 304 - parseP2pJoin
+  ---
+  duration_ms: 4.10931
+  type: 'suite'
+  ...
+# Subtest: validPublicHttpsUrl
+    # Subtest: mirrors the node parser's SSRF rules
+    ok 1 - mirrors the node parser's SSRF rules
+      ---
+      duration_ms: 0.206571
+      type: 'test'
+      ...
+    1..1
+ok 305 - validPublicHttpsUrl
+  ---
+  duration_ms: 0.285994
+  type: 'suite'
+  ...
+# Subtest: there are 15 pages, in the order of the P2P-AI app
+ok 306 - there are 15 pages, in the order of the P2P-AI app
+  ---
+  duration_ms: 1.216071
+  type: 'test'
+  ...
+# Subtest: the node role hides gateway-only pages; gateway and both see all 15
+ok 307 - the node role hides gateway-only pages; gateway and both see all 15
+  ---
+  duration_ms: 0.174915
+  type: 'test'
+  ...
+# Subtest: ids are allow-listed
+ok 308 - ids are allow-listed
+  ---
+  duration_ms: 0.121406
+  type: 'test'
+  ...
+# Subtest: store: switching, opening pages and role changes follow X5
+ok 309 - store: switching, opening pages and role changes follow X5
+  ---
+  duration_ms: 0.223976
+  type: 'test'
+  ...
+# Subtest: palette and status pill
+ok 310 - palette and status pill
+  ---
+  duration_ms: 0.166919
+  type: 'test'
+  ...
+# Subtest: keyUseRows and keyTotals bound and sum
+ok 311 - keyUseRows and keyTotals bound and sum
+  ---
+  duration_ms: 0.204546
+  type: 'test'
+  ...
+# Subtest: nodeView reads a node answer and survives garbage
+ok 312 - nodeView reads a node answer and survives garbage
+  ---
+  duration_ms: 0.287248
+  type: 'test'
+  ...
+# Subtest: audit rows keep only P2P-AI actions, newest first
+ok 313 - audit rows keep only P2P-AI actions, newest first
+  ---
+  duration_ms: 0.237775
+  type: 'test'
+  ...
+# Subtest: commandLine quotes unsafe arguments
+ok 314 - commandLine quotes unsafe arguments
+  ---
+  duration_ms: 0.260252
+  type: 'test'
+  ...
+# Subtest: every bridge action the pages call exists and passes only its keys
+ok 315 - every bridge action the pages call exists and passes only its keys
+  ---
+  duration_ms: 0.365266
+  type: 'test'
+  ...
+# Subtest: split view is bounded, closed-list for engines, and survives garbage (Split page)
+ok 316 - split view is bounded, closed-list for engines, and survives garbage (Split page)
+  ---
+  duration_ms: 0.353679
+  type: 'test'
+  ...
+# Subtest: the split action is read-only: GET, fixed path, no body, whatever the caller sends
+ok 317 - the split action is read-only: GET, fixed path, no body, whatever the caller sends
+  ---
+  duration_ms: 0.07286
+  type: 'test'
+  ...
+# Subtest: files action: area is required and closed, nothing else reaches the route (Files page)
+ok 318 - files action: area is required and closed, nothing else reaches the route (Files page)
+  ---
+  duration_ms: 0.5053
+  type: 'test'
+  ...
+# Subtest: files view: roles pick folders, rows are bounded and shaped
+ok 319 - files view: roles pick folders, rows are bounded and shaped
+  ---
+  duration_ms: 0.385988
+  type: 'test'
+  ...
+# Subtest: account view: bounded, no token fields read, only plain http(s) sign-in URLs (Account page)
+ok 320 - account view: bounded, no token fields read, only plain http(s) sign-in URLs (Account page)
+  ---
+  duration_ms: 0.334024
+  type: 'test'
+  ...
+# Subtest: session rows keep only well-formed ids and map client names
+ok 321 - session rows keep only well-formed ids and map client names
+  ---
+  duration_ms: 0.312514
+  type: 'test'
+  ...
+# Subtest: account actions pass only their documented keys and are confirmed when they change state
+ok 322 - account actions pass only their documented keys and are confirmed when they change state
+  ---
+  duration_ms: 2.628283
+  type: 'test'
+  ...
+# Subtest: the playground lists exactly the allow-listed actions and marks sensitive ones
+ok 323 - the playground lists exactly the allow-listed actions and marks sensitive ones
+  ---
+  duration_ms: 3.361141
+  type: 'test'
+  ...
+# Subtest: bodies must be small JSON objects
+ok 324 - bodies must be small JSON objects
+  ---
+  duration_ms: 2.501262
+  type: 'test'
+  ...
+# Subtest: curl commands stay on loopback and keep shell syntax as text
+ok 325 - curl commands stay on loopback and keep shell syntax as text
+  ---
+  duration_ms: 7.945543
+  type: 'test'
+  ...
+# Subtest: file text added to a message cannot close its own code fence
+ok 326 - file text added to a message cannot close its own code fence
+  ---
+  duration_ms: 63.488812
+  type: 'test'
+  ...
+# Subtest: the demo diff matches the shell's prefix and suffix rule
+ok 327 - the demo diff matches the shell's prefix and suffix rule
+  ---
+  duration_ms: 40.924885
+  type: 'test'
+  ...
+# Subtest: connection ids and node helper commands are safe to use
+ok 328 - connection ids and node helper commands are safe to use
+  ---
+  duration_ms: 27.046405
+  type: 'test'
+  ...
+# Subtest: provider catalog
+    # Subtest: has only https addresses with a public-looking host name
+    ok 1 - has only https addresses with a public-looking host name
+      ---
+      duration_ms: 1.983147
+      type: 'test'
+      ...
+    # Subtest: has unique ids and allow-listed names and key names
+    ok 2 - has unique ids and allow-listed names and key names
+      ---
+      duration_ms: 0.462537
+      type: 'test'
+      ...
+    # Subtest: lists the 9router API-key providers
+    ok 3 - lists the 9router API-key providers
+      ---
+      duration_ms: 0.121793
+      type: 'test'
+      ...
+    # Subtest: searches by name, id or host
+    ok 4 - searches by name, id or host
+      ---
+      duration_ms: 0.167069
+      type: 'test'
+      ...
+    1..4
+ok 329 - provider catalog
+  ---
+  duration_ms: 3.632631
+  type: 'suite'
+  ...
+# Subtest: parsePreview accepts the documented shape only
+ok 330 - parsePreview accepts the documented shape only
+  ---
+  duration_ms: 1.372546
+  type: 'test'
+  ...
+# Subtest: approval must match the preview on screen
+ok 331 - approval must match the preview on screen
+  ---
+  duration_ms: 0.309505
+  type: 'test'
+  ...
+# Subtest: confirmation needs the digest's first characters
+ok 332 - confirmation needs the digest's first characters
+  ---
+  duration_ms: 0.207976
+  type: 'test'
+  ...
+# Subtest: toBase64 encodes large buffers
+ok 333 - toBase64 encodes large buffers
+  ---
+  duration_ms: 9.699332
+  type: 'test'
+  ...
+# Subtest: quality preview: unknown folder refused, three kinds planned
+ok 334 - quality preview: unknown folder refused, three kinds planned
+  ---
+  duration_ms: 1.107326
+  type: 'test'
+  ...
+# Subtest: pipeline: states follow the checks, and now/next point at the first open steps
+ok 335 - pipeline: states follow the checks, and now/next point at the first open steps
+  ---
+  duration_ms: 0.690286
+  type: 'test'
+  ...
+# Subtest: hubs: real views only, no view in two hubs, merged preset keeps leads
+ok 336 - hubs: real views only, no view in two hubs, merged preset keeps leads
+  ---
+  duration_ms: 0.95041
+  type: 'test'
+  ...
+# Subtest: findings preview: refused for unknown folders, filled after a check run
+ok 337 - findings preview: refused for unknown folders, filled after a check run
+  ---
+  duration_ms: 1.086354
+  type: 'test'
+  ...
+# Subtest: form round trip keeps only set fields
+ok 338 - form round trip keeps only set fields
+  ---
+  duration_ms: 1.308366
+  type: 'test'
+  ...
+# Subtest: form refuses out-of-range and unknown values
+ok 339 - form refuses out-of-range and unknown values
+  ---
+  duration_ms: 0.159122
+  type: 'test'
+  ...
+# Subtest: sweep body checks model, question, text and cycles
+ok 340 - sweep body checks model, question, text and cycles
+  ---
+  duration_ms: 0.25944
+  type: 'test'
+  ...
+# Subtest: endpoints forward only documented keys
+ok 341 - endpoints forward only documented keys
+  ---
+  duration_ms: 0.305581
+  type: 'test'
+  ...
+# Subtest: extras form maps to the runtime's extras block and refuses bad ranges
+ok 342 - extras form maps to the runtime's extras block and refuses bad ranges
+  ---
+  duration_ms: 0.305291
+  type: 'test'
+  ...
+# Subtest: sweep body carries extras and refuses a parallel resume
+ok 343 - sweep body carries extras and refuses a parallel resume
+  ---
+  duration_ms: 1.070179
+  type: 'test'
+  ...
+# Subtest: model defaults body names a new .nexus file and refuses unsafe or same names
+ok 344 - model defaults body names a new .nexus file and refuses unsafe or same names
+  ---
+  duration_ms: 0.411475
+  type: 'test'
+  ...
+# Subtest: new endpoint keys are allow-listed and writing defaults is sensitive
+ok 345 - new endpoint keys are allow-listed and writing defaults is sensitive
+  ---
+  duration_ms: 0.151834
+  type: 'test'
+  ...
+# Subtest: document answers are labelled grounded or not verified
+ok 346 - document answers are labelled grounded or not verified
+  ---
+  duration_ms: 0.341039
+  type: 'test'
+  ...
+# Subtest: groups by division with allow-listed colours and filters by search
+ok 347 - groups by division with allow-listed colours and filters by search
+  ---
+  duration_ms: 10.74302
+  type: 'test'
+  ...
+# Subtest: imported persona text never changes tool permissions
+ok 348 - imported persona text never changes tool permissions
+  ---
+  duration_ms: 0.342712
+  type: 'test'
+  ...
+# Subtest: the view only reads the roster and starts a plain chat
+ok 349 - the view only reads the roster and starts a plain chat
+  ---
+  duration_ms: 0.766472
+  type: 'test'
+  ...
+# Subtest: runtime serving counters become rows
+ok 350 - runtime serving counters become rows
+  ---
+  duration_ms: 1.008408
+  type: 'test'
+  ...
+# Subtest: Ollama-mode and broken replies give no rows
+ok 351 - Ollama-mode and broken replies give no rows
+  ---
+  duration_ms: 0.622439
+  type: 'test'
+  ...
+# Subtest: hostile values are neutralised
+ok 352 - hostile values are neutralised
+  ---
+  duration_ms: 0.43157
+  type: 'test'
+  ...
+# Subtest: share is bounded
+ok 353 - share is bounded
+  ---
+  duration_ms: 0.100359
+  type: 'test'
+  ...
+# Subtest: a captured real /api/ps reply parses
+ok 354 - a captured real /api/ps reply parses
+  ---
+  duration_ms: 7.939366
+  type: 'test'
+  ...
+# Subtest: program file names follow the platform
+ok 355 - program file names follow the platform
+  ---
+  duration_ms: 0.770569
+  type: 'test'
+  ...
+# Subtest: hidden and control characters are recognised by code point
+ok 356 - hidden and control characters are recognised by code point
+  ---
+  duration_ms: 0.148178
+  type: 'test'
+  ...
+# Subtest: a typed folder must be absolute, plain and without ..
+ok 357 - a typed folder must be absolute, plain and without ..
+  ---
+  duration_ms: 1.002355
+  type: 'test'
+  ...
+# Subtest: only absolute PATH folders are searched, once each (CWE-427)
+ok 358 - only absolute PATH folders are searched, once each (CWE-427)
+  ---
+  duration_ms: 0.405289
+  type: 'test'
+  ...
+# Subtest: candidates come in the wizard's order: bundled, checkout, PATH; proxy first
+ok 359 - candidates come in the wizard's order: bundled, checkout, PATH; proxy first
+  ---
+  duration_ms: 0.48
+  type: 'test'
+  ...
+# Subtest: Ollama's version must be a plain version string
+ok 360 - Ollama's version must be a plain version string
+  ---
+  duration_ms: 0.154438
+  type: 'test'
+  ...
+# Subtest: only files named exactly like the program may be checked
+ok 361 - only files named exactly like the program may be checked
+  ---
+  duration_ms: 0.091424
+  type: 'test'
+  ...
+# Subtest: a typed program path must be absolute, plain and name the program (CWE-73, CWE-427)
+ok 362 - a typed program path must be absolute, plain and name the program (CWE-73, CWE-427)
+  ---
+  duration_ms: 0.30098
+  type: 'test'
+  ...
+# Subtest: a program path is at most 200 characters, so the confirmation shows all of it (CWE-451)
+ok 363 - a program path is at most 200 characters, so the confirmation shows all of it (CWE-451)
+  ---
+  duration_ms: 0.320573
+  type: 'test'
+  ...
+# Subtest: a --version answer must name the expected program (CWE-345)
+ok 364 - a --version answer must name the expected program (CWE-345)
+  ---
+  duration_ms: 0.529541
+  type: 'test'
+  ...
+# Subtest: Ollama's model list is read with bounds
+ok 365 - Ollama's model list is read with bounds
+  ---
+  duration_ms: 0.353353
+  type: 'test'
+  ...
+# Subtest: the suggested model has a known download size
+ok 366 - the suggested model has a known download size
+  ---
+  duration_ms: 0.101589
+  type: 'test'
+  ...
+# Subtest: engine state paths: absolute SQLite file names only
+ok 367 - engine state paths: absolute SQLite file names only
+  ---
+  duration_ms: 0.565563
+  type: 'test'
+  ...
+# Subtest: new settings: setup is not done and both internet switches are off by default
+ok 368 - new settings: setup is not done and both internet switches are off by default
+  ---
+  duration_ms: 0.630053
+  type: 'test'
+  ...
+# Subtest: choosing an engine state file is a sensitive change; clearing it and setup are not (CWE-73)
+ok 369 - choosing an engine state file is a sensitive change; clearing it and setup are not (CWE-73)
+  ---
+  duration_ms: 0.611463
+  type: 'test'
+  ...
+# Subtest: the proxy runs with the chosen engine state file, or the app's own
+ok 370 - the proxy runs with the chosen engine state file, or the app's own
+  ---
+  duration_ms: 0.266867
+  type: 'test'
+  ...
+# Subtest: a Studio file is mapped key by key, with the safe subset imported
+ok 371 - a Studio file is mapped key by key, with the safe subset imported
+  ---
+  duration_ms: 1.398349
+  type: 'test'
+  ...
+# Subtest: Studio values out of range, off loopback or clashing are reported, not guessed (CWE-918, CWE-20)
+ok 372 - Studio values out of range, off loopback or clashing are reported, not guessed (CWE-918, CWE-20)
+  ---
+  duration_ms: 0.480281
+  type: 'test'
+  ...
+# Subtest: Studio ports: no port, out of range and odd spellings
+ok 373 - Studio ports: no port, out of range and odd spellings
+  ---
+  duration_ms: 1.984646
+  type: 'test'
+  ...
+# Subtest: Studio paths: the shell's checks decide
+ok 374 - Studio paths: the shell's checks decide
+  ---
+  duration_ms: 0.44363
+  type: 'test'
+  ...
+# Subtest: unknown and prototype keys are counted, never copied (CWE-915, CWE-1321)
+ok 375 - unknown and prototype keys are counted, never copied (CWE-915, CWE-1321)
+  ---
+  duration_ms: 0.180926
+  type: 'test'
+  ...
+# Subtest: the Studio file is size-capped and must be a JSON object
+ok 376 - the Studio file is size-capped and must be a JSON object
+  ---
+  duration_ms: 0.2576
+  type: 'test'
+  ...
+# Subtest: the other variant's settings are imported whole, minus what each app keeps for itself
+ok 377 - the other variant's settings are imported whole, minus what each app keeps for itself
+  ---
+  duration_ms: 0.481327
+  type: 'test'
+  ...
+# Subtest: the wizard's steps: Import comes second, and only when there is something to import
+ok 378 - the wizard's steps: Import comes second, and only when there is something to import
+  ---
+  duration_ms: 1.33716
+  type: 'test'
+  ...
+# Subtest: Finish saves the draft with setup marked done, through the validator, and lists what asks
+ok 379 - Finish saves the draft with setup marked done, through the validator, and lists what asks
+  ---
+  duration_ms: 1.682966
+  type: 'test'
+  ...
+# Subtest: a service restarts only when a setting its launch reads changed
+ok 380 - a service restarts only when a setting its launch reads changed
+  ---
+  duration_ms: 1.799095
+  type: 'test'
+  ...
+# Subtest: after a save, services that start with the app start, and running ones restart only for their own changes
+ok 381 - after a save, services that start with the app start, and running ones restart only for their own changes
+  ---
+  duration_ms: 0.611814
+  type: 'test'
+  ...
+# Subtest: the preselected model: the current one, else the suggested one, else the first that is not for embeddings
+ok 382 - the preselected model: the current one, else the suggested one, else the first that is not for embeddings
+  ---
+  duration_ms: 0.237598
+  type: 'test'
+  ...
+# Subtest: an import preview is grouped by outcome, and Studio's engine state is used only when kept
+ok 383 - an import preview is grouped by outcome, and Studio's engine state is used only when kept
+  ---
+  duration_ms: 0.255597
+  type: 'test'
+  ...
+# Subtest: the demo bridge's setup methods behave like the shells
+ok 384 - the demo bridge's setup methods behave like the shells
+  ---
+  duration_ms: 1160.493715
+  type: 'test'
+  ...
+# Subtest: Settings restarts only running services whose launch settings changed (F7)
+ok 385 - Settings restarts only running services whose launch settings changed (F7)
+  ---
+  duration_ms: 0.713358
+  type: 'test'
+  ...
+# Subtest: joinSummary keeps public fields only and refuses malformed answers
+ok 386 - joinSummary keeps public fields only and refuses malformed answers
+  ---
+  duration_ms: 1.293577
+  type: 'test'
+  ...
+# Subtest: argsLine shows each argument and quotes unusual ones
+ok 387 - argsLine shows each argument and quotes unusual ones
+  ---
+  duration_ms: 0.211022
+  type: 'test'
+  ...
+# Subtest: p2pControl actions map to the runtime routes with allowed keys only
+ok 388 - p2pControl actions map to the runtime routes with allowed keys only
+  ---
+  duration_ms: 0.242359
+  type: 'test'
+  ...
+# Subtest: node choices follow the runtime's allow-lists
+ok 389 - node choices follow the runtime's allow-lists
+  ---
+  duration_ms: 0.37086
+  type: 'test'
+  ...
+# Subtest: p2pNode actions map to the node routes with allowed keys only
+ok 390 - p2pNode actions map to the node routes with allowed keys only
+  ---
+  duration_ms: 0.201459
+  type: 'test'
+  ...
+# Subtest: learn bodies are exact and hostile links are refused
+ok 391 - learn bodies are exact and hostile links are refused
+  ---
+  duration_ms: 1.552008
+  type: 'test'
+  ...
+# Subtest: render JavaScript is asked per site and its refusals are explained (NTI-11 follow-up)
+ok 392 - render JavaScript is asked per site and its refusals are explained (NTI-11 follow-up)
+  ---
+  duration_ms: 0.592335
+  type: 'test'
+  ...
+# Subtest: refresh and settings bodies
+ok 393 - refresh and settings bodies
+  ---
+  duration_ms: 0.195342
+  type: 'test'
+  ...
+# Subtest: bridge: op allow-list, nested learn keys and settings keys
+ok 394 - bridge: op allow-list, nested learn keys and settings keys
+  ---
+  duration_ms: 0.470105
+  type: 'test'
+  ...
+# Subtest: labels
+ok 395 - labels
+  ---
+  duration_ms: 0.155804
+  type: 'test'
+  ...
+# Subtest: deferred updates are readable at once and notify once per frame
+ok 396 - deferred updates are readable at once and notify once per frame
+  ---
+  duration_ms: 49.019186
+  type: 'test'
+  ...
+# Subtest: an ordinary update delivers a pending deferred one immediately and only once
+ok 397 - an ordinary update delivers a pending deferred one immediately and only once
+  ---
+  duration_ms: 48.718637
+  type: 'test'
+  ...
+# Subtest: NDJSON decoder joins lines split across chunks
+ok 398 - NDJSON decoder joins lines split across chunks
+  ---
+  duration_ms: 1.495078
+  type: 'test'
+  ...
+# Subtest: NDJSON decoder accepts SSE framing and skips anything that is not a JSON object
+ok 399 - NDJSON decoder accepts SSE framing and skips anything that is not a JSON object
+  ---
+  duration_ms: 0.33815
+  type: 'test'
+  ...
+# Subtest: NDJSON decoder refuses an unbounded line and recovers
+ok 400 - NDJSON decoder refuses an unbounded line and recovers
+  ---
+  duration_ms: 1.06932
+  type: 'test'
+  ...
+# Subtest: only x-nexus-* headers pass, lower-cased, capped in size and number
+ok 401 - only x-nexus-* headers pass, lower-cased, capped in size and number
+  ---
+  duration_ms: 0.323023
+  type: 'test'
+  ...
+# Subtest: receipts compute savings only from real numbers
+ok 402 - receipts compute savings only from real numbers
+  ---
+  duration_ms: 0.326629
+  type: 'test'
+  ...
+# Subtest: chunk text and stats read Ollama and OpenAI shapes
+ok 403 - chunk text and stats read Ollama and OpenAI shapes
+  ---
+  duration_ms: 0.209138
+  type: 'test'
+  ...
+# Subtest: redaction masks tokens, credentials, emails, home folders and private addresses
+ok 404 - redaction masks tokens, credentials, emails, home folders and private addresses
+  ---
+  duration_ms: 1.026846
+  type: 'test'
+  ...
+# Subtest: redaction leaves ordinary text, loopback addresses and public IPs alone
+ok 405 - redaction leaves ordinary text, loopback addresses and public IPs alone
+  ---
+  duration_ms: 0.108862
+  type: 'test'
+  ...
+# Subtest: catalog search goes to the fixed Hugging Face host with an encoded, bounded query
+ok 406 - catalog search goes to the fixed Hugging Face host with an encoded, bounded query
+  ---
+  duration_ms: 0.500089
+  type: 'test'
+  ...
+# Subtest: catalog URLs must be plain https on the source's own host
+ok 407 - catalog URLs must be plain https on the source's own host
+  ---
+  duration_ms: 0.351028
+  type: 'test'
+  ...
+# Subtest: catalog rows are validated and links rebuilt from the id
+ok 408 - catalog rows are validated and links rebuilt from the id
+  ---
+  duration_ms: 0.506296
+  type: 'test'
+  ...
+# Subtest: pull names and installed model names
+ok 409 - pull names and installed model names
+  ---
+  duration_ms: 0.242786
+  type: 'test'
+  ...
+# Subtest: telemetryRecent is a read-only runtime action
+ok 410 - telemetryRecent is a read-only runtime action
+  ---
+  duration_ms: 0.614877
+  type: 'test'
+  ...
+# Subtest: topic filter: normalised, deduplicated, refused when malformed
+ok 411 - topic filter: normalised, deduplicated, refused when malformed
+  ---
+  duration_ms: 0.888718
+  type: 'test'
+  ...
+# Subtest: endpoint: same rule as the runtime, cursor clamps to 0
+ok 412 - endpoint: same rule as the runtime, cursor clamps to 0
+  ---
+  duration_ms: 0.6896
+  type: 'test'
+  ...
+# Subtest: dbTelemetryRecent (SQLite-NX database bus, CAP-1286..1293): read-only proxy action, same rule, its own path
+ok 413 - dbTelemetryRecent (SQLite-NX database bus, CAP-1286..1293): read-only proxy action, same rule, its own path
+  ---
+  duration_ms: 0.346827
+  type: 'test'
+  ...
+# Subtest: parsePage drops malformed events and sorts by seq
+ok 414 - parsePage drops malformed events and sorts by seq
+  ---
+  duration_ms: 0.38519
+  type: 'test'
+  ...
+# Subtest: merge keeps at most MAX_EVENTS and counts ring overflow
+ok 415 - merge keeps at most MAX_EVENTS and counts ring overflow
+  ---
+  duration_ms: 2.042817
+  type: 'test'
+  ...
+# Subtest: valueText: decisions as yes/no, totals as a fraction
+ok 416 - valueText: decisions as yes/no, totals as a fraction
+  ---
+  duration_ms: 0.220643
+  type: 'test'
+  ...
+# Subtest: runtime models are told apart from Ollama models by the proxy's model list
+ok 417 - runtime models are told apart from Ollama models by the proxy's model list
+  ---
+  duration_ms: 0.758227
+  type: 'test'
+  ...
+# Subtest: the thinking budget goes with the chat only when asked, within the runtime cap
+ok 418 - the thinking budget goes with the chat only when asked, within the runtime cap
+  ---
+  duration_ms: 2.816702
+  type: 'test'
+  ...
+# Subtest: threadMarks
+    # Subtest: counts what is there at first sight as read
+    ok 1 - counts what is there at first sight as read
+      ---
+      duration_ms: 1.103515
+      type: 'test'
+      ...
+    # Subtest: shows a spinner while answering and a dot once a background answer is done
+    ok 2 - shows a spinner while answering and a dot once a background answer is done
+      ---
+      duration_ms: 0.275106
+      type: 'test'
+      ...
+    # Subtest: does not count an error as a new answer, and never changes the map it was given
+    ok 3 - does not count an error as a new answer, and never changes the map it was given
+      ---
+      duration_ms: 0.169004
+      type: 'test'
+      ...
+    1..3
+ok 419 - threadMarks
+  ---
+  duration_ms: 2.344836
+  type: 'suite'
+  ...
+# Subtest: footer role and marks
+    # Subtest: adds the coordinator role to the thread kind
+    ok 1 - adds the coordinator role to the thread kind
+      ---
+      duration_ms: 0.099752
+      type: 'test'
+      ...
+    # Subtest: renders a spinner, a dot, or nothing
+    ok 2 - renders a spinner, a dot, or nothing
+      ---
+      duration_ms: 6.318693
+      type: 'test'
+      ...
+    # Subtest: the rail shows a spinner for a chat whose model is answering
+    ok 3 - the rail shows a spinner for a chat whose model is answering
+      ---
+      duration_ms: 7.366423
+      type: 'test'
+      ...
+    1..3
+ok 420 - footer role and marks
+  ---
+  duration_ms: 14.01547
+  type: 'suite'
+  ...
+# Subtest: CAP-292 diff card: side-by-side rows with line numbers, changed/added/removed kinds
+ok 421 - CAP-292 diff card: side-by-side rows with line numbers, changed/added/removed kinds
+  ---
+  duration_ms: 9.656642
+  type: 'test'
+  ...
+# Subtest: CAP-292 table card: SQLite rows, numeric-aware stable sort by clicked column
+ok 422 - CAP-292 table card: SQLite rows, numeric-aware stable sort by clicked column
+  ---
+  duration_ms: 1.606362
+  type: 'test'
+  ...
+# Subtest: CAP-292 flamegraph card: folded stacks to frames with exact fractions; live merge
+ok 423 - CAP-292 flamegraph card: folded stacks to frames with exact fractions; live merge
+  ---
+  duration_ms: 1.528382
+  type: 'test'
+  ...
+# Subtest: CAP-292 DAG card: layered layout, cycle detection, clickable nodes
+ok 424 - CAP-292 DAG card: layered layout, cycle detection, clickable nodes
+  ---
+  duration_ms: 1.409288
+  type: 'test'
+  ...
+# Subtest: CAP-1338 card gate: actions are allow-listed and checked against the card; hostile text stays text
+ok 425 - CAP-1338 card gate: actions are allow-listed and checked against the card; hostile text stays text
+  ---
+  duration_ms: 1.51408
+  type: 'test'
+  ...
+# Subtest: CAP-1354 bounded cards: row/column/node caps with honest counts, bounded render time
+ok 426 - CAP-1354 bounded cards: row/column/node caps with honest counts, bounded render time
+  ---
+  duration_ms: 380.699531
+  type: 'test'
+  ...
+# Subtest: CAP-1330 CAP-1346 frames: zero-copy decode, digest and art_<hash12> provenance; tamper refused
+ok 427 - CAP-1330 CAP-1346 frames: zero-copy decode, digest and art_<hash12> provenance; tamper refused
+  ---
+  duration_ms: 19.45571
+  type: 'test'
+  ...
+# Subtest: unwrapExecuteResult picks the tool's own output
+ok 428 - unwrapExecuteResult picks the tool's own output
+  ---
+  duration_ms: 0.521852
+  type: 'test'
+  ...
+# Subtest: CAP-1330 CAP-1362 Rust-encoded frames render; the diff card's discard action goes back to Rust
+ok 429 - CAP-1330 CAP-1362 Rust-encoded frames render; the diff card's discard action goes back to Rust # SKIP
+  ---
+  duration_ms: 0.261938
+  type: 'test'
+  ...
+# Subtest: localToolRows keeps well-formed rows only
+ok 430 - localToolRows keeps well-formed rows only
+  ---
+  duration_ms: 1.070182
+  type: 'test'
+  ...
+# Subtest: shareFormProblem refuses bad input
+ok 431 - shareFormProblem refuses bad input
+  ---
+  duration_ms: 0.390141
+  type: 'test'
+  ...
+# Subtest: toolShare* actions map to the runtime routes and drop unknown keys
+ok 432 - toolShare* actions map to the runtime routes and drop unknown keys
+  ---
+  duration_ms: 0.397138
+  type: 'test'
+  ...
+# Subtest: layoutPrefs validates Simple/Advanced mode and keeps home/settings unhideable
+ok 433 - layoutPrefs validates Simple/Advanced mode and keeps home/settings unhideable
+  ---
+  duration_ms: 1.381727
+  type: 'test'
+  ...
+# Subtest: normalizeNxmcpToolkit converts secret env vars to keychain references
+ok 434 - normalizeNxmcpToolkit converts secret env vars to keychain references
+  ---
+  duration_ms: 2.884631
+  type: 'test'
+  ...
+# Subtest: validateNxQuorumJson rejects bad ids and parses valid quorums
+ok 435 - validateNxQuorumJson rejects bad ids and parses valid quorums
+  ---
+  duration_ms: 0.563156
+  type: 'test'
+  ...
+# Subtest: ported endpoint parity & security guards match server expectations
+ok 436 - ported endpoint parity & security guards match server expectations
+  ---
+  duration_ms: 0.980626
+  type: 'test'
+  ...
+# Subtest: mock bridge handles all newly ported runtime actions cleanly
+ok 437 - mock bridge handles all newly ported runtime actions cleanly
+  ---
+  duration_ms: 1252.450746
+  type: 'test'
+  ...
+# Subtest: interactive tutorials and plain-english summaries cover core workflows
+ok 438 - interactive tutorials and plain-english summaries cover core workflows
+  ---
+  duration_ms: 0.229343
+  type: 'test'
+  ...
+# Subtest: universal-nxm desktop parity contracts (DR-09..DR-52)
+    # Subtest: DR-09 & DR-10: Composite inspection, capability diff preview, and history rollback
+    ok 1 - DR-09 & DR-10: Composite inspection, capability diff preview, and history rollback
+      ---
+      duration_ms: 1.676134
+      type: 'test'
+      ...
+    # Subtest: DR-11 & DR-12: Linked vs packed disk cost and shared-part deletion warnings
+    ok 2 - DR-11 & DR-12: Linked vs packed disk cost and shared-part deletion warnings
+      ---
+      duration_ms: 0.305007
+      type: 'test'
+      ...
+    # Subtest: DR-13: Models view surfaces Execution Backends & Isolation
+    ok 3 - DR-13: Models view surfaces Execution Backends & Isolation
+      ---
+      duration_ms: 0.372321
+      type: 'test'
+      ...
+    # Subtest: DR-14: Loaded-components summary picks LRU unpinned eviction candidate and validates unload
+    ok 4 - DR-14: Loaded-components summary picks LRU unpinned eviction candidate and validates unload
+      ---
+      duration_ms: 0.333521
+      type: 'test'
+      ...
+    # Subtest: DR-15: Chat view attaches images and displays cannot-see indicator when model lacks vision
+    ok 5 - DR-15: Chat view attaches images and displays cannot-see indicator when model lacks vision
+      ---
+      duration_ms: 0.675395
+      type: 'test'
+      ...
+    # Subtest: DR-16: Retrieval settings round-trip and reject invalid keys
+    ok 6 - DR-16: Retrieval settings round-trip and reject invalid keys
+      ---
+      duration_ms: 0.295881
+      type: 'test'
+      ...
+    # Subtest: DR-17: Local API exposure stays off by default, warns off-loopback, and requires an API key
+    ok 7 - DR-17: Local API exposure stays off by default, warns off-loopback, and requires an API key
+      ---
+      duration_ms: 0.279785
+      type: 'test'
+      ...
+    # Subtest: DR-18 & DR-19: Voice recording WAV encoding and read-aloud text chunking
+    ok 8 - DR-18 & DR-19: Voice recording WAV encoding and read-aloud text chunking
+      ---
+      duration_ms: 0.85975
+      type: 'test'
+      ...
+    # Subtest: DR-20 & DR-21: Image create adapter compatibility and inpaint/outpaint mask validation
+    ok 9 - DR-20 & DR-21: Image create adapter compatibility and inpaint/outpaint mask validation
+      ---
+      duration_ms: 0.466144
+      type: 'test'
+      ...
+    # Subtest: DR-22 & DR-33: Conversion jobs use /v1/nexus/jobs/convert and require approval
+    ok 10 - DR-22 & DR-33: Conversion jobs use /v1/nexus/jobs/convert and require approval
+      ---
+      duration_ms: 0.516154
+      type: 'test'
+      ...
+    # Subtest: DR-23, DR-24 & DR-25: Gallery reuse/export, inline tool media, safeguards & voice cloning consent
+    ok 11 - DR-23, DR-24 & DR-25: Gallery reuse/export, inline tool media, safeguards & voice cloning consent
+      ---
+      duration_ms: 0.324714
+      type: 'test'
+      ...
+    # Subtest: DR-26 & DR-27: Video/audio bounds and read-only pipeline graph
+    ok 12 - DR-26 & DR-27: Video/audio bounds and read-only pipeline graph
+      ---
+      duration_ms: 0.250198
+      type: 'test'
+      ...
+    # Subtest: DR-30: Tabs component documents ARIA keyboard accessibility
+    ok 13 - DR-30: Tabs component documents ARIA keyboard accessibility
+      ---
+      duration_ms: 0.24985
+      type: 'test'
+      ...
+    # Subtest: DR-31: Hub catalog search is blocked while Offline Mode is enabled
+    ok 14 - DR-31: Hub catalog search is blocked while Offline Mode is enabled
+      ---
+      duration_ms: 3.322523
+      type: 'test'
+      ...
+    # Subtest: DR-32: Plain-words size choices map to policies with byte estimates
+    ok 15 - DR-32: Plain-words size choices map to policies with byte estimates
+      ---
+      duration_ms: 0.229077
+      type: 'test'
+      ...
+    # Subtest: DR-34: Generation schema validates parameters per task
+    ok 16 - DR-34: Generation schema validates parameters per task
+      ---
+      duration_ms: 0.981615
+      type: 'test'
+      ...
+    # Subtest: DR-35, DR-36 & DR-38: Document drop OCR summary, image search, and audio/video attachment checks
+    ok 17 - DR-35, DR-36 & DR-38: Document drop OCR summary, image search, and audio/video attachment checks
+      ---
+      duration_ms: 0.220766
+      type: 'test'
+      ...
+    # Subtest: DR-37: Declared runtime API surface endpoint is allow-listed and served
+    ok 18 - DR-37: Declared runtime API surface endpoint is allow-listed and served
+      ---
+      duration_ms: 93.641254
+      type: 'test'
+      ...
+    # Subtest: DR-39 & DR-40: Sweep grid builder and workflow import compatibility report
+    ok 19 - DR-39 & DR-40: Sweep grid builder and workflow import compatibility report
+      ---
+      duration_ms: 0.567097
+      type: 'test'
+      ...
+    # Subtest: DR-41..DR-47: Production surfaces (fine-tune, dataset, consent, merge licence, calibration, record, activity)
+    ok 20 - DR-41..DR-47: Production surfaces (fine-tune, dataset, consent, merge licence, calibration, record, activity)
+      ---
+      duration_ms: 0.622872
+      type: 'test'
+      ...
+    # Subtest: DR-48, DR-49, DR-50, DR-51 & DR-52: Approvals, storage summary, nexus:// links, and hardware check
+    ok 21 - DR-48, DR-49, DR-50, DR-51 & DR-52: Approvals, storage summary, nexus:// links, and hardware check
+      ---
+      duration_ms: 1.111011
+      type: 'test'
+      ...
+    1..21
+ok 439 - universal-nxm desktop parity contracts (DR-09..DR-52)
+  ---
+  duration_ms: 109.167897
+  type: 'suite'
+  ...
+# Subtest: graph: cycle detection and removal
+ok 440 - graph: cycle detection and removal
+  ---
+  duration_ms: 0.958116
+  type: 'test'
+  ...
+# Subtest: graph: export/import round trip and bad input
+ok 441 - graph: export/import round trip and bad input
+  ---
+  duration_ms: 1.128712
+  type: 'test'
+  ...
+# Subtest: convert: ternary command is quoted and safetensors has a path
+ok 442 - convert: ternary command is quoted and safetensors has a path
+  ---
+  duration_ms: 0.537124
+  type: 'test'
+  ...
+# Subtest: fuse: weights must sum to one; slerp takes two models
+ok 443 - fuse: weights must sum to one; slerp takes two models
+  ---
+  duration_ms: 0.230406
+  type: 'test'
+  ...
+# Subtest: compose: validates name and payloads
+ok 444 - compose: validates name and payloads
+  ---
+  duration_ms: 0.213305
+  type: 'test'
+  ...
+# Subtest: DR-01..DR-08 & UNX-SR-09: model card badges, fit tones, task groups, and 'You said' honesty
+ok 445 - DR-01..DR-08 & UNX-SR-09: model card badges, fit tones, task groups, and 'You said' honesty
+  ---
+  duration_ms: 0.316035
+  type: 'test'
+  ...
+# Subtest: UNX-P9 / UNX-ETH-02: speech fine-tuning requires explicit speaker consent ID
+ok 446 - UNX-P9 / UNX-ETH-02: speech fine-tuning requires explicit speaker consent ID
+  ---
+  duration_ms: 0.234654
+  type: 'test'
+  ...
+# Subtest: graph N4: router -> cluster -> peers compiles to a split run
+ok 447 - graph N4: router -> cluster -> peers compiles to a split run
+  ---
+  duration_ms: 0.407614
+  type: 'test'
+  ...
+# Subtest: graph N4: bad graphs are refused with a sentence
+ok 448 - graph N4: bad graphs are refused with a sentence
+  ---
+  duration_ms: 0.445413
+  type: 'test'
+  ...
+# Subtest: graph N4: import keeps known kinds only
+ok 449 - graph N4: import keeps known kinds only
+  ---
+  duration_ms: 0.399077
+  type: 'test'
+  ...
+# Subtest: peer URLs follow the runtime's own SSRF guard
+ok 450 - peer URLs follow the runtime's own SSRF guard
+  ---
+  duration_ms: 1.366026
+  type: 'test'
+  ...
+# Subtest: peer and governor drafts use the runtime's ranges
+ok 451 - peer and governor drafts use the runtime's ranges
+  ---
+  duration_ms: 0.395344
+  type: 'test'
+  ...
+# Subtest: log merging is ordered, de-duplicated and bounded
+ok 452 - log merging is ordered, de-duplicated and bounded
+  ---
+  duration_ms: 0.943925
+  type: 'test'
+  ...
+# Subtest: client snippets only ever point at this computer
+ok 453 - client snippets only ever point at this computer
+  ---
+  duration_ms: 0.417837
+  type: 'test'
+  ...
+# Subtest: help search finds topics by every word, best title matches first
+ok 454 - help search finds topics by every word, best title matches first
+  ---
+  duration_ms: 2.257536
+  type: 'test'
+  ...
+# Subtest: bundled help topics are complete and uniquely addressed
+ok 455 - bundled help topics are complete and uniquely addressed
+  ---
+  duration_ms: 0.294833
+  type: 'test'
+  ...
+# Subtest: every relative link in a bundled topic resolves: to a bundled heading or to a file in the repository
+ok 456 - every relative link in a bundled topic resolves: to a bundled heading or to a file in the repository
+  ---
+  duration_ms: 3.038264
+  type: 'test'
+  ...
+# Subtest: argument boxes and key names
+ok 457 - argument boxes and key names
+  ---
+  duration_ms: 0.323409
+  type: 'test'
+  ...
+# Subtest: tool risk levels fail closed and workflow drafts are checked step by step
+ok 458 - tool risk levels fail closed and workflow drafts are checked step by step
+  ---
+  duration_ms: 0.782696
+  type: 'test'
+  ...
+# Subtest: run records are Markdown with every summary and error redacted
+ok 459 - run records are Markdown with every summary and error redacted
+  ---
+  duration_ms: 1.632049
+  type: 'test'
+  ...
+# Subtest: artifact structure maps are read defensively
+ok 460 - artifact structure maps are read defensively
+  ---
+  duration_ms: 12.800089
+  type: 'test'
+  ...
+# Subtest: toolkit credentials become keychain references and other settings are asked for
+ok 461 - toolkit credentials become keychain references and other settings are asked for
+  ---
+  duration_ms: 0.648009
+  type: 'test'
+  ...
+# Subtest: every toolkit in the public registry becomes a valid gateway config
+ok 462 - every toolkit in the public registry becomes a valid gateway config
+  ---
+  duration_ms: 2.336158
+  type: 'test'
+  ...
+# Subtest: the typed bridge only sends allow-listed method names and drops malformed events
+ok 463 - the typed bridge only sends allow-listed method names and drops malformed events
+  ---
+  duration_ms: 3.693773
+  type: 'test'
+  ...
+# Subtest: the demo bridge keeps a verifiable audit chain and asks for sensitive changes
+ok 464 - the demo bridge keeps a verifiable audit chain and asks for sensitive changes
+  ---
+  duration_ms: 319.257289
+  type: 'test'
+  ...
+# Subtest: validated defaults survive the demo bridge's export and import
+ok 465 - validated defaults survive the demo bridge's export and import
+  ---
+  duration_ms: 1.368923
+  type: 'test'
+  ...
+# Subtest: chat events that arrive before chat.start returns are replayed in order
+ok 466 - chat events that arrive before chat.start returns are replayed in order
+  ---
+  duration_ms: 3.614859
+  type: 'test'
+  ...
+# Subtest: the demo bridge answers config.reset with an envelope
+ok 467 - the demo bridge answers config.reset with an envelope
+  ---
+  duration_ms: 0.693115
+  type: 'test'
+  ...
+# Subtest: the Backends taxonomy card gets plain text from the real runtime shape (F11, React \#31)
+ok 468 - the Backends taxonomy card gets plain text from the real runtime shape (F11, React \#31)
+  ---
+  duration_ms: 792.612692
+  type: 'test'
+  ...
+# Subtest: WAV for the shell
+    # Subtest: is 16 kHz mono 16-bit PCM with a correct header
+    ok 1 - is 16 kHz mono 16-bit PCM with a correct header
+      ---
+      duration_ms: 1.077078
+      type: 'test'
+      ...
+    # Subtest: resamples 48 kHz stereo to 16 kHz mono
+    ok 2 - resamples 48 kHz stereo to 16 kHz mono
+      ---
+      duration_ms: 15.962426
+      type: 'test'
+      ...
+    # Subtest: keeps two minutes under the shell's 4 MiB cap and survives base64
+    ok 3 - keeps two minutes under the shell's 4 MiB cap and survives base64
+      ---
+      duration_ms: 227.11184
+      type: 'test'
+      ...
+    1..3
+ok 469 - WAV for the shell
+  ---
+  duration_ms: 244.982482
+  type: 'suite'
+  ...
+# Subtest: preview bridge
+    # Subtest: arms and transcribes
+    ok 1 - arms and transcribes
+      ---
+      duration_ms: 754.125161
+      type: 'test'
+      ...
+    1..1
+ok 470 - preview bridge
+  ---
+  duration_ms: 754.478232
+  type: 'suite'
+  ...
+# Subtest: read aloud
+    # Subtest: reads words, not code or Markdown marks, in pieces the shell accepts
+    ok 1 - reads words, not code or Markdown marks, in pieces the shell accepts
+      ---
+      duration_ms: 1.047278
+      type: 'test'
+      ...
+    # Subtest: decodes the 16-bit WAV the runtime writes and refuses other data
+    ok 2 - decodes the 16-bit WAV the runtime writes and refuses other data
+      ---
+      duration_ms: 0.964214
+      type: 'test'
+      ...
+    # Subtest: preview bridge speaks only 1 to 1000 characters
+    ok 3 - preview bridge speaks only 1 to 1000 characters
+      ---
+      duration_ms: 451.293848
+      type: 'test'
+      ...
+    1..3
+ok 471 - read aloud
+  ---
+  duration_ms: 453.865275
+  type: 'suite'
+  ...
+# Subtest: convertRequest sends a policy and format the runtime accepts
+ok 472 - convertRequest sends a policy and format the runtime accepts
+  ---
+  duration_ms: 1.485884
+  type: 'test'
+  ...
+# Subtest: fuseRequest builds the real /v1/nexus/jobs/fuse body
+ok 473 - fuseRequest builds the real /v1/nexus/jobs/fuse body
+  ---
+  duration_ms: 0.703708
+  type: 'test'
+  ...
+# Subtest: job endpoints: fuse is confirmed, job ids are strict
+ok 474 - job endpoints: fuse is confirmed, job ids are strict
+  ---
+  duration_ms: 0.499767
+  type: 'test'
+  ...
+1..474
+# tests 597
+# suites 52
+# pass 595
+# fail 0
+# cancelled 0
+# skipped 2
+# todo 0
+# duration_ms 17591.415979

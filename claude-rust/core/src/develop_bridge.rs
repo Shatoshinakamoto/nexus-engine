@@ -62,6 +62,33 @@ impl Drop for RunFlag {
     }
 }
 
+/// Most characters of all per-file views sent to the window with one outline (the IPC reply stays small).
+const MAX_DESKTOP_VIEW: usize = 1_536 * 1024;
+
+/// NTI-135: caps the per-file views for the window; files past the cap keep their counts but lose their text
+/// (`cut`), so the card still lists them (CWE-400).
+fn desktop_view(mut v: nexus_codescan::explain_view::DiffView) -> nexus_codescan::explain_view::DiffView {
+    let mut total = 0usize;
+    for f in &mut v.files {
+        if total + f.text.len() > MAX_DESKTOP_VIEW {
+            f.text.clear();
+            f.cut = true;
+        }
+        total += f.text.len();
+    }
+    v
+}
+
+/// The answer text of a proxy `/api/chat` reply: one JSON object (`stream: false`), or NDJSON lines whose
+/// `message.content` pieces are joined (a proxy that streams anyway). Anything else gives an empty text.
+fn chat_reply_text(body: &str) -> String {
+    let piece = |v: &Value| v.pointer("/message/content").and_then(Value::as_str).map(str::to_string);
+    if let Ok(v) = serde_json::from_str::<Value>(body) {
+        return piece(&v).unwrap_or_default();
+    }
+    body.lines().filter_map(|l| serde_json::from_str::<Value>(l).ok()).filter_map(|v| piece(&v)).collect()
+}
+
 fn bad_request(msg: impl Into<String>) -> Value {
     json!({ "ok": false, "error": msg.into(), "code": "E_BAD_REQUEST" })
 }
@@ -117,6 +144,10 @@ impl Bridge {
             // only, never a model's, not even inside Bypass (NIST AC-6, AC-3).
             "explainProve" if actor == Actor::Model => Ok(bad_request("Only the person can do that.")),
             "explainProve" => self.develop_explain_prove(&payload).await,
+            // SECURITY: NTI-135 summaries send the project's changed code to a model: the person's choice only,
+            // after a dialog, never a model's (NIST AC-6, SC-7).
+            "explainSummarize" if actor == Actor::Model => Ok(bad_request("Only the person can do that.")),
+            "explainSummarize" => self.develop_explain_summarize(&payload).await,
             "checkApprove" | "checkRun" | "creditScan" | "importWorkflows" | "converge" | "explain"
                 if actor == Actor::Model =>
             {
@@ -652,9 +683,137 @@ impl Bridge {
         };
         let r = blocking(move || Ok(explain_diff::run(&source))).await?;
         Ok(match r {
-            Ok((outline, notes)) => json!({ "ok": true, "explain": outline, "untrackedHint": notes.untracked_hint }),
+            Ok((outline, notes)) => {
+                // NTI-135: the change itself per file for the card's diff view, capped for the window.
+                let changes = desktop_view(notes.view);
+                json!({ "ok": true, "explain": outline, "untrackedHint": notes.untracked_hint, "changes": changes })
+            }
             Err(e) => bad_request(e),
         })
+    }
+
+    /// `explainSummarize {workspaceId, range?, model}` (NTI-135, owner review NTI-PC-53): plain-English summaries of
+    /// the change (whole change, each file, each changed function) written by `model` through the NEXUS proxy, the
+    /// same route the desktop chat uses. Returns `{ok, summary}` (crate::explain_summary::Summary).
+    ///
+    /// Security: person only (checked by the caller). The changed code leaves the folder for the model, which may
+    /// be a cloud model behind the proxy, so a native dialog names the model, the number of files and characters
+    /// and the call count before anything is sent (NIST AC-3, SC-7, OWASP LLM02). The diff goes in as data with a
+    /// fixed system line (OWASP LLM01); answers are parsed against the expected names, sentences that name things
+    /// not in the change are dropped (OWASP LLM09), text is capped and cleaned (explain_summary). At most
+    /// explain_summary::MAX_FILES + 1 calls, each with a time limit (CWE-400). Nothing of the code or the answers is
+    /// logged; the audit line has counts only (AU-2, CWE-532).
+    async fn develop_explain_summarize(&self, p: &Value) -> Result<Value, BridgeError> {
+        use crate::explain_diff::{self, Source};
+        use crate::explain_summary as es;
+        let w = match self.develop_workspace(p) {
+            Ok(w) => w,
+            Err(v) => return Ok(v),
+        };
+        let model = match field(p, "model").and_then(Value::as_str).map(str::trim) {
+            // SECURITY: the same model-name allow-list as the chat (CWE-20).
+            Some(m) if !m.is_empty() && regex::Regex::new(crate::limits::MODEL_NAME).is_ok_and(|r| r.is_match(m)) => {
+                m.to_string()
+            }
+            _ => return Ok(bad_request("Choose a model to write the summaries.")),
+        };
+        let (source, shown) = match field(p, "range") {
+            None | Some(Value::Null) => {
+                (Source::WorkingTree { root: w.root.clone() }, "uncommitted changes".to_string())
+            }
+            Some(Value::String(r)) if r.trim().is_empty() => {
+                (Source::WorkingTree { root: w.root.clone() }, "uncommitted changes".to_string())
+            }
+            Some(Value::String(r)) => match explain_diff::parse_range(r.trim()) {
+                Ok((base, head)) => {
+                    let shown = format!("{base}..{head}");
+                    (Source::Range { root: w.root.clone(), base, head }, shown)
+                }
+                Err(e) => return Ok(bad_request(e)),
+            },
+            Some(_) => return Ok(bad_request("The range must be text such as main..HEAD.")),
+        };
+        let (outline, notes) = match blocking(move || Ok(explain_diff::run(&source))).await? {
+            Ok(x) => x,
+            Err(e) => return Ok(bad_request(e)),
+        };
+        let text_files: Vec<_> =
+            notes.view.files.iter().filter(|f| f.status != "binary" && !f.text.is_empty()).collect();
+        if text_files.is_empty() {
+            return Ok(bad_request("There is no text change to summarize."));
+        }
+        let files = text_files.len().min(es::MAX_FILES);
+        let chars: usize =
+            text_files.iter().take(es::MAX_FILES).map(|f| f.text.len().min(es::MAX_CALL_CHARS)).sum();
+        let proxy = self.service(ServiceId::Proxy);
+        if !proxy.state.is_up() {
+            let msg = "The proxy is not running. Start it on Home first.";
+            return Ok(json!({ "ok": false, "error": msg, "code": "E_UNAVAILABLE" }));
+        }
+        let req = ApprovalRequest {
+            action: "develop.explainSummarize".into(),
+            target: utf16_prefix(&shown, 200),
+            title: format!("Send the changed code to {} to summarize it?", crate::describe::quote(&model, 120)),
+            detail: vec![
+                format!("Model: {} (through the NEXUS proxy, like the chat)", crate::describe::quote(&model, 256)),
+                "Folder: the attached project folder".to_string(),
+                format!("Change: {}", crate::describe::quote(&shown, 200)),
+                format!(
+                    "Sends: {files} changed file(s), about {} KB of diff text, in {} model call(s)",
+                    chars.div_ceil(1024),
+                    files + 1
+                ),
+                "If the model is a cloud model, this code leaves this computer.".to_string(),
+            ],
+            body: json!({ "model": model, "range": shown, "files": files, "chars": chars }),
+            allow_label: Some("Send and summarize".into()),
+        };
+        let answer = self.deps.approvals.request(&req).await?;
+        if answer.decision != Decision::Allowed {
+            return Ok(declined(answer.decision, "Nothing was sent."));
+        }
+        let http = Arc::clone(&self.deps.http);
+        let handle = tokio::runtime::Handle::current();
+        let (port, m2) = (proxy.port, model.clone());
+        let summary = blocking(move || {
+            let mut chat = |system: &str, user: &str| -> Result<String, String> {
+                let body = json!({
+                    "model": m2,
+                    "stream": false,
+                    "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+                    "options": {"temperature": 0.2, "num_predict": 1200},
+                });
+                let mut req = HttpRequest::new(port, "POST", "/api/chat", Some(body));
+                req.timeout = Duration::from_secs(300);
+                req.max_bytes = 1 << 20;
+                let reply = handle.block_on(http.request(req)).map_err(|e| e.message)?;
+                if !(200..300).contains(&reply.status) {
+                    return Err(format!("The proxy said {}.", reply.status));
+                }
+                Ok(chat_reply_text(&reply.text))
+            };
+            Ok(es::summarize(&outline, &notes.view, &format!("model {model}"), &mut chat))
+        })
+        .await?;
+        // NIST AU-2: counts only, never the code or the summaries.
+        self.audit(NewAuditEntry {
+            action: "develop.explainSummarize".into(),
+            target: utf16_prefix(&shown, 200),
+            decision: "allowed".into(),
+            detail: utf16_prefix(
+                &format!(
+                    "{} file(s) summarized in {} call(s), {} failed, {} sentence(s) dropped",
+                    summary.files.len(),
+                    summary.calls,
+                    summary.failed_calls,
+                    summary.dropped
+                ),
+                300,
+            ),
+            digest: answer.digest.clone(),
+        })
+        .await;
+        Ok(json!({ "ok": true, "summary": summary }))
     }
 
     /// `explainProve {workspaceId, range, test, paths?, sample?}` (NTI-108): "prove the marks" on the Develop card.

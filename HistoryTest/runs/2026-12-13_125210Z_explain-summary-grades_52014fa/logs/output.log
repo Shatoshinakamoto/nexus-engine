@@ -1,0 +1,3 @@
+5391c739 {'correct': 28, 'partly': 2, 'wrong': 1, 'vague': 1} 32
+8a7053be {'correct': 41, 'vague': 1, 'wrong': 1, 'partly': 3} 46
+TOTAL {'correct': 69, 'partly': 5, 'wrong': 2, 'vague': 2} items 78: no false claim 91.0% (correct + vague), strictly correct 88.5%

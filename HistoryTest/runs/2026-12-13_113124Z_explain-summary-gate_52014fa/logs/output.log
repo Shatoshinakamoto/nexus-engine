@@ -1,0 +1,47 @@
+nexus explain: summarizing with qwen2.5-7b-instruct-q4_k_m (one model call per changed file)
+nexus explain: summaries for 10 file(s) in 12 call(s), 1 failed; 0 sentence(s) left out as ungrounded
+nexus explain: 37 changed symbols: 15 checked, 11 reached, 10 assumed, 1 unexplained
+5391c739 rc=0 seconds=2426
+nexus explain: summarizing with qwen2.5-7b-instruct-q4_k_m (one model call per changed file)
+nexus explain: summaries for 17 file(s) in 19 call(s), 1 failed; 0 sentence(s) left out as ungrounded
+nexus explain: 32 changed symbols: 16 checked, 4 reached, 7 assumed, 5 unexplained
+8a7053be rc=0 seconds=2334
+{
+ "5391c739": {
+  "text_files": 11,
+  "files_summarized": 10,
+  "symbols_in_summarized_files": 21,
+  "symbols_with_sentence": 21,
+  "overall_present": true,
+  "calls": 12,
+  "failed_calls": 1,
+  "dropped": 0,
+  "dropped_text": [],
+  "grounding_violations": [],
+  "not_summarized": [
+   [
+    "claude-rust/core/src/explain_prove.rs",
+    "the model call failed"
+   ]
+  ]
+ },
+ "8a7053be": {
+  "text_files": 18,
+  "files_summarized": 17,
+  "symbols_in_summarized_files": 28,
+  "symbols_with_sentence": 28,
+  "overall_present": true,
+  "calls": 19,
+  "failed_calls": 1,
+  "dropped": 0,
+  "dropped_text": [],
+  "grounding_violations": [],
+  "not_summarized": [
+   [
+    "claude-rust/core/src/model_get.rs",
+    "the model call failed"
+   ]
+  ]
+ }
+}
+TOTAL files 27/29 = 93.1%  symbols 49/49 = 100.0%  grounding violations 0

@@ -436,6 +436,8 @@ impl Tree for GitTree {
 pub struct Notes {
     /// Working-tree mode: untracked files are not in `git diff HEAD`.
     pub untracked_hint: bool,
+    /// NTI-135: the change itself, per file, with 3 lines of context (what a person reads in git).
+    pub view: nexus_codescan::explain_view::DiffView,
 }
 
 /// Builds the outline for `source`.
@@ -446,7 +448,15 @@ pub fn run(source: &Source) -> Result<(Outline, Notes), String> {
     match source {
         Source::Patch { diff, root, message } => {
             let o = explain(diff, &DirTree::new(root), message).map_err(str::to_string)?;
-            Ok((o, Notes::default()))
+            // The person's own patch is the view (its context is whatever they asked git for).
+            let view = nexus_codescan::explain_view::split_files(diff);
+            Ok((
+                o,
+                Notes {
+                    untracked_hint: false,
+                    view,
+                },
+            ))
         }
         Source::Range { root, base, head } => {
             check_repo_config(root)?;
@@ -465,14 +475,41 @@ pub fn run(source: &Source) -> Result<(Outline, Notes), String> {
                 &String::from_utf8_lossy(&message),
             )
             .map_err(str::to_string)?;
-            Ok((o, Notes::default()))
+            Ok((
+                o,
+                Notes {
+                    untracked_hint: false,
+                    view: view_of(root, &[base, head]),
+                },
+            ))
         }
         Source::WorkingTree { root } => {
             check_repo_config(root)?;
             let diff = git(root, &diff_args(&["HEAD"]), MAX_DIFF)?;
             let o = explain(&String::from_utf8_lossy(&diff), &DirTree::new(root), "").map_err(str::to_string)?;
-            Ok((o, Notes { untracked_hint: true }))
+            Ok((
+                o,
+                Notes {
+                    untracked_hint: true,
+                    view: view_of(root, &["HEAD"]),
+                },
+            ))
         }
+    }
+}
+
+/// NTI-135: the same `git diff` as the outline's but with 3 lines of context, split per file for people to read.
+/// The repository config was already checked by the caller; a failure gives an empty view, never an error (the
+/// outline stands without it).
+fn view_of(root: &Path, revs: &[&str]) -> nexus_codescan::explain_view::DiffView {
+    let mut args = diff_args(revs);
+    // SECURITY: the only change from the outline's argument list is the context size (fixed text, CWE-88).
+    if let Some(u) = args.iter_mut().find(|a| **a == "--unified=0") {
+        *u = "--unified=3";
+    }
+    match git(root, &args, MAX_DIFF) {
+        Ok(d) => nexus_codescan::explain_view::split_files(&String::from_utf8_lossy(&d)),
+        Err(_) => Default::default(),
     }
 }
 

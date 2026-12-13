@@ -1,0 +1,33 @@
+{
+  "fit": {
+    "assumed_context_tokens": 512,
+    "assumptions": [
+      "Header-only estimate; weights were not loaded or executed.",
+      "Usable memory assumes 85% of system RAM and 90% of dedicated VRAM.",
+      "KV-cache estimated at 512 context tokens (FP16 GQA approximation)."
+    ],
+    "badge_label": "Fits in memory",
+    "is_estimate": true,
+    "kv_cache_bytes": 65536,
+    "reason": "Estimate: ~128 MiB fits inside usable system RAM (~12644 MiB).",
+    "runtime_overhead_bytes": 134217728,
+    "total_estimated_bytes": 134367296,
+    "verdict": "fits_in_memory",
+    "weights_bytes": 84032
+  },
+  "hardware": {
+    "free_ram_mb": 14875,
+    "gpu_vram_mb": null,
+    "total_ram_mb": 16087
+  },
+  "local_support": [
+    {
+      "intrinsic_completeness": "complete",
+      "local_state": "ready",
+      "reason": "All required components, hardware budget, and backend checks passed.",
+      "task": "text-generation"
+    }
+  ],
+  "path": "hf--acme--fit",
+  "refusal": null
+}

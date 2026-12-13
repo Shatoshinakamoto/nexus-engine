@@ -23,6 +23,7 @@
 //! Dependencies: sha2 (symbol text hash, FIPS 180-4), serde (Symbol is serialised by the code graph MCP tools).
 
 pub mod explain;
+pub mod explain_view;
 
 use serde::Serialize;
 use sha2::{Digest, Sha256};

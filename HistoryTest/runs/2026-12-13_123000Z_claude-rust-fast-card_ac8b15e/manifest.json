@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8c29db45882c766e30958d4b00e952dd7f00c46d9c542913b7bd45a81b78c318",
+   "size": 2339
+  },
+  "command.txt": {
+   "sha256": "dca292389f0a0f12f69f0487cfa424b89aed887b9c23a2195b0a51bf0210ba89",
+   "size": 54
+  },
+  "environment.md": {
+   "sha256": "0794c1c74e1e7a1ec8cbce532c7185322c1d17e14b2ee05f17a16cae8883f732",
+   "size": 142
+  },
+  "results/summary.txt": {
+   "sha256": "2f3a6d53478218abc9128056b2f4f5882d91466cc9a574ed52f4ba078b0ac84e",
+   "size": 274
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e63c3abcb0ab21a99c6126e75e139e3c299f056971ed171d49346701d571a75f",
+  "run_id": "2026-12-13_122754Z_claude-ui_595d7e9"
+ },
+ "run": {
+  "area": "claude-rust-fast-card",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-13T12:39:26Z",
+  "commit": "ac8b15e5",
+  "count_unit": "",
+  "date_utc": "2026-12-13T12:30:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_123000Z_claude-rust-fast-card_ac8b15e",
+  "kind": "manual",
+  "machine": "pc",
+  "passed": 4,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "NTI-PC-8",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-PC-8 Speed up rerun on Windows: 7B port, cargo check, Verify 4/4 (relayed result)",
+  "verdict": "pass",
+  "verdict_reason": "Every step the row asks for passed on the PC."
+ },
+ "schema": 1
+}

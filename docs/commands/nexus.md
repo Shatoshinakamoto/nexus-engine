@@ -36,6 +36,7 @@ nexus schedule add|list|log|pause|resume|rm|run-due|loop ...                    
 nexus usage [--days N] [--prices FILE] [--local-free]                                  # NTI-20
 nexus explain [BASE..HEAD | BASE | --diff FILE|- [--message FILE]] [--folder DIR] [--json] [-o FILE]  # NTI-108
 nexus explain BASE..HEAD --prove --test "CMD" [--prove-path DIR]... [--sample N] [--test-timeout S]  # NTI-108 prove
+nexus explain [RANGE] --summarize --model M [--endpoint URL] [--no-changes]  # NTI-135 plain-English summaries
 ```
 
 Privileges: an ordinary user. Never run it as root or administrator. The model's commands run with your
@@ -329,6 +330,10 @@ docs) or `unexplained` (review these first), files ordered callees first. Featur
 | `--prove-path` | relative path, repeatable (≤32) | every changed Rust file | With `--prove`: only functions under these folders (the code your command really builds). | Plain relative paths only (CWE-22). |
 | `--sample` | 0..100 | 5 | With `--prove`: also mutate this many assumed/unexplained functions (first in reading order). | Each one is another test run. |
 | `--test-timeout` | seconds 10..7200 | 900 | With `--prove`: limit per test run (baseline and each mutant). | Bounds run time (CWE-400). |
+| `--summarize` | flag | off | Add plain-English summaries (whole change, each file, each changed function) written by `--model`; Markdown starts with **What changed**, JSON gets a `summary` key (`generated`, `overall`, `files`, `not_summarized`, `dropped`, `dropped_text`, `calls`, `failed_calls`). One call per changed text file (at most 40) plus one. | **Sends the changed code to the endpoint.** Sentences naming anything not in the change are left out. The text is a model's: check it against the change. |
+| `--model` | text | none | With `--summarize`: the model id the endpoint serves. | — |
+| `--endpoint` | URL | `http://127.0.0.1:11436` (the NEXUS runtime) | With `--summarize`: an OpenAI-compatible server (`/v1/chat/completions`). | https, or http to this computer only (CWE-319); a key only from `NEXUS_API_KEY` (never a flag, CWE-214). |
+| `--no-changes` | flag | off | Leave out **The change itself** (the per-file `diff` blocks) from the Markdown. JSON always has `changes` (`files`: `path`, `status`, `added`, `removed`, `text`, `cut`; `files_cut`). | — |
 | `-o`, `--out` | path | stdout | Write to a NEW file. | Never overwrites (`create_new`); mode 0600 on Unix. |
 | `-h`, `--help` | — | — | Print the explain help. | — |
 
@@ -338,7 +343,7 @@ Refusals: a `.git/config` key outside the allow-list (named in the message, for 
 `[include]`, a `.git` that is a file or link. The way out is always a patch you make yourself and `--diff`. Exit
 codes: 0 written, 1 the outline could not be written, 2 usage error or refused. Output: the outline on stdout or in
 FILE; one summary line on stderr (`nexus explain: N changed symbols: C checked, R reached, A assumed, U unexplained`).
-Environment: none read by `nexus explain` itself; git gets `GIT_DIR`/`GIT_WORK_TREE` pinned to the folder,
+Environment: `NEXUS_API_KEY` (only with `--summarize`, sent as a bearer key to the endpoint); otherwise none read by `nexus explain` itself; git gets `GIT_DIR`/`GIT_WORK_TREE` pinned to the folder,
 `GIT_TERMINAL_PROMPT=0`, `GIT_PAGER=cat`, `GIT_OPTIONAL_LOCKS=0`, `GIT_NO_LAZY_FETCH=1`, and inherited `GIT_DIR`,
 `GIT_INDEX_FILE`, `GIT_EXTERNAL_DIFF`, `GIT_CONFIG_PARAMETERS` and similar are removed.
 
@@ -348,6 +353,7 @@ nexus explain main..HEAD -o review.md                 # common: a branch's commi
 git diff --unified=0 v1.2 v1.3 > c.patch && git log --format=%B v1.2..v1.3 > c.txt
 nexus explain --diff c.patch --message c.txt --json   # advanced: a patch you made, as JSON
 nexus explain main..HEAD --prove --test "cargo test -p my-crate" --prove-path crates/my-crate  # prove the marks
+nexus explain main..HEAD --summarize --model qwen2.5-7b-instruct-q4_k_m -o review.md  # what changed, in plain English
 ```
 
 ## `nexus lean` (NTI-23, NTI-51)

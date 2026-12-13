@@ -1110,7 +1110,16 @@ fn do_run(
     Ok(format!("exit {} ({}; sandbox: {label})\n{tail}", code.map_or("none".into(), |c| c.to_string()), if ok { "passed" } else { "failed" }))
 }
 
-/// Runs the person's check on DONE; pushes its result line. Returns true when it passed.
+/// NTI-PC-8: the line the run's log gets when the check needs crates that are not downloaded yet.
+pub const OFFLINE_MARKER: &str = "note: the check could not run: cargo needs crates that are not downloaded yet \
+                                  (offline). This is not your code; it needs `cargo fetch` with network once.";
+
+/// NTI-PC-8: cargo's own words when `--offline` lacks a crate (cargo 1.7x-1.9x: "attempting to make an HTTP request,
+/// but --offline was specified", "As a reminder, you're using offline mode (--offline)").
+pub fn offline_crates_missing(output: &str) -> bool {
+    output.contains("--offline was specified") || output.contains("you're using offline mode")
+}
+
 /// NTI-PC-8: true when a model's RUN asks for the person's check: same program and, when the check has one, the
 /// same first argument (`cargo check` matches `["cargo","check","--offline"]`; `cargo run` does not). Only ever
 /// used to decide whether to run the CHECK's own argv, never the model's.
@@ -1118,6 +1127,7 @@ fn check_matches(argv: &[String], check: &[String]) -> bool {
     !check.is_empty() && argv.first() == check.first() && (check.len() < 2 || argv.get(1) == check.get(1))
 }
 
+/// Runs the person's check on DONE; pushes its result line. Returns true when it passed.
 fn check_passes(root: &Path, spec: &AgentSpec, rep: &mut AgentReport, results: &mut Vec<String>) -> bool {
     #[cfg(windows)]
     let argv: Vec<String> = {
@@ -1149,6 +1159,13 @@ fn check_passes(root: &Path, spec: &AgentSpec, rep: &mut AgentReport, results: &
         Ok((false, code, tail)) => {
             let tail: String = tail.chars().rev().take(MAX_RUN_TAIL).collect::<Vec<_>>().into_iter().rev().collect();
             results.push(format!("the person's check failed (exit {})\n{tail}", code.map_or("none".into(), |c| c.to_string())));
+            // NTI-PC-8: `cargo ... --offline` without the crates in the cache fails before compiling anything. That is
+            // the computer's state, not the model's code: say so to the model, and put a fixed marker line first so
+            // the result (and agent.log, which keeps first lines) names it; the Speed up card turns it into the
+            // exact command the person can run.
+            if offline_crates_missing(&tail) {
+                results.insert(results.len() - 1, OFFLINE_MARKER.to_string());
+            }
             false
         }
         Err(e) => {
@@ -1779,6 +1796,34 @@ mod tests {
         assert!(check_matches(&["cargo".into(), "check".into()], &chk));
         assert!(!check_matches(&["cargo".into(), "run".into()], &chk));
         assert!(!check_matches(&["cargo".into()], &[]));
+    }
+
+    #[test]
+    fn an_offline_check_without_crates_is_named_in_the_log() {
+        // NTI-PC-8: a first-time user's cache lacks the port's crates; cargo --offline fails before compiling.
+        let r = tmp();
+        let msg = "error: failed to download pyo3\nCaused by: attempting to make an HTTP request, but --offline was specified";
+        let sp = AgentSpec {
+            max_steps: 2,
+            sandbox: Sandbox::Off,
+            check: vec!["sh".into(), "-c".into(), format!("echo '{msg}' >&2; exit 101")],
+            ..spec(&r, Mode::AutoEdit)
+        };
+        let mut m = Script(vec!["DONE: done".to_string(), "DONE: done".to_string()], vec![]);
+        let mut log = Vec::new();
+        let _ = run(&sp, &mut m, &mut NoOne, None, &mut log);
+        let log = String::from_utf8_lossy(&log);
+        assert!(log.contains(OFFLINE_MARKER.lines().next().unwrap()), "{log}");
+        let heard = &m.1[1];
+        assert!(
+            heard.contains("This is not your code"),
+            "the model hears it too: {heard}"
+        );
+        assert!(crate::fast_kit::agent_log_facts(log.as_bytes()).offline_crates_missing);
+        assert!(offline_crates_missing(
+            "As a reminder, you're using offline mode (--offline) which can sometimes"
+        ));
+        assert!(!offline_crates_missing("error[E0425]: cannot find value `x`"));
     }
 
     #[test]

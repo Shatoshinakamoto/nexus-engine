@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "309e629232508f1a0c8a449f5bc764531d735becad6e5ed1a881ad9bb24b628d",
+   "size": 2012
+  },
+  "command.txt": {
+   "sha256": "8e79f62ba2e320a03792f3269dee7b4995762d57ff103ed6e2d00cd4b7aa59a3",
+   "size": 92
+  },
+  "environment.md": {
+   "sha256": "6401177830a5758f2bf08493176acb925e4be1e6b9fe0a5565296c180fd529c6",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "e740ef79d87f8a8b53be7b96ef1fbd8b9f5344cb764b6f7dbf01e3593e566a71",
+   "size": 310
+  },
+  "projects/input/gate.sh": {
+   "sha256": "0cf95399c1a979d54bef7b2e9100c241e7edbbb9242b9e1e7aaba9a1bfb7e812",
+   "size": 570
+  },
+  "projects/input/grade_totals.py": {
+   "sha256": "4a22b38369de03b206890b0970c19e2f078a568725c3e47ab2d7602655ee3b30",
+   "size": 651
+  },
+  "projects/input/score.py": {
+   "sha256": "6b8ae07d87376923cf63f7c286a8b79281c5ccc3eb93cf2e7d879fb3fca72115",
+   "size": 4548
+  },
+  "projects/input/tests.sh": {
+   "sha256": "8b3ef23441ce0a3c71841db0c0ed0110ca0ab1510dfd57b517a9df6eb30e369d",
+   "size": 650
+  },
+  "results/summary.txt": {
+   "sha256": "818a3ae3550e44d1de3e593541097799c6d5d43b77e81100e67f0835af6ec836",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5aad0a0419d89c50eae921550cf260582a3188e8f4102d7a169c10bea4654817",
+  "run_id": "2026-12-13_125210Z_explain-summary-grades_52014fa"
+ },
+ "run": {
+  "area": "explain-summary",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "52014fa36d66a7ce2967d3f58af02d207f7a0e19",
+  "count_unit": "tests",
+  "date_utc": "2026-12-13T12:52:18Z",
+  "dirty": true,
+  "duration_s": 116.8,
+  "exit_code": 1,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_125218Z_explain-summary_52014fa",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 596,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-135 change view + summaries: unit, bridge and UI tests",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}
