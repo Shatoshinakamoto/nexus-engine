@@ -1,0 +1,18 @@
+{
+  "pairs": 8,
+  "identical_completions": 8,
+  "all_identical": true,
+  "differing": [],
+  "a_tok_per_s": 5.587,
+  "b_tok_per_s": 6.061,
+  "throughput_ratio": 1.0849,
+  "throughput_ratio_ci95": [
+    1.0234,
+    1.1422
+  ],
+  "median_request_ratio": 1.1189,
+  "a_tokens": 871,
+  "b_tokens": 871,
+  "a_seconds": 155.907,
+  "b_seconds": 143.703
+}

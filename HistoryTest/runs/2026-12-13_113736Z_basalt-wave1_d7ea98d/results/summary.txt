@@ -1,0 +1,11 @@
+id: 2026-12-13_113736Z_basalt-wave1_d7ea98d
+verdict: pass
+verdict_reason: not recorded
+passed: 3
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: d7ea98d8
+machine: cloud

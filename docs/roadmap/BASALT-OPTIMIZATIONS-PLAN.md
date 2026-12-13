@@ -221,7 +221,7 @@ pin, none touch a wave 0/1 path (BSL-4 and BSL-14/15 only), so the pin stays at 
 
 Cloud matrix: Qwen2.5-Coder-1.5B-Instruct Q8_0, native `nexus-runtime serve`, LCB v6 smoke set first 8 problems,
 temperature 0, 768 tokens, fresh server per config, 3 reps (order base, lookup, suffix, suffix+policy, epoch in each
-rep). Archive: `HistoryTest/runs/` folder `*_basalt-wave1_*` (see CHANGELOG 2026-12-13). Ratios are total completion
+rep). Archive: [`HistoryTest/runs/2026-12-13_113736Z_basalt-wave1_d7ea98d`](../../HistoryTest/runs/2026-12-13_113736Z_basalt-wave1_d7ea98d/RUN.md). Ratios are total completion
 tokens per wall second (prefill included), B over A, per rep; "vs lookup" compares with the existing prompt-lookup
 drafter in the same rep, which removes most of the base run's first-in-rep slowness.
 

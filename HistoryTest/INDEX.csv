@@ -2405,3 +2405,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_101658Z_claude-ui_6ae8853,2026-12-13T10:16:58Z,claude-ui,6ae8853,,cloud container,pass,9,0,0,"NTI-PC-7 desktop fixes: pack Save as, Use in Develop inserts only"
 2026-12-13_101846Z_desktop-pc-fixes_6ae8853,2026-12-13T10:18:46Z,desktop-pc-fixes,6ae8853,,cloud container,pass,608,0,5,"NTI-PC-7 fixes: pack Save as (workspace.pack save), plain teach refusals, Markdown teach in the runtime"
 2026-12-13_102134Z_pq-crossverify_66b27bf,2026-12-13T10:21:34Z,pq-crossverify,66b27bf,,cloud container,pass,,,,NTI-PC-106 Linux half: PC-signed hybrid embodied pack verifies on Linux
+2026-12-13_113736Z_basalt-wave1_d7ea98d,2026-12-13T11:37:36Z,basalt-wave1,d7ea98d,,cloud container,pass,3,0,,Basalt wave 1 (BSL-1/2/5) cloud matrix: token identity and tokens/s on LCB smoke subset

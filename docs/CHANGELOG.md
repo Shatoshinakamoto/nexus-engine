@@ -10,7 +10,7 @@
   sample files. Study tool `crates/nexus-runtime/examples/bsl18_logit_dump.rs` (BSL-18: exact head bound gives no gain).
 - Basalt MIT text `third_party/licenses/basalt-MIT.txt`, `NOTICE` entry, `taken` list in `third_party/basalt.UPSTREAM.json`.
 ### Tests
-- `HistoryTest/runs/*_basalt-wave1_*` (5 configs x 3 reps, 120/120 completions identical; 22 unit tests, 26 LCB tests).
+- `HistoryTest/runs/2026-12-13_113736Z_basalt-wave1_d7ea98d` (5 configs x 3 reps, 120/120 completions identical; 22 unit tests, 26 LCB tests).
 ## 2026-12-13 - NTI-PC-106 cross-verify (Linux half)
 ### Added
 - `scripts/research/nti106_pc_crossverify.sh`: verifies a PC-signed hybrid embodied pack on Linux with

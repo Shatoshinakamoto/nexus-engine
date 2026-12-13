@@ -10,7 +10,7 @@
 - **Why it is secure now:** bounded memory and CPU use (NIST SC-5), input validation of settings (NIST SI-10); the only
   `unsafe` block carries the use-after-free argument at the use. No new dependencies (std only).
 - **Verification:** 22 unit tests (`cargo test --release -p nexus-runtime --lib -- spec_suffix spin_pool_epoch
-  spec_adaptive matvec_pool`), 120/120 identical LCB completions; `HistoryTest/runs/*_basalt-wave1_*`.
+  spec_adaptive matvec_pool`), 120/120 identical LCB completions; `HistoryTest/runs/2026-12-13_113736Z_basalt-wave1_d7ea98d`.
 
 ## 2026-12-13 — Pack "Save as" chosen by the person; plain-text teach path; plain refusal words
 - **Type:** hardening
