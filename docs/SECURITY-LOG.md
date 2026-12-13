@@ -1,3 +1,20 @@
+## 2026-12-13 — Plain-English change summaries ask before code leaves the folder and cannot name what is not there (NTI-135)
+- **Type:** hardening (new feature)
+- **CVE / CWE / advisory:** none; CWE-400, CWE-79, CWE-116, CWE-150, CWE-319, CWE-214, CWE-532, OWASP LLM01/LLM02/LLM09
+- **Severity:** n/a (no vulnerability fixed)
+- **Affected:** `crates/nexus-codescan/src/explain_view.rs` (new), `claude-rust/core/src/explain_summary.rs` (new),
+  `explain_diff.rs`, `bin/nexus.rs`, `develop_bridge.rs` (`explainSummarize`), `claude-ui/.../DevelopExplain.tsx`
+- **What changed:** summaries send the changed code to a model, so the desktop asks first in a native dialog that
+  names the model, the files, the size and the call count and warns that a cloud model takes the code off the
+  computer; the CLI talks only to https or loopback http with a key from the environment. The diff is passed as
+  marked data; answers are parsed against the expected names, each sentence is checked against the change's own text
+  (names, file names and ids not in it are dropped and listed), capped and stripped of control characters, and shown
+  as plain text. Calls, characters per call, view sizes and the window reply are capped; the audit line has counts
+  only. The diff view escapes paths in HTML and fences code blocks longer than any backtick run.
+- **Why it is secure now:** no code leaves without the person's yes (NIST AC-3, SC-7, OWASP LLM02); model text cannot
+  point the reader at things that are not in the change (OWASP LLM09) or act (LLM01); bounded work (CWE-400).
+- **Verification:** gate run `HistoryTest/runs/2026-12-13_113124Z_explain-summary-gate_52014fa` (7B, held-out 5391c739 + 8a7053be: files 27/29, functions 49/49, 0 ungrounded names; 2 file calls hit the 900 s CPU limit), grading `HistoryTest/runs/2026-12-13_125210Z_explain-summary-grades_52014fa` (78 sentences, 91.0% with no false claim), tests `HistoryTest/runs/2026-12-13_125601Z_explain-summary_15c320f` (pass: codescan 19, claude-rust 23, claude-ui 596, ui-smoke 257/257; the earlier `HistoryTest/runs/2026-12-13_125218Z_explain-summary_52014fa` failed 2 axe label checks, fixed in 15c320f2)
+
 ## 2026-12-13 — Model download Resume/Retry bypassed Offline Mode
 - **Type:** patch
 - **CVE / CWE / advisory:** none (found in the owner's PC desktop check at main c61e31283); CWE-863 (incorrect

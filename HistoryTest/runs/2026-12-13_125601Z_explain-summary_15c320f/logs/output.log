@@ -1,0 +1,8 @@
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 581 filtered out; finished in 1.15s
+tsc clean
+# tests 598
+# pass 596
+# fail 0
+# skipped 2
+257 passed, 0 failed · report: /tmp/tmp.wTVQJPgK8A/report.json

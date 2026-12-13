@@ -1,3 +1,19 @@
+## 2026-12-13 - Explain the changes to a person: the change itself and plain-English summaries (NTI-135)
+### Added
+- From the owner's review of the explain outline (`NTI-PC-53`): the outline said where to look, not what changed.
+  `nexus_codescan::explain_view` splits a `git diff` with context into per-file views (status, +/- counts, hunks)
+  and picks a function's hunks. `nexus explain` Markdown ends with **The change itself** (collapsible `diff` per
+  file, `--no-changes` to leave out); `--json` gets `changes`.
+- `nexus explain --summarize --model M [--endpoint URL]` (`claude-rust/core/src/explain_summary.rs`): a paragraph on
+  the whole change, one or two sentences per file, one per changed function, by the chosen model; sentences naming
+  anything not in the change (identifiers, file names, ticket ids) are left out and listed.
+- Develop › Explain the changes: **Show the change** per file and **Change** per function (green/red diff), a
+  *new*/*changed* word per function, and **Summarize in plain English** (`develop.act` `explainSummarize`, person
+  only, native dialog naming the model and how much code is sent, through the proxy like the chat).
+### Tests
+- explain_view (5), explain_summary (5), bridge test for the change view and the summarize dialog, UI tests:
+  gate run `HistoryTest/runs/2026-12-13_113124Z_explain-summary-gate_52014fa` (7B, held-out 5391c739 + 8a7053be: files 27/29, functions 49/49, 0 ungrounded names; 2 file calls hit the 900 s CPU limit), grading `HistoryTest/runs/2026-12-13_125210Z_explain-summary-grades_52014fa` (78 sentences, 91.0% with no false claim), tests `HistoryTest/runs/2026-12-13_125601Z_explain-summary_15c320f` (pass: codescan 19, claude-rust 23, claude-ui 596, ui-smoke 257/257; the earlier `HistoryTest/runs/2026-12-13_125218Z_explain-summary_52014fa` failed 2 axe label checks, fixed in 15c320f2)
+
 ## 2026-12-13 - Model downloads: PC desktop findings (Offline Mode on Resume/Retry, library folder, Offline pill)
 ### Security
 - Resume and Retry of a model download (Models › Discover › Downloads, shelf) ignored the runtime's Offline Mode and
