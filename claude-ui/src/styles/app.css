@@ -3414,6 +3414,11 @@ button.unstyled {
 /* Universal hub with sub-panels (components/SubPanelHub.tsx, plan QAH-7): tab strip + optional panel beside. */
 .subhub-bar { align-items: center; gap: 8px; flex-wrap: wrap; }
 .subhub-bar .select { max-width: 220px; }
+/* PC check 2026-12-13: the tabs wrap instead of running under the picker; each label stays on one line. */
+.subhub-tabs { flex: 1 1 320px; min-width: 0; }
+.subhub-tabs .tabs { flex-wrap: wrap; }
+.subhub-tabs .tab { white-space: nowrap; }
+.subhub-beside-pick { flex: 0 0 auto; align-items: center; gap: 8px; }
 .subhub-cols { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
 .subhub-beside { border-left: 1px solid var(--border, rgba(127, 127, 127, 0.25)); padding-left: 16px; }
 @media (max-width: 1100px) { .subhub-cols { grid-template-columns: minmax(0, 1fr); } .subhub-beside { border-left: 0; padding-left: 0; } }

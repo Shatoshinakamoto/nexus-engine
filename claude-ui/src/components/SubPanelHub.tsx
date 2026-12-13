@@ -22,11 +22,16 @@ export interface SubPanel<T extends string> {
 }
 
 /** Reads a remembered id, or null when it is not one of `ids` (CWE-20). */
-function remembered<T extends string>(key: string | undefined, ids: readonly T[]): T | null {
+function remembered<T extends string>(
+  key: string | undefined,
+  ids: readonly T[],
+): T | null {
   if (!key) return null;
   try {
     const v = window.localStorage.getItem(key);
-    return v !== null && (ids as readonly string[]).includes(v) ? (v as T) : null;
+    return v !== null && (ids as readonly string[]).includes(v)
+      ? (v as T)
+      : null;
   } catch {
     return null;
   }
@@ -64,13 +69,19 @@ export function SubPanelHub<T extends string>({
 }) {
   const ids = panels.map((p) => p.id);
   const [local, setLocal] = useState<T>(value ?? ids[0]!);
-  const [beside, setBeside] = useState<T | "">(() => remembered(storageKey ? `${storageKey}.beside` : undefined, ids) ?? "");
+  const [beside, setBeside] = useState<T | "">(
+    () =>
+      remembered(storageKey ? `${storageKey}.beside` : undefined, ids) ?? "",
+  );
   useEffect(() => {
     if (value !== undefined) setLocal(value);
   }, [value]);
   const shown = ids.includes(local) ? local : ids[0]!;
   const main = panels.find((p) => p.id === shown)!;
-  const second = beside && beside !== shown ? panels.find((p) => p.id === beside) : undefined;
+  const second =
+    beside && beside !== shown
+      ? panels.find((p) => p.id === beside)
+      : undefined;
   const besideId = `${label.replace(/[^A-Za-z0-9]+/g, "-")}-beside`;
   const pick = (v: T) => {
     setLocal(v);
@@ -79,30 +90,51 @@ export function SubPanelHub<T extends string>({
   return (
     <div className="subhub stack">
       <div className="row subhub-bar">
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <Tabs<T> label={label} value={shown} onChange={pick} tabs={panels.map((p) => ({ value: p.id, label: p.label, count: p.count }))} />
+        {/* PC check 2026-12-13 (1280x820): the tabs did not wrap and ran under "Show beside", so Docs, Checks and
+            Credits could not be clicked. The tabs now wrap onto more lines and the beside picker moves as one block. */}
+        <div className="subhub-tabs">
+          <Tabs<T>
+            label={label}
+            value={shown}
+            onChange={pick}
+            tabs={panels.map((p) => ({
+              value: p.id,
+              label: p.label,
+              count: p.count,
+            }))}
+          />
         </div>
-        <label className="small muted" htmlFor={besideId}>
-          Show beside
-        </label>
-        <Select
-          id={besideId}
-          aria-label={`${label}: panel shown beside`}
-          value={beside}
-          onChange={(e) => {
-            const v = e.target.value as T | "";
-            setBeside(v);
-            remember(storageKey ? `${storageKey}.beside` : undefined, v);
-          }}
-          options={[{ value: "", label: "Nothing" }, ...panels.filter((p) => p.id !== shown).map((p) => ({ value: p.id, label: p.label }))]}
-        />
+        <div className="row subhub-beside-pick">
+          <label className="small muted" htmlFor={besideId}>
+            Show beside
+          </label>
+          <Select
+            id={besideId}
+            aria-label={`${label}: panel shown beside`}
+            value={beside}
+            onChange={(e) => {
+              const v = e.target.value as T | "";
+              setBeside(v);
+              remember(storageKey ? `${storageKey}.beside` : undefined, v);
+            }}
+            options={[
+              { value: "", label: "Nothing" },
+              ...panels
+                .filter((p) => p.id !== shown)
+                .map((p) => ({ value: p.id, label: p.label })),
+            ]}
+          />
+        </div>
       </div>
       <div className={second ? "subhub-cols" : undefined}>
         <section aria-label={main.label} className="subhub-panel">
           {main.render()}
         </section>
         {second ? (
-          <section aria-label={`${second.label} (beside)`} className="subhub-panel subhub-beside">
+          <section
+            aria-label={`${second.label} (beside)`}
+            className="subhub-panel subhub-beside"
+          >
             <h3 className="small muted">{second.label}</h3>
             {second.render()}
           </section>
