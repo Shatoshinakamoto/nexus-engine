@@ -295,9 +295,9 @@ section 6 and on the alias tests passing.
 | MBT-9 | **Fuse** (new meaning) design: multi-teacher distillation across different families (FuseLLM style) and trained bridges (connectors) in one job kind `jobs/fusion`; study first, build only with a measured gain (accuracy counts, owner rule 2026-12-13) | not started (study) | Study page with a measured result on two different-family teachers |
 | MBT-10 | Docs: `model-growth.md`, `native-production-backends.md` section 4a, `big-model-slicing.md`, `docs/commands/grow.md` point to this page and use the canonical verbs with old names in brackets | not started | Docs review |
 | MBT-11 | Glossary page `docs/features/building-from-existing-models.md`: one page that explains every verb with the lane table, for people and for the `nexus` CLI agent's help | not started | Linked from docs README and the Workshop help |
-| MBT-12 | NXDB: Merge, Grow (experts from several models) and Bundle as partition-generation operations; handed to the "Design the new database LLM architecture" thread | **owned by NXDB-47 / 49** (2026-12-13); rename to these verbs pending in that thread | A row in the NXDB plan owns it |
-| MBT-13 | NXDB family table: add vision-language, video generation and tool-capable models | handed over 2026-12-13 | Rows in the NXDB plan |
-| MBT-14 | NXDB: heterogeneous / polyglot bundles and sliced full-audit sweeps over bundled families | handed over 2026-12-13 (check against NXDB section 2.10) | A row in the NXDB plan owns it |
+| MBT-12 | NXDB: Merge, Grow (experts from several models) and Bundle as partition-generation operations | **owned by nexus-database NXDB-47 / NXDB-49** (renamed to these verbs 2026-12-13 07:13Z) | Built and measured there |
+| MBT-13 | NXDB family table: vision-language, video / image generation and tool-capable models | **owned by NXDB-41 (video and image generation), NXDB-42 (vision-language), NXDB-43 (tool-capable)** (2026-12-13) | Built and measured there |
+| MBT-14 | NXDB: heterogeneous / polyglot bundles and sliced full-audit sweeps over bundled families | **owned by NXDB-44 (declared polyglot .nxm / .nexus), NXDB-45 (homogeneous and heterogeneous Bundle stores), NXDB-46 (sliced full-audit sweeps, each slice to its family executor)**; NXDB-48 = Self-train (2026-12-13) | Built and measured there |
 
 ## 9. How it is secure
 
