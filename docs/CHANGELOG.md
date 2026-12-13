@@ -1,3 +1,15 @@
+## 2026-12-13 - File preview in the Develop `@` palette (NTI-38)
+### Added
+- The `@` palette shows the first 12 lines (at most 2,000 characters) of the item under the pointer or keyboard focus,
+  else of the first item. Same capped inside-the-folder `workspace.read` as attaching; nothing is attached by a preview.
+  `previewText` (`claude-ui/src/lib/mention.ts`) shows bidi, zero-width and control characters as a visible mark.
+### Fixed
+- `claude-ui/tests/ui-smoke.mjs`: each axe scan waits (at most 1 s) for finite CSS animations to end; a toast still
+  fading in was once measured below 4.5:1 contrast.
+### Tests
+- `HistoryTest/runs/2026-12-13_021556Z_claude-ui_13df688` (553 passed), `HistoryTest/runs/2026-12-13_021820Z_claude-ui_d319159`
+  (239 browser checks passed); `HistoryTest/runs/2026-12-13_021615Z_claude-ui_13df688` (238 passed, 1 axe timing failure, see its note).
+
 ## 2026-12-13 - Hybrid post-quantum signatures for bundles, archives and packs (NTI-106, part 1)
 ### Added
 - New workspace crate `crates/nexus-pq-sign`: the `NTI-91` ML-DSA-65 key code and the owner-only key file rules

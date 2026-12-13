@@ -1,3 +1,18 @@
+## 2026-12-13 — Develop `@` palette preview shows hidden and bidi characters (NTI-38)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-451 (UI misrepresentation, "Trojan Source" bidi marks), CWE-79,
+  CWE-400, CWE-22/59 (unchanged shell read).
+- **Severity:** no CVSS scored (new feature built hardened; no vulnerability found).
+- **Affected:** `claude-ui/src/lib/mention.ts` (`previewText`), `claude-ui/src/components/develop/DevelopThreads.tsx`.
+- **What changed:** the new palette preview reads the hovered or focused item with the existing capped
+  `workspace.read` (inside the attached folder, text only) and shows at most 12 lines / 2,000 characters. Bidi
+  embedding/override/isolate marks, LRM/RLM/ALM, zero-width characters, C0/C1 controls (except tab and new line) and
+  lone surrogates are replaced by a visible mark, checked by code point (no pattern built from input, CWE-1333).
+- **Why it is secure now:** the preview cannot show code in another order than the model reads it, cannot hide text,
+  is rendered as escaped React text, and costs the same for a huge file as for a small one (OWASP ASVS V5.3).
+- **Verification:** `HistoryTest/runs/2026-12-13_021556Z_claude-ui_13df688` (553 unit tests incl. 15 hidden code
+  points), `HistoryTest/runs/2026-12-13_021820Z_claude-ui_d319159` (239 browser checks, axe clean with the preview open).
+
 ## 2026-12-13 — Hybrid Ed25519 + ML-DSA-65 signatures for bundles, archives and packs (NTI-106, part 1)
 - **Type:** hardening (post-quantum signature transition)
 - **CVE / CWE / advisory:** none; controls for CWE-347, CWE-345, CWE-757 (downgrade), CWE-327, CWE-732, CWE-20,

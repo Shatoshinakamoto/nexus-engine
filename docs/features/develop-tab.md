@@ -265,7 +265,18 @@ Skills `SKILL.md` layout; no code taken. Code: `claude-ui/src/lib/mention.ts`, `
   are named trees, the status-pill rows are groups, and filled buttons in the Claude-style Develop theme use a darker
   accent (`#b35536`, 4.92:1 with white text; was 4.05:1).
 
-Still to come in `NTI-38`: other apps' skills (from folders outside the project, with your consent) and file previews.
+- **File preview (2026-12-13).** While the palette is open, the item under the pointer or keyboard focus (else the
+  first one, which Tab picks) shows its first 12 lines, at most 2,000 characters, under the list. It is read with the
+  same `workspace.read` as attaching (inside the attached folder, text only, capped by the shell), after a 150 ms pause
+  so typing past names reads only the one you stop on. A preview attaches and sends nothing. Bidirectional marks
+  (U+202A-202E, U+2066-2069, LRM/RLM, ALM), zero-width characters, control characters and lone surrogates show as a
+  visible replacement mark, so a file cannot look different in the preview from what the model reads ("Trojan Source",
+  CWE-451); the text is rendered as plain React text (CWE-79). Code: `previewText` in `lib/mention.ts`. Evidence:
+  `HistoryTest/runs/2026-12-13_021556Z_claude-ui_13df688` (553 unit tests passed),
+  `HistoryTest/runs/2026-12-13_021820Z_claude-ui_d319159` (239 browser checks passed, light and dark; the run before it,
+  `..._021615Z_claude-ui_13df688`, had one unrelated axe timing failure on a fading toast, fixed in the smoke helper).
+
+Still to come in `NTI-38`: other apps' skills (from folders outside the project, with your consent).
 
 ### Converge with the code (NTI-82, 2026-12-13)
 

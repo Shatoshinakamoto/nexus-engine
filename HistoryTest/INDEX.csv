@@ -2291,3 +2291,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_020126Z_pq-sign_8050619,2026-12-13T02:01:26Z,pq-sign,8050619,,cloud container,pass,226,0,0,"NTI-106: hybrid Ed25519 + ML-DSA-65 envelope in nexus-pq-sign, catdb, sitelearn and embodb (full crate suites)"
 2026-12-13_020324Z_pq-sign-runtime_8050619,2026-12-13T02:03:24Z,pq-sign-runtime,8050619,,cloud container,pass,37,0,0,"NTI-106: runtime end to end with hybrid envelopes (snapshot manifest, lesson/site/pack swarm sharing labs, .nxu re-expor"
 2026-12-13_020549Z_pq-sign-osv_8050619,2026-12-13T02:05:49Z,pq-sign-osv,8050619,,cloud container,fail,,,,NTI-106: OSV.dev check of the root Cargo.lock after adding crates/nexus-pq-sign
+2026-12-13_021556Z_claude-ui_13df688,2026-12-13T02:15:56Z,claude-ui,13df688,,cloud container,pass,553,0,2,NTI-38 palette file preview: claude-ui unit suite
+2026-12-13_021615Z_claude-ui_13df688,2026-12-13T02:16:15Z,claude-ui,13df688,,cloud container,fail,0,1,0,NTI-38 palette file preview: browser smoke test (light + dark)
+2026-12-13_021820Z_claude-ui_d319159,2026-12-13T02:18:20Z,claude-ui,d319159,,cloud container,pass,,,,NTI-38 palette file preview: browser smoke test re-run after the axe animation wait
