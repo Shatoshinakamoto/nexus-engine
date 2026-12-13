@@ -2443,3 +2443,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_143027Z_explain-summary-gate_c43d4b3,2026-12-13T14:30:27Z,explain-summary-gate,c43d4b3,,cloud container,pass,,,,NTI-136 gate: 7B summaries of 2 NEW held-out commits
 2026-12-13_143027Z_explain-summary-grades_c43d4b3,2026-12-13T14:30:27Z,explain-summary-grades,c43d4b3,,cloud container,pass,,,,NTI-136 hand grades of the 69 kept sentences
 2026-12-13_145732Z_basalt-wave3_81a0c1a,2026-12-13T14:57:32Z,basalt-wave3,81a0c1a,,cloud container,partial,8,0,,"BSL-9/10/12: expert tier trace replay, memory-capped A/B, exactness, unit tests"
+2026-12-13_155225Z_basalt-wave4_b00a920,2026-12-13T15:52:25Z,basalt-wave4,b00a920,,cloud container,pass,10,0,,"BSL-14: chained prefix files + free-space floor, 8-turn chat A/B and restart"

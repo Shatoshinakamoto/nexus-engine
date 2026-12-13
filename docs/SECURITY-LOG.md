@@ -1,3 +1,18 @@
+## 2026-12-13 — Prefix disk store: chained files checked link by link; free-space floor (BSL-14)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-345, CWE-353, CWE-400, CWE-835, CWE-20
+- **Severity:** n/a (opt-in store, off by default)
+- **Affected:** `crates/nexus-runtime/src/prefix_disk.rs`
+- **What changed:** chained prefix files are each hash-checked; a child must extend exactly the joined parent token
+  ids with the same layer layout before rows are joined; chain fields must agree with the format label; chain walks are
+  capped at 64 files (no cycles); a rejected file removes every file extending it; eviction never removes a parent of a
+  kept file. Older runtimes refuse chained headers (unknown keys), so they cannot half-read them. Writes stop before the
+  volume falls under a free-space floor (default 4 GiB).
+- **Why it is secure now:** integrity of every byte that becomes K/V is verified before use (NIST SI-7), and the drive
+  cannot be filled by the store (NIST SC-5); the engine's first-page recompute still runs on every disk hit.
+- **Verification:** `cargo test --release -p nexus-runtime --lib -- prefix_disk` (7 pass), `--test nxdb32_prefix_disk`
+  (3 pass); 8-turn chat + restart, same reply; `HistoryTest/runs/2026-12-13_155225Z_basalt-wave4_b00a920`.
+
 ## 2026-12-13 — Expert tier releases only file-backed pages; trace and profile files hardened (BSL-9/10)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-119, CWE-1188, CWE-400, CWE-20, CWE-129, CWE-73, CWE-59, CWE-200

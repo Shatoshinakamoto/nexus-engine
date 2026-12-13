@@ -1,3 +1,12 @@
+## 2026-12-13 - Prefix disk store: chained per-turn files and a free-space floor (BSL-14)
+### Changed
+- `NEXUS_PREFIX_DISK_DIR` store (`crates/nexus-runtime/src/prefix_disk.rs`): a prefix that extends one already on disk
+  is written as a `nxkv-prefix-v2-chain` file holding only its new rows; loads follow and check the whole chain;
+  eviction takes leaves only. An 8-turn chat wrote 33.9 MB instead of 194.7 MB. `NEXUS_PREFIX_DISK_CHAIN=0` = old
+  behaviour. Design after Basalt's conversation store (MIT).
+### Added
+- `NEXUS_PREFIX_DISK_FLOOR_MIB` (default 4096): writes that would leave the volume under this free space are skipped
+  (`skipped_floor` counter). Evidence `HistoryTest/runs/2026-12-13_155225Z_basalt-wave4_b00a920`.
 ## 2026-12-13 - Decaying hot-expert tier, expert profile and MoE union estimate (BSL-9, BSL-10, BSL-12)
 ### Added
 - `NEXUS_EXPERT_TIER=1` (`crates/nexus-runtime/src/expert_tier.rs`, opt-in): a decaying set of hot experts per MoE layer

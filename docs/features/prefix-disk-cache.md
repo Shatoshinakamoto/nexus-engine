@@ -38,11 +38,30 @@ flowchart LR
 * **Lookup.** On a RAM miss, the longest file whose tokens are a whole-page prefix of the new prompt is loaded. Its
   KV is checked (below), adopted into the RAM cache (so later requests hit RAM), and only the rest of the prompt is
   prefilled.
+* **Chained files (BSL-14b, 2026-12-13).** A prefix that extends one already on disk (the next turn of the same
+  conversation) is written as a `nxkv-prefix-v2-chain` file: same layout, plus `parent` (the shorter file's name),
+  `parent_tokens` and `depth` in the header, and only the rows of the tokens past the parent. Loading follows the chain
+  back to its root (at most 64 files): every file passes its own size, SHA-256 and header checks, each child's token ids
+  must start with exactly the joined parent tokens and use the same layer layout, and the rows are joined root first;
+  the first-page recompute then runs as before. Eviction only takes *leaves* (files nothing extends), and a hit or a new
+  child marks its whole chain as recently used, so no kept file loses a parent; a rejected file takes the files that
+  extend it with it. Older runtimes refuse chained headers (unknown keys), so they never half-read one.
+  `NEXUS_PREFIX_DISK_CHAIN=0` writes whole files only. The idea follows Basalt's conversation store (MIT, Jesús Gulfo:
+  a later turn writes only its new blocks); NEXUS chains per-turn files instead of Basalt's per-block files.
+* **Free-space floor (BSL-14a).** A write is skipped (counter `skipped_floor`) when the folder's volume would keep less
+  than `NEXUS_PREFIX_DISK_FLOOR_MIB` free (default 4096, as Basalt; 0 = off). An unreadable figure does not block.
 * **Limits.** Total bytes (`NEXUS_PREFIX_DISK_MIB`, default 4096; oldest file evicted first), daily write budget
   (`NEXUS_PREFIX_DISK_WRITE_MIB_DAY`, default 4096, tracked in `write-ledger.json` in the folder, so drive wear stays
   bounded like other NXDB background writers), entry count, header, token and layer caps.
 * **Counters.** `GET /api/ps` -> `models[].nexus_serving.prefix_disk`: `entries`, `bytes`, `hits`, `hit_tokens`,
-  `load_ms_total`, `rejected`, `writes`, `write_bytes`, `skipped_budget`, `write_errors`, `evicted` (counts only).
+  `load_ms_total`, `rejected`, `writes`, `write_bytes`, `skipped_budget`, `skipped_floor`, `write_errors`, `evicted`
+  (counts only).
+
+Measured (cloud, Qwen2.5-0.5B Q8_0, one 8-turn chat with a 900-token system prompt, 2026-12-13): whole files wrote
+194.7 MB for a conversation whose last prefix holds 1,376 tokens; chained files wrote 33.9 MB (-83 %), the same 7
+entries. After a restart both served the 1,376-token prefix from disk with the same reply; first-token time over 3
+restarts was 1.13-1.82 s chained vs 1.14-1.31 s whole (median 1.43 vs 1.26 s: reading 7 files instead of 1 costs a
+little; both far below a cold prefill).
 
 ## 3. How it is secure
 
@@ -96,6 +115,8 @@ No new crate: `sha2` and `serde_json`, already pinned in the workspace; std othe
 * No encryption at rest (see §3). Prompts may hold secrets: do not point the folder at shared or synced storage.
 * Only whole KV pages (16 tokens) are reused; the rest of the prompt is prefilled as usual.
 * The first-page recompute costs one 16-token forward pass per disk hit (small next to the prefill it saves).
+* Chained files: a long chain loads several files (median first-token time +13 % in the 8-turn test); a damaged
+  parent loses every file that extends it (they are deleted as rejected). Chains longer than 64 start a new root.
 * Windows: owner-only permissions on the folder rely on the user profile's ACLs (no explicit ACL is set yet).
 
 ## 7. Troubleshooting
@@ -109,9 +130,10 @@ No new crate: `sha2` and `serde_json`, already pinned in the workspace; std othe
 
 ## 8. Test evidence
 
-* Unit tests `prefix_disk::tests` (3): write/index/load round trip and checks, byte cap eviction and budget skip,
-  owner-only folder and symlink refusal.
+* Unit tests `prefix_disk::tests` (7): write/index/load round trip and checks, byte cap eviction and budget skip,
+  owner-only folder and symlink refusal; BSL-14 free-space floor, chained growth (rows written once, whole load,
+  restart, layout mismatch not chained, cascade on reject), tampered parent refused, leaf-only eviction.
 * Integration tests `crates/nexus-runtime/tests/nxdb32_prefix_disk.rs` (3): a prefix survives a restart and the
   output equals a cold run token for token; another model's engine (Q4_0 vs Q8_0) and a one-byte-damaged file are
   refused and deleted; a rewritten model file moves the key; prefix cache off ignores the folder.
-* Real models: see the HistoryTest run linked in CHANGELOG (2026-12-12, NXDB-32).
+* Real models: see the HistoryTest run linked in CHANGELOG (2026-12-12, NXDB-32); BSL-14 chain A/B `HistoryTest/runs/2026-12-13_155225Z_basalt-wave4_b00a920`.
