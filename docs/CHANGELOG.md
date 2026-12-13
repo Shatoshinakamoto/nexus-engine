@@ -1,3 +1,17 @@
+## 2026-12-13 - Qwen3.5 batched prefill, recurrent rollback for drafters, MTP self-drafter (BSL-4)
+### Changed
+- Qwen3.5 (Gated DeltaNet) models now take the batched forward pass: shared-weight projections, recurrence per token
+  in order (`engine.rs` `batch_gated_delta_block`; the batched attention path learned the Qwen3.5 output gate).
+  Bit-identical to the token path; a 709-token prompt went from 30.7 s to 11.2 s on the cloud box.
+### Added
+- `NEXUS_SPEC_RECURRENT=1`: drafters (prompt lookup, suffix, MTP) on models whose recurrent layers are all Gated
+  DeltaNet; the state is snapshotted per drafted position and restored on a rejection (`SsmTrail`).
+- `NEXUS_SPECULATIVE=mtp`: the model's own MTP (`nextn`) block drafts; `NEXUS_MTP=1` keeps its tensors at load;
+  `NEXUS_MTP_VOCAB` draft vocabulary. Same tokens as plain greedy. Slower on the 4-vCPU cloud box (verify cost); PC
+  check BSL-PC-5. Feature page `docs/features/mtp-drafter.md`; study tool `examples/bsl4_verify_cost.rs`.
+### Fixed
+- `spin_pool_epoch` test no longer fails when another test holds the process-wide pool (retries until it gets it).
+Evidence `HistoryTest/runs/2026-12-13_162102Z_basalt-wave5_1ad973d`, `HistoryTest/runs/2026-12-13_180115Z_basalt-wave5_8996655`.
 ## 2026-12-13 - Prefix disk store: chained per-turn files and a free-space floor (BSL-14)
 ### Changed
 - `NEXUS_PREFIX_DISK_DIR` store (`crates/nexus-runtime/src/prefix_disk.rs`): a prefix that extends one already on disk

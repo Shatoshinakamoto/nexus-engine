@@ -1,0 +1,154 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2521e161133ea0137c0fd96669ddb5ebc172a2b4e98301861192b1691543bd2b",
+   "size": 4166
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "520cdb36a0475b3dd71ebc4e62b4b879b9b02dacd1f93954382a8d8ea7b92395",
+   "size": 131
+  },
+  "results/results2/L_base.json": {
+   "sha256": "7d957d99111d3e0eca3b72dd8f5c572dfbb109bf3cba1dcafdce5e492e6c3859",
+   "size": 5673
+  },
+  "results/results2/L_base2.json": {
+   "sha256": "565bffc9f1deef09b085c591a055740d2050f2c65cd460504c48e909000512ec",
+   "size": 5673
+  },
+  "results/results2/L_k1.json": {
+   "sha256": "3d54e454fe8a3d363968041467aab8ea4e74814ac605e696a35d4c80e687373d",
+   "size": 5684
+  },
+  "results/results2/L_k2.json": {
+   "sha256": "069ff24b2bd68024c85014f832b0c0615aa4423e60c0f52903563028d0996b6b",
+   "size": 5684
+  },
+  "results/results2/L_k3.json": {
+   "sha256": "2f42aff3f1f7e073771b721829a57e81bd18abb717ac100982b168b41258a9f9",
+   "size": 5692
+  },
+  "results/results2/L_v32k2.json": {
+   "sha256": "528b82bedcdc8d55511565096ced7e9888377f30b15e0e4ca1abfe7851e24b1a",
+   "size": 5692
+  },
+  "results/results2/base.json": {
+   "sha256": "7dfe83b9fe21c6a7cb462c91994e015bd70b8e65c205eef03f338fd9cf1b9573",
+   "size": 1429
+  },
+  "results/results2/base2.json": {
+   "sha256": "9ff74aa77125f478c901608e78a82d52fbe546a2cbbbf6dca9c98c3cfd109d79",
+   "size": 1429
+  },
+  "results/results2/full3.json": {
+   "sha256": "d8f90abaaa4e828fb57ae4a30d36e61b65c6b3d8128738e8b42840c9ba1276d5",
+   "size": 1426
+  },
+  "results/results2/libtests.txt": {
+   "sha256": "2d9829330d448787271f9d4f2fb3f10f10b6c250a7b3f8ab2afedf88dff3cbd4",
+   "size": 99
+  },
+  "results/results2/mtp1.json": {
+   "sha256": "d95beb3440ffde89c4edc562fcb849af02c20fc2447e2cdf754184cc1be11fa7",
+   "size": 1430
+  },
+  "results/results2/mtp2.json": {
+   "sha256": "6a93d64f36972a61b62554b5f88c2965658f136d08783b12ded14304c8e15089",
+   "size": 1430
+  },
+  "results/results2/mtp3.json": {
+   "sha256": "3b4c5a51f584d412eae02308007c972ac0a5ac9078c97ac2c21180c24197aefd",
+   "size": 1433
+  },
+  "results/results2/p1.txt": {
+   "sha256": "a70b86a1416116c35f718ed3929ee28145ddaec6cc6b59d18c43f7d174131182",
+   "size": 259
+  },
+  "results/results2/p2.txt": {
+   "sha256": "6cc529d94c2b76569cfd06dcd04afaca43fbc9d6bae8df6861b2c7128c0c19be",
+   "size": 112
+  },
+  "results/results2/q35-base.jsonl": {
+   "sha256": "f657d4a33e723323eff641d283cf2824fa2431ef79fcebfb03dca066bad2d14d",
+   "size": 19047
+  },
+  "results/results2/q35-spec.jsonl": {
+   "sha256": "e3a768b67bb06e60d929e063c1f3cebd576814a98ee3e6175b55d9764653b018",
+   "size": 19048
+  },
+  "results/results2/q35-suffix.jsonl": {
+   "sha256": "94f91ac415bf2f7c2a417019678d4184d06e7b73bd6afb97d3790700da0eb7c1",
+   "size": 19048
+  },
+  "results/results2/spec.json": {
+   "sha256": "c60fdbb44a07adc657ae4ae39b0d9fa4cf98ec5a520892620da480bb1857fac6",
+   "size": 1429
+  },
+  "results/results2/v16384k2.json": {
+   "sha256": "f1e62ab169d49fa5157e0fea5ccb8f2561b8ce5e38c245f9f176c59651d43089",
+   "size": 1426
+  },
+  "results/results2/v16384k3.json": {
+   "sha256": "e7db47be5a37244efc00885c353d7a7b0de60edc9134649af4f359c000a72567",
+   "size": 1424
+  },
+  "results/results2/v32768k2.json": {
+   "sha256": "8a4376b240fd52a4f0883821f84b7bf652ecb245a31356712d5bb016c54ea213",
+   "size": 1438
+  },
+  "results/results2/v32768k3.json": {
+   "sha256": "a3834fc0d5ba631fba687bb31389e4323823fcde1229cc07c828b652c71a59f7",
+   "size": 1431
+  },
+  "results/results2/verify_cost_qwen25.txt": {
+   "sha256": "5b8ee082bf0d7a1e015f80c391a0ab9348a6263612efa78cfd327fa10b307817",
+   "size": 422
+  },
+  "results/results2/verify_cost_qwen35.txt": {
+   "sha256": "9762c380a73696928290883f2a1e0988047421d2df1adc07e2bebd2bca3646a0",
+   "size": 431
+  },
+  "results/summary.txt": {
+   "sha256": "dbe56d9e7b7ea7d9aa2ab157e6bbb18cb93d79a86744cad080a4f1924f2e7180",
+   "size": 241
+  }
+ },
+ "previous": {
+  "manifest_sha256": "57d8f73fd24b0f77a5bd74b44e7f324695d2caadeca94c4365453b253ef2258f",
+  "run_id": "2026-12-13_162102Z_basalt-wave5_1ad973d"
+ },
+ "run": {
+  "area": "basalt-wave5",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-13T18:01:15Z",
+  "commit": "8996655e",
+  "count_unit": "",
+  "date_utc": "2026-12-13T18:01:15Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_180115Z_basalt-wave5_8996655",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 1424,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "BSL-4 2a/2b: Qwen3.5 recurrent rollback + MTP drafter, identity + speed",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

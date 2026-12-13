@@ -75,7 +75,8 @@ Routing is softmax top-k with renormalisation. The shared expert is scaled by `s
 
 - **Pre-tokenizer:** the `qwen35` pre-tokenizer keeps combining marks inside words.
 - **Prefix cache:** it is off for these models, as for every model with recurrent state.
-- **Batched prefill:** these models take the token-by-token path.
+- **Batched prefill (BSL-4, 2026-12-13):** prompts take the shared-weight batched pass; the recurrence runs per token
+  in order, so results are bit-identical. Drafting (opt-in) and the MTP block: [MTP drafter](mtp-drafter.md).
 
 ## 3. How it is secure
 
@@ -103,7 +104,8 @@ No new dependency. The test model is `ggml-org/Qwen3.5-0.8B-GGUF` at revision `1
 
 - **Qwen3-Next (`qwen3next`) is still refused.** Its `ssm_ba` tensor is in the per-key-head grouped order, which the converter does not split yet.
 - **Grouped value-head order is not detected.** A `qwen35*` file written by a converter that keeps the grouped order is read as tiled. Every llama.cpp conversion uses tiled, and for models with as many value heads as key heads (0.8B) the two orders are the same.
-- **No batched prefill for these models yet.** The DeltaNet recurrence runs token by token, at about 5 tokens/s for the 0.8B on the cloud test box.
+- **Batched prefill since 2026-12-13 (BSL-4).** A 709-token prompt on the 0.8B went from 30.7 s to 11.2 s on the cloud
+  test box; the DeltaNet recurrence itself still runs one token at a time inside the batch.
 - **Vision input is not used.** The `mmproj` vision tower of Qwen3.5 is not used; text only.
 - **The MoE path (`qwen35moe`) is tested on synthetic files in the cloud and on the real Qwen3.5-35B-A3B Q4_K_M on the
   owner's PC (CPU, 2026-12-02):** about 1 s per token, peak working set 52 GB (K-quant tensors are widened in RAM). No

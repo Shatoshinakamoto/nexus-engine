@@ -1,3 +1,19 @@
+## 2026-12-13 — Drafting on recurrent models: snapshots restored or the step fails (BSL-4)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-664, CWE-125, CWE-400, CWE-20
+- **Severity:** n/a (opt-in switches, off by default)
+- **Affected:** `crates/nexus-runtime/src/engine.rs` (`SsmTrail`, `MtpRun`, `batch_gated_delta_block`,
+  `matvec_tensor_row_prefix`), `crates/nexus-ollama/src/compiler.rs` (`mtp_tensors_enabled`)
+- **What changed:** speculative decoding on Gated DeltaNet models restores the recurrent state of the last kept
+  position from a per-position snapshot; a missing snapshot is an error, never a continuation from a state that saw
+  rejected tokens. Snapshots, the hidden tap (8,192 rows) and drafts are bounded. MTP tensors are kept only under the
+  fixed `mtp.` prefix with plain short tails, and the drafter is offered only when every tensor and the fusing
+  projection shape check out. Row-prefix matvec checks row size and bounds; workers write disjoint ranges.
+- **Why it is secure now:** output integrity (exactly plain greedy) is preserved by construction and checked (NIST
+  SI-7 for computation results, fail closed per NIST SI-17); resource use is bounded (NIST SC-5).
+- **Verification:** `tests/bsl19_batch_identity.rs` 4/4, lib tests 1,413 pass, LCB identity 8/8;
+  `HistoryTest/runs/2026-12-13_180115Z_basalt-wave5_8996655`.
+
 ## 2026-12-13 — Prefix disk store: chained files checked link by link; free-space floor (BSL-14)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-345, CWE-353, CWE-400, CWE-835, CWE-20

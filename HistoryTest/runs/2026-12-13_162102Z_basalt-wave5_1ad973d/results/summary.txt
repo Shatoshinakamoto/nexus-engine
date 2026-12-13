@@ -1,0 +1,11 @@
+id: 2026-12-13_162102Z_basalt-wave5_1ad973d
+verdict: pass
+verdict_reason: not recorded
+passed: 4
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 1ad973d5
+machine: cloud

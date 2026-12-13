@@ -4696,7 +4696,8 @@ impl NexusEngine {
                 }
                 let hs = arch.hidden_size;
                 // SECURITY: the fusing projection must map [embedding | hidden] (2 x hidden) to hidden (CWE-125).
-                if self.file.tensor_entry("mtp.nextn.eh_proj.weight").map(|e| e.shape.clone()) != Some(vec![hs, 2 * hs]) {
+                let eh_shape = self.file.tensor_entry("mtp.nextn.eh_proj.weight").map(|e| e.shape.clone());
+                if eh_shape != Some(vec![hs, 2 * hs]) {
                     return None;
                 }
                 Some(LayerDescriptor {
@@ -10832,7 +10833,8 @@ pub(crate) fn matvec_tensor_row_prefix(nf: &NexusFile, tensor_name: &str, x: &[f
     let entry = nf
         .tensor_entry(tensor_name)
         .ok_or_else(|| RuntimeError::Format(format!("tensor '{tensor_name}' not found in .nexus file")))?;
-    if entry.shape.len() != 2 || !matches!(entry.dtype, NexusTensorDtype::Q8_0 | NexusTensorDtype::Q4_0 | NexusTensorDtype::F16) {
+    let fixed_rows = matches!(entry.dtype, NexusTensorDtype::Q8_0 | NexusTensorDtype::Q4_0 | NexusTensorDtype::F16);
+    if entry.shape.len() != 2 || !fixed_rows {
         return Ok(false);
     }
     let (rows, cols) = (entry.shape[0], entry.shape[1]);

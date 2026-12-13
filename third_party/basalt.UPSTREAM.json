@@ -244,6 +244,22 @@
    ],
    "licence": "MIT",
    "date": "2026-12-13"
+  },
+  {
+   "item": "BSL-4",
+   "kind": "design",
+   "upstream_files": [
+    "src/models/qwen35/loaded.cpp",
+    "src/dense/forward_chunk.cpp",
+    "src/spec/controller.cpp"
+   ],
+   "upstream_commit": "2b9ba7fdab2bb7a40b72f200caa8006355ed7b76",
+   "nexus_files": [
+    "crates/nexus-runtime/src/engine.rs",
+    "crates/nexus-ollama/src/compiler.rs"
+   ],
+   "licence": "MIT",
+   "date": "2026-12-13"
   }
  ]
 }

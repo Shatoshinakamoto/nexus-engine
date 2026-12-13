@@ -2446,3 +2446,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_150119Z_emb-part2-studies_3cd8d16,2026-12-13T15:01:19Z,emb-part2-studies,3cd8d16,,cloud container,pass,,,,EMB-30b: part-2 studies re-run with the RNG choice fix (high bits)
 2026-12-13_154951Z_embodb_1d4dbed,2026-12-13T15:49:51Z,embodb,1d4dbed,,cloud container,pass,80,0,0,EMB-34b: embodb explain asks competence for app:<app> (all nexus-embodb tests)
 2026-12-13_155225Z_basalt-wave4_b00a920,2026-12-13T15:52:25Z,basalt-wave4,b00a920,,cloud container,pass,10,0,,"BSL-14: chained prefix files + free-space floor, 8-turn chat A/B and restart"
+2026-12-13_162102Z_basalt-wave5_1ad973d,2026-12-13T16:21:02Z,basalt-wave5,1ad973d,,cloud container,pass,4,0,,"BSL-4 step 1: batched Qwen3.5 Gated DeltaNet prefill, identity + speed"
+2026-12-13_180115Z_basalt-wave5_8996655,2026-12-13T18:01:15Z,basalt-wave5,8996655,,cloud container,partial,1424,0,,"BSL-4 2a/2b: Qwen3.5 recurrent rollback + MTP drafter, identity + speed"

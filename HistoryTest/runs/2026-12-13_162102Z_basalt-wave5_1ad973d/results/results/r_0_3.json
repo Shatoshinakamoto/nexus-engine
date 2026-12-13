@@ -1,0 +1,47 @@
+{
+  "text": " dog a small code and speed a small dog and a small fox and a small",
+  "token_ids": [
+    5388,
+    264,
+    2526,
+    1970,
+    321,
+    4478,
+    264,
+    2526,
+    5388,
+    321,
+    264,
+    2526,
+    37550,
+    321,
+    264,
+    2526
+  ],
+  "prompt_tokens": 709,
+  "generated_tokens": 16,
+  "ttft_ms": 30705.510476,
+  "total_ms": 31581.536416,
+  "tokens_per_sec": 0.5066251302420486,
+  "active_param_ratio": 1.0,
+  "experts_evaluated": 0,
+  "experts_skipped": 0,
+  "kv_cache_bytes": 17793024,
+  "ssm_state_bytes": 20201472,
+  "finish_reason": "length",
+  "gpu_q8_matvecs": 0,
+  "cpu_matvecs": 134680,
+  "speculative": {
+    "rounds": 0,
+    "proposed": 0,
+    "accepted": 0,
+    "rolled_back": 0,
+    "auto_off": false
+  },
+  "confidence": {
+    "steps": 16,
+    "mean_top1": 0.25153202,
+    "min_top1": 0.12947063,
+    "low_fraction": 0.9375
+  }
+}

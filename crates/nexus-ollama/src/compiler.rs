@@ -1308,7 +1308,8 @@ pub(crate) fn emit_gguf<S: TensorSink>(
         for info in gguf.tensors.iter().filter(|t| t.name.starts_with(&prefix)) {
             let tail = &info.name[prefix.len()..];
             // SECURITY: a fixed name space and a bounded, plain tail; nothing outside `mtp.` is ever written (CWE-20).
-            if tail.is_empty() || tail.len() > 64 || !tail.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'_') {
+            let plain = tail.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'_');
+            if tail.is_empty() || tail.len() > 64 || !plain {
                 continue;
             }
             let name = format!("mtp.{tail}");
