@@ -4192,7 +4192,7 @@ async fn dialect_adapters_are_off_by_default_and_translate_when_enabled() {
     let resp = client
         .post(format!("{base}/v1/messages"))
         .header("Content-Type", "application/json")
-        .body(r#"{"model":"m","max_tokens":8,"messages":[{"role":"user","content":[{"type":"tool_use","id":"t","name":"f","input":{}}]}]}"#)
+        .body(r#"{"model":"m","max_tokens":8,"messages":[{"role":"user","content":[{"type":"document","source":{}}]}]}"#)
         .send()
         .await
         .unwrap();
@@ -4201,7 +4201,7 @@ async fn dialect_adapters_are_off_by_default_and_translate_when_enabled() {
     assert!(body["error"]["message"]
         .as_str()
         .unwrap()
-        .contains("tool-block-unsupported"));
+        .contains("content-block-unsupported:document"));
 
     // A valid translation rides the neutral surface: no model is loaded,
     // so the honest model-not-found answer returns in the dialect envelope.

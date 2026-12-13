@@ -5487,6 +5487,7 @@ dependencies = [
  "nexus-p2pg",
  "nexus-packer",
  "nexus-pq-sign",
+ "nexus-router9",
  "nexus-sitelearn",
  "nexus-store",
  "nexus-swarm",

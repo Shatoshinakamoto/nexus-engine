@@ -18,6 +18,21 @@
   and a declined dialog running nothing), `2026-12-13_050736Z_claude-ui_5391c73` (570 passed, ui-smoke 253),
   `HistoryTest/runs/2026-12-13_050729Z_explain-prove-heldout_5391c73` (clone left with no edits).
 
+## 2026-12-13 — Runtime dialect adapters v2 keep named refusals and bounds (NTI-100)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-20, CWE-117, CWE-400 considered)
+- **Severity:** n/a (adapters stay off by default)
+- **Affected:** `crates/nexus-runtime/src/dialects.rs`, `unx_routes.rs`, `server.rs`
+- **What changed:** the adapters now accept tools, tool turns and streaming. Unknown roles, item types and block
+  types are still refused by name. Messages/items are capped at 4,096 and tools at 256. Client-supplied words copied
+  into notes are reduced to one plain token of at most 40 characters (no newlines, so no SSE or log injection).
+  Streamed frames from the neutral surface are size-capped (4 MiB) and parsed as JSON only. Tool names and schemas
+  still pass the runtime's own tool validation. Remote image sources stay refused. The 4,096-token generation cap is
+  unchanged; the new clamp only lowers an oversized ask, and only when the operator sets
+  `NEXUS_RUNTIME_CLAMP_MAX_TOKENS=1`. Translation refusals are HTTP 400 instead of 200.
+- **Why it is secure now:** allow-list input validation and resource bounds (OWASP ASVS V5.1, NIST SI-10, SC-5).
+- **Verification:** `cargo test -p nexus-runtime --lib dialects nti100`; live client gate in the NTI-100 HistoryTest
+  run.
 ## 2026-12-13 — Notebook answers use only picked sources, local models and system citations (NTI-107)
 - **Type:** hardening (new feature)
 - **CVE / CWE / advisory:** none; CWE-89, CWE-918, CWE-601, CWE-400, CWE-117, CWE-79, CWE-915, OWASP LLM01/LLM09

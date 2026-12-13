@@ -14,6 +14,18 @@
   `HistoryTest/runs/2026-12-13_050719Z_explain-prove_5391c73`; claude-ui 570 passed + ui-smoke 253:
   `HistoryTest/runs/2026-12-13_050736Z_claude-ui_5391c73`; held-out NTI-74 commit, checked + reached 29/29 caught:
   `HistoryTest/runs/2026-12-13_050729Z_explain-prove-heldout_5391c73`.
+## 2026-12-13 - Runtime dialect adapters v2: tools, streaming, developer role, reply limits (NTI-100)
+### Added
+- `nexus-runtime` `/v1/messages` and `/v1/responses` stream (`stream: true`) and carry function tools, tool calls and
+  tool results; Responses accepts the `developer` role and `function_call` / `function_call_output` items;
+  `/v1/messages` accepts `system` turns inside `messages`.
+- Streamed chat answers carry `nexus_usage` in the final chunk on the tool-call path too, so dialect streams report
+  token counts.
+- `NEXUS_RUNTIME_CLAMP_MAX_TOKENS=1`: serve oversized `max_tokens` asks with the 4,096 cap instead of 400 (opt-in).
+### Changed
+- Default reply limit when a request sets none: 32 -> 2,048 tokens (`DEFAULT_REPLY_TOKENS`).
+- A refused `/v1/messages` translation answers HTTP 400 (was 200).
+- `nexus-runtime` depends on the workspace crate `nexus-router9` for the shared SSE encoders.
 
 ## 2026-12-13 - Notebook: answers from picked sources with checked citations (NTI-107, gate not met)
 ### Added
