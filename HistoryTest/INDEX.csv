@@ -2321,3 +2321,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-13_044302Z_notebook_f588e01,2026-12-13T04:43:02Z,notebook,f588e01,,cloud container,pass,4,0,0,"NTI-107 notebook: unit, route, endpoint and UI tests"
 2026-12-13_045458Z_dialects-nti100_f1ca5b5,2026-12-13T04:54:58Z,dialects-nti100,f1ca5b5,,cloud container,pass,3,0,,"NTI-100 gate: Claude Code, Codex, Qwen Code chat cells direct to nexus-runtime"
 2026-12-13_045459Z_runtime_f1ca5b5,2026-12-13T04:54:59Z,runtime,f1ca5b5,,cloud container,pass,1359,0,9,NTI-100 nexus-runtime lib + dialect integration tests
+2026-12-13_053620Z_cli-worker-nti112_add432e,2026-12-13T05:36:20Z,cli-worker-nti112,add432e,,cloud container,pass,3,1,,NTI-112 gate: CLI workers run end to end through the Develop board actions with tokens recorded
+2026-12-13_053621Z_claude-rust_add432e,2026-12-13T05:36:21Z,claude-rust,add432e,,cloud container,pass,1100,0,,NTI-112 claude-rust core lib + claude-ui tests

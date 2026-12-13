@@ -140,6 +140,6 @@ Example `develop.act` payload:
 
 ## 8. Test evidence
 
-- Gate (cloud, 2026-12-13): `HistoryTest/runs/2026-12-13_*_cli-worker-nti112_*` (Codex and Qwen Code with
+- Gate (cloud, 2026-12-13): `HistoryTest/runs/2026-12-13_053620Z_cli-worker-nti112_add432e` (Codex and Qwen Code with
   Qwen2.5-Coder 1.5B, Codex with 7B; tokens recorded on the board for every run).
-- Unit tests: `cli_worker` module (7), bridge card test, UI tests `claude-ui/tests/cli-worker-card.test.ts`.
+- Unit tests: `HistoryTest/runs/2026-12-13_053621Z_claude-rust_add432e` (`cli_worker` module, bridge card test, `claude-ui/tests/cli-worker-card.test.ts`).

@@ -1,0 +1,1 @@
+cargo test -p claude-rust-core --lib && (cd claude-ui && npm test && npm run build)

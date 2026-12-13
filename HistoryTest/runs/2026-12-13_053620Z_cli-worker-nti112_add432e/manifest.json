@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b1505a140a17f1db740c30eab9c86d6548f3d3ad1c923dd05148e531c4f37d89",
+   "size": 3023
+  },
+  "artifacts/codex-1.5b.json": {
+   "sha256": "4ed4c393567b5d54f4422a16fb3b6db3196d4a9301b4f6cf566da8a020d42201",
+   "size": 6090
+  },
+  "artifacts/codex-7b.json": {
+   "sha256": "25c830963d985a10a4cd74247194d8b64d89f7e7b4904943f5997d3fdc1895aa",
+   "size": 4111
+  },
+  "artifacts/qwen-1.5b.json": {
+   "sha256": "2b42f40cf7c67388a65383ee7c8f9ce5f6a2fc436ebf36060448518b95b845ab",
+   "size": 2272
+  },
+  "command.txt": {
+   "sha256": "6bb18bd4ded8212d7dc01f4139e598fa3ba7a727db3013a88c28ac475b4b1642",
+   "size": 192
+  },
+  "environment.md": {
+   "sha256": "58789ba6848e89a264b05fd94f7a7e830ae28d18535a6308138cbc910b3e1ac6",
+   "size": 136
+  },
+  "results/summary.json": {
+   "sha256": "77300465560b79bb71eb91f22153af20ae476d7f4a07c9c329d7dd5678acd77f",
+   "size": 1347
+  },
+  "results/summary.txt": {
+   "sha256": "40cfbfc30181ceed6aaa69402a437b128d161f8a3468f57d8f8b0b813ee62016",
+   "size": 272
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4da0eb550a19f63c58d9d504d16e16b37d7f79718bd7a3154b647beeaf3866de",
+  "run_id": "2026-12-13_045459Z_runtime_f1ca5b5"
+ },
+ "run": {
+  "area": "cli-worker-nti112",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-13T05:36:21Z",
+  "commit": "add432eb67cebe789cb122892b637f2aafe06f7e",
+  "count_unit": "",
+  "date_utc": "2026-12-13T05:36:20Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-13_053620Z_cli-worker-nti112_add432e",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 3,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "NTI-112",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-112 gate: CLI workers run end to end through the Develop board actions with tokens recorded",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
