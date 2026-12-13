@@ -889,7 +889,10 @@ mod tests {
         let with = home_tool_dirs(home, "/home/u/.cargo/bin:/usr/bin");
         assert!(with.contains(&PathBuf::from("/home/u/.cargo")) && with.contains(&PathBuf::from("/home/u/.rustup")));
         let without = home_tool_dirs(home, "/home/u/.nvm/versions/node/v22/bin:/usr/bin");
-        assert!(!without.iter().any(|d| d.ends_with(".rustup")), "no cargo on PATH, no rustup folder");
+        assert!(
+            !without.iter().any(|d| d.ends_with(".rustup")),
+            "no cargo on PATH, no rustup folder"
+        );
         assert!(!with.iter().any(|d| d == home), "the home folder is never shared whole");
     }
 
